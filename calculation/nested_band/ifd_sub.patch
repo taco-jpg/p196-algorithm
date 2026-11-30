@@ -1,0 +1,51 @@
+--- ifc.cpp
++++ ifd_sub.cpp
+@@ -702,9 +702,9 @@
+   b = atoi(argv[1]); NV = 2 * b - 1; string gw = argv[2]; L = atoi(argv[3]); P = gw.size();
+   if (L > MAXL) { fprintf(stderr, "L too large\n"); return 2; }
+   for (int t = 0; t < L; t++) G[t] = gw[t % P] - '0';
+-  int EVERY = 0; string spec, runfile, smcTag; int smcN = 0, smcKmax = 100000; int d0 = 0; int knuthN = 0; int bfsK = 0; size_t bfsCap = 200000000; size_t slots0 = (size_t)1 << 24; double maxsec = 1e18; bool rot = true;
++  int EVERY = 0; string spec, runfile, iffile, smcTag; int smcN = 0, smcKmax = 100000; int d0 = 0; int knuthN = 0; int bfsK = 0; size_t bfsCap = 200000000; size_t slots0 = (size_t)1 << 24; double maxsec = 1e18; bool rot = true;
+   for (int i = 4; i < argc; i++) { string a = argv[i];
+-    if (a == "-iface") spec = argv[++i]; else if (a == "-runfile") runfile = argv[++i]; else if (a == "-word") d0 = atoi(argv[++i]);
++    if (a == "-iface") spec = argv[++i]; else if (a == "-runfile") runfile = argv[++i]; else if (a == "-iffile") iffile = argv[++i]; else if (a == "-word") d0 = atoi(argv[++i]);
+     else if (a == "-slots") slots0 = strtoull(argv[++i], nullptr, 10); else if (a == "-maxslots") MAXSLOTS = strtoull(argv[++i], nullptr, 10);
+     else if (a == "-sec") maxsec = atof(argv[++i]); else if (a == "-norot") rot = false; else if (a == "-U") NORMU = true; else if (a == "-nochunk") NOCHUNK = true; else if (a == "-dbg") DBG = true; else if (a == "-bfschunk") BFSCHUNK = true; else if (a == "-smc") smcN = atoi(argv[++i]); else if (a == "-smctag") smcTag = argv[++i]; else if (a == "-smcmax") smcKmax = atoi(argv[++i]); else if (a == "-exp") EXPMODE = atoi(argv[++i]); else if (a == "-tree") TREE = true; else if (a == "-capnodes") CAPNODES = (long long)atof(argv[++i]); else if (a == "-knuth") knuthN = atoi(argv[++i]); else if (a == "-maxch") MAXCH = strtoull(argv[++i], nullptr, 10); else if (a == "-bfs") bfsK = atoi(argv[++i]); else if (a == "-bfscap") bfsCap = strtoull(argv[++i], nullptr, 10); else if (a == "-nodedup") DEDUP = false; else if (a == "-every") EVERY = atoi(argv[++i]); else if (a == "-cycfile") CYCFILE = argv[++i];
+     else { fprintf(stderr, "unknown %s\n", a.c_str()); return 2; } }
+@@ -714,9 +714,33 @@
+   T0 = now(); tableAlloc(slots0); if (TREE) skInit();
+   if (L % 2 == 0 && !NOCHUNK) { ELL = L / 2; CCLS[0] = 0; CCLS[1] = 0; for (int t = 0; t < ELL; t++) if (G[t] != G[t + ELL]) CCLS[1] = 1; int bits2 = 0; for (int t = 0; t < ELL; t++) bits2 += G[t] ? 7 : 3; int bits3 = 0; for (int t = 0; t < ELL; t++) bits3 += G[t + ELL] ? 7 : 3; CW = (max(bits2, bits3) + 63) / 64; for (int i = 0; i < 2; i++) ctabAlloc(ctab[i], 1u << 20); fprintf(stderr, "chunked: ELL=%d CW=%d classes=%d\n", ELL, CW, CCLS[1] + 1); }
+   u64 k[MAXW];
+-  if (d0) {
+-    vector<IFX> ifs; int a0; ifsBFS(d0, ifs, a0);
+-    printf("IF(d0) g=%s d0=%d interfaces=%zu a0=%d t=%.2f\n", gw.c_str(), d0, ifs.size(), a0, now() - T0); fflush(stdout);
++  if (d0 || !iffile.empty()) {
++    vector<IFX> ifs; int a0 = 0;
++    if (!iffile.empty()) {
++      FILE* f = fopen(iffile.c_str(), "r"); if (!f) { perror("iffile"); return 2; }
++      char* line = nullptr; size_t cap = 0;
++      while (getline(&line, &cap, f) > 0) {
++        string sl(line); size_t p0 = sl.find("iface="); if (p0 == string::npos) continue;
++        p0 += 6; size_t p1 = sl.find_first_of(" \n\r", p0);
++        string sp = sl.substr(p0, p1 - p0);
++        size_t b1 = sp.find('|'), b2 = sp.find('|', b1 + 1);
++        string cs = sp.substr(0, b1), xs = sp.substr(b1 + 1, b2 - b1 - 1), as = sp.substr(b2 + 1);
++        int dd = (int)cs.size(); if (d0 == 0) d0 = dd;
++        IFX Ix; Ix.root = false; Ix.c.resize(dd); Ix.xb.resize(dd); Ix.A.resize(dd);
++        size_t q = 0;
++        for (int t = 0; t < dd; t++) {
++          size_t r = xs.find(',', q); if (r == string::npos) r = xs.size();
++          Ix.c[t] = (int8_t)(cs[t] - '0'); Ix.xb[t] = (int8_t)atoi(xs.substr(q, r - q).c_str()); Ix.A[t] = (int8_t)(as[t] - '0');
++          q = r + 1;
++        }
++        ifs.push_back(Ix);
++      }
++      fclose(f);
++      printf("IFFILE g=%s d0=%d interfaces=%zu t=%.2f\n", gw.c_str(), d0, ifs.size(), now() - T0); fflush(stdout);
++    } else {
++      ifsBFS(d0, ifs, a0);
++      printf("IF(d0) g=%s d0=%d interfaces=%zu a0=%d t=%.2f\n", gw.c_str(), d0, ifs.size(), a0, now() - T0); fflush(stdout);
++    }
+     // births (distinct, rotation-canonical keys); also count distinct without canonicalisation is not needed
+     vector<u64> birthKeys; { unordered_set<string> seenB; long long closed = 0, nonper = 0;
+       for (auto& I : ifs) {
