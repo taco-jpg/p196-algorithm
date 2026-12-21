@@ -1,5 +1,7 @@
 # Y13 repunit interval correction
 
+**Update (2026-12-21).** The [all-width proof](../AgentY13FirstExitRepunitRigidity.md) resolves the restricted X07 question raised below. The original interval counterexample still applies. This audit records the earlier version.
+
 Consolidated from the 2026-10-31 synthesis audits, with a fresh independent arithmetic check during publication.
 
 **Status: COMPUTED counterexample + PAPER PROOF algebraic correction. Decimal existence remains UNDECIDED.**

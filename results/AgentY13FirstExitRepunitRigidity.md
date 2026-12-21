@@ -1,7 +1,12 @@
 # AgentY13FirstExitRepunitRigidity
 
-- **Label: PAPER PROOF.** For all `1 <= h < k`, set `M_j=10^j-1`, `g=gcd(h,k)`. If `M_k | M_h*q`, then `D=M_k/M_g | q` and `D>10^h`. Thus no guarded `0<q<10^h` has a larger repunit factor; if `10^h<=q<2*10^h` has one, `q=D` and `M_h*q=M_k=99...9`, a palindrome.
-- **Proof:** `gcd(M_h,M_k)=M_g` and `g | k-h` so `g<=k-h`. Hence `D=1+10^g+...+10^(k-g)>10^(k-g)>=10^h`. Two multiples exceed `2*10^h`.
-- **Consequence for the X07 route:** The established exact scalar step from `P(h,q)=M_h*q`, `q≡2 (mod9)`, `0<q<10^h`, yields `P(h,F(q))` with `F(q)=q+1+reverse_m(10^m-q)<2*10^h`. A **nonpalindromic first guard failure** cannot directly enter ANY higher repunit quotient. Any all-time increasing-exponent ladder therefore requires a **multi-step post-guard bridge with an unprotected intermediate state**.
-- **Independent controls:** `python3 calculation/new_structures/agent-Y13/first_exit_rigidity.py` checks 1,234 genuine ordinary-decimal additions, all `h=1..4`, all `h<k<=2h+3`, and sharp palindrome examples. No pairword or quotient oracle is used for the whole-integer successor.
-- **Scope:** All exponents and all eligible guarded decimal integers, **not Lean-verified**; no base-10 Lychrel number, no safe bridge, and no existence claim. **Search redirection:** prioritize at least two true ordinary-integer steps across the first failed guard, not one-step h-relabelling or first-exit immediate renewal.
+**PAPER PROOF · all decimal widths · [#478](https://github.com/taco-jpg/p196-algorithm/issues/478).** Put `M_j=10^j-1`, `H=10^h`. Start at the last [X07](AgentX07RepunitQuotient.md) input `M_h*q` before exit, with `0<q<H`, `q≡2 (mod 9)`. An exit means the next quotient at exponent `h` reaches or exceeds `H`.
+
+- The broad interval claim was false. For `g=gcd(h,k)`, multiplying `M_k/M_g` by `M_h` gives `M_k*(M_h/M_g)`. For example, `99*111=999*11=10989`.
+- At a genuine exit, a divisor `M_k` with `k>h` occurs exactly when `H-q` reads the same backwards in precisely `h` digits. The result then equals `M_(2h)`. Every other exit avoids a palindrome.
+- One addition after a nonpalindromic exit, the only larger-factor case is `h=3`, `1494504 -> 5549445 = 9999*555`, `k=4`. The quotient has residue 6 modulo 9.
+- A palindrome-free return at a larger X07 exponent with quotient 2 modulo 9 therefore takes **at least three additions counting the exit**.
+- **Sharp for every $h\ge3$.** Set $L=10^{h-1}$. Take $q=10^h-A$ with padded $A$ starting in 0, ending in 5, enclosing a palindrome of digit sum 3 modulo 9. Three additions give $M_{h+1}\cdot11L$ without a palindrome. The next exit differs, so indefinite renewal remains open.
+
+[Full proof](../reports/AgentY13FirstExitRepunitRigidity.md) · **COMPUTED** via `python3 calculation/new_structures/agent-Y13/first_exit_rigidity.py` for all 123,456 inputs at `h=1..6`. Of 61,222 exits, 222 yield all nines. Five inputs yield the same second-step exception. The construction was checked at every width 3 through 100.
+No Lean verification or decimal Lychrel certificate is claimed.
