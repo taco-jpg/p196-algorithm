@@ -82,7 +82,8 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperCentreBoundaryFlux](../lean/registry.d/PaperCentreBoundaryFlux.json) | 11 | 52 |
 | [PaperRootFactorBasis](../lean/registry.d/PaperRootFactorBasis.json) | 8 | 37 |
 | [PaperClosedWalkBound](../lean/registry.d/PaperClosedWalkBound.json) | 13 | 23 |
-| **Total** | **497** | **1911** |
+| [PaperFourStepCentreSource](../lean/registry.d/PaperFourStepCentreSource.json) | 3 | 15 |
+| **Total** | **500** | **1926** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -141,7 +142,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent3FiveCellPhaseCovariance](../results/Agent3FiveCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3FourCellBoundaryTransport](../results/Agent3FourCellBoundaryTransport.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3FourCellPhaseCovariance](../results/Agent3FourCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [Agent3FourStepSource](../results/Agent3FourStepSource.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3FourStepSource](../results/Agent3FourStepSource.md) | **Complete mathematical cancellation theorem:** PaperFourStepCentreSource derives the shared actual central digit, exact four-step midpoint sum divisible9, and arbitrary even-start(1010)^k source cancellation with exact+2k length. Explicit central weighted sum and rec2 even length classes follow without a centre-width, cut, exterior or return premise in the universal theorem. | [Exact registry](../lean/registry.d/PaperFourStepCentreSource.json); separately computed width5 sharpness census excluded. |
 | [Agent3FullBooleanLocalParity](../results/Agent3FullBooleanLocalParity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3OutputLanguage](../results/Agent3OutputLanguage.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3PairSourceClosure](../results/Agent3PairSourceClosure.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
