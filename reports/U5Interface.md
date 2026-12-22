@@ -94,3 +94,22 @@ The separate exact width-24 search reached its 300-second limit and returned
 `u5_root_w24.json` to prevent repeating that cell. This is not an exclusion
 certificate. The mathematical content of this publication is limited to the
 seven registered Lean endpoints above.
+
+## Five-cut search reduction
+
+`P196.U5Interface.Cuts` reuses the certified table 和 the exact ordinary-column
+relation. It kernel-checks the 620 transitions between five spatial cut positions
+over 124 temporal phases. The cut at position `j` uses lower carry `c[j]`, upper
+carry `c[(M+1-j) mod5]`, 和 growth lag `a[(M+1-j) mod5]`. A single chosen `j`
+must be used consistently at every temporal phase.
+
+The theorem `reachable_original_cut` proves that an existing positive-width
+root path to cut `j` can be extended back to cut zero. For `j=0..4`, the required
+padding lengths are `[0,4,3,2,1]`. Padding uses that phase's suffix `bulk[j:]`
+when `j>0`; there is no padding when `j=0`. Thus a search may accept any one of
+the five cuts, then extend its actual complete model to the original interface.
+The root-path premise remains essential; this theorem supplies no such path.
+
+Six additional cut endpoints are registered alongside the seven finite-table
+endpoints. The four exact column-semantics modules are documented separately
+in `reports/DecimalColumnEncoding.md`.
