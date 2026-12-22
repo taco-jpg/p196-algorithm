@@ -1,0 +1,11 @@
+# U5Interface
+- Formalization of agent411 Run425's supplied reflected U5 cycle, not a new centre discovery.
+- Lean checks the exact 124-phase normalization, physical cut ports, reflection, parity, cap, and closure data.
+- The supplied clock has 50 growth steps; total half-band counter gain is 5.
+- Exactly 16 nongrowth phases retain an explicit exterior safety obligation.
+- A positive cyclic first column beginning at 14 is kernel checked with existential incoming upper carries.
+- Seven endpoints are registered in `lean/registry.d/U5Interface.json`.
+- The concrete model extractor uses the existing `MultiCounterJunction` checker for any future full candidate.
+- No second column, complete exterior, arbitrary-stock integer return, or decimal Lychrel witness is asserted.
+- No solver exclusion or conjecture resolution is asserted.
+- Proof: `lean/P196/U5Interface/Basic.lean`; details: `reports/U5Interface.md`.
