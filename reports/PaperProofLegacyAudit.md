@@ -48,6 +48,15 @@ corollaries retaining the local intermediate-step obligation. Simple cycle
 sums are scoped to a global permutation: constant transient inputs contribute
 to the general matrix drift. Least global order/LCM computation remains separate.
 
+`P196.PaperThreeRun` completes REPORT_207 207.1–207.2: maximal-run decomposition,
+all seven exact carry cases with boundary widths, the complete successor
+survivor iff, second-step escape, the canonical ordinary-integer bridge,
+every-three-state recurrence, exact floor(N/3) counting, unshifted lower-density
+one-third inequalities, and eventual three-run-template exclusion. Its literal
+47770/1990/158 controls also formalize 207.5, including profiles, carry words,
+and first palindrome times. Density optimality and separated-return exclusion
+remain unclaimed.
+
 The existing base-11/17/26 certificates and the old equation-only rigidity theorem
 remain unchanged. None of these results proves decimal Lychrel existence.
 
@@ -74,9 +83,9 @@ remain unchanged. None of these results proves decimal Lychrel existence.
 | REPORT_206, §2 palindrome criterion and §6 erosion lemma | `Foundations/LychrelDigitSums`, `Agent1PeriodicEighteenReturn/RunAncestry`, `Drafts/Agent7RunPopulationRenewal/AncestryExtinction` | Existing results; no duplicate formalization needed. |
 | REPORT_206, §3.5 high-center inequalities; §§4–5 carry frequency and escape; §6.3 finite high-center lifetime; §7 recurring low centers | Newly covered by `PaperLowCenters`: `high_center_step`, `four_step_nonoverflow`, `five_step_overflow`, `center_eighteen_exit_bound`, `high_center_six_bound`, `high_odd_center_five_bound`, `saturated_center_low_bound`, and `ordinary_low_centers_recur`; ordinary canonical integer endpoints also prove all three numerical bounds. | The broad recurrence, stated six/five-step and 5r+6 bounds, permanent-high-center obstruction, and odd low middle-digit corollary are complete. §3's separate exact case formulas are not individually exposed by these endpoints. |
 | REPORT_206, §§8–9 stronger-claim counterexamples and isolated-center one-step safety | The general next-palindrome criterion already exists. | Check exact witness computations; the special criterion should be a corollary, not a new incompatible semantics. |
-| REPORT_207, 207.1–207.2 three-run escape and orbit/template consequences | No full registered match established. | Open: all seven carry cases, boundary widths, exact survivor classification, and second-step escape. |
+| REPORT_207, 207.1–207.2 three-run escape and orbit/template consequences | `PaperThreeRun` derives maximal-run decomposition, proves all seven exact carry cases and boundary widths, gives `three_survivor_iff` and `ordinary_two_step_escape`, and proves actual every-three-state visits, literal duplicate-free visit counts at least floor(N/3), unshifted lower density at least one third, and `no_eventual_three_run_orbit`. | Complete universal statements at full ordinary/canonical semantics. No claim of density optimality, exclusion based only on long-band count, or obstruction at separated return times. |
 | REPORT_207, 207.3–207.4 parity/asymmetry and consecutive-even profiles | `PaperEvenProfiles` proves per-column no-overflow parity/asymmetry equivalence, consecutive-even-profile palindromicity for actual integers, and the exact overflow/odd-exterior predecessor restriction. Its actual orbit counts and canonical decimal lengths give E ≤ growth and 2E ≤ period under the stated endpoint phase repetition. | Complete universal claims in §§4–5; exact actual-width and canonical-representation bridges included. Overlaps REPORT_220 Theorem 5. No three-run escape classification or template witness is claimed. |
-| REPORT_207, 207.5 sharp examples | Finite witnesses only. | Separate their evaluation from the universal claims. |
+| REPORT_207, 207.5 sharp examples | `PaperThreeRun.one_step_bound_sharp`, `width_five_bound_sharp`, and `isolated_even_control` kernel-check exact ordinary segments, complete profiles, run counts, all three 158 carry words, and first palindrome times. | The two-step and width-five sharpness controls and isolated-even example are complete. The report's unrelated 1000-step consistency replays are not used as proofs. |
 | REPORT_208, §4.1 checker feasibility; §5.2 interface length ≥3 | `CertificateBounds208` and `CertificateInterface208` | Already formalized. |
 | REPORT_208, §4.2 componentwise least bounds and 2P ceiling | Generic max-prefix-deficit reserve theorem in `Agent205InterfaceGrowth` | Exact original-checker ceiling still requires its local increment bound. |
 | REPORT_208, §6 signed transfers; §7 independent phases | `Agent218CertificateAudit/TemplateReframe` gives common padding identities and a local witness. | Open: complete existential-equivalence proof for all signed transfers; new independent-phase checker soundness. |
