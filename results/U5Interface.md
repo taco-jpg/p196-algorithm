@@ -1,15 +1,15 @@
 # U5Interface
-- Formalization of agent411 Run425's supplied reflected U5 cycle, not a new centre discovery.
-- Lean checks the exact 124-phase normalization, physical cut ports, reflection, parity, cap, 和 closure data.
-- The supplied clock has 50 growth steps; total half-band counter gain is 5.
+- LEAN-VERIFIED formalization of agent411 Run425's supplied reflected U5 cycle, with new rooted-interface lemmas.
+- Exact 124-phase bulk normalization, ports, reflection, parity, cap, 和 closure; 50 growth steps give half-band gain 5.
 - Exactly 16 nongrowth phases retain an explicit exterior safety obligation.
-- Every root column has the published raw coefficient stream beginning at 14; incoming high carries may differ.
-- Twenty-seven table/cut/root/residue endpoints are registered in `lean/registry.d/U5Interface.json`.
+- Every root column has the published raw stream beginning at 14; incoming high carries may differ.
+- The exact phase-zero second-column set is `{1,2,3}`; all 124 domains 和 three width-2 witnesses are checked.
+- Three actual root columns stay in the certified deletion-rank-zero core; phase 80 forces coefficients `(9,9,9)`.
+- No exact width-3 rooted exterior reaches any of the five cuts under this fixed clock; no guard premise is needed.
 - The 620 exact bulk-column transitions justify a common five-cut target selector.
 - Any supplied positive-width root path to a cut pads by 0..4 columns to the original cut.
 - Width-32 cyclic physical prefixes require phase-zero residues `[9,7,7,9,1]` at cuts 0..4.
-- The exact phase-zero second-column set is `{1,2,3}`; all 124 domains 和 three width-2 witnesses are Lean checked.
+- Thirty-five endpoints are registered in `lean/registry.d/U5Interface.json`.
 - The concrete model extractor uses the existing `MultiCounterJunction` checker for any future full candidate.
-- No complete exterior, arbitrary-stock integer return, or decimal Lychrel witness is asserted.
-- No solver exclusion or conjecture resolution is asserted.
-- Proof: `lean/P196/U5Interface/Basic.lean`; details: `reports/U5Interface.md`.
+- No complete exterior, arbitrary-stock integer return, unbounded-width exclusion, or decimal Lychrel witness is asserted.
+- Proof modules: `lean/P196/U5Interface/`; details: `reports/U5Interface.md`; the conjecture remains unresolved.

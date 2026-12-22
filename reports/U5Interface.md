@@ -207,3 +207,47 @@ The complete second-column module passed the official repository gate in
 147.245 seconds, including independent `lean4checker` replay 和 the axiom audit
 of all 27 registered U5 endpoints. Peak child RSS was 3,857,096 KiB. Its exact
 receipt 和 full log are in `search_records/second_column_verification.*`.
+
+## Necessary third-column core 和 an exact width-three obstruction
+
+`P196.U5Interface.ThirdColumn` derives its local pair-state transition from
+three actual ordinary-decimal `ColumnStep`s beginning at the root. It imports
+the unique first coefficient stream 和 the proved second-column domains.
+The saved finite graph has 6,916 phase/pair states 和 10,963 legal incoming-carry
+choices. In/out dead-end pruning removes 6,038 states, leaving 878 necessary
+core states. The count is independently audited against the saved table;
+survival is not asserted to imply membership in a 124-step cyclic path.
+
+The Lean certificate attaches a positive deletion rank 和 a direction to each
+removed state. An outgoing deletion has only earlier, positively ranked
+successors; an incoming deletion has only earlier, positively ranked
+predecessors. Thirty-one small phase blocks check these arithmetic conditions.
+Strong induction, following the appropriate actual cyclic neighbor, then
+proves `three_columns_core`: every actual path has rank zero at every phase.
+This proof uses the physical column hypotheses 和 both temporal neighbors;
+it does not assume that an external pruning program was correct.
+
+At phase 80 the core 和 root equations force all three coefficients to be 9.
+That phase grows. The ordinary carry equations therefore force the inner port
+`(low,high,lag) = (0,1,0)`. The five target ports at that same phase are
+`(0,0,1)`, `(0,1,2)`, `(1,1,8)`, `(1,1,3)`, 和 `(1,0,7)`.
+None matches. The registered endpoint `no_width_three_cut` proves
+`¬ Reachable U5Cuts.growth 3 (U5Cuts.cut j)` for every `j : Fin 5`.
+This excludes exactly width three under the supplied 124-phase clock.
+It requires no exterior-guard hypothesis 和 makes no statement about wider
+exteriors or other clocks.
+
+The unchanged finite data 和 calculation source are `u5_f3_graph.json` 和
+`u5_f3_graph.py`. Their original pending-proof status field is retained as
+provenance. The accompanying Lean source provides the mathematical result.
+The independent audit checked all 13,832 local carry trials, all saved edge
+choices 和 ranks, 和 the guard-free port specialization. Its original exact
+width-three target-graph controls remain archived; the formal exclusion uses
+the smaller single-phase obstruction instead of five target-rank tables.
+
+The official changed-file gate passed in 146.796 seconds,
+with peak child RSS 2,182,360 KiB. The completed module was independently
+replayed by `lean4checker`; all 35 registered U5 endpoints passed the axiom
+audit. `search_records/third_column_verification.json` 和 its adjacent log
+record the exact gate. `search_records/audits/f3_lean_audit_receipt.json`
+pins the independent semantic review to the same frozen Lean source.

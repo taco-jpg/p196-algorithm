@@ -222,3 +222,23 @@ proof; its bytes are preserved, with the completed Lean receipt stored separatel
 The frozen driver installs each transport name only once. Future F3 clauses are
 not silently injected through that already-consumed name. Any later modification
 must preserve an explicit, reviewable relation between the live query 和 its records.
+# Third-column certificate 和 retained width-32 search status
+
+The separate `u5_f3_graph.py` calculation consumes the existing first stream
+和 second-column domains without repeating either computation. Its unchanged
+output is `u5_f3_graph.json`; the command 和 independent audit records are
+under `search_records/`. `P196.U5Interface.ThirdColumn` certifies the necessary
+three-column core 和 the exact width-three incompatibility with all five cuts.
+The Lean proof uses a common phase-80 port obstruction, with no safety-guard
+premise. This supplies no exclusion at any greater width.
+
+The retained width-32 solver's epoch 1 returned `UNKNOWN` after 603.369 seconds,
+following epoch 0's 604.916 seconds. The same solver retained its learned
+clauses while adding the previously verified modulo-11/F2 bundle. Its current
+formula has 546,715 variables 和 3,261,464 clauses. The immutable epoch-1 record
+is `search_records/u5_multicut_suffix_w32.epoch1.json`, SHA-256
+`01573cade346237c63299b433b651b7b861da8a26a69ed0fe91c034d85237b26`.
+The adjacent archive record states the exact live-session pause status at
+capture. Learned memory itself is not serialized by the JSON record.
+Neither epoch supplies a complete exterior or a mathematical exclusion.
+
