@@ -245,6 +245,21 @@ class Inst:
             for i in range(aS, min(len(s.R[S]), s.M[S])): E.fix(Pt[i][s.R[S][i]])
         lim = s.M[S] if prefix_k is None else min(prefix_k, s.M[S])
         LS = len(s.cS); midS = (LS - 1) // 2 if LS % 2 else None
+        # The omitted columns have known physical values too.  Enforce the
+        # requested target there, respecting planted / partial / free targets.
+        for i in range(min(aS, lim)):
+            known = s.R[S][i]
+            if planted is not None:
+                want = planted[i]
+            elif i < s.H1:
+                want = s.half1[i]
+            else:
+                j = i - s.H1; spec = s.cS[j]
+                if spec is None: continue
+                if isinstance(spec, tuple):
+                    E.fix(freevar(spec[1], j == midS)[known]); continue
+                want = spec
+            if known != want: E.cl.append([])
         for i in range(aS, lim):
             if planted is not None:
                 E.fix(Pt[i][planted[i]]); continue
