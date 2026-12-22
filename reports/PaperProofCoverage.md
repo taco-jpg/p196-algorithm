@@ -87,7 +87,8 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperTemplateDecision](../lean/registry.d/PaperTemplateDecision.json) | 6 | 32 |
 | [PaperCentreAbstraction](../lean/registry.d/PaperCentreAbstraction.json) | 7 | 29 |
 | [PaperPairSourceClosure](../lean/registry.d/PaperPairSourceClosure.json) | 8 | 40 |
-| **Total** | **526** | **2057** |
+| [PaperCompanionRuns](../lean/registry.d/PaperCompanionRuns.json) | 8 | 31 |
+| **Total** | **534** | **2088** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
