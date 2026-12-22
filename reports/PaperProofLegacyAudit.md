@@ -63,7 +63,7 @@ normalization, every boundary case, the ordinary numeric bridge, arbitrary
 power-of-two growing returns and all-time palindrome avoidance, exact
 clean-reset iff, first non-power-base overshoot, and the decimal controls are
 formalized. REPORT_212's separate sixteen-step uniform-fixed-time nonreturn
-remains open.
+is completed by `PaperRegularNoReturn` below.
 
 `P196.PaperBulkArithmetic` completes REPORT_202 §4 and REPORT_212 §3.
 Actual quotient carries prove all constant-run cases, both reflection
@@ -74,6 +74,15 @@ labeled/unordered orders, all-time labeled return divisibility, the
 power-of-two obstruction for `b-1`, and every displayed base comparison are
 proved. These are necessary bulk conditions for finite-word returns;
 returning interfaces and decimal Lychrel existence are not inferred.
+
+`P196.PaperRegularNoReturn` completes REPORT_212 §2. Every literal digit
+row and complete carry word through time sixteen is proved uniformly in
+the parameter. Actual ordinary zero-band propagation, canonical width
+uniqueness, and the target's isolated-zero profile then prove the original
+bound `max(20,2*m-22)` and the stated sharper `max(20,2*m-23)`, including
+the no-unbounded-parameter-return corollary and explicit integer formulas.
+The theorem concerns this specific family and permits return times that
+depend on the initial parameter.
 
 The existing base-11/17/26 certificates and the old equation-only rigidity theorem
 remain unchanged. None of these results proves decimal Lychrel existence.
@@ -112,8 +121,8 @@ remain unchanged. None of these results proves decimal Lychrel existence.
 | REPORT_210, §§5–7 improved reserves, interface-free closure, finite-horizon families | Generic protected-band and palindrome results exist. | Open: sharper 3/2 and 5/3 erosion budgets, with exceptional phases and exact quantifiers; finite families are not infinite orbits. |
 | REPORT_211, §§2–4 separated-band transition/finite graph/cycle criterion/witness bound | Full next-palindrome criterion exists. | Open: complete graph abstraction and both necessity/sufficiency directions with padding guards. |
 | REPORT_211, §§5–6 short interfaces every three phases, sharp two-transition example, clipping/residue obstruction | No complete registered match established. | Open: universal short-interface claim and exact parameterized quotient counterexample. |
-| REPORT_212, §2 decimal dyadic family has no uniform fixed-time return | Finite scalar-family and affine machinery is related. | Open: sixteen symbolic transitions, zero-band finite propagation, unbounded-parameter contradiction. |
-| REPORT_212, §§3–4 and Appendix A regular general-base arithmetic | `PaperBulkArithmetic` completes §3's actual local carries, exact overflow/no-overflow boundary conditions, derived ordinary protected-band scalar path, full recurrence and least labeled/unordered period classification, and all displayed base comparisons. `PaperRegularFamily` completes §4 / Appendix A: literal W/P/Q formulas, base-two and 4a threshold cases, both overshoot middle carries, all-base clean-reset iff, arbitrary-power-of-two actual ordinary return and all-time nonpalindromicity, and the exact fifth decimal word. | Sections 3–4 and the regular-family appendix are complete. §2's sixteen-step uniform-fixed-time nonreturn is separate. Sporadic literal source-family comparison remains at its existing certificate scope. |
+| REPORT_212, §2 decimal dyadic family has no uniform fixed-time return | `PaperRegularNoReturn` completes the sixteen universal literal digit transitions, complete actual carry words and overflow itinerary, canonical representations, exact polynomial values, actual zero-interval propagation, target isolated-zero contradiction, and the full quantified original/sharper nonreturn bounds. Public endpoints include `decimal_uniform_fixed_time_no_return`, `explicit_integer_no_return`, `sharper_fixed_time_no_return`, and `no_unbounded_fixed_return`. | Complete at the stated fixed-time, unbounded-parameter scope. A time depending on the parameter, individual-seed eventual behavior, other templates, and decimal Lychrel existence are not excluded. |
+| REPORT_212, §§3–4 and Appendix A regular general-base arithmetic | `PaperBulkArithmetic` completes §3's actual local carries, exact overflow/no-overflow boundary conditions, derived ordinary protected-band scalar path, full recurrence and least labeled/unordered period classification, and all displayed base comparisons. `PaperRegularFamily` completes §4 / Appendix A: literal W/P/Q formulas, base-two and 4a threshold cases, both overshoot middle carries, all-base clean-reset iff, arbitrary-power-of-two actual ordinary return and all-time nonpalindromicity, and the exact fifth decimal word. | Sections 3–4 and the regular-family appendix are complete. §2 is covered separately by `PaperRegularNoReturn`. Sporadic literal source-family comparison remains at its existing certificate scope. |
 | REPORT_213, §§2–4 neutral reduction and base-11/17/26 certificates | `Agent213KnownBaseMechanisms/KnownBases`, `Agent120NeutralBandCalibration` | Already covered at the registered certificate scope. |
 | REPORT_213, §5 complete selected center itinerary | Previously only `Agent213.center_rigidity` assuming six Int equations | Newly covered by `Paper213.itinerary_iff` and `decimal_itinerary_impossible`; actual normalization and full carries are hypotheses. |
 | REPORT_213, §6 two specified literal transplants | Previously paper-only | Newly covered by `Paper213.transplant11_column_iff`, `transplant17_column_iff`, and exact decimal failures. |
