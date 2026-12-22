@@ -7,12 +7,13 @@ extractor and the ordinary reverse-and-add Lean certificate remain the gate.
 """
 import argparse
 import json
+import os
 import sys
 import threading
 import time
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = Path(os.environ.get('P196_REPO', str(Path(__file__).resolve().parents[3])))
 sys.path.insert(0, str(REPO / 'calculation/decimal_frontier/round13/band_census'))
 from bandsat import Enc, CT, CF
 
@@ -47,7 +48,8 @@ def root_domains(clock):
     return domains
 
 
-def build(target, width, solver='glucose4', domain_filter=True):
+def build(target, width, solver='glucose4', domain_filter=True,
+          endpoint=None, lag_constraint=None):
     E = Enc(solver=solver)
     T = target['period']
     clock = list(map(int, target['clock']))
@@ -77,8 +79,10 @@ def build(target, width, solver='glucose4', domain_filter=True):
     L, H = [], []
     guard_phases = [r['phase'] for r in target['rows'] if not r['gamma'] and max(r['bulk']) <= 9]
     for t in range(T):
-        lower = [CF] + [E.new() for _ in range(width-1)] + [bit(target['low'][t])]
-        upper = [bit(clock[t])] + [E.new() for _ in range(width-1)] + [bit(target['high'][t])]
+        end_low, end_high = endpoint(E, t) if endpoint is not None else (
+            bit(target['low'][t]), bit(target['high'][t]))
+        lower = [CF] + [E.new() for _ in range(width-1)] + [end_low]
+        upper = [bit(clock[t])] + [E.new() for _ in range(width-1)] + [end_high]
         ds, rs = [], []
         for i in range(width):
             d, r = E.varlits(10), E.varlits(10)
@@ -111,7 +115,10 @@ def build(target, width, solver='glucose4', domain_filter=True):
                         E.add([-la, -lb, X[(t+1) % T][i][a+b]])
         E.add([-X[t][0][0]])
         if clock[t]:
-            E.add([rs[-1][target['lag'][t]]])
+            if lag_constraint is None:
+                E.add([rs[-1][target['lag'][t]]])
+            else:
+                lag_constraint(E, t, rs[-1])
         if t in guard_phases:
             E.add([x for cell in X[t] for x in cell[10:]])
         L.append(lower)

@@ -69,22 +69,22 @@ runs is an endpoint of this package.
 
 ## Proof scope
 
-The four modules register fourteen endpoints. Their only foundational axioms are
+The five modules register nineteen endpoints. Their only foundational axioms are
 drawn from the repository's existing allowlist. There is no native decision
 axiom, placeholder, opaque solver assertion, or unverified imported invariant.
 The U5 cut certificate reuses this relation for its concrete periodic columns;
 an eventual complete integer still requires the existing full-cycle checker.
 
 The official changed-file verifier passed on the five new column/cut modules:
-source policy, build, independent `lean4checker` replay, 和 the27 endpoints of
-the two affected registered projects. The20 new endpoints are the14 column
-endpoints 和 the6 U5 cut endpoints. The remaining7 were already published in
+source policy, build, independent `lean4checker` replay, 和 the 27 endpoints of
+the two affected registered projects. The 20 new endpoints are the 14 column
+endpoints 和 the 6 U5 cut endpoints. The remaining 7 were already published in
 the finite U5 table. The receipt is `calculation/new_structures/U5Interface/
 cut_verification.json`.
 
 ## Exact rejected clause
 
-The archived solver interpretation is explicitly invalid. Its85-conjunct
+The archived solver interpretation is explicitly invalid. Its 85-conjunct
 interpretation includes the exact top-level clause `(not D)`, where `D` is
 `started`. `RejectedStartedClause.lean` translates this single literal clause,
 kernel-checks its rejection of the known destination, 和 proves
@@ -97,3 +97,29 @@ SHA-256 provenance. The complete SMT AST extraction remains an explicit external
 step; Lean proves the translated clause's consequence without claiming to parse
 the full solver file. The archived model must never be used as a certificate of
 unreachability.
+
+## Open temporal-window projection
+
+`TemporalWindow.lean` proves that each exact cyclic column projects to an open
+window starting at any temporal phase. A window with `w` phases retains `w+1`
+coefficient values; its two temporal endpoints are not identified. Rooted
+finite-width reachability projects with the positive first-column requirement.
+
+The forward-invariant theorem makes every proved root-containing window
+invariant necessary for an actual cyclic path. The backward theorem permits
+a predicate containing any union of target interfaces. Its indexed version,
+`cyclic_completion_passes_window_distance`, states the precise width condition:
+if one open step maps acceptance with `r` columns remaining backwards to
+acceptance with `r+1` columns remaining, then a full completion of length `k`
+from an endpoint accepted at zero must satisfy acceptance at `k` at its start.
+This is the mathematical projection used by the target-distance filters.
+
+The generic theorem does not certify the generated BFS tables, BDD translation,
+or a particular solver run. Those computations receive separate independent
+audits, 和 a successful integer candidate must still pass the complete Lean
+MState/MEdge certificate. No absence result is inferred from a timeout.
+
+The temporal-window extension independently passed the official changed-file
+verifier, including `lean4checker` replay 和 all 19 registered endpoints, in
+43.247 seconds. The exact receipt 和 verification log are preserved in
+`calculation/new_structures/U5Interface/search_records/`.

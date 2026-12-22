@@ -4,7 +4,9 @@
 - Generic width induction requires proved initiation, preservation, 和 target exclusion.
 - The known period72 column `[10,1,2,5]^18` is formally reachable from the physical root.
 - Every valid inductive invariant must accept that control destination.
-- Fourteen endpoints are registered across four Lean modules.
+- Nineteen endpoints are registered across five Lean modules.
+- Cyclic paths project soundly to open temporal windows at any starting phase.
+- An indexed backward predicate certifies the exact remaining-column necessity.
 - The exact rejected `not started` clause is kernel-proved incompatible with induction from the root.
 - No concrete unbounded exclusion, complete exterior, or decimal Lychrel integer is claimed.
 - Proof: `lean/P196/DecimalColumnEncoding/`; report: `reports/DecimalColumnEncoding.md`.

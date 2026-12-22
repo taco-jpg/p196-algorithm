@@ -36,3 +36,8 @@ compile in Lean and pass the repository's official verification and independent
 kernel replay. The emitted full `mcycleOK` proof is the acceptance gate.
 
 No complete exterior candidate or all-time integer certificate is supplied here.
+
+The five-cut selector, audited temporal-window filters, retained-solver controls,
+和 exact unresolved search records are documented in [SEARCH.md](SEARCH.md).
+Their generic projection theorems are registered in
+`P196.DecimalColumnEncoding.TemporalWindow`.
