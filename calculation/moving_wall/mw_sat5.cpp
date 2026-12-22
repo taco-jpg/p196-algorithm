@@ -530,7 +530,9 @@ static StripResult encode_strip_dp(
         } else if (!left_free) {
             int sg = 0; while (lbgl(s, L[s] - 1 - sg) == b - 1) sg++;
             for (int c = 0; c <= L[s]; c++) almask[s][c] = 1u << lbga(s, c);
-            for (int c = 0; c <= L[s] - sg; c++) bemask[s][c] = 1u << lbgb(s, c);
+            // The nonnine at L-sg-1 resets B(L-sg-1); B(L-sg) remains free.
+            // Full next-row equations recover any stronger phase-specific forcing.
+            for (int c = 0; c < L[s] - sg; c++) bemask[s][c] = 1u << lbgb(s, c);
         }
         if (!right_free) {
             int sg = 0; while (rbgl(s, R[s] + sg) == b - 1) sg++;
