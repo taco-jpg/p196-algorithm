@@ -1,0 +1,99 @@
+# Legacy paper-proof coverage audit
+
+Scope: the 20 reports listed in the final section of `RESULTS.md` at baseline
+`9959500fc224934d808725feff52f5175b6bdf1d`. This inventory covers those reports,
+not the hundreds of later `results/` notes. A report title is not a theorem count.
+Repeated claims are grouped below; importing an existing result is preferable to
+reproving it. “Open” means this audit has not matched the complete paper statement
+to a registered Lean endpoint. It does not mean no relevant supporting lemma exists.
+Computed finite replays are not proofs of the corresponding unbounded statement.
+
+## Completed missing statements in this change
+
+`P196.Paper213.CenterItinerary` closes REPORT_213 §5's missing bridge from the
+actual four `Agent120.Neutral.norm` computations, exact complete carry words,
+and prescribed insertion/return alignment to the existing integer equation
+solver. Its endpoint states the exact parameter iff, with a checked base-26
+positive witness. `P196.Paper213.Representation` formalizes §6's prescribed
+transplanted columns and §7's neutral-symbol counting obstruction for arbitrary
+interleavings of fixed blocks and nonneutral constant runs.
+
+`P196.PaperLowCenters` proves REPORT_206's recurring-low-center theorem for
+every ordinary positive integer orbit, with the stated six-step, odd-width
+five-step, and saturated-run `5r+6` bounds. Its actual central-ancestry bridge
+prevents an extinct run from being silently replaced by a new center run.
+The complete arithmetic schedule hypotheses are derived from actual carries,
+center inequalities, width parity, and the existing width potentials.
+
+The existing base-11/17/26 certificates and the old equation-only rigidity theorem
+remain unchanged. None of these results proves decimal Lychrel existence.
+
+## Claim-by-claim map of the listed reports
+
+| Source and paper claims | Existing complete formal coverage | Missing or separate obligations |
+|---|---|---|
+| REPORT_201, 201.1 exact raw template links | Original `Agent2SaturatedProfile/TemplateStep` formulas | Preserve exact original checker semantics in any new bounded graph construction. |
+| REPORT_201, 201.2 finite control graph; 201.4 closed-walk bound; 201.5 finite decision; 201.5a empty blocks | Related certificate accounting and exterior escape theorems exist. | Open: complete graph enumeration, correspondence, stated witness bound, and decision procedure as one theorem. |
+| REPORT_201, 201.3 cyclic thresholds | `CertificateBounds208/BoundSynthesis`, `Agent205InterfaceGrowth/CyclicGuards`, `Agent218CertificateAudit/ThresholdFeasibility` | Reuse these results; do not create duplicate threshold criteria. |
+| REPORT_201, 201.6 general bounded uniform-translation templates; 201.7 finite arithmetic graph; 201.8 independent cap obstruction | Generic affine normalization/return modules exist. | Open: the paper's full uniform-translation graph and exact fixed-cap counterexample family. |
+| REPORT_202, §§1–3 nonneutral refolding, pure-to-pure transitions, sharp general-base escape | Decimal carry/phase primitives already exist. | Open: general-base complete pure-profile classification and sharp escape, including ordinary witnesses. |
+| REPORT_202, §§4–5 recurrent bulk arithmetic and regular doubling/reset forces power-of-two base | Decimal phase classification is already in `Drafts/D20261015Agent3ComplementaryBulkBulkPhase`. | Open: arbitrary-base statement and exact regular itinerary bridge. |
+| REPORT_203, carry-neutral insertion and base-11/17/26 returns | Neutral checker soundness and certificates in `Agent213KnownBaseMechanisms`; generic neutral normalization in `Agent120NeutralBandCalibration`. | Check literal family equivalence before calling all of the report covered. |
+| REPORT_203, R/O/C regular family, reset restriction, decimal overshoot | Related old power-of-two certificate modules exist. | Open: precise symbolic family/carry-table correspondence; overlaps REPORT_202 and REPORT_212. |
+| REPORT_203, F/G/H critical symbols and sporadic centers | Neutral propagation primitive exists; Paper213 supplies neutral representation count and selected center itinerary. | The counted representation theorem is now covered in its stated bounded-block scope; other carry schedules remain outside it. |
+| REPORT_204, 1–3 periodic block maps, arbitrary-period anchored fixed points, full period-two bulk cycles | `PaperBulkFixedPoints` proves the arbitrary-period aligned fixed-point full iff. `PaperTwoCell` proves all-base two-cell carry existence, nonneutral uniqueness, exact normalization, overflow collapse, uniform invariance, and the returning-cycle obstruction. `PaperTwoCell.DecimalCycles` classifies all 90 nonuniform recurrent decimal rows into exactly three ten-cycles and two thirty-cycles, with actual carry edges and arbitrary-length return divisibility. | Covered fixed-point iff and nonuniform two-cell temporal classification. General arbitrary-period cyclic carry correspondence and uniform temporal cycles are not supplied by these new modules. Overlaps REPORT_214 §§2–4. |
+| REPORT_204, 4–5 finite-template period-two obstruction and mixed-carry necessity | No complete registered match established. | Open: the quantified constant-piece bound and arbitrary-period integer-divisibility argument. |
+| REPORT_204, 6–8 period-three/four examples, width accounting, failed embeddings | Generic length/overflow accounting exists. | Separate finite bulk certificates and actual embedding counterexamples from general alignment theorems. |
+| REPORT_205, A multiband charge | Two-band exterior/interface charge laws exist, including `Drafts/Agent412Agent412`. | Open: arbitrary-number-of-bands carry bookkeeping and gain quantization. Overlaps REPORT_215 §§2–4. |
+| REPORT_205, B and B.1 cyclic guard elimination | `Agent205InterfaceGrowth/CyclicGuards` and `CertificateBounds208` | Already formalized; B.2 negative local increments are permitted by the generic signed-increment theorem. |
+| REPORT_205, C/C.1 affine independent-run return and permutation guards | Generic scalar affine-return modules exist. | Open: full matrix classification and per-permutation-cycle guard criterion. Overlaps REPORT_215 §§5–6. |
+| REPORT_205, D1–D7 exact rewrite, carry memory, reflection, repeated/homogeneous interfaces, finite dictionary, complement-reflection zero growth | Constant normalization and some exterior nonlocality/erasure primitives exist. | Open: each whole-interface statement with its isolation hypotheses. Do not drop those hypotheses. |
+| REPORT_206, §2 palindrome criterion and §6 erosion lemma | `Foundations/LychrelDigitSums`, `Agent1PeriodicEighteenReturn/RunAncestry`, `Drafts/Agent7RunPopulationRenewal/AncestryExtinction` | Existing results; no duplicate formalization needed. |
+| REPORT_206, §3.5 high-center inequalities; §§4–5 carry frequency and escape; §6.3 finite high-center lifetime; §7 recurring low centers | Newly covered by `PaperLowCenters`: `high_center_step`, `four_step_nonoverflow`, `five_step_overflow`, `center_eighteen_exit_bound`, `high_center_six_bound`, `high_odd_center_five_bound`, `saturated_center_low_bound`, and `ordinary_low_centers_recur`; ordinary canonical integer endpoints also prove all three numerical bounds. | The broad recurrence, stated six/five-step and 5r+6 bounds, permanent-high-center obstruction, and odd low middle-digit corollary are complete. §3's separate exact case formulas are not individually exposed by these endpoints. |
+| REPORT_206, §§8–9 stronger-claim counterexamples and isolated-center one-step safety | The general next-palindrome criterion already exists. | Check exact witness computations; the special criterion should be a corollary, not a new incompatible semantics. |
+| REPORT_207, 207.1–207.2 three-run escape and orbit/template consequences | No full registered match established. | Open: all seven carry cases, boundary widths, exact survivor classification, and second-step escape. |
+| REPORT_207, 207.3–207.4 parity/asymmetry and consecutive-even profiles | `PaperEvenProfiles` proves per-column no-overflow parity/asymmetry equivalence, consecutive-even-profile palindromicity for actual integers, and the exact overflow/odd-exterior predecessor restriction. Its actual orbit counts and canonical decimal lengths give E ≤ growth and 2E ≤ period under the stated endpoint phase repetition. | Complete universal claims in §§4–5; exact actual-width and canonical-representation bridges included. Overlaps REPORT_220 Theorem 5. No three-run escape classification or template witness is claimed. |
+| REPORT_207, 207.5 sharp examples | Finite witnesses only. | Separate their evaluation from the universal claims. |
+| REPORT_208, §4.1 checker feasibility; §5.2 interface length ≥3 | `CertificateBounds208` and `CertificateInterface208` | Already formalized. |
+| REPORT_208, §4.2 componentwise least bounds and 2P ceiling | Generic max-prefix-deficit reserve theorem in `Agent205InterfaceGrowth` | Exact original-checker ceiling still requires its local increment bound. |
+| REPORT_208, §6 signed transfers; §7 independent phases | `Agent218CertificateAudit/TemplateReframe` gives common padding identities and a local witness. | Open: complete existential-equivalence proof for all signed transfers; new independent-phase checker soundness. |
+| REPORT_209, §§3–6 arbitrary-time constant bands, binary reference, finite block-code obstruction, charge condition | Existing arithmetic/carry and binary certificate modules are supporting facts. | Open: exact uniform-block-code theorem and all degenerate parameter cases. |
+| REPORT_210, §§2–4 carry/run/interface algebra and bulk phases | Many primitives in `Agent120NeutralBandCalibration`, original `TemplateStep`, `Agent105NormalizeReview`, and decimal phase module. | Whole-word boundaries and critical-symbol cases must be matched exactly, not inferred from titles. |
+| REPORT_210, §§5–7 improved reserves, interface-free closure, finite-horizon families | Generic protected-band and palindrome results exist. | Open: sharper 3/2 and 5/3 erosion budgets, with exceptional phases and exact quantifiers; finite families are not infinite orbits. |
+| REPORT_211, §§2–4 separated-band transition/finite graph/cycle criterion/witness bound | Full next-palindrome criterion exists. | Open: complete graph abstraction and both necessity/sufficiency directions with padding guards. |
+| REPORT_211, §§5–6 short interfaces every three phases, sharp two-transition example, clipping/residue obstruction | No complete registered match established. | Open: universal short-interface claim and exact parameterized quotient counterexample. |
+| REPORT_212, §2 decimal dyadic family has no uniform fixed-time return | Finite scalar-family and affine machinery is related. | Open: sixteen symbolic transitions, zero-band finite propagation, unbounded-parameter contradiction. |
+| REPORT_212, §§3–4 and Appendix A regular general-base arithmetic | Overlaps REPORT_202/203; base-specific certificate controls exist. | Deduplicate the full family transition and power-of-two reset proof. |
+| REPORT_213, §§2–4 neutral reduction and base-11/17/26 certificates | `Agent213KnownBaseMechanisms/KnownBases`, `Agent120NeutralBandCalibration` | Already covered at the registered certificate scope. |
+| REPORT_213, §5 complete selected center itinerary | Previously only `Agent213.center_rigidity` assuming six Int equations | Newly covered by `Paper213.itinerary_iff` and `decimal_itinerary_impossible`; actual normalization and full carries are hypotheses. |
+| REPORT_213, §6 two specified literal transplants | Previously paper-only | Newly covered by `Paper213.transplant11_column_iff`, `transplant17_column_iff`, and exact decimal failures. |
+| REPORT_213, §7 neutral-symbol bounded representation | Previously paper-only | Newly covered by `Paper213.no_bounded_representation_family` and `no_bounded_two_neutral_bands`. |
+| REPORT_214, §§2–4 bulk maps, fixed points, period-two classification | Same overlap cluster as REPORT_204; `PaperBulkFixedPoints` covers the arbitrary-period aligned fixed-point full iff, and `PaperTwoCell` covers actual two-cell carries, overflow collapse/invariance, and the complete nonuniform decimal temporal-cycle classification with all-time return divisibility. | Finite-template constant-piece bounds, uniform temporal cycles, and general arbitrary-period cyclic carry correspondence remain separate obligations. |
+| REPORT_214, §§5–6 forced-overflow period-three/four examples, actual-clock restrictions, failed extensions | Local scalar/strip lemmas exist. | Open: exact periodic examples and complete quantified classification in the stated scopes. |
+| REPORT_215, §§2–4 multiband transitions/residues/growth budgets | Two-band charge and gain accounting exist. | Open: arbitrary-band bridge and sharp suffix-gain arithmetic. Same workstream as REPORT_205 A. |
+| REPORT_215, §§5–6 interface guards/affine returns | Cyclic guards already formalized. | Open: general integer-affine matrix classification; do not assume the desired permutation form. |
+| REPORT_216, Theorem 1 palindrome criterion | `DecimalDigits.step_palindrome_iff` | Already formalized. |
+| REPORT_216, Theorems 2–3 29 states/188 realizable center transitions/two closure rounds | Exact center equations and particular local cases exist. | Open: full abstraction soundness, realization of every listed edge, complete safety fixed-point calculation. |
+| REPORT_216, Theorems 4–6 companion-run renewal, growth balance, palindrome counterexample | Extreme 0/18-run ancestry already exists. | Open: all companion alphabets and exact centered maximal-run statement; finite 2119 witness is a separate control. |
+| REPORT_218, §§3–5 thresholds/reframing/six-phase strip counterexample | `Agent218CertificateAudit` | Already formalized at explicit registered scope. |
+| REPORT_218, §2 saturated 6↔12 certificate exclusion | Existing prefix saturation and strip obstruction are supporting lemmas. | Open: common fixed-cut bridge to actual accepted certificate and final strict 2Γ<P endpoint. |
+| REPORT_219, §§2–3 two-ended extension and boundary dynamics | Exterior framework and finite-history realizability exist. | Open: exact singular boundary and claimed infinite boundary trajectory statement; no finite integer follows merely from inverse limits. |
+| REPORT_219, §§4–5 bounded-gap saturated-center return/finite-center endpoint system | Existing central-run ancestry and charge identities support the proof. | Open: full bounded-gap obstruction, one-digit-end case, and return congruences. |
+| REPORT_219, §6 binary embedding obstructions | Overlaps REPORT_209 | Match exact coding assumptions and finite counterexamples once. |
+| REPORT_220, Theorems 1–4 carry/run/refolding/nonneutral whole-word algebra | Substantial existing primitive coverage, as in REPORT_210 | Full boundary formulas and exact protected-core statements need statement-level matching. |
+| REPORT_220, Theorem 5 consecutive all-even profiles | `PaperEvenProfiles.even_successor_iff_small` proves the complete iff for actual ordinary integers: under an even source profile, the successor is even iff all source coefficients are at most eight; this is also equivalent to palindromic output. | Covered, together with REPORT_207 207.3–207.4 and exact canonical/overflow semantics. |
+| REPORT_220, Theorems 6–8 critical center, neutral-spacer erosion/absorption budget, exact examples | Neutral propagation and central extreme-run primitives exist. | Open: complete arbitrary-length budget and scoped obstruction. |
+| REPORT_DECIMAL_FRONTIER, §1 theory | Existing various exterior scalar/prefix bounds are related. | Open: arbitrary-base exterior density 2G≤p≤bitlen(b)G, full mod-(b−1) charge law and e-word divisibility, first-column NFA filter. |
+| REPORT_DECIMAL_FRONTIER, census/center/lattice/hybrid numerical findings | Explicitly COMPUTED or conditional; base-13 absorbing and base-9 lattice certificates separately formalized | Do not relabel capped searches or unverified transducer reductions as Lean theorems. |
+
+## Cautions affecting completion accounting
+
+* The final `RESULTS.md` sentence saying none of these reports is Lean-verified is
+  stale for portions of REPORT_205/206/208/213/218. Read endpoint statements.
+* A theorem that assumes the final extracted arithmetic equations does not cover
+  the physical carry-to-equation bridge; Paper213 fixes exactly one such case.
+* Conditional format soundness does not instantiate a decimal certificate.
+* All bounded replay statements retain their finite horizon, even if uniform in
+  an unbounded width or repeat parameter.
+* This audit has not falsified any of the listed 20 report statements. Open entries
+  remain proof obligations; their correctness is not certified by this inventory.

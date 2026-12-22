@@ -1,0 +1,730 @@
+# Paper-proof source inventory and conversion coverage
+
+Baseline: `9959500fc224934d808725feff52f5175b6bdf1d`. Snapshot: 479 result notes; 292 contain the literal label `PAPER PROOF`; 382 Markdown reports; 310 existing registered Lean projects. These are file counts, not counts of distinct proved theorems.
+
+This is an inventory of labeled result notes and report sources, not a declaration that all paper proofs have been formalized. A single note may mix proved reductions, finite computations, open obligations, and stale statements. A matching project name or text reference is not proof of semantic coverage. Original notes are preserved.
+
+Newly formalized subsets below have their exact scope and theorem endpoints in the corresponding `lean/registry.d/Paper*.json` fragment. Status refers only to that explicit subset. Rows marked **Unmapped** require theorem-by-theorem comparison and formalization; they must not be counted as verified.
+
+## Registered conversion bundles
+
+The following bundles contain exact registered statements, not counts of independent major theorems. Every listed source retains the scope described in its registry fragment. They include constructive ordinary-orbit results, actual carry-to-integer bridges, necessary-condition obstructions, and complete finite bulk classifications; they do not constitute a decimal Lychrel existence proof.
+
+| Bundle and exact endpoint registry | Lean modules | Registered endpoints |
+|---|---:|---:|
+| [Paper213](../lean/registry.d/Paper213.json) | 2 | 16 |
+| [PaperBulkFixedPoints](../lean/registry.d/PaperBulkFixedPoints.json) | 1 | 11 |
+| [PaperCarryBaseChange](../lean/registry.d/PaperCarryBaseChange.json) | 1 | 17 |
+| [PaperCarryCentralizer](../lean/registry.d/PaperCarryCentralizer.json) | 4 | 20 |
+| [PaperEvenProfiles](../lean/registry.d/PaperEvenProfiles.json) | 2 | 25 |
+| [PaperExtremeIsolation](../lean/registry.d/PaperExtremeIsolation.json) | 1 | 9 |
+| [PaperLength](../lean/registry.d/PaperLength.json) | 2 | 17 |
+| [PaperLowCenters](../lean/registry.d/PaperLowCenters.json) | 4 | 28 |
+| [PaperMod11](../lean/registry.d/PaperMod11.json) | 3 | 18 |
+| [PaperRootedSymmetry](../lean/registry.d/PaperRootedSymmetry.json) | 4 | 25 |
+| [PaperTwoCell](../lean/registry.d/PaperTwoCell.json) | 2 | 28 |
+| [PaperX07Renewal](../lean/registry.d/PaperX07Renewal.json) | 6 | 20 |
+| [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
+| **Total** | **34** | **242** |
+
+For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md).
+
+## Sources with known corrections
+
+- `AgentX11QuadraticRotationSheets`: the original edge check omitted the final carry condition. Use `AgentV05X11EndpointCarryCorrection` and `reports/audit_2026-10-28/AUDIT_X11-X20.md`; do not port the original unsound checker.
+- `AgentY13FirstExitRepunitRigidity`: use the repaired current report. The older broad repunit-interval claim is refuted by `reports/synthesis_2026-10-31/Y13_CORRECTION.md`; the current claim is about actual X07 exits.
+- `AgentY13X07Renewal`: the full eleven-addition doubling existence theorem for every even `h >= 42`, including actual guarded input construction, the first exit, exact numeric endpoint and nonpalindromicity through both endpoints, is formalized in `PaperX07Renewal`. Its separate three-addition rigidity/shortest-return classification and Sections 6–7 predecessor exclusions remain unformalized here.
+- `AgentX28BinaryGaugeAvalanche20k`: the exact coboundary formula is formalized; when k=1 the correction vanishes regardless of carry changes, so the prose iff requires k>1.
+- `AgentR33P12Mod11ParityCorrection`: even symmetric centres have zero alternating charge; applying an odd-centre filter to them is invalid.
+
+## Labeled result notes
+
+| Source | Formalization status | Pre-existing registry reference hints |
+|---|---|---|
+| [AC46UniversalShortCentreNoReturn](../results/AC46UniversalShortCentreNoReturn.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent10F2G01InfiniteFamily](../results/Agent10F2G01InfiniteFamily.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent10F2G01LinearDecision](../results/Agent10F2G01LinearDecision.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent10F2G01Mod3](../results/Agent10F2G01Mod3.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent10F2OddBaseG01](../results/Agent10F2OddBaseG01.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent10G01SharpWidth](../results/Agent10G01SharpWidth.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent11E2P48M4Charge](../results/Agent11E2P48M4Charge.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent12AdjacentOnesFamilyNoGo](../results/Agent12AdjacentOnesFamilyNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent12FifthColumnAllK](../results/Agent12FifthColumnAllK.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent12ForbiddenNecklaces32](../results/Agent12ForbiddenNecklaces32.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent12FourthColumnAllK](../results/Agent12FourthColumnAllK.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent12RootFactorBasis](../results/Agent12RootFactorBasis.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent12RootRunObstruction](../results/Agent12RootRunObstruction.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent12SixthColumnNoGoAllK](../results/Agent12SixthColumnNoGoAllK.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent12ThreeColumnAllK](../results/Agent12ThreeColumnAllK.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent12TripleOnesRoot](../results/Agent12TripleOnesRoot.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent13TernaryNeutralClosure](../results/Agent13TernaryNeutralClosure.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent13TernaryOverflowObstruction](../results/Agent13TernaryOverflowObstruction.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent13TernaryP8PhaseReturn](../results/Agent13TernaryP8PhaseReturn.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent13TernaryP8Rotation](../results/Agent13TernaryP8Rotation.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent14ChargeSaturation](../results/Agent14ChargeSaturation.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent14ComplementTwist](../results/Agent14ComplementTwist.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent14OneCarryFlipRigidity](../results/Agent14OneCarryFlipRigidity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent14P8FixedCarryRigidity](../results/Agent14P8FixedCarryRigidity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent14ParityFlip](../results/Agent14ParityFlip.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent16DiagonalInteriorDead](../results/Agent16DiagonalInteriorDead.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent16F2Base4RootClassification](../results/Agent16F2Base4RootClassification.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent16F2ExactIntervalPreimage](../results/Agent16F2ExactIntervalPreimage.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent16F2FixedBase4AllBase](../results/Agent16F2FixedBase4AllBase.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent16F2ParametricRootFamily](../results/Agent16F2ParametricRootFamily.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent16F2Repeated101100](../results/Agent16F2Repeated101100.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent16F2RepeatedSecondNoGo](../results/Agent16F2RepeatedSecondNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent16F2TwoColumnFamily](../results/Agent16F2TwoColumnFamily.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent16F2ZeroPartnerReset](../results/Agent16F2ZeroPartnerReset.md) | Reset, every-q threshold and sharp witnesses against existing TStep: PaperZeroPartnerReset. No all-r reachability/exhaustiveness claim. | None detected by exact-name search. |
+| [Agent19FiniteCorePumping](../results/Agent19FiniteCorePumping.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent19SharpCycleBudget](../results/Agent19SharpCycleBudget.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent1P8Ref80Lift](../results/Agent1P8Ref80Lift.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3BulkLinearCharges](../results/Agent3BulkLinearCharges.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3CentreBoundaryFlux](../results/Agent3CentreBoundaryFlux.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3CubicParityNoGo](../results/Agent3CubicParityNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3FiveCellPhaseCovariance](../results/Agent3FiveCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3FourCellBoundaryTransport](../results/Agent3FourCellBoundaryTransport.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3FourCellPhaseCovariance](../results/Agent3FourCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3FourStepSource](../results/Agent3FourStepSource.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3FullBooleanLocalParity](../results/Agent3FullBooleanLocalParity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3OutputLanguage](../results/Agent3OutputLanguage.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3PairSourceClosure](../results/Agent3PairSourceClosure.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3Phase6ShoulderEraser](../results/Agent3Phase6ShoulderEraser.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3PhaseBetaNoGo](../results/Agent3PhaseBetaNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3PhaseRigidity](../results/Agent3PhaseRigidity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3QuadraticParityNoGo](../results/Agent3QuadraticParityNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3Rec2PerturbationRadius](../results/Agent3Rec2PerturbationRadius.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3ScalarCarryModuli](../results/Agent3ScalarCarryModuli.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3SevenCellPhaseCovariance](../results/Agent3SevenCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3SixCellPhaseCovariance](../results/Agent3SixCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3SpatialWeightsMod198](../results/Agent3SpatialWeightsMod198.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3ThreeCellBooleanNoGo](../results/Agent3ThreeCellBooleanNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3ThreeCellBoundaryTransport](../results/Agent3ThreeCellBoundaryTransport.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3TimeVaryCarryNoGo](../results/Agent3TimeVaryCarryNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3VectorCarryCovariance](../results/Agent3VectorCarryCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent4MaskDFSSoundness](../results/Agent4MaskDFSSoundness.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5Gamma0FirstDefectGate](../results/Agent5Gamma0FirstDefectGate.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12AllPhaseKernel](../results/Agent5P12AllPhaseKernel.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12BulkCollisionTransfer](../results/Agent5P12BulkCollisionTransfer.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12CarryExcursionBound](../results/Agent5P12CarryExcursionBound.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12ExponentialFiber](../results/Agent5P12ExponentialFiber.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12InvisibleDefect](../results/Agent5P12InvisibleDefect.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12NonErasingFrontJump](../results/Agent5P12NonErasingFrontJump.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12OverflowTransfer](../results/Agent5P12OverflowTransfer.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12SharpChangedRuns](../results/Agent5P12SharpChangedRuns.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12StrictContiguousNoErase](../results/Agent5P12StrictContiguousNoErase.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12ThreeStepExponentialFibre](../results/Agent5P12ThreeStepExponentialFibre.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent5P12TwoStepConnectedCoalescence](../results/Agent5P12TwoStepConnectedCoalescence.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent6NineRailCentreRenewal](../results/Agent6NineRailCentreRenewal.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent722OverflowTopGrowth](../results/Agent722OverflowTopGrowth.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent9F1AllPeriodRecurrence](../results/Agent9F1AllPeriodRecurrence.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | `F1Semigroup` |
+| [Agent9F1MinimalDFA](../results/Agent9F1MinimalDFA.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | `F1Semigroup` |
+| [Agent9F1Periods3360](../results/Agent9F1Periods3360.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent9F1PowerClosure](../results/Agent9F1PowerClosure.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | `F1Semigroup` |
+| [AgentAC35AllPhaseRootedCut](../results/AgentAC35AllPhaseRootedCut.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN01LockedTwoBandDiagonal](../results/AgentN01LockedTwoBandDiagonal.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN02RegularCentreFormat](../results/AgentN02RegularCentreFormat.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN03MorphicBranchBand](../results/AgentN03MorphicBranchBand.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN03MorphicCentreBridge](../results/AgentN03MorphicCentreBridge.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN04FoldedRegularInvariant](../results/AgentN04FoldedRegularInvariant.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN05BalancedGliderStrip](../results/AgentN05BalancedGliderStrip.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN07FoldedRegularSafety](../results/AgentN07FoldedRegularSafety.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN07PhaseDFAControl](../results/AgentN07PhaseDFAControl.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN07TwoTrackStrictSafety](../results/AgentN07TwoTrackStrictSafety.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN08ExactPalindromeGuard](../results/AgentN08ExactPalindromeGuard.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN08FoldedRegular](../results/AgentN08FoldedRegular.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN10ArbitraryFiniteDecimalShell](../results/AgentN10ArbitraryFiniteDecimalShell.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN10SharpGuardSpeed](../results/AgentN10SharpGuardSpeed.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN10UniversalPumpLemma](../results/AgentN10UniversalPumpLemma.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN13ShearedCarryTile88](../results/AgentN13ShearedCarryTile88.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN14CarrySets](../results/AgentN14CarrySets.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN15DyadicFifteenStepNeutralRun](../results/AgentN15DyadicFifteenStepNeutralRun.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN15DyadicFoldedCarry](../results/AgentN15DyadicFoldedCarry.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN15DyadicSevenEdgeLocality](../results/AgentN15DyadicSevenEdgeLocality.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN15ThirtySixStateSpacetimeRenorm](../results/AgentN15ThirtySixStateSpacetimeRenorm.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN15ThirtyTwoStateSpatialRenorm](../results/AgentN15ThirtyTwoStateSpatialRenorm.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN16DecimalDefect22Clock](../results/AgentN16DecimalDefect22Clock.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN17NonstationaryWakePump](../results/AgentN17NonstationaryWakePump.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN19AllCounterPumping20k](../results/AgentN19AllCounterPumping20k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN19CounterSynchronizedSixCycle](../results/AgentN19CounterSynchronizedSixCycle.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN19OptimizedDePumping20k](../results/AgentN19OptimizedDePumping20k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN19UniversalTwoCounter](../results/AgentN19UniversalTwoCounter.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN20AffineSheets](../results/AgentN20AffineSheets.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN21P12TransducedPacketTrain](../results/AgentN21P12TransducedPacketTrain.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN22Rec2U3WallRepair72](../results/AgentN22Rec2U3WallRepair72.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN24DecimalCarryClockLatch](../results/AgentN24DecimalCarryClockLatch.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN24HybridNeutralLatticeFront](../results/AgentN24HybridNeutralLatticeFront.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN26BinaryEmitterGate](../results/AgentN26BinaryEmitterGate.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN27AntiphaseFrontContract](../results/AgentN27AntiphaseFrontContract.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN28CarryGaugeFunnel](../results/AgentN28CarryGaugeFunnel.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN28FourStepParticleEraser](../results/AgentN28FourStepParticleEraser.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN28LongPump20000](../results/AgentN28LongPump20000.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN28MovingJointPump](../results/AgentN28MovingJointPump.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN28SlidingCuts](../results/AgentN28SlidingCuts.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN29GeometricWords](../results/AgentN29GeometricWords.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentN30PeriodicBuffer20000](../results/AgentN30PeriodicBuffer20000.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentQ09CarryPortCentralizer](../results/AgentQ09CarryPortCentralizer.md) | Universal carry-column classification, arbitrary-length normalization, physical root-port obstruction, global canonical digit-permutation classification, positive place scaling, both directions of eventual translation, and complement/reversal counterexamples: PaperCarryCentralizer. One-step pair-fibre invariance is already covered by ReverseAddInverse.same_width_step_eq_iff_pair_sums. No regenerative boundary junction is asserted. | None detected by exact-name search. |
+| [AgentQ09RootedP8StateDependentRigidity](../results/AgentQ09RootedP8StateDependentRigidity.md) | All bounded centres of every length, actual incoming carries, complete local lift iff and unique coefficient bijections, and published p8 exterior identity obstruction: PaperRootedSymmetry. Factorial cardinality and incidental finite controls are not separately formalized. | None detected by exact-name search. |
+| [AgentQ09TStarSymmetry](../results/AgentQ09TStarSymmetry.md) | Full phase-zero all-interior-width rigidity using actual B34 and quotient carries: PaperRootedSymmetry. The twelve-phase candidate-count census remains computed. | None detected by exact-name search. |
+| [AgentQ14MorphicIncrementCriterion](../results/AgentQ14MorphicIncrementCriterion.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentQ21SlowManifoldChargeGate](../results/AgentQ21SlowManifoldChargeGate.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentR20TwoStripPumping](../results/AgentR20TwoStripPumping.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentR33P12Mod11ParityCorrection](../results/AgentR33P12Mod11ParityCorrection.md) | Folded-word parity identity and corrected mod-11 gate: PaperMod11. | None detected by exact-name search. |
+| [AgentR34ChargeZeroOddSafety](../results/AgentR34ChargeZeroOddSafety.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentS12EvenCentre101Projection](../results/AgentS12EvenCentre101Projection.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentS12EvenCentreCarrySourceDelta](../results/AgentS12EvenCentreCarrySourceDelta.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentS37CyclicSeamPumping](../results/AgentS37CyclicSeamPumping.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentS38OddCentreCarrySourceDelta](../results/AgentS38OddCentreCarrySourceDelta.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentS38OddCentreEndpointMoment](../results/AgentS38OddCentreEndpointMoment.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentU01P8M48PortContract](../results/AgentU01P8M48PortContract.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentU16ChargeCocycle](../results/AgentU16ChargeCocycle.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentU47CyclotomicCarryCocycle](../results/AgentU47CyclotomicCarryCocycle.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentV05X11EndpointCarryCorrection](../results/AgentV05X11EndpointCarryCorrection.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentV08CentralRunIndexAudit](../results/AgentV08CentralRunIndexAudit.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentV09AlltimePhysicalW30Counterexample](../results/AgentV09AlltimePhysicalW30Counterexample.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW01ThreeBodyScatteringShield](../results/AgentW01ThreeBodyScatteringShield.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW04ExponentialRectangleFibre](../results/AgentW04ExponentialRectangleFibre.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW04IndependentCounterRectangle](../results/AgentW04IndependentCounterRectangle.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW04PositiveRebound](../results/AgentW04PositiveRebound.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW04TwelveStepResourceTransfer](../results/AgentW04TwelveStepResourceTransfer.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW05AllQThreeRenewals](../results/AgentW05AllQThreeRenewals.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW06AllLengthReset](../results/AgentW06AllLengthReset.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW06Regular16Automaton](../results/AgentW06Regular16Automaton.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW06RegularCarryErase](../results/AgentW06RegularCarryErase.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW07ReverseFibre20k](../results/AgentW07ReverseFibre20k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW07TensorTwoStep](../results/AgentW07TensorTwoStep.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW07TwoStepCentreEraser](../results/AgentW07TwoStepCentreEraser.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW07UniformBackwardFibres](../results/AgentW07UniformBackwardFibres.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW08UniversalTripleRenewalShield](../results/AgentW08UniversalTripleRenewalShield.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW09SixtyStepCoreRecharge](../results/AgentW09SixtyStepCoreRecharge.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW09TransientCoreReplenishment](../results/AgentW09TransientCoreReplenishment.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW10UniversalCyclicMoat20k](../results/AgentW10UniversalCyclicMoat20k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW11FourCornerPolynomial](../results/AgentW11FourCornerPolynomial.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW11PhaseSynchronizer](../results/AgentW11PhaseSynchronizer.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW11ThreePacketPolynomial](../results/AgentW11ThreePacketPolynomial.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW12FourDigitPump](../results/AgentW12FourDigitPump.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW12Sharp20kThreshold](../results/AgentW12Sharp20kThreshold.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW12SixDigit100k](../results/AgentW12SixDigit100k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW12SixDigitPumps20k](../results/AgentW12SixDigitPumps20k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW13ChargeBalancedDipole](../results/AgentW13ChargeBalancedDipole.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW13FourStepPhaseLift](../results/AgentW13FourStepPhaseLift.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW13ThreeStepP8Eraser](../results/AgentW13ThreeStepP8Eraser.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW14LocalCarryGauge20k](../results/AgentW14LocalCarryGauge20k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW18GroupedDecimalZipper](../results/AgentW18GroupedDecimalZipper.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW19TwoStepPacketErasure](../results/AgentW19TwoStepPacketErasure.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW19UniversalContextErasure](../results/AgentW19UniversalContextErasure.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW22AntiphaseNineHinge20000](../results/AgentW22AntiphaseNineHinge20000.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW22ParametricHingePump20000](../results/AgentW22ParametricHingePump20000.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW23DenseP48Gluing](../results/AgentW23DenseP48Gluing.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW24ComplementDualTwoFront](../results/AgentW24ComplementDualTwoFront.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW26FiveTermAffine1024](../results/AgentW26FiveTermAffine1024.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW27Grafted196NineBand](../results/AgentW27Grafted196NineBand.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW27TwelveEdgeNineRecharge](../results/AgentW27TwelveEdgeNineRecharge.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW28ModularEraser](../results/AgentW28ModularEraser.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW29CarryParikh](../results/AgentW29CarryParikh.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW29HigherGram](../results/AgentW29HigherGram.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW30MirrorLockedCarrier26710](../results/AgentW30MirrorLockedCarrier26710.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW30OddFiveCarrier](../results/AgentW30OddFiveCarrier.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentW30PhysicalTwoSheetReset](../results/AgentW30PhysicalTwoSheetReset.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX02BinaryFunnel](../results/AgentX02BinaryFunnel.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX04ExactZeroCorridorBudget](../results/AgentX04ExactZeroCorridorBudget.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX05AffineTwoCorridor](../results/AgentX05AffineTwoCorridor.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX06ComplementTwist](../results/AgentX06ComplementTwist.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX07CollisionRepair](../results/AgentX07CollisionRepair.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX07ComplementPistonProof](../results/AgentX07ComplementPistonProof.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX07MirrorGaugeFibres](../results/AgentX07MirrorGaugeFibres.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX07NinePiston](../results/AgentX07NinePiston.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX07RepdigitFrontier](../results/AgentX07RepdigitFrontier.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX07RepunitQuotient](../results/AgentX07RepunitQuotient.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX09AutomaticSpacetime](../results/AgentX09AutomaticSpacetime.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX10ComplementaryChargeFission20000](../results/AgentX10ComplementaryChargeFission20000.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX10TransparentOverlapFormat](../results/AgentX10TransparentOverlapFormat.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX11QuadraticRotationSheets](../results/AgentX11QuadraticRotationSheets.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX13QuadrantAffinePumping](../results/AgentX13QuadrantAffinePumping.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX14GuardedShell](../results/AgentX14GuardedShell.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX15CoupledDefectPacket](../results/AgentX15CoupledDefectPacket.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX16AutomaticCarryRibbon](../results/AgentX16AutomaticCarryRibbon.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX16ForcedCarryReset](../results/AgentX16ForcedCarryReset.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX16NineStepAllWidths](../results/AgentX16NineStepAllWidths.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX17ChargeSelectedGate](../results/AgentX17ChargeSelectedGate.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX17NeutralCarryGate](../results/AgentX17NeutralCarryGate.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX17PalindromeShadow20000](../results/AgentX17PalindromeShadow20000.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX20IndependentDualCounter](../results/AgentX20IndependentDualCounter.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX20UniformDualPump20k](../results/AgentX20UniformDualPump20k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX21AdaptiveRadiusWindow100k](../results/AgentX21AdaptiveRadiusWindow100k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX21RadiusConeCertificate](../results/AgentX21RadiusConeCertificate.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX22TwoStepCoalescence](../results/AgentX22TwoStepCoalescence.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX22UniformMosaic20k](../results/AgentX22UniformMosaic20k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX26AdversarialCentreShields](../results/AgentX26AdversarialCentreShields.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX26OddCentreAllL](../results/AgentX26OddCentreAllL.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX27ParityBeacon](../results/AgentX27ParityBeacon.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX27ParityRegeneration](../results/AgentX27ParityRegeneration.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX27ShortBeacon](../results/AgentX27ShortBeacon.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX28BinaryGaugeAvalanche20k](../results/AgentX28BinaryGaugeAvalanche20k.md) | Section 1 all-base digit scaling: exact column coboundary, all-length carry history, final carry, canonical input scaling and ordinary numeric reverse-add bridge: PaperCarryBaseChange. RLE semantics and finite-horizon experiments are outside the bundle; k=1 needs the stated zero-correction caveat. | None detected by exact-name search. |
+| [AgentX28QuaternaryGaugeShock20k](../results/AgentX28QuaternaryGaugeShock20k.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX29CrossPhaseEraserReservoir](../results/AgentX29CrossPhaseEraserReservoir.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX30MulticolourDipoleFibre](../results/AgentX30MulticolourDipoleFibre.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX30TwoBitCarryFreeFibre](../results/AgentX30TwoBitCarryFreeFibre.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentX30TwoStepAntiMirrorDipoles](../results/AgentX30TwoStepAntiMirrorDipoles.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentY01MaximalNineCorridorNoRepair](../results/AgentY01MaximalNineCorridorNoRepair.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentY04AppendOnlyP8NoGo](../results/AgentY04AppendOnlyP8NoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentY09TwoCellOverflowCollapse](../results/AgentY09TwoCellOverflowCollapse.md) | All-base actual cyclic schoolbook carries, overflow collapse, uniform invariance, and arbitrary-time/cycle consequence: PaperTwoCell. Complete decimal nonuniform temporal-cycle classification also formalizes REPORT204/214; no finite-integer bulk embedding is asserted. | None detected by exact-name search. |
+| [AgentY12NeutralNineIrreversibility](../results/AgentY12NeutralNineIrreversibility.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentY13FirstExitRepunitRigidity](../results/AgentY13FirstExitRepunitRigidity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentY13X07Renewal](../results/AgentY13X07Renewal.md) | **Exact doubling theorem covered**: Sections 2–3 all-even-width guarded eleven-addition doubling via `PaperX07Renewal.guarded_eleven_addition_doubling`, plus arbitrary X/Y-word row transitions and exact terminal value. The universal arbitrary-palindromic-list parametrization, three-addition classification/minimality, and Sections 6–7 predecessor exclusions remain separate. | None detected by exact-name search. |
+| [AgentY15BeattyWindingCharge](../results/AgentY15BeattyWindingCharge.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentY16KinkCrystalCharge](../results/AgentY16KinkCrystalCharge.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentY18P12CentreCharge216](../results/AgentY18P12CentreCharge216.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [AgentY22PaperfoldingFixedCollarNoGo](../results/AgentY22PaperfoldingFixedCollarNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [BandCensusS8ErosionGA](../results/BandCensusS8ErosionGA.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [BirthTowersT16T55](../results/BirthTowersT16T55.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Chain1PortCells](../results/Chain1PortCells.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Clock0001ThreeDividesR](../results/Clock0001ThreeDividesR.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [E1Bauto6Correctness](../results/E1Bauto6Correctness.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [E1Skipped127NoGo](../results/E1Skipped127NoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [E2ExtremeUniformIsolation](../results/E2ExtremeUniformIsolation.md) | All-base unique closed predecessor trajectories into both extreme uniform targets and exact decimal relation to AuditE.walk: PaperExtremeIsolation. Existing decimal theorem reused; physical-root unreachability and separate cycle census remain outside. | `ExtremeUniformIsolation10` |
+| [E2P21M3ChargeObstruction](../results/E2P21M3ChargeObstruction.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [E2P21M9ChargeClassification](../results/E2P21M9ChargeClassification.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [EdgeRelaxW9NoCentre](../results/EdgeRelaxW9NoCentre.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [ExteriorPeriods41to56](../results/ExteriorPeriods41to56.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [ExteriorUniquenessP9P11m](../results/ExteriorUniquenessP9P11m.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [F2P21AllBaseFirstColumn](../results/F2P21AllBaseFirstColumn.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [F2P21InfiniteThreeColumnFamily](../results/F2P21InfiniteThreeColumnFamily.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [F2P21InfiniteTwoColumnFamily](../results/F2P21InfiniteTwoColumnFamily.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [IchTowersT24T32T40T56](../results/IchTowersT24T32T40T56.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [MovingWallFormatAndWireNoGo](../results/MovingWallFormatAndWireNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | `MovingWall` |
+| [N09BackwardSafetyAutomata](../results/N09BackwardSafetyAutomata.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [N09FoldedRationalInvariant](../results/N09FoldedRationalInvariant.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [N09P12DualGrowth240Gate](../results/N09P12DualGrowth240Gate.md) | Exact ordinary-orbit signed gains, full parameterization, first positive clock 240 and unique gain vector (3,1): PaperLength. Necessary gates, not existence of a physical return. | None detected by exact-name search. |
+| [NestedBand](../results/NestedBand.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | `NestedBand` |
+| [NeutralBandNoCapAllPeriods](../results/NeutralBandNoCapAllPeriods.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [P11P12PeriodicLeftPartsNoCentre](../results/P11P12PeriodicLeftPartsNoCentre.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [P8CentreDepthBound](../results/P8CentreDepthBound.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [P8FixedCentreLen12](../results/P8FixedCentreLen12.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [P8FixedCentrePeriods160to576](../results/P8FixedCentrePeriods160to576.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [P8FixedPeriodCentresAnyDepth](../results/P8FixedPeriodCentresAnyDepth.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [P8Rec0_T14_Refund_Ledger](../results/P8Rec0_T14_Refund_Ledger.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [P8Rec1FixedCentreLen16](../results/P8Rec1FixedCentreLen16.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [P8SccLatticesNoCentreAllPeriods](../results/P8SccLatticesNoCentreAllPeriods.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [PremiseBReachEqualsAgent120](../results/PremiseBReachEqualsAgent120.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q01CertificateClockGrowth](../results/Q01CertificateClockGrowth.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q01TStarCarrySymmetry](../results/Q01TStarCarrySymmetry.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q01TStarCentreSymmetryGate](../results/Q01TStarCentreSymmetryGate.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q03FirstContactInterface](../results/Q03FirstContactInterface.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q03TStarAdjacentCellRepairNoGo](../results/Q03TStarAdjacentCellRepairNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q03TStarU3FirstContact](../results/Q03TStarU3FirstContact.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q04BandPortPumping](../results/Q04BandPortPumping.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q05TStarObstructionUnification](../results/Q05TStarObstructionUnification.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q31TStarCarryChargeReduction](../results/Q31TStarCarryChargeReduction.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Q36TStarMod9PhaseCocycle](../results/Q36TStarMod9PhaseCocycle.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [R08MovingSeamShield](../results/R08MovingSeamShield.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [ReachDiskRounds6to8](../results/ReachDiskRounds6to8.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [S20RootedEpochCarry81](../results/S20RootedEpochCarry81.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [S20RootedEpochCarryMassTower](../results/S20RootedEpochCarryMassTower.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [S40RootedNumericNonpalindromeGuard](../results/S40RootedNumericNonpalindromeGuard.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [S42BandParityMod11](../results/S42BandParityMod11.md) | Exact word identities and all-counter iff gate: PaperMod11. | None detected by exact-name search. |
+| [S42PhaseProgressionMod11](../results/S42PhaseProgressionMod11.md) | All-progression iff gate with even/odd increment and zero-charge cases: PaperMod11. | None detected by exact-name search. |
+| [T02FullBandPortCriterion](../results/T02FullBandPortCriterion.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [T02MovingQDecreaseObstruction](../results/T02MovingQDecreaseObstruction.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [T12CentreLen12SeamLen9](../results/T12CentreLen12SeamLen9.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [T12MinimalCarryCone](../results/T12MinimalCarryCone.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [T12NoTemplateReturn](../results/T12NoTemplateReturn.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [T12Rooted120CutPumping](../results/T12Rooted120CutPumping.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [UniformBandLeftEndsT32](../results/UniformBandLeftEndsT32.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [X45MovingSeamPhaseLock](../results/X45MovingSeamPhaseLock.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Z45GrowingSeamLengthLedger](../results/Z45GrowingSeamLengthLedger.md) | Literal-word and ordinary numeric obstruction: a fixed-centre k+5 return cannot add seam letters: PaperLength. | None detected by exact-name search. |
+| [Z45RootedCutShiftObstruction](../results/Z45RootedCutShiftObstruction.md) | All W9 phases at every positive repeat count: the shifted window disagrees at root index 12; exact cut-span accounting: PaperLength. | None detected by exact-name search. |
+
+## Legacy statement-level audit
+
+See [PaperProofLegacyAudit.md](PaperProofLegacyAudit.md) for the 20 written reports listed by `RESULTS.md`, with already-formalized primitives, duplicate claims, and exact remaining obligations. New `Paper213` work supplies selected missing statements in REPORT_213; `PaperTwoCell` and `PaperBulkFixedPoints` cover specified overlapping bulk claims in REPORT_204/214.
+
+## All report source paths at the baseline
+
+This list includes computations, audits and exploratory reports; inclusion does not assert that the file contains a valid paper proof. Reports which live under `calculation/` are linked by their corresponding result notes and remain part of those notes’ unresolved scope.
+
+- [reports/Agent10Base1286NeutralCycle.md](../reports/Agent10Base1286NeutralCycle.md)
+- [reports/Agent10Base146NeutralCycle.md](../reports/Agent10Base146NeutralCycle.md)
+- [reports/Agent10Base50NeutralCycle.md](../reports/Agent10Base50NeutralCycle.md)
+- [reports/Agent10F2G01InfiniteFamily.md](../reports/Agent10F2G01InfiniteFamily.md)
+- [reports/Agent10F2G01LinearDecision.md](../reports/Agent10F2G01LinearDecision.md)
+- [reports/Agent10F2G01Mod3.md](../reports/Agent10F2G01Mod3.md)
+- [reports/Agent10F2G01OddExponentCounterexample.md](../reports/Agent10F2G01OddExponentCounterexample.md)
+- [reports/Agent10F2OddBaseG01.md](../reports/Agent10F2OddBaseG01.md)
+- [reports/Agent10G01SharpWidth.md](../reports/Agent10G01SharpWidth.md)
+- [reports/Agent116Base20Certificate.md](../reports/Agent116Base20Certificate.md)
+- [reports/Agent11E2P48M4Charge.md](../reports/Agent11E2P48M4Charge.md)
+- [reports/Agent12AdjacentOnesFamilyNoGo.md](../reports/Agent12AdjacentOnesFamilyNoGo.md)
+- [reports/Agent12FifthColumnAllK.md](../reports/Agent12FifthColumnAllK.md)
+- [reports/Agent12FourthColumnAllK.md](../reports/Agent12FourthColumnAllK.md)
+- [reports/Agent12SixthColumnNoGoAllK.md](../reports/Agent12SixthColumnNoGoAllK.md)
+- [reports/Agent12ThreeColumnAllK.md](../reports/Agent12ThreeColumnAllK.md)
+- [reports/Agent12TripleOnesRoot.md](../reports/Agent12TripleOnesRoot.md)
+- [reports/Agent13TernaryNeutralClosure.md](../reports/Agent13TernaryNeutralClosure.md)
+- [reports/Agent13TernaryOverflowObstruction.md](../reports/Agent13TernaryOverflowObstruction.md)
+- [reports/Agent13TernaryP8PhaseReturn.md](../reports/Agent13TernaryP8PhaseReturn.md)
+- [reports/Agent13TernaryP8Rotation.md](../reports/Agent13TernaryP8Rotation.md)
+- [reports/Agent14CarryHammingRadius3.md](../reports/Agent14CarryHammingRadius3.md)
+- [reports/Agent14ChargeSaturation.md](../reports/Agent14ChargeSaturation.md)
+- [reports/Agent14ComplementTwist.md](../reports/Agent14ComplementTwist.md)
+- [reports/Agent14HammingFourCarryRigidity.md](../reports/Agent14HammingFourCarryRigidity.md)
+- [reports/Agent14OneCarryFlipRigidity.md](../reports/Agent14OneCarryFlipRigidity.md)
+- [reports/Agent14P8FixedCarryRigidity.md](../reports/Agent14P8FixedCarryRigidity.md)
+- [reports/Agent14ParityFlip.md](../reports/Agent14ParityFlip.md)
+- [reports/Agent16DiagonalInteriorDead.md](../reports/Agent16DiagonalInteriorDead.md)
+- [reports/Agent16F2Base4RootClassification.md](../reports/Agent16F2Base4RootClassification.md)
+- [reports/Agent16F2ExactIntervalPreimage.md](../reports/Agent16F2ExactIntervalPreimage.md)
+- [reports/Agent16F2FixedBase4AllBase.md](../reports/Agent16F2FixedBase4AllBase.md)
+- [reports/Agent16F2ParametricRootFamily.md](../reports/Agent16F2ParametricRootFamily.md)
+- [reports/Agent16F2Repeated101100.md](../reports/Agent16F2Repeated101100.md)
+- [reports/Agent16F2RepeatedSecondNoGo.md](../reports/Agent16F2RepeatedSecondNoGo.md)
+- [reports/Agent16F2TwoColumnFamily.md](../reports/Agent16F2TwoColumnFamily.md)
+- [reports/Agent16F2ZeroPartnerReset.md](../reports/Agent16F2ZeroPartnerReset.md)
+- [reports/Agent19FiniteCorePumping.md](../reports/Agent19FiniteCorePumping.md)
+- [reports/Agent19SharpCycleBudget.md](../reports/Agent19SharpCycleBudget.md)
+- [reports/Agent1P8Ref80Lift.md](../reports/Agent1P8Ref80Lift.md)
+- [reports/Agent3BulkLinearCharges.md](../reports/Agent3BulkLinearCharges.md)
+- [reports/Agent3CentreBoundaryFlux.md](../reports/Agent3CentreBoundaryFlux.md)
+- [reports/Agent3CubicParityNoGo.md](../reports/Agent3CubicParityNoGo.md)
+- [reports/Agent3FiveCellPhaseCovariance.md](../reports/Agent3FiveCellPhaseCovariance.md)
+- [reports/Agent3FourCellBoundaryTransport.md](../reports/Agent3FourCellBoundaryTransport.md)
+- [reports/Agent3FourCellPhaseCovariance.md](../reports/Agent3FourCellPhaseCovariance.md)
+- [reports/Agent3FourStepSource.md](../reports/Agent3FourStepSource.md)
+- [reports/Agent3FullBooleanLocalParity.md](../reports/Agent3FullBooleanLocalParity.md)
+- [reports/Agent3OutputLanguage.md](../reports/Agent3OutputLanguage.md)
+- [reports/Agent3PairSourceClosure.md](../reports/Agent3PairSourceClosure.md)
+- [reports/Agent3Phase6ShoulderEraser.md](../reports/Agent3Phase6ShoulderEraser.md)
+- [reports/Agent3PhaseBetaNoGo.md](../reports/Agent3PhaseBetaNoGo.md)
+- [reports/Agent3PhaseRigidity.md](../reports/Agent3PhaseRigidity.md)
+- [reports/Agent3QuadraticParityNoGo.md](../reports/Agent3QuadraticParityNoGo.md)
+- [reports/Agent3Rec2PerturbationRadius.md](../reports/Agent3Rec2PerturbationRadius.md)
+- [reports/Agent3ScalarCarryModuli.md](../reports/Agent3ScalarCarryModuli.md)
+- [reports/Agent3SevenCellPhaseCovariance.md](../reports/Agent3SevenCellPhaseCovariance.md)
+- [reports/Agent3SevenCellSourceCycles.md](../reports/Agent3SevenCellSourceCycles.md)
+- [reports/Agent3SixCellPhaseCovariance.md](../reports/Agent3SixCellPhaseCovariance.md)
+- [reports/Agent3SpatialWeightsMod198.md](../reports/Agent3SpatialWeightsMod198.md)
+- [reports/Agent3ThreeCellBooleanNoGo.md](../reports/Agent3ThreeCellBooleanNoGo.md)
+- [reports/Agent3ThreeCellBoundaryTransport.md](../reports/Agent3ThreeCellBoundaryTransport.md)
+- [reports/Agent3TimeVaryCarryNoGo.md](../reports/Agent3TimeVaryCarryNoGo.md)
+- [reports/Agent3VectorCarryCovariance.md](../reports/Agent3VectorCarryCovariance.md)
+- [reports/Agent5Gamma0FirstDefectGate.md](../reports/Agent5Gamma0FirstDefectGate.md)
+- [reports/Agent5P12AllPhaseKernel.md](../reports/Agent5P12AllPhaseKernel.md)
+- [reports/Agent5P12BulkCollisionTransfer.md](../reports/Agent5P12BulkCollisionTransfer.md)
+- [reports/Agent5P12CarryExcursionBound.md](../reports/Agent5P12CarryExcursionBound.md)
+- [reports/Agent5P12ExponentialFiber.md](../reports/Agent5P12ExponentialFiber.md)
+- [reports/Agent5P12InvisibleDefect.md](../reports/Agent5P12InvisibleDefect.md)
+- [reports/Agent5P12NonErasingFrontJump.md](../reports/Agent5P12NonErasingFrontJump.md)
+- [reports/Agent5P12OverflowTransfer.md](../reports/Agent5P12OverflowTransfer.md)
+- [reports/Agent5P12SharpChangedRuns.md](../reports/Agent5P12SharpChangedRuns.md)
+- [reports/Agent5P12StrictContiguousNoErase.md](../reports/Agent5P12StrictContiguousNoErase.md)
+- [reports/Agent5P12ThreeStepExponentialFibre.md](../reports/Agent5P12ThreeStepExponentialFibre.md)
+- [reports/Agent5P12TwoStepConnectedCoalescence.md](../reports/Agent5P12TwoStepConnectedCoalescence.md)
+- [reports/Agent712P29M7Superperiod.md](../reports/Agent712P29M7Superperiod.md)
+- [reports/Agent732P22BHistoryUniqueness.md](../reports/Agent732P22BHistoryUniqueness.md)
+- [reports/AgentN01LockedTwoBandDiagonal.md](../reports/AgentN01LockedTwoBandDiagonal.md)
+- [reports/AgentN01TwoBand128StepChain.md](../reports/AgentN01TwoBand128StepChain.md)
+- [reports/AgentN01TwoBand20000Replay.md](../reports/AgentN01TwoBand20000Replay.md)
+- [reports/AgentN01TwoBand480Uniform.md](../reports/AgentN01TwoBand480Uniform.md)
+- [reports/AgentN02DecimalGlider20000.md](../reports/AgentN02DecimalGlider20000.md)
+- [reports/AgentN02DecimalReflectingGlider.md](../reports/AgentN02DecimalReflectingGlider.md)
+- [reports/AgentN02RegularCentreFormat.md](../reports/AgentN02RegularCentreFormat.md)
+- [reports/AgentN02RegularPreimageRefinement.md](../reports/AgentN02RegularPreimageRefinement.md)
+- [reports/AgentN03MorphicCentreBridge.md](../reports/AgentN03MorphicCentreBridge.md)
+- [reports/AgentN04FoldedRegularInvariant.md](../reports/AgentN04FoldedRegularInvariant.md)
+- [reports/AgentN05BalancedGliderStrip.md](../reports/AgentN05BalancedGliderStrip.md)
+- [reports/AgentN05DecimalMovingPacket.md](../reports/AgentN05DecimalMovingPacket.md)
+- [reports/AgentN05SAT8StepGlider.md](../reports/AgentN05SAT8StepGlider.md)
+- [reports/AgentN05SAT9StepRebound.md](../reports/AgentN05SAT9StepRebound.md)
+- [reports/AgentN05SATMovingFront.md](../reports/AgentN05SATMovingFront.md)
+- [reports/AgentN07FoldedRegularSafety.md](../reports/AgentN07FoldedRegularSafety.md)
+- [reports/AgentN07PhaseDFAControl.md](../reports/AgentN07PhaseDFAControl.md)
+- [reports/AgentN07TwoTrackStrictSafety.md](../reports/AgentN07TwoTrackStrictSafety.md)
+- [reports/AgentN08ExactPalindromeGuard.md](../reports/AgentN08ExactPalindromeGuard.md)
+- [reports/AgentN08FoldedRegular.md](../reports/AgentN08FoldedRegular.md)
+- [reports/AgentN10ArbitraryFiniteDecimalShell.md](../reports/AgentN10ArbitraryFiniteDecimalShell.md)
+- [reports/AgentN10Decimal88StepFrontGlider.md](../reports/AgentN10Decimal88StepFrontGlider.md)
+- [reports/AgentN10DecimalPumpCommutation20000.md](../reports/AgentN10DecimalPumpCommutation20000.md)
+- [reports/AgentN10DecimalQuotientShield20000.md](../reports/AgentN10DecimalQuotientShield20000.md)
+- [reports/AgentN10SharpGuardSpeed.md](../reports/AgentN10SharpGuardSpeed.md)
+- [reports/AgentN10UniversalPumpLemma.md](../reports/AgentN10UniversalPumpLemma.md)
+- [reports/AgentN11BallisticZeroWall.md](../reports/AgentN11BallisticZeroWall.md)
+- [reports/AgentN11CarryShadowFamily.md](../reports/AgentN11CarryShadowFamily.md)
+- [reports/AgentN11GuardedShadowFront.md](../reports/AgentN11GuardedShadowFront.md)
+- [reports/AgentN12CollisionBirthKernel256.md](../reports/AgentN12CollisionBirthKernel256.md)
+- [reports/AgentN12MasterOrbitCollisionSweep.md](../reports/AgentN12MasterOrbitCollisionSweep.md)
+- [reports/AgentN12PostcollisionDefectWave.md](../reports/AgentN12PostcollisionDefectWave.md)
+- [reports/AgentN12SeedCorridorCollision60k.md](../reports/AgentN12SeedCorridorCollision60k.md)
+- [reports/AgentN12SeedZeroCorridor20k.md](../reports/AgentN12SeedZeroCorridor20k.md)
+- [reports/AgentN13BipolarPulseCollision.md](../reports/AgentN13BipolarPulseCollision.md)
+- [reports/AgentN13DecimalShearedFront22.md](../reports/AgentN13DecimalShearedFront22.md)
+- [reports/AgentN13ShearedCarryTile88.md](../reports/AgentN13ShearedCarryTile88.md)
+- [reports/AgentN13ShearedDigitGlider88.md](../reports/AgentN13ShearedDigitGlider88.md)
+- [reports/AgentN13TwoPulseScattering.md](../reports/AgentN13TwoPulseScattering.md)
+- [reports/AgentN14CarrySets.md](../reports/AgentN14CarrySets.md)
+- [reports/AgentN14ClockLift.md](../reports/AgentN14ClockLift.md)
+- [reports/AgentN15DyadicCoreShielding.md](../reports/AgentN15DyadicCoreShielding.md)
+- [reports/AgentN15DyadicFifteenStepNeutralRun.md](../reports/AgentN15DyadicFifteenStepNeutralRun.md)
+- [reports/AgentN15DyadicFoldedCarry.md](../reports/AgentN15DyadicFoldedCarry.md)
+- [reports/AgentN15DyadicSevenEdgeLocality.md](../reports/AgentN15DyadicSevenEdgeLocality.md)
+- [reports/AgentN15FrontScalingProfile.md](../reports/AgentN15FrontScalingProfile.md)
+- [reports/AgentN15ThirtySixStateSpacetimeRenorm.md](../reports/AgentN15ThirtySixStateSpacetimeRenorm.md)
+- [reports/AgentN15ThirtyTwoStateSpatialRenorm.md](../reports/AgentN15ThirtyTwoStateSpatialRenorm.md)
+- [reports/AgentN16DecimalDefect22Clock.md](../reports/AgentN16DecimalDefect22Clock.md)
+- [reports/AgentN16DecimalProtectedExterior20k.md](../reports/AgentN16DecimalProtectedExterior20k.md)
+- [reports/AgentN16DecimalRegenerationPulse.md](../reports/AgentN16DecimalRegenerationPulse.md)
+- [reports/AgentN17DecimalWake44.md](../reports/AgentN17DecimalWake44.md)
+- [reports/AgentN17NonstationaryWakePump.md](../reports/AgentN17NonstationaryWakePump.md)
+- [reports/AgentN17WakeAttractor361.md](../reports/AgentN17WakeAttractor361.md)
+- [reports/AgentN19AllCounterPumping20k.md](../reports/AgentN19AllCounterPumping20k.md)
+- [reports/AgentN19CounterSynchronizedSixCycle.md](../reports/AgentN19CounterSynchronizedSixCycle.md)
+- [reports/AgentN19GrowingJunction20k.md](../reports/AgentN19GrowingJunction20k.md)
+- [reports/AgentN19OptimizedDePumping20k.md](../reports/AgentN19OptimizedDePumping20k.md)
+- [reports/AgentN19UniversalTwoCounter.md](../reports/AgentN19UniversalTwoCounter.md)
+- [reports/AgentN20AffineSheets.md](../reports/AgentN20AffineSheets.md)
+- [reports/AgentN21Decimal20kMixedPhaseTrain.md](../reports/AgentN21Decimal20kMixedPhaseTrain.md)
+- [reports/AgentN21MixedPhaseCarryCollision.md](../reports/AgentN21MixedPhaseCarryCollision.md)
+- [reports/AgentN21OrderedPacketScattering.md](../reports/AgentN21OrderedPacketScattering.md)
+- [reports/AgentN21P12TransducedPacketTrain.md](../reports/AgentN21P12TransducedPacketTrain.md)
+- [reports/AgentN22Rec2MovingCentre20000.md](../reports/AgentN22Rec2MovingCentre20000.md)
+- [reports/AgentN22Rec2OutwardDrift128.md](../reports/AgentN22Rec2OutwardDrift128.md)
+- [reports/AgentN22Rec2U3WallRepair72.md](../reports/AgentN22Rec2U3WallRepair72.md)
+- [reports/AgentN23Decimal100kUniformBand.md](../reports/AgentN23Decimal100kUniformBand.md)
+- [reports/AgentN23Decimal20kProtectedBands.md](../reports/AgentN23Decimal20kProtectedBands.md)
+- [reports/AgentN23DecimalPartialRadixCorridor.md](../reports/AgentN23DecimalPartialRadixCorridor.md)
+- [reports/AgentN23ParametricDecimal20kBand.md](../reports/AgentN23ParametricDecimal20kBand.md)
+- [reports/AgentN23SparsePolynomialDigitBands.md](../reports/AgentN23SparsePolynomialDigitBands.md)
+- [reports/AgentN24DecimalCarryClockLatch.md](../reports/AgentN24DecimalCarryClockLatch.md)
+- [reports/AgentN24HybridNeutralLatticeFront.md](../reports/AgentN24HybridNeutralLatticeFront.md)
+- [reports/AgentN24P8HybridShortSeed.md](../reports/AgentN24P8HybridShortSeed.md)
+- [reports/AgentN25CarryFreeSplicing.md](../reports/AgentN25CarryFreeSplicing.md)
+- [reports/AgentN25FirewallRecharge.md](../reports/AgentN25FirewallRecharge.md)
+- [reports/AgentN26BinaryEmitterGate.md](../reports/AgentN26BinaryEmitterGate.md)
+- [reports/AgentN26CentralSeamRepair.md](../reports/AgentN26CentralSeamRepair.md)
+- [reports/AgentN26DecimalP8Shield.md](../reports/AgentN26DecimalP8Shield.md)
+- [reports/AgentN26TwoSectorFront.md](../reports/AgentN26TwoSectorFront.md)
+- [reports/AgentN27AntiphaseFrontContract.md](../reports/AgentN27AntiphaseFrontContract.md)
+- [reports/AgentN27CentralOverflowFront.md](../reports/AgentN27CentralOverflowFront.md)
+- [reports/AgentN27DecimalNestedRepairTransient.md](../reports/AgentN27DecimalNestedRepairTransient.md)
+- [reports/AgentN28CarryGaugeFunnel.md](../reports/AgentN28CarryGaugeFunnel.md)
+- [reports/AgentN28FourStepParticleEraser.md](../reports/AgentN28FourStepParticleEraser.md)
+- [reports/AgentN28LongPump20000.md](../reports/AgentN28LongPump20000.md)
+- [reports/AgentN28PairedInsertion.md](../reports/AgentN28PairedInsertion.md)
+- [reports/AgentN28SlidingCuts.md](../reports/AgentN28SlidingCuts.md)
+- [reports/AgentN29AffinePackets.md](../reports/AgentN29AffinePackets.md)
+- [reports/AgentN29GeometricMiner.md](../reports/AgentN29GeometricMiner.md)
+- [reports/AgentN29GeometricWords.md](../reports/AgentN29GeometricWords.md)
+- [reports/AgentN30AdversarialCentreCone.md](../reports/AgentN30AdversarialCentreCone.md)
+- [reports/AgentN30PeriodicBuffer.md](../reports/AgentN30PeriodicBuffer.md)
+- [reports/AgentN30TaintEnvelope.md](../reports/AgentN30TaintEnvelope.md)
+- [reports/AgentQ21SlowManifoldChargeGate.md](../reports/AgentQ21SlowManifoldChargeGate.md)
+- [reports/AgentS37CyclicSeamPumping.md](../reports/AgentS37CyclicSeamPumping.md)
+- [reports/AgentS38OddCentreCarrySourceDelta.md](../reports/AgentS38OddCentreCarrySourceDelta.md)
+- [reports/AgentS38OddCentreEndpointMoment.md](../reports/AgentS38OddCentreEndpointMoment.md)
+- [reports/AgentW01CollisionProtectedGlider20000.md](../reports/AgentW01CollisionProtectedGlider20000.md)
+- [reports/AgentW01NonlinearDaughterGlider20000.md](../reports/AgentW01NonlinearDaughterGlider20000.md)
+- [reports/AgentW01ParameterizedThreeBodyEmissionPort.md](../reports/AgentW01ParameterizedThreeBodyEmissionPort.md)
+- [reports/AgentW01ScatteringPhaseCovariance.md](../reports/AgentW01ScatteringPhaseCovariance.md)
+- [reports/AgentW01ThreeBodyScatteringShield.md](../reports/AgentW01ThreeBodyScatteringShield.md)
+- [reports/AgentW02P12BallisticFront.md](../reports/AgentW02P12BallisticFront.md)
+- [reports/AgentW02P12NestedPulseClock40k.md](../reports/AgentW02P12NestedPulseClock40k.md)
+- [reports/AgentW02P12PulseTrain20k.md](../reports/AgentW02P12PulseTrain20k.md)
+- [reports/AgentW03CapSteeredTenStepRepair.md](../reports/AgentW03CapSteeredTenStepRepair.md)
+- [reports/AgentW03Regenerative99Defect.md](../reports/AgentW03Regenerative99Defect.md)
+- [reports/AgentW04ExponentialRectangleFibre.md](../reports/AgentW04ExponentialRectangleFibre.md)
+- [reports/AgentW04IndependentCounterRectangle.md](../reports/AgentW04IndependentCounterRectangle.md)
+- [reports/AgentW04PositiveRebound.md](../reports/AgentW04PositiveRebound.md)
+- [reports/AgentW04TwelveStepResourceTransfer.md](../reports/AgentW04TwelveStepResourceTransfer.md)
+- [reports/AgentW05AllQThreeRenewals.md](../reports/AgentW05AllQThreeRenewals.md)
+- [reports/AgentW06AllLengthReset.md](../reports/AgentW06AllLengthReset.md)
+- [reports/AgentW06HybridHalfGliderReset.md](../reports/AgentW06HybridHalfGliderReset.md)
+- [reports/AgentW06Regular16Automaton.md](../reports/AgentW06Regular16Automaton.md)
+- [reports/AgentW06RegularCarryErase.md](../reports/AgentW06RegularCarryErase.md)
+- [reports/AgentW07ReverseFibre20k.md](../reports/AgentW07ReverseFibre20k.md)
+- [reports/AgentW07TensorTwoStep.md](../reports/AgentW07TensorTwoStep.md)
+- [reports/AgentW07TwoStepCentreEraser.md](../reports/AgentW07TwoStepCentreEraser.md)
+- [reports/AgentW07UniformBackwardFibres.md](../reports/AgentW07UniformBackwardFibres.md)
+- [reports/AgentW08UniversalTripleRenewalShield.md](../reports/AgentW08UniversalTripleRenewalShield.md)
+- [reports/AgentW09SixtyStepCoreRecharge.md](../reports/AgentW09SixtyStepCoreRecharge.md)
+- [reports/AgentW09TransientCoreReplenishment.md](../reports/AgentW09TransientCoreReplenishment.md)
+- [reports/AgentW10CyclicCarryMoat20k.md](../reports/AgentW10CyclicCarryMoat20k.md)
+- [reports/AgentW10UniversalCyclicMoat20k.md](../reports/AgentW10UniversalCyclicMoat20k.md)
+- [reports/AgentW11FourCornerPolynomial.md](../reports/AgentW11FourCornerPolynomial.md)
+- [reports/AgentW11PhaseSynchronizer.md](../reports/AgentW11PhaseSynchronizer.md)
+- [reports/AgentW11ThreePacketPolynomial.md](../reports/AgentW11ThreePacketPolynomial.md)
+- [reports/AgentW12FourDigitPump.md](../reports/AgentW12FourDigitPump.md)
+- [reports/AgentW12SixDigit100k.md](../reports/AgentW12SixDigit100k.md)
+- [reports/AgentW13ChargeBalancedDipole.md](../reports/AgentW13ChargeBalancedDipole.md)
+- [reports/AgentW13FourStepPhaseLift.md](../reports/AgentW13FourStepPhaseLift.md)
+- [reports/AgentW13ThreeStepP8Eraser.md](../reports/AgentW13ThreeStepP8Eraser.md)
+- [reports/AgentW14LocalCarryGauge20k.md](../reports/AgentW14LocalCarryGauge20k.md)
+- [reports/AgentW16AsymmetricIndependentPump20k.md](../reports/AgentW16AsymmetricIndependentPump20k.md)
+- [reports/AgentW16DeeperCut33456.md](../reports/AgentW16DeeperCut33456.md)
+- [reports/AgentW16PhaseTwisted272Macro.md](../reports/AgentW16PhaseTwisted272Macro.md)
+- [reports/AgentW18Decimal1089Shield.md](../reports/AgentW18Decimal1089Shield.md)
+- [reports/AgentW18Decimal1089Shield100k.md](../reports/AgentW18Decimal1089Shield100k.md)
+- [reports/AgentW18GroupedDecimalZipper.md](../reports/AgentW18GroupedDecimalZipper.md)
+- [reports/AgentW18PostcollisionPacketWave.md](../reports/AgentW18PostcollisionPacketWave.md)
+- [reports/AgentW19TwoStepPacketErasure.md](../reports/AgentW19TwoStepPacketErasure.md)
+- [reports/AgentW19UniversalContextErasure.md](../reports/AgentW19UniversalContextErasure.md)
+- [reports/AgentW20ProgrammableDelayClock.md](../reports/AgentW20ProgrammableDelayClock.md)
+- [reports/AgentW20ProgrammableRenewalGate.md](../reports/AgentW20ProgrammableRenewalGate.md)
+- [reports/AgentW21DecimalCarryPatch460.md](../reports/AgentW21DecimalCarryPatch460.md)
+- [reports/AgentW22AntiphaseNineHinge20000.md](../reports/AgentW22AntiphaseNineHinge20000.md)
+- [reports/AgentW22ParametricHingePump20000.md](../reports/AgentW22ParametricHingePump20000.md)
+- [reports/AgentW23ClockedP48RepairAlphabet.md](../reports/AgentW23ClockedP48RepairAlphabet.md)
+- [reports/AgentW23DenseP48Gluing.md](../reports/AgentW23DenseP48Gluing.md)
+- [reports/AgentW23P48ThreeStepErasers.md](../reports/AgentW23P48ThreeStepErasers.md)
+- [reports/AgentW24AperiodicSlidingPump20000.md](../reports/AgentW24AperiodicSlidingPump20000.md)
+- [reports/AgentW24ComplementDualTwoFront.md](../reports/AgentW24ComplementDualTwoFront.md)
+- [reports/AgentW25BandFirstMixed4.md](../reports/AgentW25BandFirstMixed4.md)
+- [reports/AgentW25HeteroclinicP20P4.md](../reports/AgentW25HeteroclinicP20P4.md)
+- [reports/AgentW26BoundaryEightCocycle.md](../reports/AgentW26BoundaryEightCocycle.md)
+- [reports/AgentW26FiveTermAffine1024.md](../reports/AgentW26FiveTermAffine1024.md)
+- [reports/AgentW27BoundedOddWitness.md](../reports/AgentW27BoundedOddWitness.md)
+- [reports/AgentW27Grafted196NineBand.md](../reports/AgentW27Grafted196NineBand.md)
+- [reports/AgentW27TwelveEdgeNineRecharge.md](../reports/AgentW27TwelveEdgeNineRecharge.md)
+- [reports/AgentW28ModularEraser.md](../reports/AgentW28ModularEraser.md)
+- [reports/AgentW29CarryParikh.md](../reports/AgentW29CarryParikh.md)
+- [reports/AgentW29HigherGram.md](../reports/AgentW29HigherGram.md)
+- [reports/AgentW30AdaptiveCarryFibre50473.md](../reports/AgentW30AdaptiveCarryFibre50473.md)
+- [reports/AgentW30MirrorLockedCarrier26710.md](../reports/AgentW30MirrorLockedCarrier26710.md)
+- [reports/AgentW30OddFiveCarrier.md](../reports/AgentW30OddFiveCarrier.md)
+- [reports/AgentW30PhysicalTwoSheetReset.md](../reports/AgentW30PhysicalTwoSheetReset.md)
+- [reports/AgentX01OverflowLockedNineBand.md](../reports/AgentX01OverflowLockedNineBand.md)
+- [reports/AgentX01SixStepZeroBudgetTwoBand.md](../reports/AgentX01SixStepZeroBudgetTwoBand.md)
+- [reports/AgentX01TwoBankNearNeutralRelay.md](../reports/AgentX01TwoBankNearNeutralRelay.md)
+- [reports/AgentX02BinaryFunnel.md](../reports/AgentX02BinaryFunnel.md)
+- [reports/AgentX03DelayedCentreRepair.md](../reports/AgentX03DelayedCentreRepair.md)
+- [reports/AgentX04CommutingCorridorLattice.md](../reports/AgentX04CommutingCorridorLattice.md)
+- [reports/AgentX04ExactZeroCorridorBudget.md](../reports/AgentX04ExactZeroCorridorBudget.md)
+- [reports/AgentX05AffineTwoCorridor.md](../reports/AgentX05AffineTwoCorridor.md)
+- [reports/AgentX05AffineTwoCorridor20k.md](../reports/AgentX05AffineTwoCorridor20k.md)
+- [reports/AgentX06ComplementTwist.md](../reports/AgentX06ComplementTwist.md)
+- [reports/AgentX07CollisionRepair.md](../reports/AgentX07CollisionRepair.md)
+- [reports/AgentX07ComplementPistonProof.md](../reports/AgentX07ComplementPistonProof.md)
+- [reports/AgentX07MirrorGaugeFibres.md](../reports/AgentX07MirrorGaugeFibres.md)
+- [reports/AgentX07NinePiston.md](../reports/AgentX07NinePiston.md)
+- [reports/AgentX07RepdigitFrontier.md](../reports/AgentX07RepdigitFrontier.md)
+- [reports/AgentX07RepunitQuotient.md](../reports/AgentX07RepunitQuotient.md)
+- [reports/AgentX08ShortSeedParityFamilies.md](../reports/AgentX08ShortSeedParityFamilies.md)
+- [reports/AgentX09AutomaticSpacetime.md](../reports/AgentX09AutomaticSpacetime.md)
+- [reports/AgentX10ComplementaryChargeFission20000.md](../reports/AgentX10ComplementaryChargeFission20000.md)
+- [reports/AgentX10FourSheetMultiGap20000.md](../reports/AgentX10FourSheetMultiGap20000.md)
+- [reports/AgentX10FusedCentreCarry20000.md](../reports/AgentX10FusedCentreCarry20000.md)
+- [reports/AgentX10HierarchicalFusionClock20000.md](../reports/AgentX10HierarchicalFusionClock20000.md)
+- [reports/AgentX10ThreeLevelFusionClock20000.md](../reports/AgentX10ThreeLevelFusionClock20000.md)
+- [reports/AgentX10TransparentOverlapFormat.md](../reports/AgentX10TransparentOverlapFormat.md)
+- [reports/AgentX11QuadraticRotationSheets.md](../reports/AgentX11QuadraticRotationSheets.md)
+- [reports/AgentX12DualClockEnvelope.md](../reports/AgentX12DualClockEnvelope.md)
+- [reports/AgentX12TwoClock20000.md](../reports/AgentX12TwoClock20000.md)
+- [reports/AgentX12TwoClockCentrePulse.md](../reports/AgentX12TwoClockCentrePulse.md)
+- [reports/AgentX13QuadrantAffinePumping.md](../reports/AgentX13QuadrantAffinePumping.md)
+- [reports/AgentX14GuardedShell.md](../reports/AgentX14GuardedShell.md)
+- [reports/AgentX15CoupledDefectPacket.md](../reports/AgentX15CoupledDefectPacket.md)
+- [reports/AgentX16AutomaticCarryRibbon.md](../reports/AgentX16AutomaticCarryRibbon.md)
+- [reports/AgentX16ForcedCarryReset.md](../reports/AgentX16ForcedCarryReset.md)
+- [reports/AgentX16NineStepAllWidths.md](../reports/AgentX16NineStepAllWidths.md)
+- [reports/AgentX16NineStepNeutralPorts.md](../reports/AgentX16NineStepNeutralPorts.md)
+- [reports/AgentX17BranchingFoldedPump.md](../reports/AgentX17BranchingFoldedPump.md)
+- [reports/AgentX17ChargeSelectedGate.md](../reports/AgentX17ChargeSelectedGate.md)
+- [reports/AgentX17DoubleDefectCarryCancellation.md](../reports/AgentX17DoubleDefectCarryCancellation.md)
+- [reports/AgentX17NeutralCarryGate.md](../reports/AgentX17NeutralCarryGate.md)
+- [reports/AgentX17PalindromeShadow.md](../reports/AgentX17PalindromeShadow.md)
+- [reports/AgentX17ProgrammableChargeGate.md](../reports/AgentX17ProgrammableChargeGate.md)
+- [reports/AgentX18FourthRenewalFront.md](../reports/AgentX18FourthRenewalFront.md)
+- [reports/AgentX19DualCounterSquare.md](../reports/AgentX19DualCounterSquare.md)
+- [reports/AgentX20IndependentDualCounter.md](../reports/AgentX20IndependentDualCounter.md)
+- [reports/AgentX20UniformDualPump20k.md](../reports/AgentX20UniformDualPump20k.md)
+- [reports/AgentX21AdaptiveRadiusWindow100k.md](../reports/AgentX21AdaptiveRadiusWindow100k.md)
+- [reports/AgentX21RadiusConeCertificate.md](../reports/AgentX21RadiusConeCertificate.md)
+- [reports/AgentX22MarkovSFTReservoir.md](../reports/AgentX22MarkovSFTReservoir.md)
+- [reports/AgentX22TwoStepCoalescence.md](../reports/AgentX22TwoStepCoalescence.md)
+- [reports/AgentX22UniformMosaic20k.md](../reports/AgentX22UniformMosaic20k.md)
+- [reports/AgentX23DistributedKinkCrystal18.md](../reports/AgentX23DistributedKinkCrystal18.md)
+- [reports/AgentX23SixSiteCrystal96.md](../reports/AgentX23SixSiteCrystal96.md)
+- [reports/AgentX24Delayed22InverseStitch.md](../reports/AgentX24Delayed22InverseStitch.md)
+- [reports/AgentX24TwoStepDecimalFiber.md](../reports/AgentX24TwoStepDecimalFiber.md)
+- [reports/AgentX25ClockTransducedPackets.md](../reports/AgentX25ClockTransducedPackets.md)
+- [reports/AgentX25ClockedCarryPorts.md](../reports/AgentX25ClockedCarryPorts.md)
+- [reports/AgentX25CounterpropagatingFronts.md](../reports/AgentX25CounterpropagatingFronts.md)
+- [reports/AgentX26AdversarialCentreShields.md](../reports/AgentX26AdversarialCentreShields.md)
+- [reports/AgentX26OddCentreAllL.md](../reports/AgentX26OddCentreAllL.md)
+- [reports/AgentX27ParityBeacon.md](../reports/AgentX27ParityBeacon.md)
+- [reports/AgentX27ParityRegeneration.md](../reports/AgentX27ParityRegeneration.md)
+- [reports/AgentX27ShortBeacon.md](../reports/AgentX27ShortBeacon.md)
+- [reports/AgentX27ThreeDigitBeacon.md](../reports/AgentX27ThreeDigitBeacon.md)
+- [reports/AgentX28BinaryGaugeAvalanche20k.md](../reports/AgentX28BinaryGaugeAvalanche20k.md)
+- [reports/AgentX28QuaternaryGaugeShock20k.md](../reports/AgentX28QuaternaryGaugeShock20k.md)
+- [reports/AgentX29CrossPhaseEraserReservoir.md](../reports/AgentX29CrossPhaseEraserReservoir.md)
+- [reports/AgentX30MulticolourDipoleFibre.md](../reports/AgentX30MulticolourDipoleFibre.md)
+- [reports/AgentX30PhaseSlipShadow20000.md](../reports/AgentX30PhaseSlipShadow20000.md)
+- [reports/AgentX30TwoBitCarryFreeFibre.md](../reports/AgentX30TwoBitCarryFreeFibre.md)
+- [reports/AgentX30TwoStepAntiMirrorDipoles.md](../reports/AgentX30TwoStepAntiMirrorDipoles.md)
+- [reports/AgentY01MaximalNineCorridorNoRepair.md](../reports/AgentY01MaximalNineCorridorNoRepair.md)
+- [reports/AgentY04AppendOnlyP8NoGo.md](../reports/AgentY04AppendOnlyP8NoGo.md)
+- [reports/AgentY09TwoCellOverflowCollapse.md](../reports/AgentY09TwoCellOverflowCollapse.md)
+- [reports/AgentY12NeutralNineIrreversibility.md](../reports/AgentY12NeutralNineIrreversibility.md)
+- [reports/AgentY13FirstExitRepunitRigidity.md](../reports/AgentY13FirstExitRepunitRigidity.md)
+- [reports/AgentY13X07Renewal.md](../reports/AgentY13X07Renewal.md)
+- [reports/AgentY15BeattyWindingCharge.md](../reports/AgentY15BeattyWindingCharge.md)
+- [reports/AgentY16KinkCrystalCharge.md](../reports/AgentY16KinkCrystalCharge.md)
+- [reports/DecimalStatus20261110.md](../reports/DecimalStatus20261110.md)
+- [reports/MovingWallFormatAndWireNoGo.md](../reports/MovingWallFormatAndWireNoGo.md)
+- [reports/MultiCounterJunction.md](../reports/MultiCounterJunction.md)
+- [reports/N06CoMovingGlider161.md](../reports/N06CoMovingGlider161.md)
+- [reports/N06Pulse8TransientRegenerator.md](../reports/N06Pulse8TransientRegenerator.md)
+- [reports/N06RenormBufferedP8.md](../reports/N06RenormBufferedP8.md)
+- [reports/N06SpatialPumpExactCores.md](../reports/N06SpatialPumpExactCores.md)
+- [reports/N09BackwardSafetyAutomata.md](../reports/N09BackwardSafetyAutomata.md)
+- [reports/N09FoldedRationalInvariant.md](../reports/N09FoldedRationalInvariant.md)
+- [reports/N09P12DualGrowth240Gate.md](../reports/N09P12DualGrowth240Gate.md)
+- [reports/NestedBand.md](../reports/NestedBand.md)
+- [reports/NeutralBandNoCapAllPeriods.md](../reports/NeutralBandNoCapAllPeriods.md)
+- [reports/Q01TStarCarrySymmetry.md](../reports/Q01TStarCarrySymmetry.md)
+- [reports/Q01TStarCentreSymmetryGate.md](../reports/Q01TStarCentreSymmetryGate.md)
+- [reports/Q03FirstContactInterface.md](../reports/Q03FirstContactInterface.md)
+- [reports/Q03TStarU3FirstContact.md](../reports/Q03TStarU3FirstContact.md)
+- [reports/Q04BandPortPumping.md](../reports/Q04BandPortPumping.md)
+- [reports/Q31TStarCarryChargeReduction.md](../reports/Q31TStarCarryChargeReduction.md)
+- [reports/REPORT_201.md](../reports/REPORT_201.md)
+- [reports/REPORT_202.md](../reports/REPORT_202.md)
+- [reports/REPORT_203.md](../reports/REPORT_203.md)
+- [reports/REPORT_204.md](../reports/REPORT_204.md)
+- [reports/REPORT_205.md](../reports/REPORT_205.md)
+- [reports/REPORT_206.md](../reports/REPORT_206.md)
+- [reports/REPORT_207.md](../reports/REPORT_207.md)
+- [reports/REPORT_208.md](../reports/REPORT_208.md)
+- [reports/REPORT_209.md](../reports/REPORT_209.md)
+- [reports/REPORT_210.md](../reports/REPORT_210.md)
+- [reports/REPORT_211.md](../reports/REPORT_211.md)
+- [reports/REPORT_212.md](../reports/REPORT_212.md)
+- [reports/REPORT_213.md](../reports/REPORT_213.md)
+- [reports/REPORT_214.md](../reports/REPORT_214.md)
+- [reports/REPORT_215.md](../reports/REPORT_215.md)
+- [reports/REPORT_216.md](../reports/REPORT_216.md)
+- [reports/REPORT_218.md](../reports/REPORT_218.md)
+- [reports/REPORT_219.md](../reports/REPORT_219.md)
+- [reports/REPORT_220.md](../reports/REPORT_220.md)
+- [reports/REPORT_ABSORBING_BAND.md](../reports/REPORT_ABSORBING_BAND.md)
+- [reports/REPORT_DECIMAL_FRONTIER.md](../reports/REPORT_DECIMAL_FRONTIER.md)
+- [reports/REPORT_LATTICE_BAND.md](../reports/REPORT_LATTICE_BAND.md)
+- [reports/ReachDiskRounds6to8.md](../reports/ReachDiskRounds6to8.md)
+- [reports/T02MovingQDecreaseObstruction.md](../reports/T02MovingQDecreaseObstruction.md)
+- [reports/UniformBandLeftEndsT24.md](../reports/UniformBandLeftEndsT24.md)
+- [reports/audit_2026-10-28/AUDIT_E.md](../reports/audit_2026-10-28/AUDIT_E.md)
+- [reports/audit_2026-10-28/AUDIT_F.md](../reports/audit_2026-10-28/AUDIT_F.md)
+- [reports/audit_2026-10-28/AUDIT_K1.md](../reports/audit_2026-10-28/AUDIT_K1.md)
+- [reports/audit_2026-10-28/AUDIT_N.md](../reports/audit_2026-10-28/AUDIT_N.md)
+- [reports/audit_2026-10-28/AUDIT_N16-N30.md](../reports/audit_2026-10-28/AUDIT_N16-N30.md)
+- [reports/audit_2026-10-28/AUDIT_Nseries.md](../reports/audit_2026-10-28/AUDIT_Nseries.md)
+- [reports/audit_2026-10-28/AUDIT_Q52.md](../reports/audit_2026-10-28/AUDIT_Q52.md)
+- [reports/audit_2026-10-28/AUDIT_X11-X20.md](../reports/audit_2026-10-28/AUDIT_X11-X20.md)
+- [reports/audit_2026-10-28/AUDIT_alltime_claims.md](../reports/audit_2026-10-28/AUDIT_alltime_claims.md)
+- [reports/audit_2026-10-28/FORMALIZATION_K1.md](../reports/audit_2026-10-28/FORMALIZATION_K1.md)
+- [reports/synthesis_2026-10-31/LATTICE_BOUNDARY_CORRECTION.md](../reports/synthesis_2026-10-31/LATTICE_BOUNDARY_CORRECTION.md)
+- [reports/synthesis_2026-10-31/README.md](../reports/synthesis_2026-10-31/README.md)
+- [reports/synthesis_2026-10-31/SYNTHESIS.md](../reports/synthesis_2026-10-31/SYNTHESIS.md)
+- [reports/synthesis_2026-10-31/Y13_CORRECTION.md](../reports/synthesis_2026-10-31/Y13_CORRECTION.md)
+
+## Sources added while this conversion was running
+
+Integration advanced to `0686c3616223723192cb6b48dece33dfa9d79b31` before the first verification batch. The baseline inventory above remains anchored to the initial snapshot, avoiding a moving denominator. Four new result notes appeared meanwhile: `AgentX07FourStepBridges`, `AgentX07FourPairContinuation`, `RenewalSynthesis20261221`, and `X07RenewalSearch20261221`. Their new claims are not automatically included in this conversion; in particular, the four-addition bridge paper is separate from the eleven-addition theorem formalized here.
