@@ -1,0 +1,9 @@
+# X07 gauges 和 known-family compatibility
+
+- **PAPER PROOF:** every guarded source with signed word $(1,5,0^{h-4},-5,-1)$ shares the five-step return, for every $h\ge5$.
+- The explicit gauge $q=575\cdot10^{h-3}+525$ works for $h\ge6$ 和 is divisible by eleven at every odd width; at every odd $h\ge7$ it has an actual guarded predecessor also divisible by eleven.
+- Every even-width gauge of that five-step family has quotient $5\pmod{11}$.
+- **PAPER PROOF:** the direct compatibility graph of T3, published T4A/T4B, the full T5 gauge family, 和 the published T11 signed-word grammar has no edges after completing the guarded phases. Valid digit gauges do not alter the endpoints.
+- A concrete T4A gauge changes the quotient residue from $0$ to $10\pmod{11}$ across its unguarded bridge, so the scalar invariant must not be extended across bridges.
+- Scope: no impossibility claim for other bridge families, no all-time decimal orbit, The explicit gauge source is separately LEAN-VERIFIED; the full transition graph retains PAPER PROOF status. Decimal Lychrel existence remains **UNDECIDED**.
+- Proof: `reports/X07GaugeReturnClosure.md`. Independent ordinary-integer controls: `python3 calculation/x07_five_return/gauge_closure_check.py`.
