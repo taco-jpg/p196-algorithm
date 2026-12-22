@@ -76,7 +76,9 @@ theorem axiom reports contain only the permitted Lean axioms.
 This package does not claim the finite predecessor-prefix exclusions used to
 rule out a doubling-family input after two guarded steps, the thirteen-step
 backward exclusion for three-addition inputs, the preceding-return length
-bound, or the doubling-to-either-return restriction. Those require the literal
-borrow semantics and prefix certificates from Renewal Sections 6–7.
+bound, or the doubling-to-either-return restriction. They are now independently formalized in
+[PaperX07Predecessors](PaperX07Predecessors.md), including the literal borrow
+semantics, actual necessary prefixes, symbolic inverse completeness, and
+ordinary integer orbit connections from Renewal Sections 6–7.
 No repeatable all-time renewal or decimal Lychrel existence follows from this
 finite exact transition theorem.
