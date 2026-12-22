@@ -25,6 +25,14 @@ prevents an extinct run from being silently replaced by a new center run.
 The complete arithmetic schedule hypotheses are derived from actual carries,
 center inequalities, width parity, and the existing width potentials.
 
+`P196.PaperPureProfiles` completes REPORT_202 §§1–3: arbitrary-base nonneutral
+refolding, the complete pure-to-pure iff including all boundary cases and the
+neutral exception, the exact affine first-exit formula, and the sharp
+`ceil(log2 b)` escape bound. Canonical four-digit integer witnesses attain the
+bound for every base at least three; the decimal witness is `1980` and the bound
+is four. General recurrent-bulk arithmetic and the regular reset family in
+REPORT_202 §§4–5 are separate unfinished claims.
+
 The existing base-11/17/26 certificates and the old equation-only rigidity theorem
 remain unchanged. None of these results proves decimal Lychrel existence.
 
@@ -36,7 +44,7 @@ remain unchanged. None of these results proves decimal Lychrel existence.
 | REPORT_201, 201.2 finite control graph; 201.4 closed-walk bound; 201.5 finite decision; 201.5a empty blocks | Related certificate accounting and exterior escape theorems exist. | Open: complete graph enumeration, correspondence, stated witness bound, and decision procedure as one theorem. |
 | REPORT_201, 201.3 cyclic thresholds | `CertificateBounds208/BoundSynthesis`, `Agent205InterfaceGrowth/CyclicGuards`, `Agent218CertificateAudit/ThresholdFeasibility` | Reuse these results; do not create duplicate threshold criteria. |
 | REPORT_201, 201.6 general bounded uniform-translation templates; 201.7 finite arithmetic graph; 201.8 independent cap obstruction | Generic affine normalization/return modules exist. | Open: the paper's full uniform-translation graph and exact fixed-cap counterexample family. |
-| REPORT_202, §§1–3 nonneutral refolding, pure-to-pure transitions, sharp general-base escape | Decimal carry/phase primitives already exist. | Open: general-base complete pure-profile classification and sharp escape, including ordinary witnesses. |
+| REPORT_202, §§1–3 nonneutral refolding, pure-to-pure transitions, sharp general-base escape | Newly covered by `PaperPureProfiles`: complete actual refolding, `pure_successor_repetition_iff`, `pattern_successor`, `pure_overflow_exits`, `three_constant_positions_exit`, `first_exit_formula`, `ordinary_logarithmic_escape`, and `ordinary_sharpness`. `ceilingLog2_spec` identifies the exact least-power threshold; `decimal_sharp_seed` identifies the ordinary witness as `1980`. | The universal classification, exact exit formula, bound, and all-base ordinary sharpness witnesses are complete. Base 2 emptiness is explicit. No broad bulk-band obstruction is inferred. |
 | REPORT_202, §§4–5 recurrent bulk arithmetic and regular doubling/reset forces power-of-two base | Decimal phase classification is already in `Drafts/D20261015Agent3ComplementaryBulkBulkPhase`. | Open: arbitrary-base statement and exact regular itinerary bridge. |
 | REPORT_203, carry-neutral insertion and base-11/17/26 returns | Neutral checker soundness and certificates in `Agent213KnownBaseMechanisms`; generic neutral normalization in `Agent120NeutralBandCalibration`. | Check literal family equivalence before calling all of the report covered. |
 | REPORT_203, R/O/C regular family, reset restriction, decimal overshoot | Related old power-of-two certificate modules exist. | Open: precise symbolic family/carry-table correspondence; overlaps REPORT_202 and REPORT_212. |
@@ -89,7 +97,7 @@ remain unchanged. None of these results proves decimal Lychrel existence.
 ## Cautions affecting completion accounting
 
 * The final `RESULTS.md` sentence saying none of these reports is Lean-verified is
-  stale for portions of REPORT_205/206/208/213/218. Read endpoint statements.
+  stale for portions of REPORT_202/205/206/208/213/218. Read endpoint statements.
 * A theorem that assumes the final extracted arithmetic equations does not cover
   the physical carry-to-equation bridge; Paper213 fixes exactly one such case.
 * Conditional format soundness does not instantiate a decimal certificate.
