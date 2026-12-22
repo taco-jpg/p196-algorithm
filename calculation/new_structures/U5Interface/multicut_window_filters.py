@@ -38,7 +38,7 @@ def union_distance(word,keys):
     return out,int(out[out<65535].max())
 
 
-def window_targets(target,interfaces,w=4):
+def window_targets(target,interfaces,w=4,deduplicate=True):
     T=target['period'];clock=target['clock'];out=[]
     for phase in range(T):
         ts=[(phase+j)%T for j in range(w)]
@@ -50,8 +50,16 @@ def window_targets(target,interfaces,w=4):
             for t in ts:
                 if clock[t]=='1':key|=port['lag'][t]<<shift;shift+=4
             keys.append(key)
-        out.append((word,tuple(sorted(set(keys)))))
+        out.append((word,tuple(sorted(set(keys))) if deduplicate else tuple(keys)))
     return out
+
+
+def digit_bits(E,t,i,K):
+    if not hasattr(E,'_window_lag_bits'):E._window_lag_bits={}
+    key=(t,i)
+    if key not in E._window_lag_bits:
+        E._window_lag_bits[key]=existing.digitbits(E,E.digits[2*(t*K+i)+1])
+    return E._window_lag_bits[key]
 
 
 def add_filters(E,X,L,H,target,interfaces):
@@ -63,8 +71,7 @@ def add_filters(E,X,L,H,target,interfaces):
     existing.distance=union_distance
     existing.diagram.cache_clear()
     original_vars,original_clauses=E.nv,E.nc
-    high_digits=[[E.digits[2*(t*K+i)+1] for i in range(K)] for t in range(T)]
-    bits=[[existing.digitbits(E,high_digits[t][i]) if target['clock'][t]=='1' else None
+    bits=[[digit_bits(E,t,i,K) if target['clock'][t]=='1' else None
            for i in range(K)] for t in range(T)]
     for cut in range(1,K):
         for phase,(word,keys) in enumerate(phase_targets):

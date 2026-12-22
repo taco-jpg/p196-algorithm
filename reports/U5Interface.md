@@ -1,43 +1,43 @@
 # U5Interface: Lean certificate for a previously conditional target
 
-## Provenance and scope
+## Provenance 和 scope
 
 This package formalizes the supplied reflected five-cell construction in
 [agent411 Run425](https://github.com/taco-jpg/p196-algorithm/issues/476#issuecomment-7123892921).
-It reuses that clock and its selected cycle; it does not repeat the earlier
+It reuses that clock 和 its selected cycle; it does not repeat the earlier
 14,920-edge graph enumeration or claim the cycle as new mathematics.
 [Run426](https://github.com/taco-jpg/p196-algorithm/issues/476#issuecomment-7124968218)
-tested a particular substituted prefix and found a clock mismatch. The direct
+tested a particular substituted prefix 和 found a clock mismatch. The direct
 physical-root-to-U5 target remains a separate question.
 
 The new deliverable is a kernel-checked finite certificate of the exact selected
-interface, its explicit safety obligations, and one compatible first column.
+interface, its explicit safety obligations, 和 one compatible first column.
 A complete rooted exterior is still missing. The decimal conjecture is unresolved.
 
 ## Exact certified data
 
 The initial periodic raw-coefficient band is `[17, 8, 17, 12, 12]`, with
-reflection axis 2 modulo 5, odd parity, half-cap `[17]`, and midpoint pair
-coefficient 8. The selected clock has 124 phases and 50 growth steps.
+reflection axis 2 modulo 5, odd parity, half-cap `[17]`, 和 midpoint pair
+coefficient 8. The selected clock has 124 phases 和 50 growth steps.
 
 `P196.U5Interface.Basic` uses the existing ordinary normalization function
 `Agent120.Neutral.norm`. For each phase it checks:
 
 - five coefficients in `0..18`, with at least one coefficient different from 9;
-- cyclic carry normalization and the reflected raw-coefficient symmetry;
-- the physical lower carry, upper carry, and upper lag digit on growth;
-- the next bulk row, reflection axis, parity, cap length, and counter gain;
+- cyclic carry normalization 和 the reflected raw-coefficient symmetry;
+- the physical lower carry, upper carry, 和 upper lag digit on growth;
+- the next bulk row, reflection axis, parity, cap length, 和 counter gain;
 - closure of the final frame to the first frame.
 
-If `a` is the normalized periodic digit row, `c` its cyclic carry row, and `M`
-the reflection axis, the supplied cut uses `c[0]` below and
+If `a` is the normalized periodic digit row, `c` its cyclic carry row, 和 `M`
+the reflection axis, the supplied cut uses `c[0]` below 和
 `c[(M+1) mod 5]` above. The growth lag is `a[(M+1) mod 5]`. The next bulk is
 `a[i] + a[(M+gamma-i) mod 5]`. The cap-length convention is
 `3*(M+1-parity) mod 5`.
 
 The checked total counter gain is five complete copies of the five-cell band
 per half. This is finite interface arithmetic, not an asserted physical integer
-return for arbitrary stock: the missing exterior must still be supplied and
+return for arbitrary stock: the missing exterior must still be supplied 和
 the complete symbolic edges must pass the existing certificate checker.
 
 ## Safety obligations
@@ -55,45 +55,45 @@ the final `medgeOK`/`mcycleOK` checks still enforce actual nonpalindromicity.
 
 Separately, `first_column_ok` checks a positive 124-phase first-column witness
 starting at coefficient 14, together with one choice of incoming upper carries.
-It verifies the actual outer carry and leading-one growth recurrence. It asserts
+It verifies the actual outer carry 和 leading-one growth recurrence. It asserts
 neither uniqueness of those carries nor existence of the second column.
 
 ## Lean endpoints
 
-The seven registered endpoints are `interface_ok`, `initial_data`, `total_gain`,
-`clock_matches`, `exterior_guard_phases`, `exterior_guard_only_nongrowth`, and
+The original seven finite-table endpoints are `interface_ok`, `initial_data`, `total_gain`,
+`clock_matches`, `exterior_guard_phases`, `exterior_guard_only_nongrowth`, 和
 `first_column_ok`, all in namespace `U5Interface`. Their proofs use
 `decide +kernel`; no external solver result, native decision axiom, placeholder,
 or additional mathematical axiom is assumed.
 
-## Reproduction and acceptance gate
+## Reproduction 和 acceptance gate
 
-Supporting data and portable scripts are in
+Supporting data 和 portable scripts are in
 `calculation/new_structures/U5Interface/`. `u5_table.py` reconstructs only the
 selected cycle. `prepare_interface_lean.py` writes the registered Lean module
 from the concrete data. `root_sat.py` searches an explicitly specified exterior
-width under the full physical carry equations and the 16 safety requirements.
+width under the full physical carry equations 和 the 16 safety requirements.
 It records `unknown` for a timeout, which establishes no exclusion.
 
 `extract_u5.py` accepts only a complete `status="sat"` exterior. It independently
-checks the physical digit equations, ports, lag, closure, and safety witnesses,
-then emits concrete existing `MultiCounterJunction` states and edges. A proposed
+checks the physical digit equations, ports, lag, closure, 和 safety witnesses,
+then emits concrete existing `MultiCounterJunction` states 和 edges. A proposed
 integer becomes an accepted all-time result only after that complete emitted
-certificate compiles, its axioms are audited, and independent kernel replay
+certificate compiles, its axioms are audited, 和 independent kernel replay
 passes. No complete exterior or such integer is included in this package.
 
-## Verification and recorded search scope
+## Verification 和 recorded search scope
 
 The official repository gate passed on Lean 4.19.0: source policy, module build,
-independent `lean4checker` replay, and endpoint axiom audit all succeeded. The
+independent `lean4checker` replay, 和 endpoint axiom audit all succeeded. The
 seven U5 endpoints use no axioms. Regeneration reproduced the audited Lean
-source byte for byte; `verification.json` records its SHA-256 and gate receipt.
+source byte for byte; `verification.json` records its SHA-256 和 gate receipt.
 
-The separate exact width-24 search reached its 300-second limit and returned
-`unknown`. Its precise parameters and operational statistics are recorded in
+The separate exact width-24 search reached its 300-second limit 和 returned
+`unknown`. Its precise parameters 和 operational statistics are recorded in
 `u5_root_w24.json` to prevent repeating that cell. This is not an exclusion
-certificate. The mathematical content of this publication is limited to the
-seven registered Lean endpoints above.
+certificate. That initial publication covered the seven finite-table endpoints above;
+subsequent formal extensions are described below.
 
 ## Five-cut search reduction
 
@@ -113,3 +113,62 @@ The root-path premise remains essential; this theorem supplies no such path.
 Six additional cut endpoints are registered alongside the seven finite-table
 endpoints. The four exact column-semantics modules are documented separately
 in `reports/DecimalColumnEncoding.md`.
+
+## Unique raw first column
+
+`P196.U5Interface.RootUnique` proves that every actual root `ColumnStep` under
+the existing 124-phase clock has exactly `U5Interface.firstColumn`. In particular,
+its phase-zero coefficient is 14. This strengthens the original witness check
+to a necessary condition, without repeating the coefficient-domain search.
+
+The ordinary root equations have a single-valued backward coefficient recurrence.
+On nongrowth, the predecessor is `next / 2`. On growth, it is 9 when `next = 10`,
+和 `next + 9` otherwise. A finite kernel check proves the reversed 124-phase
+composition sends every coefficient in `Fin 19` to 14. Bounded induction
+connects that computation to the actual cyclic column. A second finite check
+reconstructs the existing table; no duplicate coefficient table is introduced.
+
+No positivity hypothesis is needed for this uniqueness theorem: the given clock
+forces the already positive stream. The theorem does not force the remaining
+incoming high carries, construct the second column, or reach any U5 target cut.
+The new endpoints are `root_phase_zero`, `root_column_unique`, 和
+`root_columns_equal` in namespace `U5RootUnique`.
+
+## Width-32 residue filter from existing charge machinery
+
+`P196.U5Interface.Mod11` reuses the existing `Agent2Exterior` alternating-sum
+normalization congruence. The generic charge idea is established repository
+work, including the earlier alternating-charge development 和 the Run426
+U5-compatible family discussion. This extension formalizes its application to
+the five exact cut interfaces used by the present search.
+
+Let `A` be the alternating sum of an exterior coefficient row of width `K`,
+let `p = (-1)^K`, 和 let `(low,high,lag)` be the selected inner interface.
+The ordinary normalization/zip equations imply these congruences modulo 11:
+
+- Nongrowth: `A_next = 2*A - p*(low+high)`.
+- Growth: `A_next = -p*(low-high+lag)`.
+
+The Lean proofs derive these from both physical normalizations, including the
+reversed upper direction 和 its shifted digit on growth. `PhysicalPrefixCycle32`
+states the exact coefficient bounds, width, lower/upper normalization, temporal
+closure, 和 appropriate zip/shift equations at one globally fixed cut. The main
+endpoint consumes that physical predicate; it does not merely assume a numerical
+residue recurrence.
+
+The first phase grows, so the residue recurrence loses its initial value after
+that step. Five finite kernel computations, one for each cut, then yield the
+necessary phase-zero residues `[9,7,7,9,1]`. The main theorem is
+`U5Mod11.physical_prefix_phase_zero`. It applies specifically at width 32;
+odd-width prefixes require the corresponding parity sign.
+
+The optional SAT module encodes the alternating sum with a cumulative residue
+automaton 和 gates its final residue by the existing single global cut selector.
+Its clauses are computational search support. A satisfying model still requires
+the full existing MState/MEdge Lean cycle certificate. No full exterior, solver
+exclusion, or conjecture resolution follows from the residue theorem alone.
+
+The official changed-file gate passed for both root/residue modules in 50.039
+seconds. Both were independently replayed by `lean4checker`; all 21 registered
+U5 endpoints passed the axiom audit. The exact receipt 和 log are preserved as
+`search_records/root_residue_verification.json` 和 its adjacent log.

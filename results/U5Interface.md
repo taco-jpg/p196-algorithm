@@ -1,12 +1,13 @@
 # U5Interface
 - Formalization of agent411 Run425's supplied reflected U5 cycle, not a new centre discovery.
-- Lean checks the exact 124-phase normalization, physical cut ports, reflection, parity, cap, and closure data.
+- Lean checks the exact 124-phase normalization, physical cut ports, reflection, parity, cap, 和 closure data.
 - The supplied clock has 50 growth steps; total half-band counter gain is 5.
 - Exactly 16 nongrowth phases retain an explicit exterior safety obligation.
-- A positive cyclic first column beginning at 14 is kernel checked with existential incoming upper carries.
-- Thirteen table/cut endpoints are registered in `lean/registry.d/U5Interface.json`.
-- The620 exact bulk-column transitions justify a common five-cut target selector.
-- Any supplied positive-width root path to a cut pads by0..4 columns to the original cut.
+- Every root column has the published raw coefficient stream beginning at 14; incoming high carries may differ.
+- Twenty-one table/cut/root/residue endpoints are registered in `lean/registry.d/U5Interface.json`.
+- The 620 exact bulk-column transitions justify a common five-cut target selector.
+- Any supplied positive-width root path to a cut pads by 0..4 columns to the original cut.
+- Width-32 cyclic physical prefixes require phase-zero residues `[9,7,7,9,1]` at cuts 0..4.
 - The concrete model extractor uses the existing `MultiCounterJunction` checker for any future full candidate.
 - No second column, complete exterior, arbitrary-stock integer return, or decimal Lychrel witness is asserted.
 - No solver exclusion or conjecture resolution is asserted.

@@ -104,8 +104,8 @@ without recreating the solver. A 4-to-0 weakening is rejected. To deliberately
 close a paused solver, atomically write `{"action":"stop"}` instead.
 
 Do not start a second identical process merely to obtain another time budget.
-The running strengthened query is intentionally retained after UNKNOWN so
-its learned clauses can be used for the next concrete step.
+A process that survives its budget can retain learned clauses for continuation.
+A saved JSON outcome alone does not retain those clauses.
 
 ## Recorded scope 和 outcomes
 
@@ -119,9 +119,10 @@ build has 1,987,363 variables 和 8,766,730 clauses. It is a single materially
 strengthened cell, not a relabeling of the earlier timeout. Its first budget ended
 UNKNOWN after 603.259987 seconds, with 925,301 conflicts. The exact snapshot
 is `search_records/u5_multicut_union_w32.epoch0.json`. The live solver was
-retained for continuation with its learned clauses; that memory is not
-serialized in the record 和 cannot be reconstructed from its JSON alone.
-Further epochs, if completed, require separate exact records.
+resumed with its learned clauses, then terminated unexpectedly with exit code
+137 before producing a second-epoch result. The termination record is separate
+和 its cause is unestablished. Learned memory was lost; it is not serialized in
+JSON. No query was restarted merely to recreate the same time budget.
 
 The period-72 scalar-nine 和 period-124 guarded PDR records are retained to
 prevent repeating known inconclusive work. The period-72 original exported
@@ -141,3 +142,51 @@ indexed remaining-column necessity for a union of targets. The concrete BFS
 arrays 和 BDD clauses have independent computational audits; they are not
 asserted as separately kernel-verified tables. Every proposed integer still
 requires the complete existing Lean cycle theorem.
+
+## Conditioned suffix continuation
+
+After the union process was lost, a materially different encoding was prepared
+from the same existing tables. It retains the exact base equations 和 global
+cut selector, omits the broad all-width union layer, 和 adds target-specific
+four-phase distance constraints only at the final three internal cuts.
+At remaining depth `r`, the condition is `selector[j] -> distance(state,I_j)<=r`.
+Only the BDD root is conditional; its internal mux equations remain unconditional.
+
+```bash
+P196_U5_DATA=/absolute/path/to/window_data python3 u5_multicut_sat.py --width 32 --seconds 600 --solver cadical195 --windows 0 --suffix 1,2,3 --pause --out u5_suffix.json
+```
+
+This is a documented existing research cell; inspect its exact records before
+starting any additional process. The actual initial build has 546,363 variables
+和 3,251,195 clauses, versus 1,987,363 和 8,766,730 in the earlier union encoding.
+It strengthens selected-endpoint propagation while removing redundant middle-cut
+filters. Both encodings retain the same exact base model set; runtime improvement
+is not guaranteed. No new BFS was used for this construction.
+
+The driver records process memory 和 CPU telemetry. Atomic resume controls can
+append previously uninstalled suffix depths while retaining the same solver.
+They can also install the specifically named `phase0_mod11` extension. That
+extension now has its physical-prefix Lean theorem, official verification receipt,
+和 independent isolated-CNF controls. It is not installed automatically at startup.
+The following control preserves `windows=0`, retains the existing suffix depths,
+和 adds only the modular extension:
+
+```python
+command = {'action': 'resume', 'seconds': 600, 'extensions': ['phase0_mod11']}
+```
+
+Write that object to the paused process's control file through a temporary file
+和 atomic rename as above. The driver records the installed extension's exact
+source hash 和 added clauses. Removing installed constraints is unsupported.
+
+The modular filter applies only to the exact checksummed width-32 U5 target.
+A cumulative residue automaton sums the phase-zero coefficients with alternating
+signs; the final state is gated by the existing selector. Required residues at
+cuts 0..4 are `[9,7,7,9,1]`, proved in `U5Mod11.physical_prefix_phase_zero`.
+This is an application of existing charge machinery. It asserts no full exterior.
+
+`search_records/audits/` preserves the independent audit receipt 和 the isolated
+control scripts. Their original workspace paths are historical provenance; the
+runnable search modules are installed beside this document. The audit receipt
+predates the official gate; `root_residue_verification.json` records its later
+success. No isolated control is presented as a solution of the full query.
