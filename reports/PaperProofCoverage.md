@@ -23,12 +23,13 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperLowCenters](../lean/registry.d/PaperLowCenters.json) | 4 | 28 |
 | [PaperMod11](../lean/registry.d/PaperMod11.json) | 3 | 18 |
 | [PaperPureProfiles](../lean/registry.d/PaperPureProfiles.json) | 8 | 37 |
+| [PaperRootRun](../lean/registry.d/PaperRootRun.json) | 3 | 16 |
 | [PaperRootedSymmetry](../lean/registry.d/PaperRootedSymmetry.json) | 4 | 25 |
 | [PaperTwoCell](../lean/registry.d/PaperTwoCell.json) | 2 | 28 |
 | [PaperX07Renewal](../lean/registry.d/PaperX07Renewal.json) | 6 | 20 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **51** | **308** |
+| **Total** | **54** | **324** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -53,10 +54,10 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent11E2P48M4Charge](../results/Agent11E2P48M4Charge.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent12AdjacentOnesFamilyNoGo](../results/Agent12AdjacentOnesFamilyNoGo.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent12FifthColumnAllK](../results/Agent12FifthColumnAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
-| [Agent12ForbiddenNecklaces32](../results/Agent12ForbiddenNecklaces32.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
+| [Agent12ForbiddenNecklaces32](../results/Agent12ForbiddenNecklaces32.md) | All-period cyclic exclusions of 1101/11001, including period-boundary factors: PaperRootRun. Separate finite necklace census is not formalized. | None detected by exact-name search. |
 | [Agent12FourthColumnAllK](../results/Agent12FourthColumnAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent12RootFactorBasis](../results/Agent12RootFactorBasis.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
-| [Agent12RootRunObstruction](../results/Agent12RootRunObstruction.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
+| [Agent12RootRunObstruction](../results/Agent12RootRunObstruction.md) | Mathematical theorem, fixed-schedule corollary and sharp base-16 column: PaperRootRun. Separate full-SCC and finite-count controls are not claimed. | None detected by exact-name search. |
 | [Agent12SixthColumnNoGoAllK](../results/Agent12SixthColumnNoGoAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent12ThreeColumnAllK](../results/Agent12ThreeColumnAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent12TripleOnesRoot](../results/Agent12TripleOnesRoot.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
