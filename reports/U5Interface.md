@@ -172,3 +172,38 @@ The official changed-file gate passed for both root/residue modules in 50.039
 seconds. Both were independently replayed by `lean4checker`; all 21 registered
 U5 endpoints passed the axiom audit. The exact receipt 和 log are preserved as
 `search_records/root_residue_verification.json` 和 its adjacent log.
+
+## Exact second-column domains 和 constructive prefix witnesses
+
+`P196.U5Interface.SecondColumn` reuses the unique first-column theorem to prove
+an exact finite restriction on the second raw coefficient column. Its hypotheses
+are two actual `DecimalColumnReachability.ColumnStep`s, beginning at the physical
+root for the fixed 124-phase clock. The first-column carry equation is retained
+on growth phases as well; a leading coefficient of 9 can force the upper carry.
+
+The finite certificate consists of forward masks for all 19 possible second-column
+initial coefficients, plus backward masks for the three permitted initial values.
+Forward/backward induction uses one common initial coefficient. It proves every
+actual second-column entry belongs to the corresponding saved phase domain.
+All 124 domains have size 1 through 10; exactly 37 are singletons. The domain
+restrictions translate to 1,992 forbidden-value unit clauses without new variables.
+
+The phase-zero set is exactly `{1,2,3}`. Necessity is proved from the physical
+column equations. Sufficiency for this limited prefix statement is supplied by
+three explicit witnesses: each checks both actual ColumnSteps, the positive
+first-column condition, 和 rooted reachability at width 2. The endpoint
+`phase_zero_iff` combines those directions. The witnesses do not connect to any
+selected bulk interface, so they are not complete decimal integer cycles.
+
+The original finite calculation is preserved in `u5_f2_dp.json` without changing
+its pre-proof status label. The Lean source supplies its formal version; the
+independent audit separately checks all 4,712 local choices, all 2,356 forward
+mask equalities, all 2,356 backward mask equalities, 和 all 372 witness transitions.
+No F1 enumeration or expansion of the remaining first-column carry assignments
+was repeated. The search was not advanced to a third column by assuming F2 unique:
+its phase-zero domain has three values, 和 many phase domains have multiple values.
+
+The complete second-column module passed the official repository gate in
+147.245 seconds, including independent `lean4checker` replay 和 the axiom audit
+of all 27 registered U5 endpoints. Peak child RSS was 3,857,096 KiB. Its exact
+receipt 和 full log are in `search_records/second_column_verification.*`.

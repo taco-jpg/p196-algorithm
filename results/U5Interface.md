@@ -4,11 +4,12 @@
 - The supplied clock has 50 growth steps; total half-band counter gain is 5.
 - Exactly 16 nongrowth phases retain an explicit exterior safety obligation.
 - Every root column has the published raw coefficient stream beginning at 14; incoming high carries may differ.
-- Twenty-one table/cut/root/residue endpoints are registered in `lean/registry.d/U5Interface.json`.
+- Twenty-seven table/cut/root/residue endpoints are registered in `lean/registry.d/U5Interface.json`.
 - The 620 exact bulk-column transitions justify a common five-cut target selector.
 - Any supplied positive-width root path to a cut pads by 0..4 columns to the original cut.
 - Width-32 cyclic physical prefixes require phase-zero residues `[9,7,7,9,1]` at cuts 0..4.
+- The exact phase-zero second-column set is `{1,2,3}`; all 124 domains 和 three width-2 witnesses are Lean checked.
 - The concrete model extractor uses the existing `MultiCounterJunction` checker for any future full candidate.
-- No second column, complete exterior, arbitrary-stock integer return, or decimal Lychrel witness is asserted.
+- No complete exterior, arbitrary-stock integer return, or decimal Lychrel witness is asserted.
 - No solver exclusion or conjecture resolution is asserted.
 - Proof: `lean/P196/U5Interface/Basic.lean`; details: `reports/U5Interface.md`.

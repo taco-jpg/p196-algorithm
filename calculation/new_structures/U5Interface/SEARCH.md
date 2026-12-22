@@ -165,11 +165,13 @@ is not guaranteed. No new BFS was used for this construction.
 
 The driver records process memory 和 CPU telemetry. Atomic resume controls can
 append previously uninstalled suffix depths while retaining the same solver.
-They can also install the specifically named `phase0_mod11` extension. That
-extension now has its physical-prefix Lean theorem, official verification receipt,
-和 independent isolated-CNF controls. It is not installed automatically at startup.
+They can also install the specifically named `phase0_mod11` transport. Its
+current version is the explicit `u5_verified_constraints_v1` bundle: the original
+modular encoder plus the proved second-column domain clauses. Both components
+have Lean endpoints, official verification receipts, 和 independent controls.
+The bundle is not installed automatically at startup.
 The following control preserves `windows=0`, retains the existing suffix depths,
-和 adds only the modular extension:
+和 installs the explicitly versioned verified-constraints bundle:
 
 ```python
 command = {'action': 'resume', 'seconds': 600, 'extensions': ['phase0_mod11']}
@@ -190,3 +192,33 @@ control scripts. Their original workspace paths are historical provenance; the
 runnable search modules are installed beside this document. The audit receipt
 predates the official gate; `root_residue_verification.json` records its later
 success. No isolated control is presented as a solution of the full query.
+
+## Certified second-column continuation
+
+The suffix-only first budget ended UNKNOWN at 604.915987891 seconds, with
+2,341,011 conflicts, 7,681,953 decisions, 和 1,891,437,788 propagations. Its exact
+immutable snapshot is `search_records/u5_multicut_suffix_w32.epoch0.json`.
+The process remained paused with its solver state while the F2 proof passed.
+
+The second-column result is now formalized in `P196.U5Interface.SecondColumn`.
+The exact initial coefficient set is `{1,2,3}`, with all 124 phase domains proved
+necessary from two actual ColumnSteps. Three concrete width-2 witnesses prove
+that all three initial values occur at this limited prefix level. They do not
+supply a connection to the periodic bulk or a complete integer orbit.
+
+The same live solver subsequently installed the transparent bundle 和 resumed
+for another 600-second budget. It added 352 variables 和 10,269 clauses:
+8,277 modular clauses plus 1,992 F2 domain units. The resulting counters are
+546,715 variables 和 3,261,464 clauses. No solver restart or live loader change
+was used. Exact control/events 和 frozen bundle sources are archived separately.
+A completed second-budget outcome is not inferred from those start records.
+
+`phase0_mod11_filter.standalone.py` preserves the original encoder. The current
+wrapper names both components, both proof endpoints, their source/data hashes,
+和 separate clause counts. `second_column_filter.py` verifies the exact F2 data
+hash before adding units. The original `u5_f2_dp.json` status label predates the
+proof; its bytes are preserved, with the completed Lean receipt stored separately.
+
+The frozen driver installs each transport name only once. Future F3 clauses are
+not silently injected through that already-consumed name. Any later modification
+must preserve an explicit, reviewable relation between the live query 和 its records.

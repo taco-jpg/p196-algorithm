@@ -1,8 +1,9 @@
-"""Optional width32 U5 phase-zero residue filter.
+"""Versioned optional U5 verified-constraints bundle.
 
-The residue condition is an application of established alternating-charge
-machinery. Install only after the companion U5Mod11 Lean endpoint passes
-the repository verification gate. A SAT model still needs the full cycle proof.
+The standalone residue encoder below is preserved unchanged; the public
+callback explicitly composes it with second-column domain units. Install
+only after both Lean endpoints and the independent bundle audit pass.
+A SAT model still needs the full cycle proof.
 """
 import hashlib
 import json
@@ -46,3 +47,24 @@ def add_filter(E, X, L, H, target, selector):
         'proof_gate': 'Install only after official Lean verification of the physical-prefix endpoint.',
         'scope': 'Necessary residue condition only; no existence or exclusion conclusion.'
     }
+
+
+add_mod11_filter = add_filter
+
+
+def add_filter(E,X,L,H,target,selector):
+    from pathlib import Path
+    import second_column_filter
+    f2data=second_column_filter.validated_data(X,target)
+    old_variables,old_clauses=E.nv,E.nc
+    modular=add_mod11_filter(E,X,L,H,target,selector)
+    modular.update(component='phase0_mod11',proof_endpoint='U5Mod11.physical_prefix_phase_zero',
+                   target_data_sha256=f2data['target_sha256'],
+                   standalone_source_sha256=hashlib.sha256(Path(__file__).with_name('phase0_mod11_filter.standalone.py').read_bytes()).hexdigest())
+    second=second_column_filter.add_filter(E,X,L,H,target,selector)
+    return dict(extension='u5_verified_constraints_v1',transport_name='phase0_mod11',
+                components=[modular,second],
+                variables_added=E.nv-old_variables,clauses_added=E.nc-old_clauses,
+                bundle_source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                proof_gate='Requires both official Lean endpoints and the independent bundle audit.',
+                scope='Explicit mod11 plus F2-domain bundle; no existence or exclusion conclusion.')

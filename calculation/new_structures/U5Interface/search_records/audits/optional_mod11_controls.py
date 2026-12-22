@@ -28,6 +28,8 @@ def main():
     import u5_multicut_sat as driver
     import phase0_mod11_filter as modular
     import root_sat as base
+    # The later bundle preserves the original modular-only callback under this alias.
+    add_modular = getattr(modular, "add_mod11_filter", modular.add_filter)
 
     target = json.loads(target_path.read_text())
     cuts = driver.derive(target)
@@ -47,7 +49,7 @@ def main():
             selector.attach(encoder)
             row = [encoder.const(19, x) for x in coefficients]
             rows = [row for _ in range(124)]
-            details = modular.add_filter(
+            details = add_modular(
                 encoder, rows, None, None, target, selector
             )
             counts.add((details["variables_added"], details["clauses_added"]))
