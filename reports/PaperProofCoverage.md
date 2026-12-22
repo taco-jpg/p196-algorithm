@@ -17,6 +17,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperBulkFixedPoints](../lean/registry.d/PaperBulkFixedPoints.json) | 1 | 11 |
 | [PaperCarryBaseChange](../lean/registry.d/PaperCarryBaseChange.json) | 1 | 17 |
 | [PaperCarryCentralizer](../lean/registry.d/PaperCarryCentralizer.json) | 4 | 20 |
+| [PaperChargeSaturation](../lean/registry.d/PaperChargeSaturation.json) | 3 | 11 |
 | [PaperEvenProfiles](../lean/registry.d/PaperEvenProfiles.json) | 2 | 25 |
 | [PaperExtremeIsolation](../lean/registry.d/PaperExtremeIsolation.json) | 1 | 9 |
 | [PaperLength](../lean/registry.d/PaperLength.json) | 2 | 17 |
@@ -30,7 +31,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperX07Rigidity](../lean/registry.d/PaperX07Rigidity.json) | 15 | 22 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **69** | **346** |
+| **Total** | **72** | **357** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -66,7 +67,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent13TernaryOverflowObstruction](../results/Agent13TernaryOverflowObstruction.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent13TernaryP8PhaseReturn](../results/Agent13TernaryP8PhaseReturn.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent13TernaryP8Rotation](../results/Agent13TernaryP8Rotation.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
-| [Agent14ChargeSaturation](../results/Agent14ChargeSaturation.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
+| [Agent14ChargeSaturation](../results/Agent14ChargeSaturation.md) | Modular-feasibility proof converted by PaperChargeSaturation: explicit surjectivity and literal legal mirrored words at every half-width >=3, with exact three charges. No ordinary transition or finite-control census claim. | None detected by exact-name search. |
 | [Agent14ComplementTwist](../results/Agent14ComplementTwist.md) | Confirmed partial existing coverage: K1Twist all-positive-advance row-mismatch theorems and tables. Physical centre-to-row alignment remains; see PaperProofAutomatonAudit. | None detected by exact-name search. |
 | [Agent14OneCarryFlipRigidity](../results/Agent14OneCarryFlipRigidity.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent14P8FixedCarryRigidity](../results/Agent14P8FixedCarryRigidity.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
