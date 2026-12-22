@@ -86,7 +86,8 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperPeriodicCarry](../lean/registry.d/PaperPeriodicCarry.json) | 5 | 30 |
 | [PaperTemplateDecision](../lean/registry.d/PaperTemplateDecision.json) | 6 | 32 |
 | [PaperCentreAbstraction](../lean/registry.d/PaperCentreAbstraction.json) | 7 | 29 |
-| **Total** | **518** | **2017** |
+| [PaperPairSourceClosure](../lean/registry.d/PaperPairSourceClosure.json) | 8 | 40 |
+| **Total** | **526** | **2057** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -148,7 +149,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent3FourStepSource](../results/Agent3FourStepSource.md) | **Complete mathematical cancellation theorem:** PaperFourStepCentreSource derives the shared actual central digit, exact four-step midpoint sum divisible9, and arbitrary even-start(1010)^k source cancellation with exact+2k length. Explicit central weighted sum and rec2 even length classes follow without a centre-width, cut, exterior or return premise in the universal theorem. | [Exact registry](../lean/registry.d/PaperFourStepCentreSource.json); separately computed width5 sharpness census excluded. |
 | [Agent3FullBooleanLocalParity](../results/Agent3FullBooleanLocalParity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3OutputLanguage](../results/Agent3OutputLanguage.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [Agent3PairSourceClosure](../results/Agent3PairSourceClosure.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3PairSourceClosure](../results/Agent3PairSourceClosure.md) | PaperPairSourceClosure completes actual correlated10/20 pair alphabets, exact99/90 source-only relaxation for arbitrary pair sequences, ordinary trace containment, and the actual rec2 returned odd-class weighted defect unequal8mod11 for every width/cut/positive lap count. Exact physical source,48 local balances and two seeds derive the unbounded arithmetic; no relaxed-residue realization claim or supplied charge/clock recurrence. Separate computational controls excluded. | Complete source mathematical scope; see registered endpoints. |
 | [Agent3Phase6ShoulderEraser](../results/Agent3Phase6ShoulderEraser.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3PhaseBetaNoGo](../results/Agent3PhaseBetaNoGo.md) | Complete original rec2 actual-carry classification for every M>=2: covariance exists iff M divides99, via PaperPhaseCarryCovariance. Exact finite interface: 392 independent phase/carry coordinates with beta0 normalized; all original reference/signed-single-site tests, literal integer witnesses and divisor sufficiency retained. | PaperPhaseCarryCovariance; see exact source map and registry. |
 | [Agent3PhaseRigidity](../results/Agent3PhaseRigidity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
