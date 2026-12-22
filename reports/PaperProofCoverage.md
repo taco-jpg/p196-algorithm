@@ -62,7 +62,8 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperInterfaceSymmetry](../lean/registry.d/PaperInterfaceSymmetry.json) | 6 | 23 |
 | [PaperCyclicMinima](../lean/registry.d/PaperCyclicMinima.json) | 4 | 19 |
 | [PaperBulkLinearCharges](../lean/registry.d/PaperBulkLinearCharges.json) | 10 | 39 |
-| **Total** | **328** | **1193** |
+| [PaperInterfaceGrowth](../lean/registry.d/PaperInterfaceGrowth.json) | 7 | 34 |
+| **Total** | **335** | **1227** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
