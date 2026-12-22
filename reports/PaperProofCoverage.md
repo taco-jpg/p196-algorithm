@@ -35,6 +35,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperPureProfiles](../lean/registry.d/PaperPureProfiles.json) | 8 | 37 |
 | [PaperRegularFamily](../lean/registry.d/PaperRegularFamily.json) | 8 | 51 |
 | [PaperRegularNoReturn](../lean/registry.d/PaperRegularNoReturn.json) | 7 | 24 |
+| [PaperRepeated101100](../lean/registry.d/PaperRepeated101100.json) | 6 | 23 |
 | [PaperRootRun](../lean/registry.d/PaperRootRun.json) | 3 | 16 |
 | [PaperRootedSymmetry](../lean/registry.d/PaperRootedSymmetry.json) | 4 | 25 |
 | [PaperSuffixBudgets](../lean/registry.d/PaperSuffixBudgets.json) | 6 | 25 |
@@ -50,7 +51,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json) | 8 | 16 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **245** | **883** |
+| **Total** | **251** | **906** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -92,11 +93,11 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent14P8FixedCarryRigidity](../results/Agent14P8FixedCarryRigidity.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent14ParityFlip](../results/Agent14ParityFlip.md) | Confirmed partial existing coverage: K1Twist finite odd-overflow coefficient tables. All-advance odd-parity reduction, carry glides and physical alignment remain; see PaperProofAutomatonAudit. | None detected by exact-name search. |
 | [Agent16DiagonalInteriorDead](../results/Agent16DiagonalInteriorDead.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
-| [Agent16F2Base4RootClassification](../results/Agent16F2Base4RootClassification.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
+| [Agent16F2Base4RootClassification](../results/Agent16F2Base4RootClassification.md) | Complete primitive six-step root theorem as the k=1 specialization of PaperRepeated101100: exactly four carry histories in each of bases 4,5,6, none otherwise, every cyclic phase and all printed coefficient trajectories. No spatial SCC conclusion is inferred. | None detected by exact-name search. |
 | [Agent16F2ExactIntervalPreimage](../results/Agent16F2ExactIntervalPreimage.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent16F2FixedBase4AllBase](../results/Agent16F2FixedBase4AllBase.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent16F2ParametricRootFamily](../results/Agent16F2ParametricRootFamily.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
-| [Agent16F2Repeated101100](../results/Agent16F2Repeated101100.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
+| [Agent16F2Repeated101100](../results/Agent16F2Repeated101100.md) | Complete all-base, all-positive-repetition and arbitrary cyclic-phase root classification: PaperRepeated101100. Exactly 4^k full carry histories in bases 4,5,6 and zero otherwise; six-periodic coefficients are derived, and both directions use the original canonical-root TStep column. No higher spatial column or finite numerical-control census is claimed. | None detected by exact-name search. |
 | [Agent16F2RepeatedSecondNoGo](../results/Agent16F2RepeatedSecondNoGo.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent16F2TwoColumnFamily](../results/Agent16F2TwoColumnFamily.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent16F2ZeroPartnerReset](../results/Agent16F2ZeroPartnerReset.md) | Reset, every-q threshold and sharp witnesses against existing TStep: PaperZeroPartnerReset. No all-r reachability/exhaustiveness claim. | None detected by exact-name search. |
