@@ -26,6 +26,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperChargeSaturation](../lean/registry.d/PaperChargeSaturation.json) | 3 | 11 |
 | [PaperEvenProfiles](../lean/registry.d/PaperEvenProfiles.json) | 2 | 25 |
 | [PaperExtremeIsolation](../lean/registry.d/PaperExtremeIsolation.json) | 1 | 9 |
+| [PaperExtremeRoots](../lean/registry.d/PaperExtremeRoots.json) | 3 | 11 |
 | [PaperForcedOverflow](../lean/registry.d/PaperForcedOverflow.json) | 22 | 37 |
 | [PaperLeastCyclePeriods](../lean/registry.d/PaperLeastCyclePeriods.json) | 5 | 27 |
 | [PaperLength](../lean/registry.d/PaperLength.json) | 2 | 17 |
@@ -53,7 +54,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json) | 8 | 16 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **264** | **966** |
+| **Total** | **267** | **977** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -309,7 +310,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Clock0001ThreeDividesR](../results/Clock0001ThreeDividesR.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [E1Bauto6Correctness](../results/E1Bauto6Correctness.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [E1Skipped127NoGo](../results/E1Skipped127NoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [E2ExtremeUniformIsolation](../results/E2ExtremeUniformIsolation.md) | All-base unique closed predecessor trajectories into both extreme uniform targets and exact decimal relation to AuditE.walk: PaperExtremeIsolation. Existing decimal theorem reused; physical-root unreachability and separate cycle census remain outside. | `ExtremeUniformIsolation10` |
+| [E2ExtremeUniformIsolation](../results/E2ExtremeUniformIsolation.md) | All-base unique closed extreme predecessors: PaperExtremeIsolation. PaperExtremeRoots completes the actual physical-root unreachability at every positive spatial depth, all bases, positive temporal periods and overflow streams, including the all-zero stream. The separate decimal cycle census remains outside scope. | `ExtremeUniformIsolation10` |
 | [E2P21M3ChargeObstruction](../results/E2P21M3ChargeObstruction.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [E2P21M9ChargeClassification](../results/E2P21M9ChargeClassification.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [EdgeRelaxW9NoCentre](../results/EdgeRelaxW9NoCentre.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
