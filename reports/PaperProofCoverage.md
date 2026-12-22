@@ -61,7 +61,8 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperParametricRoot](../lean/registry.d/PaperParametricRoot.json) | 6 | 20 |
 | [PaperInterfaceSymmetry](../lean/registry.d/PaperInterfaceSymmetry.json) | 6 | 23 |
 | [PaperCyclicMinima](../lean/registry.d/PaperCyclicMinima.json) | 4 | 19 |
-| **Total** | **318** | **1154** |
+| [PaperBulkLinearCharges](../lean/registry.d/PaperBulkLinearCharges.json) | 10 | 39 |
+| **Total** | **328** | **1193** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -114,7 +115,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent19FiniteCorePumping](../results/Agent19FiniteCorePumping.md) | Confirmed partial existing coverage: MovingWall and MultiCounterJunction carry, block-pumping, ordinary-step and cycle theorems. Adapter for this exact finite-core checker remains; see PaperProofAutomatonAudit. | None detected by exact-name search. |
 | [Agent19SharpCycleBudget](../results/Agent19SharpCycleBudget.md) | Confirmed partial existing coverage: Agent205.CyclicGuards exact source-prefix reserve and all-lap propagation. Congruence-class rounding and finite-core checker adapter remain; see PaperProofAutomatonAudit. | None detected by exact-name search. |
 | [Agent1P8Ref80Lift](../results/Agent1P8Ref80Lift.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [Agent3BulkLinearCharges](../results/Agent3BulkLinearCharges.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3BulkLinearCharges](../results/Agent3BulkLinearCharges.md) | Complete universal classification: PaperBulkLinearCharges. Formal independent-carry iff, geometric seed conditions, exact duplicate-free parity/gcd count, actual cyclic TStep multipliers and arbitrary itineraries, 99-class decimal CRT interpretation, every classified rec2 zero charge, and the modular 192-step return constraint. Physical carry-correlation classification and finite-centre boundary claims remain outside the source theorem. | None detected by exact-name search. |
 | [Agent3CentreBoundaryFlux](../results/Agent3CentreBoundaryFlux.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3CubicParityNoGo](../results/Agent3CubicParityNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3FiveCellPhaseCovariance](../results/Agent3FiveCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
