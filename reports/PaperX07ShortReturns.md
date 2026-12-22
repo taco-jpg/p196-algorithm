@@ -10,7 +10,7 @@ There exists `q` with `0<q<10^h` and `q%9=2` such that the actual canonical inte
 
 Every term at indices zero through three is nonpalindromic. The final quotient is positive, below `10^(h+1)`, and congruent to 2 modulo nine. The theorem assumes only `h >= 3`; source realization, intermediate digit identities and numeric steps are all proved.
 
-This is an existence theorem after three additions. It does not say that three additions are minimal or that all possible three-addition returns have the same endpoint.
+This package proves existence after three additions. The separate [PaperX07Rigidity](PaperX07Rigidity.md) package now proves that three additions are minimal and that every possible three-addition guarded return has this endpoint form.
 
 ## Construction and numeric bridge
 
@@ -46,19 +46,13 @@ For existence at each width, an odd interior length uses a central 3 with equal 
 | Guard at the new exponent | `return_quotient_guard` |
 | Every `h >= 3` | `guarded_three_addition_return` |
 
-## Precise remaining classification obligations
+## Universal classification now separately formalized
 
-The current [AgentY13X07Renewal](AgentY13X07Renewal.md), Sections 4–5, asserts the stronger rigidity statement: every three-addition guarded return from an arbitrary source has new exponent `h+1` and quotient `11*10^(h-1)`. The repaired first-exit report separately proves that one or two additions cannot give a palindrome-free guarded return. These are not established by the constructive proof above or by the eleven-addition doubling package.
+[PaperX07Rigidity](PaperX07Rigidity.md) proves the stronger statement from [AgentY13X07Renewal](AgentY13X07Renewal.md), Sections 4–5: every actual three-addition guarded return from any nonpalindromic last guarded input has `h>=3`, new exponent `h+1`, and quotient `11*10^(h-1)`. It also proves that the actual exit difference ends in five and determines an ordinary palindromic inner word with exact length `h-1`.
 
-Their remaining numerical bridges are concrete:
+The universal source bridge comes from `X07GuardBridge`; the new package proves the matching-outer-digit valuation bound `h>=2*z+2`, complete predecessor borrows, actual second and third integer formulas, canonical block widths, both trailing-zero eliminations, and all quotient bounds. None of those identities is assumed in its public theorem.
 
-1. The universal source bridge is now supplied by the separately merged `X07GuardBridge.Basic.step_repunit_mul` and `X07GuardBridge.Guard.guarded_reverse`/`guarded_step`, including quotients whose digit length is smaller than `h`. Its actual canonical digit semantics can be reused by the remaining valuation and classification proof; the construction package above does not itself establish that classification.
-2. For every positive mirror difference `delta=R_h(A)-A`, its exact decimal trailing-zero exponent `z` must yield `h >= 2*z+2`, the low and high zero constraints, and the exact subtraction identity `R_h(delta-1)=R_h(delta)+10^h-11*10^(h-z-1)`.
-3. Those facts must prove the stated actual numeric formulas for the second and third iterates with their full canonical block widths and borrow corrections. Taking those formulas as independent hypotheses would leave the original theorem unproved.
-4. The two branches `U=10^z>1` and `U=1` require the exact quotient bounds and modular constraints on the comparison integer `r`. The `U=1` branch then has a second trailing-zero valuation `V` arising from `c-5`; its reversal bounds must force `V=10`, `T=10` and the claimed quotient. The paper's nested reversal step is an additional arithmetic theorem, not a finite carry-table lookup.
-5. Minimality uses the distinct first-exit and second-step factor classifications from the repaired first-exit report, including its exceptional `h=3`, quotient-555 second-step hit. The quotient's residue excludes that exception from the guard, but the exhaustive factor classification itself remains to be formalized.
-
-No conditional tautology or finite enumeration is substituted for these remaining all-width claims. The next-exit exclusions and indefinite-repetition question also remain separate.
+Its `Minimality.no_guard_return_before_three` proves the required no-return statement for one or two additions at every width, using the target's charge-two guard directly. This settles minimality without claiming the repaired first-exit report's stronger unrestricted larger-repunit-divisor census, including the exceptional second-step quotient 555. That wider divisor classification, the Sections 6–7 predecessor/next-exit exclusions and indefinite repetition remain separate.
 
 ## Validation
 

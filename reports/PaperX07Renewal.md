@@ -39,7 +39,9 @@ For the width coverage, `u=0` gives `14+6*v`, `u=1` gives `30+6*v`, and `u=2` gi
 
 ## Remaining scope in the source report
 
-The separate classification of all three-addition returns in Sections 4–5, the predecessor and next-exit exclusions in Sections 6–7, and the claim that three additions are minimal are not consequences of this package. They remain distinct formalization obligations. The source's input construction for every arbitrary nonempty palindromic count list is broader than the explicit two-parameter subclass formalized here; the subclass is nevertheless sufficient for the entire stated all-even-width existence theorem. The unrestricted block-string transition theorem itself has no such subclass restriction.
+The separate universal three-addition classification in Sections 4–5 and shortest-return minimality are now proved in [PaperX07Rigidity](PaperX07Rigidity.md), with actual source/target guards and the ordinary orbit as its public premises. The [PaperX07ShortReturns](PaperX07ShortReturns.md) package supplies examples at every `h>=3`. These results are independent of the eleven-addition construction above.
+
+The predecessor and next-exit exclusions in Sections 6–7 remain distinct formalization obligations. The source's input construction for every arbitrary nonempty palindromic count list is broader than the explicit two-parameter subclass formalized here; the subclass is nevertheless sufficient for the entire stated all-even-width existence theorem. The unrestricted block-string transition theorem itself has no such subclass restriction.
 
 No indefinite repetition or decimal Lychrel existence is claimed. The paper itself explicitly says that the eleven-addition family cannot simply restart after its next guarded exit.
 
