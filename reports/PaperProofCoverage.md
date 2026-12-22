@@ -27,13 +27,14 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperPureProfiles](../lean/registry.d/PaperPureProfiles.json) | 8 | 37 |
 | [PaperRootRun](../lean/registry.d/PaperRootRun.json) | 3 | 16 |
 | [PaperRootedSymmetry](../lean/registry.d/PaperRootedSymmetry.json) | 4 | 25 |
+| [PaperTripleOnes](../lean/registry.d/PaperTripleOnes.json) | 5 | 17 |
 | [PaperTwoCell](../lean/registry.d/PaperTwoCell.json) | 2 | 28 |
 | [PaperX07Renewal](../lean/registry.d/PaperX07Renewal.json) | 6 | 20 |
 | [PaperX07Rigidity](../lean/registry.d/PaperX07Rigidity.json) | 15 | 22 |
 | [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json) | 8 | 16 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **88** | **410** |
+| **Total** | **93** | **427** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -64,7 +65,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent12RootRunObstruction](../results/Agent12RootRunObstruction.md) | Mathematical theorem, fixed-schedule corollary and sharp base-16 column: PaperRootRun. Separate full-SCC and finite-count controls are not claimed. | None detected by exact-name search. |
 | [Agent12SixthColumnNoGoAllK](../results/Agent12SixthColumnNoGoAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent12ThreeColumnAllK](../results/Agent12ThreeColumnAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
-| [Agent12TripleOnesRoot](../results/Agent12TripleOnesRoot.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
+| [Agent12TripleOnesRoot](../results/Agent12TripleOnesRoot.md) | Full arbitrary-run, arbitrary-repetition canonical-root classification and exact time-rooted carry-history count: PaperTripleOnes. Both directions use the existing TStep and CanonicalRootColumn relations; precisely 4^k histories for r=4, zero otherwise. Higher-column SCC and finite-control counts remain separate. | None detected by exact-name search. |
 | [Agent13TernaryNeutralClosure](../results/Agent13TernaryNeutralClosure.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent13TernaryOverflowObstruction](../results/Agent13TernaryOverflowObstruction.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent13TernaryP8PhaseReturn](../results/Agent13TernaryP8PhaseReturn.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
