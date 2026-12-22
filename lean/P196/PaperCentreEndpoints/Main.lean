@@ -1,0 +1,66 @@
+import P196.PaperCentreEndpoints.Ordinary
+
+/-! REPORT219 section5: the full exact finite endpoint system,
+its ordinary dynamics and all stated conditional cycle consequences. -/
+
+#print axioms PaperCentreEndpoints.central_reset
+#print axioms PaperCentreEndpoints.central_steady
+#print axioms PaperCentreEndpoints.central_first_iff
+#print axioms PaperCentreEndpoints.digit_phase_table
+#print axioms PaperCentreEndpoints.six_steps
+#print axioms PaperCentreEndpoints.digit_return_iff
+#print axioms PaperCentreEndpoints.six_phase_unit
+#print axioms PaperCentreEndpoints.mem_states
+#print axioms PaperCentreEndpoints.states_length
+#print axioms PaperCentreEndpoints.states_nodup
+#print axioms PaperCentreEndpoints.runValue_repunit
+#print axioms PaperCentreEndpoints.word_bounded
+#print axioms PaperCentreEndpoints.word_value
+#print axioms PaperCentreEndpoints.word_canonical
+#print axioms PaperCentreEndpoints.number_positive
+#print axioms PaperCentreEndpoints.word_low_value
+#print axioms PaperCentreEndpoints.word_reflected_low_value
+#print axioms PaperCentreEndpoints.number_reverse
+#print axioms PaperCentreEndpoints.number_step
+#print axioms PaperCentreEndpoints.number_palindrome_iff
+#print axioms PaperCentreEndpoints.low_band_iff
+#print axioms PaperCentreEndpoints.next_valid
+#print axioms PaperCentreEndpoints.edge_deterministic
+#print axioms PaperCentreEndpoints.central_run_identity
+#print axioms PaperCentreEndpoints.normalized_value
+#print axioms PaperCentreEndpoints.enabled_step
+#print axioms PaperCentreEndpoints.edge_step
+#print axioms PaperCentreEndpoints.word_middle_column
+#print axioms PaperCentreEndpoints.actual_middle_carry
+#print axioms PaperCentreEndpoints.actual_transition_necessary
+#print axioms PaperCentreEndpoints.actual_transition_iff
+#print axioms PaperCentreEndpoints.uniform_successor_iff
+#print axioms PaperCentreEndpoints.one_low_digit_pal
+#print axioms PaperCentreEndpoints.one_high_digit_shape
+#print axioms PaperCentreEndpoints.one_endpoint_obstruction
+#print axioms PaperCentreEndpoints.one_end_two_transition_palindrome
+#print axioms PaperCentreEndpoints.one_digit_palindrome_or_exit
+#print axioms PaperCentreEndpoints.cycle_actual_orbit
+#print axioms PaperCentreEndpoints.cycle_actual_return
+#print axioms PaperCentreEndpoints.growth_laps
+#print axioms PaperCentreEndpoints.cycle_actual_laps
+#print axioms PaperCentreEndpoints.cycle_digit_iter
+#print axioms PaperCentreEndpoints.cycle_digit_period_divides
+#print axioms PaperCentreEndpoints.cycle_six_divides
+#print axioms PaperCentreEndpoints.growth_positive_of_overflow
+#print axioms PaperCentreEndpoints.safe_cycle_lychrel
+#print axioms PaperCentreEndpoints.nonsaturated_growing_cycle_suffices
+#print axioms PaperCentreEndpoints.number_mod11_even
+#print axioms PaperCentreEndpoints.number_mod11_odd
+#print axioms PaperCentreEndpoints.consecutive_zero_gates
+#print axioms PaperCentreEndpoints.every_cycle_state_gates
+#print axioms PaperCentreEndpoints.number_mod9
+#print axioms PaperCentreEndpoints.six_phase_gain_divisible
+#print axioms PaperCentreEndpoints.number_formula
+#print axioms PaperCentreEndpoints.enabled_actual_clock
+#print axioms PaperCentreEndpoints.actual_edge_iff
+#print axioms PaperCentreEndpoints.graph_stays_in_exact_state_space
+#print axioms PaperCentreEndpoints.actual_cycle_canonical
+#print axioms PaperCentreEndpoints.actual_cycle_width
+#print axioms PaperCentreEndpoints.actual_cycle_clock
+#print axioms PaperCentreEndpoints.growing_cycle_width_unbounded
