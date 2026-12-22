@@ -86,7 +86,7 @@ This validates the exact centre inputs to the constructive search.
 
 ```sh
 python3 verify_birth_prefixes.py
-python3 rebuild_birth_fixtures.py --repo ../p196-algorithm --check
+python3 rebuild_birth_fixtures.py --repo ../../.. --check
 python3 centre_replay.py --V 5,11,8 --C 13,2,13 --N 48 --j 2 --m 20
 python3 centre_replay.py --V 13,7,10 --C 5,16,5 --N 48 --j 2 --m 20
 ```

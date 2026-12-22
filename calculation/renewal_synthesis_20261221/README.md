@@ -13,6 +13,14 @@ Dependencies: `requirements.txt`. C++ utilities use C++17.
 | `t12_attempt` | `REPORT.md`, `run_status.json`, and pinned birth-fixture provenance |
 | `certificate_attempt` | `README.md`, independent `validate_controls.py`, and UNKNOWN receipts |
 | `whole_template_attempt` | `README.md`, exact scalar-band model, and historical guard scopes |
+| `resume_x07` | Direct CNF, independent counters, identical-formula backend resolution, and exact controls |
+| `resume_band` | Incremental periodic-column encoders, interface paths, and complete query records |
+| `resume_certificate` | Moving W20/scalar junctions, prior-art charge specialization, and independent decimal edge controls |
+
+The resumed work is documented in
+[the continuation report](../../reports/RenewalContinuation20261221.md).
+Its completed-run manifests identify inputs, commands, solver limits, controls,
+and the exact scopes of every outcome.
 
 Run the commands in each guide from that directory. Published exterior scripts
 locate the enclosing repository automatically; `P196_REPO` can override it.

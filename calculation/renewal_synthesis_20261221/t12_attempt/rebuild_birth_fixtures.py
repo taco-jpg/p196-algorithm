@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild the exact rooted prefix fixtures from pinned repository data.
 
-Usage: python3 rebuild_birth_fixtures.py --repo ../p196-algorithm --check
+Usage: python3 rebuild_birth_fixtures.py --repo ../../.. --check
 The C++ reconstruction is adapted from the pinned khr.cpp interface BFS.
 The non-12-periodic columns are read literally from its published N48 logs.
 """
