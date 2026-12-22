@@ -1,0 +1,57 @@
+import P196.PaperSealFamilies.Specializations
+
+/-! Complete literal REPORT_203 sporadic families and neutral insertion. -/
+
+#print axioms PaperSealFamilies.pairs_word
+#print axioms PaperSealFamilies.phase_carries
+#print axioms PaperSealFamilies.neutral_insertion
+#print axioms PaperSealFamilies.word_canonical
+#print axioms PaperSealFamilies.word_nonpal
+#print axioms PaperSealFamilies.word_positive
+#print axioms PaperSealFamilies.word_slide
+#print axioms PaperSealFamilies.word_grow
+#print axioms PaperSealFamilies.edge_word_step
+#print axioms PaperSealFamilies.edge_ordinary_step
+#print axioms PaperSealFamilies.printed_word
+#print axioms PaperSealFamilies.output_canonical
+#print axioms PaperSealFamilies.ordinary_neutral_insertion
+#print axioms PaperSealFamilies.cycle_prefix
+#print axioms PaperSealFamilies.cycle_return
+#print axioms PaperSealFamilies.cycle_rounds
+#print axioms PaperSealFamilies.cycle_exact_orbit
+#print axioms PaperSealFamilies.cycle_lychrel
+#print axioms PaperSealFamilies.every_phase_lychrel
+#print axioms PaperSealFamilies.table_columns
+#print axioms PaperSealFamilies.legal11
+#print axioms PaperSealFamilies.edges11
+#print axioms PaperSealFamilies.witnesses11
+#print axioms PaperSealFamilies.fixed_carries11
+#print axioms PaperSealFamilies.phase11_positive
+#print axioms PaperSealFamilies.phase11_digits
+#print axioms PaperSealFamilies.return11
+#print axioms PaperSealFamilies.orbit11
+#print axioms PaperSealFamilies.orbit11_digits
+#print axioms PaperSealFamilies.lychrel11
+#print axioms PaperSealFamilies.phase11_lychrel
+#print axioms PaperSealFamilies.legal17
+#print axioms PaperSealFamilies.edges17
+#print axioms PaperSealFamilies.witnesses17
+#print axioms PaperSealFamilies.fixed_carries17
+#print axioms PaperSealFamilies.phase17_positive
+#print axioms PaperSealFamilies.phase17_digits
+#print axioms PaperSealFamilies.return17
+#print axioms PaperSealFamilies.orbit17
+#print axioms PaperSealFamilies.orbit17_digits
+#print axioms PaperSealFamilies.lychrel17
+#print axioms PaperSealFamilies.phase17_lychrel
+#print axioms PaperSealFamilies.legal26
+#print axioms PaperSealFamilies.edges26
+#print axioms PaperSealFamilies.witnesses26
+#print axioms PaperSealFamilies.fixed_carries26
+#print axioms PaperSealFamilies.phase26_positive
+#print axioms PaperSealFamilies.phase26_digits
+#print axioms PaperSealFamilies.return26
+#print axioms PaperSealFamilies.orbit26
+#print axioms PaperSealFamilies.orbit26_digits
+#print axioms PaperSealFamilies.lychrel26
+#print axioms PaperSealFamilies.phase26_lychrel
