@@ -13,6 +13,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | Bundle and exact endpoint registry | Lean modules | Registered endpoints |
 |---|---:|---:|
 | [Paper213](../lean/registry.d/Paper213.json) | 2 | 16 |
+| [PaperAffineRuns](../lean/registry.d/PaperAffineRuns.json) | 6 | 15 |
 | [PaperBulkFixedPoints](../lean/registry.d/PaperBulkFixedPoints.json) | 1 | 11 |
 | [PaperCarryBaseChange](../lean/registry.d/PaperCarryBaseChange.json) | 1 | 17 |
 | [PaperCarryCentralizer](../lean/registry.d/PaperCarryCentralizer.json) | 4 | 20 |
@@ -27,7 +28,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperX07Renewal](../lean/registry.d/PaperX07Renewal.json) | 6 | 20 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **45** | **293** |
+| **Total** | **51** | **308** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 

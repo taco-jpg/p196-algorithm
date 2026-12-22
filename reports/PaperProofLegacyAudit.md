@@ -33,6 +33,14 @@ bound for every base at least three; the decimal witness is `1980` and the bound
 is four. General recurrent-bulk arithmetic and the regular reset family in
 REPORT_202 §§4–5 are separate unfinished claims.
 
+`P196.PaperAffineRuns` completes REPORT_205 Theorem C and REPORT_215 §6
+equations (32)/(34). Actual positive ordinary template returns supply the
+canonical width bound; independent variation forces nonnegative entries,
+weighted column conservation and the offset bound. Unbounded returned
+coordinates force an explicit weight-preserving permutation, and ordered
+persistence forces a translation. The general transient graph, finite guard
+test, cycle-drift classification and separate control examples remain open.
+
 The existing base-11/17/26 certificates and the old equation-only rigidity theorem
 remain unchanged. None of these results proves decimal Lychrel existence.
 
@@ -54,7 +62,7 @@ remain unchanged. None of these results proves decimal Lychrel existence.
 | REPORT_204, 6–8 period-three/four examples, width accounting, failed embeddings | Generic length/overflow accounting exists. | Separate finite bulk certificates and actual embedding counterexamples from general alignment theorems. |
 | REPORT_205, A multiband charge | Two-band exterior/interface charge laws exist, including `Drafts/Agent412Agent412`. | Open: arbitrary-number-of-bands carry bookkeeping and gain quantization. Overlaps REPORT_215 §§2–4. |
 | REPORT_205, B and B.1 cyclic guard elimination | `Agent205InterfaceGrowth/CyclicGuards` and `CertificateBounds208` | Already formalized; B.2 negative local increments are permitted by the generic signed-increment theorem. |
-| REPORT_205, C/C.1 affine independent-run return and permutation guards | Generic scalar affine-return modules exist. | Open: full matrix classification and per-permutation-cycle guard criterion. Overlaps REPORT_215 §§5–6. |
+| REPORT_205, C/C.1 affine independent-run return and permutation guards | `PaperAffineRuns` proves all of Theorem C: ordinary width bridge, nonnegative matrix, mirrored column basis, permutation under either unbounded iteration or diagonal outputs, and ordered translation. | C completed. C.1 finite permutation-phase/polyhedral guard iff and cycle-drift formula remain open. Overlaps REPORT_215 §6. |
 | REPORT_205, D1–D7 exact rewrite, carry memory, reflection, repeated/homogeneous interfaces, finite dictionary, complement-reflection zero growth | Constant normalization and some exterior nonlocality/erasure primitives exist. | Open: each whole-interface statement with its isolation hypotheses. Do not drop those hypotheses. |
 | REPORT_206, §2 palindrome criterion and §6 erosion lemma | `Foundations/LychrelDigitSums`, `Agent1PeriodicEighteenReturn/RunAncestry`, `Drafts/Agent7RunPopulationRenewal/AncestryExtinction` | Existing results; no duplicate formalization needed. |
 | REPORT_206, §3.5 high-center inequalities; §§4–5 carry frequency and escape; §6.3 finite high-center lifetime; §7 recurring low centers | Newly covered by `PaperLowCenters`: `high_center_step`, `four_step_nonoverflow`, `five_step_overflow`, `center_eighteen_exit_bound`, `high_center_six_bound`, `high_odd_center_five_bound`, `saturated_center_low_bound`, and `ordinary_low_centers_recur`; ordinary canonical integer endpoints also prove all three numerical bounds. | The broad recurrence, stated six/five-step and 5r+6 bounds, permanent-high-center obstruction, and odd low middle-digit corollary are complete. §3's separate exact case formulas are not individually exposed by these endpoints. |
@@ -79,7 +87,7 @@ remain unchanged. None of these results proves decimal Lychrel existence.
 | REPORT_214, §§2–4 bulk maps, fixed points, period-two classification | Same overlap cluster as REPORT_204; `PaperBulkFixedPoints` covers the arbitrary-period aligned fixed-point full iff, and `PaperTwoCell` covers actual two-cell carries, overflow collapse/invariance, and the complete nonuniform decimal temporal-cycle classification with all-time return divisibility. | Finite-template constant-piece bounds, uniform temporal cycles, and general arbitrary-period cyclic carry correspondence remain separate obligations. |
 | REPORT_214, §§5–6 forced-overflow period-three/four examples, actual-clock restrictions, failed extensions | Local scalar/strip lemmas exist. | Open: exact periodic examples and complete quantified classification in the stated scopes. |
 | REPORT_215, §§2–4 multiband transitions/residues/growth budgets | Two-band charge and gain accounting exist. | Open: arbitrary-band bridge and sharp suffix-gain arithmetic. Same workstream as REPORT_205 A. |
-| REPORT_215, §§5–6 interface guards/affine returns | Cyclic guards already formalized. | Open: general integer-affine matrix classification; do not assume the desired permutation form. |
+| REPORT_215, §§5–6 interface guards/affine returns | Cyclic guards already formalized. `PaperAffineRuns` derives (32) from the actual ordinary uniform return and proves (34) as an explicit weight-preserving permutation under coordinatewise unboundedness. | (32)/(34) completed. General transient graph and matrix-power eventual periodicity, finite polyhedral guard iff (35)/(36), permutation-cycle drift iff, and the three algebraic control examples remain open. |
 | REPORT_216, Theorem 1 palindrome criterion | `DecimalDigits.step_palindrome_iff` | Already formalized. |
 | REPORT_216, Theorems 2–3 29 states/188 realizable center transitions/two closure rounds | Exact center equations and particular local cases exist. | Open: full abstraction soundness, realization of every listed edge, complete safety fixed-point calculation. |
 | REPORT_216, Theorems 4–6 companion-run renewal, growth balance, palindrome counterexample | Extreme 0/18-run ancestry already exists. | Open: all companion alphabets and exact centered maximal-run statement; finite 2119 witness is a separate control. |
