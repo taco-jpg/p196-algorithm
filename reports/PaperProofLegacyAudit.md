@@ -30,8 +30,8 @@ refolding, the complete pure-to-pure iff including all boundary cases and the
 neutral exception, the exact affine first-exit formula, and the sharp
 `ceil(log2 b)` escape bound. Canonical four-digit integer witnesses attain the
 bound for every base at least three; the decimal witness is `1980` and the bound
-is four. General recurrent-bulk arithmetic in REPORT_202 §4 remains separate;
-the regular reset family in §5 is now covered by `PaperRegularFamily` below.
+is four. General recurrent-bulk arithmetic in REPORT_202 §4 and the regular
+reset family in §5 are covered by the separate packages described below.
 
 `P196.PaperAffineRuns` completes REPORT_205 Theorem C and REPORT_215 §6
 equations (32)/(34). Actual positive ordinary template returns supply the
@@ -62,8 +62,18 @@ cycle/reset theorems, and REPORT_212 §4 / Appendix A. All-base literal word
 normalization, every boundary case, the ordinary numeric bridge, arbitrary
 power-of-two growing returns and all-time palindrome avoidance, exact
 clean-reset iff, first non-power-base overshoot, and the decimal controls are
-formalized. General recurrent-bulk order arithmetic and REPORT_212's separate
-sixteen-step uniform-fixed-time nonreturn remain open.
+formalized. REPORT_212's separate sixteen-step uniform-fixed-time nonreturn
+remains open.
+
+`P196.PaperBulkArithmetic` completes REPORT_202 §4 and REPORT_212 §3.
+Actual quotient carries prove all constant-run cases, both reflection
+alignments, and a one-position boundary reserve per end per step, including
+neutral encounters. The ordinary canonical orbit bridge derives the scalar
+path from the initial run. Full recurrence iff, gcd reduction, exact least
+labeled/unordered orders, all-time labeled return divisibility, the
+power-of-two obstruction for `b-1`, and every displayed base comparison are
+proved. These are necessary bulk conditions for finite-word returns;
+returning interfaces and decimal Lychrel existence are not inferred.
 
 The existing base-11/17/26 certificates and the old equation-only rigidity theorem
 remain unchanged. None of these results proves decimal Lychrel existence.
@@ -77,7 +87,7 @@ remain unchanged. None of these results proves decimal Lychrel existence.
 | REPORT_201, 201.3 cyclic thresholds | `CertificateBounds208/BoundSynthesis`, `Agent205InterfaceGrowth/CyclicGuards`, `Agent218CertificateAudit/ThresholdFeasibility` | Reuse these results; do not create duplicate threshold criteria. |
 | REPORT_201, 201.6 general bounded uniform-translation templates; 201.7 finite arithmetic graph; 201.8 independent cap obstruction | Generic affine normalization/return modules exist. | Open: the paper's full uniform-translation graph and exact fixed-cap counterexample family. |
 | REPORT_202, §§1–3 nonneutral refolding, pure-to-pure transitions, sharp general-base escape | Newly covered by `PaperPureProfiles`: complete actual refolding, `pure_successor_repetition_iff`, `pattern_successor`, `pure_overflow_exits`, `three_constant_positions_exit`, `first_exit_formula`, `ordinary_logarithmic_escape`, and `ordinary_sharpness`. `ceilingLog2_spec` identifies the exact least-power threshold; `decimal_sharp_seed` identifies the ordinary witness as `1980`. | The universal classification, exact exit formula, bound, and all-base ordinary sharpness witnesses are complete. Base 2 emptiness is explicit. No broad bulk-band obstruction is inferred. |
-| REPORT_202, §§4–5 recurrent bulk arithmetic and regular doubling/reset forces power-of-two base | Decimal phase classification is already in `Drafts/D20261015Agent3ComplementaryBulkBulkPhase`. `PaperRegularFamily` completes §5's actual all-base transition tables, arbitrary-power-of-two ordinary growing return and Lychrel family, `clean_reset_iff_power_two`, exact first non-power-base overshoot outside all four regular families, and decimal terminating control. | §5 is complete. Open: §4's arbitrary-base recurrent nonneutral bulk classification and exact labeled/unordered primitive periods. |
+| REPORT_202, §§4–5 recurrent bulk arithmetic and regular doubling/reset forces power-of-two base | `PaperBulkArithmetic` completes §4: actual constant-run normalization/refolding and iterated ordinary boundary reserves, full recurrent-symbol iff, exact gcd/order criteria, existence iff `b-1` is not a power of two, every displayed base alphabet/primitive-period comparison, and decimal all-time return restrictions. It agrees with the existing decimal phase module. `PaperRegularFamily` completes §5's actual all-base transition tables, arbitrary-power-of-two ordinary growing return and Lychrel family, clean-reset iff, first overshoot, and decimal terminating control. | Both sections complete at their stated scopes. Bulk arithmetic alone supplies necessary finite-word compatibility and does not construct returning interfaces. |
 | REPORT_203, carry-neutral insertion and base-11/17/26 returns | Neutral checker soundness and certificates in `Agent213KnownBaseMechanisms`; generic neutral normalization in `Agent120NeutralBandCalibration`. | Check literal family equivalence before calling all of the report covered. |
 | REPORT_203, R/O/C regular family, reset restriction, decimal overshoot | `PaperRegularFamily` proves the literal source family and complete carry tables for arbitrary bases and run lengths, every power-of-two growing ordinary cycle and all-time nonpalindromicity, exact reset iff, first strict overshoot outside the four regular families, and the decimal 10998900 counterexample with first palindrome time ten. | Complete regular-family claims; source notation V/U/H is P/Q with the documented parameter shifts. No later-excursion or general decimal-existence conclusion. |
 | REPORT_203, F/G/H critical symbols and sporadic centers | Neutral propagation primitive exists; Paper213 supplies neutral representation count and selected center itinerary. | The counted representation theorem is now covered in its stated bounded-block scope; other carry schedules remain outside it. |
@@ -103,7 +113,7 @@ remain unchanged. None of these results proves decimal Lychrel existence.
 | REPORT_211, §§2–4 separated-band transition/finite graph/cycle criterion/witness bound | Full next-palindrome criterion exists. | Open: complete graph abstraction and both necessity/sufficiency directions with padding guards. |
 | REPORT_211, §§5–6 short interfaces every three phases, sharp two-transition example, clipping/residue obstruction | No complete registered match established. | Open: universal short-interface claim and exact parameterized quotient counterexample. |
 | REPORT_212, §2 decimal dyadic family has no uniform fixed-time return | Finite scalar-family and affine machinery is related. | Open: sixteen symbolic transitions, zero-band finite propagation, unbounded-parameter contradiction. |
-| REPORT_212, §§3–4 and Appendix A regular general-base arithmetic | `PaperRegularFamily` completes §4 / Appendix A: literal W/P/Q formulas, base-two and 4a threshold cases, both overshoot middle carries, all-base clean-reset iff, arbitrary-power-of-two actual ordinary return and all-time nonpalindromicity, and the exact fifth decimal word. | Open: §3's generic recurrent nonneutral-bulk order classification. §2's sixteen-step uniform-fixed-time nonreturn is separate. Sporadic literal source-family comparison remains at its existing certificate scope. |
+| REPORT_212, §§3–4 and Appendix A regular general-base arithmetic | `PaperBulkArithmetic` completes §3's actual local carries, exact overflow/no-overflow boundary conditions, derived ordinary protected-band scalar path, full recurrence and least labeled/unordered period classification, and all displayed base comparisons. `PaperRegularFamily` completes §4 / Appendix A: literal W/P/Q formulas, base-two and 4a threshold cases, both overshoot middle carries, all-base clean-reset iff, arbitrary-power-of-two actual ordinary return and all-time nonpalindromicity, and the exact fifth decimal word. | Sections 3–4 and the regular-family appendix are complete. §2's sixteen-step uniform-fixed-time nonreturn is separate. Sporadic literal source-family comparison remains at its existing certificate scope. |
 | REPORT_213, §§2–4 neutral reduction and base-11/17/26 certificates | `Agent213KnownBaseMechanisms/KnownBases`, `Agent120NeutralBandCalibration` | Already covered at the registered certificate scope. |
 | REPORT_213, §5 complete selected center itinerary | Previously only `Agent213.center_rigidity` assuming six Int equations | Newly covered by `Paper213.itinerary_iff` and `decimal_itinerary_impossible`; actual normalization and full carries are hypotheses. |
 | REPORT_213, §6 two specified literal transplants | Previously paper-only | Newly covered by `Paper213.transplant11_column_iff`, `transplant17_column_iff`, and exact decimal failures. |
