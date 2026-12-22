@@ -21,9 +21,9 @@ Faster check of only what changed (what agents run before pushing):
     python3 tools/verify.py --changed <commit>   # compared with any commit
 
 Step 1 still checks the whole repository (it takes seconds). Step 2 builds only the
-Lean files that are new or changed, plus every file that imports them (Lake also builds
-whatever they import). Step 3 audits only the projects that contain those files or whose
-registry entry changed.
+Lean files that are new or changed, every file that imports them, and the imports needed
+by the selected axiom audits (Lake also builds their dependencies). Step 3 audits only
+the projects that contain changed files or their importers, or whose registry entry changed.
 """
 import collections, hashlib, json, os, re, subprocess, sys, tempfile
 
@@ -115,6 +115,16 @@ for m in sorted(files):
 print(f"[rules] {len(files)} Lean files, {len(REG['projects'])} projects, "
       f"{'OK' if not fail else str(len(fail)) + ' problem(s)'}", flush=True)
 
+def audit_batches(project):
+    """The exact imports used by each endpoint audit, also needed by the build."""
+    batches = collections.defaultdict(list)
+    if project.get("endpoint_modules"):
+        for endpoint in project["endpoints"]:
+            batches[(project["endpoint_modules"][endpoint],)].append(endpoint)
+    elif project["endpoints"]:
+        batches[tuple(project["roots"])] = project["endpoints"]
+    return batches
+
 # which modules and projects to build and audit
 targets, audit_projects = None, None
 if CHANGED:
@@ -143,6 +153,9 @@ if CHANGED:
     del fail[_fail_before:]
     audit_projects = {n for n, p in REG["projects"].items()
                       if set(p["modules"]) & targets or old_reg.get(n) != p}
+    # An audited project may have independent roots outside the changed import closure.
+    # Build and replay those imports too: a restored cache need not contain them.
+    targets.update(m for n in audit_projects for roots in audit_batches(REG["projects"][n]) for m in roots)
     print(f"[changed] against {BASE}: {len(changed)} new/changed Lean file(s); building {len(targets)} module(s); "
           f"auditing {len(audit_projects)} project(s)", flush=True)
 
@@ -287,11 +300,7 @@ with tempfile.TemporaryDirectory() as td:
         eps = p["endpoints"]
         if not eps: continue
         # one audit file per root set; drafts audit each module on its own (versions may clash if imported together)
-        batches = collections.defaultdict(list)
-        if p.get("endpoint_modules"):
-            for e in eps: batches[(p["endpoint_modules"][e],)].append(e)
-        else:
-            batches[tuple(p["roots"])] = eps
+        batches = audit_batches(p)
         got = {}
         for i, (roots, bes) in enumerate(sorted(batches.items())):
             src = "".join(f"import {m}\n" for m in roots) + "".join(f"#print axioms {e}\n" for e in bes)
@@ -299,6 +308,10 @@ with tempfile.TemporaryDirectory() as td:
             open(f, "w").write(src)
             out = subprocess.run(["lake", "env", "lean", f], cwd=LEAN, capture_output=True, text=True)
             text = (out.stdout + out.stderr).replace("\n ", " ")
+            if out.returncode != 0:
+                diagnostic = text.strip()[:4000] or "(no Lean diagnostic output)"
+                fail.append(f"{name}: axiom audit failed for imports {', '.join(roots)} "
+                            f"(exit {out.returncode}):\n{diagnostic}")
             for m in AX.finditer(text):
                 got[m.group(1)] = [a.strip() for a in (m.group(2) or "").split(",") if a.strip()]
         for e in eps:

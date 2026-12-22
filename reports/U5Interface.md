@@ -251,3 +251,37 @@ replayed by `lean4checker`; all 35 registered U5 endpoints passed the axiom
 audit. `search_records/third_column_verification.json` 和 its adjacent log
 record the exact gate. `search_records/audits/f3_lean_audit_receipt.json`
 pins the independent semantic review to the same frozen Lean source.
+
+## Hosted audit dependency repair
+
+The hosted second-column 和 third-column runs both completed their Lean build
+和 independent kernel replay, then failed the endpoint audit because a restored
+cache lacked the separate `Mod11` root. Changed-file verification had built only
+the changed import closure, while the audit imported every selected project root.
+The missing import prevented the entire endpoint batch from loading; the earlier
+verifier omitted Lean's diagnostic 和 reported all endpoints as missing.
+
+The verifier now derives build/replay dependencies 和 audit batches from the
+same function, including projects with per-endpoint module mappings. It also
+retains nonzero Lean audit exits 和 their diagnostic output. Existing source
+restrictions, kernel replay, endpoint presence, 和 axiom checks are unchanged.
+An isolated missing-`Mod11` regression reproduces the old failure 和 passes with
+the repair, including a real independent replay of the rebuilt module. The
+ordinary metadata-only changed gate audits all 35 current endpoints; a deliberate
+missing-endpoint control still fails with the actual Lean diagnostic.
+
+The receipt, original logs, 和 reconstructed reproduction script are in
+`search_records/ci_audit_imports/`. The script was archived after its equivalent
+individual controls passed. From a built checkout containing the repair, a public
+revision reproduction is:
+
+```bash
+python3 calculation/new_structures/U5Interface/search_records/ci_audit_imports/reproduce_cold_audit.py \
+  --repo . --case /tmp/p196-cold-audit \
+  --baseline a867e25c91018e60ab3918ed7ad0bf9edfc93736 \
+  --changed-base 694be36d101892870e4f4f402684340468fa0361
+```
+
+The destination must be new, Lean 4.19 must be on `PATH`, 和 the checkout must
+contain the built pinned `lean4checker`. The script changes only its disposable
+copy; the named evidence logs retain the exact original local command paths.
