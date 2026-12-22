@@ -13,6 +13,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | Bundle and exact endpoint registry | Lean modules | Registered endpoints |
 |---|---:|---:|
 | [Paper213](../lean/registry.d/Paper213.json) | 2 | 16 |
+| [PaperAdjacentOnes](../lean/registry.d/PaperAdjacentOnes.json) | 16 | 22 |
 | [PaperAffineDynamics](../lean/registry.d/PaperAffineDynamics.json) | 8 | 37 |
 | [PaperAffineRuns](../lean/registry.d/PaperAffineRuns.json) | 6 | 15 |
 | [PaperBulkFixedPoints](../lean/registry.d/PaperBulkFixedPoints.json) | 1 | 11 |
@@ -37,7 +38,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json) | 8 | 16 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **107** | **481** |
+| **Total** | **123** | **503** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -60,14 +61,14 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent10F2OddBaseG01](../results/Agent10F2OddBaseG01.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent10G01SharpWidth](../results/Agent10G01SharpWidth.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent11E2P48M4Charge](../results/Agent11E2P48M4Charge.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [Agent12AdjacentOnesFamilyNoGo](../results/Agent12AdjacentOnesFamilyNoGo.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
-| [Agent12FifthColumnAllK](../results/Agent12FifthColumnAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
+| [Agent12AdjacentOnesFamilyNoGo](../results/Agent12AdjacentOnesFamilyNoGo.md) | All-r,k six-column and reachable-cycle exclusion converted by PaperAdjacentOnes, including source partner-digit quotient completion and the exact carry-to-graph bridge. The separate 2^k root-history count remains open. | None detected by exact-name search. |
+| [Agent12FifthColumnAllK](../results/Agent12FifthColumnAllK.md) | Partial: PaperAdjacentOnes proves complete local fourth/fifth transfer semantics and the necessary three-state support for every closed temporal walk. Exact weighted counts and trace formulas remain separate. | None detected by exact-name search. |
 | [Agent12ForbiddenNecklaces32](../results/Agent12ForbiddenNecklaces32.md) | All-period cyclic exclusions of 1101/11001, including period-boundary factors: PaperRootRun. Separate finite necklace census is not formalized. | None detected by exact-name search. |
-| [Agent12FourthColumnAllK](../results/Agent12FourthColumnAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
+| [Agent12FourthColumnAllK](../results/Agent12FourthColumnAllK.md) | Partial: PaperAdjacentOnes formalizes the exact local fourth transfer as a prerequisite. The full weighted graph, characteristic polynomial and arbitrary-k count remain separate. | None detected by exact-name search. |
 | [Agent12RootFactorBasis](../results/Agent12RootFactorBasis.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent12RootRunObstruction](../results/Agent12RootRunObstruction.md) | Mathematical theorem, fixed-schedule corollary and sharp base-16 column: PaperRootRun. Separate full-SCC and finite-count controls are not claimed. | None detected by exact-name search. |
-| [Agent12SixthColumnNoGoAllK](../results/Agent12SixthColumnNoGoAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
-| [Agent12ThreeColumnAllK](../results/Agent12ThreeColumnAllK.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
+| [Agent12SixthColumnNoGoAllK](../results/Agent12SixthColumnNoGoAllK.md) | Full unbounded-k six-column impossibility and reachable-cycle consequence converted by PaperAdjacentOnes, using complete actual transfer enumeration and checked rank certificates. Finite census totals remain separate. | None detected by exact-name search. |
+| [Agent12ThreeColumnAllK](../results/Agent12ThreeColumnAllK.md) | Partial: PaperAdjacentOnes derives the complete first-three coefficient patterns from arbitrary genuine temporal prefixes. Converse gluing and the exact 4^k history count remain separate. | None detected by exact-name search. |
 | [Agent12TripleOnesRoot](../results/Agent12TripleOnesRoot.md) | Full arbitrary-run, arbitrary-repetition canonical-root classification and exact time-rooted carry-history count: PaperTripleOnes. Both directions use the existing TStep and CanonicalRootColumn relations; precisely 4^k histories for r=4, zero otherwise. Higher-column SCC and finite-control counts remain separate. | None detected by exact-name search. |
 | [Agent13TernaryNeutralClosure](../results/Agent13TernaryNeutralClosure.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
 | [Agent13TernaryOverflowObstruction](../results/Agent13TernaryOverflowObstruction.md) | **Audited open:** no complete statement-level match confirmed. See PaperProofAutomatonAudit for exact supporting lemmas, model differences and missing bridges. | None detected by exact-name search. |
