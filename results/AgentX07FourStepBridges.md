@@ -1,0 +1,12 @@
+# X07 four-addition bridges
+- **PAPER PROOF:** explicit guarded sources at every h=9+10m return in four additions to (10^(h+1)-1)(71*10^(h-1)-6).
+- **PAPER PROOF:** explicit guarded sources at every h=13+22m return in four additions to (10^(h+1)-1)(221*10^(h-2)-12).
+- Here m>=0; every intermediate integer is nonpalindromic, with actual length-growth word 1010.
+- Arbitrary parameters follow from closed finite carry cycles; this is not extrapolation from sampled widths.
+- Independent arithmetic audit: 42 product edges plus root, midpoint, cycle, output-insertion, safety, residue 和 terminal checks.
+- Direct integer controls at widths 49, 59, 101 和 123 agree; normal 和 optimized Python checks pass.
+- The next exits do not immediately restart either displayed family. Indefinite composition remains UNDECIDED; no decimal Lychrel or Lean claim.
+- Prior Y13 three-addition rigidity 和 eleven-addition doubling are dependencies, not new results.
+- Report: [AgentX07FourStepBridges](../reports/AgentX07FourStepBridges.md).
+- Code/data: `calculation/new_structures/agent-X07F4/X07_Four_Step_Bridges.py` 和 adjacent `.json`.
+- Reproduce: `python3 calculation/new_structures/agent-X07F4/X07_Four_Step_Bridges.py`.
