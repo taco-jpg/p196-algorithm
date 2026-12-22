@@ -79,7 +79,8 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperSignedCycleSoundness](../lean/registry.d/PaperSignedCycleSoundness.json) | 5 | 21 |
 | [PaperPeriodTwoBound](../lean/registry.d/PaperPeriodTwoBound.json) | 9 | 47 |
 | [PaperSealFamilies](../lean/registry.d/PaperSealFamilies.json) | 9 | 53 |
-| **Total** | **465** | **1799** |
+| [PaperCentreBoundaryFlux](../lean/registry.d/PaperCentreBoundaryFlux.json) | 11 | 52 |
+| **Total** | **476** | **1851** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -133,7 +134,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent19SharpCycleBudget](../results/Agent19SharpCycleBudget.md) | Confirmed partial existing coverage: Agent205.CyclicGuards exact source-prefix reserve and all-lap propagation. Congruence-class rounding and finite-core checker adapter remain; see PaperProofAutomatonAudit. | None detected by exact-name search. |
 | [Agent1P8Ref80Lift](../results/Agent1P8Ref80Lift.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3BulkLinearCharges](../results/Agent3BulkLinearCharges.md) | Complete universal classification: PaperBulkLinearCharges. Formal independent-carry iff, geometric seed conditions, exact duplicate-free parity/gcd count, actual cyclic TStep multipliers and arbitrary itineraries, 99-class decimal CRT interpretation, every classified rec2 zero charge, and the modular 192-step return constraint. Physical carry-correlation classification and finite-centre boundary claims remain outside the source theorem. | None detected by exact-name search. |
-| [Agent3CentreBoundaryFlux](../results/Agent3CentreBoundaryFlux.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3CentreBoundaryFlux](../results/Agent3CentreBoundaryFlux.md) | **Complete stated theorem scope:** PaperCentreBoundaryFlux proves the all-base physical midpoint law in all four parity/overflow cases and the concrete rec2 ordinary-return necessary condition. Actual exterior agreement below the cut, literal suffix return and actual width growth derive T=192k, the mod99 balance and the weighted central sum divisible by9. No independent carry or charge-return premise; source nB=11/phase-zero alignment. | [Exact registry](../lean/registry.d/PaperCentreBoundaryFlux.json); [proof map](PaperCentreBoundaryFlux.md). Random controls are not theorem claims. |
 | [Agent3CubicParityNoGo](../results/Agent3CubicParityNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3FiveCellPhaseCovariance](../results/Agent3FiveCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3FourCellBoundaryTransport](../results/Agent3FourCellBoundaryTransport.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
