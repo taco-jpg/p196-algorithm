@@ -69,7 +69,8 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperIndependentPhases](../lean/registry.d/PaperIndependentPhases.json) | 4 | 23 |
 | [PaperAdjacentModuli](../lean/registry.d/PaperAdjacentModuli.json) | 3 | 22 |
 | [PaperIntervalPreimage](../lean/registry.d/PaperIntervalPreimage.json) | 6 | 26 |
-| **Total** | **371** | **1400** |
+| [PaperSpatialWeightsMod198](../lean/registry.d/PaperSpatialWeightsMod198.json) | 32 | 50 |
+| **Total** | **403** | **1450** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -140,7 +141,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent3ScalarCarryModuli](../results/Agent3ScalarCarryModuli.md) | Complete every-modulus classification: PaperScalarCarryModuli. Exact source W2/A2 data, actual unique binary cyclic descending carries, checked integer gcd/Bezout witnesses, universal iff M divides99 and M divides alpha, and unique canonical residue0. Original carry lists are identified internally; no supplied scalar charge relation is used. | None detected by exact-name search. |
 | [Agent3SevenCellPhaseCovariance](../results/Agent3SevenCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3SixCellPhaseCovariance](../results/Agent3SixCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [Agent3SpatialWeightsMod198](../results/Agent3SpatialWeightsMod198.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3SpatialWeightsMod198](../results/Agent3SpatialWeightsMod198.md) | **Complete source theorem:** PaperSpatialWeightsMod198 proves the exact2252-test domain and actual cyclic carry existence/uniqueness, all four full integer certificates and the modulo4 obstruction, actual mod2/mod99 sufficiency and explicit CRT weights. For every M>=2, feasibility of the full768 independent spatial/phase weights normalized modulo M is equivalent to M dividing198. No modulus cap or supplied matrix solution. | [PaperSpatialWeightsMod198](../lean/registry.d/PaperSpatialWeightsMod198.json) |
 | [Agent3ThreeCellBooleanNoGo](../results/Agent3ThreeCellBooleanNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3ThreeCellBoundaryTransport](../results/Agent3ThreeCellBoundaryTransport.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3TimeVaryCarryNoGo](../results/Agent3TimeVaryCarryNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
