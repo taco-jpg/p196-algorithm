@@ -33,13 +33,14 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperThreeRun](../lean/registry.d/PaperThreeRun.json) | 10 | 50 |
 | [PaperTripleOnes](../lean/registry.d/PaperTripleOnes.json) | 5 | 17 |
 | [PaperTwoCell](../lean/registry.d/PaperTwoCell.json) | 2 | 28 |
+| [PaperUniformCycles](../lean/registry.d/PaperUniformCycles.json) | 2 | 14 |
 | [PaperX07NextExit](../lean/registry.d/PaperX07NextExit.json) | 4 | 12 |
 | [PaperX07Renewal](../lean/registry.d/PaperX07Renewal.json) | 6 | 20 |
 | [PaperX07Rigidity](../lean/registry.d/PaperX07Rigidity.json) | 15 | 22 |
 | [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json) | 8 | 16 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **133** | **553** |
+| **Total** | **135** | **567** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
