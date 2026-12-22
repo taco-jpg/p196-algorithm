@@ -74,7 +74,8 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperSignedPadding](../lean/registry.d/PaperSignedPadding.json) | 9 | 66 |
 | [PaperTemplateCaps](../lean/registry.d/PaperTemplateCaps.json) | 5 | 31 |
 | [PaperSaturated612](../lean/registry.d/PaperSaturated612.json) | 5 | 19 |
-| **Total** | **429** | **1601** |
+| [PaperPhaseCarryCovariance](../lean/registry.d/PaperPhaseCarryCovariance.json) | 7 | 37 |
+| **Total** | **436** | **1638** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -138,7 +139,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent3OutputLanguage](../results/Agent3OutputLanguage.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3PairSourceClosure](../results/Agent3PairSourceClosure.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3Phase6ShoulderEraser](../results/Agent3Phase6ShoulderEraser.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [Agent3PhaseBetaNoGo](../results/Agent3PhaseBetaNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3PhaseBetaNoGo](../results/Agent3PhaseBetaNoGo.md) | Complete original rec2 actual-carry classification for every M>=2: covariance exists iff M divides99, via PaperPhaseCarryCovariance. Exact finite interface: 392 independent phase/carry coordinates with beta0 normalized; all original reference/signed-single-site tests, literal integer witnesses and divisor sufficiency retained. | PaperPhaseCarryCovariance; see exact source map and registry. |
 | [Agent3PhaseRigidity](../results/Agent3PhaseRigidity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3QuadraticParityNoGo](../results/Agent3QuadraticParityNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3Rec2PerturbationRadius](../results/Agent3Rec2PerturbationRadius.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
@@ -148,8 +149,8 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [Agent3SpatialWeightsMod198](../results/Agent3SpatialWeightsMod198.md) | **Complete source theorem:** PaperSpatialWeightsMod198 proves the exact2252-test domain and actual cyclic carry existence/uniqueness, all four full integer certificates and the modulo4 obstruction, actual mod2/mod99 sufficiency and explicit CRT weights. For every M>=2, feasibility of the full768 independent spatial/phase weights normalized modulo M is equivalent to M dividing198. No modulus cap or supplied matrix solution. | [PaperSpatialWeightsMod198](../lean/registry.d/PaperSpatialWeightsMod198.json) |
 | [Agent3ThreeCellBooleanNoGo](../results/Agent3ThreeCellBooleanNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent3ThreeCellBoundaryTransport](../results/Agent3ThreeCellBoundaryTransport.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [Agent3TimeVaryCarryNoGo](../results/Agent3TimeVaryCarryNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [Agent3VectorCarryCovariance](../results/Agent3VectorCarryCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [Agent3TimeVaryCarryNoGo](../results/Agent3TimeVaryCarryNoGo.md) | Complete original rec2 actual-carry classification for every M>=2: covariance exists iff M divides99, via PaperPhaseCarryCovariance. Exact finite interface: 384 independent temporal carry coordinates with all beta fixed1; all original reference/signed-single-site tests, literal integer witnesses and divisor sufficiency retained. | PaperPhaseCarryCovariance; see exact source map and registry. |
+| [Agent3VectorCarryCovariance](../results/Agent3VectorCarryCovariance.md) | Complete original rec2 actual-carry classification for every M>=2: covariance exists iff M divides99, via PaperPhaseCarryCovariance. Exact finite interface: 48 phase-independent carry coordinates with all beta fixed1; all original reference/signed-single-site tests, literal integer witnesses and divisor sufficiency retained. | PaperPhaseCarryCovariance; see exact source map and registry. |
 | [Agent4MaskDFSSoundness](../results/Agent4MaskDFSSoundness.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent5Gamma0FirstDefectGate](../results/Agent5Gamma0FirstDefectGate.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Agent5P12AllPhaseKernel](../results/Agent5P12AllPhaseKernel.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
