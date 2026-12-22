@@ -117,10 +117,12 @@ All printed public axiom reports contain only the permitted Lean axioms.
 Independent semantic review checked the actual quotient-window bridge and the
 necessary shortest-return prefix bridge against the paper.
 
-The arbitrary nonempty palindromic counter-list parametrization in Section 2
-is broader than the frozen source subclass consisting of `u` zeroes, then `v`,
-then `u` zeroes. That separate input-parametrization extension remains outside
-this package. The arbitrary-word row transitions and the predecessor-prefix
-obstructions have no such subclass restriction. The full all-even-width
-existence theorem and its actual nonrestart corollary are covered already.
+The separate [PaperX07PalindromicSources](PaperX07PalindromicSources.md)
+package now completes the arbitrary nonempty palindromic counter-list
+parametrization in Section 2, including every alternative guarded realization
+of its literal signed word. Its actual prefix bridge applies the unrestricted
+predecessor obstructions here to that whole family. This frozen package's
+explicit source corollaries retain the subclass consisting of `u` zeroes,
+then `v`, then `u` zeroes; the all-even-width existence theorem and actual
+nonrestart corollary were already fully covered by that subclass.
 No infinite decimal orbit or decimal Lychrel number is established.

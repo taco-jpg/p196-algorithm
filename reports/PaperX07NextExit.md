@@ -80,5 +80,8 @@ bound, or the doubling-to-either-return restriction. They are now independently 
 [PaperX07Predecessors](PaperX07Predecessors.md), including the literal borrow
 semantics, actual necessary prefixes, symbolic inverse completeness, and
 ordinary integer orbit connections from Renewal Sections 6–7.
+[PaperX07PalindromicSources](PaperX07PalindromicSources.md) now supplies the
+full arbitrary palindromic-count construction and extends those actual
+nonrestart conclusions to every guarded realization of its signed word.
 No repeatable all-time renewal or decimal Lychrel existence follows from this
 finite exact transition theorem.

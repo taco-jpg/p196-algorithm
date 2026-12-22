@@ -38,13 +38,14 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperTwoCell](../lean/registry.d/PaperTwoCell.json) | 2 | 28 |
 | [PaperUniformCycles](../lean/registry.d/PaperUniformCycles.json) | 2 | 14 |
 | [PaperX07NextExit](../lean/registry.d/PaperX07NextExit.json) | 4 | 12 |
+| [PaperX07PalindromicSources](../lean/registry.d/PaperX07PalindromicSources.json) | 9 | 30 |
 | [PaperX07Predecessors](../lean/registry.d/PaperX07Predecessors.json) | 23 | 28 |
 | [PaperX07Renewal](../lean/registry.d/PaperX07Renewal.json) | 6 | 20 |
 | [PaperX07Rigidity](../lean/registry.d/PaperX07Rigidity.json) | 15 | 22 |
 | [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json) | 8 | 16 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **178** | **695** |
+| **Total** | **187** | **725** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
@@ -52,7 +53,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 
 - `AgentX11QuadraticRotationSheets`: the original edge check omitted the final carry condition. Use `AgentV05X11EndpointCarryCorrection` and `reports/audit_2026-10-28/AUDIT_X11-X20.md`; do not port the original unsound checker.
 - `AgentY13FirstExitRepunitRigidity`: use the repaired current report. The older broad repunit-interval claim is refuted by `reports/synthesis_2026-10-31/Y13_CORRECTION.md`; the current claim is about actual X07 exits.
-- `AgentY13X07Renewal`: the full eleven-addition doubling existence theorem for every even `h >= 42`, including actual guarded input construction, the first exit, exact numeric endpoint and nonpalindromicity through both endpoints, is formalized in `PaperX07Renewal`. Its universal three-addition rigidity, necessary palindromic inner-word condition and shortest-return minimality are separately formalized in `PaperX07Rigidity`; public hypotheses concern the actual guards and ordinary orbit. The repaired FirstExit report's constructive family is formalized in `PaperX07ShortReturns`, and its stronger unrestricted first/second-sum divisor census in `PaperX07SecondDivisors`. PaperX07NextExit proves the exact next-exit chain after every shortest return and excludes a second three-addition return there. PaperX07Predecessors completes the actual four-pair predecessor bridge, symbolic inverse completeness, depth-two and depth-thirteen exclusions, preceding-return length bounds, and both next-exit nonrestart obstructions in Sections 6–7. The arbitrary palindromic count-list source parametrization remains separate.
+- `AgentY13X07Renewal`: the full eleven-addition doubling existence theorem for every even `h >= 42`, including actual guarded input construction, the first exit, exact numeric endpoint and nonpalindromicity through both endpoints, is formalized in `PaperX07Renewal`. Its universal three-addition rigidity, necessary palindromic inner-word condition and shortest-return minimality are separately formalized in `PaperX07Rigidity`; public hypotheses concern the actual guards and ordinary orbit. The repaired FirstExit report's constructive family is formalized in `PaperX07ShortReturns`, and its stronger unrestricted first/second-sum divisor census in `PaperX07SecondDivisors`. PaperX07NextExit proves the exact next-exit chain after every shortest return and excludes a second three-addition return there. PaperX07Predecessors completes the actual four-pair predecessor bridge, symbolic inverse completeness, depth-two and depth-thirteen exclusions, preceding-return length bounds, and both next-exit nonrestart obstructions in Sections 6–7. PaperX07PalindromicSources completes every nonempty palindromic count-list source and every bounded alternative realization of its signed word, with canonical guard, actual first exit, eleven additions, full palindrome avoidance, and the full-family predecessor/nonrestart consequences.
 - `AgentX28BinaryGaugeAvalanche20k`: the exact coboundary formula is formalized; when k=1 the correction vanishes regardless of carry changes, so the prose iff requires k>1.
 - `AgentR33P12Mod11ParityCorrection`: even symmetric centres have zero alternating charge; applying an odd-centre filter to them is invalid.
 
