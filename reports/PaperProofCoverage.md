@@ -29,6 +29,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperMod11](../lean/registry.d/PaperMod11.json) | 3 | 18 |
 | [PaperPermutationReturns](../lean/registry.d/PaperPermutationReturns.json) | 5 | 24 |
 | [PaperPureProfiles](../lean/registry.d/PaperPureProfiles.json) | 8 | 37 |
+| [PaperRegularFamily](../lean/registry.d/PaperRegularFamily.json) | 8 | 51 |
 | [PaperRootRun](../lean/registry.d/PaperRootRun.json) | 3 | 16 |
 | [PaperRootedSymmetry](../lean/registry.d/PaperRootedSymmetry.json) | 4 | 25 |
 | [PaperThreeRun](../lean/registry.d/PaperThreeRun.json) | 10 | 50 |
@@ -42,7 +43,7 @@ The following bundles contain exact registered statements, not counts of indepen
 | [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json) | 8 | 16 |
 | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json) | 3 | 14 |
 | [PaperZeroPartnerReset](../lean/registry.d/PaperZeroPartnerReset.json) | 2 | 8 |
-| **Total** | **165** | **619** |
+| **Total** | **173** | **670** |
 
 For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLegacyAudit.md). Recent source-level coverage and important corrections are in [PaperProofRecentAudit](PaperProofRecentAudit.md). The X07 constructive doubling theorem has a detailed [proof map](PaperX07Renewal.md); the shortest constructed return family has a separate [three-addition proof map](PaperX07ShortReturns.md). A [33-note automaton-family audit](PaperProofAutomatonAudit.md) records confirmed partial overlaps and exact remaining bridges.
 
