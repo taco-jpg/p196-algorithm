@@ -285,3 +285,77 @@ python3 calculation/new_structures/U5Interface/search_records/ci_audit_imports/r
 The destination must be new, Lean 4.19 must be on `PATH`, 和 the checkout must
 contain the built pinned `lean4checker`. The script changes only its disposable
 copy; the named evidence logs retain the exact original local command paths.
+
+## Guard-free exclusion of positive exterior widths one through six
+
+`P196.U5Interface.WidthSix` proves that none of the five cut interfaces can
+be reached by a positive rooted exterior of width at most six under the exact
+124-phase U5 clock. It imports the existing three-column result 和 the
+existing bulk-padding theorem. It does not exclude wider exteriors, lifted
+temporal periods, other centre families, or arbitrary decimal integers.
+
+The structure `SixColumns` records six actual `ColumnStep` equations from
+the physical root to one globally fixed cut. `actual_row_valid` 和
+`actual_daughter` derive the lower carry normalization, reversed upper
+normalization, true overflow, growth lag, 和 next raw coefficient row from
+those equations. The positive outer coefficient follows from the previously
+proved unique first column. The row recurrence is proved, not assumed.
+
+At phase 80, the first three raw coefficients are forced to be 9. Therefore
+the entire width-six row has the form `[9,9,9,a,b,c]`, where each free
+coefficient lies in `Fin 19`. The finite theorem `all_seeds_reject` checks
+all five cuts 和 all `19^3` suffixes, for 34,295 combinations. Every row
+violates the physical conditions within the seven source phases 80 through
+86. Ninety-five small kernel-check blocks keep the certificate within the
+repository's per-file resource budget. The predicate contains no exterior
+safety guard 和 does not assume a seven-step temporal return.
+
+`no_width_six_cut` contradicts any actual six-column rooted path using that
+finite theorem. `no_positive_width_le_six_cut` then uses the already proved
+`U5Cuts.reachable_advance`: a positive path of width `w ≤ 6` could append
+`6-w` actual bulk columns 和 reach another cut at width six. The width-six
+contradiction therefore excludes every positive width through six without
+separate searches at widths four or five.
+
+The direct width-six solver had reported `UNSAT` in 0.237 seconds. The
+mathematical result follows from the independent Lean certificate above;
+no SAT correctness assumption is used. The original extracted JSON included
+the phase-83 safety guard 和 records per-cut rejection horizons `[5,7,7,4,6]`.
+Those bytes 和 their original pending-proof status remain unchanged in
+`u5_width6_certificate.json`. The stronger guard-free certificate is the Lean
+predicate itself: its common horizon is seven, 和 the independent audit
+continues all originally guard-rejected traces to their physical failures.
+
+The calculation source, exact command records, frozen solver dependencies,
+independent whole-integer audits, 和 final semantic review are preserved
+under `calculation/new_structures/U5Interface/` 和 its `search_records/`.
+The seven new registered endpoints are `actual_row_valid`, `actual_daughter`,
+`actual_window`, `all_seeds_reject`, `no_six_columns`, `no_width_six_cut`, 和
+`no_positive_width_le_six_cut`, all in namespace `U5WidthSix`.
+
+## Remaining constructive gap 和 final recorded search status
+
+A complete physical rooted exterior joined to the U5 bulk is still missing.
+The existing emitter already supplies the all-time theorem once such a model
+passes the complete `MultiCounterJunction` certificate: it establishes a
+positive concrete natural number whose ordinary decimal reverse-and-add
+orbit is nonpalindromic at every iterate. This work has not supplied that
+model, so it has not proved or disproved decimal Lychrel existence.
+
+The retained width-32 query completed a third solving epoch with `UNKNOWN`
+after 605.204 seconds. Total solving time over its three epochs was
+1,813.489 seconds; the formula stayed at 546,715 variables 和 3,261,464 clauses
+during the final continuation. The immutable epoch-2 record has SHA-256
+`b7a93c769422a66bdb1f743869e5cbba06929db3281871764250883e8c8786e9`.
+The process was paused with learned clauses retained; the JSON records do
+not serialize that live memory. The outcome proves neither existence nor
+nonexistence of a width-32 exterior.
+
+The complete width-six module passed the repaired official gate in
+283.435 seconds, with peak child RSS 4,364,088 KiB.
+The seven audit imports were built or reused, the new module was independently
+replayed by `lean4checker`, 和 all 42 U5 endpoints passed the axiom audit.
+The exact receipt 和 log are `search_records/width_six_verification.json`
+和 its adjacent log. Separately, hosted repair run 50961765899 completed
+successfully with all 35 pre-width-six endpoints; its primary-source receipt
+is `search_records/ci_audit_imports/hosted_success.json`.

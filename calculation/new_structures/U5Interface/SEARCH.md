@@ -222,7 +222,23 @@ proof; its bytes are preserved, with the completed Lean receipt stored separatel
 The frozen driver installs each transport name only once. Future F3 clauses are
 not silently injected through that already-consumed name. Any later modification
 must preserve an explicit, reviewable relation between the live query 和 its records.
-# Third-column certificate 和 retained width-32 search status
+# Certified bounded-width result 和 retained search status
+
+`P196.U5Interface.WidthSix` now proves that no positive rooted exterior of
+width 1 through 6 reaches any of the five cuts under the supplied 124-phase
+clock. Its seven-step physical check uses no exterior safety guard. The
+width-six SAT verdict remains an original solver record; the independent
+Lean proof supplies the exclusion. The raw extraction JSON retains its
+earlier guarded horizons, while the Lean predicate 和 independent audits
+establish the guard-free common horizon of seven.
+
+The same width-32 solver subsequently completed epoch 2 with `UNKNOWN`
+after 605.204 seconds, for 1,813.489 total solving seconds. Its formula was
+unchanged from epoch 1, 和 it is paused with learned clauses retained.
+Exact epoch-2 result, control, events, 和 archive records are under
+`search_records/`. No complete exterior or conjecture resolution was found.
+
+## Earlier third-column certificate 和 epoch-1 record
 
 The separate `u5_f3_graph.py` calculation consumes the existing first stream
 和 second-column domains without repeating either computation. Its unchanged

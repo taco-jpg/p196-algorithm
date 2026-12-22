@@ -5,11 +5,11 @@
 - Every root column has the published raw stream beginning at 14; incoming high carries may differ.
 - The exact phase-zero second-column set is `{1,2,3}`; all 124 domains 和 three width-2 witnesses are checked.
 - Three actual root columns stay in the certified deletion-rank-zero core; phase 80 forces coefficients `(9,9,9)`.
-- No exact width-3 rooted exterior reaches any of the five cuts under this fixed clock; no guard premise is needed.
+- No positive rooted exterior of width 1 through 6 reaches any of the five cuts under this fixed clock; no guard premise.
 - The 620 exact bulk-column transitions justify a common five-cut target selector.
 - Any supplied positive-width root path to a cut pads by 0..4 columns to the original cut.
 - Width-32 cyclic physical prefixes require phase-zero residues `[9,7,7,9,1]` at cuts 0..4.
-- Thirty-five endpoints are registered in `lean/registry.d/U5Interface.json`.
+- Forty-two endpoints are registered in `lean/registry.d/U5Interface.json`.
 - The concrete model extractor uses the existing `MultiCounterJunction` checker for any future full candidate.
 - No complete exterior, arbitrary-stock integer return, unbounded-width exclusion, or decimal Lychrel witness is asserted.
 - Proof modules: `lean/P196/U5Interface/`; details: `reports/U5Interface.md`; the conjecture remains unresolved.
