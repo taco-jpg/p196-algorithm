@@ -1,0 +1,11 @@
+# N228 existing modulo-11 charge rows
+Label: LEAN-VERIFIED; independent semantic review 和 unchanged public build/replay/axiom gate passed.
+Actual `First228 Q` plus `Width18 Q` imply the existing38 charge residues on each of three independently indexed laps.
+The bridge uses original nonclosing prefixes0..74,76..150,152..226; it requests no artificial75/151/227 closing edge.
+Existing charge cases 和 `checked_case_filter` supply the arithmetic; only their nonclosing index bounds are newly checked.
+Generated `gateTable228` has114 rows, exactly the increasing phases1 or2 modulo4 below228, with residues below11.
+One canonical quotient assignment `z_t = alternatingSum(Q_t)/11` satisfies every row, with bounds `[-15,14]` from the existing quotient theorem.
+No root-mass selection, N152 acceptance premise, new charge arithmetic, or equality between different-lap seam words is assumed.
+The final source compiled 和 passed official kernel replay; the earlier8-module N228 package remains frozen.
+No numerical model/query, accepted seam, feasibility verdict, 196 reachability proof, or conjecture decision is asserted.
+Sources: `lean/P196/N228Mod11Rows/`; registry: `lean/registry.d/N228Mod11Rows.json`; details: `reports/N228Mod11Rows.md`.
