@@ -1,0 +1,9 @@
+# N76 physical Leaf162 restriction
+Label: LEAN-VERIFIED.
+For the fixed N76AssemblyMod11 fixture, assume all 76 seams are of length 18 和 all original edges are accepted.
+Then `Q27[17] = 5` implies `Q30[16] <= 8` or `Q30[17] <= 8`, using zero-based raw pair-coefficient indices.
+Actual normalization 和 raw transitions discharge all 79 domains 和 38 interval rows of the imported Leaf162 certificate.
+The package derives 109 original source laws, 16 narrowed domains, the auxiliary domain 和 26 fixed carries.
+It supplies no global N76 exclusion, accepted assembly, returning junction, decimal witness, or conclusion about 196.
+Lean: `lean/P196/N76PhysicalBridge/`; registry: `lean/registry.d/N76PhysicalBridge.json`.
+Report: `reports/N76PhysicalBridge.md`.
