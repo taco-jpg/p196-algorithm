@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-561 registered groups; 6,860 distinct active Lean modules; 12,222 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+562 registered groups; 6,862 distinct active Lean modules; 12,248 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2215,6 +2215,16 @@ For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of nat
 **Result documentation:** [reports/N76WidthFourExclusion.md](<../reports/N76WidthFourExclusion.md>), [results/N76WidthFourExclusion.md](<../results/N76WidthFourExclusion.md>).
 
 **Sources named by the registry scope:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>). The scope still determines the covered subset.
+
+## NativeCNFClauseCompleteness
+
+**registered-result** — Semantic completeness of original native CNF clause families
+
+Every original Closed/Safe DFA, together with separately proved finite sample and prefix facts, supplies a satisfying assignment for all checked original native clause shapes. Concrete numeric CNF transfer requires exact relabel equality with the entire checked clause list. No saved solver verdict, selected22 core classification, new invariant, or P196 resolution is asserted here.
+
+**Endpoint registry:** [lean/registry.d/NativeCNFClauseCompleteness.json](<../lean/registry.d/NativeCNFClauseCompleteness.json>). **Modules:** 2. **Endpoint registrations:** 26.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean>).
 
 ## NativeEncodingClosureCompleteness
 

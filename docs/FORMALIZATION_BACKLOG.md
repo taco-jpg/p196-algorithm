@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,871 research/guide documents and 789 plain-text records; 2,448 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,872 research/guide documents and 789 plain-text records; 2,449 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,872 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,448 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,449 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **2,448 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 101 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 2 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 334 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 335 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 11 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 784 |
-| **[Total](#source-queue)** | **2,448** |
+| **[Total](#source-queue)** | **2,449** |
 
 ## Status meanings
 
@@ -1489,7 +1489,7 @@ Each of the **2,448 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 334.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 335.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1819,6 +1819,7 @@ Each of the **2,448 source records** appears in exactly one section below. These
 | [reports/research/Actual196PositiveSampleProvenance/README.md](<../reports/research/Actual196PositiveSampleProvenance/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 11. | No candidate located |
 | [reports/research/Actual196TwentyOneQueryAssignments/README.md](<../reports/research/Actual196TwentyOneQueryAssignments/README.md>) | Scope/open passages at source lines 3, 7, 18. | No candidate located |
 | [reports/research/CanonicalBooleanCertificateCompleteness/README.md](<../reports/research/CanonicalBooleanCertificateCompleteness/README.md>) | Scope/open passages at source lines 3, 7. | No candidate located |
+| [reports/research/NativeCNFClauseCompleteness/README.md](<../reports/research/NativeCNFClauseCompleteness/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [reports/research/NativeEncodingClosureCompleteness/README.md](<../reports/research/NativeEncodingClosureCompleteness/README.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [reports/research/NativeEncodingSafetyCompleteness/README.md](<../reports/research/NativeEncodingSafetyCompleteness/README.md>) | Scope/open passages at source lines 3, 9. | No candidate located |
 | [reports/research/NativeVendorClosureCompleteness/README.md](<../reports/research/NativeVendorClosureCompleteness/README.md>) | Scope/open passages at source lines 3, 9. | No candidate located |
