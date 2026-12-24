@@ -1,0 +1,170 @@
+import P196.CarrySpectrum.HistogramWord
+import P196.MovingWall.Norm
+
+/-!
+W29 frequency-parity quotient over the original all-base carry normalizer.
+The original first-copy transient is retained by `norm_rp_idem`.
+No successor-closed family or particular orbit membership is asserted.
+-/
+
+namespace P196.CarrySpectrum
+
+open Agent120.Neutral LatticeBand
+
+/-- Actual outgoing carry plus the previous mask XOR emitted-digit parity. -/
+def histogramAction (b : Nat) (w : List Nat)
+    (s : Nat × (Nat → Bool)) : Nat × (Nat → Bool) :=
+  let r := norm b w s.1
+  (r.2, fun a => s.2 a ^^ frequencyParity r.1 a)
+
+theorem histogramAction_append (b : Nat) (u v : List Nat)
+    (s : Nat × (Nat → Bool)) :
+    histogramAction b (u ++ v) s =
+      histogramAction b v (histogramAction b u s) := by
+  apply Prod.ext
+  · simp only [histogramAction, norm_append]
+  · funext a
+    simp only [histogramAction, norm_append, frequencyParity_append,
+      Bool.xor_assoc]
+
+theorem histogramAction_carry_le_one (b : Nat) (hb : 2 ≤ b)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (b - 1))
+    (s : Nat × (Nat → Bool)) (hs : s.1 ≤ 1) :
+    (histogramAction b w s).1 ≤ 1 :=
+  norm_carry_le_one b (by omega) w s.1 hw hs
+
+/-- Exact parity of an arbitrary number of literal copies. -/
+theorem frequencyParity_rp (w : List Nat) (q a : Nat) :
+    frequencyParity (rp w q) a =
+      if q % 2 = 0 then false else frequencyParity w a := by
+  induction q with
+  | zero => simp only [rp, frequencyParity_nil, Nat.zero_mod, if_true]
+  | succ q ih =>
+    rw [rp_succ, frequencyParity_append, ih]
+    rcases Nat.mod_two_eq_zero_or_one q with h0 | h1
+    · have hn : (q + 1) % 2 = 1 := by omega
+      simp [h0, hn, Bool.xor_false]
+    · have hn : (q + 1) % 2 = 0 := by omega
+      simp [h1, hn, Bool.xor_self]
+
+/-- The raw emitted mask retains one transient copy plus steady copies. -/
+theorem histogramAction_rp_formula (b : Nat) (hb : 2 ≤ b)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (b - 1))
+    (s : Nat × (Nat → Bool)) (hs : s.1 ≤ 1) (q : Nat) :
+    histogramAction b (rp w (q + 1)) s =
+      ((norm b w s.1).2, fun a =>
+        s.2 a ^^ (frequencyParity (norm b w s.1).1 a ^^
+          frequencyParity (rp (norm b w (norm b w s.1).2).1 q) a)) := by
+  simp only [histogramAction,
+    MovingWall.norm_rp_idem b (by omega) w hw s.1 hs q,
+    frequencyParity_append]
+
+/-- Every positive exponent reduces to one or two copies with the same parity.
+Empty coefficient blocks are included. -/
+theorem histogramAction_rp_reduce (b : Nat) (hb : 2 ≤ b)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (b - 1))
+    (s : Nat × (Nat → Bool)) (hs : s.1 ≤ 1) (q : Nat) :
+    histogramAction b (rp w (q + 1)) s =
+      histogramAction b (rp w (q % 2 + 1)) s := by
+  rw [histogramAction_rp_formula b hb w hw s hs q,
+    histogramAction_rp_formula b hb w hw s hs (q % 2)]
+  apply Prod.ext
+  · rfl
+  · funext a
+    simp only [frequencyParity_rp, Nat.mod_mod]
+
+/-- W29's all-base transformation identity, on every binary carry/mask state. -/
+theorem histogramAction_three (b : Nat) (hb : 2 ≤ b)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (b - 1))
+    (s : Nat × (Nat → Bool)) (hs : s.1 ≤ 1) :
+    histogramAction b w (histogramAction b w (histogramAction b w s)) =
+      histogramAction b w s := by
+  have h := histogramAction_rp_reduce b hb w hw s hs 2
+  simpa [rp, histogramAction_append] using h
+
+/-- Context reduction uses the prefix's actual outgoing carry.
+The suffix is arbitrary; no new carry or digit sequence is chosen. -/
+theorem histogramAction_context_reduce (b : Nat) (hb : 2 ≤ b)
+    (B w H : List Nat) (hB : ∀ v ∈ B, v ≤ 2 * (b - 1))
+    (hw : ∀ v ∈ w, v ≤ 2 * (b - 1))
+    (s : Nat × (Nat → Bool)) (hs : s.1 ≤ 1) (q : Nat) :
+    histogramAction b (B ++ rp w (q + 1) ++ H) s =
+      histogramAction b (B ++ rp w (q % 2 + 1) ++ H) s := by
+  have hc := histogramAction_carry_le_one b hb B hB s hs
+  have hr := histogramAction_rp_reduce b hb w hw
+    (histogramAction b B s) hc q
+  simpa only [histogramAction_append] using
+    congrArg (histogramAction b H) hr
+
+/-- The binary terminal-carry rule: append digit 1 exactly on overflow.
+The numeric correspondence below explicitly requires terminal carry at most 1. -/
+def finishHistogram (s : Nat × (Nat → Bool)) : Nat → Bool :=
+  fun a => s.2 a ^^ (if s.1 = 0 then false else (1 == a))
+
+/-- Complete normalization observation, starting with zero carry and mask. -/
+def finishedHistogram (b : Nat) (w : List Nat) : Nat → Bool :=
+  finishHistogram (histogramAction b w (0, fun _ => false))
+
+/-- The same context reduction retains the final overflow-digit update. -/
+theorem finishedHistogram_context_reduce (b : Nat) (hb : 2 ≤ b)
+    (B w H : List Nat) (hB : ∀ v ∈ B, v ≤ 2 * (b - 1))
+    (hw : ∀ v ∈ w, v ≤ 2 * (b - 1)) (q : Nat) :
+    finishedHistogram b (B ++ rp w (q + 1) ++ H) =
+      finishedHistogram b (B ++ rp w (q % 2 + 1) ++ H) := by
+  exact congrArg finishHistogram
+    (histogramAction_context_reduce b hb B w H hB hw
+      (0, fun _ => false) (by decide) q)
+
+/-- Bind the finalized observation to the actual canonical digit word.
+The final-nonzero premise is precisely the existing `digits_of_norm` guard. -/
+theorem finishedHistogram_eq_digits (b : Nat) (hb : 2 ≤ b)
+    (T D : List Nat) (γ : Nat) (hn : norm b T 0 = (D, γ))
+    (hγ : γ ≤ 1) (hlast : γ = 0 → D.getLast? ≠ some 0) :
+    finishedHistogram b T = frequencyParity (digits b (val b T)) := by
+  funext a
+  rw [digits_of_norm b hb T D γ hn hγ hlast]
+  simp only [finishedHistogram, finishHistogram, histogramAction, hn,
+    Bool.false_xor]
+  by_cases hzero : γ = 0
+  · simp [hzero, Bool.xor_false]
+  · simp [hzero, frequencyParity_append]
+
+/-- Two distinct odd-frequency digits exclude a palindrome in the actual value. -/
+theorem not_isPal_val_of_histogram (b : Nat) (hb : 2 ≤ b)
+    (T D : List Nat) (γ : Nat) (hn : norm b T 0 = (D, γ))
+    (hγ : γ ≤ 1) (hlast : γ = 0 → D.getLast? ≠ some 0)
+    (a c : Nat) (hac : a ≠ c)
+    (ha : finishedHistogram b T a = true)
+    (hc : finishedHistogram b T c = true) : ¬ IsPal b (val b T) := by
+  have he := finishedHistogram_eq_digits b hb T D γ hn hγ hlast
+  rw [he] at ha hc
+  intro hp
+  change digits b (val b T) = (digits b (val b T)).reverse at hp
+  exact not_palindrome_of_frequencyParity (digits b (val b T)) a c hac ha hc hp.symm
+
+/-- The same criterion for ordinary reverse-and-add of the supplied integer. -/
+theorem not_isPal_step_of_histogram (b : Nat) (hb : 2 ≤ b)
+    (N : Nat) (D : List Nat) (γ : Nat)
+    (hn : norm b (pairs (digits b N)) 0 = (D, γ))
+    (hγ : γ ≤ 1) (hlast : γ = 0 → D.getLast? ≠ some 0)
+    (a c : Nat) (hac : a ≠ c)
+    (ha : finishedHistogram b (pairs (digits b N)) a = true)
+    (hc : finishedHistogram b (pairs (digits b N)) c = true) :
+    ¬ IsPal b (step b N) := by
+  rw [step_eq_val_pairs b hb N]
+  exact not_isPal_val_of_histogram b hb (pairs (digits b N)) D γ
+    hn hγ hlast a c hac ha hc
+
+end P196.CarrySpectrum
+
+#print axioms P196.CarrySpectrum.histogramAction_append
+#print axioms P196.CarrySpectrum.histogramAction_carry_le_one
+#print axioms P196.CarrySpectrum.frequencyParity_rp
+#print axioms P196.CarrySpectrum.histogramAction_rp_formula
+#print axioms P196.CarrySpectrum.histogramAction_rp_reduce
+#print axioms P196.CarrySpectrum.histogramAction_three
+#print axioms P196.CarrySpectrum.histogramAction_context_reduce
+#print axioms P196.CarrySpectrum.finishedHistogram_context_reduce
+#print axioms P196.CarrySpectrum.finishedHistogram_eq_digits
+#print axioms P196.CarrySpectrum.not_isPal_val_of_histogram
+#print axioms P196.CarrySpectrum.not_isPal_step_of_histogram

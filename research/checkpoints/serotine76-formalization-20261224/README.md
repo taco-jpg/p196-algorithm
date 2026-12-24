@@ -1,0 +1,9 @@
+# Serotine76 formalization checkpoint
+
+P196 remains unresolved. Saved W29 sources are UNCOMPILED complete proof attempts, outside the active build. No new theorem acceptance is claimed.
+
+Original paper: reports/AgentW29CarryParikh.md at5e2c65788a842d3848ce9f3319e04894f2a3d1cb, SHA2567ab108ad9377ac1267290c89131a852a54aef33cfb364adc749f773a5ebf14f7. Claim p196-w29-carry-parikh-transducer-formalization belongs76/fence1; issue481 comment8044653899 records scope. HistogramWord proves attempted list-frequency facts; Histogram preserves all-base F^3=F, positive-exponent/context reduction, actual overflow1, 和 original numeric normalizer binding. EdgeWord attempts unordered adjacency parity composition, cancellation, 和 palindrome obstruction. High-level Edge is still being prepared. Existing MovingWall carry theorems are reused. HigherGram, numerical census, successor closure, 和 a global196 invariant remain separate.
+
+Researcher33 separately delegated sole PredecessorCompletion7 verification to76 (Serotine1602/1656/1714). Exact original source10cd375e, SHA25642079830e30c202929e2188b0d960e5c2105cbbc8f6265b13c8136b3955dd348; original audit29dc9c3b; accepted dependency provenance3add4820. All14 supplied source/object pairs match their acceptance bindings; actual import closure6. Mathematical authorship stays33. Native028 reservation1692 covers ONLY this original source/audit, after earlier gates finish; no compiler started. W29 is excluded from028.
+
+Recovery: new sources reside under /workspace/scratch/229cb02b6975/formalization/P196/CarrySpectrum. Original7 intake is /workspace/scratch/229cb02b6975/r76-predecessorcompletion7-hbdph023, receiptSHA b791106a034b1af18d0f3cf083863676cd0a770a71a969663169905636f08758. The shared workspace disconnected 和 recovered; accepted workspace objects were rechecked. Source preparation continues. Actual strict compile, SAME-object official replay, imported audits, 和 canonical publication gates are still required.

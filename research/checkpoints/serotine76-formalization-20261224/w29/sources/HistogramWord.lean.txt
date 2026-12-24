@@ -1,0 +1,118 @@
+import Std
+
+/-!
+List-level frequency parity for the W29 carry-spectrum source argument.
+The observation toggles once per occurrence of the selected digit.
+No numeric normalization or repeated-block claim is introduced here.
+-/
+
+namespace P196.CarrySpectrum
+
+/-- Odd occurrence parity of one symbol in a finite digit word. -/
+def frequencyParity : List Nat → Nat → Bool
+  | [], _ => false
+  | x :: xs, a => (x == a) ^^ frequencyParity xs a
+
+@[simp] theorem frequencyParity_nil (a : Nat) :
+    frequencyParity [] a = false := rfl
+
+@[simp] theorem frequencyParity_cons (x : Nat) (xs : List Nat) (a : Nat) :
+    frequencyParity (x :: xs) a = (x == a) ^^ frequencyParity xs a := rfl
+
+@[simp] theorem frequencyParity_singleton (x a : Nat) :
+    frequencyParity [x] a = (x == a) := by
+  simp only [frequencyParity, Bool.xor_false]
+
+theorem frequencyParity_append (xs ys : List Nat) (a : Nat) :
+    frequencyParity (xs ++ ys) a =
+      frequencyParity xs a ^^ frequencyParity ys a := by
+  induction xs with
+  | nil => simp only [List.nil_append, frequencyParity, Bool.false_xor]
+  | cons x xs ih =>
+      simp only [List.cons_append, frequencyParity_cons, ih, Bool.xor_assoc]
+
+theorem frequencyParity_reverse (xs : List Nat) (a : Nat) :
+    frequencyParity xs.reverse a = frequencyParity xs a := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+      rw [List.reverse_cons, frequencyParity_append, ih]
+      simp only [frequencyParity_singleton, frequencyParity_cons,
+        frequencyParity_nil, Bool.xor_false]
+      exact Bool.xor_comm _ _
+
+theorem frequencyParity_duplicate (xs : List Nat) (a : Nat) :
+    frequencyParity (xs ++ xs) a = false := by
+  rw [frequencyParity_append, Bool.xor_self]
+
+/-- Equal symbols at the two ends cancel in every frequency coordinate. -/
+theorem frequencyParity_wrap (x : Nat) (xs : List Nat) (a : Nat) :
+    frequencyParity (x :: (xs ++ [x])) a = frequencyParity xs a := by
+  simp only [frequencyParity_cons, frequencyParity_append,
+    frequencyParity_singleton, frequencyParity_nil, Bool.xor_false]
+  rw [← Bool.xor_assoc,
+    Bool.xor_right_comm (x == a) (frequencyParity xs a) (x == a),
+    Bool.xor_self, Bool.false_xor]
+
+/-- A palindromic word has at most one odd-frequency symbol. -/
+theorem frequencyParity_palindrome_unique (xs : List Nat)
+    (hpal : xs.reverse = xs) (a b : Nat)
+    (ha : frequencyParity xs a = true)
+    (hb : frequencyParity xs b = true) : a = b := by
+  have aux : ∀ n : Nat, ∀ ys : List Nat, ys.length = n →
+      ys.reverse = ys → ∀ a b : Nat,
+      frequencyParity ys a = true → frequencyParity ys b = true → a = b := by
+    intro n
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      intro ys hlen hp a b ha hb
+      cases ys with
+      | nil => simp only [frequencyParity_nil, Bool.false_eq_true] at ha
+      | cons x ys =>
+        cases ys with
+        | nil =>
+          have hxa : x = a := by
+            simpa only [frequencyParity_singleton, beq_iff_eq] using ha
+          have hxb : x = b := by
+            simpa only [frequencyParity_singleton, beq_iff_eq] using hb
+          exact hxa.symm.trans hxb
+        | cons y ys =>
+          have hlast : (y :: ys).getLast? = some x := by
+            have hh := congrArg List.head? hp
+            simpa only [List.head?_reverse, List.getLast?_cons_cons,
+              List.head?_cons] using hh
+          obtain ⟨zs, hzs⟩ := List.getLast?_eq_some_iff.mp hlast
+          have hp' : (x :: (zs ++ [x])).reverse = x :: (zs ++ [x]) := by
+            simpa only [hzs] using hp
+          have hmid : zs.reverse = zs := by
+            have hh : x :: (zs.reverse ++ [x]) = x :: (zs ++ [x]) := by
+              simpa only [List.reverse_cons, List.reverse_append,
+                List.reverse_nil, List.nil_append, List.singleton_append,
+                List.cons_append, List.append_assoc] using hp'
+            exact (List.append_left_inj [x]).mp (List.cons.inj hh).2
+          have hshort : zs.length < n := by
+            have hzlen := congrArg List.length hzs
+            simp only [List.length_cons, List.length_append,
+              List.length_singleton] at hzlen
+            simp only [List.length_cons] at hlen
+            omega
+          apply ih zs.length hshort zs rfl hmid a b
+          · simpa only [hzs, frequencyParity_wrap] using ha
+          · simpa only [hzs, frequencyParity_wrap] using hb
+  exact aux xs.length xs rfl hpal a b ha hb
+
+/-- Two distinct odd-frequency symbols certify a nonpalindromic word. -/
+theorem not_palindrome_of_frequencyParity (xs : List Nat) (a b : Nat)
+    (hab : a ≠ b) (ha : frequencyParity xs a = true)
+    (hb : frequencyParity xs b = true) : xs.reverse ≠ xs := by
+  intro hpal
+  exact hab (frequencyParity_palindrome_unique xs hpal a b ha hb)
+
+end P196.CarrySpectrum
+
+#print axioms P196.CarrySpectrum.frequencyParity_append
+#print axioms P196.CarrySpectrum.frequencyParity_reverse
+#print axioms P196.CarrySpectrum.frequencyParity_duplicate
+#print axioms P196.CarrySpectrum.frequencyParity_wrap
+#print axioms P196.CarrySpectrum.frequencyParity_palindrome_unique
+#print axioms P196.CarrySpectrum.not_palindrome_of_frequencyParity

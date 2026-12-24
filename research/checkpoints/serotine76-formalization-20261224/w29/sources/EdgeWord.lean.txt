@@ -1,0 +1,164 @@
+import Std
+
+/-!
+Exact unordered adjacent-edge parity for finite digit words.
+The observed bit is indexed by the smaller 和 larger endpoint; equal-digit
+edges contribute no bit. No numeral interpretation or carry law is assumed.
+-/
+
+namespace P196.CarrySpectrum.Edge
+
+/-- One unequal unordered-edge bit, using its actual endpoint ordering. -/
+def hit (a b x y : Nat) : Bool :=
+  decide (x ≠ y ∧ min x y = a ∧ max x y = b)
+
+@[simp] theorem hit_self (a b x : Nat) : hit a b x x = false := by
+  simp [hit]
+
+theorem hit_comm (a b x y : Nat) : hit a b x y = hit a b y x := by
+  simp only [hit, Nat.min_comm x y, Nat.max_comm x y, ne_comm]
+
+/-- No edge precedes the first emitted digit when the previous state is absent. -/
+def fromPrevious (a b : Nat) : Option Nat → Nat → Bool
+  | none, _ => false
+  | some x, y => hit a b x y
+
+/-- Exact previous-digit state after the complete emitted word. -/
+def lastAfter : List Nat → Option Nat → Option Nat
+  | [], previous => previous
+  | x :: xs, _ => lastAfter xs (some x)
+
+/-- XOR parity of the observed edge, including an actual incoming previous digit. -/
+def parityFrom (a b : Nat) : Option Nat → List Nat → Bool
+  | _, [] => false
+  | previous, x :: xs =>
+      fromPrevious a b previous x ^^ parityFrom a b (some x) xs
+
+/-- The edge parity of a whole digit word, with no fictitious initial edge. -/
+def parity (a b : Nat) (xs : List Nat) : Bool := parityFrom a b none xs
+
+/-- One coordinate of the exact previous-digit/XOR-mask transducer. -/
+def run (a b : Nat) (xs : List Nat) (state : Option Nat × Bool) :
+    Option Nat × Bool :=
+  (lastAfter xs state.1, state.2 ^^ parityFrom a b state.1 xs)
+
+theorem lastAfter_append (xs ys : List Nat) (previous : Option Nat) :
+    lastAfter (xs ++ ys) previous = lastAfter ys (lastAfter xs previous) := by
+  induction xs generalizing previous with
+  | nil => rfl
+  | cons x xs ih =>
+      simpa only [List.cons_append, lastAfter] using ih (some x)
+
+/-- One nonempty copy already fixes the previous-digit state; the empty case
+retains the initial state exactly. -/
+theorem lastAfter_idempotent (xs : List Nat) (previous : Option Nat) :
+    lastAfter xs (lastAfter xs previous) = lastAfter xs previous := by
+  cases xs <;> rfl
+
+theorem lastAfter_reverse (x : Nat) (xs : List Nat) (previous : Option Nat) :
+    lastAfter (x :: xs).reverse previous = some x := by
+  simp only [List.reverse_cons, lastAfter_append, lastAfter]
+
+theorem parityFrom_append (a b : Nat) (xs ys : List Nat)
+    (previous : Option Nat) :
+    parityFrom a b previous (xs ++ ys) =
+      parityFrom a b previous xs ^^
+        parityFrom a b (lastAfter xs previous) ys := by
+  induction xs generalizing previous with
+  | nil => simp [parityFrom, lastAfter]
+  | cons x xs ih =>
+      simp only [List.cons_append, parityFrom, lastAfter, ih, Bool.xor_assoc]
+
+theorem run_append (a b : Nat) (xs ys : List Nat) (state : Option Nat × Bool) :
+    run a b (xs ++ ys) state = run a b ys (run a b xs state) := by
+  simp only [run, lastAfter_append, parityFrom_append, Bool.xor_assoc]
+
+/-- The second 和 third identical emitted blocks cancel in the parity state. -/
+theorem run_triple (a b : Nat) (xs : List Nat) (state : Option Nat × Bool) :
+    run a b xs (run a b xs (run a b xs state)) = run a b xs state := by
+  simp only [run, lastAfter_idempotent, Bool.xor_assoc, Bool.xor_self,
+    Bool.xor_false]
+
+/-- The precise emitted-word identity used after the normalizer's first-copy
+transient: the two extra steady copies disappear, including the last digit. -/
+theorem run_three_tail (a b : Nat) (first steady : List Nat)
+    (state : Option Nat × Bool) :
+    run a b (first ++ steady ++ steady ++ steady) state =
+      run a b (first ++ steady) state := by
+  simp only [run_append]
+  exact run_triple a b steady (run a b first state)
+
+/-- Palindromic wrapping adds the same unordered boundary edge twice. -/
+theorem parity_wrap (a b x : Nat) (xs : List Nat) (h : xs.reverse = xs) :
+    parity a b (x :: (xs ++ [x])) = parity a b xs := by
+  cases xs with
+  | nil => simp [parity, parityFrom, fromPrevious]
+  | cons y ys =>
+      have hl : lastAfter (y :: ys) (some x) = some y := by
+        rw [← h]
+        exact lastAfter_reverse y ys (some x)
+      calc
+        parity a b (x :: ((y :: ys) ++ [x])) =
+            parityFrom a b (some x) ((y :: ys) ++ [x]) := by
+          simp only [parity, parityFrom, fromPrevious, Bool.false_xor]
+        _ = parityFrom a b (some x) (y :: ys) ^^
+              parityFrom a b (lastAfter (y :: ys) (some x)) [x] :=
+          parityFrom_append a b (y :: ys) [x] (some x)
+        _ = (hit a b x y ^^ parityFrom a b (some y) ys) ^^ hit a b y x := by
+          rw [hl]
+          simp only [parityFrom, fromPrevious, Bool.xor_false]
+        _ = parityFrom a b (some y) ys := by
+          rw [hit_comm a b y x]
+          cases hit a b x y <;> cases parityFrom a b (some y) ys <;> rfl
+        _ = parity a b (y :: ys) := by
+          simp only [parity, parityFrom, fromPrevious, Bool.false_xor]
+
+/-- Every palindrome has zero parity for every unequal unordered adjacent pair. -/
+theorem palindrome_zero (a b : Nat) (xs : List Nat) (h : xs.reverse = xs) :
+    parity a b xs = false := by
+  suffices haux : ∀ n (ys : List Nat), ys.length = n → ys.reverse = ys →
+      parity a b ys = false from haux xs.length xs rfl h
+  intro n
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+      intro ys hn hp
+      cases ys with
+      | nil => rfl
+      | cons x tail =>
+          cases hr : tail.reverse with
+          | nil =>
+              have ht : tail = [] := by
+                simpa using congrArg List.reverse hr
+              subst tail
+              simp [parity, parityFrom, fromPrevious]
+          | cons y middle =>
+              have hc : y :: (middle ++ [x]) = x :: tail := by
+                simpa only [List.reverse_cons, hr, List.cons_append] using hp
+              have hy : y = x := (List.cons.inj hc).1
+              subst y
+              have ht : tail = middle ++ [x] := (List.cons.inj hc).2.symm
+              have hm : middle.reverse = middle := by
+                have hh : (middle ++ [x]).reverse = x :: middle := by
+                  simpa only [ht] using hr
+                simpa using hh
+              have hlt : middle.length < n := by
+                simp only [List.length_cons, ht, List.length_append,
+                  List.length_singleton] at hn
+                omega
+              have hmz := ih middle.length hlt middle rfl hm
+              rw [ht, parity_wrap a b x middle hm, hmz]
+
+theorem not_palindrome_of_odd (a b : Nat) (xs : List Nat)
+    (h : parity a b xs = true) : xs.reverse ≠ xs := by
+  intro hp
+  have hz := palindrome_zero a b xs hp
+  rw [h] at hz
+  contradiction
+
+end P196.CarrySpectrum.Edge
+
+#print axioms P196.CarrySpectrum.Edge.run_append
+#print axioms P196.CarrySpectrum.Edge.run_triple
+#print axioms P196.CarrySpectrum.Edge.run_three_tail
+#print axioms P196.CarrySpectrum.Edge.palindrome_zero
+#print axioms P196.CarrySpectrum.Edge.not_palindrome_of_odd
