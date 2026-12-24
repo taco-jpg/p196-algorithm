@@ -89,8 +89,9 @@ theorem returning_full_zero_seven_first_carry
       k R hk h (P0++[0]) 7 hs
   have hne : P0≠[] := by
     intro hn
+    have hbulk : (word 0).length=8 := by rfl
     have hl := congrArg List.length hroot
-    simp only [hn,List.nil_append,List.length_append,word_length,
+    simp only [hn,List.nil_append,List.length_append,hbulk,
       List.length_cons,List.length_nil] at hl
     have hlen : (R 0).length=0 := by omega
     have hRn : R 0=[] := List.length_eq_zero_iff.mp hlen

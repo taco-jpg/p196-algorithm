@@ -1,43 +1,38 @@
-# P196 checkpoint20: verified closing constraints
+# P196 checkpoint21: six further verified cap constraints
 
-P196 remains **unresolved**. This checkpoint concerns the original eight-cell periodic-band right-cap model with positive `304*k` return periods. It supplies no decimal196 entry theorem or arbitrary-cap exclusion.
+P196 remains **unresolved**. The results concern the original eight-cell periodic-band right-cap model with positive `304*k` return periods. They do not establish a decimal196 entry theorem or exclude arbitrary caps.
 
-## Accepted results at this checkpoint
+## Verified results
 
-The ledger contains **97 distinct post-v13 mathematical modules,239 audited endpoint symbols,和261 durable source/object pairs**. Closing08 contributes five modules 和14 endpoint symbols. Each passed Lean4.19 strict compilation, official replay of the identical object, 和 an imported endpoint axiom audit. The two independent terminal bindings agree with the exact sources, objects, stage receipts, 和 axiom sets.
+The current ledger contains **103 distinct post-v13 mathematical modules,249 audited endpoint symbols,和267 durable source/object pairs**. Hosted15 adds six modules 和 ten endpoints after strict Lean4.19 compilation, official replay of the same objects, 和 imported endpoint axiom audits. Both terminal bindings match every accepted source, object, receipt, endpoint, 和 allowed axiom set.
 
-| Module | Endpoints | Mathematical contribution |
-| --- | ---: | --- |
-| [EightBulkClosingPrefix](accepted/P196/NeutralNineCap/EightBulkClosingPrefix.lean) |1| Actual prefix exit-carry constraint used by the final two edges. |
-| [EightBulkClosingPair](accepted/P196/NeutralNineCap/EightBulkClosingPair.lean) |6| Root suffix `[x,1,1,4]` forces `x=0`; a suffix ending `[y,10,4]` forces `y>=6`. |
-| [EightBulkClosingThirdTen](accepted/P196/NeutralNineCap/EightBulkClosingThirdTen.lean) |3| Root suffix `[x,10,1,4]` forces `x=9`, `13`, or `14`. |
-| [EightBulkClosingTenAlphabet](accepted/P196/NeutralNineCap/EightBulkClosingTenAlphabet.lean) |2| Root suffix `[y,10,4]` forces `y=10`, `12`, or `14`, with an exact inverse closing relation. |
-| [EightBulkClosingOddThird](accepted/P196/NeutralNineCap/EightBulkClosingOddThird.lean) |2| The actual closing pair bounds the preceding coefficient for the surviving small odd third-coefficient cases. |
+| Accepted module | Endpoints |
+| --- | ---: |
+| [EightBulkElevenTail](accepted/P196/NeutralNineCap/EightBulkElevenTail.lean) |3|
+| [EightBulkTenTail](accepted/P196/NeutralNineCap/EightBulkTenTail.lean) |2|
+| [EightBulkDoubleElevenCorridor](accepted/P196/NeutralNineCap/EightBulkDoubleElevenCorridor.lean) |1|
+| [EightBulkTwelvePredecessors](accepted/P196/NeutralNineCap/EightBulkTwelvePredecessors.lean) |1|
+| [EightBulkEightSevenTail](accepted/P196/NeutralNineCap/EightBulkEightSevenTail.lean) |2|
+| [EightBulkFiveTail](accepted/P196/NeutralNineCap/EightBulkFiveTail.lean) |1|
 
-These are coefficient suffixes in the stated model. All free-cap forms retain the complete fixed bulk in the actual prefix.
+[The primary binding](hosted15/PRIMARY_TERMINAL_BINDING.json), [the independent secondary binding](hosted15/SECONDARY_TERMINAL_BINDING.json), 和 [the root acceptance](hosted15/ROOT_ACCEPTANCE.json) bind all370 increment records,233 frozen control files,638 output-manifest files,502 inherited source/object files,18 successful verification stages, 和 ten endpoint axiom sets. The original [single workflow run](https://github.com/taco-jpg/p196-algorithm/actions/runs/51679880657) stopped at `EightBulkFifteenPredecessors`; its failed target 和27 blocked targets add no accepted results. The full15,984,063-byte increment has SHA-256 `5ad0848d04afaea9a432d306e293326de854a514fc00952971a89f98be5842a1`.
 
-## Exact evidence
+The five previously accepted Closing08 modules remain in the ledger. Their exact sources, objects, three-stage verification records,14 endpoint audits, portable subset, 和 complete increment fragments remain under [native_closing08](native_closing08/).
 
-[Primary Closing08 binding](native_closing08/PRIMARY_TERMINAL_BINDING.json) 和 [independent secondary binding](native_closing08/SECONDARY_TERMINAL_BINDING.json) verify all271 packaged records,157 frozen control files,619 artifact-manifest files,506 inherited source/object files, five new objects,15 successful verification stages, 和14 endpoint axiom sets.
+## Ongoing proof work
 
-[The64-record portable subset](native_closing08/COMPLETE_PREFIX_PORTABLE.json) contains every newly accepted source/object pair 和 its original verification evidence. It is explicitly a subset. [The fragment manifest](native_closing08/INCREMENT_FRAGMENT_MANIFEST.json) reconstructs the complete29,493,102-byte original increment: concatenate its eight UTF-8 byte fragments in order without separators, then require SHA-256 `36f2bf26f11868d123179817b761126ca09dac73172506bec47a2e6b2776e9d8` before parsing. Every fragment was independently read back exactly.
+Five pending lambda expressions now explicitly convert the physical frame 和 word at cut zero. Their [independent review](repairs/FIVE_CUT_ZERO_LAMBDA_REPAIRS_INDEPENDENT_REVIEW.json) confirms that every theorem statement 和 all other source bytes are unchanged. Hosted16 is being prepared over the six reused Hosted15 pairs, with28 remaining targets 和73 endpoints. It has not been activated at this checkpoint.
 
-The old Closing06 raw increment is also published in exact byte fragments under [native_closing06](native_closing06/). Closing07 completed no new proof. Both historical failures remain closed.
+The two-nine branch now has reviewed source drafts for actual opening carries, the predecessor range before `[0,7,9,9,5,5,1,4]`, 和 exact prefix-length relations. The prefix boundary calculation gives `|Q|=|P0|` 和 `|U|=|P1|=|P0|+1`: the closing crop cancels the adjacent extra prefix cell, so these edges alone do not establish a strict descent. All of these drafts remain **pending strict compilation, replay, 和 imported axiom audit**. Four unavailable `word_length` references were replaced by exact closed-phase length facts; the theorem statements are unchanged.
 
-## Current proof work
+Closing09 和 Closing10 each stopped in launcher preflight before any proof or query ran. Their exact failures 和 once-only invocation records are retained. Fresh Closing11 has been invoked once over all258 accepted inputs, nine pending sources, 和27 endpoint statements. Its launcher explicitly set the exact plan-hash environment value 和 CPU0 affinity before invoking the unchanged proof guards. Its verification is running; no new result is accepted until all three verification stages are independently bound. The original attempts are closed.
 
-Closing08 stopped at `EightBulkClosingThreeTail`: four `simp` steps did not match their local carry abbreviations. [The source repair](pending/P196/NeutralNineCap/EightBulkClosingThreeTail.lean) inserts exactly four definitionally equal `change` steps. [Its independent source review](repairs/CLOSING_THREE_TAIL_CARRY_REPAIR_REVIEW.json) preserves every theorem statement 和 other proof step; strict verification is pending. Closing09 is being prepared over the five reused Closing08 pairs, with nine remaining targets 和27 endpoints.
-
-Hosted15 ran once at [51679880657](https://github.com/taco-jpg/p196-algorithm/actions/runs/51679880657). Its exact output reports six completed modules 和10 endpoints before a `rightFrameAtCut 0` normalization error in `EightBulkFifteenPredecessors`. Those six are awaiting the independent terminal bindings at this checkpoint, so they are **not included** in the accepted totals above. The original output is retained at commit `7fdec43b49e0d4769821782a9316d47140b8ad8f`; its full increment has SHA-256 `5ad0848d04afaea9a432d306e293326de854a514fc00952971a89f98be5842a1` 和15,984,063 bytes. Five analogous pending lambda sites have explicit frame/word conversion repairs prepared for review.
-
-The current source catalog also records the reviewed NineTenZero dependency repair. It reuses the complete original Eighteen source lemma privately through already accepted dependencies. The lost interrupted Closing05 object remains unavailable; that old invocation is not rerun. Two-nine opening/closing refinements remain source-only. A review found an unavailable `word_length` name in three pending sources; their exact closed-phase replacements are being prepared. The exact nine-coefficient candidate is already rejected by accepted OpeningHead; its pending application certificate requires no new forward trace.
-
-[SixteenTail proof note](notes/SIXTEEN_TAIL_PROOF.md) explains the already accepted phase5–9 prefix-carry contradiction. It adds no new ledger item.
+The reviewed NineTenZero dependency repair remains pending. The unavailable object from interrupted Closing05 is never consumed or silently reconstructed. Width7 remains CLOSED UNKNOWN with no retry; native2315 remains unobserved; M8 remains UNKNOWN. No new scalar census or candidate trace is part of this checkpoint.
 
 ## Recovery 和 history
 
-[CURRENT_CHECKPOINT.json](CURRENT_CHECKPOINT.json) is the current factual ledger. [PENDING_SYMBOLIC_SOURCES.json](PENDING_SYMBOLIC_SOURCES.json) distinguishes accepted modules, reviewed sources, known source defects, 和 unverified drafts. The prior checkpoint19 files are preserved under `history/before_closing08_terminal/`.
+[CURRENT_CHECKPOINT.json](CURRENT_CHECKPOINT.json) records the current accepted ledger 和 precise attempt states. [PENDING_SYMBOLIC_SOURCES.json](PENDING_SYMBOLIC_SOURCES.json) distinguishes reviewed source drafts from accepted proofs. The exact checkpoint20 files remain under `history/before_hosted15_terminal/`.
 
-The stable Library artifact is [P196_Neutral9_Native_Recovery_Checkpoint19.zip](https://chatgpt.com/library?file_id=libfile_07a92e6ceb748191a62030e0e23e60bb&account_id=personal). Version2 was confirmed saved with268 members; the next cumulative version preserves every member. The Library metadata is authoritative for its latest saved version. Recovery also requires the unchanged Library18 base, ID `libfile_2c1584dbee9c8191b868f6184119dac8`,version18,SHA-256 `4d44ef298014fef770b041b479df1942e58e309c3000b194296631f44a627bde`.
+[P196_Neutral9_Native_Recovery_Checkpoint19.zip](https://chatgpt.com/library?file_id=libfile_07a92e6ceb748191a62030e0e23e60bb&account_id=personal) is saved as version3:486 members,220,137,708 bytes,SHA-256 `40c40b51b2fa4d61d0aecc6694697e3e7144291a8ea5fd9aa6ace3593ca2ba03`. Every268 member from version2 was retained byte for byte. The unchanged Library18 base is still required: ID `libfile_2c1584dbee9c8191b868f6184119dac8`,version18,SHA-256 `4d44ef298014fef770b041b479df1942e58e309c3000b194296631f44a627bde`.
 
-Width7 remains CLOSED UNKNOWN with no retry; native2315 remains unobserved; M8 remains UNKNOWN. No new scalar census or candidate trace is part of this checkpoint. Root alone activates new disjoint verification batches; accepted proofs are reused without rebuilding them. Main is unchanged.
+Root alone activates new verification batches. Accepted proofs are reused without rebuilding them. Main is unchanged.
