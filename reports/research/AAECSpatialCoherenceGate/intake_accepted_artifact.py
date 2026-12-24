@@ -177,7 +177,7 @@ assert selected == [m for m in prior_manifest["pending_modules"]
                     if report.get("targets", {}).get(m, {}).get("passed") is True]
 assert {m for m, row in report["targets"].items() if row.get("passed")} == set(selected)
 assert set(CONFIG["modules"]) - set(CONFIG["pending_modules"]) == baseline | set(selected)
-assert len(CONFIG["modules"]) == 113 and len(CONFIG["pending_modules"]) == 4
+assert len(CONFIG["modules"]) == 112 and len(CONFIG["pending_modules"]) == 3
 for module in baseline:
     current = CONFIG["modules"][module]
     previous = prior_manifest["modules"][module]

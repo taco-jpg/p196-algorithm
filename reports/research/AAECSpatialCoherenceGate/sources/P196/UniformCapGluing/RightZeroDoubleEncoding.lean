@@ -124,8 +124,8 @@ theorem right228_double_zero_end_clause
   · by_cases hg2 : eqFiveBits (coeff (R (nextPhase t)) (j+2)) 0=true
     · have result := right228_high_stationary_zero_double R rotation h t j hH hM hw
         (zero_of_guard (j+1) hg1) (zero_of_guard (j+2) hg2)
-      have ends : !((coeff (R t) j).testBit 1)=true ∧
-          !((coeff (R t) (j+2)).testBit 1)=true := by
+      have ends : Bool.not ((coeff (R t) j).testBit 1)=true ∧
+          Bool.not ((coeff (R t) (j+2)).testBit 1)=true := by
         rcases result with hz | hn | he
         · rw [hz.1,hz.2.2]
           decide
@@ -133,7 +133,7 @@ theorem right228_double_zero_end_clause
           decide
         · rw [he.1,he.2.2]
           decide
-      have hb : !((coeff (R t) (j+2*k.val)).testBit 1)=true := by
+      have hb : Bool.not ((coeff (R t) (j+2*k.val)).testBit 1)=true := by
         rcases k with ⟨k,hk⟩
         have hk' : k=0 ∨ k=1 := by omega
         rcases hk' with rfl | rfl
