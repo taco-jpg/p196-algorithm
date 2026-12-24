@@ -1,7 +1,7 @@
-# P196 checkpoint26
+# P196 checkpoint27
 
-P196 is unresolved. Five additional independently reviewed Lean packets and all actual source, argument, proposed registry/report, review and historical bytes are preserved. POST31_CONTINUATION22.json identifies22 modules/20 groups/38 endpoints/62 canonical candidates, all uncompiled/unreplayed. Frozen31 is unchanged.
+P196 remains unresolved. The separate reviewed continuation now has26 modules/24 groups/44 endpoints/74 canonical candidates. All actual new sources, metadata, independent reviews and old revisions are retained. The three-endpoint interval successor preserves both prior signatures. The firstC5 correlated cut is complete. Incomplete D-head9 Lean and the actual unfinished D-head4 argument are saved with explicit scope.
 
-Accepted23 permanent evidence495312 survives through checkpoint25. Inert31 consumer5c703 is preserved as an additional parent only. Root activated reviewed successor c1358; mandatory20 hosted fixtures precede the actual31 run. No outcome is assumed.
+Actual frozen31 attempt51673925052, sourcec1358, passed20 fixtures and112-object/75-key foundation binding, then failed compilation in nine targets before official replay. No31 acceptance is claimed. Its partial/evidence artifacts and raw joblog are identified in CURRENT_STATE.json. Runtime is authenticating actual outputs/ledger/costs and checking full originals for missing error sites before preparing bounded failed-target diagnostics. Successful new objects and accepted112 foundations must not be rebuilt for convenience.
 
-Root owns generic43second12 =>40[2,0,4],41second4/H2=0,42second8. Semantic owns stronger prefix bounds; its actual incomplete draft is saved separately. C5/D restrictions are necessary, not sufficient or full exclusions. Read CURRENT_STATE.json and exact source manifests to resume after any runtime loss.
+The active source c1358 is preserved as an additional parent without overlaying its canonical tree into this excluded checkpoint. Continue the concrete compiler repairs first. Read POST31_CONTINUATION26.json and exact manifests for the saved mathematical work; read WORKING_ARGUMENT.md for the actual unformalized D-head4 equations. No pending source or preliminary argument is an accepted result.
