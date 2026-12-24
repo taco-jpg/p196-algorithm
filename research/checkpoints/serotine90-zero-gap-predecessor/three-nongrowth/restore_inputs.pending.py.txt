@@ -1,0 +1,882 @@
+#!/usr/bin/env python3
+"""Restore 24 exact accepted imports for one new ThreeNongrowth module.
+
+Usage from repository root:
+  python3 -B restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR RECEIPT
+
+Only 168 original Lake products and the unchanged accepted Collar donor
+ledger are installed. The other two original ledgers are preserved as
+provenance. No compiler, Lake command, checker, or ledger-key synthesis runs.
+"""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+sys.dont_write_bytecode = True
+
+INVERSE = "P196.Drafts.Agent3TwoHistory.InverseFibers"
+PATHCOUNTS = "P196.Drafts.Agent3PrefixContraction.PathCounts"
+WORD = "P196.Drafts.Agent3TwoHistory.WordBridge"
+BASIC = "P196.Actual196NongrowthAdjacency.Basic"
+ADJ_PROFILES = "P196.Actual196NongrowthAdjacency.Profiles"
+FOUNDATION = "P196.Foundations.LychrelDigitSums"
+INCOMING = "P196.Foundations.IncomingCarry"
+FORWARD = "P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion"
+MARKER = "P196.Actual196NongrowthAdjacency.ZeroGapInteriorMarker"
+STRIP = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerOutput"
+SECOND = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth"
+LOWEXIT = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit"
+COLLAR = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar"
+BOUNDARY = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleBoundary"
+TARGET = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerThreeNongrowth"
+TARGET_BLOB = "b0fd04d04f0fcffbca37527261fb4eb6ebcc0029"
+TARGET_IMPORTS = [SECOND, "P196.Direct196Nongrowth.TripleProductProfiles", COLLAR]
+TARGET_ENDPOINTS = [TARGET + ".first_marker_three_nongrowth_exit"]
+TARGET_PROJECT = "Actual196ZeroGapMarkerThreeNongrowth"
+
+KEYS = {
+    "P196.Drafts.Agent3TwoHistory.InverseFibers": "7a2b901dfbd375497e83e874fb6eb1d9513467a71e26d349e04ae8145be34f5d",
+    "P196.Drafts.Agent3PrefixContraction.PathCounts": "da45ffe238c1b6e509aa814aa775f9e649f0bd69fa6083b2569a739a4a4a7c76",
+    "P196.Drafts.Agent3TwoHistory.WordBridge": "b9069b3148d8709f59bc243dd26152a5a74e1675749398920f5a7a23da803ab4",
+    "P196.Actual196NongrowthAdjacency.Basic": "e7fda91681cd3299b70292eb239b41568b2a5f4a2a48e8184a55a45b096830cd",
+    "P196.Direct196Nongrowth.Scalar": "3c0dd4c074b9ed1c7987ec06657e66318df2080e03847d6a8f72e20dfe8737d3",
+    "P196.Direct196Nongrowth.Triple": "9bcaee77a4c0b62a6c2ce14aea2e711f5c94c25642e30bdd44db4c2f852cb851",
+    "P196.Direct196Nongrowth.TripleProduct": "79080a987315728d588f962750f76d0380f1df57e571e6e99c1e35e445db0631",
+    "P196.Foundations.LychrelDigitSums": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit": "285ee0eec578893bc4644ed1d279c1f03c75d6d0f527144f8852387111b6e4ef",
+    "P196.Actual196NongrowthAdjacency.Profiles": "c82c88fba904c1875d62b6ac0970d52fd01de63d6a3ff06a96e7e6dce1138ddc",
+    "P196.Direct196Nongrowth.Profiles": "6dd1651625ced19684eb15b80a2fab3d8729467a015d682c2d2132ab7a29f579",
+    "P196.Direct196Nongrowth.Double": "222b227113a1d81670904ac2402b54b529dabc7eef0c83326f080f614e12a827",
+    "P196.Direct196Nongrowth.DoubleProfiles": "8f40adf32982b6439d2d642b7cde470637df5cf72ecb7af9e201d5595a13d957",
+    "P196.Direct196Nongrowth.Actual": "4dd22a73c146fb2a4644ea44ac76b84080c2a9182a393cef7db9ee261858dd6f",
+    "P196.Direct196Nongrowth.TripleProfiles": "47fb3cf0c9c8494ca1f2a434760082be025fcf1961b6258928305549d27b3b52",
+    "P196.Direct196Nongrowth.ActualFour": "e5b1b1393e30e543c85794312df7e934bda67cfc5d224308bb594df23d90034e",
+    "P196.Direct196Nongrowth.TripleProductConstraints": "e21e2e52c48f686dabbb4931975159e1d84ab7d97ae5982d7160df11daaf1dc4",
+    "P196.Direct196Nongrowth.TripleProductProfiles": "912851b5379ca82a533d9e14bd0d382ee85cb379a1b10e6b1f78bbd2a8fde529",
+    "P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion": "87cc2001a0fd0ed5616a7ed4ccfe981d8ca6e0629c2fe5e3268c2ce0f7343702",
+    "P196.Foundations.IncomingCarry": "f74c90113ace3af8e2008f1f60792860437c9b04360e9df563f691748603b290",
+    "P196.Actual196NongrowthAdjacency.ZeroGapInteriorMarker": "e7b9340b961ee0a771906bb3c1466b506ca9a5016c8ef604e9e946ae594d7c1d",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerOutput": "7a4a548d3bb1f69007db92ea302ba430225e956aeb5c5e28f0ebe88fa0df36a9",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth": "c93b4379ebc40702d43fa9896a380d4fa07d013b37bd2ab778748592f81ef891",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar": "cf0a6ac30c59ace01662e581978d68f82906e847d0ffb6a5f7827060c53bdd66"
+}
+SOURCE_BLOBS = {
+    "P196.Drafts.Agent3TwoHistory.InverseFibers": "cade8ace6359fe8246a29ec781859e3a39b00e11",
+    "P196.Drafts.Agent3PrefixContraction.PathCounts": "c78a085954024374a280d0208e5cbdfc90294ff8",
+    "P196.Drafts.Agent3TwoHistory.WordBridge": "ffee0ee11a31bd7dd5535b4aa836bf65f2e70e60",
+    "P196.Actual196NongrowthAdjacency.Basic": "b790817033e49fc44fb7792bc4dd4ca79a786bcd",
+    "P196.Direct196Nongrowth.Scalar": "2856b2d6dc9c821ed726cc68d2a9e5d8eb8bcf1c",
+    "P196.Direct196Nongrowth.Triple": "34773f12a6445a6dbca4e32ff34e6289a29ef374",
+    "P196.Direct196Nongrowth.TripleProduct": "a076f9af8b30d61367b1bdf8b9204eb32411865a",
+    "P196.Foundations.LychrelDigitSums": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit": "15278efdca92d513ac7415bfa05472513f1bdc28",
+    "P196.Actual196NongrowthAdjacency.Profiles": "f9cedf58d7cd1875faebee56400506157d48dd77",
+    "P196.Direct196Nongrowth.Profiles": "f9daf7ce3824a29fc05cf2717100513d73b22a3e",
+    "P196.Direct196Nongrowth.Double": "a10df83304707039c299ff7737d31a057e5f1749",
+    "P196.Direct196Nongrowth.DoubleProfiles": "accf96a46f17d80fb113dfd74508d932923a4f96",
+    "P196.Direct196Nongrowth.Actual": "f22fe956ff1c49f4722807ddcdb9cbf693225bbd",
+    "P196.Direct196Nongrowth.TripleProfiles": "90a6e21e54e6f9b26c8bad1bedf72126bef00660",
+    "P196.Direct196Nongrowth.ActualFour": "ce9cf915a75e816df6c53d6f1b162cf02d1fa8fb",
+    "P196.Direct196Nongrowth.TripleProductConstraints": "ec6550843e9a40203cebd51c7f16063072a0221a",
+    "P196.Direct196Nongrowth.TripleProductProfiles": "e020e8c1cb4cfd2df9b2511d21ab009519edffff",
+    "P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion": "1ca82fbf7a57cf1fe2ce35745ee26b72a8c06d97",
+    "P196.Foundations.IncomingCarry": "a0f718d9bb254a6c075c0a60ee1b4a617b0a64a8",
+    "P196.Actual196NongrowthAdjacency.ZeroGapInteriorMarker": "bb5953da06f7b2a703d79a582f52a5d52e21e21d",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerOutput": "1bc7851ebd208b73d0c59f0039e6eaebaa3109b4",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth": "da26c656778f0fb9840d203bbe777bd7e12ba71f",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar": "7acd5fac2591327dd94f93697860347c145e62c0"
+}
+PRODUCT_MODULES = [
+    "P196.Actual196NongrowthAdjacency.Basic",
+    "P196.Actual196NongrowthAdjacency.Profiles",
+    "P196.Direct196Nongrowth.Actual",
+    "P196.Direct196Nongrowth.ActualFour",
+    "P196.Direct196Nongrowth.Double",
+    "P196.Direct196Nongrowth.DoubleProfiles",
+    "P196.Direct196Nongrowth.Profiles",
+    "P196.Direct196Nongrowth.Scalar",
+    "P196.Direct196Nongrowth.Triple",
+    "P196.Direct196Nongrowth.TripleProduct",
+    "P196.Direct196Nongrowth.TripleProductConstraints",
+    "P196.Direct196Nongrowth.TripleProductProfiles",
+    "P196.Direct196Nongrowth.TripleProfiles",
+    "P196.Drafts.Agent3PrefixContraction.PathCounts",
+    "P196.Drafts.Agent3TwoHistory.InverseFibers",
+    "P196.Drafts.Agent3TwoHistory.WordBridge"
+]
+OWN_MODULES = [
+    "P196.Foundations.LychrelDigitSums",
+    "P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion",
+    "P196.Foundations.IncomingCarry",
+    "P196.Actual196NongrowthAdjacency.ZeroGapInteriorMarker",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerOutput",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit"
+]
+COLLAR_MODULES = [COLLAR]
+MODULES = PRODUCT_MODULES + OWN_MODULES + COLLAR_MODULES
+DIRECT_MODULES = [m for m in PRODUCT_MODULES if m.startswith("P196.Direct196Nongrowth.")]
+DEPENDENCY_DONORS = {m: "product" for m in PRODUCT_MODULES}
+DEPENDENCY_DONORS.update({m: "own" for m in OWN_MODULES})
+DEPENDENCY_DONORS[COLLAR] = "collar"
+PREVIOUS_PRODUCT_MODULES = [
+    "P196.Drafts.Agent3TwoHistory.InverseFibers",
+    "P196.Drafts.Agent3PrefixContraction.PathCounts",
+    "P196.Drafts.Agent3TwoHistory.WordBridge",
+    "P196.Actual196NongrowthAdjacency.Basic",
+    "P196.Direct196Nongrowth.Scalar",
+    "P196.Direct196Nongrowth.Triple",
+    "P196.Direct196Nongrowth.TripleProduct",
+    "P196.Foundations.LychrelDigitSums",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit"
+]
+
+TOOLCHAIN = "leanprover/lean4:v4.19.0"
+PRODUCT_COMMIT = "7b04f146c9a34d9a8ff13712e7c47e351ca8f54d"
+OWN_COMMIT = "931e8cd0ed16957f8d75c3ca447caec9a4abc021"
+COLLAR_COMMIT = "6b52da02f5a26d103f0ab94d2e08d0446b8c6c44"
+BASIC_COMMIT = "f5485ebfc6e8ecd7f4b130b59e216d1836fc45f3"
+FULL_COMMIT = "92af573a93dc23479019fd189ca711318fb086a1"
+FORWARD_COMMIT = "f46095e3aba623ec68298603cc6c6733c600a839"
+MARKER_COMMIT = "98237c570a8453cef1f9d6ad6494d9a10a0cc157"
+STRIP_COMMIT = "9d1b596ed53f8549e58026b1bf60f49b6aadd692"
+
+CONTROL_PINS = {
+    "lean/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "tools/verify.py": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
+    "tools/lean_source.py": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764",
+}
+CONTROLS = ["lean/lean-toolchain", "lean/lakefile.toml", "lean/lake-manifest.json",
+            "tools/verify.py", "tools/lean_source.py"]
+LEDGER = "lean/.lake/kernel-replay-ok.json"
+PRODUCT_REPORT = "r1-direct196-verification.json"
+OWN_REPORT = "serotine90-second-growth-verification.json"
+OWN_ACCEPTANCE = "serotine90-second-growth-acceptance.json"
+COLLAR_REPORT = "serotine90-product-verification.json"
+COLLAR_ACCEPTANCE = "serotine90-product-acceptance.json"
+BASIC_REPORT = "research/checkpoints/serotine90-zero-gap-predecessor/product/original-basic-report.json"
+FULL_REPORT = "original/92af-active-verification.json"
+FORWARD_REPORT = "original/forward-verification.json"
+MARKER_REPORT = "original/marker-verification.json"
+STRIP_REPORT = "original/strip-verification.json"
+FORWARD_LEDGER = "original/forward-kernel-replay-ok.json"
+MARKER_LEDGER = "original/marker-kernel-replay-ok.json"
+STRIP_LEDGER = "original/strip-kernel-replay-ok.json"
+
+PRODUCT_BINDING_PIN = (40478, "9e7b1a8ce1ceda51e6b867296f0c3c955a4960336f359d3ce5b4a507479cda76")
+PRODUCT_REPORT_PIN = (819359, "ed64aeeb51b135a5f9151abb4d4907d450c6378882fca75a8a567a8191178840")
+PRODUCT_LEDGER_PIN = (1665, "b336d606befad865250160e2cc2192fba1141ce6bf5be758e5193e1a4c33da2e")
+BASIC_REPORT_PIN = (837510, "633b164deef5d5b8b6475832f3f56497da3dd2301dbeba83ae508977ce57aa8d")
+FULL_REPORT_PIN = (4009636, "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d")
+# Original artifact pins are populated from the retained run51671323850 bytes.
+COLLAR_BINDING_PIN = None
+COLLAR_REPORT_PIN = None
+COLLAR_LEDGER_PIN = None
+
+OWN_PROJECT = "Actual196ZeroGapMarkerContinuation"
+OWN_ENDPOINTS = [
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth.high_marker_output_strip",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerSecondGrowth.first_marker_two_step_output",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit.low_marker_exit_iff"
+]
+OWN_ACCEPTED = {SECOND: KEYS[SECOND], LOWEXIT: KEYS[LOWEXIT]}
+COLLAR_PROJECT = "Actual196ZeroGapMarkerProduct"
+COLLAR_ENDPOINTS = [
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar.prefix_states",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar.low_edge_first_high_zero",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar.edge22_exact_exit",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar.collar_low_marker_exit",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleBoundary.empty_collar_exit_iff",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleBoundary.every_low_marker_has_empty_collar_path"
+]
+COLLAR_ACCEPTED = {
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleBoundary": "cf64e40181295f1284a037f1d491c6d7c760b6949a5d4119c2fb038d720e2966",
+    "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar": "cf0a6ac30c59ace01662e581978d68f82906e847d0ffb6a5f7827060c53bdd66"
+}
+FORWARD_ENDPOINTS = [
+    FORWARD + ".source_prefix_output",
+    FORWARD + ".source_prefix_zero_gap_iff",
+    FORWARD + ".source_prefix_fourth_of_inward_zero",
+]
+MARKER_ENDPOINTS = [
+    MARKER + ".long_zero_gap_iff_marker",
+    MARKER + ".zero_gap_iff_short_or_marker",
+]
+STRIP_ENDPOINTS = [
+    STRIP + ".first_marker_output_strip",
+    STRIP + ".long_zero_gap_has_first_high_output",
+]
+AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+DONOR_METADATA = {
+    "product": {
+        "artifact_id": 17798126696, "run_id": 51659863047,
+        "artifact_name": "r1-direct196-source-gate-51659863047-1",
+        "source_commit": PRODUCT_COMMIT,
+        "expected_zip_bytes": 8135897,
+        "expected_zip_sha256": "ed34c85c41f5694bb46381ea09d441a93843432c595b6a030817abdfe826c851",
+        "expected_bound_files": 211, "expected_missing": ["lean/lakefile.lean"],
+    },
+    "own": {
+        "artifact_id": 17801338631, "run_id": 51667518395,
+        "artifact_name": "serotine90-second-growth-evidence-51667518395-1",
+        "source_commit": OWN_COMMIT,
+        "expected_zip_sha256": "9fe23c146e0c799b8ab9fd3ed8f1a72ef87ca8e91bf5f7b2c764114a4cd70c5b",
+        "expected_bound_files": 88, "expected_missing": [],
+    },
+    "collar": {
+        "artifact_id": 17801434619, "run_id": 51671323850,
+        "artifact_name": "serotine90-product-evidence-51671323850-1",
+        "source_commit": COLLAR_COMMIT,
+        "expected_zip_bytes": 8718170,
+        "expected_zip_sha256": "9477fcb3739143a0d16e1cf1e3fd7dcda8c7aca58bbcafb9f8f7f23bdb5f85da",
+        "expected_bound_files": 151, "expected_missing": [],
+    },
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def record(data):
+    return {"bytes": len(data), "sha256": sha(data)}
+
+
+def git_blob(data):
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+def source_path(module):
+    return "lean/" + module.replace(".", "/") + ".lean"
+
+
+def object_stem(module):
+    return "lean/.lake/build/lib/lean/" + module.replace(".", "/")
+
+
+def build_paths(module):
+    stem = object_stem(module)
+    ir = "lean/.lake/build/ir/" + module.replace(".", "/")
+    return [stem + suffix for suffix in
+            (".olean", ".olean.hash", ".ilean", ".ilean.hash", ".trace")] + [
+                ir + ".c", ir + ".c.hash"]
+
+
+def safe_path(base, relative):
+    parts = Path(relative).parts
+    require(parts and not Path(relative).is_absolute(), "Invalid relative path")
+    require(".." not in parts, "Parent traversal rejected")
+    current = base
+    for part in parts:
+        current = current / part
+        require(not current.is_symlink(), "Symlink rejected: " + relative)
+    return current
+
+
+def regular_bytes(base, relative):
+    path = safe_path(base, relative)
+    require(path.is_file(), "Missing regular file: " + relative)
+    return path.read_bytes()
+
+
+def check_pin(data, pin, label):
+    size, digest = pin
+    require(len(data) == size, "Size mismatch: " + label)
+    require(sha(data) == digest, "SHA256 mismatch: " + label)
+
+
+def check_record(data, row, label):
+    require(isinstance(row, dict), "Invalid file binding: " + label)
+    check_pin(data, (row["bytes"], row["sha256"]), label)
+
+
+def parse_json(data, label):
+    value = json.loads(data)
+    require(isinstance(value, dict), "JSON object required: " + label)
+    return value
+
+
+def replay_key(olean, trace):
+    return sha(TOOLCHAIN.encode() + olean + trace)
+
+
+def validate_report(report, commit):
+    require(report["schema"] == 1, "Unexpected canonical report schema")
+    require(report["source_commit"] == commit, "Canonical source commit mismatch")
+    require(report["toolchain"] == TOOLCHAIN, "Canonical toolchain mismatch")
+    require(report["status"] == "passed", "Canonical report did not pass")
+    require(report["errors"] == [], "Canonical report contains errors")
+    require(set(report["allowed_axioms"]) == AXIOMS, "Canonical axiom policy mismatch")
+    require(report["verification_script_sha256"] == CONTROL_PINS["tools/verify.py"],
+            "Canonical verifier hash mismatch")
+    require(report["verification_support_sha256"]["lean_source.py"]
+            == CONTROL_PINS["tools/lean_source.py"], "Source parser hash mismatch")
+    for phase in ("rules", "build", "kernel_replay", "axioms"):
+        row = report["phases"][phase]
+        require(row["status"] == "passed", "Canonical phase failed: " + phase)
+        require(row.get("errors", []) == [], "Canonical phase errors: " + phase)
+    require(report["phases"]["build"]["returncode"] == 0, "Canonical build failed")
+    require(report["phases"]["kernel_replay"]["incomplete_count"] == 0,
+            "Canonical replay incomplete")
+
+
+def write_receipt(path, state):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".writing")
+    require(not temporary.exists() and not temporary.is_symlink(),
+            "Receipt temporary path already exists")
+    with temporary.open("x", encoding="utf-8") as stream:
+        json.dump(state, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+
+
+def install_exact(root, relative, data):
+    dest = safe_path(root, relative)
+    if dest.exists():
+        require(dest.is_file() and dest.read_bytes() == data,
+                "Different preexisting destination: " + relative)
+    else:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with dest.open("xb") as stream:
+            stream.write(data)
+    require(regular_bytes(root, relative) == data, "Installed readback mismatch: " + relative)
+
+
+
+def validate_counts(report, modules, unchanged, fresh, endpoints):
+    replay = report["phases"]["kernel_replay"]
+    require(report["phases"]["build"]["selected_module_count"] == modules,
+            "Original selected-module count mismatch")
+    require(replay["module_count"] == modules
+            and replay["accepted_unchanged_count"] == unchanged
+            and replay["requested_replay_count"] == fresh,
+            "Original replay scope mismatch")
+    require(report["phases"]["axioms"]["endpoint_entries_checked"] == endpoints,
+            "Original endpoint count mismatch")
+
+
+def validate_single_fresh(report, module, project, endpoints):
+    require(report["mode"] == "changed", "Unexpected selected-gate mode")
+    require(report["requested_build_modules"] == [module], "Selected module mismatch")
+    require(report["requested_audit_projects"] == [project], "Audit project mismatch")
+    require(report["phases"]["build"]["selected_module_count"] == 1,
+            "Selected build count mismatch")
+    replay = report["phases"]["kernel_replay"]
+    require(replay["module_count"] == 1 and replay["requested_replay_count"] == 1
+            and replay["accepted_unchanged_count"] == 0,
+            "Original selected gate was not one fresh same-object replay")
+    require(replay["accepted_module_keys"] == {module: KEYS[module]},
+            "Actual accepted module key mismatch")
+    require(report["phases"]["axioms"]["endpoint_entries_checked"] == len(endpoints),
+            "Endpoint count mismatch")
+    audit = report["endpoint_audits"][project]
+    require(audit["requested"] == endpoints, "Exact endpoint list mismatch")
+    require(set(audit["observed_axioms"]) == set(endpoints), "Endpoint audit coverage mismatch")
+    for endpoint in endpoints:
+        require(set(audit["observed_axioms"][endpoint]) <= AXIOMS,
+                "Unapproved endpoint axiom: " + endpoint)
+
+
+
+def validate_changed_roots(report, commit, project, accepted, endpoints):
+    validate_report(report, commit)
+    validate_counts(report, len(accepted), 0, len(accepted), len(endpoints))
+    require(report["mode"] == "changed", "Unexpected selected-gate mode")
+    roots = report["requested_build_modules"]
+    require(len(roots) == len(accepted) and set(roots) == set(accepted),
+            "Original selected roots mismatch")
+    require(report["requested_audit_projects"] == [project],
+            "Original audit project mismatch")
+    require(report["phases"]["kernel_replay"]["accepted_module_keys"] == accepted,
+            "Original accepted keys mismatch")
+    audit = report["endpoint_audits"][project]
+    require(audit["requested"] == endpoints
+            and set(audit["observed_axioms"]) == set(endpoints),
+            "Original endpoint coverage mismatch")
+    for endpoint in endpoints:
+        require(set(audit["observed_axioms"][endpoint]) <= AXIOMS,
+                "Original endpoint has an unapproved axiom")
+
+
+def verify_authority(report, modules, payloads):
+    for module in modules:
+        payload = payloads[DEPENDENCY_DONORS[module]]
+        require(report["source_modules_sha256"][module] == sha(payload[source_path(module)]),
+                "Original authority binds a different source: " + module)
+        require(report["phases"]["kernel_replay"]["accepted_module_keys"].get(module)
+                == KEYS[module], "Original authority does not accept the actual pair: " + module)
+
+
+def validate_acceptance(acceptance, commit, project, accepted, endpoints,
+                        dependencies, report, payloads):
+    require(acceptance["source_commit"] == commit
+            and acceptance["status"] == "EXACT_NEW_MODULES_ACCEPTED",
+            "Acceptance receipt provenance mismatch")
+    roots = acceptance["fresh_modules"]
+    require(len(roots) == len(accepted) and set(roots) == set(accepted)
+            and acceptance["fresh_replay_keys"] == accepted,
+            "Acceptance receipt roots or keys mismatch")
+    require(acceptance["audited_endpoints"] == endpoints
+            and acceptance["observed_axioms"] == report["endpoint_audits"][project]["observed_axioms"],
+            "Acceptance receipt audit mismatch")
+    require(acceptance["unexpected_dependency_build_log_lines"] == [],
+            "Original acceptance reports dependency compilation")
+    identities = acceptance["dependency_identities_unchanged"]
+    require(set(identities) == set(dependencies), "Acceptance dependency coverage mismatch")
+    for module, row in identities.items():
+        payload = payloads[DEPENDENCY_DONORS[module]]
+        require(row["source_sha256"] == sha(payload[source_path(module)])
+                and row["accepted_key"] == KEYS[module]
+                and row["unchanged_file_count"] == 8,
+                "Original acceptance dependency identity mismatch: " + module)
+
+
+def read_donor(directory, kind):
+    raw = regular_bytes(directory, "artifact-bindings.json")
+    if kind == "product":
+        check_pin(raw, PRODUCT_BINDING_PIN, "Original root1 artifact bindings")
+        names = CONTROLS + [LEDGER, PRODUCT_REPORT]
+        modules = PRODUCT_MODULES
+    elif kind == "own":
+        names = CONTROLS + [
+            LEDGER, OWN_REPORT, OWN_ACCEPTANCE, "serotine90-second-growth-intake.json",
+            FULL_REPORT, FORWARD_REPORT, MARKER_REPORT, STRIP_REPORT,
+            FORWARD_LEDGER, MARKER_LEDGER, STRIP_LEDGER,
+        ]
+        modules = OWN_MODULES
+    elif kind == "collar":
+        check_pin(raw, COLLAR_BINDING_PIN, "Original accepted Collar artifact bindings")
+        names = CONTROLS + [
+            LEDGER, COLLAR_REPORT, COLLAR_ACCEPTANCE, "serotine90-product-intake.json",
+            BASIC_REPORT, FULL_REPORT,
+            "original/product-verification.json",
+            "original/product-artifact-bindings.json",
+            "original/product-kernel-replay-ok.json",
+            "original/second-growth-verification.json",
+            "original/second-growth-acceptance.json",
+            "original/second-growth-intake.json",
+            "original/second-growth-artifact-bindings.json",
+            "original/second-growth-kernel-replay-ok.json",
+        ]
+        modules = COLLAR_MODULES
+    else:
+        raise RuntimeError("Unknown donor")
+    wanted = DONOR_METADATA[kind]
+    binding = parse_json(raw, kind + " artifact bindings")
+    require(binding["source_commit"] == wanted["source_commit"]
+            and str(binding["run_id"]) == str(wanted["run_id"])
+            and str(binding["run_attempt"]) == "1", "Wrong artifact provenance: " + kind)
+    require(binding["missing"] == wanted["expected_missing"],
+            "Unexpected artifact missing files: " + kind)
+    require(isinstance(binding["files"], dict)
+            and len(binding["files"]) == wanted["expected_bound_files"],
+            "Unexpected artifact binding count: " + kind)
+    for module in modules:
+        names += [source_path(module)] + build_paths(module)
+    payload = {}
+    for name in sorted(set(names)):
+        data = regular_bytes(directory, name)
+        check_record(data, binding["files"][name], kind + ": " + name)
+        payload[name] = data
+    payload["artifact-bindings.json"] = raw
+    evidence = {"bindings": record(raw), "used_files": {
+        name: record(data) for name, data in payload.items()}}
+    return payload, binding, evidence
+
+
+
+def main():
+    require(len(sys.argv) == 5,
+            "Usage: restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR RECEIPT")
+    product_arg, own_arg, collar_arg, receipt = map(Path, sys.argv[1:])
+    donor_args = {"product": product_arg, "own": own_arg, "collar": collar_arg}
+    require(all(not path.is_symlink() for path in donor_args.values()),
+            "Donor directory is a symlink")
+    directories = {kind: path.resolve(strict=True) for kind, path in donor_args.items()}
+    require(all(path.is_dir() for path in directories.values())
+            and len(set(directories.values())) == 3,
+            "Three distinct extracted artifact directories required")
+    root = Path.cwd().resolve(strict=True)
+    packet = Path(__file__).resolve(strict=True).parent
+    packet_relative = packet.relative_to(root).as_posix()
+    require(not packet.is_symlink(), "Script packet is a symlink")
+    receipt = receipt.absolute()
+    require(not receipt.exists() and not receipt.is_symlink(), "Receipt already exists")
+    provenance_names = {
+        kind: receipt.stem + ".provenance/" + kind + "-kernel-replay-ok.json"
+        for kind in ("product", "own")
+    }
+    state = {
+        "schema": "serotine90-three-nongrowth-accepted-input-intake-v1",
+        "status": "VALIDATING_ORIGINAL_INPUTS",
+        "carrier_commit": os.environ.get("GITHUB_SHA"),
+        "source_overwrites": 0, "ledger_entries_synthesized": 0,
+        "compiler_invocations": 0, "lake_build_invocations": 0,
+        "kernel_replay_invocations": 0, "new_mathematical_results": 0,
+        "donors": {kind: dict(value) for kind, value in DONOR_METADATA.items()},
+        "download_integrity_scope":
+            "ZIP expectations are provenance; this script validates extracted bytes. "
+            "The workflow must download the specified immutable artifacts.",
+    }
+    write_receipt(receipt, state)
+    try:
+        require(len(MODULES) == 24 and len(set(MODULES)) == 24
+                and set(KEYS) == set(MODULES) == set(SOURCE_BLOBS)
+                and set(DEPENDENCY_DONORS) == set(MODULES),
+                "Pinned import closure is inconsistent")
+        manifest_raw = regular_bytes(packet, "candidate-inputs.json")
+        manifest = parse_json(manifest_raw, "candidate-inputs.json")
+        require(manifest["accepted_dependencies"] == KEYS,
+                "Candidate must bind exactly the 24 accepted dependency keys")
+        require(manifest["dependency_donors"] == DEPENDENCY_DONORS,
+                "Candidate dependency donor assignment mismatch")
+        require(manifest["registry_key"] == TARGET_PROJECT,
+                "New candidate registry key mismatch")
+        require(re.fullmatch(r"[0-9a-f]{40}", manifest["base_commit"]) is not None,
+                "Invalid candidate base commit")
+        targets = manifest["targets"]
+        require(isinstance(targets, list) and len(targets) == 1,
+                "Exactly one new target required")
+        target = targets[0]
+        require(target["module"] == TARGET
+                and target["source_path"] == source_path(TARGET)
+                and target["source_git_blob"] == TARGET_BLOB
+                and target["imports"] == TARGET_IMPORTS
+                and target["endpoints"] == TARGET_ENDPOINTS,
+                "New target declaration differs from the reviewed source")
+        if "endpoints" in manifest:
+            require(manifest["endpoints"] == TARGET_ENDPOINTS, "New endpoint list mismatch")
+        for name, wanted in (
+                ("expected_fresh_modules", 1), ("expected_fresh_replays", 1),
+                ("expected_audited_endpoints", 1), ("expected_imported_project_modules", 24)):
+            if name in manifest:
+                require(manifest[name] == wanted, "Candidate scope mismatch: " + name)
+        state["target_modules"] = [TARGET]
+        state["requested_new_audits"] = TARGET_ENDPOINTS
+        state["candidate_manifest"] = record(manifest_raw)
+
+        payloads, bindings = {}, {}
+        for kind, directory in directories.items():
+            payload, binding, evidence = read_donor(directory, kind)
+            payloads[kind], bindings[kind] = payload, binding
+            state["donors"][kind].update(evidence)
+        product, own, collar = payloads["product"], payloads["own"], payloads["collar"]
+        check_pin(collar[COLLAR_REPORT], COLLAR_REPORT_PIN, "Original accepted Collar report")
+        check_pin(collar[LEDGER], COLLAR_LEDGER_PIN, "Original accepted Collar ledger")
+        cross_copies = [
+            ("product", PRODUCT_REPORT, "original/product-verification.json"),
+            ("product", "artifact-bindings.json", "original/product-artifact-bindings.json"),
+            ("product", LEDGER, "original/product-kernel-replay-ok.json"),
+            ("own", OWN_REPORT, "original/second-growth-verification.json"),
+            ("own", OWN_ACCEPTANCE, "original/second-growth-acceptance.json"),
+            ("own", "serotine90-second-growth-intake.json", "original/second-growth-intake.json"),
+            ("own", "artifact-bindings.json", "original/second-growth-artifact-bindings.json"),
+            ("own", LEDGER, "original/second-growth-kernel-replay-ok.json"),
+            ("own", FULL_REPORT, FULL_REPORT),
+        ]
+        for kind, original_name, retained_name in cross_copies:
+            require(payloads[kind][original_name] == collar[retained_name],
+                    "Original receipt differs from its accepted Collar copy: " + retained_name)
+        for name in CONTROLS:
+            require(product[name] == own[name] == collar[name],
+                    "Donors have different protected controls: " + name)
+            require(regular_bytes(root, name) == product[name],
+                    "Checkout protected control differs from donors: " + name)
+        for name, wanted in CONTROL_PINS.items():
+            require(sha(product[name]) == wanted, "Protected control pin mismatch: " + name)
+        require(product["lean/lean-toolchain"].decode().strip() == TOOLCHAIN,
+                "Pinned toolchain mismatch")
+
+        for module in MODULES:
+            payload = payloads[DEPENDENCY_DONORS[module]]
+            require(git_blob(payload[source_path(module)]) == SOURCE_BLOBS[module],
+                    "Accepted source Git blob mismatch: " + module)
+            key = replay_key(payload[object_stem(module) + ".olean"],
+                             payload[object_stem(module) + ".trace"])
+            require(key == KEYS[module], "Actual accepted object/trace pair mismatch: " + module)
+        for module in PREVIOUS_PRODUCT_MODULES:
+            payload = payloads[DEPENDENCY_DONORS[module]]
+            for name in [source_path(module)] + build_paths(module):
+                check_record(payload[name], bindings["collar"]["files"][name],
+                             "Accepted Collar preserves original dependency: " + name)
+
+        check_pin(product[PRODUCT_REPORT], PRODUCT_REPORT_PIN, "Original root1 report")
+        product_report = parse_json(product[PRODUCT_REPORT], PRODUCT_REPORT)
+        validate_report(product_report, PRODUCT_COMMIT)
+        validate_counts(product_report, 15, 14, 1, 63)
+        require(product_report["mode"] == "changed", "Original root1 report mode mismatch")
+        for module in PRODUCT_MODULES:
+            require(product_report["source_modules_sha256"][module]
+                    == sha(product[source_path(module)]),
+                    "Root1 report source mismatch: " + module)
+        verify_authority(product_report, DIRECT_MODULES, payloads)
+
+        basic_raw = collar[BASIC_REPORT]
+        check_pin(basic_raw, BASIC_REPORT_PIN, "Original complete adjacency report")
+        basic_report = parse_json(basic_raw, BASIC_REPORT)
+        validate_report(basic_report, BASIC_COMMIT)
+        validate_counts(basic_report, 21, 13, 8, 135)
+        require(basic_report["mode"] == "changed"
+                and basic_report["base"] == "c8cf42b01cf6f21ff19028106d30c2d104460b4f",
+                "Original adjacency report provenance mismatch")
+        verify_authority(basic_report, (BASIC, ADJ_PROFILES), payloads)
+        state["original_adjacency_acceptance"] = {
+            "artifact_id": 17798032810, "run_id": 51658889000,
+            "source_commit": BASIC_COMMIT, "report": record(basic_raw),
+            "source_git_blob": "d59497655e47dd1ea30d09a06545029440fa830c",
+            "accepted_keys": {m: KEYS[m] for m in (BASIC, ADJ_PROFILES)},
+        }
+
+        own_report = parse_json(own[OWN_REPORT], OWN_REPORT)
+        validate_changed_roots(own_report, OWN_COMMIT, OWN_PROJECT, OWN_ACCEPTED, OWN_ENDPOINTS)
+        verify_authority(own_report, (SECOND, LOWEXIT), payloads)
+        for module in OWN_MODULES:
+            require(own_report["source_modules_sha256"][module] == sha(own[source_path(module)]),
+                    "Original own report source mismatch: " + module)
+        own_acceptance = parse_json(own[OWN_ACCEPTANCE], OWN_ACCEPTANCE)
+        validate_acceptance(own_acceptance, OWN_COMMIT, OWN_PROJECT, OWN_ACCEPTED, OWN_ENDPOINTS,
+                            (FOUNDATION, FORWARD, INCOMING, MARKER, STRIP), own_report, payloads)
+
+        forward_report = parse_json(own[FORWARD_REPORT], FORWARD_REPORT)
+        validate_report(forward_report, FORWARD_COMMIT)
+        validate_single_fresh(forward_report, FORWARD,
+                              "Actual196ZeroGapCarryCompletion", FORWARD_ENDPOINTS)
+        require(forward_report["base"] == "84ba139d9a826cced3ce3b255a2abb0a1a701e70",
+                "Original Forward base mismatch")
+        verify_authority(forward_report, (FORWARD,), payloads)
+        marker_report = parse_json(own[MARKER_REPORT], MARKER_REPORT)
+        validate_report(marker_report, MARKER_COMMIT)
+        validate_single_fresh(marker_report, MARKER,
+                              "Actual196ZeroGapInteriorMarker", MARKER_ENDPOINTS)
+        require(marker_report["base"] == "b6e05c169a2581d0278e2bf75fa337fab7d7d549",
+                "Original Marker base mismatch")
+        verify_authority(marker_report, (MARKER,), payloads)
+        strip_report = parse_json(own[STRIP_REPORT], STRIP_REPORT)
+        validate_report(strip_report, STRIP_COMMIT)
+        validate_single_fresh(strip_report, STRIP,
+                              "Actual196ZeroGapMarkerOutput", STRIP_ENDPOINTS)
+        verify_authority(strip_report, (STRIP,), payloads)
+        historical_ledgers = {}
+        for name, module in ((FORWARD_LEDGER, FORWARD), (MARKER_LEDGER, MARKER),
+                             (STRIP_LEDGER, STRIP)):
+            historical = parse_json(own[name], name)
+            require(historical.get(module) == KEYS[module],
+                    "Original historical ledger does not retain its accepted pair: " + module)
+            historical_ledgers[name] = historical
+
+        check_pin(own[FULL_REPORT], FULL_REPORT_PIN, "Original complete 92af report")
+        full = parse_json(own[FULL_REPORT], FULL_REPORT)
+        validate_report(full, FULL_COMMIT)
+        validate_counts(full, 6784, 6321, 463, 12031)
+        require(full["mode"] == "full" and full["base"] is None,
+                "Original 92af report scope mismatch")
+        verify_authority(full, (INVERSE, PATHCOUNTS, WORD, FOUNDATION, INCOMING), payloads)
+
+        collar_report = parse_json(collar[COLLAR_REPORT], COLLAR_REPORT)
+        validate_changed_roots(collar_report, COLLAR_COMMIT, COLLAR_PROJECT,
+                               COLLAR_ACCEPTED, COLLAR_ENDPOINTS)
+        require(collar_report["base"] == "64a0edea5c1f4c1b45f2d995139ff9756bee4b55",
+                "Original accepted Collar gate base mismatch")
+        verify_authority(collar_report, (COLLAR,), payloads)
+        for endpoint in COLLAR_ENDPOINTS:
+            require(set(collar_report["endpoint_audits"][COLLAR_PROJECT]["observed_axioms"][endpoint])
+                    == {"propext", "Quot.sound"}, "Original product endpoint axioms mismatch")
+        collar_acceptance = parse_json(collar[COLLAR_ACCEPTANCE], COLLAR_ACCEPTANCE)
+        validate_acceptance(collar_acceptance, COLLAR_COMMIT, COLLAR_PROJECT,
+                            COLLAR_ACCEPTED, COLLAR_ENDPOINTS,
+                            PREVIOUS_PRODUCT_MODULES, collar_report, payloads)
+        collar_intake = parse_json(collar["serotine90-product-intake.json"],
+                                  "serotine90-product-intake.json")
+        require(collar_intake["status"] == "EXACT_ACCEPTED_PRODUCT_IMPORTS_READY"
+                and collar_intake["accepted_module_keys"]
+                == {m: KEYS[m] for m in PREVIOUS_PRODUCT_MODULES},
+                "Original Collar intake does not retain the nine accepted dependencies")
+
+
+        check_pin(product[LEDGER], PRODUCT_LEDGER_PIN, "Original root1 ledger")
+        original_ledgers = {
+            kind: parse_json(payload[LEDGER], kind + " original ledger")
+            for kind, payload in payloads.items()
+        }
+        product_keys = product_report["phases"]["kernel_replay"]["accepted_module_keys"]
+        require(len(product_keys) == 15
+                and all(original_ledgers["product"].get(module) == key
+                        for module, key in product_keys.items()),
+                "Original root1 ledger/report mismatch")
+        require(all(original_ledgers["own"].get(module) == key
+                    for module, key in OWN_ACCEPTED.items()),
+                "Original own ledger/report mismatch")
+        require(all(original_ledgers["own"].get(module) == KEYS[module]
+                    for module in (FORWARD, MARKER, STRIP)),
+                "Original own ledger lost accepted growth-chain entries")
+        require(all(original_ledgers["collar"].get(module) == key
+                    for module, key in COLLAR_ACCEPTED.items()),
+                "Original Collar ledger/report mismatch")
+        require(all(original_ledgers["collar"].get(module) == key
+                    for module, key in original_ledgers["product"].items()),
+                "Original Collar ledger changed an inherited root1 entry")
+        for original_ledger in [*original_ledgers.values(), *historical_ledgers.values()]:
+            for module, key in KEYS.items():
+                if module in original_ledger:
+                    require(original_ledger[module] == key,
+                            "Conflicting original ledger entry: " + module)
+            require(TARGET not in original_ledger,
+                    "New target already appears in an original donor ledger")
+
+        protected = {name: product[name] for name in CONTROLS}
+        protected[packet_relative + "/candidate-inputs.json"] = manifest_raw
+        protected[packet_relative + "/" + Path(__file__).name] = Path(__file__).read_bytes()
+        protected[BASIC_REPORT] = basic_raw
+        for module in MODULES:
+            protected[source_path(module)] = payloads[DEPENDENCY_DONORS[module]][source_path(module)]
+        for name in (manifest["registry_path"], manifest["workflow_path"]):
+            protected[name] = regular_bytes(root, name)
+        for name in manifest.get("ownership_files", []):
+            data = regular_bytes(root, name)
+            if "ownership_file_blobs" in manifest:
+                require(git_blob(data) == manifest["ownership_file_blobs"][name],
+                        "Original ownership source or registry changed: " + name)
+            protected[name] = data
+        for name, data in protected.items():
+            require(regular_bytes(root, name) == data, "Checkout differs from accepted input: " + name)
+
+        spec = importlib.util.spec_from_file_location(
+            "serotine90_pinned_source_parser", safe_path(root, "tools/lean_source.py"))
+        require(spec is not None and spec.loader is not None, "Pinned source parser cannot be loaded")
+        parser = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(parser)
+        for module in MODULES:
+            dependencies = parser.imports(protected[source_path(module)].decode())
+            require(all(not dependency.startswith("P196.") or dependency in MODULES
+                        for dependency in dependencies),
+                    "Accepted source has an unbound project import: " + module)
+        target_data = regular_bytes(root, source_path(TARGET))
+        require(git_blob(target_data) == TARGET_BLOB, "New source Git blob mismatch")
+        require(parser.imports(target_data.decode()) == TARGET_IMPORTS,
+                "New target imports differ from the reviewed source")
+        protected[source_path(TARGET)] = target_data
+        if "source_checkpoint_path" in target:
+            name = target["source_checkpoint_path"]
+            require(regular_bytes(root, name) == target_data, "New source checkpoint differs")
+            protected[name] = target_data
+
+        # Preserve applicable instruction files without creating or editing them.
+        instruction_names = {"AGENTS.md"}
+        for name in protected:
+            relative_parent = Path(name).parent
+            for ancestor in (relative_parent, *relative_parent.parents):
+                instruction_names.add((ancestor / "AGENTS.md").as_posix())
+        for name in sorted(instruction_names):
+            path = safe_path(root, name)
+            if path.exists():
+                protected[name] = regular_bytes(root, name)
+
+        target_outputs = build_paths(TARGET)
+        require(len(target_outputs) == 7 and len(set(target_outputs)) == 7,
+                "Unexpected new-target product count")
+        for name in target_outputs:
+            require(not safe_path(root, name).exists(), "New target product already exists: " + name)
+        install = {}
+        for module in MODULES:
+            payload = payloads[DEPENDENCY_DONORS[module]]
+            for name in build_paths(module):
+                install[name] = payload[name]
+        require(len(install) == 168, "Unexpected accepted build-product count")
+        install[LEDGER] = collar[LEDGER]
+        for name, data in install.items():
+            dest = safe_path(root, name)
+            if dest.exists():
+                require(dest.is_file() and dest.read_bytes() == data,
+                        "Different preexisting destination: " + name)
+        provenance_paths = {}
+        for kind, name in provenance_names.items():
+            path = safe_path(receipt.parent, name)
+            provenance_paths[kind] = path
+            if path.exists():
+                require(path.is_file() and path.read_bytes() == payloads[kind][LEDGER],
+                        "Different preexisting provenance ledger: " + kind)
+
+        authorities = {
+            m: "product:" + PRODUCT_REPORT for m in DIRECT_MODULES
+        }
+        authorities.update({m: "own:" + FULL_REPORT
+                            for m in (INVERSE, PATHCOUNTS, WORD, FOUNDATION, INCOMING)})
+        authorities.update({m: "collar:" + BASIC_REPORT for m in (BASIC, ADJ_PROFILES)})
+        authorities.update({
+            FORWARD: "own:" + FORWARD_REPORT, MARKER: "own:" + MARKER_REPORT,
+            STRIP: "own:" + STRIP_REPORT, SECOND: "own:" + OWN_REPORT,
+            LOWEXIT: "own:" + OWN_REPORT, COLLAR: "collar:" + COLLAR_REPORT,
+        })
+        require(set(authorities) == set(MODULES), "Incomplete original acceptance authority coverage")
+        state["accepted_module_keys"] = dict(KEYS)
+        state["dependency_donors"] = dict(DEPENDENCY_DONORS)
+        state["acceptance_authorities"] = authorities
+        state["protected_checkout_files"] = {name: record(data) for name, data in protected.items()}
+        state["validated_install_plan"] = {name: record(data) for name, data in install.items()}
+        state["preserved_original_ledgers"] = {
+            kind: {"path": str(provenance_paths[kind]), **record(payloads[kind][LEDGER]),
+                   "installed_as_live_ledger": False}
+            for kind in provenance_names
+        }
+        state["live_ledger"] = {
+            "donor": "collar", "path": LEDGER, **record(collar[LEDGER]),
+            "entries_synthesized": 0,
+        }
+        state["target_products_absent"] = target_outputs
+        state["target_ledger_entry_absent"] = True
+        state["status"] = "ALL_INPUTS_VALIDATED_BEFORE_INSTALLATION"
+        write_receipt(receipt, state)
+
+        for kind, name in provenance_names.items():
+            install_exact(receipt.parent, name, payloads[kind][LEDGER])
+        for name, data in install.items():
+            install_exact(root, name, data)
+        for name, data in install.items():
+            require(regular_bytes(root, name) == data, "Restored bytes changed: " + name)
+        for name, data in protected.items():
+            require(regular_bytes(root, name) == data, "Protected checkout bytes changed: " + name)
+        for kind, name in provenance_names.items():
+            require(regular_bytes(receipt.parent, name) == payloads[kind][LEDGER],
+                    "Preserved original ledger changed: " + kind)
+        after_ledger = parse_json(regular_bytes(root, LEDGER), "Restored live ledger")
+        require(after_ledger == original_ledgers["collar"] and TARGET not in after_ledger,
+                "Live ledger changed or contains the new target")
+        for name in target_outputs:
+            require(not safe_path(root, name).exists(), "Intake created a new target product: " + name)
+        state["installed_original_files"] = dict(state["validated_install_plan"])
+        state["status"] = "EXACT_ACCEPTED_THREE_NONGROWTH_IMPORTS_READY"
+        write_receipt(receipt, state)
+        print(json.dumps({
+            "status": state["status"], "receipt": str(receipt),
+            "target_modules": [TARGET], "accepted_dependency_modules": 24,
+            "installed_build_products": 168, "installed_original_files": len(install),
+            "live_ledger_donor": "collar",
+            "preserved_original_ledgers": {k: str(v) for k, v in provenance_paths.items()},
+            "compiler_invocations": 0, "lake_build_invocations": 0,
+            "kernel_replay_invocations": 0,
+        }, sort_keys=True))
+    except BaseException as error:
+        state["failed_at"] = state["status"]
+        state["status"] = "FAILED_CLOSED"
+        state["failure"] = {"type": type(error).__name__, "message": str(error)}
+        try:
+            write_receipt(receipt, state)
+        except BaseException as receipt_error:
+            print("Could not update failure receipt: " + str(receipt_error), file=sys.stderr)
+        raise
+
+
+if __name__ == "__main__":
+    main()
