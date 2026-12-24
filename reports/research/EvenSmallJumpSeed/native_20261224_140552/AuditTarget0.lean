@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.EvenSmallJumpSeed
+#print axioms UniformSixRelaxationProbe.EvenSmallJumpSeed.even_small_jump_forces_seed
+#print axioms UniformSixRelaxationProbe.EvenSmallJumpSeed.first228_no_even_small_jump
