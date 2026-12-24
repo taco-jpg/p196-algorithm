@@ -18,6 +18,64 @@ import check_references
 
 
 class CatalogBoundaryTests(unittest.TestCase):
+    def test_inactive_lean_sources_keep_hashes_imports_and_unresolved_dependencies(self):
+        paths = (
+            'research/checkpoints/sample/lean/P196/Pending.lean',
+            'calculation/x07_adaptive_collision/pending/Pending.lean',
+            'calculation/x07_adaptive_collision/verification/run/AxiomAudit.lean',
+        )
+        for path in paths:
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); source = root / path
+                source.parent.mkdir(parents=True)
+                source.write_text('import P196.Unfinished\n')
+                with mock.patch.object(catalog, 'ROOT', root), \
+                     mock.patch.object(catalog, 'git', return_value=(path + '\0').encode()), \
+                     mock.patch.object(catalog, 'load_registry', return_value=({}, {})), \
+                     mock.patch.object(catalog, 'existing_coverage', return_value={}), \
+                     mock.patch.object(catalog.source_coverage, 'enrich_sources', return_value={}):
+                    files, *_, summary = catalog.inventory()
+                row = next(row for row in files if row['path'] == path)
+                self.assertEqual(row['kind'], 'inactive-lean-source')
+                self.assertEqual(row['sha256'], hashlib.sha256(source.read_bytes()).hexdigest())
+                self.assertEqual(row['imports'], 'P196.Unfinished')
+                self.assertEqual(row['registered_projects'], '')
+                self.assertEqual(summary['active_lean_modules'], 0)
+                self.assertEqual(summary['inactive_lean_sources'], [path])
+                self.assertEqual(summary['inactive_lean_source_count'], 1)
+                self.assertEqual(summary['repository_import_edges_checked'], 0)
+                self.assertEqual(summary['inactive_repository_import_edges_indexed'], 1)
+                self.assertEqual(summary['inactive_imports_outside_active_tree'],
+                                 [{'source': path, 'module': 'P196.Unfinished'}])
+
+    def test_active_and_undeclared_out_of_tree_lean_still_require_registration(self):
+        for path in ('lean/P196/Unregistered.lean', 'misc/Unregistered.lean'):
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); source = root / path
+                source.parent.mkdir(parents=True); source.write_text('import Lean\n')
+                with mock.patch.object(catalog, 'ROOT', root), \
+                     mock.patch.object(catalog, 'git', return_value=(path + '\0').encode()), \
+                     mock.patch.object(catalog, 'load_registry', return_value=({}, {})):
+                    with self.assertRaisesRegex(ValueError, 'Lean registry mismatch'):
+                        catalog.inventory()
+
+    def test_archived_copy_does_not_resolve_an_active_import(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            active = 'lean/P196/Fixture.lean'
+            archived = 'research/checkpoints/sample/lean/P196/Missing.lean'
+            for path, body in ((active, 'import P196.Missing\n'), (archived, 'import Lean\n')):
+                source = root / path; source.parent.mkdir(parents=True)
+                source.write_text(body)
+            projects = {'Fixture': {'modules': ['P196.Fixture'],
+                                    'roots': ['P196.Fixture'], 'endpoints': []}}
+            with mock.patch.object(catalog, 'ROOT', root), \
+                 mock.patch.object(catalog, 'git', return_value=(active + '\0' + archived + '\0').encode()), \
+                 mock.patch.object(catalog, 'load_registry',
+                                   return_value=(projects, {'Fixture': 'lean/registry.json'})):
+                with self.assertRaisesRegex(ValueError, 'Missing repository Lean imports'):
+                    catalog.inventory()
+
     def test_status_groups_preserve_every_source_assessment_and_link(self):
         sources = [
             {'path': 'reports/Second.md', 'status': 'paper-without-lean-mapping',

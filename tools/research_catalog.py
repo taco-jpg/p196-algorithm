@@ -35,6 +35,14 @@ OUTPUTS = ('docs/catalog/files.csv', 'docs/catalog/sources.json',
            'docs/FILE_INDEX.md', 'docs/ARCHIVE_CONTENTS.md', 'docs/COMPUTATION_INDEX.md')
 GENERATED = set(OUTPUTS)
 OBSOLETE_OUTPUTS = {'docs/catalog/archives.csv'}
+# Plain-source checkpoints and saved audit programs remain fully inventoried.
+# They can be incomplete and are not active Lake modules. Other locations still
+# require registry coverage; this list cannot exempt anything under lean/P196.
+INACTIVE_LEAN_ROOTS = (
+    'research/checkpoints/',
+    'calculation/x07_adaptive_collision/pending/',
+    'calculation/x07_adaptive_collision/verification/',
+)
 LABELS = ('LEAN-VERIFIED', 'PAPER PROOF', 'COMPUTED', 'UNDECIDED')
 TEXT_SUFFIXES = ('.md', '.rst', '.tex', '.txt')
 OPEN_OBLIGATION = re.compile(
@@ -98,10 +106,14 @@ def load_registry():
             origins[name] = path.relative_to(ROOT).as_posix()
     return projects, origins
 
+def inactive_lean_source(path):
+    return path.endswith('.lean') and path.startswith(INACTIVE_LEAN_ROOTS)
+
 def kind(path):
     p = Path(path)
     if path in GENERATED: return 'generated-index'
-    if p.suffix == '.lean': return 'lean-source'
+    if p.suffix == '.lean':
+        return 'inactive-lean-source' if inactive_lean_source(path) else 'lean-source'
     if path.endswith('.lean.in'): return 'lean-source-template'
     if path.startswith('lean/registry'): return 'endpoint-registry'
     if path.lower().endswith(ARCHIVE_SUFFIXES): return 'archive'
@@ -426,7 +438,8 @@ def inventory():
         for endpoint, module in entry.get('endpoint_modules', {}).items():
             if endpoint not in entry['endpoints'] or module not in entry['modules']:
                 raise ValueError(f'{name}: invalid endpoint-module assignment: {endpoint} -> {module}')
-    active = {p for p in paths if p.endswith('.lean')}
+    inactive = {p for p in paths if inactive_lean_source(p)}
+    active = {p for p in paths if p.endswith('.lean')} - inactive
     registered = {module_path(m) for m in owners}
     if active != registered:
         raise ValueError(f'Lean registry mismatch: unregistered={sorted(active-registered)}, missing={sorted(registered-active)}')
@@ -455,7 +468,9 @@ def inventory():
             if text is not None: texts[row['path']] = text
             files.append(row)
     imports = [(row['path'], module) for row in files for module in row['imports'].split(';') if module]
-    missing_imports = [(path, module) for path, module in imports
+    active_imports = [(path, module) for path, module in imports if path in active]
+    inactive_imports = [(path, module) for path, module in imports if path in inactive]
+    missing_imports = [(path, module) for path, module in active_imports
                        if (module == 'P196' or module.startswith('P196.')) and module_path(module) not in active]
     if missing_imports: raise ValueError(f'Missing repository Lean imports: {missing_imports}')
     coverage = existing_coverage()
@@ -516,6 +531,14 @@ def inventory():
     backlog = [s for s in sources if s['status'] not in ('registered-result', 'registered-draft', 'navigation-or-maintenance')]
     summary = {'schema': 2, 'source_files': len(paths)-len(GENERATED), 'generated_indexes': len(GENERATED),
                'all_accounted_files': len(paths), 'active_lean_modules': len(active),
+               'inactive_lean_source_count': len(inactive),
+               'inactive_lean_sources': sorted(inactive),
+               'inactive_lean_roots': list(INACTIVE_LEAN_ROOTS),
+               'inactive_repository_import_edges_indexed': sum(
+                   m == 'P196' or m.startswith('P196.') for _, m in inactive_imports),
+               'inactive_imports_outside_active_tree': [
+                   {'source': p, 'module': m} for p, m in sorted(set(inactive_imports))
+                   if (m == 'P196' or m.startswith('P196.')) and module_path(m) not in active],
                'registered_projects': len(projects), 'registered_draft_projects': sum(bool(p.get('draft')) for p in projects.values()),
                'endpoint_registrations_including_shared': sum(len(p['endpoints']) for p in projects.values()),
                'unique_endpoint_names': len({e for p in projects.values() for e in p['endpoints']}),
@@ -528,7 +551,7 @@ def inventory():
                'archive_file_members': sum(a['entry_type'] == 'file' for a in archives),
                'archive_member_type_counts': dict(sorted(collections.Counter(a['entry_type'] for a in archives).items())),
                'archive_lean_members': sum(a['kind'] == 'lean-source' for a in archives),
-               'repository_import_edges_checked': sum(m.startswith('P196.') or m == 'P196' for _, m in imports),
+               'repository_import_edges_checked': sum(m.startswith('P196.') or m == 'P196' for _, m in active_imports),
                'external_import_modules': sorted({m for _, m in imports if not m.startswith('P196.') and m != 'P196'}),
                'coverage_metadata': coverage_metadata,
                'exact_duplicate_groups': len(duplicates),
@@ -645,6 +668,7 @@ def render_file_indexes(outputs, header, summary, archives, duplicates):
     lines = [header, '# Complete file inventory\n',
              f'Every current source file is listed in [files.csv](catalog/files.csv): **{summary["source_files"]:,} source files** plus **{len(GENERATED)} generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership and parsed imports. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.\n',
              'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).\n',
+             f'Plain Lean checkpoints and saved audit programs in the explicitly listed inactive research roots remain fully fingerprinted and import-indexed. They are excluded from active registry coverage and are not assigned Lean verification status. There are {summary["inactive_lean_source_count"]:,} such source files; their paths and imports outside the active tree are recorded in [summary.json](catalog/summary.json). Active modules still require complete registry coverage and resolvable active imports. Other out-of-tree Lean sources still trigger a registry mismatch.\n',
              '## By material type\n', '| Material | Files |\n| --- | ---: |']
     lines += [f'| {k} | {v:,} |' for k, v in summary['file_kind_counts'].items()]
     lines += ['\n## Directory responsibilities\n',
@@ -652,7 +676,7 @@ def render_file_indexes(outputs, header, summary, archives, duplicates):
               '## Exact duplicates and shared results\n',
               f'[duplicates.json](catalog/duplicates.json) groups {len(duplicates)} sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.\n',
               '## Maintenance\n', '```bash\npython3 tools/research_catalog.py --write\npython3 tools/research_catalog.py --check\npython3 tools/verify.py --changed\n```\n',
-              f'Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved repository imports ({summary["repository_import_edges_checked"]:,} checked edges). External toolchain imports remain the compiler\'s responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.\n']
+              f'Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved active repository imports ({summary["repository_import_edges_checked"]:,} checked edges). External toolchain imports remain the compiler\'s responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.\n']
     outputs['docs/FILE_INDEX.md'] = '\n'.join(lines)
     by_archive = {path: [] for path in summary['archive_paths']}
     for row in archives: by_archive[row['archive']].append(row)
