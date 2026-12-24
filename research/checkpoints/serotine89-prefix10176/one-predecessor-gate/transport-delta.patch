@@ -1,0 +1,176 @@
+--- ../preflight_inputs.py
++++ preflight_inputs.py
+@@ -4,8 +4,8 @@
+ import hashlib, json, re, shutil, tarfile, tempfile, types, zipfile
+ 
+ PACKET = Path(__file__).resolve().parent
+-REPO = PACKET.parents[2]
+-TARGET = 'P196.Prefix10176.NineFourth'
++REPO = PACKET.parents[3]
++TARGET = 'P196.Prefix10176.OnePredecessorSixHeads'
+ FOUNDATION = 'P196.Foundations.LychrelDigitSums'
+ TRANSPORT = 'P196.Prefix10171.Branch1279.PhysicalTransport'
+ TARGETS = [TARGET]
+@@ -43,7 +43,7 @@
+ INITIAL_PLAN = read(PLAN_PATH)
+ INITIAL_PLAN_SHA256 = sha(PLAN_PATH)
+ assert INITIAL_PLAN['target'] == TARGET
+-assert len(INITIAL_PLAN['endpoints']) == len(set(INITIAL_PLAN['endpoints'])) == 3
++assert len(INITIAL_PLAN['endpoints']) == len(set(INITIAL_PLAN['endpoints'])) == 1
+ assert all(re.fullmatch(re.escape(TARGET) + r'\.[A-Za-z_][A-Za-z_0-9]*', n) for n in INITIAL_PLAN['endpoints'])
+ ENDPOINTS = {TARGET: [n.removeprefix(TARGET + '.') for n in INITIAL_PLAN['endpoints']]}
+ SOURCE_HASHES = {TARGET: INITIAL_PLAN['source']['sha256']}
+@@ -114,7 +114,7 @@
+     assert sha(PLAN_PATH) == INITIAL_PLAN_SHA256, 'plan changed after import'
+     plan = read(PLAN_PATH)
+     assert plan['status'] == 'FROZEN_SOURCE_ONLY' and plan['toolchain'] == TOOLCHAIN
+-    intake_path = bound(PACKET, plan['dependency_intake']); assert sha(intake_path) == INTAKE_SHA256
++    intake_path = bound(REPO, plan['dependency_intake']); assert sha(intake_path) == INTAKE_SHA256
+     intake = read(intake_path)
+     assert intake['accepted_project_module_count'] == 2
+     assert [m['module'] for m in intake['modules']] == [FOUNDATION, TRANSPORT]
+@@ -136,7 +136,7 @@
+     # creating __pycache__ files inside its existing accepted packet.
+     rules = types.ModuleType('p196_original_lean_rules')
+     exec(compile(rules_path.read_text(), str(rules_path), 'exec'), rules.__dict__)
+-    source = bound(PACKET, plan['source']); audit = bound(PACKET, plan['audit'])
++    source = bound(REPO, plan['source']); audit = bound(REPO, plan['audit'])
+     source_clean = validate_lean(rules, source, [TRANSPORT])
+     audit_clean = validate_lean(rules, audit, [TARGET]); names = plan['endpoints']
+     source_prints = re.findall(r'^[ \t]*#print axioms\s+(\S+)', source_clean, re.M)
+@@ -144,7 +144,7 @@
+     assert re.findall(r'^[ \t]*#print axioms\s+(\S+)', audit_clean, re.M) == names
+     checks = re.findall(r'^[ \t]*#check\s+@?(\S+)', audit_clean, re.M)
+     assert checks == [] or checks == names  # Explicit expected-type examples are mandatory below.
+-    assert len(re.findall(r'^[ \t]*example\b', audit_clean, re.M)) == 3
++    assert len(re.findall(r'^[ \t]*example\b', audit_clean, re.M)) == 1
+     # Both forms elaborate an explicit expected type against the named endpoint:
+     #   := @Fully.qualified.endpoint all_binders
+     #   := by exact Fully.qualified.endpoint (named := arguments)
+@@ -212,14 +212,14 @@
+         if p.is_file() and '__pycache__' not in p.parts:
+             assert p.resolve().is_relative_to(PACKET.resolve()) and not p.is_symlink()
+             packet_bindings[str(p)] = sha(p)
+-    for p in [*archives.values(), identity_path, rules_path]: packet_bindings[str(p)] = sha(p)
++    for p in [*archives.values(), identity_path, rules_path, source, audit, intake_path]: packet_bindings[str(p)] = sha(p)
+     for selected_key, p in destinations.items(): packet_bindings[str(p)] = hashlib.sha256(blobs[selected_key]).hexdigest()
+     return {'status': 'READY' if materialize else 'READY_FOR_CI_MATERIALIZATION',
+             'native_proof_executions': 0, 'materialized': materialize,
+             'selected_member_count': len(blobs), 'selected_member_bytes': sum(map(len, blobs.values())),
+             'plan_sha256': sha(PLAN_PATH), 'dependencies_manifest_sha256': sha(intake_path),
+             'sources': {TARGET: str(source)}, 'audit_path': str(audit), 'audit_sha256': sha(audit),
+-            'dependencies': dependencies, 'targets': TARGETS, 'endpoint_count': 3,
++            'dependencies': dependencies, 'targets': TARGETS, 'endpoint_count': 1,
+             'packet_bindings': packet_bindings, 'checker_identity': identity,
+             'checker_identity_receipt_sha256': sha(identity_path)}
+ 
+--- ../verify_ninefourth.py
++++ verify_one_predecessor.py
+@@ -3,7 +3,7 @@
+ from pathlib import Path
+ import argparse, datetime as dt, json, os, re, resource, shutil, signal, subprocess, time, traceback
+ from preflight_inputs import PACKET,TARGETS,ENDPOINTS,SOURCE_HASHES,TOOLCHAIN,CACHE_KEY,ALLOWED,sha,read,preflight
+-REPO=PACKET.parents[2]
++REPO=PACKET.parents[3]
+ FLAGS=['-j1','-s65536','-DwarningAsError=true','-DautoImplicit=false','-DElab.async=false']
+ def write(p,d):
+  p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);q=p.with_suffix(p.suffix+'.tmp');q.write_text(json.dumps(d,indent=2)+'\n');q.replace(p)
+@@ -93,7 +93,7 @@
+   dest=src/modpath(m,'.lean');dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(inputs['sources'][m],dest);frozen[str(dest)]=SOURCE_HASHES[m]
+  lean,checker,env,facts=runtime(evidence,inputs);env['LEAN_PATH']=str(objects)
+  frozen[str(lean)]=facts['lean_binary_sha256'];frozen[str(checker)]=facts['checker_binary_sha256']
+- receipt={'status':'RUNNING','source_commit':subprocess.check_output(['git','-C',str(REPO),'rev-parse','HEAD']).decode().strip(),'toolchain':TOOLCHAIN,'runtime':facts,'targets':[],'dependencies':inputs['dependencies'],'accepted_import_count':2,'new_endpoint_count':3,'old_dependency_compiles':0,'old_dependency_replays':0,'new_compiles':0,'new_replays':0,'new_imported_audits':0,'started_utc':now()}
++ receipt={'status':'RUNNING','source_commit':subprocess.check_output(['git','-C',str(REPO),'rev-parse','HEAD']).decode().strip(),'toolchain':TOOLCHAIN,'runtime':facts,'targets':[],'dependencies':inputs['dependencies'],'accepted_import_count':2,'new_endpoint_count':1,'old_dependency_compiles':0,'old_dependency_replays':0,'new_compiles':0,'new_replays':0,'new_imported_audits':0,'started_utc':now()}
+  write(evidence/'result.json',receipt)
+  try:
+   version=stage([str(lean),'--version'],src,env,evidence/'version',frozen)
+@@ -123,7 +123,7 @@
+    target['status']='STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_AUDIT_PASS';frozen[str(obj)]=accepted_object
+    write(evidence/'result.json',receipt)
+   assert receipt['new_compiles']==receipt['new_replays']==receipt['new_imported_audits']==1
+-  receipt['status']='ONE_MODULE_THREE_ENDPOINTS_STRICT_PASS'
++  receipt['status']='ONE_MODULE_ONE_ENDPOINT_STRICT_PASS'
+  except BaseException as error:
+   receipt.update(status='FAILED',error=str(error));(evidence/'runner-error.log').write_text(traceback.format_exc());raise
+  finally:
+@@ -142,7 +142,7 @@
+ 
+ def main():
+  parser=argparse.ArgumentParser();parser.add_argument('phase',choices=['preflight','run','collect']);args=parser.parse_args()
+- evidence=Path(os.environ['RUNNER_TEMP'])/'r89-ninefourth-evidence';evidence.mkdir(parents=True,exist_ok=True)
++ evidence=Path(os.environ['RUNNER_TEMP'])/'r89-one-predecessor-evidence';evidence.mkdir(parents=True,exist_ok=True)
+  if args.phase=='preflight':
+   try:result=preflight()
+   except Exception as error:result={'status':'PREFLIGHT_FAILED','native_proof_executions':0,'error':str(error)}
+--- ../sparse-seventeen-forward-gate/workflow.yml.txt
++++ workflow.yml.txt
+@@ -1,4 +1,4 @@
+-name: Strict Serotine89 sparse-seventeen forward
++name: Strict Serotine89 one predecessor six heads
+ 
+ on:
+   push:
+@@ -9,7 +9,7 @@
+   contents: read
+ 
+ concurrency:
+-  group: p196-r89-sparse-seventeen-forward-strict
++  group: p196-r89-one-predecessor-strict
+   cancel-in-progress: false
+ 
+ jobs:
+@@ -25,20 +25,17 @@
+           fetch-depth: 1
+           sparse-checkout-cone-mode: false
+           sparse-checkout: |
+-            /research/checkpoints/serotine89-prefix10176/7114-sparse-seventeen-forward/
+-            /research/checkpoints/serotine89-prefix10176/sparse-seventeen-forward-gate/
++            /research/checkpoints/serotine89-prefix10176/7114-one-predecessor/
++            /research/checkpoints/serotine89-prefix10176/one-predecessor-gate/
+             /research/checkpoints/serotine89-prefix10176/nine-fourth/dependency-intake.json
+-            /research/checkpoints/serotine89-prefix10176/accepted-51672763206/proof-evidence.zip
+-            /research/checkpoints/serotine89-prefix10176/accepted-51673662590/proof-evidence.zip
+-            /research/checkpoints/serotine89-prefix10176/accepted-51678482564/proof-evidence.zip
+             /research/checkpoints/serotine89-prefix10171/branch1279/accepted/proof-evidence.zip
+             /research/checkpoints/serotine69-twozero-20261224/accepted-inputs.tar.gz
+             /research/checkpoints/serotine69-twozero-20261224/producing-checker-identity.json
+             /research/checkpoints/serotine69-twozero-20261224/lean_source.py
+-            /.github/workflows/research-r89-sparse-seventeen-forward-strict.yml
++            /.github/workflows/research-r89-one-predecessor-strict.yml
+             /.gitignore
+       - name: Bind exact sources and original accepted import receipts
+-        run: python3 research/checkpoints/serotine89-prefix10176/sparse-seventeen-forward-gate/verify_sparse_seventeen_forward.py preflight
++        run: python3 research/checkpoints/serotine89-prefix10176/one-predecessor-gate/verify_one_predecessor.py preflight
+       - name: Restore only the immutable producing checker cache
+         id: producing-cache
+         uses: actions/cache/restore@v4
+@@ -50,7 +47,7 @@
+         shell: bash
+         run: |
+           set -euo pipefail
+-          evidence="$RUNNER_TEMP/r89-sparse-seventeen-forward-evidence"
++          evidence="$RUNNER_TEMP/r89-one-predecessor-evidence"
+           mkdir -p "$evidence"
+           exec > >(tee "$evidence/toolchain-setup.stdout.log") 2> >(tee "$evidence/toolchain-setup.stderr.log" >&2)
+           trap 'status=$?; printf "%s\n" "$status" > "$evidence/toolchain-setup.returncode"' EXIT
+@@ -63,16 +60,16 @@
+         env:
+           P196_CACHE_HIT: ${{ steps.producing-cache.outputs.cache-hit }}
+           P196_CACHE_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-5b334ea028bc39250d906c2248188b7db70b8539-51659011572-1
+-        run: python3 research/checkpoints/serotine89-prefix10176/sparse-seventeen-forward-gate/verify_sparse_seventeen_forward.py run
++        run: python3 research/checkpoints/serotine89-prefix10176/one-predecessor-gate/verify_one_predecessor.py run
+       - name: Preserve every available source, object, receipt, and raw stream
+         if: always()
+-        run: python3 research/checkpoints/serotine89-prefix10176/sparse-seventeen-forward-gate/verify_sparse_seventeen_forward.py collect
++        run: python3 research/checkpoints/serotine89-prefix10176/one-predecessor-gate/verify_one_predecessor.py collect
+       - name: Publish complete attempt evidence
+         if: always()
+         uses: actions/upload-artifact@v4
+         with:
+-          name: r89-sparse-seventeen-forward-strict-${{ github.run_id }}-${{ github.run_attempt }}
+-          path: ${{ runner.temp }}/r89-sparse-seventeen-forward-evidence
++          name: r89-one-predecessor-strict-${{ github.run_id }}-${{ github.run_attempt }}
++          path: ${{ runner.temp }}/r89-one-predecessor-evidence
+           include-hidden-files: true
+           if-no-files-found: error
+           retention-days: 30
