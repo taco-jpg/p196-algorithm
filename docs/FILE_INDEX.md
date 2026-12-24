@@ -2,7 +2,7 @@
 
 # Complete file inventory
 
-Every current source file is listed in [files.csv](catalog/files.csv): **14,946 source files** plus **12 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership and parsed imports. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
+Every current source file is listed in [files.csv](catalog/files.csv): **14,963 source files** plus **12 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership and parsed imports. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
 
 Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).
 
@@ -15,7 +15,7 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 | archive | 59 |
 | checkpoint-or-ledger | 7 |
 | computation-source | 2,753 |
-| data-or-support | 2,764 |
+| data-or-support | 2,780 |
 | endpoint-registry | 197 |
 | engine-or-web-document | 1 |
 | figure-export | 2 |
@@ -27,7 +27,7 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 | plain-text-record | 760 |
 | project-configuration | 34 |
 | project-guide | 9 |
-| report | 563 |
+| report | 564 |
 | research-document | 565 |
 | result-note | 657 |
 | verification-tool | 19 |
