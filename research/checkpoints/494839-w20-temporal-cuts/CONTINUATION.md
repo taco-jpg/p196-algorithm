@@ -1,15 +1,23 @@
-# Current continuation: ten complete source drafts
+# Verified W20 continuation
 
-This supersedes the prior three-module CHECKPOINT.md 和 seven-module continuation. The seven previous sources remain byte-identical.
+P196 remains unresolved; no accepted cap witness or196orbit intersection is supplied.
 
-New refined/ contains67bc690b 和6c3f7dc3, with6 endpoints preserving one actual source/carry/target tuple under both endpoint exclusions. New carry/ contains190f8ccf with3 endpoints for actual lowCarry(b+49,Q,3)=0 at independent b0/80/160, without copied masks. Parent refined review 和 independent carry review09918280 passed. Canonical compilation/replay remain pending.
+Accepted profile: sourcee3daa7fa3883510d57441a65b93c2f9e4057f73a, receipte86e3485cb9ca87ae46fc0f30fcbccd7bee457f5, run51552516458:11fresh official replays/38endpoint audits. Finite PrefixWindow45 remains SHA2563c80d653b7de6391fc85e395b9c56c25c4807584fb584276161e798a77097d12.
 
-Current pending-gate registry union:10modules/40endpoints across3groups. The six-module cut group has1383 finite valuations (1357+26). All actual Lean sources remain .lean.txt outside the active tree.
+Accepted temporal/cuts: source206313a85d4767fc65b4a8ffddc606aaa9f228fc, receipt9d3abb0ab89f5ca88b57d07e4562769aa259aaaf, run51565808739/job159372059045:10builds/10fresh official replays/40endpoint audits,errors[]. Failedlogs 和 minimal clock/dsimp/indentation repairs remain in9d3 ancestry under failures/. All21current accepted sources live in lean/P196/W20ScalarT240; sixregistry fragments list78endpoints. Exact receipts/manifests remain under reports/research/W20PrefixWindow45 和 W20PrefixWindowEdges. Independent10module/export intake: SHA4bf845e1f4d37793fad24fb7611c567a59664934bece248a407a6f3daae686ec.
 
-Dependency run51552516458/job159327774127 on e3daa7fa remains active. Do not cancel or duplicate it. Next gate stays on research/494839-w20-window-profile after the ENTIRE run 和 cache save finish. Exact-cache/source/object guard proposal is archived under pending-gate/serialized-handoff-proposal. That archived version still pins7/31; runtime_setup is updating it to10/40. It is inert text. The earlier sibling-branch workflow is superseded for activation. Canonical verifier unchanged.
+The latest exact cache w20-window-profile-206313a85d4767fc65b4a8ffddc606aaa9f228fc-51565808739-1 was saved10:30:55.3373075UTC. Check source/object/trace/toolchain/officialledger identities against both accepted receipts before reuse. Cache existence is not proof acceptance; never fabricate ledger entries.
 
-reviews/integration preserves independent39c1d256 audit of the original7modules/31endpoints. The stale report-only scope text is corrected. Initial finite source3c80d653 retains its original accepted receipt; no new source acceptance is inferred.
+Established content: originalcapsB implies width≥5; independent actual45..53profiles at offsets0,80,160 retain their actual omitted-suffix carries 和 moving crops. Seven projected exclusions give15valuepairs across12Xvariables. Actual lowCarry(b+49,row,3)=0 binds C IDs17739/19659/21579. Both-endpoint filtered temporal relations preserve actualX/H coordinates under explicit assignment contracts; no serializer/GAC theorem is asserted.
 
-Residual saved-tuple explanation is remotely published at4f22842a, research/494839-forward-edge-control/support-extraction, reportc38cac11. It answers4363 in8028717352. Phase50 third5 remains snapshot-specific. The current A/Bcontrol announced in8027730792 compares15valuepairs with seven both-end tuple exclusions on the same6c6final masks; source is prepared but independent review/execution remain pending. Native query belongs to4363.
+Direct Lean exports have24originaltables/1614records; exact seven-pattern filtering leaves1566. All48removedrecords were already unsupported in the fixed strong6c6 snapshots. Completed A/B control83d7788bd0d259b4573a90fd9014f5b87d6d928c has ZERO further deletions at root193930/cursor182826. Do not repeat or enlarge this specific control. Earlier6c6's27deletions remain snapshot-dependent, not all unconditionalcap consequences.
 
-P196 remains unresolved. No accepted cap or actual196 intersection is claimed.
+Active dependency:4363/Orbit owns OuterThird51's five-edge obstruction 和 actualcaps consumer. Consumer source721f187bbdb3cd23337a328bdb2890904f0b407d passedrun51566307244; main dd106cd8c8873e38494b5f844541bc37a31ba803 contains bothmodules. caps_outer_third_ne_nine concerns OUTER index2 at51+80*k, never INNER width−3.
+
+494839 owns downstream phase50prefixes[0,13,5],[0,13,14],[0,17,10] 和 resulting globalthird5 exclusion. Separate Lean drafts require their own canonical gate. The proposed phase49third2 exclusion was rejected: retained c0path[10,6,2]→[0,13,4]→[6,4,8]→[13,8,16]→[12,15] survives the outer51restriction. Only conditional actualH49[3]=0 follows; excludingthird2 needs more actualsuffix linkage. Preserve the exact Lean weaker-relation witness, not the unsupported proposal.
+
+Coordination:issue481/8027730792 acceptedtemporal;8028717352 direct4363dialogue;8029445463 zero-gaincontrol;8029230318 finiteOuter51. Nativeconstructor remains4363's lane, readcurrent8026128399 first; no nativequery/cursor/proofprefix changed here.
+
+Reconcile freshmain with ownedfiles only. At dd106 the21sources/sixfragments have no collisions 和 all sharedexistingW20entries match9d3; preserve main's Fourth/Fifth/OuterThird51 additions. Run unchangedcanonical verifier on full21/78 againstthatbase; reuse exactacceptedkeys. Maincache transfer requires explicitvalidated artifact because branch caches are not automatically visible onmain. Continue the downstream proof after publication.
+
+The current uncompiled downstream package is outer51-downstream/: two complete Lean sources/eight endpoints, exact accepted dependency copy, manifests 和 two independent source reviews. The earlier temporal/*.lean.txt draft copies are historical; use the repaired canonical source206313a8/receipt9d3 for accepted statements.
