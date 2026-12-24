@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-535 registered groups; 6,660 distinct active Lean modules; 11,690 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+536 registered groups; 6,661 distinct active Lean modules; 11,693 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4453,6 +4453,18 @@ The prior W20/scalar-start8 mask1000 capsB predicate remains byte-identical. All
 **Result documentation:** [reports/W20ScalarT240.md](<../reports/W20ScalarT240.md>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## W20ScalarT240Acceptance
+
+**registered-result** — Bounded original W20 T240 cap acceptance certificates
+
+Twelve20-edge certificates of original edgeB plus exact240-row length imply original capsB; no candidate or existence result.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240Acceptance.json](<../lean/registry.d/W20ScalarT240Acceptance.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.Acceptance](<../lean/P196/W20ScalarT240/Acceptance.lean>).
+
+**Result documentation:** [reports/W20ScalarT240Acceptance.md](<../reports/W20ScalarT240Acceptance.md>).
 
 ## W20ScalarT240ChargeQuotient
 
