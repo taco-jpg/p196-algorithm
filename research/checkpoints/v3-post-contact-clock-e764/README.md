@@ -1,47 +1,39 @@
-# Post-contact clock continuation
+# Post-contact research checkpoint
 
-P196 remains UNRESOLVED. The accepted mathematical source is `05fc4a27765577a4c18ae25fcbf790d73f02df1e`: 65 selected module builds, 3 fresh official kernel replays plus 62 unchanged accepted modules, 和 340 endpoint audits passed in run51540653874/job159288518388. The exact original artifact 和 concise receipt are `reports/verification/V3PostContact_05fc4a2_full.zip` 和 `V3PostContact_05fc4a2.json`. This is the changed-file gate against baselinef022633, with no full-main claim.
+P196 remains UNRESOLVED.
 
-The earlier frozen62-module intake remains `research/v3-verified-62-e764` at `a23f43ceea2e8829d5357a18f27b9d5611628698`; it includes its complete generated catalog. Later research stays on `research/v3-late-refill-e764`.
+## Established boundary
 
-## Established actual-clock criterion
+Source e3f41d787a8c4aa1ff236c7262cb512a60bd0bfc passed66 module builds,1 fresh official replay plus65 unchanged accepted modules, and346 endpoint audits in run51542608251/job159294936410. Original artifact 和 concise receipt are reports/verification/V3PostContactOneCell_e3f41d7_full.zip 和 .json. This is changed-only against f022633, not full-main.
 
-RootClockCriterion 和 RootClockOrdinary reuse ActualScalar/ScalarOrbit. Actual leading pair coefficient8 with inward carry0 forces an alternating-clock mismatch at index≤8. The intermediate head9 overflow exception emits head10 和 contradicts the following no-overflow condition. The ordinary adapter preserves the same integer 和 ordinary time. ROOT_CLOCK_IMPORT_PINS.json pins all6 unchanged baseline dependencies.
+The accepted one-cell theorem excludes the prescribed24-row cyclic sequence within14 ordinary steps, or4 at its named entry. Its physical proof retains the same actual coefficient37 和 the complete actual centre. No coefficient period or selected actual inlet sequence is assumed. The earlier exact contact, finite safety, original-family return identity, 和 conditional head8/zero-carry clock criterion remain established.
 
-No original-source theorem yet forces the required leading inward carry0 after contact.
+The frozen62-module intake, with complete regenerated catalog, stays at research/v3-verified-62-e764, commit a23f43ceea2e8829d5357a18f27b9d5611628698.
 
-## Established selected-inlet prefix cycle
+## New complete sources awaiting the shared gate
 
-PostContactClockAbstract proves a22-edge selected-inlet entry from a prefix of one retained level8 word, then24 exact branchPrefix equalities between37-cell prefixes. Only cycle indices5 和9 use the old-cut inward bit1. This finite relaxed cycle is verified. Its rows need not come from one evolving ordinary centre.
+PostContactUnion admits every saved-row target, including19 row1-to-row10 edges omitted by the prescribed order. The same456states/912branches give646 retained union edges 和 rank at most13; entry rank is5. Its ordinary theorem excludes staying anywhere in the24-row family for14steps, or6from entry. The two unchanged OneCell helper bodies are only exported publicly for reuse.
 
-The saved2048-state/4096-edge diagnostic has90 state-budget,48 missing-neighbor 和6 lost-defect cases explicitly unresolved. It is not a closed graph. No global census or first-eight-step enumeration was repeated.
+RootClockPrefix derives an actual zero leading inward carry from any positive ordinary pairword beginning8, then any finite run of9s, then a coefficient at most8. It consumes the accepted clock criterion. The suffix is unrestricted; no extra width or centre premise is assumed. Exact wrappers take2=[8,8] 和 take3=[8,9,0] feed the source checks.
 
-## New actual-coefficient obstruction — Lean gate pending
+OriginalClockDigits binds efficient list normalization to the same ordinary orbit 和 normalizes the exact raw originalValue word. OriginalClockReach has8 closed kernel prefix checks. It uses only the stock triples(0,1,0),(9,1,2),(0,2,0),(9,3,2), for each suffix. Reach times are442,442,530,618 for c0 and460,460,548,636 for c1.
 
-`PostContactOneCell.lean`, exact blob50e5d697f55b0df9a8e144c76c5b02f7a466aca3, retains the same actual coefficient37 across successive ordinary steps. Every one of the456 (phase, coefficient) states 和 both new-cut inward bits are included. The627 retained edges are acyclic, with maximum rank13 和 phase0 maximum3; no period assumption on the retained coefficient is used.
+OriginalClockLoss concludes a clock-mismatch transition T between reachTime 和 reachTime+8, with the complete originalValue expression 和 absolute T%2. This covers nine indexed transitions. It does not assert earliest failure or arbitrary source parameters.
 
-The source-complete proof derives the actual38-cell frame, actual full-centre inward carry, ordinary successor, 和 monotone width from existing theorems. Its six endpoints imply that this particular cycle's prefix sequence fails within14 ordinary steps, or4 from its named entry. The original-source specialization covers any later visit 和 discharges the width premise.
+Independent semantic reviews passed. The new shared gate selects71modules/375endpoints; until it passes, these new source versions remain pending. The prior66-module receipt does not certify them.
 
-Independent semantic/API review passed. Compilation 和 official replay of this new module remain pending; the65-module receipt does not certify it. The report, full edges/ranks, verifier, 和 exact Lean source are preserved in this checkpoint commit. This does not imply general clock failure, cycle reachability, or a P196 verdict.
+## Preserved actual computation
 
-## Actual-source controls
+The same8 saved states were resumed from contact+127 without recomputing earlier steps. All c0 samples first show head8/inward0 at contact+275, prefix[8,9,0], 和 clock mismatch at+282. All c1 samples do so at+293, prefix[8,8], 和 mismatch at+300. These first-event statements are computational only.
 
-Eight original controls were checked against this cycle through contact+126. Each shows3 prefix matches at offsets31,32,33; actual inlet1 at31/33 disagrees with the requested0. Only the single edge at32 matches. No sampled clock mismatch occurs through126.
+literal_clock_continuation.json.gz retains every new observation, actual leading carry, front minima, complete final ordinary digits, 和 resume times. The code is calculation/v3_late_refill/continue_literal_clock.py. It accepts the preceding literal_cycle_controls.json.gz as --saved 和 a complete project as --repo. All exact hashes are in CHECKPOINT.json.
 
-These specific whole-orbit controls remain computational evidence, without separate kernel certification. The compressed receipt contains exact parameters, every observation, actual carries, 和 complete final ordinary digits at contact+127, allowing continuation without recomputing that prefix.
+## Remaining mathematical scope
 
-## Reproduction
+A new proof is needed to force a suitable short prefix throughout the original parameterized family. Eight selected reaches do not establish a uniform formula. There is no all-time continuation or actual196 ancestry theorem.
 
-CHECKPOINT.json preserves all source/data hashes 和 exact verification boundaries. The witness 和 generated abstract Lean table already reproduced byte for byte from saved data. The new one-cell diagnostic can be regenerated without the larger graph:
+W20 assembly is independently complete conditional on original capsB, but applying these V3 exclusions needs both correctly aligned source 和 returned-target integer equalities. reports/W20V3SourceConsumerAudit.md states that missing interface.
 
-```bash
-python3 calculation/v3_late_refill/verify_post_contact_onecell.py --witness research/checkpoints/v3-post-contact-clock-e764/abstract_cycle_witness.json --primitive calculation/v3_late_refill/clock_prefix_diagnostic.py --out /tmp/p196_onecell_certificate.json
-```
+FiveStepEscapeDraft.lean is an explicitly unfinished research artifact excluded from the verified tree; its paper observation preserves the narrower branch that the stronger Union work superseded.
 
-The original literal controls use:
-
-```bash
-python3 calculation/v3_late_refill/check_literal_cycle.py --repo . --cycle research/checkpoints/v3-post-contact-clock-e764/abstract_cycle_witness.json --out /tmp/literal_cycle_controls.json
-```
-
-The next unresolved mathematical issue is actual post-contact evolution beyond this rejected relaxed cycle. The separate complete W20 cap assembly has been reported verified by its owner494839 at main4901050; applying source-specific V3 exclusions still requires equality with those same ordinary source integers.
+The local runtime went offline after the actual sources, data, 和 reviews were uploaded. This checkpoint 和 its hosted verification preserve the work remotely; no local files are needed to recover the source.

@@ -201,7 +201,7 @@ private theorem prefix_take (P W : List Nat) (h : P.IsPrefix W) :
 
 /-- The extra coefficient is extracted from the actual symmetric pairword.
 A 37-cell frame alone would not justify this extension at a short centre. -/
-private theorem source_extension (N : Nat) (i : Fin 24)
+theorem source_extension (N : Nat) (i : Fin 24)
     (hN : 0<N) (hfit : 76≤(sourceWord N).length)
     (hp : (row i).IsPrefix (sourceWord N)) :
     ∃ x : Fin 19, ∃ C,
@@ -285,7 +285,7 @@ private theorem phaseAt_succ (i : Fin 24) (t : Nat) :
   simp only [phaseAt,nextPhase]
   omega
 
-private theorem source_fit_orbit (N : Nat) (hN : 0<N)
+theorem source_fit_orbit (N : Nat) (hN : 0<N)
     (hfit : 76≤(sourceWord N).length) :
     ∀ t,76≤(sourceWord (orbit 10 N t)).length := by
   intro t
@@ -401,6 +401,8 @@ theorem original_cycle_fails (neutral a inner start : Nat) (c : Fin 2) (i : Fin 
   refine ⟨t,ht,hT,?_⟩
   simpa only [orbit_add,N] using hbad
 
+#print axioms source_extension
+#print axioms source_fit_orbit
 #print axioms data_checked
 #print axioms ordinary_rank_descent
 #print axioms ordinary_cycle_bound
