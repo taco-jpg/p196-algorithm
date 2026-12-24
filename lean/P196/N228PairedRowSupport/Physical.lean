@@ -38,8 +38,10 @@ theorem actual_strip (P Z : List Nat) (l h p a b c z : Nat)
     simp at hr
   | cons q P ih =>
     have hlen : (q::P).length=Z.length := by
-      simpa [window,List.length_zipWith,digits_length,Nat.add_comm] using
-        (congrArg List.length hw)
+      have hn : (q::P).length+1=Z.length+1 := by
+        simpa [window,List.length_zipWith,digits_length,Nat.add_comm] using
+          (congrArg List.length hw)
+      exact Nat.add_right_cancel hn
     cases Z with
     | nil => simp at hlen
     | cons r Z =>
