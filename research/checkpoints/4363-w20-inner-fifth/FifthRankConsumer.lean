@@ -1,7 +1,7 @@
 import P196.W20ScalarT240.FourthGraph
 import P196.W20ScalarT240.FifthPhysical
 import P196.W20ScalarT240.FifthRankData
-import P196.W20ScalarT240.DeletionRank
+import P196.DeletionRank
 
 /-! UNVERIFIED DRAFT.
 Actual240-row consumer of the separately checked sparse rank certificate.
