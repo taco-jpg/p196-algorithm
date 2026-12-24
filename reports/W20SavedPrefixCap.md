@@ -1,6 +1,6 @@
 # Physical exclusion of the eight saved W20 triple representatives
 
-Status: PENDING canonical compilation, official replay and axiom audit. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 8e409eb7570dd0d65d742135d863f9db7de928e6. P196 remains unresolved.
 
 The checked finite backwards domains at47..53 now bind to original capsB width rows when5≤width. Every extra coefficient is read from the corresponding actual row. The carry comes from its actual omitted reversed suffix; the same row48 fourth coefficient is shared across the two adjacent edge observations. This excludes the seven simultaneous saved triples.
 
