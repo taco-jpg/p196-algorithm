@@ -1,6 +1,6 @@
 # Exact mixed-source grammar before a two-step palindrome
 
-**Status: all eight grammar/prefix/third-column modules passed canonical compilation, official replay 和 all15 endpoint audits. Four whole-run/sharpness modules remain pending verification. P196 remains unresolved.**
+**Status: canonical Lean compilation, official same-object kernel replay 和 all 28 endpoint axiom audits passed. P196 remains unresolved.**
 
 Let S(n) be ordinary decimal reverse-and-add. For a positive canonical decimal word d of width L, let q(i)=d(i)+d(L−1−i). Define base(s)=s when s≤8, 和 base(s)=s−9 when 10≤s≤18. The value9 is treated by the separate neutral condition.
 
