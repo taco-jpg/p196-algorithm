@@ -95,6 +95,28 @@ def blob(reader, raw):
     require(content==raw, "Git blob byte readback")
     return {"git_blob":wanted,"sha256":sha(raw),"bytes":len(raw),"readback":"EXACT"}
 
+def validate_publication_receipts(preflight, result, request):
+    """Validate the original pre-push state; do not infer main installation."""
+    source=request["source_commit"]
+    expected=request["expected_main"]
+    require(preflight["status"]=="SOURCE_LEASE_PREFLIGHT_PASS"
+            and preflight["source_commit"]==source
+            and preflight["expected_main"]==expected, "original source preflight")
+    require(result["status"]=="STARTED" and result["source_commit"]==source
+            and result["expected_main"]==expected
+            and str(result["run_id"])==str(request["run_id"])
+            and str(result["run_attempt"])==str(request["run_attempt"]),
+            "original pre-push result")
+    require(result["main_updates"]==0 and "main_update_attempts" not in result
+            and "publication_commit" not in result and "push_returncode" not in result,
+            "pre-push evidence only")
+    require(result["modules"]==85 and result["endpoints"]==172
+            and result["accepted_exact_reuses"]==85 and result["fresh_replays"]==0
+            and result["gates_passed"]==
+            ["tests","write","check","references","checkpoints","preservation"],
+            "original passed maintenance scope")
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--request",type=Path,required=True)
@@ -105,7 +127,7 @@ def main():
     require(not out.is_relative_to(root), "artifact staging must stay outside checkout")
     out.mkdir(parents=True,exist_ok=True)
     request=parse(a.request.read_bytes())
-    require(request["repository"]==REPOSITORY and request["phase"] in ("proof","catalog","failed_catalog"),
+    require(request["repository"]==REPOSITORY and request["phase"] in ("proof","catalog","failed_catalog","catalog_in_failed_workflow"),
             "fixed repository and phase")
     reader=load_restorer(root)
     base="https://api.github.com/repos/"+REPOSITORY
@@ -120,7 +142,7 @@ def main():
             and meta["workflow_run"]["head_sha"]==request["source_commit"], "original artifact origin")
     run_raw=reader.get(base+"/actions/runs/"+str(request["run_id"]))
     run=parse(run_raw)
-    expected_conclusion = "failure" if request["phase"]=="failed_catalog" else "success"
+    expected_conclusion = "failure" if request["phase"] in ("failed_catalog","catalog_in_failed_workflow") else "success"
     require(run["head_sha"]==request["source_commit"] and run["status"]=="completed"
             and run["conclusion"]==expected_conclusion
             and run["run_attempt"]==request["run_attempt"], "completed original gate")
@@ -201,6 +223,38 @@ def main():
             for name in z.namelist():
                 if not name.endswith("/") and name!="generated-outputs.zip":
                     staged.append({"role":"evidence","path":name,"raw":z.read(name)})
+    if request["phase"]=="catalog_in_failed_workflow":
+        companion=request["publication_artifact"]
+        companion_meta_raw=reader.get(base+"/actions/artifacts/"+str(companion["id"]))
+        companion_meta=parse(companion_meta_raw)
+        require(companion_meta["id"]==companion["id"]
+                and companion_meta["name"]==companion["name"]
+                and not companion_meta["expired"]
+                and companion_meta["digest"]=="sha256:"+companion["sha256"]
+                and companion_meta["size_in_bytes"]==companion["bytes"]<=MAX_ARCHIVE,
+                "original publication artifact identity")
+        require(companion_meta["workflow_run"]["id"]==request["run_id"]
+                and companion_meta["workflow_run"]["head_sha"]==request["source_commit"],
+                "same publication workflow origin")
+        companion_raw=reader.get(base+"/actions/artifacts/"+str(companion["id"])+"/zip")
+        require(len(companion_raw)==companion["bytes"] and sha(companion_raw)==companion["sha256"],
+                "original publication artifact bytes")
+        companion_path=out/"original_publication_result.zip"
+        companion_path.write_bytes(companion_raw)
+        with checked_archive(companion_path) as companion_zip:
+            require(set(companion_zip.namelist())=={"preflight.json","result.json"},
+                    "exact pre-push artifact members")
+            preflight_raw=companion_zip.read("preflight.json")
+            result_raw=companion_zip.read("result.json")
+            validate_publication_receipts(parse(preflight_raw),parse(result_raw),request)
+        staged.extend([
+            {"role":"publication_evidence","path":"publication_result/original_workflow_artifact.zip",
+             "raw":companion_raw},
+            {"role":"publication_evidence","path":"publication_result/artifact_metadata.original.json",
+             "raw":companion_meta_raw},
+            {"role":"publication_evidence","path":"publication_result/preflight.json","raw":preflight_raw},
+            {"role":"publication_evidence","path":"publication_result/result.json","raw":result_raw},
+        ])
     # All original scope and digests are checked before the first immutable write.
     records=[]
     for role,path,data in [
@@ -220,7 +274,9 @@ def main():
         "original_artifact_sha256":request["artifact_sha256"],
         "original_receipt_sha256":sha(receipt_raw),
         "original_gate_status":receipt["status"],
-        "acceptance_inferred":request["phase"]!="failed_catalog",
+        "acceptance_inferred":request["phase"] in ("proof","catalog"),
+        "maintenance_pass_preserved":request["phase"] in ("catalog","catalog_in_failed_workflow"),
+        "main_installation_inferred":False,
         "export_run_id":os.environ["GITHUB_RUN_ID"],"export_run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
         "export_source_commit":os.environ["GITHUB_SHA"],
         "script_sha256":sha(Path(__file__).read_bytes()),"files":records,
