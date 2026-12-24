@@ -16,6 +16,21 @@ for name in ["acceptance.json","verification.json","dependency-acceptance.json",
     if p.exists(): shutil.copy2(p,DEST/name)
 summary={"original_source_commit":os.environ["GITHUB_SHA"],"run_id":int(os.environ["GITHUB_RUN_ID"]),"attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"mathematical_acceptance":json.loads((OUT/"acceptance.json").read_text()) if (OUT/"acceptance.json").exists() else None,"archive_sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),"archive_bytes":archive.stat().st_size,"p196":"UNRESOLVED"}
 (DEST/"SUMMARY.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+# Evidence paths exist before authoritative catalog regeneration.
+metadata=[]
+for args in [
+    ["python3","tools/research_catalog.py","--write"],
+    ["python3","tools/research_catalog.py","--check"],
+    ["python3","tools/check_references.py","--check"],
+    ["python3","tools/audit_checkpoints.py","--check"],
+    ["python3","tools/audit_preservation.py","--check"]]:
+    result=subprocess.run(args,cwd=ROOT,capture_output=True,text=True)
+    print(result.stdout,flush=True);print(result.stderr,flush=True)
+    metadata.append({"command":args,"returncode":result.returncode,"stdout":result.stdout,"stderr":result.stderr})
+(DEST/"publication_metadata.json").write_text(json.dumps({"status":"passed" if all(x["returncode"]==0 for x in metadata) else "incomplete-evidence-checkpoint-only","checks":metadata,"active_main_changed":False},indent=2)+"\n")
+# Index the final metadata receipt too; mathematical status remains separate.
+subprocess.run(["python3","tools/research_catalog.py","--write"],cwd=ROOT,check=True)
+subprocess.run(["python3","tools/research_catalog.py","--check"],cwd=ROOT,check=True)
 subprocess.run(["git","add","--",str(DEST.relative_to(ROOT))],cwd=ROOT,check=True)
 # Generated files use the repository's actual authoritative output list.
 import sys

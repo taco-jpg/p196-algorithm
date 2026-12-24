@@ -50,10 +50,7 @@ def preflight():
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","base":os.environ["BASE_COMMIT"],"original_source_sha256":SOURCE_SHA,"mathematical_author":"researcher10; independent review25","executor":"researcher92","new_endpoints":6})
 def restore():
-    req=urllib.request.Request("https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/2e4d8dbf1d70580bc265b4ca2388d8cb40586450",headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github.raw+json"})
-    with urllib.request.urlopen(req,timeout=120) as r: payload=r.read()
-    if payload.startswith(b"{"):
-        j=json.loads(payload);assert j["encoding"]=="base64";payload=base64.b64decode(j["content"])
+    payload=(HERE/"accepted_import_cache.tar.gz").read_bytes()
     assert len(payload)==15917511 and sha(payload)=="4009e32097055197da9e91532af05b83745e816572bb536a0fe773822873d036"
     archive=pathlib.Path(os.environ["RUNNER_TEMP"])/"r92-original-imports.tar.gz";archive.write_bytes(payload)
     manifest=json.loads((HERE/"original_import_manifest.json").read_text())
@@ -96,10 +93,11 @@ def axiom_audit(name,source,expected):
     return observed
 def recover_dependency():
     intake=json.loads((OUT/"import-intake.json").read_text());foundation_unchanged()
+    exe=official_checker()
     if intake["prefix_original_acceptance_reused"]:
         save("dependency-acceptance.json",{"status":"reused","prefix_key":PKEY,"mathematical_credit":"original theorem"});return
     run("prefix-object-recovery-build",["lake","build",PREFIX],cwd=LEAN)
-    foundation_unchanged();exe=official_checker();before=key(PREFIX)
+    foundation_unchanged();before=key(PREFIX)
     run("prefix-object-recovery-official-replay",["lake","env",str(exe),PREFIX],cwd=LEAN)
     assert key(PREFIX)==before
     names=json.loads((HERE/"dependency_endpoints.json").read_text())
