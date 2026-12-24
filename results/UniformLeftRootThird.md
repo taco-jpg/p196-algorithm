@@ -1,4 +1,7 @@
 # Actual rotation-one LEFT root third coefficient
+
+Current verification: this package and its three registered endpoints are included in the [completed canonical union report](../reports/research/F86SpatialBulk/verification.json), with exact source coverage recorded by the [current binding](../docs/audit/current_intake_binding.json). The standalone compilation and dependency-pin statements below are preserved as the original proof history.
+
 Canonical module: `lean/P196/UniformLeftRootThird/RotationOne.lean`.
 Canonical registry: `lean/registry.d/UniformLeftRootThird.json`.
 Original premise: `ReturningLeftCap 1 Q` with `3 ≤ (Q 0).length`.

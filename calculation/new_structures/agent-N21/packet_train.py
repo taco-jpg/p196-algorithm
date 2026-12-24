@@ -59,6 +59,6 @@ def run():
     assert records[-2]['nonlinear_lower_positions']==[]
     assert records[-1]['nonlinear_lower_positions']==[648,649,650,1152,1153,1154,1656,1657,1658]
     assert records[-1]['digits']==5205
-    print('PAIR_TRAIN_PASS first nonlinear interaction at step 820, no earlier failure')
+    print(json.dumps({'record_type':'summary','message':'PAIR_TRAIN_PASS first nonlinear interaction at step 820, no earlier failure'},separators=(',',':')))
     return records
 if __name__=='__main__':run()
