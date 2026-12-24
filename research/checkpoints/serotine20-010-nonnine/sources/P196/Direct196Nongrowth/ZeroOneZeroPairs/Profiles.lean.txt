@@ -1,0 +1,73 @@
+import P196.Direct196Nongrowth.ZeroOneZeroPairs.Basic
+import P196.Actual196NongrowthAdjacency.Profiles
+
+namespace Direct196Nongrowth.ZeroOneZeroPairs
+open DecimalDigits FoldedDecimal
+open P196.Agent9.InverseFibers
+open P196.Actual196NongrowthAdjacency
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- Original full columns, with the same actual shared carry state. -/
+theorem profile_nonnine_adjacent (q : Nat → Nat) (L : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 0) (i : Nat) (hi : i + 1 < L)
+    (hy : nextColumns q L i ≠ 9)
+    (hz : nextColumns q L (i + 1) ≠ 9)
+    (hbase : reduced (nextColumns q L i) +
+      reduced (nextColumns q L (i + 1)) ≤ 9) :
+    Allowed (q i) (q (i + 1)) := by
+  exact adjacent_local_allowed
+    (actual_column_local q L hq hs hc i (by omega))
+    (actual_column_local q L hq hs hc (i + 1) hi) hy hz hbase
+
+/-- An excluded source pair must emit nine to escape this grammar guard. -/
+theorem forbidden_pair_requires_nine (q : Nat → Nat) (L : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 0) (i : Nat) (hi : i + 1 < L)
+    (hguard : nextColumns q L i ≠ 9 → nextColumns q L (i + 1) ≠ 9 →
+      reduced (nextColumns q L i) + reduced (nextColumns q L (i + 1)) ≤ 9)
+    (hbad : ¬ Allowed (q i) (q (i + 1))) :
+    nextColumns q L i = 9 ∨ nextColumns q L (i + 1) = 9 := by
+  by_cases hy : nextColumns q L i = 9
+  · exact Or.inl hy
+  · by_cases hz : nextColumns q L (i + 1) = 9
+    · exact Or.inr hz
+    · exact False.elim (hbad (profile_nonnine_adjacent q L hq hs hc i hi
+        hy hz (hguard hy hz)))
+
+private theorem local_eight_nonnine {y : Symbol} {p q : State}
+    (h : Local y p q 8) : y.val ≠ 9 := by
+  have hp : low p ≤ 1 := by unfold low; omega
+  have hq : high q ≤ 1 := by unfold high; omega
+  have he := h.2.2.2
+  omega
+
+/-- Consecutive original eights cannot meet this actual successor guard.
+The quantified positions include an odd midpoint without a parity premise. -/
+theorem profile_no_eight_eight (q : Nat → Nat) (L : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 0) (i : Nat) (hi : i + 1 < L)
+    (hguard : nextColumns q L i ≠ 9 → nextColumns q L (i + 1) ≠ 9 →
+      reduced (nextColumns q L i) + reduced (nextColumns q L (i + 1)) ≤ 9) :
+    ¬ (q i = 8 ∧ q (i + 1) = 8) := by
+  rintro ⟨hx, hx'⟩
+  have hfirst := actual_column_local q L hq hs hc i (by omega)
+  have hsecond := actual_column_local q L hq hs hc (i + 1) hi
+  rw [hx] at hfirst
+  rw [hx'] at hsecond
+  have hy := local_eight_nonnine hfirst
+  have hz := local_eight_nonnine hsecond
+  have hallowed := profile_nonnine_adjacent q L hq hs hc i hi hy hz (hguard hy hz)
+  rw [hx, hx'] at hallowed
+  exact not_allowed_eight_eight hallowed
+
+#print axioms profile_nonnine_adjacent
+#print axioms forbidden_pair_requires_nine
+#print axioms profile_no_eight_eight
+
+end Direct196Nongrowth.ZeroOneZeroPairs
