@@ -2,10 +2,20 @@
 
 Status: SOURCE_ONLY. Native executions:0. The complete physical source 和 full public-type audit are saved beside root's unchanged scalar source. No native acceptance or P196 resolution is asserted.
 
+## Public actual-port refinement
+
+This successor source responds to peer91's concrete Serotine5094 dependency. The original snapshot 4a51a86095caf486e74ef51adf87959d5a6a4dd8 remains preserved.
+
+The stronger endpoint `canonical_successor_two_ten_nine_sixth_support_and_ports` retains every original premise and returns
+`U5∈[0,1,2,3,4,6,8,9] ∧ carry U 5=1 ∧ carry U(L−5)=0`.
+The low port is returned by the existing literal sixth transport helper; the high port is the SAME hUh5 already proved by fifth coverage. The original `canonical_successor_two_ten_nine_sixth_support` statement is byte-identical and its new proof is exactly projection of the stronger endpoint. Each coverage proof occurs once.
+
+Both complete public types have expanded imported examples and axiom queries. Both root scalar files are unchanged. Native count remains0; the upcoming unactivated Sixth audit scope now contains two endpoints per physical module. No change applies to the separately running Neighbor3/5 gate. Width11 is not claimed.
+
 ## Scope
 
-Module `P196.Actual196NongrowthAdjacency.OuterElevenTenNineSixth` exposes only
-`canonical_successor_two_ten_nine_sixth_support`.
+Module `P196.Actual196NongrowthAdjacency.OuterElevenTenNineSixth` retains
+`canonical_successor_two_ten_nine_sixth_support` as a projection of the stronger public port endpoint.
 
 The theorem retains the original canonical predecessor n,d,W; its SAME actual canonical successor e,L; width3≤L; the three literal nongrowth carries for U,T,R; Q0=11; Q's growth 和 its three subsequent nongrowth carries; the eighth-output palindrome of the original n; 和 Q1=2. The extra branch premises are U3=10 和 U4=9. Its exact conclusion is U5∈[0,1,2,3,4,6,8,9].
 

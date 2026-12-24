@@ -2,10 +2,20 @@
 
 Status: SOURCE_ONLY. Native executions: 0. The complete Lean source and full imported audit are retained beside this note. No compilation, kernel replay, or P196 resolution is asserted.
 
+## Public actual-port refinement
+
+This successor source responds to peer91's concrete Serotine5094 dependency. The original snapshot 53d45071bec89b2e85110b9ef0dbc50c251f96b6 remains preserved.
+
+The stronger endpoint `canonical_successor_two_eleven_four_sixth_support_and_ports` retains every original premise and returns
+`U5∈[5,6,7] ∧ carry U 5=0 ∧ carry U(L−5)=0`.
+The low port is returned by the existing literal sixth transport helper; the high port is the SAME hUh5 already proved by fifth coverage. The original `canonical_successor_two_eleven_four_sixth_support` statement is byte-identical and its new proof is exactly projection of the stronger endpoint. Each coverage proof occurs once.
+
+Both complete public types have expanded imported examples and axiom queries. Both root scalar files are unchanged. Native count remains0; the upcoming unactivated Sixth audit scope now contains two endpoints per physical module. No change applies to the separately running Neighbor3/5 gate. Width11 is not claimed.
+
 ## Scope and full history
 
-Module `P196.Actual196NongrowthAdjacency.OuterElevenElevenFourSixth` exposes only
-`canonical_successor_two_eleven_four_sixth_support`.
+Module `P196.Actual196NongrowthAdjacency.OuterElevenElevenFourSixth` retains
+`canonical_successor_two_eleven_four_sixth_support` as a projection of the stronger public port endpoint.
 
 The original parameters are one predecessor `n,d,W` with `Canonical n d W`, and its SAME actual successor `e,L` with `Canonical (step n) e L`. Width `3≤L` is retained. Put `U=columnSum e L`, `T=nextColumns U L`, `R=nextColumns T L`, and `Q=nextColumns R L`.
 
