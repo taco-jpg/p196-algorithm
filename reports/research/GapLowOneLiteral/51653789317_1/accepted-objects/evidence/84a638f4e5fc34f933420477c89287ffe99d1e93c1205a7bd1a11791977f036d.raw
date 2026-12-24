@@ -1,0 +1,7 @@
+import P196.UniformSixRelaxationProbe.EvenLargeGapTurn
+#print axioms UniformSixRelaxationProbe.EvenLargeGapTurn.scalar_gap_bounds
+#print axioms UniformSixRelaxationProbe.EvenLargeGapTurn.supported_gap_bounds
+#print axioms UniformSixRelaxationProbe.EvenLargeGapTurn.even_gap_zero_inlet_bounds
+#print axioms UniformSixRelaxationProbe.EvenLargeGapTurn.first228_even_gap_zero_inlet_bounds
+#print axioms UniformSixRelaxationProbe.EvenLargeGapTurn.fields_hidden_gap_guard
+#print axioms UniformSixRelaxationProbe.EvenLargeGapTurn.first228_hidden_gap_guard
