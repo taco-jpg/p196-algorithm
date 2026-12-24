@@ -915,6 +915,7 @@ def check_active_evidence(root,paths,blobs,registry,full_report_path,ci_metadata
     prior_raw=(root/'docs/audit/maintenance_intake_binding.json').read_bytes();prior=json.loads(prior_raw)
     need(digest(prior_raw)=='560e48322fad753340aeabd11f828a61a6c10318d39f437d745f8339176dc064','completed baseline receipt changed')
     raw=(root/'docs/audit/final_concurrent_intake_binding.json').read_bytes();binding=json.loads(raw)
+    need(digest(raw)=='4fb4ba4ae59b343c57da53ac83c268434f95efc9307fbb7ef420563c551b38f9','passed concurrent source binding changed during static retry')
     need(binding['status']=='passed' and not binding['pending_modules'] and not binding['pending_endpoint_registrations'] and binding['no_new_compilation_claimed'] is True,'final source binding incomplete')
     need(binding['current_upstream_commit']==upstream and binding['organization_parent_commit']==parent,'frozen final parents differ')
     need(binding['verified_baseline']=={'binding_path':'docs/audit/maintenance_intake_binding.json','binding_sha256':digest(prior_raw),'binding_git_blob':'282b47418b2ab53e725e180ed15905886bb8d8f9','source_commit':baseline_source,'published_commit':None,'last_published_organization_commit':parent,'scope':prior['current_scope']},'baseline pointer differs')
