@@ -86,7 +86,7 @@ theorem regular_model_exceptional_fifth_route_data (r h s : Nat) (hr : 20≤r)
       carry (z t).2 (z t).1=0 := by
     have hb := carry_bounded (z t).2 (z t).1 (ha t).2.2.1
       ((z t).1-1) (by omega)
-    have hg := carry_top (z t).2 (z t).1 (ha t)
+    have hg := RunAncestry.carry_top (z t).2 (z t).1 (ha t)
     omega
   have hw5 : (z h).1=2*s+2 :=
     (regular_model_exceptional_fifth_data r h s hr he hzero hone).1

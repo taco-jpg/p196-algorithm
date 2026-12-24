@@ -1,29 +1,26 @@
-# X07 checkpoint35 — accepted +90 和 source-complete seventh/coupled continuation
+# X07 checkpoint36 — physical seventh repairs 和 coupled branch composition
 
-P196 remains UNRESOLVED.
+P196 remains UNRESOLVED. Accepted103 source8478730d/run51573772158 is unchanged: unconditional ordinary-return bound41*r+90<=34*s,2 fresh replays,101 exact reuses,542 endpoint audits,errors[]. Full original report and artifact/native-ledger pins remain in VERIFIED103_INTAKE.json; handoff#481/8031310362.
 
-## Accepted current theorem
+## Repaired source batch
 
-Source8478730def58b284783bf19ec343d9ca0984b998, run51573772158/job159398596897:103 selected modules,2 fresh official kernel replays,101 byte-identical accepted reuses,542 endpoint audits,errors[].
+Gate114 source83b487ec/run51575138177/job159403159790 failed before fresh kernel replay. Its exact full log is preserved under verification/github_51575138177_failed.log. Seven new modules compiled; three source elaboration issues blocked the final ordinary consumer. No failed-gate acceptance is inferred.
 
-For N_r=11*10^r*(10^(r+2)-1), every ordinary return T^m(N_r)=N_s withr>=20,s>=2,m>=1 satisfies **41*r+90<=34*s**. Endpoint: X07AdaptiveZeros.integer_return_front_pair_initial_slack_charge. The exact first-two-step credit20 in the accepted14/34 telescope is now established. Existing return-time bounds supply the ancestor time>=2; no new waiting hypothesis is imposed. Residual form:41*r+124<=34*s+17*c+7*k for actual width<=2*s+c and tracked gap<=k at h>=2.
+All three defects are repaired and native compilation succeeded using the exact source/object closure exported from that failed gate, with every dependency bytehash checked. The recovered closure stayed immutable; only private overlays changed.
 
-ThirdSeedPrefixProjection5b00a087 also passed. The saved26-word inverse union has only the six documented initial pairs, so the four forced e764 A/B pairs and literal[4,11,14,11,4] are excluded. No new inverse enumeration or actual196 orbit binding is asserted.
+- ExceptionalSeventhZeroPairRoute617b057c: six separate structure fields replace one accidentally parameterized grouped field; the Route.nil case names the surviving finalPhase. Both physical public statements unchanged. Native compilePASS9.07s; standard endpoint axioms.
+- ExceptionalFifthRouteDataa5048fe1: explicitly nameRunAncestry.carry_top. Native compilePASS5.45s.
+- ExceptionalHigherFamilyd9494c0f: explicitly namePaperX07Renewal.Edge. Native strictcompilePASS1.92s.
+- ExceptionalSeventhOrdinary remains byte-identicalfeb9e0e4; native compilePASS59.39s against the repaired Route/Fifth data, all4 audits standard.
 
-Original full report, exact artifact pins and native-ledger binding are in VERIFIED103_INTAKE.json. Both artifact ZIP digests and the original report digest were independently matched. The genuine official ledger is exported unchanged, not reconstructed from reports.
+New CoupledSeventhCharge7a7527bc reuses the exact actual width2*s+1 and gap<=1, plus the pending coupled initial-credit residual1033*r+2957<=850*s+425*c+183*k. It derives1033*r+2349<=850*s only for the explicit exceptional seventh-overflow branch. Both public endpoints retain all3 finite predicates and the actual third-prefix2,12/seventh-overflow premises; the original-clock adapter usesm-23 andm-19. Native strictcompilePASS4.40s; standard endpoint axioms. This is a composition of existing physical and budget conclusions, not a new finite search.
 
-## New source batch — PENDING
+Current gate scope115 modules/590 endpoints. All new mathematics remains pending complete official replay and source-bound audit. No trusted verifier, scanner, toolchain, or accepted103 source was modified.
 
-This checkpoint activates11 complete sources with46 endpoints; total gate scope114 modules/588 endpoints. Source pins, origin commits and exact endpoint list are in checkpoint35_registration.json. Prior inactive versions remain in reachable history rather than duplicated active modules.
+## Finite certificates and closed consumer
 
-Exceptional seventh zero-pair finite/actual/Route/ordinary chain: a physical seventh overflowing predecessor of the already established exceptional branch has no adjacent zeros strictly before the centre. This would imply tracked gap<=1 and41*r+100<=34*s for that explicit branch. It does NOT drop the actual third-prefix2,12 or seventh-overflow premises. Finite certificate uses7 bad states,1 productive edge and0 closing physical centres; both higher carry histories are derived from actual rows. Independent interface and ZeroProfile reviews passed at source level; all new endpoints still require the hosted compile/replay/audit gate.
+Corrected finite source73399d4d/run51574127050 passed preflight and all37 exact public wrapper shape checks in all8 shards. Full61 numerical compile/replay/audit gates are active. Completed artifacts exist, but their receipts must be read before credit; no aggregate conclusion is yet activated.
 
-ExceptionalHigherFamily records a parametric obstruction to earlier full-positivity claims; its width parameter does not assert ordinary-seed reachability. HigherPrefix reuses existing inverse projection and records a relaxed prefix path, not a complete ordinary trajectory.
+The source-complete CoupledCertifiedReturn295b2a6d is saved underresearch/checkpoints/x07-coupled-certified-return-5c8c and excluded from the current build. It supplies all3 finite premises fromFrontTripleReturn andCoupledRankCertificate, yielding ordinary/integer/fixed-shift consumers of+2107 once all61 leaves and aggregates pass. Source-only checkpoint9f9547c1 is this commit's parent. repo_survey owns the strict imported-receipt aggregate gate.
 
-CoupledSecondRankCaps checks only two existing data slices (38 third-coefficient values): rankIndex0 with rankBase caps64/77. CoupledInitialSlack reuses the same actual two-step state, giving adjusted caps65/78,total143 and credit345. Candidate residual1033*r+2957<=850*s+425*c+183*k; candidate ordinary return1033*r+2107<=850*s. All3 finite premises remain explicit: FrontTripleBudget,BaseChecks,LocalChecks. Old +2056 is unaccepted history, not a parallel active proof.
-
-## Finite certificates 和 assembly
-
-Corrected branch research/x07-finite-certificates-5c8c105226cc at73399d4df9baa37f933f2bf4f3289ab1ee5103aa, new run51574127050. The37 wrapper applications are repaired without altering1761 numerical proof prefixes or61 public statements. A lightweight check compiles each exact wrapper with row-check hypotheses before full numerical proof compilation. Full fresh replay and axiom audit remain mandatory perleaf. First16 old receipts all FAILED, so no numerical leaf is credited. Old run51569656514 remains stale while the corrected run waits; cancellation is being resolved.
-
-repo_survey owns strict receipt/object-bound aggregate assembly so accepted leaves will not be recompiled. Main integration remains f86. Every pending source and review is remotely preserved in this tree or its explicit history parents. Compilation errors will be repaired without weakening statements or modifying trusted verification inputs.
+Higher all-width interior-zero family1820dcef and independent reviews remain reachable throughRoute repair70bff679 history; it is being compiled separately. No ordinary seed reachability, cap witness, original First228 witness, unrestricted return exclusion, or P196 decision is asserted.

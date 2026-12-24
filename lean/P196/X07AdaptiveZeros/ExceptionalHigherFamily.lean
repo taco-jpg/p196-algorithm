@@ -16,7 +16,7 @@ def row : Nat → Row
   | 4 => ⟨[2,12,9,9],[9],[9],[4,7],some 4,0⟩
   | _ => ⟨[5,4,9,9],[9],[9],[9,14],some 8,0⟩
 
-def edge : Nat → Edge
+def edge : Nat → PaperX07Renewal.Edge
   | 0 => ⟨⟨1,0,4,true⟩,⟨1,0,4,true⟩,⟨1,0,9,true⟩,⟨1,0,9,true⟩,
       ⟨0,0,0,true⟩,[1,1,1,0],[0],[0],[0,0],[11,0],none⟩
   | 1 => ⟨⟨0,1,0,true⟩,⟨0,1,0,true⟩,⟨0,1,0,true⟩,⟨0,1,0,true⟩,
@@ -54,4 +54,5 @@ theorem row_orbit (t k : Nat) (ht : t≤5) :
 #print axioms row_step
 #print axioms row_orbit
 end X07AdaptiveZeros.ExceptionalHigherFamily
+
 
