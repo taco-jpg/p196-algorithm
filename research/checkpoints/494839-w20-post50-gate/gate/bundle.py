@@ -183,7 +183,10 @@ def _w20_partial_bundle():
             "w20-foundation50-provenance.json", "w20-foundation50-intake.json",
             "w20-foundation50-fixtures.json", "w20-foundation50-fixtures.log",
             "w20-foundation50-prior-verification.json", "w20-foundation50-prior-resource.json",
-            "w20-foundation50-prior-binding.json")
+            "w20-foundation50-prior-binding.json",
+            "w20-partial23-intake.json", "w20-partial23-prior-resource.json",
+            "w20-partial23-prior-verification.json", "w20-partial23-diagnostic-resource.json",
+            "w20-partial23-fixtures.json", "w20-partial23-fixtures.log")
     ] + [
         (lake / "verification-build.log", lake, "evidence/verification-build.log"),
         (repo / "lean/lean-toolchain", repo, "evidence/lean-toolchain"),
