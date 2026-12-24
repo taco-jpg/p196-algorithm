@@ -1,13 +1,13 @@
-# P196 T240 continuation — 2026-12-24 12:20 UTC
+# P196 T240 continuation — 2026-12-24 12:42 UTC
 
-P196 remains **UNDECIDED**. Main contains verified53/57 andjoint53..61 results with exact original objects/receipts and separate integration receipts. The next actual Lean sources are the depth3 carry-history/fourth-column obstruction and the binary projection. They are complete drafts, not yet accepted. Exact original-model mapping controls produced nine inactive clauses without solver/propagation. Native generation4 validates the complete retained prefix before any new search.
+P196 remains **UNDECIDED**. Verified53/57 和 joint53..61 results remain published with exact source-bound objects 和 receipts. The next Ports/Bits gate is being prepared, with no duplicate activation. The complete coherent fourth53 successor, its actual diagnostic data 和 independent source review are preserved here; neither new package has compiled yet. The sole constructor continues complete generation4 RUP validation before its conditional native search.
 
 ```json
 {
-  "captured_utc": "2026-12-24T12:20:00Z",
+  "captured_utc": "2026-12-24T12:42:00Z",
   "p196": "UNDECIDED",
   "host": "OFFLINE; no local compiler or native query",
-  "main": "a7665f7bb60e7aad973a9381e9bfc01f53bebb62",
+  "main": "1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86",
   "outer49": {
     "status": "VERIFIED_MAIN",
     "main": "40851a9c3ef23e775739a109646ff48a26d58b90",
@@ -278,7 +278,7 @@ P196 remains **UNDECIDED**. Main contains verified53/57 andjoint53..61 results w
     }
   },
   "coordination": {
-    "external494839": "Owns phase49 globalthird2 and conditionalbackward45..53profile501be15c; root replied that proposed54/56zero carries arefalse and is providing actualjointtrace. No repeatedcensus.",
+    "external494839": "Owns phase49 projection, backward45..53 andnewpredecessor52 sourcea3ec1e147/comment8033128800. Its take4 at52 yields take3 at53; our fourth53 target needs SAME take5 source, not invalid same-width composition. Root/Route do not start duplicate52 work.",
     "handoff_comments": [
       8028717352,
       8031060108
@@ -293,7 +293,7 @@ P196 remains **UNDECIDED**. Main contains verified53/57 andjoint53..61 results w
     "assembly_scope": "Any original closed cap implies some positive decimal Lychrel number. Not specifically196. No cap found."
   },
   "history": {
-    "previous_checkpoint": "541f8c1c72b32f69e6cf22e48e62c37fbb5381c5",
+    "previous_checkpoint": "ceb28219405ccf734a0a0f56ae1535ac8d967f41",
     "full_prior_state": "research/checkpoints/4363-t240-third-column/CHECKPOINT.md at that commit",
     "original_native_input_archive": "78cd3c9cd9c5133d743ef1934547c9212242af65",
     "no_repetition": [
@@ -304,7 +304,7 @@ P196 remains **UNDECIDED**. Main contains verified53/57 andjoint53..61 results w
       "phase45 generic merger already TripleWitness"
     ]
   },
-  "resume": "Usepublished53/57/joint53 theorems directly. Root prepares one combined new3module/6endpoint gate for Ports2modules4endpoints andBits1module2endpoints. Preserve actualsources andmappingoutputs without activequerymutation. Constructive alone monitorsgeneration4 exact163a RUP before native search; Route pursues coherent nextcolumn extension. Do not repeat establishedgate,census,oldqueries. P196undecided.",
+  "resume": "Orbit prepares ONLY exact3module6endpoint Ports/Bits gate onfreshmain; root reviews/activates andpublishes genuine accepted artifacts. Then separate reviewedFourth53 source103234 gate. Route derives cross-timeH56coordinate. Constructor alone owns currentgeneration4 exact163a RUP followed by one conditional nativecontinuation. No establishedgate,census orquery rerun. P196 undecided.",
   "joint53to61": {
     "status": "VERIFIED_MAIN",
     "owner": "route_audit source; root diagnostic/gate",
@@ -580,7 +580,8 @@ P196 remains **UNDECIDED**. Main contains verified53/57 andjoint53..61 results w
       ]
     ],
     "controls": "24 Boolean assignments plus72original-domain pairs;36accept/36reject; no solver, propagation, census or compiler",
-    "receipt_sha256": "662dad94eb2758e992e3202e82059283b0f837f9693a5f9d7ab78ce7e0cff483"
+    "receipt_sha256": "662dad94eb2758e992e3202e82059283b0f837f9693a5f9d7ab78ce7e0cff483",
+    "independent_root_review": "ceb28219405ccf734a0a0f56ae1535ac8d967f41 / research/checkpoints/4363-reviews/joint53-bits-499af673; reconstructed all9 original-ID literal clauses exactly; no repeated controls/census/query."
   },
   "ports53": {
     "owner": "route_audit source; root owns gate",
@@ -599,8 +600,49 @@ P196 remains **UNDECIDED**. Main contains verified53/57 andjoint53..61 results w
       "caps_fourth_obstructions"
     ],
     "scope": "OriginalcapsB,width>=3: actualdepth3 highcarryhistory at53/55/56. Width>=4: thirdmod10 in{4,6} forces fourth>=9, fourth9 nextactualcarry1; thirdmod10 in{1,7} forces fourth<=9, fourth9 nextactualcarry0. No depth2zero assumption.",
-    "review": "Root full source read and independent algebra match; constructor independently reviews actual adapter. No new compiler or diagnostic yet.",
+    "review": "Root complete source review and independent algebra agree. Constructor exact-source review PASS at fa4c3cb8051a1148a062391156356364c35ce7dd. Still no compilation.",
     "continuation": "Route owns coherent same-fourth-column extension after this source, without duplicating depth3census."
+  },
+  "outer53_consequences_gate": {
+    "owner": "root activation, orbit preparation only",
+    "branch": "research/4363-outer53-consequences",
+    "status": "PREPARATION_NOT_ACTIVATED",
+    "source_readback": "Branch absent at12:40; await exact prepared source; no competing root source exists.",
+    "modules": [
+      "OuterThird53PortsFinite",
+      "OuterThird53Ports",
+      "OuterJoint53Bits"
+    ],
+    "endpoints": 6,
+    "source_contract": "Exact82f900 Ports bytes and exact9dea2ea8 Bits bytes; serial1200s/8GiB builds, unchanged official verification, exact5 accepted dependency keys, source-bound objects before maintenance."
+  },
+  "outer_fourth53": {
+    "status": "COMPLETE_SOURCE_UNCOMPILED_UNREPLAYED",
+    "source": "103234e6d91869fa76d4da95d3d354b45e49dcbf",
+    "diagnostic_source": "709a7cf0e8ac5176c68af4f23545488525abe311",
+    "directory": "research/checkpoints/4363-outer-fourth53",
+    "claim": 8032791874,
+    "source_sha256": {
+      "finite": "33ca914ee5808bc1ff84d35e69c41512bbcaa9a97479d688b295732a8b3272a6",
+      "actual": "149f5f5b56f7bb973aeafdddea627dd6715cb8980a8e43f2ba217f7932f22465"
+    },
+    "endpoints": [
+      "W20ScalarT240.OuterFourth53.six_fourth_arithmetic",
+      "W20ScalarT240.OuterFourth53.two_prefix_formula",
+      "W20ScalarT240.OuterFourth53.caps_six_fourth_domain"
+    ],
+    "scope": "OriginalcapsB,width>=4,k:Fin3,beta:Fin2,actualthird53=6+10*beta. Same actual depth4 ports at53/54/55 and same actual two prefix edges. beta0 fourth in{12,13,14,16,17,18};beta1 fourth in{11,12,13,16,17,18}. Boundary beta0/x14=>H53(4)=0;beta0/x16 orbeta1/x11=>H53(4)=H55(4)=1.",
+    "review": "Constructor androot independently read complete103234 source; no semantic fix identified; no compiler credit.",
+    "diagnostic": {
+      "attempts_each": 4256,
+      "histories_each": 1920,
+      "source_triples": 149,
+      "excluded_beyond_threshold": 45,
+      "joint_pairs_surviving": 14,
+      "rerun": false
+    },
+    "pending_dependency": "OuterThird53Ports exact82f900 awaits its own firstgate",
+    "continuation": "Route assigned actualH56(2)=((third53%10)/2)%2 via retained actualthird56 coordinate. Do not deduce it fromCarryHistory alone; no duplicate census."
   }
 }
 ```
