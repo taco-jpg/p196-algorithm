@@ -37,7 +37,7 @@ private theorem window_scalar_suffix (g y d : Nat) (U H : List Nat)
     simp only [List.zipWith_cons_cons,List.zipWith_nil_left,Nat.two_mul]
   · simp only [window,hg,↓reduceIte,←List.cons_append]
     rw [List.zipWith_append (by simp only [List.length_append,List.length_singleton,
-      List.length_cons,hLen])]
+      List.length_cons,List.length_nil,Nat.zero_add,hLen])]
     simp only [List.zipWith_cons_cons,List.zipWith_nil_left,Nat.two_mul]
 
 private theorem rawWindow_as_window (width t : Nat) (A : List Nat)
