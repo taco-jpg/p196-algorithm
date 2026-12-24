@@ -1,0 +1,126 @@
+import P196.Direct196Nongrowth.FourZero13DoubleGrowth
+import P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion
+
+/-!
+The small value at index4 pulls back along the same actual h-to-g-to-e
+history. Both complete transports and actual canonical width increments
+are retained from the accepted double-growth endpoint.
+
+Source-only preparation, independent of the frozen005 and006 targets.
+No generic strip classification, preimage census, or branch exclusion.
+-/
+namespace Direct196Nongrowth.FourZero13IndexFourSmall
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth
+open Direct196Nongrowth.GlobalFrontier
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+/-- For this SAME actual four-run start, zero coefficients at indices1
+and3 and coefficient4 at most8 force the earlier coefficient4 to be
+exactly one less. The actual incoming coefficient4 is exactly nine more,
+with its own low carry0 and reflected carry1. Index4 is the fifth physical
+paired coefficient; all three words and both full transports are retained. -/
+theorem actual196_four_run_zero13_index_four_small_source (t L W : Nat)
+    (d e g : Nat → Nat) (ht : 110 ≤ t)
+    (hrun : NongrowthRun t L 4 d e)
+    (hg : Canonical (orbit 196 (t - 4)) g W)
+    (hov : carry (columnSum g W) W = 1)
+    (he1 : columnSum e L 1 = 0) (he3 : columnSum e L 3 = 0)
+    (he4 : columnSum e L 4 ≤ 8) :
+    ∃ (h : Nat → Nat) (U : Nat),
+      Canonical (orbit 196 (t - 5)) h U ∧
+      carry (columnSum h U) U = 1 ∧ U + 1 = W ∧ W + 1 = L ∧
+      (∀ i, i < W → nextColumns (columnSum h U) U i = columnSum g W i) ∧
+      (∀ i, i < L → nextColumns (columnSum g W) W i = columnSum e L i) ∧
+      columnSum h U 0 = 9 ∧ columnSum h U 1 = 9 ∧
+      columnSum h U 2 = 10 ∧ columnSum h U 3 = 9 ∧
+      columnSum h U 4 + 1 = columnSum e L 4 ∧ columnSum h U 4 ≤ 7 ∧
+      columnSum g W 4 = columnSum e L 4 + 9 ∧
+      carry (columnSum g W) 4 = 0 ∧ carry (columnSum g W) (W - 4) = 1 ∧
+      carry (columnSum h U) (U - 4) = 0 ∧ 29 ≤ U := by
+  obtain ⟨h, U, hh, hcarry, hUW, hWL, hcolumns, gcolumns, h0, h1, h2, h3⟩ :=
+    FourZero13DoubleGrowth.actual196_four_run_zero13_double_growth
+      t L W d e g ht hrun hg hov he1 he3
+  obtain ⟨f, K, hf, hlower, _⟩ := numeric196_width_bounds (t - 5)
+  have hKU := (SevenColumnKernel.PalindromeBridge.canonical_unique hf hh).1
+  have hU : 29 ≤ U := by omega
+  have ha := NormalizationBridge.canonical_admissible _ _ _ hh
+  have ga := NormalizationBridge.canonical_admissible _ _ _ hg
+  have hp := FourEntryPrefix.actual196_four_run_zero_gap
+    t L W d e g ht hrun hg hov he1 he3
+  have hg3 : columnSum g W 3 = 0 := hp.2.2.2.1
+  have hout3 : nextColumns (columnSum h U) U 3 = 0 :=
+    (hcolumns 3 (by omega)).trans hg3
+  obtain ⟨_, _, _, _, _, hinward⟩ :=
+    P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion.source_prefix_output
+      (columnSum h U) U ha (by omega) h0 h1 h2 h3
+  have hin : carry (columnSum h U) (U - 4) = 0 :=
+    hinward.symm.trans hout3
+  obtain ⟨_, hnext4, _⟩ :=
+    P196.Actual196NongrowthAdjacency.ZeroGapCarryCompletion.source_prefix_fourth_of_inward_zero
+      (columnSum h U) U ha (by omega) h0 h1 h2 h3 hin
+  have hgformula : columnSum g W 4 = 9 + (columnSum h U 4 + 1) % 10 :=
+    (hcolumns 4 (by omega)).symm.trans hnext4
+  have hhsym : columnSum h U (U - 5) = columnSum h U 4 := by
+    have hs := ha.2.2.2.1 4 (by omega)
+    have hi : U - 1 - 4 = U - 5 := by omega
+    simpa only [hi] using hs.symm
+  have hhrec : carry (columnSum h U) (U - 4) =
+      (columnSum h U (U - 5) + carry (columnSum h U) (U - 5)) / 10 := by
+    rw [show U - 4 = (U - 5) + 1 by omega]
+    rfl
+  rw [hin, hhsym] at hhrec
+  have hh4bound : columnSum h U 4 ≤ 9 := by omega
+  have hcg3 := carry_bounded (columnSum g W) W ga.2.2.1 3 (by omega)
+  have hcg4 : carry (columnSum g W) 4 = 0 := by
+    change (columnSum g W 3 + carry (columnSum g W) 3) / 10 = 0
+    rw [hg3]
+    omega
+  have he := RunBirths.Overflow.next_column_adjacent_residues
+    (columnSum g W) W 4 ga (by decide) (by omega) hov
+  simp only [Nat.reduceSub, hg3, hcg4, Nat.add_zero, Nat.zero_add] at he
+  have hback := carry_bounded (columnSum g W) W ga.2.2.1 (W - 4) (by omega)
+  have hbackmod : carry (columnSum g W) (W - 4) % 10 =
+      carry (columnSum g W) (W - 4) := Nat.mod_eq_of_lt (by omega)
+  rw [hbackmod] at he
+  have heformula : columnSum e L 4 =
+      columnSum g W 4 % 10 + carry (columnSum g W) (W - 4) :=
+    (gcolumns 4 (by omega)).symm.trans he
+  have hh4small : columnSum h U 4 ≤ 8 := by
+    by_cases hh9 : columnSum h U 4 = 9
+    · have hg9 : columnSum g W 4 = 9 := by
+        simpa only [hh9, Nat.reduceAdd, Nat.reduceMod] using hgformula
+      rw [hg9] at heformula
+      omega
+    · omega
+  have hhrem : (columnSum h U 4 + 1) % 10 = columnSum h U 4 + 1 :=
+    Nat.mod_eq_of_lt (by omega)
+  have hgexact : columnSum g W 4 = columnSum h U 4 + 10 := by
+    rw [hhrem] at hgformula
+    omega
+  have hgsym : columnSum g W (W - 5) = columnSum g W 4 := by
+    have hs := ga.2.2.2.1 4 (by omega)
+    have hi : W - 1 - 4 = W - 5 := by omega
+    simpa only [hi] using hs.symm
+  have hgrec : carry (columnSum g W) (W - 4) =
+      (columnSum g W (W - 5) + carry (columnSum g W) (W - 5)) / 10 := by
+    rw [show W - 4 = (W - 5) + 1 by omega]
+    rfl
+  rw [hgsym] at hgrec
+  have hbackone : carry (columnSum g W) (W - 4) = 1 := by omega
+  have hgrem : columnSum g W 4 % 10 = columnSum h U 4 := by omega
+  have heexact : columnSum h U 4 + 1 = columnSum e L 4 := by
+    rw [hgrem, hbackone] at heformula
+    omega
+  have hh7 : columnSum h U 4 ≤ 7 := by omega
+  have hgplus : columnSum g W 4 = columnSum e L 4 + 9 := by omega
+  exact ⟨h, U, hh, hcarry, hUW, hWL, hcolumns, gcolumns,
+    h0, h1, h2, h3, heexact, hh7, hgplus, hcg4, hbackone, hin, hU⟩
+
+#print axioms actual196_four_run_zero13_index_four_small_source
+
+end Direct196Nongrowth.FourZero13IndexFourSmall
