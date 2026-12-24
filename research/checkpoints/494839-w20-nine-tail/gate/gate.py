@@ -80,7 +80,7 @@ def source_guard():
     return commit
 
 def helper_api(history):
-    helper = GATE / "w20_accepted_cache.py.txt"
+    helper = GATE / "w20_accepted_cache.py"
     assert filehash(helper) == CFG["support_files"][helper.name]["sha256"]
     os.chdir(history)
     try:
@@ -163,7 +163,7 @@ def install():
     write_json(EVIDENCE / "inputs.json", {"status": "AUTHENTICATED_HISTORICAL_DEPENDENCIES",
         "source_commit": commit, "module": MODULE, "source_files": CFG["source_files"],
         "dependencies": dependencies, "actual_ledger_sha256": filehash(ledger_path),
-        "history": CFG["history"], "helper_sha256": CFG["support_files"]["w20_accepted_cache.py.txt"]["sha256"]})
+        "history": CFG["history"], "helper_sha256": CFG["support_files"]["w20_accepted_cache.py"]["sha256"]})
 
 def accept():
     commit = source_guard()
@@ -200,7 +200,7 @@ def accept():
     assert all(set(values) <= set(CFG["allowed_axioms"]) for values in audit["observed_axioms"].values())
     assert runtime["status"] == "passed" and runtime["canonical_returncode"] == 0
     assert runtime["violations"] == [] and runtime["command"] == command
-    assert runtime["monitor_sha256"] == CFG["support_files"]["resource_monitor.py.txt"]["sha256"]
+    assert runtime["monitor_sha256"] == CFG["support_files"]["resource_monitor.py"]["sha256"]
     assert runtime["canonical_verifier_sha256"] == filehash(ROOT / "tools/verify.py")
     assert runtime["invocation_limit_seconds"] == runtime["module_limit_seconds"] == 1200
     assert runtime["memory_limit_bytes"] == 6442450944
