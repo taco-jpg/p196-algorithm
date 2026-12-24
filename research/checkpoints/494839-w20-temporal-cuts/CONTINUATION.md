@@ -49,3 +49,11 @@ Control83d7788bd0d259b4573a90fd9014f5b87d6d928c is complete: the projected seven
 Issue481 is the coordination room. Current owned mathematical dialogue is8028717352; accepted temporal record8027730792; phase49 handoff8030298764. Read current constructor8026128399 before any future encoding work. No native query or current proof-prefix was changed here.
 
 Continue from the exact saved files. Keep each new mathematical consumer separate from accepted foundations until its own source-bound build, official replay 和 axiom audit pass.
+
+## Additional excluded source packages
+
+The standalone queue is6 modules/14 endpoints in4 groups: Outer51Downstream3/9, LowCarryUnits1/2, Outer49Downstream1/1, OuterSecond511/2. All sources 和 independent source reviews are saved. The phase51 relation is actual second=4+4*actual lowCarry3; the phase49 projection imports accepted OuterThird49 directly. Canonical gates remain pending.
+
+Separate494839-terminal53 contains2 modules/4 endpoints for backward support from explicit terminal[[12,10],[12,14]], with domain counts[97,58,22,31,8,8,7,7,2]. Actual caps profile 和 phase51 odd-third corollary retain that same-row terminal premise. The actual boundary classification belongs to4363/8030977999 和 is pending here. Exact finite source, actual induction, portable algorithm 和 independent-offset output are saved. Claim8031060108 coordinates this lane.
+
+Main40851 contains accepted OuterThird49. The prepared next source gate targets27 owned modules/10 groups/92 endpoints on freshmain, preserving its normal guarded workflow. New Terminal53 source remains separate. Environment reconnected with221MB free; no ready W20 object/ledger tree was found. Large dependency recovery remains cloud run51570179554. Current optional workflow sources must remain excluded to preserve the current main policy.
