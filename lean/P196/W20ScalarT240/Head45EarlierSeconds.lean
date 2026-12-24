@@ -50,6 +50,7 @@ private theorem phase42_second_bound (a c : Nat) (dst : List Nat)
   change a%10+(4+(a+c)/10)%10≤14
   have hbit : (a+c)/10≤1 := by omega
   have hlo : a%10<10 := Nat.mod_lt _ (by decide)
+  rw [Nat.mod_eq_of_lt (show 4+(a+c)/10<10 by omega)]
   omega
 
 private theorem phase44_second_choices (y c : Nat)
@@ -60,6 +61,7 @@ private theorem phase44_second_choices (y c : Nat)
   have h := congrArg (fun A : List Nat => A.getD 0 0) hout
   change y%10+(3+(y+c)/10)%10=9 at h
   have hbit : (y+c)/10≤1 := by omega
+  rw [Nat.mod_eq_of_lt (show 3+(y+c)/10<10 by omega)] at h
   omega
 
 private theorem phase43_second_predecessor (a c y : Nat)

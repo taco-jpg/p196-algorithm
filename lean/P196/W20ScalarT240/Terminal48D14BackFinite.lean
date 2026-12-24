@@ -58,11 +58,37 @@ theorem phase47_d_fourteen_predecessor (a z x y c : Nat)
   change 5=(z+(a+1)/10)%10+(z+(x+(y+c)/10)/10)%10 at e2
   change 10=(x+(z+(a+1)/10)/10)%10+(x+(y+c)/10)%10 at e3
   change 14=(y+(x+(z+(a+1)/10)/10)/10)%10+(y+c)%10 at e4
-  have ha5 : a=5 := by omega
+  have h1zero : (a+(z+(x+(y+c)/10)/10)/10)/10=0 := by
+    have hbits : (a+(z+(x+(y+c)/10)/10)/10)/10=0 ∨
+        (a+(z+(x+(y+c)/10)/10)/10)/10=1 := by omega
+    rcases hbits with hbit | hbit
+    · exact hbit
+    · simp [hbit] at e0
+  have ha5 : a=5 := by
+    have hsmall : a+(z+(x+(y+c)/10)/10)/10<10 := by omega
+    rw [Nat.mod_eq_of_lt hsmall] at e1
+    omega
   subst a
-  have hz12 : z=12 := by omega
+  have h2one : (z+(x+(y+c)/10)/10)/10=1 := by
+    have hbits : (z+(x+(y+c)/10)/10)/10=0 ∨
+        (z+(x+(y+c)/10)/10)/10=1 := by omega
+    rcases hbits with hbit | hbit
+    · simp [hbit] at e1
+    · exact hbit
+  have hz12 : z=12 := by
+    have hbits : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbits with hbit | hbit <;>
+      simp [hbit] at e2 h2one <;> omega
   subst z
-  have hx14 : x=14 := by omega
+  have h3one : (x+(y+c)/10)/10=1 := by
+    have hbits : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbits with hbit | hbit
+    · simp [hbit] at e2
+    · exact hbit
+  have hx14 : x=14 := by
+    have hbits : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+    rcases hbits with hbit | hbit <;>
+      simp [hbit] at e3 h3one <;> omega
   subst x
   have hy16 : y=16 := by omega
   have hc1 : c=1 := by omega
@@ -87,10 +113,19 @@ theorem phase47_48_d_fourteen_sixth_branches (v w c d : Nat) (dst : List Nat)
   have e48 := congrArg (fun P : List Nat => P.getD 4 0) h48
   change (w+1)%10+(14+(w+d)/10)%10=dst.getD 4 0 at e48
   have hin : (w+d)/10≤1 := by omega
-  have hw' : w=0 ∨ w=9 ∨ w=2 ∨ w=11 := by omega
+  have hw' : w=0 ∨ w=9 ∨ w=2 ∨ w=11 := by
+    have hbits : (w+d)/10=0 ∨ (w+d)/10=1 := by omega
+    rcases hbits with hbit | hbit
+    · rw [hbit] at e48
+      change (w+1)%10+4=dst.getD 4 0 at e48
+      omega
+    · rw [hbit] at e48
+      change (w+1)%10+5=dst.getD 4 0 at e48
+      omega
   have hc' : c=0 ∨ c=1 := by omega
   have hd' : d=0 ∨ d=1 := by omega
-  rcases hc' with rfl | rfl <;> rcases hd' with rfl | rfl <;> omega
+  rcases hw' with rfl | rfl | rfl | rfl <;>
+    rcases hc' with rfl | rfl <;> rcases hd' with rfl | rfl <;> omega
 
 #print axioms phase47_d_fourteen_predecessor
 #print axioms phase47_48_d_fourteen_sixth_branches

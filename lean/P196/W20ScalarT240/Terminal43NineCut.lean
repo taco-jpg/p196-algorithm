@@ -46,7 +46,10 @@ theorem phase42_ten_five_two_forces_nine (a b d e c : Nat)
   change 10=(b+a/10)%10+(a+(b+(d+(e+c)/10)/10)/10)%10 at e2
   change 5=(d+(b+a/10)/10)%10+(b+(d+(e+c)/10)/10)%10 at e3
   change 2=(e+(d+(b+a/10)/10)/10)%10+(d+(e+c)/10)%10 at e4
-  have ha' : a=8 ∨ a=17 := by omega
+  have ha' : a=8 ∨ a=17 := by
+    have hbit : (a+(b+(d+(e+c)/10)/10)/10)/10=0 ∨
+        (a+(b+(d+(e+c)/10)/10)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e1 <;> omega
   have hb' : b=2 ∨ b=11 := by
     have hbit : (b+(d+(e+c)/10)/10)/10=0 ∨
         (b+(d+(e+c)/10)/10)/10=1 := by omega

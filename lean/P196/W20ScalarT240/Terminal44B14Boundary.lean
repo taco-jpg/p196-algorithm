@@ -52,11 +52,19 @@ theorem phase44_four_seven_thirteen_bound (a b c d k z : Nat)
   change 7=(b+a/10)%10+(a+(b+(c+(d+k)/10)/10)/10)%10 at e1
   change 13=(c+(b+a/10)/10)%10+(b+(c+(d+k)/10)/10)%10 at e2
   change z=(d+(c+(b+a/10)/10)/10)%10+(c+(d+k)/10)%10 at e3
-  have ha' : a=1 ∨ a=10 := by omega
+  have ha' : a=1 ∨ a=10 := by
+    rw [Nat.mod_eq_of_lt
+      (show 3+(a+(b+(c+(d+k)/10)/10)/10)/10<10 by omega)] at e0
+    omega
   have hb' : b=6 ∨ b=15 := by
-    rcases ha' with rfl | rfl <;> omega
+    have bits : (b+(c+(d+k)/10)/10)/10=0 ∨
+        (b+(c+(d+k)/10)/10)/10=1 := by omega
+    rcases ha' with rfl | rfl <;>
+      rcases bits with hbit | hbit <;> simp [hbit] at e1 <;> omega
   have hc' : c=7 ∨ c=16 := by
-    rcases ha' with rfl | rfl <;> rcases hb' with rfl | rfl <;> omega
+    have bits : (c+(d+k)/10)/10=0 ∨ (c+(d+k)/10)/10=1 := by omega
+    rcases ha' with rfl | rfl <;> rcases hb' with rfl | rfl <;>
+      rcases bits with hbit | hbit <;> simp [hbit] at e2 <;> omega
   have hhigh : 6≤(c+(d+k)/10)%10 := by
     rcases hc' with rfl | rfl <;> omega
   exact ⟨ha',hb',hc',by omega⟩

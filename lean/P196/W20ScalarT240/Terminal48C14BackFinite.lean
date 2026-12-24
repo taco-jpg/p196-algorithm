@@ -68,11 +68,22 @@ theorem phase47_c_fourteen_predecessor (a z x y c : Nat)
   change 14=(z+(a+1)/10)%10+(z+(x+(y+c)/10)/10)%10 at e2
   change 10=(x+(z+(a+1)/10)/10)%10+(x+(y+c)/10)%10 at e3
   change 14=(y+(x+(z+(a+1)/10)/10)/10)%10+(y+c)%10 at e4
-  have ha1 : a=1 := by omega
+  have hu0 : (a+(z+(x+(y+c)/10)/10)/10)/10=0 := by
+    have hbit : (a+(z+(x+(y+c)/10)/10)/10)/10=0 ∨
+        (a+(z+(x+(y+c)/10)/10)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e0 <;> omega
+  obtain ⟨ha1,ht0⟩ : a=1 ∧ (z+(x+(y+c)/10)/10)/10=0 := by
+    have hbit : (z+(x+(y+c)/10)/10)/10=0 ∨
+        (z+(x+(y+c)/10)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e1 hu0 <;> omega
   subst a
-  have hz7 : z=7 := by omega
+  obtain ⟨hz7,hs0⟩ : z=7 ∧ (x+(y+c)/10)/10=0 := by
+    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e2 ht0 <;> omega
   subst z
-  have hx5 : x=5 := by omega
+  obtain ⟨hx5,hr0⟩ : x=5 ∧ (y+c)/10=0 := by
+    have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e3 hs0 <;> omega
   subst x
   have hy7 : y=7 := by omega
   have hc0 : c=0 := by omega
@@ -93,13 +104,23 @@ theorem phase46_c_seven_predecessor (a z x y c : Nat)
   change 7=(z+a/10)%10+(a+(z+(x+(y+c)/10)/10)/10)%10 at e2
   change 5=(x+(z+a/10)/10)%10+(z+(x+(y+c)/10)/10)%10 at e3
   change 7=(y+(x+(z+a/10)/10)/10)%10+(x+(y+c)/10)%10 at e4
-  have ha11 : a=11 := by omega
+  have ha11 : a=11 := by
+    have hbit : (a+(z+(x+(y+c)/10)/10)/10)/10=0 ∨
+        (a+(z+(x+(y+c)/10)/10)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e1 <;> omega
   subst a
-  have hz' : z=5 ∨ z=14 := by omega
+  have hz' : z=5 ∨ z=14 := by
+    have hbit : (z+(x+(y+c)/10)/10)/10=0 ∨
+        (z+(x+(y+c)/10)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e2 <;> omega
   have hx' : x=0 ∨ x=9 := by
-    rcases hz' with rfl | rfl <;> omega
+    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hz' with rfl | rfl <;> rcases hbit with hbit | hbit <;>
+      simp [hbit] at e3 <;> omega
   have hy' : y=7 ∨ y=16 := by
-    rcases hz' with rfl | rfl <;> rcases hx' with rfl | rfl <;> omega
+    have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+    rcases hz' with rfl | rfl <;> rcases hx' with rfl | rfl <;>
+      rcases hbit with hbit | hbit <;> simp [hbit] at e3 e4 <;> omega
   exact ⟨rfl,hz',hx',hy'⟩
 
 private theorem sixth_coordinate46 (z x y w c : Nat) (dst : List Nat)
@@ -119,13 +140,14 @@ theorem phase46_c_next_sixth_lower (z x y w c : Nat) (dst : List Nat)
   have hlow : (x+(z+1)/10)/10≤1 := by omega
   have hin : (w+c)/10≤1 := by omega
   have e := sixth_coordinate46 z x y w c dst he
+  have hbit : (w+c)/10=0 ∨ (w+c)/10=1 := by omega
   rcases hy with rfl | rfl
   · have hzero : (7+(x+(z+1)/10)/10)/10=0 := by omega
     rw [hzero] at e
-    omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e <;> omega
   · have hone : (16+(x+(z+1)/10)/10)/10=1 := by omega
     rw [hone] at e
-    omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e <;> omega
 
 /-- The later SAME47/48 edges give the conflicting upper bound5.
 The middle sixth coefficient and each original edge inlet are shared. -/
@@ -144,7 +166,9 @@ theorem phase47_48_c_sixth_upper (v w c d : Nat) (dst : List Nat)
   have e48 := congrArg (fun P : List Nat => P.getD 4 0) h48
   change (w+1)%10+(14+(w+d)/10)%10=dst.getD 4 0 at e48
   have hin : (w+d)/10≤1 := by omega
-  have hw' : w=0 ∨ w=2 ∨ w=9 ∨ w=11 := by omega
+  have hw' : w=0 ∨ w=2 ∨ w=9 ∨ w=11 := by
+    have hbit : (w+d)/10=0 ∨ (w+d)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e48 <;> omega
   omega
 
 #print axioms phase47_c_fourteen_predecessor

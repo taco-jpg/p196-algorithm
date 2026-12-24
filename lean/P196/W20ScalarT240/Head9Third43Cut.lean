@@ -50,7 +50,10 @@ theorem phase42_ten_two_fifth_bound (a b d e c y : Nat)
   change 10=(b+a/10)%10+(a+(b+(d+(e+c)/10)/10)/10)%10 at e2
   change 2=(d+(b+a/10)/10)%10+(b+(d+(e+c)/10)/10)%10 at e3
   change y=(e+(d+(b+a/10)/10)/10)%10+(d+(e+c)/10)%10 at e4
-  have ha' : a=8 ∨ a=17 := by omega
+  have ha' : a=8 ∨ a=17 := by
+    rw [Nat.mod_eq_of_lt
+      (show 4+(a+(b+(d+(e+c)/10)/10)/10)/10<10 by omega)] at e1
+    omega
   have hb' : b=2 ∨ b=11 := by
     have hbit : (b+(d+(e+c)/10)/10)/10=0 ∨
         (b+(d+(e+c)/10)/10)/10=1 := by omega
@@ -62,7 +65,9 @@ theorem phase42_ten_two_fifth_bound (a b d e c y : Nat)
       rcases hbit with hbit | hbit <;> simp [hbit] at e3 <;> omega
   have hlo : (e+(d+(b+a/10)/10)/10)%10<10 := Nat.mod_lt _ (by decide)
   rcases hd' with rfl | ⟨rfl,hcarry⟩
-  · omega
+  · simp only [Nat.zero_add,
+      Nat.mod_eq_of_lt (show (e+c)/10<10 by omega)] at e4 hlo
+    omega
   · rw [hcarry] at e4
     omega
 
