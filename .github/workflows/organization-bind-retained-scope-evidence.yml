@@ -1,0 +1,286 @@
+name: Bind retained verification artifacts
+'on':
+  push:
+    branches:
+    - maintenance/bind-retained-scope-evidence-20261223
+  workflow_dispatch: null
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bind-retained-scope-evidence-20261223
+  cancel-in-progress: false
+jobs:
+  bind-retained-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: efd38cbe147185944f2ee059225ee414b6569be9
+        fetch-depth: 100
+        persist-credentials: false
+    - name: Revalidate exact retained reports and publish unattached evidence blobs
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        python3 - <<'PY'
+        import base64, copy, hashlib, io, json, os, re, subprocess, urllib.error, urllib.parse, urllib.request, zipfile
+        from pathlib import Path
+        
+        C = json.loads(r'''{"baseline":{"mode":"full","source_commit":"55bc77544ec2d0e22f327e8c07747779175149b5","run_id":51544169916,"job_id":159300110002,"artifact_id":17750762295,"artifact_name":"full-active-490-scope-51544169916-1","artifact_sha256":"8dabec560f61c51f0cf8050f30f86544106f0715956b78c01da256dd936c80e9","prefix":"p196-current-full","verifier_step":"Run the unchanged full active verifier","binder_step":"Bind complete source and endpoint evidence","modules":6458,"groups":495,"endpoints":10974,"selected_modules":6458,"selected_projects":495,"selected_endpoints":10974,"input_count":6655,"expected_input_fingerprint":"49686b52b72be434318404c4f4e10f56f1f6db8a5b74cb93efe6efc5b9b0fae1"},"extension":{"mode":"changed","source_commit":"efd38cbe147185944f2ee059225ee414b6569be9","base_commit":"55bc77544ec2d0e22f327e8c07747779175149b5","run_id":51545558464,"job_id":159304713217,"artifact_id":17751950057,"artifact_name":"charge-quotient-corrected-scope-51545558464-1","artifact_sha256":"055490c0488ebcd3e08816ef89117a07a98039754259b9643d2d7037cde61f0e","prefix":"p196-extension","verifier_step":"Run the unchanged verifier for the exact added module","binder_step":"Bind the changed-source report without a full-run claim","modules":6459,"groups":496,"endpoints":10978,"selected_modules":1,"selected_projects":1,"selected_endpoints":4,"input_count":6657},"extension_module":"P196.W20ScalarT240.ChargeQuotient","extension_project":"W20ScalarT240ChargeQuotient","new_input_blobs":{"lean/P196/W20ScalarT240/ChargeQuotient.lean":"8a01141be3b6c8598cc94df9f6b4927a79d25ab7","lean/registry.d/W20ScalarT240ChargeQuotient.json":"e3d0f02eeb8dbb5a926c10cf38f125af6419bfcc"},"corrected_registry_blob":"5d60774a36d26722d20946eacbf24e900e12d250","toolchain":"leanprover/lean4:v4.19.0","compiler":"Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)","helpers":{"verify.py":"825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9","lean_source.py":"95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"}}''')
+        ROOT = Path.cwd()
+        REPO = os.environ["GITHUB_REPOSITORY"]
+        assert REPO == "taco-jpg/p196-algorithm"
+        API = "https://api.github.com/repos/" + REPO
+        TOKEN = os.environ["GH_TOKEN"]
+        OUT = Path(os.environ["RUNNER_TEMP"]) / "retained-evidence"
+        OUT.mkdir()
+        def sha256(raw):
+            return hashlib.sha256(raw).hexdigest()
+        def blob_id(raw):
+            return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        def dump(obj):
+            return (json.dumps(obj, indent=2, sort_keys=True) + "\n").encode()
+        def api(path, data=None):
+            body = None if data is None else json.dumps(data).encode()
+            req = urllib.request.Request(API + path, data=body, headers={"Authorization": "Bearer " + TOKEN,
+                "Accept": "application/vnd.github+json", "Content-Type": "application/json",
+                "X-GitHub-Api-Version": "2022-11-28"})
+            with urllib.request.urlopen(req, timeout=120) as response:
+                return json.load(response)
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, request, fp, code, msg, headers, newurl):
+                return None
+        def download(path):
+            request = urllib.request.Request(API + path, headers={"Authorization": "Bearer " + TOKEN,
+                "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+            try:
+                with urllib.request.build_opener(NoRedirect).open(request, timeout=120) as response:
+                    return response.read()
+            except urllib.error.HTTPError as error:
+                assert error.code in (301, 302, 303, 307, 308)
+                target = error.headers["Location"]
+                parsed = urllib.parse.urlparse(target)
+                assert parsed.scheme == "https" and parsed.hostname
+                # The signed storage request deliberately carries no GitHub authorization.
+                with urllib.request.urlopen(target, timeout=180) as response:
+                    return response.read()
+        def put(name, raw):
+            result = api("/git/blobs", {"encoding": "base64", "content": base64.b64encode(raw).decode()})
+            assert result["sha"] == blob_id(raw)
+            (OUT / name).write_bytes(raw)
+            return {"name": name, "git_blob_sha1": result["sha"], "sha256": sha256(raw), "bytes": len(raw)}
+        def git(*args):
+            return subprocess.check_output(["git", *args])
+        def git_inputs(commit):
+            out = {}
+            for entry in git("ls-tree", "-rz", commit, "--", "lean").split(b"\0"):
+                if not entry:
+                    continue
+                metadata, raw_path = entry.split(b"\t", 1)
+                path = raw_path.decode()
+                if ".lake" not in Path(path).parts and (path.endswith((".lean", ".json", ".toml")) or Path(path).name == "lean-toolchain"):
+                    assert metadata.split()[1] == b"blob", path
+                    out[path] = metadata.split()[2].decode()
+            return out
+        
+        assert git("rev-parse", "HEAD").decode().strip() == C["extension"]["source_commit"]
+        subprocess.run(["git", "merge-base", "--is-ancestor", C["baseline"]["source_commit"], C["extension"]["source_commit"]], check=True)
+        changed = {p.decode() for p in git("diff", "--name-only", "-z", C["baseline"]["source_commit"], C["extension"]["source_commit"]).split(b"\0") if p}
+        assert changed == set(C["new_input_blobs"]) | {".github/workflows/organization-charge-quotient-corrected-scope.yml"}
+        current_inputs, current_sources = {}, {}
+        for directory, dirs, names in os.walk(ROOT / "lean"):
+            dirs[:] = [d for d in dirs if d != ".lake"]
+            for name in names:
+                if not (name.endswith((".lean", ".json", ".toml")) or name == "lean-toolchain"):
+                    continue
+                path = Path(directory) / name
+                assert path.is_file() and not path.is_symlink(), str(path)
+                relative = path.relative_to(ROOT).as_posix()
+                raw = path.read_bytes()
+                current_inputs[relative] = blob_id(raw)
+                if relative.startswith("lean/P196/") and relative.endswith(".lean"):
+                    current_sources[relative[5:-5].replace("/", ".")] = sha256(raw)
+        assert current_inputs == git_inputs(C["extension"]["source_commit"])
+        assert current_inputs["lean/registry.d/W20ScalarPairing.json"] == C["corrected_registry_blob"]
+        assert {p: current_inputs[p] for p in C["new_input_blobs"]} == C["new_input_blobs"]
+        assert (ROOT / "lean/lean-toolchain").read_text().strip() == C["toolchain"]
+        assert {n: sha256((ROOT/"tools"/n).read_bytes()) for n in C["helpers"]} == C["helpers"]
+        registry = json.loads((ROOT/"lean/registry.json").read_bytes())
+        for path in sorted((ROOT/"lean/registry.d").glob("*.json")):
+            fragment = json.loads(path.read_bytes())
+            assert not set(fragment) & set(registry["projects"])
+            registry["projects"].update(fragment)
+        assert len(set(registry["allowed_axioms"])) == len(registry["allowed_axioms"])
+        base_inputs = git_inputs(C["baseline"]["source_commit"])
+        assert {p: current_inputs[p] for p in base_inputs} == base_inputs
+        assert set(current_inputs) - set(base_inputs) == set(C["new_input_blobs"])
+        base_sources = {m: h for m, h in current_sources.items() if m != C["extension_module"]}
+        base_registry = copy.deepcopy(registry)
+        del base_registry["projects"][C["extension_project"]]
+        manifest = {"schema": 1, "kind": "retained-full-and-changed-report-artifact-validation",
+            "status": "incomplete", "collector_commit": os.environ["GITHUB_SHA"],
+            "collector_run_id": int(os.environ["GITHUB_RUN_ID"]), "collector_run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+            "performs_lean_compilation": False, "performs_kernel_replay": False,
+            "source_inputs_unchanged": True, "original_postprocessing_failure":
+            "Both original verifier steps succeeded. Their separate binders compared the same allowed-axiom set in different list orders.",
+            "allowed_axiom_semantics": "Exact set equality plus duplicate rejection; no axiom added or removed.",
+            "results": {}, "preserved": {}}
+        for role in ("baseline", "extension"):
+            spec = C[role]
+            run = api("/actions/runs/" + str(spec["run_id"]))
+            assert run["head_sha"] == spec["source_commit"] and run["status"] == "completed"
+            assert run["conclusion"] == "failure" and run["run_attempt"] == 1
+            jobs = api("/actions/runs/" + str(spec["run_id"]) + "/jobs?per_page=100")["jobs"]
+            matches = [j for j in jobs if j["id"] == spec["job_id"]]
+            assert len(matches) == 1
+            job = matches[0]
+            assert job["status"] == "completed" and job["conclusion"] == "failure"
+            steps = {step["name"]: step for step in job["steps"]}
+            assert steps[spec["verifier_step"]]["conclusion"] == "success"
+            assert steps[spec["binder_step"]]["conclusion"] == "failure"
+            assert [s["name"] for s in job["steps"] if s["conclusion"] == "failure"] == [spec["binder_step"]]
+            artifact = api("/actions/artifacts/" + str(spec["artifact_id"]))
+            assert artifact["workflow_run"]["id"] == spec["run_id"]
+            assert artifact["workflow_run"]["head_sha"] == spec["source_commit"]
+            assert artifact["name"] == spec["artifact_name"] and not artifact["expired"]
+            assert artifact["digest"] == "sha256:" + spec["artifact_sha256"]
+            archive_raw = download("/actions/artifacts/" + str(spec["artifact_id"]) + "/zip")
+            assert sha256(archive_raw) == spec["artifact_sha256"] and len(archive_raw) == artifact["size_in_bytes"]
+            prefix = spec["prefix"]
+            member_names = {prefix + ".json", prefix + "-inputs.json", prefix + ".log"}
+            with zipfile.ZipFile(io.BytesIO(archive_raw)) as archive:
+                assert set(archive.namelist()) == member_names and len(archive.infolist()) == 3
+                assert all(not info.is_dir() and info.file_size < 100 * 1024 * 1024 for info in archive.infolist())
+                raw_members = {name: archive.read(name) for name in member_names}
+            raw = raw_members[prefix + ".json"]
+            report = json.loads(raw)
+            identity = json.loads(raw_members[prefix + "-inputs.json"])
+            log = raw_members[prefix + ".log"]
+            inputs = base_inputs if role == "baseline" else current_inputs
+            sources = base_sources if role == "baseline" else current_sources
+            reg = base_registry if role == "baseline" else registry
+            assert len(inputs) == spec["input_count"] and len(sources) == spec["modules"]
+            input_fp = sha256(json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode())
+            registry_fp = sha256(json.dumps(reg, sort_keys=True).encode())
+            source_fp = sha256(json.dumps({"modules": sources, "registry": registry_fp, "toolchain": C["toolchain"]}, sort_keys=True).encode())
+            assert identity["status"] == "source-identity-only"
+            assert identity["checked_out_commit"] == spec["source_commit"]
+            assert identity["input_git_blob_sha1"] == inputs and identity["source_modules_sha256"] == sources
+            assert identity["input_count"] == len(inputs) and identity["inputs_fingerprint_sha256"] == input_fp
+            assert identity["registry_sha256"] == registry_fp and identity["source_tree_sha256"] == source_fp
+            assert identity["lean_git_tree"] == git("rev-parse", spec["source_commit"] + ":lean").decode().strip()
+            assert identity["verification_tools_sha256"] == C["helpers"]
+            assert identity["working_copy_matches_pinned_git_tree"] is True
+            if role == "baseline":
+                assert input_fp == spec["expected_input_fingerprint"]
+            assert report["status"] == "passed" and report["mode"] == spec["mode"] and report["errors"] == []
+            assert report["source_commit"] == spec["source_commit"]
+            assert report["source_modules_sha256"] == sources
+            assert report["registry_sha256"] == registry_fp and report["source_tree_sha256"] == source_fp
+            assert report["verification_script_sha256"] == C["helpers"]["verify.py"]
+            assert report["verification_support_sha256"] == {"lean_source.py": C["helpers"]["lean_source.py"]}
+            assert report["toolchain"] == C["toolchain"] and report["compiler_version"] == C["compiler"]
+            assert set(report["phases"]) == {"rules", "build", "kernel_replay", "axioms"}
+            assert all(phase["status"] == "passed" and not phase.get("errors", []) for phase in report["phases"].values())
+            assert report["phases"]["build"]["returncode"] == 0
+            expected_modules = set(sources) if role == "baseline" else {C["extension_module"]}
+            expected_projects = set(reg["projects"]) if role == "baseline" else {C["extension_project"]}
+            assert set(report["requested_build_modules"]) == expected_modules
+            assert len(report["requested_build_modules"]) == spec["selected_modules"]
+            assert report["phases"]["build"]["selected_module_count"] == spec["selected_modules"]
+            replay = report["phases"]["kernel_replay"]
+            assert replay["module_count"] == spec["selected_modules"] and replay["incomplete_count"] == 0
+            assert set(replay["accepted_module_keys"]) == expected_modules
+            assert all(re.fullmatch(r"[0-9a-f]{64}", key) for key in replay["accepted_module_keys"].values())
+            assert replay["accepted_unchanged_count"] + replay["requested_replay_count"] == len(expected_modules)
+            assert set(report["allowed_axioms"]) == set(reg["allowed_axioms"])
+            assert len(set(report["allowed_axioms"])) == len(report["allowed_axioms"])
+            assert report["allowed_axioms"] != reg["allowed_axioms"], "Original ordering-only failure no longer matches retained data"
+            assert set(report["requested_audit_projects"]) == expected_projects == set(report["endpoint_audits"])
+            assert len(report["requested_audit_projects"]) == spec["selected_projects"]
+            assert report["registered_projects"] == len(reg["projects"]) == spec["groups"]
+            assert report["registered_endpoint_entries"] == sum(len(p["endpoints"]) for p in reg["projects"].values()) == spec["endpoints"]
+            checked = 0
+            for name in expected_projects:
+                endpoints = reg["projects"][name]["endpoints"]
+                audit = report["endpoint_audits"][name]
+                assert len(audit["requested"]) == len(endpoints)
+                assert set(audit["requested"]) == set(endpoints) == set(audit["observed_axioms"])
+                assert all(set(axioms) <= set(reg["allowed_axioms"]) for axioms in audit["observed_axioms"].values())
+                checked += len(endpoints)
+            assert checked == spec["selected_endpoints"] == report["phases"]["axioms"]["endpoint_entries_checked"]
+            if role == "extension":
+                assert report["base"] == spec["base_commit"] == C["baseline"]["source_commit"]
+            marker = "ALL CHECKS PASSED" if role == "baseline" else "ALL CHECKS PASSED (changed files only, against " + spec["base_commit"] + ")"
+            assert log.decode().splitlines().count(marker) == 1
+            job_log = download("/actions/jobs/" + str(spec["job_id"]) + "/logs")
+            text = job_log.decode()
+            assert 'File "<stdin>", line 25, in <module>' in text and "AssertionError" in text
+            assert any(line.endswith("Z " + marker) for line in text.splitlines())
+            raw_preserved = {name: put(role + "-" + name, data) for name, data in sorted(raw_members.items())}
+            raw_preserved["artifact_zip"] = put(role + "-artifact.zip", archive_raw)
+            raw_preserved["job_log"] = put(role + "-job.log", job_log)
+            original_metadata = {"run": run, "job": job, "artifact": artifact}
+            raw_preserved["original_metadata"] = put(role + "-original-metadata.json", dump(original_metadata))
+            manifest["preserved"][role] = raw_preserved
+            manifest["results"][role] = {"status": "passed", "report_mode": report["mode"],
+                "source_commit": spec["source_commit"], "source_base_commit": report.get("base"),
+                "run_id": spec["run_id"], "job_id": spec["job_id"], "artifact_id": spec["artifact_id"],
+                "original_run_conclusion": run["conclusion"], "original_job_conclusion": job["conclusion"],
+                "original_verifier_step_conclusion": "success", "original_binder_step_conclusion": "failure",
+                "artifact_binding_revalidated": True, "artifact_zip_sha256": sha256(archive_raw),
+                "report_sha256": sha256(raw), "original_identity_sha256": sha256(raw_members[prefix + "-inputs.json"]),
+                "verification_log_sha256": sha256(log), "job_log_sha256": sha256(job_log),
+                "input_count": len(inputs), "input_fingerprint_sha256": input_fp, "source_tree_sha256": source_fp,
+                "registry_sha256": registry_fp, "all_source_modules": len(sources), "all_registry_groups": len(reg["projects"]),
+                "all_endpoint_entries": spec["endpoints"], "selected_build_modules": len(expected_modules),
+                "audited_projects": len(expected_projects), "audited_endpoint_entries": checked,
+                "accepted_cached_replay_keys": replay["accepted_unchanged_count"], "fresh_replays": replay["requested_replay_count"],
+                "all_phases_passed": True, "exact_completion_marker": marker, "compiler_version": report["compiler_version"],
+                "report_allowed_axioms": report["allowed_axioms"], "registry_allowed_axioms": reg["allowed_axioms"],
+                "verification_tools_sha256": C["helpers"],
+                "observed_runner_memory_bytes": identity["observed_runner_memory_bytes"]}
+        
+        # Preserve additional completed package artifacts for the independent archive auditor.
+        # This block validates transport and immutable object identity only, not proof coverage.
+        archive_targets = json.loads(r'''[{"id":17751200488,"name":"archive-package-K7C012","sha256":"97972405c7ecea2f64c6a49c5f36657b46eb33d95cb2a2ff15a4c13b37126457"},{"id":17749778541,"name":"archive-package-K7C013","sha256":"0933d684c30d7a49729394474e8aa1c13e18b420c6dc523642050232a0a19ef0"},{"id":17749289933,"name":"archive-package-K7C014","sha256":"0846808318e06c92baf037fe7a66f7f912fd5fcf2832d0de344cb22544741f24"}]''')
+        manifest["archive_artifacts"] = []
+        for target in archive_targets:
+            metadata = api("/actions/artifacts/" + str(target["id"]))
+            assert metadata["name"] == target["name"] and not metadata["expired"]
+            assert metadata["workflow_run"]["id"] == 51531667591
+            assert metadata["workflow_run"]["head_sha"] == "8f74b0faa15016e999e880152963ba12d4020610"
+            assert metadata["digest"] == "sha256:" + target["sha256"]
+            data = download("/actions/artifacts/" + str(target["id"]) + "/zip")
+            assert sha256(data) == target["sha256"] and len(data) == metadata["size_in_bytes"]
+            names = {"archive-preparation.json", "verification.json", "verification.log", "receipt.json", "runner-resources.json"}
+            with zipfile.ZipFile(io.BytesIO(data)) as package_archive:
+                assert set(package_archive.namelist()) == names and len(package_archive.infolist()) == 5
+                assert all(not info.is_dir() and info.file_size < 100 * 1024 * 1024 for info in package_archive.infolist())
+                members = {name: put(target["name"] + "-" + name, package_archive.read(name)) for name in sorted(names)}
+            manifest["archive_artifacts"].append({"status":"artifact-bytes-bound-only","package_artifact":target["name"],
+                "artifact_id":target["id"],"run_id":51531667591,"source_commit":metadata["workflow_run"]["head_sha"],
+                "zip_sha256":sha256(data),"zip_bytes":len(data),"members":members,
+                "proof_receipt_validation":"Pending independent archive auditor; no compilation claim is made by extraction."})
+        
+        manifest["status"] = "passed"
+        manifest["composition"] = {"mode": "full-plus-one-changed-extension", "single_full_execution_of_latest_tree": False,
+            "modules": len(current_sources), "groups": len(registry["projects"]), "endpoint_entries": sum(len(p["endpoints"]) for p in registry["projects"].values()),
+            "input_count": len(current_inputs), "prior_sources_unchanged": True, "prior_registry_contracts_unchanged": True,
+            "new_modules": [C["extension_module"]], "new_groups": [C["extension_project"]]}
+        manifest_record = put("retained-evidence-manifest.json", dump(manifest))
+        print("RETAINED_EVIDENCE_MANIFEST " + json.dumps(manifest_record, sort_keys=True))
+        print(json.dumps({"status": "passed", "collector_performed_lean_compilation": False, "results": manifest["results"], "composition": manifest["composition"]}, sort_keys=True))
+        
+        PY
+    - name: Preserve collected evidence
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: retained-scope-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/retained-evidence
+        if-no-files-found: error
+        retention-days: 30
