@@ -11,6 +11,39 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 16000000
 
+/-- A small exact bridge for one scalar pair emission. -/
+private theorem neighbour_emission_mod (v a b y : Nat)
+    (h : y+10*((v+a)/10+(v+b)/10) = 2*v+a+b) :
+    y = (v+a)%10+(v+b)%10 := by
+  omega
+
+/-- All 272 cases of the two markers, bounded neighbour and three inward bits. -/
+private theorem marker_neighbour_finite :
+    ∀ (s : Fin 2) (E : Fin 17) (delta epsilon zeta : Fin 2),
+      let x : Nat := if s.val = 0 then 4 else 7
+      let alpha := (E.val+delta.val)/10
+      let H := 2*x+1+alpha
+      let H1 := E.val%10+(E.val+delta.val)%10
+      let beta := (H1+epsilon.val)/10
+      let b0 := H/10
+      let K := H%10+(H+beta)%10
+      let K1 := (H1+b0)%10+(H1+epsilon.val)%10
+      let gamma := (K1+zeta.val)/10
+      let c0 := K/10
+      let M := K%10+(K+gamma)%10
+      let M1 := (K1+c0)%10+(K1+zeta.val)%10
+      x ≤ E.val →
+      (H+beta)/10 = 1 →
+      (K+gamma)/10 = 1 →
+      M ≤ 9 → M1 ≤ 9 →
+      (x = 4 →
+        alpha = 0 ∧ beta = 1 ∧ gamma = 1 ∧ H = 9 ∧ K = 9 ∧ M = 9 ∧
+        (E.val = 4 ∨ E.val = 7 ∨ E.val = 8)) ∧
+      (x = 7 →
+        E.val = 7 ∨ E.val = 8 ∨ E.val = 9 ∨ E.val = 10 ∨
+        E.val = 12 ∨ E.val = 13 ∨ E.val = 14 ∨ E.val = 15) := by
+  decide
+
 /-- Necessary next-coefficient restrictions from two consecutive actual
 columns in each of the three nongrowth layers. In the marker-four case,
 the target high ports and all three marker outputs are forced. -/
@@ -45,23 +78,33 @@ theorem marker_neighbour_restrictions
   rcases hsource_high with ⟨hsourceH, hsourceK⟩
   rcases hemissions with ⟨hH, hH1, hK, hK1, hM, hM1⟩
   rcases hsmall with ⟨hm, hm1⟩
-  constructor
-  · intro hx4
-    have hforced :
-        alpha = 0 ∧ beta = 1 ∧ gamma = 1 ∧ H = 9 ∧ K = 9 ∧ M = 9 := by
-      omega
-    have hnext : E = 4 ∨ E = 7 ∨ E = 8 := by
-      omega
-    rcases hforced with ⟨ha, hb, hc, hH9, hK9, hM9⟩
-    exact ⟨ha, hb, hc, hH9, hK9, hM9, hnext⟩
-  · intro hx7
-    have hne11 : E ≠ 11 := by
-      intro he
-      omega
-    have hne16 : E ≠ 16 := by
-      intro he
-      omega
-    omega
+  have hH1mod : H1 = E%10+(E+delta)%10 := by
+    simpa only [Nat.add_zero] using neighbour_emission_mod E 0 delta H1
+      (by simpa only [hfa0, hba, Nat.add_zero] using hH1)
+  have hKmod : K = H%10+(H+beta)%10 := by
+    simpa only [Nat.add_zero] using neighbour_emission_mod H 0 beta K
+      (by simpa only [hfb0, hsourceH, Nat.add_zero] using hK)
+  have hK1mod : K1 = (H1+b0)%10+(H1+epsilon)%10 :=
+    neighbour_emission_mod H1 b0 epsilon K1
+      (by simpa only [hfb1, hbb] using hK1)
+  have hMmod : M = K%10+(K+gamma)%10 := by
+    simpa only [Nat.add_zero] using neighbour_emission_mod K 0 gamma M
+      (by simpa only [hfc0, hsourceK, Nat.add_zero] using hM)
+  have hM1mod : M1 = (K1+c0)%10+(K1+zeta)%10 :=
+    neighbour_emission_mod K1 c0 zeta M1
+      (by simpa only [hfc1, hbg] using hM1)
+  have hselect : ∃ s : Fin 2, (if s.val = 0 then 4 else 7) = x := by
+    rcases hx with hx4 | hx7
+    · exact ⟨0, by simpa using hx4.symm⟩
+    · exact ⟨1, by simpa using hx7.symm⟩
+  obtain ⟨s, hs⟩ := hselect
+  have ht := marker_neighbour_finite s
+    ⟨E, Nat.lt_succ_iff.mpr hEhi⟩ ⟨delta, Nat.lt_succ_iff.mpr hdelta⟩
+    ⟨epsilon, Nat.lt_succ_iff.mpr hepsilon⟩ ⟨zeta, Nat.lt_succ_iff.mpr hzeta⟩
+  dsimp only at ht
+  simp only [hs, ← hba, ← hH, ← hH1mod, ← hbb, ← hfb0, ← hKmod,
+    ← hK1mod, ← hbg, ← hfc0, ← hMmod, ← hM1mod] at ht
+  exact ht hElo hsourceH hsourceK hm hm1
 
 #print axioms marker_neighbour_restrictions
 
