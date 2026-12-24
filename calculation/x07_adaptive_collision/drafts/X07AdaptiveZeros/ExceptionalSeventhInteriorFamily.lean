@@ -52,10 +52,10 @@ def growth : Nat → Nat
   | 5 => 0
   | _ => 1
 
-def row (t : Nat) : Row :=
+def row (t : Nat) : PaperX07Renewal.Row :=
   ⟨left t,[9],[9],tail t,middle t,growth t⟩
 
-def edge : Nat → Edge
+def edge : Nat → PaperX07Renewal.Edge
   | 0 => ⟨⟨0,1,0,true⟩,⟨0,1,0,true⟩,⟨0,1,0,true⟩,⟨0,1,0,true⟩,
       ⟨0,1,3,true⟩,[0,0,0,0,0,0,0,0,0,0,1,1,1],[1],[1],
       [0,1],[6,9],some 11⟩
@@ -107,33 +107,32 @@ theorem row_orbit (t k : Nat) (ht : t≤6) :
   | succ t ih =>
       rw [orbit_succ,ih (by omega),(row_step t k (by omega)).2]
 
+private theorem nines_suffix (a b : Nat) (T : List Nat) :
+    List.replicate a 9 ++ (List.replicate b 9 ++ T)=
+      List.replicate (a+b) 9 ++ T := by
+  rw [←List.append_assoc,List.replicate_append_replicate]
+
 private theorem final_half (k : Nat) :
     half (row 6) (List.replicate k false)=
       half (PaperX07ShortReturns.shortRow 2) (List.replicate (k+13) false) := by
   unfold half
   rw [blocks_nines,PaperX07ShortReturns.short_blocks]
-  have h9 : List.replicate 12 9 ++
-      (List.replicate k 9 ++ List.replicate 2 9)=
-      List.replicate 1 9 ++ List.replicate (k+13) 9 := by
-    simp only [←List.append_assoc,List.replicate_append_replicate]
-    congr 1
-    omega
   change [10] ++ (List.replicate 12 9 ++
       (List.replicate k 9 ++ (List.replicate 2 9 ++ [8])))=
       [10] ++ (List.replicate 1 9 ++ (List.replicate (k+13) 9 ++ [8]))
-  simpa only [List.append_assoc] using
-    congrArg (fun D : List Nat => [10] ++ (D ++ [8])) h9
+  rw [nines_suffix k 2 [8],nines_suffix 12 (k+2) [8],
+    nines_suffix 1 (k+13) [8]]
+  rw [show 12+(k+2)=1+(k+13) by omega]
 
 theorem final_word (k : Nat) :
     rowWord 6 k=PaperX07ShortReturns.rowWord 2 (k+13) := by
-  unfold rowWord PaperX07ShortReturns.rowWord word
-  simpa only [final_half]
+  exact congrArg (fun D : List Nat => D ++ ([18] ++ D.reverse)) (final_half k)
 
 theorem final_value (k : Nat) :
     val 10 (rowWord 6 k)=val 10 (W 10 (k+15)) := by
   rw [final_word,PaperX07ShortReturns.final_value,W_value]
   rw [show k+13+4=(k+15)+2 by omega,show k+13+2=k+15 by omega]
-  ac_rfl
+  exact Nat.mul_comm _ _
 
 theorem ordinary_raw_orbit (t k : Nat) (ht : t≤6) :
     Lychrel196.orbit (val 10 (rowWord 0 k)) t=val 10 (rowWord t k) := by
@@ -229,7 +228,6 @@ theorem source_admissible (k : Nat) :
       rw [source_half_length,Nat.sub_self]
       rfl
     rw [hc]
-    decide
 
 theorem source_not_palindrome (k n : Nat) (d : Nat → Nat)
     (hc : DecimalDigits.Canonical n d (rowWord 0 k).length)
@@ -302,3 +300,4 @@ theorem unbounded_zero_distance (C : Nat) :
 #print axioms source_realized
 #print axioms unbounded_zero_distance
 end X07AdaptiveZeros.ExceptionalSeventhInteriorFamily
+
