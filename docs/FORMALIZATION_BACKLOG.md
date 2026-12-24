@@ -8,15 +8,15 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,765 research/guide documents and 736 plain-text records; 2,352 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,770 research/guide documents and 737 plain-text records; 2,358 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 34,960 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 34,988 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 Review flags such as “remaining” are not semantic judgments. Explicit source reviews can establish that a phrase is only a scope restriction. A registered theorem remains limited to its exact hypotheses and conclusion.
 
 ## Queue overview
 
-Each of the **2,352 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
+Each of the **2,358 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -24,16 +24,16 @@ Each of the **2,352 source records** appears in exactly one section below. These
 | [Claims left unmatched or open by statement audits](#coverage-unformalized-or-unmatched) | 241 |
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 74 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 15 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 268 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 269 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 294 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 112 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 2 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 305 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 309 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 2 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 736 |
-| **[Total](#source-queue)** | **2,352** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 737 |
+| **[Total](#source-queue)** | **2,358** |
 
 ## Status meanings
 
@@ -728,7 +728,7 @@ Each of the **2,352 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 268.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 269.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -758,6 +758,7 @@ Each of the **2,352 source records** appears in exactly one section below. These
 | [calculation/x07_adaptive_collision/BackwardImageZeroWitness.md](<../calculation/x07_adaptive_collision/BackwardImageZeroWitness.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |
 | [calculation/x07_adaptive_collision/TwoPredecessor_Symbolic.md](<../calculation/x07_adaptive_collision/TwoPredecessor_Symbolic.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [PaperX07ShortReturns](RESEARCH_INDEX.md#paperx07shortreturns), [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |
 | [calculation/x07_adaptive_collision/checkpoint39.md](<../calculation/x07_adaptive_collision/checkpoint39.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |
+| [calculation/x07_adaptive_collision/recovery/accepted184/README.md](<../calculation/x07_adaptive_collision/recovery/accepted184/README.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [Agent119EightFamilies](RESEARCH_INDEX.md#agent119eightfamilies) |
 | [calculation/x07_adaptive_collision/verification/accepted119_handoff.md](<../calculation/x07_adaptive_collision/verification/accepted119_handoff.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |
 | [calculation/x07_adaptive_collision/verification/regular_r304_checkpoint2/README.md](<../calculation/x07_adaptive_collision/verification/regular_r304_checkpoint2/README.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |
 | [calculation/x07_adaptive_collision/width_charge_review.md](<../calculation/x07_adaptive_collision/width_charge_review.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |
@@ -1460,7 +1461,7 @@ Each of the **2,352 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 305.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 309.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -1769,6 +1770,10 @@ Each of the **2,352 source records** appears in exactly one section below. These
 | [calculation/x07_adaptive_collision/CHECKPOINT_40.md](<../calculation/x07_adaptive_collision/CHECKPOINT_40.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 | [calculation/x07_adaptive_collision/CHECKPOINT_42.md](<../calculation/x07_adaptive_collision/CHECKPOINT_42.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 | [calculation/x07_adaptive_collision/CHECKPOINT_43.md](<../calculation/x07_adaptive_collision/CHECKPOINT_43.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
+| [calculation/x07_adaptive_collision/recovery/accepted137/README.md](<../calculation/x07_adaptive_collision/recovery/accepted137/README.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
+| [calculation/x07_adaptive_collision/recovery/accepted169/README.md](<../calculation/x07_adaptive_collision/recovery/accepted169/README.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
+| [calculation/x07_adaptive_collision/recovery/accepted171/README.md](<../calculation/x07_adaptive_collision/recovery/accepted171/README.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
+| [calculation/x07_adaptive_collision/verification/regular_padding_checkpoint1/README.md](<../calculation/x07_adaptive_collision/verification/regular_padding_checkpoint1/README.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 
 [Back to queue overview](#queue-overview)
 
@@ -1808,7 +1813,7 @@ Each of the **2,352 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** `plain-text-records`. Individual coverage statuses are retained in the table. **Records:** 736.
+**Record collection:** `plain-text-records`. Individual coverage statuses are retained in the table. **Records:** 737.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2512,6 +2517,7 @@ Each of the **2,352 source records** appears in exactly one section below. These
 | [calculation/renewal_synthesis_20261221/resume_band/ready_files.txt](<../calculation/renewal_synthesis_20261221/resume_band/ready_files.txt>) | plain-text-record-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | No registered counterpart located |
 | [calculation/renewal_synthesis_20261221/resume_certificate/profile_edge_validation.txt](<../calculation/renewal_synthesis_20261221/resume_certificate/profile_edge_validation.txt>) | plain-text-record-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | No registered counterpart located |
 | [calculation/robust_exterior/logs.txt](<../calculation/robust_exterior/logs.txt>) | plain-text-record-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | No registered counterpart located |
+| [calculation/x07_adaptive_collision/excluded/regular_r304_before_palindrome/BeforePalindrome.attempt1.lean.txt](<../calculation/x07_adaptive_collision/excluded/regular_r304_before_palindrome/BeforePalindrome.attempt1.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [PaperBandBudgets](RESEARCH_INDEX.md#paperbandbudgets), [PaperRegularFamily](RESEARCH_INDEX.md#paperregularfamily), [PaperRegularNoReturn](RESEARCH_INDEX.md#paperregularnoreturn), [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |
 | [calculation/x07_adaptive_collision/excluded/regular_step_attempts/attempt3.lean.txt](<../calculation/x07_adaptive_collision/excluded/regular_step_attempts/attempt3.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [PaperBandBudgets](RESEARCH_INDEX.md#paperbandbudgets), [PaperRegularFamily](RESEARCH_INDEX.md#paperregularfamily), [PaperRegularNoReturn](RESEARCH_INDEX.md#paperregularnoreturn), [PaperX07Predecessors](RESEARCH_INDEX.md#paperx07predecessors), [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |
 | [calculation/x07_adaptive_collision/excluded/regular_step_attempts/attempt4.lean.txt](<../calculation/x07_adaptive_collision/excluded/regular_step_attempts/attempt4.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [PaperBandBudgets](RESEARCH_INDEX.md#paperbandbudgets), [PaperRegularFamily](RESEARCH_INDEX.md#paperregularfamily), [PaperRegularNoReturn](RESEARCH_INDEX.md#paperregularnoreturn), [PaperX07Predecessors](RESEARCH_INDEX.md#paperx07predecessors), [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |
 | [calculation/x07_adaptive_collision/verification/gate_51533336776_failure.txt](<../calculation/x07_adaptive_collision/verification/gate_51533336776_failure.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [PaperX07Renewal](RESEARCH_INDEX.md#paperx07renewal), [X07AdaptiveZeros](RESEARCH_INDEX.md#x07adaptivezeros) |

@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **39 compressed files** with **42,382 entries**, of which **42,270 are regular file members**, including **34,960 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **50 compressed files** with **42,568 entries**, of which **42,456 are regular file members**, including **34,988 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -44,10 +44,21 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [calculation/math_v6.zip](<../calculation/math_v6.zip>) | 6 | 0 | 7,908 |
 | [calculation/math_v7.zip](<../calculation/math_v7.zip>) | 34,887 | 34,867 | 240,950,194 |
 | [calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz](<../calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz>) | 1 | 0 | 2,476,099 |
+| [calculation/x07_adaptive_collision/recovery/accepted137/accepted137_delta.zip](<../calculation/x07_adaptive_collision/recovery/accepted137/accepted137_delta.zip>) | 27 | 6 | 5,366,342 |
+| [calculation/x07_adaptive_collision/recovery/accepted137/original137_intake.zip](<../calculation/x07_adaptive_collision/recovery/accepted137/original137_intake.zip>) | 15 | 0 | 3,329,077 |
+| [calculation/x07_adaptive_collision/recovery/accepted169/accepted169_delta.zip](<../calculation/x07_adaptive_collision/recovery/accepted169/accepted169_delta.zip>) | 33 | 1 | 34,713 |
+| [calculation/x07_adaptive_collision/recovery/accepted169/original169_intake.zip](<../calculation/x07_adaptive_collision/recovery/accepted169/original169_intake.zip>) | 15 | 0 | 3,462,328 |
+| [calculation/x07_adaptive_collision/recovery/accepted171/accepted171_delta.zip](<../calculation/x07_adaptive_collision/recovery/accepted171/accepted171_delta.zip>) | 4 | 2 | 9,968 |
+| [calculation/x07_adaptive_collision/recovery/accepted171/accepted171_evidence.zip](<../calculation/x07_adaptive_collision/recovery/accepted171/accepted171_evidence.zip>) | 14 | 0 | 2,522,960 |
+| [calculation/x07_adaptive_collision/recovery/accepted184/accepted184_delta.zip](<../calculation/x07_adaptive_collision/recovery/accepted184/accepted184_delta.zip>) | 42 | 14 | 5,821,310 |
+| [calculation/x07_adaptive_collision/recovery/accepted184/accepted184_evidence.zip](<../calculation/x07_adaptive_collision/recovery/accepted184/accepted184_evidence.zip>) | 14 | 0 | 2,578,131 |
+| [calculation/x07_adaptive_collision/verification/CoupledRegularR304BeforePalindrome/exact_compiled_objects.zip](<../calculation/x07_adaptive_collision/verification/CoupledRegularR304BeforePalindrome/exact_compiled_objects.zip>) | 3 | 0 | 240,928 |
 | [calculation/x07_adaptive_collision/verification/CoupledRegularStepBarrier/source_and_object.zip](<../calculation/x07_adaptive_collision/verification/CoupledRegularStepBarrier/source_and_object.zip>) | 2 | 1 | 427,281 |
 | [calculation/x07_adaptive_collision/verification/NumericCarryCuts/source_object_and_original_receipts.zip](<../calculation/x07_adaptive_collision/verification/NumericCarryCuts/source_object_and_original_receipts.zip>) | 19 | 4 | 184,677 |
+| [calculation/x07_adaptive_collision/verification/ZeroInsertion/exact_local_evidence.zip](<../calculation/x07_adaptive_collision/verification/ZeroInsertion/exact_local_evidence.zip>) | 12 | 3 | 200,416 |
 | [calculation/x07_adaptive_collision/verification/history41/history_local_verification_5472258e.zip](<../calculation/x07_adaptive_collision/verification/history41/history_local_verification_5472258e.zip>) | 73 | 21 | 4,276,130 |
 | [calculation/x07_adaptive_collision/verification/regular_r304_checkpoint2/regular_r304_local_evidence.zip](<../calculation/x07_adaptive_collision/verification/regular_r304_checkpoint2/regular_r304_local_evidence.zip>) | 222 | 67 | 8,450,867 |
+| [calculation/x07_adaptive_collision/verification/regular_r304_initial_nonpal/initial_nonpal_local_evidence.zip](<../calculation/x07_adaptive_collision/verification/regular_r304_initial_nonpal/initial_nonpal_local_evidence.zip>) | 7 | 2 | 98,346 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |
 
 ## Reading the offline math package
