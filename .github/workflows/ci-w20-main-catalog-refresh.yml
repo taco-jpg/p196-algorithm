@@ -1,0 +1,58 @@
+name: Publish checked W20 payload with current catalogs
+on:
+  push:
+    branches:
+      - ci/494839-w20-main-catalog-refresh-51656330207
+    paths:
+      - .github/workflows/ci-w20-main-catalog-refresh.yml
+      - research/checkpoints/494839-w20-main-catalog-refresh/**
+permissions:
+  contents: write
+concurrency:
+  group: w20-accepted50-main-catalog-publication
+  cancel-in-progress: false
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GATE_ROOT: research/checkpoints/494839-w20-main-catalog-refresh
+      INPUTS_SHA256: 7ea66e3469ce3b81fb5df5b592d7e176c6b7b3d76947b6bb4eaa3744d8078cb5
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Authenticate refresh source and bounded fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["GATE_ROOT"])
+          raw = (root / "INPUTS.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == os.environ["INPUTS_SHA256"]
+          cfg = json.loads(raw)
+          for path, pin in cfg["support_files"].items():
+              data = (root / path).read_bytes()
+              assert len(data) == pin["bytes"]
+              assert hashlib.sha256(data).hexdigest() == pin["sha256"]
+              assert hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest() == pin["git_blob"]
+          PY
+          timeout 120s python3 -B "$GATE_ROOT/test_refresh.py" 2>&1 | tee "$RUNNER_TEMP/w20-catalog-refresh-fixtures.log"
+      - name: Refresh only catalogs and publish with exact main lease
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$GATE_ROOT/refresh.py"
+      - name: Preserve actual refresh and publication evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w20-current-main-catalog-refresh-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          path: |
+            ${{ runner.temp }}/w20-main-catalog-refresh
+            ${{ runner.temp }}/w20-catalog-refresh-fixtures.log
