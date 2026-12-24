@@ -1,0 +1,110 @@
+import P196.Actual196NongrowthAdjacency.CanonicalCopyRow
+
+/-!
+Actual column and carry transfer for the same canonical copied row.
+The low carry prefix and shifted high trace reuse accepted Foundation theorems.
+The high copy starts at zero either after a strict zero gap or when an
+adjacent low copy has zero terminal carry. This source is uncompiled.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.CanonicalCopyCarry
+
+open DecimalDigits
+open P196.Actual196NongrowthAdjacency.CanonicalCopyRow
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem copy_low (d : Nat → Nat) (L g i : Nat) (hi : i < L) :
+    copyDigits d L g i = d i := by
+  simp only [copyDigits, hi, if_true]
+
+private theorem copy_high (d : Nat → Nat) (L g i : Nat) (hLg : L ≤ g) :
+    copyDigits d L g (g + i) = d i := by
+  have hnotlow : ¬ g + i < L := by omega
+  have hhigh : g ≤ g + i := by omega
+  have hindex : g + i - g = i := by omega
+  simp only [copyDigits, hnotlow, hhigh, hindex, if_false, if_true]
+
+/-- Both physical copies have exactly the original actual column sums. -/
+theorem column_copies (d : Nat → Nat) (L g : Nat) (hLg : L ≤ g) :
+    ∀ i : Nat, i < L →
+      columnSum (copyDigits d L g) (g + L) i = columnSum d L i ∧
+      columnSum (copyDigits d L g) (g + L) (g + i) = columnSum d L i := by
+  intro i hi
+  have hmirror : L - 1 - i < L := by omega
+  have hlow_reflect : g + L - 1 - i = g + (L - 1 - i) := by omega
+  have hhigh_reflect : g + L - 1 - (g + i) = L - 1 - i := by omega
+  constructor
+  · change copyDigits d L g i + copyDigits d L g (g + L - 1 - i) =
+      d i + d (L - 1 - i)
+    rw [hlow_reflect, copy_low d L g i hi,
+      copy_high d L g (L - 1 - i) hLg]
+  · change copyDigits d L g (g + i) +
+      copyDigits d L g (g + L - 1 - (g + i)) = d i + d (L - 1 - i)
+    rw [hhigh_reflect, copy_high d L g i hLg,
+      copy_low d L g (L - 1 - i) hmirror]
+
+/-- The actual carries agree at every low and high cut, including both
+terminal cuts. Adjacent copies are allowed when the original terminal carry
+is zero; a strict zero gap resets either possible incoming carry. -/
+theorem carry_copies (n : Nat) (d : Nat → Nat) (L g : Nat)
+    (hc : Canonical n d L) (hLg : L ≤ g)
+    (hreset : L < g ∨ carry (columnSum d L) L = 0) :
+    ∀ i : Nat, i ≤ L →
+      carry (columnSum (copyDigits d L g) (g + L)) i =
+        carry (columnSum d L) i ∧
+      carry (columnSum (copyDigits d L g) (g + L)) (g + i) =
+        carry (columnSum d L) i := by
+  let q : Nat → Nat := columnSum d L
+  let qcopy : Nat → Nat := columnSum (copyDigits d L g) (g + L)
+  have hcols : ∀ i : Nat, i < L → qcopy i = q i ∧ qcopy (g + i) = q i :=
+    column_copies d L g hLg
+  have hlow : ∀ i : Nat, i ≤ L → carry qcopy i = carry q i :=
+    FoldedDecimal.carry_congr_upto qcopy q L (fun i hi => (hcols i hi).1)
+  have hcanonical := canonical_copyDigits n d L g hc hLg
+  have hqcopy : ∀ i : Nat, i < g + L → qcopy i ≤ 18 :=
+    columnSum_bounded (copyDigits d L g) (g + L) hcanonical.2.1
+  have hcarry : ∀ i : Nat, i ≤ g + L → carry qcopy i ≤ 1 :=
+    carry_bounded qcopy (g + L) hqcopy
+  have hstart : carry qcopy g = 0 := by
+    by_cases hstrict : L < g
+    · have hgap_notlow : ¬ g - 1 < L := by omega
+      have hgap_nothigh : ¬ g ≤ g - 1 := by omega
+      have hmirror : g + L - 1 - (g - 1) = L := by omega
+      have hL_nothigh : ¬ g ≤ L := by omega
+      have hgap : qcopy (g - 1) = 0 := by
+        change copyDigits d L g (g - 1) +
+          copyDigits d L g (g + L - 1 - (g - 1)) = 0
+        rw [hmirror]
+        simp only [copyDigits, hgap_notlow, hgap_nothigh,
+          Nat.lt_irrefl, hL_nothigh, if_false, Nat.zero_add]
+      have hbound := hcarry (g - 1) (by omega)
+      have hsucc : (g - 1) + 1 = g := by omega
+      have hstep : carry qcopy ((g - 1) + 1) =
+          (qcopy (g - 1) + carry qcopy (g - 1)) / 10 := rfl
+      rw [hsucc, hgap] at hstep
+      omega
+    · have hsame : g = L := by omega
+      have hterminal : carry q L = 0 := by
+        rcases hreset with hbad | hzero
+        · exact False.elim (hstrict hbad)
+        · exact hzero
+      calc
+        carry qcopy g = carry qcopy L := congrArg (carry qcopy) hsame
+        _ = carry q L := hlow L (Nat.le_refl L)
+        _ = 0 := hterminal
+  have hhigh : ∀ i : Nat, i ≤ L → carry qcopy (g + i) = carry q i := by
+    apply FoldedDecimal.forward_trace_unique q (fun i => carry qcopy (g + i)) L
+    · simpa only [Nat.add_zero] using hstart
+    · intro i hi
+      change carry qcopy (g + (i + 1)) = (q i + carry qcopy (g + i)) / 10
+      have hindex : g + (i + 1) = (g + i) + 1 := by omega
+      rw [hindex, carry, (hcols i hi).2]
+  intro i hi
+  exact ⟨hlow i hi, hhigh i hi⟩
+
+#print axioms column_copies
+#print axioms carry_copies
+
+end P196.Actual196NongrowthAdjacency.CanonicalCopyCarry

@@ -1,4 +1,4 @@
-# Eight accepted endpoints; variable-gap continuation
+# Eight accepted endpoints; five copied-history endpoints pending
 
 **P196 remains UNDECIDED.**
 
@@ -16,7 +16,17 @@ PriorElevenDivisibleActual196Boundary (source45d871f5, object9aca4184) excludes 
 
 ## Current research
 
-variable-gap/ contains complete CanonicalSeparatedCopyTransport source (two endpoints, da04c84a), expanded auditc835eeee, independent source/API reviewd700556f, exact inspected APIs, lookup receipt and handoff. The new endpoints remain UNCOMPILED. They compose existing Padded block reversal and canonical bounds with accepted bounded transport. No old decimal machinery or numerical controls are repeated. Original passed report8a128 at source92af supplies exact accepted Padded/LeadingWitness sources and genuine keys. Matching original object/trace transport is being located. Canonical carries/prefixes and actual196 embedding are not automatic consequences.
+Complete source, literal audits, mathematical arguments 和 independent source/API reviews now cover three new modules/five endpoints:
+
+- `variable-gap/CanonicalSeparatedCopyTransport`: canonical separated-copy reversal 和 exact finite first-hit transport (two endpoints).
+- `canonical-copy-row/CanonicalCopyRow`: the explicit copied canonical digit row at exact width `g+L` (one endpoint).
+- `canonical-copy-carry/CanonicalCopyCarry`: both copied column blocks 和 both inclusive carry-cut traces (two endpoints).
+
+The carry theorem requires exactly `L<g OR carry (columnSum d L) L=0`. A strict zero gap resets the high-copy inlet at its last zero column. Adjacent copies require zero original terminal carry. No adjacent overflowing case is claimed. All five endpoints remain UNCOMPILED; the independently reviewed Lean sources are checkpointed outside the verified main tree.
+
+Original Padded/LeadingWitness accepted source/key evidence is already located in report8a128 at source92af. Its original cache was saved by successful verify job159390537147 in run51571338698. Copy-only recovery of exact reachable objects/traces is in preparation; no old proof is being replayed. The accepted bounded-transport dependency already has a complete immutable carrier.
+
+`gate_checkpoint.json` is the current execution record. `checkpoint.json` retains the historical original control-source packet with its later acceptance pointer.
 
 ## Execution continuity
 
