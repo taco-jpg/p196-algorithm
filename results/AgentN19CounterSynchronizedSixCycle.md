@@ -1,4 +1,6 @@
 # Agent N19: nonregular synchronized-counter decimal centres
+
+> **Correction:** distinguish folded half-width from full pairword width. For a full symmetric run of length `k >= 3`, the [independent N19 audit](../reports/audit_2026-10-28/AUDIT_N16-N30.md) gives the sharp guarantee `k-2+gamma`, with actual overflow `gamma`, and a counterexample to an unconditional full-width `k-1` bound. Reuse the corrected scope rather than the ambiguous historical one-cell summary below.
 - **PAPER PROOF (conditional format):** finite-state two-ended carry checker plus eventually periodic Boolean-matrix powers soundly certifies arithmetic edges between folded pairword families `L u^(k-a) J v^(k-b) R`, with a *shared unbounded counter*; a closed guarded edge cycle implies a Lychrel number. No decimal cycle found.
 - **COMPUTED:** explicit decimal six-phase family has bulk clock `(8,16)->(16,14)->(14,10)->(10,2)->(2,4)->(4,8)->(8,16)` and counter lengths `(k,k)->(k-5,k-2)`; all seven proposed exact phase words checked for k=5..200,201,333,500,750,1000,2000, including independent Python bigint checks k=5..20. Universal six-edge identity UNDECIDED.
 - **PAPER PROOF:** any symmetric central run of the six-cycle even pair coefficients loses at most one core cell per step, regardless of outside carries or overflow.

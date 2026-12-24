@@ -1,5 +1,7 @@
 # Sprint agent 01 — Forward abstraction from 196's own orbit
 
+> **Historical run log.** `results/L8scc.log` below is not included in this checkout. The [run script](run_all.sh), [SCC checker](sccchk.c), and [retained result table](results/prefix_table.tsv) remain available. See the [reference audit](../../docs/REFERENCE_AUDIT.md).
+
 Assignment 1: from 196's actual outer-k state, compute the forward-reachable set of the
 k-column abstraction (unknown middle carry = nondeterminism), intersect with each open
 prefix's backward closure / infinite-rank part, report counts and whether branching makes the

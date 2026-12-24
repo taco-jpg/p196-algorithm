@@ -1,4 +1,27 @@
-# Open problems (maintained by the owner; status 2026-10-28)
+# Open problems — current overview
+
+**Updated 2026-12-23. P196 and decimal Lychrel existence remain unresolved.** Read [CURRENT_STATE](docs/CURRENT_STATE.md) for exact hypotheses and supporting endpoint links, and the [research guide](docs/RESEARCH_GUIDE.md) for the role of each family.
+
+| Live obligation | Exact distinction |
+| --- | --- |
+| Resolve the actual orbit of 196 | Prove all-time palindrome avoidance or exhibit a palindrome hit; finite prefixes and residue obstructions do not cover all possible palindromes. |
+| Construct an accepted decimal return certificate | Supply every physical edge, canonical seed, nonpalindrome guard and permanent counter gain for an existing soundness theorem. Conditional implications are already proved. |
+| Complete the N228 assembly | Construct the actual first-228 acceptance premise, including edge 227 to 0. The scalar lap conditions and normalized congruences are necessary, not a feasible seam. |
+| Find a repeatable renewal | The X07 constructions and nonrestart obstructions leave a nondepleting physical composition to be supplied. |
+| Finish exact paper-to-Lean coverage | Use the [central backlog](docs/FORMALIZATION_BACKLOG.md); do not re-formalize an existing endpoint under another name. |
+| Reconcile remaining exterior/centre cases | Preserve each predicate, width, clock, cap and UNKNOWN outcome. The [December synchronization audit](reports/OpenProblemsSync20261223.md) identifies which October tasks were already superseded. |
+
+## Superseded tasks and positive controls
+
+The old E1 key-free exterior task has later period-at-most-32 coverage; do not repeat it unchanged. Several original E2 clocks have been decided; the December audit lists the precise remaining dense streams. The former fixed-q T12 target is excluded in the scoped [T12 no-return result](results/T12NoTemplateReturn.md). Known neutral p11/p12 wires have later [formal no-go certificates](results/MovingWallFormatAndWireNoGo.md). Different formats and explicit exceptions remain separate problems.
+
+The [base-6 Hughes certificate](results/Base6HughesNeutralCycle.md) supplements the historical list of nondecimal controls below. A positive control in another base does not give a decimal instance. Likewise, [N152 accepted seed orbits are disjoint from 196's orbit](results/N152SeedReachability.md), so that route addresses decimal existence separately from P196.
+
+## Historical task list — 2026-10-28
+
+The original list is preserved below for provenance. Its assignments, proposed replay criterion, counts and unfinished-task labels are historical; current status comes from the overview and linked checkpoint above.
+
+### Original October overview
 
 Goal: a reverse-and-add orbit in base 10 that never reaches a palindrome. The proof method is a *certificate*: a
 finite cycle of template-to-template steps, checked once and sound for every length (`lychrel_of_cycle`,

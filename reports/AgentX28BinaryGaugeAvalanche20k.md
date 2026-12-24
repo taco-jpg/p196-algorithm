@@ -1,6 +1,6 @@
 # Agent-X28: binary carry-gauge lift and a 20-step decimal band phase change
 
-**Status.** The carry-coboundary identity and the soundness of the affine symbolic checker have **PAPER PROOF** below. Its concrete 20,000-step run and two independent ordinary-number controls are **COMPUTED**. No Lean proof or infinite decimal Lychrel certificate is claimed.
+**Current coverage.** Section 1's exact carry-coboundary formula, all-length carry history, final carry, canonical input scaling and ordinary one-step numeric bridge are formalized in [PaperCarryBaseChange](../lean/registry.d/PaperCarryBaseChange.json); see the scoped [paper-proof coverage audit](PaperProofCoverage.md). The affine run-length checker semantics retain **PAPER PROOF** status, and the concrete 20,000-step run and independent controls are **COMPUTED**. No infinite decimal Lychrel certificate is claimed. The paper argument below is preserved, with the `k=1` caveat made explicit.
 
 ## 1. A carry-preserving but *not* digit-preserving base change
 
@@ -14,7 +14,7 @@ Indeed `kq+c < B` in the first branch, `kq+c = B-1+c` in the second, and `B <= k
 
 `E_i = k*e_i + (k-1)*(c_{i+1}-c_i)`.
 
-Both output lengths are `L+c_L`. When `c_L=1`, both arithmetic outputs append the *same digit 1*, which is **not** multiplied by `k`. Thus this is a carry coboundary, not a conjugacy of complete orbits; the delta term vanishes exactly at columns where the carry bit is constant. This exact derivative suggests a search representation with a carried binary base word and sparse signed `±(k-1)` shocks at carry transitions. Direct literal binary-digit substitution fails, as documented earlier in `reports/REPORT_209.md` and `reports/REPORT_203.md`; this construction does **not** claim to evade those literal-code obstructions by an infinite embedding.
+Both output lengths are `L+c_L`. When `c_L=1`, both arithmetic outputs append the *same digit 1*, which is **not** multiplied by `k`. Thus this is a carry coboundary, not a conjugacy of complete orbits; for `k>1`, the delta term vanishes exactly at columns where the carry bit is constant; for `k=1`, it vanishes at every column, regardless of carry changes. This exact derivative suggests a search representation with a carried binary base word and sparse signed `±(k-1)` shocks at carry transitions. Direct literal binary-digit substitution fails, as documented earlier in `reports/REPORT_209.md` and `reports/REPORT_203.md`; this construction does **not** claim to evade those literal-code obstructions by an infinite embedding.
 
 For `b=2,k=9,B=10`, start with the known binary-family word `W_r=10(1^r)01(0^r)` (`r>=2`) and apply the digit lift: `N_r=90(9^r)09(0^r)`. The first binary carry word changes from 0 to 1 at column `r` and back from 1 to 0 at column `2r+2` (low-first indices). Exactly those two columns generate the `+8` and `-8` changes in the first lifted decimal successor relative to nine times the binary output digits. A localized first-step deviation does not imply that the decimal and binary pairword dynamics will remain conjugate.
 

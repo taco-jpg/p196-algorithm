@@ -1,5 +1,7 @@
 # Decimal Lychrel existence: where things stand (2026-11-10)
 
+> **Open-cell status update (2026-12-23).** Historical open-word lists below are superseded by [UniformBandOpenCellsStatus](../results/UniformBandOpenCellsStatus.md): among the 54 capped period-at-most-32 census words, only `(01)^16` remains open for the stated 9-wire/uniform-band question. The closures of the other named cells retain their computed premise (B); this update does not extend them to unrelated nonuniform bands or larger periods. Original results and historical counts are preserved.
+
 A self-contained status report for a reader who starts from zero. **Nothing here proves that a decimal Lychrel number
 exists, and nothing is claimed about 196.** Labels: LEAN-VERIFIED / COMPUTED / PAPER PROOF / UNDECIDED. Each item
 says where it lives: *[main]* = already on `main` before this report; *[round NN]* = computed in rounds 12-14

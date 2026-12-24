@@ -4,6 +4,12 @@
 taken at the stop of the run on 2026-11-09 10:39 UTC. Nothing in this note is Lean-verified. The code is in
 `calculation/lychrel196_v10.zip`; the data is in `calculation/paper/data/`.
 
+**Source paths.** The `tools/` paths and reproduction commands below are relative to
+`lychrel196_v10/` after extracting [the v10 source archive](../lychrel196_v10.zip),
+not to this repository's root `tools/` directory. That archive contains
+`tools/ref.c`, `tools/mod9.c`, `tools/isf.c`, and `tools/crosscheck.sh`.
+The [run data](data/) remain beside this draft.
+
 ## Abstract
 
 We describe an exact engine that iterates the reverse-and-add map `N → N + rev(N)` on the number 196 and the

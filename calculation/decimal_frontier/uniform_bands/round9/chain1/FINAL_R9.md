@@ -1,5 +1,7 @@
 # Round 9 — final report (chain 1 at P = 72, 88, 96; chain 8)
 
+> **Historical output paths.** The `results/r9/` directory mentioned below was a run-output location and is not included as a standalone directory in this checkout. The programs and control scripts remain beside this report. See the [reference audit](../../../../../docs/REFERENCE_AUDIT.md) for the distinction between preserved source and unavailable run output.
+
 Labels: COMPUTED / UNDECIDED only. A finite replay is not a certificate. "Height" = number of reach edges = width of the Agent120 B-cycle.
 Studio run dir `~/p196_run/r9/` (sources, logs, window bitsets `win/`); copies of sources and logs in `results/r9/` here.
 Repo `~/p196_repo` was only pulled (now 4a490bab); nothing tracked was changed, nothing pushed.

@@ -4,6 +4,11 @@ Auditor: Claude (Sonnet 5.5), 2026-10-28. Repo untouched (git status clean; noth
 All my files: `/tmp/claude-0/-home-claude/61279d55-9bc5-5e58-836c-ca6225d98f6f/scratchpad/audit/F/` (logs `run*.log`, `indep/` = my independent programs, `lean/` = Lean files).
 Resource rules: one process at a time, `nice -n 10`, every run < 3 min. Final Lean clean build: 174 s, peak RSS 3.08 GB (one file at a time). **Disclosure:** during Lean development two early single-file attempts (an in-kernel BFS version) grew to 5.3 GB / 5.2 GB RSS and were OOM-killed by the container (exceeding the 4 GB guideline); they were discarded and the design was changed (data tables + split files).
 
+**Current source paths.** The historical scratch paths below are not checkout paths.
+The registered data modules are now [F1Data.lean](../../lean/P196/F1Semigroup/F1Data.lean)
+and [F1MinData.lean](../../lean/P196/F1Semigroup/F1MinData.lean).
+The original audit text and its resource measurements are preserved.
+
 ## 0. Two things to know before reading the verdicts
 
 1. **Naming clash.** All four `Agent9F1*` results (and Agent12ForbiddenNecklaces32) are about the *filter* "F1" of `exterior_census/EXTERIOR.md` section 2.1 (the 18-state first-coordinate NFA, a necessary condition on an overflow word). They are NOT about OPEN_PROBLEMS task **F1 "New formats"** (templates with two bands / quasi-periodic centre + Lean soundness theorem + a control base). Nothing here is a new format, and nothing here moves toward a base-10 certificate.

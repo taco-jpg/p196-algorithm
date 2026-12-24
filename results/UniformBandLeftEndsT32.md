@@ -1,5 +1,7 @@
 # UniformBandLeftEndsT32
 
+> **Open-cell status update (2026-12-23).** Historical open-word lists below are superseded by [UniformBandOpenCellsStatus](UniformBandOpenCellsStatus.md): among the 54 capped period-at-most-32 census words, only `(01)^16` remains open for the stated 9-wire/uniform-band question. The closures of the other named cells retain their computed premise (B); this update does not extend them to unrelated nonuniform bands or larger periods. Original results and historical counts are preserved.
+
 **Claim (COMPUTED under premise (B) of ReachDiskRounds6to8, plus PAPER PROOF for two cells; 2026-11-02).** No decimal periodic left
 end whose combined period T = lcm(left-end period, band period) is <= 32 (every binary overflow clock, every height) carries a uniform absorbing band.
 - All cells except three: `ReachDiskRounds6to8` and `UniformBandLeftEndsT24`.

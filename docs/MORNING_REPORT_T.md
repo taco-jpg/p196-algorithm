@@ -1,5 +1,7 @@
 # Morning Report T — 2026-10-29 06:59 UTC
 
+> **Historical checkpoint: 2026-10-29.** The proof obligations and task priorities below are preserved for provenance. Later results, including [T12NoTemplateReturn](../results/T12NoTemplateReturn.md), supersede the fixed-q T* construction target in their stated scope. Start with [CURRENT_STATE](CURRENT_STATE.md); this report is not evidence that its old open tasks are still open.
+
 Status: **UNDECIDED.** No base-10 all-time certificate exists in the current evidence; no ALERT is warranted.
 
 **Proven (PAPER PROOF, scoped).** S40 proves that every canonical decimal source whose pairword begins with the rooted 99-coefficient prefix B34 ++ W9^7 ++ W9[:2] is non-palindromic at every state t=0..120, with the exact overflow clock (100010001000)^10. Every T* source with q>=8 has this prefix, so the one-epoch non-palindrome guard is already closed. Canonical pairword realization has a separate explicit criterion: positive first coefficient and, for odd word length, an even midpoint coefficient. S12/S20 give all-width mod-101 and mod-81 carry constraints, but these are necessary conditions, not a return. The Q39 mod-11 gates apply only to odd-length palindromic centres; even-length centres must remain eligible.

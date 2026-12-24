@@ -1,0 +1,100 @@
+# References, source paths, and historical material
+
+This page records the reference repairs made during the 2026-12-23 organization
+of the repository. The maintained check is:
+
+```bash
+python3 tools/check_references.py --check
+```
+
+The checker covers tracked and new, non-ignored Markdown files, including the
+generated research indexes. It checks relative file/directory targets, Markdown
+heading fragments, explicit HTML ids, and source-line anchors. Code examples and
+TeX mathematics are not interpreted as hyperlinks. External URLs are counted;
+this command does not claim that every external website is reachable.
+
+## Repairs and consolidation
+
+- Nine links in the historical reports now resolve relative to their containing
+  documents instead of incorrectly looking for a nested `reports/lean/` or
+  `reports/calculation/` directory.
+- Escaped Markdown delimiters in twelve reports and result notes were repaired,
+  restoring readable source paths and executable reproduction-code blocks.
+- The ProofWiki citation in the [AA51 report](../calculation/new_structures/AA51/REPORT.md)
+  now uses the verified article path ending in `Reverse-and-Add_Process`.
+- The duplicate round-11 proof now points to the
+  [canonical exterior-census proof](../calculation/decimal_frontier/exterior_census/three_divides_r/PROOF.md).
+  Its [historical location](../calculation/decimal_frontier/round11/periods33to48/three_divides_r/PROOF.md)
+  records the original content hash and immutable Git version. The mathematical
+  content remains available exactly once as the maintained proof.
+- Archived computation snapshots and identical independent outputs retain their
+  provenance. Byte identity alone does not establish that two experiments or
+  mathematical claims are interchangeable.
+
+## Paths whose meaning is historical
+
+A historical path in a quoted command or audit is not necessarily a file in the
+current checkout. The following cases are now stated beside the original text.
+No missing experiment output was reconstructed or substituted with different data.
+
+| Source | Historical path | Current interpretation |
+| --- | --- | --- |
+| [GPU computation draft](../calculation/paper/p196_computation_draft.md) | `tools/ref.c`, `tools/mod9.c`, `tools/isf.c`, `tools/crosscheck.sh` | These are inside [the v10 source archive](../calculation/lychrel196_v10.zip), under its `lychrel196_v10/` root. They are not the repository's root `tools/` directory. |
+| [Round-9 chain report](../calculation/decimal_frontier/uniform_bands/round9/chain1/FINAL_R9.md) | `results/r9/` | Historical run-output directory, not included as a standalone directory in this checkout. The programs and control scripts remain beside the report. |
+| [Round-8 equivalence note](../calculation/decimal_frontier/uniform_bands/rounds6to8/design/EQUIV_R8.md) | `results/exterior_vs_reach.json` | Not included as a standalone file in this checkout. The [equivalence program](../calculation/decimal_frontier/uniform_bands/rounds6to8/r8/equiv.py) is retained. |
+| [Sprint agent 01 report](../sprint/agent-01/REPORT.md) | `results/L8scc.log` | The transient log is not included in this checkout. The report links the retained checker, run script, and result table. |
+| [Historical F audit](../reports/audit_2026-10-28/AUDIT_F.md) | Scratch `lean/F1Data.lean` and `F1MinData.lean` | Current registered counterparts are linked under `lean/P196/F1Semigroup/`; the historical audit and its measurements are preserved. |
+
+References explicitly labelled as old branch names, template placeholders such as
+`agent-NN`, or paths from the pre-consolidation `proofs/` tree remain historical
+identifiers. [ARCHIVE.md](../ARCHIVE.md) explains how to retrieve that history.
+All sixty concrete `archive/2026-10-17/` tags listed there were confirmed to exist
+remotely during this audit. No archive tag or unique research file was removed.
+
+## Every flagged code-formatted reference
+
+[REFERENCE_DISPOSITIONS.json](REFERENCE_DISPOSITIONS.json) accounts for all **51**
+reference occurrences flagged by the initial path scan. It records the original
+source and reference, the disposition, and the current path or verified archive
+location where applicable. The original scan treated every code-formatted path
+as repository-relative; the dispositions correct that assumption rather than
+inventing missing files. Three named historical run outputs remain unavailable
+at the specified paths and are explicitly marked beside their source reports.
+
+[GITHUB_REFERENCE_AUDIT.json](GITHUB_REFERENCE_AUDIT.json) records checks of all
+**88 unique GitHub URLs** in the initial Markdown citation inventory: seventy
+file URLs resolved at their exact commits/refs, and eighteen repository, issue,
+comment, commit, tree, or pull-request URLs resolved through GitHub API endpoints.
+All eighty-eight were found. Most file citations intentionally point to historical
+commits; they were checked at those commits, not silently retargeted to `main`.
+The local CI checker itself does not perform these network checks or promise
+future availability of external services.
+
+## External citation checks
+
+The audit opened the non-GitHub citation destinations and checked the canonical
+ProofWiki path through search. Available destinations included Math Discoveries,
+the Waterloo thesis repository, both cited arXiv records, the Brno publication
+record, the EMS article, MathPages, the 196 historical sites, and the linked
+Usenet discussion. This checks the destinations; it does not independently
+validate the mathematical claims on those sites.
+
+The retrieval tool could not establish reachability for these retained external
+resources. This is a retrieval limitation, not evidence that a resource is gone:
+
+- [OEIS A058042](https://oeis.org/A058042).
+- [The CoCalc reverse-and-add PDF](https://cocalc.com/share/download/00ae14310fa0520ec7b59482b0807d8082d2c891/ReverseAndAddPDF.pdf).
+- [DOI 10.1016/j.entcs.2005.01.044](https://doi.org/10.1016/j.entcs.2005.01.044).
+- [DOI 10.1142/S0129183111016348](https://doi.org/10.1142/S0129183111016348).
+- [The historical lychrel842.zip download](https://www.p196.creationeer.co.uk/files/lychrel842.zip).
+
+The [ProofWiki article](https://proofwiki.org/wiki/Non-Palindromes_in_Base_2_by_Reverse-and-Add_Process)
+was found at its corrected URL in search, although direct retrieval was blocked.
+The original citations are preserved; no alternative paper or download is
+presented as if it were the same source.
+
+Search also confirmed the canonical OEIS entry and the two DOI identifiers on
+[the Elsevier publication page](https://www.sciencedirect.com/science/article/pii/S1571066105051984)
+and [the cellular-automaton paper author's bibliography](https://www.comunidad.escom.ipn.mx/genaro/Papers/Papers_on_CA.html).
+These corroborate citation identity; direct DOI retrieval was still unavailable
+through the audit tool.

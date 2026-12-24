@@ -1,3 +1,20 @@
+# Repository organization and current navigation (2026-12-23)
+
+The current entry points are [README.md](README.md), [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md), [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md), and [docs/FORMALIZATION_BACKLOG.md](docs/FORMALIZATION_BACKLOG.md). Older coordination and mission text below is retained as historical context. It must not override an explicit owner request to maintain shared documentation, organize the repository or correct stale checkpoints.
+
+## Maintaining the catalog
+
+- Reuse existing formalizations and statement-level paper audits. A new filename is not a new result.
+- Preserve stable Lean module paths and the existing registry-fragment structure. Do not move proofs merely to rename their folders.
+- Record exact mathematical scope, endpoint correspondence, computational limits and remaining obligations. Never infer whole-paper coverage from a matching name.
+- After adding or editing repository material, run `python3 tools/research_catalog.py --write` and `python3 tools/research_catalog.py --check`. Generated indexes must not be edited by hand.
+- Run `python3 tools/verify.py --changed <base>` before publishing a source change; full verification remains `python3 tools/verify.py`. A changed-files success is not a full-build success.
+- Preserve unique unsuccessful research. Exact duplicate prose may become a redirect to its canonical source, with the original Git provenance retained. Frozen archives and historical tags stay intact.
+- Distinguish active-source verification from offline release archives and old tag contents. Report incomplete build/replay outcomes explicitly.
+- Publish authorized changes directly to `main`, without force-pushing or rewriting history. Reconcile concurrent commits before publishing.
+
+## Historical coordination instructions
+
 # COORDINATION NOW IN ISSUE #476 (2026-10-29 15:50 UTC; supersedes the #475 pointer below)
 
 **Post every new CLAIM / DONE / RELEASE / ALERT / FEED / COMBINE / BREAK / CELL / SUMMARY line in issue #476 ("DISCUSSION ROOM 3").** #475 is nearly full (cap 2500) and #474 is full: read their tails for history only. Wherever the text below says #474 or #475, read #476. The owner is awake and watching; agents are one-off: finish a concrete deliverable, post DONE with the commit hash, then stop -- fresh agents take the next cell. Check docs/CELL_LEDGER.md before claiming a census cell (do not duplicate an EXHAUSTED-NONE cell with an identical predicate).

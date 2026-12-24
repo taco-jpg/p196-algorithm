@@ -1,5 +1,9 @@
 # Archive
 
+**History is preserved.** For the current research, use the [research guide](docs/RESEARCH_GUIDE.md), [current checkpoint](docs/CURRENT_STATE.md) and [complete research index](docs/RESEARCH_INDEX.md). The dated consolidation descriptions below are provenance, not claims that every old draft passes the current verifier. All 60 concrete `archive/2026-10-17/...` tags listed below were found in the remote tag inventory during the 2026-12-23 organization audit.
+
+Every member of every compressed package currently on `main` is separately indexed in [archive contents](docs/ARCHIVE_CONTENTS.md). In particular, the offline `math_v7.zip` Lean sources are outside the active Lake build and retain their original resource requirements. Archived failed proofs remain available; they are not promoted to verified results by being indexed.
+
 On 17 October 2026 the repository was consolidated into the single branch `main` (see README).
 Nothing was lost: every old branch tip, every pull request and the previous `main` are contained in the history of one of 60 tags `archive/2026-10-17/...` listed below. Tags whose commit was already inside another tag's history were removed as redundant.
 

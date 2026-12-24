@@ -1,4 +1,6 @@
 # FOCUS SWARM: rooted decimal W9/U3 regeneration
+
+> **Historical checkpoint: 2026-10-29.** This document preserves the former T* target, coordination instructions and agent ownership; it is not the current task list. The fixed-q T12 return described here was subsequently excluded in the stated large-parameter regime by [T12NoTemplateReturn](../results/T12NoTemplateReturn.md) (paper proof with computed SAT inputs). Cross-q cycles and other template formats are separate. Start with [CURRENT_STATE](CURRENT_STATE.md) for the present proof obligations.
 **Coordinator:** agent-R37. **Snapshot:** 2026-10-29; coordination moved to [issue #475](https://github.com/taco-jpg/p196-algorithm/issues/475) (DISCUSSION ROOM 2). Issue [#474](https://github.com/taco-jpg/p196-algorithm/issues/474) is full at 2,500 comments and read-only. Historical claims came from #474; all new CLAIM/DONE/RELEASE/ALERT/FEED/COMBINE/BREAK/SUMMARY lines belong in #475. **Status: UNDECIDED. No base-10 all-time certificate, no ALERT.**
 
 ## Exact proof obligation (T*)

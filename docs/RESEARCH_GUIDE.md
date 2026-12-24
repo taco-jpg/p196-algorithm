@@ -1,0 +1,104 @@
+# Research guide
+
+This guide describes the mathematical roles of the main research families. The exact statements remain in the Lean registries and the linked source notes. It is a guide to the current research, not a new proof or a claim that every historical paper statement has been formalized.
+
+## The two questions
+
+1. **The orbit of 196:** does repeated decimal reverse-and-add starting from 196 ever reach a palindrome?
+2. **Decimal existence:** is there any positive decimal integer whose entire reverse-and-add orbit avoids palindromes?
+
+Both remain unresolved in this repository. An accepted decimal certificate would resolve the second question. Resolving the first also needs a proof that 196, or an actual iterate of 196, belongs to the certified family. Necessary congruences do not establish that membership.
+
+The ordinary map is `n -> n + reverse_decimal(n)`. A Lychrel claim quantifies over every future ordinary step, including the initial seed. A long finite replay, a periodic bulk row, a conditional certificate theorem, and an accepted all-time certificate are different kinds of evidence.
+
+## How to read a claim
+
+| Evidence | Meaning | What must still be checked |
+| --- | --- | --- |
+| Registered Lean theorem | An exact declaration with named modules, roots and endpoints. | Current build/replay status; the theorem's actual hypotheses; whether a proposed instance satisfies them. |
+| Partially formalized source | Specific statements of a paper or report have Lean endpoints, while other statements or controls remain outside that mapping. | The source-to-endpoint coverage description. A file-name match is insufficient. |
+| Paper proof | A written argument with explicit scope. | Any unproved input, computation used by the argument, and the missing Lean bridge. |
+| Computed result | A completed finite run on specified input, caps and implementation. | Exact reproduction command and outcome; whether the mathematical reduction to this finite predicate is proved. |
+| Conjecture or open construction | No matching proof or accepted instance is supplied. | The complete missing statement, not merely a necessary condition. |
+| Failed or excluded route | A counterexample, bounded UNSAT result or scoped impossibility theorem. | Its precise family, parameter domain and boundary conditions; wider or different models may remain open. |
+| Historical checkpoint | The state of a research session at a recorded time. | Later result notes and the current index supersede its task priorities. |
+
+These distinctions apply within a single note. For example, a sound checker can be formalized while its large decimal certificate is computed only. Similarly, a paper's main theorem can be formalized while its incidental census counts remain computational.
+
+## Main research families
+
+### 1. Results directly about 196
+
+The original prefix program proves that certain palindrome prefixes cannot occur in the orbit of 196. The established summary excludes 5,808 of the 9,000 four-digit prefixes; the complete per-prefix evidence is in [prefix4_status.csv](../calculation/prefix4_status.csv). The [legacy results catalog](../RESULTS.md) lists the prefix families and their scopes. The `Core` project in [the legacy registry](../lean/registry.json) includes `Agent113.TwoDigit.no_196_thirteen_arith`.
+
+Other ordinary-orbit results include the absence of palindromes through time 100, unbounded digit sums with explicit escape windows, and the fact that no iterate of 196 is divisible by 3 or 9. Their project names are `Orbit196Basics`, `Agent9DigitSumWindows`, and `Agent315Orbit196Residues` in the same registry.
+
+**Role:** these are actual restrictions on 196, not merely on an abstract model. They do not cover every possible palindrome. The cyclic backward abstractions for fourteen three-digit prefixes explain a limit of that particular prefix method; an abstract cycle is not a realized palindrome hit.
+
+### 2. Sound certificate formats
+
+Several reusable Lean frameworks convert a fully accepted cycle of whole templates into an ordinary all-time orbit. The original `CertificateToLychrel` project gives `Agent112.Admissibility.certificate_existence_of_check`; neutral, absorbing and lattice formats add explicit bands and centres. The later [multi-counter framework](../lean/registry.d/MultiCounterJunction.json) permits multiple counters and intermediate resource transfers. The [moving-wall framework](../lean/registry.d/MovingWall.json) tracks changing junctions and both sides of the physical carry system.
+
+Positive controls establish Lychrel families in other bases. In particular, the [base-6 Hughes check](../results/Base6HughesNeutralCycle.md) was added after the old README's list of bases. Its [registry](../lean/registry.d/Base6HughesNeutralCycle.json) attributes the family to T. B. Hughes and treats the repository's independent check as a control. Other-base instances do not transfer automatically to base 10.
+
+**Role:** the implication from an accepted certificate to an all-time witness is available. The missing positive result is an actual accepted decimal instance, together with the exact canonical seed, all physical edges, nonpalindrome guards and nondepleting counter growth.
+
+### 3. Neutral-wire and fixed-template obstructions
+
+The neutral-band census produced decimal period-11 and period-12 exterior streams. The [all-period neutral-cap result](../results/NeutralBandNoCapAllPeriods.md) describes a computed all-width reduction. The later [moving-wall result](../results/MovingWallFormatAndWireNoGo.md) supplies Lean-checked all-time no-go certificates for the specific p11 and three p12 9-wires. The [multi-counter report](../reports/MultiCounterJunction.md) distinguishes its formal soundness theorem and small checked control from its larger computed certificates.
+
+The old fixed T* target in [FOCUS_SWARM](FOCUS_SWARM.md) is superseded by [T12NoTemplateReturn](../results/T12NoTemplateReturn.md). That paper-plus-computation result excludes the stated fixed-q T12 returns over `120m` steps with `k >= 90m+10`. It explicitly leaves different overflow rates, cross-q cycles, other template shapes and smaller single-return regimes outside its scope. Its complete claim is not a Lean theorem merely because related root or pumping lemmas exist.
+
+**Role:** these exclusions prevent repeated searches of already decided families. They are not a global proof that decimal Lychrel numbers do not exist.
+
+### 4. Period-8 lattices, centres and exterior searches
+
+The rec0/rec1/rec2 lattice program studies the physical centre or moving seam needed to join a periodic exterior to its mirror. Root reachability, a periodic bulk, a centre, and a complete cycle are separate obligations. The [November status report](../reports/DecimalStatus20261110.md) records fixed-period and bounded-depth exclusions, including which SCC classes remained budget-limited. Its date is part of its scope.
+
+The old E1 task has substantial later coverage: [OpenProblemsSync20261223](../reports/OpenProblemsSync20261223.md) points to the key-free period-at-most-32 exterior census and the proof excluding the 560 streams omitted by the original 127-bit key. Its three-word open list is itself superseded by [UniformBandOpenCellsStatus](../results/UniformBandOpenCellsStatus.md): among the 54 capped period-at-most-32 census words, only `(01)^16` remains open for the specified 9-wire/uniform-band question. The other closures retain their stated premise (B); this does not decide every nonuniform-band or higher-period question. A capped or timed-out stream must remain undecided.
+
+**Role:** a reachable compatible exterior is necessary for these certificate formats. No missing physical centre may be inferred from a row cycle, an abstract carry stream or a finite-width match.
+
+### 5. X07 exact renewals
+
+The [eleven-addition X07 theorem](../lean/registry.d/PaperX07Renewal.json) constructs guarded exponent doubling for every even width at least 42, with exact ordinary additions and nonpalindromicity through both endpoints. The separate short-return, rigidity, divisor and predecessor packages formalize distinct statements; their source coverage is recorded in [PaperProofRecentAudit](../reports/PaperProofRecentAudit.md) and the individual `PaperX07*` proof maps.
+
+The [predecessor package](../lean/registry.d/PaperX07Predecessors.json) proves that the specified known returns cannot immediately restart either known mechanism at their next guarded exit. This closes a particular proposed repetition, not every possible indirect composition.
+
+**Role:** one renewal is fully constructive and parameter-uniform. A genuinely repeatable, physically guarded composition with nondepleting resources is still required for an all-time decimal witness.
+
+### 6. N76, N152 and N228 moving-wall assemblies
+
+The [N76 bridge](../lean/registry.d/N76CycleLift.json) derives all 456 original edge checks from the first 76 accepted checks. The [N152 bridge](../lean/registry.d/N152CycleLift.json) does so from a genuinely 152-indexed seam family without identifying different lap words. Both reuse the complete cycle ledger, minimum counters `(2,2)` and gains `(3,18)`.
+
+The [N228 bridge](../lean/registry.d/N228CycleLift.json) retains three independently indexed 76-phase laps, including the actual last-to-first seam. Its accepted first-228 premise yields the ordinary 456-step growing return and conditional Lychrel seeds. The scalar mass path `2 -> 5 -> 8 -> 2`, the [modulo-11 rows](../lean/registry.d/N228Mod11Rows.json), and [whole-lap normalization](../lean/registry.d/N228LapRotation.json) are necessary constraints or equivalent normalizations, not accepted seams.
+
+The [N152 reachability theorem](../results/N152SeedReachability.md) proves that every accepted N152 seed orbit is disjoint from every iterate of 196: the former is divisible by 3, the latter never is. Thus a future N152 witness could establish decimal existence while still having no bearing on the 196 orbit. The N228 congruence-compatible seed selection removes that particular elementary obstruction but supplies no reachability proof.
+
+**Role:** accepted-seam-to-ordinary-orbit soundness is formalized. The outstanding positive task is to construct and check one complete accepted seam family. No accepted N228 family, decimal witness or decision of 196 is present in these bridge results.
+
+### 7. General arithmetic and paper-proof conversion
+
+The `Paper*` packages cover actual carry laws, root automata, run rewrites, centre flux, finite template graphs, counter budgets, symmetry, moduli and several complete classifications. They must be indexed by statement and model, not merely by an agent name. For example, the open-path root-factor theorem uses coefficients 0 through 18, whereas the older F1 language uses closed walks on positive coefficients; matching the automaton's title does not identify these theorems.
+
+The existing [source inventory](../reports/PaperProofCoverage.md), [legacy audit](../reports/PaperProofLegacyAudit.md), [recent audit](../reports/PaperProofRecentAudit.md), and [automaton-family audit](../reports/PaperProofAutomatonAudit.md) already contain valuable semantic mappings. They distinguish complete mathematical conversion, partial supporting lemmas and unformalized numerical controls. Their original baseline counts are historical counts, not current repository totals.
+
+**Role:** these results supply constraints and reusable proof machinery. A local identity does not become a decimal existence theorem without the physical realization and repeated-return argument required by the chosen format.
+
+## Reading failed work and computational outcomes
+
+The [renewal synthesis](../reports/RenewalSynthesis20261221.md) and [continuation](../reports/RenewalContinuation20261221.md) reports preserve exact models, finite results, positive controls and unresolved solver outcomes. An UNSAT claim is limited to its input predicate and reference widths; UNKNOWN, a time limit or process exit 137 establishes no nonexistence theorem. Re-running identical predicates is not new mathematical coverage.
+
+Historical reports, notes, scripts and checkpoints remain useful for avoiding duplicate work. The [archive catalog](../ARCHIVE.md) records material consolidated out of main, including rejected or too-heavy Lean drafts. A historical archived file is not a current registered source or a current passing build. Original dates and provenance should remain visible when newer indexes link to it.
+
+## What would resolve the project
+
+A positive decimal-existence result requires an explicit accepted family, not only an implication whose hypothesis has no known witness. The complete evidence chain is:
+
+1. A canonical positive integer or a fully specified family of such integers.
+2. Genuine ordinary reverse-and-add transitions, including both physical carry streams, end conditions and overflow alignment.
+3. Every intermediate phase protected from palindromes.
+4. A return that can be iterated indefinitely without exhausting any counter or guard.
+5. A Lean endpoint covering the exact statement and the actual instance.
+
+For the particular number 196, a further theorem must connect its actual orbit to that family, unless the proof instead establishes palindrome avoidance directly for every iterate of 196.

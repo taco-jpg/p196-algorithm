@@ -3,7 +3,7 @@
 **UNDECIDED:** No fully checked decimal robust-shell edge or certificate is supplied; the finite Boolean-monoid inclusion checker is specified but not implemented or Lean-verified.
 **COMPUTED:** Base-9 positive finite shielding control, five different cores, ordinary-digit reverse-add through 1000 steps: zero outer-prefix mismatches and no palindrome; 4-period bulk match erodes from 1202 to 1002 coefficients.
 **PAPER PROOF:** The known period-four neutral carry signature forces boundary \(((5b-2)/4,(b-2)/2,(3b-2)/2,(b-2)/4)\); the base-10 boundary is integral but its exterior fails the pre-existing mod-\((b-1)\) charge criterion.
-Report and proof: \`reports/AgentX14GuardedShell.md\`.
-Reproduce: \`python3 calculation/new_structures/agent-X14/boundary_gate.py\`; \`python3 calculation/new_structures/agent-X14/shell_probe.py calculation/decimal_frontier/lattice_formats/cert_b9_rec0.json 300 1000\`.
-Data: \`calculation/new_structures/agent-X14/base9_shell_1000.json\`.
+Report and proof: `reports/AgentX14GuardedShell.md`.
+Reproduce: `python3 calculation/new_structures/agent-X14/boundary_gate.py`; `python3 calculation/new_structures/agent-X14/shell_probe.py calculation/decimal_frontier/lattice_formats/cert_b9_rec0.json 300 1000`.
+Data: `calculation/new_structures/agent-X14/base9_shell_1000.json`.
 Scope: no new Lean theorem, no 20,000-step shape-preserving decimal candidate, no global base-10 exclusion, and no claim that 1000 finite steps prove Lychrel.

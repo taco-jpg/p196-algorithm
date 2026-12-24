@@ -4,7 +4,7 @@
 
 ## Geometry and exact finite claim
 
-All words are least significant first. Let the rooted exterior A0 be the 39-cell preperiod and 20-cell period written in \`reports/AgentN17DecimalWake44.md\`. For each h, the initial pairword is P_h = A0[:h] ++ reverse(A0[:h]), with optional values a,b in 0..18 overwriting indices h-2,h-1 and their mirrors. Each pair coefficient p is realized by the digit pair (max(0,p-9), p-max(0,p-9)).
+All words are least significant first. Let the rooted exterior A0 be the 39-cell preperiod and 20-cell period written in `reports/AgentN17DecimalWake44.md`. For each h, the initial pairword is P_h = A0[:h] ++ reverse(A0[:h]), with optional values a,b in 0..18 overwriting indices h-2,h-1 and their mirrors. Each pair coefficient p is realized by the digit pair (max(0,p-9), p-max(0,p-9)).
 
 Write T(P)=pairs(normalize(P)). Fix cut J=39 and m=20k. For a symmetric pairword P of length n, the insertion I_{J,W}(P) inserts a word W of length m after the first J coefficients and reverse(W) before the final J coefficients. At phase 0, W is precisely the next m coefficients of the period-20 lattice. Thus the h+m seed is I_{39,W}(P_h), and the central arbitrary packet is *not repeated*.
 
@@ -38,10 +38,10 @@ If a finite graph of phase-labelled guarded edges is found and closed under all 
 
 From the repository root:
 
-\`\`\`bash
+```bash
 bash calculation/new_structures/agent-N17/run_pump.sh
-\`\`\`
+```
 
-All files are under \`calculation/new_structures/agent-N17/\`. \`pump_universe.cpp\` and \`pump_gmp.cpp\` implement independent exhaustive two-packet checks; \`pump_long.cpp\` and \`pump_long_gmp.cpp\` independently check every coefficient of the 20,000-step pair. \`pump_random.cpp\` tests a seeded 40-cell centre. \`pump_exact_control.cpp\` demands the correct failure when the root is reached; \`pump_scope.csv\` records exact scope and totals.
+All files are under `calculation/new_structures/agent-N17/`. `pump_universe.cpp` and `pump_gmp.cpp` implement independent exhaustive two-packet checks; `pump_long.cpp` and `pump_long_gmp.cpp` independently check every coefficient of the 20,000-step pair. `pump_random.cpp` tests a seeded 40-cell centre. `pump_exact_control.cpp` demands the correct failure when the root is reached; `pump_scope.csv` records exact scope and totals.
 
 The new search target is a **carry-guard invariant under arbitrary wake evolution** and a regenerative head that moves *away from the root*, or a continuously renewed root shield. Merely extending the observed 20,000 steps does not yield a Lychrel proof.

@@ -1,5 +1,7 @@
 # Proof dependency graph: all-time certificates and decimal target T*
 
+> **Historical dependency map.** This graph preserves the former fixed-q T* construction target and its proposed reductions. [T12NoTemplateReturn](../results/T12NoTemplateReturn.md) subsequently excludes that return in its stated large-parameter regime. A proposed finite product in this document is not a completed computation or an accepted certificate. Read [CURRENT_STATE](CURRENT_STATE.md) for the present constructive targets and exact remaining hypotheses.
+
 **Route:** agent-Q37, CROSS-POLLINATION 7  
 **Status:** UNDECIDED for base 10. This file is a dependency/reduction map, not a decimal existence claim.
 

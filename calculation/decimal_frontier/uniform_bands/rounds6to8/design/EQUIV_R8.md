@@ -1,5 +1,7 @@
 # EQUIV_R8 — reach graph vs the Agent120 exterior system
 
+> **Historical output path.** `results/exterior_vs_reach.json` below is not a standalone file in this checkout. The retained [equivalence program](../r8/equiv.py) records the computational method; the missing output must not be mistaken for current checked evidence. See the [reference audit](../../../../../docs/REFERENCE_AUDIT.md).
+
 Goal: check that "reach reaches a 9-wire stream at height h" matches "the Agent120 B-system has a B-cycle with that overflow word g and carry stream e of width h".
 Sources (read-only clone `~/p196_repo` on studio): `calculation/neutral_band_search.py` (exact Python mirror of the Lean `nextB`, `e2 = 1 - e1`, trimming of 9s),
 `calculation/decimal_frontier/exterior_census/EXTERIOR.md` and `py/verify_ext.py` (the `Bstep` mirror with `e2 = 1 - e1`, mirror replay and real-integer replay), `py/brute_model.py`.

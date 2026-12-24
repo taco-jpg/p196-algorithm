@@ -1,4 +1,6 @@
 # AgentX28BinaryGaugeAvalanche20k
+
+> **Scoped formalization update:** the carry-base-change statement in the first bullet is now covered by [PaperCarryBaseChange](../lean/registry.d/PaperCarryBaseChange.json). The affine run-length verifier and finite runs retain their separate evidence status. In the linked paper argument, the zero-correction iff requires `k>1`; at `k=1` the correction always vanishes. See [the updated report](../reports/AgentX28BinaryGaugeAvalanche20k.md) for the exact boundary.
 - **PAPER PROOF:** carry-coboundary base-change lemma: for `B=k*(b-1)+1`, scaling every base-`b` input digit by `k` gives identical carry histories under one ordinary reverse-add step; each output column differs from scaled base-`b` output by `(k-1)*(c_out-c_in)`; the appended overflow digit is `1` in both bases.
 - **PAPER PROOF:** soundness of the affine run-length verifier: all splits, carries, palindrome-witness comparisons and paired-band runs are guarded for *every* integer `r>=R`; each accepted state represents the exact next integer family.
 - **COMPUTED:** base-10 family `N_r = 90(9^r)09(0^r)`, all integers `r>=14000`, for *every* time `t=0..20000`: nonpalindromic, with two mirrored pair-coefficient-9 bands (t<20, each >=13991) or two mirrored pair-coefficient-0 bands (t>=20, each >=1957).

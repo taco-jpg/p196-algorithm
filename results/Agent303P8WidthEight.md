@@ -12,4 +12,3 @@ it does not rule out wider centres, the shifted `rec1`, `rec2`, or p=12.
 Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/agent303_w8_exclusion.py`
 (requires `python-sat`/CaDiCaL).  Code uses the existing independently tested
 window encoding in `calculation/decimal_frontier/lattice_kinks/code/sat_kink.py`.
-qÆºi×]×^íî\å¾;ó^tå½›uÍÛßöyİÚ

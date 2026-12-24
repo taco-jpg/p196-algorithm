@@ -14,12 +14,12 @@ Repository base inspected: `c6902ac6c366ce018e68a810f58b400dda07145a`.
 
 **LEAN-VERIFIED — existing repository results, cited rather than rebuilt here.** The repository already provides stable repeated-block normalization 和 exact period-4 quotient bookkeeping. Relevant inspected sources are:
 
-- [`Agent1PeriodicDigits.lean`](lean/P196/Foundations/Agent1PeriodicDigits.lean): `normalize_periodicWord`, `scan_carry_stable`.
-- [`Agent1PeriodicPhase.lean`](lean/P196/Foundations/Agent1PeriodicPhase.lean): `terminalCarry_eq_of_nonNine`, `rawPeriod_eq_phaseImage`.
-- [`Agent1PeriodicQuotient.lean`](lean/P196/Foundations/Agent1PeriodicQuotient.lean): `quotient_step_bounded`, `quotient_width_balance`.
-- [`Agent1PeriodicPhaseCatalog.lean`](lean/P196/Agent1PeriodicPhaseCatalog/Agent1PeriodicPhaseCatalog.lean): the retained 59-phase, 124-labelled-edge catalog. Its coverage requires initial catalog membership; its domain excludes arbitrary period-4 blocks.
-- [`persist_exterior_bulk_collapse.lean`](lean/P196/Drafts/Research/persist_exterior_bulk_collapse.lean): the specific alternating 13/14 collapse to 9, which is a special case of Section 4.
-- [`Agent112TwoPhaseObstruction`](lean/P196/Drafts/Agent112TwoPhaseObstruction): temporal alternation of constant bands 6 和 12 at a fixed cut. Its hypotheses differ from the spatial-period-2 statement below.
+- [`Agent1PeriodicDigits.lean`](../lean/P196/Foundations/Agent1PeriodicDigits.lean): `normalize_periodicWord`, `scan_carry_stable`.
+- [`Agent1PeriodicPhase.lean`](../lean/P196/Foundations/Agent1PeriodicPhase.lean): `terminalCarry_eq_of_nonNine`, `rawPeriod_eq_phaseImage`.
+- [`Agent1PeriodicQuotient.lean`](../lean/P196/Foundations/Agent1PeriodicQuotient.lean): `quotient_step_bounded`, `quotient_width_balance`.
+- [`Agent1PeriodicPhaseCatalog.lean`](../lean/P196/Agent1PeriodicPhaseCatalog/Agent1PeriodicPhaseCatalog.lean): the retained 59-phase, 124-labelled-edge catalog. Its coverage requires initial catalog membership; its domain excludes arbitrary period-4 blocks.
+- [`persist_exterior_bulk_collapse.lean`](../lean/P196/Drafts/Research/persist_exterior_bulk_collapse.lean): the specific alternating 13/14 collapse to 9, which is a special case of Section 4.
+- [`Agent112TwoPhaseObstruction`](../lean/P196/Drafts/Agent112TwoPhaseObstruction): temporal alternation of constant bands 6 和 12 at a fixed cut. Its hypotheses differ from the spatial-period-2 statement below.
 
 **IDEA — verification status:** New Lean modules submitted: **0**. The new results carry the label **THEOREM** 因为 complete mathematical proofs are supplied. Numerical checks validate formulas 和 displayed examples; the proofs establish the general statements. The existing Lean definitions establish context, without a claim that the new theorems were checked by Lean.
 
@@ -528,7 +528,7 @@ m\ge \left\lceil\frac{8|w|g}{3}\right\rceil.
 
 **IDEA — remaining scope:** The general mixed-clock recurrence classification for periods 3 和 4 remains open in 这 report. The forced-overflow classification in Section 5 supplies exact algebraic information, but its cycles alone cannot meet the finite-word clock requirement. The strongest unconditional construction obstruction obtained here is Section 4.3.
 
-**LEAN-VERIFIED — comparison with prior accounting:** For the existing exact period-4 quotient-return setting, the repository's [`quotient_return_clock_gain`](lean/P196/Agent1PeriodicReturnClock/Agent1PeriodicReturnClock.lean) already supplies the stronger bound \(m\ge16g\). The elementary bound above extends immediately to period 3; the existing period-4 accounting remains stronger.
+**LEAN-VERIFIED — comparison with prior accounting:** For the existing exact period-4 quotient-return setting, the repository's [`quotient_return_clock_gain`](../lean/P196/Agent1PeriodicReturnClock/Agent1PeriodicReturnClock.lean) already supplies the stronger bound \(m\ge16g\). The elementary bound above extends immediately to period 3; the existing period-4 accounting remains stronger.
 
 ## 8. IDEA — reproducible numerical validation
 

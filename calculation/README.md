@@ -1,4 +1,20 @@
-# Computation
+# Computation and frozen releases
+
+Programs, exact inputs, outputs and releases are kept together by research topic. The [file inventory](../docs/FILE_INDEX.md) accounts for every current file; the [archive inventory](../docs/ARCHIVE_CONTENTS.md) also lists compressed members without rewriting historical packages.
+
+| Area | Purpose |
+| --- | --- |
+| [decimal_frontier](decimal_frontier/) | Exterior, lattice, centre and clock programs and data, including dated rounds. |
+| [neutral_band](neutral_band/) | Neutral-band computations and controls. |
+| [new_structures](new_structures/) | Alternative templates, renewals and moving-wall investigations. |
+| [chain_hunt_2026-11-11](chain_hunt_2026-11-11/) | Historical chain-hunt snapshot, consolidated here from the repository root. |
+| [paper](paper/) | Computational exposition and paper material. |
+
+Engine release ZIPs and `math_v*.zip` remain immutable. The offline prefix certificates in `math_v7.zip` are outside the active Lean build and retain their original resource requirements.
+
+Read every computational outcome with its exact predicate, state bounds, caps, implementation and reproduction command. Finite UNSAT, UNKNOWN, resource timeout and an all-parameter proof are different outcomes. [CURRENT_STATE](../docs/CURRENT_STATE.md) identifies superseded search families. Identical controls and frozen snapshots are grouped by the duplicate inventory while retaining their provenance.
+
+## Engine release history
 
 The GPU engine that iterates the actual reverse-and-add orbit of 196. Each zip is a self-contained release with its own README.
 
@@ -24,3 +40,5 @@ The GPU engine that iterates the actual reverse-and-add orbit of 196. Each zip i
 | `math_v6.zip` | math package |
 
 Computation is evidence about finitely many steps only; it does not prove anything about all times.
+
+The offline verification description in this historical release table refers to the package's original recorded validation. Current active-source verification and archive limitations are documented in [VERIFICATION](../docs/VERIFICATION.md).

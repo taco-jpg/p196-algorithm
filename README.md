@@ -1,119 +1,82 @@
 # P196 — the 196 reverse-and-add problem
 
-Repeatedly reverse the digits of 196 and add: 196 → 887 → 1675 → 7436 → … No palindrome has ever been found.
-Whether one ever appears (whether 196 is a *Lychrel number*) is an open problem.
-This repository holds two things:
+**P196 remains unresolved.** The repository contains exact Lean results, paper proofs, computations and failed approaches. No accepted all-time decimal certificate in the current research establishes a decimal Lychrel number, and no result proves that the particular orbit of 196 avoids every palindrome.
 
-1. **Verified mathematics** (`lean/`): 162 machine-checked Lean 4 results about reverse-and-add,
-   each with an explicit scope, plus 139 groups of unreviewed draft results. They narrow the problem; **none of them settles it**.
-2. **Computation** (`calculation/`): the GPU engine that iterates the actual orbit of 196.
+The ordinary operation is `n → n + reverse_decimal(n)`: `196 → 887 → 1675 → 7436 → …`. Two questions must stay separate: whether **196** ever reaches a palindrome, and whether **some** decimal Lychrel number exists. A witness to the second question need not answer the first.
 
-## Main results
+## Start here
 
-About the orbit of 196 itself — palindrome prefixes that can never occur:
+| Need | Read |
+| --- | --- |
+| Understand the mathematics and how the major results relate to the goal | [Research guide](docs/RESEARCH_GUIDE.md) |
+| See what is established and the exact remaining construction obligations | [Current research state](docs/CURRENT_STATE.md) |
+| Find every registered result, its scope, Lean roots and exact endpoints | [Complete research index](docs/RESEARCH_INDEX.md) |
+| Find unformalized claims, partial conversions and unresolved source mappings | [Central formalization backlog](docs/FORMALIZATION_BACKLOG.md) |
+| Locate any source, computation, result note, report or checkpoint | [Complete file inventory](docs/FILE_INDEX.md) |
+| Inspect the actual verification performed and its limits | [Verification record and instructions](docs/VERIFICATION.md) |
+| Inspect frozen packages, including the offline Lean certificates | [Archive contents](docs/ARCHIVE_CONTENTS.md) |
+| Recover older branches, proofs and unsuccessful attempts | [Research history](ARCHIVE.md) |
 
-- **Thirteen two-digit prefixes:** 10, 20, 32, 40, 41, 60, 64, 65, 76, 80, 81, 82, 83
-  (`Agent113.TwoDigit.no_196_thirteen_arith`, `lean/P196/Core`).
-- **Three-digit prefixes 217, 218, 620, 739, 777** (`lean/P196/Agent118PrefixKernel`, `lean/P196/Agent124Prefix620`,
-  `lean/P196/Agent104Prefix739`),
-  and **33 further three-digit prefix classes** (`lean/P196/Agent124PrefixFiveSix`).
-- **Longer prefixes:** 2641 (`lean/P196/Agent117P2641`), the longer-prefix refinement lists
-  (`lean/P196/Agent124FourDigit`, `lean/P196/PrefixK45`, `lean/P196/PrefixBatch4K6`), and an explicit list of **277 digit prefixes** (`lean/P196/Agent124ForwardInvariant`).
-- **A five-layer digit pattern** never occurs in the orbit of 196 (`lean/P196/Agent113FiveLayer`).
-- **Eight palindrome families** dd 0…0 dd (d = 1, 2, 3, 4, 6, 7, 8, 9) never occur (`lean/P196/Agent119EightFamilies`).
+Current counts come from the [generated catalog summary](docs/catalog/summary.json), rather than manually maintained estimates. Registry groups, Lean files, endpoint registrations and distinct mathematical results are different units. A group may reuse another group's modules or endpoints.
 
-Other facts about the orbit of 196:
+## What the main research establishes
 
-- No iterate is divisible by 3 (or 9, or 99); from time 3 on every iterate is divisible by 11
-  (`lean/P196/Agent315Orbit196Residues`, `lean/P196/Agent119EightFamilies`).
-- **The first 101 iterates (times 0–100) are not palindromes** (`lean/P196/Orbit196Basics`).
-- **The digit sum grows:** it exceeds any bound B within an explicit window of steps, from any starting time
-  (`lean/P196/Orbit196Basics`, `lean/P196/Agent9DigitSumWindows`).
+| Research family | Established contribution | What it does not yet supply |
+| --- | --- | --- |
+| Actual orbit of 196 | Prefix exclusions, finite initial nonpalindromicity, residue obstructions and digit-sum growth. [Details](docs/RESEARCH_GUIDE.md#1-results-directly-about-196). | Palindrome avoidance at every time for every remaining prefix. |
+| Return-certificate frameworks | Exact implications from accepted physical template cycles to all-time ordinary reverse-and-add orbits. [Details](docs/RESEARCH_GUIDE.md#2-sound-certificate-formats). | An accepted decimal instance of those implications. |
+| Neutral-wire and fixed-template obstructions | Scoped impossibility results that rule out particular previously searched families. [Details](docs/RESEARCH_GUIDE.md#3-neutral-wire-and-fixed-template-obstructions). | A global impossibility theorem for decimal Lychrel numbers. |
+| Lattice/exterior/centre research | Reachability reductions, bounded and all-period exclusions, and precise remaining physical-centre obligations. [Details](docs/RESEARCH_GUIDE.md#4-period-8-lattices-centres-and-exterior-searches). | A complete compatible repeated return. |
+| X07 renewals | Constructive parameter-uniform ordinary returns, exact rigidity and nonrestart results. [Details](docs/RESEARCH_GUIDE.md#5-x07-exact-renewals). | An indefinitely repeatable nondepleting composition. |
+| N76 / N152 / N228 assemblies | Conditional accepted-seam-to-ordinary-orbit bridges, necessary constraints and normalization lemmas. [Details](docs/RESEARCH_GUIDE.md#6-n76-n152-and-n228-moving-wall-assemblies). | One fully accepted seam family, including the last-to-first edge. |
+| Arithmetic and paper conversions | Exact supporting theorems and documented partial or complete statement mappings. [Details](docs/RESEARCH_GUIDE.md#7-general-arithmetic-and-paper-proof-conversion). | Automatic coverage of every computation or incidental claim in a paper. |
 
-Altogether **5808 of the 9000 four-digit prefixes (64.5%)** are excluded by Lean results on `main`.
-**The status of every four-digit prefix** — excluded on `main` (and by which result), Lean-verified only offline
-(`calculation/math_v7.zip`, 42 prefixes at widths 7–8), search only (13), cyclic (1030), undecided at the node cap
-(2089), or not applicable (18) — is in [`calculation/prefix4_status.csv`](calculation/prefix4_status.csv);
-[RESULTS.md](RESULTS.md) has the combined table.
+In particular, the N228 construction remains **conditional on actual first-228 acceptance**. The compatible scalar cycle and congruence conditions do not prove that its seam exists. The N152 reachability theorem also separates that route from the orbit of 196: accepted N152 seed orbits are disjoint from 196's orbit. See the exact statements in the [current checkpoint](docs/CURRENT_STATE.md).
 
-Each exclusion works the same way: every positive seed that reaches a palindrome with that prefix does so within a
-few dozen steps, and the first 100 steps of 196 contain no palindrome.
+## How to interpret status
 
-Where this method stops:
+- **Registered Lean result:** exact declarations and hypotheses are specified in the endpoint registry. The [verification record](docs/VERIFICATION.md) separately states what was compiled, replayed and axiom-audited.
+- **Registered draft:** formal source retained from earlier research, explicitly marked as a draft. Compilation does not constitute independent review of its relevance or exposition.
+- **Partial formalization:** only the identified subset of a source has a confirmed Lean correspondence. Additional counts, numerical controls or stronger paper claims remain separate.
+- **Paper proof / computation:** preserve the stated assumptions, finite bounds and reproduction instructions. Neither label alone establishes a Lean theorem.
+- **Conjecture / failed approach / historical checkpoint:** retain the original scope and date. A failed route can contain useful proved obstructions; a timed-out search is undecided.
 
-- **14 three-digit prefixes cannot be handled this way** (112, 138, 164, 198, 248, 275, 398, 626, 710, 716, 790,
-  911, 936, 952): the finite backward abstraction has a cycle for each (`lean/P196/Agent117RemainingCycles`).
-  The bound for 620 is sharp at 12 steps (`lean/P196/Agent104P620Witness`).
+The [existing statement-level paper audit](reports/PaperProofCoverage.md) is reused by the new backlog. A matching filename or a link to a Lean project is a navigation hint, not proof that every sentence in a report has been formalized.
 
-About the general problem:
+## Repository structure
 
-- **A certificate would give a Lychrel number.** Any return certificate that passes the checker yields a number
-  whose orbit never contains a palindrome (`Agent112.Admissibility.certificate_existence_of_check`, in
-  `lean/P196/CertificateToLychrel`). No such certificate is known, and it would not by itself be about 196.
+| Location | Responsibility |
+| --- | --- |
+| `lean/P196/` | Active formal source, foundations and explicitly marked draft families. Stable module paths preserve imports. |
+| `lean/registry.json`, `lean/registry.d/` | Canonical result contracts: scope, modules, roots and endpoints. |
+| `results/` | Short scoped result notes. |
+| `reports/` | Paper proofs, detailed explanations, semantic coverage audits and research reports. |
+| `calculation/` | Reproduction programs, data, computational evidence and immutable releases. |
+| `sprint/` | Historical sprint packages with their original relative paths. |
+| `docs/` | Current navigation, checkpoint, generated catalogs and marked historical coordination records. |
+| `tools/` | Verification and index maintenance. |
 
-Eleven of these results (Agent118PrefixKernel, Agent124Prefix620, Agent104Prefix739, Agent124PrefixFiveSix,
-Agent124FourDigit, Agent124ForwardInvariant, Agent119EightFamilies, Agent113FiveLayer, Agent117RemainingCycles,
-Agent315Orbit196Residues, Agent9DigitSumWindows) were unregistered drafts on old branches;
-during the consolidation they were compiled and their axioms audited like everything else here, but nobody has
-reviewed them independently yet.
+The [legacy results narrative](RESULTS.md) preserves earlier theorem statements and explanations. The complete current registry view is generated in [RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md). The [file catalog](docs/catalog/files.csv) accounts for every current source file; [archive member records](docs/catalog/archives.csv) additionally account for content inside compressed releases.
 
-Everything else (one reverse-and-add step, carries, periodic words, affine run words, finite models) is listed
-in **[RESULTS.md](RESULTS.md)**, grouped by topic, each with its exact scope.
+## Verify and maintain
 
-## Open problems
-
-1. **The orbit of 196.** Show that no iterate is a palindrome. Proven so far: palindromes with the prefixes above
-   never occur; every other prefix remains open.
-2. **The 14 prefixes where the method stops** (see above) need a different argument.
-3. **Existence of any decimal Lychrel number.** Reduced to producing one return certificate that passes the
-   checker (see `CertificateToLychrel`); none is known.
-4. **Other drafts.** Smaller unregistered drafts that compile are listed in [ARCHIVE.md](ARCHIVE.md).
-
-## Verify everything
-
-Requirements: [elan](https://github.com/leanprover/elan) (installs Lean 4.19.0 automatically) and Python 3.
+Requirements: Python 3, Git and the pinned Lean 4.19.0 toolchain. The Lean project does not require Mathlib.
 
 ```bash
+python3 tools/research_catalog.py --check
+python3 tools/check_references.py --check
 python3 tools/verify.py
 ```
 
-This checks the repository rules (no unregistered or duplicate Lean files, no `sorry`/`axiom`/`native_decide`),
-builds all 5217 modules with `lake build`, and audits the axioms of all 6585 registered endpoints.
-It prints `ALL CHECKS PASSED` on success (about 30–60 minutes on a laptop the first time).
+The Lean verifier checks active source rules, builds the project, replays built declarations with `lean4checker`, and audits registered endpoints against the allowed axioms. A full fresh build can be expensive. Its success applies to active registered sources, not automatically to the immutable archive packages or old Git tags.
 
-To check only your own new or changed files (what contributors run before pushing; minutes instead of hours):
+For a change, regenerate the indexes and check the affected Lean dependency closure:
 
 ```bash
-python3 tools/verify.py --changed
+python3 tools/research_catalog.py --write
+python3 tools/research_catalog.py --check
+python3 tools/check_references.py --check
+python3 tools/verify.py --changed origin/main
 ```
 
-## Layout
-
-| Path | What it is |
-| --- | --- |
-| `RESULTS.md` | Every verified result, grouped by topic, with its scope |
-| `lean/registry.json` | Machine-readable list of results: modules, root modules, checked endpoints |
-| `lean/P196/Drafts/` | Unreviewed draft results from the old branches (each file proves something found nowhere else) |
-| `lean/P196/<Result>/` | Lean modules introduced by that result. A result may also import modules of other results; modules used by ten or more results are in `lean/P196/Foundations/`. A few results consist only of other results' modules, so they have no directory |
-| `tools/verify.py` | One-command verification |
-| `calculation/` | GPU engine releases, the browser engine page, `math_v*.zip` math packages (`math_v7.zip`: offline Lean-verified width-7/8 prefix certificates), and `prefix4_status.csv` (status of every four-digit prefix) |
-| `reports/` | Written research reports (paper proofs and computations, **not** Lean-verified), listed at the end of `RESULTS.md` |
-| `sprint/` | Reports, scripts and small data of the Claude sprint agents; see `sprint/README.md` |
-| `AGENTS.md` | Rules for people and agents who add work |
-| `ARCHIVE.md` | Where the pre-cleanup history, branches, pull requests and unregistered drafts are kept |
-
-## History
-
-Before 17 October 2026 this repository had about 170 branches, 160 pull requests and 7,000+ Lean files, about half
-of them byte-identical copies. Everything was consolidated into this single branch: each verified result appears
-exactly once, and every old branch and pull request is preserved inside one of 60 archive tags. See [ARCHIVE.md](ARCHIVE.md).
-
-## 中文概要
-
-本仓库研究 196 的“逆序相加”问题（196 是否为 Lychrel 数，至今未解决）。`lean/` 里是 162 个经 Lean 4
-机器验证的结论（另有 139 组未经审阅的草稿结论），每个都有明确适用范围，**没有一个证明了 196 是 Lychrel 数**。关于 196 本身：其轨道上若出现回文，
-开头不可能是 13 个指定的两位数、217、218、620、739、777、另外 33 个三位数前缀类、2641，以及一份 277 个前缀的清单；
-八类 dd0…0dd 回文也不会出现；
-另有 14 个三位数前缀已证明这种方法处理不了。另有一条条件路线：只要找到一个通过检查器的“返回证书”，就能得到某个
-Lychrel 数（不一定是 196），但目前还没有这样的证书。完整列表见 [RESULTS.md](RESULTS.md)，一条命令验证：
-`python3 tools/verify.py`。旧的分支、PR 和历史都保存在 60 个存档 tag 里，见 [ARCHIVE.md](ARCHIVE.md)。
+A changed-files pass is not a full-build pass. The verification record must say which was run and retain incomplete or failed outcomes. All unique historical research stays recoverable through current sources, frozen releases or the [documented archive tags](ARCHIVE.md).

@@ -1,5 +1,7 @@
 # Agent X11: quadratic-rotation sheets for decimal reverse-add
 
+> **Correction to the historical edge-soundness specification.** The numbered certificate conditions below omit the terminal-carry equation `C_p(q,n) = gamma`. Without it the proposed criterion admits false reverse-and-add edges. The [independent X11 audit](audit_2026-10-28/AUDIT_X11-X20.md) supplies counterexamples and the corrected condition. The original statement is retained as research history; its uncorrected criterion must not be used to certify a physical edge. The audit does not refute the separately recorded finite replay.
+
 ## Claim and limitations
 
 **PAPER PROOF:** a conditional soundness theorem and finite sound verification criterion for rotation-sheet reverse-add certificates; also an explicit exact all-length two-phase decimal edge. **COMPUTED:** exact-circle bulk tests and 20,000-step independent genuine decimal integer replay. This is **not LEAN-VERIFIED**, not a base-10 Lychrel proof, and not a claim about 196. The general all-time two-torus verifier is proposed, NOT implemented. Only the one-circle bulk step checker is implemented.

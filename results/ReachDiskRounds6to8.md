@@ -1,5 +1,7 @@
 # ReachDiskRounds6to8
 
+> **Open-cell status update (2026-12-23).** Historical open-word lists below are superseded by [UniformBandOpenCellsStatus](UniformBandOpenCellsStatus.md): among the 54 capped period-at-most-32 census words, only `(01)^16` remains open for the stated 9-wire/uniform-band question. The closures of the other named cells retain their computed premise (B); this update does not extend them to unrelated nonuniform bands or larger periods. Original results and historical counts are preserved.
+
 **Claims (COMPUTED, Studio rounds 6-8, 2026-11-01; in the left-end interface graph of `uniform_bands/`).**
 1. Uniform bands: for every binary overflow clock with left-end period T <= 31, and T = 32 except 2 tasks, no left end of any
    height reaches a uniform absorbing band; the only 9-wire streams are N11's and N12's (127 heavy tasks, 124 COMPLETE).

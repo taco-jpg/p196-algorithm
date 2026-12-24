@@ -639,7 +639,7 @@ sends \((n,n)\) to \((n+1,n+1)\), despite negative matrix entries 和 an eigenva
 
 ## 7. Executed validation
 
-The reproducible program 是 [`calculation/agent215_interface_checks.py`](calculation/agent215_interface_checks.py), reproduced in full below. It uses Python's standard library. Run:
+The reproducible program 是 [`calculation/agent215_interface_checks.py`](../calculation/agent215_interface_checks.py), reproduced in full below. It uses Python's standard library. Run:
 
 ```sh
 python3 calculation/agent215_interface_checks.py

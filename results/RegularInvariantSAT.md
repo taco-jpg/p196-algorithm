@@ -1,7 +1,10 @@
 # RegularInvariantSAT
 **COMPUTED** (exact SAT, CaDiCaL 1.5.3), format soundness PAPER PROOF as in AgentN04FoldedRegularInvariant / N09FoldedRationalInvariant.
 Search over *all* DFA invariants (closed under the folded reverse-and-add transducer, palindrome-safe, nonempty) up to a
-state bound; every template format of the repository (neutral band, lattice, moving wall, nested band, counters) is such a DFA.
+state bound. These bounds apply to invariants represented by such a DFA. **Scope correction:** a template with synchronized
+unbounded counters can have a nonregular exact language, as explained in
+[the synchronized-counter report](../reports/AgentN19CounterSynchronizedSixCycle.md). No blanket reduction of every counter
+format to a DFA is claimed; a safe regular invariant covering a particular family would need its own proof.
 - base 2: no certificate DFA with <= 6 states + sink; a 7-state one exists and is the classical orbit of 22 (found automatically;
   independent product check, transducer-free integer test, 3000-step big-integer replay).
 - base 10: no certificate DFA with <= 4 states + sink. base 3 (also open): none with <= 5 states + sink (`python3 cegis.py 3 1 5`).

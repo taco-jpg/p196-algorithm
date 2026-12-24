@@ -1,10 +1,8 @@
-# Results
+# Legacy results narrative
 
-Every result below is a Lean 4 theorem that builds from source in this repository and whose axioms are only `propext`, `Classical.choice` and `Quot.sound` (checked by `python3 tools/verify.py`). There are 301 results (6585 checked endpoints — the theorems and definitions a reader should rely on — in 5217 modules). The only exception is the last section, [Written research reports (not Lean-verified)](#written-research-reports-not-lean-verified): those are paper proofs and computations by research agents, not Lean theorems.
+This document preserves the earlier theorem statements, topic explanations and research narrative. Its original consolidation counts are historical. The complete current registered result list, including every registry fragment, is [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md); the exact machine-readable contracts are [lean/registry.json](lean/registry.json) and [lean/registry.d/](lean/registry.d/).
 
-**None of them proves that 196 is a Lychrel number.** Each result has an explicit scope; the scope text is the author's own description and says what is *not* claimed.
-
-Machine-readable version: [`lean/registry.json`](lean/registry.json) and [`lean/registry.d/`](lean/registry.d/) (modules, root modules, every endpoint). Results added after 2026-10-28 are described in [`results/`](results/), one short note each; this file is assembled from them by the maintainer.
+**P196 remains unresolved.** Scope descriptions and conditional hypotheses must be read literally. Later paper-to-Lean conversions mean that the historical heading “Written research reports (not Lean-verified)” is not a current blanket classification: use the [central formalization backlog](docs/FORMALIZATION_BACKLOG.md) and its source-level audits for precise coverage. The [verification record](docs/VERIFICATION.md) distinguishes historical verification claims from checks performed on the current source.
 
 ## Contents
 

@@ -18,7 +18,7 @@ The correlated *physical midpoint* source is
     n even, g=1: Z=q[R]b O[h];
     n odd,  g=1: Z=q[R](-b P[R]+(1-b)c[h]).
 
-**Proof.** Sum the exact one-step bulk pair-word recurrence over [L,R], weighting position i by q[i]. The identities q[i+1]=b q[i] and b q[i+1]=q[i] (mod M) telescope all interior terms. The lower endpoints give X_L. At g=0, the upper endpoint is q[R](-b c[R+1]+d[R]); for even n, d[R]=c[h], and for odd n, d[R]=c[R], giving the first two midpoint cases. At g=1, the upper endpoint before accounting for a changed midpoint is q[R](-b P[R]-b c[R+1]+d[R-1]). For odd n, h'=h and d[R-1]=c[h], giving the fourth case. For even n, h'=h+1, d[R-1]=c[h+1], and the new odd-length centre is P'[h]=2O[h], with O[h]=P[R]+c[h]-b c[h+1]. Add q[h]P'[h] and reduce b²=1 modulo M; the third case follows. All carries are *actual schoolbook carries* of N+reverse(N), not independent symbols.
+**Proof.** Sum the exact one-step bulk pair-word recurrence over [L,R], weighting position i by q[i]. The identities q[i+1]=b q[i] and b q[i+1]=q[i] (mod M) telescope all interior terms. The lower endpoints give X_L. At g=0, the upper endpoint is `q[R](-b c[R+1]+d[R])`; for even n, d[R]=c[h], and for odd n, d[R]=c[R], giving the first two midpoint cases. At g=1, the upper endpoint before accounting for a changed midpoint is `q[R](-b P[R]-b c[R+1]+d[R-1])`. For odd n, h'=h and d[R-1]=c[h], giving the fourth case. For even n, h'=h+1, d[R-1]=c[h+1], and the new odd-length centre is P'[h]=2O[h], with O[h]=P[R]+c[h]-b c[h+1]. Add q[h]P'[h] and reduce b²=1 modulo M; the third case follows. All carries are *actual schoolbook carries* of N+reverse(N), not independent symbols.
 
 ## Decimal p8/m48 rec2 consequence (necessary, not sufficient)
 

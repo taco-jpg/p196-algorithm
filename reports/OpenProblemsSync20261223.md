@@ -1,5 +1,7 @@
 # OpenProblemsSync20261223
 
+> **Open-cell status update (2026-12-23).** Historical open-word lists below are superseded by [UniformBandOpenCellsStatus](../results/UniformBandOpenCellsStatus.md): among the 54 capped period-at-most-32 census words, only `(01)^16` remains open for the stated 9-wire/uniform-band question. The closures of the other named cells retain their computed premise (B); this update does not extend them to unrelated nonuniform bands or larger periods. Original results and historical counts are preserved.
+
 **UNDECIDED. Documentation only: no certificate, no theorem, no new computation.** `OPEN_PROBLEMS.md` (status 2026-10-28) no longer
 matches `main` (d9a3f45) in the places below. Found by a read-only pass that produced no result; pushed on the requester's explicit
 instruction, although AGENTS.md section 2 allows reports only for results. Delete it if the owner does not want it. Each statement was

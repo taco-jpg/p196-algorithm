@@ -1,5 +1,7 @@
 # Q01 certificate specification: temporal clock vs spatial growth
 
+> **Historical format specification with its original scope preserved.** The conditional necessary conditions below apply to the literal fixed-exterior, fixed-centre format stated here. They neither supply a decimal certificate nor decide newer moving-wall or independent-counter formats. See [CURRENT_STATE](CURRENT_STATE.md) for present targets. The [paper-proof coverage audit](../reports/PaperProofCoverage.md) records Q01CertificateClockGrowth as unmapped; a related formalized length lemma is not automatically a full conversion of this specification.
+
 **PAPER PROOF**, conditional necessary conditions; **not** an existence proof or a decimal certificate. Independent whole-integer controls: `python3 calculation/new_structures/Q01/cert_spec_check.py`. Scope: fixed, *literally returning* rooted exterior, periodic band, fixed finite centre, and genuine ordinary reverse-and-add edges, uniform over every sufficiently large band count. A phase-twisted/moving-junction/multiband format must be analysed separately.
 
 ## 1. Formal parameters and theorem

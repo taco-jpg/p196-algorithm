@@ -1,5 +1,7 @@
 # EPOCH_INVARIANTS: rooted decimal W9/U3 seam-map gates
 
+> **Historical research note with its original scope preserved.** The equations below are necessary-condition claims for the specified rooted family, not an accepted returning seam or a current construction assignment. Later scoped exclusions include [T12NoTemplateReturn](../results/T12NoTemplateReturn.md). See [CURRENT_STATE](CURRENT_STATE.md) for the present proof obligations and [the paper-proof coverage audit](../reports/PaperProofCoverage.md) for statement-level formalization boundaries.
+
 **PAPER PROOF.** Necessary conditions for all widths; **NOT** a decimal Lychrel certificate or an all-time returning seam.
 
 ## Setting and exact mass identity

@@ -1340,4 +1340,4 @@ All repository links below are pinned to the inspected baseline. These are sourc
 - [Existing physical overflow budget: CertificateCarryBudget.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCarryBudget.lean).
 - [Existing two-band six-phase divisibility 和 period restrictions: CertificateConsequences.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateConsequences.lean).
 - [Existing positive symbolic-value growth: SymbolicGrowth.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/CertificateToLychrel/SymbolicGrowth.lean).
-- [New Lean source in this change: CyclicGuards.lean](lean/P196/Agent205InterfaceGrowth/CyclicGuards.lean).
+- [New Lean source in this change: CyclicGuards.lean](../lean/P196/Agent205InterfaceGrowth/CyclicGuards.lean).

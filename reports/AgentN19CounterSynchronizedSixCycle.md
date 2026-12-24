@@ -1,5 +1,7 @@
 # Agent N19: synchronized-counter centre and a six-phase decimal clock
 
+> **Correction to the historical full-width shielding claim.** The paragraph below that sends a full symmetric run of length `k` to at least `k-1` entries independently of overflow is false. The [independent N19 audit](audit_2026-10-28/AUDIT_N16-N30.md) gives an actual decimal counterexample and the sharp corrected bound `k-2+gamma` for `k >= 3`, where `gamma` is the actual overflow bit. A folded half-width convention is different. The original text is retained as research history; use the corrected statement when reusing or formalizing this argument.
+
 **Labels:** PAPER PROOF for the conditional counter-certificate soundness and the six-cycle central light-cone lemma; COMPUTED for the explicit six-step decimal family at the listed widths and for 20,000-step independent replays; UNDECIDED for an infinite decimal orbit or universal six-edge instance proof.
 
 ## Nonregular certificate format (new search space)
