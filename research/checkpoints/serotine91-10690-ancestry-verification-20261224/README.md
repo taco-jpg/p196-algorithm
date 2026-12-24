@@ -1,16 +1,16 @@
-# Six-endpoint 10690 ancestry verification candidate
+# Six-endpoint 10690 ancestry verification retry
 
-This inactive packet contains one new mathematical module and one complete six-type imported audit. It has not executed a native proof process. READY_FOR_ISOLATED_GATE records frozen inputs and available accepted imports; it is not acceptance of the new ancestry results.
+This inactive retry contains the independently reviewed scalar-cell proof replacement and the unchanged complete six-type imported audit. The replacement has not executed a native proof process. The original strict compilation failed with an out-of-memory panic after 98.425185537 seconds under the unchanged 8 GiB limit; no replay, audit or endpoint acceptance followed. READY_FOR_ISOLATED_GATE records frozen inputs and available accepted imports, not a Lean acceptance.
 
 ## Frozen target
 
 Module: P196.Direct196Nongrowth.Prefix10690Ancestry
 
-Source and audit are copied byte-for-byte from 2d80b995a2b786ceca07fc6761065d37ae781508:
-- sources/Prefix10690Ancestry.lean.txt: 14949 bytes, SHA256 fde77b185a4108eda4373771df3822b623efc7622435829aca625fe444a5fea0;
+The source is copied byte-for-byte from reviewed repair 6fb7ec401645775fedcc50f79fdac5c1ffdb162b. The audit remains byte-for-byte original2d80:
+- sources/Prefix10690Ancestry.lean.txt: 20345 bytes, SHA256 f7decf606fb9bd5896777d5798f54e9d63e39833ae585762499390d13efa828d;
 - audit/ImportedAudit.lean.txt: 2805 bytes, SHA256 edb32eaf5c9729ed9365db3d66dfd6bb7443af942a69283cc1df1bd57dcbf94b.
 
-The intended six endpoints consist of three actual carry/column inverse statements, the four-step positive-orbit obstruction, its t>=4 form, and its conditional specialization to orbit196. Their imported examples expand PrefixFour into all width and coefficient hypotheses. This packet makes no source edit and does not assert a complete P196 proof or disproof.
+The intended six endpoints consist of three actual carry/column inverse statements, the four-step positive-orbit obstruction, its t>=4 form, and its conditional specialization to orbit196. Their imported examples expand PrefixFour into all width and coefficient hypotheses. This packet copies the independently reviewed proof-only source repair, without changing public statements or the audit. It does not assert a complete P196 proof or disproof.
 
 The source directly imports accepted OuterOneSupport. Its complete project closure is one new target plus five already accepted imports: OuterOneSupportScalar, OuterOneSupportWitness, OuterOneSupport, PrefixObstruction and LychrelDigitSums.
 
@@ -43,7 +43,7 @@ The sole new activation surface is:
 
 The workflow matches only that exact branch and this packet directory or its own workflow file. Evidence-only publication does not retrigger it. Root owns all branch/ref changes and launch decisions; this author created no active ref.
 
-The first parent of the candidate is 2d80b995a2b786ceca07fc6761065d37ae781508; corrected controller checkpoint 1c5ae426e6465db01c1b558aa49b53450463a45a is an additional parent. The source-parent workflow inventory contains the same75 path/blob entries as accepted a48, all unchanged. This packet adds only its named new workflow. No all-workflow trigger-body review is claimed.
+The first parent is the actual failed-evidence carrier a4bff38de9fbf667408600596b34458eb8262ea3; the reviewed repair6fb7 is an additional parent. Original859, source2d80 and corrected controller1c5 remain ancestors. This retry updates only the existing exact-branch workflow's manifest pin. All other inherited workflow bytes remain unchanged; the original inventory comparison remains in workflow_scope.json. No all-workflow trigger-body review is claimed.
 
 The separate fifth-bound/literal-control run is untouched. Its actual full acceptance at70497f4562e134d5b2ec24e835f0c789040ba752 is merely the controller-model reference; no target from that run is a dependency or is rerun here.
 
@@ -51,4 +51,4 @@ The separate fifth-bound/literal-control run is untouched. Its actual full accep
 
 Actual results will be preserved under reports/research/Serotine91Prefix10690Ancestry/RUN_ATTEMPT. The retained material includes frozen input, the actual target source/object, all accepted import material and original receipts, preparation/control/runtime records, three target-stage diagnostics, the complete imported audit, and the publication manifest. Actions artifacts retain the complete preparation, packet and run directories as well.
 
-No new Lean error has occurred because this candidate has not launched. Both source and audit remain exactly the reviewed originals. Any later actual target error must be retained before a source repair is considered.
+The original 30-byte OOM diagnostic, its 1044-byte compile receipt, original14949-byte source, and zero-acceptance result remain preserved in parenta4b. retry1.json pins those actual files and the independently reviewed exact two-replacement repair. The refactor isolates NG/Outer/G arithmetic cells and width/index facts, then instantiates them at the same physical source/carry positions; the three raw inverse bodies contain no global omega calls. The only later change isolates the final Support5,15 contradiction. No resource limit, helper, driver, publisher, accepted import, public theorem type or audit changed. Only an actual new three-stage pass can establish acceptance.
