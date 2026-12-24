@@ -1,0 +1,123 @@
+import LeadingResidue
+
+/-! SOURCE ONLY. Unrestricted numerical-factor exclusions with exact denominators. -/
+
+namespace X07OriginalThird
+
+open X07EndpointFactorRigidity
+
+private theorem power_mono_from (r s : Nat) (hs : s ≤ r) :
+    (10 : Int)^s ≤ (10 : Int)^r := by
+  have hpos : 1 ≤ (10 : Int)^(r-s) := by
+    have hp := Int.pow_pos (by decide : (0 : Int) < 10) (m := r-s)
+    omega
+  have hnonneg : (0 : Int) ≤ (10 : Int)^s := by
+    have hp := Int.pow_pos (by decide : (0 : Int) < 10) (m := s)
+    omega
+  have h := Int.mul_le_mul_of_nonneg_left hpos hnonneg
+  rw [Int.mul_one, ← X07EndpointFactorRigidity.pow_add,
+    show s+(r-s) = r by omega] at h
+  exact h
+
+private theorem a_rigidity_size (m : Nat) (hm : 2 ≤ m) :
+    (64 : Int) * (16528925610 * 16528925610) < (10 : Int)^(9+10*m) := by
+  have hp := power_mono_from (9+10*m) 23 (by omega)
+  have hc : (64 : Int) * (16528925610 * 16528925610) < 10^23 := by decide +kernel
+  omega
+
+private theorem b_rigidity_size (m : Nat) :
+    (64 : Int) * (88900 * 88900) < (10 : Int)^(13+22*m) := by
+  have hp := power_mono_from (13+22*m) 12 (by omega)
+  have hc : (64 : Int) * (88900 * 88900) < 10^12 := by decide +kernel
+  omega
+
+theorem a_power_mod41 (m : Nat) : (10 : Int)^(9+10*m) % 41 = 37 := by
+  induction m with
+  | zero => decide +kernel
+  | succ m ih =>
+      rw [show 9+10*(m+1) = (9+10*m)+10 by omega,
+        X07EndpointFactorRigidity.pow_add, Int.mul_emod, ih]
+      decide +kernel
+
+/-- The affine numerator never admits cancellation of the saved denominator. -/
+theorem a_affine_numerator_mod41 (m : Nat) :
+    (1652892561 * (10 : Int)^(9+10*m) - 541781450) % 41 = 19 := by
+  rw [Int.sub_emod, Int.mul_emod, a_power_mod41]
+  decide +kernel
+
+theorem a_large_denominator_factor_exclusion (m k : Nat) (q : Int)
+    (hm : 2 ≤ m) (hk : 9+10*m < k) (hq : 0 < q) :
+    16528925610 * (10 : Int)^(9+10*m) * (10 : Int)^(9+10*m) -
+        7070707061 * (10 : Int)^(9+10*m) + 541781450 ≠
+      ((10 : Int)^k-1) * (1010101010*q) := by
+  intro he
+  have hsize := a_rigidity_size m hm
+  have hqD : 0 < 1010101010*q := Int.mul_pos (by decide) hq
+  have hkle : k ≤ (9+10*m)+1 := by
+    by_contra hnot
+    exact no_larger_factor_of_leading_residue 16528925610
+      16528925610 (-7070707061) 541781450 (9+10*m) 1
+      (by decide) hsize (by decide) (by decide) (by decide) (by decide)
+      (by decide) k (1010101010*q) (by omega) hqD (by
+        simpa only [Int.neg_mul, Int.sub_eq_add_neg] using he)
+  have hkexact : k = (9+10*m)+1 := by omega
+  rw [hkexact, X07EndpointFactorRigidity.pow_add] at he
+  have hfactor :
+      16528925610 * (10 : Int)^(9+10*m) * (10 : Int)^(9+10*m) +
+          (-7070707061) * (10 : Int)^(9+10*m) + 541781450 =
+        ((10 : Int)^1 * (10 : Int)^(9+10*m)-1) * (1010101010*q) := by
+    simpa only [Int.neg_mul, Int.sub_eq_add_neg, Int.mul_comm] using he
+  rcases numerical_factor_rigidity 16528925610 16528925610 (-7070707061)
+    541781450 (1010101010*q) (9+10*m) 1 (by decide) hsize
+    (by decide) (by decide) (by decide) hqD hfactor with haff | hquad
+  · obtain ⟨t, ht, hat, hbt, hqt⟩ := haff
+    have htvalue : t = 1652892561 := by
+      change 16528925610 = 10*t at hat
+      omega
+    rw [htvalue] at hqt
+    have hleft : (1010101010*q) % 41 = 0 := by
+      simp only [Int.mul_emod, show (1010101010 : Int) % 41 = 0 by decide,
+        Int.zero_mul, Int.zero_emod]
+    have hm := congrArg (fun z : Int => z % 41) hqt
+    rw [hleft, a_affine_numerator_mod41] at hm
+    omega
+  · have hb := hquad.1
+    omega
+
+theorem b_denominator_factor_exclusion (m k : Nat) (q : Int)
+    (hk : 13+22*m < k) (hq : 0 < q) :
+    13110 * (10 : Int)^(13+22*m) * (10 : Int)^(13+22*m) +
+        87769 * (10 : Int)^(13+22*m) - 88900 ≠
+      ((10 : Int)^k-1) * (1100*q) := by
+  intro he
+  have hsize := b_rigidity_size m
+  have hqD : 0 < 1100*q := Int.mul_pos (by decide) hq
+  have hkle : k ≤ (13+22*m)+1 := by
+    by_contra hnot
+    exact no_larger_factor_of_leading_residue 88900 13110 87769 (-88900)
+      (13+22*m) 1 (by decide) hsize (by decide) (by decide) (by decide)
+      (by decide) (by decide) k (1100*q) (by omega) hqD (by
+        simpa only [Int.sub_eq_add_neg] using he)
+  have hkexact : k = (13+22*m)+1 := by omega
+  rw [hkexact, X07EndpointFactorRigidity.pow_add] at he
+  have hfactor :
+      13110 * (10 : Int)^(13+22*m) * (10 : Int)^(13+22*m) +
+          87769 * (10 : Int)^(13+22*m) + (-88900) =
+        ((10 : Int)^1 * (10 : Int)^(13+22*m)-1) * (1100*q) := by
+    simpa only [Int.sub_eq_add_neg, Int.mul_comm] using he
+  rcases numerical_factor_rigidity 88900 13110 87769 (-88900) (1100*q)
+    (13+22*m) 1 (by decide) hsize (by decide) (by decide) (by decide)
+    hqD hfactor with haff | hquad
+  · obtain ⟨t, ht, hat, hbt, hqt⟩ := haff
+    change 13110 = 10*t at hat
+    change 87769 = -(10*(-88900)+t) at hbt
+    omega
+  · have hb := hquad.1
+    omega
+
+end X07OriginalThird
+
+#print axioms X07OriginalThird.a_power_mod41
+#print axioms X07OriginalThird.a_affine_numerator_mod41
+#print axioms X07OriginalThird.a_large_denominator_factor_exclusion
+#print axioms X07OriginalThird.b_denominator_factor_exclusion

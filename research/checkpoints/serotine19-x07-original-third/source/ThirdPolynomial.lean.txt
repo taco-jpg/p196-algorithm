@@ -1,0 +1,134 @@
+import ThirdWords
+
+/-! SOURCE ONLY. Denominators are retained in every ordinary-orbit identity. -/
+
+namespace X07OriginalThird
+
+open Agent120.Neutral LatticeBand MultiCounterJunction X07FourStep
+
+private theorem periodic_value_balance (W : List Nat) (L D C : Nat)
+    (hlen : W.length = L) (hbase : D * val 10 W + C = C * 10^L) (m : Nat) :
+    D * val 10 (rp W m) + C = C * 10^(L*m) := by
+  induction m with
+  | zero => simp [rp]
+  | succ m ih =>
+      rw [rp_succ, val_append, hlen,
+        show L*(m+1) = L+L*m by omega, Nat.pow_add]
+      have hi := congrArg (fun z : Nat => 10^L*z) ih
+      simp only [Nat.mul_add, Nat.add_mul] at hi ⊢
+      simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at hi hbase ⊢
+      omega
+
+def bandDenominator (family : Bool) : Nat := if family then 11 else 101010101
+def bandPeriod (family : Bool) : Nat := if family then 22 else 10
+def bandNumerator (family reversed : Bool) : Nat :=
+  if family then (if reversed then 20 else 2)
+  else (if reversed then 137732865 else 64287337)
+def orientedBand (family reversed : Bool) : List Nat :=
+  if reversed then (thirdBand family).reverse else thirdBand family
+
+theorem band_value_balance (family reversed : Bool) (m : Nat) :
+    bandDenominator family * val 10 (rp (orientedBand family reversed) m) +
+        bandNumerator family reversed =
+      bandNumerator family reversed * 10^(bandPeriod family*m) := by
+  apply periodic_value_balance
+  · cases family <;> cases reversed <;> decide +kernel
+  · cases family <;> cases reversed <;> decide +kernel
+
+theorem third_half_length (family : Bool) (m : Nat) :
+    (thirdHalf family m).length = originalWidth family m := by
+  cases family <;>
+    simp only [thirdHalf, thirdPrefix, thirdPivot, thirdBand, thirdBody, thirdTail,
+      originalWidth, Bool.false_eq_true, if_false, if_true, List.length_append,
+      List.length_cons, List.length_nil, length_rp] <;> omega
+
+theorem third_word_value (family : Bool) (m : Nat) :
+    val 10 (thirdWord family m) = val 10 (thirdHalf family m) +
+      10^(originalWidth family m) *
+        ((if family then 16 else 8) + 10 * val 10 (thirdHalf family m).reverse) := by
+  unfold thirdWord
+  rw [val_append, third_half_length]
+  rfl
+
+theorem a_half_balances (m : Nat) :
+    101010101 * val 10 (thirdHalf false m) =
+        54178145900000000 * 10^(10*m) + 54178145 ∧
+      101010101 * val 10 (thirdHalf false m).reverse + 156932966 =
+        165289256100000000 * 10^(10*m) := by
+  have hf := band_value_balance false false m
+  have hr := band_value_balance false true m
+  simp only [bandDenominator, bandNumerator, bandPeriod, orientedBand,
+    Bool.false_eq_true, if_false, if_true] at hf hr
+  constructor
+  · simp only [thirdHalf, val_append, length_rp]
+    change 101010101 * (63645 + 100000 *
+      (val 10 (rp (thirdBand false) m) + 10^(10*m)*5363)) = _
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc] at *
+    omega
+  · simp only [thirdHalf, List.reverse_append, reverse_rp, List.append_assoc]
+    simp only [val_append, length_rp, List.length_reverse]
+    change 101010101 * (13634 + 10000 *
+      (val 10 (rp (thirdBand false).reverse m) + 10^(10*m)*163635)) + 156932966 = _
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc] at *
+    omega
+
+theorem b_half_balances (m : Nat) :
+    11 * val 10 (thirdHalf true m) + 889 = 216900000000000 * 10^(22*m) ∧
+      11 * val 10 (thirdHalf true m).reverse = 131100000000000 * 10^(22*m) + 68 := by
+  have hf := band_value_balance true false m
+  have hr := band_value_balance true true m
+  simp only [bandDenominator, bandNumerator, bandPeriod, orientedBand,
+    Bool.false_eq_true, if_false, if_true] at hf hr
+  constructor
+  · simp only [thirdHalf, val_append, length_rp]
+    change 11 * (1818101 + 10000000 *
+      (val 10 (rp (thirdBand true) m) + 10^(22*m)*1971818)) + 889 = _
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc] at *
+    omega
+  · simp only [thirdHalf, List.reverse_append, reverse_rp, List.append_assoc]
+    simp only [val_append, length_rp, List.length_reverse]
+    change 11 * (1818188 + 1000000 *
+      (val 10 (rp (thirdBand true).reverse m) + 10^(22*m)*11918180)) = _
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc] at *
+    omega
+
+theorem a_third_word_polynomial (m : Nat) :
+    1010101010 * val 10 (thirdWord false m) + 7070707061 * 10^(9+10*m) =
+      16528925610 * 10^(9+10*m) * 10^(9+10*m) + 541781450 := by
+  obtain ⟨hl, hr⟩ := a_half_balances m
+  have hscaled := congrArg (fun z : Nat => 10^(10*m)*z) hr
+  rw [third_word_value]
+  simp only [originalWidth, Bool.false_eq_true, if_false, Nat.pow_add, Nat.reducePow]
+  simp only [Nat.mul_add, Nat.add_mul] at hscaled ⊢
+  simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at hl hscaled ⊢
+  omega
+
+theorem b_third_word_polynomial (m : Nat) :
+    1100 * val 10 (thirdWord true m) + 88900 =
+      13110 * 10^(13+22*m) * 10^(13+22*m) + 87769 * 10^(13+22*m) := by
+  obtain ⟨hl, hr⟩ := b_half_balances m
+  have hscaled := congrArg (fun z : Nat => 10^(22*m)*z) hr
+  rw [third_word_value]
+  simp only [originalWidth, if_true, Nat.pow_add, Nat.reducePow]
+  simp only [Nat.mul_add, Nat.add_mul] at hscaled ⊢
+  simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at hl hscaled ⊢
+  omega
+
+/-- Exact denominator-preserving identity for the SAME original A source. -/
+theorem original_a_third_polynomial (m : Nat) :
+    1010101010 * orbit 10 (originalSource false m) 3 + 7070707061 * 10^(9+10*m) =
+      16528925610 * 10^(9+10*m) * 10^(9+10*m) + 541781450 := by
+  rw [original_third_value]
+  exact a_third_word_polynomial m
+
+/-- Exact denominator-preserving identity for the SAME original B source. -/
+theorem original_b_third_polynomial (m : Nat) :
+    1100 * orbit 10 (originalSource true m) 3 + 88900 =
+      13110 * 10^(13+22*m) * 10^(13+22*m) + 87769 * 10^(13+22*m) := by
+  rw [original_third_value]
+  exact b_third_word_polynomial m
+
+end X07OriginalThird
+
+#print axioms X07OriginalThird.original_a_third_polynomial
+#print axioms X07OriginalThird.original_b_third_polynomial

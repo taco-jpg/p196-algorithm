@@ -1,0 +1,96 @@
+import P196.X07FourStep.Complete
+
+/-! SOURCE ONLY. Exact single-band words for the original third ordinary sum. -/
+
+namespace X07OriginalThird
+
+open Agent120.Neutral LatticeBand MultiCounterJunction X07FourStep
+
+def thirdPrefix (family : Bool) : List Nat :=
+  if family then [11,9,0,18,0,18] else [15,13,5,13]
+
+def thirdPivot (family : Bool) : List Nat := if family then [0] else [5]
+
+def thirdBody (family : Bool) : List Nat :=
+  if family then [18,0,18,0,18,0,18,0,18,0,18,0,18,0,18,0,18,0,18,0,18]
+  else [13,5,13,5,4,14,13,5,13]
+
+def thirdBand (family : Bool) : List Nat := thirdBody family ++ thirdPivot family
+
+def thirdTail (family : Bool) : List Nat :=
+  if family then [18,0,18,0,17,18] else [13,5,13,4]
+
+def thirdHalf (family : Bool) (m : Nat) : List Nat :=
+  (thirdPrefix family ++ thirdPivot family) ++
+    (rp (thirdBand family) m ++ thirdTail family)
+
+def thirdWord (family : Bool) (m : Nat) : List Nat :=
+  thirdHalf family m ++ ([if family then 16 else 8] ++ (thirdHalf family m).reverse)
+
+private theorem rp_bridge (A B : List Nat) (n : Nat) :
+    rp (A++B) n ++ A = A ++ rp (B++A) n := by
+  have h := rp_rot A B n
+  rw [rp_succ'] at h
+  have he : (rp (A++B) n ++ A) ++ B = (A ++ rp (B++A) n) ++ B := by
+    simpa only [List.append_assoc] using h
+  exact List.append_cancel_right he
+
+private theorem two_band_merge (P A B T : List Nat) (n e : Nat) :
+    P ++ (rp (A++B) n ++ (rp (A++B) e ++ (A ++ (rp (B++A) n ++ T)))) =
+      (P++A) ++ (rp (B++A) (2*n+e) ++ T) := by
+  calc
+    _ = P ++ ((rp (A++B) (n+e) ++ A) ++ (rp (B++A) n ++ T)) := by
+      rw [rp_add]
+      simp only [List.append_assoc]
+    _ = P ++ ((A ++ rp (B++A) (n+e)) ++ (rp (B++A) n ++ T)) := by
+      rw [rp_bridge]
+    _ = (P++A) ++ (rp (B++A) (n+e+n) ++ T) := by
+      rw [rp_add]
+      simp only [List.append_assoc]
+    _ = _ := by rw [show n+e+n = 2*n+e by omega]
+
+theorem row_two_half (family odd : Bool) (n : Nat) :
+    evalHalf (X07FourStep.row family odd 2) [n,n] =
+      thirdHalf family (2*n + if odd then 1 else 0) := by
+  have h := two_band_merge (thirdPrefix family) (thirdPivot family)
+    (thirdBody family) (thirdTail family) n (if odd then 1 else 0)
+  cases family <;> cases odd <;>
+    simpa [thirdPrefix, thirdPivot, thirdBody, thirdTail, thirdBand, thirdHalf,
+      X07FourStep.row, a0, a1, b0, b1, evalHalf, evalSegs,
+      rp_zero, rp_succ, List.append_assoc] using h
+
+theorem row_two_word (family odd : Bool) (n : Nat) :
+    evalTmpl (X07FourStep.row family odd 2) [n,n] =
+      thirdWord family (2*n + if odd then 1 else 0) := by
+  simp only [evalTmpl, row_two_half]
+  cases family <;> cases odd <;> rfl
+
+theorem seed_three_additions (family odd : Bool) (n : Nat) :
+    orbit 10 (seed family odd n) 3 = phase family odd 2 n := by
+  rw [show 3 = 1+2 by rfl, orbit_add]
+  change orbit 10 (step 10 (seed family odd n)) 2 = _
+  rw [seed_first_sum, phase_orbit family odd 2 n (by decide)]
+
+/-- Same source as Renewal.original_four_additions; no replacement gauge. -/
+theorem original_third_value (family : Bool) (m : Nat) :
+    orbit 10 (originalSource family m) 3 = val 10 (thirdWord family m) := by
+  rw [original_source]
+  obtain ⟨n, rfl | rfl⟩ := parity_cases m
+  · rw [original_even]
+    change orbit 10 (seed family false n) 3 = _
+    rw [seed_three_additions]
+    unfold phase
+    rw [row_two_word]
+    rfl
+  · rw [original_odd]
+    change orbit 10 (seed family true n) 3 = _
+    rw [seed_three_additions]
+    unfold phase
+    rw [row_two_word]
+    rfl
+
+end X07OriginalThird
+
+#print axioms X07OriginalThird.row_two_half
+#print axioms X07OriginalThird.row_two_word
+#print axioms X07OriginalThird.original_third_value
