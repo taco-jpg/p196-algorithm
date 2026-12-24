@@ -1,4 +1,4 @@
-name: Verify original Serotine18 predecessor cycle
+name: Complete Serotine69 proof evidence and repository maintenance
 on:
   push:
     branches: [research/serotine69-predecessor-cycle-verify-20261224]
@@ -8,73 +8,38 @@ concurrency:
   group: p196-r69-original-predecessor-cycle
   cancel-in-progress: false
 jobs:
-  verify:
+  complete:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      BASE_COMMIT: 7abbbb61a2afcc33b14ced01b13dc34b64afb82a
-      LEAN_NUM_THREADS: "1"
-      KERNEL_REPLAY_JOBS: "1"
-      KERNEL_REPLAY_BATCH_SIZE: "1"
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Validate exact base and original source packet
-        run: |
-          git fetch --no-tags --depth=1 origin "$BASE_COMMIT"
-          git cat-file -e "$BASE_COMMIT^{commit}"
-          python3 research/checkpoints/serotine69-predecessor-cycle/prepare_gate.py preflight
-      - name: Install pinned Lean toolchain manager
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Restore canonical module cache
+      - name: Bind original accepted proof artifact and unchanged Lean tree
+        run: python3 research/checkpoints/serotine69-predecessor-cycle/finish_evidence.py intake
+      - name: Restore only the immutable producing cache
+        id: producing_cache
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            lake-${{ hashFiles('lean/lean-toolchain') }}-4ef4a70e4e8bb00a93175a48c3feba90ae875c79-51658189599-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-af487802282936794c71f98f3f6205f9e442ba4d-51656861380-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-
-      - name: Bind accepted original imports
-        run: python3 research/checkpoints/serotine69-predecessor-cycle/prepare_gate.py restore
-      - name: Run unchanged canonical changed-source verification
-        run: |
-          set -o pipefail
-          ulimit -v 8388608
-          ulimit -s 65536
-          ulimit -t 1200
-          P196_GATE_CPU="$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
-          taskset -c "$P196_GATE_CPU" timeout 1200 python3 research/checkpoints/serotine69-predecessor-cycle/capture_verifier.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r69-cycle-verification.json" 2>&1 | tee "$RUNNER_TEMP/r69-cycle-verification.log"
-      - name: Match actual consumed imports and emitted replayed object
-        run: python3 research/checkpoints/serotine69-predecessor-cycle/prepare_gate.py post
-      - name: Regenerate and check canonical research catalogs
-        run: |
-          set -o pipefail
-          {
-            python3 tools/research_catalog.py --write
-            python3 tools/research_catalog.py --check
-            python3 tools/check_references.py --check
-            python3 tools/audit_checkpoints.py --check
-            python3 tools/audit_preservation.py --check
-          } 2>&1 | tee "$RUNNER_TEMP/r69-maintenance.log"
-      - name: Preserve actual sources objects traces and logs
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-5b334ea028bc39250d906c2248188b7db70b8539-51659011572-1
+          fail-on-cache-miss: true
+      - name: Recover actual checker identity without executing native proof tools
+        env:
+          P196_CACHE_HIT: ${{ steps.producing_cache.outputs.cache-hit }}
+          P196_CACHE_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-5b334ea028bc39250d906c2248188b7db70b8539-51659011572-1
+        run: python3 research/checkpoints/serotine69-predecessor-cycle/finish_evidence.py cache
+      - name: Run all five standard repository maintenance commands
+        run: python3 research/checkpoints/serotine69-predecessor-cycle/finish_evidence.py maintain
+      - name: Collect original proof and actual completion evidence
         if: always()
-        run: python3 research/checkpoints/serotine69-predecessor-cycle/prepare_gate.py collect
-      - name: Upload original verification evidence
+        run: python3 research/checkpoints/serotine69-predecessor-cycle/finish_evidence.py collect
+      - name: Upload completion evidence even after failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: r69-original-cycle-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/r69-cycle-evidence
+          name: r69-proof-completion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r69-completion-evidence
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
-      - name: Preserve canonical cache
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

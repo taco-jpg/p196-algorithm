@@ -1,5 +1,38 @@
 # Original three-predecessor coefficient family
 
+## Current acceptance
+
+**All five original endpoints passed canonical Lean verification at
+`5b334ea028bc39250d906c2248188b7db70b8539`.** Actual run
+[51659011572](https://github.com/taco-jpg/p196-algorithm/actions/runs/51659011572)
+strictly built the repaired source, replayed its emitted object with the official
+checker, 和 imported all five endpoint types/axioms. The independent acceptance
+audit confirms every original artifact binding. The original conjecture remains
+unresolved.
+
+Repository maintenance in that run subsequently stopped at one unresolved
+historical source locator. The locator now targets the immutable original GitHub
+source. The completion workflow reuses the accepted proof receipt 和 exact
+producing cache, records checker identity, 和 runs repository maintenance without
+invoking Lean, Lake, or the checker again. Its outcome is recorded separately.
+
+| Endpoint | Observed axioms |
+| --- | --- |
+| `triple_paths` | `propext` |
+| `actual_triple` | `propext`, `Quot.sound` |
+| `canonical_triple` | `propext`, `Classical.choice`, `Quot.sound` |
+| `third_inverse_not_small` | `propext`, `Quot.sound` |
+| `same_width` | `propext`, `Classical.choice`, `Quot.sound` |
+
+Exact accepted source SHA-256: `c448882d34e66cafbafc61a53c280fa20947e39bfa2e6e8105c95f76642d7a99`.
+Emitted object SHA-256: `a3a302b0493fff3ecf7f87fe0bac856f9e1262b4cdbe0bb8a90a2e6f5f114e24`.
+Canonical report SHA-256: `6d21bb4e406e398ef09864f43a46a156d83c8731cd3c5717554bd13391605bdf`.
+Original artifact SHA-256: `47cda30562c6be2f33bc4b13e08372dab5fdf57b1428e696d3e02eb292b355ec`.
+The complete actual report, emitted object, trace, raw native commands, full logs,
+input bindings 和 maintenance failure remain in `attempt02/original_artifact.zip`.
+
+## Original mathematical source 和 verification scope
+
 Mathematical source: researcher18, immutable commit
 `322538655fd59903080f1a07d4a7155a6863450b`, original source SHA-256
 `e4f3ff4a9fcb545b0edd2313d144047c6e3b01f9b564f2dc49684831c73a2a4e`.
@@ -27,10 +60,10 @@ to the accepted full verification at `92af573a93dc23479019fd189ca711318fb086a1`.
 The saved source-only intake was strengthened to actual object/trace identity.
 Different local Lake traces were not silently accepted as original replay keys.
 
-This packet is a verification candidate. The canonical verifier is unchanged;
-actual compile, same-object kernel replay and imported axiom outcomes are recorded
-in the GitHub Actions artifact. A source review or a launched workflow is not
-theorem acceptance. All prior failed attempts must remain preserved.
+The canonical verifier is unchanged. Actual compile, same-object kernel replay
+和 imported axiom outcomes are preserved in the original GitHub Actions artifact.
+Both actual failed attempts remain preserved: the original proof elaboration
+failure 和 the subsequent documentation-reference failure after Lean acceptance.
 
 The temporary publisher is solely for this one-module, five-endpoint gate.
 The original21-module researcher17 retry and researcher73 prefix gate exclude it.

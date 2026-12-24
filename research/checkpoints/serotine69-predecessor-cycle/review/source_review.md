@@ -4,7 +4,7 @@
 
 ## Exact source 和 public statements
 
-Source: `research/checkpoints/serotine18-nine-frame-nongrowth-predecessor-20261224/sources/NongrowthPredecessorCycle.lean.txt`.
+Source: [original NongrowthPredecessorCycle.lean.txt at immutable322538](https://github.com/taco-jpg/p196-algorithm/blob/322538655fd59903080f1a07d4a7155a6863450b/research/checkpoints/serotine18-nine-frame-nongrowth-predecessor-20261224/sources/NongrowthPredecessorCycle.lean.txt).
 
 SHA256: `e4f3ff4a9fcb545b0edd2313d144047c6e3b01f9b564f2dc49684831c73a2a4e`; size:4835 bytes.
 
