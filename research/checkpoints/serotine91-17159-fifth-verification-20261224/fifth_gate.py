@@ -150,6 +150,7 @@ def main():
                    LEAN_PATH=str(work), LEAN_NUM_THREADS="1")
         os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
         for index, row in enumerate(rows):
+            records = []
             current = row["module"]
             module_output = output / "modules" / ("%02d-" % index + current.split(".")[-1])
             module_output.mkdir(parents=True)
