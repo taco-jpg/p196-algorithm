@@ -4,6 +4,12 @@
 
 **P196 is unresolved. No accepted decimal all-time certificate is supplied by the repository's current constructive bridges.** The question about the particular orbit of 196 is separate from existence of some decimal Lychrel number. The [research guide](RESEARCH_GUIDE.md) explains the distinction and the major families.
 
+## W20/scalar T240: verified outer-head restriction
+
+Main checkpoint[3fb3653c](https://github.com/taco-jpg/p196-algorithm/commit/3fb3653c53ff1d628d3a7a3dfb9a0cc1c810a218) publishes `W20ScalarT240.caps_head_bulk_except45`: every actual accepted cap width has the rooted lattice head except phases45,125,205, whose remaining domain is{4,9}. The original240 rows remain independent, including239→0; both normalization exits and real suffix carries are retained. The coupled phase26 contradiction eliminates the preliminary6→12→9 track. Head equality alone does not imply the inward carry required to remove a column. [Exact statement, source provenance and verification](../reports/W20ScalarT240.md).
+
+Source6fc94219 passed7 selected builds,7 fresh official kernel replays and26 registered endpoint audits. This does not construct an accepted cap, complete ordinary return or P196 decision. The [three-column checkpoint](https://github.com/taco-jpg/p196-algorithm/tree/d96e2ecdf2d3f3df2d2356a574acba162714f756/research/checkpoints/494839-w20-triple) records the weaker projected witnesses separately; its proof status is tracked in[W20OuterTriple](../reports/W20OuterTriple.md).
+
 ## What is established, and what is missing
 
 | Research line | Established scope | Remaining obligation |

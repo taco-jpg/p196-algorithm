@@ -36,7 +36,7 @@ jobs:
           KERNEL_REPLAY_BATCH_SIZE: "1"
           KERNEL_REPLAY_BUDGET_MIN: "80"
         run: |
-          python3 tools/verify.py --changed 176aec86de8fc458671e44bfc73cbb11d6b70888 --report-json "$RUNNER_TEMP/w20-outer-head-verification.json"
+          python3 tools/verify.py --changed 3fb3653c53ff1d628d3a7a3dfb9a0cc1c810a218 --report-json "$RUNNER_TEMP/w20-outer-head-verification.json"
       - name: Expose failed source build diagnostics
         if: failure()
         continue-on-error: true
@@ -47,28 +47,28 @@ jobs:
         run: |
           ulimit -v 8388608
           ulimit -t 1200
-          lake build P196.W20ScalarT240.ExceptionalHead
+          lake build P196.W20ScalarT240.TripleInterface
       - name: Stage successful receipt and verified report
         run: |
-          mkdir -p reports/research/W20ScalarT240
-          cp "$RUNNER_TEMP/w20-outer-head-verification.json" reports/research/W20ScalarT240/verification.json
+          mkdir -p reports/research/W20OuterTriple
+          cp "$RUNNER_TEMP/w20-outer-head-verification.json" reports/research/W20OuterTriple/verification.json
           python3 - <<'PY'
           import os, json, hashlib
           from pathlib import Path
           status = 'Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source ' + os.environ['GITHUB_SHA'] + '. P196 remains unresolved.'
-          for name in ('reports/W20ScalarT240.md',):
+          for name in ('reports/W20OuterTriple.md',):
               p = Path(name)
               rows = p.read_text().splitlines()
               rows = [status if row.startswith('Status: ') else row for row in rows]
               p.write_text(chr(10).join(rows) + chr(10))
           base = Path('lean/P196/W20ScalarT240')
-          names = ('Spec', 'Tail', 'OuterHead', 'OuterSecond', 'HeadDomains', 'ExceptionalArithmetic', 'ExceptionalHead')
+          names = ('TripleWitness', 'TripleInterface')
           manifest = {'original_commit': 'a351479a348b329da35aec31b55f87ca101a9594', 'verified_source_commit': os.environ['GITHUB_SHA'], 'module_prefix': 'P196.W20ScalarT240', 'sources': {}}
           for name in names:
               source = base / (name + '.lean')
               data = source.read_bytes()
               manifest['sources'][name] = {'path': str(source), 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
-          Path('reports/research/W20ScalarT240/source_manifest.json').write_text(json.dumps(manifest, indent=2) + chr(10))
+          Path('reports/research/W20OuterTriple/source_manifest.json').write_text(json.dumps(manifest, indent=2) + chr(10))
           PY
       - name: Regenerate and check research catalog
         run: |
@@ -82,9 +82,9 @@ jobs:
           test "$GITHUB_REF_NAME" = "$EXPECTED_RESEARCH_BRANCH"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs reports/W20ScalarT240.md reports/research/W20ScalarT240/verification.json reports/research/W20ScalarT240/source_manifest.json
+          git add docs reports/W20OuterTriple.md reports/research/W20OuterTriple/verification.json reports/research/W20OuterTriple/source_manifest.json
           if ! git diff --cached --quiet; then
-            git commit -m 'Record W20 outer-head verification and regenerated research catalog'
+            git commit -m 'Record W20 three-column verification and research catalog'
             git push origin HEAD:refs/heads/research/494839-w20-outer-head
           fi
       - name: Save verification artifact
