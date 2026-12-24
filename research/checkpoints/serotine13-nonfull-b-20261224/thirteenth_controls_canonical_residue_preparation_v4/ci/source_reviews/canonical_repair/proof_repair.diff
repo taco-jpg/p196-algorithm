@@ -1,0 +1,99 @@
+--- original/BTwelfthCanonicalResidue.lean.txt
++++ candidate/BTwelfthCanonicalResidue.lean.txt
+@@ -37,8 +37,6 @@
+             d (2 * h + 2) * 10 ^ (2 * h + 2) := by
+         rw [show 2 * (h + 1) + 1 = (2 * h + 1 + 1) + 1 by omega]
+         rw [value,value_shift d (2 * h + 1)]
+-        simp only [show 2 * h + 1 + 1 = 2 * h + 2 by omega]
+-        rfl
+       have hq : value (columnSum d (2 * (h + 1) + 1)) (h + 1) =
+           (d 0 + d (2 * h + 2)) +
+             10 * value (columnSum e (2 * h + 1)) h := by
+@@ -55,23 +53,40 @@
+         have hz : columnSum d (2 * (h + 1) + 1) 0 = d 0 + d (2 * h + 2) := by
+           simp only [columnSum,reflected]
+           congr 1
+-          congr 1
+-          omega
+         rw [hz]
+       have hi := ih e
+-      have hp := ten_pow_mod_eleven h
+       have hpEven : 10 ^ (2 * h + 2) % 11 = 1 := by
+         rw [ten_pow_mod_eleven,if_pos (by omega : (2 * h + 2) % 2 = 0)]
++      have hinner : (10 * value e (2 * h + 1)) % 11 =
++          (10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h)) % 11 := by
++        calc
++          _ = (10 % 11 * (value e (2 * h + 1) % 11)) % 11 := Nat.mul_mod _ _ _
++          _ = (10 % 11 * ((value (columnSum e (2 * h + 1)) h + e h * 10 ^ h) % 11)) % 11 := by rw [hi]
++          _ = _ := (Nat.mul_mod _ _ _).symm
++      have houter : (d (2 * h + 2) * 10 ^ (2 * h + 2)) % 11 =
++          d (2 * h + 2) % 11 := by
++        calc
++          _ = (d (2 * h + 2) % 11 * (10 ^ (2 * h + 2) % 11)) % 11 := Nat.mul_mod _ _ _
++          _ = _ := by rw [hpEven,Nat.mul_one,Nat.mod_mod]
++      have hadd : (d 0 + 10 * value e (2 * h + 1)) % 11 =
++          (d 0 + 10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h)) % 11 := by
++        calc
++          _ = (d 0 % 11 + (10 * value e (2 * h + 1)) % 11) % 11 := Nat.add_mod _ _ _
++          _ = (d 0 % 11 + (10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h)) % 11) % 11 := by rw [hinner]
++          _ = _ := (Nat.add_mod _ _ _).symm
++      have hmod : (d 0 + 10 * value e (2 * h + 1) +
++          d (2 * h + 2) * 10 ^ (2 * h + 2)) % 11 =
++          (d 0 + 10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h) +
++            d (2 * h + 2)) % 11 := by
++        calc
++          _ = ((d 0 + 10 * value e (2 * h + 1)) % 11 +
++              (d (2 * h + 2) * 10 ^ (2 * h + 2)) % 11) % 11 := Nat.add_mod _ _ _
++          _ = ((d 0 + 10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h)) % 11 +
++              d (2 * h + 2) % 11) % 11 := by rw [hadd,houter]
++          _ = _ := (Nat.add_mod _ _ _).symm
+       rw [hv,hq,Nat.pow_succ 10 h]
+-      by_cases he : h % 2 = 0
+-      · simp only [if_pos he] at hp
+-        simp only [Nat.add_mod,Nat.mul_mod,hpEven,hp,Nat.mod_mod,
+-          Nat.reduceMod,e] at hi ⊢
+-        omega
+-      · simp only [if_neg he] at hp
+-        simp only [Nat.add_mod,Nat.mul_mod,hpEven,hp,Nat.mod_mod,
+-          Nat.reduceMod,e] at hi ⊢
+-        omega
++      simpa only [e,Nat.mul_add,Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm,
++        Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using hmod
+ 
+ /-- The outside-to-inside accumulator includes exactly the parity sign of
+ the number of consumed pairs. Multiplication by 10^h removes that sign. -/
+@@ -82,16 +97,24 @@
+   | succ h ih =>
+       have hw : wordPrefix q (h + 1) = wordPrefix q h ++ [q h] := by
+         simp [wordPrefix_eq_range_map,List.range_succ]
+-      rw [hw,halfResidue_append,value,Nat.pow_succ]
+-      have hc := residueStep_cancel (halfResidue (wordPrefix q h)) (q h)
+-      have hp := ten_pow_mod_eleven h
+-      by_cases he : h % 2 = 0
+-      · simp only [if_pos he] at hp
+-        simp only [Nat.add_mod,Nat.mul_mod,hp,Nat.mod_mod,Nat.reduceMod] at ih ⊢
+-        omega
+-      · simp only [if_neg he] at hp
+-        simp only [Nat.add_mod,Nat.mul_mod,hp,Nat.mod_mod,Nat.reduceMod] at ih ⊢
+-        omega
++      rw [hw,halfResidue_append,value,Nat.pow_succ 10 h]
++      let r := halfResidue (wordPrefix q h)
++      let a := q h
++      have hc := residueStep_cancel r a
++      have hten : (residueStep r a * 10) % 11 = (r + a) % 11 := by omega
++      have hscaled : ((residueStep r a * 10) * 10 ^ h) % 11 =
++          ((r + a) * 10 ^ h) % 11 := by
++        calc
++          _ = ((residueStep r a * 10) % 11 * (10 ^ h % 11)) % 11 := Nat.mul_mod _ _ _
++          _ = ((r + a) % 11 * (10 ^ h % 11)) % 11 := by rw [hten]
++          _ = _ := (Nat.mul_mod _ _ _).symm
++      calc
++        (residueStep r a * (10 ^ h * 10)) % 11 = ((r + a) * 10 ^ h) % 11 := by
++          simpa only [Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm] using hscaled
++        _ = (r * 10 ^ h + a * 10 ^ h) % 11 := by rw [Nat.add_mul]
++        _ = ((r * 10 ^ h) % 11 + (a * 10 ^ h) % 11) % 11 := Nat.add_mod _ _ _
++        _ = (value q h % 11 + (a * 10 ^ h) % 11) % 11 := by rw [ih]
++        _ = (value q h + a * 10 ^ h) % 11 := (Nat.add_mod _ _ _).symm
+ 
+ /-- Exact compatibility, rather than a new source-residue assumption. -/
+ theorem canonical_odd_zero_iff (n h : Nat) (d : Nat → Nat)
