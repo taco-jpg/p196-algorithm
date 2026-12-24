@@ -1,6 +1,7 @@
 # W20/scalar T240 construction checkpoint
 
-Status: **UNDECIDED**. Width23 returned UNKNOWN after900.240186268s. No accepted junction,
+Status: **UNDECIDED**. The original width23 query 和 its proved-tail reduced
+representation both returned UNKNOWN after900s. No accepted junction,
 decimal Lychrel instance, or P196 verdict. Research source stays outside
 the verified main Lean tree.
 
@@ -107,10 +108,76 @@ no generic normalization or inversion theorem is claimed as new.
 
 Outstanding object: an accepted complete cap cycle 和 raw q240→q243 return.
 The new necessary tail laws may reduce its constructive representation.
-No cut has yet entered a solver. No existence or exclusion is claimed.
+The proved-tail cuts entered the exact reduced representation documented below.
+No existence or exclusion is claimed.
 
 Reproduce this standalone checkpoint with the pinned toolchain using
 `lake build T240Spec Tail`, then `lake env $LEAN4CHECKER T240Spec Tail`.
 The official checker must be the matching v4.19.0 release.
 Claim: https://github.com/taco-jpg/p196-algorithm/issues/476#issuecomment-8022031721
 Residue-scope reply: https://github.com/taco-jpg/p196-algorithm/issues/476#issuecomment-8021957062
+
+## Reduced query checkpoint, 2026-12-23 06:06:28 UTC
+
+Source db493f962a270ef0304ae663f24ba691f6ce3c9a, workflow run51520918262,
+job159224289324. The clean pinned Lean build 和 official replay of T240Spec
+和 Tail both passed. The positive identical-W20 control was SAT in0.06081648s
+和 passed unchanged integer-equation recovery; that control is not a decimal witness.
+
+The actual complete W23/T240 scalar8/mask1000 problem returned UNKNOWN
+(reason timeout) after900.266756368s. The360 substitutions are exactly
+240 proved scalar-tail coefficients 和120 proved odd pre-tail low carries.
+All34320 original assertions survive substitution/simplification, with
+33960 nontrivial assertions. No even low carry, deleted column, fixed cap
+subperiod, or unsupported pruning premise was introduced.
+
+Original formula SHA256:
+e710fd36dc159a7bfef6a29cc898fa206b2c01c0d8c0ba2c4452d5f74a3029fd.
+Reduced formula SHA256:
+8a9cdd85e7d8cba32de744c9e72224b108e132c543e170278b544bc1a9877ed3.
+Exact receipts, both formulas, control formula/model, build 和 replay logs
+are in receipts/reduced-run51520918262.zip, SHA256
+cc81d88fa6ee38de21180fc189988164f7502d10768b2428b35cb75afd0f9e14.
+The original JSON field minimum_scalar_length=2 means the minimum INITIAL
+scalar length. The actual physical stock across the four phases is2,1,1,2.
+
+No numerical job remains active. Completed Z3 checks do not expose a
+resumable learned search state: this checkpoint preserves every exact input
+和 receipt, not Z3's unavailable internal conflict database. Do not treat
+UNKNOWN as UNSAT or restart an identical900s query without a material reason.
+The original W11 DFS cursor remains retired; it is not a W23 search cursor.
+
+### Propagation analysis 和 candidate consumption
+
+propagation-analysis.js/propagation-analysis.json preserve a cheap
+exact-table GAC control on W23, with no DFS or new solver call. Before the
+proved units, only60/240 tails 和0/120 odd pre-tail carries were singleton.
+The verified units tighten300 previously nonsingleton slots. Subsequent
+propagation remains consistent, with25493 free variables. Full final domain
+masks are preserved. This computation is neither a new theorem nor evidence
+of a complete cap.
+
+emit_candidate.py is an AST-checked, UNVERIFIED witness-consumer draft.
+No SAT candidate existed, so its generated Lean template has not compiled.
+It refuses non-SAT/control inputs, checks all240 short physical core edges
+with the original B/W fixture, then emits explicit concrete Lean computations
+for smallCore bounds 和 nextCore identities. The proposed consumer reuses
+actual_pair_step, template_add_core 和 t240_return_suffices; no assumed return,
+custom axiom, sorry, or admit is inserted. Generated proofs must actually
+compile 和 pass official replay before any existence claim.
+The generator is intended at this checkpoint's repository path; its ROOT
+calculation is not valid from an arbitrary copied staging directory.
+
+### Active dependencies
+
+The current room is existing issue481 because issue476 hit its2500-comment
+limit. Route_audit owns the exact physical penultimate projection, root owns
+the next coupled spatial-column diagnostic, orbit_research owns the scalar
+rotation/complement transport. Their pending statements are not current cuts.
+External494839 owns the W20 outer-head projection 和 has verified the q11/T240
+universal shield. The latter can reduce a future q240 witness to q11; it
+does not supply the missing returning centre.
+
+Required remaining object is still an actual accepted240-row cap cycle
+whose complete raw return passes the existing all-time endpoint. No
+all-width scalar peeling has been established.
