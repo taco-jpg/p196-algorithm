@@ -1,0 +1,9 @@
+# Accepted complete equality16 controls
+
+Original producing source1029e21446a9405eccb038153e96a870a9c7df1c; actual run51675618859/job159738344466/artifact17804093404. Strict compile3.864148s, official SAME-object replay2.411844s, full3-type imported audit0.657380s: all exit0. Complete original commands, working directories, LEAN_PATH, raw outputs, 和 runtime are retained. Source8cdcda52; object795968B/e886f17d8384777993afeafde06d47b366b2686ef2d5559937cfda8f5ddac692. First8 和 first12 endpoints depend on no axioms; first10 uses onlypropext/Quot.sound. One original accepted Foundation object reused; zero old proof executions. Independent126-check receipt review PASS, no findings.
+
+The three original numerical controls remain separate. In particular complete_four_ancestor_first_twelve_control proves the complete13 canonical/digit/pair/carry rows for seed1997890510, all-rowzero11/nonzero3, clock000100101000, the C row at4 with fourth16 和 highcut7=1, exact initial four ancestor prefixes, 和 first palindrome7997928297997 at12 with no earlier hit. No hypothesis asserts actual196 membership. This refutes a generic exclusion based only on those displayed conditions; it does not resolve original196.
+
+The portable archive preserves all23 new original proof/evidence members byte-for-byte. The complete37-member originalZIP is10438149B/SHA1ab6d8407afc3e8290e61c7f7a0859bc8ff0658cd20d5b39421020b4cd2e208a. Fourteen omitted members are unchanged producing packet files or original Foundation copies; every omission has its original hash in original-artifact-manifest.json 和 its existing immutable source location in the producing commit/intake. Portable243005B/SHA19e85c5ab9163cc0fdee2e3edbdf747ab69c16d219420b867f584c0bd8df2077. No new evidence is omitted.
+
+The completed target workflow is removed by this checkpoint. The following7114 fourth-column chain source work is separate 和 still uncompiled. Original decimal196 remains UNRESOLVED.
