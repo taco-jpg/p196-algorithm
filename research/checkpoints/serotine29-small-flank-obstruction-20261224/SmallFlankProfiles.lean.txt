@@ -1,0 +1,109 @@
+import P196.Actual196NongrowthAdjacency.SmallFlankObstruction
+import P196.Actual196NongrowthAdjacency.Profiles
+
+/-!
+The three-column obstruction transported through the same actual full-word
+carry scans. All terminal carries and all coefficient rows are literal
+successive updates of the supplied canonical word. No parity restriction,
+first-hit assumption, or orbit-membership converse is introduced.
+-/
+namespace P196.Actual196NongrowthAdjacency
+
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Agent9.InverseFibers
+
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+/-- In an actual two-update profile with small final coefficients, two
+small flanks exclude a middle coefficient four or fourteen. -/
+theorem two_nongrowth_profile_small_flanks
+    (q : Nat → Nat) (L : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 0)
+    (hc1 : carry (nextColumns q L) L = 0)
+    (hsmall : ∀ j, j < L → nextColumns (nextColumns q L) L j ≤ 9)
+    (i : Nat) (hi : i + 2 < L)
+    (hx : q i < 9) (hz : q (i + 2) < 9) :
+    ¬ (q (i + 1) = 4 ∨ q (i + 1) = 14) := by
+  intro hy
+  exact small_flanks_four_or_fourteen_impossible
+    ⟨q i, by have h := hq i (by omega); omega⟩
+    ⟨q (i + 1), by have h := hq (i + 1) (by omega); omega⟩
+    ⟨q (i + 2), by have h := hq (i + 2) hi; omega⟩
+    (profileState q L hq hc0 i (by omega))
+    (profileState q L hq hc0 (i + 1) (by omega))
+    (profileState q L hq hc0 (i + 2) (by omega))
+    (profileState q L hq hc0 (i + 3) (by omega))
+    hx hz hy
+    (profile_edgeB q L hq hs hc0 hc1 i (by omega) (hsmall i (by omega)))
+    (profile_edgeB q L hq hs hc0 hc1 (i + 1) (by omega)
+      (hsmall (i + 1) (by omega)))
+    (profile_edgeB q L hq hs hc0 hc1 (i + 2) hi (hsmall (i + 2) hi))
+
+/-- Any canonical three-nongrowth palindrome history obeys the new
+three-position restriction in its earliest complete coefficient row. -/
+theorem canonical_three_nongrowth_small_flanks
+    (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) L = 0)
+    (hpal : Palindrome (step (step (step n))))
+    (i : Nat) (hi : i + 2 < L)
+    (hx : columnSum d L i < 9) (hz : columnSum d L (i + 2) < 9) :
+    ¬ (columnSum d L (i + 1) = 4 ∨ columnSum d L (i + 1) = 14) := by
+  exact two_nongrowth_profile_small_flanks (columnSum d L) L
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L)
+    hc0 hc1 (canonical_three_nongrowth_small n d L hcan hc0 hc1 hc2 hpal)
+    i hi hx hz
+
+/-- The orbit consumer uses the original orbit of 196 and the same
+three zero terminal carries; no claim of a new invariant is made. -/
+theorem actual196_three_nongrowth_small_flanks
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) L = 0)
+    (hpal : Palindrome (orbit 196 (t + 3)))
+    (i : Nat) (hi : i + 2 < L)
+    (hx : columnSum d L i < 9) (hz : columnSum d L (i + 2) < 9) :
+    ¬ (columnSum d L (i + 1) = 4 ∨ columnSum d L (i + 1) = 14) := by
+  apply canonical_three_nongrowth_small_flanks (orbit 196 t) d L hcan
+    hc0 hc1 hc2 ?_ i hi hx hz
+  simpa only [show t + 3 = ((t + 1) + 1) + 1 by omega, orbit] using hpal
+
+/-- A concrete forbidden substring certifies failure of the third
+palindrome target whenever the three actual additions preserve width. -/
+theorem canonical_three_nongrowth_small_flank_obstruction
+    (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) L = 0)
+    (i : Nat) (hi : i + 2 < L)
+    (hx : columnSum d L i < 9) (hz : columnSum d L (i + 2) < 9)
+    (hy : columnSum d L (i + 1) = 4 ∨ columnSum d L (i + 1) = 14) :
+    ¬ Palindrome (step (step (step n))) := by
+  intro hpal
+  exact canonical_three_nongrowth_small_flanks n d L hcan hc0 hc1 hc2
+    hpal i hi hx hz hy
+
+theorem actual196_three_nongrowth_small_flank_obstruction
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) L = 0)
+    (i : Nat) (hi : i + 2 < L)
+    (hx : columnSum d L i < 9) (hz : columnSum d L (i + 2) < 9)
+    (hy : columnSum d L (i + 1) = 4 ∨ columnSum d L (i + 1) = 14) :
+    ¬ Palindrome (orbit 196 (t + 3)) := by
+  intro hpal
+  exact actual196_three_nongrowth_small_flanks t d L hcan hc0 hc1 hc2
+    hpal i hi hx hz hy
+
+end P196.Actual196NongrowthAdjacency

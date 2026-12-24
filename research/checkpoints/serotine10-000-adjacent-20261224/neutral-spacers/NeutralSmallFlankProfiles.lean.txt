@@ -1,0 +1,133 @@
+import P196.Actual196NongrowthAdjacency.NeutralSmallFlanks
+import P196.Actual196NongrowthAdjacency.Profiles
+
+/-!
+The variable-spacer obstruction in the SAME original full profile. The two
+spacer lengths are independent and may be zero; odd centre columns retain
+their actual reflected carries. Ordinary196 consumes the original three
+terminal-carry-zero hypotheses and the exact third-output palindrome.
+-/
+namespace P196.Actual196NongrowthAdjacency
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Agent9.InverseFibers
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+
+/-- Low original flanks cannot enclose four or fourteen with only neutral
+nines between, at any two nonnegative spacer lengths. -/
+theorem two_nongrowth_profile_neutral_small_flanks
+    (q : Nat → Nat) (L : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 0) (hc1 : carry (nextColumns q L) L = 0)
+    (hsmall : ∀ j, j < L → nextColumns (nextColumns q L) L j ≤ 9)
+    (i a b : Nat) (hi : i + a + b + 2 < L)
+    (ha : ∀ j, j < a → q (i + 1 + j) = 9)
+    (hb : ∀ j, j < b → q (i + a + 2 + j) = 9)
+    (hx : q i < 9) (hz : q (i + a + b + 2) < 9) :
+    ¬ (q (i + a + 1) = 4 ∨ q (i + a + 1) = 14) := by
+  intro hy
+  let v : Nat → ProductState := fun j =>
+    if hj : j ≤ L then profileState q L hq hc0 j hj else 0
+  let c : Nat → Symbol := fun j => ⟨q j % 19, Nat.mod_lt _ (by decide)⟩
+  have hv (j : Nat) (hj : j ≤ L) :
+      v j = profileState q L hq hc0 j hj := by
+    simp only [v, dif_pos hj]
+  have hc (j : Nat) (hj : j < L) : (c j).val = q j := by
+    exact Nat.mod_eq_of_lt (by have h := hq j hj; omega)
+  have hstep (j : Nat) (hj : j < L) :
+      edgeB (c j) (v j) (v (j + 1)) = true := by
+    have he : c j = ⟨q j, by have h := hq j hj; omega⟩ := Fin.ext (hc j hj)
+    rw [he, hv j (by omega), hv (j + 1) (by omega)]
+    exact profile_edgeB q L hq hs hc0 hc1 j hj (hsmall j hj)
+  let u : Nat → ProductState := fun j => v (i + 1 + j)
+  let w : Nat → ProductState := fun j => v (i + a + 2 + j)
+  have hleft : edgeB (c i) (v i) (u 0) = true := by
+    simpa only [u, Nat.add_zero] using hstep i (by omega)
+  have hmiddle : edgeB (c (i + a + 1)) (u a) (w 0) = true := by
+    simpa only [u, w, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+      hstep (i + a + 1) (by omega)
+  have hright : edgeB (c (i + a + b + 2)) (w b) (v (i + a + b + 3)) = true := by
+    simpa only [w, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+      hstep (i + a + b + 2) hi
+  have hua : ∀ j, j < a → edgeB 9 (u j) (u (j + 1)) = true := by
+    intro j hj
+    have hh := hstep (i + 1 + j) (by omega)
+    have he : c (i + 1 + j) = 9 := by
+      apply Fin.ext
+      rw [hc (i + 1 + j) (by omega), ha j hj]
+      rfl
+    rw [he] at hh
+    simpa only [u, Nat.add_assoc] using hh
+  have hwb : ∀ j, j < b → edgeB 9 (w j) (w (j + 1)) = true := by
+    intro j hj
+    have hh := hstep (i + a + 2 + j) (by omega)
+    have he : c (i + a + 2 + j) = 9 := by
+      apply Fin.ext
+      rw [hc (i + a + 2 + j) (by omega), hb j hj]
+      rfl
+    rw [he] at hh
+    simpa only [w, Nat.add_assoc] using hh
+  exact small_flanks_with_nine_spacers_impossible
+    (c i) (c (i + a + 1)) (c (i + a + b + 2))
+    (v i) (v (i + a + b + 3)) u w a b
+    (by simpa only [hc i (by omega)] using hx)
+    (by simpa only [hc (i + a + b + 2) hi] using hz)
+    (by simpa only [hc (i + a + 1) (by omega)] using hy)
+    hleft hua hmiddle hwb hright
+
+theorem canonical_three_nongrowth_neutral_small_flanks
+    (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) L = 0)
+    (hpal : Palindrome (step (step (step n))))
+    (i a b : Nat) (hi : i + a + b + 2 < L)
+    (ha : ∀ j, j < a → columnSum d L (i + 1 + j) = 9)
+    (hb : ∀ j, j < b → columnSum d L (i + a + 2 + j) = 9)
+    (hx : columnSum d L i < 9) (hz : columnSum d L (i + a + b + 2) < 9) :
+    ¬ (columnSum d L (i + a + 1) = 4 ∨ columnSum d L (i + a + 1) = 14) := by
+  exact two_nongrowth_profile_neutral_small_flanks (columnSum d L) L
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L) hc0 hc1
+    (canonical_three_nongrowth_small n d L hcan hc0 hc1 hc2 hpal)
+    i a b hi ha hb hx hz
+
+theorem actual196_three_nongrowth_neutral_small_flanks
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) L = 0)
+    (hpal : Palindrome (orbit 196 (t + 3)))
+    (i a b : Nat) (hi : i + a + b + 2 < L)
+    (ha : ∀ j, j < a → columnSum d L (i + 1 + j) = 9)
+    (hb : ∀ j, j < b → columnSum d L (i + a + 2 + j) = 9)
+    (hx : columnSum d L i < 9) (hz : columnSum d L (i + a + b + 2) < 9) :
+    ¬ (columnSum d L (i + a + 1) = 4 ∨ columnSum d L (i + a + 1) = 14) := by
+  apply canonical_three_nongrowth_neutral_small_flanks (orbit 196 t) d L hcan
+    hc0 hc1 hc2 ?_ i a b hi ha hb hx hz
+  simpa only [show t + 3 = ((t + 1) + 1) + 1 by omega, orbit] using hpal
+
+theorem actual196_neutral_small_flanks_exclude_palindrome
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) L = 0)
+    (i a b : Nat) (hi : i + a + b + 2 < L)
+    (ha : ∀ j, j < a → columnSum d L (i + 1 + j) = 9)
+    (hb : ∀ j, j < b → columnSum d L (i + a + 2 + j) = 9)
+    (hx : columnSum d L i < 9) (hz : columnSum d L (i + a + b + 2) < 9)
+    (hy : columnSum d L (i + a + 1) = 4 ∨ columnSum d L (i + a + 1) = 14) :
+    ¬ Palindrome (orbit 196 (t + 3)) := by
+  intro hp
+  exact actual196_three_nongrowth_neutral_small_flanks t d L hcan hc0 hc1 hc2
+    hp i a b hi ha hb hx hz hy
+
+#print axioms two_nongrowth_profile_neutral_small_flanks
+#print axioms canonical_three_nongrowth_neutral_small_flanks
+#print axioms actual196_three_nongrowth_neutral_small_flanks
+#print axioms actual196_neutral_small_flanks_exclude_palindrome
+
+end P196.Actual196NongrowthAdjacency
