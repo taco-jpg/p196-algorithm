@@ -48,6 +48,15 @@ GATE_WALL_BUDGET_SECONDS = 20400
 LIMITS = {'address_space_bytes': 8589934592, 'cpu_seconds': 1200,
           'wall_seconds': 1200, 'kernel_processes': 1}
 ALLOWED_AXIOMS = ['propext', 'Classical.choice', 'Quot.sound']
+NATIVE_STOP_SIGNALS = {signal.SIGTERM, signal.SIGINT}
+
+
+class NativeInterrupted(RuntimeError):
+    pass
+
+
+def native_signal_handler(signum, _frame):
+    raise NativeInterrupted('Received ' + signal.Signals(signum).name)
 
 
 def utc_now():
@@ -380,12 +389,18 @@ class Gate(ArtifactRuntime):
         require(time.monotonic() - self.started_monotonic + LIMITS['wall_seconds'] + 120
                 <= GATE_WALL_BUDGET_SECONDS,
                 'graceful total gate budget exhausted before next native stage')
+        inherited_signal_mask = None
         def limits():
             os.setsid()
             resource.setrlimit(resource.RLIMIT_AS, (LIMITS['address_space_bytes'],) * 2)
             resource.setrlimit(resource.RLIMIT_CPU, (LIMITS['cpu_seconds'],) * 2)
             if hasattr(os, 'sched_setaffinity'):
                 os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+            # The parent masks termination only while constructing/registering
+            # Popen. The child must not carry that temporary mask into Lean.
+            for signum in NATIVE_STOP_SIGNALS:
+                signal.signal(signum, signal.SIG_DFL)
+            signal.pthread_sigmask(signal.SIG_SETMASK, inherited_signal_mask)
         log = self.output / 'logs' / (label + '.log')
         log.parent.mkdir(exist_ok=True)
         require(not log.exists(), 'never overwrite verification logs')
@@ -410,12 +425,20 @@ class Gate(ArtifactRuntime):
         try:
             with log.open('w') as output:
                 try:
-                    proc = subprocess.Popen(command, cwd=cwd, env=env, stdout=output,
-                                            stderr=subprocess.STDOUT, preexec_fn=limits)
-                    self.report['native_processes_started'] += 1
-                    if counter:
-                        self.report[counter] += 1
-                    step.update(status='RUNNING', pid=proc.pid, started_at_utc=utc_now())
+                    # Block both signals until the returned Popen object and PID
+                    # are registered, so an assignment interruption cannot orphan
+                    # a child. A pending signal then enters the existing cleanup.
+                    inherited_signal_mask = signal.pthread_sigmask(signal.SIG_BLOCK, NATIVE_STOP_SIGNALS)
+                    try:
+                        proc = subprocess.Popen(command, cwd=cwd, env=env, stdout=output,
+                                                stderr=subprocess.STDOUT, preexec_fn=limits)
+                        step.update(status='RUNNING', pid=proc.pid, started_at_utc=utc_now(),
+                                    parent_signal_mask_before_popen=sorted(int(s) for s in inherited_signal_mask))
+                        self.report['native_processes_started'] += 1
+                        if counter:
+                            self.report[counter] += 1
+                    finally:
+                        signal.pthread_sigmask(signal.SIG_SETMASK, inherited_signal_mask)
                     self.save()
                     while proc.poll() is None:
                         try:
@@ -689,6 +712,9 @@ def main():
     args = parser.parse_args()
     gate = Gate(args)
     try:
+        if not args.validate_only:
+            for signum in NATIVE_STOP_SIGNALS:
+                signal.signal(signum, native_signal_handler)
         gate.reconstruct_archive()
         gate.preflight()
         if args.validate_only:
