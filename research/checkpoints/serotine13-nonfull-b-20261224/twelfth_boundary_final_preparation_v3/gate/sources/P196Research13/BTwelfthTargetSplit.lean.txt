@@ -1,0 +1,49 @@
+import P196.Direct196Overflow.ZeroGapBWhole
+
+/-! The exact width of the original twelve-growth source fixes the split
+between ordinary paired emissions and the original centre flush.
+Source half length is m+2; the final B half length is m+4.
+This source is pending compilation and official kernel replay. -/
+namespace P196Research13.BTwelfthGrowthPrefix
+
+open Direct196Overflow SevenColumnProjection
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def ordinaryTarget12 (m : Nat) : List Nat :=
+  11 :: 11 :: List.replicate m 0
+
+/-- Once all original ordinary pairs have been emitted, the complete B
+half-word leaves exactly the two elevens for the original centre flush. -/
+theorem full_target_forces_flush_pair (m : Nat) (ordinary extra : List Nat)
+    (hlen : ordinary.length = m + 2)
+    (hword : ordinary ++ extra = ZeroGapB.target m 11) :
+    ordinary = ordinaryTarget12 m ∧ extra = [11,11] := by
+  apply List.append_inj (s₂ := ordinaryTarget12 m) (t₂ := [11,11])
+  · simpa only [ordinaryTarget12,ZeroGapB.target,List.cons_append] using hword
+  · simpa [ordinaryTarget12] using hlen
+
+/-- The final original q itself supplies the required ordinary-output word;
+the two closing elevens lie outside this source-half-length prefix. -/
+theorem ordinary_target_prefix (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m + 4) = ZeroGapB.target m 11) :
+    wordPrefix q (m + 2) = ordinaryTarget12 m := by
+  have h := congrArg (fun w : List Nat => w.take (m + 2)) hp
+  have hprefix : (wordPrefix q (m + 4)).take (m + 2) =
+      wordPrefix q (m + 2) := by
+    simp only [wordPrefix_eq_range_map,← List.map_take,List.take_range,
+      Nat.min_eq_left (by omega : m + 2 ≤ m + 4)]
+  have htarget : (ZeroGapB.target m 11).take (m + 2) = ordinaryTarget12 m := by
+    change (ordinaryTarget12 m ++ [11,11]).take (m + 2) = ordinaryTarget12 m
+    have hlen : (ordinaryTarget12 m).length = m + 2 := by simp [ordinaryTarget12]
+    rw [← hlen,List.take_left]
+  change (wordPrefix q (m + 4)).take (m + 2) =
+    (ZeroGapB.target m 11).take (m + 2) at h
+  rw [hprefix,htarget] at h
+  exact h
+
+#print axioms full_target_forces_flush_pair
+#print axioms ordinary_target_prefix
+
+end P196Research13.BTwelfthGrowthPrefix
