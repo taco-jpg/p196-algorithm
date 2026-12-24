@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, traceback
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 MANIFEST=HERE/'manifest.json'
-EXPECTED_MANIFEST='a382e7aacee7a1f857c5a3c66853b2775756478349be0e01461dd78e9a16e57a'
+EXPECTED_MANIFEST='2f51b129e90ed753176d253fc9271b5505998fbf647c25462d3d8f43482fa37f'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def git(*args):
     return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()
@@ -31,6 +31,8 @@ try:
         assert git('hash-object','lean/'+name)==expected,name
     assert sha(ROOT/'tools/verify.py')==m['canonical_verifier_sha256']
     assert (ROOT/'lean/lean-toolchain').read_text().strip()==m['toolchain']
+    for path,digest in m['retained_repair_files'].items():
+        assert sha(ROOT/path)==digest,path
     expected_sources={m['modules'][x]['path'] for x in m['changed_modules']}
     assert set(m['changed_modules'])|set(m['unchanged_selected_modules'])==set(m['new_modules'])
     assert set(m['changed_modules']).isdisjoint(m['unchanged_selected_modules'])
