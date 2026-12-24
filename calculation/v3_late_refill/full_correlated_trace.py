@@ -6,8 +6,11 @@ No all-time, cycle, or source-renewal claim follows from finite acceptance.
 import argparse
 import ast
 import json
+import os
 from pathlib import Path
-BASE = Path('/tmp/p196_e764_catalog/lean/P196')
+SCRIPT_ROOT = Path(__file__).resolve().parent
+BASE = Path(os.environ.get('P196_SOURCE_ROOT', str(Path(__file__).resolve().parents[2] / 'lean' / 'P196')))
+SOURCE_PIN = 'f0226331937874c910faa84d6bf48c4f426e94a3'
 
 def literal_table(name):
     s = (BASE / 'N76AssemblyMod11/Data.lean').read_text()
@@ -184,7 +187,7 @@ def trace(label, P0, limit=80, neutral=240, inner=120):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--out', default='/workspace/scratch/e764f03360d4/full_correlated_trace.json')
+    parser.add_argument('--out', default=str(SCRIPT_ROOT / 'full_correlated_trace.json'))
     parser.add_argument('--limit', type=int, default=80)
     args = parser.parse_args()
     cases = [('U0_plus_7', U(0) + [7]), ('uniform_empty_A', U(0) + [16, 4, 7]),
@@ -193,7 +196,7 @@ if __name__ == '__main__':
     results = [trace(label, P, args.limit) for label, P in cases]
     payload = {'status': 'COMPUTATIONAL_EVIDENCE_ONLY',
                'scope': 'Finite complete correlated diagnosis; no all-time claim',
-               'definitionsRoot': str(BASE), 'results': results}
+               'sourcePin': SOURCE_PIN, 'definitionsRoot': str(BASE), 'results': results}
     Path(args.out).write_text(json.dumps(payload, indent=2) + '\n')
     for result in results:
         last = result['rows'][-1]

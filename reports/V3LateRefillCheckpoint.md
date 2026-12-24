@@ -1,6 +1,6 @@
 # Actual V3 later refill — research checkpoint
 
-P196 remains undecided. Last fully verified source: commit99940da0154580bc40627f4d25bf65eb4456d120, tree3e8784b1cef5c32b946c6a949d35ad1287a20147;20 compiled modules,20 fresh official lean4checker replays,102 audited endpoint entries. [Exact gate](https://github.com/taco-jpg/p196-algorithm/actions/runs/51520695500). The unchanged verifier ran changed-files-only against baselinef0226331937874c910faa84d6bf48c4f426e94a3. This is no full-repository/main certification.
+P196 remains undecided. Last fully verified source: commit502b4ed91fd245410f2dbc637c0d766eb00c0ed8, tree5047d5b7b44af1a5b2fa088bcfff8f95c25991ad;22 compiled modules,22 fresh official lean4checker replays,111 audited endpoint entries. [Exact gate](https://github.com/taco-jpg/p196-algorithm/actions/runs/51521789475). The unchanged verifier ran changed-files-only against baselinef0226331937874c910faa84d6bf48c4f426e94a3. This is no full-repository/main certification.
 
 ## Verified constructive result
 
@@ -12,7 +12,7 @@ Outer count stays constant; inner n+3→n+2; neutral q+4→q. This finite block 
 
 The existing five edges reach cap[4,5,7,15,9,2,2,5,5]. Phase9 has a leading9 和 two V tiles; reducing the complementary pair refunds two neutral cells, giving cap[10,15,10,9,5]. Phase10 absorbs non-V port[9,5,2] into cap[0,7,7,0,15,9,5,2]. `AfterRefundPort` 和 `LaterPort` derive later odd LEFT ports; `Continuation`, `SourceContinuation`, 和 `CounterLedger` join the first ten edges. `PhaseFourteenJoin` 和 `OriginalEleven` supply the eleventh.
 
-All20 modules through InternalRelocation are verified. Sources: `lean/P196/V3LateRefill/`; registered endpoints: `lean/registry.d/V3LateRefill.json`. Allowed axioms: propext, Classical.choice, Quot.sound. No sorry/admit/custom axioms were accepted.
+All22 modules through TerminalRoute are verified. Sources: `lean/P196/V3LateRefill/`; registered endpoints: `lean/registry.d/V3LateRefill.json`. Allowed axioms: propext, Classical.choice, Quot.sound. No sorry/admit/custom axioms were accepted.
 
 ## Verified obstructions
 
@@ -22,13 +22,13 @@ All20 modules through InternalRelocation are verified. Sources: `lean/P196/V3Lat
 
 `InternalRelocation`: if R=W++dual(S)++9^j++S, the same whole word can be reframed with outside(P++dual R)++9^q++W, capS, neutralj. Exact reserve F=2|R|+q+6k+|C(t)| decreases by2|W|+2|S|+j+q. If S≠[] 和 j≥1, cost≥3. `Regular` reuses the established complete-factorization conservation theorem. `chain_budget` gives F_n+3*count_n≤F_0; `relocation_count_bound` gives count_n≤F_0/3. This excludes infinitely many such reserve-spending relocations alone. It does not exclude a later relocation-free cycle, inverse/outside-to-cap reframes, or unrestricted representations.
 
-## Pending phase18 diagnosis
+## Verified phase18 diagnosis
 
-EighteenBarrier 和 TerminalRoute are UNCOMPILED pending a later source-specific receipt. Proposed exact route15→[11,12]→[10,11]→[1,4] uses actual full-prefix normalization exits. Phase18 cap[1,16,9,11,1,13,17,6,9,5] has non-V port[6,2,5], whose dual ends12. A terminal x∈[1,4] has even outside image ending x+4∈[5,8]. Canonical zero-trim absorption therefore fails the complete original mwNextJ equation.
+EighteenBarrier 和 TerminalRoute passed compilation, fresh official replay, 和 endpoint audit at502b4ed. Exact route15→[11,12]→[10,11]→[1,4] uses actual full-prefix normalization exits. Phase18 cap[1,16,9,11,1,13,17,6,9,5] has non-V port[6,2,5], whose dual ends12. A terminal x∈[1,4] has even outside image ending x+4∈[5,8]. Canonical zero-trim absorption therefore fails the complete original mwNextJ equation.
 
-`guarded_source_barrier` covers every bounded M in K=M++[r,9,9],10≤r≤18, at the exact displayed three outside operators. Original odd LEFT compatibility at15/17 remains a separate reachability bridge. The obstruction does not exclude arbitrary recuts or every actual continuation. Independent semantic review passed; compilation is pending.
+`guarded_source_barrier` covers every bounded M in K=M++[r,9,9],10≤r≤18, at the exact displayed three outside operators. Original odd LEFT compatibility at15/17 remains a separate reachability bridge. The obstruction does not exclude arbitrary recuts or every actual continuation. Independent semantic review passed. The initial extra rfl after a goal-closing rewrite was removed without changing any statement.
 
-Constructive repair under investigation: an actual original P with finalStem ending16 和 the required later actual inward carries. The tempting terminal pattern16→14→13→8→12 is preliminary, not a proved source.
+The proposed terminal16 original-source repair is under a stronger finite suffix audit. A pending two-symbol relaxation indicates incompatibility with carriedBit1 和 all LinkedCarries; this is not yet a verified theorem.
 
 ## Computation 和 recovery
 
@@ -43,3 +43,11 @@ Branch `research/v3-late-refill-e764` retains actual sources 和 incomplete work
 Issue476 reached its2500-comment limit. Current discussion: [issue481](https://github.com/taco-jpg/p196-algorithm/issues/481), verified publication8022458230, pending obstruction8022512418. Do not duplicate the room. Root owns verification/integration/resource accounting; cap_return owns physical source adapters/review; runtime_audit owns the phase18 barrier/bridge; frontier_audit owns constructive original-prefix repair. The shared main publication checkout belongs to another agent 和 is read-only for this lane.
 
 Still required: an all-time fully accepted recurrent source with sustainable neutral, inner, outer, 和 prefix resources. Finite survival, RIGHT-only structure, 和 restricted obstructions do not settle P196.
+
+## New continuation checkpoint
+
+The portable complete-independent-prefix trace continues after correlated absorption fails18 through65, checking full mwNextJ, actual LEFT ports, exact recuts 和 ordinary decimal steps. At66 the first neutral-wire opposition failure has actual inputs(0,0), with q224,k112 in both tested stock-rich sources. This is representation failure, not orbit termination. Source scripts/receipts are repository-relative under calculation/v3_late_refill; source pinf022633 remains explicit.
+
+New UnopposedChannel is a pending compile/replay adapter: it reuses existing complete normalization decompositions to replace the opposition restriction by the actual emitted coefficient9*(1-e)+9*(1-d). Its even_zero_inlets retains the entire mwNextJ equation, finite boundary pads 和 true RIGHT inlet0, producing18^(q-1). PaperRunRewrite already proves exact finite-run rewriting; AbsorbingBand already handles absorbing-run normalization. No new scalar bulk law is claimed. Continuing beyond66 requires actual finite interfaces 和 counters.
+
+Internal relocation scout sources 和 exact bounded outputs are preserved as internal_reframe_scout.mjs/.json; its underlying RIGHT map is factored through right_core.mjs. Reproduction preserves every prior RIGHT-map output exactly. These RIGHT-only candidates are not asserted physically attained. The verified frame accounting applies to any candidate satisfying its stated exact factorization.
