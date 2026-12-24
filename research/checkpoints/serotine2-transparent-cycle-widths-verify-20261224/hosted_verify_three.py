@@ -1,6 +1,6 @@
-"""Fixed Cycle/ThirdExceptionalPairs/FourthTwoStateExclusion hosted gate.
+"""Fixed ThirdExceptionalPairs/FourthTwoStateExclusion hosted continuation.
 
-The ordered 6/8/1 endpoints share one 1200-second native-stage deadline, one
+The ordered 8/1 endpoints share one 1200-second native-stage deadline, one
 CPU, and a 3 GiB per-process address-space ceiling. No dependency build/replay,
 retry, canonical registration, or execution on import is permitted.
 """
@@ -239,7 +239,7 @@ def describe(path):
 
 
 FIXED_BRANCH = 'research/serotine2-transparent-cycle-widths-verify-20261224'
-FIXED_PARENTS = ['4a3e80ffd718b08f02ca30964b02c2089a559458']
+FIXED_PARENTS = ['8951ab22b595aced30d9afc0bda431b0fc19107e']
 FIXED_CHANGED_PATHS = ['.github/workflows/research-serotine2-transparent-cycle-widths-verify.yml',
  'research/checkpoints/serotine2-transparent-cycle-widths-verify-20261224/hosted_verify_three.py',
  'research/checkpoints/serotine2-transparent-cycle-widths-verify-20261224/hosted-config.json.txt',
@@ -247,21 +247,7 @@ FIXED_CHANGED_PATHS = ['.github/workflows/research-serotine2-transparent-cycle-w
  'research/checkpoints/serotine2-transparent-cycle-widths-verify-20261224/input-manifest.json.txt',
  'research/checkpoints/serotine2-transparent-cycle-widths-verify-20261224/README.md',
  'research/checkpoints/serotine2-transparent-cycle-widths-verify-20261224/controller-review.json']
-FIXED_TARGETS = [{'audit_path': 'AuditCycle.lean',
-  'audit_sha256': '1924e53f8183541d243e44c6380c0491d453d0de079961213d251af5c2c258c9',
-  'endpoint_count': 6,
-  'endpoints': ['NeutralNineCap.TransparentFourthScc.pair_preimage_separation',
-                'NeutralNineCap.TransparentFourthScc.sccCheck_regular',
-                'NeutralNineCap.TransparentFourthScc.sccCheck_special10',
-                'NeutralNineCap.TransparentFourthScc.checked_scc_local',
-                'NeutralNineCap.TransparentFourthScc.scc_rank_edge',
-                'NeutralNineCap.TransparentFourthScc.cycle_fourth_rank_and_recurrent'],
-  'module': 'P196.NeutralNineCap.TransparentFourthSccCycle',
-  'namespace': 'NeutralNineCap.TransparentFourthScc',
-  'object_path': 'P196/NeutralNineCap/TransparentFourthSccCycle.olean',
-  'source_path': 'P196/NeutralNineCap/TransparentFourthSccCycle.lean',
-  'source_sha256': 'da0bcb70674ea3f824c21977e84ec608ebc4c23f8963857a321d81c18289953c'},
- {'audit_path': 'AuditThirdExceptional.lean',
+FIXED_TARGETS = [{'audit_path': 'AuditThirdExceptional.lean',
   'audit_sha256': 'd446665dbe6c42db39c2b581fd012ef97ccb6a03ecf018520d3b62e4659e99ad',
   'endpoint_count': 8,
   'endpoints': ['NeutralNineCap.TransparentThirdExceptionalPairs.pair_exceptional_inverse',
@@ -276,7 +262,7 @@ FIXED_TARGETS = [{'audit_path': 'AuditCycle.lean',
   'namespace': 'NeutralNineCap.TransparentThirdExceptionalPairs',
   'object_path': 'P196/NeutralNineCap/TransparentThirdExceptionalPairs.olean',
   'source_path': 'P196/NeutralNineCap/TransparentThirdExceptionalPairs.lean',
-  'source_sha256': '904fedcdbda031386aa9a93476a8a3012e48f7ba8c56f3594af0af7c3b8dcdda'},
+  'source_sha256': 'bf08ff41adf8938e603439faedf3fb633e9d07f73cd6562fdf2cb5e0aa173fca'},
  {'audit_path': 'AuditFourthTwoState.lean',
   'audit_sha256': '5becd82d8b3a24ccaa5135b8bd82b9c86082ea3d0ce9de652520427648b42569',
   'endpoint_count': 1,
@@ -313,11 +299,11 @@ def materialize_sealed(config, checkout, work, export):
             destination.chmod(0o444)
             relocation.append({'archive_member': name, 'original_path': spec['original_path'],
                                'relocated_path': str(destination), 'sha256': spec['sha256']})
-    for role, count in [('dependency-source', 44), ('dependency-object', 44), ('target-source', 3), ('audit-source', 3)]:
+    for role, count in [('dependency-source', 28), ('dependency-object', 28), ('target-source', 2), ('audit-source', 2)]:
         require(sum(x['role'] == role for x in expected.values()) == count, 'Sealed input role count changed')
     adapter = json.loads((sealed / 'provenance/audits/AUDIT_MANIFEST.json').read_text())
     by_module = {row['module']: row for row in adapter['audits']}
-    require(len(by_module) == 3, 'Adapter manifest scope changed')
+    require(len(by_module) == 2, 'Adapter manifest scope changed')
     for target in FIXED_TARGETS:
         require(not (overlay / relative(target['object_path'])).exists(), 'Target object existed before compile')
         audit_text = (overlay / relative(target['audit_path'])).read_text()
@@ -515,8 +501,8 @@ def validate_fixed_scope(config):
     require(config['branch'] == FIXED_BRANCH and config['ordered_parents'] == FIXED_PARENTS,
             'The finite branch or ordered parent changed')
     require(config['allowed_changed_paths'] == FIXED_CHANGED_PATHS, 'The reviewed carrier paths changed')
-    require(config['targets'] == FIXED_TARGETS and len(config['dependencies']) == 44,
-            'The fixed three targets or accepted import closure changed')
+    require(config['targets'] == FIXED_TARGETS and len(config['dependencies']) == 28,
+            'The fixed two targets or accepted import closure changed')
     policy = config['policy']
     require(policy['aggregate_native_wall_seconds'] == 1200 and
             policy['address_space_bytes_per_native_process'] == 3 * 1024**3 and
@@ -536,7 +522,7 @@ def verify_controller_review(config, checkout, config_sha256, export):
     review_path = checkout / relative(config['controller_review_path'])
     review = json.loads(review_path.read_text())
     require(str(review['status']).startswith('PASS') and review['native_executions'] == 0 and
-            review['target_module_count'] == 3 and review['endpoint_count'] == 15,
+            review['target_module_count'] == 2 and review['endpoint_count'] == 9,
             'Independent controller source review is missing or has the wrong scope')
     for key, actual in [('controller_sha256', digest(Path(__file__))), ('config_sha256', config_sha256),
                        ('sealed_input_sha256', config['sealed_input']['sha256']),
@@ -581,7 +567,7 @@ def execute_stages(config, overlay, runtime, export):
     selected_cpu = permitted[0]
     summary = {'status': 'failed', 'started_at_utc': now(), 'started_unix': time.time(),
                'targets': [], 'fully_passed_targets': [], 'accepted_endpoint_count': 0,
-               'native_processes_started': 0, 'errors': [], 'target_module_count': 3, 'endpoint_count': 15,
+               'native_processes_started': 0, 'errors': [], 'target_module_count': 2, 'endpoint_count': 9,
                'aggregate_native_wall_seconds': 1200, 'selected_cpu': selected_cpu, 'permitted_cpus': permitted,
                'canonical_repository_gate': False, 'P196_decided': False}
     completed_objects = {}
@@ -615,7 +601,7 @@ def execute_stages(config, overlay, runtime, export):
         for module, pin in completed_objects.items():
             require(describe(overlay / (module.replace('.', '/') + '.olean')) == pin,
                     'A completed target object changed before bundle finalization')
-        require(time.monotonic() <= deadline and summary['accepted_endpoint_count'] == 15,
+        require(time.monotonic() <= deadline and summary['accepted_endpoint_count'] == 9,
                 'Aggregate deadline or exact endpoint acceptance condition failed')
         summary['status'] = 'passed'
     except BaseException as exc:
@@ -661,10 +647,10 @@ def main():
     require(not (work / 'attempt.lock').exists(), 'This work directory already contains an attempted execution')
     with (work / 'attempt.lock').open('x') as lock:
         lock.write(args.allocation + '\n')
-    receipt = {'schema': 'p196-r2-three-targets-hosted-v1', 'status': 'failed', 'errors': [],
+    receipt = {'schema': 'p196-r2-two-targets-continuation-hosted-v1', 'status': 'failed', 'errors': [],
                'carrier_commit': head, 'ordered_parents': parents, 'run_id': run_id, 'run_attempt': 1,
                'attempt': args.attempt, 'allocation': args.allocation, 'started_at_utc': now(),
-               'native_scope': 'Fixed ordered Cycle6/ThirdExceptional8/FourthTwoState1: strict compile, same-object official replay, explicit imported type and axiom audit for each',
+               'native_scope': 'Fixed continuation ThirdExceptional8/FourthTwoState1 only: strict compile, same-object official replay, explicit imported type and axiom audit for each; accepted Cycle excluded',
                'dependency_rebuilds': 0, 'dependency_replays': 0, 'native_processes_started': 0}
     inputs = None
     old_sigterm = None
@@ -693,9 +679,9 @@ def main():
         receipt['native_processes_started'] = result['native_processes_started']
         receipt['fully_passed_targets'] = result['fully_passed_targets']
         receipt['accepted_endpoint_count'] = result['accepted_endpoint_count']
-        require(result['status'] == 'passed' and result['errors'] == [] and result['native_processes_started'] == 9
-                and result['accepted_endpoint_count'] == 15,
-                'The fixed three targets did not complete all nine native stages')
+        require(result['status'] == 'passed' and result['errors'] == [] and result['native_processes_started'] == 6
+                and result['accepted_endpoint_count'] == 9,
+                'The fixed two continuation targets did not complete all six native stages')
         receipt['status'] = 'passed'
     except BaseException as exc:
         receipt['errors'].append(type(exc).__name__ + ': ' + str(exc))
