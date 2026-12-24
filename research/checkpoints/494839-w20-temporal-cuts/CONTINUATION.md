@@ -22,7 +22,7 @@ The split remains SOURCE ONLY. Actual fresh build/replay is required for relocat
 
 ## Complete pending mathematics
 
-Nine excluded modules/20 endpoints in six new groups remain source-reviewed but uncompiled:
+Ten excluded modules/22 endpoints in seven new groups remain source-reviewed but uncompiled:
 
 - Outer51Downstream3/9: phase50 prefixes[0,13,5],[0,13,14],[0,17,10] excluded, global third5 exclusion, phase49 third2 implies actualH[3]=0. The shorter four-edge surviving witness is only a relation limitation. No global third10/14 exclusion.
 - LowCarryUnits1/2: exact original mapping plus explicit carry/native assignment agreements. CSP17739/19659/21579 maps to native64595/66155/67713. The42-byte negative-unit payload remains inactive, variablebound306606. No full serializer claim.
@@ -30,6 +30,7 @@ Nine excluded modules/20 endpoints in six new groups remain source-reviewed but 
 - OuterSecond511/2: actualrow(b+51)[1]=4+4*actual lowCarry(b+51,row,3), independently b=0,80,160.
 - Terminal53Finite/Profile2/4: explicit same-row terminal pair[[12,10],[12,14]] implies backward45..53 domains with counts97,58,22,31,8,8,7,7,2 和 actualphase51 third odd.
 - Terminal53Discharge1/2: ordinary explicit actualsecond-domain hypothesis10 or14 at53/133/213 discharges the pair premise. It imports no unaccepted owner theorem.
+- Terminal53Caps1/2: source-reviewed unconditional consumers apply the accepted actual OuterSecond53 theorem to Discharge. Only original capsB 和 independent b=0,80,160 remain. This separate package is not in the36-module staged gate.
 
 All actual Lean drafts, registries, reports, reviews, computations 和 dependencies are saved. The portable terminal algorithm reproduced its62279-byte result exactly from the original temporal export: Node exit0, cmp exit0. PORTABLE_REPRODUCTION.json records execution. The initial extra-newline local transfer was hash-detected 和 corrected without changing mathematical data.
 
@@ -39,7 +40,7 @@ The former29/11/96 source gate is preserved at ../494839-w20-downstream-gate29-s
 
 Accepted OuterThird51 source721f187bbdb3cd23337a328bdb2890904f0b407d/run51566307244 excludes actualouterindex2=9 at51+80*k. Accepted OuterThird49 sourceaaab426de4f383290b624764ef166af89de76c98/receiptcc760e060228f5e24a70ed529f7098fd2b67f00a/run51571293540 excludes prefix[10,6,2] at49+80*k. Both are on main. Do not repeat their finite proofs.
 
-Owner4363 retains OuterSecond53/57 和 joint53..61 classification; our lane owns backward45..53. Owner gate acceptance is still needed before an unconditional final terminal adapter.
+Owner4363 retains OuterSecond53/57 和 joint53..61 classification; our lane owns backward45..53. Owner source6a38fd47827958cdb56e84e84193ee3860acf9be now passed3 fresh official replays/9 standard-axiom audits in run51577645546. Root independently downloaded/hash-checked artifact17762999631 和 all12 source/object/trace members; receipt SHAdaaddc544174d4e73cacda3cc4d3a271888efac880259e7e1d406de3259913dc, auditblobce727b54. The later workflow reference failure is distinct; repair8b53201f run51579569667 also succeeded. The new unconditional wrapper itself remains uncompiled.
 
 The incorrect suggestion c54=c55=c56=0 was withdrawn. Correct draft: c55=0; c54 和 c56 independently free; (y53,c53)=(10,0) or(14,1); prefix55=[7,6],56=[14,12]. No incorrect clauses were emitted. Owner counterexample/checkpoint4e59d5a9 preserves the correction.
 
@@ -53,10 +54,15 @@ Issue481 is central. Owned comments8027730792,8028717352,8031060108 carry accept
 
 Latest observed main120654292790a5aa424a0a1052594cfe6ac83430 has14 catalog outputs. Preserve concurrent additions. Leave main verify.yml unchanged: changing it triggers full canonical validation 和 requires a reviewed preservation amendment. Optional cache-intake proposals remain excluded.
 
-Current checkpoint-audit metadata obstruction is owned by orbit/constructive: comment8031495122; positive-sample adapterb002163e, Fifthcheckpointb9499020, four current/historical labelled21 adapters pending. Do not duplicate or suppress audit. Refresh main after their fix before publication.
+Checkpoint metadata repairs are published on mainc326b93216cd8674fe71f18b1da9e65af77b9a14, owner comment8031495122. Their unchanged binder/catalog/reference/checkpoint/preservation gate51579468855 passed. No tool policy was altered. Preserve those fixes and refresh main before publication.
 
 DIRECT196_PRIORITY_AUDIT.json binds the current owner/bridge review. Existing conjecture196_of_entry already supplies the general implication; concretecap 和 actual196 intersection data remain absent. All inspected live direct196 obligations have owners.
 
 ## Completed controls: do not repeat
 
 83d7788b projected7cut A/B gave0 extra deletions;4f22842a explains12 lost support records;6c6 temporal27gain is snapshot-dependent. de902e Forward48gain,679760510 paired-end comparison 和2d5dbe450 backward153values/48fields are complete. No repeated solver or census is justified by this checkpoint.
+
+
+## Current concrete source branch
+
+Exact36-module/12-registry source union is staged at5f176106b1b1125f6d894b7e4ae33ac5c89d1749, branch research/494839-w20-downstream, tree5ece6a7291aa13950b35c101863fdbca037f04d2, basec326b932. It is an explicit skip-ci source checkpoint, not an accepted gate. Historical source receipts and the complete21 build artifact are preserved. Hosted resource monitor/intake workflow preparation continues; local host became offline after the sources were saved. All substantive completed source remains remotely available.
