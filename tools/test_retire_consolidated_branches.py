@@ -13,9 +13,9 @@ OLD_SHA = "2" * 40
 NEW_SHA = "3" * 40
 ROW = {"name": "research/example", "head": OLD_SHA}
 RECEIPT = {"schema_version": 1, "snapshot_main": MAIN_SHA, "branches": [ROW]}
-READ_ONLY_RUN = {"id": 51596565690, "attempt": 1, "head_sha": OLD_SHA,
+REF_INDEPENDENT_RUN = {"id": 51596565690, "attempt": 1, "head_sha": OLD_SHA,
                  "path": ".github/workflows/organization-archive-serial-continuation.yml",
-                 "head_branch": "maintenance/archive-parallel-20261223", "event": "push"}
+                 "head_branch": "maintenance/archive-parallel-20261223", "event": "push", "remote_write_target": "none"}
 
 
 class ReceiptSafetyTests(unittest.TestCase):
@@ -34,11 +34,11 @@ class ReceiptSafetyTests(unittest.TestCase):
             with self.assertRaises(retire.Refusal):
                 retire.validate_receipt({**RECEIPT, "branches": rows})
 
-    def test_rejects_incomplete_or_duplicate_read_only_run_exceptions(self):
-        for runs in ([{"id": 42}], [READ_ONLY_RUN, READ_ONLY_RUN], {"id": 42}):
+    def test_rejects_incomplete_or_duplicate_ref_independent_run_exceptions(self):
+        for runs in ([{"id": 42}], [REF_INDEPENDENT_RUN, REF_INDEPENDENT_RUN], {"id": 42}):
             with self.subTest(runs=runs), mock.patch.object(retire, "command") as command:
                 with self.assertRaises(retire.Refusal):
-                    retire.execute({**RECEIPT, "read_only_runs": runs}, apply=True)
+                    retire.execute({**RECEIPT, "ref_independent_runs": runs}, apply=True)
                 command.assert_not_called()
 
     def test_main_is_never_a_deletion_candidate(self):
@@ -202,24 +202,34 @@ class RuntimeSafetyTests(unittest.TestCase):
         self.assertEqual(result["branches"][0]["status"], "skipped_reappeared_branch")
 
 
-class ReadOnlyRunTests(unittest.TestCase):
+class RefIndependentRunTests(unittest.TestCase):
+    def test_source_branch_publishers_cannot_receive_exception(self):
+        for target in (None, 'source_branch', 'another_branch'):
+            row = {**REF_INDEPENDENT_RUN, 'remote_write_target': target}
+            with self.subTest(target=target), self.assertRaises(retire.Refusal):
+                retire.ref_independent_run_keys([row])
+
+    def test_reviewed_main_only_publisher_is_supported(self):
+        row = {**REF_INDEPENDENT_RUN, 'remote_write_target': 'main'}
+        self.assertEqual(len(retire.ref_independent_run_keys([row])), 1)
+
     def active(self, row, *, preserved=True, main_head=MAIN_SHA):
         output = json.dumps(row) + "\n"
         with mock.patch.dict(retire.os.environ, {"GITHUB_RUN_ID": "42"}), \
                 mock.patch.object(retire, "command", return_value=subprocess.CompletedProcess([], 0, output, "")), \
                 mock.patch.object(retire, "ancestor", return_value=preserved) as ancestry:
-            result = retire.active_branches(read_only_runs=[READ_ONLY_RUN], main_head=main_head)
-            ancestry.assert_called_once_with(READ_ONLY_RUN["head_sha"], main_head)
+            result = retire.active_branches(ref_independent_runs=[REF_INDEPENDENT_RUN], main_head=main_head)
+            ancestry.assert_called_once_with(REF_INDEPENDENT_RUN["head_sha"], main_head)
             return result
 
     def row(self):
-        return [READ_ONLY_RUN[key] for key in ("id", "attempt", "head_sha", "path", "head_branch", "event")] + ["in_progress"]
+        return [REF_INDEPENDENT_RUN[key] for key in ("id", "attempt", "head_sha", "path", "head_branch", "event")] + ["in_progress"]
 
     def test_exact_reviewed_attempt_with_preserved_source_is_excluded(self):
         self.assertEqual(self.active(self.row()), set())
 
-    def test_nonancestor_read_only_source_remains_busy(self):
-        self.assertEqual(self.active(self.row(), preserved=False), {READ_ONLY_RUN["head_branch"]})
+    def test_nonancestor_ref_independent_source_remains_busy(self):
+        self.assertEqual(self.active(self.row(), preserved=False), {REF_INDEPENDENT_RUN["head_branch"]})
 
     def test_any_changed_identity_field_keeps_the_run_busy(self):
         replacements = [51596565691, 2, NEW_SHA, ".github/workflows/other.yml", "research/other", "workflow_dispatch"]
@@ -232,7 +242,7 @@ class ReadOnlyRunTests(unittest.TestCase):
     def test_exception_requires_a_current_main_identity(self):
         with mock.patch.object(retire, "command") as command:
             with self.assertRaises(retire.Refusal):
-                retire.active_branches(read_only_runs=[READ_ONLY_RUN])
+                retire.active_branches(ref_independent_runs=[REF_INDEPENDENT_RUN])
             command.assert_not_called()
 
 
