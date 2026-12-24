@@ -1,0 +1,103 @@
+name: Publish accepted Serotine72 quadratic parity sources and checked catalog
+on:
+  push:
+    branches: [research/serotine72-saved104-algebra-verify-20261224]
+    paths:
+      - research/checkpoints/serotine72-quadratic-identities/canonical-original-deps/integration_plan.json
+      - .github/workflows/research-serotine72-universal-nine-main.yml
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-branch-retirement
+  queue: max
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  P196_R72_EXPECTED_PLAN_SHA: "9564aa1a6a40a6632d841b2e1a699d7af750e928375deecfa6028c97faeebcda"
+jobs:
+  integrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - name: Checkout immutable reviewed controls without write credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: research/checkpoints/serotine72-quadratic-identities/canonical-original-deps
+      - name: Checkout fresh main after shared queue admission
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          path: repository
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - name: Restore the standard canonical Lake cache
+        id: cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: repository/lean/.lake
+          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-
+      - name: Recover the exact accepted checker and pinned official Lean release
+        timeout-minutes: 20
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -B controls/research/checkpoints/serotine72-quadratic-identities/canonical-original-deps/prepare_tools.py
+          --plan "$GITHUB_WORKSPACE/controls/research/checkpoints/serotine72-quadratic-identities/canonical-original-deps/integration_plan.json"
+          --out "$RUNNER_TEMP/serotine72-canonical-tool-intake"
+      - name: Prepare exact sources and run original changed-closure and maintenance gates
+        timeout-minutes: 322
+        env:
+          P196_R72_RESTORED_CACHE_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+        run: >-
+          python3 -B controls/research/checkpoints/serotine72-quadratic-identities/canonical-original-deps/publish_checked_tree.py
+          --prepare
+          --repo "$GITHUB_WORKSPACE/repository"
+          --controls "$GITHUB_WORKSPACE/controls"
+          --plan "$GITHUB_WORKSPACE/controls/research/checkpoints/serotine72-quadratic-identities/canonical-original-deps/integration_plan.json"
+          --output "$RUNNER_TEMP/serotine72-main-publication"
+      - name: Preserve actual source objects diagnostics and incomplete stages
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine72-main-checks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/serotine72-main-publication
+            ${{ runner.temp }}/serotine72-canonical-tool-intake/*.json
+            ${{ runner.temp }}/serotine72-canonical-tool-intake/*.log
+            ${{ runner.temp }}/serotine72-canonical-tool-intake/*.zip
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish only the checked descendant under the exact current-main precheck
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -B controls/research/checkpoints/serotine72-quadratic-identities/canonical-original-deps/publish_checked_tree.py
+          --publish
+          --repo "$GITHUB_WORKSPACE/repository"
+          --controls "$GITHUB_WORKSPACE/controls"
+          --plan "$GITHUB_WORKSPACE/controls/research/checkpoints/serotine72-quadratic-identities/canonical-original-deps/integration_plan.json"
+          --output "$RUNNER_TEMP/serotine72-main-publication"
+      - name: Preserve the exact nonforce push outcome and remote tree readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine72-main-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine72-main-publication
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save actual standard-cache progress after success or failure
+        if: always()
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: repository/lean/.lake
+          key: lake-${{ hashFiles('repository/lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
