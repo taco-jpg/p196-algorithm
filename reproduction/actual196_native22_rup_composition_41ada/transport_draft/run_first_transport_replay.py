@@ -17,6 +17,10 @@ TARGETS.update({
 'SavedRupControl31111':('RupComposition.SavedStep31111',['local_rup_check','local_unsat','renamed_local_formula','saved_local_unsat','saved_clause_entailment'],'bd29b000b074216cff325085bfe117a1f1f72a4d2e2bcb60d0c20b633f2769ed','7c493ab824ed714de0970d52112cdbd74c4272e1f06f02349fc0947d239377fc')
 })
 TARGETS['FirstPatternReuse']=('RupComposition',['first_pattern_signed_binding','first_pattern_unsat','first_pattern_signed_instance'],'b6e2a50c426c34ccb0db7bb5e16c1bc4eaf80fde41d79255a251ddf05fd6b1f9','9dc7ce333c246cea617056b4e2d85aaa84746585e8b0066cf37928ca317df663')
+TARGETS['SavedTraceAccess']=('SavedTraceAccess',['traceChunks_valid','certificate_eq_traceChunks','traceAction_exact','locationChunks_valid','location_width_sum','locationValue_lt','final_learned_clause_empty'],'687b4ed01479d69d3af9905f11353e99826a05acdff103c6b7ffdac1edd03de9','b8587e6fd51bcf0ae88f6de21f4f839198b9c69f28cee7a9e4358d5df9dcd6ed')
+TARGETS['SavedTraceAssembly']=('SavedTraceAssembly',['savedClause_initial','savedClause_learned','savedClause_final_empty','savedClause_initial_entailed','hintsPriorAt_sound','compactCore_unsat_of_saved_local_claims'],'29091ac8814fe8e72ad4b14b4f3dbf8a6efae90a9a7b936170f6b056166e8a20','23e14a8227e8cf07272fd377f993961ec0ff55fc344ebfbb04b11faea439f907')
+TARGETS['SavedHintOrderCore']=('SavedHintOrder',['checkHintRange_sound','hint_indices_prior_of_range'],'87a1215d725e4762d648c9bf1afd6b40679395d00354078ed9d30965c8362e48','a3333aaf06ab0a534da7dacff1bb49686312ebe4d5a4bb545aed71f10f94d675')
+TARGETS['SavedHintOrder.Part000']=('SavedHintOrder',['range000_checked'],'070dfeb1f0f4da4b3f9f23981c39d72d6eb11c924925178416a3bc505d29f7f6','0b36e633e193b9ce9c6cc54d0d479e8a4626f192ae9cdf55b9f8640bb3a68dcc')
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def save(p,x):

@@ -1,0 +1,7 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedTraceAssembly
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAssembly.savedClause_initial
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAssembly.savedClause_learned
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAssembly.savedClause_final_empty
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAssembly.savedClause_initial_entailed
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAssembly.hintsPriorAt_sound
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAssembly.compactCore_unsat_of_saved_local_claims

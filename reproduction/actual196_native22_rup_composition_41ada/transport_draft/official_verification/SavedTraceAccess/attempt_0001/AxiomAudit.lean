@@ -1,0 +1,8 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedTraceAccess
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAccess.traceChunks_valid
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAccess.certificate_eq_traceChunks
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAccess.traceAction_exact
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAccess.locationChunks_valid
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAccess.location_width_sum
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAccess.locationValue_lt
+#print axioms Agent104.DFASafety.Native22Refutation.SavedTraceAccess.final_learned_clause_empty

@@ -1,9 +1,20 @@
-# Exact saved native22 proof transport
+# Saved native22 RUP transport 和 exact trace assembly
 
-Nine owned modules now have their first official same-object kernel replay and34 imported endpoint axiom audits, all PASS. Their mathematical sources were not recompiled for this replay. The unchanged RupComposition dependency reuses researcher14's existing exact-object replay. CoreData reuses the prior accepted Shared2 object. This is local strict evidence, not a new canonical-main gate.
+This branch preserves the exact saved native22 certificate. The current evidence index contains thirteen first official same-object replays 和 fifty imported axiom audits. Every indexed source/object pair matches its successful receipt. These are owned local gates, not a canonical-main publication claim.
 
-InitialClauseTransport supplies every original initial clause. RupSequence gives the strict earlier-index assembly rule. SignedRenaming provides polarity and literal-permutation transport. FirstSavedConsequence binds actual addition19463 to compactCore. FirstPatternReuse transports that already checked local formula into its common normalized pattern without rerunning its RUP reduction. SavedRupControl31111 supplies only the final local formula, not global UNSAT.
+## New completed interfaces
 
-All concrete saved-formula bindings and remaining learned consequences are still needed. SavedTraceAccess is uncompiled. Full compactCore_unsat/selectedCore_unsat and P196 remain unproved. Local intervals19464..19847 are delegated as listed in official_verification/index.json; no duplicate local proofs were generated here.
+- SavedTraceAccess references the unchanged original87 trace blocks, proves exact access to the accepted certificate, 和 identifies the final empty learned clause.
+- SavedTraceAssembly connects19462 original clauses 和11649 learned clauses. Its final theorem still explicitly requires every strict earlier-hint fact 和 every concrete local-UNSAT premise.
+- SavedHintOrderCore supplies the bounded interval-to-global-index soundness lemma.
+- SavedHintOrder.Part000 checks exactly learned indices[0,128). The remaining91 interval sources are published as pending. Their serial queue never runs a SAT solver or repeats any local RUP proof.
 
-Objects and exact sources/logs are preserved in the verified503040-byte archive named P196_Native22_RUP_Transport_First_Replays.zip, SHA25668dc178bbfb272a54e4a674b7a6727520f5f25b72a9a1ae2fa9f70a1e65c5e46. The archive excludes the already durable151MB CoreData object and references its accepted identity.
+The original CoreData object 和 all23 accepted TraceData objects were restored by exact source/object hashes. No old module was rebuilt or officially replayed.
+
+## Reuse 和 ownership
+
+RupComposition's matching official replay is reused from researcher14's existing checkpoint. The published shape CSV is only a deterministic structural index derived from the saved census. It assigns every saved action its signed, clause-permuted representative; concrete Lean bindings remain required.
+
+Owned intervals remain researcher14:19464..19527 和30101; researcher21:19528..19591; researcher22:19592..19719; researcher23:19720..19847. Under signed/permuted normalization all64 actions19528..19591 share representative19516; this structural observation adds no new accepted concrete local proof.
+
+The full compact-core refutation, selected-core transfer, stronger DFA bound, 和 P196 remain unproved. Existing accepted state bound:21.
