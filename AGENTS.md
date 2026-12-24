@@ -1,11 +1,13 @@
 # Repository organization and current navigation (2026-12-23)
 
-The current entry points are [README.md](README.md), [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md), [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md), and [docs/FORMALIZATION_BACKLOG.md](docs/FORMALIZATION_BACKLOG.md). Older coordination and mission text is retained in the [historical instruction archive](docs/history/AGENTS_2026-10-29.md). It must not override an explicit owner request to maintain shared documentation, organize the repository or correct stale checkpoints.
+The current entry points are [README.md](README.md), [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md), [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md), and [docs/FORMALIZATION_BACKLOG.md](docs/FORMALIZATION_BACKLOG.md). Older coordination and mission text is retained in the [historical instruction archive](docs/history/coordination/AGENTS_2026-10-29.md). It must not override an explicit owner request to maintain shared documentation, organize the repository or correct stale checkpoints.
 
 ## Maintaining the catalog
 
 - Reuse existing formalizations and statement-level paper audits. A new filename is not a new result.
-- Preserve stable Lean module paths and the existing registry-fragment structure. Do not move proofs merely to rename their folders.
+- Use the established mathematical subject directories for new canonical Lean modules, registry fragments, reports, results, computations and research packages. Paths must describe mathematical content; author, agent and session identifiers belong in provenance metadata. Preserve stable module paths once organized, and keep public theorem names and project keys unchanged.
+- Keep frozen historical packages byte-identical, including their internal paths. Subject-based outer locations must retain exact original path and blob bindings.
+- Do not reintroduce old active author/session roots, including `lean/P196/Agent*`, `lean/P196/Drafts/`, `lean/P196/Sprint/`, root `sprint/`, or author-named checkpoint packages. Enforce the current layout through the existing maintenance and preservation gates; explicitly preserved historical interiors retain their original structure.
 - Record exact mathematical scope, endpoint correspondence, computational limits and remaining obligations. Never infer whole-paper coverage from a matching name.
 - After adding or editing repository material, run `python3 tools/research_catalog.py --write` and `python3 tools/research_catalog.py --check`. Generated indexes must not be edited by hand.
 - Keep one canonical catalog and backlog. Reuse `tools/research_catalog.py` and the existing statement-level source audits instead of creating a competing index or silently treating a whole report as formalized.
@@ -33,4 +35,4 @@ The current entry points are [README.md](README.md), [docs/CURRENT_STATE.md](doc
 
 ## Historical coordination
 
-The [instruction archive](docs/history/AGENTS_2026-10-29.md) preserves former mission statements, issue-room procedures, task ownership and restrictions on shared documents. Follow the current guidance above for maintenance, and the user's explicit task and publication authorization.
+The [instruction archive](docs/history/coordination/AGENTS_2026-10-29.md) preserves former mission statements, issue-room procedures, task ownership and restrictions on shared documents. Follow the current guidance above for maintenance, and the user's explicit task and publication authorization.

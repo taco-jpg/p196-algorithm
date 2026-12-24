@@ -26,6 +26,8 @@ import subprocess
 from urllib.parse import unquote, urlsplit
 import zipfile
 
+from physical_migration import load_migration
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path("docs/audit")
 OUTPUTS = {
@@ -34,8 +36,8 @@ OUTPUTS = {
     str(DATA / "checkpoint_inventory.tsv"),
 }
 EXTENSIONS = {".md", ".markdown", ".tex", ".html", ".htm", ".bib", ".txt"}
-PATH_PREFIX = re.compile(r"^(?:\.{1,2}/)*(?:lean|calculation|reports|results|docs|tools|sprint|research|chain_hunt_2026-11-11)/")
-PLAIN_PATH_RE = re.compile(r"(?<![A-Za-z0-9_:/])((?:\.{1,2}/)*(?:lean|calculation|reports|results|docs|tools|sprint|research|chain_hunt_2026-11-11)/[^\s`<>\"'{}\[\]|\\*=]+)")
+PATH_PREFIX = re.compile(r"^(?:\.{1,2}/)*(?:lean|calculation|reports|results|docs|tools|sprint|research|reproduction|archive|archives|chain_hunt_2026-11-11)/")
+PLAIN_PATH_RE = re.compile(r"(?<![A-Za-z0-9_:/])((?:\.{1,2}/)*(?:lean|calculation|reports|results|docs|tools|sprint|research|reproduction|archive|archives|chain_hunt_2026-11-11)/[^\s`<>\"'{}\[\]|\\*=]+)")
 URL_RE = re.compile(r"https?://[^\s<>\[\]`\"{}\\]+")
 FENCE_RE = re.compile(r"(?ms)^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[^\n]*(?:\n|$)")
 CODE_RE = re.compile(r"(?<!`)(`+)([^`\n]+)\1(?!`)")
@@ -152,21 +154,22 @@ def tex_links(text: str):
         yield clean.count("\n", 0, match.start()) + 1, "tex-url", match.group(1)
 
 
-def load_dispositions() -> dict:
-    path = ROOT / "docs/REFERENCE_DISPOSITIONS.json"
+def load_dispositions(migration=None) -> dict:
+    mapped = migration.resolve if migration is not None else lambda p: p
+    path = ROOT / mapped("docs/REFERENCE_DISPOSITIONS.json")
     value = json.loads(path.read_text()) if path.exists() else {}
     rows = value.get("references", [])
     result = {}
     for row in rows:
-        result[f"{row['source']}::{row['initial_reference']}"] = row
+        result[f"{mapped(row['source'])}::{row['initial_reference']}"] = row
         # These two maintained guides explicitly discuss the original source
         # references. No other document receives a blanket path exemption.
         for central in ("docs/REFERENCE_AUDIT.md", "docs/CHECKPOINTS.md"):
-            result[f"{central}::{row['initial_reference']}"] = row
+            result[f"{mapped(central)}::{row['initial_reference']}"] = row
     return result
 
 
-def load_online_checks(root: Path) -> dict:
+def load_online_checks(root: Path, migration=None) -> dict:
     """Join existing dated receipts; this function performs no network access."""
     result = {}
     sources = (
@@ -175,6 +178,8 @@ def load_online_checks(root: Path) -> dict:
         (DATA / "external_citations.json", "checks", "checked_on"),
     )
     for relative, collection, fallback_date in sources:
+        if migration is not None:
+            relative = Path(migration.resolve(str(relative)))
         path = root / relative
         if not path.exists():
             continue
@@ -208,6 +213,19 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     _html_parser = html_parser
     _bare_url_parser = bare_url_parser
     files = tracked_and_new()
+    migration = load_migration(ROOT)
+    migration_errors = migration.validate()
+    if migration_errors:
+        raise ValueError("Invalid physical migration: " + "; ".join(migration_errors))
+    historical_sources = {
+        row["new_path"]: old for old, row in migration.moves.items()
+        if row.get("reference_policy") == "historical"
+        and row["old_blob"] == row["new_blob"]
+    }
+    baseline_files = migration.baseline_entries() if migration.present else {}
+    baseline_paths = set(baseline_files)
+    for name in baseline_files:
+        baseline_paths.update(str(parent) for parent in Path(name).parents)
     # Use the Git inventory for path membership. Repeated filesystem stat/resolve
     # calls made whole-tree audits needlessly slow on remote workspaces.
     known_paths = {ROOT}
@@ -218,7 +236,8 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             if parent == ROOT.parent:
                 break
             known_paths.add(parent)
-    candidates = [p for p in files if Path(p).suffix.lower() in EXTENSIONS and p not in OUTPUTS]
+    current_outputs = {migration.resolve(p) for p in OUTPUTS}
+    candidates = [p for p in files if Path(p).suffix.lower() in EXTENSIONS and p not in current_outputs]
     # Read each document once. This preserves the upstream checker improvement
     # for remote filesystems and also avoids rereading documents for anchors.
     def read_document(name):
@@ -236,8 +255,8 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     document_texts = {name: body for name, (body, reason) in decoded.items() if reason is None}
     skipped_prose_files = [{"path": name, "reason": reason} for name, (_, reason) in decoded.items() if reason is not None]
     docs = list(document_texts)
-    dispositions = load_dispositions()
-    online_checks = load_online_checks(ROOT)
+    dispositions = load_dispositions(migration)
+    online_checks = load_online_checks(ROOT, migration)
     archive_members = defaultdict(list)
     archive_documents = []
     archive_contents = {}
@@ -260,8 +279,50 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     external = defaultdict(set)
     anchor_cache = {}
     line_cache = {}
+    historical_text_cache = {}
     known_files = {ROOT / name for name in files}
     checkpoints = []
+
+    def resolve_historical(row, candidates, suffix):
+        """Resolve an explicitly frozen document in its exact original context.
+
+        This status is provenance, not a working link in the current document.
+        Ordinary live documents never receive this fallback.
+        """
+        if row["source"] not in historical_sources:
+            return False
+        for candidate in candidates:
+            if not candidate.is_relative_to(ROOT):
+                continue
+            original = candidate.relative_to(ROOT).as_posix()
+            if original not in baseline_paths:
+                continue
+            row.update(status="historical-migration-reference",
+                       original_source=historical_sources[row["source"]],
+                       snapshot_commit=migration.document["base_commit"], snapshot_path=original,
+                       detail="This byte-identical frozen document retains its original reference context. This is historical provenance, not a claim that the old link opens a current path.")
+            if original in baseline_files:
+                current = migration.resolve(original)
+                if ROOT / current not in known_files:
+                    row.update(status="missing-path", detail="The historical target has no retained physical destination.")
+                    records.append(row)
+                    return True
+                row["resolved"] = current
+                fragment = unquote(suffix)
+                if fragment:
+                    if original not in historical_text_cache:
+                        historical_text_cache[original] = migration.read_before(original).decode("utf-8", errors="replace")
+                    body = historical_text_cache[original]
+                if fragment and re.fullmatch(r"L\d+(?:-L?\d+)?", fragment):
+                    numbers = [int(n) for n in re.findall(r"\d+", fragment)]
+                    if min(numbers) < 1 or max(numbers) > len(body.splitlines()):
+                        row.update(status="missing-line-anchor", detail="The original source line anchor is out of range.")
+                elif fragment and Path(original).suffix.lower() in {".md", ".markdown", ".html", ".htm", ".txt"}:
+                    if fragment not in text_anchors(body, Path(original).suffix.lower()):
+                        row.update(status="missing-anchor", detail="The fragment does not exist in the original frozen target.")
+            records.append(row)
+            return True
+        return False
 
     def resolve(source: str, line: int, kind: str, target: str):
         row = {"source": source, "line": line, "kind": kind, "target": target}
@@ -299,17 +360,18 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             return
         pathpart = re.sub(r"\\([ !\"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])", r"\1", unquote(parts.path))
         suffix = parts.fragment
+        context_source = historical_sources.get(source, source)
         if live_repo_path is not None:
             candidates = [ROOT / unquote(live_repo_path)]
         elif not pathpart:
-            candidates = [ROOT / source]
+            candidates = [ROOT / context_source]
         elif pathpart.startswith("/"):
             candidates = [ROOT / pathpart.lstrip("/")]
         else:
-            candidates = [ROOT / Path(source).parent / pathpart]
+            candidates = [ROOT / Path(context_source).parent / pathpart]
             if kind == "source-path":
                 candidates.append(ROOT / pathpart)
-                for parent in (ROOT / Path(source).parent).parents:
+                for parent in (ROOT / Path(context_source).parent).parents:
                     if parent == ROOT.parent:
                         break
                     candidates.append(parent / pathpart)
@@ -320,6 +382,8 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
         if all(not path.is_relative_to(ROOT) for path in normalized):
             row.update(status="outside-repository", detail="The path leaves the repository checkout.")
             records.append(row)
+            return
+        if resolve_historical(row, normalized, suffix):
             return
         existing = next((p for p in normalized if p in known_paths), None)
         if existing is not None:
@@ -346,8 +410,8 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
                 row["status"] = "resolved"
         elif kind == "source-path" and pathpart in archive_members:
             row.update(status="archive-member", resolved=sorted(set(archive_members[pathpart])), detail="Path is relative to an unpacked release, not the repository root.")
-        elif kind == "source-path" and source == "ARCHIVE.md":
-            row.update(status="historical-git-path", detail="Historical branch or archived path; see the tag/branch mapping in ARCHIVE.md. Remote tag existence is not checked here.")
+        elif kind == "source-path" and source == migration.resolve("ARCHIVE.md"):
+            row.update(status="historical-git-path", detail=f"Historical branch or archived path; see the tag/branch mapping in {migration.resolve('ARCHIVE.md')}. Remote tag existence is not checked here.")
         elif (key := f"{source}::{target}") in dispositions:
             disposition = dispositions[key]
             if disposition["disposition"] == "historical_output_not_committed":
@@ -355,17 +419,17 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             elif disposition["disposition"] == "conditional_generated_output":
                 evidence = disposition.get("supporting_files", [])
                 valid = bool(evidence) and all(
-                    ROOT / item["path"] in known_files
-                    and hashlib.sha256((ROOT / item["path"]).read_bytes()).hexdigest() == item.get("sha256")
+                    ROOT / migration.resolve(item["path"]) in known_files
+                    and hashlib.sha256((ROOT / migration.resolve(item["path"])).read_bytes()).hexdigest() == item.get("sha256")
                     for item in evidence)
                 if valid:
                     row.update(status="conditional-output", disposition_id=disposition["id"],
-                               evidence_paths=[item["path"] for item in evidence], detail=disposition["explanation"])
+                               evidence_paths=[migration.resolve(item["path"]) for item in evidence], detail=disposition["explanation"])
                 else:
                     row.update(status="missing-path", disposition_id=disposition["id"],
                                detail="The conditional-output disposition requires unchanged, present producer/consumer evidence.")
-            elif disposition.get("resolved_path") and ROOT / disposition["resolved_path"] in known_paths:
-                row.update(status="historical-path-mapped", resolved=disposition["resolved_path"], disposition_id=disposition["id"], detail=disposition["explanation"])
+            elif disposition.get("resolved_path") and ROOT / migration.resolve(disposition["resolved_path"]) in known_paths:
+                row.update(status="historical-path-mapped", resolved=migration.resolve(disposition["resolved_path"]), disposition_id=disposition["id"], detail=disposition["explanation"])
             else:
                 row.update(status="missing-path", disposition_id=disposition["id"], detail="Recorded disposition does not supply a present local target or an explicit historical-output exception.")
         else:
@@ -380,7 +444,9 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
         if extension in {".md", ".markdown"}:
             refs = list(markdown_links(text)) + list(inline_paths(text))
         elif extension == ".txt":
-            refs = list(plain_text_references(text, source, known_paths))
+            context = historical_sources.get(source, source)
+            visible = known_paths | {ROOT / p for p in baseline_paths} if source in historical_sources else known_paths
+            refs = list(plain_text_references(text, context, visible))
         elif extension in {".html", ".htm"}:
             refs = [(line, syntax, target) for line, target, syntax in _html_parser(text).links]
         elif extension == ".tex":
@@ -388,8 +454,13 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             citations = set(re.findall(r"\\bibitem(?:\[[^]]*\])?\{([^}]+)\}", text))
             for _, kind, target in refs:
                 if kind == "tex-bibliography":
-                    bib = ROOT / Path(source).parent / (target if target.endswith(".bib") else target + ".bib")
-                    if bib.exists():
+                    context = historical_sources.get(source, source)
+                    relative = posixpath.normpath(str(Path(context).parent / (target if target.endswith(".bib") else target + ".bib")))
+                    bib = ROOT / relative
+                    if source in historical_sources and relative in baseline_files:
+                        body = migration.read_before(relative).decode("utf-8", errors="replace")
+                        citations.update(re.findall(r"@\w+\s*\{\s*([^,]+),", body))
+                    elif bib.exists():
                         citations.update(re.findall(r"@\w+\s*\{\s*([^,]+),", bib.read_text(errors="replace")))
             labels = set(re.findall(r"\\label\{([^}]+)\}", text))
             for match in re.finditer(r"\\(cite\w*|(?:c|C|eq|auto)?ref)(?:\[[^]]*\])*\{([^}]+)\}", text):
@@ -411,7 +482,7 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
         if source == "docs/CURRENT_STATE.md" or re.search(r"checkpoint|^final|^status|^summary|^morning_report|^focus_swarm|^gap_map|^cell_ledger|^open_problems|^decimalstatus", stem) or explicit_snapshot:
             dates = sorted(set(re.findall(r"20\d\d[-/]\d\d[-/]\d\d", text[:5000])))
             labels = sorted(set(re.findall(r"\b(?:LEAN-VERIFIED|PAPER PROOF|COMPUTED|UNDECIDED|UNFORMALIZED|FAILED)\b", text)))
-            checkpoints.append({"path": source, "dates_in_header": ", ".join(dates), "labels_in_document": ", ".join(labels), "role": "current-entry" if source in {"OPEN_PROBLEMS.md", "docs/CURRENT_STATE.md"} else "historical-or-scoped", "note": "Labels are source claims, not fresh validation results."})
+            checkpoints.append({"path": source, "dates_in_header": ", ".join(dates), "labels_in_document": ", ".join(labels), "role": "current-entry" if source in {migration.resolve("OPEN_PROBLEMS.md"), "docs/CURRENT_STATE.md"} else "historical-or-scoped", "note": "Labels are source claims, not fresh validation results."})
     for source in files:
         if source in document_texts:
             continue
@@ -460,8 +531,12 @@ def render_tsv(rows: list[dict], fields: list[str]) -> str:
 
 
 def write_outputs(result: dict):
-    (ROOT / DATA).mkdir(parents=True, exist_ok=True)
-    (ROOT / DATA / "reference_audit.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+    migration = load_migration(ROOT)
+    def output(name):
+        path = ROOT / migration.resolve(str(DATA / name))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path
+    output("reference_audit.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     external = [{"url": row["url"], "status": row["status"], "checked_date": row["checked_date"], "sources": "; ".join(row["sources"])} for row in result["external_urls"]]
-    (ROOT / DATA / "external_links.tsv").write_text(render_tsv(external, ["url", "status", "checked_date", "sources"]))
-    (ROOT / DATA / "checkpoint_inventory.tsv").write_text(render_tsv(result["checkpoints"], ["path", "dates_in_header", "labels_in_document", "role", "note"]))
+    output("external_links.tsv").write_text(render_tsv(external, ["url", "status", "checked_date", "sources"]))
+    output("checkpoint_inventory.tsv").write_text(render_tsv(result["checkpoints"], ["path", "dates_in_header", "labels_in_document", "role", "note"]))

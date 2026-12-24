@@ -33,8 +33,11 @@ class ArchivePreparationTests(unittest.TestCase):
         for name in ('lakefile.toml', 'lake-manifest.json', 'lean-toolchain'):
             (self.root / 'lean' / name).write_text('fixture\n')
         (self.root / 'lean/lean-toolchain').write_text('leanprover/lean4:v4.19.0\n')
-        (self.root / 'tools/verify.py').write_text('from lean_source import CANARY\nassert CANARY\n')
+        (self.root / 'tools/verify.py').write_text(
+            'from lean_source import CANARY\nfrom registry_fragments import REGISTRY_CANARY\n'
+            'assert CANARY and REGISTRY_CANARY\n')
         (self.root / 'tools/lean_source.py').write_text('CANARY = True\n')
+        (self.root / 'tools/registry_fragments.py').write_text('REGISTRY_CANARY = True\n')
         self.archive = self.root / 'fixture.zip'
         with zipfile.ZipFile(self.archive, 'w') as bundle:
             bundle.writestr('math_v7/lean/P196/BatchPrefix4/K7C001Final.lean',
@@ -177,7 +180,8 @@ class ArchivePreparationTests(unittest.TestCase):
             'requested_build_modules': modules, 'requested_audit_projects': sorted(projects),
             'registered_projects': len(projects), 'registered_endpoint_entries': count,
             'verification_script_sha256': m['verification_tools_sha256']['verify.py'],
-            'verification_support_sha256': {'lean_source.py': m['verification_tools_sha256']['lean_source.py']},
+            'verification_support_sha256': {name: digest for name, digest in m['verification_tools_sha256'].items()
+                                            if name != 'verify.py'},
             'phases': {'rules': {'status': 'passed', 'errors': []},
                        'build': {'status': 'passed', 'returncode': 0, 'selected_module_count': len(modules)},
                        'kernel_replay': {'status': 'passed', 'module_count': len(modules), 'incomplete_count': 0,

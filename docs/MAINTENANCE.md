@@ -64,7 +64,7 @@ changed inputs. The [parallel published binding](audit/publication_current_bindi
 separately checks the ordered full-base/changed-source evidence against current
 sources, registry contracts 和 global inputs. Its accepted union must preserve
 each original execution scope; it does not claim one full execution of the final
-tree. The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](ARCHIVE_VERIFICATION.md) for the
+tree. The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](archive/VERIFICATION.md) for the
 historical math bundle, respecting its separate memory and verification scope. The [archive owner ledger](audit/archive_current_owners.json) is a dated observation, not permission to launch another compiler: at `2026-12-24 15:35:00 UTC`, all 14 uncovered packages were already running or queued. Refresh exact ownership before launching; never duplicate a live/queued scope or an accepted package.
 
 ## Frozen organization audits
@@ -103,7 +103,7 @@ coverage 和 duplicate mappings. Its output is a JSON file; the snapshot auditor
 output is a directory. Neither command compiles Lean or reruns the original
 research experiments.
 
-The [final organization workflow](../.github/workflows/organization-final-audit.yml)
+The [final organization workflow](../.github/workflows/audit-repository-organization.yml)
 runs the frozen integration gates 和 retains their actual outcomes. Keep the
 [guarded source-merge manifest](audit/organization_merge_sources.json),
 [guarded navigation manifest](audit/organization_merge_navigation.json) 和

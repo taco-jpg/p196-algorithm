@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Read-only P196 whole-source audit; no Lean, solver or experiment execution."""
+"""Audit the fixed earlier organization snapshot, without proof execution.
+
+Its old-source repair, archive count and navigation contracts are historical.
+A physically migrated repository requires --historical-context with the exact
+migration base. That explicit mode runs the unchanged original auditor outside
+the current repository and emits historical_source_audit.json only. Current
+layout, source/registry/import, catalog, reference, preservation and native Lean
+gates must still pass independently; no historical result supplies acceptance.
+"""
 import argparse,base64,concurrent.futures,hashlib,json,os,re,subprocess,sys,tarfile,urllib.request,urllib.error
 from pathlib import Path
 from datetime import datetime,timezone
@@ -18,12 +26,28 @@ ap.add_argument('--expected-inputs',type=int,default=7037)
 ap.add_argument('--fetch-missing-history',action='store_true')
 ap.add_argument('--github-repository',default='taco-jpg/p196-algorithm')
 ap.add_argument('--history-dir',action='append',default=[])
+ap.add_argument('--historical-context',metavar='EXACT_MIGRATION_BASE')
 a=ap.parse_args()
 ROOT=Path(a.root).resolve();OUT=Path(a.output).resolve()
 if OUT==ROOT or ROOT in OUT.parents:raise SystemExit('Output must be outside repository')
 OUT.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(ROOT/'tools'))
+from physical_migration import load_migration
+migration=load_migration(ROOT)
+if migration.present or a.historical_context:
+ from checkpoint_migration import run_historical_organization_snapshot
+ historical_args=['--baseline',a.baseline,'--snapshot',a.snapshot,
+  '--expected-reviews',str(a.expected_reviews),'--expected-clusters',str(a.expected_clusters),
+  '--expected-modules',str(a.expected_modules),'--expected-projects',str(a.expected_projects),
+  '--expected-endpoint-entries',str(a.expected_endpoint_entries),'--expected-inputs',str(a.expected_inputs),
+  '--github-repository',a.github_repository]
+ if a.fetch_missing_history:historical_args.append('--fetch-missing-history')
+ for directory in a.history_dir:historical_args.extend(['--history-dir',str(Path(directory).resolve())])
+ report,code=run_historical_organization_snapshot(ROOT,OUT,a.historical_context,historical_args)
+ print(json.dumps(report,indent=2,sort_keys=True))
+ raise SystemExit(code)
 import check_references,source_coverage
+from registry_fragments import fragment_paths,parse_fragment
 NAV=['README.md','docs/CURRENT_STATE.md','docs/RESEARCH_GUIDE.md','docs/VERIFICATION.md','docs/audit/README.md','docs/ARCHIVE_VERIFICATION.md','docs/audit/ARCHIVED_LEAN.md','docs/audit/ORGANIZATION_2026-12-23.md']
 errors=[];warnings=[]
 def fail(kind,**kw):errors.append(dict(kind=kind,**kw))
@@ -78,10 +102,10 @@ ann=readj('docs/catalog/coverage_annotations.json');reviews=ann['reviewed_source
 if len(reviews)!=a.expected_reviews:fail('review_count',expected=a.expected_reviews,actual=len(reviews))
 if len(clusters)!=a.expected_clusters:fail('cluster_count',expected=a.expected_clusters,actual=len(clusters))
 registry=dict(readj('lean/registry.json')['projects'])
-for p in sorted((ROOT/'lean/registry.d').glob('*.json')):
- for k,v in json.loads(p.read_text()).items():
-  if k in registry:fail('duplicate_registry_project',project=k)
-  registry[k]=v
+for p in fragment_paths(ROOT/'lean/registry.d'):
+ k,v=parse_fragment(p.read_text(),p)
+ if k in registry:fail('duplicate_registry_project',project=k)
+ registry[k]=v
 eps={e for r in registry.values() for e in r.get('endpoints',[])}
 epcount=sum(len(r.get('endpoints',[])) for r in registry.values())
 for k,v,e in [('active_modules',len(active),a.expected_modules),('projects',len(registry),a.expected_projects),('endpoint_entries',epcount,a.expected_endpoint_entries)]:

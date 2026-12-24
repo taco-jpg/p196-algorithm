@@ -1,8 +1,27 @@
 # Lean formalizations
 
-This is the active Lean 4.19.0 project. Module paths under `P196/` remain stable so existing imports and proof maps keep working. Shared modules stay in `P196/Foundations/`; marked legacy draft groups retain their existing paths.
+This is the active Lean 4.19.0 project. Canonical source paths follow mathematical subjects. Original authors, project identifiers and review status remain in the registry and migration metadata; public theorem names and namespaces are preserved.
 
-The [result index](../docs/RESEARCH_INDEX.md) maps each group to its scope and roots. The [draft index](../docs/DRAFT_INDEX.md) separates source verification from independent scientific review. Exact endpoint contracts are in [registry.json](registry.json) and [registry.d/](registry.d/). New groups use one named fragment rather than a competing result list.
+| Package | Mathematical content |
+| --- | --- |
+| [Foundations](P196/Foundations/) | Decimal reversal, ordinary reverse-and-add, canonical words and foundational digit arithmetic |
+| [Dynamics](P196/Dynamics/) | Predecessor fibers, exact word evolution, exterior maps and parameterized families |
+| [DigitCarry](P196/DigitCarry/) | Carry chains, normalization, observation and reconstruction, digit sums and repeated blocks |
+| [Orbit196](P196/Orbit196/) | Results about the particular orbit of 196, including residues and quantitative digit-sum growth |
+| [Prefixes](P196/Prefixes/) | Prefix-exclusion frameworks and certificates, grouped by exact decimal prefix and proof stage |
+| [Automata](P196/Automata/) | Folded-word dynamics, invariant-language interfaces, DFA bounds and Boolean encodings |
+| [Periodic](P196/Periodic/) | Periodic templates, complete-block quotients, return clocks and affine cycles |
+| [Bands](P196/Bands/) | Absorbing, neutral, lattice and multiband constructions and their limits |
+| [Boundaries](P196/Boundaries/) | Cap compatibility, moving-wall seams, physical carries and closing-edge constraints |
+| [Certificates](P196/Certificates/) | Sound finite checks, rank certificates, graph replay and return interfaces |
+| [Obstructions](P196/Obstructions/) | Counterexamples, structural exclusions and limitations of proposed methods |
+| [Nondecimal](P196/Nondecimal/) | Radix-specific constructions and controls outside decimal arithmetic |
+
+The [exact migration manifest](../docs/audit/migrations/lean-subjects.json) connects every old module identity to its current source, records both Git blobs, and specifies every import or private-module-name substitution. Generated certificate leaves remain separated by their mathematical prefix, stage and original finite partition.
+
+The [result index](../docs/RESEARCH_INDEX.md) maps each group to its scope and roots. The [draft index](../docs/DRAFT_INDEX.md) separates source verification from independent scientific review. The [formalization backlog](../docs/FORMALIZATION_BACKLOG.md) is the authoritative list of remaining obligations. Verification policy stays in [registry.json](registry.json); all project contracts live in subject directories under [registry.d/](registry.d/). Each fragment contains one globally unique historical project key. Its physical filename describes the mathematics.
+
+A checked conditional theorem does not supply a construction satisfying its hypotheses. A compiled source can still await independent mathematical review. Neither a directory name nor a migration record changes those statuses, and the original decimal 196 conjecture remains unresolved.
 
 Run from the repository root:
 
@@ -10,7 +29,7 @@ Run from the repository root:
 python3 tools/verify.py
 ```
 
-This checks active registration, source restrictions, build, kernel replay and endpoint axioms. Add `--report-json /tmp/p196-verification.json` to keep separate, explicit outcomes for each stage. It does not build sources hidden inside release ZIPs or old Git tags. [Verification evidence](../docs/VERIFICATION.md) records the full check matching the organizational baseline, including previously accepted kernel-replay keys.
+This checks active registration, source restrictions, build, official kernel replay and endpoint axioms. Add `--report-json /tmp/p196-verification.json` to keep separate, explicit outcomes for each stage. It does not build sources hidden inside release ZIPs or old Git tags. [Verification evidence](../docs/VERIFICATION.md) records the exact checked identities. Renamed modules require newly built objects and official replay under their new identities; an old acceptance key must never be relabeled as a new one.
 
 For a change:
 
@@ -27,4 +46,4 @@ For a source-policy check without compilation, use `python3 tools/verify.py --ru
 Its output is explicitly limited to source rules. `python3 tools/check_lean_evidence.py`
 compares all active mathematical input bytes with the recorded full CI receipt; it
 also does not run Lean. Historical sources have a separate [archive audit and
-isolated build guide](../docs/audit/ARCHIVED_LEAN.md).
+isolated build guide](../docs/archive/LEAN_SOURCES.md).

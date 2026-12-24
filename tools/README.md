@@ -12,7 +12,7 @@ The [research guide](../docs/RESEARCH_GUIDE.md) explains the mathematics. These 
 | [audit_preservation.py](audit_preservation.py) | Requires every original file, one-to-one move and reviewed content edit to match the [preservation receipt](../docs/PRESERVATION.md). It does not auto-approve changed hashes. |
 | [verify.py](verify.py) | The active Lean source rules, Lake build, kernel replay and endpoint axiom audit. Full and changed-only verification have different scopes; see [verification evidence](../docs/VERIFICATION.md). |
 | [check_lean_evidence.py](check_lean_evidence.py) | Read-only comparison with the pinned full-CI mathematical-input manifest. Run without arguments. It checks proof-input identity separately from the verifier implementation; it does not execute Lean, and changed proof inputs require fresh verification. |
-| [verify_archive.py](verify_archive.py) | Audits or restores the historical math bundle into a separate registered project. `--audit-only` does not extract or compile; `--prepare-only --work-dir PATH` prepares the isolated project. See the [archive verification guide](../docs/audit/ARCHIVED_LEAN.md) for full verification and its resource limits. |
+| [verify_archive.py](verify_archive.py) | Audits or restores the historical math bundle into a separate registered project. `--audit-only` does not extract or compile; `--prepare-only --work-dir PATH` prepares the isolated project. See the [archive verification guide](../docs/archive/LEAN_SOURCES.md) for full verification and its resource limits. |
 
 The current file inventory and the immutable preservation baseline serve different purposes. Keep one current catalog; do not add another independent list of supposedly proved or unformalized results.
 

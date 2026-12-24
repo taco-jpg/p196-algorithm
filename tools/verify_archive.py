@@ -175,7 +175,8 @@ def specification(archive, packages=None, bundle=None, archive_digest=None):
         "registry_sha256": sha(json.dumps(registry, sort_keys=True).encode()),
         "toolchain": (ROOT / "lean/lean-toolchain").read_text().strip(),
         "configuration_sha256": {n: sha((ROOT / "lean" / n).read_bytes()) for n in ("lakefile.toml", "lake-manifest.json", "lean-toolchain")},
-        "verification_tools_sha256": {n: sha((ROOT / "tools" / n).read_bytes()) for n in ("verify.py", "lean_source.py")},
+        "verification_tools_sha256": {n: sha((ROOT / "tools" / n).read_bytes())
+                                      for n in ("verify.py", "lean_source.py", "registry_fragments.py")},
         "archive_runner_sha256": sha(Path(__file__).read_bytes())}
     manifest = {"schema": 2, **inputs,
         "input_fingerprint": sha(json.dumps(inputs, sort_keys=True).encode()),
@@ -216,10 +217,10 @@ def prepare(archive, work, packages=None, bundle=None):
     for filename in ("lakefile.toml", "lake-manifest.json", "lean-toolchain"):
         shutil.copyfile(ROOT / "lean" / filename, work / "lean" / filename)
     (work / "tools").mkdir(exist_ok=True)
-    for filename in ("verify.py", "lean_source.py"):
+    for filename in ("verify.py", "lean_source.py", "registry_fragments.py"):
         shutil.copyfile(ROOT / "tools" / filename, work / "tools" / filename)
     configuration = ["lean/registry.json", "lean/lakefile.toml", "lean/lake-manifest.json",
-                     "lean/lean-toolchain", "tools/verify.py", "tools/lean_source.py"]
+                     "lean/lean-toolchain", "tools/verify.py", "tools/lean_source.py", "tools/registry_fragments.py"]
     manifest = dict(spec["manifest"])
     manifest["staged_configuration_sha256"] = {name: sha((work / name).read_bytes()) for name in configuration}
     write_json(work / "archive-preparation.json", manifest)
@@ -327,7 +328,8 @@ def validate_report(report, spec):
         "requested_audit_projects": sorted(projects), "registered_projects": len(projects),
         "registered_endpoint_entries": endpoint_count,
         "verification_script_sha256": manifest["verification_tools_sha256"]["verify.py"],
-        "verification_support_sha256": {"lean_source.py": manifest["verification_tools_sha256"]["lean_source.py"]}}
+        "verification_support_sha256": {name: digest for name, digest in manifest["verification_tools_sha256"].items()
+                                        if name != "verify.py"}}
     for key, value in expected.items():
         if report.get(key) != value:
             errors.append("verification report mismatch: " + key)

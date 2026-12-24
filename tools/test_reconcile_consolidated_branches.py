@@ -152,6 +152,35 @@ class HistoryDagTests(unittest.TestCase):
         self.assertEqual(self.git("ls-remote", "--heads", "origin", "main").stdout.split()[0], candidate)
 
 
+class RepairLeasePreservationTests(unittest.TestCase):
+    def test_refresh_preserves_lease_without_rebinding_it_to_another_head(self):
+        main, old_head, new_head = "1" * 40, "2" * 40, "3" * 40
+        name = "research/owned-repair"
+        lease = {"head": old_head, "owner": 76, "event": 2424, "state": "active",
+                 "issued_at": "2026-12-24T20:00:00Z", "expires_at": "2026-12-24T21:00:00Z"}
+        original = {"schema_version": 1, "repository": reconcile.retirement.REPOSITORY,
+                    "snapshot_main": main,
+                    "branches": [{"name": name, "head": old_head, "active_repair_lease": lease}]}
+        def git(*args, **kwargs):
+            if args[0] == "rev-parse":
+                return subprocess.CompletedProcess(args, 0, "4" * 40 + "\n", "")
+            if args[0] == "rev-list":
+                return subprocess.CompletedProcess(args, 0, "0\n", "")
+            raise AssertionError(args)
+        now = reconcile.retirement.datetime(2026, 12, 24, 20, 30,
+                                             tzinfo=reconcile.retirement.timezone.utc)
+        for current, expected_state in ((old_head, "active"), (new_head, "mismatched_head")):
+            with self.subTest(current=current), \
+                    mock.patch.object(reconcile, "reachable", return_value={main, old_head, new_head}), \
+                    mock.patch.object(reconcile, "git", side_effect=git):
+                revised = reconcile.updated_receipt(original, {"main": main, name: current},
+                    main, [main, current], {main, old_head, new_head})
+            row = revised["branches"][0]
+            self.assertEqual(row["active_repair_lease"], lease)
+            self.assertIsNot(row["active_repair_lease"], lease)
+            self.assertEqual(reconcile.retirement.repair_lease_state(row, now=now)[0], expected_state)
+
+
 class PublicationRaceTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="p196-publish-test-", dir="/tmp")
