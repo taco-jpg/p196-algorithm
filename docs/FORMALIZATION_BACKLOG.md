@@ -8,9 +8,9 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,906 research/guide documents and 856 plain-text records; 2,404 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,909 research/guide documents and 864 plain-text records; 2,410 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 34,895 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 34,896 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.
 
@@ -20,13 +20,13 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,404 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,410 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
 | [Paper proofs without a Lean mapping](#coverage-paper-without-lean-mapping) | 267 |
 | [Claims left unmatched or open by statement audits](#coverage-unformalized-or-unmatched) | 316 |
-| [Documented formalized subsets](#coverage-documented-formalized-subset) | 166 |
+| [Documented formalized subsets](#coverage-documented-formalized-subset) | 167 |
 | [Statements with an audited Lean scope](#coverage-audited-statement-scope) | 47 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 16 |
 | [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 130 |
@@ -37,8 +37,8 @@ Each of the **2,404 source records** appears in exactly one section below. These
 | [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 26 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 813 |
-| **[Total](#source-queue)** | **2,404** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 818 |
+| **[Total](#source-queue)** | **2,410** |
 
 ## Status meanings
 
@@ -673,7 +673,7 @@ Each of the **2,404 source records** appears in exactly one section below. These
 
 ### Documented formalized subsets
 
-**Coverage status:** `documented-formalized-subset`. **Source documents:** 166.
+**Coverage status:** `documented-formalized-subset`. **Source documents:** 167.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -788,6 +788,7 @@ Each of the **2,404 source records** appears in exactly one section below. These
 | [research/checkpoints/f86-spatial-bulk-20261224/README.md](<../research/checkpoints/f86-spatial-bulk-20261224/README.md>) | [Reviewed scope](<../docs/catalog/coverage_annotations.json>); 1 exact remaining clauses. Open construction recorded separately from proof conversion. Scope/open passages at source lines 11, 13. Failure/correction mentions at source lines 23, 45, 53. | [Core](RESEARCH_INDEX.md#core), [N228SpatialEightB](RESEARCH_INDEX.md#n228spatialeightb), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicResetTiles](RESEARCH_INDEX.md#periodicresettiles), [UniformCapDefect](RESEARCH_INDEX.md#uniformcapdefect), [UniformCapGluing](RESEARCH_INDEX.md#uniformcapgluing), [UniformCapLeftTailDynamics](RESEARCH_INDEX.md#uniformcaplefttaildynamics), [UniformLeftLapDomains](RESEARCH_INDEX.md#uniformleftlapdomains), [UniformLeftRootDomains](RESEARCH_INDEX.md#uniformleftrootdomains), [UniformLeftRootThird](RESEARCH_INDEX.md#uniformleftrootthird), [UniformLeftTailTemporalCountermodel](RESEARCH_INDEX.md#uniformlefttailtemporalcountermodel), [UniformLeftTemporalExtraction](RESEARCH_INDEX.md#uniformlefttemporalextraction), [UniformLeftTemporalReturning](RESEARCH_INDEX.md#uniformlefttemporalreturning) |
 | [research/checkpoints/f86-spatial-three-right-root-eight-20261224/GLUING_CHECK.md](<../research/checkpoints/f86-spatial-three-right-root-eight-20261224/GLUING_CHECK.md>) | [Reviewed scope](<../docs/catalog/coverage_annotations.json>); 1 exact remaining clauses. Open construction recorded separately from proof conversion. Scope/open passages at source lines 7. Failure/correction mentions at source lines 3. | [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapSpatialThreeCharge](RESEARCH_INDEX.md#periodiccapspatialthreecharge), [PeriodicCapSpatialThreeLeftCharge](RESEARCH_INDEX.md#periodiccapspatialthreeleftcharge) |
 | [research/checkpoints/f86-spatial-three-right-root-eight-20261224/README.md](<../research/checkpoints/f86-spatial-three-right-root-eight-20261224/README.md>) | [Reviewed scope](<../docs/catalog/coverage_annotations.json>); 1 exact remaining clauses. Open construction recorded separately from proof conversion. Scope/open passages at source lines 5, 7, 20. Failure/correction mentions at source lines 3. | [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRightRootEight](RESEARCH_INDEX.md#periodiccaprightrooteight) |
+| [research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/README.md](<../research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/README.md>) | [Reviewed scope](<../docs/catalog/coverage_annotations.json>); 1 exact remaining clauses. Open construction recorded separately from proof conversion. Scope/open passages at source lines 26, 31. | [Core](RESEARCH_INDEX.md#core), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRightRootEight](RESEARCH_INDEX.md#periodiccaprightrooteight), [PeriodicCapRightRootSixteen](RESEARCH_INDEX.md#periodiccaprightrootsixteen) |
 | [results/Agent12FifthColumnAllK.md](<../results/Agent12FifthColumnAllK.md>) | [PaperAdjacentTransferCountsCoverage.md](<../reports/PaperAdjacentTransferCountsCoverage.md>) lines 11. [PaperProofCoverage.md](<../reports/PaperProofCoverage.md>) lines 124. Scope/open passages at source lines 4, 12. | [PaperAdjacentTransferCounts](RESEARCH_INDEX.md#paperadjacenttransfercounts) |
 | [results/Agent12ForbiddenNecklaces32.md](<../results/Agent12ForbiddenNecklaces32.md>) | [PaperProofAutomatonAudit.md](<../reports/PaperProofAutomatonAudit.md>) lines 94. [PaperProofCoverage.md](<../reports/PaperProofCoverage.md>) lines 125. Scope/open passages at source lines 4. | [PaperRootRun](RESEARCH_INDEX.md#paperrootrun) |
 | [results/Agent12FourthColumnAllK.md](<../results/Agent12FourthColumnAllK.md>) | [PaperAdjacentTransferCountsCoverage.md](<../reports/PaperAdjacentTransferCountsCoverage.md>) lines 7. [PaperProofCoverage.md](<../reports/PaperProofCoverage.md>) lines 126. Scope/open passages at source lines 4. | [PaperAdjacentTransferCounts](RESEARCH_INDEX.md#paperadjacenttransfercounts) |
@@ -1802,7 +1803,7 @@ Each of the **2,404 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 813.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 818.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2583,6 +2584,11 @@ Each of the **2,404 source records** appears in exactly one section below. These
 | [research/checkpoints/f86-spatial-three-right-root-eight-20261224/diagnostic_function_body.js.txt](<../research/checkpoints/f86-spatial-three-right-root-eight-20261224/diagnostic_function_body.js.txt>) | computation-without-lean-mapping | [Reviewed scope](<../docs/catalog/coverage_annotations.json>); 2 exact remaining clauses. Open construction recorded separately from proof conversion. | [PeriodicCapRightRootEight](RESEARCH_INDEX.md#periodiccaprightrooteight) |
 | [research/checkpoints/f86-spatial-three-right-root-eight-repair-20261224/RightRootEight.lean.txt](<../research/checkpoints/f86-spatial-three-right-root-eight-repair-20261224/RightRootEight.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. Scope/open passages at source lines 59, 92, 195. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRightRootEight](RESEARCH_INDEX.md#periodiccaprightrooteight) |
 | [research/checkpoints/f86-spatial-three-right-root-eight-repair-20261224/failed_51604626425/RightRootEight.lean.txt](<../research/checkpoints/f86-spatial-three-right-root-eight-repair-20261224/failed_51604626425/RightRootEight.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. Scope/open passages at source lines 59, 88, 191. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRightRootEight](RESEARCH_INDEX.md#periodiccaprightrooteight) |
+| [research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Core.lean.txt](<../research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Core.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. Scope/open passages at source lines 6. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRightRootSixteen](RESEARCH_INDEX.md#periodiccaprightrootsixteen) |
+| [research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Cut0.lean.txt](<../research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Cut0.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRightRootSixteen](RESEARCH_INDEX.md#periodiccaprightrootsixteen) |
+| [research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Cut1.lean.txt](<../research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Cut1.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRightRootSixteen](RESEARCH_INDEX.md#periodiccaprightrootsixteen) |
+| [research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Cut2.lean.txt](<../research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Cut2.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRightRootSixteen](RESEARCH_INDEX.md#periodiccaprightrootsixteen) |
+| [research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Data.lean.txt](<../research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/Data.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRightRootSixteen](RESEARCH_INDEX.md#periodiccaprightrootsixteen) |
 | [research/checkpoints/f86-spatial-three-right-root114-draft-20261224/provenance_only/Root114Gate.lean.txt](<../research/checkpoints/f86-spatial-three-right-root114-draft-20261224/provenance_only/Root114Gate.lean.txt>) | documented-formalized-subset | [Reviewed scope](<../docs/catalog/coverage_annotations.json>); 1 exact remaining clauses. Open construction recorded separately from proof conversion. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PeriodicCapRightExterior](RESEARCH_INDEX.md#periodiccaprightexterior) |
 | [research/checkpoints/f86-spatial-three-right-root114-draft-20261224/sources/P196/N228RootSuffixCarry/Root114Finite.lean.txt](<../research/checkpoints/f86-spatial-three-right-root114-draft-20261224/sources/P196/N228RootSuffixCarry/Root114Finite.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [PeriodicCapRightExterior](RESEARCH_INDEX.md#periodiccaprightexterior) |
 | [research/checkpoints/f86-spatial-three-right-root114-draft-20261224/sources/P196/N228RootSuffixCarry/Root114Windows.lean.txt](<../research/checkpoints/f86-spatial-three-right-root114-draft-20261224/sources/P196/N228RootSuffixCarry/Root114Windows.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [PeriodicCapRightExterior](RESEARCH_INDEX.md#periodiccaprightexterior) |

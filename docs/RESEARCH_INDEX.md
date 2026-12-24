@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-566 registered groups; 6,888 distinct active Lean modules; 12,269 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+568 registered groups; 6,894 distinct active Lean modules; 12,286 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -53,6 +53,16 @@ Four finite Boolean checks imply the original Decimal196Conjecture. No satisfyin
 **Endpoint registry:** [lean/registry.d/Actual196BooleanCertificate.json](<../lean/registry.d/Actual196BooleanCertificate.json>). **Modules:** 6. **Endpoint registrations:** 21.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.MinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/MinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Closure](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Closure.lean>), [P196.FoldedDFAMonitor.ActualPositiveSamples.ShortExtension19](<../lean/P196/FoldedDFAMonitor/ActualPositiveSamples/ShortExtension19.lean>).
+
+## Actual196DFAStatePadding
+
+**registered-result** — Language-preserving enlargement of the original folded DFA
+
+For N≤K preserve the full accepted Word language, start state and original Closed/Safe/actual196 seed predicates. Added states are counted rejecting self-loops. Every state-bound corollary retains an explicit exact-size refutation premise; no unconditional bound or P196 resolution is claimed.
+
+**Endpoint registry:** [lean/registry.d/Actual196DFAStatePadding.json](<../lean/registry.d/Actual196DFAStatePadding.json>). **Modules:** 1. **Endpoint registrations:** 10.
+
+**Root modules:** [P196.FoldedDFAMonitor.DFAStatePadding](<../lean/P196/FoldedDFAMonitor/DFAStatePadding.lean>).
 
 ## Actual196FoldedDFAMinimumStates
 
@@ -3661,6 +3671,18 @@ Necessary head constraints for the original684 independently indexed RIGHT cap r
 **Root modules:** [P196.PeriodicCapReturn.RightRootEight](<../lean/P196/PeriodicCapReturn/RightRootEight.lean>).
 
 **Result documentation:** [results/PeriodicCapRightRootEight.md](<../results/PeriodicCapRightRootEight.md>).
+
+## PeriodicCapRightRootSixteen
+
+**registered-result** — Original684 spatial-three RIGHT cap sixteen-edge root pairs
+
+Necessary first-two-cell constraints for original684 independently indexed RIGHT cap rows with root x::y::T. Actual edges0–15 transport the same arbitrary source suffix and its physical reverse carry. Constant width follows from accepted width preservation. The three cuts allow respectively27,62,4 root pairs; cut2 gives x in [4,13] and y in [6,15]. All original684 premises and the genuine683-to0 edge remain. No shorter temporal period, full cap witness, arbitrary-width exclusion or P196 conclusion is claimed.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapRightRootSixteen.json](<../lean/registry.d/PeriodicCapRightRootSixteen.json>). **Modules:** 5. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.PeriodicCapReturn.RightRootSixteen.Core](<../lean/P196/PeriodicCapReturn/RightRootSixteen/Core.lean>).
+
+**Result documentation:** [results/PeriodicCapRightRootSixteen.md](<../results/PeriodicCapRightRootSixteen.md>).
 
 ## PeriodicCapRootRestrictions
 
