@@ -67,7 +67,18 @@ private theorem third_residual {b r t u : Symbol} {p v w : State}
   change (t.val + 1) % 10 + (t.val + high v) % 10 = r.val at heT
   change u.val % 10 + (u.val + high w) % 10 = t.val at heU
   have hu4 : u.val = 4 := by omega
-  have ht9 : t.val = 9 := by omega
+  have hrsmall : r.val ≤ 9 := by
+    have hrem := Nat.mod_lt (r.val + high p) (by decide : 0 < 10)
+    have hdiv := Nat.mod_add_div (r.val + high p) 10
+    omega
+  have htrange : t.val = 8 ∨ t.val = 9 := by omega
+  have ht9 : t.val = 9 := by
+    rcases htrange with ht8 | ht9
+    · have ht1 : t.val + 1 < 10 := by omega
+      have htv : t.val + high v < 10 := by omega
+      rw [Nat.mod_eq_of_lt ht1, Nat.mod_eq_of_lt htv] at heT
+      omega
+    · exact ht9
   have hr9 : r.val = 9 := by omega
   have hb18 : b.val = 18 := by omega
   exact ⟨hb18, hr9, ht9, hu4⟩
