@@ -25,3 +25,5 @@ No cap, First228 witness, seed196 result, or resolution of P196 has been obtaine
 ## Canonical intake snapshot
 
 The report source snapshots use the `.lean.txt` archival suffix. Their bytes 和 immutable original paths are recorded in `../UniformCapPairConstraints/integration_source_manifest.json`; failed variants remain unaccepted. The byte-identical accepted active sources are proposed under `lean/P196/UniformCapGluing/` in the separate four-module intake. Its canonical changed-closure gate 和 main publication remain pending; the actual standalone acceptance above is unchanged.
+
+The original standalone input contract is retained byte-for-byte as `INPUT_MANIFEST.json.txt`. It records that earlier runner's overlay 和 archive layout, not the canonical checkout. Its original filename, Git identity 和 byte hash are mapped in the canonical intake manifest; the actual successful source/object receipts remain separate 和 unchanged.
