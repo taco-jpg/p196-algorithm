@@ -1,6 +1,6 @@
 # Researcher89: original ordinary controls for pair prefix (10,17,1)
 
-Status: SOURCE_ONLY_UNCOMPILED. No new Lean theorem is accepted yet. P196 remains unresolved.
+Status: CONTROLS VERIFIED (31 axiom-free endpoints); branch1279 remains SOURCE_ONLY_UNCOMPILED. P196 remains unresolved.
 
 Researcher94 owns the universal mixed-history inverse classification. Researcher89 owns these explicit original-number controls and their actual full carry realization. The first seed derives from researcher94 event1852. The longer controls were derived analytically by extending the same first-three-coefficient mechanism; there was no seed census.
 
@@ -47,3 +47,7 @@ Run51662213186/job159693968482 at ecc6fef8 restored the exact successful FixedCo
 ## Distinct fourth-column branch obligation
 
 Serotine2402 and GitHub481/8045482985 claim only the fourth-column obstruction for the SAME clock10010 chain starting12,7,9. branch1279/Scalar.lean.txt contains3 proposed endpoints forcing fourth coefficients0,9,9,0,7 and then final third0. branch1279/PhysicalTransport.lean.txt contains source-only adapters to original physical carry equations, canonical ordinary steps, and orbit rows. These new sources are UNCOMPILED and outside the current31-endpoint gate. The complete physical/ordinary consumer is being constructed separately;94 retains inverse/temporal/three-column work.
+
+## Verified control completion
+
+Actual1e96126f run51662576664/job159695180422 passed all31 target endpoints. The final run reused the exact previously compiled FixedControl object, compiled the other2, replayed all3 SAME objects with the official pinned executable, and checked all31 imported expected types and empty axiom lists. See accepted-controls/RESULTS.md, summary.json and proof-evidence.zip for complete actual new source/object/command/output bytes. This is target-only acceptance; canonical/main integration remains separate. The distinct1279 common-tail/physical-history source task continues and is not included in this31-endpoint acceptance.
