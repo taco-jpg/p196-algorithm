@@ -1,0 +1,272 @@
+name: research-41ada-actual196-anchor-normal-form-n
+on:
+  push:
+    branches: [research/41ada-actual196-anchor-normal-form-n]
+permissions:
+  contents: write
+concurrency:
+  group: research-41ada-actual196-anchor-normal-form-n
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "270"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: research/41ada-actual196-anchor-normal-form-n
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound verification cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Reconcile current main without changing verified source bytes
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          P196_MAIN_BASE=$(git rev-parse origin/main)
+          echo "P196_MAIN_BASE=$P196_MAIN_BASE" >> "$GITHUB_ENV"
+          if git merge --no-ff --no-commit "$P196_MAIN_BASE"; then
+            :
+          else
+            python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          allowed = set(["docs/catalog/files.csv","docs/catalog/sources.json","docs/catalog/projects.json","docs/catalog/archives.csv.gz","docs/catalog/duplicates.json","docs/catalog/summary.json","docs/catalog/audits.json","docs/catalog/endpoints.csv","docs/RESEARCH_INDEX.md","docs/DRAFT_INDEX.md","docs/FORMALIZATION_BACKLOG.md","docs/FILE_INDEX.md","docs/ARCHIVE_CONTENTS.md","docs/COMPUTATION_INDEX.md"])
+          conflicts = subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=U", "-z"]).decode().split("\0")
+          conflicts = [p for p in conflicts if p]
+          if not conflicts:
+              raise SystemExit("Merge failed without generated-file conflicts; stop for review")
+          if set(conflicts) - allowed:
+              raise SystemExit("Non-generated merge conflicts require review: " + repr(sorted(set(conflicts) - allowed)))
+          for path in conflicts:
+              subprocess.run(["git", "checkout", "--theirs", "--", path], check=True)
+              subprocess.run(["git", "add", "--", path], check=True)
+          PY
+          fi
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          manifest = json.loads(Path("reports/research/Actual196AnchorNormalFormN/publication_manifest.json").read_text())
+          if manifest["source_count"] != 2 or manifest["audited_endpoint_count"] != 4:
+              raise SystemExit("Unexpected intake scope")
+          for row in manifest["modules"]:
+              path = "lean/" + row["module"].replace(".", "/") + ".lean"
+              actual = subprocess.check_output(["git", "hash-object", path], text=True).strip()
+              if actual != row["git_blob"]:
+                  raise SystemExit("Exact source changed: " + path)
+          PY
+          python3 - <<'PYDEPS'
+          import hashlib, json
+          from pathlib import Path
+          manifest = json.loads(Path("reports/research/Actual196AnchorNormalFormN/source_manifest.json").read_text())
+          for module, expected in manifest["direct_dependency_source_pin"].items():
+              path = Path("lean") / (module.replace(".", "/") + ".lean")
+              if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                  raise SystemExit("Canonical dependency source changed: " + str(path))
+          PYDEPS
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md
+          if test -f "$(git rev-parse --git-path MERGE_HEAD)"; then
+            git commit -m 'Reconcile current main before actual196 anchor-normal-form publication'
+          elif ! git diff --cached --quiet; then
+            git commit -m 'Refresh actual196 anchor-normal-form catalog before canonical gate'
+          fi
+      - name: Run repository tooling regression tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Run unchanged source verification gate
+        timeout-minutes: 330
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed "$P196_MAIN_BASE" --report-json "$RUNNER_TEMP/actual196-anchor-normal-form-n-verification.json" 2>&1 | tee "$RUNNER_TEMP/actual196-anchor-normal-form-n-verification.log"
+      - name: Preserve successful source-bound receipt
+        shell: bash
+        run: |
+          mkdir -p reports/research/Actual196AnchorNormalFormN
+          python3 - <<'PYREPORT'
+          import hashlib, json, os, shutil
+          from pathlib import Path
+          destination = Path("reports/research/Actual196AnchorNormalFormN")
+          source = Path(os.environ["RUNNER_TEMP"]) / "actual196-anchor-normal-form-n-verification.json"
+          report = json.loads(source.read_text())
+          manifest = json.loads((destination / "publication_manifest.json").read_text())
+          if report.get("status") != "passed" or report.get("errors"):
+              raise SystemExit("Canonical verification did not pass")
+          audited = "Actual196AnchorNormalFormN" in report.get("requested_audit_projects", [])
+          name = "verification.json" if audited else "maintenance_verification.json"
+          def require_proof_receipt(proof):
+              if proof.get("status") != "passed" or proof.get("errors"):
+                  raise SystemExit("The source-bound proof receipt did not pass")
+              if "Actual196AnchorNormalFormN" not in proof.get("requested_audit_projects", []):
+                  raise SystemExit("The source-bound proof receipt omitted the project")
+              for row in manifest["modules"]:
+                  if proof["source_modules_sha256"].get(row["module"]) != row["source_sha256"]:
+                      raise SystemExit("Report source pin mismatch: " + row["module"])
+              phases = proof["phases"]
+              replay = phases["kernel_replay"]
+              if phases["build"]["selected_module_count"] != 2 or replay["module_count"] != 2:
+                  raise SystemExit("Exactly two complete source builds and kernel-checked modules required")
+              if replay["requested_replay_count"] + replay["accepted_unchanged_count"] != 2:
+                  raise SystemExit("Incomplete fresh or accepted-unchanged replay partition")
+              if set(replay["accepted_module_keys"]) != {row["module"] for row in manifest["modules"]}:
+                  raise SystemExit("Accepted module keys do not cover the exact two sources")
+              if phases["axioms"]["status"] != "passed" or phases["axioms"]["endpoint_entries_checked"] != 4:
+                  raise SystemExit("Unexpected endpoint audit scope")
+              if phases["build"]["status"] != "passed":
+                  raise SystemExit("Canonical source build incomplete")
+              if phases["kernel_replay"]["status"] != "passed" or phases["kernel_replay"]["incomplete_count"] != 0:
+                  raise SystemExit("Official kernel replay incomplete")
+          if audited:
+              require_proof_receipt(report)
+              phases = report["phases"]
+              summary = {
+                  "status": "passed", "mode": report["mode"],
+                  "source_commit": report["source_commit"],
+                  "workflow_run_id": os.environ["GITHUB_RUN_ID"],
+                  "source_count": 2, "audited_endpoint_count": 4,
+                  "phases": phases,
+                  "scope": "Changed-source verification only. P196 remains unresolved."
+              }
+              (destination / "canonical_publication_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+              readme = destination / "README.md"
+              paragraph = "Status: source ready, Lean verification pending."
+              replacement = "Status: canonical compilation, complete source-bound kernel checks, and all four owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved."
+              text = readme.read_text()
+              if paragraph not in text and replacement not in text:
+                  raise SystemExit("Unexpected README verification paragraph")
+              readme.write_text(text.replace(paragraph, replacement))
+          else:
+              prior_path = destination / "verification.json"
+              if not prior_path.is_file():
+                  raise SystemExit("A maintenance-only run cannot establish initial proof verification")
+              require_proof_receipt(json.loads(prior_path.read_text()))
+          shutil.copyfile(source, destination / name)
+          if audited:
+              output = Path(os.environ["RUNNER_TEMP"]) / "accepted-anchor-objects"
+              output.mkdir()
+              toolchain = Path("lean/lean-toolchain").read_bytes()
+              (output / "lean-toolchain").write_bytes(toolchain)
+              bindings = []
+              for row in manifest["modules"]:
+                  module = row["module"]
+                  base = Path("lean/.lake/build/lib/lean") / module.replace(".", "/")
+                  target = output / module.replace(".", "/")
+                  target.mkdir(parents=True)
+                  files = {
+                      "source.lean": Path(row["path"]),
+                      "module.olean": Path(str(base) + ".olean")
+                  }
+                  trace = Path(str(base) + ".trace")
+                  if trace.exists():
+                      files["module.trace"] = trace
+                  identities = {}
+                  for label, original in files.items():
+                      raw = original.read_bytes()
+                      (target / label).write_bytes(raw)
+                      identities[label] = {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+                  if identities["source.lean"]["sha256"] != row["source_sha256"]:
+                      raise SystemExit("Accepted-object source differs from the input pin")
+                  digest = hashlib.sha256(toolchain.decode().strip().encode())
+                  digest.update(files["module.olean"].read_bytes())
+                  if trace.exists():
+                      digest.update(trace.read_bytes())
+                  accepted = report["phases"]["kernel_replay"]["accepted_module_keys"][module]
+                  if digest.hexdigest() != accepted:
+                      raise SystemExit("Exported object does not match its official accepted key")
+                  bindings.append({"module": module, "accepted_key": accepted, "files": identities})
+              record = {
+                  "schema": "p196-anchor-normal-form-accepted-objects-v1",
+                  "source_commit": report["source_commit"],
+                  "report_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+                  "toolchain_sha256": hashlib.sha256(toolchain).hexdigest(),
+                  "modules": bindings,
+                  "scope": "Exact accepted compiled objects retained separately from an evictable cache."
+              }
+              (output / "accepted_objects.json").write_text(json.dumps(record, indent=2) + "\n")
+          PYREPORT
+      - name: Regenerate catalogs and check local references
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Commit verified receipt and generated catalogs to isolated branch
+        env:
+          EXPECTED_PUBLICATION_BRANCH: research/41ada-actual196-anchor-normal-form-n
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/Actual196AnchorNormalFormN
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record actual196 anchor-normal-form verification and regenerated research catalogs'
+          fi
+          P196_VERIFIED_HEAD=$(git rev-parse HEAD)
+          python3 - "$P196_VERIFIED_HEAD" <<'PYTREE'
+          import json, subprocess, sys
+          head = sys.argv[1]
+          manifest = json.loads(subprocess.check_output(["git", "show", head + ":reports/research/Actual196AnchorNormalFormN/publication_manifest.json"]))
+          if len(manifest["modules"]) != 2:
+              raise SystemExit("Unexpected final source count")
+          for row in manifest["modules"]:
+              path = "lean/" + row["module"].replace(".", "/") + ".lean"
+              actual = subprocess.check_output(["git", "rev-parse", head + ":" + path], text=True).strip()
+              if actual != row["git_blob"]:
+                  raise SystemExit("Final committed source differs: " + path)
+          PYTREE
+          echo "P196_VERIFIED_HEAD=$P196_VERIFIED_HEAD" >> "$GITHUB_ENV"
+          git push origin "$P196_VERIFIED_HEAD":refs/heads/research/41ada-actual196-anchor-normal-form-n
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          git rev-parse HEAD
+      - name: Publish verified reconciliation to main without force
+        shell: bash
+        run: |
+          git merge-base --is-ancestor "$P196_MAIN_BASE" "$P196_VERIFIED_HEAD"
+          git diff --exit-code
+          git diff --cached --exit-code
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$P196_MAIN_BASE"
+          git push origin "$P196_VERIFIED_HEAD":refs/heads/main
+          git rev-parse HEAD
+      - name: Retain exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual196-anchor-normal-form-n-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/actual196-anchor-normal-form-n-verification.json
+            ${{ runner.temp }}/actual196-anchor-normal-form-n-verification.log
+            ${{ runner.temp }}/accepted-anchor-objects
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve verified dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+

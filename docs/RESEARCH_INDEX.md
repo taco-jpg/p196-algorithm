@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-550 registered groups; 6,817 distinct active Lean modules; 12,147 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+552 registered groups; 6,821 distinct active Lean modules; 12,160 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -33,6 +33,16 @@ An original closed/safe DFA21 accepting the actual196 folded seed has a language
 **Endpoint registry:** [lean/registry.d/Actual196AnchorNormalForm.json](<../lean/registry.d/Actual196AnchorNormalForm.json>). **Modules:** 2. **Endpoint registrations:** 9.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.NativeAnchorNormalForm](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/NativeAnchorNormalForm.lean>).
+
+## Actual196AnchorNormalFormN
+
+**registered-result** — Actual196 arbitrary-state anchor normal form
+
+For every original closed/safe folded DFA accepting the actual196 seed, a start-preserving state permutation gives exactly the same full-word accepted language and the twenty fixed constructor anchor labels. The existing twenty-prefix distinctions are reused. This includes22 states and imposes no21-state four-case restriction. No CNF completeness, refutation, invariant existence or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196AnchorNormalFormN.json](<../lean/registry.d/Actual196AnchorNormalFormN.json>). **Modules:** 2. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.NativeAnchorNormalFormN](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/NativeAnchorNormalFormN.lean>).
 
 ## Actual196BooleanCertificate
 
@@ -2195,6 +2205,16 @@ For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of nat
 **Result documentation:** [reports/N76WidthFourExclusion.md](<../reports/N76WidthFourExclusion.md>), [results/N76WidthFourExclusion.md](<../results/N76WidthFourExclusion.md>).
 
 **Sources named by the registry scope:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>). The scope still determines the covered subset.
+
+## NativeEncodingClosureCompleteness
+
+**registered-result** — Completeness of original folded Horn witnesses for Closed DFAs
+
+Every original Closed DFA has a canonical reachable-product Horn witness, and conversely. The proof reuses the existing accepting-input reconstruction and exact output theorem. This does not yet identify the separate native vendor state space, native CNF identifiers, global safety witnesses, or establish any state-count impossibility or P196 resolution.
+
+**Endpoint registry:** [lean/registry.d/NativeEncodingClosureCompleteness.json](<../lean/registry.d/NativeEncodingClosureCompleteness.json>). **Modules:** 2. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean>).
 
 ## NestedBand
 
