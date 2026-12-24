@@ -60,7 +60,7 @@ runs:
         path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake
         key: ${{ steps.prepare.outputs.cache-prefix }}${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: ${{ steps.prepare.outputs.cache-prefix }}
-    - name: Verify every staged module
+    - name: Verify every staged module with serial declaration elaboration
       id: verify
       shell: bash
       env:
@@ -71,7 +71,22 @@ runs:
         KERNEL_REPLAY_BATCH_SIZE: "1"
         KERNEL_REPLAY_BUDGET_MIN: "270"
       run: |
-        python3 tools/verify_archive.py --package "$ARCHIVE_PACKAGE" --work-dir "$ARCHIVE_WORK_DIR" --resume --memory-gib 16 --threads 1 --timeout-seconds 19200 --report-json "$ARCHIVE_WORK_DIR/verification.json" --receipt-json "$ARCHIVE_WORK_DIR/receipt.json"
+        python3 - <<'PY'
+        import os, sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path("tools").resolve()))
+        from archive_serial_profile import prepare_serial_profile
+        work = Path(os.environ["ARCHIVE_WORK_DIR"]).resolve()
+        environment, profile = prepare_serial_profile(
+            work, work / "execution-profile", dict(os.environ))
+        command = [sys.executable, "tools/verify_archive.py",
+                   "--package", os.environ["ARCHIVE_PACKAGE"], "--work-dir", str(work),
+                   "--resume", "--memory-gib", "16", "--threads", "1",
+                   "--timeout-seconds", "19200",
+                   "--report-json", str(work / "verification.json"),
+                   "--receipt-json", str(work / "receipt.json")]
+        os.execve(sys.executable, command, environment)
+        PY
     - name: Preserve verification receipts even on failure
       if: always() && steps.prepare.outcome == 'success'
       uses: actions/upload-artifact@v4
@@ -83,6 +98,8 @@ runs:
           ${{ steps.prepare.outputs.work-dir }}/verification.log
           ${{ steps.prepare.outputs.work-dir }}/receipt.json
           ${{ steps.prepare.outputs.work-dir }}/runner-resources.json
+          ${{ steps.prepare.outputs.work-dir }}/execution-profile/serial-profile/
+          ${{ steps.prepare.outputs.work-dir }}/lean/lakefile.archive-serial.toml
         overwrite: true
         if-no-files-found: error
         retention-days: 14
