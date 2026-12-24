@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-571 registered groups; 6,908 distinct active Lean modules; 12,306 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+572 registered groups; 6,928 distinct active Lean modules; 12,353 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -1293,6 +1293,16 @@ Every positive ordinary decimal integer with digit sum at most ten reaches a pal
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 10.
 
 **Root modules:** [P196.DigitSumTenTermination.Main](<../lean/P196/DigitSumTenTermination/Main.lean>).
+
+## Direct196NongrowthOverflow
+
+**registered-result** — Exact mixed-source grammar for an overflowing step before a palindrome
+
+Exact complete-word grammar for overflow before a palindromic second output, necessary110 prefix/third-column and maximal-nine-run restrictions, and an arbitrarily wide canonical sharpness family. Exact incoming9/high and extreme01 predecessor classifications retain every actual carry and physical width; canonical fourth/fifth-output and arbitrary-clock196 consumers preserve the same ordinary orbit. A literal first-hit-five control is included. No all-time actual196 avoidance or P196 verdict is established. The exact incoming neutral-nine/nine inverse retains both actual growth branches and excludes width two.
+
+**Endpoint registry:** [lean/registry.d/Direct196NongrowthOverflow.json](<../lean/registry.d/Direct196NongrowthOverflow.json>). **Modules:** 20. **Endpoint registrations:** 47.
+
+**Root modules:** [P196.Direct196Nongrowth.Canonical](<../lean/P196/Direct196Nongrowth/Canonical.lean>), [P196.Direct196Nongrowth.LocalGrammar](<../lean/P196/Direct196Nongrowth/LocalGrammar.lean>), [P196.Direct196Nongrowth.MixedGrammar](<../lean/P196/Direct196Nongrowth/MixedGrammar.lean>), [P196.Direct196Nongrowth.NineRunNecessary](<../lean/P196/Direct196Nongrowth/NineRunNecessary.lean>), [P196.Direct196Nongrowth.NineRunSufficient](<../lean/P196/Direct196Nongrowth/NineRunSufficient.lean>), [P196.Direct196Nongrowth.TwoOverflowPrefix](<../lean/P196/Direct196Nongrowth/TwoOverflowPrefix.lean>), [P196.Direct196Nongrowth.ThreeStepCanonical](<../lean/P196/Direct196Nongrowth/ThreeStepCanonical.lean>), [P196.Direct196Nongrowth.ThirdCoefficient](<../lean/P196/Direct196Nongrowth/ThirdCoefficient.lean>), [P196.Direct196Nongrowth.EighteenFamily](<../lean/P196/Direct196Nongrowth/EighteenFamily.lean>), [P196.Direct196Nongrowth.EighteenFamilyCanonical](<../lean/P196/Direct196Nongrowth/EighteenFamilyCanonical.lean>), [P196.Direct196Nongrowth.SourceNineRuns](<../lean/P196/Direct196Nongrowth/SourceNineRuns.lean>), [P196.Direct196Nongrowth.HighNineRunFlanks](<../lean/P196/Direct196Nongrowth/HighNineRunFlanks.lean>), [P196.Direct196Nongrowth.IncomingNineEighteen](<../lean/P196/Direct196Nongrowth/IncomingNineEighteen.lean>), [P196.Direct196Nongrowth.IncomingEighteenPair](<../lean/P196/Direct196Nongrowth/IncomingEighteenPair.lean>), [P196.Direct196Nongrowth.EighteenThird](<../lean/P196/Direct196Nongrowth/EighteenThird.lean>), [P196.Direct196Nongrowth.CanonicalAncestry](<../lean/P196/Direct196Nongrowth/CanonicalAncestry.lean>), [P196.Direct196Nongrowth.IncomingNineHigh](<../lean/P196/Direct196Nongrowth/IncomingNineHigh.lean>), [P196.Direct196Nongrowth.FiveStepCanonical](<../lean/P196/Direct196Nongrowth/FiveStepCanonical.lean>), [P196.Direct196Nongrowth.AllHighCanonical](<../lean/P196/Direct196Nongrowth/AllHighCanonical.lean>), [P196.Direct196Nongrowth.IncomingNineNine](<../lean/P196/Direct196Nongrowth/IncomingNineNine.lean>).
 
 ## EightCarryMaximalWidth
 
