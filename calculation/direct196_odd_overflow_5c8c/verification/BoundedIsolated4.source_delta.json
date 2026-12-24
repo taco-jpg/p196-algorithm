@@ -1,0 +1,107 @@
+{
+  "schema": "p196.bounded-gap.isolated4.source-delta.v1",
+  "status": "SOURCE_REVIEW_PENDING_NO_EXECUTION",
+  "baseline": "2da67d7f762fbaa8ae4475bd6c28fde0b68cb35d",
+  "original_evidence": "b307292f0678a90ff5a9709442918aabd96481a2",
+  "math_sources_changed": [],
+  "unused_expected_type_binder_renames": 86,
+  "complete_expected_types_preserved": true,
+  "runner_changes": [
+    {
+      "before": "\"\"\"Use unchanged accepted run_targets; add pinned full-type audits after each new leaf.\"\"\"",
+      "after": "\"\"\"Resume one original native leaf, then use unchanged run_targets for three new leaves.\"\"\""
+    },
+    {
+      "before": "    source_snapshot = {name: (payload / b[\"source\"], b[\"source_sha256\"])",
+      "after": "    resume_path = root / \"calculation/direct196_odd_overflow_5c8c/isolated/bounded/resume_native.py\"\n    require(digest(resume_path) == policy[\"program_sha256\"][resume_path.relative_to(root).as_posix()],\n            \"pinned original-native staging validator\")\n    resume_spec = importlib.util.spec_from_file_location(\"pinned_native_resume\", resume_path)\n    resume = importlib.util.module_from_spec(resume_spec)\n    resume_spec.loader.exec_module(resume)\n    native_target = resume.validate_staged(root, out, policy)\n    resumed_name = resume.MODULE\n    require(order[0] == resumed_name, \"resume only the first original native leaf\")\n    native_receipt = out / \"native_resume/original\" / policy[\"resume_native\"][\"target_receipt\"]\n    native_reference = {\"module\":resumed_name,\n        \"receipt\":native_receipt.relative_to(out).as_posix(),\n        \"receipt_sha256\":digest(native_receipt),\n        \"source_sha256\":native_target[\"source_sha256\"],\n        \"object_sha256\":native_target[\"object_sha256\"],\n        \"original_run\":policy[\"resume_native\"][\"original\"][\"run_id\"],\n        \"three_native_phases_repeated\":False}\n    source_snapshot = {name: (payload / b[\"source\"], b[\"source_sha256\"])"
+    },
+    {
+      "before": "    fixed_files.update({root / rel: wanted for rel,wanted in policy[\"original\"][\"protected_sha256\"].items()})",
+      "after": "    fixed_files.update({root / rel: wanted for rel,wanted in policy[\"original\"][\"protected_sha256\"].items()})\n    fixed_files.update(resume.fixed_inputs(out))\n    fixed_files.update({root / v[\"path\"]:v[\"sha256\"]\n                        for v in policy[\"resume_native\"][\"audit_reference_files\"].values()})"
+    },
+    {
+      "before": "    record = {\"schema\":\"p196.bounded-gap.isolated-execution.v1\",\"status\":\"running\",",
+      "after": "    record = {\"schema\":\"p196.bounded-gap.isolated-resume-execution.v1\",\"status\":\"running\","
+    },
+    {
+      "before": "        \"utility_sha256\":policy[\"utility_sha256\"]}",
+      "after": "        \"utility_sha256\":policy[\"utility_sha256\"],\n        \"resumed_native\":native_reference,\"completed_full_type_audits\":[],\n        \"fresh_native_modules\":[],\"reused_native_modules\":[]}"
+    },
+    {
+      "before": "        expected = {b[\"object\"]:b[\"object_sha256\"] for b in accepted.values()}",
+      "after": "        expected = {b[\"object\"]:b[\"object_sha256\"] for b in accepted.values()}\n        expected[targets[resumed_name][\"object\"]] = native_target[\"object_sha256\"]"
+    },
+    {
+      "before": "            config = {\"modules\":ready,\"targets\":{name:b},\"target_order\":[name]}\n            utility.run_targets(config,node,payload,compiler,checker,env,local_receipt,\n                local,generated,lambda:check_inputs(generated),execute=execute)\n            require(local[\"completed_targets\"] == [name] and\n                    local[\"targets\"][name][\"status\"] == \"passed\", \"existing three-action gate\")",
+      "after": "            if name == resumed_name:\n                require(index == 0, \"one exact native resume position\")\n                check_inputs({})\n                generated[name] = native_target[\"object_sha256\"]\n                local[\"reused_native\"] = native_reference\n                local[\"status\"] = \"ORIGINAL_NATIVE_PASSED_CURRENT_FULL_TYPE_AUDIT_PENDING\"\n                atomic(local_receipt,local)\n                expected_axioms = native_target[\"axioms\"]\n            else:\n                config = {\"modules\":ready,\"targets\":{name:b},\"target_order\":[name]}\n                utility.run_targets(config,node,payload,compiler,checker,env,local_receipt,\n                    local,generated,lambda:check_inputs(generated),execute=execute)\n                require(local[\"completed_targets\"] == [name] and\n                        local[\"targets\"][name][\"status\"] == \"passed\", \"existing three-action gate\")\n                expected_axioms = local[\"targets\"][name][\"axioms\"]"
+    },
+    {
+      "before": "            require(axioms == local[\"targets\"][name][\"axioms\"] and",
+      "after": "            require(axioms == expected_axioms and"
+    },
+    {
+      "before": "            local[\"status\"] = \"ISOLATED_ACCEPTANCE\"\n            atomic(local_receipt,local)\n            record[\"completed_targets\"].append(name)",
+      "after": "            local[\"status\"] = \"ISOLATED_ACCEPTANCE\"\n            local[\"completed_targets\"] = [name]\n            atomic(local_receipt,local)\n            record[\"completed_targets\"].append(name)\n            record[\"completed_full_type_audits\"].append(name)\n            record[\"reused_native_modules\" if name == resumed_name else \"fresh_native_modules\"].append(name)"
+    },
+    {
+      "before": "                \"full_type_audit_sha256\":b[\"audit_sha256\"],\n                \"receipt\":local_receipt.relative_to(out).as_posix(),",
+      "after": "                \"full_type_audit_sha256\":b[\"audit_sha256\"],\n                \"native_verification\":\"original_three_phases_reused\" if name == resumed_name else \"fresh_three_phases\",\n                \"receipt\":local_receipt.relative_to(out).as_posix(),"
+    },
+    {
+      "before": "        record[\"status\"] = \"ISOLATED_ACCEPTANCE\"\n        record[\"fresh_modules\"] = 4\n        record[\"endpoint_count\"] = 11",
+      "after": "        resume.validate_staged(root, out, policy)\n        require(record[\"completed_targets\"] == order and\n                record[\"completed_full_type_audits\"] == order and\n                record[\"reused_native_modules\"] == [resumed_name] and\n                record[\"fresh_native_modules\"] == order[1:], \"exact resumed4/11 accounting\")\n        record[\"status\"] = \"ISOLATED_ACCEPTANCE\"\n        record[\"fresh_modules\"] = 3\n        record[\"resumed_modules\"] = 1\n        record[\"full_type_audit_count\"] = 4\n        record[\"endpoint_count\"] = 11"
+    }
+  ],
+  "workflow_changes": [
+    {
+      "before": "branches: [research/direct196-a-strip-isolated3-5c8c105226cc]",
+      "after": "branches: [research/direct196-a-strip-isolated4-5c8c105226cc]"
+    },
+    {
+      "before": "PINS_SHA256: 2c9d116b27bc6731fc29fdb01e360659f7925a4c1e54ac1a0f5e53aab155b7a0",
+      "after": "PINS_SHA256: 6f83ac7d6b01f9458697ceced065d9e0837c6af4a8f3d75314ab42367b411478"
+    },
+    {
+      "before": "          python3 -B \"$CONTROL/test_provenance.py\"",
+      "after": "          python3 -B \"$CONTROL/test_provenance.py\"\n          python3 -B \"$CONTROL/test_native_resume.py\""
+    },
+    {
+      "before": "      - name: Install the original pinned Lean release",
+      "after": "      - name: Stage exact original passed native phases without running Lean\n        timeout-minutes: 3\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          ulimit -v 2097152\n          ulimit -t 300\n          ulimit -c 0\n          python3 -B \"$CONTROL/resume_native.py\" --policy \"$CONTROL/policy.json\" --out \"$RUNNER_TEMP/bounded-isolated\" 2>&1 | tee \"$RUNNER_TEMP/bounded-resume-intake.log\"\n      - name: Install the original pinned Lean release"
+    },
+    {
+      "before": "      - name: Strict fresh four-source compile replay and complete type audits",
+      "after": "      - name: Run three fresh native leaves and four complete type audits"
+    },
+    {
+      "before": "          assert r[\"fresh_modules\"]==4 and r[\"endpoint_count\"]==11",
+      "after": "          assert r[\"fresh_modules\"]==3 and r[\"resumed_modules\"]==1 and r[\"endpoint_count\"]==11\n          assert r[\"reused_native_modules\"]==[p[\"resume_native\"][\"module\"]]\n          assert r[\"fresh_native_modules\"]==p[\"target_order\"][1:]\n          assert r[\"completed_full_type_audits\"]==p[\"target_order\"] and r[\"full_type_audit_count\"]==4\n          assert r[\"resumed_native\"][\"receipt_sha256\"]==p[\"resume_native\"][\"files\"][p[\"resume_native\"][\"target_receipt\"]][\"sha256\"]\n          assert not r[\"resumed_native\"][\"three_native_phases_repeated\"]\n          assert r[\"targets\"][p[\"target_order\"][0]][\"object_sha256\"]==p[\"resume_native\"][\"object_sha256\"]"
+    },
+    {
+      "before": "          print(json.dumps({\"status\":\"ISOLATED_ACCEPTANCE\",\"new_modules\":4,\"endpoints\":11,\n             \"accepted_inputs\":287,\"canonical_full_gate_pass\":False},sort_keys=True))",
+      "after": "          print(json.dumps({\"status\":\"ISOLATED_ACCEPTANCE\",\"new_modules\":4,\"endpoints\":11,\n             \"fresh_native_modules\":3,\"reused_native_modules\":1,\"current_full_type_audits\":4,\n             \"accepted_inputs\":287,\"canonical_full_gate_pass\":False},sort_keys=True))"
+    },
+    {
+      "before": "            ${{ runner.temp }}/bounded-intake.log\n            ${{ runner.temp }}/bounded-proof.log",
+      "after": "            ${{ runner.temp }}/bounded-intake.log\n            ${{ runner.temp }}/bounded-resume-intake.log\n            ${{ runner.temp }}/bounded-proof.log"
+    }
+  ],
+  "new_programs": {
+    "resume_native": {
+      "path": "calculation/direct196_odd_overflow_5c8c/isolated/bounded/resume_native.py",
+      "sha256": "2f447f42c21676379c7452a1f62324925117487e12a788c2548b3803122fd3ba"
+    },
+    "fixtures": {
+      "path": "calculation/direct196_odd_overflow_5c8c/isolated/bounded/test_native_resume.py",
+      "sha256": "18788fd49ccd1a7b578eb25ab260ccd26cb45076c7b26e99460c96dbee473253",
+      "test_count": 18,
+      "execution": "pending"
+    }
+  },
+  "unchanged_program_pins": {
+    "prepare": "88a7d452cdba971b27461b03ac9306993dba156a05880885f5a76c0a3bfbe309",
+    "utility": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9"
+  },
+  "accepted_partial_result": "Original native compile/replay/imported audit only; current complete expected-type audit remains mandatory.",
+  "no_new_gate_acceptance": true
+}

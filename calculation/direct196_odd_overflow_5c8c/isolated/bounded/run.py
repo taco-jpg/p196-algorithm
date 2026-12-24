@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Use unchanged accepted run_targets; add pinned full-type audits after each new leaf."""
+"""Resume one original native leaf, then use unchanged run_targets for three new leaves."""
 import argparse, hashlib, importlib.util, json, os, subprocess, sys, traceback, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -97,6 +97,23 @@ def main():
     order = policy["target_order"]
     require(len(order) == 4 and len(set(order)) == 4 and set(order) == set(targets)
             and sum(len(b["endpoints"]) for b in targets.values()) == 11, "exact4/11")
+    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/bounded/resume_native.py"
+    require(digest(resume_path) == policy["program_sha256"][resume_path.relative_to(root).as_posix()],
+            "pinned original-native staging validator")
+    resume_spec = importlib.util.spec_from_file_location("pinned_native_resume", resume_path)
+    resume = importlib.util.module_from_spec(resume_spec)
+    resume_spec.loader.exec_module(resume)
+    native_target = resume.validate_staged(root, out, policy)
+    resumed_name = resume.MODULE
+    require(order[0] == resumed_name, "resume only the first original native leaf")
+    native_receipt = out / "native_resume/original" / policy["resume_native"]["target_receipt"]
+    native_reference = {"module":resumed_name,
+        "receipt":native_receipt.relative_to(out).as_posix(),
+        "receipt_sha256":digest(native_receipt),
+        "source_sha256":native_target["source_sha256"],
+        "object_sha256":native_target["object_sha256"],
+        "original_run":policy["resume_native"]["original"]["run_id"],
+        "three_native_phases_repeated":False}
     source_snapshot = {name: (payload / b["source"], b["source_sha256"])
                        for name,b in dict(accepted, **targets).items()}
     fixed_files = {root / rel: wanted for rel,wanted in policy["program_sha256"].items()}
@@ -105,6 +122,9 @@ def main():
         fixed_files[root / target["source_file"]] = target["source_sha256"]
         fixed_files[root / target["audit_file"]] = target["audit_sha256"]
     fixed_files.update({root / rel: wanted for rel,wanted in policy["original"]["protected_sha256"].items()})
+    fixed_files.update(resume.fixed_inputs(out))
+    fixed_files.update({root / v["path"]:v["sha256"]
+                        for v in policy["resume_native"]["audit_reference_files"].values()})
     for name in ("accepted_inputs.json","intake.json","policy.json","original_pins.json",
                  "original/manifest.json","original/verification.json",
                  "original/native_replay_ledger_binding.json","original/kernel-replay-ok.json",
@@ -123,14 +143,16 @@ def main():
                PYTHONDONTWRITEBYTECODE="1",ELAN_TOOLCHAIN=runtime["toolchain"])
     env["PATH"] = str(compiler.parent) + ":" + env.get("PATH","")
     completed, ready = {}, dict(accepted)
-    record = {"schema":"p196.bounded-gap.isolated-execution.v1","status":"running",
+    record = {"schema":"p196.bounded-gap.isolated-resume-execution.v1","status":"running",
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],
         "accepted_inputs":287,"target_order":order,"completed_targets":[],
         "accepted_provenance_counts":intake["accepted_provenance_counts"],
         "targets":{},"canonical_full_gate_pass":False,"native_ledger_entries_created":False,
         "old_compilation":False,"old_replay":False,"p196_status":"UNDECIDED",
-        "utility_sha256":policy["utility_sha256"]}
+        "utility_sha256":policy["utility_sha256"],
+        "resumed_native":native_reference,"completed_full_type_audits":[],
+        "fresh_native_modules":[],"reused_native_modules":[]}
     receipt = out / "execution.json"
     atomic(receipt, record)
     def check_inputs(local):
@@ -141,6 +163,7 @@ def main():
             require(path.is_file() and not path.is_symlink() and digest(path) == wanted,
                     "source changed: " + name)
         expected = {b["object"]:b["object_sha256"] for b in accepted.values()}
+        expected[targets[resumed_name]["object"]] = native_target["object_sha256"]
         for name,wanted in dict(completed, **local).items():
             expected[targets[name]["object"]] = wanted
         actual = {}
@@ -181,11 +204,21 @@ def main():
             local = {"status":"running","actions":[],"targets":{},"completed_targets":[]}
             local_receipt = node / "execution.json"
             generated = {}
-            config = {"modules":ready,"targets":{name:b},"target_order":[name]}
-            utility.run_targets(config,node,payload,compiler,checker,env,local_receipt,
-                local,generated,lambda:check_inputs(generated),execute=execute)
-            require(local["completed_targets"] == [name] and
-                    local["targets"][name]["status"] == "passed", "existing three-action gate")
+            if name == resumed_name:
+                require(index == 0, "one exact native resume position")
+                check_inputs({})
+                generated[name] = native_target["object_sha256"]
+                local["reused_native"] = native_reference
+                local["status"] = "ORIGINAL_NATIVE_PASSED_CURRENT_FULL_TYPE_AUDIT_PENDING"
+                atomic(local_receipt,local)
+                expected_axioms = native_target["axioms"]
+            else:
+                config = {"modules":ready,"targets":{name:b},"target_order":[name]}
+                utility.run_targets(config,node,payload,compiler,checker,env,local_receipt,
+                    local,generated,lambda:check_inputs(generated),execute=execute)
+                require(local["completed_targets"] == [name] and
+                        local["targets"][name]["status"] == "passed", "existing three-action gate")
+                expected_axioms = local["targets"][name]["axioms"]
             audit = out / "audits" / (name.rsplit(".",1)[1] + ".lean")
             require(digest(audit) == b["audit_sha256"], "frozen full expected-type audit")
             action = execute("explicit-full-type-and-axiom-audit",
@@ -195,25 +228,36 @@ def main():
             require(action["status"] == "passed" and action["exit_code"] == 0,
                     "full expected-type audit failed")
             axioms = utility.audit_axioms(Path(action["log"]).read_text(),b["endpoints"])
-            require(axioms == local["targets"][name]["axioms"] and
+            require(axioms == expected_axioms and
                     digest(audit) == b["audit_sha256"], "full audit identity")
             check_inputs(generated)
             completed.update(generated)
             ready[name] = dict(b,object_sha256=generated[name])
             local["status"] = "ISOLATED_ACCEPTANCE"
+            local["completed_targets"] = [name]
             atomic(local_receipt,local)
             record["completed_targets"].append(name)
+            record["completed_full_type_audits"].append(name)
+            record["reused_native_modules" if name == resumed_name else "fresh_native_modules"].append(name)
             record["targets"][name] = {"status":"ISOLATED_ACCEPTANCE",
                 "source_sha256":b["source_sha256"],"object_sha256":generated[name],
                 "endpoints":b["endpoints"],"axioms":axioms,
                 "full_type_audit_sha256":b["audit_sha256"],
+                "native_verification":"original_three_phases_reused" if name == resumed_name else "fresh_three_phases",
                 "receipt":local_receipt.relative_to(out).as_posix(),
                 "receipt_sha256":digest(local_receipt)}
             atomic(receipt,record)
         check_inputs({})
         require(digest(archive) == policy["original"]["zip_sha256"], "original archive changed")
+        resume.validate_staged(root, out, policy)
+        require(record["completed_targets"] == order and
+                record["completed_full_type_audits"] == order and
+                record["reused_native_modules"] == [resumed_name] and
+                record["fresh_native_modules"] == order[1:], "exact resumed4/11 accounting")
         record["status"] = "ISOLATED_ACCEPTANCE"
-        record["fresh_modules"] = 4
+        record["fresh_modules"] = 3
+        record["resumed_modules"] = 1
+        record["full_type_audit_count"] = 4
         record["endpoint_count"] = 11
     except BaseException as error:
         record.update(status="FAILED_INCOMPLETE",error=repr(error),traceback=traceback.format_exc())
