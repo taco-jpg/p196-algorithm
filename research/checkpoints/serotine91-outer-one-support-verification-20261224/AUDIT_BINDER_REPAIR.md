@@ -25,3 +25,7 @@ The repaired audits remain unexecuted. This is a source-only repair checkpoint, 
 The Scalar compile/replay object 和 actual receipts must be restored by exact immutable hash. Repeat only its corrected imported audit, then start the unchanged Witness 和 Physical stages in dependency order. No existing dependency compilation/replay is needed. This binder-only checkpoint retains the initial controller; a separately reviewed partial-stage reuse adapter must be composed before any launch. No branch ref or job was created by preparing this checkpoint.
 
 Original audit failure files remain unchanged in the evidence commit above.
+
+## Composed retry adapter
+
+A descendant of this binder-only checkpoint now supplies exact Scalar compile/replay reuse. The historical status and evidence above remain unchanged. The adapter restores the object and fifteen immutable historical files from653ba665, keeps both original successful receipts byte-for-byte, preserves the failed audit, and performs one corrected Scalar audit before the six Witness/Physical stages. Result metadata records seven new native processes, two reused successful stages, and the distinct stage origins and audit hashes. Native acceptance remains pending the separately reviewed retry execution.

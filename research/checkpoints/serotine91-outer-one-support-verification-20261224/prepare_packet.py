@@ -265,11 +265,25 @@ def prepare(args):
         require(recomputed == pin["accepted_key"], "Original canonical replay key differs: " + name)
         dependencies[name] = {key: pin[key] for key in
                              ["source_sha256", "object_sha256", "trace_sha256", "accepted_key"]}
+    scalar_reuse = spec["scalar_reuse"]
+    require(scalar_reuse["module"] == MODULES[0]
+            and scalar_reuse["reused_stages"] == ["compile", "replay"],
+            "Only exact completed Scalar stages may be restored")
+    history = packet / "provenance/scalar-reuse"
+    history.mkdir(parents=True)
+    for name, pin in scalar_reuse["files"].items():
+        require(len(safe_path(name).parts) == 1, "Historical member must have one safe component")
+        with (history / name).open("xb") as handle:
+            handle.write(descriptor(args.repo, pin))
+    scalar_object = packet / "work" / (MODULES[0].replace(".", "/") + ".olean")
+    require(not scalar_object.exists(), "Do not replace a target object")
+    shutil.copyfile(history / "object.olean", scalar_object)
     excerpt = {"status": "EXACT_ORIGINAL_ACCEPTED_IMPORTS_REUSED", "original_report": report_pin,
                "dependencies": dependencies, "dependency_compilations": 0, "dependency_replays": 0,
                "prefix_recovery_provenance": spec["dependencies"][PREFIX]["transport"]["recovery_provenance"]}
     save(packet / "provenance" / "original92af-reuse.json", excerpt)
     control = {"schema": "p196-r91-outer-one-support-control-v1", "modules": modules,
+               "scalar_reuse": scalar_reuse,
                "dependencies": dependencies, "toolchain": spec["toolchain"],
                "checker_commit": spec["checker_commit"], "runtime": spec["runtime"],
                "dependency_compilations": 0, "dependency_replays": 0, "files": {}}
