@@ -25,10 +25,13 @@ theorem native_start {N : Nat} (M : DFA N)
     (R : State → Fin N → Fin N → Prop) (hR : Horn M R) :
     nativeRc R 0 M.start M.start := by
   intro s hs
-  simp only [sourceViews, if_pos rfl, List.mem_cons, List.mem_singleton] at hs
-  rcases hs with rfl | rfl
-  · exact hR.starts 0 (by decide)
-  · exact hR.starts 1 (by decide)
+  change s ∈ [initial 0, initial 1] at hs
+  rcases List.mem_cons.mp hs with hs | hs
+  · subst s
+    exact hR.starts 0 (by decide)
+  · have he : s = initial 1 := List.mem_singleton.mp hs
+    subst s
+    exact hR.starts 1 (by decide)
 
 theorem native_input_link {N : Nat} (M : DFA N)
     (R : State → Fin N → Fin N → Prop) (i letter : Nat) (a b p : Fin N)
