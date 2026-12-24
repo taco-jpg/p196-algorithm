@@ -8,7 +8,7 @@ no new inverse grammar or positivity claim. -/
 namespace X07AdaptiveZeros
 open DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory
 open PaperBandBudgets Agent120.Neutral PaperRegularFamily PaperRegularNoReturn
-open RegularInverseLanguage
+open RegularInverseLanguage N152CarrySeparation.NeutralRunInverse
 set_option Elab.async false
 
 private theorem route_regular_representation (r t : Nat) (hr : 20≤r) :
