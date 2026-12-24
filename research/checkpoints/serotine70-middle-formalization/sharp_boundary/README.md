@@ -1,11 +1,13 @@
-# Sharp-width B frontier to the accepted eleventh history
+# Original sharp-width B frontier time guard
 
-Status: complete excluded Lean source; strict compilation, same-object replay, and full imported-type/axiom audit are still pending. No native process has been run for this consumer.
+Status: complete excluded source; actual strict compilation, emitted-object replay, and full imported-type/axiom audit are pending.
 
-The original frontier supplies time at least110. The accepted eleventh-history theorem requires111. Under the same original sharp width2*m+9, B11 prefix, terminal carry1 and actual successor palindrome, the accepted clock theorem gives t%6=5. These facts imply113<=t, which supplies the missing history guard.
+The original global frontier gives time at least110. Existing predecessor-history interfaces have time guards111,112,113. Under the original exact width2*m+9, canonical current digits, B11 prefix, terminal carry1 and actual successor palindrome, the accepted phase theorem gives t%6=5. With110<=t this implies113<=t. The new public endpoint returns both113<=t and the original phase before any history is selected.
 
-The single new endpoint retains the original t,m,d and m>=4. It returns113<=t, the original phase, and the complete accepted existential conclusion for the tenth and eleventh canonical predecessors: both widths, zero carries, every prefix alternative, and the full successor-column equality. Its proof delegates the entire history classification unchanged to researcher13. No new residue table or predecessor census is performed.
+Original researcher13 confirmed this exact guard was missing in event4287 and requested a common guard, so the single verification target is P196Research70.BSharpFrontierTime.actual196_sharp_frontier_time. It imports only the accepted Clock module. No lower bound on m is added: the accepted phase theorem requires none. Later callers retain their own original m and predecessor premises.
 
-The pending researcher13 width/phase source already returns113, but both of its exported statements assume111; it is comparison evidence only and is not an import of this consumer. This packet does not duplicate that result. General arbitrary-width B callers cannot use this sharp-width phase.
+The earlier complete history-wrapper source and full type in08cd1666 remain unchanged as excluded, superseded source history. Its independent source review passed, but no native attempt ran. It is not part of this gate. This scope clarification came from the original consumer author before compilation; no existing theorem statement was weakened or renamed to hide a failure.
 
-The full expected imported type is written out independently in audits/P196Research70_BSharpFrontierEleventh.lean.txt. Original accepted interfaces and exact source/object/run identities are retained in INPUTS.json. Independent source/type review and the exact accepted-dependency union are being completed before a held finite verification gate can be released.
+The original13 WidthPhase source is comparison-only: both its statements assume111<=t and cannot supply this initial110 boundary. The new common guard does not import that pending module, repeat a width argument, or reprove an accepted history. Exact-width equality is required; general B width inequality is insufficient.
+
+INPUTS.json retains original accepted interface identities and the historical deduplication context. SCOPE_CLARIFICATION.json identifies the active module and the excluded original draft. The new complete imported type is in audits/P196Research70_BSharpFrontierTime.lean.txt. No active canonical integration or P196 resolution is asserted.
