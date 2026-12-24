@@ -14,7 +14,7 @@ ZIP_SHA = '9739f5688ecd298969c910e0c0a128cab7da5f3b5dd0a9eaedb05331254e1f61'
 ZIP_BYTES = 8438915
 CONTROL = Path('research/checkpoints/d64b-173-refined65-alphabet-gates')
 MANIFEST_SHA = '4ce498c14c5887d8fd747f74df8750c734ea54818a924ffebb07af21f93131ef'
-VALIDATOR_SHA = '934b6a5d20ddfdee53ff93c572ec7c18ca62d1ba9387558e8895fe142aa647fe'
+VALIDATOR_SHA = 'ebabacdbd75bec64c4a5bc5abd4cb3309c32ac192cad42f93a4de94e5c61da74'
 OWN_CONTROL = 'research/checkpoints/d64b-173-refined65-alphabet-artifact-validation/'
 OWN_WORKFLOW = '.github/workflows/research-d64b-173-refined65-alphabet-artifact-validation.yml'
 ROOT = Path.cwd()
@@ -27,7 +27,7 @@ def git(*args):
 assert os.environ['GITHUB_EVENT_NAME'] == 'push'
 assert os.environ['GITHUB_REF_NAME'] == BRANCH
 assert git('rev-parse', 'HEAD') == os.environ['GITHUB_SHA']
-assert git('rev-parse', 'HEAD^') == SOURCE
+assert git('rev-parse', 'HEAD^') == '884d61f13c731d8a4440ea03500302d7b1fdb321'
 for path in git('diff', '--name-only', SOURCE, 'HEAD').splitlines():
     assert path == OWN_WORKFLOW or path.startswith(OWN_CONTROL), path
 assert sha((CONTROL / 'manifest.json').read_bytes()) == MANIFEST_SHA

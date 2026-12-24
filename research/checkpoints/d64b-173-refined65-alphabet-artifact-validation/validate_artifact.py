@@ -119,7 +119,8 @@ def main():
         projects[e['id']]={'registry':binding(q),'endpoint_modules':e['endpoint_modules'],'audit':audit}
     assert set(projects)==set(r['requested_audit_projects'])==set(r['endpoint_audits'])
     assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==4
-    assert set(m['required_final_endpoints'])=={"N228Root173Refined65Alphabet.allowedTriples_eq","N228Root173Refined65Alphabet.allowedTriples_length","N228Root173Refined65Alphabet.first228_prefix173_refined65_alphabet","N228Root173Refined65Alphabet.first228_prefix173_refined65_shape"} and set(m['required_final_endpoints'])<=set(endpoints)
+    assert set(m['required_final_endpoints'])=={"N228Root173Refined65Alphabet.first228_prefix173_refined65_alphabet","N228Root173Refined65Alphabet.first228_prefix173_refined65_shape"} and set(m['required_final_endpoints'])<=set(endpoints)
+    assert set(endpoints)=={"N228Root173Refined65Alphabet.allowedTriples_eq","N228Root173Refined65Alphabet.allowedTriples_length","N228Root173Refined65Alphabet.first228_prefix173_refined65_alphabet","N228Root173Refined65Alphabet.first228_prefix173_refined65_shape"}
     log=(ART/'verification.log').read_text()
     assert '[axioms] 4 endpoints checked' in log and 'ALL CHECKS PASSED (changed files only, against '+BASE+')' in log
     gate={'schema':'p196-canonical-remote-proof-gate-v1','status':'PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS',
