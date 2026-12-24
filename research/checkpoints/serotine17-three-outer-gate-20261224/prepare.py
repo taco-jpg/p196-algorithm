@@ -17,7 +17,7 @@ def main():
     a.packet=a.packet.resolve();a.output=a.output.resolve();a.output.mkdir(parents=True,exist_ok=True)
     assert os.environ.get('GITHUB_ACTIONS')=='true'
     raw=(a.packet/'control.json').read_bytes();assert sha(raw)==a.expected_control;c=json.loads(raw)
-    assert c['schema']=='p196-r17-three-outer-eight-v1' and len(c['modules'])==2 and sum(len(r['endpoints']) for r in c['modules'])==8
+    assert c['schema']=='p196-r17-outer-three-four-continuation-v1' and len(c['modules'])==1 and sum(len(r['endpoints']) for r in c['modules'])==4
     for name,pin in c['files'].items():exact((a.packet/name).read_bytes(),pin,name)
     spec=importlib.util.spec_from_file_location('policy',a.packet/'lean_source.py');policy=importlib.util.module_from_spec(spec);spec.loader.exec_module(policy)
     work=a.output/'work';assert not work.exists();work.mkdir()
@@ -93,8 +93,8 @@ def main():
         assert re.findall(r'#print\s+axioms\s+([\w.]+)',policy.strip(audit.decode()))==row['audit_print_names']
         install(work/(row['module'].replace('.','/')+'.lean'),source)
         install(work/(row['short']+'Audit.lean'),audit)
-    before={'status':'EXACT_SIX_ACCEPTED_IMPORTS_REUSED','source_commit':os.environ.get('GITHUB_SHA'),'dependencies':old,'new_modules':[r['module'] for r in c['modules']],'new_endpoints':8,'dependency_compilations':0,'dependency_replays':0,'fabricated_traces':0,'native_processes':0}
+    before={'status':'EXACT_SIX_ACCEPTED_IMPORTS_REUSED','source_commit':os.environ.get('GITHUB_SHA'),'dependencies':old,'new_modules':[r['module'] for r in c['modules']],'new_endpoints':4,'dependency_compilations':0,'dependency_replays':0,'fabricated_traces':0,'native_processes':0}
     save(a.output/'before.json',before);install(a.output/'control.json',raw)
-    save(a.output/'preparation.json',{'status':'PREPARED_SOURCE_ONLY','control_sha256':sha(raw),'work':str(work),'original91_modules':list(results),'old_count':len(old),'new_module_count':2,'new_endpoint_count':8,'native_processes':0})
-    print(json.dumps({'status':'PREPARED_SOURCE_ONLY','old_count':len(old),'new_modules':2,'new_endpoints':8,'native_processes':0}))
+    save(a.output/'preparation.json',{'status':'PREPARED_SOURCE_ONLY','control_sha256':sha(raw),'work':str(work),'original91_modules':list(results),'old_count':len(old),'new_module_count':1,'new_endpoint_count':4,'native_processes':0})
+    print(json.dumps({'status':'PREPARED_SOURCE_ONLY','old_count':len(old),'new_modules':1,'new_endpoints':4,'native_processes':0}))
 if __name__=='__main__':main()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two frozen new modules only, with exact old objects and six real native stages."""
+"""One remaining frozen module only, with exact old objects and three real native stages."""
 from pathlib import Path
 import argparse,hashlib,importlib.util,json,math,os,sys,time
 sys.dont_write_bytecode=True
@@ -12,7 +12,7 @@ def main():
     a.packet=a.packet.resolve();a.output=a.output.resolve();work=a.output/'work';raw=(a.packet/'control.json').read_bytes()
     assert sha(raw)==a.expected_control and (a.output/'control.json').read_bytes()==raw
     c=json.loads(raw);assert os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_REF_NAME')=='research/serotine17-000-adjacency-verify-20261224'
-    assert c['schema']=='p196-r17-three-outer-eight-v1' and len(c['modules'])==2
+    assert c['schema']=='p196-r17-outer-three-four-continuation-v1' and len(c['modules'])==1
     for name,pin in c['files'].items():
         b=(a.packet/name).read_bytes();assert sha(b)==pin['sha256'] and len(b)==pin['bytes'],name
     h=load('original_successor_gate',a.packet/'successor_gate.py')
@@ -60,8 +60,8 @@ def main():
             assert sha(obj.read_bytes())==object_hash;h.check_snapshots(snapshots);h.validate_runtime(a,c);old_state()
             item={'status':'STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPE_AXIOM_AUDIT_PASS','module':current,'source_sha256':row['source_sha256'],'object_sha256':object_hash,'object_bytes':obj.stat().st_size,'audit_source_sha256':row['audit_sha256'],'original_source_commit':row['original_source_commit'],'source_commit':os.environ['GITHUB_SHA'],'workflow_run':os.environ['GITHUB_RUN_ID'],'records':records,'endpoints':row['endpoints'],'axioms':axioms,'native_processes':3,'dependency_compilations':0,'dependency_replays':0,'fabricated_traces':0,'scope':'Exact four endpoints only; no canonical activation or whole196 verdict'}
             save(output/'result.json',item);accepted.append(item);save(a.output/'progress.json',{'accepted_modules':accepted,'native_processes':h.NATIVE_PROCESSES})
-        assert h.NATIVE_PROCESSES==6 and len(accepted)==2
-        result={'status':'TWO_MODULES_EIGHT_ENDPOINTS_PASS','source_commit':os.environ['GITHUB_SHA'],'workflow_run':os.environ['GITHUB_RUN_ID'],'accepted_modules':accepted,'native_processes':6,'dependency_compilations':0,'dependency_replays':0,'combined_native_seconds':time.monotonic()-start,'scope':'Standalone exact-source proof gate; canonical integration remains separate'}
+        assert h.NATIVE_PROCESSES==3 and len(accepted)==1
+        result={'status':'ONE_MODULE_FOUR_ENDPOINTS_PASS','source_commit':os.environ['GITHUB_SHA'],'workflow_run':os.environ['GITHUB_RUN_ID'],'accepted_modules':accepted,'native_processes':3,'dependency_compilations':0,'dependency_replays':0,'combined_native_seconds':time.monotonic()-start,'scope':'Standalone exact-source proof gate; canonical integration remains separate'}
     except Exception as error:
         result={'status':'FAILED','error':repr(error),'failed_module':current,'accepted_modules':accepted,'completed_records':records,'native_processes':h.NATIVE_PROCESSES,'combined_native_seconds':time.monotonic()-start,'source_commit':os.environ.get('GITHUB_SHA'),'workflow_run':os.environ.get('GITHUB_RUN_ID')}
         raise
@@ -73,8 +73,8 @@ def main():
             if result is None:result={}
             result.update(status='FAILED',after_binding_error=repr(error))
         if result is not None:save(a.output/'result.json',result)
-    assert result['status']=='TWO_MODULES_EIGHT_ENDPOINTS_PASS'
-    print(json.dumps({'status':result['status'],'modules':2,'endpoints':8,'native_processes':6}))
+    assert result['status']=='ONE_MODULE_FOUR_ENDPOINTS_PASS'
+    print(json.dumps({'status':result['status'],'modules':1,'endpoints':4,'native_processes':3}))
 if __name__=='__main__':
     try:main()
     except Exception as error:
