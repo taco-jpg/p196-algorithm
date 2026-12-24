@@ -78,7 +78,6 @@ theorem terminal_fifteen_range (t : Nat) (A : List Nat)
   refine ⟨leftOdd (t+2) Y 1,x,hx.1,hx.2,?_,odd_bound _ _ _⟩
   unfold afterThree
   rw [h1,h2,odd_terminal,hhi]
-  rfl
 
 /-- Applies to every previously verified three-symbol source guard,
 including its arbitrary earlier bounded prefix. No stronger suffix is needed. -/
