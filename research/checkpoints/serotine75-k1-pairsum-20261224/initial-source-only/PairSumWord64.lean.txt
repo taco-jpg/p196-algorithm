@@ -1,0 +1,177 @@
+import P196.K1MaskNormalization.PairSum
+import Init.Data.UInt.Bitwise
+
+/-!
+Literal UInt64 semantics for the original K1 `pairSum` sparse loop:
+
+  while (a) { d = ctzll(a); a &= a - 1; v |= z << d; }
+
+The live branch alone evaluates the executable CTZ from `ClearBit`. The
+accumulator update and word clearing are the original operations in the
+original order. Legal normalized-digit masks at bases 2 through 32 give
+exact Nat correspondence, with no left-shift truncation.
+
+Source-only draft: no compilation or kernel replay has yet been performed.
+This models the word operations; it does not prove a C++ compiler or ABI.
+-/
+
+namespace P196.K1MaskNormalization.PairSum
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+private theorem uint64_nat_ne_zero (a : UInt64) (ha : a ≠ 0) :
+    a.toNat ≠ 0 := by
+  intro hz
+  apply ha
+  apply UInt64.toNat.inj
+  simpa only [UInt64.toNat_zero] using hz
+
+/-- A live UInt64 mask has a genuine, in-range CTZ position. -/
+theorem live_ctz64_bounds (a : UInt64) (ha : a ≠ 0) :
+    has a.toNat (ctz a.toNat) ∧ ctz a.toNat < 64 := by
+  have hn := uint64_nat_ne_zero a ha
+  exact ⟨ctz_has hn, ctz_lt_of_lt_two_pow hn (UInt64.toNat_lt a)⟩
+
+/-- The original word subtraction does not underflow in a live iteration. -/
+theorem clear64_toNat (a : UInt64) (ha : a ≠ 0) :
+    (a &&& (a - 1)).toNat = clear a.toNat := by
+  have hn := uint64_nat_ne_zero a ha
+  have hle : (1 : UInt64) ≤ a := by
+    apply UInt64.le_iff_toNat_le.mpr
+    change 1 ≤ a.toNat
+    omega
+  unfold clear
+  simp only [UInt64.toNat_and, UInt64.toNat_sub_of_le a 1 hle]
+
+/-- The literal original clearing step strictly decreases the word measure. -/
+theorem clear64_lt (a : UInt64) (ha : a ≠ 0) :
+    (a &&& (a - 1)).toNat < a.toNat := by
+  rw [clear64_toNat a ha]
+  exact clear_lt (uint64_nat_ne_zero a ha)
+
+/-- A digit-mask shift has only legal coefficient positions. -/
+theorem shifted_digit_mask_lt {b d z : Nat} (hd : d < b)
+    (hz : z < 2 ^ b) : z <<< d < 2 ^ (2 * b - 1) := by
+  have hmul : z * 2 ^ d < 2 ^ b * 2 ^ d :=
+    Nat.mul_lt_mul_of_pos_right hz (Nat.two_pow_pos d)
+  have hsum : z <<< d < 2 ^ (b + d) := by
+    simpa only [Nat.shiftLeft_eq, Nat.pow_add] using hmul
+  exact Nat.lt_of_lt_of_le hsum
+    (Nat.pow_le_pow_right Nat.zero_lt_two
+      (by omega : b + d ≤ 2 * b - 1))
+
+/-- The full right digit mask, not merely a singleton, is shifted exactly. -/
+theorem digit_shift64_toNat (z : UInt64) {b d : Nat}
+    (hb32 : b ≤ 32) (hd : d < b) (hz : z.toNat < 2 ^ b) :
+    (z <<< UInt64.ofNat d).toNat = z.toNat <<< d := by
+  have hd64 : d < 64 := by omega
+  have hdsize : d < UInt64.size := Nat.lt_trans hd64 (by decide)
+  have hfit : z.toNat <<< d < 2 ^ 64 :=
+    Nat.lt_trans (shifted_digit_mask_lt hd hz)
+      (Nat.pow_lt_pow_of_lt (by decide)
+        (by omega : 2 * b - 1 < 64))
+  rw [UInt64.toNat_shiftLeft, UInt64.toNat_ofNat_of_lt' hdsize,
+    Nat.mod_eq_of_lt hd64]
+  exact Nat.mod_eq_of_lt hfit
+
+/-- The original word accumulator loop. Its zero guard precedes CTZ. -/
+def pairSumAcc64 (a z v : UInt64) : UInt64 :=
+  if ha : a = 0 then v
+  else pairSumAcc64 (a &&& (a - 1)) z
+    (v ||| (z <<< UInt64.ofNat (ctz a.toNat)))
+termination_by a.toNat
+decreasing_by exact clear64_lt a ha
+
+/-- Literal `pairSum` initializes the accumulator to the empty mask. -/
+def pairSum64 (a z : UInt64) : UInt64 := pairSumAcc64 a z 0
+
+/-- Exact correspondence for every accumulator, retaining both digit bounds.
+No bound on the accumulator beyond its UInt64 type is needed. -/
+theorem pairSumAcc64_toNat (a z v : UInt64) {b : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32)
+    (ha : a.toNat < 2 ^ b) (hz : z.toNat < 2 ^ b) :
+    (pairSumAcc64 a z v).toNat = pairSumAcc a.toNat z.toNat v.toNat := by
+  have all : ∀ n : Nat, ∀ aa zz vv : UInt64, aa.toNat = n →
+      aa.toNat < 2 ^ b → zz.toNat < 2 ^ b →
+      (pairSumAcc64 aa zz vv).toNat =
+        pairSumAcc aa.toNat zz.toNat vv.toNat := by
+    intro n
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      intro aa zz vv hn haa hzz
+      by_cases hzero : aa = 0
+      · subst aa
+        simp [pairSumAcc64, pairSumAcc]
+      · have hnon : aa.toNat ≠ 0 := uint64_nat_ne_zero aa hzero
+        have hd : ctz aa.toNat < b := ctz_lt_of_lt_two_pow hnon haa
+        have hclear : (aa &&& (aa - 1)).toNat < aa.toNat :=
+          clear64_lt aa hzero
+        have hsmaller : (aa &&& (aa - 1)).toNat < n := by
+          simpa only [hn] using hclear
+        have hclearb : (aa &&& (aa - 1)).toNat < 2 ^ b :=
+          Nat.lt_trans hclear haa
+        have hrec := ih ((aa &&& (aa - 1)).toNat) hsmaller
+          (aa &&& (aa - 1)) zz
+          (vv ||| (zz <<< UInt64.ofNat (ctz aa.toNat))) rfl hclearb hzz
+        rw [pairSumAcc64, dif_neg hzero, pairSumAcc, dif_neg hnon]
+        rw [hrec, clear64_toNat aa hzero, UInt64.toNat_or,
+          digit_shift64_toNat zz hb32 hd hzz]
+  exact all a.toNat a z v rfl ha hz
+
+/-- The word loop's accumulator is exactly the union with the original sum. -/
+theorem pairSumAcc64_eq (a z v : UInt64) {b : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32)
+    (ha : a.toNat < 2 ^ b) (hz : z.toNat < 2 ^ b) :
+    (pairSumAcc64 a z v).toNat = v.toNat ||| pairSum a.toNat z.toNat := by
+  rw [pairSumAcc64_toNat a z v hb hb32 ha hz, pairSumAcc_eq]
+
+/-- Exact word/Nat correspondence for the original zero-initialized loop. -/
+theorem pairSum64_toNat (a z : UInt64) {b : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32)
+    (ha : a.toNat < 2 ^ b) (hz : z.toNat < 2 ^ b) :
+    (pairSum64 a z).toNat = pairSum a.toNat z.toNat := by
+  simpa only [pairSum64, UInt64.toNat_zero, Nat.zero_or] using
+    pairSumAcc64_eq a z 0 hb hb32 ha hz
+
+/-- Exact independent-mask sum semantics of the original fixed-width loop. -/
+theorem pairSum64_spec (a z : UInt64) {b k : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32)
+    (ha : a.toNat < 2 ^ b) (hz : z.toNat < 2 ^ b) :
+    has (pairSum64 a z).toNat k ↔
+      ∃ x y, has a.toNat x ∧ has z.toNat y ∧ k = x + y := by
+  rw [pairSum64_toNat a z hb hb32 ha hz]
+  exact pairSum_spec a.toNat z.toNat k
+
+/-- Every concrete represented input pair survives the literal word loop. -/
+theorem pairSum64_sound (a z : UInt64) {b x y : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32)
+    (ha : a.toNat < 2 ^ b) (hz : z.toNat < 2 ^ b)
+    (hx : has a.toNat x) (hy : has z.toNat y) :
+    has (pairSum64 a z).toNat (x + y) := by
+  rw [pairSum64_toNat a z hb hb32 ha hz]
+  exact pairSum_sound hx hy
+
+/-- The literal output has the coefficient support needed by normalization. -/
+theorem pairSum64_lt (a z : UInt64) {b : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32)
+    (ha : a.toNat < 2 ^ b) (hz : z.toNat < 2 ^ b) :
+    (pairSum64 a z).toNat < 2 ^ (2 * b - 1) := by
+  rw [pairSum64_toNat a z hb hb32 ha hz]
+  exact pairSum_lt (by omega) ha hz
+
+#print axioms live_ctz64_bounds
+#print axioms clear64_toNat
+#print axioms clear64_lt
+#print axioms shifted_digit_mask_lt
+#print axioms digit_shift64_toNat
+#print axioms pairSumAcc64_toNat
+#print axioms pairSumAcc64_eq
+#print axioms pairSum64_toNat
+#print axioms pairSum64_spec
+#print axioms pairSum64_sound
+#print axioms pairSum64_lt
+
+end P196.K1MaskNormalization.PairSum
