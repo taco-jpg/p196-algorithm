@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **42 compressed files** with **42,237 entries**, of which **42,125 are regular file members**, including **34,877 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **44 compressed files** with **42,273 entries**, of which **42,161 are regular file members**, including **34,877 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -48,6 +48,8 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz>) | 9 | 2 | 883,821 |
 | [reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz>) | 13 | 3 | 1,379,052 |
 | [research/checkpoints/494839-fourth53-accepted-intake/accepted-objects.tar.gz](<../research/checkpoints/494839-fourth53-accepted-intake/accepted-objects.tar.gz>) | 9 | 2 | 1,112,329 |
+| [research/checkpoints/494839-w20-post50-gate/attempts/51649637044/original-artifact.zip](<../research/checkpoints/494839-w20-post50-gate/attempts/51649637044/original-artifact.zip>) | 21 | 0 | 381,055 |
+| [research/checkpoints/494839-w20-post50-gate/attempts/51654773046/original.zip](<../research/checkpoints/494839-w20-post50-gate/attempts/51654773046/original.zip>) | 15 | 0 | 391,564 |
 | [research/checkpoints/494839-w20-temporal-cuts/ports-intake/accepted-objects.tar.gz](<../research/checkpoints/494839-w20-temporal-cuts/ports-intake/accepted-objects.tar.gz>) | 13 | 3 | 1,305,262 |
 | [research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip>) | 5 | 0 | 621,982 |
 | [research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip](<../research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip>) | 5 | 0 | 2,155,119 |

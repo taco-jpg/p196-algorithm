@@ -1,6 +1,6 @@
 # Original B13 same-row predecessor reduction
 
-Status: SOURCE REVIEWED ONLY. Lean compilation, official kernel replay 和 endpoint axiom audit remain pending. P196 remains unresolved.
+Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.
 
 ## Statement
 
@@ -26,3 +26,13 @@ Canonical source: `lean/P196/W20ScalarT240/Terminal53B13Reduced.lean`.
 - `W20ScalarT240.Terminal53B13Reduced.caps_phase53_six_lower_reduced`
 
 Independent source/API review: Git blob `5cbf91b5c4477869df96b556397ddde3b774dabd`. The review inspected exact dependency blobs `97d5f0bc65979ce2b525350fc7a8eb3b7c47305b`, `b523b79ef339705594345bca7ba050d15072212d` 和 `4ce857517064cf4424771ebcd0d313828cc2aacf`. No compiler acceptance is claimed by that review.
+
+<!-- w20-post50-23:start -->
+
+## Changed-only canonical verification
+
+Verification: source `b1388a5bee75b4e02b317659ccc5754b7f4ddf69` against accepted50 publication `eb9eacc82540dba8743515d5a201f7d4bb8c37f7` passed the unchanged canonical verifier for23 new modules,13 groups and70 endpoints. All23 received first official replay. All50 earlier accepted keys and87 authenticated foundation objects remained unchanged; none received a new compilation or replay invocation. The original50 workflow remains recorded as a mathematical/resource pass followed by a maintenance failure, with its separate successful publication recovery retained. Unselected peer objects with earlier receipt-authenticated acceptance retain their actual missing ledger entries; no keys were invented. Twenty-one genuine previously compiled but unreplayed objects were reused; their earlier object-bound compile times were added to first replay, while failed no-object and diagnostic-only costs remain separate retained evidence. Current compile-plus-replay time was measured under one worker,6GiB virtual memory and1200 seconds per module. Historical costs remain attached to the same objects; unknown earlier cost is not reported as zero. Every registered hypothesis remains explicit. No cap witness or P196 resolution is asserted.
+
+[Canonical receipt](research/W20Post50Integration/verification.json) | [Source manifest](research/W20Post50Integration/source_manifest.json) | [Object and resource binding](research/W20Post50Integration/cache-binding.json)
+
+<!-- w20-post50-23:end -->

@@ -1,6 +1,6 @@
 # C13 fifth-coordinate boundary
 
-Status: PENDING CANONICAL VERIFICATION
+Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.
 
 ## Same actual moving edge
 
@@ -41,3 +41,13 @@ The lower12 premise remains explicit. No pending forward classification is impor
 ## Scope
 
 The package adds two modules 和 five endpoints. Its only new arithmetic is the moving-edge coordinate identity 和 a two-alternative symbolic lower bound. It does not enumerate a new graph or modify a saved table, solver, native payload, constructor, or existing proof source. The actual rows 和 carries remain distinct at all three offsets. P196 is not decided by this result.
+
+<!-- w20-post50-23:start -->
+
+## Changed-only canonical verification
+
+Verification: source `b1388a5bee75b4e02b317659ccc5754b7f4ddf69` against accepted50 publication `eb9eacc82540dba8743515d5a201f7d4bb8c37f7` passed the unchanged canonical verifier for23 new modules,13 groups and70 endpoints. All23 received first official replay. All50 earlier accepted keys and87 authenticated foundation objects remained unchanged; none received a new compilation or replay invocation. The original50 workflow remains recorded as a mathematical/resource pass followed by a maintenance failure, with its separate successful publication recovery retained. Unselected peer objects with earlier receipt-authenticated acceptance retain their actual missing ledger entries; no keys were invented. Twenty-one genuine previously compiled but unreplayed objects were reused; their earlier object-bound compile times were added to first replay, while failed no-object and diagnostic-only costs remain separate retained evidence. Current compile-plus-replay time was measured under one worker,6GiB virtual memory and1200 seconds per module. Historical costs remain attached to the same objects; unknown earlier cost is not reported as zero. Every registered hypothesis remains explicit. No cap witness or P196 resolution is asserted.
+
+[Canonical receipt](research/W20Post50Integration/verification.json) | [Source manifest](research/W20Post50Integration/source_manifest.json) | [Object and resource binding](research/W20Post50Integration/cache-binding.json)
+
+<!-- w20-post50-23:end -->

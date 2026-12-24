@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,988 research/guide documents and 913 plain-text records; 2,663 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,006 research/guide documents and 915 plain-text records; 2,683 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,877 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,663 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,683 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -29,16 +29,16 @@ Each of the **2,663 source records** appears in exactly one section below. These
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 91 |
 | [Statements with an audited Lean scope](#coverage-audited-statement-scope) | 47 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 24 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 283 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 299 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 300 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 100 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 2 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 369 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 371 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 17 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 900 |
-| **[Total](#source-queue)** | **2,663** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 902 |
+| **[Total](#source-queue)** | **2,683** |
 
 ## Status meanings
 
@@ -806,7 +806,7 @@ Each of the **2,663 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 283.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 299.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -991,14 +991,27 @@ Each of the **2,663 source records** appears in exactly one section below. These
 | [reports/W20PrefixWindowRefined.md](<../reports/W20PrefixWindowRefined.md>) | Scope/open passages at source lines 3, 44. Failure/correction mentions at source lines 44, 54. | [W20PrefixWindowEdges](RESEARCH_INDEX.md#w20prefixwindowedges), [W20PrefixWindowRefined](RESEARCH_INDEX.md#w20prefixwindowrefined), [W20SavedFiveCuts](RESEARCH_INDEX.md#w20savedfivecuts), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [reports/W20SavedFiveCuts.md](<../reports/W20SavedFiveCuts.md>) | Scope/open passages at source lines 3, 59. Failure/correction mentions at source lines 59, 69. | [Core](RESEARCH_INDEX.md#core), [W20SavedFiveCuts](RESEARCH_INDEX.md#w20savedfivecuts), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [reports/W20ScalarT240OuterThird53Ports.md](<../reports/W20ScalarT240OuterThird53Ports.md>) | Scope/open passages at source lines 13, 19. Failure/correction mentions at source lines 13, 19, 29. | [W20ScalarT240OuterThird53Ports](RESEARCH_INDEX.md#w20scalart240outerthird53ports) |
+| [reports/W20StationaryNineTail.md](<../reports/W20StationaryNineTail.md>) | Failure/correction mentions at source lines 21. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20StationaryNineTail](RESEARCH_INDEX.md#w20stationaryninetail) |
+| [reports/W20Terminal48Back.md](<../reports/W20Terminal48Back.md>) | Failure/correction mentions at source lines 17, 27. | [W20Terminal48Back](RESEARCH_INDEX.md#w20terminal48back) |
+| [reports/W20Terminal49OneBack.md](<../reports/W20Terminal49OneBack.md>) | Failure/correction mentions at source lines 43. | [W20Terminal49OneBack](RESEARCH_INDEX.md#w20terminal49oneback) |
+| [reports/W20Terminal53B13Back.md](<../reports/W20Terminal53B13Back.md>) | Scope/open passages at source lines 7. Failure/correction mentions at source lines 15. | [W20Terminal53B13Back](RESEARCH_INDEX.md#w20terminal53b13back) |
+| [reports/W20Terminal53B13Fifths.md](<../reports/W20Terminal53B13Fifths.md>) | Scope/open passages at source lines 7. Failure/correction mentions at source lines 15. | [W20Terminal53B13Fifths](RESEARCH_INDEX.md#w20terminal53b13fifths) |
+| [reports/W20Terminal53B13Reduced.md](<../reports/W20Terminal53B13Reduced.md>) | Failure/correction mentions at source lines 34. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53B13Reduced](RESEARCH_INDEX.md#w20terminal53b13reduced) |
+| [reports/W20Terminal53C13Back.md](<../reports/W20Terminal53C13Back.md>) | Scope/open passages at source lines 35. Failure/correction mentions at source lines 41. | [W20Terminal53C13Back](RESEARCH_INDEX.md#w20terminal53c13back) |
+| [reports/W20Terminal53C13Boundary.md](<../reports/W20Terminal53C13Boundary.md>) | Failure/correction mentions at source lines 49. | [W20Terminal53C13Boundary](RESEARCH_INDEX.md#w20terminal53c13boundary) |
+| [reports/W20Terminal53C4Back.md](<../reports/W20Terminal53C4Back.md>) | Scope/open passages at source lines 31, 35. Failure/correction mentions at source lines 41. | [W20Terminal53C4Back](RESEARCH_INDEX.md#w20terminal53c4back) |
 | [reports/W20Terminal53Caps.md](<../reports/W20Terminal53Caps.md>) | Scope/open passages at source lines 31. Failure/correction mentions at source lines 31, 41. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53Caps](RESEARCH_INDEX.md#w20terminal53caps) |
 | [reports/W20Terminal53CarryBoundary.md](<../reports/W20Terminal53CarryBoundary.md>) | Scope/open passages at source lines 21. Failure/correction mentions at source lines 9, 21, 31. | [W20Terminal53CarryBoundary](RESEARCH_INDEX.md#w20terminal53carryboundary) |
 | [reports/W20Terminal53CarryDomain.md](<../reports/W20Terminal53CarryDomain.md>) | Scope/open passages at source lines 1, 9, 21. Failure/correction mentions at source lines 21, 31. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53CarryDomain](RESEARCH_INDEX.md#w20terminal53carrydomain) |
 | [reports/W20Terminal53Discharge.md](<../reports/W20Terminal53Discharge.md>) | Scope/open passages at source lines 40. Failure/correction mentions at source lines 40, 50. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53Discharge](RESEARCH_INDEX.md#w20terminal53discharge) |
+| [reports/W20Terminal53FourteenBack.md](<../reports/W20Terminal53FourteenBack.md>) | Scope/open passages at source lines 13, 25. Failure/correction mentions at source lines 7, 35. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53FourteenBack](RESEARCH_INDEX.md#w20terminal53fourteenback) |
 | [reports/W20Terminal53Predecessor.md](<../reports/W20Terminal53Predecessor.md>) | Scope/open passages at source lines 42. Failure/correction mentions at source lines 42, 52. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53Predecessor](RESEARCH_INDEX.md#w20terminal53predecessor) |
 | [reports/W20Terminal53PredecessorFive.md](<../reports/W20Terminal53PredecessorFive.md>) | Scope/open passages at source lines 36, 42. Failure/correction mentions at source lines 42, 52. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53PredecessorFive](RESEARCH_INDEX.md#w20terminal53predecessorfive) |
 | [reports/W20Terminal53Profile.md](<../reports/W20Terminal53Profile.md>) | Scope/open passages at source lines 82. Failure/correction mentions at source lines 82, 92. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53Profile](RESEARCH_INDEX.md#w20terminal53profile) |
 | [reports/W20Terminal53SixFourth.md](<../reports/W20Terminal53SixFourth.md>) | Scope/open passages at source lines 32. Failure/correction mentions at source lines 18, 20, 26, 32, 42. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53SixFourth](RESEARCH_INDEX.md#w20terminal53sixfourth) |
+| [reports/W20Terminal53SixPredecessor.md](<../reports/W20Terminal53SixPredecessor.md>) | Scope/open passages at source lines 20, 34. Failure/correction mentions at source lines 40. | [W20Terminal53SixPredecessor](RESEARCH_INDEX.md#w20terminal53sixpredecessor) |
+| [reports/W20Terminal53TwelveBack.md](<../reports/W20Terminal53TwelveBack.md>) | Scope/open passages at source lines 29. Failure/correction mentions at source lines 35. | [W20Terminal53TwelveBack](RESEARCH_INDEX.md#w20terminal53twelveback) |
+| [reports/W20WidthSix.md](<../reports/W20WidthSix.md>) | Scope/open passages at source lines 11. Failure/correction mentions at source lines 17. | [ExactSmallWidthCarryThresholds](RESEARCH_INDEX.md#exactsmallwidthcarrythresholds), [U5Interface](RESEARCH_INDEX.md#u5interface), [W20WidthSix](RESEARCH_INDEX.md#w20widthsix) |
 | [reports/X07FiveReturn.md](<../reports/X07FiveReturn.md>) | Scope/open passages at source lines 62. | [MultiCounterJunction](RESEARCH_INDEX.md#multicounterjunction), [X07FiveReturn](RESEARCH_INDEX.md#x07fivereturn) |
 | [reports/X07GuardBridge.md](<../reports/X07GuardBridge.md>) | Scope/open passages at source lines 5. | [X07GuardBridge](RESEARCH_INDEX.md#x07guardbridge), [X07QuotientAbsorption](RESEARCH_INDEX.md#x07quotientabsorption) |
 | [reports/X07QuotientMod11.md](<../reports/X07QuotientMod11.md>) | Failure/correction mentions at source lines 84. | [X07FiveReturn](RESEARCH_INDEX.md#x07fivereturn), [X07GuardBridge](RESEARCH_INDEX.md#x07guardbridge), [X07QuotientAbsorption](RESEARCH_INDEX.md#x07quotientabsorption), [X07QuotientMod11](RESEARCH_INDEX.md#x07quotientmod11) |
@@ -1014,6 +1027,8 @@ Each of the **2,663 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-predecessor52/b13-reduced/REPORT.md](<../research/checkpoints/494839-predecessor52/b13-reduced/REPORT.md>) | Scope/open passages at source lines 3. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/b13-window-control/ARGUMENT.md](<../research/checkpoints/494839-predecessor52/b13-window-control/ARGUMENT.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/b13-window-control/REPORT.md](<../research/checkpoints/494839-predecessor52/b13-window-control/REPORT.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [research/checkpoints/494839-predecessor52/b14-boundary44/ARGUMENT.md](<../research/checkpoints/494839-predecessor52/b14-boundary44/ARGUMENT.md>) | Scope/open passages at source lines 68. Failure/correction mentions at source lines 22. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [research/checkpoints/494839-predecessor52/b14-head9/W20Terminal48B14Head.md](<../research/checkpoints/494839-predecessor52/b14-head9/W20Terminal48B14Head.md>) | Scope/open passages at source lines 18. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/branch16-alternative/README.md](<../research/checkpoints/494839-predecessor52/branch16-alternative/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/branch16-alternative/W20Terminal53Branch16.md](<../research/checkpoints/494839-predecessor52/branch16-alternative/W20Terminal53Branch16.md>) | Scope/open passages at source lines 9. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/c14-back/REPORT.md](<../research/checkpoints/494839-predecessor52/c14-back/REPORT.md>) | Scope/open passages at source lines 3. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
@@ -1021,6 +1036,7 @@ Each of the **2,663 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-predecessor52/five/README.md](<../research/checkpoints/494839-predecessor52/five/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53PredecessorFive](RESEARCH_INDEX.md#w20terminal53predecessorfive) |
 | [research/checkpoints/494839-predecessor52/five/W20Terminal53PredecessorFive.md](<../research/checkpoints/494839-predecessor52/five/W20Terminal53PredecessorFive.md>) | Scope/open passages at source lines 36. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53PredecessorFive](RESEARCH_INDEX.md#w20terminal53predecessorfive) |
 | [research/checkpoints/494839-predecessor52/fourteen-back/REPORT.md](<../research/checkpoints/494839-predecessor52/fourteen-back/REPORT.md>) | Scope/open passages at source lines 13, 25. Failure/correction mentions at source lines 7. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [research/checkpoints/494839-predecessor52/six-refinement/README.md](<../research/checkpoints/494839-predecessor52/six-refinement/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20Terminal53SixPredecessor](RESEARCH_INDEX.md#w20terminal53sixpredecessor) |
 | [research/checkpoints/494839-predecessor52/stationary-nine/REPORT.md](<../research/checkpoints/494839-predecessor52/stationary-nine/REPORT.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/width-six/REPORT.md](<../research/checkpoints/494839-predecessor52/width-six/REPORT.md>) | Scope/open passages at source lines 11. | [ExactSmallWidthCarryThresholds](RESEARCH_INDEX.md#exactsmallwidthcarrythresholds), [U5Interface](RESEARCH_INDEX.md#u5interface) |
 | [research/checkpoints/494839-w20-temporal-cuts/CHECKPOINT.md](<../research/checkpoints/494839-w20-temporal-cuts/CHECKPOINT.md>) | Scope/open passages at source lines 16. | [Core](RESEARCH_INDEX.md#core) |
@@ -1547,7 +1563,7 @@ Each of the **2,663 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 369.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 371.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1882,6 +1898,8 @@ Each of the **2,663 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-predecessor52/b13-target/REPORT.md](<../research/checkpoints/494839-predecessor52/b13-target/REPORT.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/494839-predecessor52/b14-back/README.md](<../research/checkpoints/494839-predecessor52/b14-back/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/494839-predecessor52/b14-back/REPORT.md](<../research/checkpoints/494839-predecessor52/b14-back/REPORT.md>) | Scope/open passages at source lines 46. | No candidate located |
+| [research/checkpoints/494839-predecessor52/b14-boundary44/REPORT.md](<../research/checkpoints/494839-predecessor52/b14-boundary44/REPORT.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/494839-predecessor52/b14-head9/README.md](<../research/checkpoints/494839-predecessor52/b14-head9/README.md>) | Failure/correction mentions at source lines 22. | No candidate located |
 | [research/checkpoints/494839-predecessor52/c13-back/README.md](<../research/checkpoints/494839-predecessor52/c13-back/README.md>) | Scope/open passages at source lines 5. | No candidate located |
 | [research/checkpoints/494839-predecessor52/c13-back/REPORT.md](<../research/checkpoints/494839-predecessor52/c13-back/REPORT.md>) | Scope/open passages at source lines 35. | No candidate located |
 | [research/checkpoints/494839-predecessor52/c13-boundary/README.md](<../research/checkpoints/494839-predecessor52/c13-boundary/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
@@ -1896,7 +1914,6 @@ Each of the **2,663 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-predecessor52/four-one-back/README.md](<../research/checkpoints/494839-predecessor52/four-one-back/README.md>) | Scope/open passages at source lines 13. | No candidate located |
 | [research/checkpoints/494839-predecessor52/four-one-back/REPORT.md](<../research/checkpoints/494839-predecessor52/four-one-back/REPORT.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/494839-predecessor52/six-fourth/REPORT.md](<../research/checkpoints/494839-predecessor52/six-fourth/REPORT.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 18, 20, 26. | No candidate located |
-| [research/checkpoints/494839-predecessor52/six-refinement/README.md](<../research/checkpoints/494839-predecessor52/six-refinement/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/494839-predecessor52/six-refinement/REPORT.md](<../research/checkpoints/494839-predecessor52/six-refinement/REPORT.md>) | Scope/open passages at source lines 20, 34. | No candidate located |
 | [research/checkpoints/494839-predecessor52/terminal48-back/REPORT.md](<../research/checkpoints/494839-predecessor52/terminal48-back/REPORT.md>) | Failure/correction mentions at source lines 17. | No candidate located |
 | [research/checkpoints/494839-predecessor52/third-six-original/REPORT.md](<../research/checkpoints/494839-predecessor52/third-six-original/REPORT.md>) | Scope/open passages at source lines 22. Failure/correction mentions at source lines 18. | No candidate located |
@@ -1906,10 +1923,11 @@ Each of the **2,663 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-w20-accepted50-publication/maintenance-repairs/REFERENCE_RETENTION.md](<../research/checkpoints/494839-w20-accepted50-publication/maintenance-repairs/REFERENCE_RETENTION.md>) | Failure/correction mentions at source lines 5, 7. | No candidate located |
 | [research/checkpoints/494839-w20-accepted50/README.md](<../research/checkpoints/494839-w20-accepted50/README.md>) | Failure/correction mentions at source lines 3, 16. | No candidate located |
 | [research/checkpoints/494839-w20-combined/ports/REPORT.source.md](<../research/checkpoints/494839-w20-combined/ports/REPORT.source.md>) | Scope/open passages at source lines 13. Failure/correction mentions at source lines 13. | No candidate located |
+| [research/checkpoints/494839-w20-post50-gate/attempts/51649637044/README.md](<../research/checkpoints/494839-w20-post50-gate/attempts/51649637044/README.md>) | Failure/correction mentions at source lines 1. | No candidate located |
 | [research/checkpoints/494839-w20-predecessor-gate/README.md](<../research/checkpoints/494839-w20-predecessor-gate/README.md>) | Failure/correction mentions at source lines 9, 13, 21, 35, 37, 43. | No candidate located |
 | [research/checkpoints/494839-w20-predecessor-gate/attempts/51629277338/README.md](<../research/checkpoints/494839-w20-predecessor-gate/attempts/51629277338/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 1, 5, 11. | No candidate located |
 | [research/checkpoints/494839-w20-predecessor-gate/retry-after-51629277338/README.md](<../research/checkpoints/494839-w20-predecessor-gate/retry-after-51629277338/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 5, 7. | No candidate located |
-| [research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md](<../research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md>) | Scope/open passages at source lines 3, 23. Failure/correction mentions at source lines 9. | No candidate located |
+| [research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md](<../research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [research/checkpoints/f86-right-exterior-20261224/README.md](<../research/checkpoints/f86-right-exterior-20261224/README.md>) | Failure/correction mentions at source lines 12. | No candidate located |
 | [research/checkpoints/f86-right-exterior-repair2-20261224/README.md](<../research/checkpoints/f86-right-exterior-repair2-20261224/README.md>) | Failure/correction mentions at source lines 3, 4, 6, 8, 13. | No candidate located |
 | [research/checkpoints/f86-right-exterior-repair2-20261224/historical_publication/RootTwoGate.original_note.md](<../research/checkpoints/f86-right-exterior-repair2-20261224/historical_publication/RootTwoGate.original_note.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
@@ -1974,7 +1992,7 @@ Each of the **2,663 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 900.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 902.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2725,6 +2743,8 @@ Each of the **2,663 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-predecessor52/b13-window-control/Terminal53B13WindowControl.lean.txt](<../research/checkpoints/494839-predecessor52/b13-window-control/Terminal53B13WindowControl.lean.txt>) | linked-lean-coverage-needs-review | Scope/open passages at source lines 11. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/b14-back/Terminal48B14Back.lean.txt](<../research/checkpoints/494839-predecessor52/b14-back/Terminal48B14Back.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/b14-back/Terminal48B14BackFinite.lean.txt](<../research/checkpoints/494839-predecessor52/b14-back/Terminal48B14BackFinite.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [research/checkpoints/494839-predecessor52/b14-boundary44/Terminal44B14Boundary.lean.txt](<../research/checkpoints/494839-predecessor52/b14-boundary44/Terminal44B14Boundary.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [research/checkpoints/494839-predecessor52/b14-head9/P196/W20ScalarT240/Terminal48B14Head.lean.txt](<../research/checkpoints/494839-predecessor52/b14-head9/P196/W20ScalarT240/Terminal48B14Head.lean.txt>) | linked-lean-coverage-needs-review | Scope/open passages at source lines 11. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/branch16-alternative/Terminal53Branch16.lean.txt](<../research/checkpoints/494839-predecessor52/branch16-alternative/Terminal53Branch16.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/c13-back/Terminal53C13Back.lean.txt](<../research/checkpoints/494839-predecessor52/c13-back/Terminal53C13Back.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-predecessor52/c13-back/Terminal53C13BackFinite.lean.txt](<../research/checkpoints/494839-predecessor52/c13-back/Terminal53C13BackFinite.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |

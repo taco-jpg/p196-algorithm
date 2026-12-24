@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-587 registered groups; 6,944 distinct active Lean modules; 12,419 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+600 registered groups; 6,967 distinct active Lean modules; 12,489 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -5094,6 +5094,114 @@ Same-clock arbitrary-width scalar-suffix padding and conditional removal for the
 
 **Result documentation:** [reports/W20ScalarT240ScalarSuffix.md](<../reports/W20ScalarT240ScalarSuffix.md>).
 
+## W20StationaryNineTail
+
+**registered-result** — Nonadvancing clock-one complementary nine-tail obstruction
+
+Original edgeB with clock1/advance0. Actual source previous9, complementary low/high bits at d, same-bit actual target high inlet at d force contradiction at the common physical source endpoint. Arbitrary target normalization time; includes d=width. No row-period or solver premise. Source reviewed; uncompiled.
+
+**Endpoint registry:** [lean/registry.d/W20StationaryNineTail.json](<../lean/registry.d/W20StationaryNineTail.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.StationaryNineTail](<../lean/P196/W20ScalarT240/StationaryNineTail.lean>).
+
+**Result documentation:** [reports/W20StationaryNineTail.md](<../reports/W20StationaryNineTail.md>).
+
+## W20Terminal48Back
+
+**registered-result** — Earlier actual46..49 support cuts
+
+Original capsB; independent0/80/160 offsets. Shared actual47 fifth-cell exclusion, stationary dual at46, complete conditional49-to48 predecessor set. No global B13 exclusion, census or P196 decision. Source reviewed; uncompiled.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal48Back.json](<../lean/registry.d/W20Terminal48Back.json>). **Modules:** 2. **Endpoint registrations:** 10.
+
+**Root modules:** [P196.W20ScalarT240.Terminal48Back](<../lean/P196/W20ScalarT240/Terminal48Back.lean>).
+
+**Result documentation:** [reports/W20Terminal48Back.md](<../reports/W20Terminal48Back.md>).
+
+## W20Terminal49OneBack
+
+**registered-result** — Actual moving48 obstruction for four1 target with a large fifth coefficient
+
+Original capsB, independent offsets0/80/160, actual49.take4=[10,8,6,1], actual fifth>=10, and equality10 implying the SAME actual target H49(5)=1. Existing31-row source-domain arithmetic forces an actual moving nine-tail dual at source depth6. Width5 is separately impossible by the accepted scalar tail. No51-to49 bridge, forward lower-law, independent inlet, constructor query or P196 conclusion.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal49OneBack.json](<../lean/registry.d/W20Terminal49OneBack.json>). **Modules:** 2. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.Terminal49OneBack](<../lean/P196/W20ScalarT240/Terminal49OneBack.lean>).
+
+**Result documentation:** [reports/W20Terminal49OneBack.md](<../reports/W20Terminal49OneBack.md>).
+
+## W20Terminal53B13Back
+
+**registered-result** — Complete B13 backward four-prefix bridge
+
+Original phase52.take4=[13,17,2,13] forces phase51=[6,8,11,6] and H51(4)=0. Retains BOTH phase50 fourth3/12 correlated with phase49 fourth1/H1 or6/H0. Literal partial-edge chain witnesses the earlier omitted alternative; no full cap witness. SOURCE ONLY; canonical acceptance pending.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53B13Back.json](<../lean/registry.d/W20Terminal53B13Back.json>). **Modules:** 2. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53B13Back](<../lean/P196/W20ScalarT240/Terminal53B13Back.lean>).
+
+**Result documentation:** [reports/W20Terminal53B13Back.md](<../reports/W20Terminal53B13Back.md>).
+
+## W20Terminal53B13Fifths
+
+**registered-result** — Original B13 fifth-cell predecessor restrictions
+
+Original source52 B13 fifth8/17/18. Same actual49 fourth1 has fifth10/12/13/15/17 with10 implying H5=1. Fourth6 has fifth0/2/3/5/7; the original48 moving edge removes0/2/3, leaving5/7, with5 implying H49(5)=0. The target53 consumer retains explicit third6 and fourth>=12. No global B13 exclusion. SOURCE ONLY; canonical acceptance pending.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53B13Fifths.json](<../lean/registry.d/W20Terminal53B13Fifths.json>). **Modules:** 2. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53B13Fifths](<../lean/P196/W20ScalarT240/Terminal53B13Fifths.lean>).
+
+**Result documentation:** [reports/W20Terminal53B13Fifths.md](<../reports/W20Terminal53B13Fifths.md>).
+
+## W20Terminal53B13Reduced
+
+**registered-result** — Original B13 same-row predecessor reduction
+
+Original caps at offsets0/80/160. Source52.take5 in the B13 alternatives with fifth8/17/18 forces actual49.take4=[10,8,6,6], fifth5 or7, with fifth5 implying the SAME actual highCarry at depth5 is0. The phase53 consumer retains explicit third6 和 fourth>=12. No original196 capture or cap realization is asserted. SOURCE REVIEWED ONLY; canonical compilation/replay pending.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53B13Reduced.json](<../lean/registry.d/W20Terminal53B13Reduced.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53B13Reduced](<../lean/P196/W20ScalarT240/Terminal53B13Reduced.lean>).
+
+**Result documentation:** [reports/W20Terminal53B13Reduced.md](<../reports/W20Terminal53B13Reduced.md>).
+
+## W20Terminal53C13Back
+
+**registered-result** — Shared actual history and earlier-prefix restrictions for the C13 source branch
+
+Original capsB and independent offsets0/80/160. An explicit source52 take5=[13,17,11,13,18] fixes actual51/50/49 prefixes and depth carries. Earlier48 has six necessary five-prefixes; one locally valid partial branch is excluded using the shared actual47 lower-bound endpoint, leaving five necessary cases. Source50 high0 and target51 high1 are retained without a false stationary contradiction. No forward fourth-domain law, census, full-cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53C13Back.json](<../lean/registry.d/W20Terminal53C13Back.json>). **Modules:** 2. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53C13Back](<../lean/P196/W20ScalarT240/Terminal53C13Back.lean>).
+
+**Result documentation:** [reports/W20Terminal53C13Back.md](<../reports/W20Terminal53C13Back.md>).
+
+## W20Terminal53C13Boundary
+
+**registered-result** — Actual fifth-coordinate boundary excludes the remaining C13 source
+
+Original capsB with independent offsets0/80/160. The generic moving48 inequality keeps the same actual depth5 high carry and sixth-cell low contribution. Source52 take5=[13,17,11,13,18] is excluded using width5 scalar-tail and width>=6 actual-prefix cases. With explicit target53 third6 and fourth>=12, only source52 [13,17,2,13,8/17/18] remains. No imported forward lower-bound law, new census, cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53C13Boundary.json](<../lean/registry.d/W20Terminal53C13Boundary.json>). **Modules:** 2. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53C13Boundary](<../lean/P196/W20ScalarT240/Terminal53C13Boundary.lean>).
+
+**Result documentation:** [reports/W20Terminal53C13Boundary.md](<../reports/W20Terminal53C13Boundary.md>).
+
+## W20Terminal53C4Back
+
+**registered-result** — Shared original49..52 exclusion of third-six fourth-four source branches
+
+Original capsB and independent offsets0/80/160. Source52[13,17,11,4,8/17/18] is excluded using symbolic shared51/50/49 equations and the extracted existing phase50[0,17,16,4] obstruction. An explicit target53 third6/fourth>=12 leaves two source-four prefixes; exact fourth12 leaves only two B13 source-five prefixes. No forward classification, new census, cap witness, or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53C4Back.json](<../lean/registry.d/W20Terminal53C4Back.json>). **Modules:** 2. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53C4Back](<../lean/P196/W20ScalarT240/Terminal53C4Back.lean>).
+
+**Result documentation:** [reports/W20Terminal53C4Back.md](<../reports/W20Terminal53C4Back.md>).
+
 ## W20Terminal53Caps
 
 **registered-result** — Original-cap terminal53 profiles and phase51 oddness
@@ -5142,6 +5250,18 @@ Original capsB plus an ordinary explicit phase53 second=10 or14 premise at each 
 
 **Result documentation:** [reports/W20Terminal53Discharge.md](<../reports/W20Terminal53Discharge.md>).
 
+## W20Terminal53FourteenBack
+
+**registered-result** — Whole-word backward obstruction to phase53 fourth14
+
+Original capsB and independent offsets0/80/160. Existing terminal domains and SAME actual48..52 edges force source9/low1/high0 at depth5 and target high0 at depth4, contradicting accepted MovingNineTail. Excludes3 actual phase52 five-prefixes and improves third53=6 => fourth53<=14 to <=13. Retains the valid one-edge14 counterexample. No replacement carry, pending forward premise, census or constructor change. SOURCE ONLY; compilation/replay pending. The extracted actual phase50 take4=[0,17,16,4] obstruction has no fifth-coordinate or phase53 premise; later consumers reuse this public endpoint.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53FourteenBack.json](<../lean/registry.d/W20Terminal53FourteenBack.json>). **Modules:** 2. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53FourteenBack](<../lean/P196/W20ScalarT240/Terminal53FourteenBack.lean>).
+
+**Result documentation:** [reports/W20Terminal53FourteenBack.md](<../reports/W20Terminal53FourteenBack.md>).
+
 ## W20Terminal53Predecessor
 
 **registered-result** — Actual phase52 fourth-coordinate support from joint phase53
@@ -5189,6 +5309,42 @@ Symbolic five-cell consequence of the seven terminal52 triples. Original capsB a
 **Root modules:** [P196.W20ScalarT240.Terminal53SixFourth](<../lean/P196/W20ScalarT240/Terminal53SixFourth.lean>).
 
 **Result documentation:** [reports/W20Terminal53SixFourth.md](<../reports/W20Terminal53SixFourth.md>).
+
+## W20Terminal53SixPredecessor
+
+**registered-result** — Conditional third-six predecessor refinement at the original moving52 edge
+
+The finite endpoint refines one original partial52 edge under target third6 and explicit target fourth>=12. It preserves the same q,x,y,c,dst and yields the three source triples and exact fourth/fifth alternatives. The actual lower12 adapter binds the same original source/target rows and actual depth5 suffix carry at independent offsets0/80/160. A separate actual equality14 consumer reuses the frozen finite equality classifier and records the three actual five-prefixes with the same source highCarry at depth5 equal1. No pending forward-domain theorem, new census, cap-existence assertion or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53SixPredecessor.json](<../lean/registry.d/W20Terminal53SixPredecessor.json>). **Modules:** 2. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53SixPredecessor](<../lean/P196/W20ScalarT240/Terminal53SixPredecessor.lean>).
+
+**Result documentation:** [reports/W20Terminal53SixPredecessor.md](<../reports/W20Terminal53SixPredecessor.md>).
+
+## W20Terminal53TwelveBack
+
+**registered-result** — Actual backward restrictions for phase53 third-six targets twelve and thirteen
+
+Original capsB with separate offsets0/80/160. Shared50→51→52 excludes three four-prefixes; a same-row stationary clock-one nine-tail contradiction excludes two five-prefixes. An explicit target fourth>=12 gives three source four-prefixes; exact target third6/fourth12 gives four source five-prefixes. No forward fourth-domain assumption, new census, cap-existence assertion, CNF claim or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53TwelveBack.json](<../lean/registry.d/W20Terminal53TwelveBack.json>). **Modules:** 2. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53TwelveBack](<../lean/P196/W20ScalarT240/Terminal53TwelveBack.lean>).
+
+**Result documentation:** [reports/W20Terminal53TwelveBack.md](<../reports/W20Terminal53TwelveBack.md>).
+
+## W20WidthSix
+
+**registered-result** — Original W20 caps have width at least six
+
+Original capsB alone. At width5, actual row47 outer coordinates2/3 equal the scalar-side third/penultimate pair. Existing22 terminal47 prefixes and20 phase11 pair codes are disjoint. Accepted domain theorems reused. No new graph/census or P196 verdict. Source reviewed; compilation/replay pending.
+
+**Endpoint registry:** [lean/registry.d/W20WidthSix.json](<../lean/registry.d/W20WidthSix.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.WidthSix](<../lean/P196/W20ScalarT240/WidthSix.lean>).
+
+**Result documentation:** [reports/W20WidthSix.md](<../reports/W20WidthSix.md>).
 
 ## X07FiveReturn
 

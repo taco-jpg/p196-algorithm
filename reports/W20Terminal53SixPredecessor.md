@@ -1,6 +1,6 @@
 # Conditional third-six predecessor refinement
 
-Status: PENDING CANONICAL VERIFICATION.
+Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.
 
 This package contains2 modules 和3 endpoints. It extends the frozen `Terminal53SixFourthFinite`/`Terminal53SixFourth` package without modifying either source.
 
@@ -32,3 +32,13 @@ The42 saved records described in issue481/comment8036312209 motivate this univer
 ## Limits
 
 The lower12 law is an ordinary hypothesis, not supplied by this package. No pending forward fourth-domain theorem is imported. The equality14 result does not exclude14 or infer any target high carry. Neither endpoint supplies a cap witness or identifies different laps. The frozen candidate50 tree remains unchanged, 和 P196 is not decided by these results.
+
+<!-- w20-post50-23:start -->
+
+## Changed-only canonical verification
+
+Verification: source `b1388a5bee75b4e02b317659ccc5754b7f4ddf69` against accepted50 publication `eb9eacc82540dba8743515d5a201f7d4bb8c37f7` passed the unchanged canonical verifier for23 new modules,13 groups and70 endpoints. All23 received first official replay. All50 earlier accepted keys and87 authenticated foundation objects remained unchanged; none received a new compilation or replay invocation. The original50 workflow remains recorded as a mathematical/resource pass followed by a maintenance failure, with its separate successful publication recovery retained. Unselected peer objects with earlier receipt-authenticated acceptance retain their actual missing ledger entries; no keys were invented. Twenty-one genuine previously compiled but unreplayed objects were reused; their earlier object-bound compile times were added to first replay, while failed no-object and diagnostic-only costs remain separate retained evidence. Current compile-plus-replay time was measured under one worker,6GiB virtual memory and1200 seconds per module. Historical costs remain attached to the same objects; unknown earlier cost is not reported as zero. Every registered hypothesis remains explicit. No cap witness or P196 resolution is asserted.
+
+[Canonical receipt](research/W20Post50Integration/verification.json) | [Source manifest](research/W20Post50Integration/source_manifest.json) | [Object and resource binding](research/W20Post50Integration/cache-binding.json)
+
+<!-- w20-post50-23:end -->
