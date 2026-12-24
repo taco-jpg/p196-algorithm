@@ -1,0 +1,50 @@
+name: Direct196 immutable publication artifact preservation
+on:
+  push:
+    branches: [research/direct196-a-main-publication-5c8c105226cc]
+    paths: [calculation/direct196_odd_overflow_5c8c/publication/artifact_export_request.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: direct196-a-publication-artifact-preservation-5c8c105226cc
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact artifact-only adapter
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check reviewed adapter identity
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          directory=Path("calculation/direct196_odd_overflow_5c8c/publication")
+          request=json.loads((directory/"artifact_export_request.json").read_text())
+          source=directory/"preserve_artifact_blobs.py"
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==request["exporter_sha256"]
+          PY
+      - name: Preserve only authenticated immutable blobs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ulimit -v 2097152
+          ulimit -t 300
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/preserve_artifact_blobs.py --request calculation/direct196_odd_overflow_5c8c/publication/artifact_export_request.json --out "$RUNNER_TEMP/direct196-a-immutable-export"
+      - name: Preserve original export receipts and partial progress
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-a-immutable-export-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/direct196-a-immutable-export
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
