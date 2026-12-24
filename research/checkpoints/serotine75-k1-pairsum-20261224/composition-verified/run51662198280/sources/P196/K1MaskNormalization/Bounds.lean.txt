@@ -1,0 +1,87 @@
+import P196.K1MaskNormalization.Norm
+
+/-!
+# Domain preservation for the literal K1 normalization masks
+
+These are bounds on the same bitwise formulas as `Norm.lean`. They distinguish
+pointwise inclusion (which does not require all input bits to be legal) from
+whole-mask domain preservation (which does require legal coefficient support).
+The finite-window and DFS algorithms are not modeled here.
+-/
+
+namespace P196.K1MaskNormalization
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A literal low mask has support strictly below its split position. -/
+theorem lowPart_lt (p n : Nat) : lowPart p n < 2 ^ n := by
+  simpa [lowPart, Nat.shiftLeft_eq] using Nat.mod_lt p (Nat.two_pow_pos n)
+
+/-- Dividing the bit mask by `2^n` removes its first `n` positions. -/
+theorem highPart_lt {p n k : Nat} (hp : p < 2 ^ (n + k)) :
+    highPart p n < 2 ^ k := by
+  rw [highPart, Nat.shiftRight_eq_div_pow]
+  apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos n)).2
+  simpa [Nat.pow_add, Nat.mul_comm] using hp
+
+/-- The carry-one low contribution never overflows the base digit domain. -/
+theorem shifted_lowPart_lt {b p : Nat} (hb : 1 ≤ b) :
+    lowPart p (b - 1) <<< 1 < 2 ^ b := by
+  have hlo := lowPart_lt p (b - 1)
+  have heq : b - 1 + 1 = b := by omega
+  have hp : 2 ^ b = 2 ^ (b - 1) * 2 := by
+    calc
+      2 ^ b = 2 ^ (b - 1 + 1) := congrArg (fun n : Nat => 2 ^ n) heq.symm
+      _ = 2 ^ (b - 1) * 2 := Nat.pow_succ 2 (b - 1)
+  rw [Nat.shiftLeft_eq, Nat.pow_one, hp]
+  omega
+
+/-- The result encodes zero, one, both, or neither carry; it is not a scalar. -/
+theorem carryBits_lt (lo hi : Nat) : carryBits lo hi < 2 ^ 2 := by
+  unfold carryBits
+  apply Nat.or_lt_two_pow
+  · split <;> decide
+  · split <;> decide
+
+/-- Any carry input mask yields an outgoing carry mask between zero and three. -/
+theorem normCarry_le_three (b p cm : Nat) : normCarry b p cm ≤ 3 := by
+  have h : normCarry b p cm < 2 ^ 2 := by
+    unfold normCarry
+    apply Nat.or_lt_two_pow
+    · split
+      · exact carryBits_lt _ _
+      · decide
+    · split
+      · exact carryBits_lt _ _
+      · decide
+  omega
+
+/-- Legal coefficient support is preserved as legal normalized digit support. -/
+theorem normDigits_lt {b p cm : Nat} (hb : 2 ≤ b)
+    (hp : p < 2 ^ (2 * b - 1)) : normDigits b p cm < 2 ^ b := by
+  have hp0 : p < 2 ^ (b + b) :=
+    Nat.lt_of_lt_of_le hp (Nat.pow_le_pow_right Nat.zero_lt_two (by omega))
+  have hp1 : p < 2 ^ ((b - 1) + b) := by
+    have heq : 2 * b - 1 = (b - 1) + b := by omega
+    simpa only [heq] using hp
+  unfold normDigits
+  apply Nat.or_lt_two_pow
+  · split
+    · exact Nat.or_lt_two_pow (lowPart_lt p b) (highPart_lt hp0)
+    · exact Nat.two_pow_pos b
+  · split
+    · exact Nat.or_lt_two_pow (shifted_lowPart_lt (by omega)) (highPart_lt hp1)
+    · exact Nat.two_pow_pos b
+
+/-- The two output fields retain their respective digit and carry domains. -/
+theorem norm_bounds {b p cm : Nat} (hb : 2 ≤ b)
+    (hp : p < 2 ^ (2 * b - 1)) :
+    (norm b p cm).1 < 2 ^ b ∧ (norm b p cm).2 ≤ 3 :=
+  ⟨normDigits_lt hb hp, normCarry_le_three b p cm⟩
+
+#print axioms normDigits_lt
+#print axioms normCarry_le_three
+#print axioms norm_bounds
+
+end P196.K1MaskNormalization

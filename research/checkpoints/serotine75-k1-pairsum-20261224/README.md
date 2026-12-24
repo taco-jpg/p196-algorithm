@@ -1,11 +1,25 @@
-# Original K1 sparse pairSum: verified Lean4 result
+# Serotine75: verified sparse pairSum and normalization composition
 
-All3modules 和22 imported endpoint checks passed actual run51660737673/job159689060004 at20782650bc086abb550f15dcb552bfab73c1f737. Canonical main activation remains pending. P196 remains unresolved.
+## Accepted mathematical scope
 
-The verified `pairSum_spec` states `has (pairSum a z) k ↔ ∃x y,has a x ∧ has z y ∧ k=x+y`. The literal UInt64 loop satisfies the same exact contract under `2≤b≤32` 和 both input masks below `2^b`; output is below `2^(2*b-1)`. Accumulator correspondence holds for every UInt64 accumulator. The original CTZ/clear/shift/OR algorithm is preserved. No physical-correlation, full-window, DFS-exhaustion, C++ compiler/ABI, or196-orbit theorem is inferred.
+Four modules and25 selected endpoints are accepted: ClearBit6, PairSum5, PairSumWord64 eleven, and PairSumComposition3. The original sparse CTZ/clear/shift/OR loop represents exactly the independent-mask sums. Its UInt64 accumulator corresponds exactly to the Nat accumulator for bases2..32 and legal digit masks, with no extra accumulator premise. The composition retains the same two normalization witnesses, both outgoing carries, and the next legal coefficient-support bound. A represented digit pair also survives the following normalization.
 
-Original C++ blob:e84723cbd3d0d0c4321701227a2d623895af86e6. Researcher4's paper argument 和 researcher7's accepted normalization are reused.
+Existing researcher7 Norm/Bounds/Word64 proofs are reused unchanged. Their original compilation, official replay and imported audits remain intact; Norm's original warningAsError omission is explicitly recorded. None of those existing results receives new mathematical credit here.
 
-Exact sources: `verified-sources/`. Complete original artifact17799041000: `verified/run51660737673/`,12base64parts,1721751bytes/SHA256 c579f772a87025108712e8c3de418188fbcf1513395454bf6ef241204c7726ac. Original compiler/replay/imported-audit receipts 和 raw logs retain all30 artifact members, accepted source/object identities, 和 nested prior attempts. All new successful stages exited0. Earlier accepted dependencies were never recompiled/replayed. All22 axioms are subsets of propext/Classical.choice/Quot.sound; no Mathlib or admitted proof.
+## Actual verification
 
-`attempts/` preserves all failures 和 statement-preserving repairs. Draft-only source comments describe initial preparation; later exact receipts establish acceptance. `integration/` provides the canonical registry 和 source-reviewed typed audit for owner28; catalog/preservation/main gates remain separate. `composition-dependencies/` preserves original normalization inputs, including Norm's historical omitted warningAsError qualification. The local normalization composition is the next separate target.
+The original three-module final22 run51660737673/job159689060004 verified candidate20782650bc086abb550f15dcb552bfab73c1f737. Permanent original22 evidence is in parent96589e02914e8bdf40522cdcaaf6f80d509edc0e and inherited here.
+
+Composition run51662198280/job159693919959 verified candidate3199ab9e89391b4acce2208defd40fcc676d2b80. The unchanged3118-byte source962ca1ad5edb5e21fa864574dfe7583a921fafe74f2d2d65fda9b8cb1eef78bc compiled strictly in0.41655s, passed official same-object replay in0.21616s, and passed its three-endpoint imported type/axiom audit in0.21615s. All exits are0. Produced object7444e537b5f9f4b2aa31c1d28e8bcde68ebec273fdd4474ba1d32ea042f4240d is140304bytes. All three endpoints use only propext, Classical.choice, and Quot.sound. Six accepted dependency objects were copied unchanged, with zero dependency compilation/replay.
+
+`composition-verified/run51662198280/` preserves readable actual receipts/logs, source snapshots, original dependency bindings and full job log. The full original3026092-byte artifact17799750553 is permanently encoded in21 listed base64 parts; decoded SHA2565894cfe74e81f67790fb9747deb6699b33033e32a91015a4f8f6d6111692978e. The original archive contains37 files, including exact produced objects and original provider archives. The workflow snapshot is not an archive member; its exact immutable workflow remains at3199ab9e and the full job log is separately retained. All prior failures remain in the ancestry.
+
+Independent actual review `reviews/composition_actual.json` (SHA2560e4fce69794be872549198e61353125d81ebcdd3aa3a5f22ba375d73d51fea0f) checks all37 member identities, original stage receipts, exact types, seven source/object bindings and six original dependency chains. Static controller review is separate.
+
+## Integration and continuation
+
+`verified-sources/` contains accepted source snapshots; stale source-only header comments describe preparation and do not replace the later actual receipts. `integration/` supplies the original22 registry/type-audit draft. `composition-integration/` supplies the additional one-module/three-endpoint registry and concrete accepted-evidence binding. Separate explicit type-audit drafts remain uncompiled; the actual imported audits and their printed full theorem types are preserved independently.
+
+Canonical catalog/preservation/verify gates and main activation remain with owner28. This checkpoint does not claim canonical activation, whole-window machine refinement, DFS completeness, a physical trajectory witness, or resolution of P196.
+
+Researcher75 immediately continues the exclusively delegated researcher88 Scans/Step/Horizon12-endpoint formalization. Their mathematical ownership remains88; their new gate loads only Norm/ClearBit/PairSum. The original decimal196 conjecture remains unresolved.

@@ -1,0 +1,167 @@
+import P196.K1MaskNormalization.Norm
+import P196.K1MaskNormalization.Bounds
+import Init.Data.UInt.Bitwise
+
+/-!
+# UInt64/UInt32 representation bridge for K1 normalization
+
+Literal Lean UInt64 digit operations and UInt32 carry operations for `norm` in
+`calculation/decimal_frontier/lattice_formats/agent4_mask_soundness/kinkdfs_mask.cpp`,
+commit `20e0cb35872ba24074577f4fdc81810820782273`, Git blob
+`e84723cbd3d0d0c4321701227a2d623895af86e6`.
+
+For 2 <= b <= 32, conversion of the result to Nat is exactly `Norm.lean`.
+No input-mask legality premise is required for representation correspondence.
+This verifies Lean's word model, not a C++ compiler, target ABI, or solver.
+-/
+
+namespace P196.K1MaskNormalization
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Literal low mask, including word subtraction. -/
+def lowPart64 (p : UInt64) (n : Nat) : UInt64 :=
+  p &&& (((1 : UInt64) <<< UInt64.ofNat n) - 1)
+
+def highPart64 (p : UInt64) (n : Nat) : UInt64 := p >>> UInt64.ofNat n
+
+def carryBits32 (lo hi : UInt64) : UInt32 :=
+  (if lo ≠ 0 then 1 else 0) ||| (if hi ≠ 0 then 2 else 0)
+
+/-- Literal digit-mask operations and original carry guards. -/
+def normDigits64 (b : Nat) (p : UInt64) (cm : UInt32) : UInt64 :=
+  (if cm &&& 1 ≠ 0 then lowPart64 p b ||| highPart64 p b else 0) |||
+  (if cm &&& 2 ≠ 0 then
+    (lowPart64 p (b - 1) <<< (1 : UInt64)) ||| highPart64 p (b - 1) else 0)
+
+/-- Literal outgoing carry-mask operations and original carry guards. -/
+def normCarry32 (b : Nat) (p : UInt64) (cm : UInt32) : UInt32 :=
+  (if cm &&& 1 ≠ 0 then carryBits32 (lowPart64 p b) (highPart64 p b) else 0) |||
+  (if cm &&& 2 ≠ 0 then
+    carryBits32 (lowPart64 p (b - 1)) (highPart64 p (b - 1)) else 0)
+
+def norm64 (b : Nat) (p : UInt64) (cm : UInt32) : UInt64 × UInt32 :=
+  (normDigits64 b p cm, normCarry32 b p cm)
+
+private theorem uint64_nonzero (a : UInt64) : (a ≠ 0) ↔ a.toNat ≠ 0 := by
+  constructor
+  · intro h hz
+    apply h
+    apply UInt64.toNat.inj
+    simpa only [UInt64.toNat_zero] using hz
+  · intro h hz
+    apply h
+    rw [hz, UInt64.toNat_zero]
+
+private theorem uint32_nonzero (a : UInt32) : (a ≠ 0) ↔ a.toNat ≠ 0 := by
+  constructor
+  · intro h hz
+    apply h
+    apply UInt32.toNat.inj
+    simpa only [UInt32.toNat_zero] using hz
+  · intro h hz
+    apply h
+    rw [hz, UInt32.toNat_zero]
+
+private theorem one_shift64_toNat {n : Nat} (hn : n < 64) :
+    ((1 : UInt64) <<< UInt64.ofNat n).toNat = (1 : Nat) <<< n := by
+  have hnsize : n < UInt64.size := Nat.lt_trans hn (by decide)
+  have hpow : 2 ^ n < 2 ^ 64 := Nat.pow_lt_pow_of_lt (by decide) hn
+  have hshift : (1 : Nat) <<< n < 2 ^ 64 := by
+    simpa only [Nat.shiftLeft_eq, Nat.one_mul] using hpow
+  rw [UInt64.toNat_shiftLeft, UInt64.toNat_ofNat_of_lt' hnsize,
+    Nat.mod_eq_of_lt hn]
+  change ((1 : Nat) <<< n) % 2 ^ 64 = (1 : Nat) <<< n
+  exact Nat.mod_eq_of_lt hshift
+
+/-- The mask subtraction cannot underflow for shift counts below 64. -/
+theorem lowPart64_toNat (p : UInt64) {n : Nat} (hn : n < 64) :
+    (lowPart64 p n).toNat = lowPart p.toNat n := by
+  have hge : (1 : UInt64) ≤ (1 : UInt64) <<< UInt64.ofNat n := by
+    apply UInt64.le_iff_toNat_le.mpr
+    rw [one_shift64_toNat hn]
+    change 1 ≤ (1 : Nat) <<< n
+    simpa only [Nat.shiftLeft_eq, Nat.one_mul] using Nat.two_pow_pos n
+  unfold lowPart64 lowPart
+  rw [UInt64.toNat_and, UInt64.toNat_sub_of_le _ _ hge, one_shift64_toNat hn]
+  rfl
+
+/-- Below 64, the word's masked shift count is the original count. -/
+theorem highPart64_toNat (p : UInt64) {n : Nat} (hn : n < 64) :
+    (highPart64 p n).toNat = highPart p.toNat n := by
+  have hnsize : n < UInt64.size := Nat.lt_trans hn (by decide)
+  simp only [highPart64, highPart, UInt64.toNat_shiftRight,
+    UInt64.toNat_ofNat_of_lt' hnsize, Nat.mod_eq_of_lt hn]
+
+theorem carryBits32_toNat (lo hi : UInt64) :
+    (carryBits32 lo hi).toNat = carryBits lo.toNat hi.toNat := by
+  simp only [carryBits32, carryBits, UInt32.toNat_or, apply_ite,
+    uint64_nonzero, UInt32.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
+  split <;> simp_all
+
+/-- Masking prevents data left-shift overflow for arbitrary input words. -/
+theorem lowPart64_shiftOne_toNat (p : UInt64) {b : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32) :
+    (lowPart64 p (b - 1) <<< (1 : UInt64)).toNat =
+      lowPart p.toNat (b - 1) <<< 1 := by
+  have hn : b - 1 < 64 := by omega
+  have hfit : lowPart p.toNat (b - 1) <<< 1 < 2 ^ 64 :=
+    Nat.lt_trans (shifted_lowPart_lt (by omega))
+      (Nat.pow_lt_pow_of_lt (by decide) (by omega : b < 64))
+  rw [UInt64.toNat_shiftLeft]
+  change ((lowPart64 p (b - 1)).toNat <<< 1) % 2 ^ 64 =
+    lowPart p.toNat (b - 1) <<< 1
+  rw [lowPart64_toNat p hn]
+  exact Nat.mod_eq_of_lt hfit
+
+/-- Exact representation, without an input-mask legality premise. -/
+theorem normDigits64_toNat (p : UInt64) (cm : UInt32) {b : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32) :
+    (normDigits64 b p cm).toNat = normDigits b p.toNat cm.toNat := by
+  have hb64 : b < 64 := by omega
+  have hpred64 : b - 1 < 64 := by omega
+  simp only [normDigits64, normDigits, UInt64.toNat_or, apply_ite,
+    uint32_nonzero, UInt32.toNat_and, UInt32.toNat_ofNat, UInt64.toNat_zero,
+    Nat.reducePow, Nat.reduceMod,
+    lowPart64_toNat p hb64, highPart64_toNat p hb64,
+    lowPart64_toNat p hpred64, highPart64_toNat p hpred64,
+    lowPart64_shiftOne_toNat p hb hb32]
+  split <;> simp_all
+
+/-- Carry representation equality even permits bases zero and one. -/
+theorem normCarry32_toNat (p : UInt64) (cm : UInt32) {b : Nat}
+    (hb32 : b ≤ 32) :
+    (normCarry32 b p cm).toNat = normCarry b p.toNat cm.toNat := by
+  have hb64 : b < 64 := by omega
+  have hpred64 : b - 1 < 64 := by omega
+  simp only [normCarry32, normCarry, UInt32.toNat_or, apply_ite,
+    uint32_nonzero, UInt32.toNat_and, UInt32.toNat_ofNat, UInt32.toNat_zero,
+    Nat.reducePow, Nat.reduceMod, carryBits32_toNat,
+    lowPart64_toNat p hb64, highPart64_toNat p hb64,
+    lowPart64_toNat p hpred64, highPart64_toNat p hpred64]
+  split <;> simp_all
+
+/-- Pointwise soundness transferred to the literal fixed-width operations. -/
+theorem norm64_sound (p : UInt64) (cm : UInt32) {b x c : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32) (hx : x ≤ 2 * b - 2) (hc : c ≤ 1)
+    (hp : p.toNat.testBit x = true) (hcm : cm.toNat.testBit c = true) :
+    (normDigits64 b p cm).toNat.testBit ((x + c) % b) = true ∧
+    (normCarry32 b p cm).toNat.testBit ((x + c) / b) = true := by
+  rw [normDigits64_toNat p cm hb hb32, normCarry32_toNat p cm hb32]
+  exact norm_sound hb hx hc hp hcm
+
+/-- Legal input support gives legal output domains in the fixed-width model. -/
+theorem norm64_bounds (p : UInt64) (cm : UInt32) {b : Nat}
+    (hb : 2 ≤ b) (hb32 : b ≤ 32) (hp : p.toNat < 2 ^ (2 * b - 1)) :
+    (norm64 b p cm).1.toNat < 2 ^ b ∧ (norm64 b p cm).2.toNat ≤ 3 := by
+  change (normDigits64 b p cm).toNat < 2 ^ b ∧
+    (normCarry32 b p cm).toNat ≤ 3
+  rw [normDigits64_toNat p cm hb hb32, normCarry32_toNat p cm hb32]
+  exact ⟨normDigits_lt hb hp, normCarry_le_three b p.toNat cm.toNat⟩
+
+#print axioms normDigits64_toNat
+#print axioms normCarry32_toNat
+#print axioms norm64_sound
+#print axioms norm64_bounds
+
+end P196.K1MaskNormalization
