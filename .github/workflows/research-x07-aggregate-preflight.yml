@@ -1,0 +1,45 @@
+name: X07 aggregate Python integrity preflight
+
+on:
+  push:
+    branches:
+      - research/x07-finite-aggregate-5c8c105226cc
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: x07-aggregate-preflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  python_integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run source-bound Python integrity tests only
+        run: |
+          python3 -B calculation/x07_finite_aggregate/preflight.py --out "$RUNNER_TEMP/x07-aggregate-preflight" --source-commit "${{ github.sha }}"
+      - name: Read and authenticate the pinned original accepted119 archives
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/x07_finite_aggregate/intake_accepted119.py --out "$RUNNER_TEMP/x07-aggregate-preflight/accepted119" --cache "$RUNNER_TEMP/x07-accepted119-original-zips"
+      - name: Preserve exact logs, source snapshots, original119 evidence and receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-aggregate-preflight-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/x07-aggregate-preflight
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
