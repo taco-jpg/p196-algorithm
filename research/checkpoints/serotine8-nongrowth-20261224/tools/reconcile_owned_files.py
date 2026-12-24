@@ -119,6 +119,15 @@ require(publication["registry_path"] == REGISTRY and proof_tree.get(REGISTRY) ==
         and digest(blob(source, REGISTRY)) == publication["registry_sha256"], "Registry pin changed")
 worktree_pins[REGISTRY] = publication["registry_sha256"]
 require(live.get(GATE12) == GATE12_ENTRY, "Main's distinct inherited Gate12 receipt changed")
+previous = publication.get("previous_owned_packet_commit")
+baseline = {}
+if "previous_owned_packet_commit" in publication:
+    require(isinstance(previous, str) and re.fullmatch(r"[0-9a-f]{40}", previous),
+            "Previous owned packet must be an exact commit identity")
+    require(commit(previous) == previous, "Previous owned packet is not a commit object")
+    git("merge-base", "--is-ancestor", previous, head)
+    git("merge-base", "--is-ancestor", previous, main)
+    baseline = tree(previous)
 owned = owned_sources | {REGISTRY, WORKFLOW}
 owned.update(p for p in source if p.startswith((PACKET, CHECKPOINT)))
 directories = {str(parent) for p in live for parent in PurePosixPath(p).parents}
@@ -127,7 +136,9 @@ for path in owned:
     require(str(parsed) == path and not parsed.is_absolute() and ".." not in parsed.parts
             and ".git" not in parsed.parts and not any(c in path for c in "\0\r\n\t"), "Unsafe owned path")
     require(source[path][0] in {"100644", "100755"} and source[path][1] == "blob", "Non-file owned entry")
-    require(path not in live or live[path] == source[path], "Conflicting live-main owned file: " + path)
+    require(path in live or path not in baseline, "Main deleted a baseline-owned file: " + path)
+    require(path not in live or live[path] == source[path] or live[path] == baseline.get(path),
+            "Conflicting live-main owned file: " + path)
     require(path not in directories and not any(str(p) in live for p in parsed.parents),
             "Owned file conflicts with main directory structure: " + path)
 expected = dict(live)
@@ -159,5 +170,6 @@ with env_path.open("a", encoding="utf-8") as stream:
 print(json.dumps({"status": "tree_reconciled_pending_existing_gates", "head": integrated,
                   "parents": [head, main], "owned_file_count": len(owned), "proof_source": proof,
                   "source_count": count, "endpoint_count": endpoints,
+                  "previous_owned_packet_commit": previous,
                   "gate12_blob": GATE12_ENTRY[2], "new_verification_claimed": False,
                   "remote_publication_performed": False}, sort_keys=True))
