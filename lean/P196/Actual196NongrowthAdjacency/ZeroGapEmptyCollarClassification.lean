@@ -30,18 +30,219 @@ theorem coupled_neighbours
     x ≤ E ∧ (x = 6 → E ≤ 15) ∧
       (x = 3 → E = 3 → F = 9 ∨ 15 ≤ F) := by
   rcases hbits with ⟨hpb, htb, hub, hrb, hvb, hwb, hbb, hcb, hdb⟩
-  refine ⟨by omega, ?_, ?_⟩
+  clear hx hB hG hV hpb htb hwb hbb hcb hdb
+  have hGx : G ≤ x+10 := by
+    clear hA hrb hvb ht hu hv hc hd hb hvv he hf
+    omega
+  refine ⟨?_, ?_, ?_⟩
+  · clear hA hub hrb hvb hp ht hu hg hv hd hb hvv hf hGx
+    omega
   · intro hx6
-    have hg16 : G ≤ 16 := by omega
+    have hg16 : G ≤ 16 := by
+      clear hA hub hrb hvb hp ht hu hg hv hc hd hb hvv he hf
+      omega
+    clear hA hub hrb hp ht hu hg hv hd hvv hf hGx
     omega
   · intro hx3 he3
-    have hg13 : G ≤ 13 := by omega
-    have hports : G = 9 ∧ b = 0 ∧ v = 0 := by omega
-    have hA' : A = 6 ∨ A = 15 := by omega
+    have hg13 : G ≤ 13 := by
+      clear hA hub hrb hvb hp ht hu hg hv hc hd hb hvv he hf he3
+      omega
+    have hports : G = 9 ∧ b = 0 ∧ v = 0 := by
+      clear hA hub hrb hp ht hu hg hv hd hvv hf hGx
+      omega
+    rcases hports with ⟨hg9, hb0, hv0⟩
+    have hA' : A = 6 ∨ A = 15 := by
+      clear hub hvb ht hv hc hd hb hvv he hf hGx he3 hg13 hb0 hv0
+      omega
     have hvlo : 5 ≤ V := by
+      clear hA hub hvb hg hc hd hb hvv he hf hGx hx3 he3 hg13 hg9 hb0 hv0
       rcases hA' with ha | ha <;> omega
-    have hvhi : V ≤ 9 := by omega
-    omega
+    have hvhi : V ≤ 9 := by
+      clear hA hub hrb hvb hp ht hu hg hv hc hd hb he hf hGx hx3 he3 hg13 hg9 hb0 hA' hvlo
+      omega
+    clear hA hub hrb hvb hp ht hu hg hv hb hvv he hGx hx3 he3 hg13 hA'
+    by_cases hV9 : V = 9
+    · left
+      omega
+    · right
+      omega
+
+private theorem scalar_emission_mod (v a b y : Nat)
+    (h : y + 10*((v+a)/10 + (v+b)/10) = 2*v+a+b) :
+    y = (v+a)%10 + (v+b)%10 := by
+  omega
+
+/-- Only 72 marker/bit instances; no neighbour variables occur here. -/
+private theorem marker_ports_finite :
+    ∀ x : Fin 9, ∀ alpha beta gamma : Fin 2,
+      let H := 2*x.val+1+alpha.val
+      let K := H%10+(H+beta.val)%10
+      K%10+(K+gamma.val)%10 ≤ 9 →
+        (x.val = 3 → alpha.val = 0 ∧ beta.val = 0) ∧
+        (x.val = 6 → alpha.val = 1 ∧ beta.val = 1 ∧ gamma.val = 1) ∧
+        (x.val = 8 → alpha.val = 0 ∧ beta.val = 0) := by
+  decide
+
+private theorem marker_ports_small
+    (x H K M alpha beta gamma : Nat)
+    (hx : x ≤ 8) (ha : alpha ≤ 1) (hb : beta ≤ 1) (hc : gamma ≤ 1)
+    (hH : H = 2*x+1+alpha)
+    (hK : K+10*(H/10+(H+beta)/10) = 2*H+beta)
+    (hM : M+10*(K/10+(K+gamma)/10) = 2*K+gamma)
+    (hm : M ≤ 9) :
+    (x = 3 → alpha = 0 ∧ beta = 0) ∧
+      (x = 6 → alpha = 1 ∧ beta = 1 ∧ gamma = 1) ∧
+      (x = 8 → alpha = 0 ∧ beta = 0) := by
+  have hk : K = H%10+(H+beta)%10 := by
+    simpa only [Nat.add_zero] using scalar_emission_mod H 0 beta K
+      (by simpa only [Nat.add_zero] using hK)
+  have hm' : M = K%10+(K+gamma)%10 := by
+    simpa only [Nat.add_zero] using scalar_emission_mod K 0 gamma M
+      (by simpa only [Nat.add_zero] using hM)
+  have ht := marker_ports_finite
+    ⟨x, Nat.lt_succ_iff.mpr hx⟩ ⟨alpha, Nat.lt_succ_iff.mpr ha⟩
+    ⟨beta, Nat.lt_succ_iff.mpr hb⟩ ⟨gamma, Nat.lt_succ_iff.mpr hc⟩
+  dsimp only at ht
+  simp only [← hH, ← hk, ← hm'] at ht
+  exact ht hm
+
+private theorem zero_ports_neighbour_bound
+    (E H6 a0 delta epsilon : Nat)
+    (ha0 : a0 = E/10)
+    (ha : (E+delta)/10 = 0)
+    (hb : (H6+epsilon)/10 = 0)
+    (hH6 : H6+10*a0 = 2*E+delta) :
+    E ≤ 4 := by
+  omega
+
+/-- Forty bounded cases for the next column after marker 3. -/
+private theorem marker_three_neighbour_finite :
+    ∀ E : Fin 5, ∀ delta epsilon zeta : Fin 2,
+      let H6 := 2*E.val+delta.val
+      let K6 := 2*H6+epsilon.val
+      3 ≤ E.val →
+      (H6+epsilon.val)/10 = 0 →
+      (K6+1)%10+(K6+zeta.val)%10 ≤ 9 →
+        E.val = 3 ∧ (K6+1)/10 = 1 ∧
+          (delta.val = 1 → epsilon.val = 0 ∧ zeta.val = 0) := by
+  decide
+
+private theorem zero_quotient_lt_left (a b : Nat)
+    (h : (a+b)/10 = 0) : a < 10 := by
+  omega
+
+private theorem marker_three_neighbour_small
+    (E H6 K6 M6 a0 b1 c1 delta epsilon gamma zeta : Nat)
+    (hElo : 3 ≤ E) (hEhi : E ≤ 4)
+    (hd : delta ≤ 1) (he : epsilon ≤ 1) (hz : zeta ≤ 1)
+    (ha0 : a0 = E/10)
+    (hH6 : H6+10*a0 = 2*E+delta)
+    (hbeta : (H6+epsilon)/10 = 0)
+    (hb1 : b1 = H6/10)
+    (hK6 : K6+10*b1 = 2*H6+epsilon)
+    (hc1 : c1 = (K6+1)/10)
+    (hgamma : gamma = (K6+zeta)/10)
+    (hM6 : M6+10*(c1+gamma) = 2*K6+1+zeta)
+    (hsmall : M6 ≤ 9) :
+    E = 3 ∧ a0 = 0 ∧ b1 = 0 ∧ c1 = 1 ∧
+      (delta = 1 → epsilon = 0 ∧ zeta = 0) := by
+  have ha00 : a0 = 0 :=
+    ha0.trans (Nat.div_eq_of_lt (Nat.lt_of_le_of_lt hEhi (by decide)))
+  have hH : H6 = 2*E+delta := by
+    simpa only [ha00, Nat.mul_zero, Nat.add_zero] using hH6
+  have hHlt : H6 < 10 := zero_quotient_lt_left H6 epsilon hbeta
+  have hb10 : b1 = 0 := hb1.trans (Nat.div_eq_of_lt hHlt)
+  have hK : K6 = 2*(2*E+delta)+epsilon := by
+    simpa only [hb10, Nat.mul_zero, Nat.add_zero, hH] using hK6
+  have hM : M6 = (K6+1)%10+(K6+zeta)%10 :=
+    scalar_emission_mod K6 1 zeta M6
+      (by simpa only [hc1, hgamma] using hM6)
+  have ht := marker_three_neighbour_finite
+    ⟨E, Nat.lt_succ_iff.mpr hEhi⟩ ⟨delta, Nat.lt_succ_iff.mpr hd⟩
+    ⟨epsilon, Nat.lt_succ_iff.mpr he⟩ ⟨zeta, Nat.lt_succ_iff.mpr hz⟩
+  dsimp only at ht
+  have hh := ht hElo
+    (by simpa only [hH] using hbeta)
+    (by simpa only [← hK, ← hM] using hsmall)
+  have hc11 : c1 = 1 :=
+    hc1.trans (by simpa only [hK] using hh.2.1)
+  exact ⟨hh.1, ha00, hb10, hc11, hh.2.2⟩
+
+/-- The two possible physical next-column ranges for marker 3. -/
+private theorem marker_three_tail_finite :
+    ∀ F : Fin 19, ∀ eta theta iota : Fin 2,
+      let H7 := F.val%10+(F.val+eta.val)%10
+      let K7 := H7%10+(H7+theta.val)%10
+      (F.val = 9 ∨ 15 ≤ F.val) →
+      ((F.val+eta.val)/10 = 1 →
+        (H7+theta.val)/10 = 0 ∧ (K7+iota.val)/10 = 0) →
+      (K7+1)%10+(K7+iota.val)%10 ≤ 9 →
+      False := by
+  decide
+
+private theorem marker_three_tail_small
+    (F H7 K7 M7 a1 b2 c2 delta eta epsilon theta zeta iota : Nat)
+    (hF : F ≤ 18) (heta : eta ≤ 1) (htheta : theta ≤ 1) (hiota : iota ≤ 1)
+    (ha1 : a1 = F/10) (hdelta : delta = (F+eta)/10)
+    (hH7 : H7+10*(a1+delta) = 2*F+eta)
+    (hb2 : b2 = H7/10) (hepsilon : epsilon = (H7+theta)/10)
+    (hK7 : K7+10*(b2+epsilon) = 2*H7+theta)
+    (hc2 : c2 = (K7+1)/10) (hzeta : zeta = (K7+iota)/10)
+    (hM7 : M7+10*(c2+zeta) = 2*K7+1+iota)
+    (hnext : F = 9 ∨ 15 ≤ F)
+    (hports : delta = 1 → epsilon = 0 ∧ zeta = 0)
+    (hsmall : M7 ≤ 9) : False := by
+  have hH : H7 = F%10+(F+eta)%10 := by
+    simpa only [Nat.add_zero] using scalar_emission_mod F 0 eta H7
+      (by simpa only [ha1, hdelta, Nat.add_zero] using hH7)
+  have hK : K7 = H7%10+(H7+theta)%10 := by
+    simpa only [Nat.add_zero] using scalar_emission_mod H7 0 theta K7
+      (by simpa only [hb2, hepsilon, Nat.add_zero] using hK7)
+  have hM : M7 = (K7+1)%10+(K7+iota)%10 :=
+    scalar_emission_mod K7 1 iota M7
+      (by simpa only [hc2, hzeta] using hM7)
+  have ht := marker_three_tail_finite
+    ⟨F, Nat.lt_succ_iff.mpr hF⟩ ⟨eta, Nat.lt_succ_iff.mpr heta⟩
+    ⟨theta, Nat.lt_succ_iff.mpr htheta⟩ ⟨iota, Nat.lt_succ_iff.mpr hiota⟩
+  dsimp only at ht
+  simp only [← hH, ← hK, ← hM] at ht
+  apply ht hnext
+  · intro hd
+    have hh := hports (hdelta.trans hd)
+    exact ⟨hepsilon.symm.trans hh.1, hzeta.symm.trans hh.2⟩
+  · exact hsmall
+
+/-- A marker-6 continuation would need E above the physical bound 15. -/
+private theorem marker_six_neighbour_finite :
+    ∀ E : Fin 16, ∀ delta epsilon zeta : Fin 2,
+      let H6 := E.val%10+(E.val+delta.val)%10
+      let K6 := (H6+1)%10+(H6+epsilon.val)%10
+      (E.val+delta.val)/10 = 1 →
+      (H6+epsilon.val)/10 = 1 →
+      (K6+zeta.val)/10 = 1 →
+      False := by
+  decide
+
+private theorem marker_six_neighbour_small
+    (E H6 K6 a0 b1 delta epsilon zeta : Nat)
+    (hE : E ≤ 15) (hd : delta ≤ 1) (he : epsilon ≤ 1) (hz : zeta ≤ 1)
+    (ha0 : a0 = E/10) (halpha : (E+delta)/10 = 1)
+    (hH6 : H6+10*(a0+1) = 2*E+delta)
+    (hb1 : b1 = (H6+1)/10) (hbeta : (H6+epsilon)/10 = 1)
+    (hK6 : K6+10*(b1+1) = 2*H6+1+epsilon)
+    (hgamma : (K6+zeta)/10 = 1) : False := by
+  have hH : H6 = E%10+(E+delta)%10 := by
+    simpa only [Nat.add_zero] using scalar_emission_mod E 0 delta H6
+      (by simpa only [ha0, halpha, Nat.add_zero] using hH6)
+  have hK : K6 = (H6+1)%10+(H6+epsilon)%10 :=
+    scalar_emission_mod H6 1 epsilon K6
+      (by simpa only [hb1, hbeta] using hK6)
+  have ht := marker_six_neighbour_finite
+    ⟨E, Nat.lt_succ_iff.mpr hE⟩ ⟨delta, Nat.lt_succ_iff.mpr hd⟩
+    ⟨epsilon, Nat.lt_succ_iff.mpr he⟩ ⟨zeta, Nat.lt_succ_iff.mpr hz⟩
+  dsimp only at ht
+  simp only [← hH, ← hK] at ht
+  exact ht halpha hbeta hgamma
 
 theorem three_low_columns_exclude
     (x E F H H6 H7 K K6 K7 M M6 M7 : Nat)
@@ -77,23 +278,58 @@ theorem three_low_columns_exclude
     hemM, hemM6, hemM7⟩
   rcases hsmall with ⟨hm, hm6, hm7⟩
   rcases hphysical with ⟨hlo, hupper, hnext⟩
+  have hp := marker_ports_small x H K M alpha beta gamma
+    hx halpha hbeta hgamma hemH
+    (by simpa only [hfb0] using hemK)
+    (by simpa only [hfc0] using hemM) hm
   refine ⟨?_, ?_, ?_⟩
   · intro hx3
-    have hports : alpha = 0 ∧ beta = 0 := by omega
-    have he3 : E = 3 := by omega
-    have hf := hnext hx3 he3
-    rcases hf with hf | hf
-    · have heta' : eta = 0 ∨ eta = 1 := by omega
-      rcases heta' with he0 | he1 <;> omega
-    · omega
+    obtain ⟨ha, hb⟩ := hp.1 hx3
+    have hH : H = 7 := by simpa only [hx3, ha] using hemH
+    have hb00 : b0 = 0 := by simpa only [hH] using hfb0
+    have hK : K = 14 := by simpa only [hb00, hH, hb] using hemK
+    have hc01 : c0 = 1 := by simpa only [hK] using hfc0
+    have hE4 := zero_ports_neighbour_bound E H6 a0 delta epsilon hfa0
+      (by simpa only [ha] using hba.symm)
+      (by simpa only [hb] using hbb.symm)
+      (by simpa only [ha, Nat.add_zero] using hemH6)
+    obtain ⟨he3, ha00, hb10, hc11, htail⟩ :=
+      marker_three_neighbour_small E H6 K6 M6 a0 b1 c1 delta epsilon gamma zeta
+        (by simpa only [hx3] using hlo) hE4 hdelta hepsilon hzeta hfa0
+        (by simpa only [ha, Nat.add_zero] using hemH6)
+        (by simpa only [hb] using hbb.symm)
+        (by simpa only [hb00, Nat.add_zero] using hfb1)
+        (by simpa only [hb, hb00, Nat.add_zero] using hemK6)
+        (by simpa only [hc01] using hfc1) hbg
+        (by simpa only [hc01] using hemM6) hm6
+    exact marker_three_tail_small F H7 K7 M7 a1 b2 c2
+      delta eta epsilon theta zeta iota hF heta htheta hiota
+      (by simpa only [ha00, Nat.add_zero] using hfa1) hbd
+      (by simpa only [ha00, Nat.add_zero] using hemH7)
+      (by simpa only [hb10, Nat.add_zero] using hfb2) hbe
+      (by simpa only [hb10, Nat.add_zero] using hemK7)
+      (by simpa only [hc11] using hfc2) hbz
+      (by simpa only [hc11] using hemM7) (hnext hx3 he3) htail hm7
   · intro hx6
-    have hports : alpha = 1 ∧ beta = 1 ∧ gamma = 1 := by omega
-    have he15 := hupper hx6
-    by_cases he10 : E < 10 <;> omega
+    obtain ⟨ha, hb, hc⟩ := hp.2.1 hx6
+    have hH : H = 14 := by simpa only [hx6, ha] using hemH
+    have hb01 : b0 = 1 := by simpa only [hH] using hfb0
+    exact marker_six_neighbour_small E H6 K6 a0 b1 delta epsilon zeta
+      (hupper hx6) hdelta hepsilon hzeta hfa0
+      (by simpa only [ha] using hba.symm)
+      (by simpa only [ha] using hemH6)
+      (by simpa only [hb01] using hfb1)
+      (by simpa only [hb] using hbb.symm)
+      (by simpa only [hb, hb01] using hemK6)
+      (by simpa only [hc] using hbg.symm)
   · intro hx8
-    have hports : alpha = 0 ∧ beta = 0 := by omega
-    have he4 : E ≤ 4 := by omega
-    omega
+    obtain ⟨ha, hb⟩ := hp.2.2 hx8
+    have hE4 := zero_ports_neighbour_bound E H6 a0 delta epsilon hfa0
+      (by simpa only [ha] using hba.symm)
+      (by simpa only [hb] using hbb.symm)
+      (by simpa only [ha, Nat.add_zero] using hemH6)
+    have hE8 : 8 ≤ E := by simpa only [hx8] using hlo
+    exact (by decide : ¬ (8 ≤ 4)) (hE8.trans hE4)
 
 /-- Decode the accepted prefix on the original physical state construction. -/
 private theorem actual_tail_low_ports
