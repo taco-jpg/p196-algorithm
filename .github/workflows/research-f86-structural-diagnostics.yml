@@ -1,0 +1,60 @@
+name: f86 structural failed-leaf diagnostics
+on:
+  pull_request:
+    branches: [research/f86-cap-structural-20261224]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-structural-diagnostics
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.head_ref == 'research/f86-structural-diagnostics-20261224' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify original artifact and restore exact failed source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/f86-structural-diagnostics-20261224/recover.py prepare
+      - name: Restore only the authentic failed-run cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-b127200f5a514246b5cafce7438839c5678e551f-51583090698-1
+          fail-on-cache-miss: true
+      - name: Preserve original cached diagnostics before any build
+        id: inspect
+        env:
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          RESTORED_CACHE_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+        run: python3 "$RUNNER_TEMP/f86-structural-diagnostics/control/recover.py" inspect
+      - name: Install the unchanged pinned toolchain only if logs are missing
+        if: steps.inspect.outputs.needs_build == 'true'
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Reproduce only missing failed-leaf diagnostics without truncation
+        if: steps.inspect.outputs.needs_build == 'true'
+        env:
+          LEAN_NUM_THREADS: "1"
+        run: python3 "$RUNNER_TEMP/f86-structural-diagnostics/control/recover.py" reproduce
+      - name: Bind diagnostic evidence and unchanged sources
+        run: python3 "$RUNNER_TEMP/f86-structural-diagnostics/control/recover.py" finish
+      - name: Preserve complete diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-structural-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-structural-diagnostics/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
