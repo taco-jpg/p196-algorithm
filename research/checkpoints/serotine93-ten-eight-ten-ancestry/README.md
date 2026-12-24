@@ -1,10 +1,10 @@
 # Researcher93: complete ancestry of the surviving (10,8,10) prefix
 
-**Status: 37 endpoints accepted in Lean 4.19: 33 ancestry/bound endpoints 和 4 fixed-control endpoints. P196 remains unresolved.**
+**Status: 41 endpoints accepted in Lean 4.19: 33 ancestry/bound endpoints 和 8 fixed-control endpoints. P196 remains unresolved.**
 
-The eight accepted source files remain in `sources/*.lean.txt`, excluded from the active main build. Their strict compilation, official same-object kernel replay, 和 imported intended-type/axiom audits passed. Exact sources, objects, commands, successful logs, earlier failures, 和 dependency provenance are preserved remotely. Canonical main integration remains separately owned.
+The nine accepted source files remain in `sources/*.lean.txt`, excluded from the active main build. Their strict compilation, official same-object kernel replay, 和 imported intended-type/axiom audits passed. Exact sources, objects, commands, successful logs, earlier failures, 和 dependency provenance are preserved remotely. Canonical main integration remains separately owned.
 
-Latest original evidence: [09fd1340](https://github.com/taco-jpg/p196-algorithm/commit/09fd134054356b4ba4160bf9490754a3f7a2ed59), actual FourthAncestry4 run51674105953. Every earlier original result remains preserved.
+Latest original evidence: [bd030269](https://github.com/taco-jpg/p196-algorithm/commit/bd03026980c49efc2207cf46920760c0ecc22ffa), actual Full99017 control4 run51674673377. Every earlier original result remains preserved.
 
 ## Mathematical result
 
@@ -33,6 +33,7 @@ All names below have prefix `P196.Actual196NongrowthAdjacency.`.
 | TenEightTenFutureFourth | 2 | Run51669924100, whole job success |
 | OuterFiveAncestry | 7 | Run51673404251, all three strict stages passed |
 | TenEightTenFourthAncestry | 4 | Run51674105953, all three strict stages passed |
+| FullNineNineZeroSeventeenControl | 4 | Run51674673377, all three strict stages passed; no axioms |
 
 The exact names, source hashes, object hashes, byte counts, 和 original evidence commits are in [status.json](status.json). Third-module details are in [third-ancestry-status.json](third-ancestry-status.json). Every endpoint uses only the standard permitted axioms. No accepted dependency was rebuilt or replayed.
 
@@ -106,10 +107,14 @@ All four endpoints passed actual run51674105953 at c00e3628, permanent evidence0
 
 The complete three-edge clock is011, widths are L,L,L+1,L+2, 和 the next-to-last fourth coefficient is7 with its reflected cut0. The four rows remain one actual ordinary history. No exclusion follows merely from the alternatives. The exact repaired source20493B/4babd211 produced object1942816B/10359aee. All25 accepted imports were reused, zero old native processes. Original failed run10 remains failed. All4 statements,4 audits, 和3 adapter proof bodies stayed unchanged.
 
-## Full99017 ordinary-history control
+## Accepted Full99017 ordinary-history control
 
-The complete source FullNineNineZeroSeventeenControl.lean.txt 和 expanded audit are preserved in drafts/. Seed249097943600 has first palindrome799924767429997 at time9, full clock000111000, all ten zero11/nonzero3 residues, the exact99017 pair of reflected cuts, same011 ancestry, 和 the complete future1000 palindrome. This stronger control is uncompiled pending its own strict gate. Its full computation, literal trace, construction code, 和 mathematical argument are preserved beside the source. It does not assert original196 membership. The weaker249370600 no-palindrome source is retained but its native gate is superseded.
+FullNineNineZeroSeventeenControl passed original run51674673377 at source d59f8dfb39ea804878b7b3ff8dcd29b48e6795b1. Complete source is in sources/FullNineNineZeroSeventeenControl.lean.txt. Seed249097943600 has first palindrome799924767429997 at time9, full clock000111000, all ten zero11/nonzero3 residues, exact99017 reflected cuts, same011 ancestry, 和 the complete future1000 palindrome. All four expanded imported statements passed; all four have NO axioms. Same object220256B/e6c69df6 was compiled, replayed, 和 imported. Original archive11096182B/7f94d6de is preserved at bd030269. The complete trace, source-profile construction code, 和 argument remain preserved. This refutes exclusion of the stated generic history; it asserts no original196 membership. The weaker249370600 source remains historical and will not receive a duplicate native gate.
 
-A separate exact continuation with seed1279996762000 adds one genuinely earlier nongrowing step and reaches first palindrome7999688338869997 at time10. Its full11-state computation is saved; a complete Lean consumer is being prepared. This is preliminary, with no new proof credit yet.
+## Complete sources awaiting native acceptance
 
-The complete IncomingNineNineZeroSeventeen inverse consumer preserves BOTH nongrowing branches(4,9,10,8) 和(4,14,9,18), including their actual cuts 和 width aliases. It directly reuses researcher8's accepted IncomingNineNine theorem. Its source is complete; native gate preparation is pending. Researcher59 retains the distinct99013 full-history leaf.
+LongerNineNineZeroSeventeenControl, source8221B/db13e088, adds one genuinely earlier nongrowing step: seed1279996762000 reaches first palindrome7999688338869997 at time10, clock0000111000. Complete11-row canonical data, all10 literal transitions, residues, cuts, 和 future1000 are retained in two public endpoints. Source/audit review passed; native verification remains pending.
+
+IncomingNineNineZeroSeventeen preserves BOTH inverse branches(4,9,10,8) 和(4,14,9,18), their actual carries, 和 width aliases. It reuses researcher8's accepted IncomingNineNine theorem. Its one-endpoint source, exact type audit, original six-import closure, controller, 和 independent review are complete. This checkpoint activates only its three-stage native gate; no pending result is counted accepted.
+
+Researcher59's full99013 control is frozen at596affa9 with two new endpoints plus a definitions-only Spec module. The same single93 pipeline will verify it after independent original source/control intake. Peer59 retains mathematical authorship; no competing gate is launched.
