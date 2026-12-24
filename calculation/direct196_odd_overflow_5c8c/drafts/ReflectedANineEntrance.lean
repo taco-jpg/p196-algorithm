@@ -23,16 +23,19 @@ private theorem first_three_run (a b c : Nat) (xs : List Nat)
     ⟨⟨p3,t3⟩,⟨hp2,he2⟩,_⟩⟩⟩ := h
   cases t1 <;> simp only [TargetEdge] at he0
   cases t2 <;> simp only [TargetEdge] at he1
-  cases t3 <;> simp only [TargetEdge] at he2
-  rename_i s
-  have hleft : ZeroGapBFull.Edge ZeroGapBSecond.State.s00
-      (Agent107.FoldedTransducer.emit p2 c p3.high) s.1 := he2.1
-  have hout : Agent107.FoldedTransducer.emit p2 c p3.high = 4 := by
-    simp only [ZeroGapBFull.Edge, ZeroGapBSecond.edges,
-      List.mem_singleton, Prod.mk.injEq] at hleft
-    exact hleft.1
-  exact AOddSourcePrefix.three_transition_prefix a b c p1 p2 p3
-    hp0 hp1 hp2 he0 he1 hout
+  cases t3 with
+  | start => exact False.elim he2
+  | second => exact False.elim he2
+  | empty => exact False.elim he2
+  | middle s =>
+      have hleft : ZeroGapBFull.Edge ZeroGapBSecond.State.s00
+          (Agent107.FoldedTransducer.emit p2 c p3.high) s.1 := he2.1
+      have hout : Agent107.FoldedTransducer.emit p2 c p3.high = 4 := by
+        simp only [ZeroGapBFull.Edge, ZeroGapBSecond.edges,
+          List.mem_singleton, Prod.mk.injEq] at hleft
+        exact hleft.1
+      exact AOddSourcePrefix.three_transition_prefix a b c p1 p2 p3
+        hp0 hp1 hp2 he0 he1 hout
 
 private theorem input_three (q : Nat → Nat) (k : Nat) (hk : 3 ≤ k) :
     (List.ofFn (fun i : Fin k => q i.val)).take 3 = [q 0,q 1,q 2] := by

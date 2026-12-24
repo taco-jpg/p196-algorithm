@@ -84,7 +84,7 @@ theorem actual_one_sixteen_impossible (t L : Nat) (d : Nat → Nat)
   let q := columnSum e K
   change nextWidth q K = L at hW
   have ha : Admissible K q := canonical_admissible _ _ _ he
-  have hmax := nextWidth_le_succ q K
+  have hmax := Agent124.PrefixK.nextWidth_le_succ q K
   have hK : 2 ≤ K := by omega
   have he0 : nextColumns q K 0 = 1 := (hcols 0 (by omega)).trans hzero
   have he1 : nextColumns q K 1 = 16 := (hcols 1 (by omega)).trans hone
@@ -103,7 +103,7 @@ theorem actual_three_thirteen_impossible (t L : Nat) (d : Nat → Nat)
   let q := columnSum e K
   change nextWidth q K = L at hW
   have ha : Admissible K q := canonical_admissible _ _ _ he
-  have hmax := nextWidth_le_succ q K
+  have hmax := Agent124.PrefixK.nextWidth_le_succ q K
   have hK : 2 ≤ K := by omega
   have he0 : nextColumns q K 0 = 3 := (hcols 0 (by omega)).trans hzero
   have he1 : nextColumns q K 1 = 13 := (hcols 1 (by omega)).trans hone
@@ -159,8 +159,9 @@ theorem canonical_sevens_incoming_overflow (t K L : Nat)
     have he1 : nextColumns q K 1 = 7 := (hcols 1 (by omega)).trans hone
     have honecarry := actual_sevens_successor_overflow t K f ht (by omega)
       hsource he0 he1
-    omega
-  · have hb := DecimalDigits.carry_bounded q K ha.2.2.1 K (Nat.le_refl K)
+    exact honecarry
+  · change DecimalDigits.carry q K = 1
+    have hb := DecimalDigits.carry_bounded q K ha.2.2.1 K (Nat.le_refl K)
     omega
 
 #print axioms nongrowth_sevens_source
