@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     env:
-      MANIFEST_SHA: 8d45eb3d275e53adf8bd60b861b814f4f7082d1d99eca47acfcfce4a5f56768a
+      MANIFEST_SHA: c92fd5ce24475a1ef4d8794e26c3405206eea353b052e2e0f8c9bc1473fb15d4
       LEAN_NUM_THREADS: '1'
     steps:
       - name: Initialize evidence paths
@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -E - <<'PY' 2>&1 | tee "$OUT/control-preflight.log"
-          import hashlib,json,os,pathlib
+          import hashlib,json,os,pathlib,shutil
           h=pathlib.Path(os.environ['CONTROLS'])
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
           assert os.environ['GITHUB_REPOSITORY']=='taco-jpg/p196-algorithm'
@@ -66,6 +66,14 @@ jobs:
           for item in c['recovered_evidence']:
               f=h/'recovered_evidence'/item['name']
               assert sha(f)==item['sha256'] and f.stat().st_size==item['bytes'],item['name']
+          for item in c['prior_attempt_files']:
+              f=h/item['path']
+              assert sha(f)==item['sha256'] and f.stat().st_size==item['bytes'],item['path']
+              dest=pathlib.Path(os.environ['OUT'])/item['path']
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(f,dest)
+          assert sha(h/'runtime_repair.json')==c['runtime_repair_sha256']
+          shutil.copyfile(h/'runtime_repair.json',pathlib.Path(os.environ['OUT'])/'runtime_repair.json')
           print(json.dumps({'status':'pins_match','manifest_sha256':sha(h/'manifest.json'),'controller_sha256':sha(h/'controller.py'),'new_targets':1,'new_endpoints':4}))
           PY
 
@@ -121,11 +129,18 @@ jobs:
         run: |
           set -euo pipefail
           python3 -E - <<'PY'
-          import os,pathlib
+          import json,os,pathlib
           root=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine77-tailbridge'
           for p in sorted(root.glob('*.json')):
               if p.name not in ['manifest.json','original_prefix_plan.json']:
                   print('\nACTUAL RECEIPT '+p.name+'\n'+p.read_text(),flush=True)
+          for label in ['official-checker-bootstrap','strict-compile','official-same-object-replay','imported-types-and-axioms']:
+              receipt=root/(label+'.json')
+              if receipt.exists() and not json.loads(receipt.read_text()).get('passed',False):
+                  log=root/(label+'.log')
+                  if log.exists():
+                      print('\nFIRST FAILED NATIVE STAGE LOG '+log.name+'\n'+log.read_text(errors='replace'),flush=True)
+                  break
           PY
 
       - name: Preserve evidence on success or failure

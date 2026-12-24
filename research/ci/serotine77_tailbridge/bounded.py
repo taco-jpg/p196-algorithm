@@ -23,7 +23,7 @@ def run(label, argv, out, cwd, env, wall=1200):
     def limits():
         os.sched_setaffinity(0, {cpu})
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-        resource.setrlimit(resource.RLIMIT_AS, (2 * 1024**3, 2 * 1024**3))
+        resource.setrlimit(resource.RLIMIT_AS, (4 * 1024**3, 4 * 1024**3))
         resource.setrlimit(resource.RLIMIT_CPU, (1200, 1200))
         resource.setrlimit(resource.RLIMIT_STACK, (64 * 1024**2, 64 * 1024**2))
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -32,7 +32,7 @@ def run(label, argv, out, cwd, env, wall=1200):
     child = None
     result = {'status': 'running', 'label': label, 'command': argv, 'cwd': str(cwd),
         'exit_code': None, 'wall_timeout': False, 'passed': False,
-        'cpu_affinity': [cpu], 'address_space_bytes': 2 * 1024**3,
+        'cpu_affinity': [cpu], 'address_space_bytes': 4 * 1024**3,
         'cpu_seconds_limit': 1200, 'wall_seconds_limit': wall,
         'stack_bytes': 64 * 1024**2, 'LEAN_NUM_THREADS': '1',
         'LEAN_PATH': env.get('LEAN_PATH'), 'log': log.name}

@@ -38,7 +38,7 @@ def control(expected):
  assert p['target_order']==[MODULE] and len(p['accepted_modules'])==88 and not p['pending_dependencies']
  assert c['endpoints']==p['targets'][MODULE]['endpoints'] and len(c['endpoints'])==4
  assert p['targets'][MODULE]['source_sha256']==SOURCE_SHA
- assert c['limits']=={'address_space_bytes':2147483648,'cpu_seconds':1200,'wall_seconds':1200,'cpu_count':1,'threads':1}
+ assert c['limits']=={'address_space_bytes':4294967296,'cpu_seconds':1200,'wall_seconds':1200,'cpu_count':1,'threads':1}
  visited=set();pending=list(p['targets'][MODULE]['imports'])
  while pending:
   name=pending.pop()
