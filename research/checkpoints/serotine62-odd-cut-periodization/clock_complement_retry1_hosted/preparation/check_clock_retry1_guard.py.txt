@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Python-only guard checks against stubbed API data; no controller construction or native action."""
+import copy, hashlib, importlib.util, json, os, sys
+from pathlib import Path
+ROOT=Path('/workspace/scratch/6c01021eb5e1')
+PACKET=ROOT/'clock_complement_retry1_hosted'
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(PACKET))
+spec=importlib.util.spec_from_file_location('clock_retry_control',PACKET/'controller.py')
+module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+pins=json.loads((PACKET/'pins.json').read_bytes())
+controller_sha=hashlib.sha256((PACKET/'controller.py').read_bytes()).hexdigest()
+assert controller_sha=='523921df34e4f3582607893b13ae83175948a2a5229d47f97075afab2ccca18d'
+current=999000000001
+old={'id':51677682805,'head_sha':module.PRIOR_FAILED_HEAD,'run_attempt':1,
+     'status':'completed','conclusion':'failure','head_branch':pins['publisher_branch'],
+     'path':'.github/workflows/'+pins['workflow_file'],'workflow_id':123456}
+active={**old,'id':current,'head_sha':'1'*40,'status':'in_progress','conclusion':None}
+environment={'GITHUB_ACTIONS':'true','GITHUB_RUN_ATTEMPT':'1','GITHUB_REF_NAME':pins['publisher_branch'],
+             'GITHUB_RUN_ID':str(current),'GITHUB_SHA':'1'*40}
+saved={k:os.environ.get(k) for k in environment}
+os.environ.update(environment)
+cases=[]
+def exercise(name,*,held=False,listing=None,prior_record=None,env_delta=None,expected='HOLD'):
+    gate=object.__new__(module.ClockComplementGate)
+    gate.p=copy.deepcopy(pins);gate.p['preparation_hold']=held
+    gate.p['release_reference']='https://github.com/taco-jpg/p196-algorithm/issues/1'
+    gate.report={'reviewed_prior_failure':{'retry_release_authorized':False}}
+    calls=[];saved_reports=[]
+    def api(path):
+        calls.append(path)
+        if path.startswith('/actions/workflows/'):
+            return copy.deepcopy(listing if listing is not None else {'total_count':2,'workflow_runs':[active,old]})
+        if path=='/actions/runs/'+str(module.PRIOR_FAILED_RUN):
+            return copy.deepcopy(prior_record if prior_record is not None else old)
+        raise AssertionError('No real API or unexpected route is allowed')
+    gate.api=api
+    gate.save=lambda:saved_reports.append(copy.deepcopy(gate.report))
+    before={k:os.environ.get(k) for k in (env_delta or {})}
+    if env_delta:os.environ.update(env_delta)
+    try:
+        try:
+            gate.release_and_dedup();result='MOCK_GUARD_PASSED'
+        except module.Hold:
+            result='HOLD'
+        except ValueError:
+            result='REJECTED'
+    finally:
+        for k,v in before.items():
+            if v is None:os.environ.pop(k,None)
+            else:os.environ[k]=v
+    assert result==expected,(name,result,expected)
+    if held:assert calls==[], 'Held control must not reach even a stubbed API'
+    cases.append({'name':name,'result':result,'stub_api_calls':len(calls),
+                  'real_network_calls':0,'native_calls':0})
+try:
+    exercise('preparation_hold_before_any_api',held=True)
+    exercise('only_exact_original_failure_is_permitted',expected='MOCK_GUARD_PASSED')
+    exercise('unreviewed_extra_run_holds',listing={'total_count':3,'workflow_runs':[active,old,{**old,'id':123}]})
+    exercise('missing_original_run_holds',listing={'total_count':1,'workflow_runs':[active]})
+    exercise('duplicate_listing_holds',listing={'total_count':2,'workflow_runs':[active,active]})
+    exercise('changed_prior_source_holds',prior_record={**old,'head_sha':'2'*40})
+    exercise('changed_prior_outcome_holds',prior_record={**old,'conclusion':'success'})
+    exercise('prior_rerun_attempt_holds',prior_record={**old,'run_attempt':2})
+    exercise('changed_prior_workflow_holds',prior_record={**old,'workflow_id':98765})
+    exercise('changed_prior_branch_holds',prior_record={**old,'head_branch':'other'})
+    exercise('current_wrong_source_holds',env_delta={'GITHUB_SHA':'3'*40})
+    exercise('current_rerun_rejected',env_delta={'GITHUB_RUN_ATTEMPT':'2'},expected='REJECTED')
+finally:
+    for k,v in saved.items():
+        if v is None:os.environ.pop(k,None)
+        else:os.environ[k]=v
+report={'schema':'p196-r62-clock-retry1-python-only-release-guard-checks-v1',
+ 'status':'PASSED_STUBBED_CONTROL_CHECKS_ONLY','controller_sha256':controller_sha,
+ 'cases':cases,'case_count':len(cases),'controller_constructions':0,
+ 'real_network_calls':0,'native_calls':0,'runtime_downloads':0,'ref_updates':0,
+ 'actual_release_authorized':False,'pins_files_mutated':False,
+ 'qualification':'The positive fixture checks control logic only; it is not a live run review or release.'}
+path=ROOT/'work/clock_retry1_guard_smoke.json'
+path.write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps({'path':str(path),'bytes':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
+                 'case_count':len(cases),'status':report['status']}))
+

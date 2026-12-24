@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Prepare held retry1 bytes; no compiler, checker, network, ref, or native stage."""
+from pathlib import Path
+import ast, copy, hashlib, json, shutil
+
+ROOT = Path('/workspace/scratch/6c01021eb5e1')
+BASE = ROOT / 'clock_complement_hosted'
+OUT = ROOT / 'clock_complement_retry1_hosted'
+ACTUAL = ROOT / 'work/clock_actual_51677682805'
+BASE_SHA = 'ce43349dbb85cd9e9a4054c8da8b490623036d542f9be7060c4738d816bf01fa'
+NEW_SHA = 'c5d7ba81b388ad503414a9fd4864d9a2b30597392f606451335eef5ac4803306'
+OLD_SHA = 'c88d13a01c82bd97306c62f0dbca88f3756b69850b417440cb3a37f3982cf2eb'
+FAILURE_COMMIT = 'de71635c953704e0f92cd7d6727ab61226c60704'
+PREFIX = 'research/checkpoints/serotine62-odd-cut-periodization/'
+sha = lambda b: hashlib.sha256(b).hexdigest()
+git = lambda b: hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+def emit(name, data):
+    p=OUT/name;p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_bytes(data.encode() if isinstance(data,str) else data)
+def json_emit(name, value):
+    emit(name, json.dumps(value,indent=2,ensure_ascii=False)+'\n')
+def replace_once(text, old, new):
+    assert text.count(old)==1, (old[:100], text.count(old))
+    return text.replace(old,new,1)
+
+pins=json.loads((BASE/'pins.json').read_bytes())
+assert sha((BASE/'controller.py').read_bytes()) == BASE_SHA
+assert not OUT.exists(), 'New isolated output directory required'
+OUT.mkdir()
+for name, expected in pins['prepared_files'].items():
+    data=(BASE/name).read_bytes()
+    assert sha(data)==expected, name
+    emit(name,data)
+emit('reference/original_clock_controller.py',(BASE/'controller.py').read_bytes())
+emit('reference/original_clock_held_pins.json',(BASE/'pins.json').read_bytes())
+extra={
+ 'retry_evidence/receipt.json': ACTUAL/'artifact/receipt.json',
+ 'retry_evidence/module_receipt.json': ACTUAL/'artifact/module_receipts/StationaryClockComplement.json',
+ 'retry_evidence/pins.json': ACTUAL/'artifact/pins.json',
+ 'retry_evidence/strict_compile.log': ACTUAL/'artifact/logs/01_StationaryClockComplement_strict_compile.log',
+ 'retry_evidence/runtime_identity.log': ACTUAL/'artifact/logs/runtime_identity.log',
+ 'retry_evidence/independent_failure_review.json': ACTUAL/'independent_failure_review.json',
+ 'retry_evidence/original_job.log': ACTUAL/'original_job.log',
+ 'retry_evidence/independent_member_manifest.json': ACTUAL/'independent_member_manifest.json',
+ 'retry_evidence/original_source.lean.txt': ACTUAL/'artifact/target_sources/P196/UniformSixRelaxationProbe/StationaryClockComplement.lean',
+ 'source_reviews/StationaryClockComplement.repair.independent_review.json':ROOT/'work/StationaryClockComplement.repair.independent_review.json',
+ 'source_reviews/StationaryClockComplement.repair.root_review.json':ROOT/'work/StationaryClockComplement.repair.root_review.json',
+ 'repair_source/argument.md':ROOT/'work/StationaryClockComplement.repair_argument.md',
+ 'repair_source/intake.json':ROOT/'work/StationaryClockComplement.repair_intake.json',
+ 'repair_source/proof_only.diff':ROOT/'work/StationaryClockComplement.repair.diff',
+}
+for name,path in extra.items():emit(name,path.read_bytes())
+new_source=(ROOT/'work/StationaryClockComplement.repair.lean').read_bytes()
+assert len(new_source)==10699 and sha(new_source)==NEW_SHA
+assert sha((OUT/'retry_evidence/original_source.lean.txt').read_bytes())==OLD_SHA
+emit(pins['modules'][0]['source_file'],new_source)
+for key,value in {'source_bytes':10699,'source_sha256':NEW_SHA,'source_git_blob':git(new_source)}.items():
+    pins['modules'][0][key]=value
+json_emit('targets.json',pins['modules'])
+types=json.loads((OUT/'intended_types.json').read_bytes())
+types['modules'][pins['modules'][0]['module']]['source_sha256']=NEW_SHA
+types['modules'][pins['modules'][0]['module']]['review_reference']='source_reviews/StationaryClockComplement.repair.independent_review.json'
+json_emit('intended_types.json',types)
+failure_files={name:{'bytes':(OUT/name).stat().st_size,'sha256':sha((OUT/name).read_bytes()),'git_blob':git((OUT/name).read_bytes())}
+ for name in extra if name.startswith('retry_evidence/')}
+binding={
+ 'schema':'p196-r62-clock-single-reviewed-failure-retry-v1',
+ 'failed_checkpoint_commit':FAILURE_COMMIT,
+ 'failed_checkpoint_tree':'daf2bd023282a41b8a0661d6643611ee3ce59853',
+ 'failed_checkpoint_prefix':PREFIX+'clock_actual_51677682805',
+ 'run_id':51677682805,'run_attempt':1,'job_id':159745158486,
+ 'source_commit':'83c6021376b102e4700bfb85e8d1dd7215b9c216',
+ 'workflow_file':pins['workflow_file'],'publisher_branch':pins['publisher_branch'],
+ 'original_artifact':{'id':17807251434,'bytes':1821198,'sha256':'afaa5f4a631889d4a8381cc871f84df9818477944387d4c8df8bd30415738cce',
+  'git_blob':'8d4b5151016583fffa572326d38156c9d1335a4c','path':PREFIX+'clock_actual_51677682805/original.zip',
+  'members':53,'all_original_members_preserved':True},
+ 'raw_files':failure_files,
+ 'outcome':{'status':'FAILED','accepted_modules':0,'accepted_endpoints':0,'complement_object_present':False,
+  'partial_object_preserved':False,'core_attempted':False,'complement_compile_exit_code':-9,
+  'compile_log_bytes':0,'wall_timeout':False,'diagnostic_text_present':False,
+  'exact_stalled_declaration_known':False,'post_success_dependency_hash_check_claimed':False},
+ 'repair_source':{'bytes':10699,'sha256':NEW_SHA,'git_blob':git(new_source),'status':'SOURCE_ONLY_REVIEWED_PROOF_REPAIR_UNCOMPILED'},
+ 'unchanged':{'public_theorem_types':4,'public_definitions':6,'imports':True,'accepted_inputs':344,
+  'core_source':True,'full_imported_audits':6,'native_engine':True,'limits':True},
+ 'authorized_prior_runs':[51677682805],
+ 'all_other_prior_runs':'HOLD',
+ 'dependency_compilations':0,'dependency_replays':0,
+}
+json_emit('retry_evidence/failed_attempt_binding.json',binding)
+failure_pins={name:sha((OUT/name).read_bytes()) for name in failure_files}
+failure_pins['retry_evidence/failed_attempt_binding.json']=sha((OUT/'retry_evidence/failed_attempt_binding.json').read_bytes())
+source=(BASE/'controller.py').read_text()
+source=replace_once(source,'"""Held two clock consumers; exact344 accepted inputs; no old proof actions."""',
+ '"""Held proof-only retry of two clock consumers; exact344 accepted inputs; one reviewed prior failure."""')
+source=replace_once(source,'(9002, "'+OLD_SHA+'")','(10699, "'+NEW_SHA+'")')
+source=replace_once(source,'["source_reviews/StationaryClockComplement.imported_type_review.json","f8b56baf549558bf8002f3d52a2444d2336b7fe02f38f5c37e0c10200519839b"]',
+ '["source_reviews/StationaryClockComplement.repair.independent_review.json","07d4e02128ab2024d4be3fe31f2431ed7736446822fac7a19878ddf047c6a8ec"]')
+constants = '\n'.join([
+ "ORIGINAL_CLOCK_CONTROLLER_SHA256 = '"+BASE_SHA+"'",
+ "PRIOR_FAILED_RUN = 51677682805",
+ "PRIOR_FAILED_HEAD = '83c6021376b102e4700bfb85e8d1dd7215b9c216'",
+ "PRIOR_FAILED_CHECKPOINT = '"+FAILURE_COMMIT+"'",
+ "PRIOR_RUN_POLICY = 'ALLOW_ONLY_REVIEWED_FAILED_RUN_51677682805_HEAD_83C602'",
+ "PRIOR_FAILURE_PINS = "+repr(failure_pins),
+ "REPAIR_REVIEW_SHA256 = '07d4e02128ab2024d4be3fe31f2431ed7736446822fac7a19878ddf047c6a8ec'",
+ "ROOT_REPAIR_REVIEW_SHA256 = 'd27c24aaeb192a2f8633e79a79b4f21f0a7eb42f930c5fe5acf58cd5776df599'",
+])+'\n'
+source=replace_once(source,'\nclass ClockComplementGate(reviewed.Gate):','\n'+constants+'\nclass ClockComplementGate(reviewed.Gate):')
+source=replace_once(source,"        self.validate_accepted_context()\n","        self.validate_reviewed_prior_failure()\n        self.validate_accepted_context()\n")
+
+method=r'''    def validate_reviewed_prior_failure(self):
+        require(self.p.get('retry_revision')==1 and self.p['prior_run_policy']==PRIOR_RUN_POLICY and
+                self.p.get('reviewed_prior_run_ids')==[PRIOR_FAILED_RUN] and
+                self.p.get('failed_attempt_checkpoint_commit')==PRIOR_FAILED_CHECKPOINT,
+                'one explicitly reviewed failed attempt, no blanket retry exemption')
+        require(file_sha(self.packet_file('reference/original_clock_controller.py'))==ORIGINAL_CLOCK_CONTROLLER_SHA256,
+                'original frozen native orchestration reference')
+        for name,expected in PRIOR_FAILURE_PINS.items():
+            require(file_sha(self.packet_file(name))==expected, 'original failed evidence bytes: '+name)
+        binding=self.frozen_json('retry_evidence/failed_attempt_binding.json')
+        require(binding['failed_checkpoint_commit']==PRIOR_FAILED_CHECKPOINT and
+                binding['run_id']==PRIOR_FAILED_RUN and binding['source_commit']==PRIOR_FAILED_HEAD and
+                binding['run_attempt']==1 and binding['authorized_prior_runs']==[PRIOR_FAILED_RUN] and
+                binding['all_other_prior_runs']=='HOLD', 'immutable single-failure binding')
+        old=self.frozen_json('retry_evidence/receipt.json')
+        target=self.frozen_json('retry_evidence/module_receipt.json')
+        oldpins=self.frozen_json('retry_evidence/pins.json')
+        require(str(old['workflow_run'])==str(PRIOR_FAILED_RUN) and old['workflow_commit']==PRIOR_FAILED_HEAD and
+                str(old['workflow_attempt'])=='1' and old['status']=='FAILED' and
+                old['accepted_endpoint_count']==0 and not old['all_target_endpoints_verified'] and
+                old['completed_modules']==[] and old['modules']==[target] and old['target_modules']==MODULES,
+                'actual failed cohort with zero accepted endpoints and Core unattempted')
+        require(old['target_compilations']==1 and old['target_replays']==old['imported_audits']==0 and
+                old['dependency_compilations']==old['dependency_replays']==0 and
+                old['recorded_accepted_dependency_pairs']==344 and old['native_processes_started']==2,
+                'only first target compilation and runtime identity were attempted')
+        require(target['module']==MODULES[0] and target['status']=='FAILED' and target['verified'] is False and
+                target['stage']=='strict_compile' and target['object_present_at_exit'] is False and
+                target['partial_object_preserved'] is False and target['prior_completed_modules']==[],
+                'no failed or partial object can become an accepted dependency')
+        require(target['source_sha256']==old['target_source_sha256'][MODULES[0]]==
+                'c88d13a01c82bd97306c62f0dbca88f3756b69850b417440cb3a37f3982cf2eb' and
+                target['source_at_exit']['sha256']==target['source_sha256'] and target['source_at_exit']['bytes']==9002,
+                'actual failed source identity preserved')
+        stages=target['stages']
+        require(stages['strict_compile']['process_started'] and stages['strict_compile']['exit_code']==-9 and
+                stages['official_same_object_replay']=={'process_started':False,'status':'NOT_REQUESTED'} and
+                stages['imported_endpoint_audit']=={'process_started':False,'status':'NOT_REQUESTED'},
+                'actual stop at the first strict compilation')
+        require(len(old['steps'])==2 and old['steps'][0]['label']=='runtime_identity' and
+                old['steps'][0]['status']=='PASSED', 'original two native processes only')
+        step=old['steps'][1]
+        require(step['label']=='01_StationaryClockComplement_strict_compile' and step['status']=='FAILED' and
+                step['exit_code']==-9 and not step['wall_timeout'] and step['child_reaped'] and
+                step['control_errors']==step['cleanup_errors']==[] and step['limits']==LIMITS and
+                self.packet_file('retry_evidence/strict_compile.log').read_bytes()==b'' and
+                step['log_sha256']==digest(b''), 'raw empty-log failed compile and unchanged limits')
+        require(old['runner_sha256']==ORIGINAL_CLOCK_CONTROLLER_SHA256 and
+                old['reviewed_native_controller_sha256']==REVIEWED_RUNNER_SHA256 and
+                old['pins_sha256']==PRIOR_FAILURE_PINS['retry_evidence/pins.json'] and
+                oldpins['runtime']==self.p['runtime'] and oldpins['resource_limits']==self.p['resource_limits'] and
+                oldpins['publisher_branch']==self.p['publisher_branch'] and
+                oldpins['workflow_file']==self.p['workflow_file'] and
+                oldpins['whole_gate_wall_budget_seconds']==self.p['whole_gate_wall_budget_seconds'],
+                'same original runtime, finite publisher, workflow and native limits')
+        for index,row in enumerate(self.p['modules']):
+            previous=oldpins['modules'][index]
+            for key in ['module','namespace','imports','endpoints','audit_file','audit_sha256','imported_type_assertion_count']:
+                require(row[key]==previous[key], 'unchanged public interface and complete audit: '+key)
+        require(self.p['modules'][1]==oldpins['modules'][1], 'Core source and complete two-endpoint audit unchanged')
+        review=self.frozen_json('source_reviews/StationaryClockComplement.repair.independent_review.json')
+        rootreview=self.frozen_json('source_reviews/StationaryClockComplement.repair.root_review.json')
+        require(file_sha(self.packet_file('source_reviews/StationaryClockComplement.repair.independent_review.json'))==REPAIR_REVIEW_SHA256 and
+                file_sha(self.packet_file('source_reviews/StationaryClockComplement.repair.root_review.json'))==ROOT_REPAIR_REVIEW_SHA256 and
+                review['status']=='SOURCE_ONLY_REPAIR_REVIEW_PASSED_UNCOMPILED' and review['blockers']==[] and
+                review['source']['sha256']==SOURCE_PINS[MODULES[0]][1] and
+                rootreview['repaired']['sha256']==SOURCE_PINS[MODULES[0]][1] and
+                rootreview['all_four_public_statements_byte_identical'] and
+                rootreview['all_six_public_definitions_byte_identical'] and rootreview['imports_byte_identical'],
+                'genuine source-only repair reviews; no new acceptance inferred')
+        interface=review['unchanged_interface']
+        require(interface['public_theorem_headers_byte_identical']==[x.rsplit('.',1)[1] for x in ENDPOINTS[MODULES[0]]] and
+                interface['imports_exactly_identical'] and interface['accepted_dependency_selection_unchanged'] and
+                interface['added_project_dependencies']==0 and
+                [r['sha256'] for r in interface['complete_imported_audits']]==[AUDIT_PINS[m] for m in MODULES] and
+                [r['assertions'] for r in interface['complete_imported_audits']]==[4,2] and
+                all(r['byte_identical_to_original'] for r in interface['complete_imported_audits']),
+                'all six original complete intended-type audits retain their reviewed meanings')
+        self.report['reviewed_prior_failure']={
+            'run_id':PRIOR_FAILED_RUN,'source_commit':PRIOR_FAILED_HEAD,'checkpoint_commit':PRIOR_FAILED_CHECKPOINT,
+            'status':'FAILED','accepted_endpoints':0,'object_present':False,'core_attempted':False,
+            'raw_master_sha256':PRIOR_FAILURE_PINS['retry_evidence/receipt.json'],
+            'raw_target_sha256':PRIOR_FAILURE_PINS['retry_evidence/module_receipt.json'],
+            'actual_compile_exit_code':-9,'compiler_diagnostic_present':False,
+            'exact_stalled_declaration_known':False,'post_success_dependency_hash_check_claimed':False,
+            'unchanged_public_types':6,'same_native_limits':True,
+            'all_other_prior_runs':'HOLD','retry_release_authorized':False}
+
+'''
+source=replace_once(source,'    def release_and_dedup(self):\n',method+'    def release_and_dedup(self):\n')
+start=source.index('    def release_and_dedup(self):\n')
+end=source.index('    def fetch_blob(',start)
+new_release=r'''    def release_and_dedup(self):
+        if self.p['preparation_hold']:
+            raise Hold('Reviewed proof repair held before dependency retrieval or native execution')
+        require(isinstance(self.p['release_reference'],str) and
+                self.p['release_reference'].startswith('https://github.com/taco-jpg/p196-algorithm/issues/'), 'recorded exact2/6 retry release')
+        require(os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and
+                os.environ.get('GITHUB_REF_NAME')==self.p['publisher_branch'], 'one attempt on the same finite publisher')
+        require(self.p['prior_run_policy']==PRIOR_RUN_POLICY, 'one source-bound reviewed failure exception')
+        current=int(os.environ['GITHUB_RUN_ID'])
+        require(current!=PRIOR_FAILED_RUN, 'never rerun the original failed attempt')
+        runs=self.api('/actions/workflows/'+self.p['workflow_file']+'/runs?per_page=100')
+        listed=runs['workflow_runs']
+        current_rows=[x for x in listed if x['id']==current]
+        prior=[x for x in listed if x['id']!=current]
+        self.report['prior_workflow_runs']=[{'id':x['id'],'head_sha':x.get('head_sha'),
+            'status':x.get('status'),'conclusion':x.get('conclusion'),'run_attempt':x.get('run_attempt')} for x in prior]
+        self.save()
+        if runs.get('total_count')!=2 or len(listed)!=2 or len(current_rows)!=1 or len(prior)!=1 or prior[0]['id']!=PRIOR_FAILED_RUN:
+            raise Hold('Only the one source-bound reviewed failure may precede this exact retry')
+        previous=self.api('/actions/runs/'+str(PRIOR_FAILED_RUN))
+        active=current_rows[0]
+        if not (previous['id']==PRIOR_FAILED_RUN and previous.get('head_sha')==PRIOR_FAILED_HEAD and
+                previous.get('run_attempt')==1 and previous.get('status')=='completed' and
+                previous.get('conclusion')=='failure' and
+                previous.get('head_branch')==self.p['publisher_branch'] and
+                previous.get('path')=='.github/workflows/'+self.p['workflow_file'] and
+                previous.get('workflow_id')==active.get('workflow_id') and
+                isinstance(previous.get('workflow_id'),int)):
+            raise Hold('Prior workflow identity or failed outcome differs from the reviewed original evidence')
+        if not (active.get('head_sha')==os.environ.get('GITHUB_SHA') and active.get('run_attempt')==1 and
+                active.get('head_branch')==self.p['publisher_branch'] and
+                active.get('path')=='.github/workflows/'+self.p['workflow_file']):
+            raise Hold('Current run differs from the frozen workflow and finite publisher')
+        self.report['reviewed_prior_failure']['retry_release_authorized']=True
+        self.report['reviewed_prior_failure']['live_original_failed_run_confirmed']=True
+        self.report['reviewed_prior_failure']['current_retry_run']=current
+        self.save()
+
+'''
+source=source[:start]+new_release+source[end:]
+ast.parse(source)
+emit('controller.py',source)
+# All native/runtime/source processing methods are byte-AST-identical to the prior reviewed controller.
+base_ast=ast.parse((BASE/'controller.py').read_text())
+next_ast=ast.parse(source)
+def functions(tree):
+    cls=next(n for n in tree.body if isinstance(n,ast.ClassDef))
+    return {n.name:ast.dump(n,include_attributes=False) for n in cls.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
+a,b=functions(base_ast),functions(next_ast)
+changed=sorted(k for k in a if a[k]!=b[k])
+added=sorted(set(b)-set(a))
+assert changed==['preflight','release_and_dedup'], changed
+assert added==['validate_reviewed_prior_failure'], added
+assert ast.dump(next(n for n in base_ast.body if isinstance(n,ast.FunctionDef) and n.name=='main'),include_attributes=False)==ast.dump(next(n for n in next_ast.body if isinstance(n,ast.FunctionDef) and n.name=='main'),include_attributes=False)
+workflow=(BASE/pins['workflow_file'].replace('.yml','.yml.txt')).read_text()
+workflow=workflow.replace('/clock_complement_hosted','/clock_complement_retry1_hosted')
+emit(pins['workflow_file']+'.txt',workflow)
+readme="""# Held clock proof-only retry 1
+
+This packet contains the same two modules and six complete imported intended-type assertions as the original clock gate. It replaces only the uncompiled Complement proof with the independently reviewed c5d7 source. Core, public theorem statements, imports, all six audit declarations, the selected 344 accepted dependency pairs, the native engine, and every resource limit are unchanged.
+
+The original attempt 51677682805 at 83c602 failed during the first Complement strict compilation: exit -9, empty compiler log, no object or partial object, no replay, no audit, and Core not attempted. Its original ZIP, every one of its 53 members, job log and independent review are permanently preserved at de71635c953704e0f92cd7d6727ab61226c60704. Compact original evidence is copied here byte-for-byte; the ZIP is referenced rather than repackaged. No failed source or object is accepted. No exact stalled declaration was observed, and no runtime improvement is claimed before actual execution.
+
+The release guard is held. After explicit parent release it permits exactly one prior workflow run: that original completed failed run, attempt 1, original source commit, same workflow and finite publisher. Any other prior run, rerun, changed prior outcome or mismatched identity holds before dependency transport, runtime restoration or native proof work.
+
+The unchanged d97 native engine allows one serial native process, one CPU, 8 GiB, 1200 CPU/wall seconds per process and a 20400-second whole-gate budget. Stages remain strict compilation, official replay of the same produced object, and the original full intended-type plus named-axiom imported audit. No old accepted proof is compiled or replayed.
+
+This is source/control preparation with zero new accepted endpoints. It makes no P196 resolution, physical cap, or ordinary reverse-add-return claim. The pending visible-cycle and physical-return routes remain separate and held.
+"""
+emit('README.md',readme)
+pins.update(
+ retry_revision=1,
+ prior_run_policy='ALLOW_ONLY_REVIEWED_FAILED_RUN_51677682805_HEAD_83C602',
+ reviewed_prior_run_ids=[51677682805],
+ failed_attempt_checkpoint_commit=FAILURE_COMMIT,
+ preparation_hold=True,release_reference=None,
+ source_checkpoint_commit=None,
+ publication_packet_path=PREFIX+'clock_complement_retry1_hosted',
+ source_status={'previous_complement':'ACTUAL_FAILED_NO_OBJECT_ZERO_ACCEPTANCE',
+                'current_complement':'SOURCE_ONLY_REVIEWED_PROOF_REPAIR_UNCOMPILED',
+                'core':'UNCHANGED_SOURCE_ONLY_UNATTEMPTED'},
+)
+pins['scope']['source_status_before_execution']='SOURCE_ONLY_REVIEWED_PROOF_REPAIR'
+prepared={}
+for p in sorted(OUT.rglob('*')):
+    if p.is_file() and p.relative_to(OUT).as_posix()!='pins.json':
+        prepared[p.relative_to(OUT).as_posix()]=sha(p.read_bytes())
+pins['prepared_files']=prepared
+json_emit('pins.json',pins)
+validation={
+ 'schema':'p196-r62-clock-retry1-preparation-static-v1',
+ 'status':'SOURCE_CONTROL_PREPARED_HELD_NO_NATIVE',
+ 'original_controller_sha256':BASE_SHA,'controller_sha256':sha(source.encode()),
+ 'pins_sha256':sha((OUT/'pins.json').read_bytes()),'workflow_sha256':sha(workflow.encode()),
+ 'new_source_sha256':NEW_SHA,'new_source_git_blob':git(new_source),
+ 'unchanged_core_sha256':pins['modules'][1]['source_sha256'],
+ 'unchanged_full_audits':[m['audit_sha256'] for m in pins['modules']],
+ 'prepared_file_count':len(prepared),'all_prepared_files_hashed':True,
+ 'changed_existing_class_methods':changed,'added_class_methods':added,
+ 'native_class_methods_ast_identical':True,'main_ast_identical':True,
+ 'original_failure_checkpoint':FAILURE_COMMIT,
+ 'target_modules':2,'target_endpoints':6,'accepted_dependency_pairs':344,
+ 'native_calls':0,'network_calls':0,'runtime_downloads':0,'ref_updates':0,
+ 'preparation_hold':True,'release_reference':None,
+ 'independent_controller_review':'PENDING',
+}
+(ROOT/'work/clock_retry1_static_preparation.json').write_text(json.dumps(validation,indent=2)+'\n')
+print(json.dumps(validation,indent=2))
+
