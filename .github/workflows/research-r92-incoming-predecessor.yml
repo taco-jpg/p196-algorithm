@@ -1,0 +1,78 @@
+name: Verify original R10 predecessor prefix under R92
+on:
+  push:
+    branches: [research/serotine92-incoming-predecessor-prefix-20261224]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-r92-original-predecessor-prefix
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      BASE_COMMIT: 22101ad61d84458576d903d8cc25d3351b890a24
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact original source and policy preflight
+        run: python3 research/checkpoints/serotine92-incoming-predecessor-prefix/gate.py preflight
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Single exact original dependency cache lookup
+        id: original-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1
+      - name: Authenticate original Foundation carrier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_HIT: ${{ steps.original-cache.outputs.cache-hit }}
+        run: python3 research/checkpoints/serotine92-incoming-predecessor-prefix/gate.py restore
+      - name: Recover only missing original Prefix object
+        run: |
+          ulimit -v 8388608
+          ulimit -s 65536
+          python3 research/checkpoints/serotine92-incoming-predecessor-prefix/gate.py recover_dependency
+      - name: Compile and verify original six-endpoint source
+        run: |
+          ulimit -v 8388608
+          ulimit -s 65536
+          python3 research/checkpoints/serotine92-incoming-predecessor-prefix/gate.py verify
+      - name: Canonical metadata checks
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+      - name: Collect actual source objects traces and failure logs
+        if: always()
+        run: python3 research/checkpoints/serotine92-incoming-predecessor-prefix/gate.py collect
+      - name: Upload complete actual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r92-incoming-prefix-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r92-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve original evidence in Git history
+        if: always()
+        run: python3 research/checkpoints/serotine92-incoming-predecessor-prefix/persist.py
+      - name: Save actual products after success or failure
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
