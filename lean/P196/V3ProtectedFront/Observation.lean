@@ -159,6 +159,7 @@ theorem original_source_view (neutral a inner : Nat) (c : Fin 2) :
     exact hd
   · unfold position observedPrefix
     rw [prefix_length,(initial_components c).1]
+    change 39+20*(a+1)+17+2=58+20*(a+1)
     omega
 
 #print axioms view_prefix

@@ -28,8 +28,7 @@ private theorem frame_from_prefix (N : Nat) (P : List Nat)
 
 private theorem frame_take (A E : List Nat) :
     (frame A E).take A.length=A := by
-  simp only [frame,List.append_assoc,List.take_append,List.take_length,
-    Nat.sub_self,List.take_zero,List.append_nil]
+  simp only [frame,List.append_assoc,List.take_left]
 
 private theorem take_extend (S A O : List Nat) (i : Nat) (hi : i≤2)
     (hpre : S.take A.length=A) (hwin : slice S A.length 4=O) :

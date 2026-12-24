@@ -1,4 +1,4 @@
-import P196.V3ProtectedFront.Horizon
+import P196.V3ProtectedFront.ExactContact
 import P196.V3ProtectedFront.Uniqueness
 import P196.P8ReturnReachability.Phase
 
@@ -80,7 +80,33 @@ theorem original_return_time
   rw [hp] at hbalance
   omega
 
+/-- End-to-end source form: the exact contact theorem supplies the
+protected observation, so no independent trace premise remains. -/
+theorem original_return_time_before_contact
+    (neutral a inner neutral' b inner' t : Nat) (c d : Fin 2)
+    (ht : t<88*(a+1)+79)
+    (hreturn :
+      orbit 10 (SourceCapture.originalValue neutral (a+1) inner c) t=
+        SourceCapture.originalValue neutral' (b+1) inner' d) :
+    t+88*b=88*a :=
+  original_return_time neutral a inner neutral' b inner' t c d
+    (ExactContact.original_reached_before_contact neutral a inner c t ht) hreturn
+
+/-- Positive-time renewal cannot retain or increase the original outer
+reserve before contact, even if the neutral and inner reserves change. -/
+theorem original_no_nondecreasing_return
+    (neutral a inner neutral' b inner' t : Nat) (c d : Fin 2)
+    (ht0 : 0<t) (ht : t<88*(a+1)+79) (hab : a≤b) :
+    orbit 10 (SourceCapture.originalValue neutral (a+1) inner c) t≠
+      SourceCapture.originalValue neutral' (b+1) inner' d := by
+  intro hreturn
+  have htime := original_return_time_before_contact
+    neutral a inner neutral' b inner' t c d ht hreturn
+  omega
+
 #print axioms view_phase_eq
 #print axioms phase_five_residue_nineteen_potential
 #print axioms original_return_time
+#print axioms original_return_time_before_contact
+#print axioms original_no_nondecreasing_return
 end V3ProtectedFront.ReturnTiming
