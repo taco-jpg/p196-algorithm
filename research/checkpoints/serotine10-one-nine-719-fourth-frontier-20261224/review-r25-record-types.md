@@ -1,0 +1,13 @@
+# Independent record, full-type, and raw-caller review
+
+Exact source568b399d99a98e36c62d60a052ea0689495af82bcfed83f9247b411012c3d92b/10755B and auditce99b21fee7558b34924d1475579f01f6358da4a6b535178e7752fc17c8ed99e/3387B were read in full. SOURCE/API PASS; no source edit or native process.
+
+All four complete public signatures mechanically match their four imported expected-type examples. The other two audit examples expand the complete EarlierSevenOneNineFourth predicate and project the entire previous OneNineSixProfiledRun on identical t,L,k,W,d,e,g parameters.
+
+The new record adds only a conditional field for the same k=3 and post-growth coefficient-one9 tuple. Within that field, every choice of six supplied canonical representations remains universally quantified at original times T-9 through T-4. Incoming second17 and the actual T-6 third9 remain implications; neither is imposed on the whole frontier. The raw719 theorem receives time T-3, representations g,r,f,d,c,b,a and widths W,R,F,D,C,B,A in exactly that order. Thus its C,D,E,F,Q are the original rows at T-7,T-6,T-5,T-4,T-3. Local T>=9 supplies raw time>=6, while the global first-hit time bound stays110.
+
+The original three later nongrowth carries and palindrome at T+1 supply raw1000 and palindrome((T-3)+4). Prefix10,17,6 comes from the existing clock and six-frontier conclusions on the same f/r witnesses plus the original width bound. The raw hs9 premise is retained: finite agreement of the supplied post-growth canonical e with the actual nextColumns row transports the original e coefficient-one9. The record also retains that entire finite agreement and L=W+1; arbitrary function tails are not equated.
+
+OneNineSevenOneNineProfiledRun.previous stores the complete earlier record, not a selected list of fields. Its constructor uses the same StrongEntryProfiledRun tuple and original growth/later-carry witnesses. The global first-hit theorem preserves every original k=1..4 witness and both overflow A/B arms. The distinct7114 and ordinary111000 alternatives are not removed; the extra result applies only when its stated selectors hold. The reverse direction of the final conjecture equivalence uses the actual palindrome premise, and does not assert emptiness or realization of the new frontier.
+
+No fourth-label set, selected inverse word, independent carry bit, extra first-hit assumption, or changed global time bound is inserted. Both post-growth carry alternatives and all three earlier fourth rows are retained through the exact imported JoinedFourth96dd predicate. The separate physical/time review remains with researcher17. This review does not establish native acceptance of this source or any pending raw/global producer.

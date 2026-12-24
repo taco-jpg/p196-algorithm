@@ -1,0 +1,53 @@
+--- accepted-pattern/restore-original-products.py
++++ research/checkpoints/serotine10-forward-four-native-20261224/restore-original-products.py
+@@ -3,8 +3,8 @@
+ from pathlib import Path, PurePosixPath
+ import hashlib,io,json,os,subprocess,zipfile
+ root=Path.cwd()
+-packet=root/'research/checkpoints/serotine10-prior17-seven-native-20261224'
+-out=Path(os.environ['RUNNER_TEMP'])/'r10-prior17-seven-reuse'
++packet=root/'research/checkpoints/serotine10-forward-four-native-20261224'
++out=Path(os.environ['RUNNER_TEMP'])/'r10-forward-four-reuse'
+ out.mkdir(parents=True,exist_ok=True)
+ sha=lambda b:hashlib.sha256(b).hexdigest()
+ carrier='086c8d23e7f50b3c56b9db10c253b7dd2f2ce171'
+@@ -65,7 +65,22 @@
+     for path,pin in prior_manifest.items():
+         b=z.read(path);assert len(b)==pin['bytes'] and sha(b)==pin['sha256'],path
+ inspect_archive(prior_zip,'original51673408180-prior-two-accepted-products')
+-assert len(sources)==40,'Exact original40 source records required'
++latest=frozen['latest_old_archive']
++latest_carrier=latest['commit']
++if subprocess.run(['git','cat-file','-e',latest_carrier+'^{commit}'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
++    subprocess.run(['git','fetch','--no-tags','--depth=1','origin',latest_carrier],check=True)
++latest_zip=subprocess.check_output(['git','show',latest_carrier+':'+latest['path']])
++assert len(latest_zip)==latest['bytes'] and sha(latest_zip)==latest['sha256']
++latest_manifest_raw=(root/frozen['latest_old_manifest_path']).read_bytes()
++assert sha(latest_manifest_raw)==frozen['latest_old_manifest_sha256']
++latest_manifest=json.loads(latest_manifest_raw)
++with zipfile.ZipFile(io.BytesIO(latest_zip)) as z:
++    assert len(z.namelist())==latest['members']==16 and set(z.namelist())==set(latest_manifest)
++    assert z.testzip() is None
++    for path,pin in latest_manifest.items():
++        b=z.read(path);assert len(b)==pin['bytes'] and sha(b)==pin['sha256'],path
++inspect_archive(latest_zip,'original51678468664-latest-two-accepted-products')
++assert len(sources)==42,'Exact original42 source records required'
+ restored={}
+ for relative,content in sorted(products.items()):
+     target=root/relative;target.parent.mkdir(parents=True,exist_ok=True)
+@@ -74,13 +89,13 @@
+     restored[relative]={'bytes':len(content),'sha256':sha(content)}
+ ledger=(packet/'original-kernel-replay-ok.json').read_bytes()
+ assert len(ledger)==frozen['original_ledger_bytes'] and sha(ledger)==frozen['original_ledger_sha256']
+-assert len(json.loads(ledger))==25
++assert len(json.loads(ledger))==27
+ target=root/'lean/.lake/kernel-replay-ok.json'
+ if target.exists():assert target.read_bytes()==ledger,'Existing ledger differs; never overwrite it'
+ else:target.write_bytes(ledger)
+ receipt={'status':'EXACT_ORIGINAL_PRODUCTS_RESTORED','original_carrier':carrier,
+          'archives':archives,'source_checks':sources,'restored_products':restored,
+-         'ledger_source':'original accepted51673408180 artifact17803642058, exact25-entry ledger from861e',
++         'ledger_source':'original accepted51678468664 artifact17806280507, exact27-entry ledger from5a784',
+          'ledger_sha256':sha(ledger),'ledger_synthesized':False,'native_commands':0}
+ (out/'restore-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+ print(json.dumps({'status':receipt['status'],'restored_products':len(restored),'original_source_checks':len(sources),'native_commands':0}))
