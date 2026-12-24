@@ -1,0 +1,78 @@
+name: P196 saved21 CNF readback and unit proof extraction
+on:
+  push:
+    branches: [research/41ada-saved-cnf21-readback]
+    paths: ['reproduction/actual196_saved_cnf21_41ada/dispatch.json', '.github/workflows/research-41ada-saved-cnf21-readback.yml']
+permissions: {contents: read, actions: read}
+concurrency: {group: p196-41ada-saved-cnf21-readback, cancel-in-progress: false}
+jobs:
+  readback:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      P196_WORKSPACE: /workspace/scratch/41adaf5a294f
+      P196_ANALYSIS: reproduction/actual196_saved_cnf21_41ada
+      P196_BASE: reproduction/actual196_ice21_continuation_41ada
+      P196_OVERLAY: reproduction/actual196_direct_closure_41ada/packet
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            reproduction/actual196_ice21_continuation_41ada
+            reproduction/actual196_direct_closure_41ada/packet
+            reproduction/actual196_saved_cnf21_41ada
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12', architecture: x64}
+      - name: Bind the analysis sources and restore existing checker bytes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path(os.environ['P196_ANALYSIS'])
+          raw=(root/'manifest.json').read_bytes()
+          blob=lambda b:hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          dispatch=json.loads((root/'dispatch.json').read_bytes())
+          assert dispatch['attempt']==1 and dispatch['sat_solver_calls']==0
+          assert blob(raw)==dispatch['manifest_git_blob']=='d04e47bb1809cf2e5fe8a3277d93951741926464'
+          m=json.loads(raw)
+          for name,pin in m['source_files'].items():assert blob((root/name).read_bytes())==pin
+          for env,pin in [('P196_BASE','b12c1919e395c6571df02f682ff293427b71f95d3ba7a81ed1b4ceddbc5987f2'),('P196_OVERLAY','5e250848205acdb70ac239eac12b2768322feb760c0c819fb5773cd32c75f700')]:
+              assert hashlib.sha256((Path(os.environ[env])/'manifest.json').read_bytes()).hexdigest()==pin
+          PY
+          test ! -e "$P196_WORKSPACE"
+          sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" "$P196_WORKSPACE"
+          python3 "$P196_BASE/materialize.py" --root "$P196_WORKSPACE" --materialize
+          python3 "$P196_OVERLAY/materialize_overlay.py" --root "$P196_WORKSPACE" --materialize
+      - name: Download the one immutable completed artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/17764213773/zip > "$RUNNER_TEMP/saved-native.zip"
+      - name: Compile only the deterministic unit-propagation reader
+        run: g++ -std=c++17 -O2 -Wall -Wextra -Werror "$P196_ANALYSIS/unit_propagate.cpp" -o "$RUNNER_TEMP/unit_propagate"
+      - name: Audit exact saved query and extract four finite implication traces
+        timeout-minutes: 35
+        shell: bash
+        run: |
+          ulimit -v 6291456
+          python3 -u -B "$P196_ANALYSIS/audit_saved_cnf.py" --artifact "$RUNNER_TEMP/saved-native.zip" --output "$RUNNER_TEMP/cnf-readback" --binary "$RUNNER_TEMP/unit_propagate" 2>&1 | tee "$RUNNER_TEMP/cnf-readback.log"
+      - name: Preserve every completed or partial readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-saved-cnf21-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/cnf-readback.log
+            ${{ runner.temp }}/cnf-readback/*.json
+            ${{ runner.temp }}/cnf-readback/records/
+            ${{ runner.temp }}/cnf-readback/work/*.json
+            ${{ runner.temp }}/cnf-readback/work/*.json.gz
+            ${{ runner.temp }}/cnf-readback/work/*.jsonl.gz
+            ${{ runner.temp }}/cnf-readback/work/*.trail.tsv.gz
+            ${{ runner.temp }}/cnf-readback/work/controls/
+            reproduction/actual196_saved_cnf21_41ada/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
