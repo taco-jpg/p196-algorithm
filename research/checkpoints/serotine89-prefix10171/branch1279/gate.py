@@ -180,6 +180,11 @@ for index, target in enumerate(plan['targets']):
         assert receipt['returncode'] == 0
         assert '-DwarningAsError=true' in receipt['command']
         assert receipt['command'][-1].endswith(target['module'].replace('.', '/')+'.lean')
+        (evidence/(prefix+'-compile-original.json')).write_bytes(receipt_bytes)
+        for stream in ['stdout', 'stderr']:
+            original = (packet/reuse['receipt']).with_suffix('.'+stream).read_bytes()
+            assert sha(original) == receipt[stream+'_sha256']
+            (evidence/(prefix+'-compile-original.'+stream)).write_bytes(original)
         previous_source = (packet/reuse['source']).read_bytes()
         assert sha(previous_source) == target['sha256']
         compiled = git_blob(reuse['blob'])
@@ -190,7 +195,26 @@ for index, target in enumerate(plan['targets']):
         run(prefix+'-compile', [str(args.lean), '-j1', '-s65536', '-DwarningAsError=true',
                                '--root='+str(sources), '-o', str(obj), str(source)])
     object_sha = sha(obj.read_bytes())
-    replay_stdout = run(prefix+'-replay', [str(checker_binary), '--verbose', target['module']])
+    if 'reuse_replay' in target:
+        replay = target['reuse_replay']
+        raw = (packet/replay['receipt']).read_bytes()
+        assert sha(raw) == replay['receipt_sha256']
+        previous = json.loads(raw)
+        assert previous['returncode'] == 0
+        assert previous['command'][-2:] == ['--verbose', target['module']]
+        assert previous['command'][0].endswith('/lean4checker')
+        out = (packet/replay['stdout']).read_bytes()
+        err = (packet/replay['stderr']).read_bytes()
+        assert sha(out) == previous['stdout_sha256']
+        assert sha(err) == previous['stderr_sha256']
+        assert replay['object_sha256'] == object_sha
+        (evidence/(prefix+'-replay-original.json')).write_bytes(raw)
+        (evidence/(prefix+'-replay-original.stdout')).write_bytes(out)
+        (evidence/(prefix+'-replay-original.stderr')).write_bytes(err)
+        replay_stdout = out.decode()
+        write_json(evidence/(prefix+'-replay-reused.json'), replay)
+    else:
+        replay_stdout = run(prefix+'-replay', [str(checker_binary), '--verbose', target['module']])
     assert re.findall(r'^replaying (\S+)$', replay_stdout, re.M) == [target['module']]
     assert sha(obj.read_bytes()) == object_sha
     audit = sources/('Audit'+prefix+'.lean')
