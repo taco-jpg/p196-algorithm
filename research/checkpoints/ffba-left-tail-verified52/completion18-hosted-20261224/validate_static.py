@@ -24,7 +24,7 @@ for key in ["Popen","run","call","check_call","check_output"]:
 def main():
  control=json.loads((PACKET/"control_manifest.json").read_bytes())
  rows=control["files"]
- assert len(rows)==len({r["path"] for r in rows})==209
+ assert len(rows)==len({r["path"] for r in rows})==227
  for row in rows:
   raw=frozen(ROOT/row["path"],row["sha256"])
   assert len(raw)==row["bytes"]
