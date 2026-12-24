@@ -122,8 +122,8 @@ theorem caps_phase52_c13_eighteen_excluded
     change (Q.take 5).getD 4 0=y at hv
     simpa only [getD_take_lt Q 5 4 (by decide)] using hv
   by_cases hw : width=5
-  · subst width
-    have ht := caps_scalar_tail 5 rows hc (b+48) (by omega)
+  · have hc5 : capsB 5 rows=true := by simpa only [hw] using hc
+    have ht := caps_scalar_tail 5 rows hc5 (b+48) (by omega)
     change Q.getD 4 0=scalar (b+48) at ht
     have hs : scalar (b+48)=8 ∨ scalar (b+48)=14 ∨ scalar (b+48)=2 := by
       rcases hb with rfl | rfl | rfl <;> decide
@@ -177,7 +177,8 @@ theorem caps_phase53_six_lower_B_predecessors
       width rows hc b hb h6 h12
   have hy : Q.getD 4 0=8 ∨ Q.getD 4 0=17 ∨ Q.getD 4 0=18 := by
     rcases hxy with ⟨hx4,_⟩ | ⟨_,hy⟩
-    · omega
+    · change Q.getD 3 0=4 at hx4
+      exact False.elim ((by decide : (4 : Nat)≠13) (hx4.symm.trans hx13))
     · exact hy
   have hw5 := caps_width_five width rows hc
   have hlen : Q.length=width :=
