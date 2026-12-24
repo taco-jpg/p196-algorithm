@@ -17,6 +17,16 @@ set_option Elab.async false
 open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth CarryHistory
 open SevenColumnProjection
 
+/-- Isolate the bounded scalar column from unrelated carry aliases. -/
+private theorem seventeen_column (a b : Nat) (ha : a ≤ 18) (hb : b ≤ 1)
+    (he : 17 + 10 * (a / 10) = a + 7 + b) : a = 9 ∧ b = 1 := by
+  have hd : a / 10 = 0 ∨ a / 10 = 1 := by omega
+  rcases hd with hzero | hone
+  · rw [hzero] at he
+    omega
+  · rw [hone] at he
+    omega
+
 /-- An actual image [1,8,17] has an overflowing source [10,7,9].
 The complete after-three carry/delay data is retained on that same source. -/
 theorem actual_one_eight_seventeen_ports
@@ -67,6 +77,7 @@ theorem actual_one_eight_seventeen_ports
   change 17 + 10 * (DecimalDigits.carry q 3 + DecimalDigits.carry q (L - 2 + 1)) =
     q 2 + q 1 + DecimalDigits.carry q 2 + DecimalDigits.carry q (L - 2) at he2
   rw [show L - 2 + 1 = L - 1 by omega] at he2
+  have he2actual := he2
   have hf1 := (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).2
   rw [show L - 1 - 1 = L - 2 by omega] at hf1
   have hf2 := (folded_carry_transition q L 2 (by omega) ha.2.2.2.1).2
@@ -81,17 +92,33 @@ theorem actual_one_eight_seventeen_ports
     simpa only [hl2n] using hl3
   simp only [hv0,hlv1,hl2n,hl3n] at he1 he2 hb2 hb3
   have hv1 : q 1 = 7 := by omega
-  simp only [hv1,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,Nat.zero_add] at he1 he2 hb3 hf1
-  have hv2 : q 2 = 9 := by omega
   have hlv2 : DecimalDigits.carry q 2 = 0 := by
     rw [hl2n,hv1]
+  have hl3raw : DecimalDigits.carry q 3 = q 2 / 10 := by
+    simpa only [hlv2,Nat.add_zero] using hl3
+  have hhigh1 : 18 = 18 + DecimalDigits.carry q (L - 1) := by
+    simpa only [hv1,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,Nat.zero_add] using he1
+  have hhv1 : DecimalDigits.carry q (L - 1) = 0 := by
+    have hh : 18 + DecimalDigits.carry q (L - 1) = 18 + 0 := hhigh1.symm
+    exact Nat.add_left_cancel hh
+  have hcolumn : 17 + 10 * (q 2 / 10) =
+      q 2 + 7 + DecimalDigits.carry q (L - 2) := by
+    have he := he2actual
+    rw [hl3raw,hhv1,hv1,hlv2] at he
+    simpa only [Nat.add_zero] using he
+  obtain ⟨hv2,hhv2⟩ := seventeen_column (q 2)
+    (DecimalDigits.carry q (L - 2)) hq2 hh2 hcolumn
   have hlv3 : DecimalDigits.carry q 3 = 0 := by
-    rw [hl3n,hv1,hv2]
-  simp only [hv0,hv1,hv2,hlv1,hlv2,hlv3,Nat.reduceAdd,Nat.reduceDiv,
-    Nat.add_zero,Nat.zero_add] at he1 he2 hf1 hf2
-  have hhv1 : DecimalDigits.carry q (L - 1) = 0 := by omega
-  have hhv2 : DecimalDigits.carry q (L - 2) = 1 := by omega
-  have hhv3 : DecimalDigits.carry q (L - 3) = 1 := by omega
+    rw [hl3raw,hv2]
+  have hhv3 : DecimalDigits.carry q (L - 3) = 1 := by
+    have he := hf2
+    rw [hhv2,hv2] at he
+    have hc : DecimalDigits.carry q (L - 3) = 0 ∨
+        DecimalDigits.carry q (L - 3) = 1 := by omega
+    rcases hc with hzero | hone
+    · rw [hzero] at he
+      omega
+    · exact hone
   have hprefix : wordPrefix q 3 = [10,7,9] := by
     change [q 0,q 1,q 2] = [10,7,9]
     rw [hv0,hv1,hv2]
