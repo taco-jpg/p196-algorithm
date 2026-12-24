@@ -123,7 +123,7 @@ theorem global_rank_bound_of_checks (a p f t b v : Nat)
     (hlocal : ∀ i : Nat, i<1761 → LocalAt i b v) :
     globalRank a p f t b v≤121 := by
   have hcap := local_rank_cap_of_checks a p f t b v hbase hlocal
-  exact (Nat.add_le_add_left hcap (rankBase a p f t)).trans hbase.1
+  exact Nat.le_trans (Nat.add_le_add_left hcap (rankBase a p f t)) hbase.1
 
 /-- Pointwise strict decrease keeps both destination checks explicit.
 The destination's entire local cap is paid on the inequality branch of BaseAt. -/
