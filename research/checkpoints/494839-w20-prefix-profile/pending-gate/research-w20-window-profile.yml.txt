@@ -42,7 +42,7 @@ jobs:
           KERNEL_REPLAY_BUDGET_MIN: "80"
         run: |
           ulimit -v 6291456
-          python3 tools/verify.py --changed 4901050eb671f0c420a08b306067d17a4a545f8f --report-json "$RUNNER_TEMP/w20-window-profile-verification.json"
+          python3 tools/verify.py --changed df040211b2bfb2d518ac6ef309928368ec0a9bc9 --report-json "$RUNNER_TEMP/w20-window-profile-verification.json"
       - name: Expose failed source build diagnostics
         if: failure()
         continue-on-error: true
@@ -53,7 +53,7 @@ jobs:
         run: |
           ulimit -v 8388608
           ulimit -t 1200
-          lake build P196.W20ScalarT240.PrefixWindowProfileNoWidth P196.W20ScalarT240.SavedPrefixNoWidth
+          lake build P196.W20ScalarT240.PrefixWindowProfileNoWidth P196.W20ScalarT240.SavedPrefixNoWidth P196.W20ScalarT240.PrefixWindowForwardTable
       - name: Preserve exact successful receipt and source identities
         run: |
           mkdir -p reports/research/W20PrefixWindow45
@@ -61,7 +61,7 @@ jobs:
           python3 - <<'PY'
           import os, json, hashlib
           from pathlib import Path
-          ids = ('W20PrefixTransport','W20PrefixWindow45')
+          ids = ('W20PrefixTransport','W20PrefixWindow45','W20PrefixWindowForward')
           status = 'Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source ' + os.environ['GITHUB_SHA'] + '. P196 remains unresolved.'
           paths = []
           for identifier in ids:
@@ -69,7 +69,7 @@ jobs:
               p.write_text(chr(10).join(status if s.startswith('Status: ') else s for s in p.read_text().splitlines()) + chr(10))
               reg = json.loads((Path('lean/registry.d') / (identifier + '.json')).read_text())[identifier]
               paths.extend('lean/' + s.replace('.', '/') + '.lean' for s in reg['modules'])
-          manifest = {'source_commit': os.environ['GITHUB_SHA'], 'base_commit': '4901050eb671f0c420a08b306067d17a4a545f8f', 'source_files': {}}
+          manifest = {'source_commit': os.environ['GITHUB_SHA'], 'base_commit': 'df040211b2bfb2d518ac6ef309928368ec0a9bc9', 'source_files': {}}
           for name in paths:
               data = Path(name).read_bytes()
               manifest['source_files'][name] = {'bytes':len(data), 'sha256':hashlib.sha256(data).hexdigest()}
@@ -78,8 +78,10 @@ jobs:
       - name: Export the checked finite relation directly from Lean
         run: |
           cp tools/research/export_w20_prefix_profile.lean.txt "$RUNNER_TEMP/ExportW20PrefixProfile.lean"
+          cp tools/research/export_w20_prefix_forward.lean.txt "$RUNNER_TEMP/ExportW20PrefixForward.lean"
           cd lean
           lake env lean --run "$RUNNER_TEMP/ExportW20PrefixProfile.lean" > "$GITHUB_WORKSPACE/reports/research/W20PrefixWindow45/prefix_profile_relation.json"
+          lake env lean --run "$RUNNER_TEMP/ExportW20PrefixForward.lean" > "$GITHUB_WORKSPACE/reports/research/W20PrefixWindow45/prefix_forward_relation.json"
       - name: Regenerate and check research catalog
         run: |
           python3 tools/research_catalog.py --write

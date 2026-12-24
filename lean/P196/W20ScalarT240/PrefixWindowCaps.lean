@@ -49,6 +49,17 @@ private theorem actual_prefix (width : Nat) (rows : List (List Nat))
   rw [shifted_checker b s _ _ _ hb (by omega)] at hp
   exact hp
 
+/-- Public reuse of the existing actual-prefix projection. Only exterior ports
+are shifted; the omitted suffix and scalar inlet stay at the actual time. -/
+theorem caps_window_partial_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (b : Nat)
+    (hb : b = 0 ∨ b = 80 ∨ b = 160) (s : Nat) (hs : s ≤ 52)
+    (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width) :
+    partialEdgeB s ((rows.getD (b+s) []).take k)
+      ((rows.getD (b+(s+1)) []).take (k - advance s))
+      (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2 = true :=
+  actual_prefix width rows hc b hb s hs k hk0 hkw
+
 private theorem take_succ_getD (Q : List Nat) (n : Nat) (hn : n < Q.length) :
     Q.take (n+1) = Q.take n ++ [Q.getD n 0] := by
   have hg : Q.getD n 0 = Q[n]'hn := by
@@ -86,10 +97,57 @@ private theorem bulk_head_values (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) :
     (leftRow (b+53)).getD (cut (b+53)%20) 0 = 12 := by
   rcases hb with rfl | rfl | rfl <;> decide +kernel
 
-private theorem caps_offset_domain (width : Nat) (rows : List (List Nat))
+/-- Simultaneous necessary prefixes from one actual lap window.
+The three possible offsets refer to independent original cap rows. -/
+structure OffsetProfile (rows : List (List Nat)) (b : Nat) : Prop where
+  phase45 : (rows.getD (b+45) []).take 4 ∈ domain45
+  phase46 : (rows.getD (b+46) []).take 4 ∈ domain46
+  phase47 : (rows.getD (b+47) []).take 4 ∈ domain47
+  phase48 : (rows.getD (b+48) []).take 4 ∈ domain48
+  phase49 : (rows.getD (b+49) []).take 3 ∈ domain49
+  phase50 : (rows.getD (b+50) []).take 3 ∈ domain50
+  phase51 : (rows.getD (b+51) []).take 3 ∈ domain51
+  phase52 : (rows.getD (b+52) []).take 3 ∈ domain52
+  phase53 : (rows.getD (b+53) []).take 2 ∈ domain53
+
+/-- Number of coefficients retained in the already established window. -/
+def profileWidth (s : Nat) : Nat :=
+  if s ≤ 48 then 4 else if s ≤ 52 then 3 else 2
+
+/-- Lookup of the unchanged intermediate domains. -/
+def profileDomain (s : Nat) : List (List Nat) :=
+  match s with
+  | 45 => domain45
+  | 46 => domain46
+  | 47 => domain47
+  | 48 => domain48
+  | 49 => domain49
+  | 50 => domain50
+  | 51 => domain51
+  | 52 => domain52
+  | 53 => domain53
+  | _ => []
+
+theorem OffsetProfile.at_phase (rows : List (List Nat)) (b : Nat)
+    (h : OffsetProfile rows b) (s : Nat) (hs0 : 45 ≤ s) (hs1 : s ≤ 53) :
+    (rows.getD (b+s) []).take (profileWidth s) ∈ profileDomain s := by
+  have hs : s = 45 ∨ s = 46 ∨ s = 47 ∨ s = 48 ∨ s = 49 ∨
+      s = 50 ∨ s = 51 ∨ s = 52 ∨ s = 53 := by omega
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact h.phase45
+  · exact h.phase46
+  · exact h.phase47
+  · exact h.phase48
+  · exact h.phase49
+  · exact h.phase50
+  · exact h.phase51
+  · exact h.phase52
+  · exact h.phase53
+
+/-- All intermediate memberships from the existing physical prefix chain. -/
+theorem caps_offset_profile (width : Nat) (rows : List (List Nat))
     (hw : 4 ≤ width) (hc : capsB width rows = true) (b : Nat)
-    (hb : b = 0 ∨ b = 80 ∨ b = 160) :
-    (rows.getD (b+45) []).take 4 ∈ domain45 := by
+    (hb : b = 0 ∨ b = 80 ∨ b = 160) : OffsetProfile rows b := by
   let Q (s : Nat) := rows.getD (b+s) []
   let a (s i : Nat) := (Q s).getD i 0
   let c (s k : Nat) := (norm ((Q s).drop k).reverse (scalarCarry (b+s))).2
@@ -201,9 +259,58 @@ private theorem caps_offset_domain (width : Nat) (rows : List (List Nat))
   rw [p45, p46] at e45
   have d45 : [a 45 0,a 45 1,a 45 2,a 45 3] ∈ domain45 :=
     backward45 (a 45 0) (a 45 1) (a 45 2) (a 45 3) (c 45 4) _ h45 e45 d46
-  change (Q 45).take 4 ∈ domain45
-  rw [p45]
-  exact d45
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change (Q 45).take 4 ∈ domain45
+    rw [p45]
+    exact d45
+  · change (Q 46).take 4 ∈ domain46
+    rw [p46]
+    exact d46
+  · change (Q 47).take 4 ∈ domain47
+    rw [p47]
+    exact d47
+  · change (Q 48).take 4 ∈ domain48
+    rw [p48]
+    exact d48
+  · change (Q 49).take 3 ∈ domain49
+    rw [p49]
+    exact d49
+  · change (Q 50).take 3 ∈ domain50
+    rw [p50]
+    exact d50
+  · change (Q 51).take 3 ∈ domain51
+    rw [p51]
+    exact d51
+  · change (Q 52).take 3 ∈ domain52
+    rw [p52]
+    exact d52
+  · change (Q 53).take 2 ∈ domain53
+    rw [p53]
+    exact d53
+
+private theorem caps_offset_domain (width : Nat) (rows : List (List Nat))
+    (hw : 4 ≤ width) (hc : capsB width rows = true) (b : Nat)
+    (hb : b = 0 ∨ b = 80 ∨ b = 160) :
+    (rows.getD (b+45) []).take 4 ∈ domain45 :=
+  (caps_offset_profile width rows hw hc b hb).phase45
+
+/-- The profile at every actual time in the three original windows.
+The remainder selects a known domain; no unknown rows are identified. -/
+theorem caps_phase_window (width : Nat) (rows : List (List Nat))
+    (hw : 4 ≤ width) (hc : capsB width rows = true) (t : Nat)
+    (ht : t < 240) (hs0 : 45 ≤ t % 80) (hs1 : t % 80 ≤ 53) :
+    (rows.getD t []).take (profileWidth (t % 80)) ∈
+      profileDomain (t % 80) := by
+  let b := 80 * (t / 80)
+  have hb : b = 0 ∨ b = 80 ∨ b = 160 := by
+    dsimp only [b]
+    omega
+  have heq : b + t % 80 = t := by
+    dsimp only [b]
+    exact Nat.div_add_mod t 80
+  have hm := OffsetProfile.at_phase rows b
+    (caps_offset_profile width rows hw hc b hb) (t % 80) hs0 hs1
+  simpa only [heq] using hm
 
 /-- Every actual cap of width at least4 has one of106 necessary four-prefixes
 at each independently indexed exceptional phase45,125,205. -/
@@ -226,6 +333,10 @@ theorem caps_phase45_triples (width : Nat) (rows : List (List Nat))
   rw [List.take_take] at h
   exact h
 
+#print axioms caps_window_partial_edge
+#print axioms OffsetProfile.at_phase
+#print axioms caps_offset_profile
+#print axioms caps_phase_window
 #print axioms caps_phase45_prefix
 #print axioms caps_phase45_triples
 end W20ScalarT240.PrefixWindow45

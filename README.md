@@ -25,6 +25,8 @@ Current counts come from the [generated catalog summary](docs/catalog/summary.js
 
 | Research family | Established contribution | What it does not yet supply |
 | --- | --- | --- |
+| W20 complete-pair support | One actual outer/inner block pair preserves every field through the existing physical-carry/charge support calculation. [Verified report](reports/W20PairedEndSupport.md). | A candidate cap or an unconditional cut without the stated table-membership 和 mask-fit premises. |
+| W20/scalar complete assembly | Every original accepted240-row cap yields a complete return with gain3 和 ordinary all-time safety at reserve1. [Verified report](reports/W20Assembly.md). | An accepted cap, an unconditional decimal Lychrel seed, or a conclusion about196. |
 | W20/scalar full-row charge | Every original row has a checked width-parity-sensitive residue modulo11. All240 rows remain independent. [Verified report](reports/W20Charge.md). | An accepted cap or an impossible-return conclusion; the residues are compatible. |
 | W20/scalar T240 outer head | Every accepted cap width has the bulk head except at phases45,125,205, where{4,9}remain. The phase25–27 defect is excluded using shared physical carries. [Verified report](reports/W20ScalarT240.md). | An accepted cap, inward-carry matching for column deletion, or a complete returned centre. |
 | Actual orbit of 196 | Prefix exclusions, finite initial nonpalindromicity, residue obstructions and digit-sum growth. [Details](docs/RESEARCH_GUIDE.md#1-results-directly-about-196). | Palindrome avoidance at every time for every remaining prefix. |

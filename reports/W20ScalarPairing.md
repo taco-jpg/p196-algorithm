@@ -1,11 +1,5 @@
-# Exact scalar-stock pairing for the W20 complete-return assembly
+# Exact scalar-stock pairing
 
-Status: PENDING canonical compilation, official replay and axiom audit. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 82cb1ddb71a826721dca8bb86d2a35814f1dba96. P196 remains unresolved.
 
-Direct list identities reuse pairs_frame for clock-zero stock and clock-one one/two-cell stock. Independent normalized side blocks and the original physical window are retained. This is a dependency of the unfinished global assembly, not a cap or return witness.
-
-Sources: ScalarPairing.lean. Existing verified normalization, head domains, prefix projection and pairing facts are reused. All original cap rows remain independently indexed.
-
-Actual code, finite tables, witnesses, graphs, assembly controls and incomplete .lean.txt drafts are saved in research/checkpoints/494839-w20-window45_and_assembly. The1920 sampled edges check assembly geometry; they are not a closed cap. The full assembly theorem remains pending. Issue481/8024998089 and8025112903.
-
-Receipt after success: reports/research/W20PrefixWindow45/verification.json. The verifier, toolchain, official replay and allowed-axiom policy are unchanged.
+Six direct pairs_frame specializations connect independent normalized side blocks and scalar stock to GaugeLists.window. Clock-zero stock, clock-one single/double stock and actual crop equalities remain explicit. This supplies the new complete W20 assembly, with no cap existence claim. Receipt after success: reports/research/W20Assembly/verification.json.
