@@ -1,0 +1,11 @@
+# Checkpoint v8 — all 64 owned local cases accepted
+
+Remaining27 was actually accepted at f2848c7d0719c81952eae02b1a32759dd4c0a9b5, run 51667405162, job 159711135861, original artifact 17800929677. Strict compilation, official replay of the same object, and 81 imported type/axiom audits passed. Source 0d0d3cb2b4481cdcaf23006698b4b3b39d3bea4a9e886a53c65d63221a6544a0; object 2299fe7e0691bea6ce65f53739ddff2b50124911007afa396c330b7e61496bac; receipt 6f8f51bc4ab89e42c9acb19c0bebe0e5cb3cd35c7dfe04fe45320c55023fff58. Independent actual review 5b5471aeec191b56e152cf3a39b779cf7ba0ca15538f765bb52d9b6bfcc04d17 passed 1,111 checks. Exact mathematical signatures and actual commands are in the package.
+
+Together with the original accepted Local37 execution, all 64 local cases for actions 20040–20103 are accepted. OriginalBindings37 and OriginalCore37 remain accepted under their original executions. OriginalBindingsRemaining27, OriginalBlock64 and OriginalCore64 v2 are still source-only. Their next gate contains 81 + 2 + 2 endpoints; this checkpoint does not claim they compiled.
+
+The permanent Remaining27 package retains all 58 original nonchecker artifact members, the exact 25-file executed intake, actual logs, receipt, source/object, reviews and provenance. SHA256 dea9f627663e398678d3021f6f9bcd3e006920824c5ae65abb63c0416bd483ae, 3,996,271 bytes, 107 regular members. The unchanged standard checker remains externally pinned to the original raw artifact, whose full ZIP SHA256 is 17e814d045d397c4a03685d95d11373e9c728574fc7121740f84966ff07369fe.
+
+Parent 4bb578f85616deb70ad41480a324506813cdd663 removes only push subscriptions from the four completed workflows. Manual dispatch and all job bodies are byte-identical; independent 36-check review is preserved. The unexpected old Local37 and Core37 runs at f284 completed; the old OriginalBindings37 run was cancelled. These duplicate runs receive zero mathematical credit and replace no accepted prerequisite.
+
+P196 remains unresolved. Continue the three-module original-index composition with the exact accepted prerequisites; preserve incomplete source outside the canonical verified tree. Canonical integration and the existing full verifier remain separate.
