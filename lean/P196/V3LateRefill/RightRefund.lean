@@ -11,21 +11,21 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 5000000
 
-private theorem next_congr (s t : Nat) (R : List Nat) (h : s%6=t%6) :
+theorem next_congr (s t : Nat) (R : List Nat) (h : s%6=t%6) :
     capNext s R=capNext t R := by
   have hp : s%2=t%2 := by omega
   simp only [capNext,capOdd,capEven,capIn,highCarry,rightCarry,h,hp]
 
-private theorem port_congr (s t : Nat) (R : List Nat) (h : s%6=t%6) :
+theorem port_congr (s t : Nat) (R : List Nat) (h : s%6=t%6) :
     capPort s R=capPort t R := by
   have hp : s%2=t%2 := by omega
   simp only [capPort,rightPort,evenRightPort,capIn,highCarry,rightCarry,V,h,hp]
 
-private theorem high_congr (s t : Nat) (R : List Nat) (h : s%6=t%6) :
+theorem high_congr (s t : Nat) (R : List Nat) (h : s%6=t%6) :
     highCarry s R=highCarry t R := by
   simp only [highCarry,rightCarry,h]
 
-private theorem exit_congr (s t : Nat) (R : List Nat) (h : s%6=t%6) :
+theorem exit_congr (s t : Nat) (R : List Nat) (h : s%6=t%6) :
     exitLow s R=exitLow t R := by
   simp only [exitLow,capIn,highCarry,rightCarry,h]
 
