@@ -7,7 +7,8 @@ It contains no proof of that finite claim and supplies no theorem.
 The computed158-step transcript must not be treated as Lean acceptance.
 -/
 namespace X07AdaptiveZeros.RegularScaleDiagnostic
-open DecimalDigits FoldedDecimal CarryHistory PaperBandBudgets
+set_option autoImplicit false
+open DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory PaperBandBudgets
 open Agent120.Neutral PaperRegularFamily PaperRegularNoReturn
 open CoupledPhysicalScaleNecessity
 

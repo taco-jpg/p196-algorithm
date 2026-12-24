@@ -1,6 +1,6 @@
 import P196.X07AdaptiveZeros.CoupledRankThreeStepWitness
 import P196.Agent104P620Witness.ActualPrefix
-import P196.PaperBandBudgets.Main
+import P196.Agent104P620Witness.PalindromeBridge
 
 /-!
 Every actual predecessor of the supplied three-step starting paired row
@@ -81,21 +81,18 @@ theorem ordinary_masked_predecessor_impossible
     (hstep : Lychrel196.step m=n)
     (hmask : Agent124.Forward.Mem Agent124.FwdW3.fset
       (wordPrefix (columnSum e L) 3)) : False := by
-  have ht : DecimalDigits.Canonical (Lychrel196.orbit m 1) d 60 := by
-    change DecimalDigits.Canonical (Lychrel196.step m) d 60
-    rw [hstep]
-    exact hn
-  obtain ⟨hwidth,hcols⟩ :=
-    PaperBandBudgets.ordinary_iter_columns m e d L 60 1 hm ht
-  have hw : nextWidth (columnSum e L) L=60 := by
-    change 60=nextWidth (columnSum e L) L at hwidth
-    exact hwidth.symm
+  obtain ⟨f,hf,hcols⟩ :=
+    representation_next m e (columnSum e L) L hm (by intro i hi; rfl)
+  rw [hstep] at hf
+  obtain ⟨hw,hfd⟩ := SevenColumnKernel.PalindromeBridge.canonical_unique hf hn
+  rw [hw] at hcols hfd
   have he : ∀ i, i<60 →
       nextColumns (columnSum e L) L i=initialColumns i := by
     intro i hi
-    have hc := hcols i hi
-    change columnSum d 60 i=nextColumns (columnSum e L) L i at hc
-    exact hc.symm.trans (hrep i hi)
+    have hcol : columnSum f 60 i=columnSum d 60 i := by
+      unfold columnSum reflected
+      rw [hfd i hi,hfd (60-1-i) (by omega)]
+    exact (hcols i hi).symm.trans (hcol.trans (hrep i hi))
   exact masked_predecessor_impossible (columnSum e L) L
     (NormalizationBridge.canonical_admissible m e L hm) hw he hmask
 
