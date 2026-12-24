@@ -1,4 +1,4 @@
-name: Recover exact accepted Serotine17 cache products
+name: Verify frozen Head3 with original accepted imports
 on:
   push:
     branches: [research/serotine17-000-adjacency-verify-20261224]
@@ -8,28 +8,109 @@ concurrency:
   group: p196-r17-adjacency-frozen-source-gate
   cancel-in-progress: false
 jobs:
-  recover-existing-products:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
+    env:
+      BASE_COMMIT: 75c75397dca2a460f2c9637ff33151d0f3c4b1e8
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
-      - name: Restore only the exact successful proof cache
+          fetch-depth: 2
+      - name: Check exact baseline and frozen three-endpoint source
+        run: |
+          git cat-file -e "$BASE_COMMIT^{commit}"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          root=Path('.')
+          packet=root/'research/checkpoints/serotine10-one-nine-growth-head-20261224'
+          frozen=json.loads((packet/'frozen-gate.json').read_text())
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert frozen['base_commit']=='75c75397dca2a460f2c9637ff33151d0f3c4b1e8'
+          assert frozen['module_count']==24 and frozen['endpoint_count']==146
+          assert len(frozen['new_endpoints'])==3 and frozen['new_native_lean_modules']==1
+          for module,row in frozen['modules'].items():
+              assert sha(root/row['source_path'])==row['source_sha256'],module
+          assert sha(root/frozen['registry_target'])==frozen['registry_sha256']
+          assert sha(root/frozen['intended_audit']['snapshot'])==frozen['intended_audit']['source_sha256']
+          assert sha(root/'tools/verify.py')==frozen['unchanged_verifier_sha256']
+          new=frozen['modules'][frozen['new_module']]
+          assert sha(root/new['snapshot'])==new['source_sha256']
+          print('Frozen Head3 source, three intended types,24 selected modules and146 audits matched.')
+          PY
+      - name: Install the existing pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore exact accepted23 built module cache
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
           key: lake-${{ hashFiles('lean/lean-toolchain') }}-8d37e71a344f085c09770bc018fa99dcd9c512d5-51664889811-1
           fail-on-cache-miss: true
-      - name: Bind and preserve existing accepted C companions
-        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/accepted-c-recovery/export-existing.py
-      - name: Preserve original recovery evidence
+      - name: Bind and reuse original accepted IncomingNineEighteen imports
+        run: python3 research/checkpoints/serotine10-one-nine-growth-head-20261224/reuse-accepted-imports.py
+      - name: Capture complete original Lake build transcripts
+        run: |
+          echo "P196_R17_REAL_LAKE=$(command -v lake)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/r17-observed-lake"
+          ln -s "$GITHUB_WORKSPACE/research/checkpoints/serotine10-000-adjacent-20261224/integration/capture-lake-build.py" "$RUNNER_TEMP/r17-observed-lake/lake"
+          echo "$RUNNER_TEMP/r17-observed-lake" >> "$GITHUB_PATH"
+      - name: Run unchanged canonical changed-source verifier
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,time,json
+          (Path(os.environ['RUNNER_TEMP'])/'r17-head3-native-start.json').write_text(json.dumps({'monotonic':time.monotonic(),'utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}))
+          PY
+          timeout 1200 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r17-adjacency-verification.json" 2>&1 | tee "$RUNNER_TEMP/r17-adjacency-verification.log"
+      - name: Compile all three original intended imported types
+        run: |
+          ulimit -v 8388608
+          python3 research/checkpoints/serotine10-one-nine-growth-head-20261224/run-intended-types.py
+      - name: Confirm every accepted import remains byte-identical
+        if: always()
+        run: python3 research/checkpoints/serotine10-one-nine-growth-head-20261224/reuse-accepted-imports.py --check
+      - name: Bind original accepted fourteen-import closure
+        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/check-original-dependencies.py
+      - name: Preserve exact verification and original reuse evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: r17-existing-accepted-c-${{ github.run_id }}-${{ github.run_attempt }}
+          name: r17-head3-source-gate-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/r17-accepted-c-recovery
-            research/checkpoints/serotine10-000-adjacent-20261224/integration/accepted-c-recovery
+            ${{ runner.temp }}/r17-adjacency-verification.json
+            ${{ runner.temp }}/r17-adjacency-verification.log
+            ${{ runner.temp }}/r17-full-lake-build.log
+            ${{ runner.temp }}/r17-lake-build-invocations.jsonl
+            ${{ runner.temp }}/r17-head3-native-start.json
+            ${{ runner.temp }}/r17-head3-types
+            ${{ runner.temp }}/r17-head3-dependencies/before.json
+            ${{ runner.temp }}/r17-head3-dependencies/after.json
+            ${{ runner.temp }}/r17-head3-dependencies/original-canonical-verification.json
+            ${{ runner.temp }}/r17-head3-dependencies/original-five-module-products.zip
+            ${{ runner.temp }}/r17-original-dependency-bindings.json
+            ${{ runner.temp }}/r17-original-dependency-products.zip
+            research/checkpoints/serotine10-one-nine-growth-head-20261224
+            research/checkpoints/serotine10-000-adjacent-20261224/integration/residual-fourth/prefix-dependency
+            lean/P196/Actual196NongrowthAdjacency
+            lean/P196/Direct196Nongrowth/IncomingNineEighteen.lean
+            lean/registry.d/Actual196NongrowthAdjacency.json
+            lean/registry.d/Direct196NongrowthOverflow.json
+            lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency
+            lean/.lake/build/ir/P196/Actual196NongrowthAdjacency
+            lean/.lake/kernel-replay-ok.json
           if-no-files-found: error
           retention-days: 30
+      - name: Save exact cache for interruption recovery
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
