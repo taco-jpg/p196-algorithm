@@ -29,3 +29,7 @@ Original audit failure files remain unchanged in the evidence commit above.
 ## Composed retry adapter
 
 A descendant of this binder-only checkpoint now supplies exact Scalar compile/replay reuse. The historical status and evidence above remain unchanged. The adapter restores the object and fifteen immutable historical files from653ba665, keeps both original successful receipts byte-for-byte, preserves the failed audit, and performs one corrected Scalar audit before the six Witness/Physical stages. Result metadata records seven new native processes, two reused successful stages, and the distinct stage origins and audit hashes. Native acceptance remains pending the separately reviewed retry execution.
+
+## Later actual acceptance and continuation
+
+The note above records the earlier source-only checkpoint. Run51664926479 subsequently accepted Scalar completely; Witness compilation then failed at three proof sites. Carrier47bc2bc preserves that outcome. This continuation copies Scalar's complete accepted result verbatim and records zero current Scalar native calls in a separate reuse.json. Only repaired Witness and Physical launch new native stages.

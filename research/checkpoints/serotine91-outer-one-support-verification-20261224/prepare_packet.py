@@ -163,6 +163,48 @@ def restore_repository_tar(repo, transport, pin):
     return ({".lean": recovered["source"], ".olean": recovered["object"], ".trace": recovered["trace"]},
             {"r92-SHA256SUMS.json": manifest_raw, "r92-dependency-acceptance.json": receipt_raw})
 
+def verify_witness_repair(repo, directory, spec, owner_source, source):
+    pin = spec["witness_repair"]
+    require(pin["status"] == "READY_PINNED_PROOF_REPAIR", "Witness repair remains pending")
+    require(descriptor(repo, pin["original"]) == owner_source
+            and descriptor(repo, pin["repaired"]) == source, "Original/repaired Witness bytes differ")
+    raw = descriptor(repo, pin["proof_diff"])
+    require(file_bytes(directory / "WitnessProofRepair.json") == raw, "Frozen Witness proof-diff differs")
+    proof = json.loads(raw)
+    require(proof["schema"] == "p196-r91-support-witness-proof-repair-v1"
+            and proof["source_module"] == MODULES[1] and len(proof["changes"]) == 3
+            and proof["original_source"] == {k: pin["original"][k] for k in ["commit", "path", "bytes", "sha256"]}
+            and proof["repaired_source"]["sha256"] == digest(source), "Witness repair scope differs")
+    text = owner_source.decode()
+    for change in proof["changes"]:
+        require(set(change) == {"before", "after"} and text.count(change["before"]) == 1,
+                "Witness proof-site replacement is not unique")
+        text = text.replace(change["before"], change["after"], 1)
+    require(text.encode() == source, "Witness differs beyond the three recorded proof sites")
+    require(set(pin["failure_files"]) == {"source.lean", "compile.json", "compile.log", "module-result.json"},
+            "Exact failed Witness evidence required")
+    failed = {name: descriptor(repo, item) for name, item in pin["failure_files"].items()}
+    require(failed["source.lean"] == owner_source, "Failed Witness source differs from owner source")
+    compile_record, result = json.loads(failed["compile.json"]), json.loads(failed["module-result.json"])
+    require(compile_record["stage"] == "compile" and compile_record["status"] == "FAIL"
+            and compile_record["exit_code"] == 1
+            and compile_record["source_sha256"] == digest(owner_source)
+            and compile_record["log_sha256"] == digest(failed["compile.log"])
+            and result["status"] == "FAILED" and result["module"] == MODULES[1]
+            and result["completed_records"] == []
+            and result["source_commit"] == pin["failure_source_commit"]
+            and str(result["workflow_run"]) == str(pin["failure_workflow_run"]),
+            "Actual failed Witness compilation provenance differs")
+    failure = proof["actual_failure"]
+    require(failure["commit"] == pin["failure_files"]["compile.log"]["commit"]
+            and failure["workflow_run"] == pin["failure_workflow_run"]
+            and failure["log_path"] == pin["failure_files"]["compile.log"]["path"]
+            and failure["log_bytes"] == len(failed["compile.log"])
+            and failure["log_sha256"] == digest(failed["compile.log"]), "Witness failure reference differs")
+    artifacts = {"original.lean": owner_source, "proof-repair.json": raw}
+    artifacts.update({"failed-" + name: body for name, body in failed.items()})
+    return artifacts
+
 def prepare(args):
     require(not args.output.exists(), "Every preparation requires a fresh output")
     args.output.mkdir(parents=True, mode=0o700)
@@ -198,13 +240,18 @@ def prepare(args):
     require(spec["state"] == "READY_FOR_ISOLATED_GATE", "Packet readiness is pending")
     if os.environ.get("GITHUB_ACTIONS") == "true":
         require(os.environ.get("GITHUB_REF_NAME") == BRANCH, "Wrong execution branch")
+    require(spec["continuation_native_stages"] == 6, "Exactly six continuation stages required")
     sources = {}
+    witness_artifacts = {}
     for row in spec["modules"]:
         source = file_bytes(directory / safe_path(row["source"]["path"]))
         require(len(source) == row["source"]["bytes"] and digest(source) == row["source"]["sha256"],
-                "Original source identity differs: " + row["module"])
+                "Frozen target source identity differs: " + row["module"])
         owner_source = git_file(args.repo, row["source"]["original_commit"], row["source"]["original_path"])
-        require(owner_source == source, "Original source byte correspondence failed")
+        if row["module"] == MODULES[1]:
+            witness_artifacts = verify_witness_repair(args.repo, directory, spec, owner_source, source)
+        else:
+            require(owner_source == source, "Original source byte correspondence failed")
         require(len(row["type_examples"]) == len(row["endpoints"]), "Explicit intended types required")
         sources[row["module"]] = source
     report_pin = spec["original_report"]
@@ -278,12 +325,24 @@ def prepare(args):
     scalar_object = packet / "work" / (MODULES[0].replace(".", "/") + ".olean")
     require(not scalar_object.exists(), "Do not replace a target object")
     shutil.copyfile(history / "object.olean", scalar_object)
+    accepted_history = packet / "provenance/scalar-accepted"
+    accepted_history.mkdir()
+    for name, pin in spec["scalar_acceptance"]["files"].items():
+        require(len(safe_path(name).parts) == 1, "Accepted member must have one safe component")
+        with (accepted_history / name).open("xb") as handle:
+            handle.write(descriptor(args.repo, pin))
+    repair_history = packet / "provenance/witness-repair"
+    repair_history.mkdir()
+    for name, body in witness_artifacts.items():
+        with (repair_history / name).open("xb") as handle:
+            handle.write(body)
     excerpt = {"status": "EXACT_ORIGINAL_ACCEPTED_IMPORTS_REUSED", "original_report": report_pin,
                "dependencies": dependencies, "dependency_compilations": 0, "dependency_replays": 0,
                "prefix_recovery_provenance": spec["dependencies"][PREFIX]["transport"]["recovery_provenance"]}
     save(packet / "provenance" / "original92af-reuse.json", excerpt)
     control = {"schema": "p196-r91-outer-one-support-control-v1", "modules": modules,
-               "scalar_reuse": scalar_reuse,
+               "scalar_reuse": scalar_reuse, "scalar_acceptance": spec["scalar_acceptance"],
+               "witness_repair": spec["witness_repair"], "continuation_native_stages": 6,
                "dependencies": dependencies, "toolchain": spec["toolchain"],
                "checker_commit": spec["checker_commit"], "runtime": spec["runtime"],
                "dependency_compilations": 0, "dependency_replays": 0, "files": {}}

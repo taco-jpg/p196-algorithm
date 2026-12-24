@@ -163,6 +163,94 @@ def stage_origins(module, control, source_commit, workflow_run, audit_hash):
                               "log": spec["files"][stage + ".log"]}
     return origins
 
+def validate_scalar_acceptance(packet, control, h, original_records):
+    """Validate complete Scalar acceptance without launching a native stage."""
+    spec = control["scalar_acceptance"]
+    history = packet / "provenance/scalar-accepted"
+    required = {"publication-manifest.json", "result.json", "control.json", "module-control.json",
+                "audit.lean", "audit.json", "audit.log", "compile.json", "compile.log",
+                "replay.json", "replay.log", "dependency-reuse.json", "runtime-receipt.json"}
+    h.require(set(spec["files"]) == required, "Exact complete Scalar evidence set required")
+    for name, pin in spec["files"].items():
+        path = history / name
+        h.require(pin["commit"] == spec["carrier_commit"] and pin["encoding"] == "raw"
+                  and pin["path"].startswith(spec["publication_root"] + "/")
+                  and path.is_file() and not path.is_symlink()
+                  and path.stat().st_size == pin["bytes"] and digest(path) == pin["sha256"],
+                  "Accepted Scalar carrier bytes differ: " + name)
+    read = lambda name: json.loads((history / name).read_text())
+    publication, result, original_control = read("publication-manifest.json"), read("result.json"), read("control.json")
+    selected = [r for r in publication["accepted_modules"] if r["module"] == MODULES[0]]
+    h.require(len(selected) == 1 and selected[0]["result_sha256"] == digest(history / "result.json")
+              and publication["source_commit"] == spec["source_commit"]
+              and publication["workflow_run"] == spec["workflow_run"], "Scalar acceptance entry differs")
+    for name, pin in spec["files"].items():
+        if name != "publication-manifest.json":
+            rel = pin["path"][len(spec["publication_root"]) + 1:]
+            h.require(publication["files"][rel] == {"bytes": pin["bytes"], "sha256": pin["sha256"]},
+                      "Accepted Scalar publication binding differs")
+    row = control["modules"][0]
+    h.require(result["status"] == "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPE_AXIOM_AUDIT_PASS"
+              and result["module"] == MODULES[0] and result["endpoints"] == row["endpoints"]
+              and result["explicit_type_examples"] == row["type_examples"]
+              and result["source_sha256"] == row["source_sha256"]
+              and result["object_sha256"] == control["scalar_reuse"]["object_sha256"]
+              and result["source_commit"] == spec["source_commit"]
+              and str(result["workflow_run"]) == str(spec["workflow_run"])
+              and result["native_processes"] == 1 and result["reused_stage_count"] == 2,
+              "Complete accepted Scalar result differs")
+    h.require(result["control_sha256"] == digest(history / "control.json")
+              and result["driver_sha256"] == original_control["files"]["run_support.py"]["sha256"]
+              and original_control["modules"][0] == row
+              and all(original_control[k] == control[k] for k in
+                      ["dependencies", "toolchain", "checker_commit", "runtime", "scalar_reuse"]),
+              "Accepted Scalar original control identity differs")
+    h.require(read("module-control.json") == row and (history / "audit.lean").read_text() == expected_audit(row)
+              and digest(history / "audit.lean") == result["audit_sha256"]
+              and result["audit_sha256"] == control["scalar_reuse"]["corrected_audit_sha256"],
+              "Accepted Scalar full-type audit differs")
+    records = [read(stage + ".json") for stage in ["compile", "replay", "audit"]]
+    h.require(records == result["records"] and records[:2] == original_records,
+              "Previously accepted logical stage records were rewritten")
+    for stage, record in zip(["compile", "replay", "audit"], records):
+        h.require(record["stage"] == stage and record["status"] == "PASS" and record["exit_code"] == 0
+                  and record["source_sha256"] == result["source_sha256"]
+                  and record["object_sha256"] == result["object_sha256"]
+                  and record["log_sha256"] == digest(history / (stage + ".log")),
+                  "Accepted Scalar stage binding differs")
+    audit = records[2]
+    compiler = "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/bin/lean"
+    old_audit_path = str(Path(audit["cwd"]).parent / "modules/00-OuterOneSupportScalar/ImportedAudit.lean")
+    h.require(audit["command"] == [compiler, "-DwarningAsError=true", "-j1", old_audit_path]
+              and audit["input_object_sha256"] == result["object_sha256"]
+              and audit["audit_source_sha256"] == result["audit_sha256"]
+              and audit["dependency_reuse_sha256"] == digest(history / "dependency-reuse.json")
+              and audit["limits"] == h.LIMITS and audit["LEAN_NUM_THREADS"] == "1",
+              "Accepted Scalar strict imported audit command differs")
+    h.require(result["stage_origins"] == stage_origins(MODULES[0], control, spec["source_commit"],
+                                                       spec["workflow_run"], result["audit_sha256"])
+              and h.parse_axioms((history / "audit.log").read_text(), row["endpoints"]) == result["axioms"],
+              "Accepted Scalar stage origins or axioms differ")
+    h.require(read("dependency-reuse.json") ==
+              json.loads((packet / "provenance/scalar-reuse/dependency-reuse.json").read_text()),
+              "Accepted Scalar original dependencies changed")
+    runtime = read("runtime-receipt.json")
+    h.require(runtime["status"] == "EXACT_ACCEPTED_RUNTIME_HYDRATED_NO_NATIVE_LAUNCH"
+              and all(runtime[k] == control["runtime"][k] for k in
+                      ["manifest_sha256", "export_receipt_sha256"]),
+              "Accepted Scalar runtime identity differs")
+    return result
+
+def complete_scalar_reuse_receipt(control, source_commit, workflow_run):
+    spec = control["scalar_acceptance"]
+    return {"status": "COMPLETE_ACCEPTED_MODULE_REUSED_NO_NATIVE_EXECUTION", "module": MODULES[0],
+            "source_commit": source_commit, "workflow_run": str(workflow_run),
+            "accepted_source_commit": spec["source_commit"], "accepted_workflow_run": str(spec["workflow_run"]),
+            "accepted_result": spec["files"]["result.json"],
+            "source_sha256": control["modules"][0]["source_sha256"],
+            "object_sha256": control["scalar_reuse"]["object_sha256"],
+            "new_native_processes": 0, "reused_logical_stages": 3}
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--packet", type=Path, required=True)
@@ -232,7 +320,9 @@ def main():
         closure.add(name)
         todo.extend(m for m in policy.imports(sources[name].decode()) if m.startswith("P196."))
     h.require(closure == set(sources) and len(closure) == 5, "Exact three-new/two-old closure differs")
+    h.require(control["continuation_native_stages"] == 6, "Six continuation stages required")
     scalar_records = validate_scalar_reuse(packet, control, h)
+    scalar_accepted = validate_scalar_acceptance(packet, control, h, scalar_records)
     output = args.output.absolute()
     h.require(not output.exists(), "Each attempt needs a fresh output directory")
     output.mkdir(parents=True, mode=0o700)
@@ -283,14 +373,38 @@ def main():
             (module_output / "evidence").mkdir()
             source = work / (current.replace(".", "/") + ".lean")
             obj = source.with_suffix(".olean")
+            if index == 0:
+                h.require(h.NATIVE_PROCESSES == 0 and digest(obj) == scalar_accepted["object_sha256"],
+                          "Complete Scalar reuse must launch zero native stages")
+                history = packet / "provenance/scalar-accepted"
+                copies = {"result.json": "result.json", "audit.lean": "ImportedAudit.lean",
+                          "module-control.json": "evidence/control.json",
+                          "dependency-reuse.json": "evidence/dependency-reuse.json"}
+                for stage in ["compile", "replay", "audit"]:
+                    for suffix in [".json", ".log"]:
+                        copies[stage + suffix] = "evidence/" + stage + suffix
+                for old_name, new_name in copies.items():
+                    destination = module_output / new_name
+                    shutil.copyfile(history / old_name, destination)
+                    snapshots[str(destination)] = digest(history / old_name)
+                h.save(module_output / "reuse.json", complete_scalar_reuse_receipt(
+                    control, os.environ.get("GITHUB_SHA"), os.environ.get("GITHUB_RUN_ID")))
+                snapshots[str(module_output / "reuse.json")] = digest(module_output / "reuse.json")
+                h.check_snapshots(snapshots)
+                item = dict(scalar_accepted)
+                item.update(result_path=(module_output / "result.json").relative_to(output).as_posix(),
+                            result_sha256=digest(module_output / "result.json"),
+                            complete_module_reused=True, current_run_native_processes=0,
+                            current_run_reused_stage_count=3)
+                accepted.append(item)
+                h.save(output / "progress.json", {"status": "IN_PROGRESS", "accepted_modules": accepted,
+                       "next_module": MODULES[1], "native_processes": 0})
+                current, module_output = None, None
+                continue
             audit = module_output / "ImportedAudit.lean"
             audit.write_bytes(audits[current])
             snapshots[str(audit)] = digest(audit)
-            if index == 0:
-                h.require(obj.is_file() and digest(obj) == control["scalar_reuse"]["object_sha256"],
-                          "Restored Scalar object differs")
-            else:
-                h.require(not obj.exists(), "New target object must be absent")
+            h.require(not obj.exists(), "New target object must be absent")
             reuse = {
                 "original_dependencies": control["dependencies"],
                 "accepted_new_dependencies": [
@@ -309,25 +423,14 @@ def main():
             stage_args.output = module_output
             records = []
             before = h.NATIVE_PROCESSES
-            if index == 0:
-                records = list(scalar_records)
-                for stage in ["compile", "replay"]:
-                    for suffix in [".json", ".log"]:
-                        historical = packet / "provenance/scalar-reuse" / (stage + suffix)
-                        destination = module_output / "evidence" / (stage + suffix)
-                        shutil.copyfile(historical, destination)
-                        snapshots[str(destination)] = digest(historical)
-                object_hash = digest(obj)
-                snapshots[str(obj)] = object_hash
-            else:
-                records.append(h.run_stage("compile",
-                    [compiler, "-DwarningAsError=true", "-j1", "-o", str(obj), str(source)],
-                    work, stage_args, env, source, obj, audit, snapshots))
-                h.require(obj.is_file(), "Compilation produced no object")
-                object_hash = digest(obj)
-                snapshots[str(obj)] = object_hash
-                records.append(h.run_stage("replay", [checker, "-v", current],
-                    work, stage_args, env, source, obj, audit, snapshots))
+            records.append(h.run_stage("compile",
+                [compiler, "-DwarningAsError=true", "-j1", "-o", str(obj), str(source)],
+                work, stage_args, env, source, obj, audit, snapshots))
+            h.require(obj.is_file(), "Compilation produced no object")
+            object_hash = digest(obj)
+            snapshots[str(obj)] = object_hash
+            records.append(h.run_stage("replay", [checker, "-v", current],
+                work, stage_args, env, source, obj, audit, snapshots))
             records.append(h.run_stage("audit", [compiler, "-DwarningAsError=true", "-j1", str(audit)],
                 work, stage_args, env, source, obj, audit, snapshots))
             axioms = h.parse_axioms((module_output / "evidence/audit.log").read_text(), row["endpoints"])
@@ -344,7 +447,7 @@ def main():
                 "records": records, "endpoints": row["endpoints"], "axioms": axioms,
                 "explicit_type_examples": row["type_examples"], "audit_sha256": digest(audit),
                 "native_processes": h.NATIVE_PROCESSES - before,
-                "reused_stage_count": 2 if index == 0 else 0,
+                "reused_stage_count": 0,
                 "stage_origins": stage_origins(current, control, os.environ.get("GITHUB_SHA"),
                                                os.environ.get("GITHUB_RUN_ID"), digest(audit)),
                 "dependency_compilations": 0, "dependency_replays": 0,
@@ -362,25 +465,25 @@ def main():
             })
             current = None
             module_output = None
-        h.require(h.NATIVE_PROCESSES == 7, "Exactly seven new native proof stages required")
+        h.require(h.NATIVE_PROCESSES == 6, "Exactly six new native proof stages required")
         h.save(output / "result.json", {
             "status": "THREE_MODULES_FIFTEEN_ENDPOINTS_PASS",
             "source_commit": os.environ.get("GITHUB_SHA"),
             "workflow_run": os.environ.get("GITHUB_RUN_ID"),
             "accepted_modules": accepted, "endpoints": endpoints,
-            "native_processes": h.NATIVE_PROCESSES, "reused_stage_count": 2, "logical_stage_count": 9,
+            "native_processes": h.NATIVE_PROCESSES, "reused_stage_count": 3, "logical_stage_count": 9,
             "dependency_compilations": 0, "dependency_replays": 0,
             "scope": "Exact one-step prefix support and stated consumers only; P196 remains unresolved",
         })
-        print(json.dumps({"status": "THREE_MODULES_FIFTEEN_ENDPOINTS_PASS", "native_processes": 7,
-                          "reused_stage_count": 2, "logical_stage_count": 9}))
+        print(json.dumps({"status": "THREE_MODULES_FIFTEEN_ENDPOINTS_PASS", "native_processes": 6,
+                          "reused_stage_count": 3, "logical_stage_count": 9}))
         return 0
     except Exception as error:
         if module_output is not None:
             h.save(module_output / "result.json", {
                 "status": "FAILED", "module": current, "error": repr(error), "completed_records": records,
                 "native_processes_total": h.NATIVE_PROCESSES,
-                "reused_stage_count": 2 if current == MODULES[0] else 0,
+                "reused_stage_count": 0,
                 "source_commit": os.environ.get("GITHUB_SHA"),
                 "workflow_run": os.environ.get("GITHUB_RUN_ID"),
             })

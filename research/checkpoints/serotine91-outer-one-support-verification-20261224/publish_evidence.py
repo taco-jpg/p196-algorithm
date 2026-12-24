@@ -104,22 +104,56 @@ def main():
             blocked = True
             continue
         require(not blocked, "A later accepted module bypasses an incomplete earlier module")
+        if index == 0:
+            prepared_control = json.loads((prep / "packet/control.json").read_text())
+            require(prepared_control["scalar_acceptance"] == spec["scalar_acceptance"]
+                    and prepared_control["scalar_reuse"] == spec["scalar_reuse"],
+                    "Current Scalar reuse descriptors differ")
+            old_records = controller.validate_scalar_reuse(prep / "packet", prepared_control, helper)
+            old_result = controller.validate_scalar_acceptance(prep / "packet", prepared_control, helper, old_records)
+            require(result == old_result, "Complete accepted Scalar result was rewritten")
+            history = prep / "packet/provenance/scalar-accepted"
+            copies = {"result.json": "result.json", "audit.lean": "ImportedAudit.lean",
+                      "module-control.json": "evidence/control.json",
+                      "dependency-reuse.json": "evidence/dependency-reuse.json"}
+            for stage in ["compile", "replay", "audit"]:
+                for suffix in [".json", ".log"]:
+                    copies[stage + suffix] = "evidence/" + stage + suffix
+            for old_name, new_name in copies.items():
+                require((mdir / new_name).read_bytes() == (history / old_name).read_bytes(),
+                        "Copied complete Scalar evidence differs: " + old_name)
+            reuse_receipt = json.loads((mdir / "reuse.json").read_text())
+            require(reuse_receipt == controller.complete_scalar_reuse_receipt(prepared_control, source, run),
+                    "Current zero-native Scalar reuse receipt differs")
+            rel = Path(name.replace(".", "/"))
+            lean, obj = actual / "work" / rel.with_suffix(".lean"), actual / "work" / rel.with_suffix(".olean")
+            require(sha(lean) == result["source_sha256"] == row["source"]["sha256"]
+                    and sha(obj) == result["object_sha256"], "Reused accepted Scalar source/object differs")
+            accepted.append({
+                "module": name, "source_sha256": result["source_sha256"],
+                "object_sha256": result["object_sha256"], "result_sha256": sha(result_path),
+                "result_path": str(result_path.relative_to(actual)), "endpoints": row["endpoints"],
+                "explicit_type_examples": row["type_examples"],
+                "new_native_processes": 0, "reused_stage_count": 3, "complete_module_reused": True,
+                "result_origin": spec["scalar_acceptance"]["files"]["result.json"],
+                "stage_origins": result["stage_origins"],
+            })
+            continue
         require(result["source_commit"] == source and str(result["workflow_run"]) == run,
                 "Module result belongs to a different source/run")
         require(result["module"] == name and result["endpoints"] == row["endpoints"],
                 "Module or endpoint scope differs")
-        require(result["source_sha256"] == row["source"]["sha256"], "Original mathematical source differs")
+        require(result["source_sha256"] == row["source"]["sha256"], "Frozen mathematical source differs")
         require(result["explicit_type_examples"] == row["type_examples"],
                 "Explicit imported statement audit differs")
-        require(result["native_processes"] == (1 if index == 0 else 3)
-                and result["reused_stage_count"] == (2 if index == 0 else 0)
+        require(result["native_processes"] == 3
+                and result["reused_stage_count"] == 0
                 and result["dependency_compilations"] == result["dependency_replays"] == 0,
                 "Unexpected new/reused proof stage counts")
         require(len(result["records"]) == 3, "Three logical proof stages required")
         prepared_control = json.loads((prep / "packet/control.json").read_text())
         require(sha(prep / "packet/control.json") == result["control_sha256"],
                 "Prepared control binding differs")
-        historical_records = controller.validate_scalar_reuse(prep / "packet", prepared_control, helper) if index == 0 else []
 
         rel = Path(name.replace(".", "/"))
         lean = actual / "work" / rel.with_suffix(".lean")
@@ -141,20 +175,9 @@ def main():
             [checker, "-v", name],
             [compiler, "-DwarningAsError=true", "-j1", str(audit)],
         ]
-        for stage_index, (stage, command, record) in enumerate(zip(
-                ["compile", "replay", "audit"], commands, result["records"])):
-            reused = index == 0 and stage_index < 2
+        for stage, command, record in zip(["compile", "replay", "audit"], commands, result["records"]):
             expected_audit_hash = result["audit_sha256"]
             expected_dependency_hash = sha(mdir / "evidence/dependency-reuse.json")
-            if reused:
-                require(record == historical_records[stage_index], "Historical completed receipt was rewritten")
-                command = historical_records[stage_index]["command"]
-                expected_audit_hash = spec["scalar_reuse"]["original_audit_sha256"]
-                expected_dependency_hash = spec["scalar_reuse"]["files"]["dependency-reuse.json"]["sha256"]
-                for suffix in [".json", ".log"]:
-                    require(sha(mdir / "evidence" / (stage + suffix)) ==
-                            spec["scalar_reuse"]["files"][stage + suffix]["sha256"],
-                            "Copied historical receipt/log bytes differ")
             require(record["stage"] == stage and record["status"] == "PASS"
                     and record["exit_code"] == 0 and record["command"] == command,
                     "Actual strict/replay/type-audit command did not pass")
@@ -191,8 +214,8 @@ def main():
     status = root_result.get("status", "GATE_NOT_COMPLETED")
     if status == "THREE_MODULES_FIFTEEN_ENDPOINTS_PASS":
         require(len(accepted) == 3 and sum(len(r["endpoints"]) for r in accepted) == 15
-                and root_result["native_processes"] == 7
-                and root_result["reused_stage_count"] == 2 and root_result["logical_stage_count"] == 9,
+                and root_result["native_processes"] == 6
+                and root_result["reused_stage_count"] == 3 and root_result["logical_stage_count"] == 9,
                 "Complete new/reused/logical acceptance count differs")
     publication = {
         "schema": "p196-r91-outer-one-support-publication-v1", "status": status,
