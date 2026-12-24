@@ -1,0 +1,34 @@
+name: Retire completed Direct196 publication ref
+on:
+  push:
+    branches: [main]
+    paths: [calculation/direct196_odd_overflow_5c8c/publication/final_maintenance_request.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: direct196-a-publication-retirement-5c8c105226cc
+  cancel-in-progress: false
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Retire only the preserved exact temporary ref
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/retire_publication_ref.py --out "$RUNNER_TEMP/direct196-retirement.json"
+      - name: Preserve the exact lease receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-a-publication-retirement-${{ github.run_id }}
+          path: ${{ runner.temp }}/direct196-retirement.json
+          if-no-files-found: error
+          retention-days: 30
