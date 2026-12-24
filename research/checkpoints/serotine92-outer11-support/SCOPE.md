@@ -7,16 +7,18 @@ Status: SOURCE_ONLY_UNCOMPILED. No strict Lean compilation, official object repl
 Authoring assignment: researcher92 actual-word binding, coordinated with researcher95's separate scalar classification. The draft's only import is the already accepted P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix. That import supplies the original PrefixObstruction 和 Foundation APIs. No alternate source copies or additional dependencies are introduced.
 
 Source: OuterElevenSupport.lean.txt
-Source Git blob: 7cb3730456e0ad0d14dadddc55e7adc645a49582
-Parent: d4982b5b054caa0bbbe40864c5596a0e57d27648
+Source Git blob: 83dbaa7c0165e55680c961f6e817884604781201
+Parent: 99de3694fe0bf3956d8144bc0dcd60e17ba641b6
+Initial physical draft: 54cfa8e8ced9beb316e68884d28472bd798aca30
+Native process count for this physical source: 0
 Namespace: P196.Actual196NongrowthAdjacency.OuterElevenSupport
-Public endpoints: outer_chain, second_column_data
+Public endpoints: outer_chain, second_column_data, third_column_data
 
 T U L = nextColumns U L.
 R U L = nextColumns (T U L) L.
 Q U L = nextColumns (R U L) L.
 
-Both endpoints assume Admissible L U, 3 <= L, the three literal terminal carries of U/T/R are zero, 和 Q U L 0 = 11. No earlier predecessor of U, numeric orbit membership, later palindrome, or bound on Q's second coefficient is assumed.
+All three endpoints assume Admissible L U, 3 <= L, the three literal terminal carries of U/T/R are zero, 和 Q U L 0 = 11. No earlier predecessor of U, numeric orbit membership, later palindrome, or bound on Q's second coefficient is assumed.
 
 outer_chain concludes:
 - U0=1, T0=2, R0=5;
@@ -28,10 +30,18 @@ second_column_data sets a=U1, b=T1, c=R1, z=Q1, with h/k/j the ACTUAL carries of
 (b+k)/10=1; c=b%10+(b+k)%10;
 (c+j)/10=1; z=c%10+(c+j)%10.
 
+third_column_data sets x=U2, y=T2, v=R2, w=Q2. It retains the same a/b/c 和 h/k/j from second_column_data; hn/kn/jn are the ACTUAL carries of U/T/R at L-3. Its conclusions are x,y,v<=18, hn,kn,jn<=1, 和:
+h=(x+hn)/10; y=(x+a/10)%10+(x+hn)%10;
+k=(y+kn)/10; v=(y+b/10)%10+(y+kn)%10;
+j=(v+jn)/10; w=(v+c/10)%10+(v+jn)%10.
+At L=3, the actual reflected interior position L-3 is zero. These same functions retain center/reflection overlaps; no width>=4 assumption or independent carry witnesses are introduced.
+
+The first two endpoint statements 和 proof bodies remain byte-identical to the initial physical draft. This continuation changes only this physical source 和 its scope metadata. The separately saved third-column computation, its note, 和 its status are unchanged.
+
 ## Proof dependencies 和 validation boundary
 
-Admissibility is transported by NormalizationBridge.admissible_next without selecting another row. The first two outer inverse slots instantiate folded_carry_transition 和 next_column_no_overflow. The final outer slot reuses DecimalPrefixObstruction.even_no_overflow_inverse with output2. The second-column interface instantiates folded_carry_transition 和 folded_emission_no_overflow at physical column1. Original carry_bounded supplies all reflected-carry bounds.
+Admissibility is transported by NormalizationBridge.admissible_next without selecting another row. The first two outer inverse slots instantiate folded_carry_transition 和 next_column_no_overflow. The final outer slot reuses DecimalPrefixObstruction.even_no_overflow_inverse with output2. The second-column interface instantiates folded_carry_transition 和 folded_emission_no_overflow at physical column1. The third-column interface derives each actual low carry at2 from the retained low carry0 at1, then instantiates those same accepted APIs at physical column2. Original carry_bounded supplies all reflected-carry bounds.
 
 No scalar support classification, new census, canonical/orbit adapter, or global branch exclusion is supplied here. Researcher95 retains the scalar classification. Composition with the accepted f9 bound requires a genuine predecessor of U; this draft does not manufacture one. For a global first-hit k3 application, preceding three nongrowth carries remain separate proof obligations.
 
-Static preparation checked the sole import, two public endpoint names, exact hypotheses, retained row identities, 和 absence of proof placeholders/custom axioms. These source checks are not Lean acceptance. The next native gate must compile this exact source, replay its actual produced object, 和 audit both imported endpoints before any established-result claim.
+Static preparation checked the sole import, three public endpoint names, exact hypotheses, retained row identities, 和 absence of proof placeholders/custom axioms. These source checks are not Lean acceptance. The next native gate must compile this exact source, replay its actual produced object, 和 audit all three imported endpoints before any established-result claim.
