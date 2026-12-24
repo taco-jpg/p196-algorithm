@@ -298,6 +298,87 @@ def inspect_pinned_historical_transport(name, value, records):
     }
 
 
+# These two unchanged historical R91 publication manifests were transported
+# beside a selected module result, not their original complete run directory.
+# Resolve only these exact retained paths against their exact original carriers.
+R91_RETAINED_PUBLICATION_BINDINGS = {
+    "research/checkpoints/serotine92-outer11-consumers/evidence/run-51671452619-1/original-import-provenance/scalar-accepted/publication-manifest.json": {
+        "manifest_sha256": "25a4c26984302d0038da60c9e2bdc42ed458a779499b9a7f863217e5a83bcb55",
+        "manifest_git_blob_sha1": "aa38c5d3da66be36989d52487e10f699b1287244",
+        "manifest_bytes": 15357,
+        "manifest_schema": "p196-r91-outer-one-support-publication-v1",
+        "source_commit": "f9bc4cbacf00d914de463f587a694b9957377b4a",
+        "workflow_run": 51664926479,
+        "output_commit": "47bc2bc62a8b2c6f32100ca3d1e1abbd7cb38cf5",
+        "output_prefix": "reports/research/Serotine91OuterOneSupport/51664926479_1/",
+        "row_count": 62
+    },
+    "research/checkpoints/serotine92-outer11-consumers/evidence/run-51671452619-1/original-import-provenance/scalar-reuse/publication-manifest.json": {
+        "manifest_sha256": "977033e9623fad01b8fe37da14e4998a78854831d1c94e18cfd91df17b9a8694",
+        "manifest_git_blob_sha1": "fbfe28d1fb83793021c4f4cb0fbbc712432f3d0a",
+        "manifest_bytes": 7125,
+        "manifest_schema": "p196-r91-outer-one-support-publication-v1",
+        "source_commit": "a0d08e52c2c4e33281030da5cef2814243c20a61",
+        "workflow_run": 51663098360,
+        "output_commit": "653ba665c7e3efb6297124f6e00a655e66b8728a",
+        "output_prefix": "reports/research/Serotine91OuterOneSupport/51663098360_1/",
+        "row_count": 39
+    }
+}
+
+def inspect_r91_retained_publication(name, value, records):
+    binding = R91_RETAINED_PUBLICATION_BINDINGS.get(name)
+    if binding is None:
+        return None
+    raw = (ROOT / name).read_bytes()
+    raw_blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    files = value.get("files") if isinstance(value, dict) else None
+    valid = (len(raw) == binding["manifest_bytes"]
+             and hashlib.sha256(raw).hexdigest() == binding["manifest_sha256"]
+             and raw_blob == binding["manifest_git_blob_sha1"]
+             and value.get("schema") == binding["manifest_schema"]
+             and value.get("source_commit") == binding["source_commit"]
+             and value.get("workflow_run") == binding["workflow_run"]
+             and isinstance(files, dict) and len(files) == binding["row_count"]
+             and all(_safe_relative(path) and isinstance(row, dict)
+                     and _digest(row.get("sha256"), 64)
+                     and _nonnegative_integer(row.get("bytes")) for path, row in files.items()))
+    original = subprocess.run(
+        ["git", "show", binding["output_commit"] + ":" + binding["output_prefix"] + "publication-manifest.json"],
+        cwd=ROOT, capture_output=True)
+    if not valid or original.returncode or original.stdout != raw:
+        return {"path": name, "schema": "exact retained R91 historical publication",
+                "status": "needs-schema-review",
+                "errors": ["Exact manifest identity, schema, or original carrier bytes differ or are unavailable"],
+                "current_tree_identity_claimed": False, "compiler_acceptance_claimed": False}
+    for target, expected in files.items():
+        location = binding["output_prefix"] + target
+        row = {"manifest": name, "declared_path": target, "role": "historical-transport-output",
+               "snapshot_commit": binding["output_commit"], "snapshot_path": location,
+               "resolved_path": "", "expected_sha256": expected["sha256"],
+               "expected_bytes": expected["bytes"], "current_tree_identity_claimed": False,
+               "compiler_acceptance_claimed": False}
+        saved = subprocess.run(["git", "show", binding["output_commit"] + ":" + location],
+                               cwd=ROOT, capture_output=True)
+        if saved.returncode:
+            row.update(status="missing", detail="Exact historical carrier member unavailable")
+        else:
+            body = saved.stdout
+            row.update(bytes=len(body), actual_sha256=hashlib.sha256(body).hexdigest())
+            if row["actual_sha256"] != expected["sha256"]:
+                row.update(status="digest-mismatch", detail="Historical carrier member digest differs")
+            elif len(body) != expected["bytes"]:
+                row.update(status="size-mismatch", detail="Historical carrier member byte count differs")
+            else:
+                row.update(status="verified-historical-git",
+                           detail="Exact original publication member; no current-tree or compiler acceptance claim")
+        records.append(row)
+    return {"path": name, "schema": "exact retained R91 historical publication",
+            "status": "inspected-historical", "original_rows_checked": len(files),
+            "output_commit": binding["output_commit"], "output_prefix": binding["output_prefix"],
+            "current_tree_identity_claimed": False, "compiler_acceptance_claimed": False}
+
+
 def inspect_historical_lean_manifest(name, value):
     """Check a historical schema and receipt without asserting today's identity."""
     if not (name.startswith("docs/audit/history/") and name.endswith("_lean_input_manifest.json")):
@@ -2267,6 +2348,10 @@ def run(verify_generated=False):
 
     for name in paths:
         value = json.loads((ROOT / name).read_text())
+        retained_publication = inspect_r91_retained_publication(name, value, rows)
+        if retained_publication is not None:
+            manifests.append(retained_publication)
+            continue
         strict_packet = isinstance(value, dict) and value.get("schema") in STRICT_PACKET_SCHEMAS
         if strict_packet and "files" in value:
             # Additive compatibility maps supplement the source/endpoint/history

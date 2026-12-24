@@ -1,0 +1,29 @@
+name: R92 offline consumer metadata-only repair
+on:
+  push:
+    branches: [research/serotine92-outer11-consumers-verify-20261224]
+permissions:
+  contents: write
+concurrency:
+  group: p196-r92-consumers-metadata-only
+  cancel-in-progress: false
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Reserve bounded publication time
+        run: echo "R92_JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Authenticate historical records and run metadata checks
+        run: python3 research/checkpoints/serotine92-outer11-consumers/metadata_repair.py
+      - name: Retain actual metadata output even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r92-consumers-metadata-repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r92-consumers-metadata-repair
+          retention-days: 30
+          if-no-files-found: warn
