@@ -12,7 +12,7 @@ def row : Nat → Row
   | 1 => ⟨[2,12,9],[9],[9],[6],some 14,0⟩
   | _ => ⟨[5,4,9],[9],[9],[14],some 8,0⟩
 
-def edge : Nat → Edge
+def edge : Nat → PaperX07Renewal.Edge
   | 0 => ⟨⟨0,1,0,true⟩,⟨0,1,5,true⟩,⟨0,1,0,true⟩,⟨0,1,0,true⟩,
       ⟨1,0,3,true⟩,[0,0,1],[1],[1],[0],[6],some 14⟩
   | _ => ⟨⟨1,0,9,true⟩,⟨1,0,9,true⟩,⟨1,0,9,true⟩,⟨1,0,9,true⟩,
@@ -76,10 +76,18 @@ theorem row_zero_normalization (k : Nat) :
 
 theorem row_zero_actual_digits (k : Nat) :
     digits 10 (val 10 (rowWord 0 k))=actualDigits k := by
+  have hlast : (actualDigits k).getLast?=some 1 := by
+    have heq : actualDigits k=
+        ([1,6,4] ++ List.replicate k 9 ++ [3,7,3] ++
+          List.replicate k 0 ++ [5,6]) ++ [1] := by
+      simp [actualDigits,List.append_assoc]
+    rw [heq,List.getLast?_append]
+    rfl
   have h := digits_of_norm 10 (by omega) (rowWord 0 k) (actualDigits k) 0
     (row_zero_normalization k) (by omega) (by
       intro _
-      simp [actualDigits])
+      rw [hlast]
+      decide)
   simpa using h
 
 /-- The actual paired prefix, not raw coefficients of a value word. -/
