@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-576 registered groups; 6,919 distinct active Lean modules; 12,335 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+577 registered groups; 6,921 distinct active Lean modules; 12,338 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -143,6 +143,16 @@ The same literal U→T→R→Q history retains three zero terminal carries, admi
 **Endpoint registry:** [lean/registry.d/Actual196OuterElevenSupport.json](<../lean/registry.d/Actual196OuterElevenSupport.json>). **Modules:** 4. **Endpoint registrations:** 11.
 
 **Root modules:** [P196.Actual196NongrowthAdjacency.OuterElevenConsequence](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenConsequence.lean>).
+
+## Actual196OuterElevenZeroSevenFourth
+
+**registered-result** — Same-history zero-seven fourth-column restriction
+
+The same canonical 0001000 history with its seventh-step palindrome and Q0=11,Q1=0,Q2=7 forces width at least five, U-prefix (1,7,10,9), Q3=0, and the actual U/T/R reflected carries at L-4 equal (1,0,0). This is a conditional restriction. The rejected fifth high000 argument stays excluded as FAILED_BINDING; no fifth-column contradiction or leaf exclusion is asserted. P196 unresolved.
+
+**Endpoint registry:** [lean/registry.d/Actual196OuterElevenZeroSevenFourth.json](<../lean/registry.d/Actual196OuterElevenZeroSevenFourth.json>). **Modules:** 2. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.OuterElevenZeroSevenFourth](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenZeroSevenFourth.lean>).
 
 ## Actual196PositiveSampleProvenance
 
