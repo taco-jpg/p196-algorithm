@@ -69,3 +69,19 @@ launched and no second constructor runs. Any future encoding must retain
 the exact current cursor through prefix-blocking clauses, every original
 equation, source bounds, real carry exits 和 all240 rows. The current
 paired cursor remains the authoritative completed-search record.
+
+## Input and serialization review repair
+
+The final engine now pins original fixture Git blob08c39e2bc0f395a58018ff723c5a127df241d689.
+Its migrate() function explicitly clears/scopes the inherited old-root
+reference flag. These guards change no physical equation or cursor region.
+SourceSHA2566b49d0e0e3151cee7634fa4cc4a7062294c77f9c62cccc0d6f70e31f4d326178;
+Git blob1bb2f67f07c1eee4a26a83e1070fad96160db54b.
+Metadata repinning initially changed top-level JSON key order and triggered
+the byte-order roundtrip check. Canonical frames-last serialization was
+restored after deepStrictEqual confirmed identical logical state. The final
+restoration audit passes. Every domain/frame/counter stayed unchanged;
+search-state SHA2561a36a66c07bf79f3b50521f4a1a886a0736bacdeeed7096b5e39a9752432ea96.
+Independent actual audit/source receipt is d7814f1884e653d745ef317de69d6812d7424e28,
+research/checkpoints/4363-reviews/paired-migration/. It confirms all16800
+original records, all20 frames, and exact34 completed-prefix blockers.

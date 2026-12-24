@@ -9,6 +9,7 @@ const blob=b=>crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob 
 const pins={
  csp:'ec1811adda888d0f2542803305cd5d14826c1fdc',
  row:'8aa2b80b467c3747b9b42898fc2844123a5713a9',
+ fixture:'08c39e2bc0f395a58018ff723c5a127df241d689',
  table:'8d7fd849fbef674c289e191e1e8a1569c1063034',
  tableCommit:'e19e8d9ca063995ae0c825d13ebc068b53118975',
  theorem:'W20ScalarT240.caps_third_domains',
@@ -18,7 +19,9 @@ function build(){
  if(blob(fs.readFileSync(__dirname+'/csp.js'))!==pins.csp||blob(fs.readFileSync(__dirname+'/row-support.js'))!==pins.row)throw Error('Changed original source');
  const raw=fs.readFileSync(__dirname+'/paired-domains.json');
  if(blob(raw)!==pins.table)throw Error('Changed Lean export');
- const domains=JSON.parse(raw),fixture=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../../calculation/renewal_synthesis_20261221/resume_certificate/w20_scalar_fixture.json'),'utf8'));
+ const fixtureRaw=fs.readFileSync(path.resolve(__dirname,'../../../calculation/renewal_synthesis_20261221/resume_certificate/w20_scalar_fixture.json'));
+ if(blob(fixtureRaw)!==pins.fixture)throw Error('Changed original fixture');
+ const domains=JSON.parse(raw),fixture=JSON.parse(fixtureRaw);
  if(domains.length!==12||domains.flat().length!==142)throw Error('Wrong phase table');
  const P=capCSP(23,fixture);P.originalConstraints=P.constraints.length;
  for(let t=0;t<P.T;t++){
@@ -76,6 +79,8 @@ function migrate(P,saved){
  }
  const state={...prior,version:2,kind:'W23/T240 original equations plus verified142 paired domains',rootDomains:root,stack,
   initialized:true,verifiedCutSkips:0,paired_table:pins,previous_engine_git_blob:saved.engine_git_blob,
+  root_fixed_point_verified_against_reference:false,
+  root_reference_scope:'Only the old root received the independent slow-reference comparison; this migration has complete original-plus-pair propagation and roundtrip checks.',
   engine_git_blob:blob(fs.readFileSync(__filename)),original_csp_git_blob:pins.csp,
   migration:{source_nodes:saved.nodes,source_frames:prior.stack.length,preserved_frames:stack.length,preserved_completed_alternatives:true}};
  if(!stack.length)state.status='EXHAUSTED_COMPUTATIONAL_ONLY';
