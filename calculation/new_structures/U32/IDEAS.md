@@ -1,3 +1,5 @@
+> **Reproducibility audit (2026-12-23):** the new [bounded reproducer](verify_p16_m4_48cycle.py) checks the complete row-map census, recorded three-cycles, all 64 target cut charges, and fixed-point lift charges. Historical bigint controls remain unreproduced because their seed construction and interior-comparison conventions were not retained. See [checked coverage and remaining gap](RECOVERY.md). The historical report is preserved below.
+
 # U32: mod-9 cut-charge obstruction for p16 / m4 three-cycles
 
 **Label:** PAPER PROOF for the charge lemma + COMPUTED exhaustive row-map application. Not Lean-verified. Not a decimal Lychrel witness.

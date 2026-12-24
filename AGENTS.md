@@ -8,6 +8,8 @@ The current entry points are [README.md](README.md), [docs/CURRENT_STATE.md](doc
 - Preserve stable Lean module paths and the existing registry-fragment structure. Do not move proofs merely to rename their folders.
 - Record exact mathematical scope, endpoint correspondence, computational limits and remaining obligations. Never infer whole-paper coverage from a matching name.
 - After adding or editing repository material, run `python3 tools/research_catalog.py --write` and `python3 tools/research_catalog.py --check`. Generated indexes must not be edited by hand.
+- Keep one canonical catalog and backlog. Reuse `tools/research_catalog.py` and the existing statement-level source audits instead of creating a competing index or silently treating a whole report as formalized.
+- Run `python3 tools/check_references.py --check`, `python3 tools/audit_checkpoints.py --check` and `python3 tools/audit_preservation.py --check`. A legitimate edit to an original file also needs its exact reviewed hash and explanation in `docs/audit/preservation_changes.json`; never refresh an unexplained hash only to silence the check.
 - Run `python3 tools/verify.py --changed <base>` before publishing a source change; full verification remains `python3 tools/verify.py`. A success explicitly labeled **changed-only** is not a full-build success; verification-input changes force the full gate.
 - Preserve unique unsuccessful research. Exact duplicate prose may become a redirect to its canonical source, with the original Git provenance retained. Frozen archives and historical tags stay intact.
 - Distinguish active-source verification from offline release archives and old tag contents. Report incomplete build/replay outcomes explicitly.
