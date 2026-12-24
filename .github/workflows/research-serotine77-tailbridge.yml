@@ -1,154 +1,126 @@
-name: Serotine 77 original tail bridge
-
+name: Serotine 77 original terminal composition
 'on':
   push:
-    branches: [research/serotine77-tailbridge-verify-20261224]
+    branches:
+    - research/serotine77-tailbridge-verify-20261224
     paths:
-      - research/ci/serotine77_tailbridge/**
-      - .github/workflows/research-serotine77-tailbridge.yml
-
+    - research/ci/serotine77_later18/**
+    - .github/workflows/research-serotine77-tailbridge.yml
 permissions:
   contents: read
-
 concurrency:
   group: serotine77-original-tailbridge
   cancel-in-progress: false
-
 jobs:
-  one-original-target:
+  original-three-targets:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 240
     env:
-      MANIFEST_SHA: c92fd5ce24475a1ef4d8794e26c3405206eea353b052e2e0f8c9bc1473fb15d4
+      MANIFEST_SHA: '74da700235ccf4431e1d614a5936f9367c3011b9def3ed30a4959b4940c583f6'
       LEAN_NUM_THREADS: '1'
     steps:
-      - name: Initialize evidence paths
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/serotine77-tailbridge/transports"
-          echo "OUT=$RUNNER_TEMP/serotine77-tailbridge" >> "$GITHUB_ENV"
-          echo "CONTROLS=$GITHUB_WORKSPACE/research/ci/serotine77_tailbridge" >> "$GITHUB_ENV"
-          echo "RUNTIME=$RUNNER_TEMP/serotine77-runtime" >> "$GITHUB_ENV"
-          python3 -E - <<'PY'
-          import json,os,pathlib
-          fields=['GITHUB_REPOSITORY','GITHUB_SHA','GITHUB_REF_NAME','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_EVENT_NAME']
-          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine77-tailbridge'/'invocation.json'
-          p.write_text(json.dumps({k:os.environ.get(k) for k in fields},indent=2)+'\n')
-          PY
+    - name: Initialize evidence paths
+      shell: bash
+      run: 'set -euo pipefail
 
-      - name: Read only the frozen controls
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            research/ci/serotine77_tailbridge
-            .github/workflows/research-serotine77-tailbridge.yml
+        mkdir -p "$RUNNER_TEMP/serotine77-later18/transports"
 
-      - name: Validate control pins before executing the controller
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -E - <<'PY' 2>&1 | tee "$OUT/control-preflight.log"
-          import hashlib,json,os,pathlib,shutil
-          h=pathlib.Path(os.environ['CONTROLS'])
-          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-          assert os.environ['GITHUB_REPOSITORY']=='taco-jpg/p196-algorithm'
-          assert os.environ['GITHUB_REF_NAME']=='research/serotine77-tailbridge-verify-20261224'
-          assert os.environ['GITHUB_EVENT_NAME']=='push'
-          assert os.environ['GITHUB_RUN_ATTEMPT']=='1'
-          assert sha(h/'manifest.json')==os.environ['MANIFEST_SHA']
-          c=json.loads((h/'manifest.json').read_text())
-          for name,key in [('controller.py','controller_sha256'),('bounded.py','bounded_sha256'),('original_prefix_plan.json','original_prefix_plan_sha256'),('AuditTailBridge.lean','audit_sha256'),('required_blobs.txt','required_blobs_sha256'),('StationaryTripleTailBridge.lean.txt','source_sha256')]:
-              assert sha(h/name)==c[key],name
-          for item in c['recovered_evidence']:
-              f=h/'recovered_evidence'/item['name']
-              assert sha(f)==item['sha256'] and f.stat().st_size==item['bytes'],item['name']
-          for item in c['prior_attempt_files']:
-              f=h/item['path']
-              assert sha(f)==item['sha256'] and f.stat().st_size==item['bytes'],item['path']
-              dest=pathlib.Path(os.environ['OUT'])/item['path']
-              dest.parent.mkdir(parents=True,exist_ok=True)
-              shutil.copyfile(f,dest)
-          assert sha(h/'runtime_repair.json')==c['runtime_repair_sha256']
-          shutil.copyfile(h/'runtime_repair.json',pathlib.Path(os.environ['OUT'])/'runtime_repair.json')
-          print(json.dumps({'status':'pins_match','manifest_sha256':sha(h/'manifest.json'),'controller_sha256':sha(h/'controller.py'),'new_targets':1,'new_endpoints':4}))
-          PY
+        echo "OUT=$RUNNER_TEMP/serotine77-later18" >> "$GITHUB_ENV"
 
-      - name: Retrieve the nine existing Git blobs
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          {
-            while IFS= read -r oid; do
-              [[ "$oid" =~ ^[0-9a-f]{40}$ ]]
-              echo "Reading existing blob $oid"
-              gh api "repos/taco-jpg/p196-algorithm/git/blobs/$oid" --jq .content | base64 --decode > "$OUT/transports/$oid"
-            done < "$CONTROLS/required_blobs.txt"
-          } 2>&1 | tee "$OUT/transport.log"
+        echo "CONTROLS=$GITHUB_WORKSPACE/research/ci/serotine77_later18" >> "$GITHUB_ENV"
 
-      - name: Restore and check the 88 accepted import pairs
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -E "$CONTROLS/controller.py" prepare --out "$OUT" --blob-root "$OUT/transports" --manifest-sha "$MANIFEST_SHA" 2>&1 | tee "$OUT/prepare-driver.log"
+        echo "RUNTIME=$RUNNER_TEMP/serotine77-runtime" >> "$GITHUB_ENV"
 
-      - name: Obtain the official Lean runtime and pinned checker source
-        shell: bash
-        run: |
-          set -euo pipefail
-          {
-            mkdir -p "$RUNTIME"
-            curl --fail --show-error --location --retry 3 --max-time 900 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output "$RUNTIME/lean-4.19.0-linux.tar.zst"
-            tar --zstd -xf "$RUNTIME/lean-4.19.0-linux.tar.zst" -C "$RUNTIME"
-            git init --quiet "$RUNTIME/lean4checker"
-            git -C "$RUNTIME/lean4checker" remote add origin https://github.com/leanprover/lean4checker
-            git -C "$RUNTIME/lean4checker" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
-            git -C "$RUNTIME/lean4checker" checkout --quiet --detach FETCH_HEAD
-          } 2>&1 | tee "$OUT/runtime-transport.log"
+        python3 -E - <<''PY''
 
-      - name: Build and bind the official checker runtime only
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -E "$CONTROLS/controller.py" runtime --out "$OUT" --manifest-sha "$MANIFEST_SHA" --toolchain "$RUNTIME/lean-4.19.0-linux" --checker-root "$RUNTIME/lean4checker" --archive "$RUNTIME/lean-4.19.0-linux.tar.zst" 2>&1 | tee "$OUT/runtime-driver.log"
+        import json,os,pathlib
 
-      - name: Strict compile then same-object replay then imported audit
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -E "$CONTROLS/controller.py" verify --out "$OUT" --manifest-sha "$MANIFEST_SHA" 2>&1 | tee "$OUT/verification-driver.log"
+        fields=[''GITHUB_REPOSITORY'',''GITHUB_SHA'',''GITHUB_REF_NAME'',''GITHUB_RUN_ID'',''GITHUB_RUN_ATTEMPT'',''GITHUB_EVENT_NAME'']
 
-      - name: Expose actual receipts in the run log
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -E - <<'PY'
-          import json,os,pathlib
-          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine77-tailbridge'
-          for p in sorted(root.glob('*.json')):
-              if p.name not in ['manifest.json','original_prefix_plan.json']:
-                  print('\nACTUAL RECEIPT '+p.name+'\n'+p.read_text(),flush=True)
-          for label in ['official-checker-bootstrap','strict-compile','official-same-object-replay','imported-types-and-axioms']:
-              receipt=root/(label+'.json')
-              if receipt.exists() and not json.loads(receipt.read_text()).get('passed',False):
-                  log=root/(label+'.log')
-                  if log.exists():
-                      print('\nFIRST FAILED NATIVE STAGE LOG '+log.name+'\n'+log.read_text(errors='replace'),flush=True)
-                  break
-          PY
+        p=pathlib.Path(os.environ[''RUNNER_TEMP''])/''serotine77-later18''/''invocation.json''
 
-      - name: Preserve evidence on success or failure
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: serotine77-tailbridge-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/serotine77-tailbridge
-          if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 90
+        p.write_text(json.dumps({k:os.environ.get(k) for k in fields},indent=2)+''\n'')
+
+        PY
+
+        '
+    - name: Read frozen controls and accepted import transports
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: 'research/ci/serotine77_later18
+
+          .github/workflows/research-serotine77-tailbridge.yml
+
+          '
+    - name: Validate frozen source and control pins
+      shell: bash
+      run: "set -euo pipefail\npython3 -E - <<'CHECK' 2>&1 | tee \"$OUT/control-preflight.log\"\nimport hashlib,json,os,pathlib,shutil\n\
+        h=pathlib.Path(os.environ['CONTROLS'])\nsha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nassert\
+        \ os.environ['GITHUB_REPOSITORY']=='taco-jpg/p196-algorithm'\nassert os.environ['GITHUB_REF_NAME']=='research/serotine77-tailbridge-verify-20261224'\n\
+        assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1'\nassert sha(h/'manifest.json')==os.environ['MANIFEST_SHA']\n\
+        c=json.loads((h/'manifest.json').read_text())\nassert c['ready_to_execute'] is True and c['launch_enabled']\
+        \ is True\nfor name,key in [('controller.py','controller_sha256'),('bounded.py','bounded_sha256'),('input_plan.json','input_plan_sha256')]:\n\
+        \    assert sha(h/name)==c[key],name\np=json.loads((h/'input_plan.json').read_text())\nassert p['target_source_checkpoint']=='1686a9cf7f29227a7ea63de4c67ffe75b16d0768'\n\
+        assert len(p['accepted_modules'])==391 and not p['pending_dependencies']\nassert len(p['target_order'])==3\n\
+        assert sum(len(p['targets'][m]['endpoints']) for m in p['target_order'])==18\nfor m in p['target_order']:\n\
+        \    t=p['targets'][m]\n    for f,k in [('source_file','source_sha256'),('audit_file','audit_sha256')]:\n\
+        \        assert sha(h/t[f])==t[k],m\nfor name in ['manifest.json','input_plan.json','controller.py','bounded.py']:\n\
+        \    shutil.copyfile(h/name,pathlib.Path(os.environ['OUT'])/name)\nprint(json.dumps({'status':'pins_match','manifest_sha256':sha(h/'manifest.json'),'new_targets':3,'new_endpoints':18,'accepted_imports':391}))\n\
+        CHECK\n"
+    - name: Restore the 391 accepted source and object pairs
+      shell: bash
+      run: 'set -euo pipefail
+
+        python3 -E "$CONTROLS/controller.py" prepare --out "$OUT" --manifest-sha "$MANIFEST_SHA" 2>&1 | tee "$OUT/prepare-driver.log"
+
+        '
+    - name: Obtain the official Lean runtime and pinned checker source
+      shell: bash
+      run: "set -euo pipefail\n{\n  mkdir -p \"$RUNTIME\"\n  curl --fail --show-error --location --retry 3 --max-time\
+        \ 900 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output \"\
+        $RUNTIME/lean-4.19.0-linux.tar.zst\"\n  printf '%s  %s\\n' '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe'\
+        \ \"$RUNTIME/lean-4.19.0-linux.tar.zst\" | sha256sum --check --status\n  tar --zstd -xf \"$RUNTIME/lean-4.19.0-linux.tar.zst\"\
+        \ -C \"$RUNTIME\"\n  git init --quiet \"$RUNTIME/lean4checker\"\n  git -C \"$RUNTIME/lean4checker\" remote\
+        \ add origin https://github.com/leanprover/lean4checker\n  git -C \"$RUNTIME/lean4checker\" fetch --depth=1\
+        \ origin e11f65c651edd58d68ba260015d2bfde5102cd7f\n  git -C \"$RUNTIME/lean4checker\" checkout --quiet --detach\
+        \ FETCH_HEAD\n} 2>&1 | tee \"$OUT/runtime-transport.log\"\n"
+    - name: Build and bind the official checker runtime only
+      shell: bash
+      run: 'set -euo pipefail
+
+        python3 -E "$CONTROLS/controller.py" runtime --out "$OUT" --manifest-sha "$MANIFEST_SHA" --toolchain "$RUNTIME/lean-4.19.0-linux"
+        --checker-root "$RUNTIME/lean4checker" --archive "$RUNTIME/lean-4.19.0-linux.tar.zst" 2>&1 | tee "$OUT/runtime-driver.log"
+
+        '
+    - name: Verify the three new modules in dependency order
+      shell: bash
+      run: 'set -euo pipefail
+
+        python3 -E "$CONTROLS/controller.py" verify --out "$OUT" --manifest-sha "$MANIFEST_SHA" 2>&1 | tee "$OUT/verification-driver.log"
+
+        '
+    - name: Expose actual receipts in the run log
+      if: always()
+      shell: bash
+      run: "set -euo pipefail\npython3 -E - <<'CHECK'\nimport json,os,pathlib\nroot=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine77-later18'\n\
+        for p in sorted(root.glob('*.json')):\n    if p.name not in ['manifest.json','input_plan.json','existing_blob_bindings.json','transport-verification.json']:\n\
+        \        print('ACTUAL RECEIPT '+p.name+'\\n'+p.read_text(),flush=True)\ndirs=[root]+(sorted((root/'targets').glob('*'))\
+        \ if (root/'targets').exists() else [])\nfor d in dirs[1:]:\n    for p in sorted(d.glob('*.json')):\n  \
+        \      print('ACTUAL TARGET RECEIPT '+str(p.relative_to(root))+'\\n'+p.read_text(),flush=True)\nshown=False\n\
+        for d in dirs:\n    for label in ['official-checker-bootstrap','strict-compile','official-same-object-replay','imported-types-and-axioms']:\n\
+        \        receipt=d/(label+'.json')\n        if receipt.exists() and not json.loads(receipt.read_text()).get('passed',False):\n\
+        \            log=d/(label+'.log')\n            if log.exists():print('FIRST FAILED NATIVE STAGE LOG '+str(log.relative_to(root))+'\\\
+        n'+log.read_text(errors='replace'),flush=True)\n            shown=True\n            break\n    if shown:break\n\
+        CHECK\n"
+    - name: Preserve evidence on success or failure
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: serotine77-later18-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/serotine77-later18
+        if-no-files-found: error
+        include-hidden-files: true
+        retention-days: 90
