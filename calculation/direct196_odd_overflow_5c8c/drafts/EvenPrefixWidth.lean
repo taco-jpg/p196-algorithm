@@ -32,10 +32,12 @@ theorem actual_nonpal_even_prefix_width (t L k : Nat) (d : Nat → Nat)
     (hhead : 10 < columnSum d L 0)
     (hprefix : ∀ i, i < k → columnSum d L i % 2 = 0) :
     2 * k + 2 ≤ L := by
-  by_contra hw
-  have heven := even_prefix_covers_profile L k d (by omega) hprefix
-  exact hnot (ZeroGapAFirstHit.actual_even_high_head_palindrome
-    t L d ht hcan heven hhead)
+  by_cases hw : 2 * k + 2 ≤ L
+  · exact hw
+  · exfalso
+    have heven := even_prefix_covers_profile L k d (by omega) hprefix
+    exact hnot (ZeroGapAFirstHit.actual_even_high_head_palindrome
+      t L d ht hcan heven hhead)
 
 /-- The all-even surviving A second-prefix row forces width at least2m+12.
 The equality is a prefix assertion, not a complete-word hypothesis. -/

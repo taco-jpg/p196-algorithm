@@ -1,5 +1,6 @@
 import P196.Direct196Overflow.FirstHitZeroFrontier
 import P196.Direct196Overflow.AZeroTailMod11
+import P196.Direct196Overflow.AZeroTailBinaryCenter
 import P196.Direct196Overflow.EvenPrefixWidth
 
 /-!
@@ -41,6 +42,26 @@ private theorem selected_next_columns
   simp only [columnSum,reflected]
   rw [hdigits i hi,hdigits (L - 1 - i) (by omega)]
 
+/-- The retained e has actual carry0, so its canonical normalized digits
+are identified directly with the retained current d. -/
+private theorem selected_current_columns
+    (t L : Nat) (d e : Nat → Nat) (ht : 0 < t)
+    (hcan : Canonical (orbit 196 t) d L)
+    (he : Canonical (orbit 196 (t - 1)) e L)
+    (hce : DecimalDigits.carry (columnSum e L) L = 0) :
+    ∀ i, i < L →
+      nextColumns (columnSum e L) L i = columnSum d L i := by
+  have hn := FoldedDecimal.canonical_next_no_overflow
+    (orbit 196 (t - 1)) e L he hce
+  change Canonical (orbit 196 ((t - 1) + 1))
+    (output (columnSum e L)) L at hn
+  rw [show (t - 1) + 1 = t by omega] at hn
+  obtain ⟨_,hdigits⟩ :=
+    SevenColumnKernel.PalindromeBridge.canonical_unique hn hcan
+  intro i hi
+  simp only [nextColumns,hce,if_true,columnSum,reflected]
+  rw [hdigits i hi,hdigits (L - 1 - i) (by omega)]
+
 theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
     (ht : 105 ≤ t)
     (hcan : Canonical (orbit 196 t) d L)
@@ -60,11 +81,11 @@ theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
             wordPrefix (columnSum f (L - 1)) (m + 5) ∈
               ASecondZeroSurvivors.rowsZeroSurvivors m ∧
             ((wordPrefix (columnSum f (L - 1)) (m + 5) =
-                ZeroGapASecond.join [14,14,0] m 0 [5,5] ∧ 2 * m + 11 ≤ L) ∨
+                ZeroGapASecond.join [14,14,0] m 0 [5,5] ∧ 2 * m + 12 ≤ L) ∨
              (wordPrefix (columnSum f (L - 1)) (m + 5) =
-                ZeroGapASecond.join [14,14,0] m 0 [5,14] ∧ 2 * m + 11 ≤ L) ∨
+                ZeroGapASecond.join [14,14,0] m 0 [5,14] ∧ 2 * m + 12 ≤ L) ∨
              (wordPrefix (columnSum f (L - 1)) (m + 5) =
-                ZeroGapASecond.join [14,14,0] m 0 [14,5] ∧ 2 * m + 11 ≤ L) ∨
+                ZeroGapASecond.join [14,14,0] m 0 [14,5] ∧ 2 * m + 12 ≤ L) ∨
              (wordPrefix (columnSum f (L - 1)) (m + 5) =
                 ZeroGapASecond.join [14,14,0] m 0 [14,14] ∧ 2 * m + 13 ≤ L))) ∨
          (b = 11 ∧
@@ -80,6 +101,13 @@ theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
         DecimalDigits.carry (columnSum e L) L = 0 ∧
         wordPrefix (columnSum e L) (m + 4) = ZeroGapB.source m ∧
         2 * m + 8 ≤ L) := by
+  have hpalStep : Palindrome (step (value d L)) := by
+    rw [hcan.2.2.2]
+    exact hpal
+  have hbinary : ∀ i, i < L →
+      columnSum d L i = 0 ∨ columnSum d L i = 11 :=
+    ((DecimalDigits.step_palindrome_iff_overflow d L hcan.1
+      hcan.2.1 hcan.2.2.1 hc).mp hpalStep).2
   rcases FirstHitZeroFrontier.actual_first_hit_overflow_zero_frontier
       t L d ht hcan hc hfirst hpal with hA | hB
   · obtain ⟨m,b,hm,hb,hfit,hprefix,e,f,he,hce,hf,hcf,hhf,hrows,hwidth⟩ := hA
@@ -91,11 +119,21 @@ theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
         · omega
       have hsharp := AZeroTailMod11.actual_zero_follower_widths
         (t - 2) L m f (by omega) hf hbase hmem
+      have hcols := selected_next_columns t L e f (by omega) he hf
+      have hafter := selected_current_columns t L d e (by omega) hcan he hce
+      have hqa : Admissible (L - 1) (columnSum f (L - 1)) :=
+        NormalizationBridge.canonical_admissible _ _ _ hf
+      have hra : Admissible L (columnSum e L) :=
+        NormalizationBridge.canonical_admissible _ _ _ he
+      have hstrengthen (hbase11 : 2 * m + 11 ≤ L) : 2 * m + 12 ≤ L :=
+        AZeroTailBinaryCenter.zero_follower_binary_width
+          (columnSum f (L - 1)) (columnSum e L) (columnSum d L) L m
+          hqa hra hcf hce hcols hafter hbinary hbase11 hmem
       refine Or.inl ⟨hb0,hsource,hmem,?_⟩
       rcases hsharp with h55 | h514 | h145 | h1414
-      · exact Or.inl h55
-      · exact Or.inr (Or.inl h514)
-      · exact Or.inr (Or.inr (Or.inl h145))
+      · exact Or.inl ⟨h55.1,hstrengthen h55.2⟩
+      · exact Or.inr (Or.inl ⟨h514.1,hstrengthen h514.2⟩)
+      · exact Or.inr (Or.inr (Or.inl ⟨h145.1,hstrengthen h145.2⟩))
       · have hzeroFourteen :
             wordPrefix (columnSum f (L - 1)) (m + 5) =
               ZeroGapAFull.zeroFourteen m := by

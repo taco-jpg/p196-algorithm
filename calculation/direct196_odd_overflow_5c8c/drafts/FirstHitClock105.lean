@@ -32,8 +32,9 @@ theorem no_palindrome_through_105 (k : Nat) (hk : k ≤ 105) :
 late source-clock threshold used by the exact A/B first-hit frontier. -/
 theorem palindrome_successor_late (t : Nat)
     (hpal : Palindrome (orbit 196 (t + 1))) : 105 ≤ t := by
-  by_contra hsmall
-  exact no_palindrome_through_105 (t + 1) (by omega) hpal
+  by_cases hlate : 105 ≤ t
+  · exact hlate
+  · exact False.elim (no_palindrome_through_105 (t + 1) (by omega) hpal)
 
 #print axioms after_hundred_nonpal
 #print axioms no_palindrome_through_105

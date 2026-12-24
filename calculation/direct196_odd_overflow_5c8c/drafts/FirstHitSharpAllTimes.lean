@@ -32,11 +32,11 @@ theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
             wordPrefix (columnSum f (L - 1)) (m + 5) ∈
               ASecondZeroSurvivors.rowsZeroSurvivors m ∧
             ((wordPrefix (columnSum f (L - 1)) (m + 5) =
-                ZeroGapASecond.join [14,14,0] m 0 [5,5] ∧ 2 * m + 11 ≤ L) ∨
+                ZeroGapASecond.join [14,14,0] m 0 [5,5] ∧ 2 * m + 12 ≤ L) ∨
              (wordPrefix (columnSum f (L - 1)) (m + 5) =
-                ZeroGapASecond.join [14,14,0] m 0 [5,14] ∧ 2 * m + 11 ≤ L) ∨
+                ZeroGapASecond.join [14,14,0] m 0 [5,14] ∧ 2 * m + 12 ≤ L) ∨
              (wordPrefix (columnSum f (L - 1)) (m + 5) =
-                ZeroGapASecond.join [14,14,0] m 0 [14,5] ∧ 2 * m + 11 ≤ L) ∨
+                ZeroGapASecond.join [14,14,0] m 0 [14,5] ∧ 2 * m + 12 ≤ L) ∨
              (wordPrefix (columnSum f (L - 1)) (m + 5) =
                 ZeroGapASecond.join [14,14,0] m 0 [14,14] ∧ 2 * m + 13 ≤ L))) ∨
          (b = 11 ∧
