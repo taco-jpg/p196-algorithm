@@ -41,7 +41,9 @@ private theorem cap_shifted_head (lo k : Nat)
   have hh : (if exitCarry (a::A).reverse f.highIn=0
       then f.highLeft0 else f.highLeft1)=
       [k+exitCarry (a::A).reverse f.highIn] := by
-    rcases he with he|he <;> simp [hh0,hh1,he]
+    rcases he with he|he
+    · rw [he,if_pos rfl,hh0,Nat.add_zero]
+    · rw [he,if_neg (by decide),hh1]
   have hw := congrArg (fun L : List Nat => L.headD 0) h.2.2.1
   simp only [frameWindow,ht,List.nil_append,List.cons_append,List.headD_cons] at hw
   rw [hl,hh,shifted_head,high_cons] at hw
