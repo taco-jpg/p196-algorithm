@@ -1,0 +1,56 @@
+import P196.W20ScalarT240.FifthRankData
+
+/-!
+UNCOMPILED evaluation proposal for the saved Fifth rank certificate.
+Packed data, entries, ranks, directions, successors and original node
+predicate remain unchanged. Force source/target entries to Nat constructors
+before the same small rank/parity implication. No graph enumeration.
+-/
+namespace W20ScalarT240
+set_option autoImplicit false
+
+def fifthRankFieldsOK (ea eb : Nat) : Bool :=
+  if eb = 0 then true else
+    decide ((0 < ea / 2 - 1 → decide (ea % 2 = 1) = true →
+        0 < eb / 2 - 1 ∧ eb / 2 - 1 < ea / 2 - 1) ∧
+      (0 < eb / 2 - 1 → decide (eb % 2 = 1) = false →
+        0 < ea / 2 - 1 ∧ ea / 2 - 1 < eb / 2 - 1))
+
+theorem fifthRankFieldsOK_spec (p a b : Nat) :
+    fifthRankFieldsOK (fifthEntry p a) (fifthEntry ((p+1)%12) b) =
+      fifthRankEdgeOK p a b := by
+  rfl
+
+def fifthRankTargetForced (ea eb : Nat) : Bool :=
+  match eb with
+  | 0 => true
+  | Nat.succ n => fifthRankFieldsOK ea (Nat.succ n)
+
+theorem fifthRankTargetForced_eq (ea eb : Nat) :
+    fifthRankTargetForced ea eb = fifthRankFieldsOK ea eb := by
+  cases eb <;> rfl
+
+def fifthNodeOKForced (p a : Nat) : Bool :=
+  match fifthEntry p a with
+  | 0 => false
+  | Nat.succ ea =>
+      (fifthCodeSuccessors p a).all fun b =>
+        fifthRankTargetForced (Nat.succ ea) (fifthEntry ((p+1)%12) b)
+
+theorem fifthNodeOKForced_eq (p a : Nat) :
+    fifthNodeOKForced p a = fifthNodeOK p a := by
+  unfold fifthNodeOKForced fifthNodeOK
+  cases h : fifthEntry p a with
+  | zero =>
+      simp only [h, Nat.lt_irrefl, decide_false, Bool.false_and]
+  | succ ea =>
+      simp only [h, Nat.zero_lt_succ, decide_true, Bool.true_and]
+      have hfun :
+          (fun b => fifthRankTargetForced (Nat.succ ea)
+            (fifthEntry ((p+1)%12) b)) = fifthRankEdgeOK p a := by
+        funext b
+        rw [fifthRankTargetForced_eq]
+        simpa only [h] using fifthRankFieldsOK_spec p a b
+      rw [hfun]
+
+end W20ScalarT240
