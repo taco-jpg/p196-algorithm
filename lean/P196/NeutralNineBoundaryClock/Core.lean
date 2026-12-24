@@ -74,7 +74,9 @@ theorem odd_boundary_equations (P P' A : List Nat) (x r t : Nat)
   have hHL : f.highLeft0.length=0 := by
     have hn : ¬(t%76)%2=0 := by rw [parity76]; omega
     simpa only [if_neg hn] using (table_facts t).2.1
-  have hR : f.highRight0.length=1 := by have hs:=hf.highSum; omega
+  have hR : f.highRight0.length=1 := by
+    have hs : f.highLeft0.length+f.highRight0.length=1 := hf.highSum
+    omega
   have hwin : window (P++[9,9]) f.lowIn (1-c) [9*(1-c)]
       (highPrefix f j) (List.replicate f.highRight0.length (9*c))=
         targetWord t P' := by

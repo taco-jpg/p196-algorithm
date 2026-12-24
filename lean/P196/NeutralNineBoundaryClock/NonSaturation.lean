@@ -41,7 +41,7 @@ private theorem accepted_next (t : Nat) (P P' : List Nat)
   rw [he,List.append_assoc,List.drop_left]
   rw [← hw]
   simpa only [List.append_assoc] using
-    List.take_left P' ([9,9]++List.replicate (tableFrame (t%76)).targetRight.length 9)
+    (@List.take_left Nat P' ([9,9]++List.replicate (tableFrame (t%76)).targetRight.length 9))
 
 private def row (P : Nat → List Nat) (t : Nat) : List Nat := P (t%228)
 
@@ -62,6 +62,11 @@ private theorem actual_follows (P : Nat → List Nat)
     have hn := accepted_next (t%76) (row P t) (row P (t+1))
       (hw _ (Nat.mod_lt _ (by decide))) h
     have hok : checkEdge (t%76) (row P t)=true := by
+      letI : Decidable (Accept
+        (leftFrameAt (t%76) (leftCarry (row P t) (t%76)))
+        (row P t++[9,9]) (nextFree (t%76) (row P t)++[9,9])) := by
+          unfold Accept bounded
+          infer_instance
       unfold checkEdge
       apply decide_eq_true
       rw [hn]

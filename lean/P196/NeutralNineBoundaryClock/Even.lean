@@ -59,7 +59,9 @@ theorem even_defect_transport (P P' A : List Nat) (x r t : Nat)
   obtain ⟨b,hb⟩ := List.length_eq_one_iff.mp hH
   have hHL : f.highLeft0.length=1 := by
     simpa only [parity76,he,if_pos rfl] using (table_facts t).2.1
-  have hR : f.highRight0.length=0 := by have hs:=hf.highSum; omega
+  have hR : f.highRight0.length=0 := by
+    have hs : f.highLeft0.length+f.highRight0.length=1 := hf.highSum
+    omega
   have hQ : P++[9,9]=A++x::List.replicate (r+2) 9 := by
     rw [hp]
     have hn' : List.replicate r 9++[9,9]=List.replicate (r+2) 9 := by
