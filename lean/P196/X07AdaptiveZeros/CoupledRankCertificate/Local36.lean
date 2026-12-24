@@ -146,7 +146,10 @@ theorem local_slice_36 : ∀ i : Nat, 1728≤i → i<1761 →
     · exact local_row_1758
     · exact local_row_1759
     · exact local_row_1760
-  apply SevenColumn.Certificate.checked_range _ 1728 33
+  intro i hlo hhi
+  refine SevenColumn.Certificate.checked_range
+    (fun j => ∀ b v : Nat, b≤18 → v≤18 → LocalAt j b v)
+    1728 33 ?_ i hlo hhi
   intro k b v hb hv
   exact local_line_sound (1728+k.val)
     (hh k.val (List.mem_range.mpr k.isLt)) b v (by omega) (by omega)

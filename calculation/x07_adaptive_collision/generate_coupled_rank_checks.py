@@ -48,7 +48,10 @@ def main():
                '    intro j hi']
         ls += cases(stop-start)
         ls += [f'    · exact local_row_{i}' for i in range(start,stop)]
-        ls += [f'  apply SevenColumn.Certificate.checked_range _ {start} {stop-start}',
+        ls += ['  intro i hlo hhi',
+               '  refine SevenColumn.Certificate.checked_range',
+               '    (fun j => ∀ b v : Nat, b≤18 → v≤18 → LocalAt j b v)',
+               f'    {start} {stop-start} ?_ i hlo hhi',
                '  intro k b v hb hv',
                f'  exact local_line_sound ({start}+k.val)',
                '    (hh k.val (List.mem_range.mpr k.isLt)) b v (by omega) (by omega)',
