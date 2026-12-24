@@ -1,0 +1,200 @@
+import P196.UniformCapGluing.Core
+import P196.N152CarrySeparation.NeutralRunInverse
+
+/-! Complete physical prefixes after the low phase-two inlet.
+The shifted images retain their actual appended low digits and pads. -/
+namespace UniformCapLeftTailDynamics.ClosingSixLowNext
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76LiteralBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def lowNinePrefix (B : List Nat) : List Nat :=
+  List.zipWith (·+·) (digits B 0++[9])
+    ((4+exitCarry B.reverse 1)::(digits B.reverse 1).reverse)
+
+def sevenPrefix (U : List Nat) (k : Nat) : List Nat :=
+  List.zipWith (·+·) (digits U 0++[7+k+exitCarry U 0])
+    ((1+exitCarry U.reverse 0)::(digits U.reverse 0).reverse)
+
+theorem phase2_nine_thirteen_prefix (B W : List Nat)
+    (hin : exitCarry B 0=0)
+    (h : Accept (leftFrame (tableFrame 2) 0 8 16)
+      (B++[9,13,17,8,17,8,8]) (W++[16,16])) :
+    W=lowNinePrefix B++[3,12,16,16] := by
+  have hB : bounded B := by
+    intro y hy
+    exact h.1 y (List.mem_append_left _ hy)
+  have hc : exitCarry B.reverse 1≤1 :=
+    exit_bound B.reverse 1 (by decide) (by simpa [bounded] using hB)
+  have hlo : digits (B++[9,13,17,8,17,8,8]) 0 =
+      digits B 0++[9,3,8,9,7,9,8] := by
+    simp [digits_append,digits,hin]
+  have hhi : (digits (B++[9,13,17,8,17,8,8]).reverse 0).reverse =
+      (digits B.reverse 1).reverse++[0,4,7,9,7,8,8] := by
+    simp [List.reverse_append,digits]
+  have hex : exitCarry (B++[9,13,17,8,17,8,8]).reverse 0 =
+      exitCarry B.reverse 1 := by
+    simp [List.reverse_append,exitCarry]
+  have hl : (tableFrame 2).lowIn=0 := rfl
+  have hH0 : (tableFrame 2).highLeft0=[4] := rfl
+  have hH1 : (tableFrame 2).highLeft1=[5] := rfl
+  have hR : (tableFrame 2).highRight0=[] := rfl
+  have hTL : (tableFrame 2).targetLeft=[] := rfl
+  have hTR : (tableFrame 2).targetRight.length=1 := rfl
+  have hpad :
+      (if exitCarry (B++[9,13,17,8,17,8,8]).reverse 0=0 then
+        (tableFrame 2).highLeft0 else (tableFrame 2).highLeft1) =
+      [4+exitCarry B.reverse 1] := by
+    rw [hex]
+    by_cases hz : exitCarry B.reverse 1=0
+    · simp [hz,hH0]
+    · have h1 : exitCarry B.reverse 1=1 := by omega
+      simp [h1,hH1]
+  have hw : window (B++[9,13,17,8,17,8,8]) 0 0 [8]
+      [4+exitCarry B.reverse 1] []=W++[16,16,16] := by
+    simpa only [frameWindow,leftFrame,hl,hR,hTL,hTR,List.length_nil,
+      List.replicate_succ,List.replicate_zero,ite_self,hpad,
+      List.nil_append,List.append_assoc,List.cons_append] using h.2.2.1
+  have hlen : (digits B 0++[9]).length =
+      ((4+exitCarry B.reverse 1)::(digits B.reverse 1).reverse).length := by
+    simp [digits_length]
+  have hj := List.zipWith_append (f := fun a b : Nat => a+b)
+    (l₁' := [3,8,9,7,9,8,8]) (l₂' := [0,4,7,9,7,8,8]) hlen
+  have hraw : window (B++[9,13,17,8,17,8,8]) 0 0 [8]
+      [4+exitCarry B.reverse 1] [] =
+      lowNinePrefix B++[3,12,16,16,16,16,16] := by
+    unfold window
+    rw [hlo,hhi]
+    simpa only [lowNinePrefix,List.append_assoc,List.cons_append,
+      List.nil_append,List.append_nil,List.zipWith_cons_cons,
+      List.zipWith_nil_left,Nat.reduceAdd] using hj
+  have he : (lowNinePrefix B++[3,12,16,16])++[16,16,16] =
+      W++[16,16,16] := by
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using
+      hraw.symm.trans hw
+  exact (List.append_cancel_right he).symm
+
+theorem phase3_three_twelve_prefix (C W : List Nat)
+    (h : Accept (leftFrame (tableFrame 3) 1 7 14)
+      (C++[3,12,16,16,16,16]) (W++[14,14])) :
+    W=N152CarrySeparation.NeutralRunInverse.aligned C 1 0++
+      [7+exitCarry C 1,5,14,14] ∧ exitCarry C.reverse 0=1 := by
+  have hC : bounded C := by
+    intro y hy
+    exact h.1 y (List.mem_append_left _ hy)
+  have hk : exitCarry C 1≤1 := exit_bound C 1 (by decide) hC
+  have hc : exitCarry C.reverse 0≤1 :=
+    exit_bound C.reverse 0 (by decide) (by simpa [bounded] using hC)
+  have hl : (tableFrame 3).lowIn=1 := rfl
+  have hH0 : (tableFrame 3).highLeft0=[] := rfl
+  have hH1 : (tableFrame 3).highLeft1=[] := rfl
+  have hR : (tableFrame 3).highRight0.length=1 := rfl
+  have hTL : (tableFrame 3).targetLeft=[] := rfl
+  have hTR : (tableFrame 3).targetRight.length=1 := rfl
+  have hp0 : (tableFrame 3).prefix0=false := rfl
+  have hp1 : (tableFrame 3).prefix1=true := rfl
+  have hex : exitCarry (C++[3,12,16,16,16,16]).reverse 1 =
+      exitCarry C.reverse 0 := by
+    simp [List.reverse_append,exitCarry]
+  have hw : window (C++[3,12,16,16,16,16]) 1 1 [7] [] [7] =
+      W++[14,14,14] := by
+    simpa only [frameWindow,leftFrame,hl,hH0,hH1,hR,hTL,hTR,
+      List.replicate_succ,List.replicate_zero,ite_self,List.nil_append,
+      List.append_assoc,List.cons_append] using h.2.2.1
+  have hraw : window (C++[3,12,16,16,16,16]) 1 1 [7] [] [7] =
+      N152CarrySeparation.NeutralRunInverse.aligned C 1 0++
+        [7+exitCarry C 1,5,14,14,14,14,14] := by
+    rw [odd_window,aligned_append]
+    by_cases hz : exitCarry C 1=0
+    · simp [N152CarrySeparation.NeutralRunInverse.aligned,digits,exitCarry,hz]
+    · have h1 : exitCarry C 1=1 := by omega
+      simp [N152CarrySeparation.NeutralRunInverse.aligned,digits,exitCarry,h1]
+  have he :
+      (N152CarrySeparation.NeutralRunInverse.aligned C 1 0++
+        [7+exitCarry C 1,5,14,14])++[14,14,14]=W++[14,14,14] := by
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using
+      hraw.symm.trans hw
+  have hguard : exitCarry C.reverse 0=1 := by
+    have hg : (if exitCarry C.reverse 0=0 then false else true)=true := by
+      simpa only [leftFrame,hp0,hp1,hex] using h.2.1
+    have hn : exitCarry C.reverse 0≠0 := by
+      intro hz
+      simp [hz] at hg
+    omega
+  exact ⟨(List.append_cancel_right he).symm,hguard⟩
+
+theorem phase4_seven_or_eight_prefix (U W : List Nat) (k : Nat)
+    (hk : k≤1)
+    (h : Accept (leftFrame (tableFrame 4) 1 5 10)
+      (U++[7+k,5,14,14,14,14]) (W++[10,10])) :
+    W=sevenPrefix U k++[12+k,10,10] := by
+  have hU : bounded U := by
+    intro y hy
+    exact h.1 y (List.mem_append_left _ hy)
+  have ha : exitCarry U 0≤1 := exit_bound U 0 (by decide) hU
+  have hc : exitCarry U.reverse 0≤1 :=
+    exit_bound U.reverse 0 (by decide) (by simpa [bounded] using hU)
+  have hs : 7+k+exitCarry U 0<10 := by omega
+  have hsdiv : (7+k+exitCarry U 0)/10=0 := Nat.div_eq_of_lt hs
+  have hsmod : (7+k+exitCarry U 0)%10=7+k+exitCarry U 0 :=
+    Nat.mod_eq_of_lt hs
+  have ht : 7+k<10 := by omega
+  have htdiv : (7+k)/10=0 := Nat.div_eq_of_lt ht
+  have htmod : (7+k)%10=7+k := Nat.mod_eq_of_lt ht
+  have hlo : digits (U++[7+k,5,14,14,14,14]) 0 =
+      digits U 0++[7+k+exitCarry U 0,5,4,5,5,5] := by
+    simp [digits_append,digits,hsdiv,hsmod]
+  have hhi : (digits (U++[7+k,5,14,14,14,14]).reverse 1).reverse =
+      (digits U.reverse 0).reverse++[7+k,6,5,5,5,5] := by
+    simp [List.reverse_append,digits,htdiv,htmod]
+  have hex : exitCarry (U++[7+k,5,14,14,14,14]).reverse 1 =
+      exitCarry U.reverse 0 := by
+    simp [List.reverse_append,exitCarry,htdiv]
+  have hl : (tableFrame 4).lowIn=0 := rfl
+  have hH0 : (tableFrame 4).highLeft0=[1] := rfl
+  have hH1 : (tableFrame 4).highLeft1=[2] := rfl
+  have hR : (tableFrame 4).highRight0=[] := rfl
+  have hTL : (tableFrame 4).targetLeft=[] := rfl
+  have hTR : (tableFrame 4).targetRight.length=1 := rfl
+  have hpad :
+      (if exitCarry (U++[7+k,5,14,14,14,14]).reverse 1=0 then
+        (tableFrame 4).highLeft0 else (tableFrame 4).highLeft1) =
+      [1+exitCarry U.reverse 0] := by
+    rw [hex]
+    by_cases hz : exitCarry U.reverse 0=0
+    · simp [hz,hH0]
+    · have h1 : exitCarry U.reverse 0=1 := by omega
+      simp [h1,hH1]
+  have hw : window (U++[7+k,5,14,14,14,14]) 0 1 [5]
+      [1+exitCarry U.reverse 0] []=W++[10,10,10] := by
+    simpa only [frameWindow,leftFrame,hl,hR,hTL,hTR,List.length_nil,
+      List.replicate_succ,List.replicate_zero,ite_self,hpad,
+      List.nil_append,List.append_assoc,List.cons_append] using h.2.2.1
+  have hlen : (digits U 0++[7+k+exitCarry U 0]).length =
+      ((1+exitCarry U.reverse 0)::(digits U.reverse 0).reverse).length := by
+    simp [digits_length]
+  have hj := List.zipWith_append (f := fun a b : Nat => a+b)
+    (l₁' := [5,4,5,5,5,5]) (l₂' := [7+k,6,5,5,5,5]) hlen
+  have hsum : 5+(7+k)=12+k := by omega
+  have hraw : window (U++[7+k,5,14,14,14,14]) 0 1 [5]
+      [1+exitCarry U.reverse 0] [] =
+      sevenPrefix U k++[12+k,10,10,10,10,10] := by
+    unfold window
+    rw [hlo,hhi]
+    simpa only [sevenPrefix,List.append_assoc,List.cons_append,
+      List.nil_append,List.append_nil,List.zipWith_cons_cons,
+      List.zipWith_nil_left,Nat.reduceAdd,hsum] using hj
+  have he :
+      (sevenPrefix U k++[12+k,10,10])++[10,10,10]=W++[10,10,10] := by
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using
+      hraw.symm.trans hw
+  exact (List.append_cancel_right he).symm
+
+#print axioms phase2_nine_thirteen_prefix
+#print axioms phase3_three_twelve_prefix
+#print axioms phase4_seven_or_eight_prefix
+end UniformCapLeftTailDynamics.ClosingSixLowNext

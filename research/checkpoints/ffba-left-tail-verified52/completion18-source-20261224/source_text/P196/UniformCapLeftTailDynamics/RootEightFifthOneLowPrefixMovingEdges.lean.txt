@@ -1,0 +1,176 @@
+import P196.UniformCapGluing.Core
+import P196.N152CarrySeparation.NeutralRunInverse
+
+/-! Complete phase-six and moving phase-seven prefixes for the actual
+fifth-one low arm. All inlets, borders, and guards stay in full Accept. -/
+namespace UniformCapLeftTailDynamics.FifthOneLowPrefix
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76LiteralBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def phaseSixPrefix (T : List Nat) (w : Nat) : List Nat :=
+  List.zipWith (·+·) (digits T 0++[(w+exitCarry T 0)%10])
+    ((1+exitCarry T.reverse (w/10))::
+      (digits T.reverse (w/10)).reverse)
+
+private theorem moving_quotient_small (x e : Nat)
+    (hx : x≤18) (he : e≤1) :
+    (x+e)/10≤1 ∧ ((x+e)/10)/10=0 ∧
+      ((x+e)/10)%10=(x+e)/10 := by
+  omega
+
+private theorem even_ne_seventeen (x : Nat) : x+x≠17 := by
+  omega
+
+theorem phase6_zero_zero_prefix (T W : List Nat) (w : Nat)
+    (h : Accept (leftFrame (tableFrame 6) 0 2 4)
+      (T++[w,0,0,2,2,2]) (W++[4,4])) :
+    W=phaseSixPrefix T w++
+      [(w+exitCarry T 0)/10+w%10,0,2] := by
+  have hT : bounded T := by
+    intro x hx
+    exact h.1 x (List.mem_append_left _ hx)
+  have hw : w≤18 := h.1 w (by simp)
+  have he : exitCarry T 0≤1 := exit_bound T 0 (by decide) hT
+  have hwq : w/10≤1 := by omega
+  have hh : exitCarry T.reverse (w/10)≤1 :=
+    exit_bound T.reverse (w/10) hwq (by simpa [bounded] using hT)
+  obtain ⟨hq,hqq,hqm⟩ := moving_quotient_small w (exitCarry T 0) hw he
+  have hlo : digits (T++[w,0,0,2,2,2]) 0 =
+      digits T 0++[(w+exitCarry T 0)%10,
+        (w+exitCarry T 0)/10,0,2,2,2] := by
+    simp [digits_append,digits,hqq,hqm]
+  have hhi : (digits (T++[w,0,0,2,2,2]).reverse 0).reverse =
+      (digits T.reverse (w/10)).reverse++[w%10,0,0,2,2,2] := by
+    simp [List.reverse_append,digits]
+  have hex : exitCarry (T++[w,0,0,2,2,2]).reverse 0 =
+      exitCarry T.reverse (w/10) := by
+    simp [List.reverse_append,exitCarry]
+  have hl : (tableFrame 6).lowIn=0 := rfl
+  have hH0 : (tableFrame 6).highLeft0=[1] := rfl
+  have hH1 : (tableFrame 6).highLeft1=[2] := rfl
+  have hR : (tableFrame 6).highRight0=[] := rfl
+  have hTL : (tableFrame 6).targetLeft=[] := rfl
+  have hTR : (tableFrame 6).targetRight.length=1 := rfl
+  have hpad :
+      (if exitCarry (T++[w,0,0,2,2,2]).reverse 0=0 then
+        (tableFrame 6).highLeft0 else (tableFrame 6).highLeft1) =
+      [1+exitCarry T.reverse (w/10)] := by
+    rw [hex]
+    by_cases hz : exitCarry T.reverse (w/10)=0
+    · simp [hz,hH0]
+    · have h1 : exitCarry T.reverse (w/10)=1 := by omega
+      simp [h1,hH1]
+  have hwnd : window (T++[w,0,0,2,2,2]) 0 0 [2]
+      [1+exitCarry T.reverse (w/10)] []=W++[4,4,4] := by
+    simpa only [frameWindow,leftFrame,hl,hR,hTL,hTR,List.length_nil,
+      List.replicate_succ,List.replicate_zero,ite_self,hpad,
+      List.nil_append,List.append_assoc,List.cons_append] using h.2.2.1
+  have hlen : (digits T 0++[(w+exitCarry T 0)%10]).length =
+      ((1+exitCarry T.reverse (w/10))::
+        (digits T.reverse (w/10)).reverse).length := by
+    simp [digits_length]
+  have hj := List.zipWith_append (f := fun a b : Nat => a+b)
+    (l₁' := [(w+exitCarry T 0)/10,0,2,2,2,2])
+    (l₂' := [w%10,0,0,2,2,2]) hlen
+  have hraw : window (T++[w,0,0,2,2,2]) 0 0 [2]
+      [1+exitCarry T.reverse (w/10)] [] =
+      phaseSixPrefix T w++
+        [(w+exitCarry T 0)/10+w%10,0,2,4,4,4] := by
+    unfold window
+    rw [hlo,hhi]
+    simpa only [phaseSixPrefix,List.append_assoc,List.cons_append,
+      List.nil_append,List.append_nil,List.zipWith_cons_cons,
+      List.zipWith_nil_left,Nat.reduceAdd,Nat.add_zero] using hj
+  have heq :
+      (phaseSixPrefix T w++[(w+exitCarry T 0)/10+w%10,0,2])++[4,4,4] =
+      W++[4,4,4] := by
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using
+      hraw.symm.trans hwnd
+  exact (List.append_cancel_right heq).symm
+
+theorem phase7_zero_two_prefix (E W : List Nat) (z : Nat)
+    (h : Accept (leftFrame (tableFrame 7) 0 4 8)
+      (E++[z,0,2,4,4]) (W++[8,8])) :
+    ∃ L : List Nat, E=8::L ∧ bounded L ∧
+      exitCarry L.reverse (z/10)=1 ∧
+      W=N152CarrySeparation.NeutralRunInverse.aligned L 0 (z/10)++
+        [(z+exitCarry L 0)%10+z%10,(z+exitCarry L 0)/10,4,8] := by
+  have hE : bounded E := by
+    intro x hx
+    exact h.1 x (List.mem_append_left _ hx)
+  have hz : z≤18 := h.1 z (by simp)
+  have he : exitCarry E 0≤1 := exit_bound E 0 (by decide) hE
+  have hzq : z/10≤1 := by omega
+  obtain ⟨hq,hqq,hqm⟩ := moving_quotient_small z (exitCarry E 0) hz he
+  have hl : (tableFrame 7).lowIn=0 := rfl
+  have hH0 : (tableFrame 7).highLeft0=[] := rfl
+  have hH1 : (tableFrame 7).highLeft1=[] := rfl
+  have hR : (tableFrame 7).highRight0.length=1 := rfl
+  have hTL : (tableFrame 7).targetLeft=[17] := rfl
+  have hTR : (tableFrame 7).targetRight.length=0 := rfl
+  have hp0 : (tableFrame 7).prefix0=true := rfl
+  have hp1 : (tableFrame 7).prefix1=false := rfl
+  have hex : exitCarry (E++[z,0,2,4,4]).reverse 0 =
+      exitCarry E.reverse (z/10) := by
+    simp [List.reverse_append,exitCarry]
+  have hwnd : window (E++[z,0,2,4,4]) 0 0 [4] [] [4] =
+      17::(W++[8,8]) := by
+    simpa only [frameWindow,leftFrame,hl,hH0,hH1,hR,hTL,hTR,
+      List.replicate_succ,List.replicate_zero,ite_self,List.nil_append,
+      List.append_nil,List.append_assoc,List.cons_append] using h.2.2.1
+  have hraw : window (E++[z,0,2,4,4]) 0 0 [4] [] [4] =
+      N152CarrySeparation.NeutralRunInverse.aligned E 0 (z/10)++
+        [(z+exitCarry E 0)%10+z%10,(z+exitCarry E 0)/10,4,8,8,8] := by
+    rw [odd_window,aligned_append]
+    simp [N152CarrySeparation.NeutralRunInverse.aligned,digits,exitCarry,
+      hqq,hqm]
+  have heq0 :
+      (N152CarrySeparation.NeutralRunInverse.aligned E 0 (z/10)++
+        [(z+exitCarry E 0)%10+z%10,(z+exitCarry E 0)/10,4,8])++[8,8] =
+      (17::W)++[8,8] := by
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using
+      hraw.symm.trans hwnd
+  have heq := List.append_cancel_right heq0
+  have hguard : exitCarry E.reverse (z/10)=0 := by
+    have hg : (if exitCarry E.reverse (z/10)=0 then true else false)=true := by
+      simpa only [leftFrame,hp0,hp1,hex] using h.2.1
+    by_cases he0 : exitCarry E.reverse (z/10)=0
+    · exact he0
+    · simp [he0] at hg
+  cases E with
+  | nil =>
+      have hh := congrArg (fun A : List Nat => A.headD 0) heq
+      change z%10+z%10=17 at hh
+      exact False.elim (even_ne_seventeen (z%10) hh)
+  | cons a L =>
+      have ha : a≤18 := hE a (by simp)
+      have hL : bounded L := by
+        intro x hx
+        exact hE x (by simp [hx])
+      have hb : exitCarry L.reverse (z/10)≤1 :=
+        exit_bound L.reverse (z/10) hzq (by simpa [bounded] using hL)
+      have hout : (a+exitCarry L.reverse (z/10))/10=0 := by
+        simpa [List.reverse_cons,exit_append,exitCarry] using hguard
+      have hhead : (a+0)%10+(a+exitCarry L.reverse (z/10))%10=17 := by
+        have hh := congrArg (fun A : List Nat => A.headD 0) heq
+        simpa only [aligned_cons,List.cons_append,List.headD_cons] using hh
+      obtain ⟨ha8,hb1⟩ := nonnine_cell_unique a 8 0
+        (exitCarry L.reverse (z/10)) 1
+        ha (by decide) (by decide) hb (by decide)
+        (by simpa using hout) (by simpa using hhead) (by rw [hhead]; decide)
+      subst a
+      have heq1 :
+          17::(N152CarrySeparation.NeutralRunInverse.aligned L 0 (z/10)++
+            [(z+exitCarry L 0)%10+z%10,(z+exitCarry L 0)/10,4,8])=17::W := by
+        simpa only [aligned_cons,hb1,exitCarry,Nat.reduceAdd,Nat.reduceDiv,
+          Nat.reduceMod,List.cons_append] using heq
+      exact ⟨L,rfl,hL,hb1,(List.cons.inj heq1).2.symm⟩
+
+#print axioms phase6_zero_zero_prefix
+#print axioms phase7_zero_two_prefix
+end UniformCapLeftTailDynamics.FifthOneLowPrefix
