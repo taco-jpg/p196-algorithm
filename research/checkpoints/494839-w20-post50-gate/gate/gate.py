@@ -265,8 +265,8 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
     pins = cfg["partial_retry"]
     path = temp / "w20-partial23-intake.json"
     item = read_json(path)
-    require(item["schema"] == "p196-post50-twenty-unreplayed-intake-receipt-v1"
-            and item["status"] == "UNACCEPTED_TWENTY_OBJECTS_RESTORED"
+    require(item["schema"] == "p196-post50-twenty-one-unreplayed-intake-receipt-v1"
+            and item["status"] == "UNACCEPTED_TWENTY_ONE_OBJECTS_RESTORED"
             and item["source_commit"] == os.environ["GITHUB_SHA"]
             and item["inputs_sha256"] == os.environ["INPUTS_SHA256"]
             and item["helper_sha256"] == sha(root / "gate/partial23.py"),
@@ -282,7 +282,7 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
             and item["ledger_before_sha256"] == item["ledger_after_sha256"]
                 == sha("lean/.lake/kernel-replay-ok.json") == pins["ledger"]["sha256"],
             "Partial intake changed the actual serialized ledger")
-    require(item["restored_module_count"] == 20 and item["restored_output_count"] == 140
+    require(item["restored_module_count"] == 21 and item["restored_output_count"] == 147
             and set(item["objects"]) == set(pins["reuse_modules"])
             and set(item["outputs"]) == set(pins["output_files"])
             and item["repairs"] == pins["repairs"] and item["raw_evidence"] == pins["raw_pins"]
@@ -312,7 +312,9 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
                      ("w20-partial23-ancestor-resource.json", "evidence/w20-partial23-inherited-resource.json"),
                      ("w20-partial23-ancestor-intake.json", "evidence/w20-partial23-inherited-intake.json"),
                      ("w20-partial23-earliest-resource.json", "evidence/w20-partial23-ancestor-resource.json"),
-                     ("w20-partial23-earliest-intake.json", "evidence/w20-partial23-ancestor-intake.json")):
+                     ("w20-partial23-earliest-intake.json", "evidence/w20-partial23-ancestor-intake.json"),
+                     ("w20-partial23-oldest-resource.json", "evidence/w20-partial23-earliest-resource.json"),
+                     ("w20-partial23-oldest-intake.json", "evidence/w20-partial23-earliest-intake.json")):
         check_file(temp / out, pins["raw_pins"][old])
     check_file(temp / "w20-partial23-diagnostic-resource.json",
                pins["raw_pins"]["evidence/w20-partial23-diagnostic-resource.json"])
@@ -323,6 +325,8 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
     ancestor_intake = read_json(temp / "w20-partial23-ancestor-intake.json")
     earliest_resource = read_json(temp / "w20-partial23-earliest-resource.json")
     earliest_intake = read_json(temp / "w20-partial23-earliest-intake.json")
+    oldest_resource = read_json(temp / "w20-partial23-oldest-resource.json")
+    oldest_intake = read_json(temp / "w20-partial23-oldest-intake.json")
     require(item["inherited_attempt_history"] == {k: inherited_intake[k] for k in
             ("original_source_commit", "original_run_id", "raw_evidence", "diagnostic_evidence",
              "failed_attempt_costs_without_reusable_object", "diagnostic_compile_costs_without_reusable_object",
@@ -348,12 +352,14 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
                 "Reused unreplayed object identity/cost differs")
         if module in inherited_intake["objects"]:
             earlier = inherited_intake["objects"][module]
-            if module in earliest_intake["objects"]:
-                origin, origin_path, origin_run = earliest_resource, "w20-partial23-earliest-resource.json", 51647487838
+            if module in oldest_intake["objects"]:
+                origin, origin_path, origin_run = oldest_resource, "w20-partial23-oldest-resource.json", 51647487838
+            elif module in earliest_intake["objects"]:
+                origin, origin_path, origin_run = earliest_resource, "w20-partial23-earliest-resource.json", 51652801283
             elif module in ancestor_intake["objects"]:
-                origin, origin_path, origin_run = ancestor_resource, "w20-partial23-ancestor-resource.json", 51652801283
+                origin, origin_path, origin_run = ancestor_resource, "w20-partial23-ancestor-resource.json", 51657381220
             else:
-                origin, origin_path, origin_run = inherited_resource, "w20-partial23-inherited-resource.json", 51657381220
+                origin, origin_path, origin_run = inherited_resource, "w20-partial23-inherited-resource.json", 51661305272
             require(module not in prior["module_totals_seconds"]
                     and obj["actual_object_key"] == earlier["actual_object_key"]
                     and obj["recognized_prior_compile_seconds"] == earlier["recognized_prior_compile_seconds"]
@@ -372,6 +378,12 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
                 require(obj["actual_object_key"] == earliest["actual_object_key"]
                         and obj["recognized_prior_compile_seconds"] == earliest["recognized_prior_compile_seconds"]
                         and module not in ancestor_resource["module_totals_seconds"],
+                        "Earlier ten-object resource history differs")
+            if module in oldest_intake["objects"]:
+                oldest = oldest_intake["objects"][module]
+                require(obj["actual_object_key"] == oldest["actual_object_key"]
+                        and obj["recognized_prior_compile_seconds"] == oldest["recognized_prior_compile_seconds"]
+                        and module not in earliest_resource["module_totals_seconds"],
                         "Earliest same-object resource history differs")
         else:
             require(obj["recognized_prior_compile_seconds"] == prior["module_totals_seconds"][module]
@@ -618,7 +630,7 @@ def report():
                  "All23 received first official replay. All50 earlier accepted keys and87 authenticated foundation objects remained unchanged; "
                  "none received a new compilation or replay invocation. The original50 workflow remains recorded as a mathematical/resource pass followed by a maintenance failure, "
                  "with its separate successful publication recovery retained. Unselected peer objects with earlier receipt-authenticated acceptance retain their actual missing ledger entries; no keys were invented. "
-                 "Twenty genuine previously compiled but unreplayed objects were reused; their earlier object-bound compile times were added to first replay, "
+                 "Twenty-one genuine previously compiled but unreplayed objects were reused; their earlier object-bound compile times were added to first replay, "
                  "while failed no-object and diagnostic-only costs remain separate retained evidence. "
                  "Current compile-plus-replay time was measured under one worker,6GiB virtual memory and1200 seconds per module. "
                  "Historical costs remain attached to the same objects; unknown earlier cost is not reported as zero. "
