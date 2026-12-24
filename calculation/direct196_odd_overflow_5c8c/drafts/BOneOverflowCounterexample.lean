@@ -1,4 +1,6 @@
 import P196.Direct196Overflow.BFourthActual
+import P196.Agent2OverflowFibers.Agent2OverflowActual
+import P196.Foundations.LychrelDigitSums
 import P196.Direct196Overflow.ZeroGapBFull
 
 /-!
