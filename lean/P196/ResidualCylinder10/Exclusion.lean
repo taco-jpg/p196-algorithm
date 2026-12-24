@@ -142,28 +142,27 @@ theorem kernel_capStepB_eq (t : Nat) (Q Z : List Nat) (ht : t<15) :
 abbrev traceRow := FiniteKernel.traceRow
 abbrev failedAt := FiniteKernel.failedAt
 
-/-- A certificate stated entirely in the canonical original checker. -/
+/-- A bounded obstruction witness in the canonical original checker. -/
 def TraceCertificate (a b : Nat) : Prop :=
-  failedAt a b < 15 ∧
-  traceRow a b 0 = root a (16+b) ∧
-  (∀ j : Fin (failedAt a b),
-    extractNext 13 j.val (traceRow a b j.val) = traceRow a b (j.val+1)) ∧
-  capStepB (failedAt a b) (traceRow a b (failedAt a b))
-    (extractNext 13 (failedAt a b) (traceRow a b (failedAt a b))) = false
+  ∃ k : Nat, ∃ T : Nat → List Nat,
+    k < 15 ∧
+    T 0 = root a (16+b) ∧
+    (∀ j : Fin k,
+      extractNext 13 j.val (T j.val) = T (j.val+1)) ∧
+    capStepB k (T k) (extractNext 13 k (T k)) = false
 
-/-- Every standalone arithmetic certificate is transported to full actual
+/-- Every standalone arithmetic witness is transported to full actual
 acceptance.  Both recursive normalizations and every frame field are preserved. -/
 theorem finite_failure_certificates : ∀ a : Fin 19, ∀ b : Fin 3,
     TraceCertificate a.val b.val := by
   intro a b
-  have hc := FiniteKernel.certificates a b
-  have hf : failedAt a.val b.val<15 := hc.1
-  refine ⟨hf,hc.2.1,?_,?_⟩
+  rcases FiniteKernel.certificates a b with ⟨k,T,hk,hroot,hnext,hbad⟩
+  refine ⟨k,T,hk,hroot,?_,?_⟩
   · intro j
-    rw [← kernel_extractNext_eq 13 j.val _ (Nat.lt_trans j.isLt hf)]
-    exact hc.2.2.1 j
-  · rw [← kernel_capStepB_eq _ _ _ hf,← kernel_extractNext_eq 13 _ _ hf]
-    exact hc.2.2.2
+    rw [← kernel_extractNext_eq 13 j.val _ (Nat.lt_trans j.isLt hk)]
+    exact hnext j
+  · rw [← kernel_capStepB_eq _ _ _ hk,← kernel_extractNext_eq 13 _ _ hk]
+    exact hbad
 
 /-- Any finite deterministic trace with a checked failed edge forces the
 whole prefix checker to reject.  The row function and failure index are free
@@ -204,17 +203,16 @@ generic trace bridge, without recomputing nested trajectories in the kernel. -/
 theorem finite_roots_rejected : ∀ a : Fin 19, ∀ b : Fin 3,
     follows 13 0 15 (root a.val (16+b.val))=false := by
   intro a b
-  have hc := finite_failure_certificates a b
-  have he : ∀ j : Fin (failedAt a.val b.val),
-      extractNext 13 (0+j.val) (traceRow a.val b.val j.val)=traceRow a.val b.val (j.val+1) := by
+  rcases finite_failure_certificates a b with ⟨k,T,hk,hroot,hnext,hbad⟩
+  have he : ∀ j : Fin k,
+      extractNext 13 (0+j.val) (T j.val)=T (j.val+1) := by
     intro j
-    simpa only [Nat.zero_add] using hc.2.2.1 j
-  have hb : capStepB (0+failedAt a.val b.val) (traceRow a.val b.val (failedAt a.val b.val))
-      (extractNext 13 (0+failedAt a.val b.val) (traceRow a.val b.val (failedAt a.val b.val)))=false := by
-    simpa only [Nat.zero_add] using hc.2.2.2
-  have hr := follows_false_of_trace 13 0 15 (failedAt a.val b.val)
-    (traceRow a.val b.val) hc.1 he hb
-  simpa only [hc.2.1] using hr
+    simpa only [Nat.zero_add] using hnext j
+  have hb : capStepB (0+k) (T k)
+      (extractNext 13 (0+k) (T k))=false := by
+    simpa only [Nat.zero_add] using hbad
+  have hr := follows_false_of_trace 13 0 15 k T hk he hb
+  simpa only [hroot] using hr
 
 theorem root_follows_false (a b : Nat) (ha : a≤18) (hb : 16≤b ∧ b≤18) :
     follows 13 0 15 (root a b)=false := by

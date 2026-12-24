@@ -87,14 +87,15 @@ def traceRow (a b t : Nat) : List Nat :=
 
 def failedAt (a b : Nat) : Nat := failurePhases.getD (3*a+b) 0
 
-/-- Exactly the recorded initial row, every forced successor, and one complete
-failed check.  Earlier accepted edges need not be taken on trust. -/
+/-- A complete bounded obstruction witness.  Every root supplies its own
+small literal trace; no global table lookup is needed in the arithmetic proof.
+The root, every forced successor, and the complete failed check are verified. -/
 def Certificate (a b : Nat) : Prop :=
-  failedAt a b < 15 ∧
-  traceRow a b 0 = root a (16+b) ∧
-  (∀ j : Fin (failedAt a b),
-    extractNext 13 j.val (traceRow a b j.val) = traceRow a b (j.val+1)) ∧
-  capStepB (failedAt a b) (traceRow a b (failedAt a b))
-    (extractNext 13 (failedAt a b) (traceRow a b (failedAt a b))) = false
+  ∃ k : Nat, ∃ T : Nat → List Nat,
+    k < 15 ∧
+    T 0 = root a (16+b) ∧
+    (∀ j : Fin k,
+      extractNext 13 j.val (T j.val) = T (j.val+1)) ∧
+    capStepB k (T k) (extractNext 13 k (T k)) = false
 
 end P196ResidualCylinder10.FiniteKernel
