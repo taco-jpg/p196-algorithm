@@ -102,8 +102,9 @@ theorem five_nine_binary_boundary_impossible (q r s : Nat → Nat) (k : Nat)
     have he := folded_emission_overflow q (2 * k) k (by omega) hcq
     rw [show 2 * k - k = k by omega] at he
     have h := (hnext k (by omega)).symm.trans he
-    simpa only [extended,if_pos (show k < 2 * k by omega),output,
-      qk,cq0,middleImage,Nat.two_mul] using h
+    simp only [extended,if_pos (show k < 2 * k by omega),output,
+      qk,cq0] at h
+    simpa only [middleImage,Nat.two_mul] using h
   have crnear : DecimalDigits.carry r (k - 1) = nearCarry x u := by
     have he : DecimalDigits.carry r ((k - 2) + 1) = nearCarry x u := by
       change (r (k - 2) + u) / 10 = nearCarry x u
@@ -124,8 +125,8 @@ theorem five_nine_binary_boundary_impossible (q r s : Nat → Nat) (k : Nat)
     have he := folded_emission_no_overflow r (2 * k + 1) k
       (by omega) hr.2.2.2.1 hcr
     have h := (hafter k (by omega)).symm.trans he
-    simpa only [show 2 * k + 1 - 1 - k = k by omega,rmid,crmid,
-      middleOutput,Nat.two_mul] using h
+    rw [show 2 * k + 1 - 1 - k = k by omega,rmid,crmid] at h
+    simpa only [middleOutput,Nat.two_mul] using h
   have snear : s (k - 1) = nearOutput x u := by
     have he := folded_emission_no_overflow r (2 * k + 1) (k - 1)
       (by omega) hr.2.2.2.1 hcr

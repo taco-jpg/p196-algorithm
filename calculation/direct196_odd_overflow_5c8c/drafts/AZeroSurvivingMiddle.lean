@@ -3,7 +3,7 @@ import P196.Direct196Overflow.AZeroEarlierSeven
 
 /-! Exact continuation of the two surviving local A histories. -/
 namespace Direct196Overflow.AZeroSurvivingMiddle
-open DecimalDigits FoldedDecimal SevenColumnProjection
+open DecimalDigits FoldedDecimal
 set_option autoImplicit false
 set_option Elab.async false
 

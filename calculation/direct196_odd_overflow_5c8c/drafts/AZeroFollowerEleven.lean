@@ -7,7 +7,7 @@ H output2 upper bound. The retained H continuation is then11,7 or11,16.
 No centre, binary-target, first-hit, or free reflected-port premise is used.
 -/
 namespace Direct196Overflow.AZeroFollowerEleven
-open DecimalDigits FoldedDecimal SevenColumnProjection
+open DecimalDigits FoldedDecimal
 set_option autoImplicit false
 set_option Elab.async false
 

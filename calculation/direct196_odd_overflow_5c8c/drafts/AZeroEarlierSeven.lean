@@ -6,7 +6,7 @@ After source9 with incoming low carry1, overflow output7 forces
 source16, so the next actual delayed digit is6 or7.
 -/
 namespace Direct196Overflow.AZeroEarlierSeven
-open DecimalDigits FoldedDecimal SevenColumnProjection
+open DecimalDigits FoldedDecimal
 set_option autoImplicit false
 set_option Elab.async false
 
