@@ -1,0 +1,114 @@
+name: P196 isolated Cycle and widths 15 endpoints
+'on':
+  push:
+    branches:
+      - 'research/serotine2-transparent-cycle-widths-verify-20261224'
+    paths:
+      - '.github/workflows/research-serotine2-transparent-cycle-widths-verify.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r2-cycle-widths-15
+  cancel-in-progress: false
+jobs:
+  three-fixed-targets:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      P196_HOSTED_PACKET: 'research/checkpoints/serotine2-transparent-cycle-widths-verify-20261224'
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+    steps:
+      - name: Check out the immutable carrier and its parents
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate the reviewed controller and configuration
+        id: controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-r2-three-targets/export"
+          python3 - <<'PYCONTROLS'
+          import hashlib, os, pathlib
+          packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+          expected = {
+              'hosted-config.json.txt': '2e0a67f780172c988abab560b3b89e39d4c4c084378d5e127d1df005bf455a9a',
+              'hosted_verify_three.py': '5fe864a93c3ce7f96d89d809ae5eafb1b106c27f9f257aef599d2f956c2cdf54',
+          }
+          for name, want in expected.items():
+              actual = hashlib.sha256((packet / name).read_bytes()).hexdigest()
+              if actual != want:
+                  raise SystemExit('Reviewed control changed: ' + name)
+          print('CONTROLS_EXACT; NO_NATIVE_PROCESS_STARTED')
+          PYCONTROLS
+      - name: Restore exact inputs and execute the fixed three-target gate
+        id: gate
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 "$P196_HOSTED_PACKET/hosted_verify_three.py" \
+            --execute \
+            --attempt "github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --allocation "github-actions:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}" \
+            --config-sha256 '2e0a67f780172c988abab560b3b89e39d4c4c084378d5e127d1df005bf455a9a' 2>&1 | tee "$RUNNER_TEMP/p196-r2-three-targets/controller.log"
+      - name: Preserve actual outcomes and immutable controls
+        if: always()
+        shell: bash
+        env:
+          CONTROLS_OUTCOME: ${{ steps.controls.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: |
+          python3 - <<'PYOUTCOMES'
+          import hashlib, json, os, pathlib, shutil
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r2-three-targets/export'
+          out.mkdir(parents=True, exist_ok=True)
+          packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+          kept = out / 'workflow-controls'
+          kept.mkdir(exist_ok=False)
+          files = [packet / 'hosted-config.json.txt', packet / 'hosted_verify_three.py',
+                   packet / 'input-manifest.json.txt', packet / 'README.md', packet / 'controller-review.json',
+                   pathlib.Path('.github/workflows/research-serotine2-transparent-cycle-widths-verify.yml')]
+          controls = []
+          for source in files:
+              if source.is_file():
+                  dest = kept / (source.name + '.txt' if source.suffix == '.yml' else source.name)
+                  shutil.copyfile(source, dest)
+                  controls.append({'path': str(source), 'sha256': hashlib.sha256(source.read_bytes()).hexdigest()})
+          archive = packet / 'sealed-inputs.zip'
+          if archive.is_file() and not (out / 'sealed-inputs.zip').exists():
+              shutil.copyfile(archive, out / 'sealed-inputs.zip')
+          completed_log = out.parent / 'controller.log'
+          controller_log = None
+          if completed_log.is_file():
+              shutil.copyfile(completed_log, out / 'controller.log')
+              final_log = (out / 'controller.log').read_bytes()
+              controller_log = {'sha256': hashlib.sha256(final_log).hexdigest(), 'bytes': len(final_log),
+                                'binding_time': 'after the controller and tee have both exited'}
+          status = {'schema': 'p196-r2-three-target-workflow-outcomes-v1',
+                    'carrier_commit': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
+                    'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+                    'controls_outcome': os.environ['CONTROLS_OUTCOME'], 'gate_outcome': os.environ['GATE_OUTCOME'],
+                    'controls': controls, 'controller_log': controller_log,
+                    'acceptance_requires': 'passed hosted receipt and aggregate summary, nine successful stage receipts, exact same source/object/log bindings, 15 explicit imported type assertions and 15 allowed-axiom inventories',
+                    'dependency_rebuilds_permitted': False, 'automatic_native_retry_permitted': False}
+          with (out / 'workflow-outcomes.json').open('x') as stream:
+              json.dump(status, stream, indent=2)
+              stream.write('\n')
+          PYOUTCOMES
+      - name: Upload exact inputs, raw failures, receipts and produced objects
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-r2-cycle-widths-15-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r2-three-targets/export
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90
+
