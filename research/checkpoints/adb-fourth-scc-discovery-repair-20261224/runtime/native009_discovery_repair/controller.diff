@@ -1,0 +1,38 @@
+--- frozen5ab/run_short_scc_bundle.py
++++ candidate/run_discovery_repair_bundle.py
+@@ -18,8 +18,8 @@
+ 
+ B = Path('/workspace/scratch/ac321dc2a3e3')
+ OUTPUT_BASE = Path('/tmp/p196-r2-short-gates')
+-PLAN = B / 'runtime/SHORT008_PLAN.json'
+-PLAN_SHA256 = '3204602f4fed9210d22347acb257e04ad49df80c7a1dd2f7f874bd3ff8c2d49a'
++PLAN = B / 'runtime/native009_discovery_repair/DISCOVERY_REPAIR_PLAN.json'
++PLAN_SHA256 = '1db87628be865c252d42c5a96c64c012e26026efcf43d8262f51e42022418a16'
+ S = Path('/workspace/scratch/41adaf5a294f/toolchains/lean-4.19.0-linux')
+ L = S / 'bin/lean'
+ C = Path('/workspace/scratch/aaec22e94ece/lean4checker/.lake/build/bin/lean4checker')
+@@ -235,7 +235,7 @@
+     run_id = sys.argv[1]
+     pin(PLAN, PLAN_SHA256)
+     plan = read(PLAN)
+-    pointer = B / 'runtime/SHORT008_OUTPUT_POINTER.json'
++    pointer = B / 'runtime/native009_discovery_repair/DISCOVERY_REPAIR_OUTPUT_POINTER.json'
+     if plan.get('output_base') != str(OUTPUT_BASE) or plan.get('workspace_pointer') != str(pointer):
+         raise RuntimeError('Output location differs from the declared plan')
+     if pointer.exists():
+@@ -309,7 +309,14 @@
+         rel = original.relative_to(B / 'scc_analysis/lean_env')
+         p = envroot / rel
+         p.parent.mkdir(parents=True, exist_ok=True)
+-        p.symlink_to(original)
++        if original == Path(algebra['source_path']).with_suffix('.olean'):
++            with original.open('rb') as source_file, p.open('xb') as target_file:
++                shutil.copyfileobj(source_file, target_file)
++            if p.is_symlink() or not p.is_file():
++                raise RuntimeError('Reused Algebra target must be a regular file')
++            pin(p, algebra['object_sha256'])
++        else:
++            p.symlink_to(original)
+     env = dict(os.environ)
+     env.update(LEAN_SYSROOT=str(S), LEAN_NUM_THREADS='1', LEAN_PATH=str(envroot), PATH=str(S / 'bin') + ':' + env.get('PATH', ''))
+     bundle = {'status': 'STARTED', 'run_id': run_id, 'controller_sha256': sha(__file__),
