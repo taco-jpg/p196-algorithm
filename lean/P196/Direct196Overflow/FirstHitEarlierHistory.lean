@@ -39,6 +39,8 @@ private theorem survivor_zero_prefix (q : Nat → Nat) (m : Nat)
       exact ⟨[5,9],by simpa only [List.mem_singleton] using he⟩
   obtain ⟨tail,hrow⟩ := hrow
   have htake := congrArg (fun w : List Nat => w.take (m + 3)) hrow
+  change (wordPrefix q (m + 5)).take (m + 3) =
+    (ZeroGapASecond.join [14,14,0] m 0 tail).take (m + 3) at htake
   rw [take_prefix q (m + 5) (m + 3) (by omega)] at htake
   simpa [ZeroGapASecond.join,List.take_append,List.replicate_succ] using htake
 
@@ -198,8 +200,7 @@ theorem actual_zero_earlier_history (t L m : Nat) (f : Nat → Nat)
   obtain ⟨l,p,hl,hpCan,hpl,hcp,hpp,hplow,hpdelay,hplmap,hl3,hp3,hcases⟩ :=
     AZeroHoldFourth.late_initial_hold_fourth
       (t - 5) (L - 2) i (by omega) (by omega) hi hi0 hi1 hi2 hi3
-  simp only [Nat.sub_sub,Nat.reduceAdd] at
-    hl hpCan hcp hpp hplow hpdelay hplmap hcases
+  simp only [Nat.sub_sub,Nat.reduceAdd] at hl hpCan hcp hpp hplow hpdelay hplmap hcases
   -- The two existing consumers may choose different digit functions for
   -- the1011 row. Canonical uniqueness binds the selected l to the SAME k.
   obtain ⟨hwl,hlk⟩ :=
@@ -213,8 +214,7 @@ theorem actual_zero_earlier_history (t L m : Nat) (f : Nat → Nat)
   obtain ⟨r,hr,hcr,hpr,hrlow,hrdelay,hrp⟩ :=
     AZeroNineEntrance.late_previous_ten_nine_one
       (t - 9) (L - 3) p (by omega) (by omega) hpCan hpp
-  simp only [Nat.sub_sub,Nat.reduceAdd] at
-    hr hcr hpr hrlow hrdelay hrp
+  simp only [Nat.sub_sub,Nat.reduceAdd] at hr hcr hpr hrlow hrdelay hrp
   exact ⟨g,h,i,j,k,l,p,r,
     ⟨hg,hh,hi,hj,hk,hl,hpCan,hr⟩,
     ⟨hcg,hch,hci,hcj,hck,hcl,hcp,hcr⟩,
