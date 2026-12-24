@@ -41,3 +41,5 @@ A separate diagnostic on the original W23 equations motivated this coupled filte
 The earlier checked nonscalar relaxed cycle survives the coherent two-column relation. The final necessary-domain theorem does not convert it into a physical cap, prove scalar peeling or decide the outstanding original construction. An accepted full240 cap, all-time decimal certificate and ordinary196 entry remain open.
 
 Coordination: issue481/8023079999 and8023926899. No duplicate graph census or solver was launched by the consumer lane.
+
+First exact canonical gate51531231067/job159257814132 passed both modules, two fresh official replays, all12 endpoint audits, Lean domain export and all catalog/reference checks. The merged gate preserves the subsequently published five-module W20ScalarGauge package atfdbc16f0 and checks the unchanged paired source against that main head. No paired proof source changes during reconciliation.
