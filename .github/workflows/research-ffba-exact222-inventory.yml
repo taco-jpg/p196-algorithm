@@ -1,0 +1,88 @@
+name: P196 exact accepted222 artifact inventory
+'on':
+  push:
+    branches:
+      - research/ffba-exact222-inventory-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-exact222-artifact-inventory
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the frozen source package and inventory script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/ffba-left-tail-verified52/accepted222-source-recovery-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-object-export-20261224
+      - name: Validate exact source-only control before execution
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib, pathlib
+          pins={
+            "research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224/inventory.py":"904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb",
+            "research/checkpoints/ffba-left-tail-verified52/accepted222-source-recovery-20261224/manifest.json":"ecb1858ecb558b66cbd3220f3754167cc1600747ab64c39c6c2f35bef6eb6d77",
+            "research/checkpoints/ffba-left-tail-verified52/accepted222-source-recovery-20261224/object_inventory_inputs.json":"d4566c2df40f62f645d8a9c7d89712454a3d056eab09dbbbab7c3f42dc686628"}
+          pins["research/checkpoints/ffba-left-tail-verified52/accepted222-object-export-20261224/export_leaf_object.py"]="8458052592dd1121f80335742b26ecf02b61e353374d0ce4750d123e49cbeddd"
+          for p,want in pins.items():
+              assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()==want,p
+          ast.parse(pathlib.Path("research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224/inventory.py").read_text())
+          ast.parse(pathlib.Path("research/checkpoints/ffba-left-tail-verified52/accepted222-object-export-20261224/export_leaf_object.py").read_text())
+          print("EXACT_INVENTORY_CONTROL_PINS_AND_SYNTAX_PASS")
+          PY
+      - name: Inventory only the five pinned artifact archives
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224/inventory.py \
+            --package research/checkpoints/ffba-left-tail-verified52/accepted222-source-recovery-20261224 \
+            --downloads "$RUNNER_TEMP/p196_exact222_downloads" \
+            --output "$RUNNER_TEMP/p196_exact222_inventory"
+      - name: Export the one exact already accepted leaf object
+        if: always()
+        run: |
+          python3 research/checkpoints/ffba-left-tail-verified52/accepted222-object-export-20261224/export_leaf_object.py "$RUNNER_TEMP/p196_exact222_downloads/17779893923.zip"
+      - name: Print compact durable inventory cursor
+        if: always()
+        run: |
+          python3 - "$RUNNER_TEMP/p196_exact222_inventory" <<'PY'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1])
+          report=root/"inventory.json"
+          if report.is_file():
+              r=json.loads(report.read_text())
+              names=["schema","status","manifest_sha256","source_count_verified","source_graph_verified",
+                "artifact_results","fully_scanned_artifact_ids","expected_artifact_ids",
+                "all_requested_artifacts_inspected","matched_exact_accepted_object_count",
+                "missing_exact_object_modules","absence_scope","global_unavailability_asserted",
+                "unsupported_container_entries","errors","proof_execution"]
+              summary={k:r[k] for k in names}
+              summary["inventory_sha256"]=hashlib.sha256(report.read_bytes()).hexdigest()
+              summary["matched_module_object_pins"]={name:rows[0]["sha256"] for name,rows in r["matched_exact_accepted_objects"].items()}
+              (root/"SUMMARY.json").write_text(json.dumps(summary,sort_keys=True,indent=2)+"\n")
+          for name in ["source_preflight.json","SUMMARY.json","restore_map.json","preflight_failure.json"]:
+              p=root/name
+              if p.is_file():
+                  raw=p.read_bytes()
+                  print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+name)
+                  print("BEGIN_FULL_RECEIPT "+name)
+                  print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+                  print("END_FULL_RECEIPT "+name)
+          print("NO_COMPILER_NO_REPLAY_NO_NEW_MATHEMATICAL_CREDIT")
+          PY
+      - name: Preserve inventory evidence and exact matching object bytes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-exact222-object-inventory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_exact222_inventory
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
