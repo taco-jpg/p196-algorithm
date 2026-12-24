@@ -184,7 +184,10 @@ def preserve(run, artifacts, output, retained):
     for artifact in artifacts:
         artifact_binding(artifact, run)
         identity = str(artifact["id"])
-        if identity in retained:
+        prior = retained.get(identity, {})
+        if prior.get("local_path") and (output / prior["local_path"]).is_file():
+            continue
+        if "source-bound-progress" in artifact["name"] and prior:
             continue
         record = {key: artifact.get(key) for key in
                   ("id", "name", "size_in_bytes", "digest", "expired", "workflow_run")}
@@ -194,6 +197,7 @@ def preserve(run, artifacts, output, retained):
             record["retention_scope"] = "Original artifact and API identity retained; payload not independently downloaded."
         elif (artifact["name"].startswith(("archive-package-", "archive-pilot-"))
                 or "complete-diagnostics" in artifact["name"]):
+            record["mirror_attempts"] = prior.get("mirror_attempts", 0) + 1
             try:
                 raw = artifact_bytes(artifact)
                 members(raw)
@@ -241,6 +245,22 @@ def accepted_pilot(runner, archive, bundle, run, artifacts, output, retained):
                 and result.get("errors") == [expected_missing, "verified source union does not equal every Lean member of the ZIP"])
     retained[str(item["id"])]["canonical_pilot_receipt_accepted"] = accepted
     return accepted
+
+
+def fresh_cancellation_decision(run_id, equivalent, pilot_probe, getter=scheduling.get_json):
+    """Recompute ownership immediately before mutation; no old job snapshot is reused."""
+    pilot_accepted = bool(pilot_probe())
+    current_runs = {key: getter("/actions/runs/" + str(key)) for key in EXPECTED}
+    for key, run in current_runs.items():
+        bound_run(run, EXPECTED[key])
+    current_jobs = {key: scheduling.pages("/actions/runs/" + str(key) + "/jobs", "jobs", getter)
+                    for key in EXPECTED}
+    reasons = cancellation_reasons(current_runs, current_jobs, equivalent, pilot_accepted)
+    return {"eligible": run_id in reasons, "reason": reasons.get(run_id),
+            "observed_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "pilot_receipt_accepted": pilot_accepted,
+            "runs": {str(key): value for key, value in current_runs.items()},
+            "jobs": {str(key): value for key, value in current_jobs.items()}}
 
 
 def cancel(run_id):
@@ -330,12 +350,20 @@ def main():
                 "observed_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 "state": "would-cancel" if not args.execute else "cancellation-requested"}
             if args.execute:
-                # Re-read the exact bound object immediately before the only mutation.
-                current = scheduling.get_json("/actions/runs/" + str(run_id))
-                bound_run(current, EXPECTED[run_id])
-                if current.get("status") == "completed":
-                    action["state"] = "already-completed-no-mutation"
+                def pilot_probe():
+                    if pilot_accepted:
+                        return True  # Immutable, already validated and retained proof evidence.
+                    fresh_run = scheduling.get_json("/actions/runs/" + str(PILOT_RUN))
+                    bound_run(fresh_run, EXPECTED[PILOT_RUN])
+                    fresh_artifacts = scheduling.pages("/actions/runs/" + str(PILOT_RUN) + "/artifacts", "artifacts")
+                    preserve(fresh_run, fresh_artifacts, args.output, ledger["retained_artifacts"])
+                    return accepted_pilot(runner, archive, bundle, fresh_run, fresh_artifacts, args.output, ledger["retained_artifacts"])
+                fresh = fresh_cancellation_decision(run_id, equivalent, pilot_probe)
+                action["final_pre_mutation_check"] = fresh
+                if not fresh["eligible"]:
+                    action["state"] = "ownership-changed-no-mutation"
                 else:
+                    action["reason"] = fresh["reason"]
                     action["response"] = cancel(run_id)
                     attempted.add(run_id)
             ledger["actions"].append(action)

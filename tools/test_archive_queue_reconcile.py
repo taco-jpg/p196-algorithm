@@ -99,6 +99,48 @@ class QueueDecisionTests(unittest.TestCase):
         self.assertFalse(queue.source_equivalent(good))
 
 
+class FreshDecisionTests(unittest.TestCase):
+    def reader(self, current_runs, current_jobs):
+        def get(path):
+            key = int(path.split("/actions/runs/", 1)[1].split("/", 1)[0].split("?", 1)[0])
+            if "/jobs" in path:
+                return {"total_count": len(current_jobs[key]), "jobs": current_jobs[key]}
+            return current_runs[key]
+        return get
+
+    def test_pending_job_started_between_observation_and_post(self):
+        current_runs, current_jobs = runs(), jobs()
+        equal = dict.fromkeys(queue.EXPECTED, True)
+        self.assertIn(queue.PENDING_RUN, queue.cancellation_reasons(current_runs, current_jobs, equal))
+        current_jobs[queue.PENDING_RUN] = [{"status": "in_progress"}]
+        checked = queue.fresh_cancellation_decision(queue.PENDING_RUN, equal, lambda: False,
+                                                   self.reader(current_runs, current_jobs))
+        self.assertFalse(checked["eligible"])
+
+    def test_pilot_failed_between_observation_and_post(self):
+        current_runs, current_jobs = runs(), jobs()
+        equal = dict.fromkeys(queue.EXPECTED, True)
+        current_jobs[queue.SERIAL_RUN].pop()
+        self.assertIn(queue.SERIAL_RUN, queue.cancellation_reasons(current_runs, current_jobs, equal))
+        current_runs[queue.PILOT_RUN].update(status="completed", conclusion="failure")
+        checked = queue.fresh_cancellation_decision(queue.SERIAL_RUN, equal, lambda: False,
+                                                   self.reader(current_runs, current_jobs))
+        self.assertFalse(checked["eligible"])
+        self.assertEqual(set(checked["jobs"]), {str(key) for key in queue.EXPECTED})
+
+    def test_new_accepted_pilot_is_obtained_from_validation_callback(self):
+        current_runs, current_jobs = runs(), jobs()
+        equal = dict.fromkeys(queue.EXPECTED, True)
+        calls = []
+        def accepted():
+            calls.append("canonical-validation")
+            return True
+        checked = queue.fresh_cancellation_decision(queue.PILOT_RUN, equal, accepted,
+                                                   self.reader(current_runs, current_jobs))
+        self.assertTrue(checked["eligible"])
+        self.assertEqual(calls, ["canonical-validation"])
+
+
 class ArtifactTests(unittest.TestCase):
     def zipped(self, entries):
         output = io.BytesIO()
@@ -154,6 +196,22 @@ class ArtifactTests(unittest.TestCase):
             self.assertEqual(plain.call_args.args[0], "https://storage.example/artifact")
             request = opener.return_value.open.call_args.args[0]
             self.assertEqual(request.get_header("Authorization"), "Bearer unit-test-token")
+
+    def test_failed_local_mirror_is_retried_without_claiming_first_success(self):
+        import tempfile
+        raw = self.zipped([("receipt.json", b"{}")])
+        run = runs()[queue.SERIAL_RUN]
+        artifact = {"id": 1, "name": "archive-package-K7C004", "expired": False,
+                    "size_in_bytes": len(raw), "digest": "sha256:" + hashlib.sha256(raw).hexdigest(),
+                    "workflow_run": {"id": run["id"], "head_sha": run["head_sha"], "head_branch": run["head_branch"]}}
+        retained = {}
+        with tempfile.TemporaryDirectory() as directory, patch.object(queue, "artifact_bytes", side_effect=[OSError("temporary"), raw]):
+            queue.preserve(run, [artifact], Path(directory), retained)
+            self.assertNotIn("local_path", retained["1"])
+            self.assertIn("unavailable", retained["1"]["retention_scope"])
+            queue.preserve(run, [artifact], Path(directory), retained)
+            self.assertEqual(retained["1"]["mirror_attempts"], 2)
+            self.assertEqual((Path(directory) / retained["1"]["local_path"]).read_bytes(), raw)
 
     def test_conditional_304_reuses_exact_prior_json(self):
         class Response(io.BytesIO):
