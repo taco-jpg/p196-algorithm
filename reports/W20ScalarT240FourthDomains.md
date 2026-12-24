@@ -1,6 +1,6 @@
 # W20/T240 checked fourth-column domains
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 Every original capsB width rows=true with width>=4 retains actual code361*x+19*z+y in the final phase domain for every t<240. Eight necessary incoming/outgoing rounds reduce2698→1605→884→641→578→573→566→562→561. Projected tables contain130 distinct phase-pair states instead of142, with twelve explicit removals. Only the coefficient clock uses modulo12; no cap rows are identified.
 
