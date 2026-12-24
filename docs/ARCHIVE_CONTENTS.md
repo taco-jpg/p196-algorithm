@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **135 compressed files** with **46,987 entries**, of which **46,833 are regular file members**, including **35,085 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **136 compressed files** with **47,452 entries**, of which **47,298 are regular file members**, including **35,116 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -144,6 +144,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/serotine92-successor16410/evidence/run-51663742426-1/actual-evidence.tar.gz](<../research/checkpoints/serotine92-successor16410/evidence/run-51663742426-1/actual-evidence.tar.gz>) | 147 | 4 | 19,336,897 |
 | [research/checkpoints/serotine92-successor1716/evidence/run-51668714243-1/actual-evidence.tar.gz](<../research/checkpoints/serotine92-successor1716/evidence/run-51668714243-1/actual-evidence.tar.gz>) | 150 | 4 | 19,325,485 |
 | [research/checkpoints/serotine92-zero-third-eleven/evidence/run-51679464940-1/actual-evidence.tar.gz](<../research/checkpoints/serotine92-zero-third-eleven/evidence/run-51679464940-1/actual-evidence.tar.gz>) | 260 | 12 | 24,819,285 |
+| [research/checkpoints/serotine92-zero-third-eleven/evidence/run-51682126538-1/actual-evidence.tar.gz](<../research/checkpoints/serotine92-zero-third-eleven/evidence/run-51682126538-1/actual-evidence.tar.gz>) | 465 | 31 | 58,372,110 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |
 
 ## Reading the offline math package
