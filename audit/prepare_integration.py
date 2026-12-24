@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Merge only the reviewed tuple and apply byte-pinned overlays."""
-import base64,hashlib,json,os,pathlib,subprocess,sys,urllib.request
+import ast,base64,hashlib,json,os,pathlib,subprocess,sys,urllib.request
 root=pathlib.Path(sys.argv[1]).resolve();controller=pathlib.Path(sys.argv[2]).resolve();out=pathlib.Path(sys.argv[3]).resolve()
 UPSTREAM='94b921834d08a668fdba67f352c8781d37457b70';ORG='723de060d971a5dc65649eeb9c4253952b74794a';OLD='ebecf62e083034c8faae625e69c190530974ed38'
 GENERATED={'docs/catalog/files.csv','docs/catalog/sources.json','docs/catalog/projects.json','docs/catalog/archives.csv.gz','docs/catalog/duplicates.json','docs/catalog/summary.json','docs/catalog/audits.json','docs/catalog/endpoints.csv','docs/RESEARCH_INDEX.md','docs/DRAFT_INDEX.md','docs/FORMALIZATION_BACKLOG.md','docs/FILE_INDEX.md','docs/ARCHIVE_CONTENTS.md','docs/COMPUTATION_INDEX.md'}
@@ -42,6 +42,7 @@ overlay=json.loads((controller/'audit/overlay.json').read_text());entries=overla
 need(overlay['research_parent']==UPSTREAM and overlay['organization_parent']==ORG,'overlay source tuple differs')
 need({e['path'] for e in entries}==set(overlay['approved_paths']),'overlay identities differ')
 applied=[]
+normalizations=[]
 for e in entries:
  p=e['path'];need(not p.startswith('lean/') and ((root/p).exists() or p in overlay['approved_new_paths']),'unapproved overlay path')
  previous=blob((root/p).read_bytes()) if (root/p).exists() else None
@@ -50,6 +51,13 @@ for e in entries:
  with urllib.request.urlopen(request,timeout=60) as response:value=json.load(response)
  need(value['encoding']=='base64','unexpected blob encoding');raw=base64.b64decode(value['content'])
  need(blob(raw)==e['sha']==value['sha'],'overlay byte identity differs')
+ if e.get('normalization')=='remove-single-empty-eof-line':
+  original=(root/p).read_bytes()
+  need(original==raw+b'\n' and raw.endswith(b'\n') and not raw.endswith(b'\n\n'),'normalization changed more than the single EOF blank line')
+  before_ast=ast.dump(ast.parse(original,filename=p),include_attributes=False)
+  after_ast=ast.dump(ast.parse(raw,filename=p),include_attributes=False)
+  need(before_ast==after_ast,'archive helper AST changed during EOF normalization')
+  normalizations.append({'path':p,'before_git_blob':previous,'after_git_blob':e['sha'],'before_sha256':hashlib.sha256(original).hexdigest(),'after_sha256':hashlib.sha256(raw).hexdigest(),'removed_bytes':1,'ast_equivalent':True,'ast_dump_sha256':hashlib.sha256(before_ast.encode()).hexdigest()})
  destination=root/p;destination.parent.mkdir(parents=True,exist_ok=True);destination.write_bytes(raw)
  applied.append({'path':p,'previous_git_blob':previous,'current_git_blob':e['sha']})
 proof=(root/'docs/audit/maintenance_intake_binding.json').read_bytes();binding=json.loads(proof)
@@ -60,5 +68,5 @@ need(inputs==pinned_inputs,'proof source identity changed during merge')
 for p,h in binding['verification_tools_sha256'].items():need(hashlib.sha256((root/p).read_bytes()).hexdigest()==h,'verifier helper changed')
 need(blob((root/'.github/workflows/verify.yml').read_bytes())=='4b1212f44706d204d02f5c3402eab42d29220f15','canonical proof workflow changed')
 need(blob((root/'tools/verify_archive.py').read_bytes())==org['tools/verify_archive.py'][1],'archive acceptance controller changed')
-record={'status':'prepared','research_parent':UPSTREAM,'organization_parent':ORG,'new_upstream_paths':len(added),'new_lean_modules':21,'generated_conflicts_resolved':sorted(unmerged),'applied_overlays':applied,'covered_baseline_scope':binding['current_scope'],'concurrent_modules_pending_artifact_binding':19,'exact_incoming_manifest_updates':manifest_changes,'new_compilation_claimed':False,'archive_profile_overlay_commit':'fb5df1300497e3a936ff17eb5bddf15e5fb3f877'}
+record={'status':'prepared','research_parent':UPSTREAM,'organization_parent':ORG,'new_upstream_paths':len(added),'new_lean_modules':21,'generated_conflicts_resolved':sorted(unmerged),'applied_overlays':applied,'covered_baseline_scope':binding['current_scope'],'concurrent_modules_pending_artifact_binding':19,'exact_incoming_manifest_updates':manifest_changes,'new_compilation_claimed':False,'archive_profile_overlay_commit':'fb5df1300497e3a936ff17eb5bddf15e5fb3f877','archive_helper_eof_normalizations':normalizations}
 out.write_text(json.dumps(record,indent=2)+'\n');print(json.dumps(record,sort_keys=True))

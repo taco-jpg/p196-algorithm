@@ -26,6 +26,10 @@ ref_summary.update(errors=0,unresolved_literal_paths=0,report_sha256=sha(refraw)
 rulesraw=(out/'source-rules.json').read_bytes();rules=json.loads(rulesraw)
 need(rules['status']=='passed' and rules['mode']=='rules-only' and rules['phases']['rules']['status']=='passed','source gate incomplete')
 compact=dict(audit);compact.update(expected_tree=freeze['expected_tree'],intended_final_parents=freeze['parents'],full_report_sha256=sha(raw),full_report_bytes=len(raw),reference_gate=ref_summary,hosted_run_id=int(os.environ['GITHUB_RUN_ID']),hosted_controller_commit=os.environ['GITHUB_SHA'],organization_review_scope_commit=freeze['organization_review_scope_commit'],proof_coverage_status='passed',source_rules_report_sha256=sha(rulesraw),tooling_log_sha256=sha((out/'tooling.log').read_bytes()))
+prepared=json.loads((out/'prepared-integration.json').read_text())
+normalizations=prepared['archive_helper_eof_normalizations']
+need(len(normalizations)==3 and all(n['ast_equivalent'] and n['removed_bytes']==1 and sha((root/n['path']).read_bytes())==n['after_sha256'] for n in normalizations),'EOF normalization evidence differs')
+compact['archive_helper_eof_normalizations']=normalizations
 compact_raw=(json.dumps(compact,sort_keys=True,separators=(',',':'))+'\n').encode();(out/'independent-final-audit.compact.json').write_bytes(compact_raw)
 print('P196_FINAL_REFERENCE_SUMMARY_JSON_BEGIN');print(json.dumps(ref_summary,sort_keys=True,separators=(',',':')));print('P196_FINAL_REFERENCE_SUMMARY_JSON_END')
 print('P196_FINAL_INDEPENDENT_AUDIT_JSON_BEGIN');print(compact_raw.decode(),end='');print('P196_FINAL_INDEPENDENT_AUDIT_JSON_END')
