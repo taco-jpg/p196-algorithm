@@ -1,13 +1,23 @@
 # Current continuation
 
-P196 remains UNRESOLVED. CURRENT_STATE.json supersedes earlier status labels. Source50 canonical gate remains pending. New6-module packet is excluded from frozen50.
+P196 remains unresolved. This checkpoint contains the actual excluded Lean drafts, registries, reports 和 exact source reviews for14 new modules/8 groups/47 endpoints, plus all previously retained acceptance evidence.
 
-Original37 mathematics passed; its original whole workflow failed after acceptance. Separate publication recovery51613547031 completed SUCCESS with zero new Lean/checker invocations. accepted37/RECOVERY_HANDOFF.json contains complete authenticated original/recovery identities; RECOVERY.json is the actual raw receipt; RECOVERY_JOB.log is the complete actual job log. Original eight receipts/archive/ledger remain unchanged.
+## Verification in progress
 
-New WidthSix, SixPredecessor, FourteenBack 和 StationaryNineTail source packets include actual Lean text, registries, reports, manifests 和 available independent source reviews in ../494839-predecessor52/. All four packages passed independent source review; all6 modules remain uncompiled/unreplayed. Stationary source0364ed03 differs from reviewed98fb57ee only by correcting the documented helper count; the manifest binds the exact inverse delta. The proposed whole-cap upper13 uses actual48..52 history; the saved finite one-edge upper13 counterexample remains valid.
+The sole combined50 activation is7dbe2a9f741059e357d50d0a71d35c1fdebb6f14 on research/494839-w20-predecessor. Its unchanged mathematical scope is50modules/19groups/133endpoints, including40 exact accepted-module reuses. The initial run51621773635/job159559140844 failed during dependency bootstrap before any fixtures or Lean invocation. The complete log is retained. The reviewed repair follows current main's exact top-level source_manifest.json discovery; all explicit required refs, strict errors, nineteen fixture requirements, provenance/resource checks 和 canonical verification remain unchanged. No successful retry is claimed here.
 
-Source50 identity/inventory/review reflect fresh mainf53 with frozen50 mathematical bytes unchanged. Paired37 intake 和 selective Generic intake preserve actual saved keys, object identities 和 prior resource costs. Generic13-fixture Python run51614741286 succeeded; durable packet41d96d61. Final combined50 integration belongs to frontier; root controls activation.
+The accepted37 original run51600787017 had passed all mathematical stages before later maintenance failed. Separate recovery51613547031 succeeded with publication8d05de82871ca7f494be38ad18a9ea26d237f52b 和 zero new Lean calls. Preserve that distinction. MovingNineTail 和 original Ports mathematics are independently accepted; their full original evidence remains retained.
 
-Ports owner run51612533937 passed canonical mathematics (3 builds,3 fresh replays,6 audits,errors[]) before catalog maintenance failed. Publication3942050c preserves the original receipt/archive; actualb6669be9 和 finited48ff74d exactly match frozen50. Root read the complete actual log, retained in ports-intake/OWNER_JOB.log. Runtime is preparing minimal original-receipt-authenticated reuse for these two modules; no new key or archived-ledger provenance may be invented. This replaces the old source-only Ports status. No owner branch/native payload/census/solver changes. Continue mathematical research immediately after this checkpoint.
+## New actual mathematical work
 
-Inert combined50 gate checkpointb8d42402 is remotely anchored on research/494839-w20-predecessor, ready=false. No active workflow or compiler launch occurred. Root read all24 added paths; Lean/registry bytes are unchanged. Frontier owns Ports intake integration; runtime owns its minimal original-evidence adapter. Semantic continues actual12/13 consumers using StationaryNineTail. Root owns final gate activation.
+The post50/SOURCE_PACKET.json binds all14 pending source modules. Files stay .lean.txt outside the active verified tree. Source review does not imply compiler or kernel acceptance. The current FourteenBack API5f71 extracts the unchanged original49/48 obstruction; C4 uses that API. Terminal48Back fe6c/50ad keeps all four local predecessor branches, records the previously omitted branch witness, 和 shares its actual47 exclusion with C13. The erroneous uncompiled ea883 draft is retained under terminal48-back/history with its correction clearly stated.
+
+C4 source work excludes source52=[13,17,11,4,Y] for Y8/17/18. Under explicit actual third53=6/fourth53=12, the remaining52 prefixes are[13,17,2,13,8] 和[13,17,2,13,17]. These are necessary candidates, without a realization assertion.
+
+The B13 route is still open. Phase51[6,8,11,6] admits phase50 fourth3 OR12; these lead to phase49 fourth1 OR6. Do not repeat the discarded fourth12-only inference. The saved Terminal48Back predecessor theorem is explicitly conditional on phase49.take4=[10,8,6,6].
+
+The recorded C13 package for source52=[13,17,11,13,18] retains five actual48 candidates. Semantic is developing an additional actual fifth-coordinate contradiction. It is preliminary 和 outside this frozen packet until its source review 和 canonical gate.
+
+## Recovery control
+
+Root owns branch updates. Frontier monitors the current50 run; runtime prepares the next changed-only14 dependency inventory using eventual actual50 accepted artifacts; semantic owns C13; root owns B13. Reuse accepted objects through their authenticated receipts 和 actual keys. Stage the new14 only after50 is accepted, keeping the original canonical tools, registered scopes 和 resource guards. Derive catalog outputs from research_catalog.OUTPUTS. No native constructor, census, graph propagation or solver re-run was performed by this packet.
