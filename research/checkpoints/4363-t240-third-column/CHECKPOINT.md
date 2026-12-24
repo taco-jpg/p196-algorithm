@@ -1,3 +1,7 @@
+# Latest strengthening — 2026-12-24 11:00 UTC
+
+Complete width>=3 draft now uses[10,6,2] with prefix lengths3,3,3,3,2,2,2,2,1. The new reduced diagnostic has58 transitions/lap, counts1,2,2,4,3,6,6,5,0. Actual work is in4363-outer-third49/three-cell/. No theorem acceptance yet. Older5-cell sourcef6e9f9dd422b0af09cf943c431167780a151b135 owns sole gate51570255011; do not submit a competing compiler. Localhost reconnecting/ENOSPC; remote source is authoritative. Constructor generation3 stays single withFourth1240 only; Fifth360 is inactive. Previous states follow.
+
 # Current continuation checkpoint — 2026-12-24 10:53 UTC
 
 P196 remains UNDECIDED. This section supersedes historical live-run statuses below.
