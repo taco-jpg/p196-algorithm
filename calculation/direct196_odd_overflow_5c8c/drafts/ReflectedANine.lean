@@ -26,7 +26,7 @@ def TargetEdge : TargetState → Nat → TargetState → Prop
   | .start, a, .second => a = 7
   | .second, a, .empty => a = 7
   | .empty, a, .middle s =>
-      HalfEdge Edge (BaseState.s00,BaseState.s00) a s
+      HalfEdge Edge (ZeroGapBSecond.State.s00,ZeroGapBSecond.State.s00) a s
   | .middle s, a, .middle t => HalfEdge Edge s a t
   | _, _, _ => False
 
@@ -87,7 +87,7 @@ private theorem middle_accepts_iff (xs : List Nat)
 private theorem empty_accepts_iff (xs : List Nat) :
     Accepts TargetEdge TargetFinal .empty xs ↔
       1 ≤ xs.length ∧
-        Accepts (HalfEdge Edge) HalfFinal (BaseState.s00,BaseState.s00) xs := by
+        Accepts (HalfEdge Edge) HalfFinal (ZeroGapBSecond.State.s00,ZeroGapBSecond.State.s00) xs := by
   cases xs with
   | nil =>
       simp [Accepts, Run, TargetFinal]
@@ -139,7 +139,7 @@ The nonempty guard retains m≥1 in the full A family. -/
 theorem target_accepts_iff (ys : List Nat) :
     Accepts TargetEdge TargetFinal .start ys ↔
       ∃ u : List Nat, ys = 7 :: 7 :: u ∧ 1 ≤ u.length ∧
-        Run Edge BaseState.s00 (u ++ u.reverse) BaseState.s00 := by
+        Run Edge ZeroGapBSecond.State.s00 (u ++ u.reverse) ZeroGapBSecond.State.s00 := by
   cases ys with
   | nil => simp [Accepts, Run, TargetFinal]
   | cons a ys =>
@@ -152,14 +152,14 @@ theorem target_accepts_iff (ys : List Nat) :
           constructor
           · rintro ⟨rfl,rfl,hu,hr⟩
             exact ⟨u,rfl,hu,
-              (half_accepts_iff Edge u BaseState.s00 BaseState.s00).mp hr⟩
+              (half_accepts_iff Edge u ZeroGapBSecond.State.s00 ZeroGapBSecond.State.s00).mp hr⟩
           · rintro ⟨v,hword,hv,hr⟩
             simp only [List.cons.injEq] at hword
             rcases hword with ⟨ha,hb,hu⟩
             refine ⟨ha,hb,?_,?_⟩
             · simpa only [hu] using hv
             · rw [hu]
-              exact (half_accepts_iff Edge v BaseState.s00 BaseState.s00).mpr hr
+              exact (half_accepts_iff Edge v ZeroGapBSecond.State.s00 ZeroGapBSecond.State.s00).mpr hr
 
 /-- Reconstruct the complete target, not only its low prefix. -/
 theorem mirror_target (u : List Nat) :
@@ -208,7 +208,7 @@ theorem first_hit_full_A_target_half (t m : Nat) (d : Nat → Nat)
   have hmirror : mirror u = v :=
     P196.Agent9.NoOverflowHorizon.mirror_of_symmetric_even
       v ((m + 1) / 2) hvlen hvrev
-  have hloop : Run Edge BaseState.s00 (u ++ u.reverse) BaseState.s00 := by
+  have hloop : Run Edge ZeroGapBSecond.State.s00 (u ++ u.reverse) ZeroGapBSecond.State.s00 := by
     rw [← hmirror] at hrun
     exact hrun
   refine ⟨hodd,e,u,he,hcarry,hu,hup,
@@ -224,7 +224,7 @@ theorem product_accepts_iff (w : List Nat) (k : Nat)
     RegularFullOddOverflow.productAccept TargetEdge TargetFinal .start k
       (fun i => (w[i]?).getD 0) ↔
       ∃ u : List Nat, 1 ≤ u.length ∧
-        Run Edge BaseState.s00 (u ++ u.reverse) BaseState.s00 ∧
+        Run Edge ZeroGapBSecond.State.s00 (u ++ u.reverse) ZeroGapBSecond.State.s00 ∧
         P196.Agent2.OverflowFibers.ActualOverflowFiber w.length
           (7 :: 7 :: (mirror u ++ [7,7])) w := by
   rw [RegularFullOddOverflow.productAccept_iff_actual
