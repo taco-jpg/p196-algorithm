@@ -1,10 +1,10 @@
 # Branch consolidation — 2026-12-24
 
-The receipt retains **560 observed branch names**, including `main`, and **10 live refs** at this observation.
+The receipt retains **560 observed branch names**, including `main`, and **9 live refs** at this observation.
 
 All recorded branch tips remain reachable through Git history. The active source tree comes from main; historical candidate acceptance is not inferred.
 
-Snapshot main: `f3f1ffb2616124a6db17261aa9ca0413ea5858e6`.
+Snapshot main: `bcbe11b594ac911b806eec9961222295c13ae9ac`.
 
 The exact receipt is [branch-consolidation-2026-12-24.json](branch-consolidation-2026-12-24.json). It retains earlier observed tips, including retired and moved refs. Reviewed workflow exceptions are unchanged.
 
@@ -347,7 +347,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/d64b-paired-row-runtime` | [1aaa43f7fd53](https://github.com/taco-jpg/p196-algorithm/tree/1aaa43f7fd53ae80d44247d236d7ced5eb55d1f6) | no |
 | branch `research/d64b-paired-row-support` | [4c9d15c1674c](https://github.com/taco-jpg/p196-algorithm/tree/4c9d15c1674ceb83f66ae0a158a1d8dacc60498f) | no |
 | branch `research/d64b-prefix174130-reuse` | [eabf4ddde291](https://github.com/taco-jpg/p196-algorithm/tree/eabf4ddde2910fdd744baa1165127edce7632bca) | no |
-| branch `research/d64b-prefix174131-and1741310` | [aefca6c72da5](https://github.com/taco-jpg/p196-algorithm/tree/aefca6c72da5cbde1e83079111c9bba974fcb130) | yes |
+| branch `research/d64b-prefix174131-and1741310` | [aefca6c72da5](https://github.com/taco-jpg/p196-algorithm/tree/aefca6c72da5cbde1e83079111c9bba974fcb130) | no |
 | branch `research/d64b-prefix1741311-reuse` | [485720f4bb06](https://github.com/taco-jpg/p196-algorithm/tree/485720f4bb06d52e37380827a1ec0365df5a8683) | no |
 | branch `research/d64b-prefix1741311-reuse-artifact-validation` | [bf3d5e63839e](https://github.com/taco-jpg/p196-algorithm/tree/bf3d5e63839e0525e97a4cabfac9e31df1955f0f) | no |
 | branch `research/d64b-prefix1741312-reuse` | [d984cf14bcab](https://github.com/taco-jpg/p196-algorithm/tree/d984cf14bcab279c0c048bc3c48672d0dadd4e19) | no |
@@ -540,7 +540,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/serotine75-k1-pairsum-verify-20261224` | [398d0305dfc2](https://github.com/taco-jpg/p196-algorithm/tree/398d0305dfc2cb10f3fdb3547ce757022f0ceec6) | no |
 | branch `research/serotine76-w29-verify-20261224` | [35bab924fbcc](https://github.com/taco-jpg/p196-algorithm/tree/35bab924fbcca80019404dc6cf26e361d84d6628) | no |
 | branch `research/serotine77-tailbridge-verify-20261224` | [b4e6ed3611e7](https://github.com/taco-jpg/p196-algorithm/tree/b4e6ed3611e772bb596dcff927ba6eced946a6f2) | no |
-| branch `research/serotine8-nongrowth-verify` | [2bd9b0b93a8f](https://github.com/taco-jpg/p196-algorithm/tree/2bd9b0b93a8ff4bca367591a9df39d8e4ef66748) | yes |
+| branch `research/serotine8-nongrowth-verify` | [3f52998ad248](https://github.com/taco-jpg/p196-algorithm/tree/3f52998ad24824ad42a2d94d1014b25d5e139886) | yes |
 | branch `research/serotine89-prefix10171-verify-20261224` | [2d6a9dd01814](https://github.com/taco-jpg/p196-algorithm/tree/2d6a9dd01814d90579e71e39ba5a761114b0beb5) | no |
 | branch `research/serotine9-neutral-left20-leaving-ci-20261224` | [af67a6034373](https://github.com/taco-jpg/p196-algorithm/tree/af67a60343733983a0cdfe7020bb47ca63a70368) | no |
 | branch `research/serotine90-zero-gap-predecessor-20261224` | [9d1b596ed53f](https://github.com/taco-jpg/p196-algorithm/tree/9d1b596ed53f8549e58026b1bf60f49b6aadd692) | no |
