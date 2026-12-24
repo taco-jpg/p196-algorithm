@@ -1,13 +1,13 @@
-# Spatial-three construction checkpoint
+# Spatial-three continuation
 
-2026-12-23 evening Pacific. P196 UNDECIDED. Continuation of2ae7a0ad5f1825430cb860b2ad90a7490f3c6668.
+P196 UNDECIDED. Coordination: issue481, successor to full issue476. Prior commit32a616290362e128a4750ce879d2c423cdd6c4ce.
 
-Core, ResetTiles 和 Caps passed strict Lean4.19.0 compilation 和 official kernel replay;17 exported audited endpoints, standard axioms only. Historical V=[10,6,2] credited. Cap existence remains open.
+The170-file search_checkpoint.tar.gz preserves actual source, intermediate arguments, CSP cursors, certificates, failed proofs 和 exact receipts. Archive SHA2568dfebb524e952f47f7d6c6eff48686aa091a6271bbe611edc90a49aba51c63de. Files were read once before hashing, including partial live logs. Generated CNFs remain reproducible from retained source/configurations; UNKNOWN is not a proof.
 
-Spatial-three Rotation also compiled/replayed, sourceSHA220c47c67354bdd93d153651cbca7c1b909315bfa64befd17e4c99769f92f2a8, Git blob bd847286509df57e2e78ce4dc6c4aff3b73bac83. It aligns independent cuts with at most2 added cells total. Exact source/receipt is preserved outside the active build until its additional published dependencies are integrated.
+Core, ResetTiles, Caps, Rotation, PeriodObstruction, RootPinArithmetic, RootPin, FrameMass 和 Mass have actual strict compile/official replay receipts in the archive. Mass proves the actual arbitrary-width physical RIGHT recurrence modulo9. The228-step translation by3 is COMPUTED, not yet Lean-verified: the direct forecast hit a stack overflow. Failed source/log retained; mass/MassArithmetic is being checked to replace the deep computation by38-step blocks. Six biases: [8,2,5,8,2,5] at cuts0/1, [2,5,8,2,5,8] at cut2; multiplier4. MassObstruction.lean is a pending final wrapper. The proposed result concerns228 returns; at684 the modular obstruction cancels.
 
-The search archive preserves actual code, CSP cursors, one/two-tail relations, query restrictions, outcomes, failed optimizations 和 incomplete RootPin code. Deterministic native CNF/scratch omissions are listed with hashes in the payload manifest; their generators/configurations are included. UNKNOWN native runs are not solver certificates or resumable learned-clause snapshots; do not rerun unchanged queries.
+The stronger four-prefix graph route is COMPUTED only; physical extraction requires width>=5, base widths<=4 all die byphase7. Generic graph-rank machinery is documented for reuse. No all-period exclusion is asserted.
 
-LEFT20/full228/cut0: UNKNOWN. RIGHT14/repeated114/allcuts: UNKNOWN. LEFT20/repeated114/cut0 with computed one-tail domains: computational UNSAT. None is a general cap exclusion. RootPin retains arbitrary physical prefixes 和 actual carries in edges227→0→1; its compilation is in progress outside the active source tree.
+The previously unregistered standalone Rotation checkpoint source is now preserved in the archive outside the active build. The existing verified active sources/registries remain registered. The unchanged remote gate is retriggered; shared main integration is untouched. Additional verified source registration follows its complete dependency intake.
 
-Central issue476; claims8021347970, checkpoint8021582282. Existing generic gluing, scalar cap lanes 和 spatial-four results remain credited to their owners. This branch is independent of the shared main gate. Every candidate must pass the unchanged full228 physical validator 和 Lean capsB. Construction work continues after this checkpoint.
+Historical census screening found five mass-compatible classes; U5 和 L6 are already known. Two spatial8 candidates have no matched current owner. No new candidate SAT was launched. Actual construction research continues.
