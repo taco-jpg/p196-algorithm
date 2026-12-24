@@ -1,0 +1,95 @@
+import P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenControl
+import P196.Actual196NongrowthAdjacency.CanonicalSeparatedCopyTransport
+import P196.Actual196NongrowthAdjacency.CanonicalCopyCarry
+
+/-!
+Uncompiled fixed-history consumer. Researcher5's generic copy dependencies
+remain native-pending. One exponent is retained throughout the same history.
+The fixed Full99017 proof is reused; no orbit table is recomputed.
+-/
+namespace P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenCopies
+
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+abbrev baseValue := FullNineNineZeroSeventeenControl.traceValue
+abbrev baseWidth := FullNineNineZeroSeventeenControl.traceWidth
+abbrev baseDigits := FullNineNineZeroSeventeenControl.traceDigits
+abbrev baseClock := FullNineNineZeroSeventeenControl.traceClock
+
+def seed (g : Nat) : Nat := 249097943600 * (10 ^ g + 1)
+def copyWidth (g t : Nat) : Nat := g + baseWidth t
+def digits (g t : Nat) : Nat → Nat :=
+  CanonicalCopyRow.copyDigits (baseDigits t) (baseWidth t) g
+def baseColumns (t : Nat) : Nat → Nat :=
+  columnSum (baseDigits t) (baseWidth t)
+def columns (g t : Nat) : Nat → Nat :=
+  columnSum (digits g t) (copyWidth g t)
+
+private theorem base_widths : ∀ t : Fin 10, baseWidth t.val ≤ 15 := by
+  decide
+
+private theorem reverse_rows (g : Nat) (hg : 16 ≤ g) :
+    ∀ j : Nat, j ≤ 9 →
+      reverse10 (orbit 249097943600 j * (10 ^ g + 1)) =
+        reverse10 (orbit 249097943600 j) * (10 ^ g + 1) := by
+  intro j hj
+  have hj10 : j < 10 := by omega
+  have hc := FullNineNineZeroSeventeenControl.exact_numeric_history.2 ⟨j, hj10⟩
+  have hw := base_widths ⟨j, hj10⟩
+  exact CanonicalSeparatedCopyTransport.reverse_mul_ten_pow_add_one
+    (orbit 249097943600 j) (baseDigits j) (baseWidth j) g hc (by omega)
+
+private theorem orbit_scale (g : Nat) (hg : 16 ≤ g) (t : Fin 10) :
+    orbit (seed g) t.val = orbit 249097943600 t.val * (10 ^ g + 1) := by
+  exact BoundedReverseProductTransport.orbit_mul_of_reverse_product
+    249097943600 (10 ^ g + 1) 9 (reverse_rows g hg) t.val
+      (by have ht := t.isLt; omega)
+
+private theorem canonical_rows (g : Nat) (hg : 16 ≤ g) (t : Fin 10) :
+    Canonical (orbit (seed g) t.val) (digits g t.val) (copyWidth g t.val) := by
+  have hc := FullNineNineZeroSeventeenControl.exact_numeric_history.2 t
+  have hw := base_widths t
+  change Canonical (orbit (seed g) t.val)
+    (CanonicalCopyRow.copyDigits (baseDigits t.val) (baseWidth t.val) g)
+    (g + baseWidth t.val)
+  rw [orbit_scale g hg t]
+  exact CanonicalCopyRow.canonical_copyDigits
+    (orbit 249097943600 t.val) (baseDigits t.val) (baseWidth t.val) g hc (by omega)
+
+private theorem numeric_rows (g : Nat) (hg : 16 ≤ g) :
+    ∀ t : Fin 10, orbit (seed g) t.val = baseValue t.val * (10 ^ g + 1) := by
+  intro t
+  rw [orbit_scale g hg t, FullNineNineZeroSeventeenControl.exact_numeric_history.1 t]
+
+private theorem first_hit_copy (g : Nat) (hg : 16 ≤ g) :
+    (∀ t : Fin 9, ¬ Palindrome (orbit (seed g) t.val)) ∧
+      Palindrome (orbit (seed g) 9) := by
+  have hrows : ∀ j : Nat, j ≤ 9 →
+      ∃ (d : Nat → Nat) (L : Nat),
+        Canonical (orbit 249097943600 j) d L ∧ L ≤ g := by
+    intro j hj
+    have hj10 : j < 10 := by omega
+    have hw := base_widths ⟨j, hj10⟩
+    exact ⟨baseDigits j, baseWidth j,
+      FullNineNineZeroSeventeenControl.exact_numeric_history.2 ⟨j, hj10⟩, by omega⟩
+  have old := FullNineNineZeroSeventeenControl.first_hit
+  have hfirst := CanonicalSeparatedCopyTransport.first_hit_mul_ten_pow_add_one_of_canonical
+    249097943600 g 9 hrows ⟨old.2, fun j hj => old.1 ⟨j, hj⟩⟩
+  exact ⟨fun t => hfirst.2 t.val t.isLt, hfirst.1⟩
+
+theorem numeric_first_hit (g : Nat) (hg : 16 ≤ g) :
+    (∀ t : Fin 10, orbit (seed g) t.val = baseValue t.val * (10 ^ g + 1)) ∧
+    (∀ t : Fin 10,
+      Canonical (orbit (seed g) t.val) (digits g t.val) (copyWidth g t.val)) ∧
+    (∀ t : Fin 9, ¬ Palindrome (orbit (seed g) t.val)) ∧
+      Palindrome (orbit (seed g) 9) := by
+  exact ⟨numeric_rows g hg, canonical_rows g hg,
+    (first_hit_copy g hg).1, (first_hit_copy g hg).2⟩
+
+#print axioms numeric_first_hit
+end P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenCopies
