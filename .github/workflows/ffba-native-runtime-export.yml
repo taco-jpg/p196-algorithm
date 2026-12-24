@@ -1,0 +1,132 @@
+name: P196 pinned native runtime export
+'on':
+  push:
+    branches:
+      - research/ffba-native-runtime-export-20261224
+permissions:
+  contents: read
+concurrency:
+  group: ffba-native-runtime-export
+  cancel-in-progress: false
+jobs:
+  export-tools-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: '1'
+      P196_RUNTIME_BASE: 191f72494e6354c89084326fd048f6b32820ef04
+      P196_RUNTIME_PACKET: research/checkpoints/ffba-native-runtime-export-20261224
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check exact tooling-only scope
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196_native_runtime_export"
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib,subprocess
+          packet=pathlib.Path(os.environ["P196_RUNTIME_PACKET"])
+          raw=(packet/"control.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="53f1702785b793a00b9b895c818b2f7f290a91570504444c34b150efdbf61d4c"
+          control=json.loads(raw)
+          assert control["p196_compilations"]==control["p196_replays"]==0
+          assert control["proof_acceptance_credit"]==0
+          expected={str(packet/name) for name in ["control.json","export_runtime.py","README.md"]}
+          expected.add(".github/workflows/ffba-native-runtime-export.yml")
+          changed=set(subprocess.check_output(["git","diff","--name-only",os.environ["P196_RUNTIME_BASE"],"HEAD"],text=True).splitlines())
+          assert changed==expected,(changed,expected)
+          for item in control["files"]:
+              path=packet/item["path"];data=path.read_bytes()
+              assert len(data)==item["bytes"]
+              assert hashlib.sha256(data).hexdigest()==item["sha256"]
+              if path.suffix==".py": ast.parse(data)
+          print("EXACT_TOOL_EXPORT_SCOPE_PASS;NO_P196_PROOF_EXECUTION")
+          PY
+      - name: Run repository maintenance checks before tool provisioning
+        id: maintenance
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/maintenance-tests.log"
+          python3 tools/research_catalog.py --write 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/catalog-write.log"
+          python3 tools/research_catalog.py --check 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/catalog-check.log"
+          python3 tools/check_references.py --check 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/references-check.log"
+      - name: Install the pinned Lean toolchain
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build only the official pinned checker tool
+        id: checker
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          git init "$RUNNER_TEMP/ffba-native-official-checker"
+          git -C "$RUNNER_TEMP/ffba-native-official-checker" remote add origin https://github.com/leanprover/lean4checker
+          git -C "$RUNNER_TEMP/ffba-native-official-checker" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+          git -C "$RUNNER_TEMP/ffba-native-official-checker" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ffba-native-official-checker" rev-parse HEAD)" = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+          cd "$RUNNER_TEMP/ffba-native-official-checker"
+          lake build Lean4Checker lean4checker 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/checker-build.log"
+      - name: Hash and export the complete runtime and support libraries
+        id: package
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$P196_RUNTIME_PACKET/export_runtime.py" --control "$P196_RUNTIME_PACKET/control.json" --checker-root "$RUNNER_TEMP/ffba-native-official-checker" --output "$RUNNER_TEMP/p196_native_runtime_export"
+      - name: Preserve tooling outcomes and exact controls
+        if: always()
+        shell: bash
+        env:
+          SCOPE_OUTCOME: ${{ steps.scope.outcome }}
+          MAINTENANCE_OUTCOME: ${{ steps.maintenance.outcome }}
+          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
+          CHECKER_OUTCOME: ${{ steps.checker.outcome }}
+          PACKAGE_OUTCOME: ${{ steps.package.outcome }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil,subprocess
+          packet=pathlib.Path(os.environ["P196_RUNTIME_PACKET"])
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_native_runtime_export"
+          out.mkdir(exist_ok=True)
+          saved=out/"controls";saved.mkdir(exist_ok=True)
+          for name in ["control.json","export_runtime.py","README.md"]:
+              if (packet/name).is_file(): shutil.copyfile(packet/name,saved/name)
+          workflow=pathlib.Path(".github/workflows/ffba-native-runtime-export.yml")
+          if workflow.is_file(): shutil.copyfile(workflow,saved/"workflow.yml.txt")
+          diff=subprocess.run(["git","diff","--binary"],stdout=subprocess.PIPE,check=True).stdout
+          (out/"generated-catalogs.diff").write_bytes(diff)
+          status={"schema":"p196-tool-job-outcomes-v1",
+              "p196_compilations":0,"p196_replays":0,
+              "outcomes":{k:os.environ[k] for k in ["SCOPE_OUTCOME","MAINTENANCE_OUTCOME","TOOLCHAIN_OUTCOME","CHECKER_OUTCOME","PACKAGE_OUTCOME"]},
+              "commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"]}
+          (out/"job_outcomes.json").write_text(json.dumps(status,indent=2,sort_keys=True)+"\n")
+          for name in ["export_receipt.json","job_outcomes.json"]:
+              path=out/name
+              if path.is_file():
+                  raw=path.read_bytes()
+                  print("RUNTIME_EVIDENCE_SHA256",hashlib.sha256(raw).hexdigest(),name)
+                  print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+          print("TOOL_RECOVERY_ONLY;NO_NEW_MATHEMATICAL_CREDIT")
+          PY
+      - name: Upload the pinned runtime and full export evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_export
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
