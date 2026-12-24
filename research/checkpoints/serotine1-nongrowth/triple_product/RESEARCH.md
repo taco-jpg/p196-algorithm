@@ -2,7 +2,7 @@
 
 ## Current status
 
-The two new Lean components are **SOURCE ONLY**. No new native gate has run. Every proof body is written; actual elaboration, official replay of the resulting object, 和 imported endpoint audits remain pending. The complete-profile 和 original196 adapters are under construction in the same claimed root1 scope. P196 remains unresolved.
+The three new Lean components are **SOURCE ONLY**. No new native gate has run. Every proof body is written; actual elaboration, official replay of the resulting object, 和 imported endpoint audits remain pending. The complete-profile 和 original196 adapters are now written in the same claimed root1 scope. P196 remains unresolved.
 
 This continuation reuses the checked scalar Triple theorem from244be1e5, the transferred TripleProfiles theorem checked by researcher11 in mainaac9239b, 和 researcher17's checked original two-layer Local/profile infrastructure. It does not redo those proofs. The static finite-mask review passed at source095e2525; source review is not compilation.
 
@@ -30,4 +30,6 @@ Only the small finite certificates needed by the focused targets are in the Lean
 
 ## Continuation requirements
 
-Preserve the exact component source bytes 和 failed attempts. Complete the all-position physical profile/actual196 adapters using the existing `actual_column_local`, literal carries, checked `TripleProfiles`, 和 public `ActualFour` criterion. No omitted midpoint or independently chosen middle state is allowed. Run the declared new-source gate through the shared native queue or an already authorized isolated publisher. Keep the original four-module canonical registration gate on immutable inputeeef860b separate. Do not call the new restrictions established until actual compilation, official same-object replay, 和 imported audits have passed.
+The nine profile endpoints retain both zero exterior states, every original position, the same shared middle state, 和 the literal canonical196 history through its fourth successor. The public `ActualFour.four_nongrowth_palindrome_iff` is composed with `three_nongrowth_small_iff`; the old canonical bridge is not reconstructed. Static source review found no missing symmetry, width, carry, or same-history premise. This is not an actual gate result.
+
+Preserve the exact component source bytes 和 failed attempts. Run the declared new-source gate through the shared native queue or an already authorized isolated publisher. Keep the original four-module canonical registration gate on immutable inputeeef860b separate. Do not call the new restrictions established until actual compilation, official same-object replay, 和 imported audits have passed.
