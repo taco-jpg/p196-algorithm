@@ -11,6 +11,40 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 16000000
 
+theorem contact_from_time (N0 q0 : Nat) (s0 : State) (outer t : Nat)
+    (hinitial : position q0 s0=58+20*outer)
+    (hc : ContactFrom N0 q0 s0 23 t) : t+1=88*outer+79 := by
+  obtain ⟨q,s,p,z,delta,p',hN,hv,hcert,hs,hnext,hdrift,hcross,hbalance⟩ := hc
+  have hpos : position q s=41+20*q+(start s).val := by
+    unfold position observedPrefix
+    rw [Window.prefix_length]
+    omega
+  have hx : ((41+20*q+(start s).val : Nat) : Int)+delta<41 := by
+    simpa only [hpos] using hcross
+  have hh := actualPort_le (orbit 10 N0 t) q s hN
+  obtain ⟨hq,hphase,hresidue,hpotential,hdelta,hz⟩ :=
+    contact_state q p _ s z delta hcert hh hs hx
+  have hpzero : p'=0 := contact_potential q p p' _ s z delta hcert hh hs hx hdrift
+  have hstart : (start s).val=0 := by
+    change (s.residue+18)%20=0
+    omega
+  have hnextpos : (position q s : Int)+delta=39 := by omega
+  exact contact_time outer (t+1) (by omega)
+
+/-- Actual protected observations at every time before exact contact. -/
+theorem original_reached_before_contact (neutral a inner : Nat) (c : Fin 2)
+    (T : Nat) (hT : T<88*(a+1)+79) :
+    Reached (SourceCapture.originalValue neutral (a+1) inner c)
+      (a+1) (initialState c) 23 T := by
+  obtain ⟨hv,hcert,hposition,hN⟩ := original_source_view neutral a inner c
+  rcases contact_or_reached
+    (SourceCapture.originalValue neutral (a+1) inner c)
+    (a+1) (initialState c) 23 T hN hv hcert with hc | hr
+  · obtain ⟨t,ht,hc⟩ := hc
+    have he := contact_from_time _ _ _ (a+1) t hposition hc
+    omega
+  · exact hr
+
 /-- The full source/target carry witness, exact ordinary target time,
 and actual pairword frame are retained together. -/
 theorem original_exact_contact (neutral a inner : Nat) (c : Fin 2) :
@@ -25,7 +59,7 @@ theorem original_exact_contact (neutral a inner : Nat) (c : Fin 2) :
   have hkeep := hcontact
   obtain ⟨q,s,p,z,delta,p',hN,hv,hcert,hs,hnext,hdrift,hcross,hbalance⟩ := hcontact
   have hpos : position q s=41+20*q+(start s).val := by
-    unfold position prefix
+    unfold position observedPrefix
     rw [Window.prefix_length]
     omega
   have hx : ((41+20*q+(start s).val : Nat) : Int)+delta<41 := by
@@ -34,14 +68,13 @@ theorem original_exact_contact (neutral a inner : Nat) (c : Fin 2) :
     (orbit 10 (SourceCapture.originalValue neutral (a+1) inner c) t) q s hN
   obtain ⟨hq,hphase3,hresidue,hpotential,hdelta,hz⟩ :=
     contact_state q p _ s z delta hcert hh hs hx
-  have hpzero : p'=0 := contact_potential q p p' _ s z delta hcert hh hs hx hdrift
   have hstart : (start s).val=0 := by
     change (s.residue+18)%20=0
     omega
   have hnextpos : (position q s : Int)+delta=39 := by omega
   have hinitial := (original_source_view neutral a inner c).2.2.1
   have htime : t+1=88*(a+1)+79 :=
-    contact_time (a+1) (t+1) (by omega)
+    contact_from_time _ _ _ (a+1) t hinitial hkeep
   obtain ⟨r,E,hr,hres,hphase,hframe,hposition⟩ :=
     Advance.physical_contact _ q s z delta hN hv hs hcross
   have hrzero : r=0 := by omega
@@ -79,6 +112,8 @@ theorem original_exact_boundary_contact (neutral a inner : Nat) (c : Fin 2) :
     simpa only [contactState] using h
   · simpa only [List.take_zero,List.append_nil] using hframe
 
+#print axioms contact_from_time
+#print axioms original_reached_before_contact
 #print axioms original_exact_contact
 #print axioms original_exact_boundary_frame
 #print axioms original_exact_boundary_contact

@@ -46,18 +46,18 @@ def nextQuot (q : Nat) (s : State) (i : Nat) : Nat :=
 private theorem next_geometry (q : Nat) (s z : State) (i : Nat)
     (hi : i≤2)
     (hz : z.residue=(s.residue+18+i)%20)
-    (hp : 41≤(prefix q s).length+i) :
-    position (nextQuot q s i) z=(prefix q s).length+i := by
+    (hp : 41≤(observedPrefix q s).length+i) :
+    position (nextQuot q s i) z=(observedPrefix q s).length+i := by
   have hr := (start s).isLt
   have hzr : (start z).val=((start s).val+i+18)%20 := by
     dsimp only [start]
     rw [hz]
     omega
-  have hlen : (prefix q s).length=39+20*q+(start s).val :=
+  have hlen : (observedPrefix q s).length=39+20*q+(start s).val :=
     prefix_length s.phase q (start s)
   have hzlen : position (nextQuot q s i) z=
       41+20*(nextQuot q s i)+(start z).val := by
-    unfold position prefix
+    unfold position observedPrefix
     rw [prefix_length]
     omega
   rw [hzlen,hzr]
@@ -65,24 +65,24 @@ private theorem next_geometry (q : Nat) (s z : State) (i : Nat)
   split <;> omega
 
 private theorem quotient_positive (q : Nat) (s : State) (i : Nat)
-    (hp : 41≤(prefix q s).length+i) (hr : (start s).val+i<2) : 0<q := by
+    (hp : 41≤(observedPrefix q s).length+i) (hr : (start s).val+i<2) : 0<q := by
   have hlen := prefix_length s.phase q (start s)
-  change (prefix q s).length=39+20*q+(start s).val at hlen
+  change (observedPrefix q s).length=39+20*q+(start s).val at hlen
   omega
 
 private theorem next_prefix (q : Nat) (s z : State) (h i : Nat) (delta : Int)
     (hs : V3LateRefill.ProtectedFrontCertificate.step s h=some (z,delta))
     (hc : candidateIndex s h=some i)
     (hz : z.phase=nextPhase s.phase)
-    (hp : 41≤(prefix q s).length+i) :
+    (hp : 41≤(observedPrefix q s).length+i) :
     outerPrefix (nextPhase s.phase) q (start s)++(output s h).take (i+2)=
-      prefix (nextQuot q s i) z++sourceWindow z := by
+      observedPrefix (nextQuot q s i) z++sourceWindow z := by
   have hrec := step_recut s z h i delta hs hc
   by_cases hr : 2≤(start s).val+i
   · have hh := congrArg
       (fun L : List Nat => cap (nextPhase s.phase)++
         (rp (tile (nextPhase s.phase)) q++L)) (hrec.1 hr)
-    simpa only [prefix,outerPrefix,hz,nextQuot,if_pos hr,List.append_assoc] using hh
+    simpa only [observedPrefix,outerPrefix,hz,nextQuot,if_pos hr,List.append_assoc] using hh
   · have hsmall : (start s).val+i<2 := by omega
     have hq := quotient_positive q s i hp hsmall
     have hrep : rp (tile (nextPhase s.phase)) q=
@@ -96,7 +96,7 @@ private theorem next_prefix (q : Nat) (s z : State) (h i : Nat) (delta : Int)
     have hh := congrArg
       (fun L : List Nat => cap (nextPhase s.phase)++
         (rp (tile (nextPhase s.phase)) (q-1)++L)) (hrec.2 hsmall)
-    simpa only [prefix,outerPrefix,hz,nextQuot,if_neg hr,hrep,List.append_assoc] using hh
+    simpa only [observedPrefix,outerPrefix,hz,nextQuot,if_neg hr,hrep,List.append_assoc] using hh
 
 /-- A successful finite-map step is the next actual ordinary observation
 whenever the two preceding periodic cells remain outside the cap.
@@ -110,18 +110,18 @@ theorem physical_step (N q : Nat) (s z : State) (delta : Int)
   obtain ⟨i,hi,hc,hz,hd,_,_⟩ := step_shape s z (actualPort N q s) delta hs
   have hzphase : z.phase=nextPhase s.phase := by rw [hz]
   have hzres : z.residue=(s.residue+18+i)%20 := by rw [hz]
-  have hp' : 41≤(prefix q s).length+i := by
+  have hp' : 41≤(observedPrefix q s).length+i := by
     unfold position at hp
     omega
   let q' := nextQuot q s i
-  have hg : position q' z=(prefix q s).length+i :=
+  have hg : position q' z=(observedPrefix q s).length+i :=
     next_geometry q s z i hi hzres hp'
   have hnon : position q' z≤position q s := by
     unfold position at hg ⊢
     omega
   let A := outerPrefix (nextPhase s.phase) q (start s)
-  have hAlen : A.length=(prefix q s).length := by
-    simp only [A,prefix,prefix_length]
+  have hAlen : A.length=(observedPrefix q s).length := by
+    simp only [A,observedPrefix,prefix_length]
   obtain ⟨D,_,hD⟩ := physical_prefix N q s hN hv
   have hpre : (sourceWord (Agent120.Neutral.step 10 N)).take A.length=A := by
     rw [hD]
@@ -133,7 +133,7 @@ theorem physical_step (N q : Nat) (s z : State) (delta : Int)
   have ht := take_extend (sourceWord (Agent120.Neutral.step 10 N)) A
     (output s (actualPort N q s)) i hi hpre hwin
   have hcut := next_prefix q s z (actualPort N q s) i delta hs hc hzphase hp'
-  let P := prefix q' z++sourceWindow z
+  let P := observedPrefix q' z++sourceWindow z
   have hPlen : P.length=A.length+(i+2) := by
     simp only [P,List.length_append,sourceWindow_length]
     unfold position at hg
@@ -165,9 +165,9 @@ theorem physical_contact (N q : Nat) (s z : State) (delta : Int)
       ((39+r : Nat) : Int)=(position q s : Int)+delta := by
   obtain ⟨i,hi,hc,hz,hd,_,_⟩ := step_shape s z (actualPort N q s) delta hs
   have hzphase : z.phase=nextPhase s.phase := by rw [hz]
-  have hlen : (prefix q s).length=39+20*q+(start s).val :=
+  have hlen : (observedPrefix q s).length=39+20*q+(start s).val :=
     prefix_length s.phase q (start s)
-  have hp' : (prefix q s).length+i<41 := by
+  have hp' : (observedPrefix q s).length+i<41 := by
     unfold position at hp
     omega
   have hq : q=0 := by omega
@@ -178,8 +178,8 @@ theorem physical_contact (N q : Nat) (s z : State) (delta : Int)
   have hr : r=(start s).val+i := rfl
   let A := outerPrefix p 0 (start s)
   let P := cap p++(tile p).take r++[z.value,z.neighbor]
-  have hAlen : A.length=(prefix 0 s).length := by
-    simp only [A,p,prefix,prefix_length]
+  have hAlen : A.length=(observedPrefix 0 s).length := by
+    simp only [A,p,observedPrefix,prefix_length]
   obtain ⟨D,_,hD⟩ := physical_prefix N 0 s hN hv
   have hpre : (sourceWord (Agent120.Neutral.step 10 N)).take A.length=A := by
     rw [hD]

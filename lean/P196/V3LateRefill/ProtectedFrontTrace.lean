@@ -190,7 +190,7 @@ theorem contact_or_nat_horizon (states : Nat → State) (positions : Nat → Nat
     (∃ t<T,contact t) ∨
       5*(T : Int)≤22*(positions 0 : Int)+51-(p0 : Int) := by
   have h := contact_or_horizon states (fun u => (positions u : Int))
-    inlets contact p0 T 0 h0 hlink (by omega)
+    inlets contact p0 T 0 h0 hlink (by exact Int.natCast_nonneg (positions T))
   simpa only [Int.sub_zero] using h
 
 /-- For a positive boundary, terminal protection must also be supplied.

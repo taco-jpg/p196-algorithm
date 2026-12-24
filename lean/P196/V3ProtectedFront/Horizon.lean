@@ -48,7 +48,7 @@ def Reached (N0 q0 : Nat) (s0 : State) (p0 T : Nat) : Prop :=
     (p : Int)-(p0 : Int)=
       22*((position q s : Int)-(position q0 s0 : Int))+5*(T : Int)
 
-/-- Construct the actual finite prefix until contact. Its lower contact
+/-- Construct the actual finite observedPrefix until contact. Its lower contact
 bound counts the target time, including the physical contact edge. -/
 theorem contact_or_reached (N0 q0 : Nat) (s0 : State) (p0 T : Nat)
     (hN0 : 0<N0) (hv0 : View N0 q0 s0) (hc0 : Certified s0 p0) :

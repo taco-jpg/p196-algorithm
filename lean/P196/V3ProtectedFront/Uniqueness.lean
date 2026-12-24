@@ -29,17 +29,17 @@ private theorem outerPrefix_value (p : Fin 8) (q : Nat) (r : Fin 20)
     simp only [bulk,hm,List.getD_eq_getElem?_getD]
 
 private theorem view_before (N q : Nat) (s : State) (hv : View N q s)
-    (i : Nat) (hi : i<(prefix q s).length) :
-    gv (sourceWord N) i=gv (prefix q s) i := by
+    (i : Nat) (hi : i<(observedPrefix q s).length) :
+    gv (sourceWord N) i=gv (observedPrefix q s) i := by
   have hh := congrArg (fun L : List Nat => gv L i) (view_prefix N q s hv)
   simpa only [gv,List.getElem?_take_of_lt hi] using hh
 
 private theorem view_cell (N q : Nat) (s : State) (hv : View N q s)
     (j : Nat) (hj : j<4) :
-    gv (sourceWord N) ((prefix q s).length+j)=gv (sourceWindow s) j := by
+    gv (sourceWord N) ((observedPrefix q s).length+j)=gv (sourceWindow s) j := by
   obtain ⟨E,he⟩ := hv
-  have hh : sourceWord N=prefix q s++
-      (sourceWindow s++(E++(prefix q s++sourceWindow s).reverse)) := by
+  have hh : sourceWord N=observedPrefix q s++
+      (sourceWindow s++(E++(observedPrefix q s++sourceWindow s).reverse)) := by
     simpa only [frame,List.append_assoc] using he
   rw [hh,gv_append_right _ _ _ (by omega),Nat.add_sub_cancel_left]
   exact gv_append_left _ _ _ (by simpa only [sourceWindow_length] using hj)
@@ -53,22 +53,22 @@ theorem view_value (N q : Nat) (s : State) (hv : View N q s) :
 theorem view_clean (N q : Nat) (s : State) (hv : View N q s)
     (i : Nat) (hlo : 39≤i) (hhi : i<position q s) :
     gv (sourceWord N) i=bulk s.phase (i-39) := by
-  have hlen : (prefix q s).length=39+20*q+(s.residue+18)%20 := by
-    simpa only [prefix,start] using prefix_length s.phase q (start s)
-  by_cases hi : i<(prefix q s).length
+  have hlen : (observedPrefix q s).length=39+20*q+(s.residue+18)%20 := by
+    simpa only [observedPrefix,start] using prefix_length s.phase q (start s)
+  by_cases hi : i<(observedPrefix q s).length
   · rw [view_before N q s hv i hi]
     exact outerPrefix_value s.phase q (start s) i hlo hi
-  · have hcases : i=(prefix q s).length ∨ i=(prefix q s).length+1 := by
+  · have hcases : i=(observedPrefix q s).length ∨ i=(observedPrefix q s).length+1 := by
       unfold position at hhi
       omega
     rcases hcases with he|he
     · have hh := view_cell N q s hv 0 (by decide)
       have hm : (i-39)%20=(s.residue+18)%20 := by omega
-      change gv (sourceWord N) ((prefix q s).length+0)=bulk s.phase (s.residue+18) at hh
+      change gv (sourceWord N) ((observedPrefix q s).length+0)=bulk s.phase (s.residue+18) at hh
       simpa only [Nat.add_zero,←he,bulk,hm] using hh
     · have hh := view_cell N q s hv 1 (by decide)
       have hm : (i-39)%20=(s.residue+19)%20 := by omega
-      change gv (sourceWord N) ((prefix q s).length+1)=bulk s.phase (s.residue+19) at hh
+      change gv (sourceWord N) ((observedPrefix q s).length+1)=bulk s.phase (s.residue+19) at hh
       simpa only [←he,bulk,hm] using hh
 
 theorem view_mismatch (N q : Nat) (s : State) (hv : View N q s)
@@ -76,7 +76,7 @@ theorem view_mismatch (N q : Nat) (s : State) (hv : View N q s)
     gv (sourceWord N) (position q s)≠bulk s.phase (position q s-39) := by
   rw [view_value N q s hv]
   have he : (position q s-39)%20=s.residue := by
-    unfold position prefix
+    unfold position observedPrefix
     rw [prefix_length]
     simp only [start]
     omega

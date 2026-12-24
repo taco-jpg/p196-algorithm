@@ -29,7 +29,7 @@ theorem candidateIndex_spec (s : State) (h i : Nat)
     omega
   next h0 =>
     have he0 : (output s h).getD 0 0=expectedAt s 0 := by
-      exact not_not.mp h0
+      exact Classical.byContradiction h0
     split at hi
     next h1 =>
       have he : 1=i := Option.some.inj hi
@@ -40,7 +40,7 @@ theorem candidateIndex_spec (s : State) (h i : Nat)
       simpa only [hj0] using he0
     next h1 =>
       have he1 : (output s h).getD 1 0=expectedAt s 1 := by
-        exact not_not.mp h1
+        exact Classical.byContradiction h1
       split at hi
       next h2 =>
         have he : 2=i := Option.some.inj hi

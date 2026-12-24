@@ -12,13 +12,13 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
 
-def prefix (q : Nat) (s : State) : List Nat := outerPrefix s.phase q (start s)
-def position (q : Nat) (s : State) : Nat := (prefix q s).length+2
+def observedPrefix (q : Nat) (s : State) : List Nat := outerPrefix s.phase q (start s)
+def position (q : Nat) (s : State) : Nat := (observedPrefix q s).length+2
 def actualPort (N q : Nat) (s : State) : Nat :=
-  actualHigh N (prefix q s).length 4
+  actualHigh N (observedPrefix q s).length 4
 
 def View (N q : Nat) (s : State) : Prop :=
-  ∃ E,sourceWord N=frame (prefix q s++sourceWindow s) E
+  ∃ E,sourceWord N=frame (observedPrefix q s++sourceWindow s) E
 
 theorem sourceWindow_length (s : State) : (sourceWindow s).length=4 := rfl
 
@@ -27,14 +27,14 @@ theorem source_bounded (N : Nat) (hN : 0<N) : ∀ z ∈ sourceWord N,z≤18 :=
     (MultiCounterJunction.NoGo.digits_canonical 10 N (by decide) hN).1
 
 theorem view_prefix (N q : Nat) (s : State) (hv : View N q s) :
-    (sourceWord N).take (prefix q s).length=prefix q s := by
+    (sourceWord N).take (observedPrefix q s).length=observedPrefix q s := by
   obtain ⟨E,he⟩ := hv
   rw [he]
   simp only [frame,List.append_assoc,List.take_append,List.take_length,
     Nat.sub_self,List.take_zero,List.append_nil]
 
 theorem view_window (N q : Nat) (s : State) (hv : View N q s) :
-    slice (sourceWord N) (prefix q s).length 4=sourceWindow s := by
+    slice (sourceWord N) (observedPrefix q s).length 4=sourceWindow s := by
   obtain ⟨E,he⟩ := hv
   have hn := sourceWindow_length s
   rw [he]
@@ -43,7 +43,7 @@ theorem view_window (N q : Nat) (s : State) (hv : View N q s) :
     ←hn,List.take_length,List.take_zero,List.append_nil]
 
 theorem view_fit (N q : Nat) (s : State) (hv : View N q s) :
-    (prefix q s).length+4≤(digits 10 N).length/2 := by
+    (observedPrefix q s).length+4≤(digits 10 N).length/2 := by
   obtain ⟨E,he⟩ := hv
   have hlen := congrArg List.length he
   have hp := MultiCounterJunction.NoGo.pairs_length (digits 10 N)
@@ -52,16 +52,16 @@ theorem view_fit (N q : Nat) (s : State) (hv : View N q s) :
   omega
 
 theorem actualPort_le (N q : Nat) (s : State) (hN : 0<N) :
-    actualPort N q s≤1 := actualHigh_le N (prefix q s).length 4 hN
+    actualPort N q s≤1 := actualHigh_le N (observedPrefix q s).length 4 hN
 
 theorem view_clock (N q : Nat) (s : State) (hN : 0<N) (hv : View N q s) :
     (norm 10 (sourceWord N) 0).2=1-s.phase.val%2 := by
   obtain ⟨E,he⟩ := hv
   let R := rp (tile s.phase) q++
     ((tile s.phase).take (start s).val++sourceWindow s)
-  have hf : frame (prefix q s++sourceWindow s) E=
+  have hf : frame (observedPrefix q s++sourceWindow s) E=
       frame (cap s.phase) (frame R E) := by
-    simp only [prefix,outerPrefix,frame,R,List.reverse_append,List.append_assoc]
+    simp only [observedPrefix,outerPrefix,frame,R,List.reverse_append,List.append_assoc]
   have hh : sourceWord N=frame (cap s.phase) (frame R E) := he.trans hf
   have hb : ∀ z ∈ frame R E,z≤18 := frame_inner_bound (cap s.phase) (frame R E)
     (by rw [←hh]; exact source_bounded N hN)
@@ -71,15 +71,15 @@ theorem view_clock (N q : Nat) (s : State) (hN : 0<N) (hv : View N q s) :
 /-- The actual local successor is exactly the certificate's output,
 with the inward carry computed from the entire original pairword. -/
 theorem physical_output (N q : Nat) (s : State) (hN : 0<N) (hv : View N q s) :
-    slice (sourceWord (Agent120.Neutral.step 10 N)) (prefix q s).length 4=
+    slice (sourceWord (Agent120.Neutral.step 10 N)) (observedPrefix q s).length 4=
       output s (actualPort N q s) := by
-  have hw : slice (sourceWord N) (prefix q s).length (sourceWindow s).length=
+  have hw : slice (sourceWord N) (observedPrefix q s).length (sourceWindow s).length=
       sourceWindow s := by simpa only [sourceWindow_length] using view_window N q s hv
-  have hf : (prefix q s).length+(sourceWindow s).length≤(digits 10 N).length/2 := by
+  have hf : (observedPrefix q s).length+(sourceWindow s).length≤(digits 10 N).length/2 := by
     simpa only [sourceWindow_length] using view_fit N q s hv
   have h := ordinary_rooted_window N s.phase q (start s) (sourceWindow s) hN
     (view_prefix N q s hv) hw hf (view_clock N q s hN hv)
-  simpa only [sourceWindow_length,output,prefix,actualPort] using h
+  simpa only [sourceWindow_length,output,observedPrefix,actualPort] using h
 
 private theorem sourceWindow_split (s : State) :
     sourceWindow s=
@@ -88,17 +88,17 @@ private theorem sourceWindow_split (s : State) :
   have hr : (s.residue+19)%20=((s.residue+18)%20+1)%20 := by omega
   simp only [sourceWindow,bulk,start,hr,List.cons_append,List.nil_append]
 
-/-- This proves the whole predecessor-free prefix in the next actual
+/-- This proves the whole predecessor-free observedPrefix in the next actual
 pairword; it is stronger than a four-cell coefficient comparison. -/
 theorem physical_prefix (N q : Nat) (s : State) (hN : 0<N) (hv : View N q s) :
     ∃ D,(∀ z ∈ D,z≤18) ∧
       sourceWord (Agent120.Neutral.step 10 N)=
         frame (outerPrefix (nextPhase s.phase) q (start s)) D := by
   obtain ⟨E,he⟩ := hv
-  have hf : frame (prefix q s++sourceWindow s) E=
+  have hf : frame (observedPrefix q s++sourceWindow s) E=
       frame (paddedPrefix s.phase q (start s)) (frame [s.value,s.neighbor] E) := by
     rw [sourceWindow_split]
-    simp only [prefix,paddedPrefix,frame,List.reverse_append,List.append_assoc]
+    simp only [observedPrefix,paddedPrefix,frame,List.reverse_append,List.append_assoc]
   have hh := he.trans hf
   have hb : ∀ z ∈ frame [s.value,s.neighbor] E,z≤18 :=
     frame_inner_bound _ _ (by rw [←hh]; exact source_bounded N hN)
@@ -106,7 +106,7 @@ theorem physical_prefix (N q : Nat) (s : State) (hN : 0<N) (hv : View N q s) :
     (frame [s.value,s.neighbor] E) hb hh
 
 theorem position_lower (q : Nat) (s : State) : 41≤position q s := by
-  unfold position prefix
+  unfold position observedPrefix
   rw [prefix_length]
   omega
 
@@ -142,7 +142,7 @@ theorem original_source_view (neutral a inner : Nat) (c : Fin 2) :
   · refine ⟨D,?_⟩
     rw [SourceCapture.protectedPrefix_split] at hd
     exact hd
-  · unfold position prefix initialState
+  · unfold position observedPrefix initialState
     rw [prefix_length]
     change 39+20*(a+1)+17+2=58+20*(a+1)
     omega
