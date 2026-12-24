@@ -1,0 +1,64 @@
+--- run_carry_gate.eca2.py
++++ run_carry_gate.repair.py
+@@ -24,7 +24,7 @@
+ CENTRE_HELPER_SHA = "2ef40f66fbc1eb7647a1b89c8ab2085386ab498d6c74563dd0da798f8c76b38e"
+ VERIFY_SHA = "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
+ SUPPORT_SHA = "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+-MANIFEST_SHA = "c1b7d8ddad3df7e05440788105468a5c5c875fc8a19ba003286532b1239b69fb"
++MANIFEST_SHA = "5bc69e45cef3f9b9874783198b155e536ef26b910a8f0c23e140078a6ccd3fdd"
+ ORIGINAL_SELECTION_SHA = "24156ed382243bcae6b89f0e62dcc2c8cb5305fde711a1c62ae60a4df74e07ad"
+ ORIGINAL_REPORT_SHA = "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
+ REGISTRY_SHA = "8d26806206d8c01b22571c8582398ce3b1630d71ca887527bcf01f6654fa6c62"
+@@ -45,7 +45,7 @@
+     "K1Twist", "ParityFlipReduction", "ParityFlipScan", "ParityFlipClassification",
+     "ParityFlipRows", "CentreDisplacement")]
+ SOURCE_SHA = {
+-    NEW[0]: "1910fe9f1653048846cbbfc962cf3d7b9f0615877fe7edf9cf2ceb2379ade2c3",
++    NEW[0]: "014db90887404bee201f6cb09ce28fecafc216ccaf52f85adc32823cd76071a1",
+     NEW[1]: "cb9ce728fe55069d9957cccea04198ffd3965a604619e08abcc6558108d13c30",
+ }
+ AUDITS = {
+@@ -65,7 +65,7 @@
+ }
+ FACETS = (".olean", ".olean.hash", ".ilean", ".ilean.hash", ".trace", ".c", ".c.hash")
+ STAGES = ["01_rules", "02_accepted_freshness", "03_prerequisite_reconstruction",
+-          "04_all_dependency_freshness", "05_build_new", "06_canonical",
++          "04_all_dependency_freshness", "05_build_new", "05a_periodic_strict", "05b_stored_strict", "06_canonical",
+           "07_periodic_types", "08_stored_types"]
+ 
+ 
+@@ -656,6 +656,8 @@
+                 and old["checker_source_commit"] == gate.CHECKER_COMMIT
+                 and old["checker_binary_sha256"] == CHECKER_BINARY_SHA
+                 and old["stages"]["05_build_new"]["status"] == "passed"
++                and old["stages"]["05a_periodic_strict"]["status"] == "passed"
++                and old["stages"]["05b_stored_strict"]["status"] == "passed"
+                 and sha(gate.checked_read(cache / "canonical.log", 16 << 20)) == old["stages"]["06_canonical"]["log_sha256"],
+                 "Prior cache lacks actual build/checker/log bindings")
+         for module, key in report["phases"]["kernel_replay"]["accepted_module_keys"].items():
+@@ -810,10 +812,24 @@
+         gate.run_stage("04_all_dependency_freshness", ["lake", "--no-build", "build", *dependencies], repo / "lean", env, output, receipt)
+         guard_dependencies(repo, receipt, gate, centre)
+         prepare_new_cache(repo, output, receipt, gate, centre)
+-        gate.run_stage("05_build_new", ["lake", "--wfail", "build", *NEW], repo / "lean", env, output, receipt)
++        # Match the canonical builder, then require warning-free elaboration of each
++        # new source. Lake also echoes cached diagnostics from unchanged accepted
++        # imports; their historical warnings must not be mistaken for new output.
++        gate.run_stage("05_build_new", ["lake", "build", *NEW], repo / "lean", env, output, receipt)
+         guard_dependencies(repo, receipt, gate, centre)
+         receipt["facets_after_build"] = facets(repo, order, gate)
+         require(all(set(value) == set(FACETS) for value in receipt["facets_after_build"].values()), "Strict build lacks actual facets")
++        for module, stage in zip(NEW, ("05a_periodic_strict", "05b_stored_strict")):
++            before = facets(repo, order, gate)
++            gate.run_stage(stage, ["lake", "env", "lean", "-j1", "-s65536",
++                                  "-DautoImplicit=false", "-DElab.async=false", "-DwarningAsError=true",
++                                  "-R", ".",
++                                  module.replace(".", "/") + ".lean"],
++                           repo / "lean", env, output, receipt)
++            require(facets(repo, order, gate) == before, "Strict source elaboration changed built products")
++            guard_dependencies(repo, receipt, gate, centre)
++        require(source_hashes(repo, rows, gate) == receipt["source_sha256"],
++                "Source changed during strict elaboration")
+         # Reuse the already validated official checker, if prerequisite recovery needed it.
+         if reconstruction.get("checker_source_commit"):
+             centre.checker_identity(repo, receipt, gate)

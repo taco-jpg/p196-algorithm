@@ -30,7 +30,7 @@ theorem shifted_complementary_left_fields
     (hc : LeftCarry q c) (hd : LeftCarry r d) :
     ∀ i, c i + d (i + s) = 1 := by
   have hcandidate : LeftCarry q (fun i => 1 - d (i + s)) := by
-    refine ⟨fun _ => by omega, ?_⟩
+    refine ⟨fun i => Nat.sub_le 1 (d (i + s)), ?_⟩
     intro i
     have hs := hcomp i
     have hri : r (i + s) ≤ 18 := by omega
