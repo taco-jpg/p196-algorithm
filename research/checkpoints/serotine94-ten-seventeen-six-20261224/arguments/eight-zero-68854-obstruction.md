@@ -1,0 +1,9 @@
+# Fifth-coordinate 68854 obstruction
+
+Status: complete Lean source and full three-statement audit; native compilation pending. No P196 verdict.
+
+The actual output paired head (6,8,8,5,4) has width at least six: widths three/four/five respectively contradict actual symmetry of entries 0/2, 0/3, 1/3. The input width is at least five. The nongrowth branch reuses the original even inverse on entries 0,1,2 to obtain (3,4,4), with actual low/high third carries zero. The fourth emission5 and high quotient0 force input fourth2. The growth branch has input outer15, second2 or11, and third6 or15. Third6 forces the fourth output at least6, contradicting5. Third15 gives low third carry1. Output fourth5 forces input fourth9 and actual reflected fourth carry0. Its delayed contribution to output fifth is9, contradicting output fifth4. Thus only the nongrowth3442 predecessor remains.
+
+The physical adapter transports valid coordinates through the supplied edge. The third endpoint has seven named rows and six supplied PhysicalStep hypotheses. It derives the penultimate row's admissibility from the first five edges, applies the new inverse to the sixth, and invokes the saved five-edge3442 obstruction on those same first five edges. It adds no predecessor-existence assumption.
+
+Separate local fifth-column computation enumerated230 necessary cells for all16 earlier fourth rows under the existing future C4 restrictions. In C3=8,C4=0 the six cells are preserved in the data. Removing the separately claimed A6318 and A68315 rows leaves A6313/14/14 or A688/5/4. The former has surviving necessary ancestors at depth6; the latter falls under this new six-edge obstruction. These data do not prove whole-word realizability or a global branch exclusion. A physical C3=8,C4=0 refinement consuming those exact source producers remains to be written.
