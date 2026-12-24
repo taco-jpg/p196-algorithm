@@ -98,10 +98,18 @@ def settings():
     require(set(cfg["reports"]) == {"reports/" + p + ".md" for p in cfg["projects"]},
             "Report union differs")
     for name, project in cfg["projects"].items():
-        require(project["id"] == name and set(project["endpoints"]) == set(project["endpoint_modules"]),
-                "Project endpoint mapping differs")
-        require(set(project["endpoint_modules"].values()) <= set(project["modules"]),
-                "Endpoint mapped outside its project")
+        require(project["id"] == name, "Project identity differs")
+        # Match unchanged verify.audit_batches: optional map, otherwise exact roots.
+        mapping = project.get("endpoint_modules")
+        require(mapping is None or isinstance(mapping, dict), "Invalid endpoint mapping")
+        if mapping:
+            require(set(project["endpoints"]) == set(mapping),
+                    "Project endpoint mapping differs")
+            require(set(mapping.values()) <= set(project["modules"]),
+                    "Endpoint mapped outside its project")
+        else:
+            require(project["roots"] and set(project["roots"]) <= set(project["modules"]),
+                    "Fallback endpoint audit roots differ")
     require(set(cfg["allowed_axioms"]) == ALLOWED_AXIOMS, "Axiom policy differs")
     require(cfg["comparison_base_commit"] == cfg["fresh_main_base"], "Legacy bundle base field differs")
     require(cfg["comparison_base_kind"] == "accepted50-publication-receipt-no-extra-active-lean-delta",
