@@ -1,0 +1,117 @@
+import P196.Actual196NongrowthAdjacency.NineRuns
+import P196.Actual196NongrowthAdjacency.SmallFlankObstruction
+
+/-!
+Neutral spacers preserve the entire product state when adjacent to a low
+coefficient. This permits reuse of the original three-column obstruction
+with two independently arbitrary nonnegative spacer lengths.
+-/
+namespace P196.Actual196NongrowthAdjacency
+open P196.Agent9.InverseFibers
+set_option Elab.async false
+
+/-- All nonstationary nine edges have both first-layer carry bits equal to
+one. This statement consumes the previously checked exact nine relation. -/
+theorem nine_edge_fixed_of_zero_side (p q : ProductState)
+    (h9 : edgeB 9 p q = true)
+    (hz : low (first p) = 0 ∨ high (first q) = 0) : p = q := by
+  have htable : ∀ p q : ProductState,
+      (p.val,q.val) ∈ [(3,3),(3,7),(5,5),(6,6),(9,9),
+        (10,10),(11,3),(11,7),(13,13),(14,14)] →
+      (low (first p) = 0 ∨ high (first q) = 0) → p = q := by
+    decide
+  exact htable p q ((nine_edge_description p q).mp h9) hz
+
+/-- A run immediately following a low coefficient has identical actual
+product states at both ends. The empty run is included. -/
+theorem low_flank_nine_chain_stationary
+    (x : Symbol) (p : ProductState) (v : Nat → ProductState) (n : Nat)
+    (hx : x.val < 9) (hleft : edgeB x p (v 0) = true)
+    (h9 : ∀ j, j < n → edgeB 9 (v j) (v (j + 1)) = true) :
+    v 0 = v n := by
+  by_cases hn : n = 0
+  · subst n
+    rfl
+  · have hcarry : low (first (v 0)) = 0 := by
+      simp only [edgeB, decide_eq_true_eq] at hleft
+      have hbit : low (first p) ≤ 1 := by
+        have hp := (first p).isLt
+        unfold low
+        omega
+      have hzero : (x.val + low (first p)) / 10 = 0 := by omega
+      exact hleft.1.symm.trans hzero
+    exact nine_edge_fixed_of_zero_side (v 0) (v n)
+      (nine_chain_contract v n (by omega) h9) (Or.inl hcarry)
+
+/-- A run immediately preceding a low coefficient has identical actual
+product states at both ends. The empty run is included. -/
+theorem nine_chain_low_flank_stationary
+    (z : Symbol) (s : ProductState) (v : Nat → ProductState) (n : Nat)
+    (hz : z.val < 9) (hright : edgeB z (v n) s = true)
+    (h9 : ∀ j, j < n → edgeB 9 (v j) (v (j + 1)) = true) :
+    v 0 = v n := by
+  by_cases hn : n = 0
+  · subst n
+    rfl
+  · have hcarry : high (first (v n)) = 0 := by
+      simp only [edgeB, decide_eq_true_eq] at hright
+      have hbit : high (first s) ≤ 1 := by
+        unfold high
+        omega
+      have hzero : (z.val + high (first s)) / 10 = 0 := by omega
+      exact hright.2.1.symm.trans hzero
+    exact nine_edge_fixed_of_zero_side (v 0) (v n)
+      (nine_chain_contract v n (by omega) h9) (Or.inr hcarry)
+
+/-- Neither spacer changes the flank interface, so the existing original
+three-edge theorem applies without selecting replacement carry states. -/
+theorem small_flanks_with_nine_spacers_impossible
+    (x y z : Symbol) (p s : ProductState)
+    (v w : Nat → ProductState) (a b : Nat)
+    (hx : x.val < 9) (hz : z.val < 9)
+    (hy : y.val = 4 ∨ y.val = 14)
+    (hleft : edgeB x p (v 0) = true)
+    (ha : ∀ j, j < a → edgeB 9 (v j) (v (j + 1)) = true)
+    (hmiddle : edgeB y (v a) (w 0) = true)
+    (hb : ∀ j, j < b → edgeB 9 (w j) (w (j + 1)) = true)
+    (hright : edgeB z (w b) s = true) : False := by
+  have hv := low_flank_nine_chain_stationary x p v a hx hleft ha
+  have hw := nine_chain_low_flank_stationary z s w b hz hright hb
+  exact small_flanks_four_or_fourteen_impossible x y z p (v a) (w 0) s
+    hx hz hy (by simpa only [hv] using hleft) hmiddle
+    (by simpa only [hw] using hright)
+
+/-- Both maximal-nine-run flank tests accept this explicit longer word.
+The shared-path theorem above nevertheless excludes it. -/
+theorem zero_nine_fourteen_nine_zero_flanks_pass :
+    NineFlanks 0 14 ∧ NineFlanks 14 0 := by decide
+
+theorem zero_nine_fourteen_nine_zero_no_shared_path
+    (p q r s t u : ProductState)
+    (h0 : edgeB 0 p q = true) (h1 : edgeB 9 q r = true)
+    (h2 : edgeB 14 r s = true) (h3 : edgeB 9 s t = true)
+    (h4 : edgeB 0 t u = true) : False := by
+  let v : Nat → ProductState := fun j => if j = 0 then q else r
+  let w : Nat → ProductState := fun j => if j = 0 then s else t
+  apply small_flanks_with_nine_spacers_impossible 0 14 0 p u v w 1 1
+    (by decide) (by decide) (Or.inr rfl)
+  · simpa [v] using h0
+  · intro j hj
+    have hj0 : j = 0 := by omega
+    subst j
+    simpa [v] using h1
+  · simpa [v, w] using h2
+  · intro j hj
+    have hj0 : j = 0 := by omega
+    subst j
+    simpa [w] using h3
+  · simpa [w] using h4
+
+#print axioms nine_edge_fixed_of_zero_side
+#print axioms low_flank_nine_chain_stationary
+#print axioms nine_chain_low_flank_stationary
+#print axioms small_flanks_with_nine_spacers_impossible
+#print axioms zero_nine_fourteen_nine_zero_flanks_pass
+#print axioms zero_nine_fourteen_nine_zero_no_shared_path
+
+end P196.Actual196NongrowthAdjacency

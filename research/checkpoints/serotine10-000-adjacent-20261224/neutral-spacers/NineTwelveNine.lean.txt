@@ -1,0 +1,83 @@
+import P196.Actual196NongrowthAdjacency.NineRuns
+import P196.Actual196NongrowthAdjacency.Profiles
+
+/-! A second coherent obstruction: no original product path has labels
+nine, twelve, nine. The proof reuses the exact accepted nine-edge support.
+Only its64 possible middle twelve-edges require a new finite check. -/
+namespace P196.Actual196NongrowthAdjacency
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Agent9.InverseFibers
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+
+theorem nine_twelve_nine_impossible (p q r s : ProductState)
+    (hleft : edgeB 9 p q = true) (hmiddle : edgeB 12 q r = true)
+    (hright : edgeB 9 r s = true) : False := by
+  have htarget : ∀ p q : ProductState,
+      (p.val,q.val) ∈ [(3,3),(3,7),(5,5),(6,6),(9,9),
+        (10,10),(11,3),(11,7),(13,13),(14,14)] →
+      q.val ∈ [3,5,6,7,9,10,13,14] := by decide
+  have hsource : ∀ p q : ProductState,
+      (p.val,q.val) ∈ [(3,3),(3,7),(5,5),(6,6),(9,9),
+        (10,10),(11,3),(11,7),(13,13),(14,14)] →
+      p.val ∈ [3,5,6,9,10,11,13,14] := by decide
+  have hmid : ∀ q r : ProductState,
+      q.val ∈ [3,5,6,7,9,10,13,14] →
+      r.val ∈ [3,5,6,9,10,11,13,14] → edgeB 12 q r = false := by decide
+  have hq := htarget p q ((nine_edge_description p q).mp hleft)
+  have hr := hsource r s ((nine_edge_description r s).mp hright)
+  have he := hmid q r hq hr
+  rw [he] at hmiddle
+  cases hmiddle
+
+/-- The complete word4,9,12,9,4 passes both separate positive-nine-run
+flank tables, but its middle three edges are impossible by the new theorem. -/
+theorem four_nine_twelve_nine_four_flanks_pass :
+    NineFlanks 4 12 ∧ NineFlanks 12 4 := by decide
+
+theorem two_nongrowth_profile_no_nine_twelve_nine
+    (q : Nat → Nat) (L : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 0) (hc1 : carry (nextColumns q L) L = 0)
+    (hsmall : ∀ j, j < L → nextColumns (nextColumns q L) L j ≤ 9)
+    (i : Nat) (hi : i + 2 < L) :
+    ¬ (q i = 9 ∧ q (i + 1) = 12 ∧ q (i + 2) = 9) := by
+  rintro ⟨hx, hy, hz⟩
+  have h0 := profile_edgeB q L hq hs hc0 hc1 i (by omega) (hsmall i (by omega))
+  have h1 := profile_edgeB q L hq hs hc0 hc1 (i + 1) (by omega)
+    (hsmall (i + 1) (by omega))
+  have h2 := profile_edgeB q L hq hs hc0 hc1 (i + 2) hi (hsmall (i + 2) hi)
+  exact nine_twelve_nine_impossible
+    (profileState q L hq hc0 i (by omega))
+    (profileState q L hq hc0 (i + 1) (by omega))
+    (profileState q L hq hc0 (i + 2) (by omega))
+    (profileState q L hq hc0 (i + 3) (by omega))
+    (by simpa only [hx] using h0)
+    (by simpa only [hy, Nat.add_assoc] using h1)
+    (by simpa only [hz, Nat.add_assoc] using h2)
+
+theorem actual196_nine_twelve_nine_excludes_palindrome
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) L = 0)
+    (i : Nat) (hi : i + 2 < L)
+    (hx : columnSum d L i = 9) (hy : columnSum d L (i + 1) = 12)
+    (hz : columnSum d L (i + 2) = 9) :
+    ¬ Palindrome (orbit 196 (t + 3)) := by
+  intro hpal
+  have hp : Palindrome (step (step (step (orbit 196 t)))) := by
+    simpa only [show t + 3 = ((t + 1) + 1) + 1 by omega, orbit] using hpal
+  exact two_nongrowth_profile_no_nine_twelve_nine (columnSum d L) L
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L) hc0 hc1
+    (canonical_three_nongrowth_small (orbit 196 t) d L hcan hc0 hc1 hc2 hp)
+    i hi ⟨hx, hy, hz⟩
+
+#print axioms nine_twelve_nine_impossible
+#print axioms four_nine_twelve_nine_four_flanks_pass
+#print axioms two_nongrowth_profile_no_nine_twelve_nine
+#print axioms actual196_nine_twelve_nine_excludes_palindrome
+
+end P196.Actual196NongrowthAdjacency
