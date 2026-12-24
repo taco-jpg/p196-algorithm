@@ -8,9 +8,9 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,972 research/guide documents and 1,299 plain-text records; 2,901 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,981 research/guide documents and 1,311 plain-text records; 2,922 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 35,073 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 35,143 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,901 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,922 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **2,901 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 134 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 50 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 59 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 1,252 |
-| **[Total](#source-queue)** | **2,901** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 1,264 |
+| **[Total](#source-queue)** | **2,922** |
 
 ## Status meanings
 
@@ -1729,7 +1729,7 @@ Each of the **2,901 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 50.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 59.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1768,6 +1768,11 @@ Each of the **2,901 source records** appears in exactly one section below. These
 | [research/checkpoints/serotine4-stationary-pathlift/README.md](<../research/checkpoints/serotine4-stationary-pathlift/README.md>) | Scope/open passages at source lines 9, 71. Failure/correction mentions at source lines 32, 60. | No candidate located |
 | [research/checkpoints/serotine5-stationary-core/review/finite-rank-and-producer-review.md](<../research/checkpoints/serotine5-stationary-core/review/finite-rank-and-producer-review.md>) | Scope/open passages at source lines 34. Failure/correction mentions at source lines 50. | No candidate located |
 | [research/checkpoints/serotine92-incoming-predecessor-prefix/README.md](<../research/checkpoints/serotine92-incoming-predecessor-prefix/README.md>) | Scope/open passages at source lines 3. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/ARGUMENT.md](<../research/checkpoints/serotine92-neighbor-fifth-support/ARGUMENT.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 27. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/INDEPENDENT_FUTURE_REVIEW.md](<../research/checkpoints/serotine92-neighbor-fifth-support/INDEPENDENT_FUTURE_REVIEW.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/INDEPENDENT_PHYSICAL_REVIEW.md](<../research/checkpoints/serotine92-neighbor-fifth-support/INDEPENDENT_PHYSICAL_REVIEW.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/INDEPENDENT_SCALAR_REVIEW.md](<../research/checkpoints/serotine92-neighbor-fifth-support/INDEPENDENT_SCALAR_REVIEW.md>) | Scope/open passages at source lines 52, 61. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/NATIVE_INTAKE.md](<../research/checkpoints/serotine92-neighbor-fifth-support/NATIVE_INTAKE.md>) | Scope/open passages at source lines 39. | No candidate located |
 | [research/checkpoints/serotine92-outer11-consumers/METADATA_REPAIR.md](<../research/checkpoints/serotine92-outer11-consumers/METADATA_REPAIR.md>) | Scope/open passages at source lines 64. Failure/correction mentions at source lines 7, 8, 17, 21, 27, 44; 8 more in source record. | No candidate located |
 | [research/checkpoints/serotine92-outer11-consumers/README.md](<../research/checkpoints/serotine92-outer11-consumers/README.md>) | Scope/open passages at source lines 25. | No candidate located |
 | [research/checkpoints/serotine92-outer11-consumers/evidence/run-51671452619-1/frozen-input/AUDIT_BINDER_REPAIR.md](<../research/checkpoints/serotine92-outer11-consumers/evidence/run-51671452619-1/frozen-input/AUDIT_BINDER_REPAIR.md>) | Failure/correction mentions at source lines 31, 35. | No candidate located |
@@ -1783,6 +1788,10 @@ Each of the **2,901 source records** appears in exactly one section below. These
 | [research/checkpoints/serotine92-outer11-support/THIRD_COLUMN_ARGUMENT.md](<../research/checkpoints/serotine92-outer11-support/THIRD_COLUMN_ARGUMENT.md>) | Scope/open passages at source lines 3, 9. | No candidate located |
 | [research/checkpoints/serotine92-outer11-support/THIRD_REPAIR.md](<../research/checkpoints/serotine92-outer11-support/THIRD_REPAIR.md>) | Scope/open passages at source lines 9. Failure/correction mentions at source lines 5, 9. | No candidate located |
 | [research/checkpoints/serotine92-successor16410/README.md](<../research/checkpoints/serotine92-successor16410/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 27, 31. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/ARGUMENT.md](<../research/checkpoints/serotine92-trace2714-fifth/ARGUMENT.md>) | Scope/open passages at source lines 3, 25. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/INDEPENDENT_PHYSICAL_SOURCE_REVIEW.md](<../research/checkpoints/serotine92-trace2714-fifth/INDEPENDENT_PHYSICAL_SOURCE_REVIEW.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/INDEPENDENT_SCALAR_SOURCE_REVIEW.md](<../research/checkpoints/serotine92-trace2714-fifth/INDEPENDENT_SCALAR_SOURCE_REVIEW.md>) | Scope/open passages at source lines 77. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/READY_SCOPE.md](<../research/checkpoints/serotine92-trace2714-fifth/READY_SCOPE.md>) | Scope/open passages at source lines 4, 21. | No candidate located |
 
 [Back to queue overview](#queue-overview)
 
@@ -1860,7 +1869,7 @@ Each of the **2,901 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,252.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,264.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -3066,6 +3075,12 @@ Each of the **2,901 source records** appears in exactly one section below. These
 | [research/checkpoints/serotine5-stationary-core/finite/P196/DeletionRankFinite.lean.txt](<../research/checkpoints/serotine5-stationary-core/finite/P196/DeletionRankFinite.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-incoming-predecessor-prefix/ImportedAudit.lean.txt](<../research/checkpoints/serotine92-incoming-predecessor-prefix/ImportedAudit.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-incoming-predecessor-prefix/PrefixDependencyAudit.lean.txt](<../research/checkpoints/serotine92-incoming-predecessor-prefix/PrefixDependencyAudit.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [Drafts.ResearchMainExistenceAttempt](DRAFT_INDEX.md#draftsresearchmainexistenceattempt) |
+| [research/checkpoints/serotine92-neighbor-fifth-support/ImportedAuditFuture.lean.txt](<../research/checkpoints/serotine92-neighbor-fifth-support/ImportedAuditFuture.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/ImportedAuditPhysical.lean.txt](<../research/checkpoints/serotine92-neighbor-fifth-support/ImportedAuditPhysical.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/ImportedAuditScalar.lean.txt](<../research/checkpoints/serotine92-neighbor-fifth-support/ImportedAuditScalar.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/OuterElevenNeighborFifth.lean.txt](<../research/checkpoints/serotine92-neighbor-fifth-support/OuterElevenNeighborFifth.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/OuterElevenNeighborFifthScalar.lean.txt](<../research/checkpoints/serotine92-neighbor-fifth-support/OuterElevenNeighborFifthScalar.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-neighbor-fifth-support/OuterElevenTwoSevenFutureSupport.lean.txt](<../research/checkpoints/serotine92-neighbor-fifth-support/OuterElevenTwoSevenFutureSupport.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-outer11-consumers/ImportedAuditSecondThree.lean.txt](<../research/checkpoints/serotine92-outer11-consumers/ImportedAuditSecondThree.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-outer11-consumers/ImportedAuditTrace36.lean.txt](<../research/checkpoints/serotine92-outer11-consumers/ImportedAuditTrace36.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-outer11-consumers/OuterElevenSecondThree.lean.txt](<../research/checkpoints/serotine92-outer11-consumers/OuterElevenSecondThree.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
@@ -3084,6 +3099,12 @@ Each of the **2,901 source records** appears in exactly one section below. These
 | [research/checkpoints/serotine92-outer11-support/OuterElevenSupport.lean.txt](<../research/checkpoints/serotine92-outer11-support/OuterElevenSupport.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-outer11-support/OuterElevenThirdColumn.lean.txt](<../research/checkpoints/serotine92-outer11-support/OuterElevenThirdColumn.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-successor16410/ImportedAudit.lean.txt](<../research/checkpoints/serotine92-successor16410/ImportedAudit.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/ImportedAuditFifth.lean.txt](<../research/checkpoints/serotine92-trace2714-fifth/ImportedAuditFifth.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/ImportedAuditFuture.lean.txt](<../research/checkpoints/serotine92-trace2714-fifth/ImportedAuditFuture.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/ImportedAuditScalar.lean.txt](<../research/checkpoints/serotine92-trace2714-fifth/ImportedAuditScalar.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/OuterElevenTrace2714Fifth.lean.txt](<../research/checkpoints/serotine92-trace2714-fifth/OuterElevenTrace2714Fifth.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/OuterElevenTrace2714Scalar.lean.txt](<../research/checkpoints/serotine92-trace2714-fifth/OuterElevenTrace2714Scalar.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-trace2714-fifth/OuterElevenTwoSevenEighteenFuture.lean.txt](<../research/checkpoints/serotine92-trace2714-fifth/OuterElevenTwoSevenEighteenFuture.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [sprint/agent-01/results/fullback9.txt](<../sprint/agent-01/results/fullback9.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [sprint/agent-01/results/orbit_states.txt](<../sprint/agent-01/results/orbit_states.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [sprint/agent-02/data/W3-limit-words.txt](<../sprint/agent-02/data/W3-limit-words.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
