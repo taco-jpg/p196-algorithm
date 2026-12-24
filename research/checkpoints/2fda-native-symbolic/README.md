@@ -26,7 +26,7 @@ Native attempt01 completed ten strict module checks: five new mathematical modul
 | EightBulkRootPredecessorAlphabet | Arbitrary-prefix full/free root suffix[b,9,0,1,1,4] forces b in[10,11,13,15,16,17]. |
 | EightBulkFourteenTenTail | Excludes arbitrary-prefix full/free root suffix[14,9,0,1,10,4], through the actual phase1 obstruction and corrected phase5 correlation. |
 
-The original width-seven domain theorem is separately accepted in `width7_domain/`; its stronger refined domain is accepted in `hosted06/`. Width7 enumeration remains unrun pending its own exact-input preflight.
+The original width-seven domain theorem is separately accepted in `width7_domain/`; its stronger refined domain is accepted in `hosted06/`. The sole width7 invocation is CLOSED UNKNOWN after a transport error 和 loss of the V8 runtime; its counts 和 traces are unavailable. See `width7/INVOCATION_UNKNOWN.json`. Do not repeat this unknown invocation.
 
 ## Verification evidence
 
@@ -79,3 +79,12 @@ Native01's original DoubleNine redundant-tactic failure is preserved. Its narrow
 The old CorridorRefinement draft44afb had a missing reverse-carry term 和 is rejected. Corrected draft7b06a478 passed hosted06 strict compilation, official same-object replay, 和 all3 imported endpoint audits. The proposed arbitrary SixTail exclusion based on the erroneous formula is withdrawn. The corrected source instead gives phase5 pairs(11,1)/(16,0); the surviving branch motivates the pending TenCorridor 和 TenRefinedPredecessors consumers.
 
 Native2315 remains unobserved 和 was not restarted. M8 remains closed UNKNOWN/-9; no rerun. Canonical main is unchanged. All publication paths here are outside the legacy hosted proof workflow trigger paths.
+
+
+## Width7 runtime-loss record
+
+The exact reviewed input passed preflight using the accepted RefinedDomain object. One authorized `execute-once` invocation then returned an h2/broken-pipe transport error. The subsequent read-only inspection reported replacement of the execution runtime 和 loss of stored values/running cells. No completion receipt, root count, transition count, trace, survivor, or width7 exclusion is recoverable. These fields remain null; the outcome is **CLOSED_UNKNOWN_RUNTIME_LOSS**. The invocation was not repeated.
+
+`width7/ready-packet.json` preserves all8 frozen input/review/proof-evidence/helper records (SHA256bbe1dc47dcd04bd21d09481754358461fd5eb1651a5fa2c2daffbb78c636edc7). `width7/INVOCATION_UNKNOWN.json` preserves the visible failure observations (SHA256a225f908a6e3650ceb20857599c0a2ee46e4dd4c78d5322282b175ba437b15b2). This computational incident does not alter the62 accepted modules/153 audited symbols.
+
+The next225-input strict batch remains unlaunched. Its first control packet is preserved under `prepared07/history/controls_missing_constants.json`: independent review found four missing helper pin definitions before execution. The packet is blocked pending a reviewed repair; no compiler or proof checker was launched from it.
