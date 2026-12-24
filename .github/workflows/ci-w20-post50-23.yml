@@ -1,0 +1,232 @@
+name: w20-post50-frozen23-canonical
+'on':
+  push:
+    branches:
+    - ci/494839-w20-post50-23
+    paths:
+    - .github/workflows/ci-w20-post50-23.yml
+    - lean/P196/W20ScalarT240/**
+    - lean/registry.d/W20*.json
+    - research/checkpoints/494839-w20-post50-gate/**
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: w20-494839-post50-23-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  GATE_ROOT: research/checkpoints/494839-w20-post50-gate
+  INPUTS_SHA256: d1275e16607dec0b3c79d34e46166c4ee322cfa2aada7a8337a9ee4597608abb
+jobs:
+  canonical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Bind frozen23 source and actual accepted50 publication base
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py" bootstrap
+    - name: Require exactly23 additions with unchanged foundation and normal verifier
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py" sources
+    - name: Recover exact original accepted50 and full87 bytes from permanent Git retention
+      timeout-minutes: 10
+      run: |
+        python3 "$GATE_ROOT/gate/foundation50.py" materialize
+    - name: Pass23 bounded archive and provenance fixtures before any Lean invocation
+      timeout-minutes: 5
+      run: |
+        set -euo pipefail
+        python3 - <<'PY'
+        import hashlib, json, os, re, resource, subprocess, sys, time
+        from pathlib import Path
+        root = Path(os.environ["GATE_ROOT"])
+        temp = Path(os.environ["RUNNER_TEMP"])
+        cache = Path("lean/.lake")
+        assert not cache.exists() and not cache.is_symlink()
+        command = ["python3", "-B", str(root / "gate/test_foundation50.py"),
+                   "--config", str(root / "INPUTS.json"),
+                   "--compact", str(temp / "w20-foundation50-compact"),
+                   "--closure", str(temp / "w20-foundation50-closure"),
+                   "--accepted-zip", str(temp / "w20-foundation50-accepted.zip"),
+                   "--closure-zip", str(temp / "w20-foundation50-closure.zip"), "-v"]
+        def limit():
+            resource.setrlimit(resource.RLIMIT_AS, (2147483648, 2147483648))
+        started = time.monotonic()
+        try:
+            result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    timeout=120, preexec_fn=limit)
+            raw, returncode, timed_out = result.stdout, result.returncode, False
+        except subprocess.TimeoutExpired as error:
+            raw, returncode, timed_out = error.stdout or b"", None, True
+        elapsed = time.monotonic() - started
+        log = temp / "w20-foundation50-fixtures.log"
+        log.write_bytes(raw)
+        print(raw.decode("utf-8", "replace"), end="", flush=True)
+        text = raw.decode("utf-8", "replace")
+        match = re.search(r"(?m)^Ran (\d+) tests in ([0-9.]+)s$", text)
+        count = int(match.group(1)) if match else None
+        absent = not cache.exists() and not cache.is_symlink()
+        passed = returncode == 0 and count == 23 and re.search(r"(?m)^OK$", text) is not None and absent
+        sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+        record = {
+            "schema": "w20-foundation50-hosted-fixtures-v1",
+            "status": "passed" if passed else "failed", "returncode": returncode,
+            "timed_out": timed_out, "tests_run": count, "elapsed_seconds": elapsed,
+            "source_commit": os.environ["GITHUB_SHA"], "inputs_sha256": os.environ["INPUTS_SHA256"],
+            "foundation_helper_sha256": sha(root / "gate/foundation50.py"),
+            "test_source_sha256": sha(root / "gate/test_foundation50.py"),
+            "gate_sha256": sha(root / "gate/gate.py"), "fixture_log_sha256": sha(log),
+            "process_virtual_memory_limit_bytes": 2147483648, "command_wall_limit_seconds": 120,
+            "compiler_or_checker_executed": False, "live_cache_or_ledger_modified": not absent,
+        }
+        (temp / "w20-foundation50-fixtures.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+        assert passed, "Exact foundation fixtures failed; output and actual exit are retained."
+        PY
+    - name: Check current maintenance tools and retained source descriptors before Lean
+      run: |
+        python3 - <<'PY'
+        import ast, os
+        from pathlib import Path
+        for path in (Path(os.environ["GATE_ROOT"]) / "gate").glob("*.py"):
+            ast.parse(path.read_text(), filename=str(path))
+        PY
+        python3 -B -m unittest discover -s tools -p 'test_*.py'
+        python3 tools/audit_checkpoints.py --check
+        python3 tools/audit_preservation.py --check
+    - name: Install pinned Lean launcher
+      run: |
+        curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+    - name: Plan immutable historical21 full dependency bootstrap
+      id: dependency21_plan
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python3 "$GATE_ROOT/gate/dependency21_cache.py" plan
+    - name: Download the exact immutable historical dependency archive
+      uses: actions/download-artifact@v4
+      with:
+        artifact-ids: ${{ steps.dependency21_plan.outputs.artifact_id }}
+        run-id: ${{ steps.dependency21_plan.outputs.run_id }}
+        repository: ${{ github.repository }}
+        github-token: ${{ github.token }}
+        merge-multiple: true
+        path: ${{ runner.temp }}/w20-dependency21-download
+    - name: Authenticate historical dependency bytes without claiming current acceptance
+      run: |
+        python3 "$GATE_ROOT/gate/dependency21_cache.py" install "$RUNNER_TEMP/w20-dependency21-download"
+    - name: Require original50 mathematical acceptance and separate successful publication
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python3 "$GATE_ROOT/gate/foundation50.py" plan
+    - name: Restore all87 unchanged objects and the actual accepted50 saved ledger
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python3 "$GATE_ROOT/gate/foundation50.py" install
+    - name: Bind all50 prior keys,87 actual objects, fixtures and original resource costs
+      id: foundation_ready
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py" cache
+    - name: Run unchanged canonical changed-only verification under per-file resource supervision
+      id: canonical
+      timeout-minutes: 100
+      env:
+        LEAN_NUM_THREADS: '1'
+        KERNEL_REPLAY_JOBS: '1'
+        KERNEL_REPLAY_BUDGET_MIN: '80'
+        KERNEL_REPLAY_BATCH_SIZE: '1'
+        KERNEL_REPLAY_CHUNK_SIZE: '1'
+      run: |
+        ulimit -v 6291456
+        python3 "$GATE_ROOT/gate/resource_monitor.py" --repo-root . --record "$RUNNER_TEMP/w20-resource-monitor.json" -- python3 tools/verify.py --changed "$FRESH_MAIN_BASE" --report-json "$RUNNER_TEMP/w20-downstream-verification.json"
+    - name: Preserve actual complete import closure immediately after canonical verification
+      id: partial_build_bundle
+      if: always() && (steps.canonical.outcome == 'success' || steps.canonical.outcome == 'failure' || steps.canonical.outcome == 'cancelled')
+      timeout-minutes: 15
+      env:
+        CANONICAL_OUTCOME: ${{ steps.canonical.outcome }}
+        CANONICAL_CONCLUSION: ${{ steps.canonical.conclusion }}
+      run: |
+        python3 "$GATE_ROOT/gate/bundle.py" --partial
+    - name: Upload immutable partial-label output and actual-ledger evidence
+      id: partial_build_artifact
+      if: always() && steps.partial_build_bundle.outcome == 'success'
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-downstream-partial-builds-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/w20-downstream-partial-builds/
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 30
+    - name: Expose complete failure diagnostics without another build
+      if: failure() && steps.canonical.outcome == 'failure'
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        path = Path("lean/.lake/verification-build.log")
+        if path.is_file():
+            print(path.read_text(errors="replace"))
+        PY
+    - name: Require23 first official replays,70 audits and unchanged foundation objects
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py" report
+    - name: Package accepted new objects and the actual current saved ledger
+      timeout-minutes: 20
+      run: |
+        python3 "$GATE_ROOT/gate/bundle.py"
+    - name: Upload immutable accepted23 current build artifact
+      id: accepted_build_artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-downstream-accepted-builds-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/w20-downstream-accepted-builds/
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 30
+    - name: Record the actual accepted artifact identity
+      env:
+        ACCEPTED_ARTIFACT_ID: ${{ steps.accepted_build_artifact.outputs.artifact-id }}
+        ACCEPTED_ARTIFACT_URL: ${{ steps.accepted_build_artifact.outputs.artifact-url }}
+        ACCEPTED_ARTIFACT_DIGEST: ${{ steps.accepted_build_artifact.outputs.artifact-digest }}
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py" artifact-record
+    - name: Regenerate current catalogs and audit exact retained evidence
+      run: |
+        python3 tools/audit_checkpoints.py --write
+        python3 tools/research_catalog.py --write
+        python3 tools/research_catalog.py --check
+        python3 tools/check_references.py --check
+        python3 tools/audit_checkpoints.py --check
+        python3 tools/audit_preservation.py --check
+    - name: Publish scoped successful evidence with the exact source lease
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py" publish
+    - name: Preserve complete gate evidence on every outcome
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-post50-23-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/w20-downstream-verification.json
+          ${{ runner.temp }}/w20-downstream-input-binding.json
+          ${{ runner.temp }}/w20-foundation50-provenance.json
+          ${{ runner.temp }}/w20-foundation50-intake.json
+          ${{ runner.temp }}/w20-foundation50-fixtures.json
+          ${{ runner.temp }}/w20-foundation50-fixtures.log
+          ${{ runner.temp }}/w20-foundation50-prior-verification.json
+          ${{ runner.temp }}/w20-foundation50-prior-resource.json
+          ${{ runner.temp }}/w20-foundation50-prior-binding.json
+          ${{ runner.temp }}/w20-dependency21-plan.json
+          ${{ runner.temp }}/w20-dependency21-intake.json
+          ${{ runner.temp }}/w20-main-cache-intake.json
+          ${{ runner.temp }}/w20-resource-monitor.json
+          lean/.lake/verification-build.log
+          reports/research/W20Post50Integration/
+        if-no-files-found: warn
+        retention-days: 30
