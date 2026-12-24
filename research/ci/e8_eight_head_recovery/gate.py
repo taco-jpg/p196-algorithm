@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exact-source recovery after host loss. The 116 committed imports are never rebuilt."""
 from pathlib import Path, PurePosixPath
-import hashlib, importlib.util, json, os, re, shutil, stat, subprocess, sys, traceback, zipfile
+import hashlib, importlib.util, json, os, re, shutil, stat, subprocess, sys, tempfile, time, traceback, zipfile
 REPO=Path.cwd().resolve()
 ROOT=REPO/"research/ci/e8_eight_head_recovery"
 PLAN=ROOT/"source_pins.json"
@@ -11,7 +11,15 @@ KS="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
 KC="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 BP="71bc134d455e91cf9077a48503d01c9d176a8b69fbc52407f981bdb9502ea064"
 BZ="50e7544f928e9f3213806897c73702b6a66afb7cb9d87690c86866a4c40287cc"
-def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def sha(p):
+    h=hashlib.sha256()
+    with Path(p).open("rb") as source:
+        for chunk in iter(lambda:source.read(1048576),b""): h.update(chunk)
+    return h.hexdigest()
+def cache_identity(name,b,plan):
+    return {"schema":2,"module":name,"source":b["source"],"object":b["object"],
+      "imports":b["imports"],"source_sha256":b["source_sha256"],"endpoints":b["endpoints"],
+      "base_pins_sha256":BP,"base_zip_sha256":BZ,"utility_sha256":plan["utility_sha256"]}
 def atomic(p,v):
     p=Path(p); p.parent.mkdir(parents=True,exist_ok=True)
     t=p.with_name(p.name+".tmp"); t.write_text(json.dumps(v,indent=2)+"\n"); t.replace(p)
@@ -22,7 +30,7 @@ def main():
     out=Path(sys.argv[1]).resolve(); assert not out.exists(); out.mkdir(parents=True)
     record={"status":"running","source_commit":os.environ["GITHUB_SHA"],"actions":[],
       "targets":{},"completed_targets":[],"p196_status":"UNDECIDED","base_imports_rebuilt":False,
-      "local_trace_outcome":"UNKNOWN_AFTER_HOST_OFFLINE"}
+      "historical_interrupted_trace_outcome":"UNKNOWN_AFTER_HOST_OFFLINE"}
     receipt=out/"strict-object-verification.json"
     atomic(receipt,record)
     c=None; payload=None; generated={}; previous_objects={}
@@ -103,6 +111,7 @@ def main():
                 assert r["strict_object_and_replayed_object_identical"]
                 assert r["recovery_compiler_sha256"]==CS and r["recovery_checker_sha256"]==KS
                 assert r["recovery_previous_objects"]==previous_objects and r["endpoints"]==b["endpoints"]
+                assert r["recovery_cache_identity"]==cache_identity(name,b,plan)
                 assert sha(directory/"source.lean")==b["source_sha256"] and sha(directory/"object.olean")==r["object_sha256"]
                 for key,log in (("build","build.log"),("replay","replay.log"),("endpoint_audit","audit.log")):
                     assert r[key]["status"]=="passed" and r[key]["exit_code"]==0 and not r[key]["wall_timeout"]
@@ -152,22 +161,45 @@ def main():
         record.update(status="failed",error=repr(error),traceback=traceback.format_exc())
         raise
     finally:
+        # Preserve the actual terminal outcome before optional cache work.
+        atomic(receipt,record)
         if c is not None and payload is not None:
             prior=dict(previous_objects)
             for name in record["completed_targets"]:
+                b=plan["modules"][name]
                 r=dict(record["targets"][name],recovery_compiler_sha256=CS,recovery_checker_sha256=KS,
-                  recovery_previous_objects=dict(prior),recovery_source_commit=os.environ["GITHUB_SHA"])
-                prior[name]=r["object_sha256"]; b=plan["modules"][name]
+                  recovery_previous_objects=dict(prior),recovery_source_commit=os.environ["GITHUB_SHA"],
+                  recovery_cache_identity=cache_identity(name,b,plan))
+                prior[name]=r["object_sha256"]
                 directory=cache/name.replace(".","_")/b["source_sha256"]
-                if directory.exists(): continue
-                directory.mkdir(parents=True)
-                shutil.copyfile(payload/b["source"],directory/"source.lean")
-                shutil.copyfile(payload/b["object"],directory/"object.olean")
-                for key,log in (("build","build.log"),("replay","replay.log"),("endpoint_audit","audit.log")):
-                    shutil.copyfile(r[key]["log"],directory/log)
-                atomic(directory/"receipt.json",r)
-                atomic(directory/"files.json",{p.name:sha(p) for p in directory.iterdir() if p.is_file()})
-        atomic(receipt,record)
-        atomic(out/"artifact_files.json",{p.relative_to(out).as_posix():sha(p) for p in out.rglob("*") if p.is_file()})
+                temporary=None
+                try:
+                    directory.parent.mkdir(parents=True,exist_ok=True)
+                    temporary=Path(tempfile.mkdtemp(prefix=directory.name+".partial-",dir=directory.parent))
+                    shutil.copyfile(payload/b["source"],temporary/"source.lean")
+                    shutil.copyfile(payload/b["object"],temporary/"object.olean")
+                    for key,log in (("build","build.log"),("replay","replay.log"),("endpoint_audit","audit.log")):
+                        shutil.copyfile(r[key]["log"],temporary/log)
+                    atomic(temporary/"receipt.json",r)
+                    files={p.name:sha(p) for p in temporary.iterdir() if p.is_file()}
+                    assert set(files)=={"source.lean","object.olean","receipt.json","build.log","replay.log","audit.log"}
+                    atomic(temporary/"files.json",files)
+                    for filename,h in files.items(): assert sha(temporary/filename)==h
+                    if directory.exists():
+                        preserved=directory.with_name(directory.name+".superseded-"+str(time.time_ns()))
+                        assert not preserved.exists()
+                        directory.rename(preserved)
+                        record.setdefault("preserved_previous_cache",[]).append(str(preserved))
+                    temporary.rename(directory)
+                    record.setdefault("cache_completed_modules",[]).append(name)
+                except BaseException as cache_error:
+                    record.setdefault("cache_persistence_errors",[]).append(
+                      {"module":name,"error":repr(cache_error),"partial_directory":str(temporary)})
+                atomic(receipt,record)
+        try:
+            atomic(out/"artifact_files.json",{p.relative_to(out).as_posix():sha(p) for p in out.rglob("*") if p.is_file()})
+        except BaseException as artifact_error:
+            record["artifact_manifest_error"]=repr(artifact_error)
+            atomic(receipt,record)
     print(json.dumps({"status":record["status"],"receipt_sha256":sha(receipt)}),flush=True)
 if __name__=="__main__": main()

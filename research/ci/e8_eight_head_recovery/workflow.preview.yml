@@ -18,7 +18,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: "1"
       EXPECTED_BRANCH: research/e8-eight-head-recovery
-      PINS_SHA256: d74c02c0ee05ae6f47286afc95d04c1c15d69c2bc49560e592dba3cf9738bbcf
+      PINS_SHA256: 2cb6ca11b144dcb0acad7143730ccd27c580a7e4ab947e548e478e08b5607d4d
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,13 +62,23 @@ jobs:
             d13-left-main-
             d13-local-replay-
             lake-${{ hashFiles('lean/lean-toolchain') }}-
-      - name: Run bounded restoration and three new same-object gates
-        timeout-minutes: 160
+      - name: Run bounded restoration and pending same-object gates
+        timeout-minutes: 120
         shell: bash
         run: |
           set -euo pipefail
           ulimit -v 8388608
           python3 research/ci/e8_eight_head_recovery/gate.py "$RUNNER_TEMP/e8-eight-head" 2>&1 | tee "$RUNNER_TEMP/e8-eight-head-driver.log"
+      - name: Preserve exact proof inputs objects and all outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e8-eight-head-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/e8-eight-head/
+            ${{ runner.temp }}/e8-eight-head-driver.log
+          if-no-files-found: warn
+          retention-days: 30
       - name: Record repository maintenance outcomes on the isolated checkout
         if: always()
         shell: bash
@@ -126,7 +136,7 @@ jobs:
             "run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
             "sha256":{p.relative_to(target).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
                        for p in target.rglob("*") if p.is_file()},
-            "scope":"116 imports reused; transport restoration is separate from3new targets. No P196 verdict."},indent=2)+"\n")
+            "scope":"116 imports reused; transport restoration is separate from the declared new targets. No P196 verdict."},indent=2)+"\n")
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -141,14 +151,11 @@ jobs:
         with:
           path: lean/.lake
           key: e8-eight-head-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Preserve exact proof inputs objects and all outcomes
+      - name: Preserve maintenance outcomes separately
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e8-eight-head-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/e8-eight-head/
-            ${{ runner.temp }}/e8-eight-head-driver.log
-            ${{ runner.temp }}/e8-maintenance/
+          name: e8-eight-head-maintenance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/e8-maintenance/
           if-no-files-found: warn
           retention-days: 30

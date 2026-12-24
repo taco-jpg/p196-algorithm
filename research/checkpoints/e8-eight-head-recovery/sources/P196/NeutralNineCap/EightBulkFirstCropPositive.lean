@@ -51,6 +51,7 @@ theorem phase_seven_crop_head_positive (y : Nat) (T Z : List Nat)
   have ht : (((rightFrameAt 7).targetLeft++(word 8++Z)++
       (rightFrameAt 7).targetRight).take 10).getD 9 0=Z.headD 0 := by
     cases Z <;> rfl
+  dsimp only at hh
   rw [ht] at hh
   have hd := second_prefix_table ⟨y,hy⟩ ⟨b,hb⟩
   dsimp only at hd
