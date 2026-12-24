@@ -15,13 +15,13 @@ def source (m a : Nat) : List Nat :=
 private theorem no_front (p : List Nat) :
     noPred2 (11 :: 0 :: 11 :: p) 0 0 =
       (noPred2 p 0 0).map (fun s => 5 :: 10 :: 5 :: s) := by
-  simp [noPred2, noOK, noCandidate, List.map_map, Function.comp_def]
+  simp [noPred2, noOK, noCandidate, Nat.blt, Nat.ble, Nat.beq, List.map_map, Function.comp_def]
 
 private theorem no_zero (p : List Nat) :
     noPred2 (0 :: p) 0 0 = (noPred2 p 0 0).map (fun s => 0 :: s) := by
-  simp [noPred2, noOK, noCandidate]
+  simp [noPred2, noOK, noCandidate, Nat.blt, Nat.ble, Nat.beq]
 
-private theorem no_run (m : Nat) (p : List Nat) :
+theorem no_run (m : Nat) (p : List Nat) :
     noPred2 (List.replicate m 0 ++ p) 0 0 =
       (noPred2 p 0 0).map (fun s => List.replicate m 0 ++ s) := by
   induction m with

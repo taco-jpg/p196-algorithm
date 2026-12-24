@@ -38,9 +38,27 @@ for batch in range(batch_count):
         if j%batch_count==batch:
             text+=f"theorem {name}_checked : rowOK tree 7 {r['code']} {r['rank']}=true := by\n  decide +kernel\n\n"
     files[B+f'Rows{batch}.lean']=text+f'end {NS}\n'
-short=f'import {PFX}{B}Data\n\n'+common+'\n'
-for n in range(7):
+shortbase=HERE/(B+'ShortBase.lean')
+if not shortbase.exists():
+    shortbase=next(p/('lean/P196/Direct196Overflow/'+B+'ShortBase.lean')
+        for p in HERE.parents
+        if (p/('lean/P196/Direct196Overflow/'+B+'ShortBase.lean')).exists())
+files[B+'ShortBase.lean']=shortbase.read_text()
+for batch in range(10):
+    sliced=f'import {PFX}{B}ShortBase\n\n'+common+'\n'
+    for a in range(2*batch,min(2*batch+2,19)):
+        for n in (5,6):
+            sliced+=f'theorem short{n}_slice{a:02d} : (shortSlice {n} {a}).all (shortOKC tree)=true := by\n  decide +kernel\n\n'
+    files[B+f'ShortSlices{batch}.lean']=sliced+f'end {NS}\n'
+short='\n'.join(f'import {PFX}{B}ShortSlices{i}' for i in range(10))+'\n\n'+common+'\n'
+for n in range(5):
     short+=f'theorem short{n}_checked : (symWords {n}).all (shortOKC tree)=true := by\n  decide +kernel\n\n'
+for n in (5,6):
+    short+=f'theorem short{n}_checked : (symWords {n}).all (shortOKC tree)=true := by\n  apply all_short_of_slices {n} (by decide)\n  intro a ha\n'
+    short+='  have hc : '+' ∨ '.join(f'a={a}' for a in range(19))+' := by omega\n'
+    short+='  rcases hc with '+' | '.join('rfl' for _ in range(19))+'\n'
+    for a in range(19):short+=f'  · exact short{n}_slice{a:02d}\n'
+    short+='\n'
 short+='theorem short_closed : ShortClosed 7 (R tree) := by\n  apply shortClosed_of_widths\n  intro n hn\n  have h : n=0 ∨ n=1 ∨ n=2 ∨ n=3 ∨ n=4 ∨ n=5 ∨ n=6 := by omega\n  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl\n'
 for n in range(7):short+=f'  · exact short{n}_checked\n'
 short+=f'\n#print axioms short_closed\nend {NS}\n'

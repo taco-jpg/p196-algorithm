@@ -23,12 +23,12 @@ def source (m : Nat) : List Nat :=
 private theorem no_front (p : List Nat) :
     noPred2 (11 :: 11 :: p) 0 0 =
       (noPred2 p 1 1).map (fun s => 5 :: 15 :: s) := by
-  simp [noPred2, noOK, noCandidate, List.map_map, Function.comp_def]
+  simp [noPred2, noOK, noCandidate, Nat.blt, Nat.ble, Nat.beq, List.map_map, Function.comp_def]
 
 private theorem no_zero (p : List Nat) :
     noPred2 (0 :: p) 1 1 =
       (noPred2 p 1 1).map (fun s => 9 :: s) := by
-  simp [noPred2, noOK, noCandidate]
+  simp [noPred2, noOK, noCandidate, Nat.blt, Nat.ble, Nat.beq]
 
 private theorem no_run (m : Nat) (p : List Nat) :
     noPred2 (List.replicate m 0 ++ p) 1 1 =
@@ -112,3 +112,4 @@ theorem compatible (m : Nat) (s : List Nat) :
 #print axioms compatible
 
 end Direct196Overflow.ZeroGapB
+
