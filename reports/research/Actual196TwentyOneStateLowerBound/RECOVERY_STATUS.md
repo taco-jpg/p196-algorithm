@@ -1,3 +1,5 @@
 # Compact twenty-one-state proof recovery
 
+Current status: the [canonical verification receipt](verification.json) completes the eight-module, 24-endpoint package described in the [result overview](README.md). The paragraph below records the earlier executor outage. Its pending wording remains historical. The original negative manifest keeps the pre-repair source identities; the checkpoint gate checks the changed Negatives source at the exact preserved Git snapshot `ac6c154bdc8d5c9a4dafc08ffba9e34579f28476`, without treating that snapshot as a compile receipt.
+
 P196 unresolved. Local executor offline during Coverage compilation; the independently reviewed compact contradiction is still pending Lean verification. Preserve exact certificate171f1b318f51d2040f92f56d85f51c9a87949aeafdc96abd5a7c7f6f03061d12 and saved input in35928a26f15e4ba6f9368d2785b8ec28d20620eb. Recover without new trajectories or SAT. Require canonical build, official kernel replay and axiom audits before main publication.

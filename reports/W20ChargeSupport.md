@@ -2,6 +2,8 @@
 
 Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 7672a15e0cf938f42ab035e22fa623b770ed004a. P196 remains unresolved.
 
+Current follow-up: the physical binder and frozen finite application described below as separate work are now verified in [W20JointChargeSupport](W20JointChargeSupport.md) and [W20Row239Certificate](W20Row239Certificate.md). Their exact clock-zero/frozen-domain premises remain separate from this standalone row-support theorem. The [downstream extension](W20Row239Downstream.md) now also certifies the seven additional deletions under the same original frozen-domain premises, completing that conditional 17-deletion interpretation. It does not assert applicability to a later incompatible cursor.
+
 The concrete ordered transition carries prefix residue r to (r+q)%11 at even coefficient positions and (r+10*q)%11 at odd positions. Both start residue0 and the actual complete-row charge are retained. The supplied row follows one common sequence of prefix residues; the inherited forward/backward support therefore retains all of its coefficients.
 
 ChargeSupport.coefficient_path, coefficient_boundaries_survive and coefficient_value_survives state this for any supplied complete row and domains containing its actual values. caps_charge_boundaries_survive and caps_coefficient_value_survives bind the result to the exact original capsB, actual independent row t<240, original coefficient order, and width-parity charge. Four public prefix facts expose the same proof for a later joint carry/charge consumer.

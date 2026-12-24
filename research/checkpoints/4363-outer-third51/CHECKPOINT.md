@@ -1,3 +1,7 @@
+# Current checkpoint status
+
+The [combined canonical receipt](../../../reports/research/W20ScalarT240OuterThird51/verification.json) completes both modules and both endpoint audits. The [result map](../../../reports/W20ScalarT240OuterThird51.md) identifies the canonical finite lemma and actual-cap consumer. The pending prose below is the retained intake history. The diagnostic path-count sequence remains computational evidence; it is distinct from the formally checked final exclusion.
+
 FINITE ACCEPTED:1c163053/run51563529008/receipt6264acc4/key2ef4ae65. Actualconsumer5b28f663 stagedunchanged for combinedgate. Currentmain0409 preserved. Remainingactualcaps compile/replay/audit, then expectedhead mainpublication and494839 handoff.
 
 # Outer-third51 checkpoint
