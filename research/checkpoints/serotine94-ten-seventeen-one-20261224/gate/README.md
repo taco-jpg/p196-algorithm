@@ -1,81 +1,40 @@
-# R94 independent two-target checkpoint gate
+# R94 final four checkpoint modules: exact fifteen-endpoint gate
 
-This packet verifies exactly two new checkpoint modules and seven public statements:
+This finite gate compiles four new excluded checkpoint sources in topological order, replays each resulting object with the pinned official checker, and elaborates fifteen explicit imported proposition/axiom examples. It imports twenty-three already accepted project modules without recompiling or replaying them. P196 remains unresolved.
 
-| Target | Source blob | Explicit audit blob | Endpoints |
+| New target | Source blob | Exact audit blob | Endpoints |
 | --- | --- | --- | ---: |
-| P196.Direct196Nongrowth.TenSeventeenOneFourColumnCoupling | 1b06099f99be25daf2ceef117f2c24eeabb32c67 | 6aab1ea58cf3da22858a13ed66f407a5c7838bf3 | 3 |
-| P196.Direct196Nongrowth.TenSeventeenOneFutureFourth | 62e54d1c3c58bd38ca24316c6a1fa0e77d89a615 | bccfafca3424af46883076d65bf0bd2230113021 | 4 |
+| P196.Direct196Nongrowth.TenSeventeenOneHistory | 683c7bf11694d9c07ea4c2e826386f7ccb0ba7e3 | 66860a98f695a7e3a2c949c88a29d76f5a58ae6a | 4 |
+| P196.Direct196Nongrowth.TenSeventeenOneSixStepHistory | 824a594d9e9a46ac731ca0eb471d276ac07c00ca | 6210b2e7a72b9f2436a110c419376ea0034540c6 | 3 |
+| P196.Direct196Nongrowth.TenSeventeenOneFullClock | 2389188157443d8c2aaf3f3120b29252b40c9c95 | 5278202174cecb21e55bdee48ce591e34dc589da | 3 |
+| P196.Direct196Nongrowth.TenSeventeenOneFuture1000Exclusion | 695d46e5dccae1d38172b9719a80c57dcfada9c7 | ca1599168577bbcefaff9de1df06fd0cd4304f58 | 5 |
 
-The source and explicit proposition audits remain at their existing checkpoint paths. They are not activated under lean/P196, and target-registry.json is checkpoint metadata rather than an active registry shard. The four later History/SixStep/FullClock/Joined modules remain separate pending descriptors and do not execute here.
+## Accepted inputs and provenance
 
-## Honest verification scope
+The comparison base and candidate parent are 68739cdd95e8408be69e80db58940b61aaa5a03a. Its actual run 51672057855 compiled and accepted Coupling and FutureFourth, with seven exact imported audits. Those sources and objects are now dependencies, never new native targets. Their source commits, module acceptances, raw successful stage receipts, compiler/checker identities, dependency postcheck, exact source/object/audit hashes, and complete split archive are bound in dependency-carriers.json.
 
-Live AGENTS.md was read at both main and the current candidate; its exact blob is 08af4a0f492127612e865341a43a1f9a8dc9037f, SHA256 3791cfaa15295d0f3c3e833bb7d5cb3a8ee147ef45a1f1760ef84fa773d0ed0b. It requires canonical verification before active source integration. This packet preserves that distinction:
+Seventeen imports have genuine original canonical reports, existing object bytes, existing traces and accepted module keys. These are the thirteen imports already restored by the successful pair gate, plus Core, AncestralInverse, AncestralExtension and IncomingPredecessorPrefix. Their original keys are recomputed from the unchanged toolchain text, original object and original trace. Traces are preserved separately as original evidence and never placed in the direct object overlay.
 
-- Successful strict compilation, same-object official kernel replay, and exact imported type/axiom audits establish only the stated TARGET_ONLY checkpoint results.
-- No canonical command is run, and no unchanged-tree canonical success is attributed to these targets.
-- Active integration remains BLOCKED_SEPARATE_GATE_REQUIRED. The active Lean tree and repository verification policy must remain unchanged against base 7892c7476e64844bab9777ccea86995bd81ac748.
-- P196 remains unresolved.
+Six imports have original direct-compiler provenance: Branch1279 Scalar/PhysicalTransport/Consumer, TwoNongrowthAncestry, and the accepted Coupling/FutureFourth pair. Their original trace and canonical key fields remain null. The controller validates the original raw compile/replay/audit records, recorded logs, actual accepted source/object identities, official runtime/checker provenance and endpoint axiom sets. It preserves their actual original receipts. Scalar's successful original compile/replay run differs from its final successful imported-audit run; both origins remain recorded. TwoNongrowthAncestry's original imported audit was #check plus #print axioms, not explicit expected-type examples; this exact limitation is retained. The new fifteen endpoint audits all use explicit intended propositions.
 
-The accepted Core/Ancestral results already belong to that base and are not recompiled, replayed, or re-audited by this gate.
+The Branch1279 intake is 4d65d8812fd7cc29716df82fc9b5292d397da7e9. The Ancestry intake is 3b22e18c43f949d8d25e7f958776d61094aceaf8, whose sole correction to retained20e110 is labelling the original37e carrier tar.gz. The already successful original13 archive descriptor is unchanged. No accepted dependency is reconstructed or re-proved.
 
-## Original accepted import closure
+## Pre-native import contract
 
-The exact reachable closure contains 13 project modules: the original17 closure of 12 modules, plus PrefixObstruction. Original17's 12 modules are Basic, Profiles, NineRuns, Incoming1000Prefix, Incoming1000NineBoundary, FullWordPath, IncomingNineParity, Incoming1000MaximalNine, Foundations.LychrelDigitSums, Agent3TwoHistory.InverseFibers, Agent3PrefixContraction.PathCounts, and Agent3TwoHistory.WordBridge.
+Every archive and part has an exact SHA256 and byte-count binding. The original17 nested archive and legacy object/trace member sizes are measured from the genuine archive before native work, with their pre-existing hashes fixed. Safe archive indexing rejects ambiguous paths, links, duplicate members and oversized entries. The controller parses the actual selected source imports and requires exactly the supplied reachable twenty-three-module closure. Any missing or contradictory byte/provenance binding fails before installation or native proof stages.
 
-The source graph and normalized original bindings are preserved in r17-original-intake.json, Git blob 5750cbf7bfe23fe57b9042a2a57e2940ac259a90, 49049 bytes, SHA256 c89bd4b6c38e0f80e028aff4520d82e6fde86f54962ad39e24d7f795e1b3cbb7. The controller derives the closure again from the exact archived source bytes before any native command and rejects missing, unknown, conflicting, or unreachable supplied modules.
+All accepted source and object bytes share one isolated source root and one object root. LEAN_PATH contains that complete object root followed by the official checker library; no project Lake build is invoked. The new source path and --root agree with the full module name. Every imported audit has its own explicit --root. New targets are ordered History, SixStepHistory, FullClock, Future1000Exclusion. Completed earlier target objects are checked unchanged before later target stages, in addition to all twenty-three accepted dependencies.
 
-The original17 carrier is commit 81647318e492c0746a16ef19b479d9db14fa73b0. Its existing Git parts are reused without binary regeneration:
+## Native verification and exact scope
 
-- 1ee15c9bde92a8f7453c75b6685eab0a2039c0cb, 8388606 bytes.
-- 9722d6c7c13de1f3f54e8b92be7b65f3bc788ee0, 8035122 bytes.
-- Concatenated ZIP: 16423728 bytes, SHA256 73d9c459edfeeadc4026b168752ceab4b3977fd04ae4a963a64b8ee6fa201195.
-- Exact nested original import ZIP member: _temp/r17-original-dependency-products.zip, SHA256 24e72596779214321189defd69b7ae16218827e3392c95df6b0c868e909e142e.
+The runtime is official Lean4.19.0, release commit6caaee842e94, with exact archive/compiler/shared-library hashes retained from the successful earlier gate. The checker is official leanprover/lean4checker at e11f65c651edd58d68ba260015d2bfde5102cd7f. Only this external checker tooling is built. Every proof stage uses one CPU, -j1, Elab.async false, strict warnings and autoImplicit false, an8GiB address-space cap,64MiB stack and1200-second CPU/wall caps. No unsupported max_memory flag is used.
 
-The actual original17 canonical report is blob 1d3b98bed40ee3c696c539eb601dd2047d318e40, 839216 bytes, SHA256 22e58da6571941c93e2f79726380e69b8dd685cad2fa512266742141aedd2a4b, source commit e0096b70c0e685f263d8a7d10e40cf19460fb16d. Its eight selected adjacency module keys were checked against the normalized bindings.
+For each new target: strict direct compilation creates one fresh object; official kernel replay reads that object unchanged; the explicit imported audit elaborates every intended public type and prints its dependency axioms. Only propext, Classical.choice and Quot.sound are allowed. A per-module acceptance is written only after all three stages pass. Global acceptance requires all four modules and fifteen endpoints. Failure preserves successful earlier target objects and their actual receipts for later reuse, without manufacturing acceptance for unexecuted stages.
 
-The four older imports use original full report fe957dc781a172e73ced728f21e2f10a62d5a337, SHA256 8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d, source 92af573a93dc23479019fd189ca711318fb086a1. All four source hashes and accepted keys were checked against that report.
+This is TARGET_ONLY verification of excluded checkpoint sources. Live AGENTS.md is pinned to08af4a0f492127612e865341a43a1f9a8dc9037f. The active lean/ tree, canonical verifier, ordinary verification workflow and source-policy parser must stay unchanged against68739. The checkpoint registry is separate from the active registry. No unchanged-tree canonical verifier run is claimed to verify these new targets. Active source integration remains BLOCKED_SEPARATE_GATE_REQUIRED until a separate policy-compliant canonical integration is possible.
 
-Foundation and Prefix are restored from the exact original92 carrier 1f70556031ef5f7113c9a85e8c8b6829f9af1c4f: 5577941 bytes, SHA256 2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8, evidence commit 37e939127d4b814595dfe62a9826050ade0133ec. The duplicate Foundation source, object, trace, and accepted key agree with original17.
+## Complete actual evidence
 
-Some original17 object/trace byte counts are explicitly null before archive indexing. Their original hashes, original accepted keys, whole archive hashes, and exact member paths are already pinned. The data-only restore stage measures the real member sizes, checks ZIP CRCs and all content hashes, recomputes each ORIGINAL accepted key from the original object plus original trace, and saves the complete actual binding table BEFORE any checker build or proof process. A missing or inconsistent member stops the gate. No length, object, trace, or acceptance key is guessed.
+The already successful publisher56a7a6f0bf78024c5631e3cc29e629c888c52428 is reused byte-for-byte on the same finite branch. It preserves the actual source/object/trace/receipt/log/control bytes after success or failure, exact file hashes, original input provenance and directly readable acceptance/failure records. Only duplicate official-checker executable bytes are omitted, with the original identity/build receipts retained and the omission explicitly recorded. Archives use exact4MiB chunks when required; no original archive is silently replaced by a reconstructed proof.
 
-## Direct-object execution
-
-The controller uses the already demonstrated original89 direct-object method. All accepted source and object bytes are restored into one isolated workspace under RUNNER_TEMP/r94-evidence/target-work. Original traces are retained separately as original-trace-evidence solely to validate their old canonical accepted keys. They are not installed into the object search root.
-
-For every native proof process:
-
-    LEAN_PATH=<isolated objects>:<official checker library>
-
-The source root contains the exact accepted sources and the two exact target sources. The object root initially contains only accepted original objects. No project Lake build is invoked and no accepted dependency is reconstructed or replayed. The only Lake build compiles the pinned official lean4checker tool in its own checkout.
-
-The official Lean 4.19 release, compiler/shared-library hashes, and checker commit e11f65c651edd58d68ba260015d2bfde5102cd7f are pinned. Proof stages use one-CPU affinity, -j1, 8 GiB address space, 64 MiB stack, and a 1200-second stage bound. Strict Lean options are warningAsError=true, autoImplicit=false, and Elab.async=false. No unsupported -M flag is used.
-
-For each selected target, the controller:
-
-1. Compiles only that target with an explicit --root for its actual source directory.
-2. Captures its actual object hash and runs the official checker on that exact object.
-3. Rechecks that the source, object, and all accepted imports stayed unchanged.
-4. Compiles the exact pre-existing imported proposition audit with an explicit --root for the actual audit directory.
-5. Requires exactly the intended endpoint axiom reports, allowing only propext, Classical.choice, and Quot.sound.
-6. Writes a separate per-target acceptance receipt binding original dependency provenance, actual commands/logs, source/object hashes, checker identity, and the imported audit.
-
-The first target has three exact proposition examples; the second has four. Their public names and module mappings are fixed by both the manifest and excluded target registry. A completed target receipt survives a later target failure. Global acceptance requires both targets and all seven endpoint audits.
-
-The direct compiler does not produce a Lake trace or canonical replay-cache key for a new target. These fields remain explicitly null. No replay ledger is invented. Later checkpoint gates can consume the accepted source/object plus actual official-checker and imported-audit receipts directly.
-
-## Evidence publication
-
-The same previously tested finite publisher, blob 56a7a6f0bf78024c5631e3cc29e629c888c52428, is reused byte-for-byte. Its inherited historical control files remain present and pinned for compatibility; they are not executed by this gate. All current sources, objects, original traces, original reports, actual stage logs, complete selected import bindings, new control files, and partial/full receipts are preserved in the current evidence archive.
-
-The publisher still requires the executing source commit to be the exact tip of research/serotine94-ten-seventeen-one-verify-20261224. It creates only an evidence descendant commit, uses force=false, and never changes main. It retains bounded exact-byte chunking and bounded HTTP error bodies. Evidence paths are outside workflow triggers.
-
-Only a redundant official-checker executable copy is omitted; its actual size/hash, source pin, identity receipt, and build log remain recorded. No mathematical file is omitted. If accepted dependency bytes change, the collection stage invalidates new target acceptance receipts.
-
-This is a prepared control packet until the parent activates it and actual native stages succeed. Source review and archive metadata binding are not a claim that the seven new statements have already compiled.
-
-## Failed first pair attempt and source-only repair
-
-Actual run 51671093366 failed while compiling Coupling at the private b_to_c_fourth lemma. No target object was accepted; no target replay or imported audit ran, and FutureFourth was unreached. Complete failure evidence is retained at a3088e429fc0d947c4fe9405b5510688bca835c3. The repaired Coupling source is 1b06099f99be25daf2ceef117f2c24eeabb32c67 (14374 bytes, SHA256 b29db3a8586c4958ea63fc626358329d23c21b4a180ca42a011baba8a3830dd9). Only the private carry calculation changes; the three public statements and their explicit audits remain unchanged. The controller, original13 dependency intake, seven endpoint registry, publisher and comparison base7892 are byte-for-byte unchanged. Parent candidate ancestry must retain a3088; the next run is a new attempt of previously unaccepted targets.
+Publication requires the branch tip to equal the exact running GITHUB_SHA, creates a normal child commit, and updates only the finite branch without force. Evidence paths do not trigger the workflow and the publication commit includes[skip ci]. The workflow conclusion remains failure unless mathematical acceptance, unchanged imports, collection and persistence all pass. This preparation performs no native proof process, ref update or workflow launch; the parent reviews and activates the candidate.

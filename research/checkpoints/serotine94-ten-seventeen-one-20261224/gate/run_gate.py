@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checkpoint-only two-module gate; reuse exact accepted imports without a Lake build."""
+"""Checkpoint-only four-module gate; reuse exact accepted imports without a Lake build."""
 import argparse, hashlib, importlib.util, io, json, os, pathlib, re, resource, shutil, signal, stat, subprocess, tarfile, time, zipfile
 ROOT=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 HERE=pathlib.Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ AUDITS=WORK/"audits"
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST=json.loads((HERE/"gate_manifest.json").read_text())
 DEPS=json.loads((HERE/"dependency-carriers.json").read_text())
-TARGETS=["P196.Direct196Nongrowth.TenSeventeenOneFourColumnCoupling","P196.Direct196Nongrowth.TenSeventeenOneFutureFourth"]
+TARGETS=["P196.Direct196Nongrowth.TenSeventeenOneHistory","P196.Direct196Nongrowth.TenSeventeenOneSixStepHistory","P196.Direct196Nongrowth.TenSeventeenOneFullClock","P196.Direct196Nongrowth.TenSeventeenOneFuture1000Exclusion"]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -44,7 +44,7 @@ def source_parser():
     return module
 def active_tree_unchanged():
     base=MANIFEST["base_commit"]
-    assert base==os.environ["BASE_COMMIT"]=="7892c7476e64844bab9777ccea86995bd81ac748"
+    assert base==os.environ["BASE_COMMIT"]=="68739cdd95e8408be69e80db58940b61aaa5a03a"
     changed=subprocess.check_output(["git","diff","--name-only","--no-renames",base,"--","lean"],cwd=ROOT,text=True)
     assert not changed.strip(),"TARGET_ONLY gate cannot change the active Lean tree"
     assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","--","lean"],cwd=ROOT,text=True).strip()
@@ -58,7 +58,7 @@ def preflight():
     assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()==os.environ["GITHUB_SHA"]
     assert MANIFEST["verification_scope"]=="TARGET_ONLY"
     assert [r["module"] for r in MANIFEST["targets"]]==TARGETS
-    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==7
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==15
     registry=json.loads((HERE/"target-registry.json").read_text())
     assert registry["verification_scope"]=="TARGET_ONLY" and registry["active_registry_modified"] is False
     assert registry["modules"]==TARGETS and registry["roots"]==TARGETS
@@ -72,11 +72,22 @@ def preflight():
     active_tree_unchanged()
     assert DEPS["status"]=="READY_EXACT_ACCEPTED_INPUTS" and DEPS["modules"] and DEPS["archives"] and DEPS["reports"],"LAUNCH_BLOCKED: accepted import bindings are incomplete"
     modules={r["module"]:r for r in DEPS["modules"]}
-    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==13 and not set(TARGETS)&set(modules)
+    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==23 and not set(TARGETS)&set(modules)
     assert DEPS["requested_roots"]==sorted({m for r in MANIFEST["targets"] for m in r["imports"] if m not in TARGETS})
+    assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==17
+    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==6
     for row in modules.values():
-        assert row["source"] and row["object"] and row["trace"] and row["replay_key"] and row["report_id"],"LAUNCH_BLOCKED: missing original accepted source/object/trace/report"
-        assert re.fullmatch(r"[0-9a-f]{64}",row["replay_key"])
+        assert row["source"] and row["object"],"LAUNCH_BLOCKED: missing accepted source/object"
+        if row["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT":
+            assert row["trace"] and row["replay_key"] and row["report_id"],"LAUNCH_BLOCKED: missing original canonical binding"
+            assert re.fullmatch(r"[0-9a-f]{64}",row["replay_key"])
+        else:
+            assert row["trace"] is None and row["replay_key"] is None
+            assert row.get("raw_provenance"),"LAUNCH_BLOCKED: missing original raw receipt"
+    seen=set(modules)
+    for row in MANIFEST["targets"]:
+        assert set(row["imports"])<=seen,"New target order must be topological"
+        seen.add(row["module"])
     parser=source_parser()
     for row in MANIFEST["targets"]:
         assert not (ROOT/"lean"/(row["module"].replace(".","/")+".lean")).exists(),"Target must remain excluded checkpoint source"
@@ -93,7 +104,7 @@ def preflight():
     assert not WORK.exists(),"Fresh isolated object overlay required"
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":7,"canonical_active_tree_changed":False,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":15,"canonical_active_tree_changed":False,
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def archive_index(ident):
     if ident in ARCHIVES: return ARCHIVES[ident]
@@ -158,8 +169,138 @@ def accepted_report(row):
     for name in ["rules","build","kernel_replay","axioms"]: assert report["phases"][name]["status"]=="passed"
     assert not report["phases"]["kernel_replay"]["errors"]
     return report
+def original_bytes(pin):
+    data,actual=read_member(pin)
+    path=OUT/"original-raw-evidence"/str(relative(pin["archive_id"]))/relative(actual["member"])
+    path.parent.mkdir(parents=True,exist_ok=True)
+    if path.exists(): assert path.read_bytes()==data
+    else: path.write_bytes(data)
+    return data
+def original_stage(binding):
+    record=json.loads(original_bytes(binding["receipt"]))
+    assert record["returncode"]==0,"Original stage was not successful"
+    if "status" in record: assert record["status"] in {"passed","PASSED"}
+    if "log" in binding:
+        payload=original_bytes(binding["log"])
+        assert record["log_sha256"]==sha(payload) and record["log_bytes"]==len(payload)
+        output=payload.decode("utf-8")
+    else:
+        outputs={}
+        for name in ["stdout","stderr"]:
+            data=original_bytes(binding[name]);outputs[name]=data.decode("utf-8")
+            if name in record: match(data,record[name],"original stage "+name)
+            else: assert record[name+"_sha256"]==sha(data)
+        output=outputs["stdout"]+outputs["stderr"]
+    return record,output
+def check_raw_runtime(pin,kind):
+    data=json.loads(original_bytes(pin))
+    if kind=="branch89":
+        assert data["checker_commit"]==CHECKER_COMMIT
+        lean=[v for k,v in data["files"].items() if k.endswith("/bin/lean")]
+        assert lean==[MANIFEST["runtime"]["compiler_sha256"]]
+        checker=[v for k,v in data["files"].items() if k.endswith("/bin/lean4checker")]
+        assert checker==["4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"]
+    elif kind=="ancestry69":
+        assert data["checker_source_commit"]==CHECKER_COMMIT and data["toolchain"]==TOOLCHAIN
+        assert data["lean_binary_sha256"]==MANIFEST["runtime"]["compiler_sha256"]
+        assert data["checker_binary_sha256"]=="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        assert data["local_runtime_identity_substituted"] is False
+    elif kind=="pair94":
+        assert data["source_commit"]==CHECKER_COMMIT and data["toolchain"]==TOOLCHAIN
+        assert re.fullmatch(r"[0-9a-f]{64}",data["executable_sha256"])
+    else: raise AssertionError("Unknown original raw receipt kind")
+    return data
+def original_raw_binding(row,source,object_data):
+    raw=row["raw_provenance"];kind=raw["kind"];module=row["module"]
+    intake_pin=next(x for x in DEPS["raw_intakes"] if x["id"]==raw["intake_id"])
+    intake_data=(ROOT/relative(intake_pin["path"])).read_bytes()
+    match(intake_data,intake_pin,"original raw intake")
+    intake=json.loads(intake_data)
+    assert kind in {"branch89","ancestry69","pair94"}
+    summary=json.loads(original_bytes(raw["summary"]))
+    assert summary["source_commit"]==raw["source_commit"]
+    runtime_record=check_raw_runtime(raw["runtime"],kind)
+    if kind=="branch89":
+        assert summary["status"]=="PASSED_TARGET_ONLY" and summary["scope"]=="TARGET_ONLY"
+        records=[r for r in summary["targets"] if r["module"]==module]
+        assert len(records)==1;accepted=records[0]
+        assert accepted["status"]=="PASSED"
+        assert accepted["source_sha256"]==sha(source) and accepted["object_sha256"]==sha(object_data)
+        expected=accepted["axioms"]
+    elif kind=="ancestry69":
+        assert summary["status"]=="THREE_MODULES_ELEVEN_ENDPOINTS_STRICT_PASS"
+        assert summary["toolchain"]==TOOLCHAIN and summary["runtime"]==runtime_record
+        records=[r for r in summary["targets"] if r["module"]==module]
+        assert len(records)==1;accepted=records[0]
+        assert accepted["status"]=="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_AUDIT_PASS"
+        assert accepted["source_sha256"]==sha(source) and accepted["object_sha256"]==sha(object_data)
+        expected=raw["observed_axioms"]
+    else:
+        accepted=summary
+        assert intake["status"]=="passed" and intake["verification_scope"]=="TARGET_ONLY"
+        assert [x for x in intake["modules"] if x["module"]==module]==[accepted]
+        compiler_runtime=json.loads(original_bytes(raw["compiler_runtime"]))
+        assert compiler_runtime["files"]["bin/lean"]==MANIFEST["runtime"]["compiler_sha256"]
+        assert compiler_runtime["files"]["lib/lean/libleanshared.so"]==MANIFEST["runtime"]["libleanshared_sha256"]
+        assert accepted["status"]=="passed" and accepted["verification_scope"]=="TARGET_ONLY"
+        assert accepted["module"]==module and accepted["same_object_preserved"] is True
+        assert accepted["official_checker"]==runtime_record
+        match(source,accepted["source"],module+" accepted source")
+        match(object_data,accepted["object"],module+" accepted object")
+        assert accepted["target_lake_trace"] is None and accepted["canonical_accepted_module_key"] is None
+        postcheck=json.loads(original_bytes(raw["postcheck"]))
+        assert postcheck["status"]=="passed" and postcheck["canonical_active_tree_changed"] is False
+        expected=accepted["observed_axioms"]
+    records={};outputs={}
+    for name in ["compile","replay","audit"]:
+        records[name],outputs[name]=original_stage(raw["stages"][name])
+    assert set(expected)==set(raw["endpoints"]) and expected==raw["observed_axioms"]
+    module_file=module.replace(".","/")
+    compile_command=records["compile"]["command"]
+    assert pathlib.PurePosixPath(compile_command[0]).name=="lean"
+    assert "-DwarningAsError=true" in compile_command and "-j1" in compile_command
+    assert compile_command[-1].endswith(module_file+".lean")
+    assert "-o" in compile_command
+    assert compile_command[compile_command.index("-o")+1].endswith(module_file+".olean")
+    replay_command=records["replay"]["command"]
+    assert pathlib.PurePosixPath(replay_command[0]).name=="lean4checker" and replay_command[-1]==module
+    audit_command=records["audit"]["command"]
+    assert pathlib.PurePosixPath(audit_command[0]).name=="lean"
+    assert "-DwarningAsError=true" in audit_command and "-j1" in audit_command
+    assert records["compile"]["cwd"]==records["replay"]["cwd"]==records["audit"]["cwd"]
+    if kind in {"branch89","ancestry69"}:
+        assert outputs["replay"].strip()=="replaying "+module
+    if kind=="ancestry69":
+        assert accepted["stages"]==[records[name] for name in ["compile","replay","audit"]]
+        for name,record in records.items():
+            assert record["object_sha256"]==sha(object_data) and record["object_bytes"]==len(object_data)
+            if name!="compile": assert record["input_object_sha256"]==sha(object_data)
+    if kind=="pair94":
+        for stage in raw["stages"].values():
+            for pin in stage.values():
+                name=pathlib.PurePosixPath(pin["member"]).name
+                assert accepted["actual_stage_receipts"][name]=={"bytes":pin["bytes"],"sha256":pin["sha256"]}
+    audit_source=original_bytes(raw["audit_source"]).decode("utf-8")
+    assert source_parser().imports(audit_source)==[module]
+    assert re.findall(r"(?m)^#print axioms\s+([\w.]+)\s*$",audit_source)==raw["endpoints"]
+    if raw["audit_kind"]=="IMPORTED_EXPECTED_TYPES_AND_AXIOMS":
+        assert len(re.findall(r"(?m)^example\b",audit_source))==len(raw["endpoints"])
+    else:
+        assert raw["audit_kind"]=="IMPORTED_CHECK_AND_AXIOMS"
+        assert len(re.findall(r"(?m)^#check\s+",audit_source))==len(raw["endpoints"])
+        assert not re.search(r"(?m)^example\b",audit_source)
+    assert audit_axioms(outputs["audit"],raw["endpoints"])==expected
+    for pin in raw.get("supporting_files",[]): original_bytes(pin)
+    return {"kind":kind,"source_commit":raw["source_commit"],"run_id":raw["run_id"],
+      "original_origin":raw.get("original_origin"),"summary":raw["summary"],"runtime":raw["runtime"],
+      "stages":raw["stages"],"audit_source":raw["audit_source"],"audit_kind":raw["audit_kind"],
+      "endpoints":raw["endpoints"],"observed_axioms":expected,"source_recompiled":False,"object_replayed":False}
+
 def restore():
     reports={r["id"]:accepted_report(r) for r in DEPS["reports"]}
+    for pin in DEPS["raw_intakes"]:
+        raw=(ROOT/relative(pin["path"])).read_bytes();match(raw,pin,"original raw intake "+pin["id"])
+        dest=OUT/"original-raw-intakes"/(pin["id"]+".json");dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(raw)
     parser=source_parser();bindings={r["module"]:r for r in DEPS["modules"]}
     requested=set(DEPS["requested_roots"]);selected={};pending=sorted(requested)
     payloads={};provenance={};external=set()
@@ -170,14 +311,20 @@ def restore():
         row=bindings[module]
         source,source_pin=read_member(row["source"])
         object_data,object_pin=read_member(row["object"])
-        trace,trace_pin=read_member(row["trace"])
-        report=reports[row["report_id"]]
-        assert report["source_modules_sha256"][module]==sha(source)
-        assert report["phases"]["kernel_replay"]["accepted_module_keys"][module]==row["replay_key"]
-        digest=hashlib.sha256(TOOLCHAIN.encode()+object_data+trace).hexdigest()
-        assert digest==row["replay_key"],module+" original accepted key mismatch"
+        trace=None;trace_pin=None;digest=None;raw_receipt=None
+        if row["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT":
+            trace,trace_pin=read_member(row["trace"])
+            report=reports[row["report_id"]]
+            assert report["source_modules_sha256"][module]==sha(source)
+            assert report["phases"]["kernel_replay"]["accepted_module_keys"][module]==row["replay_key"]
+            digest=hashlib.sha256(TOOLCHAIN.encode()+object_data+trace).hexdigest()
+            assert digest==row["replay_key"],module+" original accepted key mismatch"
+        else:
+            assert row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"
+            assert row["trace"] is None and row["replay_key"] is None
+            raw_receipt=original_raw_binding(row,source,object_data)
         imports=parser.imports(source.decode("utf-8"))
-        if row.get("direct_imports") is not None: assert imports==row["direct_imports"],module
+        assert imports==row["direct_imports"],module
         for dep in imports:
             if dep.startswith("P196."):
                 assert dep not in TARGETS,"An accepted import cannot depend on a new target"
@@ -188,15 +335,16 @@ def restore():
                 external.add(dep)
         selected[module]=row;payloads[module]=(source,object_data,trace)
         provenance[module]={"source":source_pin,"object":object_pin,"original_trace":trace_pin,
-          "direct_imports":imports,"original_report_id":row["report_id"],"original_accepted_key":digest,
-          "acceptance_kind":"ORIGINAL_CANONICAL_RECEIPT_REUSED","source_recompiled":False,"object_replayed":False}
+          "direct_imports":imports,"original_report_id":row.get("report_id"),"original_accepted_key":digest,
+          "acceptance_kind":row["acceptance_kind"],"original_raw_receipt":raw_receipt,
+          "source_recompiled":False,"object_replayed":False}
     assert set(selected)==set(bindings),"Only the exact reachable accepted closure may be supplied"
     save("selected-dependency-intake.json",{"status":"EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE","requested_roots":sorted(requested),
       "selected_modules":sorted(selected),"module_bindings":provenance,"toolchain_imports":sorted(external),
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"replay_ledger_written":False})
     for module,(source,object_data,trace) in payloads.items():
-        paths=[(module_path(SOURCES,module,".lean"),source),(module_path(OBJECTS,module,".olean"),object_data),
-          (module_path(OUT/"original-trace-evidence",module,".trace"),trace)]
+        paths=[(module_path(SOURCES,module,".lean"),source),(module_path(OBJECTS,module,".olean"),object_data)]
+        if trace is not None: paths.append((module_path(OUT/"original-trace-evidence",module,".trace"),trace))
         for path,data in paths:
             assert not path.exists(),str(path);path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
     for row in DEPS["reports"]:
@@ -213,9 +361,22 @@ def check_dependencies():
     intake=json.loads((OUT/"selected-dependency-intake.json").read_text())
     assert intake["status"]=="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"
     for module,row in intake["module_bindings"].items():
-        for root,suffix,label in [(SOURCES,".lean","source"),(OBJECTS,".olean","object"),(OUT/"original-trace-evidence",".trace","original_trace")]:
+        paths=[(SOURCES,".lean","source"),(OBJECTS,".olean","object")]
+        if row["original_trace"] is not None: paths.append((OUT/"original-trace-evidence",".trace","original_trace"))
+        else:
+            assert row["original_accepted_key"] is None and row["original_raw_receipt"] is not None
+            assert not module_path(OUT/"original-trace-evidence",module,".trace").exists()
+        for root,suffix,label in paths:
             path=module_path(root,module,suffix);assert path.is_file() and not path.is_symlink()
             match(path.read_bytes(),row[label],module+" "+label)
+    for target in MANIFEST["targets"]:
+        path=OUT/("acceptance-"+target["name"]+".json")
+        if path.exists():
+            accepted=json.loads(path.read_text())
+            assert accepted["status"]=="passed" and accepted["source_commit"]==os.environ["GITHUB_SHA"]
+            assert accepted["module"]==target["module"] and accepted["same_object_preserved"] is True
+            match(module_path(SOURCES,target["module"],".lean").read_bytes(),accepted["source"],target["module"]+" prior target source")
+            match(module_path(OBJECTS,target["module"],".olean").read_bytes(),accepted["object"],target["module"]+" prior target object")
     assert not any(OBJECTS.rglob("*.trace")),"No Lake trace may be synthesized in the isolated object overlay"
     return intake
 def run(name,cmd,cwd=ROOT,timeout=1200,environment=None):
@@ -338,16 +499,17 @@ def verify():
           "canonical_accepted_module_key":None,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0}
         save("acceptance-"+name+".json",result);accepted.append(result)
     active_tree_unchanged();check_dependencies()
-    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==7
+    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==15
     save("acceptance.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":7,
-      "fresh_target_compilations":2,"fresh_target_official_replays":2,"explicit_imported_type_audits":7,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":15,
+      "fresh_target_compilations":4,"fresh_target_official_replays":4,"explicit_imported_type_audits":15,
       "canonical_verifier_invoked":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def collect():
     controls=[HERE/"run_gate.py",HERE/"persist.py",HERE/"gate_manifest.json",HERE/"dependency-carriers.json",HERE/"target-registry.json",HERE/"r17-original-intake.json",
       ROOT/"AGENTS.md",ROOT/"tools/lean_source.py",ROOT/"tools/verify.py",
       ROOT/".github/workflows/serotine94-ten-seventeen-one.yml"]
+    controls.extend(ROOT/relative(row["path"]) for row in DEPS["raw_intakes"])
     controls.extend(ROOT/relative(row[label]["path"]) for row in MANIFEST["targets"] for label in ["source","audit"])
     for path in controls:
         if path.is_file() and not path.is_symlink():
