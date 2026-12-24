@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finite prior11 gate: two accepted imports, two new modules, four endpoints."""
+"""Finite prior11 continuation: three accepted imports, two new modules, four endpoints."""
 import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time
 from pathlib import Path,PurePosixPath
 SOURCE_COMMIT=os.environ["GITHUB_SHA"]
@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.PriorElevenFirstHitCounterexample","source":"research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/PriorElevenFirstHitCounterexample.lean.txt","sha256":"85c828eb35d16f5676bf7a698fdae385120281256e1f3415ca614035ff930007","bytes":5336,"audit":{"path":"audits/PriorElevenFirstHitCounterexample.lean","sha256":"c95eb5b6e9ea6ee53145036ca83bd59ab38af0e8b420f16e1d229e9d23558923","bytes":2689},"endpoints":["P196.Actual196NongrowthAdjacency.PriorElevenFirstHitCounterexample.counterexample","P196.Actual196NongrowthAdjacency.PriorElevenFirstHitCounterexample.not_universal_pullback"]},{"module":"P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample","source":"research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/PriorElevenDivisibleFirstHitCounterexample.lean.txt","sha256":"7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1","bytes":8437,"audit":{"path":"audits/PriorElevenDivisibleFirstHitCounterexample.lean","sha256":"9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e","bytes":3323},"endpoints":["P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample.counterexample","P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample.not_eleven_divisible_universal_pullback"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport","source":"research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/BoundedReverseProductTransport.lean.txt","sha256":"ba74c9ad7c0a85867d7d24156cf9fc43120c8e450afa4b5f347db5f2e2405b7e","bytes":2953,"audit":{"path":"audits/BoundedReverseProductTransport.lean","sha256":"66e1bf8f9bc77d20ed2d38e6d191f0f6a1c4b4c54627033c7533185d4ecba471","bytes":1900},"endpoints":["P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.orbit_mul_of_reverse_product","P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.palindrome_iff_of_reverse_product","P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.first_hit_iff_of_reverse_product"]},{"module":"P196.Actual196NongrowthAdjacency.PriorElevenDivisibleActual196Boundary","source":"research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/PriorElevenDivisibleActual196Boundary.lean.txt","sha256":"45d871f5010274c51153002c64965ec1c99d39fd7068fa664a294f2103509224","bytes":2601,"audit":{"path":"audits/PriorElevenDivisibleActual196Boundary.lean","sha256":"cb32ab769e234b1b822dcb7da028ef0520698146d0eac23d139b84b105a21b63","bytes":439},"endpoints":["P196.Actual196NongrowthAdjacency.PriorElevenDivisibleActual196Boundary.witness_not_in_actual196_orbit"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -84,12 +84,16 @@ def native(command,cwd,env,log):
 
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 CONTROL="P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+DIVISIBLE="P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample"
+DIVISIBLE_RECEIPT="423951edbf079d139a4b8b20adde13dbdb5befd8"
 ORIGINAL_RECEIPT="d9b015e6b58fcb8f48b3b1677c2a6cbb1d71a4f7"
 EXPECTED_IMPORTS={
  FOUNDATION:("ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
              "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"),
  CONTROL:("868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f",
-          "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8")}
+          "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"),
+ DIVISIBLE:("7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1",
+            "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b")}
 FOUNDATION_TRACE="9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
 FOUNDATION_KEY="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
 
@@ -123,6 +127,48 @@ def original_receipt(raw):
     return True
 
 
+
+def divisible_receipt(raw):
+    blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+    if blob!=DIVISIBLE_RECEIPT:return False
+    doc=js(raw)
+    need(doc["status"]=="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS" and
+         doc["source_commit"]=="5ff8402188a34b0a00ea4d8a0f5868776bb6bab0" and
+         doc["native_proof_invocations"]==6 and len(doc["records"])==6 and
+         doc["expected_endpoint_count"]==4 and doc["old_dependency_builds"]==0 and
+         doc["old_dependency_replays"]==0 and doc["errors"]==[],
+         "Original Divisible producer acceptance mismatch")
+    need(set(doc["imports"])=={FOUNDATION,CONTROL},"Original producer import scope mismatch")
+    for module in (FOUNDATION,CONTROL):
+        bound=doc["imports"][module]
+        need((bound["source_sha256"],bound["object_sha256"])==EXPECTED_IMPORTS[module],
+             "Original producer passive import changed")
+    foundation=doc["imports"][FOUNDATION]
+    need(foundation["trace_sha256"]==FOUNDATION_TRACE and foundation["accepted_key"]==FOUNDATION_KEY,
+         "Original producer Foundation trace/key changed")
+    records=[r for r in doc["records"] if r["module"]==DIVISIBLE]
+    need([r["stage"] for r in records]==["compile","replay","audit"],"Original Divisible stage order mismatch")
+    for r in records:
+        need(r["status"]=="PASS" and r["exit_code"]==0 and r["timed_out"] is False and
+             r["parent_reaped"] is True and r["process_group_gone"] is True,
+             "Original Divisible native result mismatch")
+        need((r["source_sha256"],r["object_sha256"])==EXPECTED_IMPORTS[DIVISIBLE] and
+             r["object_bytes"]==207560 and
+             r["audit_source_sha256"]=="9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e",
+             "Original Divisible source/object/audit binding mismatch")
+        if r["stage"]!="compile":
+            need(r["input_object_sha256"]==r["object_sha256"],"Original Divisible same-object binding mismatch")
+    target=doc["accepted_targets"][DIVISIBLE]
+    endpoints={DIVISIBLE+"."+x for x in ("counterexample","not_eleven_divisible_universal_pullback")}
+    need(target["status"]=="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS" and
+         (target["source_sha256"],target["object_sha256"])==EXPECTED_IMPORTS[DIVISIBLE] and
+         target["object_bytes"]==207560 and
+         target["audit_source_sha256"]=="9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e" and
+         set(target["axioms"])==endpoints and
+         all(doc["axioms"].get(ep)==values and set(values)<=ALLOWED for ep,values in target["axioms"].items()),
+         "Original Divisible accepted endpoint evidence mismatch")
+    return True
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("packet","source-root","carrier-root","output"):
@@ -141,7 +187,7 @@ def main():
     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":4,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"accepted_targets":{},"errors":[],
-            "scope":"Two prior11 controls; six new native stages only. Accepted imports are never built or replayed. P196 remains undecided."}
+            "scope":"Bounded reverse-product transport and actual196 witness boundary; six new native stages only. Three accepted imports are never built or replayed. P196 remains undecided."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -184,7 +230,7 @@ def main():
             tar,inventory=carriers[row["carrier"]];item=inventory[safe(row["member"])]
             need(item.isfile(),"Referenced member is not regular")
             return pin(tar.extractfile(item).read(256*1024**2+1),row)
-        imported={};original_receipt_seen=False
+        imported={};original_receipt_seen=False;divisible_receipt_seen=False
         for entry in control["import_manifests"]:
             path=a.packet/safe(entry["path"]);raw=pin(remember(path,read(path)),entry)
             write(out/"controls"/safe(entry["path"]),raw);manifest=js(raw)
@@ -202,6 +248,7 @@ def main():
                 for evidence in row["evidence"]:
                     eraw=input_file(evidence["file"]);document=js(eraw)
                     original_receipt_seen=original_receipt(eraw) or original_receipt_seen
+                    divisible_receipt_seen=divisible_receipt(eraw) or divisible_receipt_seen
                     need(evidence["assertions"],"Empty evidence assertions")
                     for check in evidence["assertions"]:
                         value=pointer(document,check["pointer"])
@@ -213,15 +260,18 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        need(set(imported)==set(EXPECTED_IMPORTS),"Exactly the two accepted imports are required")
+        need(set(imported)==set(EXPECTED_IMPORTS),"Exactly the three accepted imports are required")
         need(original_receipt_seen,"Exact original Control receipt was not bound")
+        need(divisible_receipt_seen,"Exact original Divisible producer receipt was not bound")
         for module,expected in EXPECTED_IMPORTS.items():
             need(imported[module]["identity"][:2]==expected,"Frozen accepted source/object changed")
         need(imported[FOUNDATION]["identity"][2]==FOUNDATION_TRACE and
              imported[FOUNDATION]["accepted_key"]==FOUNDATION_KEY,"Original Foundation trace/key changed")
-        need(imported[CONTROL]["trace"] is None and imported[CONTROL]["accepted_key"] is None,
-             "Unexpected synthetic Control cache record")
+        for module in (CONTROL,DIVISIBLE):
+            need(imported[module]["trace"] is None and imported[module]["accepted_key"] is None,
+                 "Unexpected synthetic accepted cache record")
         result["original_receipt_git_blob"]=ORIGINAL_RECEIPT
+        result["divisible_receipt_git_blob"]=DIVISIBLE_RECEIPT
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")

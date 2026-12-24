@@ -1,0 +1,79 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+Bounded transport by one fixed natural-number factor.
+
+The caller supplies the exact reverse-product identity at every original-orbit
+index through the inclusive horizon. This module does not establish those
+identities, an unconditional replication principle, or any canonical digit,
+width, coefficient, or carry statement. No concrete trajectory is evaluated.
+All three new endpoints await native verification.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport
+
+open Lychrel196
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact bounded orbit multiplication under the supplied reverse identities. -/
+theorem orbit_mul_of_reverse_product (n c T : Nat)
+    (hrev : ∀ j : Nat, j ≤ T →
+      reverse10 (orbit n j * c) = reverse10 (orbit n j) * c) :
+    ∀ j : Nat, j ≤ T → orbit (n * c) j = orbit n j * c := by
+  intro j
+  induction j with
+  | zero =>
+      intro _
+      rfl
+  | succ j ih =>
+      intro hj
+      have hjT : j ≤ T := by omega
+      change step (orbit (n * c) j) = step (orbit n j) * c
+      rw [ih hjT]
+      change orbit n j * c + reverse10 (orbit n j * c) =
+        (orbit n j + reverse10 (orbit n j)) * c
+      rw [hrev j hjT]
+      exact (Nat.add_mul (orbit n j) (reverse10 (orbit n j)) c).symm
+
+/-- A positive fixed factor preserves and reflects each bounded palindrome. -/
+theorem palindrome_iff_of_reverse_product (n c T : Nat)
+    (hrev : ∀ j : Nat, j ≤ T →
+      reverse10 (orbit n j * c) = reverse10 (orbit n j) * c)
+    (hc : 0 < c) :
+    ∀ j : Nat, j ≤ T →
+      (Palindrome (orbit (n * c) j) ↔ Palindrome (orbit n j)) := by
+  intro j hj
+  rw [orbit_mul_of_reverse_product n c T hrev j hj]
+  change
+    reverse10 (orbit n j * c) = orbit n j * c ↔
+      reverse10 (orbit n j) = orbit n j
+  rw [hrev j hj]
+  exact Nat.mul_right_cancel_iff hc
+
+/-- Exact first-hit equivalence at the same terminal time, including time zero. -/
+theorem first_hit_iff_of_reverse_product (n c T : Nat)
+    (hrev : ∀ j : Nat, j ≤ T →
+      reverse10 (orbit n j * c) = reverse10 (orbit n j) * c)
+    (hc : 0 < c) :
+    (Palindrome (orbit (n * c) T) ∧
+      ∀ j : Nat, j < T → ¬ Palindrome (orbit (n * c) j)) ↔
+    (Palindrome (orbit n T) ∧
+      ∀ j : Nat, j < T → ¬ Palindrome (orbit n j)) := by
+  have hpal := palindrome_iff_of_reverse_product n c T hrev hc
+  constructor
+  · rintro ⟨hterminal, hbefore⟩
+    refine ⟨(hpal T (Nat.le_refl T)).1 hterminal, ?_⟩
+    intro j hj hp
+    exact hbefore j hj ((hpal j (by omega)).2 hp)
+  · rintro ⟨hterminal, hbefore⟩
+    refine ⟨(hpal T (Nat.le_refl T)).2 hterminal, ?_⟩
+    intro j hj hp
+    exact hbefore j hj ((hpal j (by omega)).1 hp)
+
+#print axioms orbit_mul_of_reverse_product
+#print axioms palindrome_iff_of_reverse_product
+#print axioms first_hit_iff_of_reverse_product
+
+end P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport

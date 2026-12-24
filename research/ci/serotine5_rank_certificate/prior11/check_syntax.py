@@ -28,7 +28,7 @@ try:
         path=ROOT/row["audit"]["path"]
         assert identity(path)=={k:row["audit"][k] for k in ("bytes","sha256")}
         text=path.read_text()
-        assert text.count("#check (")==2
+        assert text.count("#check (")==len(row["endpoints"])
         assert re.findall(r"(?m)^#print axioms (\S+)\s*$",text)==row["endpoints"]
     plan=json.loads((ROOT/"inputs.json").read_text())
     for name,binding in plan["control_files"].items():assert identity(ROOT/name)==binding
