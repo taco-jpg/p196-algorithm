@@ -4,7 +4,7 @@ from pathlib import Path, PurePosixPath
 import argparse, hashlib, json, stat, zipfile
 HERE=Path(__file__).resolve().parent
 PAYLOAD=HERE.parents[2]
-MANIFEST_SHA='356e3ace3ffd818752a9fb39e83ff78f25bc11add24ec3f15be3c007c5367055'
+MANIFEST_SHA='3c499ac96be971c31f400f74dd06cac7805bbfec80c79d284155503500b159e1'
 BASE='f78e8ab86a178bc5154a707976943789d24e4e0a'
 BRANCH='research/d64b-173-combined-gates'
 ALLOWED={'propext','Classical.choice','Quot.sound'}
@@ -24,7 +24,7 @@ def main():
     a=ap.parse_args();ART=a.artifact_dir.resolve();mp=HERE/'manifest.json'
     assert sha(mp)==MANIFEST_SHA
     m=read(mp);delivery=read(a.delivery);run=delivery['run'];commit=delivery['commit']
-    assert commit['sha']==a.commit and [x['sha'] for x in commit['parents']]==[BASE]
+    assert commit['sha']==a.commit and [x['sha'] for x in commit['parents']]==[m['expected_commit_parent']]
     assert run['id']==a.run_id and run['run_attempt']==a.run_attempt
     assert run['status']=='completed' and run['conclusion']=='success' and run['event']=='push'
     assert run['head_sha']==a.commit and run['head_branch']==BRANCH
