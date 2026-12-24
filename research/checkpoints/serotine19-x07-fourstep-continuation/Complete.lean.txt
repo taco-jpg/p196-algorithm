@@ -1,0 +1,498 @@
+import P196.X07FourStep.Source
+import P196.X07FourStep.Dynamics
+import P196.X07FourStep.Terminal
+import EndpointAMinimal
+
+/-! Exact grouping of six pending proof bodies for one scoped native gate.
+Existing accepted dependencies are imported unchanged. -/
+
+/- Component: Words -/
+
+/-! Exact alternating source words of the two published four-addition families. -/
+
+namespace X07FourStep
+
+open Agent120.Neutral LatticeBand MultiCounterJunction
+
+def initialBlock (family : Bool) : List Nat :=
+  if family then [14,4,6,2,8,0] else [16,18,3,12]
+
+def uBlock (family : Bool) : List Nat :=
+  if family then [9,18,1,7,3,5,5,3,7,1,18] else [9,6,6,0,2]
+
+def vBlock (family : Bool) : List Nat :=
+  if family then [9,0,8,2,6,4,4,6,2,8,0] else [9,16,18,3,12]
+
+def alternating : List Nat → List Nat → Nat → List Nat
+  | _, _, 0 => []
+  | U, V, n+1 => U ++ alternating V U n
+
+def originalQuadrant (family : Bool) (m : Nat) : List Nat :=
+  initialBlock family ++ alternating (uBlock family) (vBlock family) m
+
+def quadrant (family odd : Bool) (n : Nat) : List Nat :=
+  initialBlock family ++ (rp (uBlock family ++ vBlock family) n ++
+    (if odd then uBlock family else []))
+
+theorem alternating_even (U V : List Nat) (n : Nat) :
+    alternating U V (2*n) = rp (U++V) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [show 2*(n+1) = (2*n+1)+1 by omega]
+      simp only [alternating, ih, rp_succ, List.append_assoc]
+
+theorem alternating_odd (U V : List Nat) (n : Nat) :
+    alternating U V (2*n+1) = rp (U++V) n ++ U := by
+  induction n with
+  | zero => simp [alternating, rp]
+  | succ n ih =>
+      rw [show 2*(n+1)+1 = ((2*n+1)+1)+1 by omega]
+      change U ++ (V ++ alternating U V (2*n+1)) = ((U++V) ++ rp (U++V) n) ++ U
+      rw [ih]
+      simp only [List.append_assoc]
+
+theorem original_even (family : Bool) (n : Nat) :
+    originalQuadrant family (2*n) = quadrant family false n := by
+  unfold originalQuadrant quadrant
+  rw [alternating_even]
+  simp only [Bool.false_eq_true, if_false, List.append_nil]
+
+theorem original_odd (family : Bool) (n : Nat) :
+    originalQuadrant family (2*n+1) = quadrant family true n := by
+  unfold originalQuadrant quadrant
+  rw [alternating_odd]
+  rfl
+
+theorem quadrant_bound (family odd : Bool) (n : Nat) :
+    ∀ x ∈ quadrant family odd n, x ≤ 18 := by
+  have hp : listBound 10 (initialBlock family) = true := by cases family <;> decide
+  have hw : listBound 10 (uBlock family ++ vBlock family) = true := by cases family <;> decide
+  have hu : listBound 10 (uBlock family) = true := by cases family <;> decide
+  intro x hx
+  simp only [quadrant, List.mem_append] at hx
+  rcases hx with h | h | h
+  · exact listBound_sound hp x h
+  · exact rp_bound (listBound_sound hw) n x h
+  · cases odd with
+    | false => simp at h
+    | true => exact listBound_sound hu x h
+
+theorem quadrant_head (family odd : Bool) (n : Nat) :
+    (quadrant family odd n).head? = some (if family then 14 else 16) := by
+  cases family <;> rfl
+
+theorem quadrant_width (family odd : Bool) (n : Nat) :
+    X07FourStepSource.width (quadrant family odd n) =
+      if family then 13+44*n+(if odd then 22 else 0)
+      else 9+20*n+(if odd then 10 else 0) := by
+  cases family <;> cases odd <;>
+    simp only [X07FourStepSource.width, quadrant, initialBlock, uBlock, vBlock,
+      length_rp, Bool.false_eq_true, if_false, if_true,
+      List.length_append, List.length_nil, List.length_cons] <;> omega
+
+end X07FourStep
+
+/- Component: Shapes -/
+
+namespace X07FourStep
+open Agent120.Neutral LatticeBand MultiCounterJunction
+
+theorem quadrant_half (family odd : Bool) (n : Nat) :
+    X07FourStepSource.half (quadrant family odd n) =
+      evalHalf (row family odd 0) [n,n] := by
+  unfold X07FourStepSource.half quadrant
+  simp only [List.map_append, PaperX07Renewal.map_rp, List.reverse_append, reverse_rp,
+    List.append_assoc]
+  cases family <;> cases odd <;>
+    simp [initialBlock, uBlock, vBlock, row, a0, a1, b0, b1,
+      evalHalf, evalSegs, List.append_assoc]
+
+theorem quadrant_pairword (family odd : Bool) (n : Nat) :
+    X07FourStepSource.pairword (quadrant family odd n) =
+      evalTmpl (row family odd 0) [n,n] := by
+  unfold X07FourStepSource.pairword
+  rw [quadrant_half]
+  have hm : (row family odd 0).mid = none := by cases family <;> cases odd <;> rfl
+  simp [evalTmpl, hm, optList]
+
+
+#print axioms quadrant_half
+#print axioms quadrant_pairword
+end X07FourStep
+
+/- Component: Entrances -/
+
+namespace X07FourStep
+open Agent120.Neutral LatticeBand MultiCounterJunction
+
+def seed (family odd : Bool) (n : Nat) : Nat :=
+  X07FourStepSource.source (quadrant family odd n)
+
+theorem seed_first_sum (family odd : Bool) (n : Nat) :
+    step 10 (seed family odd n) = phase family odd 0 n := by
+  rw [seed, X07FourStepSource.source_first_sum _ _ (quadrant_bound family odd n)
+    (quadrant_head family odd n) (by cases family <;> decide), quadrant_pairword]
+  rfl
+
+theorem seed_four_additions (family odd : Bool) (n : Nat) :
+    orbit 10 (seed family odd n) 4 = phase family odd 3 n := by
+  rw [show 4=1+3 by rfl, orbit_add]
+  change orbit 10 (step 10 (seed family odd n)) 3 = _
+  rw [seed_first_sum, phase_orbit family odd 3 n (by decide)]
+
+theorem seed_nonpal (family odd : Bool) (n : Nat) :
+    ¬ IsPal 10 (seed family odd n) := by
+  exact X07FourStepSource.source_nonpal _ _ (quadrant_bound family odd n)
+    (quadrant_head family odd n) (by cases family <;> decide) (by cases family <;> decide)
+
+theorem seed_all_nonpal (family odd : Bool) (n t : Nat) (ht : t ≤ 4) :
+    ¬ IsPal 10 (orbit 10 (seed family odd n) t) := by
+  cases t with
+  | zero => exact seed_nonpal family odd n
+  | succ t =>
+      rw [show t+1=1+t by omega, orbit_add]
+      change ¬ IsPal 10 (orbit 10 (step 10 (seed family odd n)) t)
+      rw [seed_first_sum]
+      exact phase_orbit_nonpal family odd t n (by omega)
+
+#print axioms quadrant_half
+#print axioms seed_first_sum
+#print axioms seed_four_additions
+#print axioms seed_all_nonpal
+
+end X07FourStep
+
+/- Component: Renewal -/
+
+/-!
+The two original parameterized four-addition identities, with their original
+positive-part source, complete canonical decimal orbit, and all-phase safety.
+These are finite bridges. No indefinite recurrence is asserted.
+-/
+
+namespace X07FourStep
+
+open Agent120.Neutral LatticeBand MultiCounterJunction
+
+def originalWidth (family : Bool) (m : Nat) : Nat :=
+  if family then 13+22*m else 9+10*m
+
+def originalQuotient (family : Bool) (m : Nat) : Nat :=
+  X07FourStepSource.quotient (originalQuadrant family m)
+
+def originalSource (family : Bool) (m : Nat) : Nat :=
+  (10 ^ originalWidth family m - 1) * originalQuotient family m
+
+def returnedQuotient (family : Bool) (h : Nat) : Nat :=
+  if family then 221 * 10^(h-2) - 12 else 71 * 10^(h-1) - 6
+
+theorem parity_cases (m : Nat) : ∃ n, m = 2*n ∨ m = 2*n+1 := by
+  refine ⟨m/2, ?_⟩
+  omega
+
+theorem original_width (family : Bool) (m : Nat) :
+    X07FourStepSource.width (originalQuadrant family m) = originalWidth family m := by
+  obtain ⟨n, rfl | rfl⟩ := parity_cases m
+  · rw [original_even, quadrant_width]
+    cases family <;> simp [originalWidth] <;> omega
+  · rw [original_odd, quadrant_width]
+    cases family <;> simp [originalWidth] <;> omega
+
+theorem original_bound (family : Bool) (m : Nat) :
+    ∀ x ∈ originalQuadrant family m, x ≤ 18 := by
+  obtain ⟨n, rfl | rfl⟩ := parity_cases m
+  · rw [original_even]
+    exact quadrant_bound family false n
+  · rw [original_odd]
+    exact quadrant_bound family true n
+
+theorem original_head (family : Bool) (m : Nat) :
+    (originalQuadrant family m).head? = some (if family then 14 else 16) := by
+  cases family <;> rfl
+
+theorem original_source (family : Bool) (m : Nat) :
+    originalSource family m = X07FourStepSource.source (originalQuadrant family m) := by
+  rw [X07FourStepSource.source_factorization _ (original_bound family m), original_width]
+  rfl
+
+theorem original_guard (family : Bool) (m : Nat) :
+    0 < originalQuotient family m ∧
+    originalQuotient family m < 10 ^ originalWidth family m ∧
+    originalQuotient family m % 9 = 2 := by
+  have h := X07FourStepSource.source_guard _ _ (original_bound family m)
+    (original_head family m) (by cases family <;> decide)
+  simpa only [original_width, originalQuotient] using h
+
+theorem original_source_length (family : Bool) (m : Nat) :
+    (digits 10 (originalSource family m)).length = 2 * originalWidth family m := by
+  rw [original_source]
+  have h := X07FourStepSource.source_length _ _ (original_bound family m)
+    (original_head family m) (by cases family <;> decide)
+  simpa only [original_width] using h
+
+theorem terminal_value_at_width (family odd : Bool) (n : Nat) :
+    phase family odd 3 n =
+      (10 ^ (X07FourStepSource.width (quadrant family odd n) + 1) - 1) *
+        returnedQuotient family (X07FourStepSource.width (quadrant family odd n)) := by
+  rw [quadrant_width]
+  cases family <;> cases odd
+  · change val 10 (evalTmpl (a0 3) [n,n]) =
+      (10 ^ ((9+20*n+0)+1)-1) * (71*10^((9+20*n+0)-1)-6)
+    have h1 : (9+20*n+0)+1 = 10+20*n := by omega
+    have h2 : (9+20*n+0)-1 = 8+20*n := by omega
+    simpa only [h1,h2] using a0_terminal_value n
+  · change val 10 (evalTmpl (a1 3) [n,n]) =
+      (10 ^ ((9+20*n+10)+1)-1) * (71*10^((9+20*n+10)-1)-6)
+    have h1 : (9+20*n+10)+1 = 20+20*n := by omega
+    have h2 : (9+20*n+10)-1 = 18+20*n := by omega
+    simpa only [h1,h2] using a1_terminal_value n
+  · change val 10 (evalTmpl (b0 3) [n,n]) =
+      (10 ^ ((13+44*n+0)+1)-1) * (221*10^((13+44*n+0)-2)-12)
+    have h1 : (13+44*n+0)+1 = 14+44*n := by omega
+    have h2 : (13+44*n+0)-2 = 11+44*n := by omega
+    simpa only [h1,h2] using b0_terminal_value n
+  · change val 10 (evalTmpl (b1 3) [n,n]) =
+      (10 ^ ((13+44*n+22)+1)-1) * (221*10^((13+44*n+22)-2)-12)
+    have h1 : (13+44*n+22)+1 = 36+44*n := by omega
+    have h2 : (13+44*n+22)-2 = 33+44*n := by omega
+    simpa only [h1,h2] using b1_terminal_value n
+
+/-- The complete original four-addition identity for either family and every m. -/
+theorem original_four_additions (family : Bool) (m : Nat) :
+    orbit 10 (originalSource family m) 4 =
+      (10 ^ (originalWidth family m + 1)-1) *
+        returnedQuotient family (originalWidth family m) := by
+  rw [original_source, ← original_width]
+  obtain ⟨n, rfl | rfl⟩ := parity_cases m
+  · rw [original_even]
+    change orbit 10 (seed family false n) 4 = _
+    rw [seed_four_additions, terminal_value_at_width]
+  · rw [original_odd]
+    change orbit 10 (seed family true n) 4 = _
+    rw [seed_four_additions, terminal_value_at_width]
+
+/-- Every phase, including both endpoints, is nonpalindromic. -/
+theorem original_all_nonpal (family : Bool) (m t : Nat) (ht : t ≤ 4) :
+    ¬ IsPal 10 (orbit 10 (originalSource family m) t) := by
+  rw [original_source]
+  obtain ⟨n, rfl | rfl⟩ := parity_cases m
+  · rw [original_even]
+    exact seed_all_nonpal family false n t ht
+  · rw [original_odd]
+    exact seed_all_nonpal family true n t ht
+
+theorem original_endpoint_guard (family : Bool) (m : Nat) :
+    10 ^ originalWidth family m ≤ returnedQuotient family (originalWidth family m) ∧
+    returnedQuotient family (originalWidth family m) < 10 ^ (originalWidth family m+1) ∧
+    returnedQuotient family (originalWidth family m) % 9 = 2 := by
+  cases family
+  · have h := terminalA_quotient_properties (6+10*m)
+    have h1 : 6+10*m+3 = 9+10*m := by omega
+    have h2 : 6+10*m+2 = 9+10*m-1 := by omega
+    have h3 : 6+10*m+4 = 9+10*m+1 := by omega
+    simpa only [originalWidth, returnedQuotient, Bool.false_eq_true, if_false,h1,h2,h3] using h
+  · have h := terminalB_quotient_properties (8+22*m)
+    have h1 : 8+22*m+5 = 13+22*m := by omega
+    have h2 : 8+22*m+3 = 13+22*m-2 := by omega
+    have h3 : 8+22*m+6 = 13+22*m+1 := by omega
+    simpa only [originalWidth, returnedQuotient, if_true,h1,h2,h3] using h
+
+theorem familyA_four_additions (m : Nat) :
+    orbit 10 ((10^(9+10*m)-1) * originalQuotient false m) 4 =
+      (10^(10+10*m)-1) * (71*10^(8+10*m)-6) := by
+  have h := original_four_additions false m
+  have h1 : 9+10*m+1 = 10+10*m := by omega
+  have h2 : 9+10*m-1 = 8+10*m := by omega
+  simpa only [originalSource, originalWidth, returnedQuotient, Bool.false_eq_true,
+    if_false,h1,h2] using h
+
+theorem familyB_four_additions (m : Nat) :
+    orbit 10 ((10^(13+22*m)-1) * originalQuotient true m) 4 =
+      (10^(14+22*m)-1) * (221*10^(11+22*m)-12) := by
+  have h := original_four_additions true m
+  have h1 : 13+22*m+1 = 14+22*m := by omega
+  have h2 : 13+22*m-2 = 11+22*m := by omega
+  simpa only [originalSource, originalWidth, returnedQuotient, if_true,h1,h2] using h
+
+#print axioms original_guard
+#print axioms original_source_length
+#print axioms original_four_additions
+#print axioms original_all_nonpal
+#print axioms original_endpoint_guard
+#print axioms familyA_four_additions
+#print axioms familyB_four_additions
+
+end X07FourStep
+
+/- Component: SourceNoReturn -/
+
+/-! Composition of the original A-family entrance with its exact endpoint
+continuation. These finite statements do not assert an indefinite recurrence. -/
+
+namespace X07FourStep
+
+open Agent120.Neutral
+
+theorem familyA_eight_additions_no_larger_repunit (m k q : Nat)
+    (hk : 10 + 10*m < k) (hq : 0 < q) :
+    orbit 10 (originalSource false m) 8 ≠ (10^k-1)*q := by
+  rw [show 8 = 4+4 by rfl, orbit_add]
+  change orbit 10 (orbit 10 ((10^(9+10*m)-1) * originalQuotient false m) 4) 4 ≠ _
+  rw [familyA_four_additions]
+  exact X07EndpointAContinuation.a_family_all_fourth_no_larger_repunit m k q hk hq
+
+theorem familyA_endpoint_phase_zero (m : Nat) :
+    orbit 10 (originalSource false m) 4 =
+      X07EndpointAContinuation.phase 0 (1+10*m) := by
+  change orbit 10 ((10^(9+10*m)-1) * originalQuotient false m) 4 = _
+  rw [familyA_four_additions, X07EndpointAContinuation.phase_zero]
+  have h1 : 1+10*m+9 = 10+10*m := by omega
+  have h2 : 1+10*m+7 = 8+10*m := by omega
+  simp only [h1, h2]
+
+theorem familyA_all_nonpal_through_eight (m t : Nat) (ht : t ≤ 8) :
+    ¬ IsPal 10 (orbit 10 (originalSource false m) t) := by
+  by_cases hsmall : t ≤ 4
+  · exact original_all_nonpal false m t hsmall
+  · have heq : t = 4+(t-4) := by omega
+    rw [heq, orbit_add, familyA_endpoint_phase_zero]
+    exact X07EndpointAContinuation.phase_orbit_nonpal (1+10*m) (t-4) (by omega)
+
+#print axioms familyA_eight_additions_no_larger_repunit
+#print axioms familyA_endpoint_phase_zero
+#print axioms familyA_all_nonpal_through_eight
+
+end X07FourStep
+
+/- Component: GrowthClock -/
+
+/-!
+SOURCE ONLY: exact ordinary decimal lengths for the original X07 four-addition
+families. This file has not been compiled or replayed. It consumes the existing
+normalization theorems; it does not introduce a new normalization procedure.
+-/
+
+namespace X07FourStep
+
+open Agent120.Neutral LatticeBand MultiCounterJunction
+
+private theorem canonical_length_from_carry (w : List Nat) (a gamma : Nat)
+    (hend : w.getLast? = some a) (ha : 0 < a)
+    (hgamma : (norm 10 w 0).2 = gamma) (hbit : gamma ≤ 1) :
+    (digits 10 (val 10 w)).length = w.length + gamma := by
+  have hnorm : norm 10 w 0 = ((norm 10 w 0).1, gamma) := by
+    rw [← hgamma]
+  have hlast : gamma = 0 → (norm 10 w 0).1.getLast? ≠ some 0 := by
+    intro hz
+    obtain ⟨d, hd, had⟩ := norm_getLast?_ge 10 (by decide) w 0 a hend
+      (hgamma.trans hz)
+    rw [hd]
+    intro he
+    have hd0 : d = 0 := Option.some.inj he
+    omega
+  rw [digits_of_norm 10 (by decide) w (norm 10 w 0).1 gamma hnorm hbit hlast]
+  rcases (by omega : gamma = 0 ∨ gamma = 1) with hz | ho
+  · simp [hz, norm_length]
+  · simp [ho, norm_length]
+
+/-- Carry of each already verified row, uniform in the template parameter. -/
+theorem phase_normalization_carry (family odd : Bool) (t n : Nat) (ht : t ≤ 3) :
+    (norm 10 (evalTmpl (row family odd t) [n,n]) 0).2 = (t+1) % 2 := by
+  obtain ⟨hb,hne,hext,hok,hnp,hlen⟩ := rows_good family odd ⟨t,by omega⟩
+  unfold stepAligned at hok
+  dsimp only at hok
+  have hokLH := stepAlignedAux_okLH hok
+  have hnorm := norm_evalTmpl 10 (row family odd t) [n,n] hokLH.1 hokLH.2
+    (by simpa using hlen.symm)
+  dsimp only at hnorm
+  rw [hnorm]
+  have hcases : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl <;>
+    cases family <;> cases odd <;> decide +kernel
+
+private theorem phase_coefficient_length (family odd : Bool) (t n : Nat)
+    (ht : t ≤ 3) :
+    (evalTmpl (row family odd t) [n,n]).length =
+      2 * X07FourStepSource.width (quadrant family odd n) + (t+1)/2 := by
+  rw [quadrant_width]
+  have hcases : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl <;> cases family <;> cases odd <;>
+    simp only [row, a0, a1, b0, b1, Bool.false_eq_true, if_false, if_true,
+      evalTmpl, evalHalf, evalSegs, optList, List.length_append, List.length_reverse,
+      length_rp, List.length_nil, List.length_cons, Nat.reduceAdd, Nat.reduceDiv] <;>
+    omega
+
+/-- The rows describe times one through four after the original source. -/
+theorem phase_digit_length (family odd : Bool) (t n : Nat) (ht : t ≤ 3) :
+    (digits 10 (phase family odd t n)).length =
+      2 * X07FourStepSource.width (quadrant family odd n) + (t+2)/2 := by
+  obtain ⟨hb,hne,hext,hok,hnp,hlen⟩ := rows_good family odd ⟨t,by omega⟩
+  obtain ⟨a, ha⟩ : ∃ a, (row family odd t).head.head? = some a := by
+    cases hh : (row family odd t).head with
+    | nil => exact absurd hh hne
+    | cons x xs => exact ⟨x, rfl⟩
+  have ha0 : a ≠ 0 := by
+    intro hz
+    subst a
+    exact hext ha
+  have hhead : (evalHalf (row family odd t) [n,n]).head? = some a := by
+    cases hh : (row family odd t).head with
+    | nil => exact absurd hh hne
+    | cons x xs => simpa [evalHalf, hh] using ha
+  have hend : (evalTmpl (row family odd t) [n,n]).getLast? = some a := by
+    simp only [evalTmpl, List.getLast?_append, List.getLast?_reverse,
+      hhead, Option.some_or]
+  have hl := canonical_length_from_carry (evalTmpl (row family odd t) [n,n])
+    a ((t+1)%2) hend (by omega)
+    (phase_normalization_carry family odd t n ht) (by omega)
+  unfold phase
+  rw [hl, phase_coefficient_length family odd t n ht]
+  omega
+
+theorem seed_orbit_digit_length (family odd : Bool) (n t : Nat) (ht : t ≤ 4) :
+    (digits 10 (orbit 10 (seed family odd n) t)).length =
+      2 * X07FourStepSource.width (quadrant family odd n) + (t+1)/2 := by
+  cases t with
+  | zero =>
+      have h := X07FourStepSource.source_length _ _ (quadrant_bound family odd n)
+        (quadrant_head family odd n) (by cases family <;> decide)
+      simpa [seed, orbit] using h
+  | succ t =>
+      have he : orbit 10 (seed family odd n) (t+1) = phase family odd t n := by
+        rw [show t+1 = 1+t by omega, orbit_add]
+        change orbit 10 (step 10 (seed family odd n)) t = _
+        rw [seed_first_sum, phase_orbit family odd t n (by omega)]
+      change (digits 10 (orbit 10 (seed family odd n) (t+1))).length =
+        2 * X07FourStepSource.width (quadrant family odd n) + (t+1+1)/2
+      rw [he]
+      simpa only [Nat.add_assoc, Nat.reduceAdd] using phase_digit_length family odd t n
+        (by omega)
+
+/-- Exact canonical decimal lengths at all five original orbit phases. -/
+theorem original_orbit_digit_length (family : Bool) (m t : Nat) (ht : t ≤ 4) :
+    (digits 10 (orbit 10 (originalSource family m) t)).length =
+      2 * originalWidth family m + (t+1)/2 := by
+  rw [original_source, ← original_width]
+  obtain ⟨n, rfl | rfl⟩ := parity_cases m
+  · rw [original_even]
+    exact seed_orbit_digit_length family false n t ht
+  · rw [original_odd]
+    exact seed_orbit_digit_length family true n t ht
+
+/-- The physical growth clock for the four ordinary additions is 1,0,1,0. -/
+theorem original_growth_clock_1010 (family : Bool) (m t : Nat) (ht : t < 4) :
+    (digits 10 (orbit 10 (originalSource family m) (t+1))).length =
+      (digits 10 (orbit 10 (originalSource family m) t)).length +
+        if t % 2 = 0 then 1 else 0 := by
+  rw [original_orbit_digit_length family m (t+1) (by omega),
+    original_orbit_digit_length family m t (by omega)]
+  split <;> omega
+
+end X07FourStep
+
+#print axioms X07FourStep.phase_normalization_carry
+#print axioms X07FourStep.phase_digit_length
+#print axioms X07FourStep.seed_orbit_digit_length
+#print axioms X07FourStep.original_orbit_digit_length
+#print axioms X07FourStep.original_growth_clock_1010

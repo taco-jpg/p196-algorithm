@@ -1,0 +1,112 @@
+import P196.MultiCounterJunction.Step
+import P196.X07FourStep.Terminal
+
+namespace X07EndpointBContinuation
+
+open Agent120.Neutral LatticeBand MultiCounterJunction
+
+def row : Nat → MState
+  | 0 => ⟨[2,1,10,9,9,9,9,9,9,9,9],[([9],[8,17,16])],none⟩
+  | 1 => ⟨[4,3,0,9,9,9,9,9,9,9,9],[([9],[18,15,14])],none⟩
+  | 2 => ⟨[8,6,1,9,9,9,9,9,9,9,9],[([9],[17,12,10])],none⟩
+  | 3 => ⟨[16,12,3,9,9,9,9,9,9,9,9],[([9],[15,6,2])],none⟩
+  | 4 => ⟨[7,10,6,13,9,9,9,9,9,9,9],[([9],[5,12,8])],some 4⟩
+  | _ => ⟨[15,0,14,6,9,9,9,9,9,9,9],[([9],[12,4,17])],some 8⟩
+
+def phase (t n : Nat) : Nat := val 10 (evalTmpl (row t) [n])
+
+theorem row_step (t n : Nat) (ht : t < 5) :
+    ¬ IsPal 10 (phase t n) ∧ step 10 (phase t n) = phase (t+1) n := by
+  have hcases : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl | rfl <;>
+    exact stepAligned_sound (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) [n] rfl
+
+private theorem rp_nines (n : Nat) : rp [9] n = List.replicate n 9 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [rp_succ, ih, List.replicate_succ]
+
+theorem phase_zero (n : Nat) :
+    phase 0 n = (10 ^ (n+14)-1) * (221 * 10 ^ (n+11)-12) := by
+  have hh : evalHalf (row 0) [n] = X07FourStep.terminalHalfB (n+8) := by
+    change [2,1,10,9,9,9,9,9,9,9,9] ++ (rp [9] n ++ [8,17,16]) = _
+    rw [rp_nines]
+    calc
+      _ = [2,1,10] ++ ((List.replicate 8 9 ++ List.replicate n 9) ++ [8,17,16]) := by
+        simp only [List.append_assoc]
+        rfl
+      _ = X07FourStep.terminalHalfB (n+8) := by
+        rw [List.replicate_append_replicate]
+        unfold X07FourStep.terminalHalfB
+        congr 3
+        omega
+  have hw : evalTmpl (row 0) [n] = X07FourStep.terminalB (n+8) := by
+    change evalHalf (row 0) [n] ++ (evalHalf (row 0) [n]).reverse = _
+    rw [hh]
+    rfl
+  unfold phase
+  rw [hw, X07FourStep.terminalB_value]
+
+theorem phase_four_orbit (n : Nat) :
+    orbit 10 (phase 0 n) 4 = phase 4 n := by
+  simp only [orbit_succ, orbit, (row_step 0 n (by decide)).2,
+    (row_step 1 n (by decide)).2, (row_step 2 n (by decide)).2,
+    (row_step 3 n (by decide)).2]
+
+theorem phase_orbit_nonpal (n t : Nat) (ht : t ≤ 4) :
+    ¬ IsPal 10 (orbit 10 (phase 0 n) t) := by
+  have hcases : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl | rfl
+  · exact (row_step 0 n (by decide)).1
+  · simpa only [orbit, (row_step 0 n (by decide)).2] using (row_step 1 n (by decide)).1
+  · simpa only [orbit, (row_step 0 n (by decide)).2, (row_step 1 n (by decide)).2]
+      using (row_step 2 n (by decide)).1
+  · simpa only [orbit, (row_step 0 n (by decide)).2, (row_step 1 n (by decide)).2,
+      (row_step 2 n (by decide)).2] using (row_step 3 n (by decide)).1
+  · simpa only [phase_four_orbit] using (row_step 4 n (by decide)).1
+
+private theorem nines_value (n : Nat) : val 10 (List.replicate n 9) + 1 = 10 ^ n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [List.replicate_succ, val_cons, Nat.pow_succ]; omega
+
+theorem phase_four_polynomial (n : Nat) :
+    phase 4 n + 3715074 * 10 ^ (n+11) = 8074000 * 10 ^ (n+11) * 10 ^ (n+11) + 3707 := by
+  have hv := nines_value n
+  unfold phase evalTmpl evalHalf evalSegs
+  simp [row, evalSegs, optList, rp_nines, List.reverse_append, val_append, Nat.pow_add]
+  rw [← hv]
+  simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one]
+  simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+  omega
+
+theorem fourth_ordinary_polynomial (r : Nat) (hr : 11 ≤ r) :
+    orbit 10 ((10^(r+3)-1) * (221*10^r-12)) 4 + 3715074 * 10^r =
+      8074000 * 10^r * 10^r + 3707 := by
+  have hr11 : r-11+11 = r := by omega
+  have hr14 : r-11+14 = r+3 := by omega
+  have hz := phase_zero (r-11)
+  rw [hr11, hr14] at hz
+  rw [← hz, phase_four_orbit]
+  simpa only [hr11] using phase_four_polynomial (r-11)
+
+theorem endpoint_nonpal_through_four (r t : Nat) (hr : 11 ≤ r) (ht : t ≤ 4) :
+    ¬ IsPal 10 (orbit 10 ((10^(r+3)-1) * (221*10^r-12)) t) := by
+  have hr11 : r-11+11 = r := by omega
+  have hr14 : r-11+14 = r+3 := by omega
+  have hz := phase_zero (r-11)
+  rw [hr11, hr14] at hz
+  rw [← hz]
+  exact phase_orbit_nonpal (r-11) t ht
+
+end X07EndpointBContinuation
+
+#print axioms X07EndpointBContinuation.row_step
+#print axioms X07EndpointBContinuation.phase_zero
+#print axioms X07EndpointBContinuation.phase_four_orbit
+#print axioms X07EndpointBContinuation.phase_orbit_nonpal
+#print axioms X07EndpointBContinuation.phase_four_polynomial
+
+#print axioms X07EndpointBContinuation.fourth_ordinary_polynomial
+#print axioms X07EndpointBContinuation.endpoint_nonpal_through_four

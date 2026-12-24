@@ -1,0 +1,131 @@
+import P196.X07FourStep.Renewal
+
+/-!
+SOURCE ONLY: exact ordinary decimal lengths for the original X07 four-addition
+families. This file has not been compiled or replayed. It consumes the existing
+normalization theorems; it does not introduce a new normalization procedure.
+-/
+
+namespace X07FourStep
+
+open Agent120.Neutral LatticeBand MultiCounterJunction
+
+private theorem canonical_length_from_carry (w : List Nat) (a gamma : Nat)
+    (hend : w.getLast? = some a) (ha : 0 < a)
+    (hgamma : (norm 10 w 0).2 = gamma) (hbit : gamma ≤ 1) :
+    (digits 10 (val 10 w)).length = w.length + gamma := by
+  have hnorm : norm 10 w 0 = ((norm 10 w 0).1, gamma) := by
+    rw [← hgamma]
+  have hlast : gamma = 0 → (norm 10 w 0).1.getLast? ≠ some 0 := by
+    intro hz
+    obtain ⟨d, hd, had⟩ := norm_getLast?_ge 10 (by decide) w 0 a hend
+      (hgamma.trans hz)
+    rw [hd]
+    intro he
+    have hd0 : d = 0 := Option.some.inj he
+    omega
+  rw [digits_of_norm 10 (by decide) w (norm 10 w 0).1 gamma hnorm hbit hlast]
+  rcases (by omega : gamma = 0 ∨ gamma = 1) with hz | ho
+  · simp [hz, norm_length]
+  · simp [ho, norm_length]
+
+/-- Carry of each already verified row, uniform in the template parameter. -/
+theorem phase_normalization_carry (family odd : Bool) (t n : Nat) (ht : t ≤ 3) :
+    (norm 10 (evalTmpl (row family odd t) [n,n]) 0).2 = (t+1) % 2 := by
+  obtain ⟨hb,hne,hext,hok,hnp,hlen⟩ := rows_good family odd ⟨t,by omega⟩
+  unfold stepAligned at hok
+  dsimp only at hok
+  have hokLH := stepAlignedAux_okLH hok
+  have hnorm := norm_evalTmpl 10 (row family odd t) [n,n] hokLH.1 hokLH.2
+    (by simpa using hlen.symm)
+  dsimp only at hnorm
+  rw [hnorm]
+  have hcases : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl <;>
+    cases family <;> cases odd <;> decide +kernel
+
+private theorem phase_coefficient_length (family odd : Bool) (t n : Nat)
+    (ht : t ≤ 3) :
+    (evalTmpl (row family odd t) [n,n]).length =
+      2 * X07FourStepSource.width (quadrant family odd n) + (t+1)/2 := by
+  rw [quadrant_width]
+  have hcases : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl <;> cases family <;> cases odd <;>
+    simp only [row, a0, a1, b0, b1, Bool.false_eq_true, if_false, if_true,
+      evalTmpl, evalHalf, evalSegs, optList, List.length_append, List.length_reverse,
+      length_rp, List.length_nil, List.length_cons, Nat.reduceAdd, Nat.reduceDiv] <;>
+    omega
+
+/-- The rows describe times one through four after the original source. -/
+theorem phase_digit_length (family odd : Bool) (t n : Nat) (ht : t ≤ 3) :
+    (digits 10 (phase family odd t n)).length =
+      2 * X07FourStepSource.width (quadrant family odd n) + (t+2)/2 := by
+  obtain ⟨hb,hne,hext,hok,hnp,hlen⟩ := rows_good family odd ⟨t,by omega⟩
+  obtain ⟨a, ha⟩ : ∃ a, (row family odd t).head.head? = some a := by
+    cases hh : (row family odd t).head with
+    | nil => exact absurd hh hne
+    | cons x xs => exact ⟨x, rfl⟩
+  have ha0 : a ≠ 0 := by
+    intro hz
+    subst a
+    exact hext ha
+  have hhead : (evalHalf (row family odd t) [n,n]).head? = some a := by
+    cases hh : (row family odd t).head with
+    | nil => exact absurd hh hne
+    | cons x xs => simpa [evalHalf, hh] using ha
+  have hend : (evalTmpl (row family odd t) [n,n]).getLast? = some a := by
+    simp only [evalTmpl, List.getLast?_append, List.getLast?_reverse,
+      hhead, Option.some_or]
+  have hl := canonical_length_from_carry (evalTmpl (row family odd t) [n,n])
+    a ((t+1)%2) hend (by omega)
+    (phase_normalization_carry family odd t n ht) (by omega)
+  unfold phase
+  rw [hl, phase_coefficient_length family odd t n ht]
+  omega
+
+theorem seed_orbit_digit_length (family odd : Bool) (n t : Nat) (ht : t ≤ 4) :
+    (digits 10 (orbit 10 (seed family odd n) t)).length =
+      2 * X07FourStepSource.width (quadrant family odd n) + (t+1)/2 := by
+  cases t with
+  | zero =>
+      have h := X07FourStepSource.source_length _ _ (quadrant_bound family odd n)
+        (quadrant_head family odd n) (by cases family <;> decide)
+      simpa [seed, orbit] using h
+  | succ t =>
+      have he : orbit 10 (seed family odd n) (t+1) = phase family odd t n := by
+        rw [show t+1 = 1+t by omega, orbit_add]
+        change orbit 10 (step 10 (seed family odd n)) t = _
+        rw [seed_first_sum, phase_orbit family odd t n (by omega)]
+      change (digits 10 (orbit 10 (seed family odd n) (t+1))).length =
+        2 * X07FourStepSource.width (quadrant family odd n) + (t+1+1)/2
+      rw [he]
+      simpa only [Nat.add_assoc, Nat.reduceAdd] using phase_digit_length family odd t n
+        (by omega)
+
+/-- Exact canonical decimal lengths at all five original orbit phases. -/
+theorem original_orbit_digit_length (family : Bool) (m t : Nat) (ht : t ≤ 4) :
+    (digits 10 (orbit 10 (originalSource family m) t)).length =
+      2 * originalWidth family m + (t+1)/2 := by
+  rw [original_source, ← original_width]
+  obtain ⟨n, rfl | rfl⟩ := parity_cases m
+  · rw [original_even]
+    exact seed_orbit_digit_length family false n t ht
+  · rw [original_odd]
+    exact seed_orbit_digit_length family true n t ht
+
+/-- The physical growth clock for the four ordinary additions is 1,0,1,0. -/
+theorem original_growth_clock_1010 (family : Bool) (m t : Nat) (ht : t < 4) :
+    (digits 10 (orbit 10 (originalSource family m) (t+1))).length =
+      (digits 10 (orbit 10 (originalSource family m) t)).length +
+        if t % 2 = 0 then 1 else 0 := by
+  rw [original_orbit_digit_length family m (t+1) (by omega),
+    original_orbit_digit_length family m t (by omega)]
+  split <;> omega
+
+end X07FourStep
+
+#print axioms X07FourStep.phase_normalization_carry
+#print axioms X07FourStep.phase_digit_length
+#print axioms X07FourStep.seed_orbit_digit_length
+#print axioms X07FourStep.original_orbit_digit_length
+#print axioms X07FourStep.original_growth_clock_1010
