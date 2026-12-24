@@ -313,7 +313,7 @@ private theorem physical_ten_strip
     (hcf : DecimalDigits.carry f (W-1) = 1)
     (hce : DecimalDigits.carry e (W) = 0)
     (hrp : ∀ a, a < W-3 → nextColumns r (W-4) a = p a)
-    (hpl : ∀ a, a < W-2 → nextColumns p (W-3) a = l a)
+    (hplmap : ∀ a, a < W-2 → nextColumns p (W-3) a = l a)
     (hlk : ∀ a, a < W-2 → nextColumns l (W-2) a = k a)
     (hkj : ∀ a, a < W-2 → nextColumns k (W-2) a = j a)
     (hji : ∀ a, a < W-2 → nextColumns j (W-2) a = i a)
@@ -381,7 +381,7 @@ private theorem physical_ten_strip
       (hrp a (by omega))
   · intro a ha
     exact (AZeroFullColumns.actual_emit_full (W-3) p hap a (by omega)).trans
-      (hpl a (by omega))
+      (hplmap a (by omega))
   · intro a ha
     exact (AZeroFullColumns.actual_emit_full (W-2) l hal a (by omega)).trans
       (hlk a (by omega))
