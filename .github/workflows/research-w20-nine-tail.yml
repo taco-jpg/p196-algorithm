@@ -1,0 +1,110 @@
+name: research-w20-nine-tail
+'on':
+  push:
+    branches:
+      - research/494839-w20-nine-tail
+    paths:
+      - .github/workflows/research-w20-nine-tail.yml
+      - lean/P196/W20ScalarT240/MovingNineTail.lean
+      - lean/registry.d/W20MovingNineTail.json
+      - research/checkpoints/494839-w20-nine-tail/gate/**
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: w20-moving-nine-tail-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  canonical-leaf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      INPUTS_SHA256: 93d394c8337d49efe94ac43ccfbb356d7a242e4710f806bdb4cdbffe9c018e60
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      KERNEL_REPLAY_CHUNK_SIZE: '1'
+      KERNEL_REPLAY_BUDGET_MIN: '30'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Bind exact source and unchanged immutable historical intake
+        id: historical
+        run: python3 research/checkpoints/494839-w20-nine-tail/gate/gate.py.txt plan
+      - name: Require authenticated immutable history
+        env:
+          REQUIRED: ${{ steps.historical.outputs.required }}
+        run: test "$REQUIRED" = true
+      - name: Download immutable accepted21 artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17764716771
+          run-id: 51570179554
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/w20-nine-download
+      - name: Authenticate six source/object/trace/actual-ledger dependencies
+        run: python3 research/checkpoints/494839-w20-nine-tail/gate/gate.py.txt install
+      - name: Install pinned Lean launcher
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Generate canonical catalog and check maintenance
+        run: |
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+      - name: Canonical one-module build, official replay and two endpoint audits
+        timeout-minutes: 42
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          timeout --signal=TERM --kill-after=10s 40m python3 research/checkpoints/494839-w20-nine-tail/gate/resource_monitor.py.txt \
+            --repo-root "$GITHUB_WORKSPACE" --record "$RUNNER_TEMP/w20-nine/resource.json" -- \
+            python3 tools/verify.py --changed 0917dc08877b51075682104beba7dcd12ceeb643 \
+            --report-json "$RUNNER_TEMP/w20-nine/verification.json" 2>&1 | tee "$RUNNER_TEMP/w20-nine/canonical.log"
+          NINE_PIPE_STATUS=("${PIPESTATUS[@]}")
+          NINE_CANONICAL_EXIT="${NINE_PIPE_STATUS[0]}"
+          NINE_LOG_EXIT="${NINE_PIPE_STATUS[1]}"
+          set -e
+          export NINE_CANONICAL_EXIT NINE_LOG_EXIT
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "w20-nine"
+          log = root / "canonical.log"
+          result = {"monitor_wrapper_exit": int(os.environ["NINE_CANONICAL_EXIT"]),
+                    "logging_exit": int(os.environ["NINE_LOG_EXIT"]),
+                    "output_persistence_complete": int(os.environ["NINE_LOG_EXIT"]) == 0 and log.is_file(),
+                    "log_sha256": hashlib.sha256(log.read_bytes()).hexdigest() if log.is_file() else None}
+          (root / "canonical-exit.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(result, sort_keys=True))
+          PY
+          if [ "$NINE_LOG_EXIT" -ne 0 ]; then
+            exit "$NINE_LOG_EXIT"
+          fi
+          exit "$NINE_CANONICAL_EXIT"
+      - name: Check actual canonical acceptance, source identities and resource costs
+        run: python3 research/checkpoints/494839-w20-nine-tail/gate/gate.py.txt accept
+      - name: Preserve actual outputs and ledger, including an explicit incomplete attempt
+        if: always()
+        run: python3 research/checkpoints/494839-w20-nine-tail/gate/gate.py.txt package
+      - name: Upload immutable source, objects, ledger and full evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w20-nine-tail-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/w20-nine/bundle
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish exact accepted evidence on this isolated branch
+        if: success()
+        run: python3 research/checkpoints/494839-w20-nine-tail/gate/gate.py.txt publish
