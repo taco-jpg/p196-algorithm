@@ -51,7 +51,7 @@ theorem cycle_checked :
     cycle.length=48 := by
   decide +kernel
 
-private theorem as_long {k n : Nat} {p z : List Nat}
+theorem as_long {k n : Nat} {p z : List Nat}
     (h : BackPath Agent117.Back n p z) :
     p.length=k → BackPath (LongEdge k) n p z := by
   induction h with
