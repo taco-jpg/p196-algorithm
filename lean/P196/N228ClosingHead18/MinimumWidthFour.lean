@@ -9,6 +9,7 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 
 /-- Transport the existing physical odd-cut theorem to each actual lap root. -/
+set_option diagnostics true in
 private theorem actual_root_last_four (Q : Nat → List Nat)
     (h : N228Construction.First228 Q) (k : Fin 3)
     (P : List Nat) (a : Nat)
@@ -39,9 +40,21 @@ private theorem actual_root_last_four (Q : Nat → List Nat)
       (tableFrame 0) Z (Q (76*k.val+1))) hroot) ht0
   have h0 : mwedgeOK 10 (localEdge 0 (P++[a]) (Q (76*k.val+1)))=true :=
     (table_accept_iff_original 0 (by decide) (P++[a]) (Q (76*k.val+1))).mp ha0
+  let i : Fin 6 := ⟨5,by decide⟩
+  have hphase : (oddCuts i).phase=75 := rfl
+  have hnext : N76MovingCutPhysical.oddNextPhase i=0 := rfl
+  have htail : (oddCuts i).forcedTail=4 := rfl
+  have hE : mwedgeOK 10 (localEdge (oddCuts i).phase (Q s) (P++[a]))=true :=
+    Eq.mpr (congrArg
+      (fun t => mwedgeOK 10 (localEdge t (Q s) (P++[a]))=true) hphase) h75
+  have hN : mwedgeOK 10 (localEdge (N76MovingCutPhysical.oddNextPhase i) (P++[a])
+      (Q (76*k.val+1)))=true :=
+    Eq.mpr (congrArg
+      (fun t => mwedgeOK 10 (localEdge t (P++[a]) (Q (76*k.val+1)))=true)
+      hnext) h0
   have hc := N76MovingCutPhysical.accepted_odd_cut_canonical
-    (⟨5,by decide⟩ : Fin 6) (Q s) P (Q (76*k.val+1)) a h75 h0
-  exact hc.2.1
+    i (Q s) P (Q (76*k.val+1)) a hE hN
+  exact hc.2.1.trans htail
 
 /-- The remaining head18 pairs cannot occur in a three-cell physical word.
 The last-cell law and the penultimate-cell opening law are existing theorems. -/

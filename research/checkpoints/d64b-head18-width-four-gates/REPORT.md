@@ -7,3 +7,11 @@ The new source was independently reviewed at SHA 6be1e973691b70b137eef31fe9a957b
 Source bytes, dependency imports, Git identities and unchanged canonical verifier are pinned in manifest.json. The workflow preserves completed and failed diagnostics separately. No compiler result is inferred from source review; publication requires the actual canonical report and independent actual-artifact review.
 
 Attempt01 failed during private helper elaboration at the original8M heartbeat limit and reached no official replay. Its exact old source, manifest, preflight, canonical report, receipt, compact evidence and job log are retained under attempt01. The successor changes only explicit typing and targeted equality transport for the same two actual edge hypotheses. It retains the same statement, independent roots, original guards, canonical changed-source base, workflow, resource limits, official checker and endpoint policy. The new source-review addendum is typed_transport_source_review.json; no successful proof is inferred before the successor canonical gate.
+
+## Attempt03: explicit selected-phase casts
+
+Attempt02 ef6feaf18d59588afa3379efa39cd27b3c47e21f failed its canonical build at the same private helper with an 8,000,000-heartbeat whnf timeout. The cache hit is confirmed; no official replay or theorem success occurred. The exact source, manifest, preflight, complete report, receipt, compact evidence and job log are retained under attempt02.
+
+The source now transports the phase75 and phase0 checker propositions explicitly to the selected physical-cut phase expressions, then composes the forced-tail equality with its closed value. Both oddNextPhase references are fully qualified. Compiler diagnostics are enabled only for this private helper. No heartbeat, recursion, external resource, checker, axiom, scope, registry or selected-module policy changes.
+
+The independently reviewed source repair remains unproved until the successor canonical build, official replay and endpoint audit succeed. No original construction query or finite probe is run by this repair.
