@@ -220,7 +220,8 @@ theorem caps_phase52_b13_six_fifths
     have hfour : 4≤Z.getD 4 0 := by
       have hb5 := hg.2
       rcases hyQ with hy | hy <;> rw [hy] at hbound <;> omega
-    exact ⟨by omega,hcZ⟩
+    have hyZ' : Z.getD 4 0=5 ∨ Z.getD 4 0=7 := by omega
+    exact ⟨hyZ',hcZ⟩
 
 /-- The lower12 premise is explicit. The C13 boundary packet supplies the
 three original B13 source-five alternatives consumed above. -/
