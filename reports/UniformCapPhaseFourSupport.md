@@ -1,0 +1,7 @@
+# Accepted source support for the actual phase-four prefix contradiction
+
+This source-only stage adds the exact three accepted arbitrary-prefix modules, OpeningSixthArithmetic812df332 和 OpeningElevenFifthArithmetic26bcdd0c above [acb4d875](https://github.com/taco-jpg/p196-algorithm/commit/acb4d875722d8eab58cbe10c272dfe60dec0f951). Domain22 和 Projection source identities remain unchanged. No new theorem, official replay, canonical-main integration, cap witness, or P196 verdict is claimed by this stage.
+
+The132-source dependency hash map is in `reports/UniformCapPhaseFourSupport.sources.json`; the22 original receipts, Projection retrieval gap, 和 historical closure comparison remain in `reports/UniformCapLeftPortsSupport.sources.json`. Accepted prefix receipt84092d0e is published in [8032587376](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8032587376); final scalar receipt2608e622 in [8033564531](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8033564531). OpeningSixthArithmetic is one of the four accepted leaves at [c1ed3d63](https://github.com/taco-jpg/p196-algorithm/commit/c1ed3d631c53099fd03417b5f4a8854dba467d4a).
+
+The following new physical gate must select only OpeningSixthContinuation, OpeningElevenPorts 和 OpeningElevenObstruction. Missing accepted dependency objects may be rebuilt for compatibility without new official-replay credit. The existing verifier, Lean4.19, Lake configuration 和 permitted axiom set remain unchanged. All original source/object/receipt provenance is retained. P196 remains undecided.
