@@ -1,0 +1,11 @@
+# Accepted right-cap closure and canonical publication
+
+The unchanged canonical changed-file verifier passed at source commit `3f9c7b11fd03445bef34094afc33fdd6512778e1`, against main `46709adaf956489187c3854b4c4370ed0cc55297`. Run `51644871957`, job `159636234772`, compiled 51 selected modules, officially replayed all 51 compiled objects, and audited 124 registered endpoint entries across five projects. All four verification phases passed. This is a changed-closure acceptance, not a full-repository build or a resolution of P196.
+
+The full source-bound [verification report](verification_report.json), [native receipt](native_receipt.json), [independent artifact review](actual_review.json), and [selected accepted-pair ledger](accepted_pairs.json) are retained here. The complete original CI ZIP contains the 51 exact retained source/object pairs and all 14 generated catalog outputs; its immutable Library identity and SHA-256 are in [artifact retention](artifact_retention.json). Prior standalone contexts, the incomplete native attempt, and the first hosted metadata failure remain in Git ancestry and the original gate history.
+
+This publication step preserves current main's `research/` subtree only when every other main root entry remains byte-identical to the gated baseline. It rechecks every gated Lean source, all 49 intake files, and unchanged tools, regenerates the canonical catalog through `research_catalog.OUTPUTS`, runs the existing metadata checks, and invokes the unchanged verifier against the accepted source commit. That final invocation must select zero build and audit targets. It performs no new Lean build, replay, solver query, or mathematical computation.
+
+Only the named temporary publication branch can be written, by an ordinary fast-forward push with an exact advertised-head check. Main requires a separate expected-head reconciliation after inspecting the actual preparation result. The generated commit retains the observed main and the reviewed draft as parents. No private transfer URLs or credentials are retained.
+
+The later `RightLowPairProjection`, `RightHighPairEncoding`, and `RightLowPairEncoding` modules have separate standalone acceptance records and are outside this frozen canonical intake.

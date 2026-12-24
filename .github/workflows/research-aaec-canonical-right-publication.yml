@@ -1,0 +1,67 @@
+name: aaec accepted right-cap metadata publication
+on:
+  push:
+    branches: [research/aaec-canonical-right-publication-20261224]
+    paths:
+      - reports/research/AAECCanonicalRightPublication/**
+      - .github/workflows/research-aaec-canonical-right-publication.yml
+permissions:
+  contents: write
+concurrency:
+  group: aaec-canonical-right-publication-20261224
+  cancel-in-progress: false
+jobs:
+  prepare-accepted-publication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the exact accepted-source publication input
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          p=Path('reports/research/AAECCanonicalRightPublication')
+          b=(p/'manifest.json').read_bytes()
+          assert hashlib.sha256(b).hexdigest()=='4ea529d7dc9d0946a621a401b3c8989cbd7854abbb115712e55cadf56a255415'
+          m=json.loads(b)
+          assert len(m['source_files'])==49
+          for name,pin in m['support_files'].items():
+              raw=Path(name).read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==pin['sha256'] and len(raw)==pin['bytes'],name
+              if name.endswith('.py'):compile(raw,name,'exec')
+          print('Exact accepted report and metadata-only source pins matched.')
+          PY
+      - name: Refresh the current-main catalog without rebuilding accepted proofs
+        shell: bash
+        timeout-minutes: 27
+        run: python3 reports/research/AAECCanonicalRightPublication/prepare_publication.py
+      - name: Expose the actual metadata result
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'aaec-canonical-right-publication'
+          for name in ['INPUT_BINDING.json','STEPS.json','GATE_FAILURE.json','RESULT.json']:
+              q=p/name
+              if q.is_file():print(json.dumps({'file':name,'record':json.loads(q.read_bytes())},sort_keys=True))
+          for q in sorted(p.glob('gate-*.log')):
+              print(json.dumps({'log':q.name,'tail':q.read_bytes()[-12000:].decode(errors='replace')}))
+          PY
+      - name: Retain actual metadata and reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-right-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aaec-canonical-right-publication
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
