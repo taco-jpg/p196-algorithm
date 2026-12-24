@@ -85,7 +85,7 @@ theorem rec1_even_advance_preserves_overflow (d : Nat) (hd : d % 2 = 0) :
       lat_rec1.g.getD i 0 = lat_rec1.g.getD ((i + d) % lat_rec1.p) 0 :=
   rec0_even_advance_preserves_overflow d hd
 
-private theorem steadyComplement_of_coefficients
+theorem steadyComplement_of_coefficients
     (L : Lat) (hp : 0 < L.p) (hm : 0 < L.m)
     (hW : L.W.length = L.p) (hrows : ∀ r ∈ L.W, r.length = L.m)
     (hb : ∀ r ∈ L.W, ∀ x ∈ r, x ≤ 18)
