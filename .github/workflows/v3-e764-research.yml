@@ -1,0 +1,42 @@
+name: V3 isolated research verification
+on:
+  push:
+    branches: ["research/v3-late-refill-e764"]
+permissions:
+  contents: read
+concurrency:
+  group: v3-late-refill-e764
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Install pinned Lean launcher
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: v3-e764-${{ github.sha }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run unchanged repository verifier against frozen baseline
+        timeout-minutes: 35
+        run: |
+          python3 tools/verify.py --changed f0226331937874c910faa84d6bf48c4f426e94a3 --report-json "$RUNNER_TEMP/v3-e764-verification.json"
+      - name: Preserve exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v3-e764-verification-${{ github.sha }}
+          path: ${{ runner.temp }}/v3-e764-verification.json
+          if-no-files-found: warn
+          retention-days: 30
