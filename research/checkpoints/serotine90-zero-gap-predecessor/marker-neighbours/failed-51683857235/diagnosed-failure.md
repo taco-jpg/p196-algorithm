@@ -1,0 +1,7 @@
+# Exact compiler diagnostic
+
+The isolated unchanged source b6c5cb58efe87ff3a9d90867c58b8a0dbbed7019 failed at line45:2 while synthesizing Decidable for the closed five-Fin-universal marker_neighbour_finite proposition. No other source error was emitted. The later sorryAx inventories arise from this failed elaboration; no new theorem was accepted.
+
+Original run51684393822/job159767291680 compiled only the unchanged scalar source once. Elapsed8.390714018s includes Lean runtime installation. No official replay, endpoint audit, or old proof compilation occurred. Its artifact17808202188 is57509B, SHA2560d1ad993410385c521737d1cadb742c6e70e06173abb108f2669954fd64bc815, preserving complete stdout1503B/SHAea5daa3633144c1730a8ebef89be764dfd94c9b06900c7d0eaaccc6843773561 and stderr164B/SHAf8ffef4498c3096a4428ee3d38d86e9a2a4324638587e57a0ae351a32855d438 plus source, original intake and183 before/after file identities. The copied public record here omits the full before/after maps, which remain in that original artifact. The stdout transcript is extracted from the public timestamped job log; only original artifact stdout has the stated byte identity.
+
+The next repair is limited to this Decidable synthesis obligation. Public scalar and physical statements remain unchanged. The isolated diagnostic workflow is retired at the checkpoint; all three unaccepted sources and registry return to excluded source copies before the next canonical candidate.
