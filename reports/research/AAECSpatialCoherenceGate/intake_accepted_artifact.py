@@ -1,8 +1,10 @@
-"""Reuse only accepted source/object pairs from one hash-pinned Actions artifact.
+"""Recover five accepted dependency pairs from the exact successful 3c artifact.
 
-Transport adapts the already executed AAEC diagnostic reader. Acceptance checks
-reuse the prior e689 cache-intake contract. No compiler, checker, solver or cache
-restore is invoked. Failed and unattempted targets never enter the import path.
+The ZIP transport origin is run51597004204. Mathematical acceptance remains the
+unchanged e06 source/object receipts retained inside that artifact. The 3c report
+and manifest additionally certify that those imports stayed byte-identical.
+No compiler, checker, solver or cache restore runs here. Unaccepted objects
+never enter imports; old failures remain outside the overlay.
 """
 from pathlib import Path, PurePosixPath
 import hashlib
@@ -25,9 +27,13 @@ PREFIX = ROOT / "reports/research/AAECSpatialCoherenceGate"
 OUT = TEMP / "aaec-spatial-target-evidence"
 OVERLAY = OUT / "overlay"
 REPO = "taco-jpg/p196-algorithm"
-ARTIFACT = 17768838045
-ARTIFACT_BYTES = 17644974
-ARTIFACT_SHA256 = "3f8e986200d898cef3f0fa9ff4862d5f36ce9a8b429781c9a7ab53521b3add88"
+ARTIFACT = 17771988654
+ARTIFACT_BYTES = 17938636
+ARTIFACT_SHA256 = "a285a61c7446763ab5cfacd21c122e0ba0962902a5540e41cb99eb241c01ab31"
+TRANSPORT_COMMIT = "3c089d31700e118f1e6c9b4f82f3ee6e275de054"
+TRANSPORT_RUN = "51597004204"
+TRANSPORT_MANIFEST_SHA256 = "b391534a58c7195a85bd522366987e3c26304d622caea18f2a18b1fc3ed31ad6"
+TRANSPORT_REPORT_SHA256 = "75454da59dc0fa8feb47c06541f19e3b682f1ba7c84da40a9e4e62a91de15e8c"
 SOURCE_COMMIT = "e06acdfab9cdc9747b4a41d029d3d3e91381815d"
 SOURCE_RUN = "51589680662"
 PRIOR_MANIFEST_SHA256 = "82ad5bcbd1ea591e4e4d270014813411fd0f990e4f342c7b4aa07f16efa43f24"
@@ -63,13 +69,23 @@ assert str(entry["run_id"]) == SOURCE_RUN
 assert entry["prior_manifest_sha256"] == PRIOR_MANIFEST_SHA256
 assert entry["report_sha256"] == REPORT_SHA256
 assert entry["runner_sha256"] == RUNNER_SHA256 == CONFIG["runner_sha256"]
+assert entry["transport_source_commit"] == TRANSPORT_COMMIT
+assert str(entry["transport_run_id"]) == TRANSPORT_RUN
+assert entry["transport_manifest_sha256"] == TRANSPORT_MANIFEST_SHA256
+assert entry["transport_report_sha256"] == TRANSPORT_REPORT_SHA256
 assert not OUT.exists(), "Intake requires a fresh target evidence directory"
 prior_raw = bounded_file(ROOT / relative(entry["prior_manifest_path"]), 8 * 1024**2)
 report_expected = bounded_file(ROOT / relative(entry["report_path"]), 256 * 1024)
 assert sha(prior_raw) == PRIOR_MANIFEST_SHA256
 assert sha(report_expected) == REPORT_SHA256
 prior_manifest = json.loads(prior_raw)
-assert prior_manifest["runner_sha256"] == RUNNER_SHA256
+transport_manifest_raw = bounded_file(ROOT / relative(entry["transport_manifest_path"]), 8 * 1024**2)
+transport_report_expected = bounded_file(ROOT / relative(entry["transport_report_path"]), 256 * 1024)
+assert sha(transport_manifest_raw) == TRANSPORT_MANIFEST_SHA256
+assert sha(transport_report_expected) == TRANSPORT_REPORT_SHA256
+transport_manifest = json.loads(transport_manifest_raw)
+assert transport_manifest["runner_sha256"] == prior_manifest["runner_sha256"] == RUNNER_SHA256
+assert transport_manifest["resource_limits"] == CONFIG["resource_limits"]
 assert prior_manifest["resource_limits"] == CONFIG["resource_limits"] == {
     "one_cpu": True, "lean_threads": 1, "address_space_bytes": 8589934592,
     "cpu_seconds_per_command": 1200, "wall_seconds_per_command": 1200}
@@ -150,8 +166,45 @@ def read_member(name, limit):
     read_total += len(data)
     return data
 
-report_raw = read_member(report_name, 256 * 1024)
+transport_report_raw = read_member(report_name, 256 * 1024)
+assert transport_report_raw == transport_report_expected
+transport_report = json.loads(transport_report_raw)
+assert transport_report["schema"] == "p196.standalone_target_gate.v1"
+assert transport_report["status"] == "passed"
+assert transport_report["source_commit"] == TRANSPORT_COMMIT
+assert str(transport_report["run_id"]) == TRANSPORT_RUN
+assert transport_report["input_manifest_sha256"] == TRANSPORT_MANIFEST_SHA256
+assert transport_report["runner_sha256"] == RUNNER_SHA256
+assert transport_report["rules"] == "passed_using_unchanged_canonical_lean_source_functions"
+assert transport_report["compiler_binary_sha256"] == CONFIG["expected_compiler_binary_sha256"]
+assert transport_report["official_checker_binary_sha256"] == CONFIG["expected_checker_binary_sha256"]
+assert transport_report["official_checker_commit"] == CONFIG["official_checker_commit"]
+assert transport_report["toolchain"] == CONFIG["toolchain"]
+assert transport_report["dependency_rebuilds"] == 0
+assert transport_report["protected_baseline_dependency_rebuilds"] == 0
+assert transport_report["invented_lake_traces"] == 0
+assert transport_report["canonical_whole_closure_gate"] is False
+assert transport_report["previous_dependencies_unchanged"] is True
+assert transport_report["validated_previous_dependency_objects"] == 109
+assert transport_report["validated_pending_targets"] == 2
+assert transport_report["requested_modules"] == transport_manifest["pending_modules"]
+assert set(transport_report["targets"]) == set(transport_manifest["pending_modules"])
+for module, row in transport_report["targets"].items():
+    spec = transport_manifest["modules"][module]
+    assert row["passed"] is True and row["source_unchanged"] is True
+    assert row["module"] == module and row["source_commit"] == TRANSPORT_COMMIT
+    assert str(row["run_id"]) == TRANSPORT_RUN
+    assert row["source_sha256"] == spec["source_sha256"]
+    assert row["olean_sha256"] == row["compiled_olean_sha256"] == row["post_replay_olean_sha256"]
+    assert [step["step"] for step in row["steps"]] == ["compile", "kernel_replay"]
+    assert all(step["exit"] == step["native_returncode"] == 0 for step in row["steps"])
+    assert set(row["axioms"]) == set(spec["expected_endpoints"])
+    assert all(set(v) <= ALLOWED_AXIOMS for v in row["axioms"].values())
+
+acceptance_prefix = evidence_prefix + "accepted_artifact_history/" + SOURCE_RUN + "/"
+report_raw = read_member(acceptance_prefix + "TARGET_GATE_REPORT.json", 256 * 1024)
 assert report_raw == report_expected
+assert read_member(acceptance_prefix + "prior_manifest.json", 8 * 1024**2) == prior_raw
 report = json.loads(report_raw)
 assert report["schema"] == "p196.standalone_target_gate.v1"
 assert report["source_commit"] == SOURCE_COMMIT and str(report["run_id"]) == SOURCE_RUN
@@ -172,17 +225,18 @@ assert report["requested_modules"] == prior_manifest["pending_modules"]
 baseline = set(prior_manifest["modules"]) - set(prior_manifest["pending_modules"])
 assert len(baseline) == 94
 selected = entry["modules"]
-assert len(selected) == len(set(selected)) == 15
-assert selected == [m for m in prior_manifest["pending_modules"]
-                    if report.get("targets", {}).get(m, {}).get("passed") is True]
-assert {m for m, row in report["targets"].items() if row.get("passed")} == set(selected)
+assert len(selected) == len(set(selected)) == 5
+assert selected == [m for m in prior_manifest["pending_modules"] if m in set(selected)]
+accepted = {m for m, row in report["targets"].items() if row.get("passed") is True}
+assert len(accepted) == 15 and set(selected) <= accepted
 assert set(CONFIG["modules"]) - set(CONFIG["pending_modules"]) == baseline | set(selected)
-assert len(CONFIG["modules"]) == 111 and len(CONFIG["pending_modules"]) == 2
+assert len(CONFIG["modules"]) == 100 and len(CONFIG["pending_modules"]) == 1
 for module in baseline:
     current = CONFIG["modules"][module]
     previous = prior_manifest["modules"][module]
     for field in ("source_sha256", "olean_sha256", "imports"):
         assert current[field] == previous[field], (module, field, "baseline changed")
+        assert current[field] == transport_manifest["modules"][module][field], (module, field, "carrier baseline changed")
     assert current["status"] == "previously_verified"
 
 history = {}
@@ -200,6 +254,10 @@ for module in selected:
     assert row["source_commit"] == SOURCE_COMMIT and str(row["run_id"]) == SOURCE_RUN
     assert row["source_sha256"] == current["source_sha256"] == previous["source_sha256"]
     assert current["imports"] == previous["imports"]
+    assert transport_manifest["modules"][module]["status"] == "previously_verified"
+    assert module not in transport_manifest["pending_modules"]
+    for field in ("source_sha256", "olean_sha256", "imports"):
+        assert current[field] == transport_manifest["modules"][module][field], (module, field, "carrier import changed")
     assert row["olean_sha256"] == row["compiled_olean_sha256"] == row["post_replay_olean_sha256"] == current["olean_sha256"]
     assert row["official_checker_commit"] == CONFIG["official_checker_commit"]
     assert row["official_checker_binary_sha256"] == CONFIG["expected_checker_binary_sha256"]
@@ -228,7 +286,7 @@ for module in selected:
     for step in row["steps"]:
         relative(step["log"])
         assert step["log"].startswith("verification/")
-        log = read_member(evidence_prefix + step["log"], 128 * 1024)
+        log = read_member(acceptance_prefix + step["log"], 128 * 1024)
         assert sha(log) == step["log_sha256"]
         history[step["log"]] = log
         if step["step"] == "compile":
@@ -239,7 +297,7 @@ for module in selected:
         axioms[name] = []
     assert axioms == row["axioms"]
     record_name = row["steps"][0]["log"][:-len(".compile.log")] + ".json"
-    record_raw = read_member(evidence_prefix + record_name, 256 * 1024)
+    record_raw = read_member(acceptance_prefix + record_name, 256 * 1024)
     assert json.loads(record_raw) == row
     history[record_name] = record_raw
     validated.append((module, source_name, source, object_name, obj))
@@ -251,17 +309,17 @@ assert failed == ["P196.UniformCapGluing.RightSingleZeroPairEncoding"]
 for module in failed:
     row = report["targets"][module]
     rel = module.replace(".", "/")
-    source = read_member(evidence_prefix + "overlay/" + rel + ".lean", 1024**2)
+    source = read_member(acceptance_prefix + "failed_sources/" + rel + ".lean", 1024**2)
     assert sha(source) == row["source_sha256"] == prior_manifest["modules"][module]["source_sha256"]
     history["failed_sources/" + rel + ".lean"] = source
     for step in row["steps"]:
         relative(step["log"])
         assert step["log"].startswith("verification/")
-        log = read_member(evidence_prefix + step["log"], 128 * 1024)
+        log = read_member(acceptance_prefix + step["log"], 128 * 1024)
         assert sha(log) == step["log_sha256"]
         history[step["log"]] = log
     record_name = row["steps"][0]["log"][:-len(".compile.log")] + ".json"
-    record_raw = read_member(evidence_prefix + record_name, 256 * 1024)
+    record_raw = read_member(acceptance_prefix + record_name, 256 * 1024)
     assert json.loads(record_raw) == row
     history[record_name] = record_raw
 
@@ -283,11 +341,23 @@ for name, data in history.items():
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
     assert sha(target.read_bytes()) == sha(data)
+transport_history_root = OUT / "transport_artifact_history" / TRANSPORT_RUN
+transport_history_root.mkdir(parents=True)
+for name, data in (("TARGET_GATE_REPORT.json", transport_report_raw),
+                   ("prior_manifest.json", transport_manifest_raw)):
+    target = transport_history_root / name
+    assert not target.exists()
+    target.write_bytes(data)
+    assert sha(target.read_bytes()) == sha(data)
 receipt = {
     "schema": "p196.exact_accepted_artifact_intake.v1",
     "passed": True,
     "artifact_id": ARTIFACT, "artifact_bytes": ARTIFACT_BYTES,
     "artifact_sha256": ARTIFACT_SHA256,
+    "transport_source_commit": TRANSPORT_COMMIT, "transport_run_id": TRANSPORT_RUN,
+    "transport_gate_report_sha256": TRANSPORT_REPORT_SHA256,
+    "transport_manifest_sha256": TRANSPORT_MANIFEST_SHA256,
+    "acceptance_origin": "original e06 native receipts; successful 3c is a byte-identical carrier",
     "prior_source_commit": SOURCE_COMMIT, "prior_run_id": SOURCE_RUN,
     "prior_gate_report_sha256": REPORT_SHA256,
     "prior_manifest_sha256": PRIOR_MANIFEST_SHA256,
