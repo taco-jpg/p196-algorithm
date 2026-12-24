@@ -27,6 +27,41 @@ jobs:
           restore-keys: |
             c10-recovery-
             lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Focused Kernel00 diagnostic
+        timeout-minutes: 20
+        working-directory: lean
+        env:
+          LEAN_NUM_THREADS: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.19.0"
+          lake env lean --version > "$RUNNER_TEMP/cylinder10-kernel00-runtime.txt"
+          sha256sum P196/ResidualCylinder10/Kernel00.lean > "$RUNNER_TEMP/cylinder10-kernel00-source.txt"
+          cat > "$RUNNER_TEMP/cylinder10-capture-traces.py" <<'PY'
+          import json, sys, zipfile
+          from pathlib import Path
+          stage, destination = sys.argv[1:]
+          paths = sorted(p for p in Path(".lake").rglob("*")
+                         if p.is_file() and "ResidualCylinder10" in p.parts
+                         and (p.name.endswith(".trace") or p.name.endswith(".log")
+                              or ".log." in p.name))
+          with zipfile.ZipFile(destination, "a", zipfile.ZIP_DEFLATED) as archive:
+              for p in paths:
+                  archive.write(p, stage + "/" + p.as_posix())
+              archive.writestr(stage + "/inventory.json",
+                               json.dumps([str(p) for p in paths], indent=2) + "\n")
+          PY
+          python3 "$RUNNER_TEMP/cylinder10-capture-traces.py" before "$RUNNER_TEMP/cylinder10-kernel00-traces.zip"
+          set +e
+          timeout --signal=TERM --kill-after=10s 1180s lake build P196.ResidualCylinder10.Kernel00 2>&1 | tee "$RUNNER_TEMP/cylinder10-kernel00-full.log"
+          c10_pipeline_status=("${PIPESTATUS[@]}")
+          set -e
+          printf 'lake_timeout_exit=%s\ntee_exit=%s\nwall_limit_seconds=1180\nkill_grace_seconds=10\naddress_space_limit_kib=8388608\n' "${c10_pipeline_status[0]}" "${c10_pipeline_status[1]}" > "$RUNNER_TEMP/cylinder10-kernel00-exit.txt"
+          python3 "$RUNNER_TEMP/cylinder10-capture-traces.py" after "$RUNNER_TEMP/cylinder10-kernel00-traces.zip"
+          test "${c10_pipeline_status[0]}" -eq 0
+          test "${c10_pipeline_status[1]}" -eq 0
       - name: Verify changed Lean sources with canonical gate
         timeout-minutes: 330
         env:
@@ -72,6 +107,11 @@ jobs:
         with:
           name: cylinder10-verification-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/cylinder10-kernel00-full.log
+            ${{ runner.temp }}/cylinder10-kernel00-traces.zip
+            ${{ runner.temp }}/cylinder10-kernel00-exit.txt
+            ${{ runner.temp }}/cylinder10-kernel00-runtime.txt
+            ${{ runner.temp }}/cylinder10-kernel00-source.txt
             ${{ runner.temp }}/cylinder10-verification.json
             ${{ runner.temp }}/cylinder10-verification.log
             lean/.lake/kernel-replay-ok.json
