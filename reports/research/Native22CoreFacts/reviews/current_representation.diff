@@ -1,0 +1,179 @@
+--- original_generate.py
++++ frozen_generate.py
+@@ -43,28 +43,36 @@
+  n=nodes[k];j=None if n['next'] is None else indices[key(n['next'])]
+  assert j is None or j<i
+  parents.append(j)
+-s=header([MOD+'.GraphSoundness',MOD+'.SelectedData'])
+-s+='/-! Exact saved22 core projection. Centers are doubled once. The first '+str(B)+' words reuse accepted proofs; the remaining '+str(C)+' form a shared suffix graph. -/\n\n'
++word_chunks=[]
++for part,lo in enumerate(range(0,T,128)):
++ name='WordData.Part'+str(part).zfill(2);namespace=NS+'.'+name
++ chunk=all_keys[lo:lo+128]
++ z=header(['P196.FoldedDFAMonitor.FinitePrefixCertificate.Core'],namespace)
++ z+='def words : Array Word := #[\n  '+',\n  '.join(word(json.loads(k)) for k in chunk)+'\n]\n\n'
++ z+='theorem word_count : words.size = '+str(len(chunk))+' := by\n  decide +kernel\n'
++ put(name.replace('.','/')+'.lean',finish(z,namespace,['word_count']))
++ word_chunks.append((name,lo,len(chunk)))
++parent_chunks=[]
++for part,lo in enumerate(range(0,C,256)):
++ name='ParentData.Part'+str(part).zfill(2);namespace=NS+'.'+name
++ chunk=parents[lo:lo+256]
++ z=header(['P196.FoldedDFAMonitor.FinitePrefixCertificate.Core'],namespace)
++ z+='def parents : Array (Option Nat) := #['+', '.join('none' if j is None else 'some '+str(j) for j in chunk)+']\n\n'
++ z+='theorem parent_count : parents.size = '+str(len(chunk))+' := by\n  decide +kernel\n'
++ put(name.replace('.','/')+'.lean',finish(z,namespace,['parent_count']))
++ parent_chunks.append((name,lo,len(chunk)))
++s=header([MOD+'.GraphSoundness',MOD+'.SelectedData']+[MOD+'.'+x[0] for x in word_chunks+parent_chunks])
++s+='/-! Indexed access to the exact saved suffix graph. Each lookup reduces only its bounded literal chunk. -/\n\n'
+ s+='def baseCount : Nat := '+str(B)+'\ndef totalCount : Nat := '+str(T)+'\n\n'
+-word_chunks=[]
+-for i,lo in enumerate(range(0,T,128)):
+- name='wordChunk'+str(i).zfill(2);word_chunks.append(name)
+- s+='private def '+name+' : Array Word := #[\n  '+',\n  '.join(word(json.loads(k)) for k in all_keys[lo:lo+128])+'\n]\n\n'
+-parent_chunks=[]
+-for i,lo in enumerate(range(0,C,256)):
+- name='parentChunk'+str(i).zfill(2);parent_chunks.append(name)
+- s+='private def '+name+' : Array (Option Nat) := #['+', '.join('none' if j is None else 'some '+str(j) for j in parents[lo:lo+256])+']\n\n'
+-def balanced_append(xs):
+- if len(xs)==1:return xs[0]
+- mid=len(xs)//2
+- return '('+balanced_append(xs[:mid])+' ++ '+balanced_append(xs[mid:])+')'
+-s+='def allWords : Array Word := '+balanced_append(word_chunks)+'\n\n'
+-s+='def newParents : Array (Option Nat) := '+balanced_append(parent_chunks)+'\n\n'
+-s+='def wordAt (i : Nat) : Word := allWords.getD i ⟨[], none⟩\n'
+-s+='def parentAt (i : Nat) : Option Nat := newParents.getD (i - baseCount) none\n\n'
++s+='def wordAt (i : Nat) : Word :=\n'
++for name,lo,n in word_chunks:s+='  if i < '+str(lo+n)+' then '+name+'.words.getD (i - '+str(lo)+') ⟨[], none⟩ else\n'
++s+='  ⟨[], none⟩\n\n'
++s+='def parentAt (i : Nat) : Option Nat :=\n  let j := i - baseCount\n'
++for name,lo,n in parent_chunks:s+='  if j < '+str(lo+n)+' then '+name+'.parents.getD (j - '+str(lo)+') none else\n'
++s+='  none\n\n'
+ s+='def negativeIndices : List Nat := ['+', '.join(str(indices[key(x['fold'])]) for x in negatives)+']\n\n'
+-s+='theorem data_dimensions :\n    allWords.size = '+str(T)+' ∧ newParents.size = '+str(C)+' := by\n  decide +kernel\n'
+-put('Data.lean',finish(s,NS,['data_dimensions']))
++s+='theorem index_count : negativeIndices.length = 1716 := by\n  decide +kernel\n'
++put('Data.lean',finish(s,NS,['index_count']))
+ def row_expression(info):
+  if 'certificate_index' in info:
+   ix=info['certificate_index'];r='(Agent104.DFASafety.TwentyStateLowerBound.certificate.negative ⟨'+str(ix)+', by decide⟩)'
+@@ -80,44 +88,77 @@
+ base_modules=[]
+ for part,lo in enumerate(range(0,B,64)):
+  ks=base_keys[lo:lo+64];name='Base.Part'+str(part).zfill(2);namespace=NS+'.'+name
+- im=[MOD+'.GraphSoundness','P196.FoldedDFAMonitor.NativeContinuation.Core']+[known[k]['module'] for k in ks]
++ im=[MOD+'.Data','P196.FoldedDFAMonitor.NativeContinuation.Core']+[known[k]['module'] for k in ks]
+  s=header(im,namespace)
+  s+='def words : List Word := [\n  '+',\n  '.join(word(json.loads(k)) for k in ks)+'\n]\n\n'
+  s+='theorem words_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M) :\n    ∀ w ∈ words, ¬ M.accepts w := by\n  intro w hw\n  change w ∈ ['+', '.join(word(json.loads(k)) for k in ks)+'] at hw\n'
+  for k in ks:s+='  rcases List.mem_cons.mp hw with h | hw\n  · subst w\n    '+reused_proof(known[k])+'\n'
+- s+='  cases hw\n';put(name.replace('.','/')+'.lean',finish(s,namespace,['words_rejected']));base_modules.append(name)
+-s=header([MOD+'.Data']+[MOD+'.'+x for x in base_modules])
++ s+='  cases hw\n\n'
++ s+='theorem word_index_mem : ∀ j : Fin '+str(len(ks))+', wordAt ('+str(lo)+' + j.val) ∈ words := by\n  decide +kernel\n'
++ put(name.replace('.','/')+'.lean',finish(s,namespace,['words_rejected','word_index_mem']));base_modules.append(name)
++s=header([MOD+'.Data',MOD+'.Assembly']+[MOD+'.'+x for x in base_modules])
+ s+='def reusedWords : List Word :=\n  '+' ++\n  '.join(x+'.words' for x in base_modules)+'\n\n'
+ s+='private theorem append_all {α : Type} {P : α → Prop} {xs ys : List α}\n    (hx : ∀ a ∈ xs, P a) (hy : ∀ a ∈ ys, P a) : ∀ a ∈ xs ++ ys, P a := by\n  intro a ha\n  rcases List.mem_append.mp ha with h | h\n  · exact hx a h\n  · exact hy a h\n\n'
+-expr='('+base_modules[0]+'.words_rejected M hc hs)'
+-for mod in base_modules[1:]:expr='(append_all '+expr+' ('+mod+'.words_rejected M hc hs))'
++expr='('+base_modules[-1]+'.words_rejected M hc hs)'
++for mod in reversed(base_modules[:-1]):expr='(append_all ('+mod+'.words_rejected M hc hs) '+expr+')'
+ s+='theorem reused_words_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M) :\n    ∀ w ∈ reusedWords, ¬ M.accepts w := by\n  exact '+expr+'\n\n'
+-s+='theorem base_indices_mem : ∀ i : Fin '+str(B)+', wordAt i.val ∈ reusedWords := by\n  decide +kernel\n\n'
+ s+='theorem base_words_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M) :\n    ∀ i, i < baseCount → ¬ M.accepts (wordAt i) := by\n  intro i hi\n  exact reused_words_rejected M hc hs _ (base_indices_mem ⟨i, hi⟩)\n'
+-put('ReusedFacts.lean',finish(s,NS,['reused_words_rejected','base_indices_mem','base_words_rejected']))
++s=s.replace('  exact reused_words_rejected M hc hs _ (base_indices_mem ⟨i, hi⟩)\n','  change i < '+str(B)+' at hi\n')
++for pos,mod in enumerate(base_modules):
++ lo=pos*64;size=min(64,B-lo);last=pos==len(base_modules)-1
++ if not last:s+='  by_cases h'+str(pos)+' : i < '+str(lo+size)+'\n  · '
++ else:s+='  '
++ indent='    ' if not last else '  '
++ s+='have hm := finite_block_apply (fun n => wordAt n ∈ '+mod+'.words)\n'
++ s+=indent+'  '+str(lo)+' '+str(size)+' '+mod+'.word_index_mem i (by omega) (by omega)\n'
++ s+=indent+'exact '+mod+'.words_rejected M hc hs _ hm\n'
++put('ReusedFacts.lean',finish(s,NS,['reused_words_rejected','base_words_rejected']))
+ 
+ check_parts=[]
+-for part,lo in enumerate(range(0,C,512)):
+- size=min(512,C-lo);offset=B+lo;name='Checks.Part'+str(part).zfill(2);namespace=NS+'.'+name
++for part,lo in enumerate(range(0,C,32)):
++ size=min(32,C-lo);offset=B+lo;name='Checks.Part'+str(part).zfill(3);namespace=NS+'.'+name
+  s=header([MOD+'.Data'],namespace)
+  s+='theorem entries_checked : ∀ j : Fin '+str(size)+',\n    EntryValid wordAt ('+str(offset)+' + j.val) (parentAt ('+str(offset)+' + j.val)) := by\n  decide +kernel\n'
+  put(name.replace('.','/')+'.lean',finish(s,namespace,['entries_checked']));check_parts.append((name,offset,size))
+-s=header([MOD+'.Data']+[MOD+'.'+x[0] for x in check_parts])
++s=header(['P196.FoldedDFAMonitor.FinitePrefixCertificate.Core'])
++s+='theorem finite_block_apply (P : Nat → Prop) (offset size : Nat)\n    (hf : ∀ j : Fin size, P (offset + j.val))\n    (i : Nat) (hlo : offset ≤ i) (hhi : i < offset + size) : P i := by\n  have he : offset + (i - offset) = i := by omega\n  have hx := hf ⟨i - offset, by omega⟩\n  exact he ▸ hx\n'
++put('Assembly.lean',finish(s,NS,['finite_block_apply']))
++s=header([MOD+'.Assembly'])
++s+='theorem finite_interval_join (P : Nat → Prop) (lo mid hi : Nat)\n    (left : ∀ i, lo ≤ i → i < mid → P i)\n    (right : ∀ i, mid ≤ i → i < hi → P i) :\n    ∀ i, lo ≤ i → i < hi → P i := by\n  intro i hlo hhi\n  by_cases h : i < mid\n  · exact left i hlo h\n  · exact right i (Nat.le_of_not_lt h) hhi\n'
++put('IntervalAssembly.lean',finish(s,NS,['finite_interval_join']))
++s=header([MOD+'.Data',MOD+'.IntervalAssembly']+[MOD+'.'+x[0] for x in check_parts])
++s+='attribute [local irreducible] EntryValid wordAt parentAt\n\n'
+ s+='theorem new_entries_checked (i : Nat) (hlo : baseCount ≤ i) (hhi : i < totalCount) :\n    EntryValid wordAt i (parentAt i) := by\n  change '+str(B)+' ≤ i at hlo\n  change i < '+str(T)+' at hhi\n'
+-for pos,(mod,offset,size) in enumerate(check_parts):
+- last=pos==len(check_parts)-1
+- if not last:s+='  by_cases h'+str(pos)+' : i < '+str(offset+size)+'\n  · '
+- else:s+='  '
+- indent='    ' if not last else '  '
+- s+='have he : '+str(offset)+' + (i - '+str(offset)+') = i := by omega\n'
+- s+=indent+'have h := '+mod+'.entries_checked ⟨i - '+str(offset)+', by omega⟩\n'
+- s+=indent+'simpa only [he] using h\n'
++def cover_checked(parts,indent='    '):
++ P='(fun n => EntryValid wordAt n (parentAt n))'
++ if len(parts)==1:
++  mod,offset,size=parts[0]
++  return indent+'(finite_block_apply '+P+' '+str(offset)+' '+str(size)+' '+mod+'.entries_checked)'
++ mid=len(parts)//2;lo=parts[0][1];cut=parts[mid][1];hi=parts[-1][1]+parts[-1][2]
++ return (indent+'(finite_interval_join '+P+' '+str(lo)+' '+str(cut)+' '+str(hi)+'\n'+
++   cover_checked(parts[:mid],indent+'  ')+'\n'+cover_checked(parts[mid:],indent+'  ')+')')
++s+='  exact\n'+cover_checked(check_parts)+' i hlo hhi\n'
+ put('CheckedGraph.lean',finish(s,NS,['new_entries_checked']))
+-s=header([MOD+'.ReusedFacts',MOD+'.CheckedGraph'])
+-s+='theorem negative_projection_exact :\n    selectedNegativeWords = negativeIndices.map wordAt := by\n  decide +kernel\n\n'
+-s+='theorem negative_indices_bounded : ∀ i ∈ negativeIndices, i < totalCount := by\n  decide +kernel\n\n'
+-s+='theorem selected_negative_words_rejected {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) :\n    ∀ w ∈ selectedNegativeWords, ¬ M.accepts w := by\n  intro w hw\n  rw [negative_projection_exact] at hw\n  obtain ⟨i, hi, he⟩ := List.mem_map.mp hw\n  rw [← he]\n  exact checked_entries_rejected M hc hs wordAt parentAt baseCount totalCount\n    (base_words_rejected M hc hs) new_entries_checked i (negative_indices_bounded i hi)\n'
+-put('Negatives.lean',finish(s,NS,['negative_projection_exact','negative_indices_bounded','selected_negative_words_rejected']))
++projection_parts=[]
++for part,lo in enumerate(range(0,len(negatives),64)):
++ name='ProjectionParts.Part'+str(part).zfill(2);namespace=NS+'.'+name
++ selected=negatives[lo:lo+64]
++ s=header([MOD+'.Data'],namespace)
++ s+='def words : List Word := [\n  '+',\n  '.join(word(x['fold']) for x in selected)+'\n]\n\n'
++ s+='def indices : List Nat := ['+', '.join(str(indices[key(x['fold'])]) for x in selected)+']\n\n'
++ s+='theorem projection_exact : words = indices.map wordAt := by\n  decide +kernel\n\n'
++ s+='theorem indices_bounded : ∀ i ∈ indices, i < totalCount := by\n  decide +kernel\n'
++ put(name.replace('.','/')+'.lean',finish(s,namespace,['projection_exact','indices_bounded']))
++ projection_parts.append(name)
++s=header([MOD+'.Data']+[MOD+'.'+x for x in projection_parts])
++s+='def projectedNegativeWords : List Word :=\n  '+' ++\n  '.join(x+'.words' for x in projection_parts)+'\n\n'
++s+='theorem negative_projection_exact : selectedNegativeWords = projectedNegativeWords := by\n  rfl\n'
++put('Projection.lean',finish(s,NS,['negative_projection_exact']))
++s=header([MOD+'.ReusedFacts',MOD+'.CheckedGraph',MOD+'.Projection'])
++s+='theorem selected_negative_words_rejected {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) :\n    ∀ w ∈ selectedNegativeWords, ¬ M.accepts w := by\n  have hall := checked_entries_rejected M hc hs wordAt parentAt baseCount totalCount\n    (base_words_rejected M hc hs) new_entries_checked\n  intro w hw\n  rw [negative_projection_exact] at hw\n  simp only [projectedNegativeWords, List.mem_append] at hw\n  rcases hw with '+' | '.join('h' for _ in projection_parts)+'\n'
++for part in projection_parts:
++ s+='  · rw ['+part+'.projection_exact] at h\n    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h\n    exact hall i ('+part+'.indices_bounded i hi)\n'
++put('Negatives.lean',finish(s,NS,['selected_negative_words_rejected']))
+ 
+ edge_index=read('accepted_edges.json')
+ for mod,src in read('accepted_native_samples_sources.json').items():
+@@ -181,14 +222,16 @@
+ s+='  cases he\n'
+ put('PrefixFacts.lean',finish(s,NS,['selected_required_prefixes_eq','selected_prefix_exclusions_valid']))
+ 
++for name in ['GraphSoundness.lean','SelectedData.lean']:
++ p=OUT/name;raw=p.read_bytes()
++ files[str(p.relative_to(ROOT))]={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'scope':'handwritten_or_frozen_shared_source'}
+ state={'schema':'p196-selected22-finite-facts-generation-v1','status':'GENERATED_NOT_CANONICALLY_VERIFIED',
+  'core_payload_commit':'ee10fb7f271492b4dd714b695bf6c35349e1a3e5','selected_negative_words':1716,
+  'previously_accepted_selected_words':812,'base_words':B,'new_graph_words':C,'new_graph_edges':4013,
+  'new_forbidden_leaves':623,'physical_edges_reused':sum(x is not None for x in edge_refs),
+- 'base_modules':base_modules,'check_parts':check_parts,'files':files,'new_trajectory_probes':0,
++ 'base_modules':base_modules,'check_parts':check_parts,'projection_parts':projection_parts,'files':files,'new_trajectory_probes':0,
+  'solver_calls':0,'p196_status':'UNRESOLVED'}
+ (ROOT/'generation_manifest.json').write_text(json.dumps(state,indent=2)+'\n')
+ (INPUT/'ordered_base_keys.json').write_text(json.dumps(base_keys,indent=2)+'\n')
+ (INPUT/'accepted_physical_index.json').write_text(json.dumps(edge_index,indent=2)+'\n')
+ print(json.dumps({k:v for k,v in state.items() if k not in ('files','base_modules','check_parts')}))
+-
