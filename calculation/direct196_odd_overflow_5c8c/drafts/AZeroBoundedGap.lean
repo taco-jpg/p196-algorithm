@@ -200,7 +200,9 @@ theorem earlier_history_gap_bound (t L m : Nat) (f : Nat → Nat)
     (ht : 110 ≤ t) (hwidth : 2*m+13 ≤ L)
     (hhistory : FirstHitEarlierHistory.EarlierAHistory t L m f) :
     m ≤ 7 := by
-  by_contra hbad
+  by_cases hbound : m ≤ 7
+  · exact hbound
+  exfalso
   have hm : 8 ≤ m := by omega
   obtain ⟨g,h,i,j,k,l,p,r,hcan,hcarry,hprefix,hroute,hports,hmaps⟩ := hhistory
   obtain ⟨hg,hh,hi,hj,hk,hl,hp,hr⟩ := hcan
