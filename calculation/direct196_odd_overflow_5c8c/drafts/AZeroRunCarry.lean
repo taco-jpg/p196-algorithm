@@ -145,9 +145,9 @@ theorem three_transition_zero_prefix
     hh0 h1.2.2.2.1 h2.2.2.2.1 he0 he1 he2
 
 /-- Necessary source-prefix alternatives for the same admissible actual
-overflowing row; all three transition ports are its actual carries. -/
+overflowing row with six or more columns; all three transition ports are its actual carries. -/
 theorem sevens_zero_initial_choices (q : Nat → Nat) (L : Nat)
-    (ha : Admissible L q) (hL : 3 ≤ L)
+    (ha : Admissible L q) (hL : 6 ≤ L)
     (hg : DecimalDigits.carry q L = 1)
     (h0 : nextColumns q L 0 = 7)
     (h1 : nextColumns q L 1 = 7)
