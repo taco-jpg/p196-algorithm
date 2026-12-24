@@ -18,7 +18,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: "1"
       EXPECTED_BRANCH: research/e8-prefix-certificate-recovery
-      PINS_SHA256: 4ac8a981d4ef2067e07e429aa3c598697bdb832ce51939db2b4b1c411aa8d2c6
+      PINS_SHA256: 0a9c1de30eb12a73dbad2226e2ee7b8fb61a72782ee56599cca13c5df7595b28
     steps:
       - uses: actions/checkout@v4
         timeout-minutes: 10
@@ -55,7 +55,7 @@ jobs:
               target=evidence/"source-inputs"/source
               target.parent.mkdir(parents=True,exist_ok=True)
               shutil.copyfile(source,target)
-          for item in list(proposal["modules"].values())+proposal["evidence"]:
+          for item in list(proposal["modules"].values())+proposal["evidence"]+proposal["support_files"]:
               source=Path(item["path"])
               assert source.is_file() and not source.is_symlink()
               assert source.stat().st_size==item["bytes"] and digest(source)==item["sha256"]
@@ -71,7 +71,7 @@ jobs:
           record={"status":"passed","source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":1,"pins_sha256":digest(pins),"workflow_sha256":digest(workflow),"scope":"Exact saved-input proof certificate recovery; no graph or normalization query."}
           (evidence/"preflight.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Download exact prior artifact for its135 accepted pairs
+      - name: Download exact prior artifact for its individually passed pairs
         timeout-minutes: 10
         shell: bash
         env:
@@ -107,61 +107,12 @@ jobs:
               record["seconds"]=time.monotonic()-start
               (out/"download.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Restore accepted source and object pairs without replay or queries
-        timeout-minutes: 10
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 research/ci/e8_prefix_certificate_recovery/intake.py --artifact "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/transport/accepted-imports.zip" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted135" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json
-      - name: Restore two exact supplemental archives from their pinned Git objects
+      - name: Restore146 accepted pairs without compilation or replay
         timeout-minutes: 15
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib,json,os,subprocess,time,traceback
-          out=Path(os.environ["RUNNER_TEMP"])/"e8-prefix-certificate-recovery-evidence"/"transport"
-          proposal=json.loads(Path("research/ci/e8_prefix_certificate_recovery/source_pins.json").read_text())
-          for name in ("cache26","prefix_return"):
-              spec=proposal["supplements"][name]
-              archive=out/(name+".zip")
-              record={"status":"started","commit":spec["commit"],"path":spec["path"],"expected_bytes":spec["bytes"],"expected_sha256":spec["sha256"]}
-              start=time.monotonic()
-              try:
-                  record["transport"]="git-show-exact-commit-and-path"
-                  with (out/(name+".stderr.log")).open("xb") as err:
-                      probe=subprocess.run(["git","cat-file","-e",spec["commit"]+"^{commit}"],stdout=subprocess.DEVNULL,stderr=err,timeout=30)
-                      record["commit_fetch_performed"]=probe.returncode!=0
-                      if probe.returncode!=0:
-                          fetched=subprocess.run(["git","fetch","--no-tags","origin",spec["commit"]],stdout=subprocess.DEVNULL,stderr=err,timeout=300)
-                          record["commit_fetch_exit_code"]=fetched.returncode
-                          assert fetched.returncode==0
-                      record["git_blob"]=subprocess.check_output(["git","rev-parse",spec["commit"]+":"+spec["path"]],stderr=err,text=True,timeout=30).strip()
-                      with archive.open("xb") as target:
-                          result=subprocess.run(["git","show",spec["commit"]+":"+spec["path"]],stdout=target,stderr=err,timeout=300)
-                  record["exit_code"]=result.returncode
-                  assert result.returncode==0
-                  h=hashlib.sha256()
-                  with archive.open("rb") as stream:
-                      for chunk in iter(lambda:stream.read(1048576),b""):h.update(chunk)
-                  record.update(bytes=archive.stat().st_size,sha256=h.hexdigest())
-                  assert record["bytes"]==record["expected_bytes"]
-                  assert record["sha256"]==record["expected_sha256"]
-                  record["status"]="passed"
-              except BaseException as error:
-                  record.update(status="failed",error=repr(error),traceback=traceback.format_exc())
-                  raise
-              finally:
-                  record["seconds"]=time.monotonic()-start
-                  (out/(name+"-download.json")).write_text(json.dumps(record,indent=2)+"\n")
-          PY
-      - name: Restore144 accepted pairs with no compilation or replay
-        timeout-minutes: 10
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 research/ci/e8_prefix_certificate_recovery/supplement.py --base-intake "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted135" --cache26 "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/transport/cache26.zip" --prefix-return "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/transport/prefix_return.zip" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted_imports" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json
+          python3 research/ci/e8_prefix_certificate_recovery/intake_passed_targets.py --artifact "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/transport/accepted-imports.zip" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted_imports" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json
       - name: Install the pinned Lean release
         timeout-minutes: 15
         shell: bash
@@ -238,7 +189,7 @@ jobs:
           ulimit -v 8388608
           ulimit -c 0
           set +e
-          timeout --signal=TERM --kill-after=20s 135m python3 -u research/ci/e8_prefix_certificate_recovery/gate.py --intake "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted_imports" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json --compiler "$E8_COMPILER" --checker "$E8_CHECKER" --source-commit "$GITHUB_SHA" 2>&1 | tee "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate-driver.log"
+          timeout --signal=TERM --kill-after=20s 135m python3 -u research/ci/e8_prefix_certificate_recovery/gate_passed_targets.py --intake "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted_imports" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json --compiler "$E8_COMPILER" --checker "$E8_CHECKER" --source-commit "$GITHUB_SHA" 2>&1 | tee "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate-driver.log"
           code=${PIPESTATUS[0]}
           python3 - "$code" <<'PY'
           from pathlib import Path
@@ -312,7 +263,7 @@ jobs:
           path: |
             ${{ runner.temp }}/e8-prefix-certificate-recovery-evidence
             !${{ runner.temp }}/e8-prefix-certificate-recovery-evidence/transport/*.zip
-            !${{ runner.temp }}/e8-prefix-certificate-recovery-evidence/accepted135/original/**
+            !${{ runner.temp }}/e8-prefix-certificate-recovery-evidence/accepted_imports/original/**
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90
@@ -352,11 +303,10 @@ jobs:
           def observed(path):
               if not path.is_file():return {"status":"not_observed"}
               return json.loads(path.read_text())
-          intake135=observed(root/"accepted135/intake_receipt.json")
-          intake144=observed(root/"accepted_imports/intake_receipt.json")
+          accepted_inputs=observed(root/"accepted_imports/intake_receipt.json")
           proof=observed(root/"gate/execution.json")
           maintenance=observed(root/"maintenance/execution.json")
-          context={"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"artifact_id":int(artifact_id),"artifact_digest":artifact_digest,"observed_statuses":{"intake135":intake135.get("status"),"intake144":intake144.get("status"),"proof_gate":proof.get("status"),"maintenance":maintenance.get("status")},"completed_targets":proof.get("completed_targets",[]),"artifact_name":"e8-prefix-certificate-recovery-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],"scope":"This plan proposes reuse of144 accepted pairs, six exact-source object restorations with zero new mathematical credit, and eleven new symbolic targets. Actual intake, target and maintenance outcomes are recorded separately; missing stages are not accepted. All same-object replays and axiom audits must pass per target. The complete accepted135 payload, proof_basis and history, all accepted144 supplemental trees and evidence, and current proof inputs, objects and logs remain in the uploaded artifact. Only transport ZIP duplicates and the redundant accepted135/original extraction are omitted. No finite graph certificate, HeadRigid7 or P196 verdict is established by this symbolic packet."}
+          context={"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"artifact_id":int(artifact_id),"artifact_digest":artifact_digest,"observed_statuses":{"accepted_input_intake":accepted_inputs.get("status"),"proof_gate":proof.get("status"),"maintenance":maintenance.get("status")},"reused_pairs":accepted_inputs.get("pairs"),"completed_targets":proof.get("completed_targets",[]),"artifact_name":"e8-prefix-certificate-recovery-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],"scope":"Only individually accepted source/object pairs are reused. Actual intake, target and maintenance outcomes are recorded separately; missing stages are not accepted. Every proof target requires strict same-object replay and endpoint axiom audits. Exact allowlisted literal-data targets require strict build, same-object replay and import-only audit with zero mathematical credit. The full accepted-input payload, recursive base144 evidence, proof_basis and current proof inputs, objects and logs remain in the artifact. Only transport ZIP duplicates and the redundant accepted_imports/original extraction are omitted. Complete finite certificates, HeadRigid7 and P196 remain separate obligations."}
           (report/"run-context.json").write_text(json.dumps(context,indent=2)+"\n")
           manifest={p.relative_to(report).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in report.rglob("*") if p.is_file()}
           (report/"report-files.json").write_text(json.dumps(manifest,indent=2)+"\n")

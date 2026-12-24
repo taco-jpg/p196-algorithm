@@ -46,8 +46,7 @@ theorem certifiedRank_zero_cover {n k : Nat} (rawRank : Fin n → Nat)
   · cases hc : checkedLookup kept candidate i with
     | none => simp [certifiedRank,hz,hc] at h
     | some j => exact ⟨j,checkedLookup_sound kept candidate i j hc⟩
-  · have he : rawRank i=0 := by simpa [certifiedRank,hz] using h
-    exact False.elim (hz he)
+  · simp [certifiedRank,hz] at h
 
 #print axioms checkedLookup_sound
 #print axioms checkedLookup_inverse
