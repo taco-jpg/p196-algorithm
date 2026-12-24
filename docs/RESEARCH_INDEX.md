@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-546 registered groups; 6,809 distinct active Lean modules; 12,123 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+547 registered groups; 6,812 distinct active Lean modules; 12,132 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4651,6 +4651,18 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240OuterSecondDomains
+
+**registered-result** — Original cap second-coefficient domains at53 and57
+
+Original capsB width>=2 implies actual getD1 at53/133/213 in{10,14} and57/137/217 in{2,7,9}; original same-row carries and physical four-edge prefixes. No cap or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240OuterSecondDomains.json](<../lean/registry.d/W20ScalarT240OuterSecondDomains.json>). **Modules:** 3. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.W20ScalarT240.OuterSecond53](<../lean/P196/W20ScalarT240/OuterSecond53.lean>), [P196.W20ScalarT240.OuterSecond57](<../lean/P196/W20ScalarT240/OuterSecond57.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterSecondDomains.md](<../reports/W20ScalarT240OuterSecondDomains.md>).
 
 ## W20ScalarT240OuterThird49
 
