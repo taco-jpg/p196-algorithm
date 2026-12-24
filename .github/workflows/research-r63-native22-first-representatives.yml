@@ -1,0 +1,123 @@
+name: Verify frozen Serotine63 Native22 representatives
+
+on:
+  push:
+    branches: [research/serotine63-native22-first-representatives-20261224]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p196-r63-native22-first-representatives
+  cancel-in-progress: false
+
+env:
+  BASE_COMMIT: 857ca39d3056291a55dd661f6c707e2380dc3de4
+  PACKET: research/checkpoints/serotine63-native22-19976-20039/hosted_gate
+  LEAN_NUM_THREADS: "1"
+  KERNEL_REPLAY_JOBS: "1"
+  KERNEL_REPLAY_BATCH_SIZE: "1"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check exact two-module source and endpoint scope
+        run: |
+          python3 -B "$PACKET/intake.py" preflight --manifest "$PACKET/frozen_sources.json" --output "$RUNNER_TEMP/r63-preflight.json"
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore canonical built module cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Record exact restored objects and existing canonical ledger entries
+        env:
+          P196_RESTORED_CACHE_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+        run: |
+          python3 -B "$PACKET/intake.py" cache --manifest "$PACKET/frozen_sources.json" --output "$RUNNER_TEMP/r63-cache-before.json"
+      - name: Run unchanged official changed-source verifier
+        run: |
+          set -o pipefail
+          ulimit -v 3145728
+          ulimit -t 1200
+          timeout --signal=TERM --kill-after=10s 1200 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r63-verification.json" 2>&1 | tee "$RUNNER_TEMP/r63-verification.log"
+      - name: Check exact accepted endpoints and unchanged post-audit objects
+        run: |
+          python3 -B "$PACKET/intake.py" receipt --manifest "$PACKET/frozen_sources.json" --report "$RUNNER_TEMP/r63-verification.json" --output "$RUNNER_TEMP/r63-bound-receipt.json"
+      - name: Preserve emitted verification evidence and artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r63-native22-first-representatives-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r63-preflight.json
+            ${{ runner.temp }}/r63-cache-before.json
+            ${{ runner.temp }}/r63-verification.json
+            ${{ runner.temp }}/r63-verification.log
+            ${{ runner.temp }}/r63-bound-receipt.json
+            research/checkpoints/serotine63-native22-19976-20039/hosted_gate
+            lean/P196/FoldedDFAMonitor/Native22Refutation/RupComposition.lean
+            lean/P196/FoldedDFAMonitor/Native22Refutation/SavedRupNewRepresentatives20024_20035.lean
+            lean/registry.d/Native22RupComposition.json
+            lean/registry.d/Native22SavedRepresentatives20024_20035.json
+            lean/.lake/build/lib/lean/P196/FoldedDFAMonitor/Native22Refutation/RupComposition.*
+            lean/.lake/build/lib/lean/P196/FoldedDFAMonitor/Native22Refutation/SavedRupNewRepresentatives20024_20035.*
+            lean/.lake/kernel-replay-ok.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+      - name: Save canonical cache after success or interrupted verification
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch immutable snapshots required by unchanged historical auditors
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27', 'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is None:
+                  continue
+              if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                  raise SystemExit(f'Invalid pinned source commit in {path}')
+              commits.add(source)
+          for source in sorted(commits):
+              subprocess.run(['git', 'fetch', '--no-tags', 'origin', source], check=True)
+          PY
+      - name: Record repository maintenance outcomes without changing pins
+        run: |
+          python3 -B "$PACKET/maintenance.py" --output-dir "$RUNNER_TEMP/r63-maintenance"
+      - name: Preserve maintenance diagnostics separately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r63-native22-maintenance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r63-maintenance
+          if-no-files-found: warn
+          retention-days: 30
