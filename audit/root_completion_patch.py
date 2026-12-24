@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Reconcile the anchor-normal-form intake against the audited published snapshot."""
+"""Reconcile the current-head additions against the audited published snapshot."""
 import argparse, copy, hashlib, json, os, pathlib, re, subprocess
 p=argparse.ArgumentParser()
 for name in ('root','tooling-log','rules-report','data-file'):
     p.add_argument('--'+name,type=pathlib.Path,required=True)
 a=p.parse_args(); root=a.root.resolve(); d=json.loads(a.data_file.read_bytes())
 parent=d['organization_parent']; source=d['source_commit']; previous=d['base_commit']
-assert (parent,source,previous)==('f26b4c10f33562375ef8c8a4deafb2e797785c8b','6cc00339b64099331f0b67f751a08ff6ade0cad3','1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86')
+assert (parent,source,previous)==('df7e98c7f81930c4814f11b0fd37558e205ccfd8','8653bd568362d4fd2a7a24b14aee5a7453086685','6cc00339b64099331f0b67f751a08ff6ade0cad3')
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def git(*args):return subprocess.check_output(['git','-C',str(root),*args])
 paths=['README.md','docs/CURRENT_STATE.md','docs/RESEARCH_GUIDE.md','docs/VERIFICATION.md','docs/MAINTENANCE.md','docs/PRESERVATION.md','docs/verification_evidence.json','docs/audit/preservation_changes.json']
@@ -17,19 +17,19 @@ for name in paths:
     out[name]=raw.decode()
 e=json.loads(out['docs/verification_evidence.json'])
 pres=json.loads(out['docs/audit/preservation_changes.json'])
-assert e['current_active_scope']['completed_lean_modules']==6815 and e['current_active_scope']['pending_modules']==0
-assert pres['integration_parent']==previous and len(pres['concurrent_research_commits'])==229
+assert e['current_active_scope']['completed_lean_modules']==6817 and e['current_active_scope']['pending_modules']==0
+assert pres['integration_parent']==previous and len(pres['concurrent_research_commits'])==234
 pb=(root/d['preceding_binding']).read_bytes()
 assert sha(pb)==d['preceding_binding_sha256']
 assert pb==git('show',parent+':'+d['preceding_binding'])
 br=(root/d['binding_path']).read_bytes(); b=json.loads(br)
 assert b['status']=='passed' and b['organization_parent_commit']==parent and b['current_upstream_commit']==source
-assert b['current_scope']==d['scope']=={'active_lean_modules':6817,'registered_projects':550,'endpoint_registrations':12147,'unique_endpoint_names':11550,'missing_modules':[],'missing_project_contracts':[]}
+assert b['current_scope']==d['scope']=={'active_lean_modules':6821,'registered_projects':552,'endpoint_registrations':12160,'unique_endpoint_names':11563,'missing_modules':[],'missing_project_contracts':[]}
 assert b['verified_baseline']['binding_path']==d['preceding_binding'] and b['verified_baseline']['binding_sha256']==sha(pb)
 assert b['verified_baseline']['published_commit']==parent
 assert b['no_new_compilation_claimed'] is True and not b['pending_modules'] and not b['pending_endpoint_registrations']
-assert set(v['project'] for v in b['completed_current_gates'])=={'Actual196AnchorNormalForm'}
-assert (len(d['commits']),len(d['added']),len(d['generated']),len(d['modified']))==(5,17,8,0)
+assert set(v['project'] for v in b['completed_current_gates'])=={'Actual196AnchorNormalFormN','NativeEncodingClosureCompleteness'}
+assert (len(d['commits']),len(d['added']),len(d['generated']),len(d['modified']))==(8,25,8,0)
 expected={}
 for kind in ('added','generated'):
     for row in d[kind]:
@@ -39,7 +39,7 @@ for kind in ('added','generated'):
 rawdelta=git('diff','--name-status','--no-renames','-z',previous,source).decode().rstrip('\0').split('\0')
 assert {rawdelta[i+1]:rawdelta[i] for i in range(0,len(rawdelta),2)}==expected
 actual_commits=git('rev-list',previous+'..'+source).decode().split()
-assert len(actual_commits)==5 and set(actual_commits)==set(d['commits'])
+assert len(actual_commits)==8 and set(actual_commits)==set(d['commits'])
 lb=a.tooling_log.read_bytes(); log=lb.decode(); m=re.search(r'Ran (\d+) tests in ([\d.]+)s',log)
 assert m and int(m[1])==147 and log.rstrip().endswith('OK')
 assert sha(lb)==d['previous_audit']['tooling_log_sha256']==e['current_organization_checks']['tooling_log_sha256']
@@ -47,7 +47,7 @@ for name,expected_hash in e['current_organization_checks']['tooling_inputs'].ite
     assert sha((root/name).read_bytes())==expected_hash,'Cannot reuse tooling evidence after change: '+name
 rb=a.rules_report.read_bytes(); rules=json.loads(rb)
 assert rules['status']=='passed' and not rules['errors'] and rules['phases']['rules']['status']=='passed'
-assert (len(rules['source_modules_sha256']),rules['registered_projects'],rules['registered_endpoint_entries'])==(6817,550,12147)
+assert (len(rules['source_modules_sha256']),rules['registered_projects'],rules['registered_endpoint_entries'])==(6821,552,12160)
 for name,expected_hash in b['verification_tools_sha256'].items():assert sha((root/name).read_bytes())==expected_hash
 for old,new in ((d['old_banner'],d['banner']),(d['old_intake_banner'],d['intake_banner'])):
     assert out['README.md'].count(old)==1
@@ -56,31 +56,31 @@ for name in ('docs/CURRENT_STATE.md','docs/RESEARCH_GUIDE.md'):
     assert out[name].count(d['old_section'])==1
     out[name]=out[name].replace(d['old_section'],d['new_section'],1)
 assert out['docs/VERIFICATION.md'].count(d['old_section'])==1
-out['docs/VERIFICATION.md']=out['docs/VERIFICATION.md'].replace('# Verification evidence\n\n','# Verification evidence\n\n'+d['new_section']+'\n\n',1).replace('## Completed source evidence through 1ee8e0cb','## Historical completed source evidence through 1ee8e0cb',1)
+out['docs/VERIFICATION.md']=out['docs/VERIFICATION.md'].replace('# Verification evidence\n\n','# Verification evidence\n\n'+d['new_section']+'\n\n',1).replace('## Completed source evidence through 6cc00339','## Historical completed source evidence through 6cc00339',1)
 table='| Canonical family | Verified contribution | Remaining mathematical boundary |\n| --- | --- | --- |\n'
 assert out['docs/RESEARCH_GUIDE.md'].count(table)==1
 out['docs/RESEARCH_GUIDE.md']=out['docs/RESEARCH_GUIDE.md'].replace(table,table+d['family_rows'],1)
-needle='[latest completed binding](audit/end_head_intake_binding.json)\nfor the documented 6,815-module scope at 1ee8e0cb'
+needle='[latest completed binding](audit/head_reconciliation_binding.json)\nfor the documented 6,817-module scope at 6cc00339'
 assert out['docs/MAINTENANCE.md'].count(needle)==1
-out['docs/MAINTENANCE.md']=out['docs/MAINTENANCE.md'].replace(needle,'[latest completed binding](audit/head_reconciliation_binding.json)\nfor the documented 6,817-module scope at 6cc00339',1)
+out['docs/MAINTENANCE.md']=out['docs/MAINTENANCE.md'].replace(needle,'[latest completed binding](audit/current_head_extension_binding.json)\nfor the documented 6,821-module scope at 8653bd56',1)
 
-out['docs/PRESERVATION.md']=out['docs/PRESERVATION.md'].rstrip()+'\n\n'+d['preservation_section']+'\n'
-assert 'completed_f26b_scope' not in e
-e['completed_f26b_scope']=copy.deepcopy(e['current_active_scope'])
-e['completed_f26b_active_binding']=copy.deepcopy(e['completed_active_evidence_binding'])
-e['completed_f26b_organization_checks']=copy.deepcopy(e['current_organization_checks'])
-e['completed_f26b_organization_audit']={'commit':parent,'tree':d['previous_audit']['expected_tree'],'run_id':51589577971,'job_id':159451337865,'status':'passed','full_report_sha256':d['previous_audit']['full_report_sha256'],'compact_receipt_sha256':'76636eb027bee136c2e44214bd469a7e0c3d30e13b9a790c27a3377f7edc74d1','reference_count':13290,'reference_errors':0,'unresolved_literal_paths':0}
+out['docs/PRESERVATION.md']=out['docs/PRESERVATION.md'].rstrip()+'\n\n'+d['preservation_section'].rstrip()+'\n'
+assert 'completed_df7e_scope' not in e
+e['completed_df7e_scope']=copy.deepcopy(e['current_active_scope'])
+e['completed_df7e_active_binding']=copy.deepcopy(e['completed_active_evidence_binding'])
+e['completed_df7e_organization_checks']=copy.deepcopy(e['current_organization_checks'])
+e['completed_df7e_organization_audit']={'commit':parent,'tree':d['previous_audit']['expected_tree'],'run_id':51592084638,'job_id':159459673734,'status':'passed','full_report_sha256':d['previous_audit']['full_report_sha256'],'compact_receipt_sha256':'613c9f172ede7d76b90cfec78974c6702459dcea81536e33deef1c89b11beef7','reference_count':13313,'reference_errors':0,'unresolved_literal_paths':0}
 e['current_base_commit']=source; e['organization_review_scope_commit']=source
-e['current_active_scope'].update({'active_lean_modules':6817,'completed_lean_modules':6817,'registered_groups':550,'completed_registered_groups':550,'endpoint_registrations':12147,'completed_endpoint_registrations':12147,'unique_endpoint_names':11550,'additional_modules':2,'additional_endpoint_registrations':9,'pending_modules':0,'pending_endpoint_registrations':0,'latest_source_binding':d['binding_path'],'preceding_complete_binding':d['preceding_binding'],'review_scope_commit':source,'proof_coverage_status':'completed-source-bound-evidence-union','fresh_full_build_claimed_by_this_record':False,'later_additions_outside_this_review':True,'historical_archive_full_verification_complete':False})
+e['current_active_scope'].update({'active_lean_modules':6821,'completed_lean_modules':6821,'registered_groups':552,'completed_registered_groups':552,'endpoint_registrations':12160,'completed_endpoint_registrations':12160,'unique_endpoint_names':11563,'additional_modules':4,'additional_endpoint_registrations':13,'pending_modules':0,'pending_endpoint_registrations':0,'latest_source_binding':d['binding_path'],'preceding_complete_binding':d['preceding_binding'],'review_scope_commit':source,'proof_coverage_status':'completed-source-bound-evidence-union','fresh_full_build_claimed_by_this_record':False,'later_additions_outside_this_review':True,'historical_archive_full_verification_complete':False})
 e['completed_active_evidence_binding']={'status':'passed','binding_path':d['binding_path'],'binding_sha256':sha(br),'target_organization_commit':parent,'source_commit':source,'composition_run_id':int(os.environ['GITHUB_RUN_ID']),'new_compilation_claimed':False,'published_completion_commit':None,'verified_baseline':copy.deepcopy(b['verified_baseline']),'completed_gate_receipts':copy.deepcopy(b['completed_current_gates'])}
-publishers=[];assert len(d['publishers'])==1
+publishers=[];assert len(d['publishers'])==2
 for row in d['publishers']:
     name=row['path']
     assert git('rev-parse',source+':'+name).decode().strip()==row['before_git_blob']
     assert git('hash-object',name).decode().strip()==row['after_git_blob'],'Unexpected publisher bytes: '+name
     record=copy.deepcopy(row);record['after_sha256']=sha((root/name).read_bytes());publishers.append(record)
-assert e['catalog_publisher_consolidation']['total_reviewed_workflows']==26
-e['catalog_publisher_consolidation'].update({'head_reconciliation_publishers':publishers,'total_reviewed_workflows':27,'head_reconciliation_source_commit':source})
+assert e['catalog_publisher_consolidation']['total_reviewed_workflows']==27
+e['catalog_publisher_consolidation'].update({'current_head_extension_publishers':publishers,'total_reviewed_workflows':29,'current_head_extension_source_commit':source})
 normalizations=copy.deepcopy(e['archive_serial_execution_integration']['eof_normalizations'])
 assert len(normalizations)==3
 for row in normalizations:
@@ -89,11 +89,11 @@ for row in normalizations:
 e['archive_serial_execution_integration']['eof_normalizations']=normalizations
 e['archive_serial_execution_integration']['original_successful_helper_sha256']='6af4304edc5dd6d23f64c53b37ca8c36ac4afadd47f9e0c8cb12dca77b474b53'
 c=e['current_organization_checks']
-c.update({'source_rules_integrated_upstream_commit':source,'source_rules_worktree_base_commit':rules['source_commit'],'source_rules_lean_modules':6817,'source_rules_registered_groups':550,'source_rules_endpoint_registrations':12147,'source_rules_status':'passed','source_rules_prove_compilation':False,'source_rules_report_sha256':sha(rb),'tooling_regression_tests':147,'tooling_regression_status':'passed','tooling_regression_seconds':float(m[2]),'tooling_log_sha256':sha(lb),'tooling_evidence_reused':True,'tooling_evidence_source_commit':parent,'tooling_evidence_run_id':51585764406,'tooling_evidence_job_id':159438636767,'tooling_inputs_unchanged_since_completed_run':True})
+c.update({'source_rules_integrated_upstream_commit':source,'source_rules_worktree_base_commit':rules['source_commit'],'source_rules_lean_modules':6821,'source_rules_registered_groups':552,'source_rules_endpoint_registrations':12160,'source_rules_status':'passed','source_rules_prove_compilation':False,'source_rules_report_sha256':sha(rb),'tooling_regression_tests':147,'tooling_regression_status':'passed','tooling_regression_seconds':float(m[2]),'tooling_log_sha256':sha(lb),'tooling_evidence_reused':True,'tooling_evidence_source_commit':parent,'tooling_evidence_run_id':51585764406,'tooling_evidence_job_id':159438636767,'tooling_inputs_unchanged_since_completed_run':True})
 out['docs/verification_evidence.json']=json.dumps(e,indent=2,sort_keys=True)+'\n'
-ledger_path='docs/audit/head_reconciliation_sources.json'
+ledger_path='docs/audit/current_head_extension_sources.json'
 assert not (root/ledger_path).exists()
-ledger={'schema':'p196-organization-source-intake-v1','status':'exact-source-intake-reconciled','organization_parent_commit':parent,'source_commit':source,'preceding_source_commit':previous,'upstream_added_files':d['added'],'upstream_generated_revisions':d['generated'],'upstream_nongenerated_revisions':[],'concurrent_commits':d['commits'],'identity_scope':'Original upstream identities before scoped organizational status annotations; canonical file catalog records current bytes.','completed_binding':d['binding_path'],'completed_binding_sha256':sha(br),'completed_source_scope':b['current_scope'],'preceding_intake':'docs/audit/end_head_intake_sources.json','later_research_outside_this_scope':True,'P196_resolved':False}
+ledger={'schema':'p196-organization-source-intake-v1','status':'exact-source-intake-reconciled','organization_parent_commit':parent,'source_commit':source,'preceding_source_commit':previous,'upstream_added_files':d['added'],'upstream_generated_revisions':d['generated'],'upstream_nongenerated_revisions':[],'concurrent_commits':d['commits'],'identity_scope':'Original upstream identities before scoped organizational status annotations; canonical file catalog records current bytes.','completed_binding':d['binding_path'],'completed_binding_sha256':sha(br),'completed_source_scope':b['current_scope'],'preceding_intake':'docs/audit/head_reconciliation_sources.json','later_research_outside_this_scope':True,'P196_resolved':False}
 out[ledger_path]=json.dumps(ledger,indent=2,sort_keys=True)+'\n'
 assert not set(d['commits']) & set(pres['concurrent_research_commits'])
 pres['concurrent_research_commits'].extend(d['commits']);pres['integration_parent']=source
@@ -102,11 +102,5 @@ pres['integrated_organization_commits'].append(parent)
 for row in pres['changes']:
     if row['current_path']=='README.md':row['current_sha256']=sha(out['README.md'].encode())
 out['docs/audit/preservation_changes.json']=json.dumps(pres,indent=2,sort_keys=True)+'\n'
-eof_path='docs/PRESERVATION.md'
-eof_before=out[eof_path].encode()
-assert sha(eof_before)=='c24dab24622cc714d3e34ece9098092fea279e75584190ff40aa8a1664c5df29','Unexpected R5 preservation output before EOF normalization'
-assert eof_before.endswith(b'\n\n') and not eof_before.endswith(b'\n\n\n')
-out[eof_path]=out[eof_path][:-1]
-eof_normalization={'path':eof_path,'removed_bytes':1,'before_sha256':sha(eof_before),'after_sha256':sha(out[eof_path].encode()),'prior_failed_static_run':51591520375,'scope':'Remove exactly one trailing empty line; every preceding byte is unchanged.'}
 for name,body in out.items():(root/name).write_text(body,encoding='utf-8')
-print(json.dumps({'status':'applied','documentation_eof_normalization':eof_normalization,'organization_parent':parent,'source_commit':source,'current_scope':b['current_scope'],'completed_binding_sha256':sha(br),'preceding_binding_sha256':sha(pb),'tooling_tests':147,'tooling_evidence_reused_from_run':51585764406,'tooling_log_sha256':sha(lb),'source_rules_report_sha256':sha(rb),'publisher_workflows':27,'pending_modules':0,'files':[{'path':name,'sha256':sha((root/name).read_bytes())} for name in out]},sort_keys=True))
+print(json.dumps({'status':'applied','organization_parent':parent,'source_commit':source,'current_scope':b['current_scope'],'completed_binding_sha256':sha(br),'preceding_binding_sha256':sha(pb),'tooling_tests':147,'tooling_evidence_reused_from_run':51585764406,'tooling_log_sha256':sha(lb),'source_rules_report_sha256':sha(rb),'publisher_workflows':29,'pending_modules':0,'files':[{'path':name,'sha256':sha((root/name).read_bytes())} for name in out]},sort_keys=True))
