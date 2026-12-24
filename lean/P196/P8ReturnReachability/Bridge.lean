@@ -81,7 +81,8 @@ theorem shielded_intersection_period240
 #print axioms shielded_intersection_period240
 
 /-- Full conservative-reserve return and actual intersection suffice.
-The coefficient bound and phase divisibility are both consequences. -/
+The coefficient bound follows at positive time; zero time is handled
+by zero gain. Phase divisibility is derived in both cases. -/
 theorem raw_reference_intersection_period240
     (T q0 e : Nat) (C : List Nat) (hq0 : T ≤ q0)
     (hret : wordIter T (template 0 q0 C) = template 0 (q0 + e) C)

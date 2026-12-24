@@ -1,6 +1,6 @@
-# rec0 returns and reachability from 196
+# rec0 return certificates and reachability from 196
 
-Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 6398770918534fac369439a43fb0cee1fce94b70. P196 remains unresolved.
+Status: LEAN-VERIFIED. Eight modules and55 registered endpoint entries passed the canonical changed-source build, official replay and axiom audit at sourceced1e76c1d8cac2d0124a08a7c7d154c941c4544, run51518580788. P196 remains unresolved.
 
 ## Exact mathematical argument
 
@@ -27,6 +27,9 @@ This excludes a connection from the rec0T160 construction to the actual196 orbit
 - lean/P196/P8ReturnReachability/Phase.lean: exact phase identification from the two-coefficient cap prefix.
 - lean/P196/P8ReturnReachability/Admissibility.lean: bounds derived from the final actual word and exact zero-time handling.
 - lean/P196/P8ReturnReachability/Bridge.lean: necessary240-step period for an actual orbit intersection.
+- lean/P196/P8ReturnReachability/Trace.lean: exact lifting and all-time safety from one finite protected source trajectory.
+- lean/P196/P8ReturnReachability/Numerical.lean: terminal numeric/literal equivalence and exact finite-length search correspondence.
+- lean/P196/P8ReturnReachability/Reentry.lean: complete finite counterexample to backward closure of the protected class.
 - lean/registry.d/P8ReturnReachability.json: exact endpoints and hypotheses.
 
 The underlying paper mass filter is credited to reports/Agent14ChargeSaturation.md and docs/CERT_SPEC_Q01.md; paper overflow accounting is credited to results/P8Rec0_T14_Refund_Ledger.md. Existing P8UniversalPump, P8SharpShield, PaperLength, Agent315 and Agent423 formalizations are imported unchanged. The distinct N152 separation theorem provided an established composition pattern.
@@ -37,14 +40,41 @@ Claim: https://github.com/taco-jpg/p196-algorithm/issues/476#issuecomment-802137
 Base: f0226331937874c910faa84d6bf48c4f426e94a3
 Research branch: research/494839-p8-return-reachability
 
-The local execution environment went offline during this run. Verification was recovered through a dedicated research-branch GitHub Actions workflow. The first three modules passed run51515212464 at source15412ba3821f450af03f424cc7848ed11d9fd5ca. The workflow invokes the unchanged canonical tools/verify.py --changed gate, with one compiler/replay worker and replay batches of one. It uses the pinned toolchain and official checker through the repository verifier. The successful receipt and generated catalogs will be committed to the research branch only after the gate passes. A draft is not a checked theorem.
+The local execution environment went offline during this run. Verification was recovered through a dedicated research-branch GitHub Actions workflow. The first three modules passed run51515212464 at source15412ba3821f450af03f424cc7848ed11d9fd5ca. The workflow invokes the unchanged canonical tools/verify.py --changed gate, with one compiler/replay worker and replay batches of one. It uses the pinned toolchain and official checker through the repository verifier. Each successful run commits its matching receipt and generated catalogs to the research branch only after the gate passes. A draft is not a checked theorem.
 
 The latest exact source-bound receipt is reports/research/P8ReturnReachability/verification.json. Compilation, official replay and endpoint axioms are separate fields, with source hashes and the base commit. Coverage is changed-source-only, not a full repository replay. The full centre-return existence problem remains open. No old UNKNOWN SAT query was restarted.
 
-Independent exact-source review passed for the initial three-module checkpoint. The phase extension receives its own review. No statement that a positive decimal Lychrel seed or a palindrome in196's orbit has been found is made.
+Independent exact-source review passed for the initial three-module checkpoint and the complete five-module strengthening at source6398770918534fac369439a43fb0cee1fce94b70. No statement that a positive decimal Lychrel seed or a palindrome in196's orbit has been found is made.
 
 ## Verification history
 
 - Source15412ba3821f450af03f424cc7848ed11d9fd5ca: three modules,20 endpoint entries; canonical changed-source build, official replay, axiom audit, catalog and reference checks passed in run51515212464. Independent exact-source semantic review passed.
 - Sourceb63da6d1c77ed8525291f4ba8cf799cf46cdebff: phase extension and two stronger Bridge endpoints passed independent source review. Its workflow was rejected before Lean execution because a generated YAML block had been duplicated by string-replacement interpolation. The workflow literal insertion was corrected; that infrastructure failure is not a Lean proof failure.
-- The current five-module gate retains the same canonical verifier and pinned toolchain. The report receipt is created before catalog generation so it is included in the file inventory.
+- Source6398770918534fac369439a43fb0cee1fce94b70: all five modules passed the canonical changed-source gate in run51516248265; three freshly replayed modules, two unchanged checked keys,37 endpoint audits. Catalog/reference checks and independent exact-source review passed. Checkpoint64afc4248cc9f7557b69d8f31280f85c98e3165d was published on main; normal verify run51516948103 also passed.
+- The continuation retains the same canonical verifier and pinned toolchain. Its receipt is created before catalog generation so it is included in the inventory.
+
+## Per-seed finite trajectory
+
+Trace.lean defines TraceShield(q,T,C) using only the actual finite trajectory of this one source. At every n<=T it must equal template(phaseIter(0,n),1,D_n) for an actual bounded residual word D_n. No other initial centre or starting reserve is quantified. Exact insertion along that trajectory yields every larger reserve; a complete return supplies all macro-boundaries, and the lifted finite trace covers each intermediate ordinary time. trace_return_lychrel remains conditional on both this finite protection and the full returned word. The original displayed reserve can be small or zero: protection is a property of the actual word. trace_reference_clock and trace_intersection_period240 reuse the checked conservative clock after lifting. The paper argument is credited to reports/AgentX15CoupledDefectPacket.md and the original N10 insertion lemma.
+
+Admissibility.raw_return_centre_symmetric derives C.reverse=C from any positive-time full return, using existing pairs_reverse, reverse_rp and template_injective_core. Thus boundedness and symmetry restrictions remove no positive-time raw-return candidate. At T=0,e=0, arbitrary asymmetric centres do return, so positivity is essential for this search restriction.
+
+## Exact numerical-return reformulation
+
+Numerical.lean imports the existing ReverseAddInverse.symmetric_value_injective theorem. Its list adapter follows the already verified V3NumericalReturn/Bridge.lean application at source9d74a17303f094e88d4192e3f1a50b989facff65 (issue476 comment8021639783); no foundational injectivity theorem is reproved.
+
+The new template_value_phase_and_length uses exact canonical normalization: the first two normalized cap digits distinguish all eight phases. Equal numerical values of two protected templates therefore force equal phases. Canonical digit length is raw coefficient length plus the phase marker length, so their raw lengths agree. This structural step needs bounded centres but no symmetry. Existing fixed-length bounded symmetric injectivity then supplies literal equality in the return application.
+
+protected_numeric_return_iff_raw_return assumes a bounded symmetric C, actual terminal protection wordIter(T,P(q,C))=template(phaseIter(0,T),1,D) for bounded D, and positive target reserve q+e. It equates the exact ordinary numerical return with the complete raw return. No clock, phase closure, intermediate protection, endpoint length or positive-time premise is added. Terminal protection alone suffices for this equivalence, but not for all-time safety.
+
+shielded_numeric_return_iff_raw_return uses an actual universal RawShield and q>=qmin to supply terminal protection and positive reserve. Positivity follows by applying that universal shield at time0 with the empty centre; it cannot be inferred from an arbitrary nonempty centre. shielded_return_exists_iff_numeric preserves any specified centre length L and proves that the bounded-symmetric numerical search loses no positive-time literal candidate.
+
+trace_numeric_return_certificate combines the terminal equivalence with the entire per-seed TraceShield, a positive time and a positive target reserve. It derives the exact clock and a positive ordinary Lychrel seed conditionally on that complete finite protected trajectory and exact numerical equality. No candidate satisfies these obligations in this package.
+
+## A failed backward-protection argument
+
+Reentry.lean contains an explicit119-coefficient symmetric source, all entries at most18, whose complete actual wordStep is template7 1 [0]. Its prefix[4,6] excludes every rec0 template at every phase and reserve. This refutes one-step backward invariance of the protected class. It does not refute a stronger assertion using a complete returned orbit, and supplies no Lychrel witness. The inverse-carry equations are prior work in reports/AgentN26BinaryEmitterGate.md. Complete schoolbook normalization and an independent BigInt/digit calculation checked the exact finite word before Lean verification.
+
+All extension sources were preserved remotely before verification. Repaired sourceced1e76c1d8cac2d0124a08a7c7d154c941c4544 passed run51518580788: eight selected modules built, five fresh official replays plus three unchanged checked keys,55 endpoint audits, with only the three permitted standard axioms. Catalog and reference checks passed. Independent exact-source semantic review passed for51faf17c79ac825ece5ff343933fbf235ed4f8c4; the repair only reduces the displayed congrArg beta redexes before the same rewrites, leaving every statement unchanged. Checked checkpoint8eac9e026b19eb26355cae8fb85df967fb1dc8dc preserves the receipt. Concurrent main2444c69616bf22aed70d623b2cbc2ec0b98e368b, including its verified V3 numerical bridge, is retained during integration.
+
+Source51faf17c79ac825ece5ff343933fbf235ed4f8c4 failed its first build gate in run51518136880: the prefix rewrite retained a congrArg beta redex. The unchanged Trace theorem built successfully, but no replay or final axiom pass is inferred from that partial build. Explicit reduction before rewriting repaired the elaboration issue without altering theorem statements; the full changed-source gate subsequently passed onced1e76c1d8cac2d0124a08a7c7d154c941c4544.

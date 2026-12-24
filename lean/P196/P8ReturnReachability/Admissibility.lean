@@ -26,6 +26,30 @@ theorem raw_return_centre_bounded
       intro v hv
       exact hb v (by simp [template, hv])
 
+/-- Every positive-time literal rec0 return has a symmetric centre.
+No coefficient bound, shield, reserve or prescribed phase is assumed. -/
+theorem raw_return_centre_symmetric
+    (T q0 e : Nat) (C : List Nat) (hT : 0 < T)
+    (hret : wordIter T (template 0 q0 C) =
+      template 0 (q0 + e) C) :
+    C.reverse = C := by
+  cases T with
+  | zero => omega
+  | succ n =>
+      have hs :
+          (wordIter (n + 1) (template 0 q0 C)).reverse =
+            wordIter (n + 1) (template 0 q0 C) := by
+        simpa only [wordIter, wordStep] using
+          (pairs_reverse
+            (digits 10
+              (val 10 (wordIter n (template 0 q0 C)))))
+      rw [hret] at hs
+      apply template_injective_core (0 : Fin 8) (q0 + e)
+      simpa only [
+        template, List.reverse_append, reverse_rp,
+        List.reverse_reverse, List.append_assoc
+      ] using hs
+
 theorem zero_time_return_gain
     (q0 e : Nat) (C : List Nat)
     (hret : wordIter 0 (template 0 q0 C) = template 0 (q0 + e) C) :
@@ -76,6 +100,7 @@ theorem shielded_return_lychrel_of_raw_return
     qmin T hshield C hC q0 e hq0 hT hphase hret
 
 #print axioms raw_return_centre_bounded
+#print axioms raw_return_centre_symmetric
 #print axioms zero_time_return_gain
 #print axioms reference_clock_of_raw_return
 #print axioms shielded_reference_clock_of_raw_return
