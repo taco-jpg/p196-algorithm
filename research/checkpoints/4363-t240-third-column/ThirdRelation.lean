@@ -25,22 +25,23 @@ def ThirdStep (t z x zz xx : Nat) : Prop :=
       ∃ v d, v≤18 ∧ d≤1 ∧ b=(v+d)/10 ∧
         zz=(z+b)%10+(v+(z+h)/10)%10
 
+/-- Bounded quantifier duals use the core computable Fin-forall decider. -/
 def thirdB (t z x zz xx : Nat) : Bool :=
-  decide (z≤18 ∧ x≤18 ∧ zz≤18 ∧ xx≤18 ∧ ∃ b : Fin 2,
-    let a := (z+b.val)/10
-    let h := (x+scalarCarry t)/10
-    let l := (x+a)/10
-    if t%2=1 then
-      l=scalarCarry t ∧ xx=(x+a)%10+(x+scalarCarry t)%10 ∧
-        zz=(z+b.val)%10+(z+h)%10
-    else if t%4=0 then
-      xx=(scalar t+l)%10+(x+scalarCarry t)%10 ∧
-        zz=(x+a)%10+(z+h)%10
-    else
-      (scalar t+l)%10+(x+scalarCarry t)%10=scalar ((t+1)%240) ∧
-      xx=(x+a)%10+(z+h)%10 ∧
-      ∃ v : Fin 19, ∃ d : Fin 2,
-        b.val=(v.val+d.val)/10 ∧ zz=(z+b.val)%10+(v.val+(z+h)/10)%10)
+  decide (z≤18 ∧ x≤18 ∧ zz≤18 ∧ xx≤18 ∧ ¬ ∀ b : Fin 2, ¬
+    (let a := (z+b.val)/10
+     let h := (x+scalarCarry t)/10
+     let l := (x+a)/10
+     if t%2=1 then
+       l=scalarCarry t ∧ xx=(x+a)%10+(x+scalarCarry t)%10 ∧
+         zz=(z+b.val)%10+(z+h)%10
+     else if t%4=0 then
+       xx=(scalar t+l)%10+(x+scalarCarry t)%10 ∧
+         zz=(x+a)%10+(z+h)%10
+     else
+       (scalar t+l)%10+(x+scalarCarry t)%10=scalar ((t+1)%240) ∧
+       xx=(x+a)%10+(z+h)%10 ∧
+       ¬ ∀ v : Fin 19, ∀ d : Fin 2, ¬
+         (b.val=(v.val+d.val)/10 ∧ zz=(z+b.val)%10+(v.val+(z+h)/10)%10)))
 
 /-- The same source z and low inlet b supply the penultimate relation. -/
 theorem thirdStep_penult (t z x zz xx : Nat) (h : ThirdStep t z x zz xx) :
@@ -61,7 +62,9 @@ theorem thirdB_of_step (t z x zz xx : Nat) (h : ThirdStep t z x zz xx) :
     thirdB t z x zz xx=true := by
   rcases h with ⟨hz,hx,hzz,hxx,b,hb,h⟩
   simp only [thirdB,decide_eq_true_eq]
-  refine ⟨hz,hx,hzz,hxx,⟨b,by omega⟩,?_⟩
+  refine ⟨hz,hx,hzz,hxx,?_⟩
+  intro hnone
+  apply hnone ⟨b,by omega⟩
   dsimp only at h ⊢
   by_cases ho : t%2=1
   · simpa only [ho,↓reduceIte] using h
@@ -69,7 +72,9 @@ theorem thirdB_of_step (t z x zz xx : Nat) (h : ThirdStep t z x zz xx) :
     · simpa only [ho,hm,↓reduceIte] using h
     · simp only [ho,hm,↓reduceIte] at h ⊢
       rcases h with ⟨hs,hx,v,d,hv,hd,hb,hz⟩
-      exact ⟨hs,hx,⟨v,by omega⟩,⟨d,by omega⟩,hb,hz⟩
+      refine ⟨hs,hx,?_⟩
+      intro hno
+      exact hno ⟨v,by omega⟩ ⟨d,by omega⟩ ⟨hb,hz⟩
 
 def coherentX : List Nat := [4,12,5,10,2,4,8,12,5,10,2,2]
 def coherentZ : List Nat := [2,6,14,9,0,2,4,6,13,9,0,1]
