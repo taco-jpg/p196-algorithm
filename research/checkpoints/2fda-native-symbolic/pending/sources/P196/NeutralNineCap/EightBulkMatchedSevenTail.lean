@@ -25,7 +25,7 @@ theorem no_returning_copies_seven_tail
     (hroot : R 0=copies (word 0) n++[a,b,9,0,1,1,4]) : False := by
   have hb := (EightBulkCorrelatedPredecessors.returning_cap_correlated_predecessors
     k R hk h (copies (word 0) n) a b hroot).1
-  simp only [List.mem_cons,List.mem_singleton] at hb
+  simp only [List.mem_cons,List.mem_nil_iff,or_false] at hb
   rcases hb with h10|h11|h13|h15|h16|h17
   · exact EightBulkMatchedPredecessorCharge.no_returning_copies_correlated_tail
       k n R hk h a b (Or.inl h10) hroot
