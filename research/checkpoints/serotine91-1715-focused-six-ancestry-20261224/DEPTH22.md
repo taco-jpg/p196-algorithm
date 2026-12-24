@@ -1,0 +1,1 @@
+COMPUTATIONAL_ONLY. Old2051sixnodes unchanged;27949new six-node computations reuse oldfive rows.0new four/five/orbit queries.30000-node cap leaves all5roots open.14missing fifth-rowsets are explicit. No theorem/actual196 verdict. Resume the savedqueue; never rerun oldnodes. Fixed21cycle obstruction4 is source-only964f9763.
