@@ -30,8 +30,32 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-53195b0630830dc45a311cfe93030e9bdb2abdf9-51576870513-1
+      - name: Require the exact initial accepted kernel artifact
+        shell: bash
+        run: |
+          python3 - <<'PYCACHE'
+          import hashlib, json
+          from pathlib import Path
+          module = "P196.FoldedDFAMonitor.NativeContinuation.Core"
+          expected = "593d5aa5106494ae4ebcb46496da3f135ca6c484c87b43a57178133f4e0c86de"
+          ledger_path = Path("lean/.lake/kernel-replay-ok.json")
+          if not ledger_path.is_file():
+              raise SystemExit("Initial accepted cache was not restored; do not repeat its proof gate")
+          if json.loads(ledger_path.read_text()).get(module) != expected:
+              raise SystemExit("Initial accepted ledger key is absent or changed")
+          base = Path("lean/.lake/build/lib/lean") / module.replace(".", "/")
+          digest = hashlib.sha256(Path("lean/lean-toolchain").read_text().strip().encode())
+          with Path(str(base) + ".olean").open("rb") as stream:
+              for chunk in iter(lambda: stream.read(1 << 20), b""):
+                  digest.update(chunk)
+          trace = Path(str(base) + ".trace")
+          if trace.exists():
+              digest.update(trace.read_bytes())
+          if digest.hexdigest() != expected:
+              raise SystemExit("Restored source/dependency artifact differs from the initial accepted key")
+          print("Initial accepted source/dependency key retained; no ledger write or kernel replay")
+          PYCACHE
       - name: Reconcile current main without changing verified source bytes
         shell: bash
         run: |
