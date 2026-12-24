@@ -1,0 +1,92 @@
+{
+  "schema": "p196-four-step-cache-gate-delta-1",
+  "base_gate_controller_blob": "2563131a6c997c7256a5071ae35e0b5df630171b",
+  "base_gate_controller_sha256": "ccaee442c5cd0412f2b494ea17028ee76358bd5503d902f23c1f12b9bfb63321",
+  "target_substitutions": [
+    [
+      "d13_even_nine_five",
+      "d13_four_step_turn"
+    ],
+    [
+      "P196.UniformSixRelaxationProbe.EvenNineFiveTurn",
+      "P196.UniformSixRelaxationProbe.FourStepTurn"
+    ],
+    [
+      "881749c4f539b898901834272307a0b40762357730f54c86dbb4cef46671908f",
+      "17927acace068f404a4940b44512d59cc4411fc0612afe02aaa5577a3f58cade"
+    ],
+    [
+      "[\"even_nine_five_eleven_forces_three\",\"first228_even_nine_five_eleven_forces_three\",\"no_even_nine_five_eleven_two\"]",
+      "[\"odd_four_step_forces_rise\",\"first228_odd_four_step_forces_rise\",\"no_odd_zero_two_two_four_four\"]"
+    ]
+  ],
+  "controller_edits": [
+    {
+      "old": "    assert len(modules) == c['verified_dependency_count'] == 130\n",
+      "replacement": "    assert len(modules) == c['verified_dependency_count'] == 132\n"
+    },
+    {
+      "old": "    assert len(reached) == c['target_reachable_project_dependency_count'] == 117\n",
+      "replacement": "    assert len(reached) == c['target_reachable_project_dependency_count'] == 119\n"
+    },
+    {
+      "old": "def unpack_archive(path, expected, destination, seen):\n",
+      "replacement": "def validate_cache_provenance(c, payload):\n    def evidence(name):\n        return json.loads((payload / c['cache_evidence'][name]['member']).read_text())\n    shared = evidence('SharedThird.VERIFIED.json')\n    general = evidence('OddExtremalTurn.VERIFIED.json')\n    for stem, accepted in [('SharedThird', shared), ('OddExtremalTurn', general)]:\n        name = 'P196.UniformSixRelaxationProbe.' + stem\n        spec = c['cache_reconstruction'][name]\n        pair = evidence(stem + '.paired.json')\n        audit = evidence(stem + '.audit.json')\n        assert accepted['module'] == name\n        assert accepted['source_sha256'] == spec['source_sha256']\n        assert accepted['object_sha256'] == spec['object_sha256']\n        assert accepted['axioms'] == spec['expected_axioms']\n        paired_key = 'verification_receipt_sha256' if stem == 'SharedThird' else 'paired_receipt_sha256'\n        audit_sha = accepted['imported_axiom_receipt_sha256'] if stem == 'SharedThird' else accepted['endpoint_audit']['sha256']\n        assert c['cache_evidence'][stem + '.paired.json']['sha256'] == accepted[paired_key]\n        assert c['cache_evidence'][stem + '.audit.json']['sha256'] == audit_sha\n        old_args = pair[0]['args']\n        assert old_args[old_args.index('-j1'):old_args.index('-o')] == spec['source_flags']\n        assert len(pair) == 2 and [r['action'] for r in pair] == ['build', 'replay']\n        for action in pair:\n            assert action['module'] == name and action['exit_code'] == 0 and action['status'] == 'PASS'\n            assert action['source_sha256'] == spec['source_sha256']\n            assert action['olean_sha256'] == spec['object_sha256'] and action['source_unchanged']\n        assert audit['exit_code'] == 0 and audit['object_sha256'] == spec['object_sha256']\n        assert all(set(axioms) <= ALLOWED_AXIOMS for axioms in accepted['axioms'].values())\n    assert shared['status'] == 'STRICT_BUILD_SAME_OBJECT_OFFICIAL_REPLAY_IMPORTED_AXIOM_AUDIT_PASS'\n    assert shared['project_dependencies'] == [] and shared['installed_imports'] == ['Init.Omega']\n    assert shared['original_source_unchanged']\n    assert general['status'] == 'STRICT_BUILD_OFFICIAL_REPLAY_AXIOM_AUDIT_PASS'\n    assert general['source_unchanged'] and general['object_unchanged']\n    assert general['strict_object_and_replayed_object_identical']\n    assert general['runtime']['compiler']['sha256'] == COMPILER_SHA\n    assert general['runtime']['checker']['sha256'] == CHECKER_SHA\n    dependencies = evidence('OddExtremalTurn.dependencies.json')\n    assert dependencies['dependency_count'] == len(dependencies['modules']) == 74\n    assert dependencies['checker_source_commit'] == CHECKER_COMMIT\n    for name, old in dependencies['modules'].items():\n        current = c['modules'][name]\n        assert all(current[key] == old[key] for key in ('source_sha256', 'object_sha256', 'imports'))\n    assert c['cache_reconstruction_order'] == [\n        'P196.UniformSixRelaxationProbe.SharedThird', 'P196.UniformSixRelaxationProbe.OddExtremalTurn']\n\ndef run_exact_cache_reconstruction(c, out, payload, compiler, env, receipt, record, pending_cache, check_inputs):\n    validate_cache_provenance(c, payload)\n    record['cache_reconstruction'] = {}\n    for index, name in enumerate(c['cache_reconstruction_order']):\n        check_inputs()\n        spec = c['cache_reconstruction'][name]\n        binding = c['modules'][name]\n        source, obj = payload / binding['source'], payload / binding['object']\n        assert name in pending_cache and not obj.exists()\n        assert all(dep not in pending_cache for dep in binding['imports'] if dep.startswith('P196.'))\n        obj.parent.mkdir(parents=True, exist_ok=True)\n        row = {'status': 'running', 'module': name, 'source_sha256': spec['source_sha256'],\n               'expected_object_sha256': spec['object_sha256'], 'expected_object_bytes': spec['object_bytes'],\n               'new_mathematical_result': False, 'fresh_official_replay': False,\n               'original_replay_identity': spec['accepted_record']}\n        record['cache_reconstruction'][name] = row\n        path = out / ('cache-reconstruction-' + str(index) + '.json')\n        def save():\n            atomic(path, row); atomic(receipt, record)\n        record['dependency_compilation'] = True\n        save()\n        try:\n            action = run('cache-reconstruct-strict-' + str(index),\n                         [str(compiler)] + spec['source_flags'] + ['-o', str(obj), str(source)],\n                         out, env, payload / 'sources')\n            record['actions'].append(action); row['strict_build'] = action\n            if obj.exists():\n                row['actual_object_sha256'] = sha(obj)\n                row['actual_object_bytes'] = obj.stat().st_size\n            save()\n            assert action['status'] == 'passed' and action['exit_code'] == 0, ('Cache reconstruction strict build failed', name)\n            assert obj.is_file() and obj.stat().st_size == spec['object_bytes'], ('CACHE_OBJECT_SIZE_MISMATCH_STOP_NO_REPLAY', name)\n            assert sha(obj) == spec['object_sha256'], ('CACHE_OBJECT_HASH_MISMATCH_STOP_NO_REPLAY', name)\n            row['printed_axioms'] = audit_axioms(Path(action['log']).read_text(), list(spec['expected_axioms']))\n            assert row['printed_axioms'] == spec['expected_axioms']\n            obj.chmod(0o444); pending_cache.remove(name); check_inputs()\n            row.update(status='EXACT_ACCEPTED_OBJECT_RECONSTRUCTED_PRIOR_REPLAY_REUSED',\n                       source_unchanged=True, exact_accepted_object_identity=True,\n                       completed_utc=utc(), repeated_official_replay=False)\n        except BaseException as error:\n            row.update(status='failed', error=repr(error), completed_utc=utc())\n            raise\n        finally:\n            save()\n    assert not pending_cache\n    record['all_cache_objects_exactly_recovered'] = True\n    atomic(receipt, record)\n\ndef unpack_archive(path, expected, destination, seen):\n"
+    },
+    {
+      "old": "    recover_artifact_pairs(c, out, payload, transport, seen)\n    assert set(c['files']) == seen\n",
+      "replacement": "    for member, binding in c['cache_public_files'].items():\n        relative = PurePosixPath(member)\n        assert not relative.is_absolute() and '..' not in relative.parts and member not in seen\n        data = (REPO / binding['public_source_path']).read_bytes()\n        assert len(data) == binding['bytes'] and hashlib.sha256(data).hexdigest() == binding['sha256']\n        target = payload.joinpath(*relative.parts)\n        target.parent.mkdir(parents=True, exist_ok=True)\n        target.write_bytes(data); target.chmod(0o444); seen.add(member)\n    recover_artifact_pairs(c, out, payload, transport, seen)\n    missing_cache_objects = {c['modules'][name]['object'] for name in c['cache_reconstruction_order']}\n    assert not missing_cache_objects & seen\n    assert set(c['files']) == seen | missing_cache_objects\n"
+    },
+    {
+      "old": "    assert c['files'] == expected_files\n",
+      "replacement": "    for member, binding in c['cache_files'].items():\n        assert member not in expected_files, 'Cache reconstruction collision'\n        expected_files[member] = binding\n    assert c['files'] == expected_files\n"
+    },
+    {
+      "old": "def verify_input_files(c, payload, generated):\n    for member, binding in c['files'].items():\n        path = payload / member\n",
+      "replacement": "def verify_input_files(c, payload, generated, pending_cache=()):\n    pending_objects = {c['modules'][name]['object'] for name in pending_cache}\n    for member, binding in c['files'].items():\n        path = payload / member\n        if member in pending_objects:\n            assert not path.exists(), ('Unexpected unreconciled cache object', member)\n            continue\n"
+    },
+    {
+      "old": "    expected = {binding['object'] for binding in c['modules'].values()}\n",
+      "replacement": "    expected = {binding['object'] for binding in c['modules'].values()} - pending_objects\n"
+    },
+    {
+      "old": "        assert c['dependency_compilation_permitted'] is False and c['dependency_replay_repeated'] is False\n",
+      "replacement": "        assert c['dependency_compilation_permitted'] is True and c['dependency_replay_repeated'] is False\n        assert c['permitted_dependency_compilation'] == c['cache_reconstruction_order']\n"
+    },
+    {
+      "old": "        payload, base_zip, delta_zip = stage_payload(c, out); generated = {}\n",
+      "replacement": "        payload, base_zip, delta_zip = stage_payload(c, out); generated = {}\n        pending_cache = set(c['cache_reconstruction_order'])\n"
+    },
+    {
+      "old": "            verify_input_files(c, payload, generated)\n",
+      "replacement": "            for binding in c['cache_public_files'].values():\n                assert sha(REPO / binding['public_source_path']) == binding['sha256']\n            verify_input_files(c, payload, generated, pending_cache)\n"
+    },
+    {
+      "old": "        run_targets(c, out, payload, compiler, checker, env, receipt, record, generated, check_inputs)\n",
+      "replacement": "        run_exact_cache_reconstruction(c, out, payload, compiler, env, receipt, record, pending_cache, check_inputs)\n        assert not pending_cache\n        run_targets(c, out, payload, compiler, checker, env, receipt, record, generated, check_inputs)\n"
+    },
+    {
+      "old": "            'complete_initial_closure': True, 'future_imports_rejected': True})\n",
+      "replacement": "            'complete_initial_closure': not pending_cache, 'future_imports_rejected': True,\n            'pending_exact_cache_objects': sorted(pending_cache),\n            'initial_staged_object_count': len(c['modules']) - len(pending_cache)})\n"
+    },
+    {
+      "old": "        assert not pending_cache\n        run_targets(c, out, payload, compiler, checker, env, receipt, record, generated, check_inputs)\n",
+      "replacement": "        assert not pending_cache\n        atomic(out / 'cache-closure-verified.json', {'status': 'passed', 'complete_closure': True,\n            'accepted_pair_count': len(c['modules']), 'cache_reconstruction_order': c['cache_reconstruction_order'],\n            'new_mathematical_results_from_recovery': 0, 'fresh_old_module_replays': 0})\n        run_targets(c, out, payload, compiler, checker, env, receipt, record, generated, check_inputs)\n"
+    },
+    {
+      "old": "        assert c['cache_evidence'][stem + '.audit.json']['sha256'] == audit_sha\n",
+      "replacement": "        assert c['cache_evidence'][stem + '.audit.json']['sha256'] == audit_sha\n        key = spec['reused_replay_key']\n        assert key['module'] == name and key['source_sha256'] == spec['source_sha256']\n        assert key['object_sha256'] == spec['object_sha256'] and key['json_selector'] == [1]\n        assert key['document_member'] == c['cache_evidence'][stem + '.paired.json']['member']\n        assert key['document_sha256'] == c['cache_evidence'][stem + '.paired.json']['sha256']\n        assert key['action'] == 'replay' and key['original_exit_code'] == 0 and not key['new_official_replay']\n"
+    },
+    {
+      "old": "'original_replay_identity': spec['accepted_record']",
+      "replacement": "'original_replay_identity': spec['reused_replay_key']"
+    }
+  ],
+  "unchanged_new_target_functions": [
+    "run",
+    "audit_axioms",
+    "unpack_archive",
+    "run_targets"
+  ],
+  "scope": "Exact source-to-accepted-object cache repair for SharedThird and OddExtremalTurn only, then one new FourStepTurn gate. No automatic replay fallback or repeated cache attempt."
+}
