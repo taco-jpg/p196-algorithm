@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""First official same-object replays; never compile a mathematical source."""
+import ctypes,hashlib,json,os,pathlib,re,resource,signal,subprocess,sys,time
+R=pathlib.Path('/workspace/scratch/41adaf5a294f')
+D=R/'post_v13_defect_delta';B=D/'local_lean';T=R/'toolchains/lean-4.19.0-linux'
+C=pathlib.Path('/workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker')
+NS='P196.FoldedDFAMonitor.Native22Refutation.'
+TARGETS={
+'ChunkedLookup':('LookupRepair',['chunkedLookup_eq_flatMap','flatMap_length_eq_widths','chunkedLookup_getD_mem'],'7d463977b1ece5b471c1f8c25bb6a3980566755e2e8874fc4375fe9d9daaebfe','da75fd0f7a17df198e2c927a276d255853cf1968406a3d2336c1bc83227562e3'),
+'InitialClauseTransport':('InitialClauseTransport',['initialChunks_valid','initial_width_sum','initial_flatMap_exact','initialClause_mem','initialClause_entailed'],'83ae7fd62a5341b29494e4db9f994d40f2ecdd20c5d474338bfa4225a5bcb870','6bcdaf3cfe6ba004782b5c8e6985c1526c1e7acbadce503f98ba086782084ca8'),
+'SignedRenaming':('RupComposition',['eval_signedClause','eval_signedCNF','unsat_signedCNF','eval_clause_perm','unsat_of_clausewise_perm','unsat_of_mapped_clause_perms'],'c965d28d4760e8e81a94a60f101231be7b506b4f99e8a99e4c2f050eb0f1c377','eab462dfd2377f91427934585727cd5377e7ae59be45efbeac108bd4353582d3'),
+'RupSequence':('RupComposition',['rup_sequence_entails','rup_sequence_unsat','local_unsat_of_renamed_formula'],'34c1e46e813d2af74606cc2567d01a3fbc2eeeafeada72c8e1b7c1fd0ec10e19','bed8dba0dcc9ac8db22b0acb6f418ed7fdf7e55c1cde3c043c63e443eb02c5ec'),
+'FirstSavedConsequence':('FirstSavedConsequence',['first_literal_binding','first_saved_local_unsat','first_learned_consequence'],'0133cbf955508f9549bf74925fca2de23cb7ff188726943be6c2d348e9bba5ea','982ace4ea1f0d95fd9bfb91a414cd60e376637e6caf15ad9506e562ba45a6739')}
+def sha(p):
+ with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def save(p,x):
+ p.parent.mkdir(parents=True,exist_ok=True);q=p.with_suffix('.tmp');q.write_text(json.dumps(x,indent=2)+'\n');os.replace(q,p)
+def closure(m):
+ out={};todo=[m]
+ while todo:
+  z=todo.pop()
+  if z in out:continue
+  p=B.joinpath(*z.split('.'));s=p.with_suffix('.lean')
+  out[z]={'source':sha(s),'object':sha(p.with_suffix('.olean'))}
+  for line in s.read_text().splitlines():
+   if line.startswith('import '):todo.extend(x for x in line[7:].split() if x.startswith('P196.'))
+ return out
+def main():
+ name=sys.argv[1];space,eps,sp,op=TARGETS[name];m=NS+name;before=closure(m)
+ if before[m]!={'source':sp,'object':op}:raise RuntimeError('target pin')
+ if sha(C)!='4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9':raise RuntimeError('checker pin')
+ h=D/'transport_kernel_verification'/name
+ for p in h.glob('attempt_*/receipt.json'):
+  z=json.loads(p.read_text())
+  if z.get('status')=='PASS'and z.get('before')==before:raise RuntimeError('already successful; no repeat')
+ n=max([int(p.name[-4:])for p in h.glob('attempt_*')],default=0)+1
+ o=h/f'attempt_{n:04d}';o.mkdir(parents=True,exist_ok=False)
+ env=os.environ.copy();env.update(LEAN_PATH=str(B),LEAN_NUM_THREADS='1',PATH=str(T/'bin')+os.pathsep+env['PATH'],LD_LIBRARY_PATH='/tmp/p196_41ada_runtime_io_repair:'+str(T/'lib')+':'+str(T/'lib/lean'))
+ names=['Agent104.DFASafety.Native22Refutation.'+space+'.'+e for e in eps]
+ audit=o/'AxiomAudit.lean';audit.write_text('import '+m+'\n'+'\n'.join('#print axioms '+e for e in names)+'\n')
+ rec={'schema':'p196-new-transport-first-official-replay-v1','module':m,'before':before,'endpoints':names,'status':'RUNNING','steps':[],'checker_sha256':sha(C),'compiler_sha256':sha(T/'bin/lean'),'source_recompile':False,'address_space_limit_bytes':8*1024**3,'timeout_per_step':1200,'environment':{k:env[k]for k in ['LEAN_PATH','LEAN_NUM_THREADS','LD_LIBRARY_PATH']}}
+ parent=os.getpid()
+ def limits():
+  if ctypes.CDLL(None).prctl(1,signal.SIGKILL,0,0,0)!=0 or os.getppid()!=parent:os._exit(125)
+  resource.setrlimit(resource.RLIMIT_AS,(8*1024**3,8*1024**3))
+ save(o/'receipt.json',rec)
+ commands=[('official_kernel_replay',[str(C),'--verbose',m]),('imported_axiom_audit',[str(T/'bin/lean'),'-j1','-s65536','-DwarningAsError=true',str(audit)])]
+ for kind,cmd in commands:
+  log=o/(kind+'.log');start=time.monotonic()
+  with log.open('w')as f:
+   try:rc=subprocess.run(cmd,cwd=B,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=1200,preexec_fn=limits).returncode
+   except subprocess.TimeoutExpired:rc=None
+  rec['steps'].append({'stage':kind,'command':cmd,'returncode':rc,'seconds':time.monotonic()-start,'log_sha256':sha(log)});save(o/'receipt.json',rec)
+  if rc!=0:
+   rec['status']='INCOMPLETE_OR_FAILED';save(o/'receipt.json',rec);print(json.dumps(rec));print(log.read_text());return
+ text=(o/'imported_axiom_audit.log').read_text()
+ for e in names:
+  if "'"+e+"'"not in text:raise RuntimeError('missing endpoint')
+ for z in re.findall(r'depends on axioms:\s*\[([^]]*)\]',text,re.S):
+  if not {x.strip()for x in z.split(',')if x.strip()}<={'propext','Quot.sound','Classical.choice'}:raise RuntimeError('unexpected axiom')
+ if 'sorryAx'in text or 'Lean.ofReduceBool'in text:raise RuntimeError('forbidden axiom')
+ rec['after']=closure(m)
+ if rec['after']!=before:raise RuntimeError('changed input')
+ rec['status']='PASS';save(o/'receipt.json',rec);print(json.dumps(rec));print(text)
+if __name__=='__main__':main()
