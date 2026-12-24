@@ -1,0 +1,117 @@
+name: Full active verification at 7da82f8
+on:
+  push:
+    branches: [maintenance/full-active-7da82f8-20261223]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: full-active-7da82f8-20261223
+  cancel-in-progress: false
+jobs:
+  full-active:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7da82f805fb6e812cc713d81e3aacfa6a2245534
+          fetch-depth: 2
+      - name: Record exact pinned mathematical inputs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          root = Path.cwd()
+          commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          assert commit == '7da82f805fb6e812cc713d81e3aacfa6a2245534'
+          inputs, sources = {}, {}
+          for directory, dirs, names in os.walk(root / 'lean'):
+              dirs[:] = [name for name in dirs if name != '.lake']
+              for name in names:
+                  if not (name.endswith(('.lean', '.json', '.toml')) or name == 'lean-toolchain'):
+                      continue
+                  path = Path(directory) / name
+                  assert path.is_file() and not path.is_symlink(), str(path)
+                  relative = path.relative_to(root).as_posix()
+                  body = path.read_bytes()
+                  inputs[relative] = hashlib.sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()
+                  if relative.startswith('lean/P196/') and relative.endswith('.lean'):
+                      sources[relative[5:-5].replace('/', '.')] = hashlib.sha256(body).hexdigest()
+          expected = {}
+          for entry in subprocess.check_output(['git', 'ls-tree', '-rz', 'HEAD', '--', 'lean']).split(b'\0'):
+              if not entry:
+                  continue
+              metadata, raw_path = entry.split(b'\t', 1)
+              path = raw_path.decode()
+              if '.lake' not in Path(path).parts and (path.endswith(('.lean', '.json', '.toml')) or Path(path).name == 'lean-toolchain'):
+                  expected[path] = metadata.split()[2].decode()
+          assert inputs == expected, 'Working mathematical inputs differ from the pinned Git tree'
+          payload = {
+              'schema': 1, 'status': 'source-identity-only', 'checked_out_commit': commit,
+              'lean_git_tree': subprocess.check_output(['git', 'rev-parse', 'HEAD:lean'], text=True).strip(),
+              'input_count': len(inputs), 'input_git_blob_sha1': dict(sorted(inputs.items())),
+              'source_modules_sha256': dict(sorted(sources.items())),
+              'inputs_fingerprint_sha256': hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(',', ':')).encode()).hexdigest(),
+              'verification_tools_sha256': {name: hashlib.sha256((root / 'tools' / name).read_bytes()).hexdigest() for name in ('verify.py', 'lean_source.py')},
+              'working_copy_matches_pinned_git_tree': True,
+          }
+          (Path(os.environ['RUNNER_TEMP']) / 'p196-current-full-inputs.json').write_text(json.dumps(payload, indent=2, sort_keys=True) + '\n')
+          print(json.dumps({'source_commit': commit, 'mathematical_inputs': len(inputs), 'active_modules': len(sources)}))
+          PY
+      - name: Install pinned Lean tooling
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore built modules
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify the complete current active project
+        timeout-minutes: 330
+        env:
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+        run: python3 tools/verify.py --report-json "$RUNNER_TEMP/p196-current-full.json"
+      - name: Bind full report to the pinned source identity
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          raw = (temp / 'p196-current-full.json').read_bytes()
+          report = json.loads(raw)
+          path = temp / 'p196-current-full-inputs.json'
+          identity = json.loads(path.read_text())
+          assert report['status'] == 'passed' and report['mode'] == 'full'
+          assert report['source_commit'] == identity['checked_out_commit'] == '7da82f805fb6e812cc713d81e3aacfa6a2245534'
+          assert report['source_modules_sha256'] == identity['source_modules_sha256']
+          assert report['verification_script_sha256'] == identity['verification_tools_sha256']['verify.py']
+          assert report['verification_support_sha256'] == {'lean_source.py': identity['verification_tools_sha256']['lean_source.py']}
+          identity['status'] = 'matches-full-verification-report'
+          identity['full_report_sha256'] = hashlib.sha256(raw).hexdigest()
+          path.write_text(json.dumps(identity, indent=2, sort_keys=True) + '\n')
+          print(json.dumps({'mode': report['mode'], 'status': report['status'], 'source_commit': report['source_commit'], 'report_sha256': identity['full_report_sha256']}))
+          PY
+      - name: Preserve exact full verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-active-7da82f8-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-current-full.json
+            ${{ runner.temp }}/p196-current-full-inputs.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve accepted build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
