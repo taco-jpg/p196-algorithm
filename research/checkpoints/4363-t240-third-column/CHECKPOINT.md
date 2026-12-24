@@ -1,3 +1,167 @@
+# LATEST RECOVERY — 2026-12-24, after second Ports repair
+
+These observed states override older liveness below. Read fresh issue481, refs and actual jobs before work. No new result claimed solely by source or partial receipt. Root owns sole Ports gate; constructor alone owns native recovery.
+
+```json
+{
+  "p196": "UNDECIDED",
+  "main_observed": "8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7",
+  "prior_checkpoint": "86b9d810e1a8a1f9c1d92066214abe935a4e4c22",
+  "ports_gate": {
+    "branch": "research/4363-outer53-consequences",
+    "source": "2c5e9cbbf695f5796d9e4e5213a58c11b0814f84",
+    "run": 51603249606,
+    "job": 159496982329,
+    "observed_jobs": [
+      {
+        "status": "in_progress",
+        "conclusion": null,
+        "steps": [
+          {
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 4,
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "number": 5,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 6,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 7,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 8,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 9,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 10,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 11,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 12,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 13,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 14,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 15,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 30,
+            "status": "pending",
+            "conclusion": null
+          }
+        ]
+      }
+    ],
+    "peer_comment": 8034709963,
+    "finite_blob": "d48ff74d0ab9ecd0869e7d17bbb0bdb7d518babb",
+    "finite_sha256": "1c06a5ad88019492cf253c0ed09be4af2ce9918831d99671d04a8440007b7db9",
+    "actual_blob": "25ac6830920d71746653c80d45be97f474bab0a7",
+    "bits_blob": "4bfad65d0100cd1edd90aab96fd0c5cb35fcb055",
+    "previous_failure": {
+      "run": 51592720477,
+      "job": 159461781669,
+      "source": "232f2fa0bb4f0f81bb4f69409939b37c570f9162",
+      "artifact": 17769783684,
+      "status": "six Decidable errors; let rewrite repaired",
+      "full_log": "research/checkpoints/4363-outer53-consequences/job159461781669.log"
+    },
+    "scope": "Exact factored-instance repair; unchanged statements, adapter, Bits and policy. No accepted new theorem without replay.",
+    "coordination": 8032418724
+  },
+  "generation4": {
+    "owner": "constructive_research",
+    "run": 51581940236,
+    "job": 159425891230,
+    "status": "CANCELLED after native step; upload ENOENT retired snapshot; no final SAT/UNSAT/candidate",
+    "source": "c7afaf299b3c3bd110763f0c832916463bc0f683",
+    "rup": {
+      "status": "PASS",
+      "records": 7465780,
+      "additions": 3712799,
+      "ignored_deletions": 3752981,
+      "solve_calls": 0,
+      "decisions": 0,
+      "seconds": 3594.2092309570003,
+      "receipt_sha256": "a24318d5963b70088a84ed1f35e30014a88842c769ed9fdd978236694e7d63d7"
+    },
+    "last_complete_published_checkpoint": "b02648ff2805f768054a3284ae4f054132826e53",
+    "path": "research/checkpoints/4363-w20-cloud-progress/runs/51581940236-1/checkpoint-00002",
+    "base": {
+      "clauses": 10552717,
+      "variables": 306606,
+      "sha256": "e5c526fa9be8ac4d8cd4c46c716b4cea8dd39373d19254c1c236a93e491c5f79",
+      "gzip_sha256": "b39295bb76f3dad21512aa20ebff6aee342aff4a5a7f974ab9248e9e0a96aae0"
+    },
+    "prefix": {
+      "records": 2845526,
+      "raw_bytes": 870478198,
+      "raw_sha256": "a7cc103a2a0a0c19d7136b30013d9e3e44cd815e39d4158c8fcbb52a10c73148",
+      "gzip_bytes": 216370798,
+      "gzip_sha256": "71d9a81a8a4a77a3776b3858fd12bc5548390e92df291902b82d63ae4f279b35",
+      "batches": 62,
+      "conflicts": 1265326,
+      "decisions": 2553898,
+      "status": "UNKNOWN; UNTRUSTED against exact e5c base"
+    },
+    "new_payload": "Fifth360+Outer49three present exactly once; no joint bits",
+    "continuation": "Constructor alone checks newer evidence and obtains checked recovery; no competing query. Historical RUNNING snapshot does not imply live worker."
+  },
+  "fourth53": "Complete excluded source103234e6 awaiting accepted Ports. No diagnostic repeated.",
+  "external494839": "Intake exact peer repair; consumes accepted Ports receipt if passed; distinct moving-nine branch proof owned externally.",
+  "route": "H56(2) relation remains separate owned obligation."
+}
+```
+
+---
+
 # P196 T240 continuation — 2026-12-24 12:42 UTC
 
 P196 remains **UNDECIDED**. Verified53/57 和 joint53..61 results remain published with exact source-bound objects 和 receipts. The next Ports/Bits gate is being prepared, with no duplicate activation. The complete coherent fourth53 successor, its actual diagnostic data 和 independent source review are preserved here; neither new package has compiled yet. The sole constructor continues complete generation4 RUP validation before its conditional native search.
