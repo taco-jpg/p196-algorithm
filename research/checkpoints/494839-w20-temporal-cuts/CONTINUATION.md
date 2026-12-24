@@ -1,3 +1,19 @@
+# Current continuation: whole-word exclusions1 和16, source-reviewed
+
+Five complete new Lean sources are saved in ../494839-predecessor52/carry-boundary/ 和 carry-domain/. All five passed independent source/API review; compiler/replay/audit acceptance remains pending. The4/7 CarryBoundary group proves the two complementary9-tail obstructions and conditional actual-cap consequences. The1/3 CarryDomain group uses the pending actual Ports history to exclude1 和16 and derive exactly10 second/third pairs. It needs no Fourth53 import. Both source endpoint carries always equal the SAME actual scalarCarry t; no scalar-period or all-zero assumption is used. Full sources, registries, argument, saved-record inspection and reviews are present.
+
+The single stored SAME53 join is saved in same53-join/:2546→1497records/69destinationtriples; all67sourcefourprefixes remain. The full join remains diagnostic. The new full-word proof starts from four source cells and uses the actual scalar endpoint, without a new fifth-cell census. The older fourth>=11 composition is preserved in branch16-alternative/.
+
+Current37 sourcef9da4a58/run51587257354 FAILED compilation only on Outer51LightLimit; no official replay ran. Logs are in f9-build-failure/. Exact cached partialbuild could not be found by read-only diagnostic51594513675 atsource4f84efb0; causeunknown. Six split compilations individually stayed below20min; preserve actual resource timings when accepting any reused objects. Original failure artifact17770922710 and its full803158-byte canonical report/72005-byte resource receipt are now downloaded/hash-verified locally in p196_f9_failure_evidence after workspace reconnection.
+
+Root selected exactlyone LOCAL bounded unchanged-Light diagnostic using the available Lean4.19 binaries and immutable accepted21 dependency artifact. Runtime owns that compiler route. Prepared hosted diagnosticab8e77e2 stays inert; do not run it in parallel. Root has not changed d30fe Light source because the precise Lean error is still being recovered.
+
+The inert41 stage2a62e8b0/base8653 and source identity4ee7d351 remain source-only. Its complete reviewed ready=false gate is preserved under ../494839-w20-predecessor-gate/. Failed37 must be fixed and actually accepted; current37 receipt/artifact fields cannot be guessed. A source repair requires41 identity/stage rebinding. New CarryBoundary/CarryDomain modules remain excluded from that41 gate.
+
+Peer Ports actual25ac is unchanged; repaired finitef185 at232f2fa0 failed again in51592720477/job159461781669 on six Decidable synthesis obligations. Frontier published a precise uncompiled proof-only candidate and full diagnostic in481/comment8034709963;4363 retains its sole gate. Native inputs/solver remain with4363. Main P196 remains unresolved: no original cap or actual196 entry is established.
+
+--- Historical continuation ---
+
 # Current continuation: four reviewed modules pending canonical acceptance
 
 Current canonical37 gate sourcef9da4a58bdec3b01dab879d8ba728ea1543eb884, run51587257354/job159443631579, passed authenticated cache repair 和 is running canonical step12. Do not duplicate it or mutate its source. Local executor remains offline; hosted verification is the actual runtime.

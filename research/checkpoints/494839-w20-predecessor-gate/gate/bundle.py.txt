@@ -1,0 +1,91 @@
+import hashlib, json, os, shutil, subprocess
+from pathlib import Path
+
+report = Path(os.environ["DOWNSTREAM_REPORT"])
+receipt = json.loads((report / "verification.json").read_text())
+binding = json.loads((report / "cache-binding.json").read_text())
+assert receipt["status"] == "passed" and receipt["source_commit"] == os.environ["GITHUB_SHA"]
+accepted = receipt["phases"]["kernel_replay"]["accepted_module_keys"]
+assert set(accepted) == set(binding["modules"]) and len(accepted) == len(binding["source_files"])
+ledger = json.loads(Path("lean/.lake/kernel-replay-ok.json").read_text())
+toolchain = Path("lean/lean-toolchain").read_text().strip()
+objects = {}
+for module, key in accepted.items():
+    base = Path("lean/.lake/build/lib/lean").joinpath(*module.split("."))
+    olean, trace = Path(str(base) + ".olean"), Path(str(base) + ".trace")
+    h, oh = hashlib.sha256(toolchain.encode()), hashlib.sha256()
+    with olean.open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            h.update(block); oh.update(block)
+    th = None
+    if trace.exists():
+        data = trace.read_bytes(); h.update(data); th = hashlib.sha256(data).hexdigest()
+    assert h.hexdigest() == key == ledger.get(module), "post-verification accepted artifact changed: " + module
+    objects[module] = {"accepted_key": key, "olean_sha256": oh.hexdigest(), "trace_sha256": th}
+bundle = Path(os.environ["RUNNER_TEMP"], "w20-downstream-accepted-builds")
+bundle.mkdir()
+for name in ("verification.json", "source_manifest.json", "cache-binding.json", "cohorts.json", "resource-monitor.json"):
+    shutil.copyfile(report / name, bundle / name)
+module_outputs = {}
+file_paths = set()
+for module in sorted(accepted):
+    found = set()
+    for output_root in (".lake/build/lib/lean", ".lake/build/ir"):
+        stem = Path("lean", output_root).joinpath(*module.split("."))
+        for candidate in stem.parent.glob(stem.name + "*"):
+            if candidate.name != stem.name and not candidate.name.startswith(stem.name + "."):
+                continue
+            assert candidate.is_file(), "unexpected non-file module output: " + str(candidate)
+            candidate.resolve().relative_to(Path("lean/.lake").resolve())
+            relative = candidate.relative_to("lean").as_posix()
+            found.add(relative)
+    required_olean = ".lake/build/lib/lean/" + module.replace(".", "/") + ".olean"
+    assert required_olean in found, "owned module object missing: " + module
+    module_outputs[module] = sorted(found)
+    file_paths.update(found)
+file_paths.add(".lake/kernel-replay-ok.json")
+file_manifest = {}
+for relative in sorted(file_paths):
+    path = Path("lean", relative)
+    assert path.is_file(), "cache output disappeared: " + relative
+    path.resolve().relative_to(Path("lean/.lake").resolve())
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+    file_manifest[relative] = {
+        "bytes": path.stat().st_size, "sha256": digest.hexdigest(),
+        "source_mode": path.stat().st_mode & 0o777,
+        "archive_type": "regular", "dereferenced_source_symlink": path.is_symlink(),
+    }
+cache_manifest = {
+    "schema": 1, "archive_kind": "owned-module-builds-and-actual-ledger",
+    "modules": module_outputs, "ledger": ".lake/kernel-replay-ok.json",
+    "files": file_manifest,
+}
+(bundle / "cache-files.json").write_text(json.dumps(cache_manifest, indent=2, sort_keys=True) + "\n")
+(report / "cache-files.json").write_bytes((bundle / "cache-files.json").read_bytes())
+archive = bundle / "lake.tar.zst"
+member_list = b"\0".join(path.encode() for path in sorted(file_paths)) + b"\0"
+subprocess.run([
+    "tar", "--dereference", "--hard-dereference", "--use-compress-program=zstd -T1 -3",
+    "-cf", str(archive), "-C", "lean", "--null", "-T", "-",
+], input=member_list, check=True)
+h = hashlib.sha256()
+with archive.open("rb") as stream:
+    for block in iter(lambda: stream.read(1 << 20), b""):
+        h.update(block)
+identity = {
+    "schema": 2, "status": "accepted-canonical-build-artifact",
+    "archive_kind": "owned-module-builds-and-actual-ledger", "cache_files_manifest": "cache-files.json",
+    "repository": os.environ["GITHUB_REPOSITORY"], "branch": os.environ["GITHUB_REF_NAME"],
+    "source_commit": receipt["source_commit"], "main_base": receipt["base"],
+    "run_id": int(os.environ["GITHUB_RUN_ID"]), "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+    "artifact_name": "w20-downstream-accepted-builds-" + receipt["source_commit"] + "-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"],
+    "toolchain": toolchain, "archive": "lake.tar.zst", "archive_bytes": archive.stat().st_size,
+    "archive_sha256": h.hexdigest(), "objects": objects,
+    "evidence_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in bundle.glob("*.json")},
+}
+(bundle / "artifact-source.json").write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
+(report / "artifact-source.json").write_bytes((bundle / "artifact-source.json").read_bytes())
+print("Immutable accepted build bundle prepared: " + identity["artifact_name"])
