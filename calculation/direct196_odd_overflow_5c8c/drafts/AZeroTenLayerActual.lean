@@ -1,6 +1,7 @@
 import P196.Direct196Overflow.FirstHitBoundedGap
 import P196.Direct196Overflow.AZeroTailHistory
 import P196.Direct196Overflow.AZeroFullColumns
+import P196.Direct196Overflow.AZeroTenLayerStrip
 
 /-!
 Selected-row helpers for the original ten-transition A obstruction.
@@ -14,6 +15,7 @@ open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
 open N152CarrySeparation.NeutralRunInverse
 open X07AdaptiveZeros.RegularInverseLanguage
 open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroTenLayerStrip (Excluded hPrefix gPrefix fPrefix ePrefix dPrefix)
 set_option autoImplicit false
 set_option Elab.async false
 
@@ -284,5 +286,335 @@ private theorem selected_initial_prefixes
   · obtain ⟨hl0,hl1,hl2⟩ := prefix_three l 1 0 11 hpl
     change [l 0,l 1,l 2,l 3] = [1,0,11,3]
     rw [hl0,hl1,hl2,hl3]
+
+/-- Supply every original physical column, including coordinates beyond
+the shortest folded half, to the finite ten-row certificate. -/
+private theorem physical_ten_strip
+    (W m b finish : Nat) (r p l k j i h g f e d : Nat → Nat)
+    (hW : 21 ≤ W) (hcase : Excluded m b)
+    (har : Admissible (W-4) r)
+    (hap : Admissible (W-3) p)
+    (hal : Admissible (W-2) l)
+    (hak : Admissible (W-2) k)
+    (haj : Admissible (W-2) j)
+    (hai : Admissible (W-2) i)
+    (hah : Admissible (W-2) h)
+    (hag : Admissible (W-1) g)
+    (haf : Admissible (W-1) f)
+    (hae : Admissible (W) e)
+    (hcr : DecimalDigits.carry r (W-4) = 1)
+    (hcp : DecimalDigits.carry p (W-3) = 1)
+    (hcl : DecimalDigits.carry l (W-2) = 0)
+    (hck : DecimalDigits.carry k (W-2) = 0)
+    (hcj : DecimalDigits.carry j (W-2) = 0)
+    (hci : DecimalDigits.carry i (W-2) = 0)
+    (hch : DecimalDigits.carry h (W-2) = 1)
+    (hcg : DecimalDigits.carry g (W-1) = 0)
+    (hcf : DecimalDigits.carry f (W-1) = 1)
+    (hce : DecimalDigits.carry e (W) = 0)
+    (hrp : ∀ a, a < W-3 → nextColumns r (W-4) a = p a)
+    (hpl : ∀ a, a < W-2 → nextColumns p (W-3) a = l a)
+    (hlk : ∀ a, a < W-2 → nextColumns l (W-2) a = k a)
+    (hkj : ∀ a, a < W-2 → nextColumns k (W-2) a = j a)
+    (hji : ∀ a, a < W-2 → nextColumns j (W-2) a = i a)
+    (hih : ∀ a, a < W-2 → nextColumns i (W-2) a = h a)
+    (hhg : ∀ a, a < W-1 → nextColumns h (W-2) a = g a)
+    (hgf : ∀ a, a < W-1 → nextColumns g (W-1) a = f a)
+    (hfe : ∀ a, a < W → nextColumns f (W-1) a = e a)
+    (hed : ∀ a, a < W → nextColumns e (W) a = d a)
+    (hpr : wordPrefix r 3 = [9,9,11])
+    (hpp : wordPrefix p 3 = [10,9,1])
+    (hpl : wordPrefix l 4 = [1,0,11,3])
+    (hpk : wordPrefix k 4 = [2,1,2,7])
+    (hpj : wordPrefix j 4 = [4,2,4,14])
+    (hpi : wordPrefix i 4 = [8,4,9,9])
+    (hph : wordPrefix h (hPrefix m b).length = hPrefix m b)
+    (hpg : wordPrefix g (gPrefix m b).length = gPrefix m b)
+    (hpf : wordPrefix f (fPrefix m b).length = fPrefix m b)
+    (hpe : wordPrefix e (ePrefix m b).length = ePrefix m b)
+    (hpd : wordPrefix d (dPrefix m b).length = dPrefix m b)
+    (hbinary : ∀ a, a < W → d a = 0 ∨ d a = 11)
+    (hroute : Route 1 (interval i 2 (m+1)) finish) : False := by
+  apply AZeroTenLayerStrip.eleven_columns_impossible m b finish r p l k j i h g f e d
+    (actualState (W-4) r)
+    (actualState (W-3) p)
+    (actualState (W-2) l)
+    (actualState (W-2) k)
+    (actualState (W-2) j)
+    (actualState (W-2) i)
+    (actualState (W-2) h)
+    (actualState (W-1) g)
+    (actualState (W-1) f)
+    (actualState (W) e) hcase
+  · simpa only [hcr] using actual_initial (W-4) r har
+  · simpa only [hcp] using actual_initial (W-3) p hap
+  · simpa only [hcl] using actual_initial (W-2) l hal
+  · simpa only [hck] using actual_initial (W-2) k hak
+  · simpa only [hcj] using actual_initial (W-2) j haj
+  · simpa only [hci] using actual_initial (W-2) i hai
+  · simpa only [hch] using actual_initial (W-2) h hah
+  · simpa only [hcg] using actual_initial (W-1) g hag
+  · simpa only [hcf] using actual_initial (W-1) f haf
+  · simpa only [hce] using actual_initial (W) e hae
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W-4) r har a (by omega)
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W-3) p hap a (by omega)
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W-2) l hal a (by omega)
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W-2) k hak a (by omega)
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W-2) j haj a (by omega)
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W-2) i hai a (by omega)
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W-2) h hah a (by omega)
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W-1) g hag a (by omega)
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W-1) f haf a (by omega)
+  · intro a ha
+    exact AZeroFullColumns.actual_transition_full (W) e hae a (by omega)
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W-4) r har a (by omega)).trans
+      (hrp a (by omega))
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W-3) p hap a (by omega)).trans
+      (hpl a (by omega))
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W-2) l hal a (by omega)).trans
+      (hlk a (by omega))
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W-2) k hak a (by omega)).trans
+      (hkj a (by omega))
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W-2) j haj a (by omega)).trans
+      (hji a (by omega))
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W-2) i hai a (by omega)).trans
+      (hih a (by omega))
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W-2) h hah a (by omega)).trans
+      (hhg a (by omega))
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W-1) g hag a (by omega)).trans
+      (hgf a (by omega))
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W-1) f haf a (by omega)).trans
+      (hfe a (by omega))
+  · intro a ha
+    exact (AZeroFullColumns.actual_emit_full (W) e hae a (by omega)).trans
+      (hed a (by omega))
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value r 3 ([9,9,11]) hpr a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value p 3 ([10,9,1]) hpp a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value l 4 ([1,0,11,3]) hpl a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value k 4 ([2,1,2,7]) hpk a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value j 4 ([4,2,4,14]) hpj a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value i 4 ([8,4,9,9]) hpi a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value h (hPrefix m b).length (hPrefix m b) hph a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value g (gPrefix m b).length (gPrefix m b) hpg a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value f (fPrefix m b).length (fPrefix m b) hpf a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value e (ePrefix m b).length (ePrefix m b) hpe a ha
+  · intro a ha
+    exact ZeroGapBWhole.prefix_value d (dPrefix m b).length (dPrefix m b) hpd a ha
+  · intro a ha; exact hbinary a (by omega)
+  · exact hroute
+
+/-- This contradiction applies to one fixed physical history on the196
+orbit. The selected gap and follower are never replaced by other witnesses. -/
+theorem same_history_parameters_not_excluded
+    (t L m b : Nat) (d e f : Nat → Nat)
+    (ht : 110 ≤ t) (hm : 4 ≤ m) (hb : b=0 ∨ b=11)
+    (hwidth : 2*m+13 ≤ L)
+    (he : Canonical (orbit 196 (t-1)) e L)
+    (hf : Canonical (orbit 196 (t-2)) f (L-1))
+    (hce : DecimalDigits.carry (columnSum e L) L = 0)
+    (hcf : DecimalDigits.carry (columnSum f (L-1)) (L-1) = 1)
+    (hpd : wordPrefix (columnSum d L) (m+5) = ZeroGapA.target m b)
+    (hpe : wordPrefix (columnSum e L) (m+5) =
+      ZeroGapA.source m (if b=0 then 10 else 15))
+    (hpf : wordPrefix (columnSum f (L-1)) (m+5) =
+      ZeroGapASecond.join [14,14,0] m 0 (if b=0 then [14,14] else [5,9]))
+    (hed : ∀ a, a < L → nextColumns (columnSum e L) L a = columnSum d L a)
+    (hfe : ∀ a, a < L →
+      nextColumns (columnSum f (L-1)) (L-1) a = columnSum e L a)
+    (hbinary : ∀ a, a < L → columnSum d L a = 0 ∨ columnSum d L a = 11)
+    (hhistory : FirstHitEarlierHistory.EarlierAHistory t L m f) :
+    ¬ Excluded m b := by
+  intro hcase
+  obtain ⟨g,h,i,j,k,l,p,r,hcan,hcarry,hprefix,hroute,hports,hmaps⟩ := hhistory
+  obtain ⟨hg,hh,hi,hj,hk,hl,hp,hr⟩ := hcan
+  obtain ⟨hcg,hch,hci,hcj,hck,hcl,hcp,hcr⟩ := hcarry
+  obtain ⟨hpg,hph,hpi,hpj,hpk,hpl,hpp,hpr⟩ := hprefix
+  obtain ⟨hl3,hp3,hportcase,hplow,hpdelay,hrlow,hrdelay⟩ := hports
+  obtain ⟨hgf,hhg,hih,hji,hkj,hlk,hplmap,hrp⟩ := hmaps
+  have har : Admissible (L-4) (columnSum r (L-4)) :=
+    NormalizationBridge.canonical_admissible _ _ _ hr
+  have hap : Admissible (L-3) (columnSum p (L-3)) :=
+    NormalizationBridge.canonical_admissible _ _ _ hp
+  have hal : Admissible (L-2) (columnSum l (L-2)) :=
+    NormalizationBridge.canonical_admissible _ _ _ hl
+  have hak : Admissible (L-2) (columnSum k (L-2)) :=
+    NormalizationBridge.canonical_admissible _ _ _ hk
+  have haj : Admissible (L-2) (columnSum j (L-2)) :=
+    NormalizationBridge.canonical_admissible _ _ _ hj
+  have hai : Admissible (L-2) (columnSum i (L-2)) :=
+    NormalizationBridge.canonical_admissible _ _ _ hi
+  have hah : Admissible (L-2) (columnSum h (L-2)) :=
+    NormalizationBridge.canonical_admissible _ _ _ hh
+  have hag : Admissible (L-1) (columnSum g (L-1)) :=
+    NormalizationBridge.canonical_admissible _ _ _ hg
+  have haf : Admissible (L-1) (columnSum f (L-1)) :=
+    NormalizationBridge.canonical_admissible _ _ _ hf
+  have hae : Admissible (L) (columnSum e (L)) :=
+    NormalizationBridge.canonical_admissible _ _ _ he
+  obtain ⟨hpi4,hpj4,hpk4,hpl4⟩ := selected_initial_prefixes t L m _
+    i (columnSum j (L-2)) (columnSum k (L-2)) (columnSum l (L-2))
+    ht hm hwidth hi haj hak hal hcj hck hcl
+    hpi hpj hpk hpl hl3 hportcase hroute hji hkj hlk
+  obtain ⟨hph4,hpg5⟩ := same_selected_hg_tails L m b
+    (columnSum h (L-2)) (columnSum g (L-1)) (columnSum f (L-1))
+    hm hwidth hb hah hag hch hcg hhg hgf hph hpg hpf
+  have hhLen : (hPrefix m b).length = m+4 := by
+    simp [hPrefix,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+  have hgLen : (gPrefix m b).length = m+5 := by
+    by_cases hz : b=0 <;> simp [gPrefix,hz,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+  have hfLen : (fPrefix m b).length = m+5 := by
+    by_cases hz : b=0 <;> simp [fPrefix,hz,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+  have heLen : (ePrefix m b).length = m+5 := by
+    simp [ePrefix,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+  have hdLen : (dPrefix m b).length = m+5 := by
+    simp [dPrefix,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+  have hph' : wordPrefix (columnSum h (L-2)) (hPrefix m b).length =
+      hPrefix m b := by
+    rw [hhLen]
+    simpa only [hPrefix] using hph4
+  have hpg' : wordPrefix (columnSum g (L-1)) (gPrefix m b).length =
+      gPrefix m b := by
+    rw [hgLen]
+    simpa only [gPrefix] using hpg5
+  have hpf' : wordPrefix (columnSum f (L-1)) (fPrefix m b).length =
+      fPrefix m b := by
+    rw [hfLen]
+    simpa [fPrefix,ZeroGapASecond.join,List.replicate_succ,List.append_assoc] using hpf
+  have hpe' : wordPrefix (columnSum e L) (ePrefix m b).length = ePrefix m b := by
+    rw [heLen]
+    simpa [ePrefix,ZeroGapA.source] using hpe
+  have hpd' : wordPrefix (columnSum d L) (dPrefix m b).length = dPrefix m b := by
+    rw [hdLen]
+    simpa [dPrefix,ZeroGapA.target] using hpd
+  exact physical_ten_strip L m b _
+    (columnSum r (L-4)) (columnSum p (L-3)) (columnSum l (L-2))
+    (columnSum k (L-2)) (columnSum j (L-2)) (columnSum i (L-2))
+    (columnSum h (L-2)) (columnSum g (L-1)) (columnSum f (L-1))
+    (columnSum e L) (columnSum d L) (by omega) hcase
+    har hap hal hak haj hai hah hag haf hae
+    hcr hcp hcl hck hcj hci hch hcg hcf hce
+    hrp hplmap hlk hkj hji hih hhg hgf hfe hed
+    hpr hpp hpl4 hpk4 hpj4 hpi4 hph' hpg' hpf' hpe' hpd' hbinary hroute
+
+def ThreeCaseFrontier (t L : Nat) (d : Nat → Nat) : Prop :=
+    (∃ m b, 4 ≤ m ∧ m ≤ 7 ∧
+      ((m=5 ∧ (b=0 ∨ b=11)) ∨ (m=6 ∧ b=0)) ∧ (b = 0 ∨ b = 11) ∧ m + 5 ≤ L ∧
+      wordPrefix (columnSum d L) (m + 5) = ZeroGapA.target m b ∧
+      ∃ e f : Nat → Nat,
+        Canonical (orbit 196 (t - 1)) e L ∧
+        DecimalDigits.carry (columnSum e L) L = 0 ∧
+        Canonical (orbit 196 (t - 2)) f (L - 1) ∧
+        DecimalDigits.carry (columnSum f (L - 1)) (L - 1) = 1 ∧
+        columnSum f (L - 1) 0 = 14 ∧
+        ((b = 0 ∧
+            wordPrefix (columnSum e L) (m + 5) = ZeroGapA.source m 10 ∧
+            wordPrefix (columnSum f (L - 1)) (m + 5) ∈
+              ASecondZeroSurvivors.rowsZeroSurvivors m ∧
+            wordPrefix (columnSum f (L - 1)) (m + 5) =
+              ZeroGapASecond.join [14,14,0] m 0 [14,14] ∧
+            2 * m + 13 ≤ L) ∨
+         (b = 11 ∧
+            wordPrefix (columnSum e L) (m + 5) = ZeroGapA.source m 15 ∧
+            wordPrefix (columnSum f (L - 1)) (m + 5) ∈
+              ASecondZeroSurvivors.rowsElevenSurvivors m ∧
+            wordPrefix (columnSum f (L - 1)) (m + 5) =
+              ZeroGapASecond.join [14,14,0] m 0 [5,9] ∧ 2 * m + 13 ≤ L)) ∧
+        ((b = 0 ∧ 2 * m + 9 ≤ L) ∨
+         (b = 11 ∧ 2 * m + 10 ≤ L)) ∧
+        (∀ a, a < L →
+          nextColumns (columnSum e L) L a = columnSum d L a) ∧
+        (∀ a, a < L →
+          nextColumns (columnSum f (L - 1)) (L - 1) a = columnSum e L a) ∧
+        FirstHitEarlierHistory.EarlierAHistory t L m f) ∨
+    (∃ m, 4 ≤ m ∧ m + 4 ≤ L ∧
+      wordPrefix (columnSum d L) (m + 4) = ZeroGapB.target m 11 ∧
+      ∃ e : Nat → Nat,
+        Canonical (orbit 196 (t - 1)) e L ∧
+        DecimalDigits.carry (columnSum e L) L = 0 ∧
+        wordPrefix (columnSum e L) (m + 4) = ZeroGapB.source m ∧
+        2 * m + 8 ≤ L)
+
+/-- Keep the SAME bounded-frontier witnesses and eliminate precisely the
+five rejected parameter pairs. The entire B alternative is retained. -/
+theorem bounded_frontier_three_cases (t L : Nat) (d : Nat → Nat)
+    (ht : 110 ≤ t)
+    (hbinary : ∀ a, a < L → columnSum d L a = 0 ∨ columnSum d L a = 11)
+    (hfront : FirstHitBoundedGap.BoundedEarlierFrontier t L d) :
+    ThreeCaseFrontier t L d := by
+  unfold ThreeCaseFrontier
+  rcases hfront with hA | hB
+  · obtain ⟨m,b,hm,hm7,hb,hfit,hprefix,e,f,he,hce,hf,hcf,hhf,
+      hrows,hwidth,hed,hfe,hhistory⟩ := hA
+    have hu : 2*m+13 ≤ L ∧
+        wordPrefix (columnSum e L) (m+5) =
+          ZeroGapA.source m (if b=0 then 10 else 15) ∧
+        wordPrefix (columnSum f (L-1)) (m+5) =
+          ZeroGapASecond.join [14,14,0] m 0
+            (if b=0 then [14,14] else [5,9]) := by
+      rcases hrows with ⟨hb0,hsource,hmem,htail,hw⟩ |
+        ⟨hb11,hsource,hmem,htail,hw⟩
+      · exact ⟨hw,by simpa only [hb0,if_pos rfl] using hsource,
+          by simpa only [hb0,if_pos rfl] using htail⟩
+      · exact ⟨hw,by simpa only [hb11,show ¬(11:Nat)=0 by decide,if_false] using hsource,
+          by simpa only [hb11,show ¬(11:Nat)=0 by decide,if_false] using htail⟩
+    have hn := same_history_parameters_not_excluded t L m b d e f
+      ht hm hb hu.1 he hf hce hcf hprefix hu.2.1 hu.2.2 hed hfe hbinary hhistory
+    have hsurvive : (m=5 ∧ (b=0 ∨ b=11)) ∨ (m=6 ∧ b=0) := by
+      unfold Excluded at hn
+      omega
+    exact Or.inl ⟨m,b,hm,hm7,hsurvive,hb,hfit,hprefix,e,f,he,hce,hf,hcf,hhf,
+      hrows,hwidth,hed,hfe,hhistory⟩
+  · exact Or.inr hB
+
+/-- Necessary three-case A restriction for an actual late first
+overflowing palindrome. No membership of an arbitrary control in196 is used. -/
+theorem actual_first_hit_overflow_three_case_frontier
+    (t L : Nat) (d : Nat → Nat) (ht : 110 ≤ t)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L = 1)
+    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))
+    (hpal : Palindrome (orbit 196 (t+1))) :
+    ThreeCaseFrontier t L d := by
+  have hpalStep : Palindrome (step (value d L)) := by
+    rw [hcan.2.2.2]
+    exact hpal
+  have hbinary : ∀ a, a < L → columnSum d L a = 0 ∨ columnSum d L a = 11 :=
+    ((DecimalDigits.step_palindrome_iff_overflow d L hcan.1
+      hcan.2.1 hcan.2.2.1 hc).mp hpalStep).2
+  exact bounded_frontier_three_cases t L d ht hbinary
+    (FirstHitBoundedGap.actual_first_hit_overflow_bounded_frontier
+      t L d ht hcan hc hfirst hpal)
+
+#print axioms same_history_parameters_not_excluded
+#print axioms bounded_frontier_three_cases
+#print axioms actual_first_hit_overflow_three_case_frontier
 
 end Direct196Overflow.AZeroTenLayerActual
