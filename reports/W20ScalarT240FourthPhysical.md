@@ -1,6 +1,6 @@
 # W20/T240 actual fourth-from-tail projection
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 Original capsB at width>=4 implies FourthStep for the actual last-four suffix y,z,x,scalar(t), with actual lower inlet into y, both complete normalization exits and every original crop. The stationary phase uses the same actual predecessor v,d, including the fixed W20 boundary at width4. FourthStep projects to existing ThirdStep. No sufficiency, cap witness, shorter cap-word period or P196 verdict is claimed.
 
