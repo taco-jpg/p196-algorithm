@@ -93,7 +93,7 @@ def build_one(root, module, lake, regen, output, record, receipt, overlay):
     label = "build_" + module.replace(".", "_")
     outpath, errpath = output / (label + ".stdout.log"), output / (label + ".stderr.log")
     row = {"module": module, "command": [str(lake), "-f", os.path.relpath(overlay, root / "lean"), "-v", "build", module],
-           "lean_worker_threads": 1, "elaboration_async": False, "scheduling_overlay_sha256": sha(overlay),
+           "lean_worker_threads": 1, "scheduling_overlay_sha256": sha(overlay),
            "status": "STARTED", "wall_limit_seconds": 1200,
            "address_space_limit_max_bytes": 8 * 1024 ** 3, "observed_compiler_modules": []}
     record["attempts"].append(row)
@@ -128,10 +128,6 @@ def build_one(root, module, lake, regen, output, record, receipt, overlay):
                 "stdout_sha256": sha(outpath), "stderr_sha256": sha(errpath)})
     row["status"] = reason or ("COMPLETED" if row["exit_code"] == 0 else "FAILED")
     save(receipt, record)
-    if row["status"] != "COMPLETED":
-        for label, path in (("stdout", outpath), ("stderr", errpath)):
-            print("Failed compiler " + label + " tail (exact log retained):", flush=True)
-            print(path.read_text(errors="replace")[-24000:], flush=True)
     need(row["status"] == "COMPLETED", "Cold cache repair incomplete: " + module)
     need("declaration uses 'sorry'" not in outpath.read_text() + errpath.read_text(),
          "Canonical compiler reported an admitted declaration")
@@ -212,9 +208,9 @@ def scheduling_overlay(root, output):
     original = (root / "lean/lakefile.toml").read_bytes()
     parsed = tomllib.loads(original.decode())
     need("weakLeanArgs" not in parsed, "Canonical weak argument configuration unexpectedly changed")
-    content = b'weakLeanArgs = ["-j1", "-DElab.async=false"]\n' + original
+    content = b'weakLeanArgs = ["-j1"]\n' + original
     generated = tomllib.loads(content.decode())
-    need(generated.pop("weakLeanArgs") == ["-j1", "-DElab.async=false"] and generated == parsed,
+    need(generated.pop("weakLeanArgs") == ["-j1"] and generated == parsed,
          "Scheduling overlay changed package meaning")
     path = output / "single_worker_lakefile.toml"
     if path.exists():
@@ -310,7 +306,7 @@ def main():
          record["lake_sha256"] == sha(lake), "Runtime changed between phases")
     overlay = scheduling_overlay(root, output)
     record["scheduling_overlay_sha256"] = sha(overlay)
-    record["scheduling_policy"] = "Official Lake weakLeanArgs=[-j1,-DElab.async=false]; canonical package and proof sources unchanged"
+    record["scheduling_policy"] = "Official Lake weakLeanArgs=[-j1]; canonical package and proof sources unchanged"
     llvm = record["llvm_backend"]
     ledger = root / "lean/.lake/kernel-replay-ok.json"
     ledger_before = sha(ledger) if ledger.exists() else None
