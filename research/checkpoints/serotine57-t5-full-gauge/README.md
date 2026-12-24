@@ -1,4 +1,11 @@
-# Serotine57 full T5 gauge continuation — checkpoint9
+# Serotine57 full T5 gauge continuation — checkpoint10
+
+## Checkpoint10 — next6 endpoints sealed for actual verification
+
+The accepted initial4modules/30endpoints and original complete artifact remain at c16d291a/receipt2e2123e9. This continuation adds only Ancestry and Exit,6 proposed endpoints. Exact source/code reviews, runtime controls and data-intake checks are retained under extensions-gate1/. Both old immutable artifacts are reused, giving42 accepted imports. The unchanged canonical gate selects6modules/36audits, explicitly requiring4unchanged acceptedkeys and only2freshreplays; this is not new credit for the earlier30theorems.
+
+Serotine logical researcher57 continues the same task reservation, now fence2 after a normal same-task reacquisition following expiry. No replacement identity or bypass occurred. Main and other agents' refs are untouched. The precise one-publisher next gate will start from this sealed commit; no proof acceptance for Ancestry/Exit is asserted before its actual report.
+
 
 ## Checkpoint9 — actual four-module result ACCEPTED
 

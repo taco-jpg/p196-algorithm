@@ -1,0 +1,9 @@
+# Root review: two new full-gauge continuation modules
+
+The initial four source files remain exactly the accepted c16d291a bytes. The two new files are Ancestryada048b445fc0c0050dd04f45cc97a810eb7c8f387364667c3da1d70c41ade36 and Exit9c470cbd82a50c8603385a8ede2db05292527bf8b129f00db73b4f68e8b4a066. Their theorem code and imports equal the independently reviewed source drafts; only explanatory comments changed before freezing. Their6 endpoints are registered separately. They add no old source dependency beyond the accepted42.
+
+The complete workflow delta preserves the unchanged canonical verifier/baseaac, pinned official runtime/checker, one CPU/8GiB/1200s bounds, original38 data-only intake, and same publisher. A narrow second data-only overlay authenticates the original c16 successful artifact17796852190, all59 emitted bytes, exact canonical reportc5c4aaf9, source/olean/trace/Lake auxiliaries and4 accepted keys. It copies28 auxiliary files and merges only those4 original accepted keys into the exact38-key ledger. Both independent postchecks preserve every accepted old byte/key even after new failure. No old replay or source reconstruction is requested.
+
+The registry's truthful accepted metadata update means the canonical gate selects6modules and audits36endpoints. The proof result guard explicitly requires4 accepted-unchanged objects and only2 fresh official replays,0 incomplete, and both postchecks. A gate failure remains a failure and all emitted source/lib/ir/log/outcome records remain retained. The wider Compatibility/NextExit/T4 sources are excluded.
+
+Final parent2e2123e915c164d6d332ada41f1016d66e423501. Manifest2b0a156f00d0cb260ada2619f1161a2609672f684f611e26e8699bdbb38f8326; workflow6323037c633a0a4347ef15a946372595d2baba0d60567b6ec62f4e423575270e; fixed4overlaydf6f32bfcd5c1345d401caaad927d5e7b64da63076d36eb2eba6969afb258f17. The two new proof modules remain uncompiled until actual execution.
