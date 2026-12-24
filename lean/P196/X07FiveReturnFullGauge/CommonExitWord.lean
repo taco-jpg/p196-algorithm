@@ -108,11 +108,15 @@ theorem common_exit_no_full_five_source (k : Nat) (hk : 4 ≤ k) :
   have hc := PaperX07Renewal.comp_value A hA.1
   rw [hl] at hc
   have hpower : 10^k = 100 * 10^(k-2) := by
-    rw [show k = (k-2)+2 by omega, Nat.pow_add]
-    simp only [show 10^2 = 100 by decide, Nat.mul_comm]
+    calc
+      10^k = 10^((k-2)+2) := congrArg (fun t : Nat => (10 : Nat)^t) (by omega)
+      _ = 100 * 10^(k-2) := by
+        rw [Nat.pow_add]
+        simp only [show 10^2 = 100 by decide, Nat.mul_comm]
   have hv : val 10 A = 12 * 10^(k-2) - 22 := by omega
   have hp := common_exit_complement_signed_prefix k A hk hA.1 hl hv
-  have he := congrArg (fun w : List Int => w.take 2) hA.2
+  have he : (signedDifferences A).take 2 = (pattern (k-5)).take 2 :=
+    congrArg (fun w : List Int => w.take 2) hA.2
   rw [hp] at he
   simp [pattern] at he
 
