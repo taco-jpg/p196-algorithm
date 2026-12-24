@@ -1,0 +1,77 @@
+name: Verify Serotine95 mixed9 consumer cohort
+on:
+  push:
+    branches: [research/serotine95-mixed-prefix-20261224]
+permissions:
+  contents: read
+concurrency:
+  group: p196-serotine95-consumers
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Bind exact new source and unchanged verification controls
+        run: |
+          python3 research/checkpoints/serotine95-mixed9-consumers/prepare_consumers_gate.py preflight
+          echo "BASE_COMMIT=$(python3 research/checkpoints/serotine95-mixed9-consumers/prepare_consumers_gate.py base)" >> "$GITHUB_ENV"
+      - name: Install pinned toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore authentic c6efd run cache; target objects remain compiled-only
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-c6efd9326e06fa8deb3a9142b9ded727c92b08fb-51678466009-1
+          fail-on-cache-miss: true
+      - name: Restore four accepted sources and twenty-eight exact Lake companions
+        run: python3 research/checkpoints/serotine95-mixed9-consumers/prepare_consumers_gate.py restore
+      - name: Restore original passed Temporal evidence and two compiled-only targets; no Temporal native rerun
+        run: |
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          R95_CPU="$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          taskset -c "$R95_CPU" timeout 1200 python3 research/checkpoints/serotine95-mixed9-consumers/prepare_consumers_gate.py recover_temporal
+      - name: Run the unchanged canonical changed-source gate
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          R95_CPU="$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          taskset -c "$R95_CPU" timeout 1200 python3 research/checkpoints/serotine95-mixed9-consumers/capture_consumers_verifier.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r95-consumers-verification.json" 2>&1 | tee "$RUNNER_TEMP/r95-consumers-verification.log"
+      - name: Imported explicit type and axiom audit
+        run: |
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          R95_CPU="$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          taskset -c "$R95_CPU" timeout 1200 python3 research/checkpoints/serotine95-mixed9-consumers/prepare_consumers_gate.py audit
+      - name: Bind the actual accepted target and unchanged dependency bytes
+        run: python3 research/checkpoints/serotine95-mixed9-consumers/prepare_consumers_gate.py post
+      - name: Preserve original evidence including failure
+        if: always()
+        run: python3 research/checkpoints/serotine95-mixed9-consumers/prepare_consumers_gate.py collect
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: serotine95-consumers-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r95-consumers-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

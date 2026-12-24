@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DRAFT: frozen three-module/ten-endpoint consumer cohort; authentic original imports."""
+"""Frozen consumer10 retry: original accepted imports and two authenticated compiled-only targets."""
 from pathlib import Path
 import base64, hashlib, json, os, shutil, subprocess, sys, tarfile, urllib.request, time, re, io, resource, signal
 
@@ -57,6 +57,27 @@ TEMPORAL_ORIGINAL_SOURCE_BLOB="4fb5a951d5ebac9f3d102a3ed1e0a7f67d4c4940"
 TEMPORAL_SOURCE_SHA="10c4b96151c23d9366d692dc1a135cd362b5485c550e20f1af1d19681d06457a"
 TEMPORAL_SOURCE_BLOB="c03469642f02e80b37bfe7986443e7949176ebf4"
 TEMPORAL_ENDPOINT="Agent423.TemporalResidues.orbit_mod99_pow_of_dvd11"
+
+# Retry uses only the immutable original run; no target is accepted by restoration.
+RETRY_HEAD="c6efd9326e06fa8deb3a9142b9ded727c92b08fb"
+RETRY_BASE="b1d7ef9d46b3aa74372bff21841c396086b638bd"
+RETRY_ARCHIVE=PACKET/"failures/run-51678466009-1/actual-evidence.tar.gz"
+RETRY_ARCHIVE_BLOB="6467eac5e5b75e570a1fa647ad5c7d852dc73e4d"
+RETRY_ARCHIVE_BYTES=1582581
+RETRY_ARCHIVE_SHA="daff9ff5ec7bb9806805582bcc65220501ec89814e7e68c7da230d587be469ac"
+RETRY_MANIFEST_SHA="345e9303c9e5e6b0216f97ad4e64535dd8e554f63132aeadaf93f34fd8d7548e"
+RETRY_TEMPORAL_RECEIPT_SHA="3920be965ad11809e87ac433c984e98dec3d3bfd7a3885fc90b565a43ef255d8"
+RETRY_CHECKER_RECEIPT_SHA="115dc8e9c01a3ce07d90cf4e1453810f4c55dc3a7a08d771c1e97056d273faf5"
+RETRY_CHECKER_EXE_SHA="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+RETRY_VERIFY_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
+RETRY_CAPTURE_SHA="f2bb50c643370c0270a64984537dbf2fe80b84eec54aecf369aec53f56821c69"
+RETRY_LEAN_SOURCE_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+FRESH_MODULE="P196.Actual196NongrowthAdjacency.OuterElevenMixedNineEarlierWitness"
+FRESH_SOURCE_ORIGIN="7c460c07a37a89999d6ed3edff13b7eab92ae913"
+FRESH_SOURCE_SHA="75d7214dcf9c493e4facb7b0da86f37c592e54b52c566b89270e5a96346d5e3a"
+COMPILED_ONLY=(
+ "P196.Actual196NongrowthAdjacency.Actual196MixedNineOccurrence",
+ "P196.Actual196NongrowthAdjacency.OuterElevenMixedNineHeadControls")
 
 def save(name,value): record(name,value)
 def native_limits():
@@ -251,6 +272,133 @@ def companion_paths(module):
 
 
 
+
+def original_retry_evidence():
+    """Authenticate all 85 original members before using any old object or receipt."""
+    raw=RETRY_ARCHIVE.read_bytes()
+    assert len(raw)==RETRY_ARCHIVE_BYTES and sha(raw)==RETRY_ARCHIVE_SHA
+    rel=str(RETRY_ARCHIVE.relative_to(ROOT))
+    assert git("rev-parse","HEAD:"+rel).decode().strip()==RETRY_ARCHIVE_BLOB
+    bodies,manifest=bound_archive(raw,85,RETRY_HEAD)
+    assert sha(bodies["artifact-bindings.json"])==RETRY_MANIFEST_SHA
+    assert manifest["base"]==RETRY_BASE and len(manifest["files"])==84
+    assert set(MODULES)=={FRESH_MODULE,*COMPILED_ONLY}
+    assert digest(ROOT/"tools/verify.py")==RETRY_VERIFY_SHA
+    assert digest(ROOT/"tools/lean_source.py")==RETRY_LEAN_SOURCE_SHA
+    assert digest(PACKET/"capture_consumers_verifier.py")==RETRY_CAPTURE_SHA
+    assert bodies["capture_consumers_verifier.py"]==(PACKET/"capture_consumers_verifier.py").read_bytes()
+    report=json.loads(bodies["r95-consumers-verification.json"])
+    assert report["status"]=="failed" and report["source_commit"]==RETRY_HEAD
+    assert report["base"]==RETRY_BASE and report["toolchain"]==TOOLCHAIN
+    assert report["mode"]=="changed"
+    assert set(report["requested_build_modules"])==set(MODULES)
+    assert report["requested_audit_projects"]==[PROJECT]
+    assert report["phases"]["rules"]["status"]=="passed"
+    assert report["phases"]["build"]["status"]=="failed"
+    assert report["phases"]["build"]["returncode"]==1
+    assert "kernel_replay" not in report["phases"] and "axioms" not in report["phases"]
+    assert "accepted-target.json" not in bodies
+    assert report["verification_script_sha256"]==RETRY_VERIFY_SHA
+    assert report["verification_support_sha256"]=={"lean_source.py":RETRY_LEAN_SOURCE_SHA}
+    original_build=json.loads(bodies["raw-native-logs/native-002.json"])
+    assert original_build["command"]==["lake","build",*sorted(MODULES)]
+    assert original_build["returncode"]==1
+    original_output=bodies["raw-native-logs/native-002.stdout.log"].decode()
+    original_output=re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]","",original_output)
+    for module in COMPILED_ONLY:
+        assert len(re.findall(r"\bBuilt\s+"+re.escape(module)+r"(?:\s|$)",original_output))==1
+        source=str(Path("lean")/Path(*module.split(".")).with_suffix(".lean"))
+        assert report["source_modules_sha256"][module]==sha(bodies[source])
+    for module in [*IMPORT_KEYS,WITNESS,TEMPORAL]:
+        assert not re.search(r"\b(?:Built|Building)\s+"+re.escape(module)+r"(?:\s|$)",original_output)
+    assert all(rel not in bodies for rel in companion_paths(FRESH_MODULE) if not rel.endswith(".ilean"))
+    assert companion_paths(FRESH_MODULE)[2] in bodies
+    assert json.loads(bodies["actual-kernel-replay-ok.json"])=={
+      F9:IMPORT_KEYS[F9],WITNESS:load_lock()["actual_replay_key"]}
+    assert bodies["actual-kernel-replay-ok.json"]==bodies["restored-original-ledger.json"]
+    for index,target in enumerate(TARGETS):
+        assert (ROOT/target["audit_path"]).read_bytes()==bodies["ImportedAudit"+str(index)+".lean.txt"]
+    fresh=next(target for target in TARGETS if target["module"]==FRESH_MODULE)
+    assert fresh["source_origin"]==FRESH_SOURCE_ORIGIN and fresh["source_sha256"]==FRESH_SOURCE_SHA
+    return raw,bodies,manifest
+
+
+def expected_compiled_only_files(bodies):
+    files={}
+    for module in COMPILED_ONLY:
+        target=next(target for target in TARGETS if target["module"]==module)
+        source=str(Path("lean")/Path(*module.split(".")).with_suffix(".lean"))
+        assert (ROOT/source).read_bytes()==bodies[source]
+        assert sha(bodies[source])==target["source_sha256"]
+        for rel in [source,*companion_paths(module)]:
+            data=bodies[rel]
+            files[rel]={"bytes":len(data),"sha256":sha(data)}
+    assert len(files)==16
+    return files
+
+
+def prepare_retry_target_cache():
+    """Discard only the pinned failed .ilean; never treat it as a proof object."""
+    _,bodies,_=original_retry_evidence()
+    failed=companion_paths(FRESH_MODULE)[2]
+    removed={}
+    for rel in companion_paths(FRESH_MODULE):
+        path=ROOT/rel
+        if path.exists() or path.is_symlink():
+            assert rel==failed and path.is_file() and not path.is_symlink(), rel
+            assert path.read_bytes()==bodies[rel], "unexpected failed-target cache bytes"
+            dest=EVIDENCE/"discarded-failed-earlier"/rel
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_bytes(path.read_bytes())
+            removed[rel]={"bytes":path.stat().st_size,"sha256":digest(path)}
+            path.unlink()
+    for rel,pin in expected_compiled_only_files(bodies).items():
+        path=ROOT/rel
+        if path.exists():
+            assert path.is_file() and not path.is_symlink()
+            assert path.stat().st_size==pin["bytes"] and digest(path)==pin["sha256"], rel
+    record("failed-earlier-cache-cleanup.json",{
+      "source_commit":RETRY_HEAD,"archive_sha256":RETRY_ARCHIVE_SHA,
+      "failed_ilean_sha256":sha(bodies[failed]),"removed":removed,
+      "accepted_credit":0,"fresh_target_companions_absent":True})
+
+
+def check_compiled_only_targets():
+    """The sole readiness exception is these exact two original source/object sets."""
+    _,bodies,_=original_retry_evidence()
+    files=expected_compiled_only_files(bodies)
+    receipt=json.loads((EVIDENCE/"restored-compiled-only-targets.json").read_text())
+    assert receipt["status"]=="COMPILED_ONLY_NOT_ACCEPTED"
+    assert receipt["head"]==git("rev-parse","HEAD").decode().strip()
+    assert receipt["original_source_commit"]==RETRY_HEAD
+    assert receipt["archive_sha256"]==RETRY_ARCHIVE_SHA
+    assert receipt["manifest_sha256"]==RETRY_MANIFEST_SHA
+    assert receipt["modules"]==list(COMPILED_ONLY)
+    assert receipt["source_count"]==2 and receipt["companion_count"]==14
+    assert receipt["accepted_credit"]==0 and receipt["target_replays_still_required"]==3
+    assert receipt["files"]==files
+    for rel,pin in files.items():
+        path=ROOT/rel
+        assert path.is_file() and not path.is_symlink(), rel
+        assert path.stat().st_size==pin["bytes"] and digest(path)==pin["sha256"], rel
+    saved=(EVIDENCE/"restored-original-ledger.json").read_bytes()
+    assert saved==bodies["actual-kernel-replay-ok.json"]
+    assert all(module not in json.loads(saved) for module in MODULES)
+    return receipt
+
+
+def check_reused_checker():
+    checker_identity()
+    identity=EVIDENCE/"official-checker-identity.json"
+    assert digest(identity)==RETRY_CHECKER_RECEIPT_SHA
+    assert json.loads(identity.read_text())=={
+      "source_commit":CHECKER_COMMIT,"executable_sha256":RETRY_CHECKER_EXE_SHA,"toolchain":TOOLCHAIN}
+    assert (LEAN/"lean-toolchain").read_text().strip()==TOOLCHAIN
+    exe=LEAN/".lake/lean4checker/.lake/build/bin/lean4checker"
+    assert exe.is_file() and digest(exe)==RETRY_CHECKER_EXE_SHA
+    return exe
+
+
 def check_restored_imports(include_temporal=True):
     old=json.loads((EVIDENCE/"accepted-imports.json").read_text())
     assert old["status"]=="PASS" and old["head"]==git("rev-parse","HEAD").decode().strip()
@@ -278,6 +426,8 @@ def check_restored_imports(include_temporal=True):
         assert receipt["new_mathematical_credit"]==0 and receipt["ledger_manually_changed"] is False
         assert old["temporal_acceptance_sha256"]==digest(EVIDENCE/"temporal-dependency-acceptance.json")
         assert old["accepted_keys"][TEMPORAL]==receipt["actual_replay_key"]
+        assert digest(EVIDENCE/"temporal-dependency-acceptance.json")==RETRY_TEMPORAL_RECEIPT_SHA
+        assert receipt["source_commit"]==RETRY_HEAD
     return old
 
 def require_native_ready():
@@ -285,8 +435,9 @@ def require_native_ready():
     native_limits()
     check_restored_imports()
     assert (ROOT/"lean/.lake/kernel-replay-ok.json").read_bytes()==(EVIDENCE/"restored-original-ledger.json").read_bytes()
-    for module in MODULES:
-        assert all(not (ROOT/rel).exists() for rel in companion_paths(module))
+    check_compiled_only_targets()
+    check_reused_checker()
+    assert all(not (ROOT/rel).exists() for rel in companion_paths(FRESH_MODULE))
 
 def base():
     preflight()
@@ -368,74 +519,122 @@ def strict_build_log(text,old_modules):
         assert not re.search(r"\b(?:Built|Building)\s+"+re.escape(module)+r"(?:\s|$)",clean), "accepted dependency was rebuilt: "+module
 
 def recover_temporal():
+    """Restore the original passed Temporal proof; launch no new Temporal native stage."""
     preflight()
     original=check_restored_imports(include_temporal=False)
     native_limits()
-    assert "LEAN4CHECKER" not in os.environ
-    source=Path("lean")/Path(*TEMPORAL.split(".")).with_suffix(".lean")
-    assert digest(ROOT/source)==TEMPORAL_SOURCE_SHA
-    assert git("rev-parse","HEAD:"+str(source)).decode().strip()==TEMPORAL_SOURCE_BLOB
+    raw,bodies,manifest=original_retry_evidence()
+    original_four=json.loads(bodies["accepted-original-four.json"])
+    assert original_four["status"]=="PASS" and original_four["head"]==RETRY_HEAD
+    for field in ("lock_sha256","original_source_commit","archive_sha256","accepted_keys",
+                  "witness7","source_count","companion_count","ledger_original_sha256","files"):
+        assert original[field]==original_four[field], "original-four identity changed: "+field
+    (EVIDENCE/"accepted-original-four.json").write_bytes((EVIDENCE/"accepted-imports.json").read_bytes())
     ledger=ROOT/"lean/.lake/kernel-replay-ok.json"
     original_ledger=ledger.read_bytes()
+    assert original_ledger==bodies["actual-kernel-replay-ok.json"]
     assert original_ledger==(EVIDENCE/"restored-original-ledger.json").read_bytes()
-    (EVIDENCE/"accepted-original-four.json").write_bytes((EVIDENCE/"accepted-imports.json").read_bytes())
-    prior={}
-    for rel in companion_paths(TEMPORAL):
-        existing=ROOT/rel
-        if existing.is_file():
-            prior[rel]={"bytes":existing.stat().st_size,"sha256":digest(existing)}
-            copy=EVIDENCE/"preexisting-unaccepted-temporal-cache"/rel
-            copy.parent.mkdir(parents=True,exist_ok=True)
-            shutil.copyfile(existing,copy)
-            existing.unlink()
-    record("temporal-preexisting-cache.json",{"files":prior,"accepted_credit":0,
-        "purpose":"Preserve unaccepted cached objects before the required proof-repaired existing-dependency build."})
-    assert all(not (ROOT/rel).exists() for rel in companion_paths(TEMPORAL))
-    build_log=run("temporal-proof-repaired-source-build",["lake","build",TEMPORAL],cwd=LEAN)
-    strict_build_log(build_log,[*IMPORT_KEYS,WITNESS])
-    check_restored_imports(include_temporal=False)
-    paths=[str(source),*companion_paths(TEMPORAL)]
-    files={rel:{"bytes":(ROOT/rel).stat().st_size,"sha256":digest(ROOT/rel)} for rel in paths}
-    obj=ROOT/companion_paths(TEMPORAL)[0]
-    trace=obj.with_suffix(".trace")
-    actual_key=sha(TOOLCHAIN.encode()+obj.read_bytes()+trace.read_bytes())
-    executable=official_checker()
-    run("temporal-proof-repaired-object-official-replay",["lake","env",str(executable),TEMPORAL],cwd=LEAN)
-    audit_source=PACKET/"TemporalDependencyAudit.lean.txt"
-    destination=EVIDENCE/"temporal-imported-type-audit.lean"
-    destination.write_bytes(audit_source.read_bytes())
-    audit_log=run("temporal-imported-type-audit",
-      ["lake","env","lean","-j1","-DwarningAsError=true",str(destination)],cwd=LEAN)
+    receipt_bytes=bodies["temporal-dependency-acceptance.json"]
+    assert sha(receipt_bytes)==RETRY_TEMPORAL_RECEIPT_SHA
+    receipt=json.loads(receipt_bytes)
+    assert receipt["status"]=="freshly-verified-proof-repaired-existing-dependency"
+    assert receipt["source_commit"]==RETRY_HEAD and receipt["module"]==TEMPORAL
+    assert receipt["source_sha256"]==TEMPORAL_SOURCE_SHA
+    assert receipt["source_git_blob_sha"]==TEMPORAL_SOURCE_BLOB
+    assert receipt["original_source_sha256"]==TEMPORAL_ORIGINAL_SOURCE_SHA
+    assert receipt["original_source_git_blob_sha"]==TEMPORAL_ORIGINAL_SOURCE_BLOB
+    assert receipt["declaration_types_changed"] is False
+    assert receipt["new_mathematical_credit"]==0 and receipt["ledger_manually_changed"] is False
+    assert receipt["ledger_original_sha256"]==sha(original_ledger)
+    source=str(Path("lean")/Path(*TEMPORAL.split(".")).with_suffix(".lean"))
+    assert (ROOT/source).read_bytes()==bodies[source] and sha(bodies[source])==TEMPORAL_SOURCE_SHA
+    assert git("rev-parse","HEAD:"+source).decode().strip()==TEMPORAL_SOURCE_BLOB
+    paths=[source,*companion_paths(TEMPORAL)]
+    files={rel:{"bytes":len(bodies[rel]),"sha256":sha(bodies[rel])} for rel in paths}
+    assert receipt["files"]==files
+    obj=companion_paths(TEMPORAL)[0]
+    trace=companion_paths(TEMPORAL)[4]
+    assert sha(bodies[obj])==receipt["object_sha256"]
+    assert sha(bodies[trace])==receipt["trace_sha256"]
+    assert sha(TOOLCHAIN.encode()+bodies[obj]+bodies[trace])==receipt["actual_replay_key"]
+    build_name="temporal-proof-repaired-source-build"
+    replay_name="temporal-proof-repaired-object-official-replay"
+    audit_name="temporal-imported-type-audit"
+    historical_lean="/home/runner/work/p196-algorithm/p196-algorithm/lean"
+    commands={
+      build_name:["lake","build",TEMPORAL],
+      replay_name:["lake","env",historical_lean+"/.lake/lean4checker/.lake/build/bin/lean4checker",TEMPORAL],
+      audit_name:["lake","env","lean","-j1","-DwarningAsError=true",
+        "/home/runner/work/_temp/r95-consumers-evidence/temporal-imported-type-audit.lean"]}
+    for name,command in commands.items():
+        stage=json.loads(bodies[name+".json"])
+        started=json.loads(bodies[name+".started.json"])
+        assert stage["command"]==command and stage["cwd"]==historical_lean
+        assert stage["returncode"]==0 and stage["timeout"] is False and stage["interrupted"] is False
+        assert 0<=stage["elapsed_seconds"]<=1200
+        assert stage["log_sha256"]==sha(bodies[name+".log"])
+        assert started=={key:stage[key] for key in ("command","cwd","started_at")}
+    strict_build_log(bodies[build_name+".log"].decode(),[*IMPORT_KEYS,WITNESS])
+    audit_bytes=bodies["temporal-imported-type-audit.lean"]
+    assert audit_bytes==bodies["TemporalDependencyAudit.lean.txt"]==(PACKET/"TemporalDependencyAudit.lean.txt").read_bytes()
+    audit_log=bodies[audit_name+".log"].decode()
     pairs=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",audit_log)
     observed={name:re.findall(r"[A-Za-z_][A-Za-z_0-9.]*",values) for name,values in pairs}
     observed.update({name:[] for name in re.findall(r"'([^']+)' does not depend on any axioms",audit_log)})
-    assert set(observed)=={TEMPORAL_ENDPOINT}
+    assert observed==receipt["observed_axioms"] and set(observed)=={TEMPORAL_ENDPOINT}
     assert all(set(values)<=ALLOWED for values in observed.values())
-    check_restored_imports(include_temporal=False)
-    for rel,pin in files.items():
-        assert (ROOT/rel).stat().st_size==pin["bytes"] and digest(ROOT/rel)==pin["sha256"]
-    assert ledger.read_bytes()==original_ledger
-    checker_identity()
-    assert digest(executable)==json.loads((EVIDENCE/"official-checker-identity.json").read_text())["executable_sha256"]
-    record("temporal-dependency-acceptance.json",{
-      "status":"freshly-verified-proof-repaired-existing-dependency","source_commit":git("rev-parse","HEAD").decode().strip(),
-      "module":TEMPORAL,"source_sha256":TEMPORAL_SOURCE_SHA,"source_git_blob_sha":TEMPORAL_SOURCE_BLOB,
-      "original_source_sha256":TEMPORAL_ORIGINAL_SOURCE_SHA,
-      "original_source_git_blob_sha":TEMPORAL_ORIGINAL_SOURCE_BLOB,
-      "proof_repair":"zero-branch definitional divisibility proof",
-      "declaration_types_changed":False,
-      "object_sha256":digest(obj),"trace_sha256":digest(trace),"actual_replay_key":actual_key,
-      "observed_axioms":observed,"new_mathematical_credit":0,"ledger_manually_changed":False,
-      "ledger_original_sha256":sha(original_ledger),"files":files})
+    original_expanded=json.loads(bodies["accepted-imports.json"])
+    assert original_expanded["head"]==RETRY_HEAD and original_expanded["status"]=="PASS"
+    assert original_expanded["files"]=={**original_four["files"],**files}
+    assert original_expanded["accepted_keys"]=={**original_four["accepted_keys"],TEMPORAL:receipt["actual_replay_key"]}
+    assert original_expanded["temporal_acceptance_sha256"]==RETRY_TEMPORAL_RECEIPT_SHA
+    for rel in companion_paths(TEMPORAL):
+        dest=ROOT/rel
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        assert not dest.is_symlink(), rel
+        dest.write_bytes(bodies[rel])
+    # Preserve every original byte in a nested archive; do not rewrite native receipts.
+    (EVIDENCE/"original-consumer10-51678466009-1.tar.gz").write_bytes(raw)
+    copied=["temporal-dependency-acceptance.json","official-checker-identity.json",
+            "temporal-imported-type-audit.lean"]
+    copied += [name+suffix for name in commands for suffix in (".json",".started.json",".log")]
+    for name in copied:
+        (EVIDENCE/name).write_bytes(bodies[name])
+    check_reused_checker()
+    partial_files=expected_compiled_only_files(bodies)
+    for module in COMPILED_ONLY:
+        for rel in companion_paths(module):
+            dest=ROOT/rel
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            assert not dest.is_symlink(), rel
+            dest.write_bytes(bodies[rel])
+    assert all(not (ROOT/rel).exists() for rel in companion_paths(FRESH_MODULE))
+    record("restored-compiled-only-targets.json",{
+      "status":"COMPILED_ONLY_NOT_ACCEPTED","head":git("rev-parse","HEAD").decode().strip(),
+      "original_source_commit":RETRY_HEAD,"archive_sha256":RETRY_ARCHIVE_SHA,
+      "manifest_sha256":RETRY_MANIFEST_SHA,"modules":list(COMPILED_ONLY),
+      "source_count":2,"companion_count":14,"accepted_credit":0,
+      "target_replays_still_required":3,"files":partial_files})
     original["files"].update(files)
-    original["accepted_keys"][TEMPORAL]=actual_key
-    original.pop("native_processes_started",None)
+    original["accepted_keys"][TEMPORAL]=receipt["actual_replay_key"]
     original.update(source_count=5,companion_count=35,temporal_dependency_credit=0,
-                    temporal_dependency_status="proof-repaired-existing-dependency",
-                    original_four_native_processes_started=0,temporal_native_verification_performed=True,
-                    temporal_acceptance_sha256=digest(EVIDENCE/"temporal-dependency-acceptance.json"))
+      temporal_dependency_status="restored-original-native-accepted-dependency",
+      original_four_native_processes_started=0,temporal_native_verification_performed=False,
+      temporal_native_processes_started=0,temporal_original_native_stages=3,
+      temporal_original_source_commit=RETRY_HEAD,
+      temporal_acceptance_sha256=RETRY_TEMPORAL_RECEIPT_SHA,
+      retry_archive_sha256=RETRY_ARCHIVE_SHA,retry_manifest_sha256=RETRY_MANIFEST_SHA)
     record("accepted-imports.json",original)
-    check_restored_imports(include_temporal=True)
+    assert ledger.read_bytes()==original_ledger
+    check_restored_imports()
+    check_compiled_only_targets()
+    record("original-native-reuse.json",{
+      "status":"ORIGINAL_TEMPORAL_ACCEPTANCE_RESTORED_TARGETS_STILL_UNACCEPTED",
+      "source_commit":RETRY_HEAD,"archive_sha256":RETRY_ARCHIVE_SHA,
+      "manifest_sha256":RETRY_MANIFEST_SHA,"temporal_receipt_sha256":RETRY_TEMPORAL_RECEIPT_SHA,
+      "checker_receipt_sha256":RETRY_CHECKER_RECEIPT_SHA,
+      "new_temporal_native_stages":0,"compiled_only_modules":list(COMPILED_ONLY),
+      "fresh_target":FRESH_MODULE,"ledger_bytes_unchanged":True})
 
 def obtain(url,name,size,pin):
     # The exact original archive is a pinned Git blob in this same checkout.
@@ -512,9 +711,8 @@ def restore():
     ledger.parent.mkdir(parents=True,exist_ok=True)
     ledger.write_bytes(ledger_bytes)
     assert ledger.read_bytes()==ledger_bytes
+    prepare_retry_target_cache()
     for module in MODULES:
-        for rel in companion_paths(module):
-            assert not (ROOT/rel).exists(), "unexpected preexisting new-target companion: "+rel
         assert module not in json.loads(ledger_bytes)
     (EVIDENCE/"restored-original-ledger.json").write_bytes(ledger_bytes)
     olddir=EVIDENCE/"original92"
@@ -535,6 +733,8 @@ def audit():
     preflight()
     native_limits()
     check_restored_imports()
+    check_compiled_only_targets()
+    check_reused_checker()
     for index,target in enumerate(TARGETS):
         source=ROOT/target["audit_path"]
         destination=TEMP/("R95ConsumersImportedAudit"+str(index)+".lean")
@@ -551,10 +751,14 @@ def audit():
             "endpoints":target["endpoints"],"observed_axioms":observed,
             "receipt_sha256":digest(EVIDENCE/("imported-audit-"+str(index)+".json"))})
     check_restored_imports()
+    check_compiled_only_targets()
+    check_reused_checker()
 
 def post():
     preflight()
     old=check_restored_imports()
+    partial=check_compiled_only_targets()
+    check_reused_checker()
     actual=json.loads((TEMP/"r95-consumers-verification.json").read_text())
     assert actual["status"]=="passed"
     assert actual["source_commit"]==git("rev-parse","HEAD").decode().strip()
@@ -607,13 +811,21 @@ def post():
     assert len(build_records)==1, "exactly one canonical target build must be retained"
     build_record=build_records[0]
     build_output="".join(build_record.with_suffix("."+stream+".log").read_text(errors="replace") for stream in ("stdout","stderr"))
-    strict_build_log(build_output,[*IMPORT_KEYS,WITNESS,TEMPORAL])
+    build_output=re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]","",build_output)
+    strict_build_log(build_output,[*IMPORT_KEYS,WITNESS,TEMPORAL,*COMPILED_ONLY])
+    assert len(re.findall(r"\bBuilt\s+"+re.escape(FRESH_MODULE)+r"(?:\s|$)",build_output))==1
     checker_identity()
     assert digest(LEAN/".lake/lean4checker/.lake/build/bin/lean4checker")==json.loads((EVIDENCE/"official-checker-identity.json").read_text())["executable_sha256"]
     record("accepted-target.json",{"status":"PASS","source_commit":actual["source_commit"],
         "bindings":bindings,"endpoints":names,"observed_axioms":ax["observed_axioms"],
         "old_dependency_credit":0,"old_witness7_credit":0,"old_source_count":5,"old_companion_count":35,"temporal_dependency_credit":0,
-        "temporal_dependency_status":"proof-repaired-existing-dependency",
+        "temporal_dependency_status":"restored-original-native-accepted-dependency",
+        "temporal_original_source_commit":RETRY_HEAD,"new_temporal_native_stages":0,
+        "original_retry_archive_sha256":RETRY_ARCHIVE_SHA,
+        "original_retry_manifest_sha256":RETRY_MANIFEST_SHA,
+        "restored_compiled_only_modules":partial["modules"],
+        "restored_compiled_only_companions":14,"new_target_compilations":1,
+        "first_official_target_replays":3,
         "temporal_original_source_sha256":TEMPORAL_ORIGINAL_SOURCE_SHA,
         "temporal_verified_source_sha256":TEMPORAL_SOURCE_SHA,
         "canonical_report_sha256":digest(TEMP/"r95-consumers-verification.json")})
