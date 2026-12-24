@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.EvenZeroInletTurn
+#print axioms UniformSixRelaxationProbe.EvenZeroInletTurn.no_even_zero_inlet_interval
+#print axioms UniformSixRelaxationProbe.EvenZeroInletTurn.first228_no_even_zero_inlet_interval
