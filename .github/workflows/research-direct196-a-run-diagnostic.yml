@@ -1,0 +1,46 @@
+name: Read exact A85 runtime5 zero-job diagnostic
+on:
+  push:
+    branches: [research/direct196-a-runtime5-diagnostic-5c8c105226cc]
+    paths: [calculation/direct196_odd_overflow_5c8c/publication/runtime5_diagnostic_registration.json]
+permissions:
+  contents: read
+  actions: read
+  checks: read
+concurrency:
+  group: direct196-a-runtime5-diagnostic-5c8c105226cc
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check exact reviewed diagnostic identity
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          p=Path("calculation/direct196_odd_overflow_5c8c/publication")
+          r=json.loads((p/"runtime5_diagnostic_registration.json").read_text())
+          assert hashlib.sha256((p/"read_runtime5_diagnostic.py").read_bytes()).hexdigest()==r["script_sha256"]
+          PY
+      - name: Read only fixed provider responses
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ulimit -v 1048576
+          ulimit -t 60
+          timeout 240s python3 -B calculation/direct196_odd_overflow_5c8c/publication/read_runtime5_diagnostic.py
+      - name: Preserve actual diagnostic responses
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-runtime5-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/direct196-runtime5-diagnostic
+          if-no-files-found: error
+          retention-days: 30
