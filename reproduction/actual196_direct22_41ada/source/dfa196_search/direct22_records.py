@@ -1,0 +1,102 @@
+"""Strict single-query record audit for the full-closure constructor.
+
+The query is scanned without retaining its millions of clause lists.  Candidate
+and terminal verdict checks below are copied from the frozen sparse reader;
+the additional checks require one fully encoded query and no refinements.
+No solver is imported or invoked.
+"""
+import json
+from pathlib import Path
+from resume_protocol import enc, require, sha
+from warm_ice_records_sparse import PROTOCOL, validate_config, read_candidate
+from sparse_dataset_journal import read_dataset_bytes
+from direct_query_stream import scan_query
+from native_proof_capture import audit_native_proof
+
+
+def audit_history(rd, cfg):
+    rd = Path(rd)
+    validate_config(cfg)
+    require(cfg.get('full_original_closure') is True and cfg.get('four_case_constraints') is False
+            and cfg.get('native_proof_logging') is True,
+            'Full-closure query declaration absent')
+    require(cfg['states'] == 22, 'Direct22 state count differs')
+    require([p.name for p in sorted((rd/'queries').glob('*.json.gz'))] == ['000000.json.gz'],
+            'Direct construction must have exactly one completed query')
+    require(not list((rd/'queries').glob('*.tmp')), 'Partial query remains')
+    require([p.name for p in sorted((rd/'query_commits').glob('*.json'))] == ['000000.json'],
+            'Direct construction has an unexpected query commit')
+    require(not list((rd/'refinements').iterdir()), 'Full-closure construction cannot refine')
+    config_hash = sha(enc(cfg))
+    query = scan_query(rd/'queries'/'000000.json.gz')
+    require(query['iteration'] == 0 and query['config_sha256'] == config_hash
+            and query['parent_sha256'] is None, 'Single-query identity mismatch')
+    require(query['total_clauses'] == query['added_clause_count'], 'Initial clause count differs')
+    data_raw = read_dataset_bytes(rd, 0)
+    data = json.loads(data_raw)
+    commit = json.loads((rd/'query_commits'/'000000.json').read_text())
+    history = dict(iteration=0, query_sha256=query['query_sha256'],
+                   total_clauses=query['total_clauses'], total_variables=query['total_variables'],
+                   config_sha256=config_hash)
+    for key, value in dict(history, dataset_sha256=sha(data_raw)).items():
+        require(commit.get(key) == value, 'Query commit mismatch: '+key)
+    require(data.get('config_sha256') == config_hash and data.get('query_sha256') == query['query_sha256']
+            and data.get('cumulative_refinements') == 0 and data.get('variables') == query['total_variables']
+            and data.get('clauses') == query['total_clauses'] and data.get('states') == cfg['states']
+            and data.get('base') == 10 and data.get('seed') == 196,
+            'Saved dataset belongs to another query')
+    require(commit.get('exact_native_resume_available') is False and commit.get('lean_theorem') is False,
+            'Query commit overstates result/resume scope')
+    require(json.loads((rd/'checkpoint.json').read_text()) == commit, 'Saved cursor differs')
+    extension = json.loads((rd/'encoding_extensions.json').read_text())
+    require(extension.get('config_sha256') == config_hash and extension.get('encoding_complete') is True,
+            'Encoding did not reach its full-closure endpoint')
+    closure = extension['full_closure']
+    require(closure.get('closure_clauses') == 16366945 and closure.get('states') == 22
+            and closure.get('original_full_closure_block_reused') is True
+            and closure.get('partial') is False and closure.get('bfs_symmetry') is False,
+            'Full original closure was not completely encoded')
+    require(extension['global_safety']['clauses'] == 75*22**2+12*22+1
+            and extension['prefix_exclusions']['clauses'] == 213
+            and extension['four_cases'] == {'applied': False, 'reason': '21-state theorem is inapplicable at22'},
+            'A required necessary-constraint block is incomplete')
+    proof = audit_native_proof(rd, cfg, query['query_sha256'])
+    history['native_proof_sha256'] = proof['sha256']
+    return history
+
+
+def checked_terminal(rd, cfg):
+    rd = Path(rd)
+    terminal = json.loads((rd/'terminal.json').read_text())
+    history = audit_history(rd, cfg)
+    require(all(terminal.get(k) == v for k,v in history.items()), 'Terminal logical cursor mismatch')
+    require(terminal.get('lean_theorem') is False, 'Computed terminal cannot be a Lean theorem')
+    outcome = terminal.get('outcome')
+    require(outcome in ['UNSAT_COMPUTED_UNFORMALIZED','CANDIDATE_EXACT_CHECK_PASSED'],
+            'Unknown terminal outcome')
+    if outcome == 'CANDIDATE_EXACT_CHECK_PASSED':
+        candidate, raw = read_candidate(rd, cfg, history['iteration'], history['query_sha256'])
+        require(terminal.get('candidate_sha256') == sha(raw)
+                and terminal.get('model_sha256') == candidate['model_sha256'],
+                'Terminal candidate differs from saved model')
+        validation = json.loads((rd/'validation'/f"{history['iteration']:06d}.json").read_text())
+        require(validation.get('config_sha256') == history['config_sha256']
+                and validation.get('query_sha256') == history['query_sha256']
+                and validation.get('candidate_sha256') == sha(raw), 'Validation receipt identity differs')
+        require(validation.get('safety_complete') is True and validation.get('safety_witness') is None
+                and validation.get('closure_complete') is True and validation.get('closure_witness') is None
+                and validation.get('independent_check_complete') is True
+                and validation.get('independent_result') is True,
+                'Terminal lacks three completed checker verdicts')
+        require(validation.get('independent_info') == terminal.get('independent_product_states')
+                and validation.get('safety_stats') == terminal.get('safety_stats')
+                and validation.get('closure_stats') == terminal.get('closure_stats'),
+                'Terminal checker statistics differ')
+    expected_candidates = history['iteration'] + (outcome == 'CANDIDATE_EXACT_CHECK_PASSED')
+    require([p.name for p in sorted((rd/'candidates').glob('*.json'))] ==
+            [f'{i:06d}.json' for i in range(expected_candidates)],
+            'Candidate history has a gap or extra record')
+    proof = json.loads((rd/'native_proof.json').read_text())
+    require(proof['satisfiable'] == (outcome == 'CANDIDATE_EXACT_CHECK_PASSED'),
+            'Native proof verdict differs from terminal')
+    return terminal
