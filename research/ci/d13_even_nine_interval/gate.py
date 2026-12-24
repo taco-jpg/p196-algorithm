@@ -9,7 +9,7 @@ MANIFEST = DIR / 'source_pins.json'
 BASE_PINS_SHA = '71bc134d455e91cf9077a48503d01c9d176a8b69fbc52407f981bdb9502ea064'
 BASE_ZIP_SHA = '50e7544f928e9f3213806897c73702b6a66afb7cb9d87690c86866a4c40287cc'
 TARGET_SOURCE_PINS = {
-    'P196.UniformSixRelaxationProbe.EvenNineIntervalTurn': '8609a33c0daa3448b5c835ae63ae13f6aa5d2c3697c801d86689b07ae7b47e0f',
+    'P196.UniformSixRelaxationProbe.EvenNineIntervalTurn': '18d260bb072e8758437651b29a1f78615aabcdba313250aeb3b398ff7008e4e7',
 }
 TARGET_ENDPOINTS = {
     'P196.UniformSixRelaxationProbe.EvenNineIntervalTurn': ["even_nine_interval_forces_rise","first228_even_nine_interval_forces_rise"],

@@ -22,7 +22,7 @@ private theorem even_nine_interval_hidden (b w k a : Nat)
   omega
 
 private theorem odd_middle_hidden_rise (b w k a w' : Nat)
-    (hb : b<=8) (hw : b<=w) (ha : a<=1) (hin : a=(w+k)/10)
+    (_hb : b<=8) (hw : b<=w) (ha : a<=1) (hin : a=(w+k)/10)
     (hz : 2*b+1=(b+a)%10+(b+1)%10)
     (he : w'=(w+k)%10+w%10) : 2*b<=w' := by
   have ha0 : a=0 := by omega
