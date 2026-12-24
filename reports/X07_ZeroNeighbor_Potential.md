@@ -62,3 +62,11 @@ Larger target parameters are still allowed. Neither a general no-return theorem 
 ## Actual two-column application source
 
 OuterTwoActual.lean now binds the finite table to the existing actual prefix projection and exposes the target second pair column0. OuterTwoWidth.lean contains the full proposed trajectory argument with initial potential17 and terminal potential36, giving20s>=24r+47 and hence6r+12<=5s. Source is pending until the complete gate passes. The preceding22-module gate failed at two implementation errors; no added theorem is promoted from that failed gate. Failed-leaf diagnostics preserve exact errors without modifying the trusted verifier.
+
+## Completed predecessor refinement source, gate pending
+
+The generic actual predecessor theorem now supplies the missing physical condition. For any canonical positive n with T(n)=N_s(s>=2), every paired column of n is positive, its width is2s+3, and its outside column is10. This uses the existing exact numerical predecessor decoder. A zero coefficient could emit only an incoming bit0or1, while the normalized target's middle and upper digits are8or9; predecessor reflection covers all remaining internal indices.
+
+The existing regular_gap_representation therefore shows the tracked interval is already empty one step before any regular return. The physical two-column inverse additionally forces predecessor prefix(10,9), so the two-column potential is15 and the full live potential is30. Applying the established total trajectory inequality at the predecessor gives24r+51<=20s, and thus6r+13<=5s. X07AdaptiveZeros.integer_return_predecessor_charge is the intended all-time integer endpoint. It remains pending until the complete28-module/142-endpoint gate passes.
+
+A coherent third outer column does not improve the4-step/overflow coefficient of an unrestricted finite-prefix potential: OuterThreeCycle contains a four-step cycle with a single overflow, including consistent inner carries. Its inequality consequence is limited to that relaxed state model. No actual ordinary realization or resolution ofP196 follows.
