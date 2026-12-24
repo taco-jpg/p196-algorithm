@@ -1,0 +1,64 @@
+name: Verify excluded R92 SAME-history residual composition
+on:
+  push:
+    branches: [research/serotine92-outer11-residual-composition-verify-20261224]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-r92-outer11-residual-composition
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      BASE_COMMIT: f07afba05065109a465baad07ae6167679d43c04
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - name: Reserve verification and evidence-publication time
+        run: echo "R92_JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Fetch immutable comparison base
+        run: python3 research/checkpoints/serotine92-outer11-residual-composition/gate.py fetch_base
+      - name: Exact original source and policy preflight
+        run: python3 research/checkpoints/serotine92-outer11-residual-composition/gate.py preflight
+      - name: Install pinned Lean toolchain manager
+        run: python3 research/checkpoints/serotine92-outer11-residual-composition/gate.py install
+      - name: Reuse authentic accepted dependencies without compilation
+        run: python3 research/checkpoints/serotine92-outer11-residual-composition/gate.py restore
+      - name: Build fresh pinned official checker with clean tracked sources
+        run: |
+          ulimit -v 8388608
+          ulimit -s 65536
+          python3 research/checkpoints/serotine92-outer11-residual-composition/gate.py official_checker
+      - name: Compile one excluded consumer replay same object and audit two types
+        run: |
+          ulimit -v 8388608
+          ulimit -s 65536
+          python3 research/checkpoints/serotine92-outer11-residual-composition/gate.py verify
+      - name: Fetch original canonical checkpoint snapshots
+        if: always()
+        run: python3 research/checkpoints/serotine92-outer11-residual-composition/gate.py fetch_snapshots
+      - name: Collect actual sources objects imported traces and failure logs
+        if: always()
+        run: python3 research/checkpoints/serotine92-outer11-residual-composition/gate.py collect
+      - name: Run canonical metadata gates and preserve actual evidence in Git history
+        if: always()
+        run: python3 research/checkpoints/serotine92-outer11-residual-composition/persist.py
+      - name: Refresh artifact manifest after publication
+        if: always()
+        run: python3 research/checkpoints/serotine92-outer11-residual-composition/gate.py collect
+      - name: Upload complete actual evidence including publication failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r92-outer11-residual-composition-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r92-outer11-residual-composition-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
