@@ -63,7 +63,7 @@ def make_gate_class(foundation):
             require(len(self.leaves) >= 4, "Aggregate modules are not fully configured")
             required = {"P196.X07AdaptiveZeros.FrontTriplePotential",
                         "P196.X07AdaptiveZeros.FrontTripleReturn",
-                        "P196.X07AdaptiveZeros.CoupledRankCertificate"}
+                        "P196.X07AdaptiveZeros.CoupledRankAssembly"}
             require(required.issubset(row["module"] for row in self.leaves), "Missing aggregate")
             require(self.plan.get("consumer_module") in [row["module"] for row in self.leaves],
                     "Final consumer is missing")

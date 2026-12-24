@@ -1,6 +1,6 @@
 import P196.X07AdaptiveZeros.CoupledExactInitialSlack
 import P196.X07AdaptiveZeros.FrontTripleReturn
-import P196.X07AdaptiveZeros.CoupledRankCertificate
+import P196.X07AdaptiveZeros.CoupledRankAssembly
 
 /-! Closed consumers of the complete triple and coupled-rank certificates.
 The exact two-step physical potential supplies the stronger initial credit.
