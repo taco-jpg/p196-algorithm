@@ -111,6 +111,17 @@ def prepare(root, out, policy, policy_raw):
             pins[field] = sha(raw)
             (original / name).write_bytes(raw)
     _unused, original_ledger, validation = reader.validate(archive, pins, root)
+    # Preserve authentic original metadata in the bounded job log before any per-module check.
+    # These are the unchanged archive member bytes, not inferred acceptance records.
+    for name in ("manifest.json", "native_replay_ledger_binding.json", "kernel-replay-ok.json"):
+        metadata = (original / name).read_bytes()
+        print("BEGIN_ORIGINAL_METADATA " + json.dumps(
+            {"file": name, "bytes": len(metadata), "sha256": sha(metadata)},
+            sort_keys=True), flush=True)
+        print(metadata.decode("utf-8"), end="", flush=True)
+        if not metadata.endswith(b"\n"):
+            print(flush=True)
+        print("END_ORIGINAL_METADATA " + name, flush=True)
     manifest = json.loads((original / "manifest.json").read_bytes())
     report = json.loads((original / "verification.json").read_bytes())
     ledger = json.loads(original_ledger)
