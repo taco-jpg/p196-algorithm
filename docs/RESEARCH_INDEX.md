@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-518 registered groups; 6,579 distinct active Lean modules; 11,492 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+520 registered groups; 6,596 distinct active Lean modules; 11,543 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -19,6 +19,16 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 12.
 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
+
+## Actual196FoldedDFAMinimumStates
+
+**registered-result** — Actual 196 folded invariant needs at least 20 total DFA states
+
+For the original full folded-coefficient DFA, acceptance of the canonical 196 seed, closure under every admissible actual column update, and rejection of both original BadWord patterns imply at least 20 TOTAL pair-reading states, including any sink. The recovered eleven-state paper result is subsumed, not a separate discovery. The separate candidate 110 module verifies a saved three-addition palindrome hit from 69950, without asserting membership in the orbit of 196. No invariant witness or solution of P196 is supplied. This packet changes only Core's import to the existing canonical DFA. The accompanying source-bound canonical receipt records verification status.
+
+**Endpoint registry:** [lean/registry.d/Actual196FoldedDFAMinimumStates.json](<../lean/registry.d/Actual196FoldedDFAMinimumStates.json>). **Modules:** 15. **Endpoint registrations:** 48.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.GenericMinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Negative](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean>).
 
 ## Actual196ObservationObstructions
 
@@ -4321,6 +4331,18 @@ Translate the existing complete phase-charge necessity into E+198=O+11*k+q with 
 **Root modules:** [P196.W20ScalarT240.ChargeQuotient](<../lean/P196/W20ScalarT240/ChargeQuotient.lean>).
 
 **Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
+
+## W20ScalarT240FifthPhysical
+
+**registered-result** — Actual W20 T240 fifth-from-tail projection
+
+Necessary coupled w/y/z/x projection of original capsB at width>=5, including real width5 exterior predecessor and all240 rows. No cap or shortened temporal word period.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FifthPhysical.json](<../lean/registry.d/W20ScalarT240FifthPhysical.json>). **Modules:** 2. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.FifthPhysical](<../lean/P196/W20ScalarT240/FifthPhysical.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthPhysical.md](<../reports/W20ScalarT240FifthPhysical.md>).
 
 ## W20ScalarT240FourthPhysical
 
