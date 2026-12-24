@@ -1,0 +1,161 @@
+import P196Research13.BTwelfthResidueSignature
+
+/-! Pending compatibility between the original canonical odd digit row and
+the signed half-word accumulator used by the twelfth original-centre test.
+The established modulo99 powers and eventual orbit divisibility are reused.
+This file does not assert reachability closure or a twelfth-growth exclusion.
+-/
+namespace P196Research13.BTwelfthCanonicalResidue
+
+open Lychrel196 DecimalDigits SevenColumnProjection
+open BTwelfthResidueSignature
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 800000
+
+private theorem ten_pow_mod_eleven (h : Nat) :
+    10 ^ h % 11 = if h % 2 = 0 then 1 else 10 := by
+  have hp := congrArg (fun x : Nat => x % 11) (AstraModular.ten_pow_mod99 h)
+  simp only [Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] at hp
+  by_cases he : h % 2 = 0
+  · simpa only [if_pos he,Nat.reduceMod] using hp
+  · simpa only [if_neg he,Nat.reduceMod] using hp
+
+/-- An odd canonical numeral uses the SAME reflected input pairs.
+The middle digit is counted once; there is no extra factor of two. -/
+theorem odd_paired_value_mod_eleven (d : Nat → Nat) (h : Nat) :
+    value d (2 * h + 1) % 11 =
+      (value (columnSum d (2 * h + 1)) h + d h * 10 ^ h) % 11 := by
+  induction h generalizing d with
+  | zero => simp [value]
+  | succ h ih =>
+      let e : Nat → Nat := fun i => d (i + 1)
+      have hv : value d (2 * (h + 1) + 1) =
+          d 0 + 10 * value e (2 * h + 1) +
+            d (2 * h + 2) * 10 ^ (2 * h + 2) := by
+        rw [show 2 * (h + 1) + 1 = (2 * h + 1 + 1) + 1 by omega]
+        rw [value,value_shift d (2 * h + 1)]
+      have hq : value (columnSum d (2 * (h + 1) + 1)) (h + 1) =
+          (d 0 + d (2 * h + 2)) +
+            10 * value (columnSum e (2 * h + 1)) h := by
+        rw [value_shift]
+        have hs : value (fun i => columnSum d (2 * (h + 1) + 1) (i + 1)) h =
+            value (columnSum e (2 * h + 1)) h := by
+          apply value_congr
+          intro i hi
+          simp only [columnSum,reflected,e]
+          congr 1
+          congr 1
+          omega
+        rw [hs]
+        have hz : columnSum d (2 * (h + 1) + 1) 0 = d 0 + d (2 * h + 2) := by
+          simp only [columnSum,reflected]
+          congr 1
+        rw [hz]
+      have hi := ih e
+      have hpEven : 10 ^ (2 * h + 2) % 11 = 1 := by
+        rw [ten_pow_mod_eleven,if_pos (by omega : (2 * h + 2) % 2 = 0)]
+      have hinner : (10 * value e (2 * h + 1)) % 11 =
+          (10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h)) % 11 := by
+        calc
+          _ = (10 % 11 * (value e (2 * h + 1) % 11)) % 11 := Nat.mul_mod _ _ _
+          _ = (10 % 11 * ((value (columnSum e (2 * h + 1)) h + e h * 10 ^ h) % 11)) % 11 := by rw [hi]
+          _ = _ := (Nat.mul_mod _ _ _).symm
+      have houter : (d (2 * h + 2) * 10 ^ (2 * h + 2)) % 11 =
+          d (2 * h + 2) % 11 := by
+        calc
+          _ = (d (2 * h + 2) % 11 * (10 ^ (2 * h + 2) % 11)) % 11 := Nat.mul_mod _ _ _
+          _ = _ := by rw [hpEven,Nat.mul_one,Nat.mod_mod]
+      have hadd : (d 0 + 10 * value e (2 * h + 1)) % 11 =
+          (d 0 + 10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h)) % 11 := by
+        calc
+          _ = (d 0 % 11 + (10 * value e (2 * h + 1)) % 11) % 11 := Nat.add_mod _ _ _
+          _ = (d 0 % 11 + (10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h)) % 11) % 11 := by rw [hinner]
+          _ = _ := (Nat.add_mod _ _ _).symm
+      have hmod : (d 0 + 10 * value e (2 * h + 1) +
+          d (2 * h + 2) * 10 ^ (2 * h + 2)) % 11 =
+          (d 0 + 10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h) +
+            d (2 * h + 2)) % 11 := by
+        calc
+          _ = ((d 0 + 10 * value e (2 * h + 1)) % 11 +
+              (d (2 * h + 2) * 10 ^ (2 * h + 2)) % 11) % 11 := Nat.add_mod _ _ _
+          _ = ((d 0 + 10 * (value (columnSum e (2 * h + 1)) h + e h * 10 ^ h)) % 11 +
+              d (2 * h + 2) % 11) % 11 := by rw [hadd,houter]
+          _ = _ := (Nat.add_mod _ _ _).symm
+      rw [hv,hq,Nat.pow_succ 10 h]
+      simpa only [e,Nat.mul_add,Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm,
+        Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using hmod
+
+/-- The outside-to-inside accumulator includes exactly the parity sign of
+the number of consumed pairs. Multiplication by 10^h removes that sign. -/
+theorem half_residue_value_mod_eleven (q : Nat → Nat) (h : Nat) :
+    (halfResidue (wordPrefix q h) * 10 ^ h) % 11 = value q h % 11 := by
+  induction h with
+  | zero => simp [wordPrefix_eq_range_map,halfResidue,value]
+  | succ h ih =>
+      have hw : wordPrefix q (h + 1) = wordPrefix q h ++ [q h] := by
+        simp [wordPrefix_eq_range_map,List.range_succ]
+      rw [hw,halfResidue_append,value,Nat.pow_succ 10 h]
+      let r := halfResidue (wordPrefix q h)
+      let a := q h
+      have hc := residueStep_cancel r a
+      have hten : (residueStep r a * 10) % 11 = (r + a) % 11 := by omega
+      have hscaled : ((residueStep r a * 10) * 10 ^ h) % 11 =
+          ((r + a) * 10 ^ h) % 11 := by
+        calc
+          _ = ((residueStep r a * 10) % 11 * (10 ^ h % 11)) % 11 := Nat.mul_mod _ _ _
+          _ = ((r + a) % 11 * (10 ^ h % 11)) % 11 := by rw [hten]
+          _ = _ := (Nat.mul_mod _ _ _).symm
+      calc
+        (residueStep r a * (10 ^ h * 10)) % 11 = ((r + a) * 10 ^ h) % 11 := by
+          simpa only [Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm] using hscaled
+        _ = (r * 10 ^ h + a * 10 ^ h) % 11 := by rw [Nat.add_mul]
+        _ = ((r * 10 ^ h) % 11 + (a * 10 ^ h) % 11) % 11 := Nat.add_mod _ _ _
+        _ = (value q h % 11 + (a * 10 ^ h) % 11) % 11 := by rw [ih]
+        _ = (value q h + a * 10 ^ h) % 11 := (Nat.add_mod _ _ _).symm
+
+/-- Exact compatibility, rather than a new source-residue assumption. -/
+theorem canonical_odd_zero_iff (n h : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d (2 * h + 1)) :
+    n % 11 = 0 ↔
+      (halfResidue (wordPrefix (columnSum d (2 * h + 1)) h) + d h) % 11 = 0 := by
+  have hv := odd_paired_value_mod_eleven d h
+  rw [hcan.2.2.2] at hv
+  have hr := half_residue_value_mod_eleven (columnSum d (2 * h + 1)) h
+  have hp := ten_pow_mod_eleven h
+  by_cases he : h % 2 = 0
+  · simp only [if_pos he] at hp
+    simp only [Nat.add_mod,Nat.mul_mod,hp,Nat.mod_mod,Nat.reduceMod] at hv hr
+    omega
+  · simp only [if_neg he] at hp
+    simp only [Nat.add_mod,Nat.mul_mod,hp,Nat.mod_mod,Nat.reduceMod] at hv hr
+    omega
+
+/-- The late original196 row supplies the residue needed by the centre test;
+no assumption about a relaxed paired trajectory is substituted. -/
+theorem actual_late_odd_center (t h : Nat) (d : Nat → Nat)
+    (ht : 6 ≤ t) (hcan : Canonical (orbit 196 t) d (2 * h + 1)) :
+    (halfResidue (wordPrefix (columnSum d (2 * h + 1)) h) + d h) % 11 = 0 := by
+  apply (canonical_odd_zero_iff (orbit 196 t) h d hcan).mp
+  exact AstraModular.orbit_mod11_eq_zero_of_six_le 196 t (by decide) ht
+
+/-- Specialization to the SAME original growth-source width at t-12. -/
+theorem actual_twelfth_growth_source_residue (t m : Nat) (d : Nat → Nat)
+    (ht : 112 ≤ t) (hcan : Canonical (orbit 196 (t - 12)) d (2 * m + 5)) :
+    (halfResidue (wordPrefix (columnSum d (2 * m + 5)) (m + 2)) +
+      d (m + 2)) % 11 = 0 := by
+  have hw : 2 * (m + 2) + 1 = 2 * m + 5 := by omega
+  have hc : Canonical (orbit 196 (t - 12)) d (2 * (m + 2) + 1) := by
+    simpa only [hw] using hcan
+  have h := actual_late_odd_center (t - 12) (m + 2) d (by omega) hc
+  simpa only [hw] using h
+
+#print axioms odd_paired_value_mod_eleven
+#print axioms half_residue_value_mod_eleven
+#print axioms canonical_odd_zero_iff
+#print axioms actual_late_odd_center
+#print axioms actual_twelfth_growth_source_residue
+
+end P196Research13.BTwelfthCanonicalResidue

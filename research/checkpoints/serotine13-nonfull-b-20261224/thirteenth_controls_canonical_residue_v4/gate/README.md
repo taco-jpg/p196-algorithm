@@ -1,0 +1,7 @@
+# Selective remaining twelve-module gate
+
+The original run51684967296 genuinely accepted BTwelfthResidueSignature through compilation, same-object official replay, and its four complete-type imported audits. The aggregate failed in BTwelfthCanonicalResidue. This continuation restores that accepted object from its exact original failed artifact and never repeats its successful native stages.
+
+Fresh scope: twelve remaining modules, fifty complete-type public endpoint audits, and thirty-six native stages. Only the observed CanonicalResidue proof arithmetic changes; all five public statements and its full audit remain unchanged. The other eleven sources and audits match the actually executed parent packet. Earlier zero-native restoration and one-failed-compile evidence remain preserved. The mathematical import closure is exactly91 accepted P196 modules and62 accepted research modules; the same two unused original-job provenance records remain strictly identity-validated without entering the object root.
+
+The controller uses the reviewed strict opt-in original-full-type audit branch only for Signature. All existing legacy audit restoration remains unchanged. Runtime, official checker, resource limits, exact-object checks, axiom parser, native-stage execution, and stop-on-failure behavior remain unchanged. This held packet starts no native process until root review and coordinated release. No general branch exclusion or P196 resolution is claimed.
