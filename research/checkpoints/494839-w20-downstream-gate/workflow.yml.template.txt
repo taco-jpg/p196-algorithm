@@ -1,0 +1,175 @@
+name: research-w20-split-downstream-canonical
+'on':
+  push:
+    branches:
+    - research/494839-w20-downstream
+    paths:
+    - .github/workflows/research-w20-downstream.yml
+    - lean/P196/W20ScalarT240/**
+    - lean/registry.d/W20*.json
+    - research/checkpoints/494839-w20-downstream-gate/**
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: w20-494839-downstream-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  GATE_ROOT: research/checkpoints/494839-w20-downstream-gate
+  INPUTS_SHA256: __INPUTS_SHA256__
+jobs:
+  canonical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Require completed accepted21 evidence and fetch pinned source commits
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py.txt" bootstrap
+    - name: Bind exact fresh-main additions, selected sources and original receipts
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py.txt" sources
+    - name: Check current organization tooling and retained evidence before Lean
+      run: |
+        python3 - <<'PY'
+        import ast, os
+        from pathlib import Path
+        for path in (Path(os.environ["GATE_ROOT"]) / "gate").glob("*.py.txt"):
+            ast.parse(path.read_text(), filename=str(path))
+        PY
+        python3 -B -m unittest discover -s tools -p 'test_*.py'
+        python3 tools/audit_checkpoints.py --check
+        python3 tools/audit_preservation.py --check
+    - name: Install pinned Lean launcher
+      run: |
+        curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+    - name: Restore available saved build progress and main dependencies
+      id: build_cache
+      uses: actions/cache/restore@v4
+      with:
+        path: lean/.lake
+        key: w20-downstream-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          w20-downstream-${{ hashFiles('lean/lean-toolchain') }}-
+          lake-${{ hashFiles('lean/lean-toolchain') }}-
+    - name: Plan historical205219 bootstrap; current split sources remain unaccepted
+      id: accepted21_plan
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python3 "$GATE_ROOT/gate/historical_cache.py.txt" plan
+    - name: Download the exact successful accepted21 artifact
+      if: steps.accepted21_plan.outputs.required == 'true'
+      uses: actions/download-artifact@v4
+      with:
+        artifact-ids: ${{ steps.accepted21_plan.outputs.artifact_id }}
+        run-id: ${{ steps.accepted21_plan.outputs.run_id }}
+        repository: ${{ github.repository }}
+        github-token: ${{ github.token }}
+        merge-multiple: true
+        path: ${{ runner.temp }}/w20-accepted-download
+    - name: Authenticate historical objects in their exact old checkout and transfer actual cache
+      if: steps.accepted21_plan.outputs.required == 'true'
+      run: |
+        python3 "$GATE_ROOT/gate/historical_cache.py.txt" install "$RUNNER_TEMP/w20-accepted-download"
+    - name: Record actual cache inventory and require historical bootstrap provenance
+      id: accepted21_ready
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py.txt" cache
+    - name: Run unchanged canonical selection under per-file resource supervision
+      id: canonical
+      timeout-minutes: 100
+      env:
+        LEAN_NUM_THREADS: '1'
+        KERNEL_REPLAY_JOBS: '1'
+        KERNEL_REPLAY_BUDGET_MIN: '80'
+        KERNEL_REPLAY_BATCH_SIZE: '1'
+        KERNEL_REPLAY_CHUNK_SIZE: '1'
+      run: |
+        ulimit -v 6291456
+        python3 "$GATE_ROOT/gate/resource_monitor.py.txt" --repo-root . --record "$RUNNER_TEMP/w20-resource-monitor.json" -- python3 tools/verify.py --changed "$FRESH_MAIN_BASE" --report-json "$RUNNER_TEMP/w20-downstream-verification.json"
+    - name: Preserve complete failure diagnostics without another build
+      if: failure() && steps.canonical.outcome == 'failure'
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        path = Path('lean/.lake/verification-build.log')
+        if path.is_file():
+            print(path.read_text(errors='replace'))
+        PY
+    - name: Save actual build progress, including a failed canonical attempt
+      if: always() && steps.canonical.outcome != 'skipped'
+      uses: actions/cache/save@v4
+      with:
+        path: lean/.lake
+        key: w20-downstream-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    - name: Require exact selected coverage and per-file resource acceptance
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py.txt" report
+    - name: Package accepted owned outputs and the actual saved ledger
+      timeout-minutes: 20
+      run: |
+        python3 "$GATE_ROOT/gate/bundle.py.txt"
+    - name: Upload immutable compact accepted current build artifact
+      id: accepted_build_artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-downstream-accepted-builds-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/w20-downstream-accepted-builds/
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 30
+    - name: Record immutable accepted current artifact identity
+      env:
+        ACCEPTED_ARTIFACT_ID: ${{ steps.accepted_build_artifact.outputs.artifact-id }}
+        ACCEPTED_ARTIFACT_URL: ${{ steps.accepted_build_artifact.outputs.artifact-url }}
+        ACCEPTED_ARTIFACT_DIGEST: ${{ steps.accepted_build_artifact.outputs.artifact-digest }}
+      run: |
+        python3 "$GATE_ROOT/gate/gate.py.txt" artifact-record
+    - name: Regenerate current14-output catalog and verify complete retained evidence
+      run: |
+        python3 tools/audit_checkpoints.py --write
+        python3 tools/research_catalog.py --write
+        python3 tools/research_catalog.py --check
+        python3 tools/check_references.py --check
+        python3 tools/audit_checkpoints.py --check
+        python3 tools/audit_preservation.py --check
+    - name: Preserve successful evidence on the owned research branch
+      env:
+        EXPECTED_RESEARCH_BRANCH: research/494839-w20-downstream
+      run: |
+        python3 - <<'PY'
+        import os, subprocess
+        branch = os.environ['EXPECTED_RESEARCH_BRANCH']
+        assert os.environ['GITHUB_REF_NAME'] == branch
+        remote = subprocess.check_output(['git', 'ls-remote', 'origin', 'refs/heads/' + branch], text=True).split()
+        assert remote and remote[0] == os.environ['GITHUB_SHA'], 'Research branch advanced; do not overwrite it.'
+        subprocess.run(['git', 'config', 'user.name', 'github-actions[bot]'], check=True)
+        subprocess.run(['git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], check=True)
+        subprocess.run(['git', 'add', 'docs', 'reports'], check=True)
+        if subprocess.run(['git', 'diff', '--cached', '--quiet']).returncode:
+            subprocess.run(['git', 'commit', '-m', 'Record source-bound W20 split and downstream canonical acceptance'], check=True)
+            subprocess.run(['git', 'push', 'origin', 'HEAD:refs/heads/' + branch], check=True)
+        PY
+    - name: Preserve complete gate evidence even after failure
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-downstream-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/w20-downstream-verification.json
+          ${{ runner.temp }}/w20-downstream-input-binding.json
+          ${{ runner.temp }}/w20-main-cache-intake.json
+          ${{ runner.temp }}/w20-historical-plan.json
+          ${{ runner.temp }}/w20-historical-intake.json
+          ${{ runner.temp }}/w20-resource-monitor.json
+          lean/.lake/verification-build.log
+          reports/research/W20DownstreamIntegration/
+        if-no-files-found: warn
+        retention-days: 30
