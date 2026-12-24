@@ -1,0 +1,52 @@
+name: f86 exact historical-input maintenance recovery
+on:
+  push:
+    branches: [research/f86-6af-checkpoint-source-recovery-20261224]
+permissions:
+  contents: read
+concurrency:
+  group: f86-6af-checkpoint-source-recovery
+  cancel-in-progress: false
+jobs:
+  verify-maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify unchanged 6af maintenance with exact historical objects
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          import shutil, subprocess, sys
+          root = Path("research/checkpoints/f86-6af-checkpoint-source-recovery-20261224")
+          out = Path(os.environ["RUNNER_TEMP"]) / "f86-6af-checkpoint-source-recovery"
+          out.mkdir()
+          pins = {
+              "recover.py": "250cf7dda106cf1b9ab6ead800385ba9dc13fbeeedaccbe49ba31d2d25d0ca6c",
+              "INPUTS.json": "1a3dfb8a2281839d33359998050f9829430d0f91bf893d26c8d385c161ef09e8",
+          }
+          for name, digest in pins.items():
+              raw = (root / name).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == digest, name
+              (out / name).write_bytes(raw)
+          source = "6af02bcebfdca15e2b510bf74dcbf7957a4ff44b"
+          subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", source], check=True)
+          subprocess.run(["git", "checkout", "--detach", source], check=True)
+          subprocess.run([sys.executable, "-B", str(out / "recover.py"), str(out),
+                          str(out / "INPUTS.json")], check=True)
+          PY
+      - name: Retain every actual command and source binding
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-6af-checkpoint-source-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-6af-checkpoint-source-recovery/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
