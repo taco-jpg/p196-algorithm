@@ -1,7 +1,8 @@
 import P196.Foundations.LychrelDigitSums
 
 /-!
-An interior block 0,0,13,0,0 cannot occur in an actual paired-column image.
+An interior coefficient between two zero pairs is even in every actual
+paired-column image; in particular, the block 0,0,13,0,0 is excluded.
 Both width branches use the same source word and its recursively computed
 decimal carries. This is an image restriction, not a reachability claim
 for the regular family or the orbit of 196.
@@ -77,15 +78,14 @@ private theorem no_growth_zero_pair_ports (q : Nat → Nat) (L a : Nat)
   rw [show a+1+1=a+2 by omega] at hm1
   omega
 
-private theorem no_growth_isolated_thirteen_impossible
+private theorem no_growth_isolated_even
     (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)
     (hi : 3≤i) (hiL : i+2<L) (hg : carry q L=0)
     (hz0 : nextColumns q L (i-2)=0)
     (hz1 : nextColumns q L (i-1)=0)
     (hz3 : nextColumns q L (i+1)=0)
     (hz4 : nextColumns q L (i+2)=0) :
-    nextColumns q L i≠13 := by
-  intro ht
+    nextColumns q L i%2=0 := by
   have hleft := no_growth_zero_pair_ports q L (i-2) ha (by omega) hg
     hz0 (by simpa only [show i-2+1=i-1 by omega] using hz1)
   have hright := no_growth_zero_pair_ports q L (i+1) ha (by omega) hg
@@ -103,18 +103,19 @@ private theorem no_growth_isolated_thirteen_impossible
   have hd0 := output_bounded q i
   have hd1 := output_bounded q (L-1-i)
   rw [show L-1-i+1=L-i by omega] at he1
-  simp only [nextColumns,hg,if_true,columnSum,reflected] at ht
+  have hsame : output q i=output q (L-1-i) := by omega
+  simp only [nextColumns,hg,if_true,columnSum,reflected]
+  rw [hsame]
   omega
 
-private theorem growth_isolated_thirteen_impossible
+private theorem growth_isolated_even
     (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)
     (hi : 3≤i) (hiL : i+2<L) (hg : carry q L=1)
     (hz0 : nextColumns q L (i-2)=0)
     (hz1 : nextColumns q L (i-1)=0)
     (hz3 : nextColumns q L (i+1)=0)
     (hz4 : nextColumns q L (i+2)=0) :
-    nextColumns q L i≠13 := by
-  intro ht
+    nextColumns q L i%2=0 := by
   let j := L-i
   have hj : 3≤j := by dsimp [j]; omega
   have hjL : j+2<L := by dsimp [j]; omega
@@ -164,16 +165,31 @@ private theorem growth_isolated_thirteen_impossible
   have hdj := output_bounded q j
   have hi' : i<L := by omega
   have hm : L-i<L := by omega
-  simp only [nextColumns,hg,Nat.one_ne_zero,if_false,columnSum,reflected,
-    Nat.add_sub_cancel,extended,hi',hm,if_true] at ht
-  change output q i+output q j=13 at ht
+  have hout : nextColumns q L i=output q i+output q j := by
+    simpa only [nextColumns,hg,Nat.one_ne_zero,if_false,columnSum,reflected,
+      Nat.add_sub_cancel,extended,hi',hm,if_true,j]
+  rw [hout]
   rcases (show carry q i=0 ∨ carry q i=1 by omega) with hci0 | hci1 <;>
     rcases (show carry q j=0 ∨ carry q j=1 by omega) with hcj0 | hcj1 <;>
     omega
 
-/-- An interior 0,0,13,0,0 block is excluded from every actual image.
-The bounds refer to the source width, and avoid both appended outer
-digits in the overflow branch. No independently chosen carry is used. -/
+/-- Every interior image coefficient between two adjacent zero pairs is
+even. Both ordinary width branches use their actual shared carries. -/
+theorem next_columns_isolated_even
+    (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)
+    (hi : 3≤i) (hiL : i+2<L)
+    (hz0 : nextColumns q L (i-2)=0)
+    (hz1 : nextColumns q L (i-1)=0)
+    (hz3 : nextColumns q L (i+1)=0)
+    (hz4 : nextColumns q L (i+2)=0) :
+    nextColumns q L i%2=0 := by
+  by_cases hg : carry q L=0
+  · exact no_growth_isolated_even q L i ha hi hiL hg hz0 hz1 hz3 hz4
+  · have hc := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)
+    have hg1 : carry q L=1 := by omega
+    exact growth_isolated_even q L i ha hi hiL hg1 hz0 hz1 hz3 hz4
+
+/-- The preserved specific API used by the critical-front history cut. -/
 theorem next_columns_no_isolated_thirteen
     (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)
     (hi : 3≤i) (hiL : i+2<L)
@@ -182,11 +198,11 @@ theorem next_columns_no_isolated_thirteen
     (hz3 : nextColumns q L (i+1)=0)
     (hz4 : nextColumns q L (i+2)=0) :
     nextColumns q L i≠13 := by
-  by_cases hg : carry q L=0
-  · exact no_growth_isolated_thirteen_impossible q L i ha hi hiL hg hz0 hz1 hz3 hz4
-  · have hc := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)
-    have hg1 : carry q L=1 := by omega
-    exact growth_isolated_thirteen_impossible q L i ha hi hiL hg1 hz0 hz1 hz3 hz4
+  have he := next_columns_isolated_even q L i ha hi hiL hz0 hz1 hz3 hz4
+  intro h13
+  rw [h13] at he
+  omega
 
+#print axioms next_columns_isolated_even
 #print axioms next_columns_no_isolated_thirteen
 end X07AdaptiveZeros
