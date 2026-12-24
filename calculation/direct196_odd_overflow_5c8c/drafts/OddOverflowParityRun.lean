@@ -12,8 +12,6 @@ namespace Direct196Overflow.OddOverflowParityWitness
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 100000
-set_option maxHeartbeats 4000000
 
 open ZeroGapBSecond (State edges)
 
