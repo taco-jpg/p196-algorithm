@@ -1,0 +1,222 @@
+import P196.Actual196NongrowthAdjacency.Basic
+import P196.Drafts.Agent3TwoHistory.WordBridge
+
+/-!
+Exact support for three non-nine input coefficients in the original
+two-layer product relation. The four quantified bits are the two outer
+inlets at each temporal layer. Every internal carry is derived from them.
+This is an exact finite-relation equivalence; it does not assert a
+canonical decimal realization of an arbitrary supported coefficient word.
+-/
+namespace P196.Actual196NongrowthAdjacency.TripleBoundaryBits
+
+open P196.Agent9.InverseFibers
+
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- The first update at a non-nine input coefficient. -/
+def firstValue (x a b : Nat) : Nat := 2 * (x % 10) + a + b
+
+/-- The three final small-output guards after eliminating internal carries. -/
+def Small (x y z a b u v : Nat) : Prop :=
+  let X := firstValue x a (y / 10)
+  let Y := firstValue y (x / 10) (z / 10)
+  let Z := firstValue z (y / 10) b
+  let l := (X + u) / 10
+  let h := (Z + v) / 10
+  (X + u) % 10 + (X + (Y + h) / 10) % 10 ≤ 9 ∧
+  (Y + l) % 10 + (Y + h) % 10 ≤ 9 ∧
+  (Z + (Y + l) / 10) % 10 + (Z + v) % 10 ≤ 9
+
+instance (x y z a b u v : Nat) : Decidable (Small x y z a b u v) := by
+  unfold Small
+  infer_instance
+
+/-- Exactly sixteen assignments of the four original outer carry bits. -/
+def Support (x y z : Nat) : Prop :=
+  ∃ a b u v : Fin 2, Small x y z a.val b.val u.val v.val
+
+instance (x y z : Nat) : Decidable (Support x y z) := by
+  unfold Support
+  infer_instance
+
+/-- The unchanged original three edges with simultaneous shared states. -/
+def Coherent (x y z : Symbol) : Prop :=
+  ∃ p q r s : ProductState,
+    edgeB x p q = true ∧ edgeB y q r = true ∧ edgeB z r s = true
+
+private theorem quotient_bit (x c : Nat) (hx : x < 19) (hc : c < 2) :
+    (x + c) / 10 < 2 := by omega
+
+private theorem base_bit (x : Nat) (hx : x < 19) : x / 10 < 2 := by omega
+
+private theorem nonnine_increment (x c : Nat)
+    (hx : x < 19) (hnine : x ≠ 9) (hc : c < 2) :
+    (x + c) / 10 = x / 10 ∧ (x + c) % 10 = x % 10 + c := by
+  constructor <;> omega
+
+private theorem firstValue_bounded (x a b : Nat)
+    (hx : x < 19) (hnine : x ≠ 9) (ha : a < 2) (hb : b < 2) :
+    firstValue x a b < 19 := by
+  unfold firstValue
+  omega
+
+private theorem output_nonnine (x : Nat) (p q : State)
+    (hx : x < 19) (hnine : x ≠ 9) :
+    output x p q = firstValue x (low p) (high q) := by
+  unfold output firstValue
+  rw [(nonnine_increment x (low p) hx hnine (low_bound p)).2,
+    (nonnine_increment x (high q) hx hnine (high_bound q)).2]
+  omega
+
+/-- Read the four outer inlets from the SAME original three-edge path. -/
+theorem support_of_coherent (x y z : Symbol)
+    (hx : x.val ≠ 9) (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hpath : Coherent x y z) : Support x.val y.val z.val := by
+  rcases hpath with ⟨p, q, r, s, hleft, hmiddle, hright⟩
+  simp only [edgeB, decide_eq_true_eq] at hleft hmiddle hright
+  let a : Fin 2 := ⟨low (first p), low_bound (first p)⟩
+  let b : Fin 2 := ⟨high (first s), high_bound (first s)⟩
+  let u : Fin 2 := ⟨low (second p), low_bound (second p)⟩
+  let v : Fin 2 := ⟨high (second s), high_bound (second s)⟩
+  let X := firstValue x.val a.val (y.val / 10)
+  let Y := firstValue y.val (x.val / 10) (z.val / 10)
+  let Z := firstValue z.val (y.val / 10) b.val
+  let l := (X + u.val) / 10
+  let h := (Z + v.val) / 10
+  have qlow : low (first q) = x.val / 10 :=
+    hleft.1.symm.trans
+      (nonnine_increment x.val (low (first p)) x.isLt hx (low_bound (first p))).1
+  have qhigh : high (first q) = y.val / 10 :=
+    hmiddle.2.1.symm.trans
+      (nonnine_increment y.val (high (first r)) y.isLt hy (high_bound (first r))).1
+  have rlow : low (first r) = y.val / 10 :=
+    hmiddle.1.symm.trans
+      (nonnine_increment y.val (low (first q)) y.isLt hy (low_bound (first q))).1
+  have rhigh : high (first r) = z.val / 10 :=
+    hright.2.1.symm.trans
+      (nonnine_increment z.val (high (first s)) z.isLt hz (high_bound (first s))).1
+  have eX : output x.val (first p) (first q) = X := by
+    rw [output_nonnine x.val (first p) (first q) x.isLt hx, qhigh]
+  have eY : output y.val (first q) (first r) = Y := by
+    rw [output_nonnine y.val (first q) (first r) y.isLt hy, qlow, rhigh]
+  have eZ : output z.val (first r) (first s) = Z := by
+    rw [output_nonnine z.val (first r) (first s) z.isLt hz, rlow]
+  have second_qlow : low (second q) = l := by
+    have he := hleft.2.2.1
+    rw [eX] at he
+    exact he.symm
+  have second_rhigh : high (second r) = h := by
+    have he := hright.2.2.2.1
+    rw [eZ] at he
+    exact he.symm
+  have second_rlow : low (second r) = (Y + l) / 10 := by
+    have he := hmiddle.2.2.1
+    rw [eY, second_qlow] at he
+    exact he.symm
+  have second_qhigh : high (second q) = (Y + h) / 10 := by
+    have he := hmiddle.2.2.2.1
+    rw [eY, second_rhigh] at he
+    exact he.symm
+  refine ⟨a, b, u, v, ?_⟩
+  change (X + u.val) % 10 + (X + (Y + h) / 10) % 10 ≤ 9 ∧
+    (Y + l) % 10 + (Y + h) % 10 ≤ 9 ∧
+    (Z + (Y + l) / 10) % 10 + (Z + v.val) % 10 ≤ 9
+  have hfirstsmall := hleft.2.2.2.2
+  have hmiddlesmall := hmiddle.2.2.2.2
+  have hlastsmall := hright.2.2.2.2
+  rw [eX] at hfirstsmall
+  rw [eY] at hmiddlesmall
+  rw [eZ] at hlastsmall
+  simp only [output] at hfirstsmall hmiddlesmall hlastsmall
+  rw [second_qhigh] at hfirstsmall
+  rw [second_qlow, second_rhigh] at hmiddlesmall
+  rw [second_rlow] at hlastsmall
+  exact ⟨hfirstsmall, hmiddlesmall, hlastsmall⟩
+
+/-- Reconstruct all eight original carry states from one four-bit witness. -/
+theorem coherent_of_support (x y z : Symbol)
+    (hx : x.val ≠ 9) (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hsupport : Support x.val y.val z.val) : Coherent x y z := by
+  rcases hsupport with ⟨a, b, u, v, hsmall⟩
+  let X := firstValue x.val a.val (y.val / 10)
+  let Y := firstValue y.val (x.val / 10) (z.val / 10)
+  let Z := firstValue z.val (y.val / 10) b.val
+  have bx : x.val / 10 < 2 := base_bit x.val x.isLt
+  have by_ : y.val / 10 < 2 := base_bit y.val y.isLt
+  have bz : z.val / 10 < 2 := base_bit z.val z.isLt
+  have bX : X < 19 := firstValue_bounded x.val a.val (y.val / 10)
+    x.isLt hx a.isLt by_
+  have bY : Y < 19 := firstValue_bounded y.val (x.val / 10) (z.val / 10)
+    y.isLt hy bx bz
+  have bZ : Z < 19 := firstValue_bounded z.val (y.val / 10) b.val
+    z.isLt hz by_ b.isLt
+  let l := (X + u.val) / 10
+  let h := (Z + v.val) / 10
+  have bl : l < 2 := quotient_bit X u.val bX u.isLt
+  have bh : h < 2 := quotient_bit Z v.val bZ v.isLt
+  let m := (Y + l) / 10
+  let n := (Y + h) / 10
+  have bm : m < 2 := quotient_bit Y l bY bl
+  have bn : n < 2 := quotient_bit Y h bY bh
+  have bleft : (X + n) / 10 < 2 := quotient_bit X n bX bn
+  have bright : (Z + m) / 10 < 2 := quotient_bit Z m bZ bm
+  let A0 := mkState a.val (x.val / 10) a.isLt bx
+  let A1 := mkState (x.val / 10) (y.val / 10) bx by_
+  let A2 := mkState (y.val / 10) (z.val / 10) by_ bz
+  let A3 := mkState (z.val / 10) b.val bz b.isLt
+  let B0 := mkState u.val ((X + n) / 10) u.isLt bleft
+  let B1 := mkState l n bl bn
+  let B2 := mkState m h bm bh
+  let B3 := mkState ((Z + m) / 10) v.val bright v.isLt
+  have eX : output x.val A0 A1 = X := by
+    rw [output_nonnine x.val A0 A1 x.isLt hx]
+    simp only [A0, A1, low_mkState, high_mkState, X]
+  have eY : output y.val A1 A2 = Y := by
+    rw [output_nonnine y.val A1 A2 y.isLt hy]
+    simp only [A1, A2, low_mkState, high_mkState, Y]
+  have eZ : output z.val A2 A3 = Z := by
+    rw [output_nonnine z.val A2 A3 z.isLt hz]
+    simp only [A2, A3, low_mkState, high_mkState, Z]
+  change (X + u.val) % 10 + (X + n) % 10 ≤ 9 ∧
+    (Y + l) % 10 + (Y + h) % 10 ≤ 9 ∧
+    (Z + m) % 10 + (Z + v.val) % 10 ≤ 9 at hsmall
+  rcases hsmall with ⟨hXsmall, hYsmall, hZsmall⟩
+  refine ⟨pack A0 B0, pack A1 B1, pack A2 B2, pack A3 B3, ?_, ?_, ?_⟩
+  · simp only [edgeB, first_pack, second_pack, eX, decide_eq_true_eq]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · simp only [A0, A1, low_mkState]
+      exact (nonnine_increment x.val a.val x.isLt hx a.isLt).1
+    · simp only [A0, A1, high_mkState]
+      exact (nonnine_increment x.val (y.val / 10) x.isLt hx by_).1
+    · simp only [B0, B1, low_mkState, l]
+    · simp only [B0, B1, high_mkState]
+    · simpa only [output, B0, B1, low_mkState, high_mkState] using hXsmall
+  · simp only [edgeB, first_pack, second_pack, eY, decide_eq_true_eq]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · simp only [A1, A2, low_mkState]
+      exact (nonnine_increment y.val (x.val / 10) y.isLt hy bx).1
+    · simp only [A1, A2, high_mkState]
+      exact (nonnine_increment y.val (z.val / 10) y.isLt hy bz).1
+    · simp only [B1, B2, low_mkState, m]
+    · simp only [B1, B2, high_mkState, n]
+    · simpa only [output, B1, B2, low_mkState, high_mkState] using hYsmall
+  · simp only [edgeB, first_pack, second_pack, eZ, decide_eq_true_eq]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · simp only [A2, A3, low_mkState]
+      exact (nonnine_increment z.val (y.val / 10) z.isLt hz by_).1
+    · simp only [A2, A3, high_mkState]
+      exact (nonnine_increment z.val b.val z.isLt hz b.isLt).1
+    · simp only [B2, B3, low_mkState]
+    · simp only [B2, B3, high_mkState, h]
+    · simpa only [output, B2, B3, low_mkState, high_mkState] using hZsmall
+
+/-- Exact finite support, with all internal carries shared across the triple. -/
+theorem coherent_iff_support (x y z : Symbol)
+    (hx : x.val ≠ 9) (hy : y.val ≠ 9) (hz : z.val ≠ 9) :
+    Coherent x y z ↔ Support x.val y.val z.val :=
+  ⟨support_of_coherent x y z hx hy hz, coherent_of_support x y z hx hy hz⟩
+
+end P196.Actual196NongrowthAdjacency.TripleBoundaryBits

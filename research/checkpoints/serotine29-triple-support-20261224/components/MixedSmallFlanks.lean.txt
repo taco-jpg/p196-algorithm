@@ -1,0 +1,120 @@
+import P196.Actual196NongrowthAdjacency.Basic
+
+/-!
+A mixed-decade three-column obstruction in the original two-layer relation.
+Small decimal residues on the two flanks force both second-layer inputs
+of the middle column to zero. Opposite flank decades make its first output
+nine when the middle label is four or fourteen.
+
+The theorem uses three edges with the same shared product states. It does
+not assert that separate pair witnesses extend to a complete physical word.
+-/
+namespace P196.Actual196NongrowthAdjacency
+
+open P196.Agent9.InverseFibers
+
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+private theorem mixed_low_le_one (p : State) : low p ≤ 1 := by
+  have hp := p.isLt
+  unfold low
+  omega
+
+private theorem mixed_high_le_one (p : State) : high p ≤ 1 := by
+  unfold high
+  omega
+
+private theorem mixed_remainder_stable (x c : Nat)
+    (hx : x % 10 ≤ 3) (hc : c ≤ 1) :
+    (x + c) % 10 = x % 10 + c := by
+  have hc10 : c < 10 := by omega
+  have hsum10 : x % 10 + c < 10 := by omega
+  calc
+    (x + c) % 10 = (x % 10 + c % 10) % 10 := Nat.add_mod x c 10
+    _ = (x % 10 + c) % 10 := by rw [Nat.mod_eq_of_lt hc10]
+    _ = x % 10 + c := Nat.mod_eq_of_lt hsum10
+
+private theorem mixed_quotient_stable (x c : Nat)
+    (hx : x % 10 ≤ 3) (hc : c ≤ 1) :
+    (x + c) / 10 = x / 10 := by
+  have hr := mixed_remainder_stable x c hx hc
+  have hxdiv := Nat.mod_add_div x 10
+  have hsumdiv := Nat.mod_add_div (x + c) 10
+  omega
+
+private theorem mixed_remainder_sum_small (x a b : Nat)
+    (hx : x % 10 ≤ 3) (ha : a ≤ 1) (hb : b ≤ 1) :
+    (x + a) % 10 + (x + b) % 10 < 9 := by
+  rw [mixed_remainder_stable x a hx ha, mixed_remainder_stable x b hx hb]
+  omega
+
+private theorem mixed_output_small (x : Nat) (hx : x % 10 ≤ 3)
+    (p q : State) : output x p q < 9 := by
+  exact mixed_remainder_sum_small x (low p) (high q) hx
+    (mixed_low_le_one p) (mixed_high_le_one q)
+
+private theorem mixed_small_quotient_zero (x c : Nat)
+    (hx : x < 9) (hc : c ≤ 1) : (x + c) / 10 = 0 := by
+  omega
+
+private theorem mixed_middle_remainder_sum (y a b : Nat)
+    (hy : y = 4 ∨ y = 14) (hab : a + b = 1) :
+    (y + a) % 10 + (y + b) % 10 = 9 := by
+  rcases hy with rfl | rfl <;> omega
+
+/-- Narrow flank residues in opposite decades exclude a middle four or
+fourteen. All three edges retain the original shared product states. -/
+theorem mixed_small_flanks_four_or_fourteen_impossible
+    (x y z : Symbol) (p q r s : ProductState)
+    (hx : x.val % 10 ≤ 3) (hz : z.val % 10 ≤ 3)
+    (hdecades : x.val / 10 + z.val / 10 = 1)
+    (hy : y.val = 4 ∨ y.val = 14)
+    (hleft : edgeB x p q = true)
+    (hmiddle : edgeB y q r = true)
+    (hright : edgeB z r s = true) : False := by
+  simp only [edgeB, decide_eq_true_eq] at hleft hmiddle hright
+  have hlow : low (first q) = x.val / 10 :=
+    hleft.1.symm.trans
+      (mixed_quotient_stable _ _ hx (mixed_low_le_one (first p)))
+  have hhigh : high (first r) = z.val / 10 :=
+    hright.2.1.symm.trans
+      (mixed_quotient_stable _ _ hz (mixed_high_le_one (first s)))
+  have hfirst : output y.val (first q) (first r) = 9 := by
+    apply mixed_middle_remainder_sum y.val _ _ hy
+    rw [hlow, hhigh]
+    exact hdecades
+  have hleftout : output x.val (first p) (first q) < 9 :=
+    mixed_output_small x.val hx (first p) (first q)
+  have hrightout : output z.val (first r) (first s) < 9 :=
+    mixed_output_small z.val hz (first r) (first s)
+  have hsecondLow : low (second q) = 0 :=
+    hleft.2.2.1.symm.trans
+      (mixed_small_quotient_zero _ _ hleftout (mixed_low_le_one (second p)))
+  have hsecondHigh : high (second r) = 0 :=
+    hright.2.2.2.1.symm.trans
+      (mixed_small_quotient_zero _ _ hrightout (mixed_high_le_one (second s)))
+  have hsmall := hmiddle.2.2.2.2
+  rw [hfirst] at hsmall
+  have hbad : 18 ≤ 9 := by
+    simpa only [output, hsecondLow, hsecondHigh] using hsmall
+  exact (by decide : ¬ ((18 : Nat) ≤ 9)) hbad
+
+/-- Both original adjacent-label tests pass for this mixed-decade example. -/
+theorem zero_four_ten_pairwise_compatible :
+    Compatible 0 4 ∧ Compatible 4 10 := by decide
+
+/-- This is the exact separate witness for the second adjacent pair.
+The accepted zero_four_pair_witness supplies the first pair independently. -/
+theorem four_ten_pair_witness :
+    edgeB 4 8 9 = true ∧ edgeB 10 9 2 = true := by decide
+
+/-- Separate pair witnesses cannot be combined into a shared 0,4,10 path. -/
+theorem zero_four_ten_no_shared_path (p q r s : ProductState) :
+    ¬ (edgeB 0 p q = true ∧ edgeB 4 q r = true ∧ edgeB 10 r s = true) := by
+  rintro ⟨hleft, hmiddle, hright⟩
+  exact mixed_small_flanks_four_or_fourteen_impossible 0 4 10 p q r s
+    (by decide) (by decide) (by decide) (Or.inl rfl) hleft hmiddle hright
+
+end P196.Actual196NongrowthAdjacency
