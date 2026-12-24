@@ -1,0 +1,181 @@
+name: research-3dd-layered-domain-completeness
+# Temporary isolated execution wrapper. This file is excluded from the main packet.
+on:
+  push:
+    branches: [research/3dd-layered-domain-completeness]
+permissions:
+  contents: read
+concurrency:
+  group: research-3dd-layered-domain-completeness
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BEFORE: e90b4aa665b53ed9d215c5327150278fee803a95
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "40"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore built modules
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run repository tooling regression tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Run U44 alert-checker regression tests
+        run: python3 calculation/new_structures/U44/test_alert_check.py
+      - name: Confirm exact source footprint and unchanged verification contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e "$BEFORE^{commit}"
+          git diff --exit-code "$BEFORE" -- tools/verify.py tools/lean_source.py lean/lean-toolchain lean/lakefile.toml lean/lakefile.lean lean/lake-manifest.json lean/registry.json .github/workflows/verify.yml .github/workflows/verify-archives.yml .github/workflows/research-4363-t72-publication.yml .github/workflows/research-p8-return.yml
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, os, subprocess
+          expected = {
+              'lean/P196/LayeredDomainCompleteness/Basic.lean': '795443a3bac6b9bfbd7cbb5ccbe3f10c7996b870d0c351a9e4dca1f76f07f9ab',
+              'lean/P196/LayeredDomainCompleteness/Edges.lean': '92ad5be57ab2ebab0866143d3787027d516d75f4e9045a28b16802b31a65d74c',
+          }
+          changed = subprocess.check_output(['git','diff','--name-only',os.environ['BEFORE'],'--','lean/P196'],text=True).splitlines()
+          assert sorted(changed) == sorted(expected), changed
+          for path, digest in expected.items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == digest, path
+          PY
+      - name: Verify
+        timeout-minutes: 45
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 tools/verify.py --changed "$BEFORE" --report-json "$RUNNER_TEMP/p196-active-verification.json"
+      - name: Save active verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-active-verification.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Bind successful proof receipt and exclude the scheduling wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          report = Path(os.environ['RUNNER_TEMP'])/'p196-active-verification.json'
+          data = json.loads(report.read_text())
+          modules = ['P196.LayeredDomainCompleteness.Basic','P196.LayeredDomainCompleteness.Edges']
+          assert data['status'] == 'passed' and data['mode'] == 'changed', data.get('status')
+          assert data['base'] == os.environ['BEFORE']
+          assert data['requested_build_modules'] == modules
+          assert data['requested_audit_projects'] == ['LayeredDomainCompleteness']
+          assert all(data['phases'][p]['status'] == 'passed' for p in ['rules','build','kernel_replay','axioms'])
+          assert data['phases']['axioms']['endpoint_entries_checked'] == 2
+          assert data['phases']['kernel_replay']['module_count'] == 2
+          directory = Path('reports/research/LayeredDomainCompleteness')
+          shutil.copyfile(report, directory/'verification.json')
+          objects = {}
+          for module in modules:
+              path = Path('lean/.lake/build/lib/lean').joinpath(*module.split('.')).with_suffix('.olean')
+              objects[module] = hashlib.sha256(path.read_bytes()).hexdigest()
+          receipt = {
+              'status': 'CANONICAL_CHANGED_ONLY_GATE_PASS',
+              'source_commit': os.environ['GITHUB_SHA'],
+              'base_commit': os.environ['BEFORE'],
+              'workflow_run_url': os.environ['GITHUB_SERVER_URL']+'/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID'],
+              'report_sha256': hashlib.sha256(report.read_bytes()).hexdigest(),
+              'modules': modules, 'registered_endpoints': 2,
+              'olean_sha256': objects,
+              'full_repository_build_claimed': False,
+              'historical_failed_local_attempt': 'verification_attempt.json',
+          }
+          (directory/'publication_verification.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          note = Path('results/LayeredDomainCompleteness.md')
+          rows = note.read_text().splitlines()
+          status = 'Status: LEAN-VERIFIED. The exact two-module source passed the unchanged canonical changed-only repository gate against '+os.environ['BEFORE']+'. Source rules, compilation, official kernel replay, and both endpoint axiom audits passed. The [earlier failed local attempt](../reports/research/LayeredDomainCompleteness/verification_attempt.json) remains preserved separately.'
+          current = '- [Current repository verification](../reports/research/LayeredDomainCompleteness/verification.json): the unchanged canonical verifier records the exact baseline, the two selected modules, official replay outcomes, and both endpoint audits. All four phases passed. This is a changed-only result; no new whole-repository build is asserted.'
+          rows = [status if row.startswith('Status: ') else current if row.startswith('- [Current repository verification]') else row.replace('published mathematical source bytes','candidate mathematical source bytes') for row in rows]
+          note.write_text('\n'.join(rows)+'\n')
+          PY
+          git diff --exit-code -- lean tools
+          git rm .github/workflows/research-3dd-layered-domain.yml
+      - name: Regenerate and check complete research catalog and local references
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Export exact main candidate without the temporary workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil, subprocess
+          base = os.environ['BEFORE']
+          def git(*args):
+              return subprocess.check_output(['git',*args])
+          paths = set(filter(None,git('diff','--name-only','-z',base,'--').decode().split('\0')))
+          paths.update(filter(None,git('ls-files','--others','--exclude-standard','-z').decode().split('\0')))
+          allowed_sources = {
+              'lean/P196/LayeredDomainCompleteness/Basic.lean',
+              'lean/P196/LayeredDomainCompleteness/Edges.lean',
+              'lean/registry.d/LayeredDomainCompleteness.json',
+              'results/LayeredDomainCompleteness.md',
+          }
+          assert sorted(p for p in paths if p.endswith('.lean')) == sorted(p for p in allowed_sources if p.endswith('.lean'))
+          for path in paths:
+              assert path in allowed_sources or path.startswith('reports/research/LayeredDomainCompleteness/') or path.startswith('docs/'), path
+          packet = Path(os.environ['RUNNER_TEMP'])/'generic-publication-packet'
+          files = []
+          for path in sorted(paths):
+              source = Path(path)
+              assert source.is_file() and not source.is_symlink()
+              content = source.read_bytes()
+              target = packet/'payload'/path
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(source,target)
+              files.append({'path':path,'mode':'100644','type':'blob',
+                            'sha':hashlib.sha1(b'blob '+str(len(content)).encode()+b'\0'+content).hexdigest(),
+                            'sha256':hashlib.sha256(content).hexdigest(),'bytes':len(content)})
+          subprocess.run(['git','add','--',*sorted(paths)],check=True)
+          manifest = {
+              'status':'ALL_REQUIRED_TARGETED_GATES_PASS',
+              'base_commit':base,
+              'base_tree':git('rev-parse',base+'^{tree}').decode().strip(),
+              'candidate_tree':git('write-tree').decode().strip(),
+              'source_commit':os.environ['GITHUB_SHA'],
+              'new_lean_modules':2,'registered_endpoints':2,
+              'temporary_workflow_excluded':True,'main_publication_performed':False,
+              'full_repository_build_claimed':False,'files':files,
+          }
+          (packet/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          print(json.dumps({key:value for key,value in manifest.items() if key!='files'},indent=2))
+          PY
+      - name: Save exact publication packet
+        uses: actions/upload-artifact@v4
+        with:
+          name: generic-publication-packet-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/generic-publication-packet
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save built modules (also after a failure or timeout)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
