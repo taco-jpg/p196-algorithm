@@ -115,8 +115,71 @@ theorem mixed_terminal_full_mask :
       tailCarryPotential mixedPorts = 5 := by
   decide +kernel
 
+
+/-- The empty first middle also permits root carry1. All later
+middle rows are unchanged; the weighted root potential increases4608. -/
+def mixedHighRootPorts : List State :=
+  ⟨1,1,1,0,true⟩ :: mixedPorts.tail
+
+/-- The terminal feature point (8471,5) is the convex combination
+with weights192,241,335 over768 of the three displayed points.
+Thus every affine lower bound holding at those points also holds at
+this valid terminal. Their saved prefix-path provenance is separate. -/
+theorem high_root_terminal_affine_barrier :
+    finishMiddle 0 mixedHighRootPorts [] 1 = some 7 ∧
+      potential mixedHighRootPorts = 8471 ∧
+      tailCarryPotential mixedHighRootPorts = 5 ∧
+      ∀ a b c : Int,
+        c ≤ 1511*a+8*b →
+        c ≤ 8111*a+4*b →
+        c ≤ 12719*a+4*b →
+        c ≤ 8471*a+5*b := by
+  refine ⟨by decide +kernel,by decide +kernel,by decide +kernel,?_⟩
+  intro a b c h1 h2 h3
+  omega
+
+
+private theorem zero_port_loop (growth : Nat) :
+    Transition (zeroPort growth) 0 (zeroPort growth) ∧
+      emit (zeroPort growth) 0 (zeroPort growth).high = 0 := by
+  by_cases hg : growth = 0 <;>
+    simp [Transition,nextState,emit,zeroPort,hg]
+
+private theorem zero_raw_columns (rows : List Nat) :
+    RawColumn (List.replicate (rows.length+1) none)
+      (rows.map zeroPort) (rows.map zeroPort)
+      (List.replicate (rows.length+1) 0) := by
+  induction rows with
+  | nil =>
+      exact RawColumn.nil none 0 (by simp [Allows]) (Or.inl rfl)
+  | cons growth rows ih =>
+      change RawColumn (none :: List.replicate (rows.length+1) none)
+        (zeroPort growth :: rows.map zeroPort)
+        (zeroPort growth :: rows.map zeroPort)
+        (0 :: List.replicate (rows.length+1) 0)
+      exact RawColumn.cons (by simp [Allows]) (zero_port_loop growth).1
+        (zero_port_loop growth).2 ih
+
+/-- After fixed-prefix and Route constraints end, this port tuple has
+an exact original zero-column self-loop and accepts every zero middle.
+This is conditional padding, not a proof that the tuple is reachable. -/
+theorem zero_tail_padding (route mask n : Nat) :
+    RawColumn (List.replicate 11 none) ports ports (List.replicate 11 0) ∧
+      OriginalMaskedStep (⟨List.replicate 11 none,false⟩ : Spec)
+        (⟨⟨ports,route⟩,mask⟩ : MaskedNode)
+        (⟨⟨ports,route⟩,mask⟩ : MaskedNode) ∧
+      finishMiddle 0 ports (List.replicate n 0) mask = some mask := by
+  have hcolumn : RawColumn (List.replicate 11 none) ports ports
+      (List.replicate 11 0) := zero_raw_columns flags
+  refine ⟨hcolumn,?_,zero_middle_family n mask⟩
+  refine ⟨0,List.replicate 10 0,by decide,hcolumn,?_,?_⟩
+  · simp [routeChoices]
+  · simp [columnMask]
+
 #print axioms zero_middle_family
 #print axioms zero_potential_full_mask_terminal
 #print axioms mixed_terminal_full_mask
+#print axioms high_root_terminal_affine_barrier
+#print axioms zero_tail_padding
 
 end Direct196Overflow.AZeroZeroMiddleControl
