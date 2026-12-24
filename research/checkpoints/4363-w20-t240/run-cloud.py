@@ -171,10 +171,15 @@ def main():
             nonlocal snapshot_id
             runner.pysolvers.flushpr(solver.prfp)
             raw_bytes=os.fstat(solver.prfile.fileno()).st_size
-            free,volumes=measure_space()
-            required=capture_reserve(raw_bytes,base.stat().st_size)
+            all_volume_free,volumes=measure_space()
+            free=shutil.disk_usage(snapshots).free
+            required=2*raw_bytes+64*MIB
             check={'free_bytes':free,'required_bytes':required,'raw_bytes':raw_bytes,
-                'new_gzip_allowance_bytes':2*raw_bytes+64*MIB,'volumes':volumes}
+                'scope':'snapshot-volume new-gzip write only',
+                'status_before_capture':state['status'],'solver_answer':state.get('last_solver_answer'),
+                'new_gzip_allowance_bytes':required,'volumes':volumes,
+                'all_volume_free_bytes':all_volume_free,
+                'all_volume_capture_and_publication_reserve':capture_reserve(raw_bytes,base.stat().st_size)}
             state['capture_space_check']=check
             state['stats']=solver.accum_stats();state['seconds']=time.monotonic()-start
             if free<required:
@@ -226,6 +231,7 @@ def main():
                     timer.cancel();timer.join()
                 solver.clear_interrupt()
                 state['batches']+=1;state['last_attempt_completed']=True;state['stats']=solver.accum_stats()
+                state['last_solver_answer']='SAT' if result is True else ('UNSAT' if result is False else 'UNKNOWN')
                 state['seconds']=time.monotonic()-start
                 state['peak_rss_kib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
                 state['status']='RUNNING'
@@ -276,7 +282,9 @@ def main():
                         atomic(work/'state.json',state)
                     publish();last_publish=time.monotonic()
         except CaptureReserveError:
-            stop=True;state['status']='PAUSED_CAPTURE_RESERVE'
+            stop=True;state['checkpoint_status']='CAPTURE_RESERVE_REFUSED'
+            if state.get('last_solver_answer') not in ('SAT','UNSAT'):
+                state['status']='PAUSED_CAPTURE_RESERVE'
         except BaseException as error:
             state['status']='INTERRUPTED_OR_FAILED';state['error']=repr(error)
             raise
@@ -284,7 +292,9 @@ def main():
             try:
                 state.update(capture());last_saved_batch=state['batches']
             except CaptureReserveError:
-                state['status']='PAUSED_CAPTURE_RESERVE'
+                state['checkpoint_status']='CAPTURE_RESERVE_REFUSED'
+                if state.get('last_solver_answer') not in ('SAT','UNSAT'):
+                    state['status']='PAUSED_CAPTURE_RESERVE'
             if stop and state['status']=='RUNNING':state['status']='PAUSED_BY_SIGNAL'
             state['native_process_state']=('ENDING_WITH_LAST_COMPLETE_PREFIX' if state.get('using_older_proof_prefix')
                 else 'ENDING_AFTER_SAVED_CHECKPOINT')
