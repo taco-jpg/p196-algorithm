@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 env:
   GATE_ROOT: research/checkpoints/494839-w20-downstream-gate
-  INPUTS_SHA256: 5ee9d8c01c4f82e9f05bd559315a07b529d2b21b2deff89891735562222b1ecc
+  INPUTS_SHA256: 0b0e5c94126a6865763e9880967d557a5f01c796bad28264b4d64cedcb44d6c1
 jobs:
   canonical:
     runs-on: ubuntu-latest
@@ -49,15 +49,10 @@ jobs:
       run: |
         curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
         echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-    - name: Restore available saved build progress and main dependencies
-      id: build_cache
-      uses: actions/cache/restore@v4
-      with:
-        path: lean/.lake
-        key: w20-downstream-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-        restore-keys: |
-          w20-downstream-${{ hashFiles('lean/lean-toolchain') }}-
-          lake-${{ hashFiles('lean/lean-toolchain') }}-
+    - name: Require a clean cache before the immutable accepted21 bootstrap
+      run: |
+        test ! -e lean/.lake
+        test ! -L lean/.lake
     - name: Plan historical205219 bootstrap; current split sources remain unaccepted
       id: accepted21_plan
       env:
@@ -94,6 +89,25 @@ jobs:
       run: |
         ulimit -v 6291456
         python3 "$GATE_ROOT/gate/resource_monitor.py.txt" --repo-root . --record "$RUNNER_TEMP/w20-resource-monitor.json" -- python3 tools/verify.py --changed "$FRESH_MAIN_BASE" --report-json "$RUNNER_TEMP/w20-downstream-verification.json"
+    - name: Preserve actual partial canonical outputs before mutable cache save
+      id: partial_build_bundle
+      if: always() && (steps.canonical.outcome == 'success' || steps.canonical.outcome == 'failure' || steps.canonical.outcome == 'cancelled')
+      timeout-minutes: 15
+      env:
+        CANONICAL_OUTCOME: ${{ steps.canonical.outcome }}
+        CANONICAL_CONCLUSION: ${{ steps.canonical.conclusion }}
+      run: |
+        python3 "$GATE_ROOT/gate/bundle.py.txt" --partial
+    - name: Upload immutable unaccepted partial canonical artifact
+      id: partial_build_artifact
+      if: always() && steps.partial_build_bundle.outcome == 'success'
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-downstream-partial-builds-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/w20-downstream-partial-builds/
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 30
     - name: Preserve complete failure diagnostics without another build
       if: failure() && steps.canonical.outcome == 'failure'
       run: |

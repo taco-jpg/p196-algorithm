@@ -85,6 +85,12 @@ def settings():
         "virtual_memory_bytes": 6442450944, "per_invocation_wall_seconds": 1200,
         "per_module_compile_replay_wall_seconds": 1200},
         "Preserve reviewed one-worker/6GiB/1200s and120/100/80-minute operating bounds.")
+    retry = cfg["retry_bootstrap"]
+    require(retry["mode"] == "fresh-authenticated-historical21"
+            and retry["mutable_cache_restore"] is False
+            and retry["pending_object_reuse_allowed"] is False
+            and retry["resource_cost_basis"] == "actual-current-object-compile-plus-replay",
+            "This retry requires clean immutable historical bootstrap and current-object resource accounting.")
     identity_path = root / cfg["identity_file"]["path"]
     check_file(identity_path, cfg["identity_file"])
     identity = read_json(identity_path)
@@ -309,27 +315,52 @@ def cache_guard():
                 "helper_sha256": sha(root / "gate/w20_accepted_cache.py.txt")}
     require(intake["identity"] == identity and intake["current_source_commit"] == os.environ["GITHUB_SHA"],
             "Historical bootstrap belongs to different evidence or run source.")
-    require(intake["status"] in {"historical-artifact-bootstrap-verified",
-                                "saved-progress-retained-after-historical-bootstrap"}
+    require(intake["status"] == "historical-artifact-bootstrap-verified"
+            and intake["mode"] == "authenticated-historical-archive"
             and intake["canonical_reverification_required"] is True,
-            "Historical bootstrap must not claim current source acceptance.")
+            "This retry must restore the immutable archive into a clean cache.")
     api = helper(root)
     ledger_path = Path("lean/.lake/kernel-replay-ok.json")
-    ledger = read_json(ledger_path) if ledger_path.is_file() else {}
+    require(ledger_path.is_file() and not ledger_path.is_symlink(), "Actual historical replay ledger is missing.")
+    ledger = read_json(ledger_path)
     require(isinstance(ledger, dict), "Actual replay ledger has an invalid shape.")
+    historical_keys = intake["verification"]["historical_accepted_keys"]
+    require(len(historical_keys) == 21 and set(historical_keys) <= set(bound["modules"]),
+            "Historical acceptance is not the exact original21 cohort.")
     toolchain = Path("lean/lean-toolchain").read_text().strip()
     inventory = {}
     for module in bound["modules"]:
         key = api["object_key"](module, toolchain)
+        outputs = []
+        for output_root in ("lean/.lake/build/lib/lean", "lean/.lake/build/ir"):
+            stem = Path(output_root).joinpath(*module.split("."))
+            outputs.extend(p.as_posix() for p in sorted(stem.parent.glob(stem.name + ".*")))
+        if module in historical_keys:
+            require(key == historical_keys[module] == ledger.get(module),
+                    "Restored historical object/trace/actual-ledger differs: " + module)
+            provenance = "authenticated-historical21-object"
+        else:
+            require(key is None and not outputs and module not in ledger,
+                    "Unbound pending output or replay-ledger entry reached the clean retry: " + module)
+            provenance = "no-prior-object-current-compilation-required"
         inventory[module] = {"actual_object_key": key, "actual_ledger_key": ledger.get(module),
-                             "actual_object_and_ledger_match": key is not None and key == ledger.get(module)}
+                             "actual_object_and_ledger_match": key is not None and key == ledger.get(module),
+                             "outputs": outputs, "provenance": provenance}
     bound["historical_bootstrap"] = intake
     bound["prebuild_actual_objects"] = inventory
-    bound["prebuild_ledger_sha256"] = sha(ledger_path) if ledger_path.is_file() else None
+    bound["prebuild_ledger_sha256"] = sha(ledger_path)
     bound["minimum_historical_reuse_required"] = 0
     bound["ledger_modified_by_guard"] = False
+    bound["retry_resource_provenance"] = {
+        "mode": cfg["retry_bootstrap"]["mode"],
+        "mutable_cache_restored": False, "prior_failed_pending_objects_restored": False,
+        "prior_failed_attempt": cfg["retry_bootstrap"]["prior_failed_attempt"],
+        "current_object_cost_basis": "actual-current-object-compile-plus-replay",
+        "historical_acceptance_transferred_to_changed_sources": False,
+        "prior_lost_object_costs_preserved_separately": True,
+    }
     write_json(Path(os.environ["RUNNER_TEMP"], "w20-downstream-input-binding.json"), bound)
-    print("Historical cache bootstrap recorded; current source acceptance will be recomputed canonically.")
+    print("Clean immutable historical bootstrap recorded; every pending output requires current compilation.")
 
 
 def report():
@@ -379,6 +410,22 @@ def report():
     ledger = read_json("lean/.lake/kernel-replay-ok.json")
     for module, key in replay["accepted_module_keys"].items():
         require(ledger.get(module) == key == api["object_key"](module, receipt["toolchain"]), "Actual post-gate object/trace/ledger identity differs: " + module)
+    provenance = bound["retry_resource_provenance"]
+    require(provenance["mode"] == cfg["retry_bootstrap"]["mode"]
+            and provenance["mutable_cache_restored"] is False
+            and provenance["prior_failed_pending_objects_restored"] is False,
+            "Current resource costs are not bound to the clean retry.")
+    prior_keys = bound["historical_bootstrap"]["verification"]["historical_accepted_keys"]
+    bound["current_object_resource_costs"] = {
+        module: {
+            "actual_accepted_key": key,
+            "historical_accepted_key": prior_keys.get(module),
+            "same_as_authenticated_historical_key": key == prior_keys.get(module),
+            "recognized_current_compile_replay_seconds": resources["module_totals_seconds"].get(module, 0),
+            "cost_basis": "actual-current-object-compile-plus-replay",
+            "lost_prior_attempt_compile_seconds_added": False,
+        } for module, key in replay["accepted_module_keys"].items()
+    }
     for path, pin in cfg["source_files"].items():
         check_file(path, pin)
         require(receipt["source_modules_sha256"][module_name(path)] == pin["sha256"], "Receipt source differs: " + path)
