@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-573 registered groups; 6,910 distinct active Lean modules; 12,317 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+574 registered groups; 6,914 distinct active Lean modules; 12,328 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -113,6 +113,16 @@ Finite certificates use canonical base-10 reverse-and-add. Actual iterate105 sha
 **Endpoint registry:** [lean/registry.d/Actual196ObservationObstructions.json](<../lean/registry.d/Actual196ObservationObstructions.json>). **Modules:** 16. **Endpoint registrations:** 50.
 
 **Root modules:** [P196.Orbit196N228Separation.SeedPrefix](<../lean/P196/Orbit196N228Separation/SeedPrefix.lean>), [P196.Orbit196N228Separation.PrefixPalindromeObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeObstruction.lean>), [P196.Orbit196N228Separation.PrefixPalindromeMassObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeMassObstruction.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part155](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part155.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part205](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part205.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part255](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part255.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part305](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part305.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part355](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part355.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part405](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part405.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part455](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part455.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part505](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part505.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part555](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part555.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part602](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part602.lean>), [P196.Orbit196N228Separation.PrefixPredecessorObstruction](<../lean/P196/Orbit196N228Separation/PrefixPredecessorObstruction.lean>), [P196.Orbit196N228Separation.ClockedObservationObstruction](<../lean/P196/Orbit196N228Separation/ClockedObservationObstruction.lean>), [P196.Orbit196ParikhSeparation.Obstruction](<../lean/P196/Orbit196ParikhSeparation/Obstruction.lean>).
+
+## Actual196OuterElevenSupport
+
+**registered-result** — Same-history outer-eleven conditional support and residual
+
+The same literal U→T→R→Q history retains three zero terminal carries, admissibility, width at least three, outer Q0=11, the original allowed Q1 set, and the incoming inequality from the SAME positive canonical predecessor. Its residual second-column set is {0,2,3,9,11,14}; branch14 forces U1=9,U2=7,T2=14,R2=9,Q2=9 and three reflected carries zero. The fourth physical helper gives U3<=4 with its width-four and carry premises. Those preceding zero carries remain explicit assumptions. P196 remains unresolved.
+
+**Endpoint registry:** [lean/registry.d/Actual196OuterElevenSupport.json](<../lean/registry.d/Actual196OuterElevenSupport.json>). **Modules:** 4. **Endpoint registrations:** 11.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.OuterElevenConsequence](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenConsequence.lean>).
 
 ## Actual196PositiveSampleProvenance
 
