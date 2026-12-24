@@ -1,6 +1,6 @@
 # Native vendor closure witness completeness
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checks, and all nine owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved.
 
 The native state enumeration has INIT plus44 regular states. Its INIT view contains both canonical initial states; each regular view is a singleton. The no-overflow delay0 becomes the canonical signed sentinel-1. Slot0 is E and slot(v+1) is C_v, represented by canonical coefficient2v.
 
