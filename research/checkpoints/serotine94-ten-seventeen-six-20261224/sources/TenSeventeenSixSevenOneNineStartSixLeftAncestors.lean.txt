@@ -1,0 +1,361 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Three exact inverse steps on the same supplied
+physical words. The targets are (12,10,12,9), (6,5,6,4), and (3,2,13,1).
+Their respective predecessors are (6,5,6,4), (3,2,13,1), and (1,11,6,0),
+with actual terminal carry zero and unchanged width at every step.
+
+The fourth output coordinate is explicitly physical: each theorem assumes
+4 <= M. This is necessary because PhysicalStep identifies only indices
+below M. Actual target symmetry then excludes M = 4 and yields L >= 4;
+no disjoint-end assumption or larger source-width hypothesis is imposed.
+All carry case splits concern the recursively computed carries of the
+same source word. Existing even inverse and physical equations are reused.
+
+This file supplies local necessary conditions only. It does not assert a
+global 719 exclusion, an actual occurrence on the 196 orbit, or P196.
+-/
+
+namespace Direct196TenSeventeenSix.SevenOneNineStartSixLeftAncestors
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  OverflowCarryNormalization P196.Prefix10171.Branch1279Transport
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private theorem physical_fourth_input_width
+    (q r : Nat → Nat) (L M : Nat)
+    (ha : Admissible L q) (hs : PhysicalStep q r L M)
+    (hM : 4 ≤ M) (h03 : r 0 ≠ r 3) : 4 ≤ L := by
+  have haR := physical_step_admissible q r L M ha hs
+  have hM5 : 5 ≤ M := by
+    by_cases he : M = 4
+    · have hsym : r 0 = r 3 := by
+        simpa only [he] using haR.2.2.2.1 0 (by omega)
+      exact (h03 hsym).elim
+    · omega
+  rw [hs.1] at hM5
+  unfold nextWidth at hM5
+  split at hM5 <;> omega
+
+/-- The supplied physical target (12,10,12,9) has the same-width
+nongrowing predecessor (6,5,6,4). -/
+theorem physical_incoming_twelve_ten_twelve_nine
+    (q r : Nat → Nat) (L M : Nat)
+    (ha : Admissible L q) (hs : PhysicalStep q r L M)
+    (hM : 4 ≤ M) (hp : Prefix r M 12 10 12) (h3 : r 3 = 9) :
+    carry q L = 0 ∧ L = M ∧ Prefix q L 6 5 6 ∧ q 3 = 4 := by
+  have hL : 4 ≤ L :=
+    physical_fourth_input_width q r L M ha hs hM (by
+      have h0 := hp.2.1
+      omega)
+  have hpNext : Prefix (nextColumns q L) (nextWidth q L) 12 10 12 :=
+    (prefix_transport r (nextColumns q L) M (nextWidth q L)
+      12 10 12 hs.1 hs.2).mp hp
+  have hbTerminal := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)
+  have hc : carry q L = 0 := by
+    by_cases hz : carry q L = 0
+    · exact hz
+    · have hg : carry q L = 1 := by omega
+      have houter : 12 + 10 * carry q 1 = q 0 + 1 := by
+        simpa only [hpNext.2.1] using next_column_overflow_outer q L ha.1 hg
+      have hq0Bound := ha.2.2.1 0 ha.1
+      have hl1 : carry q 1 = (q 0 + 0) / 10 := rfl
+      omega
+  have h0 := even_no_overflow_inverse q L 0 6 ha ha.1 hc rfl
+    (by simpa only [Nat.sub_zero] using hc) hpNext.2.1
+  have hl1 : carry q 1 = 0 := h0.2.1
+  have hh1 : carry q (L - 1) = 0 := by
+    simpa only [Nat.sub_zero] using h0.2.2
+  have h1 := even_no_overflow_inverse q L 1 5 ha (by omega) hc
+    hl1 hh1 hpNext.2.2.1
+  have hl2 : carry q 2 = 0 := h1.2.1
+  have hh2 : carry q (L - 2) = 0 := by
+    simpa only [show L - 1 - 1 = L - 2 by omega] using h1.2.2
+  have h2 := even_no_overflow_inverse q L 2 6 ha (by omega) hc
+    hl2 hh2 hpNext.2.2.2
+  have hl3 : carry q 3 = 0 := h2.2.1
+  have hh3 : carry q (L - 3) = 0 := by
+    simpa only [show L - 1 - 2 = L - 3 by omega] using h2.2.2
+  have hq3Bound := ha.2.2.1 3 (by omega)
+  have hh4Bound := carry_bounded q L ha.2.2.1 (L - 4) (by omega)
+  have ht3 : 0 = (q 3 + carry q (L - 4)) / 10 := by
+    simpa only [hh3, show L - 1 - 3 = L - 4 by omega] using
+      (local_facts q L 3 ha (by omega)).high_eq
+  have he3 : 9 = q 3 % 10 + (q 3 + carry q (L - 4)) % 10 := by
+    simpa only [h3, hl3, Nat.add_zero] using
+      physical_fourth_nongrowth q r L M hs ha hc (by omega)
+  have hq3 : q 3 = 4 := by
+    have hh4Cases : carry q (L - 4) = 0 ∨ carry q (L - 4) = 1 := by omega
+    rcases hh4Cases with hh40 | hh41
+    · rw [hh40] at ht3 he3
+      omega
+    · rw [hh41] at ht3 he3
+      omega
+  have hML : M = L := hs.1.trans (by simp [nextWidth, hc])
+  exact ⟨hc, hML.symm, ⟨by omega, h0.1, h1.1, h2.1⟩, hq3⟩
+
+/-- The supplied physical target (6,5,6,4) has the same-width
+nongrowing predecessor (3,2,13,1). -/
+theorem physical_incoming_six_five_six_four
+    (q r : Nat → Nat) (L M : Nat)
+    (ha : Admissible L q) (hs : PhysicalStep q r L M)
+    (hM : 4 ≤ M) (hp : Prefix r M 6 5 6) (h3 : r 3 = 4) :
+    carry q L = 0 ∧ L = M ∧ Prefix q L 3 2 13 ∧ q 3 = 1 := by
+  have hL : 4 ≤ L :=
+    physical_fourth_input_width q r L M ha hs hM (by
+      have h0 := hp.2.1
+      omega)
+  have hpNext : Prefix (nextColumns q L) (nextWidth q L) 6 5 6 :=
+    (prefix_transport r (nextColumns q L) M (nextWidth q L)
+      6 5 6 hs.1 hs.2).mp hp
+  have hbTerminal := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)
+  have hq0Bound := ha.2.2.1 0 ha.1
+  have hq1Bound := ha.2.2.1 1 (by omega)
+  have hq2Bound := ha.2.2.1 2 (by omega)
+  have hq3Bound := ha.2.2.1 3 (by omega)
+  have hh1Bound := carry_bounded q L ha.2.2.1 (L - 1) (by omega)
+  have hh2Bound := carry_bounded q L ha.2.2.1 (L - 2) (by omega)
+  have hh3Bound := carry_bounded q L ha.2.2.1 (L - 3) (by omega)
+  have hh4Bound := carry_bounded q L ha.2.2.1 (L - 4) (by omega)
+  by_cases hc : carry q L = 0
+  · have h0 := even_no_overflow_inverse q L 0 3 ha ha.1 hc rfl
+      (by simpa only [Nat.sub_zero] using hc) hpNext.2.1
+    have hl1 : carry q 1 = 0 := h0.2.1
+    have hh1 : carry q (L - 1) = 0 := by
+      simpa only [Nat.sub_zero] using h0.2.2
+    have ht1 : 0 = (q 1 + carry q (L - 2)) / 10 := by
+      simpa only [hh1, show L - 1 - 1 = L - 2 by omega] using
+        (local_facts q L 1 ha (by omega)).high_eq
+    have he1 : 5 = q 1 % 10 + (q 1 + carry q (L - 2)) % 10 := by
+      simpa only [hp.2.2.1, hl1, Nat.add_zero,
+        show L - 1 - 1 = L - 2 by omega] using
+        physical_nongrowth q r L M 1 hs ha hc (by omega)
+    have hshape1 : q 1 = 2 ∧ carry q (L - 2) = 1 := by
+      have hcases : carry q (L - 2) = 0 ∨ carry q (L - 2) = 1 := by omega
+      rcases hcases with hh20 | hh21
+      · rw [hh20] at ht1 he1 ⊢
+        omega
+      · rw [hh21] at ht1 he1 ⊢
+        omega
+    obtain ⟨hq1, hh2⟩ := hshape1
+    have hl2 : carry q 2 = 0 := by
+      change (q 1 + carry q 1) / 10 = 0
+      rw [hq1, hl1] <;> decide
+    have ht2 : 1 = (q 2 + carry q (L - 3)) / 10 := by
+      simpa only [hh2, show L - 1 - 2 = L - 3 by omega] using
+        (local_facts q L 2 ha (by omega)).high_eq
+    have he2 : 6 = q 2 % 10 + (q 2 + carry q (L - 3)) % 10 := by
+      simpa only [hp.2.2.2, hl2, Nat.add_zero,
+        show L - 1 - 2 = L - 3 by omega] using
+        physical_nongrowth q r L M 2 hs ha hc (by omega)
+    have hshape2 : q 2 = 13 ∧ carry q (L - 3) = 0 := by
+      have hcases : carry q (L - 3) = 0 ∨ carry q (L - 3) = 1 := by omega
+      rcases hcases with hh30 | hh31
+      · rw [hh30] at ht2 he2 ⊢
+        omega
+      · rw [hh31] at ht2 he2 ⊢
+        omega
+    obtain ⟨hq2, hh3⟩ := hshape2
+    have hl3 : carry q 3 = 1 := by
+      change (q 2 + carry q 2) / 10 = 1
+      rw [hq2, hl2] <;> decide
+    have ht3 : 0 = (q 3 + carry q (L - 4)) / 10 := by
+      simpa only [hh3, show L - 1 - 3 = L - 4 by omega] using
+        (local_facts q L 3 ha (by omega)).high_eq
+    have he3 : 4 = (q 3 + 1) % 10 + (q 3 + carry q (L - 4)) % 10 := by
+      simpa only [h3, hl3] using
+        physical_fourth_nongrowth q r L M hs ha hc (by omega)
+    have hq3 : q 3 = 1 := by
+      have hcases : carry q (L - 4) = 0 ∨ carry q (L - 4) = 1 := by omega
+      rcases hcases with hh40 | hh41
+      · rw [hh40] at ht3 he3
+        omega
+      · rw [hh41] at ht3 he3
+        omega
+    have hML : M = L := hs.1.trans (by simp [nextWidth, hc])
+    exact ⟨hc, hML.symm, ⟨by omega, h0.1, hq1, hq2⟩, hq3⟩
+  · have hg : carry q L = 1 := by omega
+    have houter : 6 + 10 * carry q 1 = q 0 + 1 := by
+      simpa only [hpNext.2.1] using next_column_overflow_outer q L ha.1 hg
+    have ht0 : 1 = (q 0 + carry q (L - 1)) / 10 := by
+      simpa only [Nat.sub_zero, hg] using
+        (local_facts q L 0 ha ha.1).high_eq
+    have hq0 : q 0 = 15 := by omega
+    have hl1 : carry q 1 = 1 := by
+      change (q 0 + 0) / 10 = 1
+      rw [hq0] <;> decide
+    have ht1 : carry q (L - 1) = (q 1 + carry q (L - 2)) / 10 := by
+      simpa only [show L - 1 - 1 = L - 2 by omega] using
+        (local_facts q L 1 ha (by omega)).high_eq
+    have he1 : 5 = (q 1 + 1) % 10 + (15 + carry q (L - 1)) % 10 := by
+      simpa only [hp.2.2.1, hl1, hq0, Nat.sub_zero] using
+        physical_growth_shifted q r L M 0 hs ha hg (by omega)
+    have hshape1 :
+        q 1 = 9 ∧ carry q (L - 1) = 0 ∧ carry q (L - 2) = 0 := by
+      have hcases : carry q (L - 1) = 0 ∨ carry q (L - 1) = 1 := by omega
+      rcases hcases with hh10 | hh11
+      · rw [hh10] at ht1 he1 ⊢
+        omega
+      · rw [hh11] at ht1 he1 ⊢
+        omega
+    obtain ⟨hq1, _, hh2⟩ := hshape1
+    have hl2 : carry q 2 = 1 := by
+      change (q 1 + carry q 1) / 10 = 1
+      rw [hq1, hl1] <;> decide
+    have he2 : 6 = (q 2 + 1) % 10 + (9 + 0) % 10 := by
+      simpa only [hp.2.2.2, hl2, hq1, hh2,
+        show L - 1 - 1 = L - 2 by omega] using
+        physical_growth_shifted q r L M 1 hs ha hg (by omega)
+    omega
+
+/-- The supplied physical target (3,2,13,1) has the same-width
+nongrowing predecessor (1,11,6,0). The third coefficient is 6. -/
+theorem physical_incoming_three_two_thirteen_one
+    (q r : Nat → Nat) (L M : Nat)
+    (ha : Admissible L q) (hs : PhysicalStep q r L M)
+    (hM : 4 ≤ M) (hp : Prefix r M 3 2 13) (h3 : r 3 = 1) :
+    carry q L = 0 ∧ L = M ∧ Prefix q L 1 11 6 ∧ q 3 = 0 := by
+  have hL : 4 ≤ L :=
+    physical_fourth_input_width q r L M ha hs hM (by
+      have h0 := hp.2.1
+      omega)
+  have hpNext : Prefix (nextColumns q L) (nextWidth q L) 3 2 13 :=
+    (prefix_transport r (nextColumns q L) M (nextWidth q L)
+      3 2 13 hs.1 hs.2).mp hp
+  have hbTerminal := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)
+  have hq0Bound := ha.2.2.1 0 ha.1
+  have hq1Bound := ha.2.2.1 1 (by omega)
+  have hq2Bound := ha.2.2.1 2 (by omega)
+  have hq3Bound := ha.2.2.1 3 (by omega)
+  have hh1Bound := carry_bounded q L ha.2.2.1 (L - 1) (by omega)
+  have hh2Bound := carry_bounded q L ha.2.2.1 (L - 2) (by omega)
+  have hh3Bound := carry_bounded q L ha.2.2.1 (L - 3) (by omega)
+  have hh4Bound := carry_bounded q L ha.2.2.1 (L - 4) (by omega)
+  by_cases hc : carry q L = 0
+  · have ht0 : 0 = (q 0 + carry q (L - 1)) / 10 := by
+      simpa only [Nat.sub_zero, hc] using
+        (local_facts q L 0 ha ha.1).high_eq
+    have he0 : 3 = q 0 % 10 + (q 0 + carry q (L - 1)) % 10 := by
+      simpa only [hp.2.1, show carry q 0 = 0 by rfl,
+        Nat.add_zero, Nat.sub_zero] using
+        physical_nongrowth q r L M 0 hs ha hc ha.1
+    have hshape0 : q 0 = 1 ∧ carry q (L - 1) = 1 := by
+      have hcases : carry q (L - 1) = 0 ∨ carry q (L - 1) = 1 := by omega
+      rcases hcases with hh10 | hh11
+      · rw [hh10] at ht0 he0 ⊢
+        omega
+      · rw [hh11] at ht0 he0 ⊢
+        omega
+    obtain ⟨hq0, hh1⟩ := hshape0
+    have hl1 : carry q 1 = 0 := by
+      change (q 0 + 0) / 10 = 0
+      rw [hq0] <;> decide
+    have ht1 : 1 = (q 1 + carry q (L - 2)) / 10 := by
+      simpa only [hh1, show L - 1 - 1 = L - 2 by omega] using
+        (local_facts q L 1 ha (by omega)).high_eq
+    have he1 : 2 = q 1 % 10 + (q 1 + carry q (L - 2)) % 10 := by
+      simpa only [hp.2.2.1, hl1, Nat.add_zero,
+        show L - 1 - 1 = L - 2 by omega] using
+        physical_nongrowth q r L M 1 hs ha hc (by omega)
+    have hshape1 : q 1 = 11 ∧ carry q (L - 2) = 0 := by
+      have hcases : carry q (L - 2) = 0 ∨ carry q (L - 2) = 1 := by omega
+      rcases hcases with hh20 | hh21
+      · rw [hh20] at ht1 he1 ⊢
+        omega
+      · rw [hh21] at ht1 he1 ⊢
+        omega
+    obtain ⟨hq1, hh2⟩ := hshape1
+    have hl2 : carry q 2 = 1 := by
+      change (q 1 + carry q 1) / 10 = 1
+      rw [hq1, hl1] <;> decide
+    have ht2 : 0 = (q 2 + carry q (L - 3)) / 10 := by
+      simpa only [hh2, show L - 1 - 2 = L - 3 by omega] using
+        (local_facts q L 2 ha (by omega)).high_eq
+    have he2 : 13 = (q 2 + 1) % 10 + (q 2 + carry q (L - 3)) % 10 := by
+      simpa only [hp.2.2.2, hl2, show L - 1 - 2 = L - 3 by omega] using
+        physical_nongrowth q r L M 2 hs ha hc (by omega)
+    have hshape2 : q 2 = 6 ∧ carry q (L - 3) = 0 := by
+      have hcases : carry q (L - 3) = 0 ∨ carry q (L - 3) = 1 := by omega
+      rcases hcases with hh30 | hh31
+      · rw [hh30] at ht2 he2 ⊢
+        omega
+      · rw [hh31] at ht2 he2 ⊢
+        omega
+    obtain ⟨hq2, hh3⟩ := hshape2
+    have hl3 : carry q 3 = 0 := by
+      change (q 2 + carry q 2) / 10 = 0
+      rw [hq2, hl2] <;> decide
+    have ht3 : 0 = (q 3 + carry q (L - 4)) / 10 := by
+      simpa only [hh3, show L - 1 - 3 = L - 4 by omega] using
+        (local_facts q L 3 ha (by omega)).high_eq
+    have he3 : 1 = q 3 % 10 + (q 3 + carry q (L - 4)) % 10 := by
+      simpa only [h3, hl3, Nat.add_zero] using
+        physical_fourth_nongrowth q r L M hs ha hc (by omega)
+    have hq3 : q 3 = 0 := by
+      have hcases : carry q (L - 4) = 0 ∨ carry q (L - 4) = 1 := by omega
+      rcases hcases with hh40 | hh41
+      · rw [hh40] at ht3 he3
+        omega
+      · rw [hh41] at ht3 he3
+        omega
+    have hML : M = L := hs.1.trans (by simp [nextWidth, hc])
+    exact ⟨hc, hML.symm, ⟨by omega, hq0, hq1, hq2⟩, hq3⟩
+  · have hg : carry q L = 1 := by omega
+    have houter : 3 + 10 * carry q 1 = q 0 + 1 := by
+      simpa only [hpNext.2.1] using next_column_overflow_outer q L ha.1 hg
+    have ht0 : 1 = (q 0 + carry q (L - 1)) / 10 := by
+      simpa only [Nat.sub_zero, hg] using
+        (local_facts q L 0 ha ha.1).high_eq
+    have hq0 : q 0 = 12 := by omega
+    have hl1 : carry q 1 = 1 := by
+      change (q 0 + 0) / 10 = 1
+      rw [hq0] <;> decide
+    have ht1 : carry q (L - 1) = (q 1 + carry q (L - 2)) / 10 := by
+      simpa only [show L - 1 - 1 = L - 2 by omega] using
+        (local_facts q L 1 ha (by omega)).high_eq
+    have he1 : 2 = (q 1 + 1) % 10 + (12 + carry q (L - 1)) % 10 := by
+      simpa only [hp.2.2.1, hl1, hq0, Nat.sub_zero] using
+        physical_growth_shifted q r L M 0 hs ha hg (by omega)
+    have hshape1 :
+        q 1 = 9 ∧ carry q (L - 1) = 0 ∧ carry q (L - 2) = 0 := by
+      have hcases : carry q (L - 1) = 0 ∨ carry q (L - 1) = 1 := by omega
+      rcases hcases with hh10 | hh11
+      · rw [hh10] at ht1 he1 ⊢
+        omega
+      · rw [hh11] at ht1 he1 ⊢
+        omega
+    obtain ⟨hq1, _, hh2⟩ := hshape1
+    have hl2 : carry q 2 = 1 := by
+      change (q 1 + carry q 1) / 10 = 1
+      rw [hq1, hl1] <;> decide
+    have ht2 : 0 = (q 2 + carry q (L - 3)) / 10 := by
+      simpa only [hh2, show L - 1 - 2 = L - 3 by omega] using
+        (local_facts q L 2 ha (by omega)).high_eq
+    have he2 : 13 = (q 2 + 1) % 10 + (9 + 0) % 10 := by
+      simpa only [hp.2.2.2, hl2, hq1, hh2,
+        show L - 1 - 1 = L - 2 by omega] using
+        physical_growth_shifted q r L M 1 hs ha hg (by omega)
+    have hq2 : q 2 = 3 := by omega
+    have hl3 : carry q 3 = 0 := by
+      change (q 2 + carry q 2) / 10 = 0
+      rw [hq2, hl2] <;> decide
+    have he3 : 1 = q 3 % 10 + (3 + carry q (L - 3)) % 10 := by
+      simpa only [h3, hl3, hq2, Nat.add_zero] using
+        physical_fourth_growth q r L M hs ha hg (by omega)
+    have hcases : carry q (L - 3) = 0 ∨ carry q (L - 3) = 1 := by omega
+    rcases hcases with hh30 | hh31
+    · rw [hh30] at he3
+      omega
+    · rw [hh31] at he3
+      omega
+
+#print axioms physical_incoming_twelve_ten_twelve_nine
+#print axioms physical_incoming_six_five_six_four
+#print axioms physical_incoming_three_two_thirteen_one
+end Direct196TenSeventeenSix.SevenOneNineStartSixLeftAncestors
