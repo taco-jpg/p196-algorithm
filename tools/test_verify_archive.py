@@ -1,4 +1,7 @@
 """Archive preparation integrity tests; these do not compile or prove research."""
+import copy
+import contextlib
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -24,13 +27,14 @@ class ArchivePreparationTests(unittest.TestCase):
             'allowed_axioms': ['propext', 'Classical.choice', 'Quot.sound'], 'projects': {}}))
         for name in ('lakefile.toml', 'lake-manifest.json', 'lean-toolchain'):
             (self.root / 'lean' / name).write_text('fixture\n')
+        (self.root / 'lean/lean-toolchain').write_text('leanprover/lean4:v4.19.0\n')
         for name in ('verify.py', 'lean_source.py'):
             (self.root / 'tools' / name).write_text('# fixture\n')
         self.archive = self.root / 'fixture.zip'
         with zipfile.ZipFile(self.archive, 'w') as bundle:
-            bundle.writestr('math_v7/lean/P196/Certificate/K7C001Final.lean',
-                'import P196.Dependency\nnamespace Certificate\n'
-                'theorem final : True := True.intro\n#print axioms final\nend Certificate\n')
+            bundle.writestr('math_v7/lean/P196/BatchPrefix4/K7C001Final.lean',
+                'import P196.Dependency\nnamespace Agent124.Batch.K7C001\n'
+                'theorem final : True := True.intro\n#print axioms final\nend Agent124.Batch.K7C001\n')
         self.patcher = patch.object(verify_archive, 'ROOT', self.root)
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
@@ -43,7 +47,7 @@ class ArchivePreparationTests(unittest.TestCase):
         self.assertEqual(manifest['archive_lean_members'], 1)
         self.assertEqual(manifest['active_dependency_modules'], 1)
         registry = json.loads((self.work / 'lean/registry.json').read_text())
-        self.assertEqual(registry['projects']['ArchiveMathV7K7C001']['endpoints'], ['Certificate.final'])
+        self.assertEqual(registry['projects']['ArchiveMathV7K7C001']['endpoints'], ['Agent124.Batch.K7C001.final'])
         self.assertEqual(verify_archive.validate_preparation(self.archive, self.work), manifest)
 
     def test_changed_staged_source_rejected(self):
@@ -72,7 +76,7 @@ class ArchivePreparationTests(unittest.TestCase):
     def test_changed_active_dependency_rejected(self):
         self.prepare()
         (self.root / 'lean/P196/Dependency.lean').write_text('changed\n')
-        with self.assertRaisesRegex(ValueError, 'active dependency changed'):
+        with self.assertRaisesRegex(ValueError, 'active dependency.*changed'):
             verify_archive.validate_preparation(self.archive, self.work)
 
     def test_changed_archive_rejected(self):
@@ -93,6 +97,192 @@ class ArchivePreparationTests(unittest.TestCase):
             bundle.writestr('math_v7/lean/../outside.lean', '')
         with self.assertRaisesRegex(ValueError, 'unsafe Lean archive member'):
             verify_archive.read_bundle(self.archive)
+
+
+    def add_package(self, package='K7C002'):
+        with zipfile.ZipFile(self.archive, 'a') as bundle:
+            bundle.writestr(f'math_v7/lean/P196/BatchPrefix4/{package}Final.lean',
+                f'import P196.Dependency\nnamespace Agent124.Batch.{package}\n'
+                'theorem final : True := True.intro\n#print axioms final\n'
+                f'end Agent124.Batch.{package}\n')
+
+    def good_report(self, spec):
+        m = spec['manifest']; modules = sorted(spec['bundle'][0]); projects = spec['registry']['projects']
+        count = sum(len(p['endpoints']) for p in projects.values())
+        return {'status': 'passed', 'mode': 'full', 'errors': [],
+            'source_modules_sha256': m['source_modules_sha256'], 'registry_sha256': m['registry_sha256'],
+            'toolchain': m['toolchain'], 'compiler_version': 'Lean (version 4.19.0, fixture)',
+            'allowed_axioms': sorted(verify_archive.ALLOWED_AXIOMS),
+            'requested_build_modules': modules, 'requested_audit_projects': sorted(projects),
+            'registered_projects': len(projects), 'registered_endpoint_entries': count,
+            'verification_script_sha256': m['verification_tools_sha256']['verify.py'],
+            'verification_support_sha256': {'lean_source.py': m['verification_tools_sha256']['lean_source.py']},
+            'phases': {'rules': {'status': 'passed', 'errors': []},
+                       'build': {'status': 'passed', 'returncode': 0, 'selected_module_count': len(modules)},
+                       'kernel_replay': {'status': 'passed', 'module_count': len(modules), 'incomplete_count': 0,
+                            'accepted_unchanged_count': 0, 'requested_replay_count': len(modules),
+                            'accepted_module_keys': {n: 'a' * 64 for n in modules}, 'errors': []},
+                       'axioms': {'status': 'passed', 'endpoint_entries_checked': count, 'errors': []}},
+            'endpoint_audits': {n: {'requested': p['endpoints'], 'observed_axioms': {e: [] for e in p['endpoints']}}
+                               for n, p in projects.items() if p['endpoints']}}
+
+    def write_receipt(self, package, directory=None, mutate_report=None, mutate_receipt=None):
+        spec = verify_archive.specification(self.archive, [package])
+        report = self.good_report(spec)
+        if mutate_report: mutate_report(report)
+        directory = directory or Path(self.temp.name) / 'receipts' / package
+        directory.mkdir(parents=True, exist_ok=True)
+        verify_archive.write_json(directory / 'verification.json', report)
+        receipt = {'schema': 2, 'mode': 'archive-package-verification', 'status': 'passed',
+            'selected_packages': [package], 'input_fingerprint': spec['manifest']['input_fingerprint'],
+            'archive_sha256': spec['manifest']['archive_sha256'], 'return_code': 0, 'validation_errors': [],
+            'verification_report_sha256': verify_archive.sha((directory / 'verification.json').read_bytes())}
+        if mutate_receipt: mutate_receipt(receipt)
+        verify_archive.write_json(directory / 'receipt.json', receipt)
+        return directory
+
+    def aggregate_receipts(self):
+        target = Path(self.temp.name) / 'aggregate.json'
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = verify_archive.aggregate(self.archive, Path(self.temp.name) / 'receipts', target)
+        return code, json.loads(target.read_text())
+
+    def test_selection_keeps_every_owned_file_and_exact_dependencies(self):
+        self.add_package()
+        with zipfile.ZipFile(self.archive, 'a') as bundle:
+            bundle.writestr('math_v7/lean/P196/BatchPrefix4/K7C001Detached.lean', 'theorem detached : True := True.intro\n')
+        manifest = verify_archive.prepare(self.archive, self.work, ['K7C001'])
+        self.assertEqual(manifest['archive_lean_members'], 2)
+        self.assertEqual(manifest['archive_total_lean_members'], 3)
+        self.assertEqual(manifest['active_dependency_modules'], 1)
+        self.assertEqual(manifest['selected_packages'], ['K7C001'])
+        self.assertTrue((self.work / 'lean/P196/BatchPrefix4/K7C001Detached.lean').exists())
+        self.assertFalse((self.work / 'lean/P196/BatchPrefix4/K7C002Final.lean').exists())
+
+    def test_unknown_package_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'unknown or empty'):
+            verify_archive.specification(self.archive, ['K8C999'])
+
+    def test_cross_package_import_rejected(self):
+        self.add_package()
+        with zipfile.ZipFile(self.archive, 'a') as bundle:
+            bundle.writestr('math_v7/lean/P196/BatchPrefix4/K7C001Cross.lean',
+                'import P196.BatchPrefix4.K7C002Final\n')
+        with self.assertRaisesRegex(ValueError, 'cross-package import'):
+            verify_archive.read_bundle(self.archive)
+
+    def test_unknown_external_import_rejected(self):
+        with zipfile.ZipFile(self.archive, 'a') as bundle:
+            bundle.writestr('math_v7/lean/P196/BatchPrefix4/K7C001External.lean', 'import Other.Library\n')
+        with self.assertRaisesRegex(ValueError, 'outside selected project or pinned toolchain'):
+            verify_archive.read_bundle(self.archive)
+
+    def test_endpoint_outside_package_namespace_rejected(self):
+        with zipfile.ZipFile(self.archive, 'w') as bundle:
+            bundle.writestr('math_v7/lean/P196/BatchPrefix4/K7C001Final.lean',
+                'namespace Agent124.Batch.K7C001\n#print axioms Other.final\nend Agent124.Batch.K7C001\n')
+        with self.assertRaisesRegex(ValueError, 'endpoint is missing'):
+            verify_archive.specification(self.archive)
+
+    def test_resume_rejects_tampered_registry_even_with_updated_local_hash(self):
+        manifest = self.prepare()
+        path = self.work / 'lean/registry.json'
+        registry = json.loads(path.read_text()); registry['projects']['ArchiveMathV7K7C001']['endpoints'] = []
+        verify_archive.write_json(path, registry)
+        manifest['staged_configuration_sha256']['lean/registry.json'] = verify_archive.sha(path.read_bytes())
+        verify_archive.write_json(self.work / 'archive-preparation.json', manifest)
+        with self.assertRaisesRegex(ValueError, 'exact selected package contracts'):
+            verify_archive.validate_preparation(self.archive, self.work)
+
+    def test_report_requires_full_mode_and_every_gate(self):
+        spec = verify_archive.specification(self.archive)
+        self.assertEqual(verify_archive.validate_report(self.good_report(spec), spec), [])
+        for mode in ('rules-only', 'changed'):
+            report = self.good_report(spec); report['mode'] = mode
+            self.assertTrue(verify_archive.validate_report(report, spec))
+
+    def test_empty_endpoint_dependency_project_needs_no_print_audit(self):
+        spec = verify_archive.specification(self.archive)
+        report = self.good_report(spec)
+        self.assertIn('ArchiveDependencies', report['requested_audit_projects'])
+        self.assertNotIn('ArchiveDependencies', report['endpoint_audits'])
+        self.assertEqual(verify_archive.validate_report(report, spec), [])
+        for phase in ('rules', 'build', 'kernel_replay', 'axioms'):
+            report = self.good_report(spec); report['phases'][phase]['status'] = 'not-run'
+            self.assertTrue(verify_archive.validate_report(report, spec))
+
+    def test_report_rejects_missing_source_build_or_replay_coverage(self):
+        spec = verify_archive.specification(self.archive)
+        mutations = [lambda r: r['source_modules_sha256'].pop('P196.Dependency'),
+                     lambda r: r['requested_build_modules'].pop(),
+                     lambda r: r['phases']['kernel_replay']['accepted_module_keys'].pop('P196.Dependency'),
+                     lambda r: r['phases']['kernel_replay'].update(incomplete_count=1)]
+        for mutate in mutations:
+            report = copy.deepcopy(self.good_report(spec)); mutate(report)
+            self.assertTrue(verify_archive.validate_report(report, spec))
+
+    def test_report_rejects_wrong_endpoints_and_mixed_allowed_forbidden_axioms(self):
+        spec = verify_archive.specification(self.archive)
+        key = 'ArchiveMathV7K7C001'; endpoint = 'Agent124.Batch.K7C001.final'
+        report = self.good_report(spec); report['endpoint_audits'][key]['observed_axioms'] = {}
+        self.assertTrue(verify_archive.validate_report(report, spec))
+        report = self.good_report(spec); report['endpoint_audits'][key]['observed_axioms'][endpoint] = ['propext', 'badAxiom']
+        self.assertTrue(verify_archive.validate_report(report, spec))
+
+    def test_report_rejects_changed_compiler_verifier_and_registry(self):
+        spec = verify_archive.specification(self.archive)
+        for key in ('compiler_version', 'verification_script_sha256', 'registry_sha256'):
+            report = self.good_report(spec); report[key] = 'changed'
+            self.assertTrue(verify_archive.validate_report(report, spec))
+
+    def test_aggregate_requires_every_package_and_exact_source_union(self):
+        self.add_package(); self.write_receipt('K7C001')
+        code, report = self.aggregate_receipts(); self.assertEqual(code, 1)
+        self.assertEqual(report['verified_archive_modules'], 1)
+        self.write_receipt('K7C002')
+        code, report = self.aggregate_receipts(); self.assertEqual(code, 0)
+        self.assertEqual(report['verified_archive_modules'], 2)
+        self.assertEqual(len(report['verified_source_modules_sha256']), 2)
+
+    def test_aggregate_rejects_duplicate_package_receipts(self):
+        self.write_receipt('K7C001')
+        self.write_receipt('K7C001', Path(self.temp.name) / 'receipts' / 'duplicate')
+        self.assertEqual(self.aggregate_receipts()[0], 1)
+
+    def test_aggregate_rejects_failed_process_with_old_successful_report(self):
+        self.write_receipt('K7C001', mutate_receipt=lambda r: r.update(return_code=1))
+        self.assertEqual(self.aggregate_receipts()[0], 1)
+
+    def test_aggregate_rejects_wrong_fingerprint_or_report_digest(self):
+        for key in ('input_fingerprint', 'verification_report_sha256'):
+            self.write_receipt('K7C001', mutate_receipt=lambda r: r.update({key: 'changed'}))
+            self.assertEqual(self.aggregate_receipts()[0], 1)
+
+    def test_aggregate_rechecks_report_even_with_matching_digest(self):
+        self.write_receipt('K7C001', mutate_report=lambda r: r.update(mode='rules-only'))
+        self.assertEqual(self.aggregate_receipts()[0], 1)
+
+    def test_new_invocation_discards_stale_success(self):
+        manifest = self.prepare(); report_path = self.work / 'verification.json'
+        verify_archive.write_json(report_path, self.good_report(verify_archive.specification(self.archive)))
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = verify_archive.run_verification(self.archive, verify_archive.read_bundle(self.archive), self.work,
+                manifest, report_path, self.work / 'receipt.json', 1, 1, 5)
+        self.assertEqual(code, 1)
+        self.assertFalse(report_path.exists())
+        self.assertEqual(json.loads((self.work / 'receipt.json').read_text())['status'], 'failed')
+
+    def test_wall_time_budget_records_failure(self):
+        manifest = self.prepare()
+        (self.work / 'tools/verify.py').write_text('import time\ntime.sleep(30)\n')
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = verify_archive.run_verification(self.archive, verify_archive.read_bundle(self.archive), self.work,
+                manifest, self.work / 'verification.json', self.work / 'receipt.json', 1, 1, .05)
+        self.assertEqual(code, 1)
+        receipt = json.loads((self.work / 'receipt.json').read_text())
+        self.assertEqual(receipt['return_code'], 124)
+        self.assertLess(receipt['resources']['elapsed_seconds'], 10)
+
 
 
 if __name__ == '__main__':

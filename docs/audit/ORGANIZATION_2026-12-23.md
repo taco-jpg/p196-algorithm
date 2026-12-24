@@ -73,6 +73,16 @@ records all 188 archive tags, with the snapshot's branch heads clearly dated.
 | [Local verification](lean_verification.json) | Local source checks passed; the attempted fresh build is explicitly incomplete after a storage limit. |
 | [Archived source audit](archived_source_rules.json) | Static checks of all 34,867 archived Lean modules and 16 active dependencies. |
 
+The integration was published as
+[`c63dd067a6698c343d3526dec378ae9a2616ccd0`](https://github.com/taco-jpg/p196-algorithm/commit/c63dd067a6698c343d3526dec378ae9a2616ccd0).
+Both jobs in its [publication CI run](https://github.com/taco-jpg/p196-algorithm/actions/runs/51504338393)
+passed. The organization job ran 33 regression tests, reproduced all 11 catalog
+outputs, and checked 6,328 live local links with zero errors. The Lean job scanned
+all 6,387 active sources and passed the existing U44 regression suite. Its
+changed-files scope contained zero changed Lean modules and zero changed registry
+projects, so that push run did not repeat the earlier full compilation or endpoint
+audit. Whole-active-tree evidence remains the separately linked full CI receipt.
+
 The full active-tree receipt covers all 6,387 active Lean modules. It accepts
 matching prior kernel records for unchanged modules and freshly replays changed
 modules. Neither that receipt nor this organizational audit claims a clean

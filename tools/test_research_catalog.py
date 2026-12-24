@@ -1,4 +1,5 @@
 """Regression tests for complete, non-destructive catalog generation."""
+import copy
 import gzip
 import hashlib
 import io
@@ -11,9 +12,56 @@ import warnings
 import zipfile
 
 import research_catalog as catalog
+import check_references
 
 
 class CatalogBoundaryTests(unittest.TestCase):
+    def test_status_groups_preserve_every_source_assessment_and_link(self):
+        sources = [
+            {'path': 'reports/Second.md', 'status': 'paper-without-lean-mapping',
+             'coverage_assessment': {'assessment': 'Second paper scope is unchanged.'},
+             'specific_remaining_obligations': ['The all-time bridge remains open.'],
+             'candidate_projects': ['Drafts.Agent100']},
+            {'path': 'reports/Future.md', 'status': 'future-review-status',
+             'coverage_assessment': {'assessment': 'Unrecognized status still needs review.'},
+             'candidate_projects': []},
+            {'path': 'calculation/Control.md', 'status': 'computation-without-lean-mapping',
+             'coverage_assessment': {'assessment': 'Finite control only.'},
+             'candidate_projects': []},
+            {'path': 'reports/First.md', 'status': 'paper-without-lean-mapping',
+             'coverage_assessment': {'assessment': 'First paper retains its conditional hypotheses.'},
+             'candidate_projects': ['Core']},
+        ]
+        original = copy.deepcopy(sources)
+        groups = catalog.group_backlog(sources)
+        self.assertEqual({g['status']: len(g['sources']) for g in groups},
+                         {'paper-without-lean-mapping': 2, 'computation-without-lean-mapping': 1,
+                          'future-review-status': 1})
+        flattened = [source for group in groups for source in group['sources']]
+        self.assertEqual(sorted(flattened, key=lambda s: s['path']), sorted(original, key=lambda s: s['path']))
+        overview, queue = catalog.render_backlog_queue(sources)
+        self.assertEqual((overview, queue), catalog.render_backlog_queue(list(reversed(sources))))
+        self.assertIn('**4 source documents**', overview)
+        self.assertIn('| **[Total](#source-queue)** | **4** |', overview)
+        self.assertIn('not distinct unproved theorems', overview)
+        for source in sources:
+            self.assertEqual(queue.count(catalog.link(source['path'])), 1)
+            self.assertIn(source['coverage_assessment']['assessment'], queue)
+            for name in source['candidate_projects']: self.assertIn(catalog.project_link(name), queue)
+        self.assertIn('The all-time bridge remains open.', queue)
+        self.assertIn('**Coverage status:** `future-review-status`', queue)
+        headings = check_references.heading_anchors(overview + '\n' + queue)
+        self.assertIn('source-queue', headings)
+        for _, target, _ in check_references.destinations(overview + '\n' + queue):
+            if target.startswith('#'): self.assertIn(target[1:], headings)
+        self.assertEqual(sources, original)
+
+    def test_duplicate_source_cannot_be_counted_under_two_statuses(self):
+        sources = [{'path': 'reports/Claim.md', 'status': 'paper-without-lean-mapping'},
+                   {'path': 'reports/Claim.md', 'status': 'computation-without-lean-mapping'}]
+        with self.assertRaisesRegex(ValueError, 'Duplicate source in formalization queue'):
+            catalog.group_backlog(sources)
+
     def test_deterministic_gzip_roundtrip(self):
         source = 'path,title\nproof.lean,π\n'
         data = catalog.deterministic_gzip(source)

@@ -86,3 +86,68 @@ The archive's old `grep` axiom recipe is not a reliable whitelist check: a line
 containing both an allowed and a forbidden axiom can be discarded as though it were
 safe. The new runner uses the normal verifier's parsed axiom lists and checks each
 axiom individually. The original ZIP remains available as a historical record.
+
+## Package CI and complete-coverage acceptance
+
+The separate [archive workflow](../../.github/workflows/verify-archives.yml) uses
+standard public Ubuntu runners. It is triggered by changes to the archive,
+verification tools, workflow, pinned configuration or the exact active dependency
+files, and can also be dispatched manually. Unrelated documentation or Lean research
+changes do not start the archive matrix.
+
+The pilot is `K8C010`: its 2,589 archived modules include the historically measured
+8.98 GB case. This tests a documented high-memory package before the remaining
+matrix work starts. Every job uses a 16 GiB per-process address-space limit, one
+Lean worker, one checker worker and one module per kernel-replay invocation.
+The pilot's compiled objects and accepted replay fingerprints are available to its
+matrix entry under the same immutable input cache prefix; it does not need to
+repeat successful heavy work when that cache is restored.
+
+The matrix covers all 31 packages with at most four simultaneous jobs. Every source
+assigned to a package is registered and built, including a source not imported by
+its final theorem. The runner rejects cross-package imports and checks the complete
+active dependency closure. Published final endpoints must be declared in that
+package's own namespace. Partitioning does not change theorem source or omit the
+ordinary full verifier's compilation, kernel replay or exact axiom checks.
+
+Plan the current input set without claiming verification:
+
+```bash
+python3 tools/verify_archive.py --plan-json /tmp/p196-archive-plan.json
+```
+
+Prepare and verify one complete package:
+
+```bash
+python3 tools/verify_archive.py --package K8C010 --work-dir /tmp/p196-k8c010 --prepare-only
+KERNEL_REPLAY_BATCH_SIZE=1 python3 tools/verify_archive.py --package K8C010 --work-dir /tmp/p196-k8c010 --resume --memory-gib 16 --threads 1 --timeout-seconds 19200
+```
+
+The input fingerprint includes the archive bytes, selected sources, active
+dependencies, registry, pinned toolchain/build files, verifier, lexical helper and
+archive controller. Only generated `.lake` progress is cached. A new attempt first
+removes its old verification report and writes an incomplete receipt; a failed
+process cannot reuse a prior successful receipt. Logs and reports are retained
+separately from caches, including failure and timeout outcomes. Receipts record
+elapsed time, maximum child resident memory and disk use; the resident-memory
+measurement is not an aggregate simultaneous-process peak.
+
+The final job rechecks each package's input fingerprint and complete report. It
+requires full mode, a successful process, every selected source/build target,
+every accepted kernel key and the exact endpoint/allowed-axiom sets. Missing,
+duplicate, changed-only, source-only, failed or incomplete shards fail aggregation.
+The union must match all 34,867 current archived source members, with their exact
+hashes. Reproduce aggregation after placing each package's `receipt.json` and
+`verification.json` together in separate subdirectories:
+
+```bash
+python3 tools/verify_archive.py --aggregate /tmp/p196-archive-receipts --report-json /tmp/p196-archive-complete.json
+```
+
+A prepared workflow or a started pilot is not a successful archive verification.
+Only a passing complete-coverage report upgrades this archive's current build
+status. The recorded source-only audit remains accurately labeled until such a
+receipt exists. The separate old-tag files documented as needing 20–40 GB are
+outside `math_v7.zip` and outside this workflow; this gate makes no claim to compile
+them. The repository-wide cache quota is shared with active builds, so cache
+availability is an optimization, not a condition for accepting unverified work.

@@ -9,6 +9,7 @@ limit is an explicit historical verification choice, not main-branch compliance.
 """
 import argparse
 import collections
+import datetime
 import hashlib
 import io
 import json
@@ -16,13 +17,16 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import time
 import zipfile
 
 from lean_source import banned_matches, imports, meta_matches, strip
 
 ROOT = Path(__file__).resolve().parent.parent
+ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 
 def sha(data):
@@ -53,6 +57,9 @@ def read_bundle(archive):
             match = re.match(r"(K[78]C\d{3})", rel.stem)
             if not match:
                 raise ValueError(f"cannot assign a certificate package to {entry.filename}")
+            directory = "BatchPrefix4" if match.group(1).startswith("K7") else "BatchPrefix4K8"
+            if rel.parts[1] != directory:
+                raise ValueError(f"unexpected package directory: {entry.filename}")
             mod = ".".join(rel.with_suffix("").parts)
             if mod in source:
                 raise ValueError(f"duplicate module name in archive: {mod}")
@@ -78,48 +85,109 @@ def read_bundle(archive):
         dependencies[mod] = data
         queue.extend(m for m in imports(data.decode("utf-8")) if m.startswith("P196."))
     source.update(dependencies)
+    owners = {m: package for package, modules in grouped.items() for m in modules}
+    for mod, data in source.items():
+        for dep in imports(data.decode("utf-8")):
+            if dep.split(".")[0] not in {"P196", "Init", "Std", "Lean"}:
+                raise ValueError(f"import outside selected project or pinned toolchain: {mod} -> {dep}")
+            if dep.startswith("P196.") and dep not in source:
+                raise ValueError(f"unresolved project import: {mod} -> {dep}")
+            if mod in owners and dep in owners and owners[mod] != owners[dep]:
+                raise ValueError(f"cross-package import prevents independent verification: {mod} -> {dep}")
     return source, grouped, dependencies, direct_dependencies, archived
 
 
-def prepare(archive, work):
-    if work.exists() and any(work.iterdir()):
-        raise ValueError("work directory is not empty; choose a fresh directory or use --resume")
-    source, grouped, dependencies, direct_dependencies, archived = read_bundle(archive)
-    for mod, data in source.items():
-        path = work / "lean" / (mod.replace(".", "/") + ".lean")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+def select_bundle(bundle, packages=None):
+    source, grouped, _, _, archived = bundle
+    known = {stem for _, stem in grouped}
+    chosen = known if packages is None else set(packages)
+    if not chosen or chosen - known:
+        raise ValueError(f"unknown or empty package selection: {sorted(chosen - known)}")
+    selected = {key: modules for key, modules in grouped.items() if key[1] in chosen}
+    selected_archived = {m for modules in selected.values() for m in modules}
+    needed, queue, direct = set(), list(selected_archived), set()
+    while queue:
+        module = queue.pop()
+        for dep in imports(source[module].decode("utf-8")):
+            if not dep.startswith("P196."):
+                continue
+            if dep in archived:
+                if dep not in selected_archived:
+                    raise ValueError(f"selected source imports another package: {module} -> {dep}")
+            else:
+                if module in selected_archived:
+                    direct.add(dep)
+                if dep not in needed:
+                    needed.add(dep); queue.append(dep)
+    dependencies = {m: source[m] for m in sorted(needed)}
+    return ({m: source[m] for m in selected_archived | needed}, selected, dependencies,
+            sorted(direct), selected_archived)
+
+
+def make_registry(bundle):
+    source, grouped, dependencies, direct_dependencies, _ = bundle
     original_registry = json.loads((ROOT / "lean/registry.json").read_text())
-    projects = {
-        "ArchiveDependencies": {
-            "id": "archived-math-v7-active-dependencies",
-            "title": "Exact active-source dependency closure of math_v7",
-            "scope": "Dependency code only; no new result is claimed by this staging entry.",
-            "roots": direct_dependencies,
-            "modules": sorted(dependencies),
-            "endpoints": [],
-        }
-    }
+    if set(original_registry["allowed_axioms"]) != ALLOWED_AXIOMS:
+        raise ValueError("active registry changes the fixed permitted axiom set")
+    projects = {"ArchiveDependencies": {
+        "id": "archived-math-v7-active-dependencies", "title": "Exact active-source dependency closure of math_v7",
+        "scope": "Dependency code only; no new result is claimed by this staging entry.",
+        "roots": direct_dependencies, "modules": sorted(dependencies), "endpoints": []}}
     for (directory, stem), modules in sorted(grouped.items()):
         final = f"P196.{directory}.{stem}Final"
         if final not in source:
             raise ValueError(f"certificate package has no Final module: {directory}/{stem}")
-        text = source[final].decode("utf-8")
-        namespace = re.search(r"^namespace\s+(\S+)", text, re.M)
-        endpoints = re.findall(r"^#print axioms\s+(\S+)", text, re.M)
-        if namespace is None or not endpoints:
-            raise ValueError(f"cannot recover the archive's published endpoint audits: {final}")
+        text = strip(source[final].decode("utf-8"))
+        namespace = "Agent124.Batch." + stem
+        if re.findall(r"^namespace\s+(\S+)", text, re.M) != [namespace]:
+            raise ValueError(f"unexpected published endpoint namespace: {final}")
+        declared = set(re.findall(r"^theorem\s+([A-Za-z_][\w']*)", text, re.M))
+        printed = re.findall(r"^#print axioms\s+(\S+)", text, re.M)
+        endpoints = [e.removeprefix(namespace + ".") for e in printed]
+        if not endpoints or len(set(endpoints)) != len(endpoints) or set(endpoints) - declared:
+            raise ValueError(f"endpoint is missing, duplicated or outside the selected Final: {final}")
         projects["ArchiveMathV7" + stem] = {
-            "id": "archive-math-v7-" + stem.lower(),
-            "title": "Archived prefix certificate " + stem,
+            "id": "archive-math-v7-" + stem.lower(), "title": "Archived prefix certificate " + stem,
             "scope": "The prefix exclusions in this archived package only; no decimal Lychrel witness is claimed.",
-            "roots": [final],
-            "modules": sorted(modules),
-            "endpoints": [namespace.group(1) + "." + e for e in endpoints],
-        }
+            "roots": [final], "modules": sorted(modules), "endpoints": [namespace + "." + e for e in endpoints]}
     registry = {k: original_registry[k] for k in ("schema", "toolchain", "allowed_axioms")}
     registry["projects"] = projects
-    write_json(work / "lean/registry.json", registry)
+    return registry
+
+
+def specification(archive, packages=None, bundle=None, archive_digest=None):
+    full = bundle or read_bundle(archive)
+    selected = select_bundle(full, packages)
+    source, grouped, dependencies, direct, archived = selected
+    registry = make_registry(selected)
+    inputs = {
+        "archive_sha256": archive_digest or sha(archive.read_bytes()),
+        "selected_packages": sorted(stem for _, stem in grouped),
+        "source_modules_sha256": {m: sha(b) for m, b in sorted(source.items())},
+        "registry_sha256": sha(json.dumps(registry, sort_keys=True).encode()),
+        "toolchain": (ROOT / "lean/lean-toolchain").read_text().strip(),
+        "configuration_sha256": {n: sha((ROOT / "lean" / n).read_bytes()) for n in ("lakefile.toml", "lake-manifest.json", "lean-toolchain")},
+        "verification_tools_sha256": {n: sha((ROOT / "tools" / n).read_bytes()) for n in ("verify.py", "lean_source.py")},
+        "archive_runner_sha256": sha(Path(__file__).read_bytes())}
+    manifest = {"schema": 2, **inputs,
+        "input_fingerprint": sha(json.dumps(inputs, sort_keys=True).encode()),
+        "archive_lean_members": len(archived), "archive_total_lean_members": len(full[4]),
+        "archive_packages": len(grouped), "active_dependency_modules": len(dependencies),
+        "direct_active_dependencies": direct, "active_dependency_sha256": {m: sha(b) for m, b in sorted(dependencies.items())},
+        "status": "prepared-only; no compilation or kernel verification claimed"}
+    return {"bundle": selected, "registry": registry, "manifest": manifest}
+
+
+def prepare(archive, work, packages=None, bundle=None):
+    if work.exists() and any(work.iterdir()):
+        raise ValueError("work directory is not empty; choose a fresh directory or use --resume")
+    spec = specification(archive, packages, bundle)
+    source = spec["bundle"][0]
+    for mod, data in source.items():
+        path = work / "lean" / (mod.replace(".", "/") + ".lean")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    write_json(work / "lean/registry.json", spec["registry"])
     for filename in ("lakefile.toml", "lake-manifest.json", "lean-toolchain"):
         shutil.copyfile(ROOT / "lean" / filename, work / "lean" / filename)
     (work / "tools").mkdir(exist_ok=True)
@@ -127,31 +195,24 @@ def prepare(archive, work):
         shutil.copyfile(ROOT / "tools" / filename, work / "tools" / filename)
     configuration = ["lean/registry.json", "lean/lakefile.toml", "lean/lake-manifest.json",
                      "lean/lean-toolchain", "tools/verify.py", "tools/lean_source.py"]
-    manifest = {
-        "schema": 1,
-        "archive": str(archive.relative_to(ROOT)) if archive.is_relative_to(ROOT) else archive.name,
-        "archive_sha256": sha(archive.read_bytes()),
-        "archive_lean_members": len(archived),
-        "archive_packages": len(grouped),
-        "active_dependency_modules": len(dependencies),
-        "direct_active_dependencies": direct_dependencies,
-        "toolchain": (work / "lean/lean-toolchain").read_text().strip(),
-        "source_modules_sha256": {m: sha(b) for m, b in sorted(source.items())},
-        "active_dependency_sha256": {m: sha(b) for m, b in sorted(dependencies.items())},
-        "staged_configuration_sha256": {name: sha((work / name).read_bytes()) for name in configuration},
-        "status": "prepared-only; no compilation or kernel verification claimed",
-    }
+    manifest = dict(spec["manifest"])
+    manifest["staged_configuration_sha256"] = {name: sha((work / name).read_bytes()) for name in configuration}
     write_json(work / "archive-preparation.json", manifest)
     return manifest
 
 
-def validate_preparation(archive, work):
+def validate_preparation(archive, work, packages=None, bundle=None):
     manifest = json.loads((work / "archive-preparation.json").read_text())
     if manifest["archive_sha256"] != sha(archive.read_bytes()):
         raise ValueError("archive changed since preparation; use a fresh work directory")
     if "staged_configuration_sha256" not in manifest:
         raise ValueError("preparation lacks configuration fingerprints; prepare a fresh work directory")
-    expected = manifest["source_modules_sha256"]
+    selected = manifest.get("selected_packages") if packages is None else packages
+    spec = specification(archive, selected, bundle)
+    for key, value in spec["manifest"].items():
+        if manifest.get(key) != value:
+            raise ValueError(f"active dependency, package or verification inputs changed: {key}")
+    expected = spec["manifest"]["source_modules_sha256"]
     actual = {".".join(p.relative_to(work / "lean").with_suffix("").parts)
               for p in (work / "lean/P196").rglob("*.lean")}
     if actual != expected.keys():
@@ -167,11 +228,20 @@ def validate_preparation(archive, work):
         path = ROOT / "lean" / (mod.replace(".", "/") + ".lean")
         if sha(path.read_bytes()) != digest:
             raise ValueError(f"active dependency changed: {mod}; use a fresh work directory")
+    actual_registry = json.loads((work / "lean/registry.json").read_text())
+    if actual_registry != spec["registry"]:
+        raise ValueError("staged registry differs from the exact selected package contracts")
+    for name, digest in spec["manifest"]["configuration_sha256"].items():
+        if sha((work / "lean" / name).read_bytes()) != digest:
+            raise ValueError(f"staged configuration differs from current input: {name}")
+    for name, digest in spec["manifest"]["verification_tools_sha256"].items():
+        if sha((work / "tools" / name).read_bytes()) != digest:
+            raise ValueError(f"staged verifier differs from current input: {name}")
     return manifest
 
 
-def source_audit(archive, report_path):
-    source, grouped, dependencies, direct, archived = read_bundle(archive)
+def source_audit(archive, report_path, packages=None, bundle=None):
+    source, grouped, dependencies, direct, archived = select_bundle(bundle or read_bundle(archive), packages)
     errors, seen, duplicate_groups = [], {}, []
     for index, (module, data) in enumerate(sorted(source.items()), 1):
         digest = sha(data)
@@ -216,53 +286,251 @@ def source_audit(archive, report_path):
     return 1 if report["status"] == "failed" else 0
 
 
+def validate_report(report, spec):
+    """Require a complete normal-verifier result for exactly the selected inputs."""
+    if not isinstance(report, dict):
+        return ["verification report is not an object"]
+    errors = []
+    manifest = spec["manifest"]
+    modules = sorted(spec["bundle"][0])
+    projects = spec["registry"]["projects"]
+    endpoint_count = sum(len(p["endpoints"]) for p in projects.values())
+    expected = {"status": "passed", "mode": "full", "errors": [],
+        "source_modules_sha256": manifest["source_modules_sha256"],
+        "registry_sha256": manifest["registry_sha256"], "toolchain": manifest["toolchain"],
+        "allowed_axioms": sorted(ALLOWED_AXIOMS), "requested_build_modules": modules,
+        "requested_audit_projects": sorted(projects), "registered_projects": len(projects),
+        "registered_endpoint_entries": endpoint_count,
+        "verification_script_sha256": manifest["verification_tools_sha256"]["verify.py"],
+        "verification_support_sha256": {"lean_source.py": manifest["verification_tools_sha256"]["lean_source.py"]}}
+    for key, value in expected.items():
+        if report.get(key) != value:
+            errors.append("verification report mismatch: " + key)
+    version = manifest["toolchain"].split(":")[-1].removeprefix("v")
+    if not str(report.get("compiler_version", "")).startswith("Lean (version " + version + ","):
+        errors.append("actual compiler version differs from pinned toolchain")
+    phases = report.get("phases", {})
+    if not isinstance(phases, dict):
+        return errors + ["malformed verification phases"]
+    for name in ("rules", "build", "kernel_replay", "axioms"):
+        phase = phases.get(name, {})
+        if not isinstance(phase, dict) or phase.get("status") != "passed" or phase.get("errors", []):
+            errors.append("phase did not completely pass: " + name)
+    build = phases.get("build", {})
+    replay = phases.get("kernel_replay", {})
+    axiom = phases.get("axioms", {})
+    if not all(isinstance(p, dict) for p in (build, replay, axiom)):
+        return errors + ["malformed verification phase details"]
+    if type(build.get("returncode")) is not int or build.get("returncode") != 0 or build.get("selected_module_count") != len(modules):
+        errors.append("build did not cover every selected module")
+    accepted = replay.get("accepted_module_keys", {})
+    if (not isinstance(accepted, dict) or set(accepted) != set(modules)
+            or any(not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v) for v in accepted.values())):
+        errors.append("kernel replay lacks exact accepted module coverage")
+    counts = [replay.get(k) for k in ("accepted_unchanged_count", "requested_replay_count")]
+    if (replay.get("module_count") != len(modules) or replay.get("incomplete_count") != 0
+            or any(type(v) is not int or v < 0 for v in counts) or sum(counts) != len(modules)):
+        errors.append("kernel replay accounting is incomplete")
+    if axiom.get("endpoint_entries_checked") != endpoint_count:
+        errors.append("axiom audit endpoint count differs")
+    audits = report.get("endpoint_audits", {})
+    if not isinstance(audits, dict):
+        return errors + ["malformed endpoint audit"]
+    audited_projects = {name: project for name, project in projects.items() if project["endpoints"]}
+    if set(audits) != set(audited_projects):
+        errors.append("axiom audit project set differs")
+    for name, project in audited_projects.items():
+        audit = audits.get(name, {})
+        if not isinstance(audit, dict):
+            errors.append("malformed project audit: " + name); continue
+        observed = audit.get("observed_axioms", {})
+        if not isinstance(observed, dict):
+            errors.append("malformed observed axioms: " + name); continue
+        if audit.get("requested") != project["endpoints"] or set(observed) != set(project["endpoints"]):
+            errors.append("exact endpoint set differs: " + name)
+        for endpoint, axioms in observed.items():
+            if not isinstance(axioms, list) or any(a not in ALLOWED_AXIOMS for a in axioms):
+                errors.append("forbidden or malformed axiom list: " + endpoint)
+    return errors
+
+
+def aggregate(archive, receipt_directory, report_path, bundle=None):
+    bundle = bundle or read_bundle(archive)
+    archive_digest = sha(archive.read_bytes())
+    packages = {stem for _, stem in bundle[1]}
+    errors, accepted, covered, fingerprints = [], {}, {}, {}
+    for path in sorted(receipt_directory.rglob("receipt.json")):
+        try:
+            receipt = json.loads(path.read_text())
+            selected = receipt.get("selected_packages", [])
+            if len(selected) != 1 or selected[0] not in packages:
+                raise ValueError("receipt must cover exactly one known package")
+            package = selected[0]
+            if package in accepted:
+                raise ValueError("duplicate package receipt: " + package)
+            accepted[package] = False
+            spec = specification(archive, [package], bundle, archive_digest)
+            if (receipt.get("mode") != "archive-package-verification" or receipt.get("status") != "passed"
+                    or type(receipt.get("return_code")) is not int or receipt.get("return_code") != 0
+                    or receipt.get("validation_errors") != []):
+                raise ValueError("package verifier process failed, is incomplete, or lacks a full result")
+            if (receipt.get("archive_sha256") != archive_digest
+                    or receipt.get("input_fingerprint") != spec["manifest"]["input_fingerprint"]):
+                raise ValueError("package input fingerprint differs")
+            data = path.with_name("verification.json").read_bytes()
+            if sha(data) != receipt.get("verification_report_sha256"):
+                raise ValueError("verification report digest differs")
+            failures = validate_report(json.loads(data), spec)
+            if failures:
+                raise ValueError("; ".join(failures))
+            accepted[package] = True
+            fingerprints[package] = spec["manifest"]["input_fingerprint"]
+            covered.update({m: spec["manifest"]["source_modules_sha256"][m] for m in spec["bundle"][4]})
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            errors.append(str(path.relative_to(receipt_directory)) + ": " + str(error))
+    missing = sorted(packages - {p for p, passed in accepted.items() if passed})
+    if missing:
+        errors.append("missing or unverified packages: " + ", ".join(missing))
+    expected = {m: sha(bundle[0][m]) for m in bundle[4]}
+    if covered != expected:
+        errors.append("verified source union does not equal every Lean member of the ZIP")
+    report = {"schema": 2, "mode": "archive-complete-coverage", "status": "failed" if errors else "passed",
+        "archive_sha256": archive_digest, "expected_packages": sorted(packages),
+        "verified_packages": sorted(p for p, passed in accepted.items() if passed),
+        "expected_archive_modules": len(expected), "verified_archive_modules": len(covered),
+        "verified_source_modules_sha256": dict(sorted(covered.items())),
+        "package_input_fingerprints": fingerprints,
+        "active_dependency_sha256": {m: sha(b) for m, b in sorted(bundle[2].items())},
+        "errors": errors,
+        "scope": "Full build, kernel coverage and published endpoint audits for all math_v7 packages; old Git-tag sources are outside this scope."}
+    write_json(report_path, report)
+    print(json.dumps({k: report[k] for k in ("status", "expected_archive_modules", "verified_archive_modules", "errors")}))
+    return 1 if errors else 0
+
+
+def run_verification(archive, bundle, work, manifest, report_path, receipt_path,
+                     memory_gib, threads, timeout_seconds=None):
+    import resource
+    spec = specification(archive, manifest["selected_packages"], bundle)
+    receipt = {"schema": 2, "mode": "archive-package-verification", "status": "incomplete",
+        "started_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "selected_packages": manifest["selected_packages"], "input_fingerprint": manifest["input_fingerprint"],
+        "archive_sha256": manifest["archive_sha256"], "return_code": None,
+        "verification_report_sha256": None, "validation_errors": []}
+    # A previous successful attempt must never survive a failed new invocation.
+    report_path.unlink(missing_ok=True)
+    write_json(receipt_path, receipt)
+    limit = int(memory_gib * 2**30)
+    def set_limit():
+        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+    env = dict(os.environ, LEAN_NUM_THREADS=str(threads), KERNEL_REPLAY_JOBS=str(threads))
+    start = time.monotonic()
+    free_before = shutil.disk_usage(work).free
+    proc = subprocess.Popen([sys.executable, str(work / "tools/verify.py"), "--report-json", str(report_path)],
+                            cwd=work, env=env, preexec_fn=set_limit, start_new_session=True)
+    try:
+        return_code = proc.wait(timeout=timeout_seconds)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGTERM)
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+        return_code = 124
+        receipt["validation_errors"].append("verification wall-time budget exceeded")
+    receipt["return_code"] = return_code
+    receipt["finished_at_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    stage_bytes = sum((Path(dp) / name).stat().st_size for dp, _, names in os.walk(work) for name in names)
+    receipt["resources"] = {
+        "elapsed_seconds": round(time.monotonic() - start, 3),
+        "maximum_child_rss_kib": int(rss / 1024 if sys.platform == "darwin" else rss),
+        "rss_scope": "getrusage maximum child RSS, not an aggregate simultaneous-process peak",
+        "stage_bytes": stage_bytes, "free_disk_before_bytes": free_before,
+        "free_disk_after_bytes": shutil.disk_usage(work).free,
+        "address_space_limit_gib_per_process": memory_gib, "lean_threads": threads,
+        "kernel_replay_jobs": threads, "kernel_replay_batch_size": env.get("KERNEL_REPLAY_BATCH_SIZE", "25"),
+        "timeout_seconds": timeout_seconds}
+    if return_code != 0:
+        receipt["validation_errors"].append(f"ordinary verifier returned {return_code}")
+    try:
+        data = report_path.read_bytes()
+        receipt["verification_report_sha256"] = sha(data)
+        receipt["validation_errors"].extend(validate_report(json.loads(data), spec))
+    except (OSError, ValueError, TypeError, AttributeError) as error:
+        receipt["validation_errors"].append("missing or malformed current report: " + str(error))
+    receipt["status"] = "failed" if receipt["validation_errors"] else "passed"
+    write_json(receipt_path, receipt)
+    print(json.dumps({"status": receipt["status"], "resources": receipt["resources"]}))
+    return 1 if receipt["validation_errors"] else 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=ROOT / "calculation/math_v7.zip")
-    parser.add_argument("--work-dir", type=Path, help="isolated directory outside this checkout")
-    parser.add_argument("--audit-only", action="store_true", help="check all source in memory; no extraction, build, or proof claim")
-    parser.add_argument("--prepare-only", action="store_true", help="inventory and stage all source; do not claim a build")
-    parser.add_argument("--resume", action="store_true", help="reuse an unchanged prepared tree and its build/replay cache")
-    parser.add_argument("--memory-gib", type=float, default=8, help="address-space limit inherited by each process (default 8)")
+    parser.add_argument("--package", action="append", help="complete package ID; repeat to select several; default all")
+    parser.add_argument("--work-dir", type=Path)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--audit-only", action="store_true")
+    modes.add_argument("--plan-json", type=Path, help="write complete deterministic package/input plan, without building")
+    modes.add_argument("--aggregate", type=Path, help="directory with a receipt.json/verification.json pair per package")
+    parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--memory-gib", type=float, default=8)
     parser.add_argument("--threads", type=int, default=1)
-    parser.add_argument("--report-json", type=Path, help="defaults to WORK_DIR/verification.json")
+    parser.add_argument("--timeout-seconds", type=float)
+    parser.add_argument("--report-json", type=Path)
+    parser.add_argument("--receipt-json", type=Path)
     args = parser.parse_args()
+    if args.memory_gib <= 0 or args.threads < 1 or (args.timeout_seconds is not None and args.timeout_seconds <= 0):
+        parser.error("memory, thread and time limits must be positive")
     archive = args.archive.resolve()
-    if args.audit_only:
-        if args.prepare_only or args.resume:
-            parser.error("--audit-only is separate from preparation and resuming a build")
-        return source_audit(archive, args.report_json.resolve() if args.report_json else None)
-    if args.work_dir is None:
-        parser.error("--work-dir is required unless --audit-only is used")
-    work = args.work_dir.resolve()
-    if work == ROOT or work.is_relative_to(ROOT):
-        parser.error("work directory must be outside the repository; archived source must not be added to active lean/P196")
-    if args.memory_gib <= 0 or args.threads < 1:
-        parser.error("memory and thread limits must be positive")
     try:
-        if args.resume:
-            manifest = validate_preparation(archive, work)
-        else:
-            manifest = prepare(archive, work)
-    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:
+        bundle = read_bundle(archive)
+        if args.plan_json:
+            if args.package or args.prepare_only or args.resume or args.work_dir:
+                parser.error("a complete plan is separate from staging and package selection")
+            digest = sha(archive.read_bytes())
+            packages = sorted(stem for _, stem in bundle[1])
+            inputs = {}
+            for package in packages:
+                spec = specification(archive, [package], bundle, digest)
+                inputs[package] = {k: spec["manifest"][k] for k in
+                                  ("input_fingerprint", "archive_lean_members", "active_dependency_modules")}
+            plan = {"schema": 2, "mode": "plan-only", "packages": packages,
+                    "archive_sha256": digest, "archive_lean_members": len(bundle[4]),
+                    "package_inputs": inputs, "proof_verification": "not-run"}
+            write_json(args.plan_json.resolve(), plan)
+            print(json.dumps({"packages": len(packages), "archive_modules": len(bundle[4])}))
+            return 0
+        if args.aggregate:
+            if args.package or args.prepare_only or args.resume or args.work_dir or not args.report_json:
+                parser.error("aggregation requires --report-json and covers every package without staging")
+            return aggregate(archive, args.aggregate.resolve(), args.report_json.resolve(), bundle)
+        specification(archive, args.package, bundle)
+        if args.audit_only:
+            if args.prepare_only or args.resume:
+                parser.error("--audit-only is separate from preparation and resuming")
+            return source_audit(archive, args.report_json.resolve() if args.report_json else None, args.package, bundle)
+        if args.work_dir is None:
+            parser.error("--work-dir is required for preparation or verification")
+        work = args.work_dir.resolve()
+        if work == ROOT or work.is_relative_to(ROOT):
+            parser.error("work directory must be outside the repository")
+        manifest = (validate_preparation(archive, work, args.package, bundle) if args.resume
+                    else prepare(archive, work, args.package, bundle))
+        print(f"Staged {manifest['archive_lean_members']} archived modules in {manifest['archive_packages']} packages, "
+              f"with {manifest['active_dependency_modules']} active dependencies.", flush=True)
+        if args.prepare_only:
+            print("Preparation only: no compilation, kernel replay or axiom audit claimed.")
+            return 0
+        return run_verification(archive, bundle, work, manifest,
+            (args.report_json or work / "verification.json").resolve(),
+            (args.receipt_json or work / "receipt.json").resolve(),
+            args.memory_gib, args.threads, args.timeout_seconds)
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile) as error:
         parser.error(str(error))
-    print(f"Staged {manifest['archive_lean_members']} archived Lean modules in {manifest['archive_packages']} packages, "
-          f"with {manifest['active_dependency_modules']} exact active dependencies.", flush=True)
-    if args.prepare_only:
-        print("Preparation only: no compilation, kernel replay, or axiom audit has been claimed.")
-        return 0
-    try:
-        import resource
-    except ImportError:
-        parser.error("this resource-limited runner requires a POSIX platform")
-    limit = int(args.memory_gib * 2**30)
-    def set_limit():
-        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
-    env = dict(os.environ, LEAN_NUM_THREADS=str(args.threads), KERNEL_REPLAY_JOBS=str(args.threads))
-    report = (args.report_json or work / "verification.json").resolve()
-    result = subprocess.run([sys.executable, str(work / "tools/verify.py"), "--report-json", str(report)],
-                            cwd=work, env=env, preexec_fn=set_limit)
-    return result.returncode
 
 
 if __name__ == "__main__":

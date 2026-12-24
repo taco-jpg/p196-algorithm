@@ -61,6 +61,8 @@ The compressed CSV can be read directly with Python:
 
 ```python
 import csv, gzip
+# AllRows modules can have import lists larger than Python's default CSV field limit.
+csv.field_size_limit(16 * 1024 * 1024)
 with gzip.open("docs/catalog/archives.csv.gz", "rt", newline="") as stream:
     for member in csv.DictReader(stream):
         pass  # member["member_id"] identifies an occurrence without extracting it

@@ -90,6 +90,13 @@ for _k, _v in load_fragments(lambda n: open(n, encoding="utf-8").read(), _names)
 
 CHANGED = "--changed" in sys.argv
 RULES_ONLY = "--rules-only" in sys.argv
+try:
+    batch_size = int(os.environ.get("KERNEL_REPLAY_BATCH_SIZE", "25"))
+    if batch_size <= 0: raise ValueError()
+except ValueError:
+    fail.append("KERNEL_REPLAY_BATCH_SIZE must be a positive integer")
+    REPORT["status"] = "failed"
+    sys.exit("KERNEL_REPLAY_BATCH_SIZE must be a positive integer")
 if CHANGED and RULES_ONLY:
     sys.exit("--changed and --rules-only are separate verification modes")
 BASE = None
@@ -321,9 +328,9 @@ if todo_mods:
             if budget and time.time() - t0 > budget: return mods, None, "skipped: time budget used up"
             out = subprocess.run(cmd + mods, cwd=LEAN, env=env or None, capture_output=True, text=True)
             return mods, out.returncode, (out.stdout + out.stderr).strip()
-        chunks = [todo_mods[i:i + 25] for i in range(0, len(todo_mods), 25)]
+        chunks = [todo_mods[i:i + batch_size] for i in range(0, len(todo_mods), batch_size)]
         bad_chunks, done, last = [], 0, 0.0
-        print(f"[kernel replay] {len(chunks)} chunk(s) of up to 25 modules, {jobs} at a time"
+        print(f"[kernel replay] {len(chunks)} chunk(s) of up to {batch_size} modules, {jobs} at a time"
               + (f", budget {budget / 60:g} min" if budget else ""), flush=True)
         with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
             for fut in concurrent.futures.as_completed([ex.submit(replay, c) for c in chunks]):
@@ -353,6 +360,7 @@ if todo_mods:
 REPORT["phases"]["kernel_replay"] = {
     "status": "failed" if len(fail) > _replay_fail_before else "passed",
     "module_count": len(check_mods),
+    "batch_size": batch_size,
     "accepted_unchanged_count": len(check_mods) - len(todo_mods),
     "requested_replay_count": len(todo_mods),
     "incomplete_count": replay_incomplete,

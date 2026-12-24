@@ -1,0 +1,139 @@
+name: verify archived Lean
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/verify-archives.yml
+      - .github/actions/verify-archive/action.yml
+      - calculation/math_v7.zip
+      - tools/verify_archive.py
+      - tools/verify.py
+      - tools/lean_source.py
+      - lean/lakefile.toml
+      - lean/lake-manifest.json
+      - lean/lean-toolchain
+      - lean/registry.json
+      - lean/P196/Agent104P620Witness/ActualPrefix.lean
+      - lean/P196/Agent104P620Witness/Agent124PrefixK.lean
+      - lean/P196/Agent104P620Witness/FastInverse.lean
+      - lean/P196/Agent104P620Witness/FastRowsBase.lean
+      - lean/P196/Agent104P620Witness/LongRowsBase.lean
+      - lean/P196/Agent104P620Witness/PalindromeBridge.lean
+      - lean/P196/Agent104P620Witness/PrefixCertificate.lean
+      - lean/P196/Agent104P620Witness/PrefixInverse.lean
+      - lean/P196/Agent104P620Witness/ShortBoundary.lean
+      - lean/P196/Agent117P2641/Agent124CodeCert.lean
+      - lean/P196/Agent117P2641/Agent124FastPred.lean
+      - lean/P196/Agent117P2641/Agent124LeadOne.lean
+      - lean/P196/Agent117P2641/Agent124PrefixL.lean
+      - lean/P196/Agent117P2641/Agent124PrefixR.lean
+      - lean/P196/Agent117P2641/Agent124ShortSplit.lean
+      - lean/P196/Foundations/LychrelDigitSums.lean
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: archive-verification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Inventory exact archive packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      packages: ${{ steps.plan.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate immutable package plan
+        id: plan
+        shell: bash
+        run: |
+          python3 tools/verify_archive.py --plan-json "$RUNNER_TEMP/archive-plan.json"
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          plan = json.loads((Path(os.environ["RUNNER_TEMP"]) / "archive-plan.json").read_text())
+          packages = plan["packages"]
+          if not packages or len(set(packages)) != len(packages):
+              raise SystemExit("Archive package plan is empty or contains duplicates")
+          if any(re.fullmatch(r"K[78]C[0-9]{3}", p) is None for p in packages):
+              raise SystemExit("Unexpected package identifier")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("packages=" + json.dumps(packages, separators=(",", ":")), file=output)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-plan
+          path: ${{ runner.temp }}/archive-plan.json
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 14
+
+  pilot:
+    name: Pilot high-memory package K8C010
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/verify-archive
+        timeout-minutes: 350
+        with:
+          package: K8C010
+          artifact-name: archive-pilot-K8C010
+
+  packages:
+    name: Verify ${{ matrix.package }}
+    needs: [plan, pilot]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        package: ${{ fromJSON(needs.plan.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/verify-archive
+        timeout-minutes: 350
+        with:
+          package: ${{ matrix.package }}
+          artifact-name: archive-package-${{ matrix.package }}
+
+  aggregate:
+    name: Require complete archive verification
+    if: always()
+    needs: [plan, pilot, packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare receipt directory
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/archive-receipts"
+      - name: Download all package receipts
+        if: ${{ needs.packages.result != 'skipped' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: archive-package-*
+          path: ${{ runner.temp }}/archive-receipts
+          merge-multiple: false
+      - name: Check full build, kernel, axiom and source coverage
+        if: always()
+        shell: bash
+        run: |
+          python3 tools/verify_archive.py --aggregate "$RUNNER_TEMP/archive-receipts" --report-json "$RUNNER_TEMP/archive-aggregate.json"
+      - name: Preserve aggregate result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-aggregate
+          path: ${{ runner.temp }}/archive-aggregate.json
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 14

@@ -42,6 +42,20 @@ FILE_FIELDS = ['path', 'kind', 'entry_type', 'bytes', 'sha256', 'registered_proj
 ARCHIVE_FIELDS = ['archive', 'archive_sha256', 'container', 'member', 'occurrence', 'member_id',
                   'entry_type', 'bytes', 'sha256', 'kind', 'link_target', 'imports',
                   'identical_active_files', 'verification']
+BACKLOG_STATUS_TITLES = {
+    'paper-without-lean-mapping': 'Paper proofs without a Lean mapping',
+    'unformalized-or-unmatched': 'Claims left unmatched or open by statement audits',
+    'documented-formalized-subset': 'Documented formalized subsets',
+    'registered-result-with-separate-claims': 'Registered results with additional claims',
+    'registered-draft-with-separate-claims': 'Registered drafts with additional claims',
+    'linked-lean-coverage-needs-review': 'Sources with Lean links that still need review',
+    'computation-without-lean-mapping': 'Computations without a Lean mapping',
+    'open-problems': 'Open problems',
+    'open-or-mixed-research': 'Open or mixed research',
+    'corrected-source-do-not-formalize-original': 'Corrected or refuted original claims',
+    'unclassified-research-needs-review': 'Sources needing an initial review of their claims',
+    'source-cross-reference': 'Cross-reference notes',
+}
 
 def git(*args):
     return subprocess.check_output(['git', '-C', str(ROOT), *args])
@@ -97,6 +111,51 @@ def csv_text(rows, fields):
     writer = csv.DictWriter(output, fieldnames=fields, lineterminator='\n')
     writer.writeheader(); writer.writerows(rows)
     return output.getvalue()
+
+def group_backlog(backlog):
+    """Partition existing source statuses without changing any classification."""
+    grouped, seen = collections.defaultdict(list), set()
+    for source in backlog:
+        if source['path'] in seen:
+            raise ValueError(f'Duplicate source in formalization queue: {source["path"]}')
+        seen.add(source['path'])
+        grouped[source['status']].append(source)
+    order = {status: index for index, status in enumerate(BACKLOG_STATUS_TITLES)}
+    sections, anchors = [], set()
+    for status in sorted(grouped, key=lambda value: (order.get(value, len(order)), value)):
+        section_anchor = 'coverage-' + anchor(status)
+        if section_anchor in anchors or section_anchor == 'coverage-':
+            raise ValueError(f'Ambiguous formalization queue status anchor: {status}')
+        anchors.add(section_anchor)
+        sections.append({'status': status,
+                         'title': BACKLOG_STATUS_TITLES.get(status, 'Other review status: ' + status),
+                         'anchor': section_anchor,
+                         'sources': sorted(grouped[status], key=lambda source: source['path'])})
+    return sections
+
+def render_backlog_queue(backlog):
+    """Return the compact navigation and the complete, lossless source queue."""
+    sections = group_backlog(backlog)
+    overview = ['## Queue overview\n',
+                f'Each of the **{len(backlog):,} source documents** appears in exactly one section below. '
+                'These counts describe documents, not distinct unproved theorems or individual remaining obligations. '
+                'A source can contain several claims with different evidence; its assessment retains those distinctions.\n',
+                '| Review area | Source documents |\n| --- | ---: |']
+    queue = ['## Source queue\n']
+    for section in sections:
+        overview.append(f'| [{escape(section["title"])}](#{section["anchor"]}) | {len(section["sources"]):,} |')
+        queue.extend([f'<a id="{section["anchor"]}"></a>\n',
+                      f'### {section["title"]}\n',
+                      f'**Coverage status:** `{section["status"]}`. **Source documents:** {len(section["sources"]):,}.\n',
+                      '| Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |\n'
+                      '| --- | --- | --- | --- |'])
+        for source in section['sources']:
+            assessment = source_coverage.coverage_summary(source)
+            candidates = ', '.join(project_link(name) for name in source['candidate_projects']) or 'No registered counterpart located'
+            queue.append(f'| {link(source["path"])} | {source["status"]} | {escape(assessment)} | {candidates} |')
+        queue.extend(['', '[Back to queue overview](#queue-overview)\n'])
+    overview.extend([f'| **[Total](#source-queue)** | **{len(backlog):,}** |', ''])
+    return '\n'.join(overview), '\n'.join(queue)
 
 def deterministic_gzip(text):
     """Keep compressed catalogs reproducible across Python/zlib platforms."""
@@ -364,19 +423,16 @@ def render():
         (draft_lines if p['draft'] else lines).extend(section)
     outputs['docs/RESEARCH_INDEX.md'] = '\n'.join(lines)
     outputs['docs/DRAFT_INDEX.md'] = '\n'.join(draft_lines)
+    backlog_overview, backlog_queue = render_backlog_queue(backlog)
     lines = [header, '# Formalization backlog and coverage review\n',
              '[Current state](CURRENT_STATE.md) · [Registered results](RESEARCH_INDEX.md) · [All source records](catalog/sources.json)\n',
              'Centralized queue for unformalized claims, partial formalizations, computations, conjectures, failed approaches and sources whose exact coverage needs review. **A source in this list is not necessarily an unproved theorem.** Multiple documents can describe one result.\n',
              'The existing [statement-level paper audit](../reports/PaperProofCoverage.md), [legacy audit](../reports/PaperProofLegacyAudit.md), [recent audit](../reports/PaperProofRecentAudit.md), and [automaton audit](../reports/PaperProofAutomatonAudit.md) remain the detailed comparisons. Their assessment text is reused here. Candidate Lean groups are navigation aids; a textual mention is not semantic coverage.\n',
              f'**Coverage:** {len(sources):,} text research/guide documents classified; {len(backlog):,} source records in the review queue. Frozen archives contain {summary["archive_lean_members"]:,} Lean members outside the active build; see [archive contents](ARCHIVE_CONTENTS.md). Earlier excluded drafts remain in [ARCHIVE.md](../ARCHIVE.md).\n',
+             backlog_overview,
              '## Status meanings\n',
              '| Status | Meaning |\n| --- | --- |\n| unformalized-or-unmatched | Statement audit leaves the source unmatched/open. |\n| documented-formalized-subset | Audit identifies covered subsets; its assessment preserves remaining claims. |\n| registered-result-with-separate-claims | Exact registered endpoints exist, but the note also discusses computed, open or other remaining claims. |\n| source-cross-reference | Status/citation note; track its underlying sources rather than inventing another theorem. |\n| linked-lean-coverage-needs-review | Lean project mentioned; whole-source coverage not established. |\n| paper-without-lean-mapping | Paper proof with no registered counterpart located. |\n| computation-without-lean-mapping | Computation with no registered Lean correspondence located. |\n| open-or-mixed-research / open-problems | Open claims or mixed-status research. |\n| unclassified-research-needs-review | Preserved research needing claim-level classification. |\n| corrected-source-do-not-formalize-original | The original claim was corrected or refuted; formalize the corrected statement and preserve the failure evidence. |\n',
-             '## Source queue\n',
-             '| Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |\n| --- | --- | --- | --- |']
-    for s in backlog:
-        assessment = source_coverage.coverage_summary(s)
-        candidates = ', '.join(project_link(n) for n in s['candidate_projects']) or 'No registered counterpart located'
-        lines.append(f'| {link(s["path"])} | {s["status"]} | {escape(assessment)} | {candidates} |')
+             backlog_queue]
     outputs['docs/FORMALIZATION_BACKLOG.md'] = '\n'.join(lines) + '\n'
     outputs = render_file_indexes(outputs, header, summary, archives, duplicates)
     for path in outputs:
@@ -411,7 +467,7 @@ def render_file_indexes(outputs, header, summary, archives, duplicates):
               '```bash\nmkdir -p /tmp/p196-offline\npython3 -m zipfile -e calculation/math_v7.zip /tmp/p196-offline\n```\n',
               'Consult [current verification evidence](VERIFICATION.md) and the [isolated archive verifier](../tools/verify_archive.py) before any build. A historical grep of axiom output does not replace the active verifier\'s explicit endpoint whitelist and kernel replay. Archived imports are recorded for dependency recovery; their presence does not assert that a historical package compiles against the current project.\n',
               'The compressed CSV can be read directly with Python:\n',
-              '```python\nimport csv, gzip\nwith gzip.open("docs/catalog/archives.csv.gz", "rt", newline="") as stream:\n    for member in csv.DictReader(stream):\n        pass  # member["member_id"] identifies an occurrence without extracting it\n```\n']
+              '```python\nimport csv, gzip\n# AllRows modules can have import lists larger than Python\'s default CSV field limit.\ncsv.field_size_limit(16 * 1024 * 1024)\nwith gzip.open("docs/catalog/archives.csv.gz", "rt", newline="") as stream:\n    for member in csv.DictReader(stream):\n        pass  # member["member_id"] identifies an occurrence without extracting it\n```\n']
     outputs['docs/ARCHIVE_CONTENTS.md'] = '\n'.join(lines) + '\n'
     return outputs
 
