@@ -42,7 +42,7 @@ The runner has no native-state importer. Its existing-receipt guard rejects a fr
 
 Proof gzip replacement precedes receipt replacement. Each file replacement is atomic, but the pair is not one atomic transaction. A crash between them can leave a newer proof beside an older receipt. Hash matching identifies a coherent pair; a saved raw byte length/hash can identify an earlier prefix inside a newer file. No such recovery mutation was performed here. The observed batch12 pair already matched exactly.
 
-The owner is publishing the exact input 和 latest proof bundles. This review does not yet certify a remote proof-archive locator; local `/tmp` files alone are insufficient for recovery in a different execution environment.
+The exact input 和 all four proof parts are now remotely committed at [06d4cba1](https://github.com/taco-jpg/p196-algorithm/tree/06d4cba1bd13d032cd013ca16c4a0a163698397e/research/checkpoints/4363-w20-t240/receipts). Independent Git-tree/content binding matched every part, full gzip, 和 the static input ZIP. The ZIP's19 source/input members, fixture, 和 embedded manifest also matched. `REMOTE_RECOVERY_AVAILABILITY.json` records the complete binding; the supplied `restore-native-proof.py` reassembles checked transport bytes without claiming DRUP validation. This preserves the actual artifacts across environments; it does not restore native state.
 
 ## Existing propagation API intake
 
