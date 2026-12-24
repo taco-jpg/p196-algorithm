@@ -95,7 +95,7 @@ plus the reverse-normalized last digit (the high inlet is one). The next odd
 right-border guard forces low exit zero. This excludes last coefficient18,
 without selecting the incoming low carry. -/
 theorem even_cut_last_ne_eighteen (b c d : Nat)
-    (hb : b ≤ 18) (hc : c ≤ 1) (hd : d ≤ 1)
+    (_hb : b ≤ 18) (hc : c ≤ 1) (hd : d ≤ 1)
     (h : carry (carry b c + digit b 1) d = 0) :
     b ≠ 18 ∧ carry b c + digit b 1 ≤ 9 := by
   unfold carry digit at *
