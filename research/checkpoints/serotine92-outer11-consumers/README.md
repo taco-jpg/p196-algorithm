@@ -1,6 +1,6 @@
 # Offline outer-eleven consumer proof packet
 
-Status: exact sources frozen; this candidate has not executed native verification. This is an excluded offline proof packet. It adds no active Lean source, registry entry, Lake configuration, or verifier change. Active-tree integration belongs to the normal canonical installation process.
+Status: both new modules passed strict compilation, official same-object replay, and all four expanded imported type/axiom audits in original run51671452619; the [actual native acceptance](evidence/run-51671452619-1/acceptance.json) is retained unchanged. This is an excluded offline proof packet. It adds no active Lean source, registry entry, Lake configuration, or verifier change. Active-tree integration belongs to the normal canonical installation process.
 
 ## Exact mathematical scope
 
@@ -12,7 +12,7 @@ The original researcher77 [Trace36 source](OuterElevenTrace36.lean.txt) retains 
 
 ## Verification protocol
 
-The [finite workflow](../../../.github/workflows/research-r92-outer11-consumers.yml) first authenticates accepted dependencies. The [3850813c evidence](https://github.com/taco-jpg/p196-algorithm/commit/3850813c9f393e121e4e33215ca5d97a58c1a74d) supplies six required Lake imports; all 217 original payload records are authenticated. The unused Consequence object is excluded from native intake. The [d73dd02c carrier](https://github.com/taco-jpg/p196-algorithm/commit/d73dd02ccedee7929d450b3683e6ece5d17a0a2b) supplies three accepted researcher91 source/object pairs 和 their original fifteen-endpoint acceptance records; all 99 payload records are authenticated. Those direct Lean builds did not produce Lake companion files.
+The [original finite workflow](https://github.com/taco-jpg/p196-algorithm/blob/62fea42a11bd587f3a4785596cad53393dfbf147/.github/workflows/research-r92-outer11-consumers.yml) first authenticates accepted dependencies. The [3850813c evidence](https://github.com/taco-jpg/p196-algorithm/commit/3850813c9f393e121e4e33215ca5d97a58c1a74d) supplies six required Lake imports; all 217 original payload records are authenticated. The unused Consequence object is excluded from native intake. The [d73dd02c carrier](https://github.com/taco-jpg/p196-algorithm/commit/d73dd02ccedee7929d450b3683e6ece5d17a0a2b) supplies three accepted researcher91 source/object pairs 和 their original fifteen-endpoint acceptance records; all 99 payload records are authenticated. Those direct Lean builds did not produce Lake companion files.
 
 The controller therefore uses an explicit offline native route. Each new source receives one strict Lean 4.19.0 build with warnings as errors, one official same-object kernel replay, 和 its original imported type/axiom audit. Only the two new modules execute; accepted dependency proofs are reused unchanged. A target failure is retained while the independent other consumer continues. Acceptance requires both builds, both fresh replays, 和 all four imported signatures/axiom audits.
 

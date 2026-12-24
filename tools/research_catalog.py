@@ -272,6 +272,40 @@ def load_registry():
             origins[name] = path.relative_to(ROOT).as_posix()
     return projects, origins
 
+# One unchanged original publication is retained as offline evidence. Its
+# historical Lean sources and audits are inventoried, never installed as modules.
+R91_OFFLINE_MANIFEST = "research/checkpoints/serotine92-outer11-consumers/evidence/run-51671452619-1/accepted91-publication-manifest.json"
+R91_OFFLINE_MANIFEST_SHA256 = "c97cd667bcf9bd739fe6f591879e19982a71a0ebedaf611aa48c8452bb4c2686"
+
+def historical_r91_lean_evidence(paths):
+    directory = str(Path(R91_OFFLINE_MANIFEST).parent) + "/"
+    if R91_OFFLINE_MANIFEST not in paths:
+        if any(p.startswith(directory) and p.endswith(".lean") for p in paths):
+            raise ValueError("Retained R91 Lean evidence has no exact original publication manifest")
+        return set()
+    raw = (ROOT / R91_OFFLINE_MANIFEST).read_bytes()
+    if len(raw) != 30935 or hashlib.sha256(raw).hexdigest() != R91_OFFLINE_MANIFEST_SHA256:
+        raise ValueError("Retained R91 publication manifest identity differs")
+    publication = json.loads(raw)
+    if publication.get("schema") != "p196-r91-outer-one-support-publication-v1" or len(publication.get("files", {})) != 99:
+        raise ValueError("Retained R91 publication schema differs")
+    rows = {name: row for name, row in publication["files"].items() if name.endswith(".lean")}
+    if len(rows) != 11:
+        raise ValueError("Retained R91 historical Lean member set differs")
+    historical = set()
+    for name, expected in rows.items():
+        if Path(name).is_absolute() or ".." in Path(name).parts or "\\" in name or Path(name).as_posix() != name:
+            raise ValueError("Unsafe retained R91 member path")
+        path = directory + name
+        source = ROOT / path
+        if path not in paths or not source.is_file() or source.is_symlink():
+            raise ValueError("Missing retained R91 historical Lean member: " + path)
+        data = source.read_bytes()
+        if len(data) != expected["bytes"] or hashlib.sha256(data).hexdigest() != expected["sha256"]:
+            raise ValueError("Changed retained R91 historical Lean member: " + path)
+        historical.add(path)
+    return historical
+
 def kind(path):
     p = Path(path)
     if path in GENERATED: return 'generated-index'
@@ -675,6 +709,7 @@ def context_documents(path, source_paths, index=None):
 def file_evidence_status(path, row, source_paths, aliases):
     if path in GENERATED: return 'generated-navigation'
     if path in aliases: return 'compatibility-alias-to-canonical-source'
+    if row.get('kind') == 'historical-lean-evidence': return 'historical-lean-evidence-outside-active-build'
     if path.endswith('.lean'): return 'registered-lean-source'
     if path.startswith('lean/registry'): return 'registered-statement-contract'
     if path in source_paths: return 'source-status-in-sources-json'
@@ -887,7 +922,8 @@ def inventory():
         for endpoint, module in entry.get('endpoint_modules', {}).items():
             if endpoint not in entry['endpoints'] or module not in entry['modules']:
                 raise ValueError(f'{name}: invalid endpoint-module assignment: {endpoint} -> {module}')
-    active = {p for p in paths if p.endswith('.lean')}
+    historical_lean = historical_r91_lean_evidence(paths)
+    active = {p for p in paths if p.endswith('.lean')} - historical_lean
     registered = {module_path(m) for m in owners}
     if active != registered:
         raise ValueError(f'Lean registry mismatch: unregistered={sorted(active-registered)}, missing={sorted(registered-active)}')
@@ -896,6 +932,8 @@ def inventory():
                'sha256': '', 'registered_projects': '', 'imports': '',
                'area': path.split('/', 1)[0] if '/' in path else 'root',
                'evidence_status': '', 'context_documents': '', 'canonical_alias': aliases.get(path, '')}
+        if path in historical_lean:
+            row['kind'] = 'historical-lean-evidence'
         text = None
         if path not in GENERATED:
             source = ROOT / path
@@ -921,7 +959,7 @@ def inventory():
             files.append(row)
     imports = [(row['path'], module) for row in files for module in row['imports'].split(';') if module]
     missing_imports = [(path, module) for path, module in imports
-                       if (module == 'P196' or module.startswith('P196.')) and module_path(module) not in active]
+                       if path not in historical_lean and (module == 'P196' or module.startswith('P196.')) and module_path(module) not in active]
     if missing_imports: raise ValueError(f'Missing repository Lean imports: {missing_imports}')
     coverage = existing_coverage()
     print(f'[sources] {len(texts)} text documents; {len(coverage)} existing assessments', flush=True)
@@ -1048,7 +1086,7 @@ def inventory():
                'archive_file_members': sum(a['entry_type'] == 'file' for a in archives),
                'archive_member_type_counts': dict(sorted(collections.Counter(a['entry_type'] for a in archives).items())),
                'archive_lean_members': sum(a['kind'] == 'lean-source' for a in archives),
-               'repository_import_edges_checked': sum(m.startswith('P196.') or m == 'P196' for _, m in imports),
+               'repository_import_edges_checked': sum(path not in historical_lean and (m.startswith('P196.') or m == 'P196') for path, m in imports),
                'external_import_modules': sorted({m for _, m in imports if not m.startswith('P196.') and m != 'P196'}),
                'coverage_metadata': coverage_metadata,
                'exact_duplicate_groups': len(duplicates),

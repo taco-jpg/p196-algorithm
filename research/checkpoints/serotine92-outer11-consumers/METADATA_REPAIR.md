@@ -62,3 +62,32 @@ same finite branch using a source-head guard. Metadata failures are retained
 as failures. The original native acceptance remains explicitly offline;
 active main installation remains a separate canonical integration obligation.
 P196 remains unresolved.
+
+## Actual first metadata continuation and follow-up
+
+Metadata-only run 51673462650 preserved its complete actual failure receipts
+at c9d5038557b00b523de744d0f06a91994a0a390b. The original native files were
+unchanged, all 99 copied members authenticated, the two historical manifests
+passed all 101 member checks, and the checkpoint audit reported zero failures.
+The existing 554 repository-tooling tests and preservation audit passed.
+
+The catalog then reported 11 unregistered Lean files: the authentic historical
+source and audit files newly retained under the original evidence directory.
+Its existing rule treated every tracked .lean file as an active module,
+regardless of directory. A second reference failure was the old README link
+to the retired native workflow.
+
+The follow-up preserves all 99 paths and bytes. The catalog recognizes only
+the exact 11 historical Lean members declared by the unchanged pinned original
+publication manifest. It checks the manifest size, SHA-256, schema, and member
+count, then requires every historical Lean member's current bytes and size to
+match that original publication. Missing or changed evidence fails. These
+files remain fully inventoried, including hashes and parsed imports, with the
+explicit historical-lean-evidence category. They are excluded only from active
+module-registration and active-import checks; no general path exemption is
+introduced. Every other unregistered Lean file still fails the original gate.
+The README now links to the original immutable native workflow.
+
+No Lean compilation, kernel replay, or imported theorem audit is repeated.
+Both original native acceptance and the actual failed metadata continuation
+remain in immutable ancestry and in their original receipt directories.
