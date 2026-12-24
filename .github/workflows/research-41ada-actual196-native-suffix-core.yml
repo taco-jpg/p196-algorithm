@@ -82,6 +82,8 @@ jobs:
           python3 tools/research_catalog.py --write
           python3 tools/research_catalog.py --check
           python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
           git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md
           if test -f "$(git rev-parse --git-path MERGE_HEAD)"; then
             git commit -m 'Reconcile current main before actual196 saved-suffix publication'
@@ -101,7 +103,7 @@ jobs:
         run: |
           mkdir -p reports/research/Actual196NativeSuffixCore
           python3 - <<'PYREPORT'
-          import json, os, shutil
+          import hashlib, json, os, shutil
           from pathlib import Path
           destination = Path("reports/research/Actual196NativeSuffixCore")
           source = Path(os.environ["RUNNER_TEMP"]) / "actual196-native-suffix-core-verification.json"
@@ -120,14 +122,29 @@ jobs:
                   if proof["source_modules_sha256"].get(row["module"]) != row["source_sha256"]:
                       raise SystemExit("Report source pin mismatch: " + row["module"])
               phases = proof["phases"]
-              if phases["build"]["selected_module_count"] != 1 or phases["kernel_replay"]["module_count"] != 1 or phases["kernel_replay"]["accepted_unchanged_count"] != 0:
-                  raise SystemExit("One fresh source build and kernel replay required")
+              replay = phases["kernel_replay"]
+              reused = replay["accepted_unchanged_count"]
+              if phases["build"]["selected_module_count"] != 1 or replay["module_count"] != 1 or reused not in (0, 1):
+                  raise SystemExit("One complete source build and kernel-checked module required")
+              if replay["requested_replay_count"] + reused != 1:
+                  raise SystemExit("Unexpected fresh/reused replay partition")
+              if reused and replay["accepted_module_keys"].get("P196.FoldedDFAMonitor.NativeContinuation.Core") != "593d5aa5106494ae4ebcb46496da3f135ca6c484c87b43a57178133f4e0c86de":
+                  raise SystemExit("Reused source/dependency key differs from the initial fresh proof")
               if phases["axioms"]["status"] != "passed" or phases["axioms"]["endpoint_entries_checked"] != 3:
                   raise SystemExit("Unexpected endpoint audit scope")
               if phases["build"]["status"] != "passed":
                   raise SystemExit("Canonical source build incomplete")
               if phases["kernel_replay"]["status"] != "passed" or phases["kernel_replay"]["incomplete_count"] != 0:
                   raise SystemExit("Official kernel replay incomplete")
+          primary_raw = (destination / "primary_verification.json").read_bytes()
+          if hashlib.sha256(primary_raw).hexdigest() != "0b828ae3cd945a2ce1e79a8998bf425e0403799b57084d7f1e3bbf31ad5fd57c":
+              raise SystemExit("Initial fresh proof receipt differs")
+          primary = json.loads(primary_raw)
+          require_proof_receipt(primary)
+          if primary["phases"]["kernel_replay"]["accepted_unchanged_count"] != 0 or primary["phases"]["kernel_replay"]["requested_replay_count"] != 1:
+              raise SystemExit("Initial proof receipt is not the required fresh replay")
+          if primary["phases"]["kernel_replay"]["accepted_module_keys"].get("P196.FoldedDFAMonitor.NativeContinuation.Core") != "593d5aa5106494ae4ebcb46496da3f135ca6c484c87b43a57178133f4e0c86de":
+              raise SystemExit("Initial proof key differs")
           if audited:
               require_proof_receipt(report)
               phases = report["phases"]
@@ -137,12 +154,14 @@ jobs:
                   "workflow_run_id": os.environ["GITHUB_RUN_ID"],
                   "source_count": 1, "audited_endpoint_count": 3,
                   "phases": phases,
+                  "primary_fresh_proof": "primary_verification.json",
+                  "current_replay_reused": phases["kernel_replay"]["accepted_unchanged_count"],
                   "scope": "Changed-source verification only. P196 remains unresolved."
               }
               (destination / "canonical_publication_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
               readme = destination / "README.md"
               paragraph = "Status: source ready, Lean verification pending."
-              replacement = "Status: canonical compilation, one fresh official kernel replay, and all three owned endpoint axiom audits passed. The source-bound receipt is verification.json; P196 remains unresolved."
+              replacement = "Status: canonical compilation and all three endpoint axiom audits passed. The initial fresh kernel receipt is primary_verification.json; verification.json records the current checked or accepted-unchanged execution. P196 remains unresolved."
               text = readme.read_text()
               if paragraph not in text and replacement not in text:
                   raise SystemExit("Unexpected README verification paragraph")
@@ -190,6 +209,8 @@ jobs:
           git push origin "$P196_VERIFIED_HEAD":refs/heads/research/41ada-actual196-native-suffix-core
           python3 tools/research_catalog.py --check
           python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
           git rev-parse HEAD
       - name: Publish verified reconciliation to main without force
         shell: bash

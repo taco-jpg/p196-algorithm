@@ -1,6 +1,6 @@
 # Shared-suffix proof reuse for saved native counterexamples
 
-Status: source prepared; canonical compile, official kernel replay, and axiom audit pending.
+Status: source ready, Lean verification pending.
 
 Three reusable composition lemmas under the original Closed/Safe predicates: all words of a checked bad chain are rejected; a physical predecessor of a rejected word is rejected; and a checked forward segment reaching a rejected word rejects its start. No new numerical trajectory, accepted invariant, state bound, or P196 resolution is asserted.
 
