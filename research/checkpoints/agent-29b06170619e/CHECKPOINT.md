@@ -1,57 +1,51 @@
-# P196 research checkpoint — agent29b06170619e
-P196 UNDECIDED. No finite cap or First228 witness.
-Base: f0226331937874c910faa84d6bf48c4f426e94a3.
-Claim: https://github.com/taco-jpg/p196-algorithm/issues/476#issuecomment-8021347970
-Branch: research/periodic-bulk-29b06170619e. Incomplete work is separate from verified main.
+# Current P196 research checkpoint — agent29b06170619e
 
-## Actual source and computation
-Historical clock10 band V=[10,6,2], phase/rotation [6,8,4], has raw cycle:
-[6,8,4], [10,14,12], [2,10,6], [8,3,7], [16,6,14], [12,13,11].
-Original cropping rotates by floor(5t/38). The literal114-row table repeats at228.
-New Core checks every t<228 and cut<3 using actual recursive normalization in both directions, cyclic exits and full raw windows.
-Independent integer checks against all76 original frames found zero mismatches among684 cases.
-COMPUTED evidence only. Lean compile/kernel replay pending after local executor went offline.
-No proof placeholder or extra axiom is used.
-Primitive cycle appears in calculation/decimal_frontier/round13/band_census/census/b10_s3.txt.
-Existing PaperBulkExamples.Examples covers a different spatial-three clock0001 cycle.
-The new contribution sought is the actual original N228 specialization.
-Candidate [10,10,4] was retired as the existing N76 inner band; its empty RIGHT cap is a control.
+Updated 2026-12-24 07:00 UTC. P196 UNDECIDED. Branch research/periodic-bulk-29b06170619e; main integration remains separately owned.
 
-## Exact physical search
-search.mjs retains both carries, actual exit-selected pads, physical exterior guards, target borders, complete words and spatial-three collars.
-It reuses PeriodicCapGluing.Core from issue8020746449.
-frames.json was extracted from lean/P196/N76WidthFourExclusion/WidthFourFrames.lean at the pinned base.
-Run node research/checkpoints/agent-29b06170619e/search.mjs WIDTH CUT L_OR_R START END.
-Root owns LEFT width5 onwards/raw phase0/all3cuts. periodic_bulk owns RIGHT width5 onwards.
-Root completed LEFT width5/cut0 interval[0,100000): every root rejected on edge0.
-Do not assume further intervals complete without a receipt.
-Earlier sibling small-width receipts await integration; no combined exhaustive count asserted.
+# Spatial-eight B: exact root charges 和 physical cap peeling
 
-## Open obligations
-Actual finite returning LEFT and RIGHT streams with every original228 edge, including227->0.
-Existing generic gluing must be reused; periodic bulk cannot supply absent caps.
-Width3 collar/interface adapter under constructive_gap; independent reviewer scalar_obligation.
-Original scalar/spatial-four owners and shared main gate owner retain their lanes.
-Absence from centre-bearing census is not itself a cap exclusion.
+P196 remains **UNDECIDED**. This work concerns the historical spatial-eight band `[16,5,6,2,14,1,16,0]`, with the selected original-clock profile starting `[15,5,3,17,14,12,16,14]`. The band itself was already known. The new results concern actual complete cap acceptance with all228 independent rows 和 the genuine227→0 closing edge.
 
-## Runtime
-Local executor disconnected during severe resource contention. No compile result inferred.
-Isolated branch workflow uses current unmodified verifier against pinned base.
-Only actual build, official lean4checker replay and axiom-audit PASS can promote the result.
+## Lean-verified root restrictions
 
+`N228SpatialEightB.rightCaps228_root_charge` proves, for every actual `RightCaps228 R 1`,
 
-## Continuation checkpoint 2026-12-24 06:23 UTC
+`alternatingSum (R 0) % 11 = 4 - 2 * paritySign (R 0).length`.
 
-P196 remains undecided. The locally verified all-width spatial-three228 RIGHT exclusion is unchanged. Canonical module packaging is in progress: P196.PeriodicCapGluing.FrameMass passed build/replay; canonical Mass passed build, then replay was externally killed without a Lean diagnostic and is being retried on CPU3. This is not a new successful canonical-chain receipt. Prior exact-source successful receipts remain preserved.
+The root charge therefore equals2 at even width 和6 at odd width. `N228SpatialEightB.leftCaps228_root_charge` proves for every actual `LeftCaps228 P 5` that
 
-Both original-clock spatial-eight B/h1 fixed-width16 attempts ended UNKNOWN: LEFTcut5 (104.66s) and RIGHTcut1 (79.85s). Their complete native solver inputs, mappings, simplified clauses, extension data and logs are separate source-bound archives in this checkpoint directory, referenced by REMOTE_NATIVE_CHECKPOINTS.json inside the source archive. Neither is an exclusion or candidate. No unchanged native query was rerun.
+`alternatingSum (P 0) % 11 = 2 + paritySign (P 0).length`,
 
-The same RIGHTcut1 nested prefix projection is being extended. Its five-cell exact228 graph forces root prefix[5,3]; other phases still admit alternate heads. This is computational necessary-condition research, not a Lean-verified physical exclusion. Width floor is k+1 for a k-cell prefix. Exact228 closed-domain refinement must not be generalized to longer temporal multiples.
+giving3 at even width 和1 at odd width. The proof composes the actual226→227→0 edges, reuses the established general frame-charge identity, derives the normalization exits from `ResetTile`, 和 derives local width preservation from full acceptance. No free carry assignment or extra constant-width premise is supplied.
 
-The actual spatial-eight Core/Caps adapter sources are saved under scalar_obligation/lean/P196/N228SpatialEightB. Core's initial indexed finite certificate was externally killed; an exact same-table one-traversal certificate is compiling. Caps remains pending that object.
+Seven source modules—Core, Caps, RootChargeData, RootChargeRight, RootChargeLeft, RootChargeLocal, RootCharge—passed strict Lean4.19 compilation 和 fresh official `lean4checker` replay. The full source/object bindings 和 successful receipts are in `spatial_eight_verified_manifest.json`. The earlier failed monolithic elaboration is preserved separately as research history; it is not a verified source.
 
-New charge research in charge/ contains all computed two-sided228 modulo11 tables and the actual RootChargeLocal.lean candidate. Its intended complete two-edge constraints are RIGHT root even/odd residues2/6 and LEFT3/1. It reuses the existing AlternatingTransport.frame_charge, ResetTile exits, and accepted_shape_width. It is still compiling at this checkpoint and must not be called verified until its receipts pass.
+## Lean-verified physical peeling
 
-The interrupted source snapshot completed with253 files, archiveSHA25600b9bbb016046004af980676a6aec92322dceca01521656c1004fdd705525428. It includes the complete depth6 prefix graph and the initial RootChargeLocal draft. The canonical13-module source family and reused prerequisites are now registered on this research branch for the unchanged remote gate; canonical Mass replay and downstream rebuilding remain pending until that gate succeeds. Main is unchanged.
+`N228SpatialEightB.right_cap_peel` removes a matching free head from an actual complete accepted RIGHT edge 和 shifts the spatial cut by1. The boundary equation comes from that same full acceptance. The generic `PeriodicCapGluing.right_accept_peel` is reused unchanged.
 
-Subsequent correction: the initial RootChargeLocal failed with two missing reverse_append normalization rewrites in LEFT geometry/guard handling. Its exact failure and source are retained. Corrected source is split into RootChargeData/Right/Left/Local; the actual theorem statements and physical guards are unchanged. These are checkpointed as pending text sources outside the active build. SpatialEightB Core now compiled after removing the unnecessary high-level ResetTiles import; official replay and Caps remain pending at snapshot time. The later k7 graph and covariance are computational findings pending their next complete artifact publication, not Lean theorems.
+`rightCaps228_peel` preserves all228 edges, including the closing edge. `peelRight_length` supplies a strict one-cell decrease at every row. `no_right_caps228_of_peeling` proves the all-width exclusion **conditional on two explicit obligations**: exclusion of caps with root width below8, 和 bulk-head forcing for every cap of width at least8 at every cut. Neither finite premise is asserted as proved here.
+
+Both additional modules passed strict compilation 和 official replay. `peeling_verified_manifest.json` binds their sources 和 receipts; the independent semantic review is preserved beside it.
+
+## Computational evidence awaiting certificates
+
+The frozen depth1–7 prefix graphs for representatives0,1,2,3 all reach head forcing at every one of the228 phases. At every depth the arc-pruned domains equal the exact228 closed-cycle domains. The independently checked actual RIGHT114/cut+4 covariance computationally covers cuts4–7. The graph-retained short-cap bases all fail complete physical acceptance before228 steps.
+
+These are **computational evidence**, not Lean-verified exclusions. Missing links are the actual physical prefix projection, the finite directional rank/deletion certificates, the small-width physical base certificates, 和 the formal covariance transport. The physical peeling theorem does not silently assume any of these facts.
+
+Complete saved graph data 和 executable producers are attached as `spatial8_prefix7_delta_20261224.tar.gz`, `spatial8_cut0_complete_20261224.tar.gz`, `spatial8_cut2_complete_20261224.tar.gz`, `spatial8_cut3_complete_20261224.tar.gz`, 和 `spatial8_coverage_common_20261224.tar.gz`. The previous source snapshot contains the earlier cut1 levels. Hash manifests identify every exact input. The earlier LEFT/RIGHTwidth16 native attempts remain UNKNOWN; neither was rerun.
+
+## Previously completed spatial-three obstruction
+
+The all-width spatial-three RIGHT228 exclusion at commit `540a2974f18e5f69eb0ed56ef513f179072971c8` passed the canonical branch gate in run `51527895590`:47 affected modules freshly replayed,266 endpoint axiom checks, 和 catalog validation. This is a changed-files gate against `f0226331937874c910faa84d6bf48c4f426e94a3`, not a whole-repository verification claim. The mass obstruction translates by3 modulo9 after228 steps; it does not exclude every longer temporal multiple.
+
+## Recovery ownership
+
+Root owns exact114-time/cut+4 covariance 和 publication. `constructive_gap` owns the physical cap interface. `scalar_obligation` owns the reusable finite certificate gate. `periodic_bulk` owns certificate extraction from the frozen numerical graphs. New data must retain true closing edges, actual guard branches, omitted-tail carries, 和 independently indexed cap rows.
+
+## Exact publication status
+
+All nine new/reused physical-interface modules have successful local strict build 和 official replay receipts. This commit triggers the unchanged canonical branch gate; its result is PENDING until an actual Actions receipt exists. Main integration is separate. This checkpoint preserves the actual active sources, frozen prefix graphs, complete producers, exact old native inputs 和 verification history.
+
+Previous checkpoint commit540a2974f18e5f69eb0ed56ef513f179072971c8 remains immutable. Its253-file source snapshot 和 complete earlier native archives are retained. Successful canonical spatial-three run51527895590 is saved in verification_history/verification. The matching source/object manifests are spatial_eight_verified_manifest.json 和 peeling_verified_manifest.json. Failed elaborations remain in verification_history with explicit nonzero exit codes; no failed source is active in lean/P196.
