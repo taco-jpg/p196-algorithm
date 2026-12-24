@@ -8,9 +8,9 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,965 research/guide documents and 1,289 plain-text records; 2,884 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,966 research/guide documents and 1,290 plain-text records; 2,886 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 35,020 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 35,043 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,884 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,886 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **2,884 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 134 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 42 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 43 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 1,242 |
-| **[Total](#source-queue)** | **2,884** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 1,243 |
+| **[Total](#source-queue)** | **2,886** |
 
 ## Status meanings
 
@@ -1073,7 +1073,7 @@ Each of the **2,884 source records** appears in exactly one section below. These
 | [reports/synthesis_2026-10-31/SYNTHESIS.md](<../reports/synthesis_2026-10-31/SYNTHESIS.md>) | Scope/open passages at source lines 5, 28, 56, 60, 67, 98. Failure/correction mentions at source lines 60. | [CertificateBounds208](RESEARCH_INDEX.md#certificatebounds208), [Drafts.Agent112CertificateAdmissibility](DRAFT_INDEX.md#draftsagent112certificateadmissibility), [Drafts.Agent112EventualRealizability](DRAFT_INDEX.md#draftsagent112eventualrealizability), [Drafts.Agent317M99C317Uniformity](DRAFT_INDEX.md#draftsagent317m99c317uniformity) |
 | [research/checkpoints/4363-joint53-bits/README.md](<../research/checkpoints/4363-joint53-bits/README.md>) | Failure/correction mentions at source lines 12. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/4363-outer53-consequences/CHECKPOINT.md](<../research/checkpoints/4363-outer53-consequences/CHECKPOINT.md>) | Scope/open passages at source lines 17. Failure/correction mentions at source lines 13, 15, 24. | [W20ScalarT240Outer53Consequences](RESEARCH_INDEX.md#w20scalart240outer53consequences) |
-| [research/checkpoints/serotine92-outer11-support/history_forward_gate/READY_SCOPE.md](<../research/checkpoints/serotine92-outer11-support/history_forward_gate/READY_SCOPE.md>) | Scope/open passages at source lines 67. | [AcceptedIncoming1000Dependencies](RESEARCH_INDEX.md#acceptedincoming1000dependencies) |
+| [research/checkpoints/serotine92-outer11-support/history_forward_gate/READY_SCOPE.md](<../research/checkpoints/serotine92-outer11-support/history_forward_gate/READY_SCOPE.md>) | Scope/open passages at source lines 67. Failure/correction mentions at source lines 71. | [AcceptedIncoming1000Dependencies](RESEARCH_INDEX.md#acceptedincoming1000dependencies) |
 | [results/AgentN18EightyEightRenormalization.md](<../results/AgentN18EightyEightRenormalization.md>) | Scope/open passages at source lines 11. | [Core](RESEARCH_INDEX.md#core) |
 | [results/MovingWallWideCorridor.md](<../results/MovingWallWideCorridor.md>) | Scope/open passages at source lines 4, 7. | [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift) |
 | [results/PaperEvenProfiles.md](<../results/PaperEvenProfiles.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [PaperBandBudgets](RESEARCH_INDEX.md#paperbandbudgets), [PaperEvenProfiles](RESEARCH_INDEX.md#paperevenprofiles) |
@@ -1730,7 +1730,7 @@ Each of the **2,884 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 42.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 43.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1775,6 +1775,7 @@ Each of the **2,884 source records** appears in exactly one section below. These
 | [research/checkpoints/serotine92-outer11-support/THIRD_COLUMN_ARGUMENT.md](<../research/checkpoints/serotine92-outer11-support/THIRD_COLUMN_ARGUMENT.md>) | Scope/open passages at source lines 3, 9. | No candidate located |
 | [research/checkpoints/serotine92-outer11-support/THIRD_REPAIR.md](<../research/checkpoints/serotine92-outer11-support/THIRD_REPAIR.md>) | Scope/open passages at source lines 9. Failure/correction mentions at source lines 5, 9. | No candidate located |
 | [research/checkpoints/serotine92-outer11-support/history_forward_gate/INTAKE_REPAIR.md](<../research/checkpoints/serotine92-outer11-support/history_forward_gate/INTAKE_REPAIR.md>) | Failure/correction mentions at source lines 19. | [Drafts.Agent3TwoHistory](DRAFT_INDEX.md#draftsagent3twohistory) |
+| [research/checkpoints/serotine92-outer11-support/history_forward_gate/repairs/HISTORY_OUTPUT_REPAIR.md](<../research/checkpoints/serotine92-outer11-support/history_forward_gate/repairs/HISTORY_OUTPUT_REPAIR.md>) | Scope/open passages at source lines 25. Failure/correction mentions at source lines 5, 6, 15, 24. | No candidate located |
 | [research/checkpoints/serotine92-successor16410/README.md](<../research/checkpoints/serotine92-successor16410/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 27, 31. | No candidate located |
 
 [Back to queue overview](#queue-overview)
@@ -1853,7 +1854,7 @@ Each of the **2,884 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,242.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,243.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -3066,6 +3067,7 @@ Each of the **2,884 source records** appears in exactly one section below. These
 | [research/checkpoints/serotine92-outer11-support/OuterElevenThirdColumn.lean.txt](<../research/checkpoints/serotine92-outer11-support/OuterElevenThirdColumn.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-outer11-support/history_forward_gate/ForwardImportedAudit.lean.txt](<../research/checkpoints/serotine92-outer11-support/history_forward_gate/ForwardImportedAudit.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-outer11-support/history_forward_gate/HistoryImportedAudit.lean.txt](<../research/checkpoints/serotine92-outer11-support/history_forward_gate/HistoryImportedAudit.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/serotine92-outer11-support/history_forward_gate/repairs/OuterElevenHistory.lean.txt](<../research/checkpoints/serotine92-outer11-support/history_forward_gate/repairs/OuterElevenHistory.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/serotine92-successor16410/ImportedAudit.lean.txt](<../research/checkpoints/serotine92-successor16410/ImportedAudit.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [sprint/agent-01/results/fullback9.txt](<../sprint/agent-01/results/fullback9.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [sprint/agent-01/results/orbit_states.txt](<../sprint/agent-01/results/orbit_states.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
