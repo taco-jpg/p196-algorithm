@@ -1017,5 +1017,34 @@ class Pinned7b16ConfigurationTests(unittest.TestCase):
         with self.assertRaisesRegex(checker.EvidenceError, "context fingerprint mismatch"):
             checker.context_binding(previous, base)
 
+
+class Pinned8fConfigurationTests(unittest.TestCase):
+    def test_right_gate_is_one_new_complete_twenty_five_module_scope(self):
+        self.assertGreaterEqual(len(checker.DEFAULT_EXTENSIONS), 13)
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[12],
+                         "reports/research/PeriodicCapRightExterior/verification.json")
+        pin=checker.PINNED_METADATA_REPORTS["8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7"]
+        self.assertEqual(pin["report_base"], "0917dc08877b51075682104beba7dcd12ceeb643")
+        self.assertEqual(pin["report_sha256"],
+                         "928732837e3ca9753e876aed8df9b3c3d9d3c8855d000b0bf2aaa97f43a2937e")
+        self.assertEqual(pin["patches"], ["PeriodicCapGluing"])
+
+    def test_organization_context_preserves_exact_prior_raw_inputs(self):
+        source="ce36d081720e92d389cb1f49121bef011ff8c33f"
+        base="0917dc08877b51075682104beba7dcd12ceeb643"
+        binding=checker.PINNED_METADATA_BASE_CONTEXTS[(source,base)]
+        pin=checker.PINNED_METADATA_REPORTS[source]
+        self.assertEqual(binding["source_input_count"],7126)
+        self.assertEqual(binding["base_input_count"],7126)
+        self.assertEqual(binding["reported_source_to_base_changes"],{})
+        self.assertEqual(binding["base_inputs_fingerprint_sha256"],
+                         pin["reported_inputs_fingerprint_sha256"])
+        self.assertEqual(binding["source_inputs_fingerprint_sha256"],
+                         pin["current_scoped_inputs_fingerprint_sha256"])
+        self.assertEqual(set(binding["changed_inputs"]),
+                         {"lean/registry.d/PeriodicCapGluing.json"})
+        self.assertEqual(binding["verification_script_sha256"],
+                         "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9")
+
 if __name__ == "__main__":
     unittest.main()
