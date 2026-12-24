@@ -1,0 +1,3 @@
+import P196.DeletionRankFinite
+#print axioms P196.DeletionRank.rank_zero_of_finite_bidirectional_decrease
+#print axioms P196.DeletionRank.rank_zero_in_finite_interior

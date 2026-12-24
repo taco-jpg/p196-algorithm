@@ -4,7 +4,7 @@ The receipt retains **390 observed branch names**, including `main`, 和 **11 li
 
 Recorded branch tips remain reachable through Git history. The active mathematical source tree matches the recorded main snapshot. Historical candidate statuses retain their original meaning.
 
-Snapshot main: `46709adaf956489187c3854b4c4370ed0cc55297`.
+Snapshot main: `7249f86813d9ea1822f204f1fc1152342335431a`.
 
 The [exact ref receipt](branch-consolidation-2026-12-24.json) preserves prior observed tips 和 exact run identities for independently reviewed workflow exceptions.
 
