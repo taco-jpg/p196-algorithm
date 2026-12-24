@@ -1,10 +1,10 @@
 # Complete signed-word T5 fibre: verified source, exit 和 scalar ancestry
 
-**Status: LEAN VERIFIED for seven modules /43 registered endpoints. P196 remains unresolved.**
+**Status: LEAN VERIFIED for eight modules /47 registered endpoints. P196 remains unresolved.**
 
-The initial four-module result is recorded first. Ancestry/Exit are separately accepted at [8a07ceae](https://github.com/taco-jpg/p196-algorithm/commit/8a07ceae7a2e9a3af866f9899b4bbf7d687df37a), [run51659479459](https://github.com/taco-jpg/p196-algorithm/actions/runs/51659479459). FastAbsorption is accepted at [46679bd7](https://github.com/taco-jpg/p196-algorithm/commit/46679bd7dc43e0446bc28832cdd8ca9e7c8bcf1b), [run51662496770](https://github.com/taco-jpg/p196-algorithm/actions/runs/51662496770), sharpening the even-source scalar bound to time below5 和 proving uniqueness. Each acceptance is bound to its actual source/object/replay/audit evidence.
+The initial four-module result is recorded first. Ancestry/Exit are separately accepted at [8a07ceae](https://github.com/taco-jpg/p196-algorithm/commit/8a07ceae7a2e9a3af866f9899b4bbf7d687df37a), [run51659479459](https://github.com/taco-jpg/p196-algorithm/actions/runs/51659479459). FastAbsorption is accepted at [46679bd7](https://github.com/taco-jpg/p196-algorithm/commit/46679bd7dc43e0446bc28832cdd8ca9e7c8bcf1b), [run51662496770](https://github.com/taco-jpg/p196-algorithm/actions/runs/51662496770), sharpening the even-source scalar bound to time below5 和 proving uniqueness. CommonExitWord is accepted at [eb1d94e1](https://github.com/taco-jpg/p196-algorithm/commit/eb1d94e1319873e5721ca50a1e0bb0729fab2d0c), [run51665836028](https://github.com/taco-jpg/p196-algorithm/actions/runs/51665836028), establishing the exact common-exit complement word 和 full T5 source exclusion at the same exponent. Each acceptance is bound to its actual source/object/replay/audit evidence.
 
-The exact source commit is [c16d291af6472273e768af4cef82380f68c30a80](https://github.com/taco-jpg/p196-algorithm/commit/c16d291af6472273e768af4cef82380f68c30a80). [Workflow51656466944](https://github.com/taco-jpg/p196-algorithm/actions/runs/51656466944), job159674958343, compiled all four modules, performed four fresh official kernel replays, 和 passed all30 imported endpoint audits. Allowed axioms were only `propext`, `Classical.choice`, 和 `Quot.sound`. The38 previously accepted imports were reused with unchanged objects, traces, 和 acceptance keys; no old import was rebuilt or officially replayed in this run.
+The initial four-module source commit is [c16d291af6472273e768af4cef82380f68c30a80](https://github.com/taco-jpg/p196-algorithm/commit/c16d291af6472273e768af4cef82380f68c30a80). [Workflow51656466944](https://github.com/taco-jpg/p196-algorithm/actions/runs/51656466944), job159674958343, compiled all four modules, performed four fresh official kernel replays, 和 passed all30 imported endpoint audits. Allowed axioms were only `propext`, `Classical.choice`, 和 `Quot.sound`. The38 previously accepted imports were reused with unchanged objects, traces, 和 acceptance keys; no old import was rebuilt or officially replayed in this run.
 
 ## Mathematical statement
 
@@ -34,7 +34,7 @@ Established scalar invariance preserves divisibility by11 from a positive initia
 
 The ordinary-orbit theorem does not replace an unguarded excursion by a scalar orbit. It assumes the same exponent$2h$ 和 `Guarded (2*h) (quotientOrbit 17039 j)` for every preceding$j<t$, uses the existing exact guarded bridge, 和 excludes equality with a full-family source at that time. Odd-width gauges are not excluded by this argument; the existing explicit odd-width example prevents a parity-free claim.
 
-## Lean files 和 endpoints
+## Initial four Lean modules 和 endpoints
 
 | Module | Principal verified endpoints |
 |---|---|
@@ -103,10 +103,76 @@ The original artifact17798464034 has1,204,801 bytes, SHA256 `59029f2eb067b3825be
 
 The first FastAbsorption attempt5b0d/run51661195743 failed only in a private induction successor proof. The complete original failure artifact remains in checkpoint14. The repaired source uses `congrArg quotientStep ih`; all seven public statements 和 proof bodies are unchanged. No result was accepted from the failed attempt.
 
+## Verified common-exit word 和 full T5 exclusion
+
+Let $k\ge4$, 和 let $A$ be the **same actual list** of bounded decimal digits, listed least significant digit first. The hypotheses are
+
+$$
+|A|=k,\qquad (\forall a\in A,\ a<10),\qquad
+\operatorname{val}_{10}(A)=12\cdot10^{k-2}-22.
+$$
+
+`common_exit_complement_word` reconstructs its entire padded word:
+
+$$
+A=[8,7]\mathbin{+\!+}[9]^{k-4}\mathbin{+\!+}[1,1].
+$$
+
+The boundary $k=4$ is included. No separate canonicality or independently supplied numeric-prefix hypothesis is needed. The proof retains the exact length, appends a common leading digit1 to both bounded words, 和 reuses the established canonical digit-recovery theorem.
+
+`common_exit_complement_signed_prefix` then proves
+
+$$
+\operatorname{take}_2(\operatorname{signedDifferences}(A))=[7,6].
+$$
+
+Consequently, at this same exponent,
+
+$$
+\neg\operatorname{FamilySource}\bigl(k,\,88\cdot10^{k-2}+22\bigr)
+\qquad(k\ge4).
+$$
+
+For $k\ge5$, a proposed full T5 source witness would have exactly the complement value above, while its full signed-word predicate requires prefix $[1,5]$. For $k=4$, the source predicate's own minimum width already rules out membership. This result has no parity restriction. The original-width wrapper states
+
+$$
+\neg\operatorname{FamilySource}\bigl(h+1,\,88\cdot10^{h-1}+22\bigr)
+\qquad(h\ge3).
+$$
+
+| Accepted endpoint | Exact role |
+|---|---|
+| `common_exit_complement_word` | Same bounded list, same length, same value determine the complete word. |
+| `common_exit_complement_signed_prefix` | The actual complement has signed prefix `[7,6]`. |
+| `common_exit_no_full_five_source` | Excludes full T5 membership at the same exponent $k\ge4$. |
+| `next_exit_no_full_five_source_from_word` | Reindexes the exclusion by $k=h+1$, including $h=3$. |
+
+All four names are in `X07FiveReturnFullGauge`; their module is `P196.X07FiveReturnFullGauge.CommonExitWord`. Its sole direct import is accepted `Main`. No earlier scalar chain, next-exit dynamics, or numeric-prefix bridge is rebuilt here.
+
+These are exact word-identification 和 same-exponent source-exclusion statements. They supply no new ordinary-orbit timing, T4 classification, palindrome-free continuation, or reachability from196. Excluding this full T5 source predicate does not establish a complete return-family classification.
+
+## CommonExitWord acceptance evidence
+
+Actual source `eb1d94e1319873e5721ca50a1e0bb0729fab2d0c`, run `51665836028`, job `159705975097`: eight selected modules,47 imported endpoint audits,seven unchanged accepted keys,one fresh official same-object replay,zero errors/incomplete entries. All45 prior accepted inputs remained unchanged; the final ledger has46 entries. The imported endpoint audits contain only `propext`, `Classical.choice`, 和 `Quot.sound`.
+
+- Accepted CommonExitWord source SHA256: `5a0252a4e2aa693cd302f3c2d9a9722974fa69f49a43eed87d71ab5053c12217`.
+- Canonical report SHA256: `293e5353f6fe8547bcc32a7316f5b5b677647de93d9e419f9853b89ad4f01a51`.
+- Artifact17800103506:1,365,758 bytes,107 files, SHA256 `7e05fb40150a614fb86edcbd99c3d409322f839faab719351644d63f52fb0103`.
+- New accepted key: `216f52e640a591050f26c2407099229889fb3bffe28e57b577c95dc5a2a84229`.
+- Intake SHA256: `6c8be19f238218f8e01fb02b62430a5de81bc46868c0f797ddbb760fefa9b190`.
+- Independent raw review SHA256: `6db36d08f4640227f9f19d2ce6ee491e50955aa0b0516f26d4df1742d1711b6e`.
+- Independent receipt review SHA256: `849dd65e1981d18bc2bc546cb9d212f5edcb8ab37c187bf438fb008573db1e87`.
+
+The original ZIP retains the exact source/object/trace triples for all eight selected modules, their56 Lake auxiliary files, the46-key ledger, runtime identity, actual logs, controls, 和 audits. The raw ledger SHA256 is `17eebbed2123929b63cdb293831bd72070160a37101e6f4c9f7aa4aa497cdd14`; the separately formatted receipt ledger SHA256 is `626a68fefdc31c5a51b2f272aa3261db32244c9a183dfecc783d444ac5d8737d`. Both have the same46 mappings, 和 their original serializations remain distinct.
+
+The earlier Common1 candidate `8a4b8e51b7976ab96b720eb16feac1206ed3d11a`, run51663834325, failed on two proof-script details: a power rewrite affected both sides, 和 a `congrArg` equality needed an explicit reduced type. The repair changed none of the four theorem statements. The complete failed artifact100 files, diagnostic log, rejected partial `.ilean`, 和 unchanged45-key ledger remain preserved. No Common theorem was accepted from that failed run.
+
 ## Continuing mathematical work
 
-CommonExitWord is source-reviewed 和 uncompiled. It reconstructs the complete bounded complement `[8,7] ++ replicate(k-4)9 ++ [1,1]` from its same length/value, then excludes the full T5 source at the common numeric exit through signed prefix `[7,6]`. It imports only accepted Main, avoiding the unavailable old LiteralPrefix closure. The four new endpoints supply no dynamics or original196 reachability.
+`IncomingFourCore.lean.txt`, SHA256 `b46aa0cc4562310093ac5ee9741d94b1d3faa23442ca4de9e714f08b24be3cab`, remains SOURCE_ONLY: its two endpoints have not been compiled, officially replayed, or imported-audit accepted. It consumes accepted CommonExitWord 和 the separately accepted original `X07FourStep.Complete` interface. The intended original T4 same-width obstruction is not an accepted result of this checkpoint. The frozen source inventory is not a merged acceptance ledger; researcher19's standalone objects have no canonical Lake trace/key triple, 和 the twelve equal-source/different-object shared variants remain distinct.
 
 Later source-only Nonrestart, Continuation, NonrestartOrbit, IncomingFour 和 Compatibility concern the same original T3/T5 next-exit orbit 和 the displayed T4/T5/T11 families. Their additional accepted-object intake 和 gates remain separate. Researcher71 owns the complementary canonical first-positive-larger-return minimality 和 its already drafted full-fibre wrapper;57 released the thin transport to71 so that source will be compiled once. The accepted positive-time orbit equality is reused directly.
+
+Researcher19 retains ownership of the historical-object recovery. Researcher71 retains canonical first-positive-larger-return minimality 和 its full-fibre wrapper, including the three handed-off Main endpoints. Manager85 owns the distinct fixed six-source/36-endpoint current-main integration packet; FastAbsorption, CommonExitWord, 和71's minimality work remain outside that fixed packet. This checkpoint does not widen those assignments or authorize a new verification run.
 
 No complete return-family closure, infinite palindrome-free orbit, original196 reachability, or fresh-main repository-wide acceptance is claimed.
