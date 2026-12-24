@@ -1,29 +1,18 @@
-# Inverse minimal5 continuation
+# Three-target inverse continuation
 
-Prepared only; no native execution occurred during preparation. The five frozen
-modules contain23 public endpoints and19 private helpers. Their intended final
-endpoint is `N228ClosingPair1816.first228_no_18169`; it remains unverified until
-this job succeeds. Source freeze384a3922 records the actual prior Scalar failure
-and reviewed repairs. No accepted proof source is changed.
+Actual run51659256103 accepted Scalar and Core. Their exact source/object
+pairs and all three successful stage receipts are reused. The target list
+contains only ThirdNine, ThirdNineExcludedScalar, and ThirdNineExcluded:
+12 public theorem endpoints and seven private helpers. No accepted module is
+compiled or replayed again. All79 accepted pairs retain their original pins.
 
-The gate reuses77 exact accepted source/object pairs: the original74 plus the
-three old dependencies that completed strict compilation, same-object official
-replay and imported public audits in run51654191561. None is compiled or replayed
-again. Their original receipts, logs, audit sources and object bytes are bound
-in the shared accepted-prefixes archive. Its four unrelated accepted forward
-pairs remain outside this gate's import root. Original global failures and
-failed source snapshots are preserved without claiming a whole-run pass.
+The accepted-run3 archive preserves the failed ThirdNine source, original
+five-target input manifest, actual execution report, and successful logs.
+Only the frozen79/3/12/7 controller variant and exact ordered-module guard are
+added. Existing verification, resource, and failure-preservation checks remain.
+The existing minimal5 workflow path stays unchanged; its historical name does
+not alter the three-target scope defined by the manifest and execution report.
 
-All selected pairs occupy one real P196 import root. Each new module receives
-strict one-thread compilation, official full-module replay and an imported audit
-of every public endpoint. Private declarations remain private, are explicitly
-inventoried and are covered by full-module replay and transitive public audits.
-The one-CPU,8GiB,no-swap and1200-second per-stage limits remain unchanged.
-
-Publish this package under checkpoint/hosted-inverse-minimal5; publish the
-source_intake_manifest's input files under their checkpoint-relative paths.
-The original bundle remains checkpoint/hosted/accepted_dependencies.tar.gz.
-The new shared archive and manifest belong to checkpoint/accepted-prefixes.
-Install serotine61-head1816-inverse-minimal5.yml under .github/workflows.
-Its path filters and concurrency group are distinct from both previous gates,
-so these publication paths do not rerun either old full workflow.
+Preparation performs static checks only. These three repaired targets await
+strict compilation, official same-object replay, and imported endpoint audits.
+No whole-repository pass or resolution of P196 is claimed.
