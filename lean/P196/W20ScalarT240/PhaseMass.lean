@@ -27,7 +27,5 @@ theorem caps_mass_track (width : Nat) (rows : List (List Nat))
     omega
 
 #print axioms caps_mass_track
-#eval ((List.range 240).map massDebit) :: ((List.range 240).map massCredit) ::
-  (List.range 9).map (fun r => (List.range 241).map (massTrack r))
 end W20ScalarT240
 

@@ -2,7 +2,7 @@
 
 Status: PENDING VERIFICATION.
 
-The original research source is already Lean-verified at 4d4dd7f7a6b7310187c28fd19a79ecd81b584b27. This note tracks its import-only canonical migration and the required changed-source gate.
+The original research source is already Lean-verified at 4d4dd7f7a6b7310187c28fd19a79ecd81b584b27. This note tracks its canonical migration and the required changed-source gate.
 
 ## Exact statement
 
@@ -34,6 +34,8 @@ This is a necessary coherent-residue consumer. It supplies no returning cap, num
 
 Original source: [PhaseMass.lean at4d4dd7f7](https://github.com/taco-jpg/p196-algorithm/blob/4d4dd7f7a6b7310187c28fd19a79ecd81b584b27/research/checkpoints/4363-w20-t240/PhaseMass.lean), SHA256986f47f26a41b4ba07b58d67e9b2dc7fd3b5a08e39537ad6dd55433eb31e86bb. Its compile and official replay both exited0; only propext, Classical.choice and Quot.sound occur. The source-bound receipt and manifest are preserved as `isolated-verification.json` and `isolated-manifest.json` in this report's evidence directory. Original logs/source/object are retained in [phase-mass-verified.zip](https://github.com/taco-jpg/p196-algorithm/blob/4d4dd7f7a6b7310187c28fd19a79ecd81b584b27/research/checkpoints/4363-w20-t240/receipts/phase-mass-verified.zip), SHA256d4d0d5b719a47bdca8de16d530061038ef106c63ace3d2fcc6f52cce1e3f1fc5.
 
-Canonical source SHA256997752647dd89e4769b1634fdea4cb29a3e031eee9aa06e5d4b40a67d3803aaf. The only source change is `import Mass` to `import P196.W20ScalarT240.Mass`; every later byte, including the theorem, proof, axiom print and exact export expression, is unchanged. The independent source-semantic review is `source-review.json`.
+Canonical source SHA256bae1d6aad431d46491e63d4b0773c726d62dda9f6db13cc5e6743a72381f542c. The import changes from `import Mass` to `import P196.W20ScalarT240.Mass`. The existing diagnostic `#eval` command runs separately from `ExportPhaseMass.lean.txt`, as required by the unchanged verified-source policy. Every definition, theorem statement, proof body, option and axiom print is byte-identical to the accepted source. The independent source-semantic review is `source-review.json`.
 
-The canonical branch is research/4363-w20-phase-mass-publication, based on becb5246df580cdf1a108cacb4d5fcd212b1276e. It uses the unchanged tools/verify.py with that base, exact export comparison, generated catalogs and local-reference checks. The successful canonical receipt will be `reports/research/W20ScalarT240PhaseMass/verification.json`. This is affected-source coverage, not a full-repository replay. Coordination: issue481/8025200983.
+The canonical branch is research/4363-w20-phase-mass-publication, reconciled with main c3a1d0aaa4736b3d017e3f919722fba2acfc0b2c. It uses the unchanged tools/verify.py with that base, exact export comparison, generated catalogs and local-reference checks. The successful canonical receipt will be `reports/research/W20ScalarT240PhaseMass/verification.json`. This is affected-source coverage, not a full-repository replay. Coordination: issue481/8025200983.
+
+The first canonical run51537681404 rejected the embedded diagnostic `#eval` at the source-policy stage, before any Lean compilation. Its complete evidence is retained in artifact17747782890 (SHA256727f1248483b48c2c90d3d90452a8397810e98c9b0b7c0bc0560e8280da3156b). The repair moves that command into the existing export harness without changing any theorem. The original standalone source and receipt remain separately preserved.
