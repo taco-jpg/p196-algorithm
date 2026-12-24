@@ -1,0 +1,38 @@
+--- original/restore.py
++++ repair001/restore.py
+@@ -6,7 +6,7 @@
+ 
+ RUNTIME_PARENT=Path('/workspace/scratch/ffba608bf883/native_runtime')
+ RUNTIME=RUNTIME_PARENT/'runtime'
+-CHECKPOINT='23c40522c67ab9f4482f0f2bebc7e962826c821a'
++CHECKPOINTS=frozenset(['23c40522c67ab9f4482f0f2bebc7e962826c821a', 'a6112c9bff52c92a1cad7277a791cf99570b9200', 'fbb30ad534996bde6f61ea686c578a7f4384e9be', 'dbb4565af70d90b11767f50c515aea0661fb3a01'])
+ CP='research/checkpoints/serotine24-same-tail-20261224/'
+ REPO='taco-jpg/p196-algorithm'
+ 
+@@ -94,7 +94,7 @@
+         chain=locator['archive_member_chain']; host.need(len(chain)==1,'Unexpected artifact member chain')
+         data=member(archive,chain[0])
+     else:
+-        host.need(locator['provider']=='github_repository' and locator['commit']==CHECKPOINT,'Unpinned repository locator')
++        host.need(locator['provider']=='github_repository' and locator['commit'] in CHECKPOINTS,'Unpinned repository locator')
+         relative=Path(locator['path'])
+         host.need(not relative.is_absolute() and '..' not in relative.parts and str(relative).startswith(CP),'Unexpected checkpoint path')
+         source=workspace/relative; host.need(source.is_file() and not source.is_symlink(),'Checkpoint source not regular')
+@@ -127,6 +127,8 @@
+             host.need(unique[dest]['expected_sha256']==row['expected_sha256'],'Conflicting restore destination')
+         else:
+             unique[dest]=row
++    host.need(len(extra['files'])==66 and len(unique)==376,'Repair restore inventory differs')
++    host.need(set(extra['allowed_repository_commits']).issubset(CHECKPOINTS),'Restore-map commit set differs')
+     host.need(not any(Path(dest).name=='EightBulkAcceptedSuccessorCounterexample.lean' for dest in unique),'Excluded six source included')
+     cache=Path(os.environ['RUNNER_TEMP'])/'p196-r24-existing-artifacts'; cache.mkdir(exist_ok=False)
+     providers=inventory['providers']; archives={}
+@@ -134,7 +136,7 @@
+         item=providers[key]; archives[int(item['id'])]=download_artifact(item,cache)
+     runtime=restore_runtime(archives[int(providers['runtime_artifact']['id'])],inventory,cache)
+     restored=[restore_file(row,archives,workspace) for _,row in sorted(unique.items())]
+-    host.need(host.sha(host.GATE)==host.CONTROLLER_SHA,'Original223 controller changed during restoration')
++    host.need(host.sha(host.GATE)==host.CONTROLLER_SHA,'Reviewed repair controller changed during restoration')
+     gate=host.load_gate(); plan,config,inputs,specs=host.prepared(gate)
+     host.need(not gate.state_check(config,inputs),'A new-module stage was improperly preaccepted')
+     host.need(not Path(config['target']['object']).exists(),'New-module object already exists')
