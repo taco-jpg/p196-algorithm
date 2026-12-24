@@ -1,0 +1,77 @@
+name: Direct196 isolated research verification
+on:
+  push:
+    branches: ["research/direct196-overflow-e764"]
+permissions:
+  contents: read
+concurrency:
+  group: direct196-overflow-e764
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Install pinned Lean launcher
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: direct196-e764-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            direct196-e764-${{ hashFiles('lean/lean-toolchain') }}-
+            v3-e764-${{ hashFiles('lean/lean-toolchain') }}-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run unchanged repository verifier against frozen baseline
+        timeout-minutes: 35
+        run: |
+          python3 - <<'PY'
+          import os, resource, sys
+          resource.setrlimit(resource.RLIMIT_AS, (8*1024**3, 8*1024**3))
+          resource.setrlimit(resource.RLIMIT_CPU, (1200, 1200))
+          os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+          os.execv(sys.executable, [sys.executable, "tools/verify.py", "--changed",
+            "48aaf16d3595e5cc262c6d53e906f4fd78814932", "--report-json",
+            os.path.join(os.environ["RUNNER_TEMP"], "direct196-e764-verification.json")])
+          PY
+      - name: Show complete diagnostics if compilation fails
+        if: failure()
+        timeout-minutes: 20
+        run: |
+          python3 - <<'PY'
+          import json, os, resource, subprocess, sys
+          resource.setrlimit(resource.RLIMIT_AS, (8*1024**3, 8*1024**3))
+          resource.setrlimit(resource.RLIMIT_CPU, (1200, 1200))
+          os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+          roots = []
+          for name in ["Direct196Overflow"]:
+              path = "lean/registry.d/" + name + ".json"
+              if os.path.exists(path):
+                  roots.extend(json.load(open(path))[name]["roots"])
+          p = subprocess.run(["lake", "build", *roots], cwd="lean")
+          sys.exit(p.returncode)
+          PY
+      - name: Preserve exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-e764-verification-${{ github.sha }}
+          path: ${{ runner.temp }}/direct196-e764-verification.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Preserve source-bound build and official replay cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: direct196-e764-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
