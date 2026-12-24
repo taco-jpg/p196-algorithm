@@ -1,6 +1,6 @@
 # Exact mixed-source grammar before a two-step palindrome
 
-**Status: canonical Lean compilation, official same-object kernel replay 和 all 65 endpoint axiom audits passed. P196 remains unresolved.**
+**Status: 28 modules 和65 endpoints accepted; four original-source010/language modules 和7 endpoints await verification. P196 remains unresolved.**
 
 Let S(n) be ordinary decimal reverse-and-add. For a positive canonical decimal word d of width L, let q(i)=d(i)+d(L−1−i). Define base(s)=s when s≤8, 和 base(s)=s−9 when 10≤s≤18. The value9 is treated by the separate neutral condition.
 
@@ -85,3 +85,18 @@ The theorem is applicable at a first-hit clock but does not require first-hit mi
 The accepted27-module/64-endpoint gate is preserved at [receipt5329c2bd](https://github.com/taco-jpg/p196-algorithm/blob/5329c2bd49884103bd37a162702fc8ec24a751c2/reports/research/Direct196NongrowthOverflow/verification.json):27 source builds, two fresh replays,25 accepted reuses 和64 endpoint audits. This adapter imports only the already accepted OriginalSourceCanonical module.
 
 This one new endpoint passed strict compilation, official same-object replay and imported axiom audit. The accepted total is28 modules/65 endpoints; the accepted27/64 receipt retains its original source identity in accepted_gate_13. P196 remains unresolved.
+
+## Complete original-source010 language and exclusive actual-clock cases — pending native verification
+
+This extension adds four modules 和 seven endpoints while retaining the accepted28/65 packet.
+
+- OriginalNongrowthEmission describes reset cuts using the last original nonnine coefficient or an entirely neutral prefix. Its two endpoints bind reset cuts 和 nongrowing emissions to the same actual word, including physical boundaries.
+- OriginalNongrowthGrammar defines Original010Grammar entirely through original coefficients 和 reset data. Its endpoint proves equivalence with actual first nongrowth 和 the complete local grammar of the same width-L successor.
+- OriginalNongrowthCanonical supplies the canonical third-output criterion, its ordinary196 orbit specialization, 和 one_entry_nongrowth_iff_original at the supplied predecessor clocks.
+- OriginalFirstHitLanguages combines the 010 adapter with accepted one_entry_overflow_iff_original. Its endpoint one_entry_original_grammar_cases gives exactly one of Original010Grammar or Original110Grammar, with the negation of the other included in each branch.
+
+The exclusive cases retain the same actual canonical words at t-2 和 t-1, the supplied later overflow 和 the palindrome at t+1. The earlier carry is derived to be zero or one from the original canonical word; no earlier-carry hypothesis is added. First-hit minimality is not required, 和 the preceding-zero alternative remains present. This does not classify the whole first-hit frontier or establish actual196 entry or all-time avoidance.
+
+The accepted28-source/65-endpoint gate is preserved at [receipt2bd9b0b9](https://github.com/taco-jpg/p196-algorithm/blob/2bd9b0b93a8ff4bca367591a9df39d8e4ef66748/reports/research/Direct196NongrowthOverflow/verification.json):28 source builds, one fresh replay,27 accepted reuses 和65 endpoint audits. OriginalFirstHit110 remains unchanged.
+
+These seven new endpoints await strict compilation, official same-object replay and imported axiom audit. The prospective total is32 modules/72 endpoints; the accepted28/65 receipt retains its original source identity in accepted_gate_14. P196 remains unresolved.
