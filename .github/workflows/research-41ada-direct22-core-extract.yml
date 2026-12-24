@@ -1,0 +1,63 @@
+name: P196 exact22 core and LRAT extraction
+on:
+  push:
+    branches: [research/41ada-direct22-proof-readback]
+    paths: ['reproduction/actual196_saved_direct22_41ada/extraction/dispatch.json', '.github/workflows/research-41ada-direct22-core-extract.yml']
+permissions: {contents: write, actions: read}
+concurrency: {group: p196-41ada-direct22-core-extract, cancel-in-progress: false}
+jobs:
+  extract:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            reproduction/actual196_saved_direct22_41ada
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12', architecture: x64}
+      - name: Bind the extraction source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,subprocess
+          p=Path('reproduction/actual196_saved_direct22_41ada/extraction')
+          blob=lambda raw:hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+          dispatch=json.loads((p/'dispatch.json').read_text())
+          assert dispatch['attempt']==1 and dispatch['native_solver_calls']==0 and dispatch['proof_checker_replays']==0
+          assert subprocess.check_output(['git','show','-s','--format=%P','HEAD'],text=True).strip()=='8e6c5e4043cacfad570b2266640fa60ef13fa02f'
+          assert blob((p/'extract_core.py').read_bytes())=='50cacb331b19292e57591b1a94a44f285298b541'
+          assert blob((p/'independent_review.json').read_bytes())==dispatch['independent_review_git_blob']=='ec26e41f05ae568c2d9d17a24f6061e236f8cd34'
+          review=json.loads((p/'independent_review.json').read_text())
+          assert review['status']=='PASS_EXTRACTION_SOURCE_REVIEW_KERNEL_CHECK_PENDING' and review['source_git_blob']=='50cacb331b19292e57591b1a94a44f285298b541'
+          compile((p/'extract_core.py').read_bytes(),str(p/'extract_core.py'),'exec')
+          PY
+      - name: Download only the completed proof-check artifact
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/17767964956/zip > "$RUNNER_TEMP/checked22.zip"
+      - name: Preserve receipts and compact the exact recorded proof
+        env: {P196_PUBLISH_TOKEN: '${{ github.token }}'}
+        shell: bash
+        run: |
+          python3 -u -B reproduction/actual196_saved_direct22_41ada/extraction/extract_core.py \
+            --artifact "$RUNNER_TEMP/checked22.zip" --output "$RUNNER_TEMP/core22" --publish \
+            2>&1 | tee "$RUNNER_TEMP/core22.log"
+      - name: Preserve all completed or partial extraction outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-exact22-core-extract-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/core22.log
+            ${{ runner.temp }}/core22/*.json
+            ${{ runner.temp }}/core22/*.cnf
+            ${{ runner.temp }}/core22/*.lrat
+            ${{ runner.temp }}/core22/raw_receipts/
+            reproduction/actual196_saved_direct22_41ada/extraction/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 30
