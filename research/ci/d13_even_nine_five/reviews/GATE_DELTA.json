@@ -1,0 +1,98 @@
+{
+  "schema": "p196-even-nine-gate-delta-1",
+  "old_controller_sha256": "aa993135cf3cbedc28557de5e39a00bb8533220a2e3dea3d2a92b8bd6416770d",
+  "new_controller_sha256": "a8b8e50f54be05184a380ce2391ce99770977f4ac6a17d86e733c722cdf8b88a",
+  "target_substitutions": [
+    [
+      "d13_first228_fields",
+      "d13_even_nine_five"
+    ],
+    [
+      "P196.UniformSixRelaxationProbe.First228Fields",
+      "P196.UniformSixRelaxationProbe.EvenNineFiveTurn"
+    ],
+    [
+      "2c5185a7fa5f16ffdaedd8af4a43ccf35f200714eb63cfb8616d47ac7c7b88c6",
+      "881749c4f539b898901834272307a0b40762357730f54c86dbb4cef46671908f"
+    ],
+    [
+      "[\"first228_constant_width\",\"first228_width_at_least\",\"first228_column_laws\"]",
+      "[\"even_nine_five_eleven_forces_three\",\"first228_even_nine_five_eleven_forces_three\",\"no_even_nine_five_eleven_two\"]"
+    ]
+  ],
+  "controller_edits": [
+    {
+      "old": "import datetime, hashlib, json, os, re, resource, signal, stat, subprocess, sys, time, traceback, zipfile\n",
+      "replacement": "import datetime, hashlib, json, os, re, resource, signal, stat, subprocess, sys, time, traceback, zipfile\nimport urllib.request, urllib.error, urllib.parse\n"
+    },
+    {
+      "old": "    assert len(modules) == c['verified_dependency_count'] == 128\n",
+      "replacement": "    assert len(modules) == c['verified_dependency_count'] == 130\n    assert [r['artifact_id'] for r in c['artifact_recovery']] == [17758566087, 17762538196]\n    assert [r['module'] for r in c['artifact_recovery']] == [\n        'P196.SpatialFourRigidity.PeriodFree.Physical', 'P196.UniformSixRelaxationProbe.First228Fields']\n    assert [k for k, v in c['files'].items() if v.get('bytes') is None] == [\n        'lib/P196/SpatialFourRigidity/PeriodFree/Physical.olean']\n"
+    },
+    {
+      "old": "def unpack_archive(path, expected, destination, seen):\n",
+      "replacement": "def download_pinned_artifact(spec, destination):\n    assert not destination.exists(), 'Never overwrite an artifact-recovery attempt'\n    url = 'https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/' + str(spec['artifact_id']) + '/zip'\n    class NoRedirect(urllib.request.HTTPRedirectHandler):\n        def redirect_request(self, req, fp, code, msg, headers, newurl):\n            return None\n    request = urllib.request.Request(url, headers={\n        'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],\n        'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'})\n    try:\n        response = urllib.request.build_opener(NoRedirect()).open(request, timeout=60)\n    except urllib.error.HTTPError as error:\n        if error.code not in (301, 302, 303, 307, 308): raise\n        location = urllib.parse.urljoin(url, error.headers['Location'])\n        assert urllib.parse.urlparse(location).scheme == 'https', 'Non-HTTPS artifact redirect'\n        # No credential is included in the redirected request.\n        response = urllib.request.urlopen(urllib.request.Request(location), timeout=60)\n    total = 0\n    with response, destination.open('xb') as stream:\n        while True:\n            block = response.read(1024 * 1024)\n            if not block: break\n            total += len(block)\n            assert total <= spec['zip_bytes'], 'Artifact exceeds its accepted byte count'\n            stream.write(block)\n    assert total == spec['zip_bytes'] and sha(destination) == spec['zip_sha256']\n\ndef check_recovery_evidence(c, out):\n    transport = out.parent / (out.name + '-transport')\n    for spec in c['artifact_recovery']:\n        archive = transport / ('accepted-' + str(spec['artifact_id']) + '.zip')\n        assert archive.stat().st_size == spec['zip_bytes'] and sha(archive) == spec['zip_sha256']\n        directory = out / 'accepted-evidence' / str(spec['artifact_id'])\n        for member, binding in spec['evidence'].items():\n            path = directory / member\n            assert path.is_file() and not path.is_symlink() and sha(path) == binding['sha256']\n            assert binding.get('bytes') is None or path.stat().st_size == binding['bytes']\n\ndef recover_artifact_pairs(c, out, payload, transport, seen):\n    receipt = out / 'artifact-recovery.json'\n    result = {'status': 'running', 'dependency_compilation': False,\n              'dependency_replay_repeated': False, 'artifacts': []}\n    atomic(receipt, result)\n    for spec in c['artifact_recovery']:\n        path = transport / ('accepted-' + str(spec['artifact_id']) + '.zip')\n        row = {'status': 'downloading', 'artifact_id': spec['artifact_id'],\n               'run_id': spec['run_id'], 'module': spec['module'],\n               'expected_zip_sha256': spec['zip_sha256']}\n        result['artifacts'].append(row); atomic(receipt, result)\n        try:\n            download_pinned_artifact(spec, path)\n            evidence_dir = out / 'accepted-evidence' / str(spec['artifact_id'])\n            evidence_dir.mkdir(parents=True, exist_ok=False)\n            with zipfile.ZipFile(path) as archive:\n                names = archive.namelist()\n                assert len(names) == len(set(names)), 'Duplicate accepted artifact member'\n                for member, binding in spec['evidence'].items():\n                    assert not PurePosixPath(member).is_absolute() and '..' not in PurePosixPath(member).parts\n                    data = archive.read(member)\n                    assert hashlib.sha256(data).hexdigest() == binding['sha256']\n                    assert binding.get('bytes') is None or len(data) == binding['bytes']\n                    dest = evidence_dir / member; dest.write_bytes(data); dest.chmod(0o444)\n                original = json.loads((evidence_dir / 'source_pins.json').read_text())\n                raw = json.loads((evidence_dir / 'strict-object-verification.json').read_text())\n                target = json.loads((evidence_dir / ('target-' + str(spec['target_index']) + '.json')).read_text())\n                assert raw['status'] == 'passed' and target == raw['targets'][spec['module']]\n                assert target['status'] == 'passed' and target['stage'] == 'complete'\n                assert target['module'] == spec['module']\n                assert target['source_sha256'] == spec['source_sha256']\n                assert target['object_sha256'] == spec['object_sha256']\n                assert target['source_unchanged'] and target['object_unchanged']\n                assert target['strict_object_and_replayed_object_identical']\n                assert raw['compiler_sha256'] == COMPILER_SHA\n                assert raw['checker_sha256'] == CHECKER_SHA and raw['checker_commit'] == CHECKER_COMMIT\n                assert len(original['modules']) == 128\n                for name, binding in original['modules'].items():\n                    assert c['modules'][name] == binding, ('Accepted context changed', name)\n                old_target = original['targets'][spec['module']]\n                assert old_target['source'] == spec['source'] and old_target['object'] == spec['object']\n                assert old_target['source_sha256'] == spec['source_sha256']\n                assert old_target['imports'] == spec['imports']\n                for kind in ('build', 'replay', 'endpoint_audit'):\n                    action = target[kind]\n                    assert action['status'] == 'passed' and action['exit_code'] == 0 and not action['wall_timeout']\n                    assert spec['evidence'][action['name'] + '.log']['sha256'] == action['log_sha256']\n                for kind in ('build', 'endpoint_audit'):\n                    text = (evidence_dir / (target[kind]['name'] + '.log')).read_text()\n                    assert audit_axioms(text, target['endpoints']) == target['axioms']\n                sizes = {}\n                for kind in ('source', 'object'):\n                    member = spec[kind]; data = archive.read('payload/' + member)\n                    expected = c['restored_files'][member]\n                    assert hashlib.sha256(data).hexdigest() == expected['sha256']\n                    assert expected['bytes'] is None or len(data) == expected['bytes']\n                    dest = payload / member\n                    if member in seen:\n                        assert kind == 'source', 'Unexpected pre-existing recovered object'\n                        assert dest.read_bytes() == data, 'Source overlap must be byte identical'\n                    else:\n                        assert not dest.exists()\n                        dest.parent.mkdir(parents=True, exist_ok=True)\n                        dest.write_bytes(data); dest.chmod(0o444); seen.add(member)\n                    sizes[member] = len(data)\n                assert imports((payload / spec['source']).read_bytes()) == spec['imports']\n            row.update(status='passed', zip_sha256=sha(path), zip_bytes=path.stat().st_size,\n                       restored_actual_byte_counts=sizes, original_source_object_receipts_preserved=True,\n                       evidence_path=str(evidence_dir), dependency_compilation=False,\n                       dependency_replay_repeated=False)\n        except BaseException as error:\n            row.update(status='failed', error=repr(error))\n            if path.exists():\n                row.update(retained_archive_bytes=path.stat().st_size, retained_archive_sha256=sha(path))\n            result['status'] = 'failed'\n            raise\n        finally:\n            atomic(receipt, result)\n    result['status'] = 'passed'; atomic(receipt, result)\n\ndef unpack_archive(path, expected, destination, seen):\n"
+    },
+    {
+      "old": "    assert set(c['files']) == seen\n",
+      "replacement": "    recover_artifact_pairs(c, out, payload, transport, seen)\n    assert set(c['files']) == seen\n"
+    },
+    {
+      "old": "    assert c['files'] == dict(c['base']['files'], **c['delta']['files'], **extra_files)\n",
+      "replacement": "    expected_files = dict(c['base']['files'], **c['delta']['files'], **extra_files)\n    for member, binding in c['restored_files'].items():\n        if member in expected_files:\n            assert expected_files[member] == binding, 'Recovered source overlaps a different input'\n        expected_files[member] = binding\n    assert c['files'] == expected_files\n"
+    },
+    {
+      "old": "        assert path.stat().st_size == binding['bytes'] and sha(path) == binding['sha256'], ('Input bytes changed', member)\n",
+      "replacement": "        assert (binding['bytes'] is None or path.stat().st_size == binding['bytes']) and sha(path) == binding['sha256'], ('Input bytes changed', member)\n"
+    },
+    {
+      "old": "        ready.add(name)\n\n",
+      "replacement": "        ready.add(name)\n    reached = set()\n    def visit(name):\n        if not name.startswith('P196.') or name in reached: return\n        assert name in modules\n        reached.add(name)\n        for dependency in modules[name]['imports']: visit(dependency)\n    for binding in targets.values():\n        for dependency in binding['imports']: visit(dependency)\n    assert sorted(reached) == c['target_reachable_project_dependencies']\n    assert len(reached) == c['target_reachable_project_dependency_count'] == 117\n\n"
+    },
+    {
+      "old": "            verify_input_files(c, payload, generated)\n",
+      "replacement": "            verify_input_files(c, payload, generated)\n            check_recovery_evidence(c, out)\n"
+    },
+    {
+      "old": "                      target_source_bindings=c['targets'], evidence=c['evidence'])\n",
+      "replacement": "                      target_source_bindings=c['targets'], evidence=c['evidence'],\n                      artifact_recovery=json.loads((out / 'artifact-recovery.json').read_text()),\n                      target_reachable_project_dependency_count=c['target_reachable_project_dependency_count'])\n"
+    },
+    {
+      "old": "        atomic(receipt, record); env = dict(os.environ, LEAN_NUM_THREADS='1')\n",
+      "replacement": "        atomic(receipt, record); env = dict(os.environ, LEAN_NUM_THREADS='1')\n        env.pop('GH_TOKEN', None)\n"
+    }
+  ],
+  "workflow_extra_edits": [
+    {
+      "old": "permissions:\n  contents: write\n",
+      "replacement": "permissions:\n  contents: write\n  actions: read\n"
+    },
+    {
+      "old": "      - name: Compile each new module then replay its same object and audit it before continuing\n        timeout-minutes: 80\n",
+      "replacement": "      - name: Compile each new module then replay its same object and audit it before continuing\n        timeout-minutes: 80\n        env:\n          GH_TOKEN: ${{ github.token }}\n"
+    },
+    {
+      "old": "          names = [\"strict-object-verification.json\", \"preflight.json\", \"transport.json\", \"source_pins.json\"]\n",
+      "replacement": "          names = [\"strict-object-verification.json\", \"preflight.json\", \"transport.json\", \"source_pins.json\", \"artifact-recovery.json\"]\n"
+    }
+  ],
+  "static_checks": {
+    "status": "EXACT_REVERSE_RECONSTRUCTION_PASS_NO_RUNTIME_EXECUTION",
+    "controller_old_sha256": "aa993135cf3cbedc28557de5e39a00bb8533220a2e3dea3d2a92b8bd6416770d",
+    "unchanged_acceptance_functions": [
+      "run",
+      "audit_axioms",
+      "unpack_archive",
+      "run_targets"
+    ],
+    "controller_delta_sections": 10,
+    "workflow_extra_delta_sections": 3,
+    "fixture_count": 130,
+    "actual_reachable_count": 117,
+    "base128_bindings_unchanged": true,
+    "artifact_recovery_only": true,
+    "old_dependency_compilation": false,
+    "old_dependency_replay": false
+  },
+  "scope": "Only restore exact accepted artifact pairs before the new target. No old P196 compilation or replay; no General/SharedThird cache reconstruction in this gate."
+}
