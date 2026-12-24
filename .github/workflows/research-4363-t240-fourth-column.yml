@@ -30,19 +30,55 @@ jobs:
         with:
           path: lean/.lake
           key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-cf919770128ead79475e4d0338d8d035ab9d7f07-51554427435-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Build individual finite modules within the existing per-file limits
+        shell: bash
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          cd "$GITHUB_WORKSPACE/lean"
+          for module in P196.W20ScalarT240.FourthData P196.W20ScalarT240.FourthCertificates.P0 P196.W20ScalarT240.FourthCertificates.P1 P196.W20ScalarT240.FourthCertificates.P2 P196.W20ScalarT240.FourthCertificates.P3 P196.W20ScalarT240.FourthCertificates.P4 P196.W20ScalarT240.FourthCertificates.P5 P196.W20ScalarT240.FourthCertificates.P6 P196.W20ScalarT240.FourthCertificates.P7 P196.W20ScalarT240.FourthCertificates.P8 P196.W20ScalarT240.FourthCertificates.P9 P196.W20ScalarT240.FourthCertificates.P10 P196.W20ScalarT240.FourthCertificates.P11 P196.W20ScalarT240.FourthFinite P196.W20ScalarT240.FourthGraph; do
+            timeout 1200 lake build "$module" 2>&1 | tee "$RUNNER_TEMP/fourth-build-${module}.log"
+          done
       - name: Run unchanged source verification gate
         timeout-minutes: 155
         shell: bash
         run: |
           ulimit -v 8388608
-          python3 tools/verify.py --changed e89197caefb9cf582d85de68a9eca6712e29a28f --report-json "$RUNNER_TEMP/t240-fourth-column-verification.json" 2>&1 | tee "$RUNNER_TEMP/t240-fourth-column-verification.log"
+          python3 tools/verify.py --changed 56820e91df06aeb21b2b03c57011c094828f2862 --report-json "$RUNNER_TEMP/t240-fourth-column-verification.json" 2>&1 | tee "$RUNNER_TEMP/t240-fourth-column-verification.log"
+      - name: Compare complete Lean domain export with retained graph data
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          cat > "$RUNNER_TEMP/fourth_export.lean" <<'LEAN'
+          import Lean
+          import P196.W20ScalarT240.FourthFinite
+          #eval IO.println ((Lean.toJson W20ScalarT240.fourthStages).compress)
+          #eval IO.println ((Lean.toJson W20ScalarT240.fourthProjectedTable).compress)
+          #eval IO.println ((Lean.toJson W20ScalarT240.fourthRemovedTable).compress)
+          LEAN
+          cd "$GITHUB_WORKSPACE/lean"
+          timeout 1200 lake env lean "$RUNNER_TEMP/fourth_export.lean" > "$RUNNER_TEMP/fourth-export.txt"
+          cd "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          rows=[json.loads(s) for s in (Path(os.environ["RUNNER_TEMP"])/"fourth-export.txt").read_text().splitlines() if s.startswith("[")]
+          root=Path("research/checkpoints/4363-t240-fourth")
+          graph=json.loads((root/"fourth-graph.json").read_text())
+          pairs=json.loads((root/"fourth-projected-pairs.json").read_text())
+          assert rows==[graph["stages"],pairs["final_pairs"],pairs["removed_pairs"]]
+          print("Exact complete stages, projected pairs, and removed pairs match the checked Lean export.")
+          PY
       - name: Preserve successful source-bound receipt
         shell: bash
         run: |
-          mkdir -p reports/research/W20ScalarT240FourthPhysical
-          cp "$RUNNER_TEMP/t240-fourth-column-verification.json" reports/research/W20ScalarT240FourthPhysical/verification.json
-          python3 -c 'from pathlib import Path; p=Path("reports/W20ScalarT240FourthPhysical.md"); p.write_text(p.read_text().replace("Status: PENDING VERIFICATION.", "Status: LEAN-VERIFIED by the exact canonical receipt."))'
+          mkdir -p reports/research/W20ScalarT240FourthDomains
+          cp "$RUNNER_TEMP/t240-fourth-column-verification.json" reports/research/W20ScalarT240FourthDomains/verification.json
+          cp "$RUNNER_TEMP/fourth-export.txt" reports/research/W20ScalarT240FourthDomains/fourth-export.txt
+          python3 -c 'from pathlib import Path; p=Path("reports/W20ScalarT240FourthDomains.md"); p.write_text(p.read_text().replace("Status: PENDING VERIFICATION.", "Status: LEAN-VERIFIED by the exact canonical receipt."))'
       - name: Regenerate catalogs and check local references
         shell: bash
         run: |
@@ -58,7 +94,7 @@ jobs:
           git diff --exit-code -- lean tools .github
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240FourthPhysical/verification.json reports/W20ScalarT240FourthPhysical.md
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240FourthDomains/verification.json reports/research/W20ScalarT240FourthDomains/fourth-export.txt reports/W20ScalarT240FourthDomains.md
           if ! git diff --cached --quiet; then
             git commit -m 'Record exact T240 fourth-column verification and regenerated research catalogs'
             git push origin HEAD:refs/heads/research/4363-t240-fourth-column
@@ -74,6 +110,8 @@ jobs:
           path: |
             ${{ runner.temp }}/t240-fourth-column-verification.json
             ${{ runner.temp }}/t240-fourth-column-verification.log
+            ${{ runner.temp }}/fourth-build-*.log
+            ${{ runner.temp }}/fourth-export.txt
           if-no-files-found: warn
           retention-days: 30
       - name: Preserve verified dependency cache

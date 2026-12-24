@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-533 registered groups; 6,639 distinct active Lean modules; 11,646 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+537 registered groups; 6,769 distinct active Lean modules; 11,983 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -20,6 +20,16 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
 
+## Actual196BooleanCertificate
+
+**registered-result** — Actual196 Boolean-certificate soundness, safety rows, minimum states, and saved-candidate rejection
+
+Four finite Boolean checks imply the original Decimal196Conjecture. No satisfying certificate is supplied. A certificate passing those checks needs at least20 total DFA states. The exact saved candidate110 accepts the canonical196 seed but violates successor closure at one explicit admissible word. This does not decide P196. The additional short positive extension verifies all nine successor steps from time10 through time19 and their forced acceptance by a closed actual196 invariant.
+
+**Endpoint registry:** [lean/registry.d/Actual196BooleanCertificate.json](<../lean/registry.d/Actual196BooleanCertificate.json>). **Modules:** 6. **Endpoint registrations:** 21.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.MinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/MinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Closure](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Closure.lean>), [P196.FoldedDFAMonitor.ActualPositiveSamples.ShortExtension19](<../lean/P196/FoldedDFAMonitor/ActualPositiveSamples/ShortExtension19.lean>).
+
 ## Actual196FoldedDFAMinimumStates
 
 **registered-result** — Actual 196 folded invariant needs at least 20 total DFA states
@@ -29,6 +39,16 @@ For the original full folded-coefficient DFA, acceptance of the canonical 196 se
 **Endpoint registry:** [lean/registry.d/Actual196FoldedDFAMinimumStates.json](<../lean/registry.d/Actual196FoldedDFAMinimumStates.json>). **Modules:** 15. **Endpoint registrations:** 48.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.GenericMinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Negative](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean>).
+
+## Actual196NativeSamples
+
+**registered-result** — Saved native samples follow from original folded-invariant hypotheses
+
+For every original finite folded DFA, Closed and Safe imply rejection of1491 saved negative words. All877 saved implications are admissible original physical edges respected under Closed alone. Reuse183 existing negative proofs. No safe DFA, native UNSAT result or P196 resolution is supplied.
+
+**Endpoint registry:** [lean/registry.d/Actual196NativeSamples.json](<../lean/registry.d/Actual196NativeSamples.json>). **Modules:** 108. **Endpoint registrations:** 290.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeSamples.Catalog](<../lean/P196/FoldedDFAMonitor/NativeSamples/Catalog.lean>).
 
 ## Actual196ObservationObstructions
 
@@ -4444,6 +4464,18 @@ The prior W20/scalar-start8 mask1000 capsB predicate remains byte-identical. All
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
+## W20ScalarT240Acceptance
+
+**registered-result** — Bounded original W20 T240 cap acceptance certificates
+
+Twelve20-edge certificates of original edgeB plus exact240-row length imply original capsB; no candidate or existence result.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240Acceptance.json](<../lean/registry.d/W20ScalarT240Acceptance.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.Acceptance](<../lean/P196/W20ScalarT240/Acceptance.lean>).
+
+**Result documentation:** [reports/W20ScalarT240Acceptance.md](<../reports/W20ScalarT240Acceptance.md>).
+
 ## W20ScalarT240ChargeQuotient
 
 **registered-result** — Bounded whole-row quotient for the original W23 phase charge
@@ -4479,6 +4511,18 @@ Generic bidirectional rank descent, exact FifthStep successor necessity, and two
 **Root modules:** [P196.DeletionRank](<../lean/P196/DeletionRank.lean>), [P196.W20ScalarT240.FifthSuccessors](<../lean/P196/W20ScalarT240/FifthSuccessors.lean>), [P196.W20ScalarT240.FifthRankProbe](<../lean/P196/W20ScalarT240/FifthRankProbe.lean>).
 
 **Result documentation:** [reports/W20ScalarT240FifthSupport.md](<../reports/W20ScalarT240FifthSupport.md>).
+
+## W20ScalarT240FourthDomains
+
+**registered-result** — Eight checked inner-fourth pruning rounds on actual W20 T240 caps
+
+Every actual width>=4 cap survives eight coupled triple-domain rounds; projection removes twelve prior pair states. All240 rows and239-to0 remain independent. No cap witness, exclusion or short word period.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FourthDomains.json](<../lean/registry.d/W20ScalarT240FourthDomains.json>). **Modules:** 15. **Endpoint registrations:** 23.
+
+**Root modules:** [P196.W20ScalarT240.FourthGraph](<../lean/P196/W20ScalarT240/FourthGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FourthDomains.md](<../reports/W20ScalarT240FourthDomains.md>).
 
 ## W20ScalarT240FourthPhysical
 
