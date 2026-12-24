@@ -30,7 +30,7 @@ def main():
     assert archive.stat().st_size < 95000000
     for name in ["acceptance.json", "verification.json", "dependency-acceptance.json",
                  "import-intake.json", "preflight.json", "SHA256SUMS.json",
-                 "official-checker-identity.json", "original-kernel-replay-ok.json", "incoming-acceptance.json"]:
+                 "official-checker-identity.json", "original-kernel-replay-ok.json", "incoming-acceptance.json", "prebuilt-progress.json"]:
         path = OUT / name
         if path.exists():
             shutil.copy2(path, DEST / name)

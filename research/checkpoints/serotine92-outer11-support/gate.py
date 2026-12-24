@@ -10,6 +10,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 PREFIX = "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 FOUNDATION = "P196.Foundations.LychrelDigitSums"
 INCOMING = "P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix"
+PHYSICAL = "P196.Actual196NongrowthAdjacency.OuterElevenSupport"
+FAILED_CAPSULE_REL = "research/checkpoints/serotine92-outer11-support/evidence/run-51665159408-1/actual-evidence.tar.gz"
+FAILED_CAPSULE_SHA = "b05d0fa1b611819221b347d6f6a328eeef95f94641dbcb3dc5df17b77e19131c"
 CHECKER_COMMIT = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
 CAPSULE_COMMIT = "37e939127d4b814595dfe62a9826050ade0133ec"
 CAPSULE_REL = "research/checkpoints/serotine92-incoming-predecessor-prefix/evidence/run-51660194844-1/actual-evidence.tar.gz"
@@ -131,13 +134,18 @@ def imports_unchanged():
     for name, expected in intake["restored_files"].items():
         data = (ROOT / name).read_bytes()
         assert len(data) == expected["bytes"] and sha(data) == expected["sha256"], name
+    if (OUT / "prebuilt-progress.json").exists():
+        prebuilt_unchanged()
 
 def preflight():
     c = config()
     sources_unchanged()
     assert re.fullmatch(r"[0-9a-f]{40}", c["original_source_commit"])
-    run("original-source-fetch", ["git", "fetch", "--no-tags", "--depth=1", "origin",
-                                 c["original_source_commit"]], timeout=180)
+    source_commits = {p.get("original_source_commit", c["original_source_commit"]) for p in c["sources"].values()}
+    for commit in sorted(source_commits):
+        assert re.fullmatch(r"[0-9a-f]{40}", commit)
+        run("original-source-fetch-" + commit[:12],
+            ["git", "fetch", "--no-tags", "--depth=1", "origin", commit], timeout=180)
     for module in c["modules"]:
         pin = c["sources"][module]
         source = source_path(module).read_bytes()
@@ -147,7 +155,7 @@ def preflight():
         assert re.fullmatch(r"[0-9a-f]{40}", pin["original_source_blob"])
         path = pathlib.PurePosixPath(pin["original_source_path"])
         assert not path.is_absolute() and ".." not in path.parts
-        locator = c["original_source_commit"] + ":" + pin["original_source_path"]
+        locator = pin.get("original_source_commit", c["original_source_commit"]) + ":" + pin["original_source_path"]
         suffix = module.rsplit(".", 1)[-1]
         original = capture("original-source-show-" + suffix, ["git", "show", locator])
         blob = capture("original-source-blob-" + suffix, ["git", "rev-parse", locator]).decode().strip()
@@ -254,6 +262,84 @@ def restore():
          "dependency_provenance": "dependency-acceptance.json and incoming-acceptance.json copied unchanged from original capsule",
          "old_modules_built": [], "old_modules_replayed": [], "new_mathematical_credit": 0})
     imports_unchanged()
+    restore_compiled_physical(c)
+
+def prebuilt_unchanged():
+    receipt = json.loads((OUT / "prebuilt-progress.json").read_text())
+    assert receipt["status"] == "compiled-pending-replay"
+    assert sha(source_path(PHYSICAL).read_bytes()) == receipt["source_sha256"]
+    assert key(PHYSICAL) == receipt["object_trace_key"]
+    for name, expected in receipt["restored_files"].items():
+        data = (ROOT / name).read_bytes()
+        assert len(data) == expected["bytes"] and sha(data) == expected["sha256"], name
+
+def restore_compiled_physical(c):
+    payload = (ROOT / FAILED_CAPSULE_REL).read_bytes()
+    assert len(payload) == 5752251 and sha(payload) == FAILED_CAPSULE_SHA
+    ledger_path = LEAN / ".lake/kernel-replay-ok.json"
+    assert sha(ledger_path.read_bytes()) == LEDGER_SHA
+    with tarfile.open(ROOT / FAILED_CAPSULE_REL, "r:gz") as archive:
+        members = archive.getmembers()
+        assert all(m.isfile() for m in members)
+        assert len({m.name for m in members}) == len(members)
+        named = {m.name: m for m in members}
+        manifest_raw = archive.extractfile(named["SHA256SUMS.json"]).read()
+        records = json.loads(manifest_raw)
+        assert len(records) == 164 and set(named) == set(records) | {"SHA256SUMS.json"}
+        original = {}
+        for name, record in records.items():
+            path = pathlib.PurePosixPath(name)
+            assert not path.is_absolute() and ".." not in path.parts
+            data = archive.extractfile(named[name]).read()
+            assert len(data) == record["bytes"] and sha(data) == record["sha256"], name
+            original[name] = data
+        intake = json.loads((OUT / "import-intake.json").read_text())
+        for path in intake["restored_files"]:
+            assert (ROOT / path).read_bytes() == original["actual-files/" + path], path
+        for module in DEPS:
+            path = str(source_path(module).relative_to(ROOT))
+            assert source_path(module).read_bytes() == original["actual-files/" + path]
+        assert original["actual-kernel-replay-ok.json"] == ledger_path.read_bytes()
+        physical_source = original["actual-files/" + str(source_path(PHYSICAL).relative_to(ROOT))]
+        assert source_path(PHYSICAL).read_bytes() == physical_source
+        assert sha(physical_source) == c["sources"][PHYSICAL]["source_sha256"]
+        build_bytes = original["target-build-OuterElevenSupport.json"]
+        build = json.loads(build_bytes)
+        assert build["command"] == ["lake", "build", PHYSICAL]
+        assert build["returncode"] == 0 and build["timeout"] is False
+        assert build["log_sha256"] == sha(original["target-build-OuterElevenSupport.log"])
+        assert json.loads(original["poststate-verify.json"])["status"] == "passed"
+        stem = PHYSICAL.replace(".", "/")
+        allowed = {"lean/.lake/build/lib/lean/" + stem + ext
+                   for ext in [".ilean", ".ilean.hash", ".olean", ".olean.hash", ".trace"]}
+        allowed.update("lean/.lake/build/ir/" + stem + ext for ext in [".c", ".c.hash"])
+        assert len(allowed) == 7
+        restored = {}
+        for name in sorted(allowed):
+            data = original["actual-files/" + name]
+            destination = ROOT / name
+            assert not destination.exists(), name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+            restored[name] = {"bytes": len(data), "sha256": sha(data)}
+        assert sha(mbase(PHYSICAL).with_suffix(".olean").read_bytes()) == "5ef45cccd1477510c75a5c1cd031e2b81438f885145c3cf75d7bbb314b6f6dae"
+        assert sha(mbase(PHYSICAL).with_suffix(".trace").read_bytes()) == "1cc2797c04841b2eb7de3abb1fa9c84888690d65fdb686cefaf1519ff8fef2b1"
+        for suffix in ["json", "log", "started.json"]:
+            (OUT / ("prebuilt-physical-original-build." + suffix)).write_bytes(
+                original["target-build-OuterElevenSupport." + suffix])
+        (OUT / "prebuilt-physical-original-poststate.json").write_bytes(original["poststate-verify.json"])
+        (OUT / "prebuilt-original-SHA256SUMS.json").write_bytes(manifest_raw)
+    assert sha(ledger_path.read_bytes()) == LEDGER_SHA
+    assert PHYSICAL not in json.loads(ledger_path.read_text())
+    save("prebuilt-progress.json", {"status": "compiled-pending-replay",
+         "source_commit": "83cdd8c57528468188012758ac248d3ae5d4f4be",
+         "failed_evidence_commit": "2fe2d83e9784aac91b0956d78f77679e0a09d85c",
+         "capsule_path": FAILED_CAPSULE_REL, "capsule_sha256": FAILED_CAPSULE_SHA,
+         "validated_members": 164, "module": PHYSICAL, "source_sha256": sha(physical_source),
+         "object_trace_key": key(PHYSICAL), "restored_files": restored,
+         "native_acceptance": False, "ledger_manually_changed": False,
+         "direct_rebuild_required": False, "official_replay_and_endpoint_audit_required": True})
+    imports_unchanged()
 
 def checker_clean(stage):
     directory = LEAN / ".lake/lean4checker"
@@ -300,11 +386,15 @@ def verify():
     imports_unchanged()
     ledger_path = LEAN / ".lake/kernel-replay-ok.json"
     assert sha(ledger_path.read_bytes()) == LEDGER_SHA
-    assert all(key(m) is None for m in c["modules"]), "Every new module must require its first actual compilation"
-    target_keys = {}
+    prebuilt_unchanged()
+    assert all(key(m) is None for m in c["modules"] if m != PHYSICAL)
+    assert PHYSICAL not in json.loads(ledger_path.read_text())
+    target_keys = {PHYSICAL: key(PHYSICAL)}
     for target in c["modules"]:
+        if target == PHYSICAL:
+            continue
         raw = run("target-build-" + target.rsplit(".", 1)[-1], ["lake", "build", target], cwd=LEAN)
-        for module in DEPS:
+        for module in [*DEPS, PHYSICAL]:
             assert not re.search(r"(?:Built|Building)\s+" + re.escape(module) + r"(?=\s|$)", raw), module
         imports_unchanged()
         assert all(key(m) == value for m, value in target_keys.items())
@@ -349,6 +439,8 @@ def verify():
     assert actual_ledger == {**original_ledger, **target_keys}
     save("acceptance.json", {"status": "passed", "source_commit": head,
          "original_source_commit": c["original_source_commit"],
+         "original_source_commits": {m: c["sources"][m].get("original_source_commit", c["original_source_commit"]) for m in c["modules"]},
+         "prebuilt_progress": "prebuilt-progress.json",
          "source_modules_sha256": {m: c["sources"][m]["source_sha256"] for m in c["modules"]},
          "target_keys": target_keys, "endpoints": c["endpoints"], "axioms": observed,
          "reused_import_keys": {module: key(module) for module in DEPS},
@@ -365,6 +457,13 @@ def poststate(stage):
         observations[module] = observed
         if observed != expected:
             failures.append(module)
+    if (OUT / "prebuilt-progress.json").exists():
+        observations[PHYSICAL] = {"status": "compiled-pending-replay", "key": key(PHYSICAL),
+            "source_sha256": sha(source_path(PHYSICAL).read_bytes()) if source_path(PHYSICAL).exists() else None}
+        try:
+            prebuilt_unchanged()
+        except BaseException as error:
+            failures.append("Compiled Physical poststate mismatch: " + repr(error))
     intake_path = OUT / "import-intake.json"
     companions = {}
     if intake_path.exists():
