@@ -94,7 +94,7 @@ theorem ordinary_reset_clock_mismatch (N k x : Nat) (R : List Nat)
   have hsmall : q (k+1)≤8 := by
     change ((Window.sourceWord N)[k+1]?).getD 0≤8
     rw [hp,List.getElem?_cons_succ,
-      List.getElem?_append_right (by simp only [List.length_replicate])]
+      List.getElem?_append_right (by simpa only [List.length_replicate] using (Nat.le_refl k))]
     simpa only [List.length_replicate,Nat.sub_self,List.getElem?_cons_zero,
       Option.getD_some] using hx
   have hz := actual_control_reset q L k ha hfit hnines hsmall

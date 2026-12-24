@@ -37,3 +37,9 @@ W20 assembly is independently complete conditional on original capsB, but applyi
 FiveStepEscapeDraft.lean is an explicitly unfinished research artifact excluded from the verified tree; its paper observation preserves the narrower branch that the stronger Union work superseded.
 
 The local runtime went offline after the actual sources, data, 和 reviews were uploaded. This checkpoint 和 its hosted verification preserve the work remotely; no local files are needed to recover the source.
+
+## Gate28 repair checkpoint
+
+Gate28 at0173c70 failed. Its complete log is preserved in reports/verification/V3PostContact_0173c70_failed.log. No new replay acceptance is inferred from the partial build. RootClockPrefix's reflexive inequality 和 Union's private computable decision synthesis are repaired. OriginalClockReach is replaced by1036 kernel-checked certificate blocks, each at most4 ordinary steps, in8 modules. Every initial state is checked against the original seedDigits; explicit digitRun_add composition reaches the same8 original targets. No saved-state premise, new sample, changed finite domain, relaxed memory cap, or native decision axiom is introduced. Exact files are listed in BOUNDED_REPAIR.json. Gate29 is pending80 selected modules/384 endpoints.
+
+The exact P196 target is the orbit of196. No verified connection from that orbit to the constructed V3 originalValue families is known here. Direct research is shifting to the existing equivalent palindrome-predecessor condition; the pending V3 proof repairs remain part of this checkpoint.

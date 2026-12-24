@@ -1,4 +1,11 @@
-import P196.V3ProtectedFront.OriginalClockDigits
+import P196.V3ProtectedFront.OriginalClockCheck00
+import P196.V3ProtectedFront.OriginalClockCheck01
+import P196.V3ProtectedFront.OriginalClockCheck02
+import P196.V3ProtectedFront.OriginalClockCheck03
+import P196.V3ProtectedFront.OriginalClockCheck10
+import P196.V3ProtectedFront.OriginalClockCheck11
+import P196.V3ProtectedFront.OriginalClockCheck12
+import P196.V3ProtectedFront.OriginalClockCheck13
 
 /-! Eight complete finite original-source reach certificates.
 Each closed calculation starts from the exact raw word defining originalValue;
@@ -13,23 +20,23 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 40000000
 
--- Separate closed checks keep each kernel calculation independently bounded.
+-- Each imported certificate composes explicit blocks of at most four steps.
 private theorem checked_00 :
-    (pairs (reachedDigits 0 0)).take 3=[8,9,0] := by decide +kernel
+    (pairs (reachedDigits 0 0)).take 3=[8,9,0] := Check00.checked
 private theorem checked_01 :
-    (pairs (reachedDigits 0 1)).take 3=[8,9,0] := by decide +kernel
+    (pairs (reachedDigits 0 1)).take 3=[8,9,0] := Check01.checked
 private theorem checked_02 :
-    (pairs (reachedDigits 0 2)).take 3=[8,9,0] := by decide +kernel
+    (pairs (reachedDigits 0 2)).take 3=[8,9,0] := Check02.checked
 private theorem checked_03 :
-    (pairs (reachedDigits 0 3)).take 3=[8,9,0] := by decide +kernel
+    (pairs (reachedDigits 0 3)).take 3=[8,9,0] := Check03.checked
 private theorem checked_10 :
-    (pairs (reachedDigits 1 0)).take 2=[8,8] := by decide +kernel
+    (pairs (reachedDigits 1 0)).take 2=[8,8] := Check10.checked
 private theorem checked_11 :
-    (pairs (reachedDigits 1 1)).take 2=[8,8] := by decide +kernel
+    (pairs (reachedDigits 1 1)).take 2=[8,8] := Check11.checked
 private theorem checked_12 :
-    (pairs (reachedDigits 1 2)).take 2=[8,8] := by decide +kernel
+    (pairs (reachedDigits 1 2)).take 2=[8,8] := Check12.checked
 private theorem checked_13 :
-    (pairs (reachedDigits 1 3)).take 2=[8,8] := by decide +kernel
+    (pairs (reachedDigits 1 3)).take 2=[8,8] := Check13.checked
 
 private theorem checked_prefix (c : Fin 2) (i : Fin 4) :
     (pairs (reachedDigits c i)).take (targetPrefix c).length=targetPrefix c := by
@@ -94,4 +101,3 @@ theorem plus7_9_3_2 :
 #print axioms plus7_0_2_0
 #print axioms plus7_9_3_2
 end V3ProtectedFront.OriginalClockReach
-

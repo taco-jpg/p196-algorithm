@@ -57,76 +57,108 @@ def PhaseCheck (i : Fin 24) : Prop :=
       | some j => j<24 ∧ j%8=(i.val+1)%8 ∧
           rankAt j (gv (output i x.val h.val) 37)<rankAt i.val x.val
 
+/-- Computable decision for the target lookup; no classical instance. -/
+private instance branch_decidable (i : Fin 24) (x h : Nat) :
+    Decidable (match identify ((output i x h).take 37) with
+      | none => True
+      | some j => j<24 ∧ j%8=(i.val+1)%8 ∧
+          rankAt j (gv (output i x h) 37)<rankAt i.val x) := by
+  cases identify ((output i x h).take 37) <;> infer_instance
+
 private theorem checked_0 : PhaseCheck ⟨0,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_1 : PhaseCheck ⟨1,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_2 : PhaseCheck ⟨2,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_3 : PhaseCheck ⟨3,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_4 : PhaseCheck ⟨4,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_5 : PhaseCheck ⟨5,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_6 : PhaseCheck ⟨6,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_7 : PhaseCheck ⟨7,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_8 : PhaseCheck ⟨8,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_9 : PhaseCheck ⟨9,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_10 : PhaseCheck ⟨10,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_11 : PhaseCheck ⟨11,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_12 : PhaseCheck ⟨12,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_13 : PhaseCheck ⟨13,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_14 : PhaseCheck ⟨14,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_15 : PhaseCheck ⟨15,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_16 : PhaseCheck ⟨16,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_17 : PhaseCheck ⟨17,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_18 : PhaseCheck ⟨18,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_19 : PhaseCheck ⟨19,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_20 : PhaseCheck ⟨20,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_21 : PhaseCheck ⟨21,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_22 : PhaseCheck ⟨22,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 private theorem checked_23 : PhaseCheck ⟨23,by decide⟩ := by
+  unfold PhaseCheck
   decide +kernel
 
 /-- The lookup identifies every saved row uniquely. Every one-cell branch
