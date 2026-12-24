@@ -3,7 +3,7 @@ import P196.X07AdaptiveZeros.Application
 
 /-!
 One actual regular-family step requires scale at least43 for the existing
-clock-adjusted coupled tables. The source is r=100 at phase16-relative
+clock-adjusted coupled tables. The source is r=20 at phase16-relative
 time14, not an arbitrary realizable paired row.
 
 The literal trace below covers only times16 through31. Ordinary integer
@@ -22,79 +22,80 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 16000000
 
 private def numbers : List Nat := [
-  181866630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005854555850000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002566927,
-  911531830000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000064410014350000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000039235108,
-  1713064760000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000117820028810000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000077370227,
-  8933802460000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000306020315920000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000751973398,
-  17867594030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000601150521950000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001394056796,
-  87632643340000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006513655632550000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004443633667,
-  164266277780000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012037311264110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008778257345,
-  708019155580000000000000000000000000000000000000000000000000000000000000000000000000000000000000000023499424994320000000000000000000000000000000000000000000000000000000000000000000000000000000000000000096550919806,
-  1316938211270000000000000000000000000000000000000000000000000000000000000000000000000000000000000000046998849988640000000000000000000000000000000000000000000000000000000000000000000000000000000000000000182102830613,
-  4477320224080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000515898338985040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000903231226744,
-  8953541547170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000921796677970190000000000000000000000000000000000000000000000000000000000000000000000000000000000000001707451464488,
-  17798183094241000000000000000000000000000000000000000000000000000000000000000000000000000000000000001832594444941480000000000000000000000000000000000000000000000000000000000000000000000000000000000000002424902918086,
-  85880104036661000000000000000000000000000000000000000000000000000000000000000000000000000000000000010247538894465290000000000000000000000000000000000000000000000000000000000000000000000000000000000000016673941107857,
-  161750218974322000000000000000000000000000000000000000000000000000000000000000000000000000000000000019503988778039491000000000000000000000000000000000000000000000000000000000000000000000000000000000000033336981216715,
-  679362408607652000000000000000000000000000000000000000000000000000000000000000000000000000000000000214434866667345401000000000000000000000000000000000000000000000000000000000000000000000000000000000000256816793273876,
-  1357734806226304000000000000000000000000000000000000000000000000000000000000000000000000000000000000318978633335779813000000000000000000000000000000000000000000000000000000000000000000000000000000000000513523597537852]
+  18186663000000000000058545558500000000000002566927,
+  91153183000000000000644100143500000000000039235108,
+  171306476000000000001178200288100000000000077370227,
+  893380246000000000003060203159200000000000751973398,
+  1786759403000000000006011505219500000000001394056796,
+  8763264334000000000065136556325500000000004443633667,
+  16426627778000000000120373112641100000000008778257345,
+  70801915558000000000234994249943200000000096550919806,
+  131693821127000000000469988499886400000000182102830613,
+  447732022408000000005158983389850400000000903231226744,
+  895354154717000000009217966779701900000001707451464488,
+  1779818309424100000018325944449414800000002424902918086,
+  8588010403666100000102475388944652900000016673941107857,
+  16175021897432200000195039887780394910000033336981216715,
+  67936240860765200002144348666673454010000256816793273876,
+  135773480622630400003189786333357798130000513523597537852]
 
-private def digitWords : List (List Nat) := [
-  ([7,2,9,6,6,5,2] ++ List.replicate 93 0 ++ [5,8,5,5,5,4,5,8,5] ++ List.replicate 93 0 ++ [3,6,6,6,8,1,8,1]),
-  ([8,0,1,5,3,2,9,3] ++ List.replicate 92 0 ++ [5,3,4,1,0,0,1,4,4,6] ++ List.replicate 92 0 ++ [3,8,1,3,5,1,1,9]),
-  ([7,2,2,0,7,3,7,7] ++ List.replicate 92 0 ++ [1,8,8,2,0,0,2,8,7,1,1] ++ List.replicate 91 0 ++ [6,7,4,6,0,3,1,7,1]),
-  ([8,9,3,3,7,9,1,5,7] ++ List.replicate 91 0 ++ [2,9,5,1,3,0,2,0,6,0,3] ++ List.replicate 91 0 ++ [6,4,2,0,8,3,3,9,8]),
-  ([6,9,7,6,5,0,4,9,3,1] ++ List.replicate 90 0 ++ [5,9,1,2,5,0,5,1,1,0,6] ++ List.replicate 91 0 ++ [3,0,4,9,5,7,6,8,7,1]),
-  ([7,6,6,3,3,6,3,4,4,4] ++ List.replicate 90 0 ++ [5,5,2,3,6,5,5,6,3,1,5,6] ++ List.replicate 90 0 ++ [4,3,3,4,6,2,3,6,7,8]),
-  ([5,4,3,7,5,2,8,7,7,8] ++ List.replicate 90 0 ++ [1,1,4,6,2,1,1,3,7,3,0,2,1] ++ List.replicate 89 0 ++ [8,7,7,7,2,6,6,2,4,6,1]),
-  ([6,0,8,9,1,9,0,5,5,6,9] ++ List.replicate 89 0 ++ [2,3,4,9,9,4,2,4,9,9,4,3,2] ++ List.replicate 89 0 ++ [8,5,5,5,1,9,1,0,8,0,7]),
-  ([3,1,6,0,3,8,2,0,1,2,8,1] ++ List.replicate 88 0 ++ [4,6,8,8,9,9,4,8,8,9,9,6,4] ++ List.replicate 89 0 ++ [7,2,1,1,2,8,3,9,6,1,3,1]),
-  ([4,4,7,6,2,2,1,3,2,3,0,9] ++ List.replicate 88 0 ++ [4,0,5,8,9,8,3,3,8,9,8,5,1,5] ++ List.replicate 88 0 ++ [8,0,4,2,2,0,2,3,7,7,4,4]),
-  ([8,8,4,4,6,4,1,5,4,7,0,7,1] ++ List.replicate 87 0 ++ [9,1,0,7,9,7,7,6,6,9,7,1,2,9] ++ List.replicate 88 0 ++ [7,1,7,4,5,1,4,5,3,5,9,8]),
-  ([6,8,0,8,1,9,2,0,9,4,2,4,2] ++ List.replicate 87 0 ++ [8,4,1,4,9,4,4,4,4,9,5,2,3,8,1] ++ List.replicate 86 0 ++ [1,4,2,4,9,0,3,8,1,8,9,7,7,1]),
-  ([7,5,8,7,0,1,1,4,9,3,7,6,6,1] ++ List.replicate 86 0 ++ [9,2,5,6,4,4,9,8,8,3,5,7,4,2,0,1] ++ List.replicate 85 0 ++ [1,6,6,6,3,0,4,0,1,0,8,8,5,8]),
-  ([5,1,7,6,1,2,1,8,9,6,3,3,3,3] ++ List.replicate 85 0 ++ [1,9,4,9,3,0,8,7,7,8,8,9,3,0,5,9,1] ++ List.replicate 85 0 ++ [2,2,3,4,7,9,8,1,2,0,5,7,1,6,1]),
-  ([6,7,8,3,7,2,3,9,7,6,1,8,6,5,2] ++ List.replicate 84 0 ++ [1,0,4,5,4,3,7,6,6,6,6,8,4,3,4,4,1,2] ++ List.replicate 84 0 ++ [2,5,6,7,0,6,8,0,4,2,6,3,9,7,6]),
-  ([2,5,8,7,3,5,7,9,5,3,2,5,3,1,5] ++ List.replicate 84 0 ++ [3,1,8,9,7,7,5,3,3,3,3,6,8,7,9,8,1,3] ++ List.replicate 84 0 ++ [4,0,3,6,2,2,6,0,8,4,3,7,7,5,3,1])]
-
-private def widths : List Nat := [210,210,211,211,212,212,213,213,214,214,214,215,215,216,216,217]
-private def gaps : List (Nat×Nat) := [(8,100),(8,100),(9,100),(9,100),(10,100),(10,100),(11,100),(11,100),(12,100),(12,100),(13,100),(14,100),(14,99),(15,99),(15,99),(16,99)]
+private def widths : List Nat := [50,50,51,51,52,52,53,53,54,54,54,55,55,56,56,57]
+private def gaps : List (Nat×Nat) := [(8,20),(8,20),(9,20),(9,20),(10,20),(10,20),(11,20),(11,20),(12,20),(12,20),(13,20),(14,20),(14,19),(15,19),(15,19),(16,19)]
 
 def traceValue (t : Nat) : Nat := numbers.getD t 0
-def traceDigit (t i : Nat) : Nat := digitAt (digitWords.getD t []) i
+def traceDigit (t i : Nat) : Nat := (traceValue t / 10^i)%10
 def traceWidth (t : Nat) : Nat := widths.getD t 0
 def traceGap (t : Nat) : Nat×Nat := gaps.getD t (0,0)
 def traceColumns (t : Nat) : Nat → Nat := columnSum (traceDigit t) (traceWidth t)
 
 def model (t : Nat) : Nat × (Nat → Nat) :=
-  iterPairs (regularColumns 100) (phaseWord 16 100).length t
+  iterPairs (regularColumns 20) (phaseWord 16 20).length t
+
+private theorem quotient_value (n L : Nat) :
+    DecimalDigits.value (fun i => (n/10^i)%10) L=n%10^L := by
+  induction L with
+  | zero => simp [DecimalDigits.value,Nat.mod_one]
+  | succ L ih =>
+      rw [DecimalDigits.value,ih,Nat.pow_succ,Nat.mod_mul]
+      rw [Nat.mul_comm ((n/10^L)%10) (10^L)]
 
 private theorem finite_canonical_data : ∀ t : Fin 16,
     0<traceWidth t.val ∧
-    (∀ i : Fin (traceWidth t.val), traceDigit t.val i.val≤9) ∧
     0<traceDigit t.val (traceWidth t.val-1) ∧
-    DecimalDigits.value (traceDigit t.val) (traceWidth t.val)=traceValue t.val := by
+    traceValue t.val<10^(traceWidth t.val) := by
   decide +kernel
+
+#print axioms quotient_value
+#print axioms finite_canonical_data
 
 private theorem trace_canonical (t : Nat) (ht : t<16) :
     DecimalDigits.Canonical (traceValue t) (traceDigit t) (traceWidth t) := by
-  obtain ⟨hw,hd,hp,hv⟩ := finite_canonical_data ⟨t,ht⟩
-  exact ⟨hw,(fun i hi => hd ⟨i,hi⟩),hp,hv⟩
+  obtain ⟨hw,hp,hn⟩ := finite_canonical_data ⟨t,ht⟩
+  refine ⟨hw,?_,hp,?_⟩
+  · intro i _hi
+    have hm := Nat.mod_lt (traceValue t / 10^i) (by decide : 0<10)
+    change (traceValue t / 10^i)%10≤9
+    omega
+  · change DecimalDigits.value (fun i => (traceValue t/10^i)%10)
+      (traceWidth t)=traceValue t
+    rw [quotient_value,Nat.mod_eq_of_lt hn]
 
-private theorem phase16_value : val 10 (phaseWord 16 100)=traceValue 0 := by
+private theorem phase16_value : val 10 (phaseWord 16 20)=traceValue 0 := by
   decide +kernel
 
 private theorem numeric_steps : ∀ t : Fin 15,
     Lychrel196.step (traceValue t.val)=traceValue (t.val+1) := by
   decide +kernel
 
+#print axioms numeric_steps
+
 private theorem numeric_orbit (t : Nat) (ht : t<16) :
-    Lychrel196.orbit (val 10 (phaseWord 16 100)) t=traceValue t := by
+    Lychrel196.orbit (val 10 (phaseWord 16 20)) t=traceValue t := by
   induction t with
   | zero => exact phase16_value
   | succ t ih =>
       change Lychrel196.step
-        (Lychrel196.orbit (val 10 (phaseWord 16 100)) t)=traceValue (t+1)
+        (Lychrel196.orbit (val 10 (phaseWord 16 20)) t)=traceValue (t+1)
       rw [ih (by omega)]
       exact numeric_steps ⟨t,by omega⟩
 
@@ -102,29 +103,29 @@ private theorem numeric_orbit (t : Nat) (ht : t<16) :
 The theorem certifies only this16-row segment. -/
 theorem actual_regular_trace (t : Nat) (ht : t≤15) :
     DecimalDigits.Canonical
-      (Lychrel196.orbit (val 10 (W 10 100)) (16+t))
+      (Lychrel196.orbit (val 10 (W 10 20)) (16+t))
       (traceDigit t) (traceWidth t) := by
-  have hn : Lychrel196.orbit (val 10 (phaseWord 16 100)) t=
-      Lychrel196.orbit (val 10 (W 10 100)) (16+t) := by
+  have hn : Lychrel196.orbit (val 10 (phaseWord 16 20)) t=
+      Lychrel196.orbit (val 10 (W 10 20)) (16+t) := by
     simp only [PaperX07Predecessors.decimal_orbit_eq]
-    rw [orbit_add,sixteen_step_table 100 16 (by decide) (by decide)]
+    rw [orbit_add,sixteen_step_table 20 16 (by decide) (by decide)]
   rw [←hn,numeric_orbit t (by omega)]
   exact trace_canonical t (by omega)
 
 private theorem model_rows (t : Nat) (ht : t<16) :
     (model t).1=traceWidth t ∧
       ∀ i, i<traceWidth t → (model t).2 i=traceColumns t i := by
-  let D := phaseWord 16 100
+  let D := phaseWord 16 20
   have hc : DecimalDigits.Canonical (val 10 D) (digitAt D) D.length :=
     (Agent422DecimalCompatibility.canonical_iff _ _ _).mp
-      (phase_actual_canonical 16 100 (by decide))
+      (phase_actual_canonical 16 20 (by decide))
   have hp : ∀ i, i<D.length →
-      columnSum (digitAt D) D.length i=regularColumns 100 i := by
+      columnSum (digitAt D) D.length i=regularColumns 20 i := by
     intro i hi
     simpa only [regularColumns,Agent422DecimalCompatibility.columnSum_eq] using
       columnSum_list D i hi
   obtain ⟨d,hd,hrep⟩ := iterPairs_representation (val 10 D) (digitAt D)
-    (regularColumns 100) D.length t hc hp
+    (regularColumns 20) D.length t hc hp
   have hn := numeric_orbit t ht
   change Lychrel196.orbit (val 10 D) t=traceValue t at hn
   rw [hn] at hd
@@ -153,15 +154,17 @@ private theorem finite_gap_data : ∀ t : Fin 15,
         traceGap (t.val+1) := by
   decide +kernel
 
+#print axioms finite_gap_data
+
 private theorem model_gap (t : Nat) (ht : t<16) :
-    regularGap 100 t=traceGap t := by
+    regularGap 20 t=traceGap t := by
   induction t with
   | zero => rfl
   | succ t ih =>
       have ht' : t<16 := by omega
       have hm := model_rows t ht'
       have hg := finite_gap_data ⟨t,by omega⟩
-      change gapStep (model t).2 (model t).1 (regularGap 100 t)=traceGap (t+1)
+      change gapStep (model t).2 (model t).1 (regularGap 20 t)=traceGap (t+1)
       rw [ih ht',hm.1]
       rw [gap_step_congr (model t).2 (traceColumns t)
         (traceWidth t) (traceGap t) hm.2 hg.1]
@@ -169,8 +172,8 @@ private theorem model_gap (t : Nat) (ht : t<16) :
 
 /-- Exact widths and the same tracked live gap on the regular step30→31. -/
 theorem regular_point_widths_and_gaps :
-    (model 14).1=216 ∧ (model 15).1=217 ∧
-      regularGap 100 14=(15,99) ∧ regularGap 100 15=(16,99) := by
+    (model 14).1=56 ∧ (model 15).1=57 ∧
+      regularGap 20 14=(15,19) ∧ regularGap 20 15=(16,19) := by
   exact ⟨(model_rows 14 (by decide)).1,(model_rows 15 (by decide)).1,
     model_gap 14 (by decide),model_gap 15 (by decide)⟩
 
@@ -185,9 +188,9 @@ theorem regular_point_overflow : carry (model 14).2 (model 14).1=1 := by
 complete actual rows; no independent boundary inlet is supplied. -/
 theorem regular_point_boundary_values
     (F : Nat → Nat → Nat → Nat → Nat → Nat → Nat) :
-    liveFrontFourBoundaryPotential F (model 14).2 (regularGap 100 14)=
+    liveFrontFourBoundaryPotential F (model 14).2 (regularGap 20 14)=
       F 12 14 4 10 12 15+F 12 14 3 1 8 9 ∧
-    liveFrontFourBoundaryPotential F (model 15).2 (regularGap 100 15)=
+    liveFrontFourBoundaryPotential F (model 15).2 (regularGap 20 15)=
       F 3 8 4 5 4 9+F 3 8 3 4 9 17 := by
   have h14 := (model_rows 14 (by decide)).2
   have h15 := (model_rows 15 (by decide)).2
@@ -196,21 +199,21 @@ theorem regular_point_boundary_values
     change
       F ((model 14).2 0) ((model 14).2 1) ((model 14).2 14)
         ((model 14).2 13) ((model 14).2 12) ((model 14).2 11)+
-      F ((model 14).2 0) ((model 14).2 1) ((model 14).2 99)
-        ((model 14).2 100) ((model 14).2 101) ((model 14).2 102)=_
+      F ((model 14).2 0) ((model 14).2 1) ((model 14).2 19)
+        ((model 14).2 20) ((model 14).2 21) ((model 14).2 22)=_
     rw [h14 0 (by decide),h14 1 (by decide),h14 14 (by decide),
       h14 13 (by decide),h14 12 (by decide),h14 11 (by decide),
-      h14 99 (by decide),h14 100 (by decide),h14 101 (by decide),h14 102 (by decide)]
+      h14 19 (by decide),h14 20 (by decide),h14 21 (by decide),h14 22 (by decide)]
     rfl
   · rw [regular_point_widths_and_gaps.2.2.2]
     change
       F ((model 15).2 0) ((model 15).2 1) ((model 15).2 15)
         ((model 15).2 14) ((model 15).2 13) ((model 15).2 12)+
-      F ((model 15).2 0) ((model 15).2 1) ((model 15).2 99)
-        ((model 15).2 100) ((model 15).2 101) ((model 15).2 102)=_
+      F ((model 15).2 0) ((model 15).2 1) ((model 15).2 19)
+        ((model 15).2 20) ((model 15).2 21) ((model 15).2 22)=_
     rw [h15 0 (by decide),h15 1 (by decide),h15 15 (by decide),
       h15 14 (by decide),h15 13 (by decide),h15 12 (by decide),
-      h15 99 (by decide),h15 100 (by decide),h15 101 (by decide),h15 102 (by decide)]
+      h15 19 (by decide),h15 20 (by decide),h15 21 (by decide),h15 22 (by decide)]
     rfl
 
 private theorem point_table_values :
@@ -223,19 +226,29 @@ private theorem point_table_values :
       outerPotential 12=1 ∧ outerPotential 3=0 := by
   decide +kernel
 
+#print axioms point_table_values
+
 theorem regular_point_scaled_potential (K : Nat) :
     liveFrontFourBoundaryPotential (scaledClockPotential K)
-      (model 14).2 (regularGap 100 14)=2 ∧
+      (model 14).2 (regularGap 20 14)=2 ∧
     liveFrontFourBoundaryPotential (scaledClockPotential K)
-      (model 15).2 (regularGap 100 15)=4*K+170 := by
+      (model 15).2 (regularGap 20 15)=4*K+170 := by
   have hp := regular_point_boundary_values (scaledClockPotential K)
   obtain ⟨h0,h1,hs,r0,r1,rr,c0,c1⟩ := point_table_values
-  dsimp only [scaledClockPotential,clockAdjusted] at hp
-  rw [h0,h1,r0,r1,c0,c1] at hp
-  have hm : K*frontTripleWidthPotential 3 4 5 4+
-      K*frontTripleWidthPotential 3 3 4 9=K*4 := by
-    rw [←Nat.mul_add,hs]
-  constructor <;> omega
+  constructor
+  · rw [hp.1]
+    simp only [scaledClockPotential,clockAdjusted,h0,h1,r0,r1,c0,
+      Nat.mul_zero,Nat.zero_add]
+  · rw [hp.2]
+    simp only [scaledClockPotential,clockAdjusted,c1,Nat.add_zero]
+    calc
+      (K*frontTripleWidthPotential 3 4 5 4+globalRank 3 4 5 4 8 9)+
+          (K*frontTripleWidthPotential 3 3 4 9+globalRank 3 3 4 9 8 17) =
+        (K*frontTripleWidthPotential 3 4 5 4+
+          K*frontTripleWidthPotential 3 3 4 9)+
+          (globalRank 3 4 5 4 8 9+globalRank 3 3 4 9 8 17) := by omega
+      _ = K*4+170 := by rw [←Nat.mul_add,hs,rr]
+      _ = 4*K+170 := by rw [Nat.mul_comm]
 
 /-- The existing live inequality, restricted to ACTUAL regular orbits
 and steps whose same tracked gap is live on both sides. -/
@@ -261,19 +274,21 @@ claim that scale43 is sufficient anywhere else. -/
 theorem fixed_tables_actual_point_scale_lower_bound (K allowance : Nat)
     (hallowance : allowance+2=7*K)
     (hbudget :
-      (3*K)*(2*gapLength (regularGap 100 14))+
+      (3*K)*(2*gapLength (regularGap 20 14))+
         liveFrontFourBoundaryPotential (scaledClockPotential K)
-          (model 15).2 (regularGap 100 15) ≤
-      (3*K)*(2*gapLength (regularGap 100 15))+
+          (model 15).2 (regularGap 20 15) ≤
+      (3*K)*(2*gapLength (regularGap 20 15))+
         liveFrontFourBoundaryPotential (scaledClockPotential K)
-          (model 14).2 (regularGap 100 14)+
+          (model 14).2 (regularGap 20 14)+
         (allowance+allowance)*carry (model 14).2 (model 14).1) :
     43≤K := by
   have hp := regular_point_scaled_potential K
   rw [hp.1,hp.2,regular_point_overflow,
     regular_point_widths_and_gaps.2.2.1,regular_point_widths_and_gaps.2.2.2] at hbudget
-  change (3*K)*(2*84)+(4*K+170)≤(3*K)*(2*83)+2+(allowance+allowance)*1 at hbudget
+  change (3*K)*(2*4)+(4*K+170)≤(3*K)*(2*3)+2+(allowance+allowance)*1 at hbudget
   omega
+
+attribute [local irreducible] model regularGap
 
 /-- Even a budget required only along the genuine regular family must
 retain scale at least43 for these exact H/R/clock tables. -/
@@ -281,11 +296,15 @@ theorem fixed_tables_actual_regular_scale_lower_bound (K allowance : Nat)
     (hallowance : allowance+2=7*K)
     (hbudget : ActualRegularLiveBudget (3*K) allowance (scaledClockPotential K)) :
     43≤K := by
-  have h := hbudget 100 14 (by decide)
-    (by rw [regular_point_widths_and_gaps.2.2.1]; decide)
-    (by change (regularGap 100 15).1<(regularGap 100 15).2
-        rw [regular_point_widths_and_gaps.2.2.2]; decide)
-  exact fixed_tables_actual_point_scale_lower_bound K allowance hallowance h
+  have hcurrent : (regularGap 20 14).1<(regularGap 20 14).2 := by
+    rw [regular_point_widths_and_gaps.2.2.1]
+    decide
+  have hnext : (regularGap 20 15).1<(regularGap 20 15).2 := by
+    rw [regular_point_widths_and_gaps.2.2.2]
+    decide
+  have h := hbudget 20 14 (Nat.le_refl 20) hcurrent hnext
+  apply fixed_tables_actual_point_scale_lower_bound K allowance hallowance
+  simpa only [model,Nat.reduceAdd] using h
 
 theorem fixed_scale42_regular_budget_impossible :
     ¬ActualRegularLiveBudget (3*42) (7*42-2) (scaledClockPotential 42) := by
