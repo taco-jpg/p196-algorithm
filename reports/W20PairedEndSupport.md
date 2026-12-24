@@ -216,7 +216,3 @@ Parent's narrow coupling reservation:481/8026826312.
 No cap witness, SAT/UNSAT result, global cap exclusion, or P196 verdict is
 asserted by this work.
 
-
-## Completed paired-control attribution
-
-The final computational control at6797605104e22735186e3abd7d2f7f5e1b5251ba (research/checkpoints/494839-two-end-control) retains the original backward profile. Relative to the full240 fourth-inner-table baseline, both paired44 support 和 inner-only physical conditioning remove the SAME8 digits, with byte-identical final arrays. They are U[t][19]!=0 at t=49,127,133,205,211 和 V[t][19]!=3 at t=53,125,209. There is no additional X removal, cross-end effect, or modulo11 effect. Physical-only mode admits all44 terminal states; charged mode uses the4 states at the prescribed residue. The resulting root/cursor counts are194005/182901, with no singleton, contradiction or cursor change. Receipt SHA2564006a34d903291627a0f1f6037b580dc3caa9975bed01ca185f06cfa014a70a7. The general Lean preservation theorem remains useful independently of this negative application result.

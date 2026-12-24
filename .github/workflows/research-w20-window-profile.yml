@@ -1,7 +1,9 @@
+# Source-only reviewed draft; MAIN_BASE is explicit and must still match the publication pin.
 name: research-w20-window-profile
-on:
+'on':
   push:
-    branches: [research/494839-w20-window-profile]
+    branches:
+    - research/494839-w20-window-profile
 permissions:
   contents: write
 concurrency:
@@ -11,265 +13,420 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      MAIN_BASE: 679f0fd3b83168d6055bae55d3933a1ebafd38e7
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 100
-      - name: Validate accepted profile source and archive its receipt
-        id: profile_source_guard
-        run: |
-          python3 - <<'PY'
-          import hashlib, json, os, shutil, subprocess
-          from pathlib import Path
-          
-          BASE = "e3daa7fa3883510d57441a65b93c2f9e4057f73a"
-          PROFILE_BASE = "df040211b2bfb2d518ac6ef309928368ec0a9bc9"
-          EXPECTED_VERIFIER = "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-          EXPECTED_MODULES = {
-              "P196.W20ScalarT240.PrefixWindowEdges",
-              "P196.W20ScalarT240.PrefixWindowEdgeTable",
-              "P196.W20ScalarT240.SavedFiveCuts",
-              "P196.W20ScalarT240.SavedFiveThreeCuts",
-              "P196.W20ScalarT240.SavedFiveSpecial52",
-              "P196.W20ScalarT240.SavedFivePhase53",
-              "P196.W20ScalarT240.SavedFiveValues",
-              "P196.W20ScalarT240.SavedFiveCarry",
-              "P196.W20ScalarT240.PrefixWindowRefined",
-              "P196.W20ScalarT240.PrefixWindowRefinedTable",
-          }
-          NEW_PROJECTS = ("W20PrefixWindowEdges", "W20SavedFiveCuts", "W20PrefixWindowRefined")
-          PROFILE_PROJECTS = ("W20PrefixTransport", "W20PrefixWindow45", "W20PrefixWindowForward")
-          PROTECTED = (
-              "tools/verify.py", "tools/lean_source.py", "lean/lean-toolchain",
-              "lean/lakefile.toml", "lean/lakefile.lean", "lean/lake-manifest.json",
-          )
-          
-          def git(*args):
-              return subprocess.check_output(["git", *args], text=True)
-          
-          def sha(path):
-              return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-          
-          git("cat-file", "-e", BASE + "^{commit}")
-          head = git("rev-parse", "HEAD").strip()
-          assert head == os.environ["GITHUB_SHA"], "checkout differs from workflow source"
-          subprocess.run(["git", "diff", "--exit-code", "HEAD", "--", "lean/P196",
-                          "lean/registry.json", "lean/registry.d", *PROTECTED], check=True)
-          changed = [line.split("\t") for line in git(
-              "diff", "--name-status", "--no-renames", BASE, "HEAD", "--", "lean/P196").splitlines()]
-          expected = {("A", "lean/" + m.replace(".", "/") + ".lean") for m in EXPECTED_MODULES}
-          assert {tuple(x) for x in changed} == expected, "expected exactly ten new Lean sources; do not reconcile newer main here"
-          registry_changes = {tuple(x.split("\t")) for x in git(
-              "diff", "--name-status", "--no-renames", BASE, "HEAD", "--",
-              "lean/registry.json", "lean/registry.d").splitlines()}
-          assert registry_changes == {("A", "lean/registry.d/" + p + ".json") for p in NEW_PROJECTS}, "unexpected registry change"
-          assert not git("diff", "--name-only", BASE, "HEAD", "--", *PROTECTED).strip(), "canonical gate input changed"
-          
-          projects = {p: json.loads(Path("lean/registry.d/" + p + ".json").read_text())[p]
-                      for p in NEW_PROJECTS}
-          assert {m for p in projects.values() for m in p["modules"]} == EXPECTED_MODULES
-          assert sum(len(p["endpoints"]) for p in projects.values()) == 40
-          
-          receipt_path = Path("reports/research/W20PrefixWindow45/verification.json")
-          manifest_path = Path("reports/research/W20PrefixWindow45/source_manifest.json")
-          receipt = json.loads(receipt_path.read_text())
-          manifest = json.loads(manifest_path.read_text())
-          assert receipt["status"] == "passed" and receipt["mode"] == "changed"
-          assert receipt["source_commit"] == BASE and receipt["base"] == PROFILE_BASE
-          assert manifest["source_commit"] == BASE and manifest["base_commit"] == PROFILE_BASE
-          assert receipt["verification_script_sha256"] == EXPECTED_VERIFIER == sha("tools/verify.py")
-          assert receipt["verification_support_sha256"]["lean_source.py"] == sha("tools/lean_source.py")
-          toolchain = Path("lean/lean-toolchain").read_text().strip()
-          assert receipt["toolchain"] == toolchain
-          assert set(receipt["allowed_axioms"]) == {"Classical.choice", "Quot.sound", "propext"}
-          for name in ("rules", "build", "kernel_replay", "axioms"):
-              assert receipt["phases"][name]["status"] == "passed", "profile phase not accepted: " + name
-              assert not receipt["phases"][name].get("errors", []), "profile phase has errors: " + name
-          assert receipt["phases"]["kernel_replay"]["incomplete_count"] == 0
-          
-          tree_data = {"modules": receipt["source_modules_sha256"],
-                       "registry": receipt["registry_sha256"], "toolchain": receipt["toolchain"]}
-          assert hashlib.sha256(json.dumps(tree_data, sort_keys=True).encode()).hexdigest() == receipt["source_tree_sha256"]
-          profile_regs = {p: json.loads(git("show", BASE + ":lean/registry.d/" + p + ".json"))[p]
-                          for p in PROFILE_PROJECTS}
-          profile_modules = sorted({m for p in profile_regs.values() for m in p["modules"]})
-          assert len(profile_modules) == 11
-          assert set(receipt["requested_build_modules"]) == set(profile_modules)
-          assert set(receipt["requested_audit_projects"]) == set(PROFILE_PROJECTS)
-          assert receipt["phases"]["axioms"]["endpoint_entries_checked"] == 38
-          for identifier, project in profile_regs.items():
-              audit = receipt["endpoint_audits"][identifier]
-              assert set(audit["requested"]) == set(project["endpoints"])
-              assert set(audit["observed_axioms"]) == set(project["endpoints"])
-              assert all(set(xs) <= {"Classical.choice", "Quot.sound", "propext"}
-                         for xs in audit["observed_axioms"].values())
-          for module in profile_modules:
-              path = "lean/" + module.replace(".", "/") + ".lean"
-              assert sha(path) == receipt["source_modules_sha256"][module] == manifest["source_files"][path]["sha256"]
-              assert Path(path).stat().st_size == manifest["source_files"][path]["bytes"]
-              assert module in receipt["phases"]["kernel_replay"]["accepted_module_keys"]
-          
-          for src, name in ((receipt_path, "verification-fresh-e3daa7fa.json"),
-                            (manifest_path, "source_manifest-fresh-e3daa7fa.json")):
-              dst = src.with_name(name)
-              if dst.exists():
-                  assert dst.read_bytes() == src.read_bytes(), "existing accepted archive differs: " + str(dst)
-              else:
-                  shutil.copyfile(src, dst)
-          binding = {
-              "status": "accepted-profile-source-validated; cache-not-yet-validated",
-              "profile_source_commit": BASE,
-              "profile_source_tree_sha256": receipt["source_tree_sha256"],
-              "profile_receipt_sha256": sha(receipt_path),
-              "profile_manifest_sha256": sha(manifest_path),
-              "profile_run_id": 51552516458, "profile_run_attempt": 1,
-              "cache_source_commit": "c451169aacf95a82f223486a6be2974851a5eb8a",
-              "cache_run_id": 51564805390, "cache_run_attempt": 1,
-              "cache_status": "partial build progress; no accepted new-module replay",
-              "profile_modules": profile_modules,
-              "followon_source_commit": head,
-              "followon_modules": sorted(EXPECTED_MODULES),
-              "expected_cache_key": "w20-window-profile-c451169aacf95a82f223486a6be2974851a5eb8a-51564805390-1",
-          }
-          Path(os.environ["RUNNER_TEMP"], "w20-temporal-cuts-cache-binding.json").write_text(
-              json.dumps(binding, indent=2) + "\n")
-          print("Accepted profile receipt archived; exactly ten new Lean sources and three new registry entries.")
-          PY
-      - name: Restore saved build progress with verified profile objects
-        id: profile_cache
-        uses: actions/cache/restore@v4
-        with:
-          path: lean/.lake
-          key: w20-window-profile-c451169aacf95a82f223486a6be2974851a5eb8a-51564805390-1
-          fail-on-cache-miss: true
-      - name: Bind restored objects to the accepted profile receipt
-        id: profile_artifact_guard
-        env:
-          PROFILE_CACHE_HIT: ${{ steps.profile_cache.outputs.cache-hit }}
-          RESTORED_PROFILE_CACHE_KEY: ${{ steps.profile_cache.outputs.cache-matched-key }}
-        run: |
-          python3 - <<'PY'
-          import hashlib, json, os
-          from pathlib import Path
-          
-          key = "w20-window-profile-c451169aacf95a82f223486a6be2974851a5eb8a-51564805390-1"
-          assert os.environ.get("PROFILE_CACHE_HIT") == "true", "exact saved cache was not restored; no build permitted"
-          assert os.environ.get("RESTORED_PROFILE_CACHE_KEY") == key, "restored cache key differs; no build permitted"
-          receipt = json.loads(Path("reports/research/W20PrefixWindow45/verification-fresh-e3daa7fa.json").read_text())
-          binding_path = Path(os.environ["RUNNER_TEMP"], "w20-temporal-cuts-cache-binding.json")
-          binding = json.loads(binding_path.read_text())
-          ledger = json.loads(Path("lean/.lake/kernel-replay-ok.json").read_text())
-          toolchain = Path("lean/lean-toolchain").read_text().strip()
-          accepted = receipt["phases"]["kernel_replay"]["accepted_module_keys"]
-          verified = {}
-          for module in binding["profile_modules"]:
-              base = Path("lean/.lake/build/lib/lean").joinpath(*module.split("."))
-              h = hashlib.sha256(toolchain.encode())
-              with Path(str(base) + ".olean").open("rb") as src:
-                  for block in iter(lambda: src.read(1 << 20), b""):
-                      h.update(block)
-              trace = Path(str(base) + ".trace")
-              if trace.exists():
-                  h.update(trace.read_bytes())
-              actual = h.hexdigest()
-              assert actual == accepted[module] == ledger.get(module), "cached accepted object/trace/ledger mismatch: " + module
-              verified[module] = actual
-          binding.update(status="accepted-profile-source-and-cache-validated",
-                         restored_cache_key=key, accepted_module_keys=verified)
-          binding_path.write_text(json.dumps(binding, indent=2) + "\n")
-          print("Exact saved cache and all 11 accepted profile object/trace/ledger identities matched; canonical verification may proceed.")
-          PY
-      - name: Install pinned Lean toolchain
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Verify ten new Lean modules with the unchanged canonical gate
-        id: verify
-        timeout-minutes: 100
-        env:
-          LEAN_NUM_THREADS: "1"
-          KERNEL_REPLAY_JOBS: "1"
-          KERNEL_REPLAY_BATCH_SIZE: "1"
-          KERNEL_REPLAY_BUDGET_MIN: "80"
-        run: |
-          ulimit -v 6291456
-          python3 tools/verify.py --changed e3daa7fa3883510d57441a65b93c2f9e4057f73a --report-json "$RUNNER_TEMP/w20-temporal-cuts-verification.json"
-      - name: Save branch-specific build progress before diagnostics
-        if: always() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure')
-        uses: actions/cache/save@v4
-        with:
-          path: lean/.lake
-          key: w20-window-profile-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Expose failed source build diagnostics
-        if: failure() && steps.verify.outcome == 'failure'
-        continue-on-error: true
-        working-directory: lean
-        timeout-minutes: 20
-        env:
-          LEAN_NUM_THREADS: "1"
-        run: |
-          ulimit -v 8388608
-          ulimit -t 1200
-          lake build P196.W20ScalarT240.PrefixWindowRefinedTable P196.W20ScalarT240.SavedFiveValues P196.W20ScalarT240.SavedFiveCarry
-      - name: Preserve exact successful receipt and source identities
-        run: |
-          mkdir -p reports/research/W20PrefixWindowEdges
-          cp "$RUNNER_TEMP/w20-temporal-cuts-verification.json" reports/research/W20PrefixWindowEdges/verification.json
-          python3 - <<'PY'
-          import os, json, hashlib
-          from pathlib import Path
-          ids = ('W20PrefixWindowEdges','W20SavedFiveCuts','W20PrefixWindowRefined')
-          status = 'Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source ' + os.environ['GITHUB_SHA'] + '. P196 remains unresolved.'
-          paths = []
-          for identifier in ids:
-              p = Path('reports') / (identifier + '.md')
-              p.write_text(chr(10).join(status if s.startswith('Status: ') else s for s in p.read_text().splitlines()) + chr(10))
-              reg = json.loads((Path('lean/registry.d') / (identifier + '.json')).read_text())[identifier]
-              paths.extend('lean/' + s.replace('.', '/') + '.lean' for s in reg['modules'])
-          manifest = {'source_commit': os.environ['GITHUB_SHA'], 'base_commit': 'e3daa7fa3883510d57441a65b93c2f9e4057f73a', 'source_files': {}}
-          for name in paths:
-              data = Path(name).read_bytes()
-              manifest['source_files'][name] = {'bytes':len(data), 'sha256':hashlib.sha256(data).hexdigest()}
-          Path('reports/research/W20PrefixWindowEdges/source_manifest.json').write_text(json.dumps(manifest,indent=2)+chr(10))
-          PY
-      - name: Export the checked temporal relation directly from Lean
-        run: |
-          cp tools/research/export_w20_temporal_edges.lean.txt "$RUNNER_TEMP/ExportW20TemporalEdges.lean"
-          cd lean
-          lake env lean --run "$RUNNER_TEMP/ExportW20TemporalEdges.lean" > "$GITHUB_WORKSPACE/reports/research/W20PrefixWindowEdges/temporal_relations.json"
-      - name: Export the checked refined temporal relation directly from Lean
-        run: |
-          mkdir -p reports/research/W20PrefixWindowRefined
-          cp tools/research/export_w20_refined_edges.lean.txt "$RUNNER_TEMP/ExportW20RefinedEdges.lean"
-          cd lean
-          lake env lean --run "$RUNNER_TEMP/ExportW20RefinedEdges.lean" > "$GITHUB_WORKSPACE/reports/research/W20PrefixWindowRefined/temporal_relations.json"
-      - name: Regenerate and check research catalog
-        run: |
-          python3 tools/research_catalog.py --write
-          python3 tools/research_catalog.py --check
-          python3 tools/check_references.py --check
-      - name: Save successful source-bound receipt and catalog on research branch
-        env:
-          EXPECTED_RESEARCH_BRANCH: research/494839-w20-window-profile
-        run: |
-          test "$GITHUB_REF_NAME" = "$EXPECTED_RESEARCH_BRANCH"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs reports
-          if ! git diff --cached --quiet; then
-            git commit -m 'Record W20 temporal-table and actual fifth-cell cut verification'
-            git push origin HEAD:refs/heads/research/494839-w20-window-profile
-          fi
-      - name: Save verification artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: w20-temporal-cuts-verification-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/w20-temporal-cuts-verification.json
-            ${{ runner.temp }}/w20-temporal-cuts-cache-binding.json
-            reports/research/W20PrefixWindow45/verification-fresh-e3daa7fa.json
-            reports/research/W20PrefixWindow45/source_manifest-fresh-e3daa7fa.json
-          if-no-files-found: warn
-          retention-days: 30
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Bind both accepted source cohorts and the exact main delta
+      run: |
+        python3 - <<'PY'
+        CONFIG = {'accepted_receipt_commit': '9d3abb0ab89f5ca88b57d07e4562769aa259aaaf',
+         'cache_key': 'w20-window-profile-206313a85d4767fc65b4a8ffddc606aaa9f228fc-51565808739-1',
+         'cohorts': [{'base': 'df040211b2bfb2d518ac6ef309928368ec0a9bc9',
+                      'endpoints': 38,
+                      'manifest': 'reports/research/W20PrefixWindow45/source_manifest-fresh-e3daa7fa.json',
+                      'manifest_sha256': '0634e1732f344f9e15eb8dedadd0cd4f9d5b3bf0a80d4d27833ba25ab36523ad',
+                      'modules': 11,
+                      'name': 'profile',
+                      'projects': ['W20PrefixTransport', 'W20PrefixWindow45', 'W20PrefixWindowForward'],
+                      'receipt': 'reports/research/W20PrefixWindow45/verification-fresh-e3daa7fa.json',
+                      'receipt_sha256': '906f83598b63b3dbbc9a175820f48ea4da5106052ac201ecce73baed5bae7021',
+                      'run_attempt': 1,
+                      'run_id': 51552516458,
+                      'source': 'e3daa7fa3883510d57441a65b93c2f9e4057f73a'},
+                     {'base': 'e3daa7fa3883510d57441a65b93c2f9e4057f73a',
+                      'endpoints': 40,
+                      'manifest': 'reports/research/W20PrefixWindowEdges/source_manifest.json',
+                      'manifest_sha256': '3e28819d865afac9bacb20bab3b656c14a88948f5cb8d4e397fd982a096b7d0f',
+                      'modules': 10,
+                      'name': 'temporal',
+                      'projects': ['W20PrefixWindowEdges', 'W20SavedFiveCuts', 'W20PrefixWindowRefined'],
+                      'receipt': 'reports/research/W20PrefixWindowEdges/verification.json',
+                      'receipt_sha256': '2a49c74b37e8bd3f73c4226085f9b16cb80096bf409d3ad809b8276d96b91704',
+                      'run_attempt': 1,
+                      'run_id': 51565808739,
+                      'source': '206313a85d4767fc65b4a8ffddc606aaa9f228fc'}],
+         'exports_sha256': {'reports/research/W20PrefixWindow45/prefix_forward_relation.json': '354ae7497d897fb65b1c07aedd6ceebcfbec4cce98177c447ffdc4e59051a3f6',
+                            'reports/research/W20PrefixWindow45/prefix_profile_relation.json': '3c1adfc90ae10fc499ca74019a5b8522e25ecf7aa9ce558b149ec611d3c0f09d',
+                            'reports/research/W20PrefixWindowEdges/temporal_relations.json': '475eb825a40b0dcd046622b9ac20c4c993027332a389b8dd84ca399ae38bb192',
+                            'reports/research/W20PrefixWindowRefined/temporal_relations.json': 'c5056cb60b37f751d22f2cfaf3a4d65067d10edb3ff660a9d594307d0371bdce'},
+         'main_base': '679f0fd3b83168d6055bae55d3933a1ebafd38e7',
+         'profile_source': 'e3daa7fa3883510d57441a65b93c2f9e4057f73a',
+         'support': {'lean_source.py': '95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764'},
+         'temporal_source': '206313a85d4767fc65b4a8ffddc606aaa9f228fc',
+         'verifier': '825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9'}
+        import hashlib, json, os, subprocess
+        from pathlib import Path
 
+        # CONFIG is inserted verbatim by build_workflow.py.
+        MAIN_BASE = os.environ["MAIN_BASE"]
+        ALLOWED = {"Classical.choice", "Quot.sound", "propext"}
+        PROTECTED = ("tools/verify.py", "tools/lean_source.py", "lean/lean-toolchain",
+                     "lean/lakefile.toml", "lean/lakefile.lean", "lean/lake-manifest.json")
+
+        def git(*args):
+            return subprocess.check_output(["git", *args], text=True)
+
+        def sha(path):
+            return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+        head = git("rev-parse", "HEAD").strip()
+        assert head == os.environ["GITHUB_SHA"]
+        assert os.environ["GITHUB_REF_NAME"] == "research/494839-w20-window-profile"
+        for ancestor in (MAIN_BASE, CONFIG["profile_source"], CONFIG["temporal_source"], CONFIG["accepted_receipt_commit"]):
+            subprocess.run(["git", "merge-base", "--is-ancestor", ancestor, head], check=True)
+        subprocess.run(["git", "diff", "--exit-code", "HEAD", "--", "lean/P196", "lean/registry.json", "lean/registry.d", *PROTECTED], check=True)
+        assert not git("ls-files", "--others", "--exclude-standard", "--", "lean/P196", "lean/registry.json", "lean/registry.d", *PROTECTED).strip()
+        assert not git("diff", "--name-only", MAIN_BASE, "HEAD", "--", *PROTECTED).strip(), "canonical gate input changed"
+        assert sha("tools/verify.py") == CONFIG["verifier"]
+        assert {"lean_source.py": sha("tools/lean_source.py")} == CONFIG["support"]
+        toolchain = Path("lean/lean-toolchain").read_text().strip()
+        modules, projects, accepted, sources, cohorts = set(), {}, {}, {}, []
+        for cohort in CONFIG["cohorts"]:
+            assert sha(cohort["receipt"]) == cohort["receipt_sha256"]
+            assert sha(cohort["manifest"]) == cohort["manifest_sha256"]
+            receipt = json.loads(Path(cohort["receipt"]).read_text())
+            manifest = json.loads(Path(cohort["manifest"]).read_text())
+            assert receipt["status"] == "passed" and receipt["mode"] == "changed" and not receipt["errors"]
+            assert receipt["source_commit"] == cohort["source"] and receipt["base"] == cohort["base"]
+            assert manifest["source_commit"] == cohort["source"] and manifest["base_commit"] == cohort["base"]
+            assert receipt["verification_script_sha256"] == CONFIG["verifier"]
+            assert receipt["verification_support_sha256"] == CONFIG["support"]
+            assert receipt["toolchain"] == toolchain and set(receipt["allowed_axioms"]) == ALLOWED
+            tree = {"modules": receipt["source_modules_sha256"], "registry": receipt["registry_sha256"], "toolchain": toolchain}
+            assert hashlib.sha256(json.dumps(tree, sort_keys=True).encode()).hexdigest() == receipt["source_tree_sha256"]
+            for phase in ("rules", "build", "kernel_replay", "axioms"):
+                assert receipt["phases"][phase]["status"] == "passed"
+                assert not receipt["phases"][phase].get("errors", [])
+            assert receipt["phases"]["build"]["returncode"] == 0
+            assert receipt["phases"]["build"]["selected_module_count"] == cohort["modules"]
+            replay = receipt["phases"]["kernel_replay"]
+            assert replay["module_count"] == cohort["modules"] and replay["incomplete_count"] == 0
+            assert replay["accepted_unchanged_count"] + replay["requested_replay_count"] == cohort["modules"]
+            assert receipt["phases"]["axioms"]["endpoint_entries_checked"] == cohort["endpoints"]
+            regs = {}
+            for identifier in cohort["projects"]:
+                path = "lean/registry.d/" + identifier + ".json"
+                original = subprocess.check_output(["git", "show", cohort["source"] + ":" + path])
+                assert Path(path).read_bytes() == original, "accepted registry changed: " + identifier
+                reg = json.loads(original)
+                assert set(reg) == {identifier}
+                regs[identifier] = reg[identifier]
+                audit = receipt["endpoint_audits"][identifier]
+                assert set(audit["requested"]) == set(regs[identifier]["endpoints"])
+                assert set(audit["observed_axioms"]) == set(regs[identifier]["endpoints"])
+                assert all(set(xs) <= ALLOWED for xs in audit["observed_axioms"].values())
+            current = {m for reg in regs.values() for m in reg["modules"]}
+            assert len(current) == cohort["modules"] and not modules & current
+            assert sum(len(reg["endpoints"]) for reg in regs.values()) == cohort["endpoints"]
+            assert set(receipt["requested_build_modules"]) == current == set(replay["accepted_module_keys"])
+            assert set(receipt["requested_audit_projects"]) == set(cohort["projects"]) == set(receipt["endpoint_audits"])
+            assert set(manifest["source_files"]) == {"lean/" + m.replace(".", "/") + ".lean" for m in current}
+            for module in current:
+                path = "lean/" + module.replace(".", "/") + ".lean"
+                item = manifest["source_files"][path]
+                assert sha(path) == item["sha256"] == receipt["source_modules_sha256"][module]
+                assert Path(path).stat().st_size == item["bytes"]
+                sources[path] = dict(item, accepted_source=cohort["source"])
+            modules.update(current); projects.update(regs); accepted.update(replay["accepted_module_keys"])
+            cohorts.append(dict(cohort, source_tree_sha256=receipt["source_tree_sha256"], accepted_modules=sorted(current)))
+
+        assert len(modules) == 21 and len(projects) == 6
+        assert sum(len(reg["endpoints"]) for reg in projects.values()) == 78
+        changed_sources = {tuple(x.split("\t")) for x in git("diff", "--name-status", "--no-renames", MAIN_BASE, "HEAD", "--", "lean/P196").splitlines()}
+        assert changed_sources == {("A", p) for p in sources}, "expected precisely 21 additions against pinned main"
+        changed_regs = {tuple(x.split("\t")) for x in git("diff", "--name-status", "--no-renames", MAIN_BASE, "HEAD", "--", "lean/registry.json", "lean/registry.d").splitlines()}
+        assert changed_regs == {("A", "lean/registry.d/" + p + ".json") for p in projects}, "unexpected registry delta against main"
+        for path, digest in CONFIG["exports_sha256"].items():
+            assert sha(path) == digest, "accepted direct Lean export changed: " + path
+        binding = {
+            "schema": 1, "status": "accepted-sources-validated; cache-not-yet-validated",
+            "main_base": MAIN_BASE, "source_commit": head, "toolchain": toolchain,
+            "profile_source_commit": CONFIG["profile_source"], "temporal_source_commit": CONFIG["temporal_source"],
+            "cache_source_commit": CONFIG["temporal_source"], "cache_run_id": 51565808739, "cache_run_attempt": 1,
+            "cache_status": "complete accepted 11+10 objects", "expected_cache_key": CONFIG["cache_key"],
+            "cohorts": cohorts, "modules": sorted(modules), "projects": projects, "endpoint_count": 78,
+            "accepted_module_keys": accepted, "source_files": sources, "exports_sha256": CONFIG["exports_sha256"],
+            "verification_script_sha256": CONFIG["verifier"], "verification_support_sha256": CONFIG["support"],
+        }
+        Path(os.environ["RUNNER_TEMP"], "w20-window-reconciliation-cache-binding.json").write_text(json.dumps(binding, indent=2, sort_keys=True) + "\n")
+        print("Both immutable accepted cohorts matched: exactly 21 source additions, six registries and 78 endpoints against pinned main.")
+        PY
+      id: accepted_source_guard
+    - name: Restore the exact complete accepted profile and temporal cache
+      id: accepted_cache
+      uses: actions/cache/restore@v4
+      with:
+        path: lean/.lake
+        key: w20-window-profile-206313a85d4767fc65b4a8ffddc606aaa9f228fc-51565808739-1
+        fail-on-cache-miss: true
+    - name: Match all 21 accepted objects, traces and replay ledger entries
+      run: |
+        python3 - <<'PY'
+        import hashlib, json, os
+        from pathlib import Path
+
+        key = "w20-window-profile-206313a85d4767fc65b4a8ffddc606aaa9f228fc-51565808739-1"
+        assert os.environ.get("ACCEPTED_CACHE_HIT") == "true", "exact accepted cache missing; no build permitted"
+        assert os.environ.get("RESTORED_ACCEPTED_CACHE_KEY") == key, "wrong cache key; no build permitted"
+        binding_path = Path(os.environ["RUNNER_TEMP"], "w20-window-reconciliation-cache-binding.json")
+        binding = json.loads(binding_path.read_text())
+        assert binding["expected_cache_key"] == key
+        ledger = json.loads(Path("lean/.lake/kernel-replay-ok.json").read_text())
+        toolchain = Path("lean/lean-toolchain").read_text().strip()
+        assert toolchain == binding["toolchain"]
+        assert len(binding["accepted_module_keys"]) == 21
+        verified = {}
+        for module in binding["modules"]:
+            base = Path("lean/.lake/build/lib/lean").joinpath(*module.split("."))
+            olean, trace = Path(str(base) + ".olean"), Path(str(base) + ".trace")
+            combined, object_hash = hashlib.sha256(toolchain.encode()), hashlib.sha256()
+            with olean.open("rb") as stream:
+                for block in iter(lambda: stream.read(1 << 20), b""):
+                    combined.update(block); object_hash.update(block)
+            trace_hash = None
+            if trace.exists():
+                data = trace.read_bytes(); combined.update(data)
+                trace_hash = hashlib.sha256(data).hexdigest()
+            actual = combined.hexdigest()
+            assert actual == binding["accepted_module_keys"][module] == ledger.get(module), "object/trace/accepted-ledger mismatch: " + module
+            verified[module] = {"accepted_key": actual, "olean_sha256": object_hash.hexdigest(), "trace_sha256": trace_hash, "trace_present": trace.exists()}
+        binding.update(status="accepted-sources-and-cache-validated", restored_cache_key=key, restored_objects=verified)
+        binding_path.write_text(json.dumps(binding, indent=2, sort_keys=True) + "\n")
+        print("All 21 accepted object, trace and ledger identities matched; unchanged canonical verification may proceed.")
+        PY
+      id: accepted_artifact_guard
+      env:
+        ACCEPTED_CACHE_HIT: ${{ steps.accepted_cache.outputs.cache-hit }}
+        RESTORED_ACCEPTED_CACHE_KEY: ${{ steps.accepted_cache.outputs.cache-matched-key }}
+    - name: Install pinned Lean toolchain
+      run: |
+        curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+    - name: Reconcile 21 modules against pinned main with the unchanged canonical gate
+      id: verify
+      timeout-minutes: 100
+      env:
+        LEAN_NUM_THREADS: '1'
+        KERNEL_REPLAY_JOBS: '1'
+        KERNEL_REPLAY_BATCH_SIZE: '1'
+        KERNEL_REPLAY_BUDGET_MIN: '80'
+      run: |
+        ulimit -v 6291456
+        python3 tools/verify.py --changed "$MAIN_BASE" --report-json "$RUNNER_TEMP/w20-window-reconciliation-verification.json"
+    - name: Save same-branch verified build progress before diagnostics
+      if: always() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure')
+      uses: actions/cache/save@v4
+      with:
+        path: lean/.lake
+        key: w20-window-profile-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    - name: Expose failed source build diagnostics
+      if: failure() && steps.verify.outcome == 'failure'
+      continue-on-error: true
+      working-directory: lean
+      timeout-minutes: 20
+      env:
+        LEAN_NUM_THREADS: '1'
+      run: |
+        ulimit -v 8388608
+        ulimit -t 1200
+        lake build P196.W20ScalarT240.PrefixWindowForwardTable P196.W20ScalarT240.PrefixWindowRefinedTable P196.W20ScalarT240.SavedFiveValues P196.W20ScalarT240.SavedFiveCarry
+    - name: Require exact 21/6/78 coverage and preserve a separate reconciliation receipt
+      run: |
+        python3 - <<'PY'
+        import hashlib, json, os
+        from pathlib import Path
+
+        root = Path(os.environ["RUNNER_TEMP"])
+        binding = json.loads((root / "w20-window-reconciliation-cache-binding.json").read_text())
+        receipt_path = root / "w20-window-reconciliation-verification.json"
+        receipt = json.loads(receipt_path.read_text())
+        allowed = {"Classical.choice", "Quot.sound", "propext"}
+        assert receipt["status"] == "passed" and receipt["mode"] == "changed" and not receipt["errors"]
+        assert receipt["base"] == binding["main_base"]
+        assert receipt["source_commit"] == os.environ["GITHUB_SHA"] == binding["source_commit"]
+        assert receipt["toolchain"] == binding["toolchain"]
+        assert receipt["verification_script_sha256"] == binding["verification_script_sha256"]
+        assert receipt["verification_support_sha256"] == binding["verification_support_sha256"]
+        assert set(receipt["allowed_axioms"]) == allowed
+        assert set(receipt["requested_build_modules"]) == set(binding["modules"])
+        assert set(receipt["requested_audit_projects"]) == set(binding["projects"]) == set(receipt["endpoint_audits"])
+        for phase in ("rules", "build", "kernel_replay", "axioms"):
+            assert receipt["phases"][phase]["status"] == "passed"
+            assert not receipt["phases"][phase].get("errors", [])
+        assert receipt["phases"]["build"]["selected_module_count"] == 21 and receipt["phases"]["build"]["returncode"] == 0
+        replay = receipt["phases"]["kernel_replay"]
+        assert replay["module_count"] == 21 and replay["incomplete_count"] == 0
+        assert replay["accepted_unchanged_count"] + replay["requested_replay_count"] == 21
+        assert set(replay["accepted_module_keys"]) == set(binding["modules"])
+        assert receipt["phases"]["axioms"]["endpoint_entries_checked"] == 78
+        for identifier, reg in binding["projects"].items():
+            audit = receipt["endpoint_audits"][identifier]
+            assert set(audit["requested"]) == set(reg["endpoints"]) == set(audit["observed_axioms"])
+            assert all(set(xs) <= allowed for xs in audit["observed_axioms"].values())
+        for path, expected in binding["source_files"].items():
+            module = path.removeprefix("lean/").removesuffix(".lean").replace("/", ".")
+            data = Path(path).read_bytes()
+            assert len(data) == expected["bytes"]
+            assert hashlib.sha256(data).hexdigest() == expected["sha256"] == receipt["source_modules_sha256"][module]
+        tree = {"modules": receipt["source_modules_sha256"], "registry": receipt["registry_sha256"], "toolchain": receipt["toolchain"]}
+        assert hashlib.sha256(json.dumps(tree, sort_keys=True).encode()).hexdigest() == receipt["source_tree_sha256"]
+        for cohort in binding["cohorts"]:
+            for kind in ("receipt", "manifest"):
+                assert hashlib.sha256(Path(cohort[kind]).read_bytes()).hexdigest() == cohort[kind + "_sha256"]
+        for path, digest in binding["exports_sha256"].items():
+            assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == digest
+        out = Path("reports/research/W20WindowReconciliation")
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "verification.json").write_bytes(receipt_path.read_bytes())
+        (out / "cache-binding.json").write_bytes((root / "w20-window-reconciliation-cache-binding.json").read_bytes())
+        manifest = {"source_commit": receipt["source_commit"], "base_commit": receipt["base"], "source_files": binding["source_files"]}
+        (out / "source_manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        (out / "cohorts.json").write_text(json.dumps(binding["cohorts"], indent=2, sort_keys=True) + "\n")
+        start, end = "<!-- w20-window-reconciliation:start -->", "<!-- w20-window-reconciliation:end -->"
+        for cohort in binding["cohorts"]:
+            for identifier in cohort["projects"]:
+                path = Path("reports") / (identifier + ".md")
+                text = path.read_text()
+                if start in text:
+                    assert end in text
+                    before, after_start = text.split(start, 1)
+                    _, after = after_start.split(end, 1)
+                    text = before.rstrip() + "\n" + after.lstrip("\n")
+                block = (
+                    start + "\n\n## Canonical reconciliation\n\n"
+                    + "Verification: LEAN-VERIFIED for the registered endpoints of this group. "
+                    + "The accepted source cohort is `" + cohort["source"] + "`; its receipt and source manifest remain unchanged. "
+                    + "Canonical reconciliation source `" + receipt["source_commit"] + "` against main `" + receipt["base"]
+                    + "` passed 21 selected builds, 78 endpoint audits, and official replay or exact accepted-key reuse for all 21 modules. "
+                    + "This is a selected-module reconciliation; P196 remains unresolved.\n\n"
+                    + "[Canonical receipt](research/W20WindowReconciliation/verification.json) · "
+                    + "[Source manifest](research/W20WindowReconciliation/source_manifest.json) · "
+                    + "[Accepted cohorts](research/W20WindowReconciliation/cohorts.json) · "
+                    + "[Cache binding](research/W20WindowReconciliation/cache-binding.json)\n\n" + end + "\n"
+                )
+                path.write_text(text.rstrip() + "\n\n" + block)
+        print("Canonical reconciliation accepted: 21 modules / six projects / 78 endpoints; " + str(replay["accepted_unchanged_count"])
+              + " exact-key reuse and " + str(replay["requested_replay_count"]) + " fresh replay. Original receipts and exports preserved.")
+        PY
+    - name: Package accepted build artifacts for exact cross-branch intake
+      run: |
+        python3 - <<'PY'
+        import hashlib, json, os, shutil, subprocess
+        from pathlib import Path
+
+        report = Path("reports/research/W20WindowReconciliation")
+        receipt = json.loads((report / "verification.json").read_text())
+        binding = json.loads((report / "cache-binding.json").read_text())
+        assert receipt["status"] == "passed" and receipt["source_commit"] == os.environ["GITHUB_SHA"]
+        accepted = receipt["phases"]["kernel_replay"]["accepted_module_keys"]
+        assert len(accepted) == 21 and set(accepted) == set(binding["modules"])
+        ledger = json.loads(Path("lean/.lake/kernel-replay-ok.json").read_text())
+        toolchain = Path("lean/lean-toolchain").read_text().strip()
+        objects = {}
+        for module, key in accepted.items():
+            base = Path("lean/.lake/build/lib/lean").joinpath(*module.split("."))
+            olean, trace = Path(str(base) + ".olean"), Path(str(base) + ".trace")
+            h, oh = hashlib.sha256(toolchain.encode()), hashlib.sha256()
+            with olean.open("rb") as stream:
+                for block in iter(lambda: stream.read(1 << 20), b""):
+                    h.update(block); oh.update(block)
+            th = None
+            if trace.exists():
+                data = trace.read_bytes(); h.update(data); th = hashlib.sha256(data).hexdigest()
+            assert h.hexdigest() == key == ledger.get(module), "post-verification accepted artifact changed: " + module
+            objects[module] = {"accepted_key": key, "olean_sha256": oh.hexdigest(), "trace_sha256": th}
+        bundle = Path(os.environ["RUNNER_TEMP"], "w20-window-accepted-lake")
+        bundle.mkdir()
+        for name in ("verification.json", "source_manifest.json", "cache-binding.json", "cohorts.json"):
+            shutil.copyfile(report / name, bundle / name)
+        archive = bundle / "lake.tar.zst"
+        subprocess.run(["tar", "--use-compress-program=zstd -T1 -3", "-cf", str(archive), "-C", "lean", ".lake"], check=True)
+        h = hashlib.sha256()
+        with archive.open("rb") as stream:
+            for block in iter(lambda: stream.read(1 << 20), b""):
+                h.update(block)
+        identity = {
+            "schema": 1, "status": "accepted-canonical-build-artifact",
+            "repository": os.environ["GITHUB_REPOSITORY"], "branch": os.environ["GITHUB_REF_NAME"],
+            "source_commit": receipt["source_commit"], "main_base": receipt["base"],
+            "run_id": int(os.environ["GITHUB_RUN_ID"]), "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+            "artifact_name": "w20-window-accepted-lake-" + receipt["source_commit"] + "-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"],
+            "toolchain": toolchain, "archive": "lake.tar.zst", "archive_bytes": archive.stat().st_size,
+            "archive_sha256": h.hexdigest(), "objects": objects,
+            "evidence_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in bundle.glob("*.json")},
+        }
+        (bundle / "artifact-source.json").write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
+        (report / "artifact-source.json").write_bytes((bundle / "artifact-source.json").read_bytes())
+        print("Immutable accepted build bundle prepared: " + identity["artifact_name"])
+        PY
+      timeout-minutes: 20
+    - name: Upload immutable accepted build artifact
+      id: accepted_build_artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-window-accepted-lake-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/w20-window-accepted-lake/
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 30
+    - name: Record immutable artifact identity for reviewed main-CI handoff
+      run: |
+        python3 - <<'PY'
+        import json, os
+        from pathlib import Path
+
+        out = Path("reports/research/W20WindowReconciliation")
+        source = json.loads((out / "artifact-source.json").read_text())
+        assert os.environ["ACCEPTED_ARTIFACT_ID"].isdigit()
+        record = {
+            "schema": 1, "repository": os.environ["GITHUB_REPOSITORY"],
+            "workflow": ".github/workflows/research-w20-window-profile.yml",
+            "run_id": int(os.environ["GITHUB_RUN_ID"]), "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+            "source_commit": os.environ["GITHUB_SHA"], "artifact_name": source["artifact_name"],
+            "artifact_id": int(os.environ["ACCEPTED_ARTIFACT_ID"]),
+            "artifact_url": os.environ["ACCEPTED_ARTIFACT_URL"],
+            "artifact_digest": os.environ["ACCEPTED_ARTIFACT_DIGEST"],
+            "archive_sha256": source["archive_sha256"],
+        }
+        (out / "artifact.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+        print("Exact immutable artifact identity recorded; the canonical verifier and normal CI remain unchanged.")
+        PY
+      env:
+        ACCEPTED_ARTIFACT_ID: ${{ steps.accepted_build_artifact.outputs.artifact-id }}
+        ACCEPTED_ARTIFACT_URL: ${{ steps.accepted_build_artifact.outputs.artifact-url }}
+        ACCEPTED_ARTIFACT_DIGEST: ${{ steps.accepted_build_artifact.outputs.artifact-digest }}
+    - name: Regenerate and check research catalog
+      run: |
+        python3 tools/research_catalog.py --write
+        python3 tools/research_catalog.py --check
+        python3 tools/check_references.py --check
+    - name: Preserve successful reconciliation on the same research branch
+      env:
+        EXPECTED_RESEARCH_BRANCH: research/494839-w20-window-profile
+      run: |
+        test "$GITHUB_REF_NAME" = "$EXPECTED_RESEARCH_BRANCH"
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git add docs reports
+        if ! git diff --cached --quiet; then
+          git commit -m 'Record source-bound W20 21-module main reconciliation and accepted build handoff'
+          git push origin HEAD:refs/heads/research/494839-w20-window-profile
+        fi
+    - name: Save complete reconciliation evidence
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-window-reconciliation-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/w20-window-reconciliation-verification.json
+          ${{ runner.temp }}/w20-window-reconciliation-cache-binding.json
+          reports/research/W20WindowReconciliation/
+          reports/research/W20PrefixWindow45/verification-fresh-e3daa7fa.json
+          reports/research/W20PrefixWindow45/source_manifest-fresh-e3daa7fa.json
+          reports/research/W20PrefixWindowEdges/verification.json
+          reports/research/W20PrefixWindowEdges/source_manifest.json
+        if-no-files-found: warn
+        retention-days: 30
