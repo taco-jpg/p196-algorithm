@@ -37,7 +37,7 @@ MODULES = [MODULE]
 ENDPOINTS = {MODULE: [
     'UniformSixRelaxationProbe.ReturnedFifthPhysicalSeparation.observed_wb_not_physical',
     'UniformSixRelaxationProbe.ReturnedFifthPhysicalSeparation.coherent_fifth_without_physical_match']}
-TARGET_SOURCE_SHA256 = 'fa718803b55e835e09567e0fe13c9392bd7a1edc06a0f3415966e85bf437b560'
+TARGET_SOURCE_SHA256 = '52ad0c8503a712008c25624b67c184fc3410f2dfa2bae0ef1c5c81cdd399a106'
 FIFTH_MODULES = ['P196.UniformSixRelaxationProbe.' + name for name in [
     'ReturnedTwelveCoherentFourth', 'CoherentFifthStream', 'ReturnedTwelveCoherentFifth']]
 COHERENT_COMMIT = 'ca0afa15290ad0c3edae058a381a1f0a67b5006d'
@@ -119,8 +119,8 @@ class SeparationGate(reviewed.Gate):
             require(file_sha(self.packet_file(relative)) == expected, 'unchanged prepared file: ' + relative)
         row = self.p['modules'][0]
         data = self.packet_file(row['source_file']).read_bytes()
-        require(len(data) == row['source_bytes'] == 4167 and digest(data) == row['source_sha256'] ==
-                TARGET_SOURCE_SHA256, 'only exact fa718803 target source')
+        require(len(data) == row['source_bytes'] == 4573 and digest(data) == row['source_sha256'] ==
+                TARGET_SOURCE_SHA256, 'only exact proof-qualified 52ad0c85 target source')
         source = data.decode()
         clean = strip_lean(source)
         require(not list(banned_matches(clean)) and not list(meta_matches(clean)) and
@@ -152,6 +152,7 @@ class SeparationGate(reviewed.Gate):
                            inherited_accepted_pairs=132, pending_accepted_pairs=3)
         self.save()
         self.require_pending_bindings()
+        self.validate_reviewed_failed_attempt()
 
     def validate_gap_transport(self):
         spec = self.p['gap_transport']
@@ -308,6 +309,76 @@ class SeparationGate(reviewed.Gate):
         require(pending['modules'][0]['accepted_source_sha256'] not in FAILED_FOURTH_SOURCES,
                 'failed fourth source is never accepted by this route')
 
+    def validate_reviewed_failed_attempt(self, archive=None):
+        prior = self.p['reviewed_failed_attempt']
+        require(prior['status'] == 'ACTUAL_FAILED_ARTIFACT_INTAKE_VERIFIED' and prior['artifact'] == {
+            'artifact_id': 17800697121, 'run_id': 51665897334, 'run_attempt': 1,
+            'source_commit': '80d62ef41a5b0cf52a8dc29bd66a7ed520cd1ecf',
+            'bytes': 4212587, 'expected_conclusion': 'failure',
+            'zip_sha256': '5c6638241bbc7550c300372f6edf9c35f9c13519de5ae1184f581e0b1dd3792a'},
+            'only the actual reviewed failed separation run may precede this repair')
+        members = {
+            'receipt.json': ('receipt.json', 'fb80151bdbff4e7242c6752556d1047f06e21376f92c26135701ea29919903e2'),
+            'module.json': ('module_receipts/ReturnedFifthPhysicalSeparation.json',
+                            '85a1c7e91c82e514911dbc31a318f37902d600f7e8018e7b9b6d636242ed9a4b'),
+            'compile.log': ('logs/01_ReturnedFifthPhysicalSeparation_strict_compile.log',
+                            '3958cda27a4fce5b81a6dd5f1d3c62b9f169ce82751e14b6f457c4a3f5d990dc'),
+            'source-fa718.lean.txt': ('target_sources/' + MODULE.replace('.', '/') + '.lean',
+                            'fa718803b55e835e09567e0fe13c9392bd7a1edc06a0f3415966e85bf437b560')}
+        raw = {}
+        for name, (_, expected) in members.items():
+            raw[name] = self.packet_file('prior_attempt_evidence/' + name).read_bytes()
+            require(digest(raw[name]) == expected, 'unchanged actual failed-run evidence: ' + name)
+        receipt, record = json.loads(raw['receipt.json']), json.loads(raw['module.json'])
+        require(receipt['status'] == 'FAILED' and int(receipt['workflow_run']) == 51665897334 and
+                int(receipt['workflow_attempt']) == 1 and
+                receipt['workflow_commit'] == prior['artifact']['source_commit'] and
+                receipt['runner_sha256'] == 'e1582b17be108a46cdac54eafc695595be939eaa5f3041ccf0e2b0f78e5eea8d' and
+                receipt['pins_sha256'] == 'fe6db17db9ad37d434c73933c57640c8561375b2269589f82131fbc1d2012cb8' and
+                receipt['reviewed_native_controller_sha256'] == REVIEWED_RUNNER_SHA256,
+                'original failed execution and exact controls are preserved')
+        require(receipt['modules'] == [record] and receipt['completed_modules'] == [] and
+                receipt['target_modules'] == MODULES and receipt['target_compilations'] == 1 and
+                receipt['target_replays'] == receipt['imported_audits'] == receipt['accepted_endpoint_count'] == 0 and
+                receipt['native_processes_started'] == len(receipt['steps']) == 2 and
+                receipt['verified_dependency_pairs'] == 135 and
+                receipt['dependency_compilations'] == receipt['dependency_replays'] == 0,
+                'exactly one failed compile, no accepted object or endpoint')
+        stages = record['stages']
+        step = receipt['steps'][1]
+        require(record['module'] == MODULE and record['verified'] is False and record['status'] == 'FAILED' and
+                record['stage'] == 'strict_compile' and record['object_present_at_exit'] is False and
+                stages['strict_compile']['process_started'] is True and
+                stages['strict_compile']['exit_code'] == step['exit_code'] == 1 and
+                step['status'] == stages['strict_compile']['native_status'] == 'FAILED' and
+                step['label'] == stages['strict_compile']['native_label'] and
+                step['log_sha256'] == stages['strict_compile']['log_sha256'] == digest(raw['compile.log']) and
+                step['child_reaped'] and not step['wall_timeout'] and
+                not step['control_errors'] and not step['cleanup_errors'] and
+                stages['official_same_object_replay']['process_started'] is False and
+                stages['imported_endpoint_audit']['process_started'] is False,
+                'unstarted replay/audit and original compile failure receive no acceptance')
+        old = raw['source-fa718.lean.txt'].decode()
+        require(raw['compile.log'].decode().count('error: ambiguous, possible interpretations') == 14 and
+                old.count(', cycle]') == 14 and
+                old.replace(', cycle]', ', ReturnedTwelveCoherentFourth.cycle]') == self.sources[MODULE],
+                'the repair changes only the fourteen actually ambiguous proof references')
+        if archive is not None:
+            spec = prior['artifact']
+            require(archive.stat().st_size == spec['bytes'] and file_sha(archive) == spec['zip_sha256'],
+                    'original full failed artifact verified before releasing the retry')
+            with self.open_zip(archive) as z:
+                require(len(z.namelist()) == 82 and
+                        not any(n.startswith('target_objects/') for n in z.namelist()),
+                        'complete original failure artifact contains no target object')
+                for name, (member, _) in members.items():
+                    require(z.read(member) == raw[name], 'original artifact and frozen evidence agree: ' + name)
+            self.report['reviewed_failed_attempt'] = {
+                'artifact': spec, 'overall_status': 'FAILED', 'accepted_endpoints': 0,
+                'object_present': False, 'original_receipts_rewritten': False,
+                'original_full_artifact_verified': True, 'prior_attempt_replayed': False}
+            self.save()
+
     def release_and_dedup(self):
         if self.p['preparation_hold']:
             raise Hold('Preparation-only packet remains held; no runtime or native work')
@@ -316,16 +387,24 @@ class SeparationGate(reviewed.Gate):
                 'recorded exact one-target coordination release')
         require(os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('GITHUB_RUN_ATTEMPT') == '1',
                 'one isolated hosted attempt')
-        require(self.p['prior_run_policy'] == 'HOLD_ON_ANY_PRIOR_RUN_PENDING_EXPLICIT_EVIDENCE_REVIEW',
-                'no automatic duplicate consumer gates')
+        require(self.p['prior_run_policy'] == 'ALLOW_ONLY_REVIEWED_FAILED_RUN_51665897334',
+                'one bounded proof repair; no automatic further retry')
         current = int(os.environ['GITHUB_RUN_ID'])
         runs = self.api('/actions/workflows/' + self.p['workflow_file'] + '/runs?per_page=100')
         prior = [r for r in runs['workflow_runs'] if r['id'] != current]
-        if prior or runs.get('total_count', 0) > 100:
+        spec = self.p['reviewed_failed_attempt']['artifact']
+        if not (current != spec['run_id'] and runs.get('total_count') == 2 and
+                len(runs['workflow_runs']) == 2 and
+                sum(r['id'] == current for r in runs['workflow_runs']) == 1 and len(prior) == 1 and
+                prior[0]['id'] == spec['run_id'] and prior[0]['head_sha'] == spec['source_commit'] and
+                prior[0]['run_attempt'] == 1 and prior[0]['status'] == 'completed' and
+                prior[0]['conclusion'] == 'failure'):
             self.report['prior_workflow_runs'] = [
-                {'id': r['id'], 'status': r['status'], 'conclusion': r['conclusion']} for r in prior]
+                {key: r.get(key) for key in ['id', 'head_sha', 'run_attempt', 'status', 'conclusion']}
+                for r in prior]
             self.save()
-            raise Hold('A prior one-target run needs its actual evidence reviewed before another attempt')
+            raise Hold('Any history other than the one exact reviewed source failure holds this retry')
+        self.validate_reviewed_failed_attempt(self.download('reviewed_failed_attempt', spec))
 
     def read_acceptance_context(self, z, binding, spec):
         require(len(z.namelist()) == binding['zip_member_count'], 'complete unique original evidence ZIP')
