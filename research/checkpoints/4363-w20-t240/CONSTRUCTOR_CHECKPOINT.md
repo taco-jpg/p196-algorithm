@@ -1,3 +1,7 @@
+# Current state: cloud continuation paused normally; exact generation2 source prepared
+
+No native solver is alive. The first cloud run51549716597 completed SUCCESS, with numerical status PAUSED_PROOF_GUARD/UNKNOWN after311291 conflicts. Complete final base/proof/receipts are remote6ed3f1b6 and included byte-exactly as receipts/cloud51549716597. The new prefix must pass recover-generation2.py before reuse. Actual larger-cap/source review is pending; the inert next-workflow draft is CLOUD_WORKFLOW_GENERATION2.yml.txt. Generation2 details and source hashes are in GENERATION2_RECOVERY.md. The original candidate predicate and all prior frontier exclusions remain unchanged; no optional cut is active.
+
 # Current state: isolated cloud preflight pending
 
 The retired reduced-Z3 workflow is replaced by the ONE retained-frontier cloud continuation. No new SAT/UNSAT verdict, RUP replay result, or native liveness is implied by this source checkpoint. The actual workflow must first pass the isolated publisher controls, exact input/base restoration, installed propagation and streaming controls, and the complete generation1 RUP replay before its single native process can search.

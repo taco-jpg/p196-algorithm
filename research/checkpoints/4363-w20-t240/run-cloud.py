@@ -5,6 +5,20 @@ import pysat
 from pysat.solvers import Glucose4
 from cdcl_encoding import W20Encoding,load_model
 HERE=Path(__file__).resolve().parent
+MIB=1024**2
+GIB=1024**3
+
+def capture_reserve(raw_bytes,base_gzip_bytes):
+    # Conservative new-gzip allowance plus five transport-copy allowances.
+    gzip_allowance=2*raw_bytes+64*MIB
+    return gzip_allowance+5*(gzip_allowance+base_gzip_bytes+8*MIB)+2*GIB
+
+def publication_reserve(base_gzip_bytes,proof_gzip_bytes):
+    return 5*(base_gzip_bytes+proof_gzip_bytes+8*MIB)+2*GIB
+
+def prune_snapshots(directory):
+    # All paths belong to this fresh run; retain the latest two complete files.
+    for old in sorted(directory.glob('recovered-proof-batch*.drup.gz'))[:-2]:old.unlink()
 def main():
     assert os.environ.get('GITHUB_ACTIONS')=='true'
     assert pysat.__version__=='1.9.dev27'
@@ -19,11 +33,11 @@ def main():
     runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
     digest,atomic=runner.digest,runner.atomic
     assert digest(HERE/'run-recovered.py')=='104cad2fa53d7b6297c201d9c076e66d8cbe192b2e659f0d8d1439e9fc9ceb7d'
-    recovery=json.loads((HERE/'generation1-rup-recovery.json').read_text())
+    recovery=json.loads((HERE/'generation2-rup-recovery.json').read_text())
     assert recovery['status']=='RUP_PREFIX_VALIDATED' and recovery['solve_calls']==0
-    assert recovery['source_sha256']==digest(HERE/'recover-generation1.py')
-    assert recovery['base_sha256']=='55ea60145d6069fd72cc0e16a3c755b6b9a8093a595afc98caa69d309a9609a1'
-    assert recovery['additions_sha256']==digest(HERE/'generation1-rup-additions.cnf')
+    assert recovery['source_sha256']==digest(HERE/'recover-generation2.py')
+    assert recovery['base_sha256']=='1fce08764696e837ff232fecd7dfd9b40f2c9d6cccf326a226da0b6ecd505a35'
+    assert recovery['additions_sha256']==digest(HERE/'generation2-rup-additions.cnf')
     encoding=json.loads((HERE/'encoding-receipt.json').read_text())
     for name,key in [('cdcl-model.json','model_sha256'),('sat-mapping.json','mapping_sha256')]:
         assert digest(HERE/name)==encoding[key]
@@ -33,23 +47,40 @@ def main():
     with gzip.open(HERE/'recovered-base.cnf.gz','rb') as src,(base_inputs/'remaining.cnf').open('xb') as out:
         shutil.copyfileobj(src,out,1048576)
     assert digest(base_inputs/'remaining.cnf')==recovery['base_sha256']
-    shutil.copyfile(HERE/'generation1-rup-additions.cnf',base_inputs/'recovered-rup-additions.cnf')
+    shutil.copyfile(HERE/'generation2-rup-additions.cnf',base_inputs/'recovered-rup-additions.cnf')
     runner.HERE=base_inputs
-    base,basehash,count,basebytes,basegziphash=runner.compose_base(recovery,{'variables':306606,'clauses':1427627})
+    base,basehash,count,basebytes,basegziphash=runner.compose_base(recovery,{'variables':306606,'clauses':1458423})
     snapshots=work/'snapshots';snapshots.mkdir();runner.HERE=snapshots
     state={'status':'LOADING','run_id':run_id,'source_commit':source_commit,
         'original_cnf_sha256':encoding['cnf_sha256'],'prior_augmented_cnf_sha256':recovery['base_sha256'],
         'augmented_cnf_sha256':basehash,'augmented_cnf_gzip_sha256':basegziphash,
         'augmented_clauses':count,'augmented_raw_bytes':basebytes,'sat_variables':306606,
-        'new_rup_additions':recovery['additions'],'recovery_receipt_sha256':digest(HERE/'generation1-rup-recovery.json'),
+        'new_rup_additions':recovery['additions'],'recovery_receipt_sha256':digest(HERE/'generation2-rup-recovery.json'),
         'source_sha256':digest(__file__),'native_state_serialized':False,'new_cuts':False,
         'proof_scope':'Untrusted prefix relative to this exact augmented base; no Lean verdict.',
         'batches':0,'attempts':0,'checkpoints':[]}
+    startup_free=shutil.disk_usage(work).free
+    raw_cap=min(2*GIB,(startup_free-4*GIB)//12)
+    state['storage_policy']={'startup_free_bytes':startup_free,'raw_proof_cap_bytes':raw_cap,
+        'cap_max_bytes':2*GIB,'cap_free_divisor':12,'startup_reserved_bytes':4*GIB,
+        'fixed_checkpoint_margin_bytes':2*GIB,'next_slice_growth_allowance_bytes':128*MIB,
+        'gzip_growth_allowance':'2*raw_bytes+64MiB; operational reservation, not a theorem',
+        'existing_files_accounted_by':'actual free space at every check',
+        'native_memory_rlimit_bytes':4*GIB}
+    if raw_cap<100000000:
+        state['status']='INSUFFICIENT_INITIAL_STORAGE';atomic(work/'state.json',state)
+        raise RuntimeError('Insufficient measured storage for a retained-prefix continuation.')
     atomic(work/'state.json',state)
-    expected_head='absent';publish_number=0
+    expected_head='6ed3f1b6a586e9608ae83df4ed0b19fc6d1bb5c5';publish_number=0
     destination='research/checkpoints/4363-w20-cloud-progress/runs/'+run_id+'/'
     def publish():
         nonlocal expected_head,publish_number
+        proof_gzip_bytes=(snapshots/state['proof_path']).stat().st_size if state.get('proof_path') else 0
+        required=publication_reserve(base.stat().st_size,proof_gzip_bytes)
+        free=shutil.disk_usage(work).free
+        state['publication_space_check']={'free_bytes':free,'required_bytes':required,
+            'base_gzip_bytes':base.stat().st_size,'proof_gzip_bytes':proof_gzip_bytes}
+        assert free>=required,'Publication copy reserve unavailable; complete local artifacts are retained.'
         publish_number+=1
         folder=work/('publication-%05d'%publish_number);folder.mkdir()
         files=[]
@@ -74,7 +105,7 @@ def main():
         frozen=folder/'state.json';frozen.write_text(json.dumps(state,indent=2)+'\n')
         add_file(frozen,'state.json')
         tr=folder/'transport.json';tr.write_text(json.dumps(transport,indent=2)+'\n');add_file(tr,'transport.json')
-        for name in ['generation1-rup-recovery.json','recovery-api-controls.json','recovery-stream-controls.json','publisher-controls.json','cloud-preparation.json']:
+        for name in ['generation2-rup-recovery.json','recovery-api-controls.json','recovery-stream-controls.json','publisher-controls.json','cloud-preparation.json']:
             copy=folder/name;shutil.copyfile(HERE/name,copy);add_file(copy,'receipts/'+name)
         for name in ['raw-sat.json','candidate.json']:
             path=work/name
@@ -110,7 +141,7 @@ def main():
         atomic(work/'publisher-state.json',{'expected_head':expected_head,'publication':publish_number,'manifest':str(mf)})
         print(json.dumps({'publication':publish_number,'head':expected_head,'status':state['status'],'batches':state['batches']}),flush=True)
         for old in sorted(work.glob('publication-*'))[:-2]:shutil.rmtree(old)
-        for old in sorted(snapshots.glob('recovered-proof-batch*.drup.gz'))[:-2]:old.unlink()
+        prune_snapshots(snapshots)
     resource.setrlimit(resource.RLIMIT_AS,(4*1024**3,4*1024**3))
     start=time.monotonic();last_snapshot=last_publish=start;stop=False;last_saved_batch=-1
     maximum_seconds=int(os.environ.get('P196_SEARCH_SECONDS','2700'))
@@ -120,7 +151,10 @@ def main():
             nonlocal snapshot_id
             snapshot_id+=1;state['snapshot_id']=snapshot_id
             state['stats']=solver.accum_stats();state['seconds']=time.monotonic()-start
-            return runner.snapshot(solver,snapshot_id)
+            prune_snapshots(snapshots)
+            result=runner.snapshot(solver,snapshot_id)
+            prune_snapshots(snapshots)
+            return result
         def stopping(_signum,_frame):
             nonlocal stop
             stop=True;solver.interrupt()
@@ -139,6 +173,14 @@ def main():
         last_publish=time.monotonic()
         try:
             while not stop:
+                runner.pysolvers.flushpr(solver.prfp)
+                raw_before=os.fstat(solver.prfile.fileno()).st_size
+                free=shutil.disk_usage(work).free
+                required=capture_reserve(raw_before+128*MIB,base.stat().st_size)
+                state['pre_solve_space_check']={'free_bytes':free,'required_bytes':required,
+                    'raw_bytes':raw_before,'next_slice_growth_allowance_bytes':128*MIB}
+                if free<required:
+                    state['status']='PAUSED_STORAGE_GUARD';stop=True;break
                 solver.conf_budget(20000)
                 state['attempts']+=1;state['last_attempt_completed']=False
                 timer=threading.Timer(30,solver.interrupt);timer.daemon=True;timer.start()
@@ -152,6 +194,12 @@ def main():
                 state['status']='RUNNING'
                 runner.pysolvers.flushpr(solver.prfp)
                 state['native_proof_bytes_observed']=os.fstat(solver.prfile.fileno()).st_size
+                growth=state['native_proof_bytes_observed']-raw_before
+                state['max_native_slice_proof_growth_bytes']=max(growth,state.get('max_native_slice_proof_growth_bytes',0))
+                free=shutil.disk_usage(work).free
+                required=capture_reserve(state['native_proof_bytes_observed']+128*MIB,base.stat().st_size)
+                state['post_solve_space_check']={'free_bytes':free,'required_bytes':required,
+                    'raw_bytes':state['native_proof_bytes_observed']}
                 if result is True:
                     assignment=solver.get_model()
                     atomic(work/'raw-sat.json',{'status':'SAT','assignment':assignment,'base_sha256':basehash,'validation':'PENDING'})
@@ -173,11 +221,11 @@ def main():
                     stop=True
                 elif result is False:
                     state['status']='UNSAT_COMPUTATIONAL_ONLY';stop=True
-                elif state['native_proof_bytes_observed']>=100000000:
+                elif state['native_proof_bytes_observed']>=raw_cap:
                     state['status']='PAUSED_PROOF_GUARD';stop=True
                 elif state['seconds']>=maximum_seconds:
                     state['status']='PAUSED_WALL_BUDGET';stop=True
-                elif shutil.disk_usage(work).free<1000000000:
+                elif free<required:
                     state['status']='PAUSED_STORAGE_GUARD';stop=True
                 if stop or state['batches']==1 or time.monotonic()-last_snapshot>=60:
                     state.update(capture());last_saved_batch=state['batches']
@@ -185,7 +233,7 @@ def main():
                     state['checkpoints'].append({k:state[k] for k in ['batches','stats','seconds','proof_raw_bytes','proof_raw_sha256']})
                     atomic(work/'state.json',state)
                     print(json.dumps({k:state[k] for k in ['status','batches','stats','seconds','proof_raw_bytes']}),flush=True)
-                if stop or time.monotonic()-last_publish>=300:
+                if stop or time.monotonic()-last_publish>=120:
                     if last_saved_batch!=state['batches']:
                         state.update(capture());last_saved_batch=state['batches']
                         atomic(work/'state.json',state)

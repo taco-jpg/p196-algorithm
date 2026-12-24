@@ -1,0 +1,98 @@
+name: W23 retained frontier isolated continuation
+on:
+  push:
+    branches: [research/4363-w20-scalar-t240]
+permissions:
+  contents: write
+concurrency:
+  group: research-4363-w20-t240
+  cancel-in-progress: false
+jobs:
+  recovered-construction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONUNBUFFERED: '1'
+      P196_SEARCH_SECONDS: '2700'
+      P196_SOURCE_CHECKOUT: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the exact retained solver release
+        run: python3 -m pip install --disable-pip-version-check python-sat==1.9.dev27
+      - name: Verify source pins and create isolated runtime tree
+        run: |
+          python3 - <<'PY'
+          import pathlib,os,shutil,hashlib,ast,pysat,subprocess
+          root=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          rel=pathlib.Path('research/checkpoints/4363-w20-t240')
+          source=root/rel
+          pins={
+            'run-recovered.py':'104cad2fa53d7b6297c201d9c076e66d8cbe192b2e659f0d8d1439e9fc9ceb7d',
+            'recover-generation2.py':'4342eac9d907b43e087997eab6a766ed3820cbe42fc637862aba636dfa2b53ef',
+            'recovery-api-controls.py':'26c3a00e1c8f1063e1a7037a706873b37790cb4160aa4939a361d674dbc1f6ee'
+          }
+          for name,h in pins.items():assert hashlib.sha256((source/name).read_bytes()).hexdigest()==h,name
+          blobs={'publish_checkpoint.py':'a84bcb833b847b61d24d7410f2dd84678635265c','publisher_controls.py':'6887564c9e49a844e3225ed020045c5da83750e5'}
+          for name,h in blobs.items():assert subprocess.check_output(['git','hash-object',str(source/name)],text=True).strip()==h,name
+          for name in ['prepare-generation2.py','recover-generation2.py','run-cloud.py','publish_checkpoint.py','publisher_controls.py','emit-caps-candidate.py']:
+            ast.parse((source/name).read_text(),filename=name)
+          assert pysat.__version__=='1.9.dev27'
+          target=pathlib.Path(os.environ['RUNNER_TEMP'])/'p196-runtime'/rel
+          shutil.copytree(source,target)
+          with open(os.environ['GITHUB_ENV'],'a') as out:out.write('P196_RUNTIME_DIR='+str(target)+'\n')
+          PY
+      - name: Verify isolated publisher on local bare remotes
+        working-directory: ${{ env.P196_RUNTIME_DIR }}
+        run: python3 publisher_controls.py --output publisher-controls.json
+      - name: Restore exact original and recovered inputs
+        working-directory: ${{ env.P196_RUNTIME_DIR }}
+        run: python3 prepare-generation2.py
+      - name: Verify installed propagation and streaming contracts
+        working-directory: ${{ env.P196_RUNTIME_DIR }}
+        run: |
+          python3 recovery-api-controls.py
+          python3 recovery-stream-controls.py
+      - name: Validate the saved complete cloud prefix against its exact augmented base
+        working-directory: ${{ env.P196_RUNTIME_DIR }}
+        run: |
+          set -o pipefail
+          python3 recover-generation2.py | tee generation2-rup.log
+      - name: Continue one native instance with durable checkpoints while alive
+        working-directory: ${{ env.P196_RUNTIME_DIR }}
+        run: |
+          set -o pipefail
+          python3 run-cloud.py | tee cloud-execution.log
+      - name: Preserve complete state even after interruption
+        if: ${{ always() && env.P196_RUNTIME_DIR != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: w23-preserved-frontier-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          compression-level: 1
+          if-no-files-found: warn
+          path: |
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/state.json
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/publisher-state.json
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/publication-*/publisher.stdout
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/publication-*/publisher.stderr
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/publication-*/publisher-result.json
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/manifest.json
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/transport.json
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/snapshots/*.drup.gz
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/base-inputs/recovered-base.cnf.gz
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/raw-sat.json
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/candidate.json
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/candidate-lean/**
+            ${{ env.P196_RUNTIME_DIR }}/generation2-rup-additions.cnf
+            ${{ env.P196_RUNTIME_DIR }}/generation2-rup-recovery.json
+            ${{ env.P196_RUNTIME_DIR }}/recovery-api-controls.json
+            ${{ env.P196_RUNTIME_DIR }}/recovery-stream-controls.json
+            ${{ env.P196_RUNTIME_DIR }}/publisher-controls.json
+            ${{ env.P196_RUNTIME_DIR }}/cloud-preparation.json
+            ${{ env.P196_RUNTIME_DIR }}/*.log
