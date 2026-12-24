@@ -43,14 +43,25 @@ jobs:
             --contract-root "$GITHUB_WORKSPACE/archive-contract" \
             --work-dir "$RUNNER_TEMP/p196-archive-K7C003" \
             --diagnostics-dir "$RUNNER_TEMP/p196-K7C003-complete-diagnostics"
-      - name: Require exact saved K7C003 Lake cache
+      - name: Record exact original cache availability
+        id: inspect-cache
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/archive_k7c003_diagnostic.py --phase observe-cache \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --work-dir "${{ steps.prepare.outputs.work-dir }}" \
+            --diagnostics-dir "${{ steps.prepare.outputs.diagnostics-dir }}"
+      - name: Require exact saved K7C003 Lake cache when listed
         id: restore
+        if: steps.inspect-cache.outputs.cache-available == 'true'
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake
           key: ${{ steps.prepare.outputs.cache-key }}
           fail-on-cache-miss: true
-      - name: Resume one canonical package with complete child diagnostics
+      - name: Verify one package with recorded cache provenance and complete diagnostics
         id: verify
         timeout-minutes: 330
         shell: bash
@@ -62,7 +73,8 @@ jobs:
             --contract-root "$GITHUB_WORKSPACE/archive-contract" \
             --work-dir "${{ steps.prepare.outputs.work-dir }}" \
             --diagnostics-dir "${{ steps.prepare.outputs.diagnostics-dir }}" \
-            --cache-hit "$CACHE_HIT" --cache-matched-key "$CACHE_MATCHED_KEY"
+            --cache-hit "$CACHE_HIT" --cache-matched-key "$CACHE_MATCHED_KEY" \
+            --allow-cold-start
       - name: Preserve the canonical package receipt
         if: always() && steps.prepare.outcome == 'success'
         uses: actions/upload-artifact@v4
@@ -85,7 +97,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Preserve updated progress under a new immutable cache key
-        if: always() && steps.restore.outputs.cache-hit == 'true' && steps.verify.outcome != 'skipped'
+        if: always() && steps.inspect-cache.outcome == 'success' && steps.verify.outcome != 'skipped'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Synthetic byte/exit/environment/concurrency checks; never launches Lean."""
 import concurrent.futures
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +12,7 @@ import signal
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 MODULE = Path(__file__).with_name("archive_k7c003_diagnostic.py")
 spec = importlib.util.spec_from_file_location("archive_diagnostic", MODULE)
@@ -147,6 +150,86 @@ class ObserverTests(unittest.TestCase):
         env[diagnostic.DIRECTORY] = "untrusted"
         with self.assertRaises(ValueError):
             diagnostic.observer_environment(self.root / "reserved", env)
+
+
+class CacheProvenanceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="p196-cache-observation-")
+        self.root = Path(self.temp.name)
+        self.environment = mock.patch.dict(os.environ, {
+            "GITHUB_REPOSITORY": diagnostic.REPOSITORY, "GITHUB_REF": diagnostic.CACHE_REF,
+            "GITHUB_RUN_ID": "123456", "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_OUTPUT": str(self.root / "outputs"), "GH_TOKEN": "synthetic-private-token"})
+        self.environment.start()
+
+    def tearDown(self):
+        self.environment.stop()
+        self.temp.cleanup()
+
+    def observe(self, entries, total=None, code=0):
+        response = [{"total_count": len(entries) if total is None else total, "actions_caches": entries}]
+        result = subprocess.CompletedProcess([], code, json.dumps(response), "synthetic-private-token")
+        with mock.patch.object(diagnostic.subprocess, "run", return_value=result) as request:
+            with contextlib.redirect_stdout(io.StringIO()):
+                observed = diagnostic.observe_cache(self.root)
+        command = request.call_args.args[0]
+        self.assertEqual(command[:5], ["gh", "api", "--method", "GET", "--paginate"])
+        self.assertIn("--slurp", command)
+        self.assertIn("ref=" + diagnostic.CACHE_REF, command)
+        self.assertNotIn("synthetic-private-token", " ".join(command))
+        self.assertNotIn("synthetic-private-token", (self.root / "cache-availability.json").read_text())
+        return observed
+
+    def present(self):
+        return [{"id": 42, "ref": diagnostic.CACHE_REF, "key": diagnostic.CACHE_KEY,
+                 "version": "a" * 64, "size_in_bytes": 42306936}]
+
+    def test_absent_cache_allows_only_explicit_single_cold_diagnostic(self):
+        observation = self.observe([])
+        self.assertIn("cache-available=false", (self.root / "outputs").read_text())
+        with self.assertRaises(ValueError):
+            diagnostic.select_cache_mode(observation, "", "", False)
+        self.assertEqual(diagnostic.select_cache_mode(observation, "", "", True),
+                         "cold-after-confirmed-cache-absence")
+
+    def test_present_cache_requires_exact_successful_restore(self):
+        observation = self.observe(self.present())
+        self.assertIn("cache-available=true", (self.root / "outputs").read_text())
+        self.assertEqual(observation["exact_matches"][0]["version"], "a" * 64)
+        self.assertEqual(diagnostic.select_cache_mode(observation, "true", diagnostic.CACHE_KEY, False),
+                         "restored-original-cache")
+        for hit, key in [("", ""), ("false", diagnostic.CACHE_KEY), ("true", "different-key")]:
+            with self.subTest(hit=hit, key=key), self.assertRaises(ValueError):
+                diagnostic.select_cache_mode(observation, hit, key, True)
+
+    def test_api_failure_is_unresolved_not_absent(self):
+        with self.assertRaises(ValueError):
+            self.observe([], code=1)
+        observation = json.loads((self.root / "cache-availability.json").read_text())
+        self.assertEqual(observation["status"], "query-failed")
+        self.assertNotIn("synthetic-private-token", json.dumps(observation))
+        with self.assertRaises(ValueError):
+            diagnostic.select_cache_mode(observation, "", "", True)
+
+    def test_incomplete_pagination_cannot_authorize_cold_start(self):
+        with self.assertRaises(ValueError):
+            self.observe([], total=1)
+        observation = json.loads((self.root / "cache-availability.json").read_text())
+        self.assertEqual(observation["status"], "query-failed")
+
+    def test_stale_or_different_input_observations_are_rejected(self):
+        observation = self.observe([])
+        for field, value in [("github_run_id", "old-run"), ("github_run_attempt", "0"),
+                             ("key", "other-cache"), ("input_fingerprint", "wrong"),
+                             ("query_exit_code", 1), ("ref", "refs/heads/other")]:
+            changed = dict(observation, **{field: value})
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                diagnostic.select_cache_mode(changed, "", "", True)
+
+    def test_prefix_match_is_not_exact_cache_identity(self):
+        entry = dict(self.present()[0], key=diagnostic.CACHE_KEY + "-other")
+        observation = self.observe([entry])
+        self.assertEqual(observation["exact_matches"], [])
 
 
 if __name__ == "__main__":

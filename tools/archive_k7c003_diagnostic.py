@@ -37,6 +37,8 @@ DIRECTORY = PREFIX + "DIRECTORY"
 ORIGINAL_PATH = PREFIX + "ORIGINAL_PATH"
 PATH_PRESENT = PREFIX + "PATH_PRESENT"
 CONTROL_KEYS = {REAL_LAKE, DIRECTORY, ORIGINAL_PATH, PATH_PRESENT}
+REPOSITORY = "taco-jpg/p196-algorithm"
+CACHE_REF = "refs/heads/maintenance/archive-parallel-20261223"
 
 
 def digest(path):
@@ -252,14 +254,79 @@ def cache_diagnostics(work, diagnostics):
         "files": found, "note": "Cache evidence only; no compiler success inferred."})
 
 
+def observe_cache(diagnostics):
+    """Read cache metadata with the workflow token; never print token values."""
+    if os.environ.get("GITHUB_REPOSITORY") != REPOSITORY or os.environ.get("GITHUB_REF") != CACHE_REF:
+        raise ValueError("cache metadata requires the original repository and branch")
+    if not os.environ.get("GH_TOKEN"):
+        raise ValueError("workflow cache metadata token is missing")
+    command = ["gh", "api", "--method", "GET", "--paginate", "--slurp",
+               "repos/" + REPOSITORY + "/actions/caches", "-f", "key=" + CACHE_KEY,
+               "-f", "ref=" + CACHE_REF, "-f", "per_page=100"]
+    result = subprocess.run(command, capture_output=True, text=True)
+    observation = {"schema": 1, "status": "query-failed", "observed_at_utc": utc(),
+                   "repository": REPOSITORY, "ref": CACHE_REF, "key": CACHE_KEY,
+                   "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+                   "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+                   "input_fingerprint": FINGERPRINT, "query_exit_code": result.returncode}
+    path = diagnostics / "cache-availability.json"
+    write_json(path, observation)
+    if result.returncode != 0:
+        # No stderr or environment dump: a failed authenticated request is not absence.
+        write_json(path, observation)
+        raise ValueError("cache metadata request failed; cold verification is not permitted")
+    pages = json.loads(result.stdout)
+    if not isinstance(pages, list) or not pages or any(
+            not isinstance(page, dict) or not isinstance(page.get("actions_caches"), list)
+            or type(page.get("total_count")) is not int or page["total_count"] < 0
+            for page in pages):
+        raise ValueError("cache metadata response is malformed")
+    entries = [entry for page in pages for entry in page["actions_caches"]]
+    if any(not isinstance(entry, dict) for entry in entries):
+        raise ValueError("cache metadata entry is malformed")
+    if len(entries) < max(page["total_count"] for page in pages):
+        raise ValueError("cache metadata pagination is incomplete")
+    matching = [entry for entry in entries if entry.get("key") == CACHE_KEY and entry.get("ref") == CACHE_REF]
+    fields = ("id", "ref", "key", "version", "created_at", "last_accessed_at", "size_in_bytes")
+    observation.update(status="queried", exact_matches=[{key: entry.get(key) for key in fields}
+                        for entry in matching], returned_entry_count=len(entries), pages=len(pages))
+    write_json(path, observation)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            print("cache-available=" + ("true" if matching else "false"), file=output)
+    print(json.dumps({"cache_metadata": "present" if matching else "absent",
+                      "exact_matching_entries": len(matching), "key": CACHE_KEY}))
+    return observation
+
+
+def select_cache_mode(observation, cache_hit, matched_key, allow_cold):
+    expected = {"status": "queried", "query_exit_code": 0, "repository": REPOSITORY, "ref": CACHE_REF,
+                "key": CACHE_KEY, "input_fingerprint": FINGERPRINT,
+                "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+                "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}
+    if not expected["github_run_id"] or any(observation.get(k) != v for k, v in expected.items()):
+        raise ValueError("cache observation is missing, stale, failed or for different inputs")
+    matching = observation.get("exact_matches")
+    if not isinstance(matching, list):
+        raise ValueError("cache observation lacks exact match evidence")
+    if matching:
+        if cache_hit != "true" or matched_key != CACHE_KEY:
+            raise ValueError("listed original cache was not restored exactly; cold fallback is not permitted")
+        return "restored-original-cache"
+    if not allow_cold or cache_hit == "true" or matched_key:
+        raise ValueError("cold diagnostic requires confirmed cache absence and explicit authorization")
+    return "cold-after-confirmed-cache-absence"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--contract-root", type=Path, required=True)
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--diagnostics-dir", type=Path, required=True)
-    parser.add_argument("--phase", choices=("prepare", "resume"), required=True)
+    parser.add_argument("--phase", choices=("prepare", "observe-cache", "resume"), required=True)
     parser.add_argument("--cache-hit")
     parser.add_argument("--cache-matched-key")
+    parser.add_argument("--allow-cold-start", action="store_true")
     args = parser.parse_args()
     root, work, diagnostics = (p.resolve() for p in
                                (args.contract_root, args.work_dir, args.diagnostics_dir))
@@ -299,12 +366,19 @@ def main():
                 print("cache-key=" + CACHE_KEY, file=output)
                 print("cache-prefix=archive-v1-" + PACKAGE + "-" + FINGERPRINT + "-", file=output)
         return 0
-    if args.cache_hit != "true" or args.cache_matched_key != CACHE_KEY:
-        parser.error("exact original saved Lake cache was not restored")
-    if not (work / "lean/.lake").is_dir():
-        parser.error("restored Lake directory is missing")
     validate_manifest(work)
-    cache_diagnostics(work, diagnostics)
+    if args.phase == "observe-cache":
+        observe_cache(diagnostics)
+        return 0
+    observation_path = diagnostics / "cache-availability.json"
+    observation = json.loads(observation_path.read_text())
+    cache_mode = select_cache_mode(observation, args.cache_hit, args.cache_matched_key, args.allow_cold_start)
+    if cache_mode == "restored-original-cache":
+        if not (work / "lean/.lake").is_dir():
+            parser.error("restored Lake directory is missing")
+        cache_diagnostics(work, diagnostics)
+    elif (work / "lean/.lake").exists():
+        parser.error("a cold diagnostic must start without an unexplained Lake cache")
     original = dict(os.environ)
     original.update(LEAN_NUM_THREADS="1", KERNEL_REPLAY_JOBS="1",
                     KERNEL_REPLAY_BATCH_SIZE="1", KERNEL_REPLAY_BUDGET_MIN="270")
@@ -314,6 +388,7 @@ def main():
                "--receipt-json", str(work / "receipt.json")]
     outcome = {"schema": 1, "status": "running", "started_at_utc": utc(),
                "input_fingerprint": FINGERPRINT, "cache_key": CACHE_KEY,
+               "cache_mode": cache_mode, "cache_observation_sha256": digest(observation_path),
                "command": command, "canonical_acceptance_unchanged": True}
     write_json(diagnostics / "recovery-outcome.json", outcome)
     completed = subprocess.run(command, cwd=root, env=env)
