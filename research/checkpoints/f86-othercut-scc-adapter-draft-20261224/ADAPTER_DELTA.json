@@ -1,0 +1,106 @@
+{
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "original_core_sha256": "8c8acbd811deb89a611c7e8f164452c252ce8f2e1cf4e25328bada8f8a9ac238",
+  "loader_replacements": [
+    {
+      "old": "def load_retained(input_path, progress_path, retained_root, pins):",
+      "new": "def load_other_retained(input_path, progress_path, retained_root, pins, core):"
+    },
+    {
+      "old": "    \"\"\"Read each exact chunk once; construct the memo graph, not a trajectory.\"\"\"\n",
+      "new": "    \"\"\"Read the other-cut retained graph, using its authentic unmodified schema.\"\"\"\n    require, checked_json = core.require, core.checked_json\n    safe_member, root_codes = core.safe_member, core.root_codes\n    cut = pins[\"cut\"]\n"
+    },
+    {
+      "old": "data[\"cut\"] == 2 and",
+      "new": "data[\"cut\"] == cut and"
+    },
+    {
+      "old": "    require(data[\"root_pairs\"] == ROOT_PAIRS, \"root pair pin\")",
+      "new": "    pairs = data[\"root_pairs\"]\n    require(len(pairs) == pins[\"root_pair_count\"] and\n            len(root_codes(pairs)) == pins[\"initial_root_count\"], \"initial root count\")"
+    },
+    {
+      "old": "progress[\"schema\"] == \"f86-quad-hosted-progress-v1\" and\n            progress[\"status\"] == \"NATIVE_ANALYSIS_COMPLETE\"",
+      "new": "progress[\"schema\"] == \"f86-quad-other-cut-progress-v1\" and\n            progress[\"status\"] == \"NATIVE_HEAD_FORCING_COMPLETE\""
+    },
+    {
+      "old": "    require(str(progress[\"run_id\"]) == pins[\"run_id\"] and",
+      "new": "    require(progress[\"cut\"] == cut and progress[\"root_count\"] == pins[\"initial_root_count\"]\n            and progress[\"logical_query_count\"] == 1 and\n            progress[\"old_pair_triple_width_and_cut2_queries_reexecuted\"] is False,\n            \"other-cut original domain provenance\")\n    require(str(progress[\"run_id\"]) == pins[\"run_id\"] and"
+    },
+    {
+      "old": "    require(progress[\"commit\"] == pins[\"original_hosted_commit\"] and",
+      "new": "    require(progress[\"base_commit\"] == pins[\"base_commit\"] and\n            progress[\"commit\"] == pins[\"original_hosted_commit\"] and"
+    },
+    {
+      "old": "    sources = assignments = 0\n",
+      "new": "    sources = assignments = 0\n    previous_hash = None\n"
+    },
+    {
+      "old": "        path = safe_member(retained_root, binding[\"path\"])",
+      "new": "        require(binding[\"prior_chunk_sha256\"] == previous_hash, \"original chunk hash chain\")\n        path = safe_member(retained_root, binding[\"path\"])"
+    },
+    {
+      "old": "        for row, values in completed:",
+      "new": "        for frontier_index, (row, values) in enumerate(completed):"
+    },
+    {
+      "old": "            checked_codes(values, \"frontier row %d\" % row)",
+      "new": "            require(row == previous[\"actual_row\"] + frontier_index,\n                    \"retained frontier row sequence\")\n            checked_codes(values, \"frontier row %d\" % row)"
+    },
+    {
+      "old": "require(values == root_codes(ROOT_PAIRS), \"initial root order\")",
+      "new": "require(values == root_codes(pairs), \"initial root order\")"
+    },
+    {
+      "old": "        require(after[\"new_source_states\"] == sources and",
+      "new": "        require(after[\"actual_row\"] == previous[\"actual_row\"] + chunk[\"completed_rows_delta\"]\n                and after[\"done\"] == (after[\"actual_row\"] == PERIOD), \"actual row advancement\")\n        require(after[\"new_source_states\"] == sources and"
+    },
+    {
+      "old": "        inputs.append({key: binding[key] for key in (\"index\", \"path\", \"sha256\", \"bytes\")})",
+      "new": "        inputs.append({key: binding[key] for key in (\"index\", \"path\", \"sha256\", \"bytes\")})\n        previous_hash = binding[\"sha256\"]"
+    },
+    {
+      "old": "    for code in root_codes(ROOT_PAIRS):",
+      "new": "    for code in root_codes(pairs):"
+    },
+    {
+      "old": "data[\"phaseWords\"][phase % 114][2]",
+      "new": "data[\"phaseWords\"][phase % 114][cut]"
+    }
+  ],
+  "additional_loader_alias": "checked_codes = core.checked_codes",
+  "writer_replacements": [
+    {
+      "old": "def write_certificate(out, graph, component, colors, records, failures, pins):",
+      "new": "def write_other_certificate(out, graph, component, colors, records, failures, pins, core):"
+    },
+    {
+      "old": "    phase_dir = out / \"phases\"",
+      "new": "    atomic_json = core.atomic_json\n    phase_dir = out / \"phases\""
+    },
+    {
+      "old": "    bindings = atomic_json(out / \"retained_input_bindings.json\", graph[\"inputs\"])",
+      "new": "    bindings = atomic_json(out / \"retained_input_bindings.json\", {\n        \"chunks\": graph[\"inputs\"], \"root_blocks\": graph[\"root_block_bindings\"],\n        \"progress_sha256\": pins[\"progress_sha256\"], \"progress_bytes\": pins[\"progress_bytes\"],\n        \"outcome_sha256\": pins[\"outcome_sha256\"], \"outcome_bytes\": pins[\"outcome_bytes\"]})"
+    },
+    {
+      "old": "\"run_id\": pins[\"run_id\"], \"cut\": 2, \"physical_period\": PERIOD,",
+      "new": "\"run_id\": pins[\"run_id\"], \"cut\": pins[\"cut\"], \"physical_period\": PERIOD,"
+    },
+    {
+      "old": "        \"vertices\": len(graph[\"code\"]), \"edges\": len(graph[\"targets\"]),",
+      "new": "        \"vertices\": len(graph[\"code\"]), \"edges\": len(graph[\"targets\"]),\n        \"native_initial_root_count\": pins[\"initial_root_count\"],\n        \"native_closed_root_count\": pins[\"native_closed_root_count\"],\n        \"native_root_block_count\": pins[\"root_block_count\"],\n        \"original_input_sha256\": pins[\"input_sha256\"],"
+    },
+    {
+      "old": "        \"memo_phases\": PHASES, \"base\": BASE, \"state_cells\": CELLS,\n",
+      "new": "        \"memo_phases\": PHASES, \"base\": BASE, \"state_cells\": CELLS,\n        \"period_map_default_for_unlisted_ranks\": 1,\n"
+    }
+  ],
+  "new_wrappers": [
+    "Hash the unchanged core before import.",
+    "Bind actual input/outcome hashes and separate initial/closed root counts.",
+    "Require final ready progress pins plus the reviewed pin-file hash.",
+    "Hash/read every original root block and verify the original disjoint half-open intervals without recomputing support.",
+    "Retain explicit actual failures in fresh output and label all output as certificate candidates."
+  ],
+  "original_scc_and_color_algorithms_copied_or_modified": false,
+  "physical_query_or_root_label_analysis_executed": false
+}
