@@ -1,6 +1,18 @@
 # Complete signed-word T5 fibre: verified source, exit 和 scalar ancestry
 
-**Status: LEAN VERIFIED for eight modules /47 registered endpoints. P196 remains unresolved.**
+**Status: LEAN VERIFIED for10 modules /55 audited public endpoints. The newest2 modules /8 endpoints have standalone acceptance; canonical integration remains separate. P196 remains unresolved.**
+
+## Accepted Core/Width continuation
+
+Actual source [a7267ae6](https://github.com/taco-jpg/p196-algorithm/commit/a7267ae61891f25197d53c13bb23aed3fde154f8), run [51670841923](https://github.com/taco-jpg/p196-algorithm/actions/runs/51670841923), job159722540001 passed2 strict compilations,2 official same-object replays 和8 imported complete-type/axiom endpoints. All53 accepted inputs were retained unchanged, with zero old builds/replays. Original17,423,665-byte artifact17802965868 SHA79f259dd657d49563c460a50cb494d66e077a8b2c2afe7144de9d06c5aa8a82d is permanently reconstructed from9 exact Git blobs under accepted/a7267ae6/artifact-parts. Independent actual reviewec5cb6647b21982982f686a2837db172b76661c36f0c9b062b12e4e909e690c0 passed all475 member checks. No standalone trace or canonical key was synthesized.
+
+`IncomingFourCore` sourceb46aa0cc, objectb43559766c63595b5b8c4a4ec6fbb768ffcf211b27ee8e98696d73697aa3eb1e defines the full original four-family predicate with its bounded actual word, complete signed differences, complement quotient 和 original guard. `original_four_signed_prefix` gives [5,-5] or[7,9]; `next_exit_no_four_family_source` excludes the common quotient at its matching original width.
+
+`IncomingFourWidth` sourceafb217a9, object5c1c02b000f7792e7fa378c007020cd4973c2c0e7ebc6777074b3f5638c8a7d5 removes that width premise. A bounded decimal word with positive first signed difference has complement quotient strictly between10^(length-1) 和10^length. Thus every full original T4 source quotient has its actual original width. For h≥3 the common quotient88*10^(h-1)+22 has widthh+1, so `common_exit_no_four_family_source` excludes both complete T4 families for every parameter. `common_exit_no_full_five_source_any_width` likewise excludes the complete T5 fibre at every target exponent, using the already accepted T5 quotient-width theorem.
+
+These are full signed-word fibre exclusions, not a classification of all four-/five-addition returns. They currently compare the same numeric quotient. The separate source-only GuardedFactorization consumer will compare the same physical integer across potentially different guarded exponents; it is not yet accepted here. GuardedT11Intake retains guards through the compared time and also remains uncompiled. Original196's existing nonzero-mod9 invariant separates it from these repunit-factorized seeds; this lane concerns decimal-existence constructions and their obstructions.
+
+## Earlier accepted results
 
 The initial four-module result is recorded first. Ancestry/Exit are separately accepted at [8a07ceae](https://github.com/taco-jpg/p196-algorithm/commit/8a07ceae7a2e9a3af866f9899b4bbf7d687df37a), [run51659479459](https://github.com/taco-jpg/p196-algorithm/actions/runs/51659479459). FastAbsorption is accepted at [46679bd7](https://github.com/taco-jpg/p196-algorithm/commit/46679bd7dc43e0446bc28832cdd8ca9e7c8bcf1b), [run51662496770](https://github.com/taco-jpg/p196-algorithm/actions/runs/51662496770), sharpening the even-source scalar bound to time below5 和 proving uniqueness. CommonExitWord is accepted at [eb1d94e1](https://github.com/taco-jpg/p196-algorithm/commit/eb1d94e1319873e5721ca50a1e0bb0729fab2d0c), [run51665836028](https://github.com/taco-jpg/p196-algorithm/actions/runs/51665836028), establishing the exact common-exit complement word 和 full T5 source exclusion at the same exponent. Each acceptance is bound to its actual source/object/replay/audit evidence.
 
