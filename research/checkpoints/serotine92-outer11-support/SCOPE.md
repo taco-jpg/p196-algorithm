@@ -1,37 +1,26 @@
-# Outer-eleven same-word interface: excluded draft
+# Outer-eleven same-history checkpoint
 
-Status: SOURCE_ONLY_UNCOMPILED. No strict Lean compilation, official object replay, or imported endpoint audit has run for this source. The file is excluded from the active Lean tree. This checkpoint creates an unreferenced Git commit; it does not move a branch, update main, register a target, or activate a workflow.
+Status: complete excluded Lean drafts; native acceptance pending.
 
-## Exact scope
+The literal rows are U, T=nextColumns U L, R=nextColumns T L, Q=nextColumns R L. All three terminal carries are zero; L>=3; U is admissible; Q0=11. The original allowed Q1 set is {0,2,3,4,5,9,11,12,13,14}. Applying the incoming inequality to U retains its SAME positive canonical predecessor.
 
-Authoring assignment: researcher92 actual-word binding, coordinated with researcher95's separate scalar classification. The draft's only import is the already accepted P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix. That import supplies the original PrefixObstruction 和 Foundation APIs. No alternate source copies or additional dependencies are introduced.
+## Frozen sources
 
-Source: OuterElevenSupport.lean.txt
-Source Git blob: 7cb3730456e0ad0d14dadddc55e7adc645a49582
-Parent: d4982b5b054caa0bbbe40864c5596a0e57d27648
-Namespace: P196.Actual196NongrowthAdjacency.OuterElevenSupport
-Public endpoints: outer_chain, second_column_data
+| Source | Git blob | Public endpoints |
+|---|---|---:|
+| OuterElevenSupport.lean.txt | 43ff575884599b80f003ea4a2bb0412d2df5c6fd | 4 |
+| OuterElevenScalarSupport.lean.txt | 7afa996d3acfef6d7d1c4f89584ad381c672ce31 | 2 |
+| OuterElevenThirdColumn.lean.txt | eda67fb1c6c740abd845049741552e6e51b1f1ba | 2 |
+| OuterElevenConsequence.lean.txt | 01987cd1474b0fbe6849a6f28116e9f945e69ee3 | 3 |
 
-T U L = nextColumns U L.
-R U L = nextColumns (T U L) L.
-Q U L = nextColumns (R U L) L.
+Original95 scalar source is unchanged from [9a105a20](https://github.com/taco-jpg/p196-algorithm/commit/9a105a203ad7f0cfc36c6b6d522622f937cf5930). Third source originated at COMMIT [798c6979](https://github.com/taco-jpg/p196-algorithm/commit/798c69799f0b6f4c80a466c34ea8b7b99aa00e24); its file blob is eda67fb1, not that commit SHA. The independent source/API review is preserved in COMPOSITION_SOURCE_REVIEW.md.
 
-Both endpoints assume Admissible L U, 3 <= L, the three literal terminal carries of U/T/R are zero, 和 Q U L 0 = 11. No earlier predecessor of U, numeric orbit membership, later palindrome, or bound on Q's second coefficient is assumed.
+## Mathematical scope
 
-outer_chain concludes:
-- U0=1, T0=2, R0=5;
-- actual low carries at column1 of U/T/R all equal0;
-- actual reflected carries at L-1 of U/T/R equal0,1,1 respectively.
+The composition excludes Q1=4,5,12,13. The remaining14 case forces U1=9,U2=7,T2=14,R2=9,Q2=9 和 the three actual reflected carries at L-3 to vanish. The fourth physical helper proves U3<=4 when L>=4. The separately owned91/4 predecessor-rigidity leaf is still needed to exclude14 outright.
 
-second_column_data sets a=U1, b=T1, c=R1, z=Q1, with h/k/j the ACTUAL carries of U/T/R at L-2. It concludes a,b,c<=18, h,k,j<=1, 和 all six literal equations:
-(a+h)/10=0; b=a%10+(a+h)%10;
-(b+k)/10=1; c=b%10+(b+k)%10;
-(c+j)/10=1; z=c%10+(c+j)%10.
+The canonical 和 orbit endpoints supply the incoming bound via the accepted f9 theorem. They do not invent an inverse, omit a width, or turn the extra three zero carries into a consequence of forward1000. No unrestricted1000 or P196 result is claimed.
 
-## Proof dependencies 和 validation boundary
+The original220-record computation, producer 和 argument are retained in this directory. Computation is evidence only; the11 new endpoints require actual strict build, official kernel replay, expected imported types 和 axiom audit.
 
-Admissibility is transported by NormalizationBridge.admissible_next without selecting another row. The first two outer inverse slots instantiate folded_carry_transition 和 next_column_no_overflow. The final outer slot reuses DecimalPrefixObstruction.even_no_overflow_inverse with output2. The second-column interface instantiates folded_carry_transition 和 folded_emission_no_overflow at physical column1. Original carry_bounded supplies all reflected-carry bounds.
-
-No scalar support classification, new census, canonical/orbit adapter, or global branch exclusion is supplied here. Researcher95 retains the scalar classification. Composition with the accepted f9 bound requires a genuine predecessor of U; this draft does not manufacture one. For a global first-hit k3 application, preceding three nongrowth carries remain separate proof obligations.
-
-Static preparation checked the sole import, two public endpoint names, exact hypotheses, retained row identities, 和 absence of proof placeholders/custom axioms. These source checks are not Lean acceptance. The next native gate must compile this exact source, replay its actual produced object, 和 audit both imported endpoints before any established-result claim.
+ImportedAudit.lean.txt has11 explicit examples, with ScalarData, ThirdData, Allowed 和 Remaining expanded in the expected statements. Only the three already accepted modules Foundation, PrefixObstruction 和 IncomingPredecessorPrefix are imported. Their actual source/product keys must be reused unchanged; no accepted proof rebuild or replay is authorized by this checkpoint.
