@@ -1,3 +1,9 @@
+# CURRENT CHECKPOINT:16 endpoints accepted
+
+Actual run51662616406/job159695304520 PASSED at c3a0658a2f4add89f083e401041dca8bf2b9e506. The complete source, all five official replays and sixteen explicit type/axiom audits are accepted. See accepted/run-51662616406-1/RESULTS.md and actual-evidence.tar.gz. P196 is UNRESOLVED. Subsequent work is the separate researcher92-assigned outer11 scalar support; no accepted proof rerun is needed.
+
+The sections below preserve the chronological source-only checkpoints and actual failed attempts. Their earlier pending statuses are historical, superseded only by the exact acceptance above.
+
 # Serotine95: mixed-clock prefix (10,17,10)
 
 Status: complete proof-source attempt, UNCOMPILED. P196 remains unresolved.
