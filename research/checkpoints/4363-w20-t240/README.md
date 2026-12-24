@@ -181,3 +181,50 @@ does not supply the missing returning centre.
 Required remaining object is still an actual accepted240-row cap cycle
 whose complete raw return passes the existing all-time endpoint. No
 all-width scalar peeling has been established.
+
+## Persistent whole-row construction frontier
+
+Application claim481/8023199325; measured feedback8023257762.
+row-support.js reuses the existing76-row/four-state odd interface 和
+760-row/40-state even interface, with every original normalization,
+target sum, boundary carry 和 scalar guard retained. This is a concrete
+producer application, not a new generic row-support theorem.
+
+Controls check all5520 actual source-cell maps 和 adjacent state IDs.
+The fast incremental queue reaches exactly the slow full-row root fixpoint.
+An independent complete-normalization oracle passed64 strip cases
+(30 positive/34 negative,222 actual models). JS-to-Lean implementation
+equivalence remains unproved; no computational exclusion is a Lean theorem.
+
+At the root fixed point free variables decrease25493→24358. The pending
+penultimate12-domain list is already derived by the original equations
+and adds zero pruning; it was not inserted. Head phases25,26,27 modulo80
+become lattice values; phase45 retains{4,9}. This is W23 computation only.
+
+joined-frontier.json stores the ACTUAL resumable search: root masks,
+every frame's original variable, complete ordered alternatives, next index,
+and exact propagated domain deltas. Completed siblings remain represented
+by next indices. Git blob pins bind row-support.js 和 unchanged csp.js.
+Restoration reconstructs saved domains directly, preserving the explored
+tree. A terminal empty stack is never reinterpreted as a fresh root.
+
+The first saved frontier has103 charged decisions,71 contradictions,
+depth19, statusUNKNOWN. No candidate. Branching prefers the actual initial
+row, then has a fallback over every original variable. Every full assignment
+must satisfy all16800 original tables before export, then pass the original
+integer/rooted validators 和 a compiled complete Lean raw-return proof.
+
+Reproduce: node row-support.js control; node row-support.js audit;
+node row-support.js run 15000 1000. The last command resumes this exact
+frontier and atomically saves it. It emits any model before further validation.
+Original/reduced Z3 timeouts remain separate archived outcomes.
+
+### Source-pin clarification
+
+Local materialization added one final blank line to T240Spec.lean.
+The local compile receipt therefore records SHA8887fc97c019bd6fcbe68ca5e8c27487746b3aff6dab4bb31246bacf83e040dd
+for4237bytes. Removing only the extra EOF newline gives the exact committed
+4236-byte Git blob de7351243e4138128234e625253cd72c0a45e6e8,
+SHA2565acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424.
+The committed version separately passed the clean db493 workflow build/replay.
+No definition or theorem differs. Dependent gates must pin the correct bytes.
