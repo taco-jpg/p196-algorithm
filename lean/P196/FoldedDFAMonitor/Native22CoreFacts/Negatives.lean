@@ -16,7 +16,7 @@ theorem selected_negative_words_rejected {N : Nat} (M : DFA N)
     (base_words_rejected M hc hs) new_entries_checked
   intro w hw
   rw [negative_projection_exact] at hw
-  simp only [projectedNegativeWords, List.mem_append] at hw
+  simp only [projectedNegativeWords, List.mem_append, or_assoc] at hw
   rcases hw with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
   · rw [ProjectionParts.Part00.projection_exact] at h
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h
