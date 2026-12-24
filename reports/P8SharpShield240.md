@@ -1,6 +1,6 @@
 # rec0 T240 protection at reserve11
 
-Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source cfb7f1c65b40727b12de30688901fa25e3b69b4e. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 906458d586bf16d6b0717afaa9f8c3516a873377. P196 remains unresolved.
 
 ## Exact target and contribution
 

@@ -1,6 +1,6 @@
 # rec0 return certificates and reachability from 196
 
-Status: VERIFIED BASE WITH AN UNVERIFIED CHARGE EXTENSION. Existing checker and shield remain checked; the new Charge module awaits its exact-source gate. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 906458d586bf16d6b0717afaa9f8c3516a873377. P196 remains unresolved.
 
 ## Exact mathematical argument
 
