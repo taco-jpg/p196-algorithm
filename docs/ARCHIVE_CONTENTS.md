@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **38 compressed files** with **42,205 entries**, of which **42,093 are regular file members**, including **34,872 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **39 compressed files** with **42,210 entries**, of which **42,098 are regular file members**, including **34,872 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -47,6 +47,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/W20ScalarT240FifthDomains/accepted-objects.zip](<../reports/research/W20ScalarT240FifthDomains/accepted-objects.zip>) | 117 | 0 | 10,925,152 |
 | [reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz>) | 9 | 2 | 883,821 |
 | [reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz>) | 13 | 3 | 1,379,052 |
+| [research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip>) | 5 | 0 | 621,982 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |
 
 ## Reading the offline math package
