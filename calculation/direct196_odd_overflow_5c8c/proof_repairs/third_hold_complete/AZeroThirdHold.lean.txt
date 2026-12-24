@@ -397,7 +397,7 @@ private theorem nine_finish_impossible (S : Strip)
     (hbl : (S.pb 3).low = 0) (hbh : (S.pb 3).high = 1)
     (hcl : (S.pc 3).low = 0) (hch : (S.pc 3).high = 0)
     (hdl : (S.pd 3).low = 0) (hdh : (S.pd 3).high = 1)
-    (hel : (S.pe 3).low = 1) (heh : (S.pe 3).high ≤ 1)
+    (hel : (S.pe 3).low = 1) (_heh : (S.pe 3).high ≤ 1)
     (hed : (S.pe 3).delay.toNat = (S.pe 3).high)
     (ha : S.a 3 = 9 ∨ S.a 3 = 14) : False := by
   obtain ⟨bb,bh,bc,_,bo⟩ :=
