@@ -1,0 +1,113 @@
+name: research-d13-spatial4-left-main-ci
+on:
+  push:
+    branches: [research/d13-spatial4-left-main-ci]
+    paths:
+      - 'research/ci/d13_spatial4_left_main/**'
+      - '.github/workflows/research-d13-spatial4-left-main-ci.yml'
+permissions:
+  contents: write
+concurrency:
+  group: research-d13-spatial4-left-main-ci
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-spatial4-left-main-ci
+      PINS_SHA256: 71bc134d455e91cf9077a48503d01c9d176a8b69fbc52407f981bdb9502ea064
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check exact new-source and established-dependency payload pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-left-main"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          root = Path("research/ci/d13_spatial4_left_main")
+          digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          pins = root / "source_pins.json"
+          assert digest(pins) == os.environ["PINS_SHA256"]
+          c = json.loads(pins.read_text())
+          assert c["branch"] == os.environ["GITHUB_REF_NAME"]
+          assert digest(root / "gate.py") == c["controller_sha256"]
+          payload = Path(c["payload_path"])
+          assert not payload.exists()
+          with payload.open("wb") as merged:
+              for part in c["payload_parts"]:
+                  source = Path(part["path"])
+                  assert source.stat().st_size == part["bytes"]
+                  assert digest(source) == part["sha256"]
+                  merged.write(source.read_bytes())
+          assert payload.stat().st_size == c["payload_bytes"]
+          assert digest(payload) == c["payload_sha256"]
+          shutil.copyfile(pins, Path(os.environ["RUNNER_TEMP"], "d13-left-main", "source_pins.json"))
+          PY
+      - name: Install exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-left-main-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Strictly compile new targets, replay the same objects, and audit imported endpoints
+        timeout-minutes: 105
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_spatial4_left_main/gate.py "$RUNNER_TEMP/d13-left-main" "$PINS_SHA256" 2>&1 | tee "$RUNNER_TEMP/d13-left-main/driver.log"
+      - name: Preserve successful exact-object receipt on isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code HEAD -- lean tools .github research/ci/d13_spatial4_left_main research/checkpoints/d13-left-main
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          source = Path(os.environ["RUNNER_TEMP"]) / "d13-left-main"
+          target = Path("reports/research/SpatialFourRigidityLeftMain")
+          target.mkdir(parents=True, exist_ok=True)
+          r = json.loads((source / "strict-object-verification.json").read_text())
+          assert r["status"] == "passed" and r["strict_objects_and_replayed_objects_identical"]
+          assert set(r["targets"]) == {"P196.SpatialFourRigidity.LeftMain", "P196.SpatialFourRigidity.PeriodFree.Fields"}
+          assert all(t["status"] == "passed" and t["strict_object_and_replayed_object_identical"] for t in r["targets"].values())
+          for name in ("strict-object-verification.json", "preflight.json", "source_pins.json", "target-0.json", "target-1.json"):
+              shutil.copyfile(source / name, target / name)
+          payload = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in target.iterdir() if p.is_file()}
+          (target / "receipt_manifest.json").write_text(json.dumps({
+              "status": "passed", "source_commit": os.environ["GITHUB_SHA"], "sha256": payload,
+              "scope": "Exact spatial-four LEFT228 obstruction and independent finite-time field definitions; P196 remains separate."}, indent=2) + "\n")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/SpatialFourRigidityLeftMain
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record strict LeftMain and Fields same-object official replays and endpoint audits'
+            git push origin HEAD:refs/heads/research/d13-spatial4-left-main-ci
+          fi
+      - name: Preserve exact objects logs prior failures and actual outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-spatial4-left-main-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-left-main/
+          if-no-files-found: warn
+          retention-days: 30
