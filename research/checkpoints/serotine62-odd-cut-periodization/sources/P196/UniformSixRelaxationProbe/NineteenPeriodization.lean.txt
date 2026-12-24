@@ -1,0 +1,93 @@
+import P196.UniformSixRelaxationProbe.OddCutPigeonhole
+import P196.UniformSixRelaxationProbe.PeriodicSegment
+
+/-!
+The nineteen-state odd-cut periodization step.
+
+This combines the existing finite repeated-index extraction with exact periodic
+repetition of states, edges and odd three-row guards. The injection hypothesis
+compares complete states at the SAME twenty sampled times. No assertion about
+physical realizability, continuation of a physical origin, or least period is
+made here.
+
+Source-only continuation: this module has not been compiled or kernel replayed.
+-/
+
+namespace UniformSixRelaxationProbe.NineteenPeriodization
+
+set_option autoImplicit false
+set_option Elab.async false
+
+universe u
+variable {α : Type u}
+
+/-- Twenty equally spaced samples in one nineteen-code fibre contain a repeated
+complete state. The intervening odd-cut segment repeats with a positive period
+`12*d`, `d≤19`, retaining the original phase and all local obligations. -/
+theorem nineteen_periodization
+    (f : Nat → α) (code : α → Nat)
+    (P : Nat → α → Prop) (R : Nat → α → α → Prop)
+    (G : Nat → α → α → α → Prop)
+    (lo s : Nat) (hs : s % 2 = 1)
+    (hcode : ∀ i, i ≤ 19 →
+      lo ≤ code (f (s + 12 * i)) ∧
+      code (f (s + 12 * i)) < lo + 19)
+    (hinj : ∀ i j, i ≤ 19 → j ≤ 19 →
+      code (f (s + 12 * i)) = code (f (s + 12 * j)) →
+      f (s + 12 * i) = f (s + 12 * j))
+    (hstates : ∀ t, s ≤ t → t ≤ s + 228 → P (t % 12) (f t))
+    (hedges : ∀ t, s ≤ t → t < s + 228 →
+      R (t % 12) (f t) (f (t + 1)))
+    (hguards : ∀ t, s ≤ t → t + 2 ≤ s + 228 → t % 2 = 1 →
+      G (t % 12) (f t) (f (t + 1)) (f (t + 2))) :
+    ∃ d, 0 < d ∧ d ≤ 19 ∧ ∃ g : Nat → α,
+      (∀ t, g (t + 12 * d) = g t) ∧
+      (∀ t, P ((s + t) % 12) (g t)) ∧
+      (∀ t, R ((s + t) % 12) (g t) (g (t + 1))) ∧
+      (∀ t, (s + t) % 2 = 1 →
+        G ((s + t) % 12) (g t) (g (t + 1)) (g (t + 2))) := by
+  obtain ⟨i, d, hd, hd19, hid, he⟩ :=
+    OddCutPigeonhole.sampled_interval_repeat 19 lo s 12
+      (fun t => code (f t)) hcode
+  have hi : i ≤ 19 := by omega
+  have hsame : f (s + 12 * i) = f (s + 12 * (i + d)) :=
+    hinj i (i + d) hi hid he
+  have hend : f ((s + 12 * i) + 12 * d) = f (s + 12 * i) := by
+    rw [show (s + 12 * i) + 12 * d = s + 12 * (i + d) by omega]
+    exact hsame.symm
+  have hpos : 0 < 12 * d := by omega
+  have hp : 12 ∣ 12 * d := Nat.dvd_mul_right 12 d
+  have heven : 2 ∣ 12 * d := ⟨6 * d, by omega⟩
+  have ha : (s + 12 * i) % 2 = 1 := by omega
+  have hP : ∀ r, r < 12 * d →
+      P (((s + 12 * i) + r) % 12) (f ((s + 12 * i) + r)) := by
+    intro r hr
+    exact hstates ((s + 12 * i) + r) (by omega) (by omega)
+  have hR : ∀ r, r < 12 * d →
+      R (((s + 12 * i) + r) % 12)
+        (f ((s + 12 * i) + r)) (f ((s + 12 * i) + r + 1)) := by
+    intro r hr
+    exact hedges ((s + 12 * i) + r) (by omega) (by omega)
+  have hG : ∀ r, r + 2 ≤ 12 * d → ((s + 12 * i) + r) % 2 = 1 →
+      G (((s + 12 * i) + r) % 12)
+        (f ((s + 12 * i) + r)) (f ((s + 12 * i) + r + 1))
+        (f ((s + 12 * i) + r + 2)) := by
+    intro r hr hodd
+    exact hguards ((s + 12 * i) + r) (by omega) (by omega) hodd
+  obtain ⟨g, hgperiod, hgP, hgR, hgG⟩ :=
+    PeriodicSegment.periodic_extension f P R G
+      (s + 12 * i) (12 * d) 12 hpos hp ha heven hend hP hR hG
+  have hphase (t : Nat) : ((s + 12 * i) + t) % 12 = (s + t) % 12 := by
+    omega
+  refine ⟨d, hd, hd19, g, hgperiod, ?_, ?_, ?_⟩
+  · intro t
+    simpa only [hphase t] using hgP t
+  · intro t
+    simpa only [hphase t] using hgR t
+  · intro t ht
+    have ht' : ((s + 12 * i) + t) % 2 = 1 := by omega
+    simpa only [hphase t] using hgG t ht'
+
+#print axioms nineteen_periodization
+
+end UniformSixRelaxationProbe.NineteenPeriodization
