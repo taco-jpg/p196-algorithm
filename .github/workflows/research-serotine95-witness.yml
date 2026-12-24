@@ -1,0 +1,69 @@
+name: Verify Serotine95 realized mixed9 first-hit witnesses
+on:
+  push:
+    branches: [research/serotine95-mixed-prefix-20261224]
+permissions:
+  contents: read
+concurrency:
+  group: p196-serotine95-witness
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      BASE_COMMIT: 9f857f942bf572248da68a100eac6f7e621c7f68
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Bind exact new source and unchanged verification controls
+        run: python3 research/checkpoints/serotine95-outer11-mixed9-witness/prepare_witness_gate.py preflight
+      - name: Install pinned toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Reuse authentic cache from the accepted automatic-history gate
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-a86962726087e7115383fd4d7bc7e39d19d334c6-51668672314-1
+          fail-on-cache-miss: false
+      - name: Restore three original accepted sources objects and Lake companions
+        run: python3 research/checkpoints/serotine95-outer11-mixed9-witness/prepare_witness_gate.py restore
+      - name: Run the unchanged canonical changed-source gate
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          R95_CPU="$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          taskset -c "$R95_CPU" timeout 1200 python3 research/checkpoints/serotine95-outer11-mixed9-witness/capture_witness_verifier.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r95-witness-verification.json" 2>&1 | tee "$RUNNER_TEMP/r95-witness-verification.log"
+      - name: Imported explicit type and axiom audit
+        run: |
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          R95_CPU="$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          taskset -c "$R95_CPU" timeout 1200 python3 research/checkpoints/serotine95-outer11-mixed9-witness/prepare_witness_gate.py audit
+      - name: Bind the actual accepted target and unchanged dependency bytes
+        run: python3 research/checkpoints/serotine95-outer11-mixed9-witness/prepare_witness_gate.py post
+      - name: Preserve original evidence including failure
+        if: always()
+        run: python3 research/checkpoints/serotine95-outer11-mixed9-witness/prepare_witness_gate.py collect
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: serotine95-witness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r95-witness-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
