@@ -1,0 +1,13 @@
+# Zero-eleven audit completion
+
+This candidate completes the original three-module, six-endpoint cohort from `078d866b976d49cdeec86cf536c47d58c795ddc8`. The genuine original result is retained at `f7b3c930b27a4cd0871cb1f6f59f89926149300a`, run 51679464940, job 159751070245. All three original strict proof builds and all three SAME-object official replays passed. Incoming1711FourthLower's three expanded endpoint audits and OuterElevenZeroElevenScalar's two expanded endpoint audits passed. Only the Exclusion imported audit failed: eight unused forall proof-binder names.
+
+The separate `ImportedAuditStrict.lean.txt` is exactly the original expanded Exclusion audit with eight leading underscores added to the unused forall proof-binder names. Every binder type, quantifier, conclusion, proof-body byte, theorem source and compiled object is unchanged. The original audit and original failed aggregate are preserved. Intake checks this exact alpha-only transformation, not merely the replacement file hash.
+
+The controller authenticates the full original 259-record capsule, all nine original proof/audit receipts and raw logs, all three source/object identities, the original official-checker identity, the five passed endpoint axiom reports, and the original unchanged replay ledger. It restores the six accepted Lake modules' 42 genuine products, both completed bare proof objects and the pending Exclusion bare object. No trace, companion, accepted key or ledger entry is fabricated.
+
+The only fresh Lean action is one `-DwarningAsError=true` expanded imported audit on the original Exclusion object. Fresh proof-build and fresh official-replay counts are zero. No official checker is rebuilt. The unchanged canonical verifier must request zero active builds, replays and endpoint audits. Completion records separate the fresh one-endpoint audit from the original three-module/six-endpoint cohort; the five completed endpoint audits are reused without repeating them.
+
+The workflow and publisher follow the shared audit-only controller pattern at `7633889bebbba869c7a04937bc5be6e01ae2bb40`, now genuinely accepted for Trace27 at `e5c76cd0899fcf83427101fa0a9c1e90bcdfea79`. The original zero-eleven capsule is retained once in the new evidence. The normal canonical metadata, preservation and tooling gates remain enabled. Root alone activates the existing finite zero-eleven route after reviewing this immutable candidate.
+
+P196 remains unresolved. This packet contains no change to the held combined wrapper and no new mathematical claim beyond completion of the original six intended endpoints.

@@ -28,12 +28,21 @@ def main():
             if path.is_file():
                 stream.add(path, arcname=str(path.relative_to(OUT)), recursive=False)
     assert archive.stat().st_size < 95000000
-    # Preserve original accepted receipts alongside all new native outcomes.
+    # Retain the completed cohort and original failed aggregate separately.
+    # Every original stage and all three original audits remain in the capsule.
     for name in ["acceptance.json", "verification.json", "offline-verification.json",
-                 "native-module-results.json", "import-intake.json", "preflight.json",
-                 "SHA256SUMS.json", "official-checker-identity.json", "original-kernel-replay-ok.json",
-                 "accepted-outer11-acceptance.json", "accepted-outer11-verification.json",
-                 "accepted-outer11-dependency-acceptance.json", "accepted-outer11-incoming-acceptance.json"]:
+                 "native-module-results.json", "cohort-module-results.json",
+                 "import-intake.json", "preflight.json", "SHA256SUMS.json",
+                 "original-kernel-replay-ok.json",
+                 "accepted-cohort-native-module-results.json",
+                 "accepted-cohort-offline-verification.json",
+                 "accepted-cohort-official-checker-identity.json",
+                 "accepted-cohort-import-intake.json",
+                 "accepted-cohort-poststate-verify.json",
+                 "accepted-cohort-verification.json",
+                 "accepted-outer11-acceptance.json",
+                 "accepted-outer11-verification.json",
+                 "accepted-outer11-import-intake.json"]:
         path = OUT / name
         if path.exists():
             shutil.copy2(path, DEST / name)
@@ -83,7 +92,7 @@ def main():
     run("publication-stage", ["git", "add", "--", str(DEST.relative_to(ROOT)), *OUTPUTS], timeout=60)
     run("publication-commit", ["git", "-c", "user.name=github-actions[bot]",
         "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-        "commit", "-m", "Preserve actual R92 offline zero-third-eleven six-endpoint verification evidence [skip ci]"], timeout=120)
+        "commit", "-m", "Preserve actual R92 zero-eleven original-proof strict audit completion evidence [skip ci]"], timeout=120)
     commit = capture("publication-committed-head", ["git", "rev-parse", "HEAD"]).decode().strip()
     observed = capture("publication-remote-head", ["git", "ls-remote", "--heads", "origin", "refs/heads/" + BRANCH], timeout=30).decode().strip()
     assert observed and observed.split()[0] == os.environ["GITHUB_SHA"], "Finite ref advanced; preserve artifact without overwriting its head"
