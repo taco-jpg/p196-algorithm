@@ -1,0 +1,156 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.GainTwoArrivalBounds
+
+/-! Pending exact arrival restriction for gain two, using the physical
+preceding-even bound and the already accepted selected-defect pin.
+This file does not classify larger positive gains. -/
+namespace NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 16000000
+
+def GainTwoArrival (c x w : Nat) : Prop :=
+  (c=0 ∧ (x=4 ∨ (x=6 ∧ 7≤w) ∨ (x=7 ∧ w=2))) ∨
+  (c=1 ∧ ((x=11 ∧ w=16) ∨ (x=12 ∧ w≤11) ∨ x=14))
+
+theorem gain_two_arrival_scalar (a b i c x w : Nat)
+    (ha : a≤18) (hb : b≤18) (hi : i≤1)
+    (hLow : lowPort a b i=1-c)
+    (hPrevious : w=previousOutput a b i c)
+    (hDefect : x=defectOutput a b i c)
+    (hBand : (c=0 ∧ 4≤x ∧ x≤7) ∨ (c=1 ∧ 11≤x ∧ x≤14))
+    (hPin : NonabsorbingNeighbor.Selected x → FourStepNeighbor.PredecessorPin x w)
+    (hEarlier : EarlierRetainedBounds c a b) : GainTwoArrival c x w := by
+  have hRetained := two_gain_retained_coefficient a b i c x ha hb hi hLow hDefect hBand
+  rcases hRetained with ⟨hc0,hB⟩ | ⟨hc1,hB⟩
+  · have hRange : b-10≤a ∧ a≤b := by
+      rcases hEarlier with h | h
+      · exact h.2
+      · omega
+    have hxCases : x=4 ∨ x=5 ∨ x=6 ∨ x=7 := by
+      rcases hBand with h | h <;> omega
+    rw [hc0] at hLow hPrevious hDefect
+    unfold lowPort at hLow
+    unfold previousOutput at hPrevious
+    unfold defectOutput at hDefect
+    refine Or.inl ⟨hc0,?_⟩
+    rcases hxCases with hx4 | hx5 | hx6 | hx7
+    · exact Or.inl hx4
+    · have hh := hPin (by simp [NonabsorbingNeighbor.Selected,hx5])
+      have hw5 : w=8 ∨ w=17 := by
+        simp only [FourStepNeighbor.PredecessorPin,hx5] at hh
+        omega
+      omega
+    · exact Or.inr (Or.inl ⟨hx6,by omega⟩)
+    · have hh := hPin (by simp [NonabsorbingNeighbor.Selected,hx7])
+      have hw7 : w=2 ∨ w=11 := by
+        simp only [FourStepNeighbor.PredecessorPin,hx7] at hh
+        omega
+      exact Or.inr (Or.inr ⟨hx7,by omega⟩)
+  · have hRange : b≤a ∧ a≤b+10 := by
+      rcases hEarlier with h | h
+      · omega
+      · exact h.2
+    have hxCases : x=11 ∨ x=12 ∨ x=13 ∨ x=14 := by
+      rcases hBand with h | h <;> omega
+    rw [hc1] at hLow hPrevious hDefect
+    unfold lowPort at hLow
+    unfold previousOutput at hPrevious
+    unfold defectOutput at hDefect
+    refine Or.inr ⟨hc1,?_⟩
+    rcases hxCases with hx11 | hx12 | hx13 | hx14
+    · have hh := hPin (by simp [NonabsorbingNeighbor.Selected,hx11])
+      have hw11 : w=7 ∨ w=16 := by
+        simp only [FourStepNeighbor.PredecessorPin,hx11] at hh
+        omega
+      exact Or.inl ⟨hx11,by omega⟩
+    · exact Or.inr (Or.inl ⟨hx12,by omega⟩)
+    · have hh := hPin (by simp [NonabsorbingNeighbor.Selected,hx13])
+      have hw13 : w=1 ∨ w=10 := by
+        simp only [FourStepNeighbor.PredecessorPin,hx13] at hh
+        omega
+      omega
+    · exact Or.inr (Or.inr hx14)
+
+theorem actual_two_gain_arrival_rule (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (t : Nat) (ht : t<228) (s z : BoundaryState)
+    (p q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hBase : RefinedBoundaryEdge t s z)
+    (hGoodP : GoodPredecessor t s p)
+    (hRealP : RealizesPredecessor (P t) t s p)
+    (hGoodQ : GoodPredecessor ((t+1)%228) z q)
+    (hRealQ : RealizesPredecessor (P ((t+1)%228)) ((t+1)%228) z q)
+    (hTarget : RefinedGoodBoundary ((t+1)%228) z)
+    (hPin : PinnedPredecessor ((t+1)%228) z q)
+    (ho : t%2=1) (hGain : s.run+move t+2=z.run) (hz : z.run≤18) :
+    ∃ w, q.previous=some w ∧ GainTwoArrival s.carry z.defect w := by
+  obtain ⟨E,a,b,D,w,hq,hP,hD,hAB,hLow,hRoute,hW,hwOut,hxOut,hInlet,hGuard⟩ :=
+    actual_two_gain_target_pair P hw hL t ht s z p q hRs hRz hBase
+      hGoodP hRealP hGoodQ hRealQ ho hGain hz
+  have hNotEven : ¬t%2=0 := by omega
+  have hEdge := hBase.1
+  simp only [BoundaryEdge,if_neg hNotEven] at hEdge
+  have hCarry : z.carry=s.carry := hEdge.1
+  have hEvenTarget : ((t+1)%228)%2=0 := by
+    rw [Nat.mod_mod_of_dvd (t+1) (by decide : 2∣228)]
+    omega
+  have hBand : (s.carry=0 ∧ 4≤z.defect ∧ z.defect≤7) ∨
+      (s.carry=1 ∧ 11≤z.defect ∧ z.defect≤14) := by
+    simpa only [hCarry] using hTarget.2 hEvenTarget
+  have ha : a≤18 := hAB a (List.mem_append_right E (by simp))
+  have hb : b≤18 := hAB b (List.mem_append_right E (by simp))
+  have hE : bounded E := fun y hy => hAB y (List.mem_append_left [a,b] hy)
+  have hi : exitCarry E (tableFrame (t%76)).lowIn≤1 :=
+    exit_bound E _ (low_in_bound t) hE
+  have hRetained := two_gain_retained_coefficient a b
+    (exitCarry E (tableFrame (t%76)).lowIn) s.carry z.defect ha hb hi hLow hxOut hBand
+  have hShape : P t=E++[a,b,4+10*s.carry,4+10*s.carry]++List.replicate s.run 9 := by
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using hP
+  have hGainActual : tailNines (P t)+move t+2≤tailNines (P ((t+1)%228)) := by
+    have hsRun := hRs.1
+    have hzRun := hRz.1
+    omega
+  have hEarlier := actual_retained_bounds P hw hL t ht ho E a b s.carry s.run
+    hShape hRs.1 hRs.2.1.symm hGainActual hRetained
+  have hPinOut : NonabsorbingNeighbor.Selected z.defect →
+      FourStepNeighbor.PredecessorPin z.defect w := by
+    have hh : ((t+1)%228)%2=0 → NonabsorbingNeighbor.Selected z.defect →
+        FourStepNeighbor.PredecessorPin z.defect w := by
+      simpa only [PinnedPredecessor,hq] using hPin
+    exact hh hEvenTarget
+  exact ⟨w,hq,gain_two_arrival_scalar a b
+    (exitCarry E (tableFrame (t%76)).lowIn) s.carry z.defect w
+      ha hb hi hLow hwOut hxOut hBand hPinOut hEarlier⟩
+
+/-- The actual pin is supplied with the original global odd carry-clock
+hypothesis; no projected witness is used as a substitute for a cap. -/
+theorem actual_two_gain_arrival_rule_of_clock (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (hC : ∀ u, u<228 → u%2=1 →
+      leftCarry (P ((u+1)%228)) ((u+1)%228)=leftCarry (P u) u)
+    (t : Nat) (ht : t<228) (s z : BoundaryState)
+    (p q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hBase : RefinedBoundaryEdge t s z)
+    (hGoodP : GoodPredecessor t s p)
+    (hRealP : RealizesPredecessor (P t) t s p)
+    (hGoodQ : GoodPredecessor ((t+1)%228) z q)
+    (hRealQ : RealizesPredecessor (P ((t+1)%228)) ((t+1)%228) z q)
+    (hTarget : RefinedGoodBoundary ((t+1)%228) z)
+    (ho : t%2=1) (hGain : s.run+move t+2=z.run) (hz : z.run≤18) :
+    ∃ w, q.previous=some w ∧ GainTwoArrival s.carry z.defect w := by
+  have hPin := actual_pinned P hw hL hC ((t+1)%228)
+    (Nat.mod_lt _ (by decide)) z q hRealQ
+  exact actual_two_gain_arrival_rule P hw hL t ht s z p q hRs hRz hBase
+    hGoodP hRealP hGoodQ hRealQ hTarget hPin ho hGain hz
+
+#print axioms gain_two_arrival_scalar
+#print axioms actual_two_gain_arrival_rule
+#print axioms actual_two_gain_arrival_rule_of_clock
+end NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget

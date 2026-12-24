@@ -1,0 +1,162 @@
+import P196.NeutralNineBoundaryClock.SelectedReturnActual
+import P196.NeutralNineBoundaryClock.PredecessorTrace.GainTwoArrivalClassifier
+
+/-!
+Source-only restriction on an actual positive arrival at an even maximum.
+All finite states and predecessors remain the SAME supplied physical trace.
+Only exact gain two is classified; larger gains remain explicitly possible.
+Every pending imported result still requires its own successful Lean gate.
+-/
+namespace NeutralNineBoundaryClock.MaximalArrival
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+open NeutralNineBoundaryClock.PredecessorTrace
+open NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
+open NeutralNineBoundaryClock.MaximalBoundary
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+/-- An exact gain-two arrival at an even maximum has middle defect6 or12.
+The same target predecessor lies respectively at least7 or at most11. -/
+theorem actual_two_gain_maximum_is_middle
+    (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (hC : ∀ u, u<228 → u%2=1 →
+      leftCarry (P ((u+1)%228)) ((u+1)%228)=leftCarry (P u) u)
+    (S : Fin 228 → BoundaryState) (N : Fin 228 → PredecessorState)
+    (hTrace : ∀ j : Fin 228,
+      RefinedGoodBoundary j.val (S j) ∧ RealizesBoundary P j.val (S j) ∧
+      RefinedBoundaryEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩) ∧
+      GoodPredecessor j.val (S j) (N j) ∧
+      PinnedPredecessor j.val (S j) (N j) ∧
+      RealizesPredecessor (P j.val) j.val (S j) (N j) ∧
+      PredecessorEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩)
+        (N j) (N ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩))
+    (t : Fin 228) (ho : t.val%2=1)
+    (hGain : (S t).run+move t.val+2=
+      (S ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩).run)
+    (hBound : (S ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩).run≤18)
+    (hMax : ∀ k : Fin 228, k.val%2=0 →
+      (S k).run≤(S ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩).run) :
+    let j : Fin 228 := ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩
+    ∃ w, (N j).previous=some w ∧
+      ((S j).carry=0 ∧ (S j).defect=6 ∧ 7≤w ∨
+       (S j).carry=1 ∧ (S j).defect=12 ∧ w≤11) := by
+  let j : Fin 228 := ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩
+  change (S t).run+move t.val+2=(S j).run at hGain
+  change (S j).run≤18 at hBound
+  change ∀ k : Fin 228, k.val%2=0 → (S k).run≤(S j).run at hMax
+  change ∃ w, (N j).previous=some w ∧
+    ((S j).carry=0 ∧ (S j).defect=6 ∧ 7≤w ∨
+     (S j).carry=1 ∧ (S j).defect=12 ∧ w≤11)
+  have hj := hTrace j
+  have ht := hTrace t
+  have hej : j.val%2=0 := by
+    dsimp [j]
+    omega
+  have hkl : j.val+1<228 := by
+    have hjlt := j.isLt
+    omega
+  let k : Fin 228 := ⟨j.val+1,hkl⟩
+  let l : Fin 228 := ⟨(j.val+2)%228,Nat.mod_lt _ (by decide)⟩
+  have hjnext :
+      (⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩ : Fin 228)=k := by
+    apply Fin.ext
+    exact Nat.mod_eq_of_lt hkl
+  have hknext :
+      (⟨(k.val+1)%228,Nat.mod_lt _ (by decide)⟩ : Fin 228)=l := by
+    apply Fin.ext
+    rfl
+  have heL : l.val%2=0 := by
+    dsimp [l]
+    omega
+  have h0 : BoundaryEdge j.val (S j) (S k) := by
+    simpa only [hjnext] using hj.2.2.1.1
+  have h1 : RefinedBoundaryEdge (j.val+1) (S k) (S l) := by
+    simpa only [hknext] using (hTrace k).2.2.1
+  have hNotSpecial := maximum_excludes_special
+    j.val (S j) (S k) (S l) hej hj.1.1 h0 h1 (hMax l heL)
+  have hForbidden := actual_maximum_excludes_selected_previous
+    P hw hL hC S N hTrace j hej hMax
+  obtain ⟨w,hPrev,hRule⟩ := actual_two_gain_arrival_rule_of_clock
+    P hw hL hC t.val t.isLt (S t) (S j) (N t) (N j)
+    ht.2.1 hj.2.1 ht.2.2.1 ht.2.2.2.1 ht.2.2.2.2.2.1
+    hj.2.2.2.1 hj.2.2.2.2.2.1 hj.1 ho hGain hBound
+  have hBase := ht.2.2.1.1
+  change BoundaryEdge t.val (S t) (S j) at hBase
+  simp only [BoundaryEdge,if_neg (by omega : ¬t.val%2=0)] at hBase
+  have hCarry : (S j).carry=(S t).carry := hBase.1
+  refine ⟨w,hPrev,?_⟩
+  rcases hRule with ⟨hc0,h4 | h6 | h7⟩ | ⟨hc1,h11 | h12 | h14⟩
+  · have hSpecial : (S j).defect=4+10*(S j).carry := by
+      rw [h4,hCarry,hc0]
+    exact False.elim (hNotSpecial hSpecial)
+  · exact Or.inl ⟨hCarry.trans hc0,h6.1,h6.2⟩
+  · have hp : (N j).previous=some 2 := by
+      simpa only [h7.2] using hPrev
+    exact False.elim (hForbidden (Or.inl ⟨h7.1,hp⟩))
+  · have hp : (N j).previous=some 16 := by
+      simpa only [h11.2] using hPrev
+    exact False.elim (hForbidden (Or.inr ⟨h11.1,hp⟩))
+  · exact Or.inr ⟨hCarry.trans hc1,h12.1,h12.2⟩
+  · have hSpecial : (S j).defect=4+10*(S j).carry := by
+      rw [h14,hCarry,hc1]
+    exact False.elim (hNotSpecial hSpecial)
+
+/-- Every positive arrival at an even maximum either has the displayed
+middle predecessor range, or absorbs at least three extra cells.
+This retains the larger-gain branch rather than silently discarding it. -/
+theorem actual_positive_maximum_arrival_dichotomy
+    (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (hC : ∀ u, u<228 → u%2=1 →
+      leftCarry (P ((u+1)%228)) ((u+1)%228)=leftCarry (P u) u)
+    (S : Fin 228 → BoundaryState) (N : Fin 228 → PredecessorState)
+    (hTrace : ∀ j : Fin 228,
+      RefinedGoodBoundary j.val (S j) ∧ RealizesBoundary P j.val (S j) ∧
+      RefinedBoundaryEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩) ∧
+      GoodPredecessor j.val (S j) (N j) ∧
+      PinnedPredecessor j.val (S j) (N j) ∧
+      RealizesPredecessor (P j.val) j.val (S j) (N j) ∧
+      PredecessorEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩)
+        (N j) (N ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩))
+    (t : Fin 228) (ho : t.val%2=1)
+    (hPositive : (S t).run+move t.val<
+      (S ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩).run)
+    (hBound : (S ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩).run≤18)
+    (hMax : ∀ k : Fin 228, k.val%2=0 →
+      (S k).run≤(S ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩).run) :
+    let j : Fin 228 := ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩
+    (∃ w, (N j).previous=some w ∧
+      ((S j).carry=0 ∧ (S j).defect=6 ∧ 7≤w ∨
+       (S j).carry=1 ∧ (S j).defect=12 ∧ w≤11)) ∨
+      (S t).run+move t.val+3≤(S j).run := by
+  let j : Fin 228 := ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩
+  change (S t).run+move t.val<(S j).run at hPositive
+  change (S j).run≤18 at hBound
+  change ∀ k : Fin 228, k.val%2=0 → (S k).run≤(S j).run at hMax
+  change (∃ w, (N j).previous=some w ∧
+    ((S j).carry=0 ∧ (S j).defect=6 ∧ 7≤w ∨
+     (S j).carry=1 ∧ (S j).defect=12 ∧ w≤11)) ∨
+      (S t).run+move t.val+3≤(S j).run
+  by_cases hTwo : (S t).run+move t.val+2=(S j).run
+  · exact Or.inl (actual_two_gain_maximum_is_middle
+      P hw hL hC S N hTrace t ho hTwo hBound hMax)
+  · right
+    have hNoUnit := (hTrace t).2.2.1.2 ho
+    change (S j).run≠(S t).run+move t.val+1 at hNoUnit
+    omega
+
+#print axioms actual_two_gain_maximum_is_middle
+#print axioms actual_positive_maximum_arrival_dichotomy
+
+end NeutralNineBoundaryClock.MaximalArrival

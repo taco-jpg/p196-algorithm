@@ -1,0 +1,92 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.EvenEntryPhysical
+import P196.NeutralNineBoundaryClock.PredecessorTrace.MiddleArrival
+
+/-! Pending actual gain-two entry obstruction for the two persistent
+middle predecessor loops. The supplied target state and predecessor are
+unchanged. The refined edge/strict band retain the same-carry clock
+requirements of their accepted physical construction. No cycle census. -/
+namespace NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+open NeutralNineBoundaryClock.MaximalArrival
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+/-- The complete cap's actual preceding even edge excludes gain-two
+arrival into either surviving middle-loop pair. This does not rule out
+longer positive gains or entry through other predecessor coefficients. -/
+theorem actual_two_gain_no_middle_loop_entry (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (t : Nat) (ht : t<228) (s z : BoundaryState)
+    (p q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hBase : RefinedBoundaryEdge t s z)
+    (hGoodP : GoodPredecessor t s p)
+    (hRealP : RealizesPredecessor (P t) t s p)
+    (hGoodQ : GoodPredecessor ((t+1)%228) z q)
+    (hRealQ : RealizesPredecessor (P ((t+1)%228)) ((t+1)%228) z q)
+    (hTarget : RefinedGoodBoundary ((t+1)%228) z)
+    (ho : t%2=1) (hGain : s.run+move t+2=z.run) (hz : z.run≤18) :
+    ¬(z.defect=6 ∧ (q.previous=some 1 ∨ q.previous=some 2)) ∧
+    ¬(z.defect=12 ∧ (q.previous=some 16 ∨ q.previous=some 17)) := by
+  obtain ⟨E,a,b,D,w,hq,hP,hD,hAB,hLow,hRoute,hW,hwOut,hxOut,hInlet,hGuard⟩ :=
+    actual_two_gain_target_pair P hw hL t ht s z p q hRs hRz hBase
+      hGoodP hRealP hGoodQ hRealQ ho hGain hz
+  have hNotEven : ¬t%2=0 := by omega
+  have hEdge := hBase.1
+  simp only [BoundaryEdge,if_neg hNotEven] at hEdge
+  have hCarry := hEdge.1
+  have hEvenTarget : ((t+1)%228)%2=0 := by
+    rw [Nat.mod_mod_of_dvd (t+1) (by decide : 2∣228)]
+    omega
+  have hBand := hTarget.2 hEvenTarget
+  have ha : a≤18 := hAB a (List.mem_append_right E (by simp))
+  have hb : b≤18 := hAB b (List.mem_append_right E (by simp))
+  have hE : bounded E := fun y hy => hAB y (List.mem_append_left [a,b] hy)
+  have hi : exitCarry E (tableFrame (t%76)).lowIn≤1 :=
+    exit_bound E _ (low_in_bound t) hE
+  have hSourceCarry : leftCarry (P t) t=s.carry := hRs.2.1.symm
+  have hGainActual : tailNines (P t)+move t+2≤tailNines (P ((t+1)%228)) := by
+    have hsRun := hRs.1
+    have hzRun := hRz.1
+    omega
+  constructor
+  · rintro ⟨hx,hPrev⟩
+    have hc0 : s.carry=0 := by rcases hBand with h | h <;> omega
+    have hw12 : w=1 ∨ w=2 := by
+      rcases hPrev with h1 | h2
+      · exact Or.inl (Option.some.inj (hq.symm.trans h1))
+      · exact Or.inr (Option.some.inj (hq.symm.trans h2))
+    have hEntry := gain_two_six_loop_entry a b
+      (exitCarry E (tableFrame (t%76)).lowIn) w ha hb hi
+      (by simpa only [hc0,Nat.sub_zero] using hLow)
+      (by simpa only [hc0] using hwOut)
+      (by simpa only [hx,hc0] using hxOut) hw12
+    have hShape : P t=E++[0,13,4,4]++List.replicate s.run 9 := by
+      simpa only [hEntry.1,hEntry.2.1,hc0,Nat.mul_zero,Nat.add_zero,
+        List.append_assoc,List.cons_append,List.nil_append] using hP
+    exact no_actual_zero_thirteen_two_gain_source P hw hL t ht ho E s.run
+      hShape hRs.1 (hSourceCarry.trans hc0) hGainActual
+  · rintro ⟨hx,hPrev⟩
+    have hc1 : s.carry=1 := by rcases hBand with h | h <;> omega
+    have hw1617 : w=16 ∨ w=17 := by
+      rcases hPrev with h16 | h17
+      · exact Or.inl (Option.some.inj (hq.symm.trans h16))
+      · exact Or.inr (Option.some.inj (hq.symm.trans h17))
+    have hEntry := gain_two_twelve_loop_entry a b
+      (exitCarry E (tableFrame (t%76)).lowIn) w ha hb hi
+      (by simpa only [hc1,Nat.sub_self] using hLow)
+      (by simpa only [hc1] using hwOut)
+      (by simpa only [hx,hc1] using hxOut) hw1617
+    have hShape : P t=E++[18,5,14,14]++List.replicate s.run 9 := by
+      simpa only [hEntry.1,hEntry.2.1,hc1,Nat.mul_one,
+        List.append_assoc,List.cons_append,List.nil_append] using hP
+    exact no_actual_eighteen_five_two_gain_source P hw hL t ht ho E s.run
+      hShape hRs.1 (hSourceCarry.trans hc1) hGainActual
+
+#print axioms actual_two_gain_no_middle_loop_entry
+end NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget

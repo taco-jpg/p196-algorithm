@@ -1,0 +1,287 @@
+import P196.PeriodicCapGluing.Core
+import P196.NeutralNineLeftCharge.Data
+import Lean
+
+/-! SOURCE ONLY: noncircular extraction of the original neutral LEFT20
+window from a complete original seam with a three-nine collar.
+
+The left half of the accepted gluing identity needs no discarded RIGHT
+boundary equality. Its actual final output determines complementary
+spatial carries before any RIGHT synthetic acceptance is invoked.
+All physical rows remain independent modulo228. No odd temporal carry
+clock, uniform-cap hypothesis, or reset-tile hypothesis is introduced.
+No compiler or checker has run for this source. -/
+namespace NeutralNineLeftCharge.FullSeamExtraction
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+/-- Exact forwarding of the accepted private length theorem. -/
+private theorem accepted_left_window_length :
+    ∀ (f : PeriodicCapGluing.CapFrame) (A : List Nat)
+      (cR lowB highB vFirst : Nat)
+      (hleft : f.highLeft1.length=f.highLeft0.length)
+      (hright : f.highRight1.length=f.highRight0.length)
+      (hsum : f.highLeft0.length+f.highRight0.length=1)
+      (htarget : f.targetLeft.length+f.targetRight.length=1),
+      (frameWindow (PeriodicCapGluing.leftFrame f cR lowB highB vFirst) A).length=
+        A.length+1 := by
+  run_tac
+    let n := Lean.mkPrivateNameCore `P196.PeriodicCapGluing.Core
+      `PeriodicCapGluing.left_window_length
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
+
+private theorem accepted_left_target_length :
+    ∀ (f : PeriodicCapGluing.CapFrame) (ZA : List Nat)
+      (cR lowB highB vFirst : Nat)
+      (hleft : f.highLeft1.length=f.highLeft0.length)
+      (hright : f.highRight1.length=f.highRight0.length)
+      (hsum : f.highLeft0.length+f.highRight0.length=1)
+      (htarget : f.targetLeft.length+f.targetRight.length=1),
+      ((PeriodicCapGluing.leftFrame f cR lowB highB vFirst).targetLeft++ZA++
+        (PeriodicCapGluing.leftFrame f cR lowB highB vFirst).targetRight).length=
+        ZA.length+1 := by
+  run_tac
+    let n := Lean.mkPrivateNameCore `P196.PeriodicCapGluing.Core
+      `PeriodicCapGluing.left_target_length
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
+
+/-- The LEFT consequence of complete original acceptance requires no
+discarded RIGHT boundary equation. All normalization witnesses are the
+ones supplied for the original source word. -/
+theorem accept_left_of_full (f : PeriodicCapGluing.CapFrame)
+    (A B ZA ZB : List Nat) (cL cR lowB highB highA vFirst : Nat)
+    (hleft : f.highLeft1.length=f.highLeft0.length)
+    (hright : f.highRight1.length=f.highRight0.length)
+    (hsum : f.highLeft0.length+f.highRight0.length=1)
+    (htarget : f.targetLeft.length+f.targetRight.length=1)
+    (hA : exitCarry A f.lowIn=cL) (hB : exitCarry B.reverse f.highIn=cR)
+    (hDR : ∃ D, digits B cL=lowB::D)
+    (hHR : ∃ E, (digits B.reverse f.highIn).reverse=highB::E)
+    (hHL : ∃ F, (digits A.reverse cR).reverse=F++[highA])
+    (hZB : ∃ Z, ZB=vFirst::Z) (hlen : A.length=ZA.length)
+    (h : Accept f (A++B) (ZA++ZB)) :
+    Accept (PeriodicCapGluing.leftFrame f cR lowB highB vFirst) A ZA := by
+  let FL := PeriodicCapGluing.leftFrame f cR lowB highB vFirst
+  let FR := PeriodicCapGluing.rightFrame f cL highA 0
+  let WL := FL.targetLeft++ZA++FL.targetRight
+  let WR := FR.targetLeft++ZB++FR.targetRight
+  obtain ⟨hlo,hhi,hexlo,hexhi⟩ :=
+    PeriodicCapGluing.normalizations_join A B f.lowIn f.highIn cL cR hA hB
+  have hj := PeriodicCapGluing.frameWindow_join f A B cL cR lowB highB highA vFirst 0
+    hleft hright hsum htarget hA hB hDR hHR hHL
+  have ht := PeriodicCapGluing.target_join f.targetLeft f.targetRight ZA ZB vFirst 0
+    htarget hZB
+  have he : frameWindow FL A++(frameWindow FR B).tail=WL++WR.tail :=
+    hj.symm.trans (h.2.2.1.trans ht.symm)
+  have hl : (frameWindow FL A).length=WL.length := by
+    change (frameWindow (PeriodicCapGluing.leftFrame f cR lowB highB vFirst) A).length=
+      ((PeriodicCapGluing.leftFrame f cR lowB highB vFirst).targetLeft++ZA++
+        (PeriodicCapGluing.leftFrame f cR lowB highB vFirst).targetRight).length
+    rw [accepted_left_window_length f A cR lowB highB vFirst hleft hright hsum htarget,
+      accepted_left_target_length f ZA cR lowB highB vFirst hleft hright hsum htarget,
+      hlen]
+  have hWL : frameWindow FL A=WL := List.append_inj_left he hl
+  refine ⟨?_,?_,hWL,?_⟩
+  · intro x hx
+    exact h.1 x (List.mem_append_left B hx)
+  · have hp := h.2.1
+    rw [hexhi] at hp
+    exact hp
+  · simp only [FL,PeriodicCapGluing.leftFrame,ite_self]
+
+/-- When the two actual high boundary digits agree, the last coefficient
+of the LEFT window is their sum with the actual low boundary digit.
+The proof retains both high-prefix parities of the original frame. -/
+private theorem left_window_last (f : PeriodicCapGluing.CapFrame)
+    (A : List Nat) (cR lowB d vFirst : Nat)
+    (hleft : f.highLeft1.length=f.highLeft0.length)
+    (hsum : f.highLeft0.length+f.highRight0.length=1)
+    (hHL : ∃ F, (digits A.reverse cR).reverse=F++[d]) :
+    ∃ W, frameWindow (PeriodicCapGluing.leftFrame f cR lowB d vFirst) A=
+      W++[lowB+d] := by
+  let H := if exitCarry A.reverse cR=0 then f.highLeft0 else f.highLeft1
+  have hH : H.length=f.highLeft0.length := by
+    dsimp [H]
+    split
+    · rfl
+    · exact hleft
+  obtain ⟨F,hF⟩ := hHL
+  obtain ⟨K,hK⟩ : ∃ K,
+      H++(digits A.reverse cR).reverse++List.replicate f.highRight0.length d=K++[d] := by
+    cases hn : f.highRight0.length with
+    | zero =>
+        refine ⟨H++F,?_⟩
+        simp only [hn,hF,List.replicate_zero,List.append_nil,List.append_assoc]
+    | succ n =>
+        refine ⟨(H++(digits A.reverse cR).reverse)++List.replicate n d,?_⟩
+        simp only [hn,List.replicate_succ',List.append_assoc]
+  have hKL : K.length=A.length := by
+    have hh := congrArg List.length hK
+    simp only [List.length_append,List.length_reverse,digits_length,
+      List.length_replicate,List.length_cons,List.length_nil,hH] at hh
+    omega
+  have hlen : (digits A f.lowIn).length=K.length := by
+    rw [digits_length,hKL]
+  have hWindow : frameWindow (PeriodicCapGluing.leftFrame f cR lowB d vFirst) A=
+      List.zipWith (·+·) (digits A f.lowIn++[lowB])
+        (H++(digits A.reverse cR).reverse++List.replicate f.highRight0.length d) := by
+    simp only [frameWindow,window,PeriodicCapGluing.leftFrame,ite_self,H,List.append_assoc]
+  have hz := @List.zipWith_append Nat Nat Nat (·+·)
+    (digits A f.lowIn) [lowB] K [d] hlen
+  refine ⟨List.zipWith (·+·) (digits A f.lowIn) K,?_⟩
+  calc
+    _ = List.zipWith (·+·) (digits A f.lowIn++[lowB]) (K++[d]) := by
+      simpa only [hK] using hWindow
+    _ = _ := by
+      simpa only [List.zipWith_cons_cons,List.zipWith_nil_left] using hz
+
+private theorem left_target_last (f : PeriodicCapGluing.CapFrame)
+    (P' : List Nat) (cR lowB highB : Nat) :
+    ∃ W, (PeriodicCapGluing.leftFrame f cR lowB highB 9).targetLeft++
+      (P'++[9,9])++(PeriodicCapGluing.leftFrame f cR lowB highB 9).targetRight=W++[9] := by
+  change ∃ W, f.targetLeft++(P'++[9,9])++List.replicate f.targetRight.length 9=W++[9]
+  cases hn : f.targetRight.length with
+  | zero =>
+      refine ⟨(f.targetLeft++P')++[9],?_⟩
+      simp only [hn,List.replicate_zero,List.append_nil,List.append_assoc,
+        List.cons_append,List.nil_append]
+  | succ n =>
+      refine ⟨(f.targetLeft++(P'++[9,9]))++List.replicate n 9,?_⟩
+      simp only [hn,List.replicate_succ',List.append_assoc]
+
+/-- Complete original acceptance at a three-nine collar forces the two
+actual spatial carries to be complementary. This is proved from the
+LEFT output cell itself, before any RIGHT synthetic acceptance.
+Only equality of the two free-prefix lengths is needed here. -/
+theorem neutral_left_of_full_accept (f : PeriodicCapGluing.CapFrame)
+    (P P' R R' : List Nat) (hlen : P.length=P'.length)
+    (hlo : f.lowIn≤1) (hhi : f.highIn≤1)
+    (hleft : f.highLeft1.length=f.highLeft0.length)
+    (hright : f.highRight1.length=f.highRight0.length)
+    (hsum : f.highLeft0.length+f.highRight0.length=1)
+    (htarget : f.targetLeft.length+f.targetRight.length=1)
+    (h : Accept f ((P++[9,9])++(9::R)) ((P'++[9,9])++(9::R'))) :
+    let cL := exitCarry (P++[9,9]) f.lowIn
+    let cR := exitCarry (9::R).reverse f.highIn
+    cR=1-cL ∧
+      Accept (PeriodicCapGluing.leftFrame f (1-cL) (9*(1-cL)) (9*cL) 9)
+        (P++[9,9]) (P'++[9,9]) := by
+  let A := P++[9,9]
+  let ZA := P'++[9,9]
+  let cL := exitCarry A f.lowIn
+  let cR := exitCarry (9::R).reverse f.highIn
+  let d := exitCarry R.reverse f.highIn
+  have hA : bounded A := by
+    intro x hx
+    exact h.1 x (List.mem_append_left (9::R) hx)
+  have hR : bounded R := by
+    intro x hx
+    exact h.1 x (List.mem_append_right A (by simp only [List.mem_cons]; exact Or.inr hx))
+  have hRrev : bounded R.reverse := by
+    intro x hx
+    exact hR x (by simpa only [List.mem_reverse] using hx)
+  have hcL : cL≤1 := exit_bound A f.lowIn hlo hA
+  have hd : d≤1 := exit_bound R.reverse f.highIn hhi hRrev
+  have hBexit : cR=d := by
+    change exitCarry (9::R).reverse f.highIn=d
+    rw [List.reverse_cons,exit_append]
+    change (9+d)/10=d
+    omega
+  have hcR : cR≤1 := by omega
+  have hdEq : exitCarry R.reverse f.highIn=cR := hBexit.symm
+  have hDigitL : (9+cL)%10=9*(1-cL) := by omega
+  have hCarryL : (9+cL)/10=cL := by omega
+  have hDigitR : (9+cR)%10=9*(1-cR) := by omega
+  have hCarryR : (9+cR)/10=cR := by omega
+  have hDR : ∃ D, digits (9::R) cL=(9*(1-cL))::D := by
+    refine ⟨digits R cL,?_⟩
+    simp only [digits,hDigitL,hCarryL]
+  have hHR : ∃ E, (digits (9::R).reverse f.highIn).reverse=(9*(1-cR))::E := by
+    refine ⟨(digits R.reverse f.highIn).reverse,?_⟩
+    simp only [List.reverse_cons,digits_append,hdEq,digits,List.reverse_append,
+      List.reverse_nil,List.nil_append,List.append_nil,List.cons_append,hDigitR]
+  have hTwoDigits : digits [9,9] cR=[9*(1-cR),9*(1-cR)] := by
+    simp only [digits,hCarryR,hDigitR]
+  have hTwoExit : exitCarry [9,9] cR=cR := by
+    simp only [exitCarry,hCarryR]
+  have hArev : A.reverse=[9,9]++P.reverse := by
+    simp only [A,List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.cons_append,List.append_nil]
+  have hHL : ∃ F, (digits A.reverse cR).reverse=F++[9*(1-cR)] := by
+    refine ⟨(digits P.reverse cR).reverse++[9*(1-cR)],?_⟩
+    rw [hArev,digits_append,hTwoDigits,hTwoExit,List.reverse_append]
+    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,
+      List.cons_append,List.append_assoc,List.append_nil]
+  have hlenA : A.length=ZA.length := by
+    simp only [A,ZA,List.length_append,hlen]
+  have hLeft := accept_left_of_full f A (9::R) ZA (9::R')
+    cL cR (9*(1-cL)) (9*(1-cR)) (9*(1-cR)) 9
+    hleft hright hsum htarget rfl rfl hDR hHR hHL ⟨R',rfl⟩ hlenA h
+  obtain ⟨U,hU⟩ := left_window_last f A cR (9*(1-cL)) (9*(1-cR)) 9
+    hleft hsum hHL
+  obtain ⟨V,hV⟩ := left_target_last f P' cR (9*(1-cL)) (9*(1-cR))
+  have hEnds : U++[9*(1-cL)+9*(1-cR)]=V++[9] :=
+    hU.symm.trans (hLeft.2.2.1.trans hV)
+  have hNeutral : 9*(1-cL)+9*(1-cR)=9 := by
+    simpa using congrArg List.getLast? hEnds
+  have hComp : cR=1-cL := by omega
+  have hOther : 1-cR=cL := by omega
+  refine ⟨hComp,?_⟩
+  have hLeft' : Accept (PeriodicCapGluing.leftFrame f cR (9*(1-cL)) (9*cL) 9) A ZA := by
+    simpa only [hOther] using hLeft
+  simpa only [hComp] using hLeft'
+
+/-- The original literal edge, with three source and target collar nines,
+supplies exactly the previously defined LEFT20 acceptance. -/
+theorem left20_of_full_seam_edge (P P' R R' : List Nat) (t : Nat)
+    (hw : P.length=20) (hw' : P'.length=20)
+    (h : Accept (tableFrame (t%76)) (P++[9,9,9]++R) (P'++[9,9,9]++R')) :
+    let cL := leftCarry P t
+    let cR := exitCarry (9::R).reverse (tableFrame (t%76)).highIn
+    cR=1-cL ∧ Accept (leftFrameAt t cL) (P++[9,9]) (P'++[9,9]) := by
+  have hf := N76UniformCapGluing.table_shape (t%76) (Nat.mod_lt _ (by decide))
+  have hFull : Accept (tableFrame (t%76))
+      ((P++[9,9])++(9::R)) ((P'++[9,9])++(9::R')) := by
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using h
+  have hResult := neutral_left_of_full_accept (tableFrame (t%76)) P P' R R'
+    (hw.trans hw'.symm) hf.lowIn hf.highIn hf.highLeft hf.highRight hf.highSum hf.targetSum hFull
+  simpa only [leftCarry,leftFrameAt] using hResult
+
+/-- All228 independent original seam rows with a three-nine collar give
+the exact LEFT20 cap. The final edge uses the original row0. -/
+theorem left_caps_of_full_seam (P R : Nat → List Nat)
+    (hw : ∀ t, t<228 → (P t).length=20)
+    (hFull : ∀ t, t<228 → Accept (tableFrame (t%76))
+      (P t++[9,9,9]++R t)
+      (P ((t+1)%228)++[9,9,9]++R ((t+1)%228))) : LeftCaps228 P := by
+  intro t ht
+  have hj : (t+1)%228<228 := Nat.mod_lt _ (by decide)
+  exact (left20_of_full_seam_edge (P t) (P ((t+1)%228))
+    (R t) (R ((t+1)%228)) t (hw t ht) (hw _ hj) (hFull t ht)).2
+
+/-- Bind the same extraction to an independently supplied complete
+original trace Q. The collar factorization is required at every actual
+row; no76-periodicity of P, R or Q is assumed. -/
+theorem left_caps_of_original_trace (Q P R : Nat → List Nat)
+    (hw : ∀ t, t<228 → (P t).length=20)
+    (hTrace : ∀ t, t<228 →
+      Accept (tableFrame (t%76)) (Q t) (Q ((t+1)%228)))
+    (hCollar : ∀ t, t<228 → Q t=P t++[9,9,9]++R t) : LeftCaps228 P := by
+  apply left_caps_of_full_seam P R hw
+  intro t ht
+  have hj : (t+1)%228<228 := Nat.mod_lt _ (by decide)
+  simpa only [hCollar t ht,hCollar ((t+1)%228) hj] using hTrace t ht
+
+#print axioms accept_left_of_full
+#print axioms neutral_left_of_full_accept
+#print axioms left20_of_full_seam_edge
+#print axioms left_caps_of_full_seam
+#print axioms left_caps_of_original_trace
+end NeutralNineLeftCharge.FullSeamExtraction

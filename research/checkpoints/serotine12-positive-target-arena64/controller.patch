@@ -1,0 +1,43 @@
+--- /workspace/scratch/a43c7950c7f3/lean-work/evidence/PositiveTargetNative/direct_controller.py
++++ /workspace/scratch/a43c7950c7f3/lean-work/evidence/PositiveTargetNativeArena64/direct_controller.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Five-target direct gate; invoke only after root obtains native slot030.
++"""Five-target arena64 repair; invoke only after root obtains a fresh repair lease.
+ 
+ Uses the pinned local runtime and exact accepted dependency bytes.
+ No Lake, policy edits, replay ledger, runtime download, accepted dependency
+@@ -24,6 +24,7 @@
+ LIMITS = {'address_space_bytes': 2147483648, 'cpu_affinity_count': 1,
+           'lean_threads': 1, 'stage_cpu_seconds': 1200,
+           'stage_wall_seconds': 1200, 'whole_gate_wall_seconds': 3600}
++ALLOCATOR_ENV = {'MIMALLOC_ARENA_RESERVE': '64M'}
+ ALLOWED = {'propext', 'Classical.choice', 'Quot.sound'}
+ # Exact canonical tools/verify.py expression and line normalization.
+ AX = re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", re.M)
+@@ -99,6 +100,7 @@
+             'queue_ticket_reference': args.ticket,
+             'queue_ticket_validation': 'Root responsibility; controller does not acquire a lease',
+             'requested_cpu': args.cpu, 'limits': LIMITS,
++            'allocator_environment': dict(ALLOCATOR_ENV),
+             'accepted_dependency_compilations': 0, 'accepted_dependency_replays': 0,
+             'accepted_pair_staging': 'Exact hardlinks, no original permission changes',
+             'lake_invocations': 0, 'network_operations': 0,
+@@ -133,6 +135,8 @@
+         require(self.plan['schema'] == 'p196-positive-target-direct-plan-v1', 'Plan schema differs')
+         require(self.plan['status'] == 'PREPARED_NO_NATIVE_EXECUTION', 'Plan status differs')
+         require(self.plan['limits'] == LIMITS, 'Resource limits differ')
++        require(self.plan['allocator_environment'] == ALLOCATOR_ENV,
++                'Reviewed allocator environment differs')
+         require(set(self.plan['allowed_axioms']) == ALLOWED, 'Axiom policy differs')
+         require(self.plan['controller_sha256'] == sha(__file__), 'Controller hash differs')
+         require(len(self.plan['accepted']) == 120 and len(self.plan['targets']) == 5,
+@@ -197,7 +201,7 @@
+                 'LEAN_PATH': str(self.root), 'LEAN_SYSROOT': str(tc),
+                 'LEAN_NUM_THREADS': '1',
+                 'LD_LIBRARY_PATH': str(tc / 'lib/lean') + ':' + str(tc / 'lib'),
+-                'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8'}
++                'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8', **ALLOCATOR_ENV}
+ 
+     def validate_scope(self):
+         accepted, targets = self.plan['accepted'], self.plan['targets']

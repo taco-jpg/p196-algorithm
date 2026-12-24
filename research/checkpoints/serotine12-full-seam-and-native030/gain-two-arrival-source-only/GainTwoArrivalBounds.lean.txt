@@ -1,0 +1,202 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.EvenEntryPhysical
+import P196.NeutralNineBoundaryClock.PredecessorTrace.PositiveTargetRetained
+import Lean
+
+/-! Separate pending strengthening of the gain-two arrival obstruction.
+The reviewed earlier packet is unchanged. Exact private-name bindings
+reuse its physical geometry and original preceding-row extraction.
+No native verification or cycle census has been performed. -/
+namespace NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+open NeutralNineBoundaryClock.MaximalArrival
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private theorem reuse_even_accept_window :
+    ∀ (P P' : List Nat) (t c : Nat), t%2=0 → c≤1 → leftCarry P t=1-c →
+      Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9]) →
+      ∃ pad, pad≤9 ∧
+        window (P++[9,9]) (tableFrame (t%76)).lowIn c [9*c] [pad] [] =
+          targetWord t P' := by
+  run_tac
+    let n := Lean.mkPrivateNameCore
+      `P196.NeutralNineBoundaryClock.PredecessorTrace.EvenEntryRange
+      `NeutralNineBoundaryClock.MaximalArrival.even_accept_window
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
+
+private theorem reuse_pair_unique :
+    ∀ (A D : List Nat) (a b x y d n : Nat),
+      (A++[a,b,d,d])++List.replicate n 9 =
+        (D++[x,y,d,d])++List.replicate n 9 → a=x ∧ b=y := by
+  run_tac
+    let n := Lean.mkPrivateNameCore
+      `P196.NeutralNineBoundaryClock.PredecessorTrace.EvenEntryRange
+      `NeutralNineBoundaryClock.MaximalArrival.retained_pair_unique
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
+
+private theorem reuse_previous_even_data :
+    ∀ (P : Nat → List Nat)
+      (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+      (t : Nat) (ht : t<228) (ho : t%2=1)
+      (D : List Nat) (a b k r : Nat),
+      P t=D++[a,b,k,k]++List.replicate r 9 → r=tailNines (P t) →
+      tailNines (P t)+move t+2≤tailNines (P ((t+1)%228)) →
+      ∃ F z x, (x=4 ∨ x=14) ∧
+        P (t-1)=(F++[z])++[9,x]++List.replicate (tailNines (P (t-1))) 9 ∧
+        oppositeBand x=4+10*leftCarry (P t) t ∧
+        (z+exitCarry F (tableFrame ((t-1)%76)).lowIn)/10=leftCarry (P t) t ∧
+        leftCarry (P (t-1)) (t-1)+leftCarry (P t) t=1 ∧
+        r+1=tailNines (P (t-1))+move (t-1) ∧
+        Accept (leftFrameAt (t-1) (leftCarry (P (t-1)) (t-1)))
+          (P (t-1)++[9,9]) (P t++[9,9]) := by
+  run_tac
+    let n := Lean.mkPrivateNameCore
+      `P196.NeutralNineBoundaryClock.PredecessorTrace.EvenEntryPhysical
+      `NeutralNineBoundaryClock.MaximalArrival.previous_even_data
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
+
+theorem even_zero_retained_bounds (P P' F D : List Nat)
+    (d a b r r' t : Nat)
+    (hP : P=(F++[d])++[9,14]++List.replicate r 9)
+    (hP' : P'=D++[a,b,4,4]++List.replicate r' 9)
+    (hExit : (d+exitCarry F (tableFrame (t%76)).lowIn)/10=0)
+    (hCarry : leftCarry P t=1) (hB : b=12 ∨ b=13)
+    (hRun : r'+1=r+move t) (he : t%2=0)
+    (h : Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9])) :
+    b-10≤a ∧ a≤b := by
+  let f := tableFrame (t%76)
+  have hQ : P++[9,9]=F++d::9::14::List.replicate (r+2) 9 := by
+    rw [hP]
+    have hn : List.replicate r 9++[9,9]=List.replicate (r+2) 9 := by
+      change List.replicate r 9++List.replicate 2 9=_
+      exact List.replicate_append_replicate
+    simp only [List.append_assoc,hn,List.cons_append,List.nil_append]
+  have hF : bounded F := by
+    intro x hx
+    exact h.1 x (by rw [hQ]; exact List.mem_append_left _ hx)
+  have hd : d≤18 := h.1 d (by rw [hQ]; simp)
+  have hi : exitCarry F f.lowIn≤1 := exit_bound F _ (low_in_bound t) hF
+  obtain ⟨pad,hPad,hWindow⟩ := reuse_even_accept_window P P' t 0 he
+    (by decide) hCarry h
+  obtain ⟨B,v,hLength,hv,hRaw⟩ := even_prefix_zero_raw F d (r+2) f.lowIn pad hPad hExit
+  rw [hQ,hRaw] at hWindow
+  have hm := move_bound t
+  have hCount : r'+(3-move t)=r+2 := by omega
+  have hTarget : targetWord t P'=
+      ((f.targetLeft++D)++[a,b,4,4])++List.replicate (r'+(3-move t)) 9 := by
+    rw [target_as_nines,hP']
+    simp only [List.append_assoc,List.replicate_append_replicate]
+  have hFull : (B++[(d+exitCarry F f.lowIn)%10+v,9+(d+1)%10,4,4])++
+      List.replicate (r+2) 9 =
+      ((f.targetLeft++D)++[a,b,4,4])++List.replicate (r+2) 9 := by
+    calc
+      _ = targetWord t P' := by simpa only [List.append_assoc] using hWindow
+      _ = _ := by rw [hTarget,hCount]
+  have hPair := reuse_pair_unique B (f.targetLeft++D)
+    ((d+exitCarry F f.lowIn)%10+v) (9+(d+1)%10) a b 4 (r+2) hFull
+  have hAeq := hPair.1
+  have hBeq := hPair.2
+  constructor <;> omega
+
+theorem even_one_retained_bounds (P P' F D : List Nat)
+    (d a b r r' t : Nat)
+    (hP : P=(F++[d])++[9,4]++List.replicate r 9)
+    (hP' : P'=D++[a,b,14,14]++List.replicate r' 9)
+    (hExit : (d+exitCarry F (tableFrame (t%76)).lowIn)/10=1)
+    (hCarry : leftCarry P t=0) (hB : b=5 ∨ b=6)
+    (hRun : r'+1=r+move t) (he : t%2=0)
+    (h : Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9])) :
+    b≤a ∧ a≤b+10 := by
+  let f := tableFrame (t%76)
+  have hQ : P++[9,9]=F++d::9::4::List.replicate (r+2) 9 := by
+    rw [hP]
+    have hn : List.replicate r 9++[9,9]=List.replicate (r+2) 9 := by
+      change List.replicate r 9++List.replicate 2 9=_
+      exact List.replicate_append_replicate
+    simp only [List.append_assoc,hn,List.cons_append,List.nil_append]
+  have hF : bounded F := by
+    intro x hx
+    exact h.1 x (by rw [hQ]; exact List.mem_append_left _ hx)
+  have hd : d≤18 := h.1 d (by rw [hQ]; simp)
+  have hi : exitCarry F f.lowIn≤1 := exit_bound F _ (low_in_bound t) hF
+  obtain ⟨pad,hPad,hWindow⟩ := reuse_even_accept_window P P' t 1 he
+    (by decide) hCarry h
+  obtain ⟨B,v,hLength,hv,hRaw⟩ := even_prefix_one_raw F d (r+2) f.lowIn pad hPad hExit
+  rw [hQ,hRaw] at hWindow
+  have hm := move_bound t
+  have hCount : r'+(3-move t)=r+2 := by omega
+  have hTarget : targetWord t P'=
+      ((f.targetLeft++D)++[a,b,14,14])++List.replicate (r'+(3-move t)) 9 := by
+    rw [target_as_nines,hP']
+    simp only [List.append_assoc,List.replicate_append_replicate]
+  have hFull : (B++[(d+exitCarry F f.lowIn)%10+v,d%10,14,14])++
+      List.replicate (r+2) 9 =
+      ((f.targetLeft++D)++[a,b,14,14])++List.replicate (r+2) 9 := by
+    calc
+      _ = targetWord t P' := by simpa only [List.append_assoc] using hWindow
+      _ = _ := by rw [hTarget,hCount]
+  have hPair := reuse_pair_unique B (f.targetLeft++D)
+    ((d+exitCarry F f.lowIn)%10+v) (d%10) a b 14 (r+2) hFull
+  have hAeq := hPair.1
+  have hBeq := hPair.2
+  constructor <;> omega
+
+def EarlierRetainedBounds (c a b : Nat) : Prop :=
+  (c=0 ∧ b-10≤a ∧ a≤b) ∨ (c=1 ∧ b≤a ∧ a≤b+10)
+
+/-- Bound the retained source coefficient using the SAME actual previous
+even row supplied by GainTwo, including its real closing-edge context. -/
+theorem actual_retained_bounds (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (t : Nat) (ht : t<228) (ho : t%2=1)
+    (E : List Nat) (a b c r : Nat)
+    (hShape : P t=E++[a,b,4+10*c,4+10*c]++List.replicate r 9)
+    (hTail : r=tailNines (P t)) (hCarry : leftCarry (P t) t=c)
+    (hGain : tailNines (P t)+move t+2≤tailNines (P ((t+1)%228)))
+    (hRetained : (c=0 ∧ (b=12 ∨ b=13)) ∨ (c=1 ∧ (b=5 ∨ b=6))) :
+    EarlierRetainedBounds c a b := by
+  obtain ⟨F,z,x,hx,hPrev,hOpp,hExit,hCarrySum,hRun,hA⟩ :=
+    reuse_previous_even_data P hw hL t ht ho E a b (4+10*c) r hShape hTail hGain
+  rw [hCarry] at hOpp hExit hCarrySum
+  rcases hRetained with ⟨hc0,hB⟩ | ⟨hc1,hB⟩
+  · have hx14 : x=14 := by
+      rw [hc0] at hOpp
+      rcases hx with rfl | rfl
+      · simp [oppositeBand] at hOpp
+      · rfl
+    have hPrev14 : P (t-1)=(F++[z])++[9,14]++
+        List.replicate (tailNines (P (t-1))) 9 := by
+      simpa only [hx14] using hPrev
+    have hShape0 : P t=E++[a,b,4,4]++List.replicate r 9 := by
+      simpa only [hc0,Nat.mul_zero,Nat.add_zero] using hShape
+    have hExit0 : (z+exitCarry F (tableFrame ((t-1)%76)).lowIn)/10=0 := by
+      simpa only [hc0] using hExit
+    have hPrevCarry : leftCarry (P (t-1)) (t-1)=1 := by omega
+    exact Or.inl ⟨hc0,even_zero_retained_bounds (P (t-1)) (P t) F E
+      z a b (tailNines (P (t-1))) r (t-1) hPrev14 hShape0 hExit0
+      hPrevCarry hB hRun (by omega) hA⟩
+  · have hx4 : x=4 := by
+      rw [hc1] at hOpp
+      rcases hx with rfl | rfl
+      · rfl
+      · simp [oppositeBand] at hOpp
+    have hPrev4 : P (t-1)=(F++[z])++[9,4]++
+        List.replicate (tailNines (P (t-1))) 9 := by
+      simpa only [hx4] using hPrev
+    have hShape1 : P t=E++[a,b,14,14]++List.replicate r 9 := by
+      simpa only [hc1,Nat.mul_one] using hShape
+    have hExit1 : (z+exitCarry F (tableFrame ((t-1)%76)).lowIn)/10=1 := by
+      simpa only [hc1] using hExit
+    have hPrevCarry : leftCarry (P (t-1)) (t-1)=0 := by omega
+    exact Or.inr ⟨hc1,even_one_retained_bounds (P (t-1)) (P t) F E
+      z a b (tailNines (P (t-1))) r (t-1) hPrev4 hShape1 hExit1
+      hPrevCarry hB hRun (by omega) hA⟩
+
+#print axioms even_zero_retained_bounds
+#print axioms even_one_retained_bounds
+#print axioms actual_retained_bounds
+end NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget

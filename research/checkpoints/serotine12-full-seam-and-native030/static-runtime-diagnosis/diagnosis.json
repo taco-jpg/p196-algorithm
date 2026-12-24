@@ -1,0 +1,124 @@
+{
+  "schema": "p196-native-static-diagnosis-v1",
+  "status": "INFERENCE_NOT_CONFIRMED",
+  "reviewer": "GPT-6 Astra Pro /root/research_map",
+  "primary_failure_evidence": {
+    "receipt": "/workspace/scratch/a43c7950c7f3/lean-work/evidence/PositiveTargetNative/runs/slot030-attempt01/receipt.json",
+    "receipt_sha256": "47da330b9fcf11a4a42d06b4e4bc3342d477d89836297cf7e86142c60cbe26b3",
+    "log": "/workspace/scratch/a43c7950c7f3/lean-work/evidence/PositiveTargetNative/runs/slot030-attempt01/targets/00_PositiveTarget/strict.log",
+    "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "log_bytes": 0,
+    "exit_code": -11,
+    "elapsed_seconds": 0.62096113699954,
+    "reported_cumulative_maxrss_kib": 156608,
+    "compiled_objects": 0,
+    "replay_runs": 0,
+    "audit_runs": 0
+  },
+  "frozen_inputs_unchanged": {
+    "controller_sha256": "2dae5f330fe84886598f6026f72cd4bdfc957bc6fbd288d145d8dead30f06d7d",
+    "plan_sha256": "38d1176bf1e213d4b2f658054944150d69880dc077afde678f1518416293497e",
+    "first_source_sha256": "a3e44d075eda8b9bc438702d6553f60062dc79d2ca08d3ebc42ba045d00ce155"
+  },
+  "static_bindings": {
+    "runtime_library": "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/lib/lean/libleanshared.so",
+    "runtime_sha256": "2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d",
+    "mimalloc_header": "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/include/lean/mimalloc.h",
+    "mimalloc_header_sha256": "55c84879fd326e866ba8e61e245343d3b09bf3c9defcced1a6667b5beb51ab97",
+    "config_header_sha256": "9db920de13a0936da07bf8c32cb5103774323a6570b63adcfd4d0aa4d99436c9",
+    "import_size_map_sha256": "1a7845f9c0bb0968514544408943c5a0ffe56b073e6438cbd563a7d248ecc455"
+  },
+  "static_findings": {
+    "mimalloc_version_macro": 223,
+    "mimalloc_enabled": true,
+    "arena_reserve_option_index": 23,
+    "arena_default_internal_KiB": 1048576,
+    "arena_default_bytes": 1073741824,
+    "default_worker_stack_bytes": 8388608,
+    "shared_library_span_bytes": 132534272,
+    "core_import_modules": 1303,
+    "core_import_object_bytes": 981587752,
+    "p196_import_objects": 118,
+    "p196_import_object_bytes": 54206552,
+    "sum_objects_plus_default_arena_plus_library_span_bytes": 2242070400,
+    "excess_above_2GiB_bytes": 94586752
+  },
+  "option_units_evidence": {
+    "header": "Bundled mimalloc.h:376 documents arena_reserve in internal KiB, default1GiB. Binary options record23 contains1048576.",
+    "binary_parser": "Option23 uses size parsing. The M suffix jump table at0xb10544 resolves to0x7cdaa94, whose multiplier is0x400, so64M stores65536KiB. mi_option_get_size shifts that value by10 to bytes.",
+    "suffix_jump_targets": {
+      "G": "0x7cdaa6b",
+      "K": "0x7cdaa89",
+      "M": "0x7cdaa94",
+      "T": "0x7cdaa9b"
+    },
+    "exact_environment_addition": {
+      "MIMALLOC_ARENA_RESERVE": "64M"
+    },
+    "reservation_bytes_after_change": 67108864,
+    "warning": "Bare numeric65536 is parsed as bytes, not KiB; use the explicit64M suffix."
+  },
+  "inference": "The2GiB RLIMIT_AS is tight enough that a default1GiB arena plus the imported object regions and runtime image exceeds the ceiling, even with low resident memory. The pinned module reader attempts mmap and has a fallback malloc whose pointer is passed directly to input-stream read without an intervening null check in the inspected code. This provides a concrete mechanism consistent with the empty-log SIGSEGV. No fault address, syscall trace, or actual VM map was captured, so the diagnosis is not confirmed.",
+  "recommended_minimal_proposal": "Add only MIMALLOC_ARENA_RESERVE=64M to a newly pinned controller environment, retaining original2GiB AS,1CPU,1200s stages,3600s gate, exact proof sources and runtime. A retry requires the root live lease and remains stop-first-failure. No retry was performed here.",
+  "limits_of_accounting": [
+    "Object sizes are static storage totals, not measured RSS or VM. Arena actual reservation behavior was not observed.",
+    "Other shared libraries, page rounding, stacks and allocation overhead are excluded from the displayed sum.",
+    "Binary/library compatibility is not demonstrated by static inspection alone; the same pinned runtime previously passed under8GiB controls."
+  ],
+  "static_artifacts": {
+    "mimalloc-size-parser-disassembly.txt": {
+      "command": [
+        "objdump",
+        "-d",
+        "--start-address=0x7cdaa1f",
+        "--stop-address=0x7cdabc0",
+        "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/lib/lean/libleanshared.so"
+      ],
+      "exit_code": 0,
+      "sha256": "b171f2b00353974a4bd5bc71e8a4c7938c77cd64921bccb061c838cdbbb70a36"
+    },
+    "module-reader-disassembly.txt": {
+      "command": [
+        "objdump",
+        "-d",
+        "--start-address=0x79a94bd",
+        "--stop-address=0x79a962f",
+        "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/lib/lean/libleanshared.so"
+      ],
+      "exit_code": 0,
+      "sha256": "ff51f84b372f7e2129d9f8a9204a07ced9f0fccbe1d8116945b0b5cf04986936"
+    },
+    "runtime-program-headers.txt": {
+      "command": [
+        "readelf",
+        "-lW",
+        "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/lib/lean/libleanshared.so"
+      ],
+      "exit_code": 0,
+      "sha256": "deb300da581e96f614c9a06dda06ac4924fd25a4296a9017b20825bf4dbfbaa7"
+    },
+    "runtime-dynamic-dependencies.txt": {
+      "command": [
+        "readelf",
+        "-dW",
+        "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/lib/lean/libleanshared.so"
+      ],
+      "exit_code": 0,
+      "sha256": "d265833d23b38b090c13727d87769b07a85cb4dc5be1dd261e59f10f40619a9b"
+    },
+    "mimalloc-option-prefix-disassembly.txt": {
+      "command": [
+        "objdump",
+        "-d",
+        "--start-address=0x7cda3b0",
+        "--stop-address=0x7cda600",
+        "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/lib/lean/libleanshared.so"
+      ],
+      "exit_code": 0,
+      "sha256": "c9b2e1f7b65a50ddfe0651e78d11457f504c5633f06fad36192e738d7976e50c"
+    }
+  },
+  "lean_or_checker_invocations": 0,
+  "frozen_controller_or_plan_edits": 0,
+  "new_theorem_claims": 0
+}

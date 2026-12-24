@@ -1,0 +1,131 @@
+import P196.NeutralNineBoundaryClock.UnitGainState
+
+/-! Uncompiled source-only maximum-run constraints, reusing the existing
+refined trace. No new census or run-at-least18 conclusion is asserted. -/
+namespace NeutralNineBoundaryClock.MaximalBoundary
+open NeutralNineTailBudget
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 16000000
+
+theorem special_forces_two_edge_growth (t : Nat) (s z u : BoundaryState)
+    (he : t%2=0) (hs : GoodBoundary t s)
+    (hEven : BoundaryEdge t s z)
+    (hOdd : RefinedBoundaryEdge (t+1) z u)
+    (hSpecial : s.defect=4+10*s.carry) :
+    s.run+move t+move (t+1)+1≤u.run := by
+  have ho : (t+1)%2=1 := by omega
+  have hnotEven : ¬(t+1)%2=0 := by omega
+  have hc := hs.2.2.2.1
+  have hc01 : s.carry=0 ∨ s.carry=1 := by omega
+  simp only [BoundaryEdge,he,if_pos rfl] at hEven
+  have hFlip := hEven.1
+  have hRun := hEven.2.1
+  have hzSpecial : z.defect=4+10*z.carry := by
+    rcases hc01 with h0 | h1
+    · have hz := hEven.2.2
+      simp only [hSpecial,h0,Nat.mul_zero,Nat.add_zero,oppositeBand,
+        if_pos (by decide : 4<9)] at hz
+      omega
+    · have hz := hEven.2.2
+      simp only [hSpecial,h1,Nat.mul_one,oppositeBand,
+        if_neg (by decide : ¬14<9)] at hz
+      omega
+  have hBase := hOdd.1
+  simp only [BoundaryEdge,if_neg hnotEven] at hBase
+  have hGain : z.run+move (t+1)<u.run := by
+    rcases hBase.2 with h | h
+    · exact h.2
+    · exact False.elim (h.1 hzSpecial)
+  have hNoUnit := hOdd.2 ho
+  omega
+
+theorem maximum_excludes_special (t : Nat) (s z u : BoundaryState)
+    (he : t%2=0) (hs : GoodBoundary t s)
+    (hEven : BoundaryEdge t s z)
+    (hOdd : RefinedBoundaryEdge (t+1) z u)
+    (hMax : u.run≤s.run) : s.defect≠4+10*s.carry := by
+  intro hSpecial
+  have h := special_forces_two_edge_growth t s z u he hs hEven hOdd hSpecial
+  omega
+
+theorem maximum_defect_interior (t : Nat) (s z u : BoundaryState)
+    (he : t%2=0) (hs : RefinedGoodBoundary t s)
+    (hEven : BoundaryEdge t s z)
+    (hOdd : RefinedBoundaryEdge (t+1) z u)
+    (hMax : u.run≤s.run) :
+    (s.carry=0 ∧ 5≤s.defect ∧ s.defect≤7) ∨
+    (s.carry=1 ∧ 11≤s.defect ∧ s.defect≤13) := by
+  have hn := maximum_excludes_special t s z u he hs.1 hEven hOdd hMax
+  rcases hs.2 he with h | h
+  · left
+    omega
+  · right
+    omega
+
+theorem seven_eleven_next_special (t : Nat) (s z u : BoundaryState)
+    (he : t%2=0) (hs : RefinedGoodBoundary t s)
+    (hu : RefinedGoodBoundary (t+2) u)
+    (hEven : BoundaryEdge t s z) (hOdd : BoundaryEdge (t+1) z u)
+    (hx : s.defect=7 ∨ s.defect=11) :
+    u.defect=4+10*u.carry ∧
+      u.run+1=s.run+move t+move (t+1) := by
+  have hnotEven : ¬(t+1)%2=0 := by omega
+  have hsBand := hs.2 he
+  have huBand := hu.2 (by omega)
+  simp only [BoundaryEdge,he,if_pos rfl] at hEven
+  simp only [BoundaryEdge,if_neg hnotEven] at hOdd
+  have hFlip := hEven.1
+  have hRunEven := hEven.2.1
+  have hCarry := hOdd.1
+  rcases hx with h7 | h11
+  · have hc : s.carry=0 := by rcases hsBand with h | h <;> omega
+    have hzc : z.carry=1 := by omega
+    have hzx : z.defect=17 := by
+      simpa only [h7,oppositeBand,if_pos (by decide : 7<9)] using hEven.2.2
+    rcases hOdd.2 with hAbsorbed | ⟨hNot,hRun,a,ha,hy⟩
+    · omega
+    · have hab := a.isLt
+      have huBounds : 11≤u.defect ∧ u.defect≤14 := by
+        rcases huBand with h | h <;> constructor <;> omega
+      constructor <;> omega
+  · have hc : s.carry=1 := by rcases hsBand with h | h <;> omega
+    have hzc : z.carry=0 := by omega
+    have hzx : z.defect=1 := by
+      simpa only [h11,oppositeBand,if_neg (by decide : ¬11<9)] using hEven.2.2
+    rcases hOdd.2 with hAbsorbed | ⟨hNot,hRun,a,ha,hy⟩
+    · omega
+    · have hab := a.isLt
+      have huBounds : 4≤u.defect ∧ u.defect≤7 := by
+        rcases huBand with h | h <;> constructor <;> omega
+      constructor <;> omega
+
+/-- Defect7 or11 at a maximum permits no move in the next four edges. -/
+theorem maximum_seven_eleven_requires_four_stationary_steps
+    (t : Nat) (s z u v w : BoundaryState)
+    (he : t%2=0) (hs : RefinedGoodBoundary t s)
+    (hu : RefinedGoodBoundary (t+2) u)
+    (h0 : BoundaryEdge t s z) (h1 : BoundaryEdge (t+1) z u)
+    (h2 : BoundaryEdge (t+2) u v) (h3 : RefinedBoundaryEdge (t+3) v w)
+    (hx : s.defect=7 ∨ s.defect=11) (hMax : w.run≤s.run) :
+    move t=0 ∧ move (t+1)=0 ∧ move (t+2)=0 ∧ move (t+3)=0 := by
+  have hNext := seven_eleven_next_special t s z u he hs hu h0 h1 hx
+  have h3' : RefinedBoundaryEdge ((t+2)+1) v w := by
+    simpa only [Nat.add_assoc] using h3
+  have hGrowth := special_forces_two_edge_growth (t+2) u v w
+    (by omega) hu.1 h2 h3' hNext.1
+  have hIndex : (t+2)+1=t+3 := by omega
+  rw [hIndex] at hGrowth
+  have hRun := hNext.2
+  constructor
+  · omega
+  constructor
+  · omega
+  constructor <;> omega
+
+#print axioms special_forces_two_edge_growth
+#print axioms maximum_excludes_special
+#print axioms maximum_defect_interior
+#print axioms seven_eleven_next_special
+#print axioms maximum_seven_eleven_requires_four_stationary_steps
+end NeutralNineBoundaryClock.MaximalBoundary

@@ -1,0 +1,298 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.EvenEntryRange
+import P196.NeutralNineBoundaryClock.SelectedReturnScalar
+import Lean
+
+/-! Source-only physical obstruction for the three stationary edges
+following selected predecessor pairs. Full original Accept premises and
+the same four supplied words remain. No finite trajectory is evaluated.
+The wrapper from an entire maximal boundary trace is a separate obligation. -/
+namespace NeutralNineBoundaryClock.MaximalArrival
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private theorem reuse_even_window :
+    ∀ (P P' : List Nat) (t c : Nat), t%2=0 → c≤1 → leftCarry P t=1-c →
+      Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9]) →
+      ∃ pad, pad≤9 ∧
+        window (P++[9,9]) (tableFrame (t%76)).lowIn c [9*c] [pad] [] =
+          targetWord t P' := by
+  run_tac
+    let n := Lean.mkPrivateNameCore
+      `P196.NeutralNineBoundaryClock.PredecessorTrace.EvenEntryRange
+      `NeutralNineBoundaryClock.MaximalArrival.even_accept_window
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
+
+private theorem reuse_pair_unique :
+    ∀ (A D : List Nat) (a b x y d n : Nat),
+      (A++[a,b,d,d])++List.replicate n 9 =
+        (D++[x,y,d,d])++List.replicate n 9 → a=x ∧ b=y := by
+  run_tac
+    let n := Lean.mkPrivateNameCore
+      `P196.NeutralNineBoundaryClock.PredecessorTrace.EvenEntryRange
+      `NeutralNineBoundaryClock.MaximalArrival.retained_pair_unique
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
+
+private theorem stationary_target (t : Nat) (P : List Nat) (hm : move t=0) :
+    targetWord t P=P++List.replicate 3 9 := by
+  have hL : (tableFrame (t%76)).targetLeft=[] :=
+    List.length_eq_zero_iff.mp ((table_facts t).2.2.1.trans hm)
+  rw [target_as_nines,hL,List.nil_append,hm,Nat.sub_zero]
+
+private theorem cancel_stationary_target (t r : Nat) (P A : List Nat)
+    (hm : move t=0)
+    (h : targetWord t P=A++List.replicate (r+3) 9) :
+    P=A++List.replicate r 9 := by
+  rw [stationary_target t P hm] at h
+  apply (List.append_left_inj (List.replicate 3 9)).mp
+  simpa only [List.append_assoc,List.replicate_append_replicate] using h
+
+/-- Expose the genuine extra coefficient hidden by even_pair_raw.
+Its high summand v is the bounded digit of the original source prefix. -/
+private theorem selected_even_raw (E : List Nat) (n l pad c : Nat)
+    (hE : bounded E) (hl : l≤1) (hPad : pad≤9) (hc : c≤1) :
+    ∃ B v, B.length=E.length ∧ v≤9 ∧
+      window (E++(2+14*c)::(7+4*c)::List.replicate n 9)
+        l (1-c) [9*(1-c)] [pad] [] =
+      B++[(2+14*c+exitCarry E l)%10+v,9,17-16*c]++
+        List.replicate n 9 := by
+  have hi : exitCarry E l≤1 := exit_bound E l hl hE
+  obtain ⟨B,v,hB,hv,hRaw⟩ := Neighbor.even_prefix_split_digit E
+    ((2+14*c)::(7+4*c)::List.replicate n 9) l (1-c) (9*(1-c)) pad hPad
+  refine ⟨B,v,hB,hv,?_⟩
+  have hLow : (2+14*c+exitCarry E l)/10=c := by omega
+  have hReset : (7+4*c+c)/10=c := by omega
+  have hOther : 1-c≤1 := by omega
+  have hRev : exitCarry ((7+4*c)::List.replicate n 9).reverse (1-c)=c := by
+    rw [List.reverse_cons,List.reverse_replicate,exit_append,nine_exit n (1-c) hOther]
+    change (7+4*c+(1-c))/10=c
+    omega
+  rw [NeutralEvenBarrier.window_cons,hRev,hLow,
+    even_tail_window (7+4*c) c c n ((2+14*c+c)%10) hc hReset] at hRaw
+  have hNine : (7+4*c+c)%10+(2+14*c+c)%10=9 := by omega
+  have hDefect : 9*(1-c)+(7+4*c+(1-c))%10=17-16*c := by omega
+  simpa only [hNine,hDefect,List.append_assoc,List.cons_append,List.nil_append] using hRaw
+
+private theorem selected_first_output (P P' E : List Nat) (t n c : Nat)
+    (hc : c≤1) (he : t%2=0) (hm : move t=0)
+    (hP : P=E++[2+14*c,7+4*c]++List.replicate (n+2) 9)
+    (hCarry : leftCarry P t=c)
+    (h : Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9])) :
+    ∃ B v, v≤9 ∧
+      P'=B++[(2+14*c+exitCarry E (tableFrame (t%76)).lowIn)%10+v,9,17-16*c]++
+        List.replicate (n+1) 9 := by
+  let l := (tableFrame (t%76)).lowIn
+  have hQ : P++[9,9]=E++(2+14*c)::(7+4*c)::List.replicate (n+4) 9 := by
+    rw [hP]
+    have hn : List.replicate (n+2) 9++[9,9]=List.replicate (n+4) 9 := by
+      change List.replicate (n+2) 9++List.replicate 2 9=_
+      rw [List.replicate_append_replicate]
+    simp only [List.append_assoc,hn,List.cons_append,List.nil_append]
+  have hE : bounded E := by
+    intro x hx
+    exact h.1 x (by rw [hQ]; exact List.mem_append_left _ hx)
+  obtain ⟨pad,hPad,hWindow⟩ := reuse_even_window P P' t (1-c) he
+    (by omega) (by omega) h
+  obtain ⟨B,v,hB,hv,hRaw⟩ := selected_even_raw E (n+4) l pad c hE
+    (low_in_bound t) hPad hc
+  rw [hQ,hRaw] at hWindow
+  refine ⟨B,v,hv,?_⟩
+  apply cancel_stationary_target t (n+1) P'
+    (B++[(2+14*c+exitCarry E l)%10+v,9,17-16*c]) hm
+  simpa only [Nat.add_assoc] using hWindow.symm
+
+/-- The middle odd edge identifies the next prefix coefficient inside
+exactly the supplied target prefix F. Both scalar inputs are actual exits. -/
+private theorem selected_middle_output (P P' B F : List Nat) (t n h c : Nat)
+    (hc : c≤1) (ho : t%2=1) (hm : move t=0)
+    (hP : P=B++[h,9,17-16*c]++List.replicate (n+1) 9)
+    (hP' : P'=F++[9,14-10*c]++List.replicate (n+1) 9)
+    (hCarry : leftCarry P t=1-c)
+    (hA : Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9])) :
+    let j := exitCarry B (tableFrame (t%76)).lowIn
+    let k := (h+j)%10+(h+(1-c))%10
+    ∃ A, F=A++[k] ∧ (h+j)/10=c := by
+  let l := (tableFrame (t%76)).lowIn
+  let j := exitCarry B l
+  let d := (h+j)/10
+  let x := 17-16*c
+  let k := (h+j)%10+(h+(1-c))%10
+  let z := (9+d)%10+(9+(1-c))%10
+  let y := (x+(9+d)/10)%10+(x+c)%10
+  let A := NeutralRunInverse.aligned B l ((h+(1-c))/10)
+  have hB : bounded B := by
+    intro a ha
+    exact hA.1 a (by rw [hP]; simp only [List.mem_append]; exact Or.inl (Or.inl (Or.inl ha)))
+  have hh : h≤18 := hA.1 h (by rw [hP]; simp)
+  have hj : j≤1 := exit_bound B l (low_in_bound t) hB
+  have hd : d≤1 := by dsimp [d]; omega
+  have hComp : 1-(1-c)=c := by omega
+  have hHigh : (x+c)/10=1-c := by dsimp [x]; omega
+  have hNine : (9+(1-c))/10=1-c := by omega
+  have hSource : P=(B++[h,9])++[x]++List.replicate (n+1) 9 := by
+    simpa only [x,List.append_assoc,List.cons_append,List.nil_append] using hP
+  have hLow : exitCarry (B++[h,9]) l=(9+d)/10 := by
+    rw [exit_append]
+    rfl
+  have hRaw : targetWord t P'=
+      NeutralRunInverse.aligned (B++[h,9]) l (1-c)++[y]++
+        List.replicate ((n+1)+3) 9 := by
+    have hr := odd_defect_raw P P' (B++[h,9]) x (n+1) t hSource ho hA
+    dsimp only at hr
+    rw [hCarry,hComp,hHigh] at hr
+    simpa only [hLow] using hr
+  have hSplit : NeutralRunInverse.aligned (B++[h,9]) l (1-c)=A++[k,z] := by
+    rw [aligned_append]
+    simp [A,k,z,j,d,NeutralRunInverse.aligned,digits,exitCarry,hNine]
+  rw [hSplit] at hRaw
+  have hNew : P'=(A++[k,z,y])++List.replicate (n+1) 9 := by
+    apply cancel_stationary_target t (n+1) P' (A++[k,z,y]) hm
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using hRaw
+  have hPrefix : A++[k,z,y]=F++[9,14-10*c] :=
+    (List.append_left_inj (List.replicate (n+1) 9)).mp (hNew.symm.trans hP')
+  have hY : y=14-10*c := by
+    simpa using congrArg List.getLast? hPrefix
+  have hExit : d=c := by
+    dsimp only [y,x] at hY
+    omega
+  have hZ : z=9 := by
+    change (9+d)%10+(9+(1-c))%10=9
+    rw [hExit]
+    omega
+  have hEnd : (A++[k])++[9,14-10*c]=F++[9,14-10*c] := by
+    simpa only [hY,hZ,List.append_assoc,List.cons_append,List.nil_append] using hPrefix
+  have hF : F=A++[k] := ((List.append_left_inj [9,14-10*c]).mp hEnd).symm
+  exact ⟨A,hF,hExit⟩
+
+/-- The final even edge retains exactly the second outer coefficient b.
+No arbitrary high digit is substituted for its original prefix. -/
+private theorem selected_last_retained (P P' A D : List Nat) (t n k a b c : Nat)
+    (hc : c≤1) (he : t%2=0) (hm : move t=0)
+    (hP : P=(A++[k])++[9,14-10*c]++List.replicate (n+1) 9)
+    (hP' : P'=D++[a,b,4+10*c,4+10*c]++List.replicate n 9)
+    (hCarry : leftCarry P t=1-c)
+    (hExit : (k+exitCarry A (tableFrame (t%76)).lowIn)/10=c)
+    (hA : Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9])) :
+    (c=0 → b=9+(k+1)%10) ∧ (c=1 → b=k%10) := by
+  let l := (tableFrame (t%76)).lowIn
+  have hQ : P++[9,9]=A++k::9::(14-10*c)::List.replicate (n+3) 9 := by
+    rw [hP]
+    have hn : List.replicate (n+1) 9++[9,9]=List.replicate (n+3) 9 := by
+      change List.replicate (n+1) 9++List.replicate 2 9=_
+      rw [List.replicate_append_replicate]
+    simp only [List.append_assoc,hn,List.cons_append,List.nil_append]
+  obtain ⟨pad,hPad,hWindow⟩ := reuse_even_window P P' t c he hc hCarry hA
+  have hTarget : targetWord t P'=
+      (D++[a,b,4+10*c,4+10*c])++List.replicate (n+3) 9 := by
+    rw [stationary_target t P' hm,hP']
+    simp only [List.append_assoc,List.replicate_append_replicate]
+  constructor
+  · intro hc0
+    subst c
+    have he0 : (k+exitCarry A l)/10=0 := hExit
+    obtain ⟨B,v,hB,hv,hRaw⟩ := even_prefix_zero_raw A k (n+3) l pad hPad he0
+    have hQ0 : P++[9,9]=A++k::9::14::List.replicate (n+3) 9 := by
+      simpa only [Nat.mul_zero,Nat.sub_zero] using hQ
+    rw [hQ0,hRaw] at hWindow
+    have hFull : (B++[(k+exitCarry A l)%10+v,9+(k+1)%10,4,4])++
+        List.replicate (n+3) 9=(D++[a,b,4,4])++List.replicate (n+3) 9 := by
+      calc
+        _ = targetWord t P' := by simpa only [List.append_assoc] using hWindow
+        _ = _ := by simpa only [Nat.mul_zero,Nat.add_zero] using hTarget
+    exact (reuse_pair_unique B D ((k+exitCarry A l)%10+v)
+      (9+(k+1)%10) a b 4 (n+3) hFull).2.symm
+  · intro hc1
+    subst c
+    have he1 : (k+exitCarry A l)/10=1 := hExit
+    obtain ⟨B,v,hB,hv,hRaw⟩ := even_prefix_one_raw A k (n+3) l pad hPad he1
+    have hQ1 : P++[9,9]=A++k::9::4::List.replicate (n+3) 9 := by
+      simpa only [Nat.mul_one] using hQ
+    rw [hQ1,hRaw] at hWindow
+    have hFull : (B++[(k+exitCarry A l)%10+v,k%10,14,14])++
+        List.replicate (n+3) 9=(D++[a,b,14,14])++List.replicate (n+3) 9 := by
+      calc
+        _ = targetWord t P' := by simpa only [List.append_assoc] using hWindow
+        _ = _ := by simpa only [Nat.mul_one] using hTarget
+    exact (reuse_pair_unique B D ((k+exitCarry A l)%10+v)
+      (k%10) a b 14 (n+3) hFull).2.symm
+
+/-- The SAME three original stationary edges cannot connect a selected
+pair7/2 or11/16 to the retained pair required by the next gain-two edge.
+The final prefix F and its exit are actual source data. The proof derives
+both intermediate prefixes and proves the final q is a genuine bit. -/
+theorem no_selected_stationary_retained_return
+    (P0 P1 P2 P3 E F D : List Nat) (t n a b c : Nat)
+    (hc : c≤1) (he : t%2=0)
+    (hm0 : move t=0) (hm1 : move (t+1)=0) (hm2 : move (t+2)=0)
+    (hP0 : P0=E++[2+14*c,7+4*c]++List.replicate (n+2) 9)
+    (hP2 : P2=F++[9,14-10*c]++List.replicate (n+1) 9)
+    (hFExit : exitCarry F (tableFrame ((t+2)%76)).lowIn=c)
+    (hP3 : P3=D++[a,b,4+10*c,4+10*c]++List.replicate n 9)
+    (hRetained : (c=0 ∧ (b=12 ∨ b=13)) ∨ (c=1 ∧ (b=5 ∨ b=6)))
+    (hCarry0 : leftCarry P0 t=c)
+    (hCarry1 : leftCarry P1 (t+1)=1-c)
+    (hCarry2 : leftCarry P2 (t+2)=1-c)
+    (h0 : Accept (leftFrameAt t (leftCarry P0 t)) (P0++[9,9]) (P1++[9,9]))
+    (h1 : Accept (leftFrameAt (t+1) (leftCarry P1 (t+1))) (P1++[9,9]) (P2++[9,9]))
+    (h2 : Accept (leftFrameAt (t+2) (leftCarry P2 (t+2))) (P2++[9,9]) (P3++[9,9])) :
+    False := by
+  let i := exitCarry E (tableFrame (t%76)).lowIn
+  have hE : bounded E := by
+    intro x hx
+    exact h0.1 x (by rw [hP0]; simp only [List.mem_append]; exact Or.inl (Or.inl (Or.inl hx)))
+  have hi : i≤1 := exit_bound E _ (low_in_bound t) hE
+  obtain ⟨B,v,hv,hP1raw⟩ := selected_first_output P0 P1 E t n c
+    hc he hm0 hP0 hCarry0 h0
+  let h := (2+14*c+i)%10+v
+  have hP1 : P1=B++[h,9,17-16*c]++List.replicate (n+1) 9 := hP1raw
+  let j := exitCarry B (tableFrame ((t+1)%76)).lowIn
+  let k := (h+j)%10+(h+(1-c))%10
+  have hB : bounded B := by
+    intro x hx
+    exact h1.1 x (by rw [hP1]; simp only [List.mem_append]; exact Or.inl (Or.inl (Or.inl hx)))
+  have hj : j≤1 := exit_bound B _ (low_in_bound (t+1)) hB
+  obtain ⟨A,hF,hOdd⟩ := selected_middle_output P1 P2 B F (t+1) n h c
+    hc (by omega) hm1 hP1 hP2 hCarry1 h1
+  change F=A++[k] at hF
+  change (h+j)/10=c at hOdd
+  let q := exitCarry A (tableFrame ((t+2)%76)).lowIn
+  have hP2' : P2=(A++[k])++[9,14-10*c]++List.replicate (n+1) 9 := by
+    simpa only [hF] using hP2
+  have hA : bounded A := by
+    intro x hx
+    exact h2.1 x (by rw [hP2']; simp only [List.mem_append]; exact Or.inl (Or.inl (Or.inl (Or.inl hx))))
+  have hq : q≤1 := exit_bound A _ (low_in_bound (t+2)) hA
+  have hEven : (k+q)/10=c := by
+    have hF' := hFExit
+    rw [hF,exit_append] at hF'
+    exact hF'
+  have hLast := selected_last_retained P2 P3 A D (t+2) n k a b c
+    hc (by omega) hm2 hP2' hP3 hCarry2 hEven h2
+  rcases hRetained with ⟨hc0,hB0⟩ | ⟨hc1,hB1⟩
+  · have hFirst : h=(2+i)%10+v := by
+      dsimp [h]
+      rw [hc0]
+      rfl
+    have hNext : k=(h+j)%10+(h+1)%10 := by
+      dsimp only [k]
+      rw [hc0]
+    exact seven_previous_two_blocks_retained_pair i v j q h k b hi hj hFirst
+      (by simpa only [hc0] using hOdd) hNext
+      (by simpa only [hc0] using hEven) (hLast.1 hc0) hB0
+  · have hFirst : h=(16+i)%10+v := by
+      dsimp [h]
+      rw [hc1]
+      rfl
+    have hNext : k=(h+j)%10+h%10 := by
+      dsimp only [k]
+      rw [hc1]
+    exact eleven_previous_sixteen_blocks_retained_pair i v j q h k b hi hv hj hq hFirst
+      (by simpa only [hc1] using hOdd) hNext
+      (by simpa only [hc1] using hEven) (hLast.2 hc1) hB1
+
+#print axioms no_selected_stationary_retained_return
+end NeutralNineBoundaryClock.MaximalArrival

@@ -1,0 +1,66 @@
+import P196.NeutralNineBoundaryClock.UnitGainCycle
+
+/-! Source-only audit of the exact existing checked controls.
+No new cycle search or replacement transition relation is introduced.
+These three additional audit statements have not been compiled. -/
+namespace NeutralNineBoundaryClock.ExistingCycleAudit
+open NeutralNineTailBudget
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+theorem base_runs_at_most_one (initial t : Nat) :
+    (ProjectedCycle.state initial t).run≤1 := by
+  unfold ProjectedCycle.state
+  split
+  · decide
+  · exact move_bound (t-1)
+
+theorem base_control_fails_no_unit :
+    ¬RefinedBoundaryEdge 1
+      (ProjectedCycle.state 0 1) (ProjectedCycle.state 0 2) := by
+  decide +kernel
+
+theorem both_existing_refined_controls_reach_nineteen :
+    ∀ initial : Fin 2, ∃ t : Fin 228,
+      (UnitGainCycle.state initial.val t.val).run=19 := by
+  decide +kernel
+
+/-- These endpoints are read from the existing literal lists. -/
+theorem existing_initial_runs : ∀ initial : Fin 2,
+    (UnitGainCycle.state initial.val 0).run=1 ∧
+    (UnitGainCycle.state initial.val 1).run=0 := by
+  decide +kernel
+
+theorem existing_refined_upper_bound (initial : Fin 2) (t : Fin 228) :
+    (UnitGainCycle.state initial.val t.val).run≤19 :=
+  (UnitGainCycle.projected_cycles initial t).1.1.1
+
+def lowerRun (amount : Nat) (s : BoundaryState) : BoundaryState :=
+  {s with run := s.run-amount}
+
+/-- Saturating a uniformly translated run at zero is not a valid repair:
+the original phase-zero even edge is already broken by every positive shift. -/
+theorem no_positive_uniform_downshift (initial : Fin 2)
+    (amount : Nat) (hpositive : 0<amount) :
+    ¬BoundaryEdge 0
+      (lowerRun amount (UnitGainCycle.state initial.val 0))
+      (lowerRun amount (UnitGainCycle.state initial.val 1)) := by
+  intro h
+  have hfirst := existing_initial_runs initial
+  have hm : move 0=0 := by decide +kernel
+  simp only [BoundaryEdge,Nat.zero_mod,if_pos rfl] at h
+  have hr := h.2.1
+  change ((UnitGainCycle.state initial.val 1).run-amount)+1=
+    (UnitGainCycle.state initial.val 0).run-amount+move 0 at hr
+  rw [hfirst.1,hfirst.2,hm] at hr
+  omega
+
+#print axioms base_runs_at_most_one
+#print axioms base_control_fails_no_unit
+#print axioms both_existing_refined_controls_reach_nineteen
+#print axioms existing_initial_runs
+#print axioms existing_refined_upper_bound
+#print axioms no_positive_uniform_downshift
+end NeutralNineBoundaryClock.ExistingCycleAudit

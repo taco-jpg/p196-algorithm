@@ -1,0 +1,85 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.PositiveTargetTwoGain
+
+/-! Source-only restriction on the actual coefficient immediately before
+the two absorbed cells. The ports and target band belong to the same
+physical edge. No new target or incoming carry is chosen. Compilation,
+official replay, and imported axiom audit are pending. -/
+namespace NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 16000000
+
+/-- The last retained source coefficient has only two possibilities in
+each carry band. This is an arithmetic consequence of the actual ports. -/
+theorem two_gain_retained_coefficient (a b i c x : Nat)
+    (ha : a≤18) (hb : b≤18) (hi : i≤1)
+    (hu : lowPort a b i=1-c)
+    (hx : x=defectOutput a b i c)
+    (hband : (c=0 ∧ 4≤x ∧ x≤7) ∨ (c=1 ∧ 11≤x ∧ x≤14)) :
+    (c=0 ∧ (b=12 ∨ b=13)) ∨ (c=1 ∧ (b=5 ∨ b=6)) := by
+  rcases hband with ⟨hc,hlo,hhi⟩ | ⟨hc,hlo,hhi⟩
+  · subst c
+    left
+    refine ⟨rfl,?_⟩
+    unfold lowPort at hu
+    unfold defectOutput at hx
+    omega
+  · subst c
+    right
+    refine ⟨rfl,?_⟩
+    unfold lowPort at hu
+    unfold defectOutput at hx
+    omega
+
+/-- A genuine odd gain-two edge has a four-cell source ending with
+either [a,12 or 13,4,4] or [a,5 or 6,14,14]. The supplied target strict
+band is retained explicitly; the original full cap supplies every edge. -/
+theorem actual_two_gain_retained_coefficient (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (t : Nat) (ht : t<228) (s z : BoundaryState)
+    (p q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hBase : RefinedBoundaryEdge t s z)
+    (hGoodP : GoodPredecessor t s p)
+    (hRealP : RealizesPredecessor (P t) t s p)
+    (hGoodQ : GoodPredecessor ((t+1)%228) z q)
+    (hRealQ : RealizesPredecessor (P ((t+1)%228)) ((t+1)%228) z q)
+    (hTarget : RefinedGoodBoundary ((t+1)%228) z)
+    (ho : t%2=1) (hgain : s.run+move t+2=z.run) (hz : z.run≤18) :
+    ∃ E a b,
+      P t=(E++[a,b])++[4+10*s.carry,4+10*s.carry]++
+        List.replicate s.run 9 ∧
+      ((s.carry=0 ∧ (b=12 ∨ b=13)) ∨
+       (s.carry=1 ∧ (b=5 ∨ b=6))) := by
+  obtain ⟨E,a,b,D,w,hq,hP,hD,hAB,hLow,hRoute,hW,hwOut,hxOut,hInlet,hGuard⟩ :=
+    actual_two_gain_target_pair P hw hL t ht s z p q hRs hRz hBase
+      hGoodP hRealP hGoodQ hRealQ ho hgain hz
+  have hnotEven : ¬t%2=0 := by omega
+  have hEdge := hBase.1
+  simp only [BoundaryEdge,if_neg hnotEven] at hEdge
+  have hcarry : z.carry=s.carry := hEdge.1
+  have he : ((t+1)%228)%2=0 := by
+    rw [Nat.mod_mod_of_dvd (t+1) (by decide : 2∣228)]
+    omega
+  have hband : (s.carry=0 ∧ 4≤z.defect ∧ z.defect≤7) ∨
+      (s.carry=1 ∧ 11≤z.defect ∧ z.defect≤14) := by
+    simpa only [hcarry] using hTarget.2 he
+  have ha : a≤18 := hAB a (List.mem_append_right E (by simp))
+  have hb : b≤18 := hAB b (List.mem_append_right E (by simp))
+  have hE : bounded E := fun y hy => hAB y (List.mem_append_left [a,b] hy)
+  have hi : exitCarry E (tableFrame (t%76)).lowIn≤1 :=
+    exit_bound E _ (low_in_bound t) hE
+  exact ⟨E,a,b,hP,two_gain_retained_coefficient a b
+    (exitCarry E (tableFrame (t%76)).lowIn) s.carry z.defect
+    ha hb hi hLow hxOut hband⟩
+
+#print axioms two_gain_retained_coefficient
+#print axioms actual_two_gain_retained_coefficient
+
+end NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget

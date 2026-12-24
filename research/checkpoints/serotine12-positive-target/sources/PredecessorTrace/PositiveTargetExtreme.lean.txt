@@ -1,0 +1,80 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.PositiveTargetPorts
+
+/-! Source-only consequences for the SAME supplied target predecessor.
+The new pair-port parity restriction combines with the accepted strict
+bands and four-step predecessor pin. This does not choose a new target
+state, infer the odd carry clock, or assert that a projection is a cap.
+Strict compilation, official replay, and imported axiom audit are pending.
+-/
+namespace NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 16000000
+
+/-- At entrance ports (1,0), a carry-zero even target cannot retain
+predecessor zero. The original target state and its pin are supplied. -/
+theorem target_zero_excluded_at_ports10
+    (t a b i : Nat) (z : BoundaryState) (q : PredecessorState)
+    (he : t%2=0) (hgood : RefinedGoodBoundary t z)
+    (hpin : PinnedPredecessor t z q) (hc : z.carry=0)
+    (ha : a≤18) (hb : b≤18) (hi : i≤1)
+    (hu : lowPort a b i=1)
+    (hprevious : q.previous=some (previousOutput a b i 0))
+    (hdefect : z.defect=defectOutput a b i 0) :
+    q.previous≠some 0 := by
+  intro hzero
+  have hp0 : previousOutput a b i 0=0 :=
+    Option.some.inj (hprevious.symm.trans hzero)
+  have hodd : z.defect%2=1 := by
+    rw [hdefect]
+    exact zero_previous_forces_odd_defect a b i ha hb hi hu hp0
+  have hband : 4≤z.defect ∧ z.defect≤7 := by
+    rcases hgood.2 he with ⟨hc0,hlo,hhi⟩ | ⟨hc1,hlo,hhi⟩
+    · exact ⟨hlo,hhi⟩
+    · omega
+  have hselected : NonabsorbingNeighbor.Selected z.defect := by
+    unfold NonabsorbingNeighbor.Selected
+    omega
+  have hpin0 : t%2=0 → NonabsorbingNeighbor.Selected z.defect →
+      FourStepNeighbor.PredecessorPin z.defect 0 := by
+    simpa only [PinnedPredecessor,hzero] using hpin
+  have hbad := hpin0 he hselected
+  unfold FourStepNeighbor.PredecessorPin at hbad
+  omega
+
+/-- At entrance ports (0,1), a carry-one even target cannot retain
+predecessor eighteen. All target information belongs to the same q. -/
+theorem target_eighteen_excluded_at_ports01
+    (t a b i : Nat) (z : BoundaryState) (q : PredecessorState)
+    (he : t%2=0) (hgood : RefinedGoodBoundary t z)
+    (hpin : PinnedPredecessor t z q) (hc : z.carry=1)
+    (ha : a≤18) (hb : b≤18) (hi : i≤1)
+    (hu : lowPort a b i=0)
+    (hprevious : q.previous=some (previousOutput a b i 1))
+    (hdefect : z.defect=defectOutput a b i 1) :
+    q.previous≠some 18 := by
+  intro heighteen
+  have hp18 : previousOutput a b i 1=18 :=
+    Option.some.inj (hprevious.symm.trans heighteen)
+  have hodd : z.defect%2=1 := by
+    rw [hdefect]
+    exact eighteen_previous_forces_odd_defect a b i ha hb hi hu hp18
+  have hband : 11≤z.defect ∧ z.defect≤14 := by
+    rcases hgood.2 he with ⟨hc0,hlo,hhi⟩ | ⟨hc1,hlo,hhi⟩
+    · omega
+    · exact ⟨hlo,hhi⟩
+  have hselected : NonabsorbingNeighbor.Selected z.defect := by
+    unfold NonabsorbingNeighbor.Selected
+    omega
+  have hpin18 : t%2=0 → NonabsorbingNeighbor.Selected z.defect →
+      FourStepNeighbor.PredecessorPin z.defect 18 := by
+    simpa only [PinnedPredecessor,heighteen] using hpin
+  have hbad := hpin18 he hselected
+  unfold FourStepNeighbor.PredecessorPin at hbad
+  omega
+
+#print axioms target_zero_excluded_at_ports10
+#print axioms target_eighteen_excluded_at_ports01
+
+end NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
