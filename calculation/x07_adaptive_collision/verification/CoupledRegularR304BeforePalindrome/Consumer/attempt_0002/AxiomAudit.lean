@@ -1,0 +1,8 @@
+import P196.X07AdaptiveZeros.CoupledRegularR304.BeforePalindrome
+#print axioms X07AdaptiveZeros.CoupledRegularR304.trace_sources_nondoubling
+#print axioms X07AdaptiveZeros.CoupledRegularR304.recorded_source_nonpal
+#print axioms X07AdaptiveZeros.CoupledRegularR304.regular_nonpal_prefix505
+#print axioms X07AdaptiveZeros.CoupledRegularR304.recorded_target_nonpal
+#print axioms X07AdaptiveZeros.CoupledRegularR304.regular_nonpal_prefix506
+#print axioms X07AdaptiveZeros.CoupledRegularR304.fixed_tables_before_palindrome_scale_lower_bound
+#print axioms X07AdaptiveZeros.CoupledRegularR304.fixed_scale43_before_palindrome_budget_impossible

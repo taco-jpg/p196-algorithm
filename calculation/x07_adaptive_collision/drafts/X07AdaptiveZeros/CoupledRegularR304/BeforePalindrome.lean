@@ -28,6 +28,7 @@ theorem recorded_source_nonpal (t : Nat) (ht : t<490) :
   have he : (row t).n+(row t).n=(row (t+1)).n := by
     simpa only [Lychrel196.step,hp] using hs
   have hn := trace_sources_nondoubling ⟨t,ht⟩
+  change (row (t+1)).n≠2*(row t).n at hn
   omega
 
 theorem regular_nonpal_prefix505 (m : Nat) (hm : m≤505) :
