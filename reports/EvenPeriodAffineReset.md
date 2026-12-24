@@ -1,6 +1,6 @@
 # Shared positive-even-period affine scalar reset modulo eleven
 
-Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source d108b8c56bb9208bbf81e08d9db88602b9182767. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 7672a15e0cf938f42ab035e22fa623b770ed004a. P196 remains unresolved.
 
 Unchanged established source by13b, issue481/8023934659. Any positive even period with zero slope at every even source and a shared cyclic affine recurrence forces equality of the residue sequence. No physical, cap-width or word-period hypothesis. Canonical intake for the W20 consumer, not a new independent proof.
 
