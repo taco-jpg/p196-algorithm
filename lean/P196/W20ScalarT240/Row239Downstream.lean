@@ -54,6 +54,7 @@ private theorem observedPrefix_getD (x y j : Nat) (hj : j < 12) :
   rw [he]
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map,
     List.getElem?_range hj, Option.map_some, Option.getD_some]
+  rfl
 
 private theorem zero_edge (rows : List (List Nat))
     (hc : capsB width rows = true) :
@@ -73,7 +74,8 @@ private theorem row0_data (rows : List (List Nat))
   intro j hj
   have hi : j < (rows.getD 0 []).length := by omega
   have hg : (rows.getD 0 []).getD j 0 = (rows.getD 0 [])[j]'hi := by
-    simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hi]
+    change ((rows.getD 0 [])[j]?).getD 0 = (rows.getD 0 [])[j]'hi
+    rw [List.getElem?_eq_getElem hi, Option.getD_some]
   rw [hg]
   exact of_decide_eq_true (List.all_eq_true.mp hb _ (List.getElem_mem hi))
 
@@ -92,7 +94,9 @@ theorem original_row0_prefix (rows : List (List Nat))
     rw [hlen]
     rfl)
   intro j hj
-  have hj12 : j < 12 := by simpa only [hlen] using hj
+  have hj12 : j < 12 := by
+    change j < (Q.take 12).length at hj
+    rwa [hlen] at hj
   have htake : (Q.take 12).getD j 0 = Q.getD j 0 := by
     simp only [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hj12]
   rw [htake, observedPrefix_getD _ _ j hj12]
@@ -144,6 +148,7 @@ theorem original_downstream_exclusions (rows : List (List Nat))
   have houtcome := prefix_output_exclusions x y c hx hy hcbit hxcut hycut
   have hfirst8 : Q0.take 8 = [17,3,1,13,17,11,0,2] := by
     have h := congrArg (fun Q : List Nat => Q.take 8) hpfx
+    change (Q0.take 12).take 8 = (observedPrefix x y).take 8 at h
     rw [List.take_take] at h
     change Q0.take 8 = [17,3,1,13,17,11,0,2] at h
     exact h
