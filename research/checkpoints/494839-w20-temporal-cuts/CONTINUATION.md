@@ -1,0 +1,11 @@
+# W20 checkpoint19
+
+P196 unresolved. Parentd499 preserves checkpoint18. The new excluded head45-earlier-seconds packet contains actual complete Lean source0197002a, registry preview, report, argument, and manifestb23af2e4. It proposes originalcaps plus actualhead45=9 implies exact second43=12,second44=6,actualH43(2)=1, using accepted foundations only. Independent source review, compilation, replay and axiom audit remain pending. The preceding four post18 source candidates and frozenlater18 remain unchanged.
+
+Actual frozen23 run51647487838 at0c20449b passed all14 presteps, including genuine50/full87 restoration and23 archive fixtures, then failed during Lean builds. Partial object/resource evidence was uploaded immediately: artifact17792843238; rawloga7ec8059. Root owns Terminal48BackFinite, Terminal49OneBackFinite, FourteenBackFinite repairs; semantic ownsC13; runtime ownsB13/C4/SixRefinement and the retry gate. Read full canonical diagnostics before changing statements. Reuse every unchanged genuine successful object and retain cumulative resource history; do not invent replay acceptance. First preflight failure51646256221 and its optional-map repair are retained in the actual source branch.
+
+Original Fourth53 cache recovery genuinely succeeded atf900e574, run51647422286/job159644729816. Retention3287ce94 contains exact ZIP,21 genuine original members including both C outputs and ten-entry saved ledger, raw run/job/log and authentication6e43c661. No new Lean was run. Preserve its ancestry in main before retiring the exact temporary ref.
+
+Accepted50 publication remains successful at51644878189/eb9eacc8. Frontier prepared scoped main stage47bd5266 with48 missing accepted sources, exact19registry/report sets and checkpoint16–18 bytes, no overwrites or pending23 active additions. Metadata maintenance and current-main publication remain underway. Add exact retained deltas, never old checkpoint trees over repaired live documents. Root alone mutates refs.
+
+Read CURRENT_STATE.json and current issue481 comments before continuing. Current actual build failures take priority over launching later candidates. These saved source drafts are work in progress, not established results or a P196 verdict.
