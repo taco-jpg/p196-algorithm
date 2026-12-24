@@ -73,11 +73,17 @@ used_archives = {c['runtime']['archive']}
 safe_members = True
 for parts in c['dependencies'].values():
     for provider in parts.values():
-        safe_members = safe_members and provider['kind'] == 'archive_member'
-        name = PurePosixPath(provider['member'])
+        if provider['kind'] == 'archive_member':
+            name = PurePosixPath(provider['member'])
+            used_archives.add(provider['archive'])
+        elif provider['kind'] == 'repository_file':
+            name = PurePosixPath(provider['path'])
+            safe_members = safe_members and bool(re.fullmatch(r'[0-9a-f]{40}', provider['commit']))
+        else:
+            safe_members = False
+            continue
         safe_members = safe_members and not name.is_absolute() and '..' not in name.parts
-        used_archives.add(provider['archive'])
-check('all selected archive members are safe relative bindings', safe_members)
+check('all selected provider paths are safe relative immutable bindings', safe_members)
 check('archives exactly cover dependencies and runtime', used_archives == set(c['archives']))
 
 records = {row['sha256']: row for row in c['acceptance_records']}
