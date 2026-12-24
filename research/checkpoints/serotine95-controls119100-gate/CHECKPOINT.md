@@ -1,0 +1,7 @@
+# Excluded control4 native preparation checkpoint
+
+Actual controller, original-input bindings and workflow template are saved. Source stays8038: exactly one module/four endpoints. Original Head117 native engine and original-two-import restoration are reused, with exact scope/count/label changes; a separate original Temporal receipt restorer checks all85 original archive members and all passed stage receipts before restoring source/object. Three accepted imports, six context source/object files, zero old native. Original traces and ledger are evidence only. Temporal canonical provenance is preserved as canonical.
+
+Independent mathematical source4 review is still owned by gate_prepare. The source-review slot is explicitly pending; status UNFROZEN and activation_base null fail closed. No controller, runtime provider, Lean compiler or checker was executed. No active workflow/ref/main/source/registry was changed. Head117 and current8 scopes remain unchanged. Root95 owns controller review, freeze and serialization.
+
+The immutable original1.58MiB Temporal archive is included in this checkpoint; its complete manifest is checked. Native evidence retains exact relevant original source, all seven products, original trace, receipt, logs and failed original consumer report, with the full original archive's Git/SHA256 provenance in INTAKE.json. No synthetic replay key or new trace is written into the standalone context.
