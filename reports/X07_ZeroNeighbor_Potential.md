@@ -82,3 +82,12 @@ Retaining the actual farther coefficient leads to6,498 outer/near/far states and
 FrontPairActual supplies the complete-word carry adapter for source gaps of length at least2. FrontPairSingleton extends only the surviving singleton case with actual zero entries. A consumed singleton is covered by the finite implication entry1 and outer<=9 => H>=14. Clipping the sum of two H values to0 on empty gaps gives the candidate total actual law14*gapLength_old+liveH_next<=14*gapLength_next+liveH_old+34*overflow. This remains valid after gap disappearance. FrontPairInitial identifies phase16 farther coefficients8 and13, and the initial summed H is24. Reusing the verified predecessor-positive theorem and exact predecessor width2s+3 gives the source-complete candidate **41r+51<=34s** for every positive ordinary regular-family return. Both this consumer and every newly registered module remain pending the current43-module gate. No larger-target nonreturn, seed196 bridge, all-time palindrome avoidance, or P196 verdict is claimed.
 
 Every computational generator now resolves the Lean tree in both the isolated research layout and its committed calculation/x07_adaptive_collision location. Integer edge checks were rerun after that reproducibility fix. The LP is only a source of candidate integers; Lean uses ordinary kernel reduction and explicit theorem proofs.
+
+
+## Refined pending45-module snapshot
+
+The same7/17 finite model admits a separately audited natural-valued table with both initial potentials0 and consuming-boundary potential at least14. The revised ordinary candidate is41r+63<=34s. No Lean minimality theorem is claimed. The previous+51 source and reviews remain historical.
+
+Two-step predecessor positivity now covers both actual overflow branches. Reusing the4/10 trajectory and actual prefixes(5,4)/(9,9), the new independent candidate is6r+14<=5s. The finite-certificate elaboration errors of43-source2bc64cd are repaired. All45 modules/207 endpoints remain pending the full gate.
+
+A complete-carry backward calculation produced9099909→18199818→100098999→N_3, with zero paired columns at the first number. This is an actual integer witness, still awaiting its Lean certificate in this checkpoint. Its source is a palindrome. Neither two-step positivity nor a possible nonpalindromic-only extension is contradicted. Code, limits and observed rows are retained.

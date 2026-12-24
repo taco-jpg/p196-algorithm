@@ -7,14 +7,15 @@ Immediate-predecessor positivity is imported from the established decoder
 consumer; no predecessor assumptions or gap-survival guard remain. -/
 namespace X07AdaptiveZeros
 open DecimalDigits FoldedDecimal PaperBandBudgets
+open OverflowCarryNormalization
 open Agent120.Neutral PaperRegularFamily PaperRegularNoReturn
 
 theorem regular_initial_front_pair_potential (r : Nat) (hr : 20≤r) :
-    liveFrontPairGapPotential (regularColumns r) (phaseWord 16 r).length 8 r 0=24 := by
+    liveFrontPairGapPotential (regularColumns r) (phaseWord 16 r).length 8 r 0=0 := by
   change (if 8<r then
     frontPairWidthPotential (regularColumns r 0) (regularColumns r 7) (regularColumns r 6)+
       frontPairWidthPotential (regularColumns r 0) (regularColumns r r) (regularColumns r (r+1))
-    else 0)=24
+    else 0)=0
   obtain ⟨h0,h7,hR⟩ := regular_front_values r hr
   obtain ⟨h6,hR1⟩ := regular_far_front_values r hr
   rw [if_pos (by omega),h0,h7,hR,h6,hR1,
@@ -24,7 +25,7 @@ theorem regular_return_front_pair_of_predecessor_empty (r h s : Nat)
     (hr : 20≤r)
     (he : Lychrel196.orbit (val 10 (W 10 r)) (16+(h+1))=val 10 (W 10 s))
     (hempty : ¬(regularGap r h).1<(regularGap r h).2) :
-    41*r+51≤34*s := by
+    41*r+63≤34*s := by
   obtain ⟨_,_,hw⟩ := regular_model_return_predecessor_prefix r h s hr he
   have hlen := phase16_length r (by omega)
   have hinit := regular_initial_front_pair_potential r hr
@@ -50,7 +51,7 @@ theorem regular_return_front_pair_of_predecessor_empty (r h s : Nat)
 theorem regular_late_return_front_pair_charge (r h s : Nat)
     (hr : 20≤r) (hs : 2≤s)
     (he : Lychrel196.orbit (val 10 (W 10 r)) (16+h)=val 10 (W 10 s)) :
-    41*r+51≤34*s := by
+    41*r+63≤34*s := by
   cases h with
   | zero =>
       have hgap : (regularGap r 0).1<(regularGap r 0).2 := by
@@ -64,7 +65,7 @@ theorem regular_late_return_front_pair_charge (r h s : Nat)
 theorem regular_return_front_pair_charge (r m s : Nat) (hr : 20≤r)
     (hm : 1≤m) (hs : 2≤s)
     (he : Lychrel196.orbit (val 10 (W 10 r)) m=val 10 (W 10 s)) :
-    41*r+51≤34*s := by
+    41*r+63≤34*s := by
   by_cases hsmall : m<16
   · have he' : orbit 10 (val 10 (W 10 r)) m=val 10 (W 10 s) := by
       simpa only [PaperX07Predecessors.decimal_orbit_eq] using he
@@ -75,12 +76,12 @@ theorem regular_return_front_pair_charge (r m s : Nat) (hr : 20≤r)
 theorem integer_return_front_pair_charge (r m s : Nat) (hr : 20≤r)
     (hm : 1≤m) (hs : 2≤s)
     (he : Lychrel196.orbit (11*10^r*(10^(r+2)-1)) m=
-      11*10^s*(10^(s+2)-1)) : 41*r+51≤34*s := by
+      11*10^s*(10^(s+2)-1)) : 41*r+63≤34*s := by
   rw [←W_value r,←W_value s] at he
   exact regular_return_front_pair_charge r m s hr hm hs he
 
 theorem alltime_fixed_shift_front_pair_charge (r c : Nat) (hr : 20≤r)
-    (hc : 34*c<7*r+51) :
+    (hc : 34*c<7*r+63) :
     ∀ m, 1≤m → Lychrel196.orbit (11*10^r*(10^(r+2)-1)) m≠
       11*10^(r+c)*(10^(r+c+2)-1) := by
   intro m hm he
