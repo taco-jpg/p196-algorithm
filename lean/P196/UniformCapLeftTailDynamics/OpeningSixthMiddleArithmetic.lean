@@ -10,6 +10,29 @@ set_option Elab.async false
 set_option maxRecDepth 10000
 set_option maxHeartbeats 4000000
 
+/-- Closed 19*2*2 certificate for the displayed common arithmetic. -/
+private theorem common_finite :
+    ∀ (n : Fin 19) (a b : Fin 2),
+      let v3 := (9+(n.val+a.val)/10)%10+(n.val+1)%10
+      let w4 := 2*(4+(n.val+a.val)/10)+(v3+b.val)/10+1
+      let v4 := (v3+b.val)%10+v3%10
+      (w4=10 → v4=18) →
+      (w4=11 → v4=7 ∨ v4=16) →
+      (w4=12 → v4≠0 ∧ v4≠1 ∧ v4≠9) →
+      n.val∈[9,12,17] := by
+  decide
+
+/-- Closed 19*2*2 certificate for the displayed special arithmetic. -/
+private theorem special_finite :
+    ∀ (n : Fin 19) (a b : Fin 2),
+      let v3 := (n.val+a.val)/10+n.val%10
+      let w4 := 11+(v3+b.val)/10
+      let v4 := (v3+b.val)%10+v3%10
+      (w4=11 → v4=7 ∨ v4=16) →
+      (w4=12 → v4≠0 ∧ v4≠1 ∧ v4≠9) →
+      n.val∈[3,8,12,17] := by
+  decide
+
 theorem common_phase2_fifth_domain (n a b v3 w4 v4 : Nat)
     (hn : n≤18) (ha : a≤1) (hb : b≤1)
     (h3 : v3=(9+(n+a)/10)%10+(n+1)%10)
@@ -19,34 +42,10 @@ theorem common_phase2_fifth_domain (n a b v3 w4 v4 : Nat)
     (h11 : w4=11 → v4=7 ∨ v4=16)
     (h12 : w4=12 → v4≠0 ∧ v4≠1 ∧ v4≠9) :
     n∈[9,12,17] := by
-  have hbeta : (n+a)/10≤1 := by omega
-  by_cases hb0 : (n+a)/10=0
-  · have hn9 : n≤9 := by omega
-    by_cases he : n=9
-    · simp only [List.mem_cons,List.mem_nil_iff,or_false]
-      omega
-    · have hn8 : n≤8 := by omega
-      have hv3 : v3=10+n := by omega
-      have hk : (v3+b)/10=1 := by omega
-      have hw : w4=10 := by omega
-      have hv := h10 hw
-      have hsmall : v4≤17 := by omega
-      omega
-  · have hb1 : (n+a)/10=1 := by omega
-    have hv3 : v3=(n+1)%10 := by omega
-    have hv3B : v3≤9 := by omega
-    have hkB : (v3+b)/10≤1 := by omega
-    by_cases hk0 : (v3+b)/10=0
-    · have hw : w4=11 := by omega
-      have hv := h11 hw
-      have hm : v4=2*v3+b := by omega
-      simp only [List.mem_cons,List.mem_nil_iff,or_false]
-      omega
-    · have hk1 : (v3+b)/10=1 := by omega
-      have hw : w4=12 := by omega
-      have hv := h12 hw
-      have hv9 : v4=9 := by omega
-      exact False.elim (hv.2.2 hv9)
+  subst v3 w4 v4
+  exact common_finite ⟨n,Nat.lt_succ_of_le hn⟩
+    ⟨a,Nat.lt_succ_of_le ha⟩ ⟨b,Nat.lt_succ_of_le hb⟩
+    h10 h11 h12
 
 theorem special_phase2_fifth_domain (n a b v3 w4 v4 : Nat)
     (hn : n≤18) (ha : a≤1) (hb : b≤1)
@@ -56,23 +55,9 @@ theorem special_phase2_fifth_domain (n a b v3 w4 v4 : Nat)
     (h11 : w4=11 → v4=7 ∨ v4=16)
     (h12 : w4=12 → v4≠0 ∧ v4≠1 ∧ v4≠9) :
     n∈[3,8,12,17] := by
-  have hbeta : (n+a)/10≤1 := by omega
-  have hv3B : v3≤10 := by omega
-  have hkB : (v3+b)/10≤1 := by omega
-  by_cases hk0 : (v3+b)/10=0
-  · have hw : w4=11 := by omega
-    have hv := h11 hw
-    have hm : v4=2*v3+b := by omega
-    simp only [List.mem_cons,List.mem_nil_iff,or_false]
-    omega
-  · have hk1 : (v3+b)/10=1 := by omega
-    have hw : w4=12 := by omega
-    have hv := h12 hw
-    have hsmall : v4=0 ∨ v4=1 ∨ v4=9 := by omega
-    rcases hsmall with he|he|he
-    · exact False.elim (hv.1 he)
-    · exact False.elim (hv.2.1 he)
-    · exact False.elim (hv.2.2 he)
+  subst v3 w4 v4
+  exact special_finite ⟨n,Nat.lt_succ_of_le hn⟩
+    ⟨a,Nat.lt_succ_of_le ha⟩ ⟨b,Nat.lt_succ_of_le hb⟩ h11 h12
 
 #print axioms common_phase2_fifth_domain
 #print axioms special_phase2_fifth_domain

@@ -9,6 +9,17 @@ set_option Elab.async false
 set_option maxRecDepth 10000
 set_option maxHeartbeats 4000000
 
+/-- Sixteen assignments of four bounded scalar inlets; no cap words. -/
+private theorem late_finite :
+    ∀ (k5 a7 k8 a9 : Fin 2),
+      let w8 := (8+k5.val+a7.val)%10+(8+k5.val)%10
+      let z8 := 4+(8+k5.val+a7.val)/10
+      let x9 := (8+(z8+(w8+k8.val)/10)/10)%10+z8%10
+      let z9 := (z8+(w8+k8.val)/10)%10+w8%10
+      let x10 := (x9+(z9+a9.val)/10)%10+(x9+1)%10
+      (x9=12 ∨ x9=16) → (x10=5 ∨ x10=14) → False := by
+  decide
+
 theorem eighteen_nine_late_obstruction
     (k5 a7 k8 a9 w8 z8 z9 x9 x10 : Nat)
     (hk5 : k5≤1) (ha7 : a7≤1) (hk8 : k8≤1) (ha9 : a9≤1)
@@ -19,22 +30,10 @@ theorem eighteen_nine_late_obstruction
     (hz9eq : z9=(z8+(w8+k8)/10)%10+w8%10)
     (hx10eq : x10=(x9+(z9+a9)/10)%10+(x9+1)%10)
     (hd9 : x9=12 ∨ x9=16) (hd10 : x10=5 ∨ x10=14) : False := by
-  have hb7 : (8+k5+a7)/10≤1 := by omega
-  have hz8lo : 4≤z8 := by omega
-  have hz8hi : z8≤5 := by omega
-  have ha8 : (w8+k8)/10≤1 := by omega
-  have hb8 : (z8+(w8+k8)/10)/10=0 := by omega
-  have hx9simple : x9=8+z8 := by omega
-  have hz8four : z8=4 := by omega
-  have hx9twelve : x9=12 := by omega
-  have hb7zero : (8+k5+a7)/10=0 := by omega
-  have hw8sum : w8=16+2*k5+a7 := by omega
-  have hw8lo : 16≤w8 := by omega
-  have ha8one : (w8+k8)/10=1 := by omega
-  have hz9lo : 11≤z9 := by omega
-  have hb9 : (z9+a9)/10=1 := by omega
-  have hx10six : x10=6 := by omega
-  omega
+  subst w8 z8 z9 x9 x10
+  exact late_finite ⟨k5,Nat.lt_succ_of_le hk5⟩
+    ⟨a7,Nat.lt_succ_of_le ha7⟩ ⟨k8,Nat.lt_succ_of_le hk8⟩
+    ⟨a9,Nat.lt_succ_of_le ha9⟩ hd9 hd10
 
 #print axioms eighteen_nine_late_obstruction
 end UniformCapLeftTailDynamics.OpeningSixthArithmetic
