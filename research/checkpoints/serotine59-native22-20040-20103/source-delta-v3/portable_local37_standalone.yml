@@ -1,0 +1,185 @@
+name: research-serotine59-native22-local37
+on:
+  push:
+    branches: [research/serotine59-native22-verify-20261224]
+    paths:
+      - research/checkpoints/serotine59-native22-20040-20103/portable_local37_ci.tar.gz
+      - .github/workflows/research-serotine59-native22-local37.yml
+  workflow_dispatch:
+    inputs:
+      authorization_reference:
+        description: Root coordination reference for this reviewed Local37 gate
+        required: true
+        type: string
+      reuse_artifact_id:
+        description: Optional previous gate artifact ID
+        required: false
+        default: ''
+        type: string
+      reuse_run_id:
+        description: Workflow run ID for that artifact
+        required: false
+        default: ''
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine59-native22-local37-b90164d8
+  cancel-in-progress: false
+jobs:
+  local37:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_ARCHIVE_REL: research/checkpoints/serotine59-native22-20040-20103/portable_local37_ci.tar.gz
+      P196_ARCHIVE_SHA256: 6260bf8fb231143cebe62b71745b14f36405c1f6f3b500ce16513a84cb7a586b
+      P196_ARCHIVE_BYTES: '1060138'
+      P196_CONTENTS_SHA256: 6306a288c1f554a35253522afb02bb2a9a1e78d0e66d7345e6bd9cf0de7a409e
+      P196_AUTHORIZATION_REFERENCE: ${{ inputs.authorization_reference || format('root-coordinated reviewed Local37 publisher {0}', github.sha) }}
+      P196_REUSE_ARTIFACT_ID: ${{ inputs.reuse_artifact_id }}
+      P196_REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+    steps:
+      - name: Initialize retained execution evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-local37-output'
+          out.mkdir(exist_ok=False)
+          (out/'workflow_intake.json').write_text(json.dumps({'status':'PREPARING','source_commit':os.environ['GITHUB_SHA'],'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'authorization_reference':os.environ['P196_AUTHORIZATION_REFERENCE'],'archive_sha256':os.environ['P196_ARCHIVE_SHA256']},indent=2)+'\n')
+          artifact=os.environ['P196_REUSE_ARTIFACT_ID'];run=os.environ['P196_REUSE_RUN_ID']
+          if bool(artifact)!=bool(run) or (artifact and (not re.fullmatch(r'[0-9]+',artifact) or not re.fullmatch(r'[0-9]+',run))):
+              raise SystemExit('Reuse needs one numeric artifact ID and its workflow run ID')
+          if not os.environ['P196_AUTHORIZATION_REFERENCE'].strip():raise SystemExit('Coordination reference required')
+          PY
+      - name: Checkout only the immutable intake and this workflow
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine59-native22-20040-20103/portable_local37_ci.tar.gz
+            /.github/workflows/research-serotine59-native22-local37.yml
+      - name: Verify and safely extract the exact74-file intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,io,json,os,tarfile
+          from pathlib import Path,PurePosixPath
+          raw=Path(os.environ['P196_ARCHIVE_REL']).read_bytes()
+          if len(raw)!=int(os.environ['P196_ARCHIVE_BYTES']) or hashlib.sha256(raw).hexdigest()!=os.environ['P196_ARCHIVE_SHA256']:raise SystemExit('Frozen archive mismatch')
+          destination=Path(os.environ['RUNNER_TEMP'])/'p196-local37-intake';destination.mkdir(exist_ok=False)
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:
+              members=archive.getmembers();names=[m.name for m in members]
+              if len(names)!=74 or len(names)!=len(set(names)):raise SystemExit('Wrong or duplicate archive member set')
+              for member in members:
+                  name=PurePosixPath(member.name)
+                  if not member.isfile() or name.is_absolute() or '..' in name.parts or name.as_posix()!=member.name:raise SystemExit('Unsafe member: '+member.name)
+              contents=archive.extractfile('CONTENTS.json').read()
+              if hashlib.sha256(contents).hexdigest()!=os.environ['P196_CONTENTS_SHA256']:raise SystemExit('Content inventory mismatch')
+              manifest=json.loads(contents);expected={x['path']:x for x in manifest['files']}
+              if len(expected)!=len(manifest['files']) or set(names)!=set(expected)|{'CONTENTS.json'}:raise SystemExit('Archive/inventory mismatch')
+              for member in members:
+                  data=archive.extractfile(member).read()
+                  if member.name!='CONTENTS.json':
+                      row=expected[member.name]
+                      if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Member mismatch: '+member.name)
+                  path=destination/member.name;path.parent.mkdir(parents=True,exist_ok=True)
+                  with path.open('xb') as output:output.write(data)
+                  path.chmod(0o444)
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-local37-output'
+          (out/'CONTENTS.json').write_bytes(contents)
+          (out/'intake_extraction.json').write_text(json.dumps({'status':'PASS','archive_sha256':os.environ['P196_ARCHIVE_SHA256'],'files':74,'intake_root':str(destination)},indent=2)+'\n')
+          PY
+      - name: Restore one explicitly selected previous gate artifact
+        if: ${{ inputs.reuse_artifact_id != '' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ inputs.reuse_artifact_id }}
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/p196-local37-reuse
+          merge-multiple: true
+      - name: Install the exact official Lean4.19.0 release
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_TOOLS_ROOT="$RUNNER_TEMP/p196-local37-tools"
+          mkdir "$P196_TOOLS_ROOT"
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 3 --max-time 600 \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst \
+            --output "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst"
+          python3 - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'p196-local37-tools/lean-4.19.0-linux.tar.zst'
+          if p.stat().st_size!=343842845 or hashlib.file_digest(p.open('rb'),'sha256').hexdigest()!='6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe':raise SystemExit('Official release archive mismatch')
+          PY
+          if ! command -v zstd >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y zstd
+          fi
+          tar --zstd -xf "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst" -C "$P196_TOOLS_ROOT"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'p196-local37-tools/lean-4.19.0-linux'
+          pin=hashlib.file_digest((root/'bin/lean').open('rb'),'sha256').hexdigest()
+          if pin!='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023':raise SystemExit('Official compiler executable mismatch')
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-local37-output/release_receipt.json'
+          out.write_text(json.dumps({'status':'PASS','tag':'v4.19.0','archive_sha256':'6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe','archive_bytes':343842845,'lean_root':str(root),'compiler_sha256':pin},indent=2)+'\n')
+          PY
+      - name: Checkout the unmodified official checker commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanprover/lean4checker
+          ref: e11f65c651edd58d68ba260015d2bfde5102cd7f
+          path: ci-local37-official-checker
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Build and bind the exact official checker once
+        timeout-minutes: 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/p196-local37-intake/programs/prepare_ci_tools.py" \
+            --execute-authorized --authorization-reference "$P196_AUTHORIZATION_REFERENCE" \
+            --lean-root "$RUNNER_TEMP/p196-local37-tools/lean-4.19.0-linux" \
+            --lean-archive "$RUNNER_TEMP/p196-local37-tools/lean-4.19.0-linux.tar.zst" \
+            --checker-source "$GITHUB_WORKSPACE/ci-local37-official-checker" \
+            --receipt-dir "$RUNNER_TEMP/p196-local37-output/checker-build"
+      - name: Strict Local37 compile then same-object replay then132 imported audits
+        timeout-minutes: 65
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_REUSE_ARGS=()
+          if [[ -n "$P196_REUSE_ARTIFACT_ID" ]]; then
+            P196_REUSE_ARGS=(--reuse-from "$RUNNER_TEMP/p196-local37-reuse/gate")
+          fi
+          python3 -B "$RUNNER_TEMP/p196-local37-intake/programs/run_local37_ci.py" \
+            --execute-authorized --authorization-reference "$P196_AUTHORIZATION_REFERENCE" \
+            --lean-root "$RUNNER_TEMP/p196-local37-tools/lean-4.19.0-linux" \
+            --checker "$GITHUB_WORKSPACE/ci-local37-official-checker/.lake/build/bin/lean4checker" \
+            --checker-provenance "$RUNNER_TEMP/p196-local37-output/checker-build/build_receipt.json" \
+            --work-dir "$RUNNER_TEMP/p196-local37-output/gate" \
+            "${P196_REUSE_ARGS[@]}"
+      - name: Always retain proof objects logs receipts and checker provenance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native22-local37-b90164d8-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-local37-output/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
