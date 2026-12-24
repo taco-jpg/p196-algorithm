@@ -1,26 +1,20 @@
-# X07 checkpoint36 — physical seventh repairs 和 coupled branch composition
+# X07 checkpoint40 — actual-history frontier gate
 
-P196 remains UNRESOLVED. Accepted103 source8478730d/run51573772158 is unchanged: unconditional ordinary-return bound41*r+90<=34*s,2 fresh replays,101 exact reuses,542 endpoint audits,errors[]. Full original report and artifact/native-ledger pins remain in VERIFIED103_INTAKE.json; handoff#481/8031310362.
+P196 remains unresolved. The accepted ordinary branch is123modules/649endpoints at316ff3df711c35c64413f68ae0b20463082cbc3f, run51585027102/job159436199789;4fresh official replays and119exact accepted reuses. Original report4bb9b486aba371266baa48d972f389715c6703a9ba1cdb21dd8751ce7c20a877 is preserved exactly. Read-only native intake51587093972 authenticated259closure modules/777source-object-trace files.
 
-## Repaired source batch
+Six new source-complete modules now require one unchanged official hosted gate (prospective129modules/685endpoints):
+- CoupledPhysicalScaleNecessity: the fixed-table scale61 obstruction persists on complete canonical one-step images with the saved prefix mask.
+- CoupledRankTwoStepWitness: one positive ordinary n gives a complete canonical n→step(n)→step²(n) history with widths60→60→61, both initial integers nonpalindromic, both prefixes in the saved mask, and the same critical frontier/outer transition.
+- CoupledTwoStepScaleNecessity: the fixed-table scale61 obstruction persists even when the critical source has this one prior ordinary image.
+- IsolatedThirteenImage: an interior actual paired-column image with zeros at i±1/i±2 has an even middle coefficient;13 is excluded. Both overflow branches use actual shared carries.
+- CriticalFrontHistory: after two actual paired steps, outer12 cannot coexist with either tracked critical front(1,6,1,0), retaining preceding-gap span>=2 and the stated margins. Exact regular h+2 consumers are included. This does not assert that every scale61 obstruction disappears or establish a new global rate.
 
-Gate114 source83b487ec/run51575138177/job159403159790 failed before fresh kernel replay. Its exact full log is preserved under verification/github_51575138177_failed.log. Seven new modules compiled; three source elaboration issues blocked the final ordinary consumer. No failed-gate acceptance is inferred.
+- RegularCriticalFrontHistory: existing initial outer8/17 and gap monotonicity give the same actual regular left/right exclusion at every time, retaining only current gap span>=2. No finite-budget premises are introduced.
 
-All three defects are repaired and native compilation succeeded using the exact source/object closure exported from that failed gate, with every dependency bytehash checked. The recovered closure stayed immutable; only private overlays changed.
+Exact source hashes and endpoints are in checkpoint40_registration.json. The original candidate calculation c688c851 is retained. Source reviews: PhysicalScale665ac856, TwoStepWitness/TwoStepScale0f942354, and final history/evenness887fc053. All proof sources are still pending this native/replay/audit gate; source review is not compiler acceptance.
 
-- ExceptionalSeventhZeroPairRoute617b057c: six separate structure fields replace one accidentally parameterized grouped field; the Route.nil case names the surviving finalPhase. Both physical public statements unchanged. Native compilePASS9.07s; standard endpoint axioms.
-- ExceptionalFifthRouteDataa5048fe1: explicitly nameRunAncestry.carry_top. Native compilePASS5.45s.
-- ExceptionalHigherFamilyd9494c0f: explicitly namePaperX07Renewal.Edge. Native strictcompilePASS1.92s.
-- ExceptionalSeventhOrdinary remains byte-identicalfeb9e0e4; native compilePASS59.39s against the repaired Route/Fifth data, all4 audits standard.
+Restore uses original123 artifact17768046684, native ledger0cf27f9b9d49892999266d34d18765db0ef221047b3cf565f4510153f0d631ef, and bindingeccee1747c8b54445a5fd5a98b7af12ccc0b8693c04ff02d4a742307237197cc. No replay-ledger entries are inferred. Trusted verifier/parser/toolchain/Lake inputs and accepted source bytes are unchanged.
 
-New CoupledSeventhCharge7a7527bc reuses the exact actual width2*s+1 and gap<=1, plus the pending coupled initial-credit residual1033*r+2957<=850*s+425*c+183*k. It derives1033*r+2349<=850*s only for the explicit exceptional seventh-overflow branch. Both public endpoints retain all3 finite predicates and the actual third-prefix2,12/seventh-overflow premises; the original-clock adapter usesm-23 andm-19. Native strictcompilePASS4.40s; standard endpoint axioms. This is a composition of existing physical and budget conclusions, not a new finite search.
+The complete61-leaf finite cohort73399d4d/run51574127050 passed. Its separate reviewed aggregate9224e8ac/run51588454717 is active, with full historical receipt intake, four fresh aggregate checks, and constrained post-success durable publication. It will close the accepted conditional ordinary bound1033*r+2176<=850*s if its complete gate passes.
 
-Current gate scope115 modules/590 endpoints. All new mathematics remains pending complete official replay and source-bound audit. No trusted verifier, scanner, toolchain, or accepted103 source was modified.
-
-## Finite certificates and closed consumer
-
-Corrected finite source73399d4d/run51574127050 passed preflight and all37 exact public wrapper shape checks in all8 shards. Full61 numerical compile/replay/audit gates are active. Completed artifacts exist, but their receipts must be read before credit; no aggregate conclusion is yet activated.
-
-The source-complete CoupledCertifiedReturn295b2a6d is saved underresearch/checkpoints/x07-coupled-certified-return-5c8c and excluded from the current build. It supplies all3 finite premises fromFrontTripleReturn andCoupledRankCertificate, yielding ordinary/integer/fixed-shift consumers of+2107 once all61 leaves and aggregates pass. Source-only checkpoint9f9547c1 is this commit's parent. repo_survey owns the strict imported-receipt aggregate gate.
-
-Higher all-width interior-zero family1820dcef and independent reviews remain reachable throughRoute repair70bff679 history; it is being compiled separately. No ordinary seed reachability, cap witness, original First228 witness, unrestricted return exclusion, or P196 decision is asserted.
+Main integration remains f86-owned. The local executor is offline; hosted gates provide actual native/replay evidence. Resume from the live issue481 comment8026416428 and the exact workflow results, preserving every failed diagnostic if repairs are needed.
