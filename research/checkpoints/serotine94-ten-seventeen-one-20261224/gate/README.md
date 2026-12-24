@@ -4,7 +4,7 @@ This packet verifies exactly two new checkpoint modules and seven public stateme
 
 | Target | Source blob | Explicit audit blob | Endpoints |
 | --- | --- | --- | ---: |
-| P196.Direct196Nongrowth.TenSeventeenOneFourColumnCoupling | 09d83a415e6dd597f5a32ffd77aa421438832a03 | 6aab1ea58cf3da22858a13ed66f407a5c7838bf3 | 3 |
+| P196.Direct196Nongrowth.TenSeventeenOneFourColumnCoupling | 1b06099f99be25daf2ceef117f2c24eeabb32c67 | 6aab1ea58cf3da22858a13ed66f407a5c7838bf3 | 3 |
 | P196.Direct196Nongrowth.TenSeventeenOneFutureFourth | 62e54d1c3c58bd38ca24316c6a1fa0e77d89a615 | bccfafca3424af46883076d65bf0bd2230113021 | 4 |
 
 The source and explicit proposition audits remain at their existing checkpoint paths. They are not activated under lean/P196, and target-registry.json is checkpoint metadata rather than an active registry shard. The four later History/SixStep/FullClock/Joined modules remain separate pending descriptors and do not execute here.
@@ -75,3 +75,7 @@ The publisher still requires the executing source commit to be the exact tip of 
 Only a redundant official-checker executable copy is omitted; its actual size/hash, source pin, identity receipt, and build log remain recorded. No mathematical file is omitted. If accepted dependency bytes change, the collection stage invalidates new target acceptance receipts.
 
 This is a prepared control packet until the parent activates it and actual native stages succeed. Source review and archive metadata binding are not a claim that the seven new statements have already compiled.
+
+## Failed first pair attempt and source-only repair
+
+Actual run 51671093366 failed while compiling Coupling at the private b_to_c_fourth lemma. No target object was accepted; no target replay or imported audit ran, and FutureFourth was unreached. Complete failure evidence is retained at a3088e429fc0d947c4fe9405b5510688bca835c3. The repaired Coupling source is 1b06099f99be25daf2ceef117f2c24eeabb32c67 (14374 bytes, SHA256 b29db3a8586c4958ea63fc626358329d23c21b4a180ca42a011baba8a3830dd9). Only the private carry calculation changes; the three public statements and their explicit audits remain unchanged. The controller, original13 dependency intake, seven endpoint registry, publisher and comparison base7892 are byte-for-byte unchanged. Parent candidate ancestry must retain a3088; the next run is a new attempt of previously unaccepted targets.
