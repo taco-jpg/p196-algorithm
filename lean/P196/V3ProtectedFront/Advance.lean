@@ -151,5 +151,71 @@ theorem physical_step (N q : Nat) (s z : State) (delta : Int)
   unfold position at hg ⊢
   omega
 
+/-- On the first step beyond the two-cell protection boundary, the
+same actual ordinary pairword has its first bulk mismatch at position
+39 or40. The cap itself is still present at this contact step. -/
+theorem physical_contact (N q : Nat) (s z : State) (delta : Int)
+    (hN : 0<N) (hv : View N q s)
+    (hs : V3LateRefill.ProtectedFrontCertificate.step s (actualPort N q s)=some (z,delta))
+    (hp : (position q s : Int)+delta<41) :
+    ∃ r E,r<2 ∧ z.residue=r ∧ z.phase=nextPhase s.phase ∧
+      sourceWord (Agent120.Neutral.step 10 N)=
+        frame (cap (nextPhase s.phase)++(tile (nextPhase s.phase)).take r++
+          [z.value,z.neighbor]) E ∧
+      ((39+r : Nat) : Int)=(position q s : Int)+delta := by
+  obtain ⟨i,hi,hc,hz,hd,_,_⟩ := step_shape s z (actualPort N q s) delta hs
+  have hzphase : z.phase=nextPhase s.phase := by rw [hz]
+  have hlen : (prefix q s).length=39+20*q+(start s).val :=
+    prefix_length s.phase q (start s)
+  have hp' : (prefix q s).length+i<41 := by
+    unfold position at hp
+    omega
+  have hq : q=0 := by omega
+  have hsmall : (start s).val+i<2 := by omega
+  subst q
+  let p := nextPhase s.phase
+  let r := (start s).val+i
+  have hr : r=(start s).val+i := rfl
+  let A := outerPrefix p 0 (start s)
+  let P := cap p++(tile p).take r++[z.value,z.neighbor]
+  have hAlen : A.length=(prefix 0 s).length := by
+    simp only [A,p,prefix,prefix_length]
+  obtain ⟨D,_,hD⟩ := physical_prefix N 0 s hN hv
+  have hpre : (sourceWord (Agent120.Neutral.step 10 N)).take A.length=A := by
+    rw [hD]
+    exact frame_take A D
+  have hwin : slice (sourceWord (Agent120.Neutral.step 10 N)) A.length 4=
+      output s (actualPort N 0 s) := by
+    rw [hAlen]
+    exact physical_output N 0 s hN hv
+  have ht := take_extend (sourceWord (Agent120.Neutral.step 10 N)) A
+    (output s (actualPort N 0 s)) i hi hpre hwin
+  have hcut := step_contact_prefix s z (actualPort N 0 s) i delta hs hc hsmall
+  have hcut' : A++(output s (actualPort N 0 s)).take (i+2)=P := by
+    have hh := congrArg (fun L : List Nat => cap p++L) hcut.1
+    simpa only [A,P,p,r,outerPrefix,rp,List.nil_append,List.append_assoc] using hh
+  have hbase : P.length=39+r+2 := by
+    have hb := (phase_bounds p).1
+    have hu := (phase_bounds p).2.1
+    have hr20 : r≤20 := by omega
+    simp only [P,List.length_append,List.length_take,hb,hu,
+      List.length_cons,List.length_nil,Nat.min_eq_left hr20]
+  have hPlen : P.length=A.length+(i+2) := by omega
+  have hnew : (sourceWord (Agent120.Neutral.step 10 N)).take P.length=P := by
+    rw [hPlen]
+    exact ht.trans hcut'
+  have hnon : 39+r≤position 0 s := by
+    unfold position
+    omega
+  have hfit : P.length≤(digits 10 (Agent120.Neutral.step 10 N)).length/2 := by
+    have hh := next_fit N 0 (39+r) s hN hv hnon
+    rw [hbase]
+    exact hh
+  obtain ⟨E,hE⟩ := frame_from_prefix (Agent120.Neutral.step 10 N) P hnew hfit
+  refine ⟨r,E,hsmall,hcut.2,hzphase,hE,?_⟩
+  unfold position
+  omega
+
 #print axioms physical_step
+#print axioms physical_contact
 end V3ProtectedFront.Advance

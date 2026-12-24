@@ -19,6 +19,7 @@ theorem candidateIndex_spec (s : State) (h i : Nat)
     i≤2 ∧ (output s h).getD i 0≠expectedAt s i ∧
       ∀ j<i,(output s h).getD j 0=expectedAt s j := by
   unfold candidateIndex at hi
+  dsimp only at hi
   split at hi
   next h0 =>
     have he : 0=i := Option.some.inj hi
@@ -70,7 +71,7 @@ theorem step_shape (s z : State) (h : Nat) (delta : Int)
     have hz := (congrArg Prod.fst hp).symm
     have hd := (congrArg Prod.snd hp).symm
     obtain ⟨hi,hm,hpre⟩ := candidateIndex_spec s h i hc
-    exact ⟨i,hi,hc,hz,hd,hm,hpre⟩
+    exact ⟨i,hi,rfl,hz,hd,hm,hpre⟩
 
 theorem step_delta_bounds (s z : State) (h : Nat) (delta : Int)
     (hs : step s h=some (z,delta)) : -2≤delta ∧ delta≤0 := by
@@ -191,10 +192,63 @@ theorem step_recut (s z : State) (h i : Nat) (delta : Int)
         simp only [start,sourceWindow,hzphase,hres,hv,hn,List.append_assoc,
           List.cons_append,List.nil_append]
 
+private theorem clean_contact_prefix (p : Fin 8) (r i : Nat) (hr : r+i<2) :
+    (P8UniversalPump.tile p).take r ++ [bulk p r,bulk p (r+1)].take i =
+      (P8UniversalPump.tile p).take (r+i) := by
+  have hcases : (r=0 ∧ i=0) ∨ (r=0 ∧ i=1) ∨ (r=1 ∧ i=0) := by omega
+  rcases hcases with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · simp
+  · have hlen := (P8UniversalPump.phase_bounds p).2.1
+    cases ht : P8UniversalPump.tile p with
+    | nil => simp [ht] at hlen
+    | cons a tail => simp [bulk,ht]
+  · simp
+
+/-- The cap-contact branch retains the actual first defect and its neighbor;
+it does not insert a tile that is absent from the physical source. -/
+theorem step_contact_prefix (s z : State) (h i : Nat) (delta : Int)
+    (hs : step s h=some (z,delta)) (hc : candidateIndex s h=some i)
+    (hr : (start s).val+i<2) :
+    (P8UniversalPump.tile (P8UniversalPump.nextPhase s.phase)).take (start s).val ++
+        (output s h).take (i+2) =
+      (P8UniversalPump.tile (P8UniversalPump.nextPhase s.phase)).take ((start s).val+i) ++
+        [z.value,z.neighbor] ∧
+    z.residue=(start s).val+i := by
+  obtain ⟨j,hj,hcj,hz,hd,hm,hpre⟩ := step_shape s z h delta hs
+  have hji : j=i := Option.some.inj (hcj.symm.trans hc)
+  subst j
+  let p := P8UniversalPump.nextPhase s.phase
+  let r := (start s).val
+  have hprefix : (output s h).take i=
+      [bulk p r,bulk p (r+1)].take i := by
+    apply take_prefix _ _ _ _ (by rw [output_length]; decide) hj
+    · intro hpos
+      simpa [expectedAt,p,r,bulk,start,Nat.add_mod] using hpre 0 hpos
+    · intro hpos
+      simpa [expectedAt,p,r,bulk,start,Nat.add_mod] using hpre 1 hpos
+  have hpair := take_pair (output s h) i (output_length s h) hj
+  have hres : z.residue=(r+i)%20 := by
+    rw [hz]
+    change (s.residue+18+i)%20=(((s.residue+18)%20)+i)%20
+    simp only [Nat.add_mod,Nat.mod_mod]
+  have hv : z.value=(output s h).getD i 0 := by rw [hz]
+  have hn : z.neighbor=(output s h).getD (i+1) 0 := by rw [hz]
+  constructor
+  · calc
+      (P8UniversalPump.tile p).take r ++ (output s h).take (i+2) =
+          ((P8UniversalPump.tile p).take r ++
+            [bulk p r,bulk p (r+1)].take i) ++
+            [(output s h).getD i 0,(output s h).getD (i+1) 0] := by
+        simp only [hpair,hprefix,List.append_assoc]
+      _ = (P8UniversalPump.tile p).take (r+i) ++ [z.value,z.neighbor] := by
+        rw [clean_contact_prefix p r i hr,hv,hn]
+  · rw [hres,Nat.mod_eq_of_lt (by omega : r+i<20)]
+
 #print axioms candidateIndex_spec
 #print axioms step_shape
 #print axioms step_delta_bounds
 #print axioms output_length
 #print axioms step_recut
+#print axioms step_contact_prefix
 end V3LateRefill.ProtectedFrontCertificate
 
