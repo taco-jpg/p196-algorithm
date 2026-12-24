@@ -230,12 +230,16 @@ private theorem neutral74_maximal_actual_impossible (P T : List Nat)
         have hecarry : (e+(d+c/10)/10)/10=0 := by omega
         let B : Nat := if exitCarry (a::b::c::d::e::f::F).reverse (1-C0)=0
           then 5 else 6
+        have hsingleton (n : Nat) :
+            (if n=0 then ([5] : List Nat) else [6]) =
+              [if n=0 then 5 else 6] := by
+          by_cases hn : n=0 <;> simp [hn]
         have hwin : window (a::b::c::d::e::f::F) 0 (1-C0)
             [9*(1-C0)] [B] [] = (6::8::12::6::2::11::T)++[9] := by
           have hw := h74.2.2.1
           by_cases hg : exitCarry (a::b::c::d::e::f::F).reverse (1-C0)=0
           all_goals simpa [leftFrameAt,table74,frameWindow,
-            PeriodicCapGluing.leftFrame,closingEven,B,hg] using hw
+            PeriodicCapGluing.leftFrame,closingEven,B,hg,hsingleton] using hw
         have hdrop := congrArg (fun W : List Nat => W.drop 6) hwin
         change (window (a::b::c::d::e::f::F) 0 (1-C0)
           [9*(1-C0)] [B] []).drop 6 = ((6::8::12::6::2::11::T)++[9]).drop 6 at hdrop
