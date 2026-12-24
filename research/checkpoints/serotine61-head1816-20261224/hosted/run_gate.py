@@ -274,6 +274,22 @@ class Gate:
         dependencies = real_directory(self.output / 'dependencies')
         lean_root = self.output / 'lean'
         lean_root.mkdir()
+        accepted_import_paths = []
+        for record in self.manifest['accepted_dependencies']:
+            for kind in ['source', 'object']:
+                original = self.output / record['bundle_' + kind]
+                imported = lean_root / record[kind + '_relative']
+                imported.parent.mkdir(parents=True, exist_ok=True)
+                os.link(original, imported)
+                check_pin(imported, {'sha256': record[kind + '_sha256'],
+                                     'bytes': record[kind + '_bytes']})
+                require(os.path.samefile(original, imported), 'Accepted import hardlink identity failed')
+                accepted_import_paths.append(imported)
+        self.report['accepted_dependency_materialization'] = {
+            'mode': 'EXACT_ACCEPTED_HARDLINKS_IN_SINGLE_P196_IMPORT_ROOT',
+            'pairs': 74, 'files': len(accepted_import_paths), 'root': str(lean_root),
+            'original_dependency_archive_unchanged': True, 'mathematical_compilations': 0}
+        self.save()
         for target in self.module_records:
             destination = lean_root / target['materialized_source']
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -330,14 +346,14 @@ class Gate:
         self.report['checker'] = {'commit': checker_pin['commit'], 'actual_binary': identity(preserved_checker),
                                   'path': str(preserved_checker.relative_to(self.output)),
                                   'prior_binary_sha256_for_provenance_only': checker_pin['prior_binary_sha256_for_provenance_only']}
-        roots = [real_directory(lean_root), dependencies, real_directory(toolchain / 'lib/lean')]
+        roots = [real_directory(lean_root), real_directory(toolchain / 'lib/lean')]
         for path in roots:
             no_directory_links(path)
         env['LEAN_PATH'] = ':'.join(map(str, roots))
         self.report['fixed_lean_path'] = list(map(str, roots))
         self.save()
         immutable = [preserved_checker, lean, lake]
-        immutable += [self.output / name for name in self.manifest['bundle']['members'] if name.startswith('dependencies/')]
+        immutable += accepted_import_paths
         immutable += [lean_root / record['materialized_source'] for record in self.module_records]
         audits = self.output / 'audits'
         audits.mkdir()

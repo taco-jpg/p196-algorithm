@@ -185,6 +185,7 @@ def main():
         'accepted_dependency_count': 74, 'new_module_count': 9,
         'new_theorem_endpoint_count': 82, 'reconstructed_dependency_count': 1,
         'dependency_compilations_requested': 0, 'dependency_replays_requested': 0,
+        'accepted_dependency_materialization': 'Hardlink exact accepted pairs into the same real P196 import root as new targets; preserve the original dependency archive.',
         'dependency_roots': ['P196.N76LiteralBridge.PeriodicAdapter', 'P196.N152CarrySeparation.ShortRenewalGate'],
         'accepted_dependencies': pairs, 'ordered_targets': targets,
         'bundle': {'path': archive.name, **pin(archive), 'members': members},

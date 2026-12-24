@@ -1,7 +1,7 @@
 # Isolated hosted gate for the N228Head1816 forward certificate
 
 This package is **prepared, not executed**. It does not prove P196 or claim a
-canonical repository gate. The first run covers only the nine frozen forward
+canonical repository gate. The repaired run covers only the nine frozen forward
 modules from commit `bb8f2ddbeff8de4cb6f0a2a32e89a9b0904aeca8`, plus reconstruction
 of one missing, previously accepted dependency object. No inverse adapter or
 later width-four repair is included.
@@ -36,6 +36,11 @@ The full original receipts, runtime inventories, Refresh acceptance evidence,
 and source checkpoint manifest are retained in the archive. The manifest
 enumerates every archive member, source origin, object pin, import, and endpoint.
 These 74 dependencies are neither compiled nor replayed in this scoped job.
+Their source/object pairs are hardlinked from the preserved dependency intake
+into the same real `lean/P196` tree as the targets. Lean resolves the top-level
+`P196` package to one root; a second directory containing another `P196` tree
+does not provide a reliable fallback for a missing submodule. All watched
+accepted-object paths therefore refer to the actual single import tree.
 
 The archive contains no Lean toolchain and no checker binary. The hosted job
 downloads the official Lean 4.19.0 Linux archive from its fixed release URL,
@@ -65,7 +70,8 @@ For each target, the runner performs these sequential stages:
 The source policy rejects `sorry`, `admit`, custom axioms, `native_decide`, and
 the configured environment/kernel bypass constructs. The policy is an early
 guard; independent official replay and imported axiom audit remain required.
-The three `LEAN_PATH` roots are explicit real directories. Directory symlinks,
+The two `LEAN_PATH` roots are the explicit real project import directory and
+the official core library directory. Directory symlinks,
 stale target objects, extra archive members, changed source pins, and missing
 import endpoints cause failure.
 
@@ -115,3 +121,16 @@ python3 run_gate.py --package-dir /path/to/hosted \
 existing checkpoint inputs. It does not execute the compiler or checker.
 Its local paths are provenance inputs, not a prerequisite for running the
 published hosted package.
+
+## Preserved first-run failure
+
+Run `51651849348`, job `159659558711`, reached successful official runtime
+installation and checker build. Its first `Refresh` compilation failed before
+any mathematical target was accepted because a separate `lean/P196` directory
+shadowed the accepted imports stored in `dependencies/P196`. This repair changes
+only the import materialization and search path. It preserves the exact frozen
+Lean sources and accepted dependency bytes. The prior failure, original command
+receipt, and original log are retained alongside `repair_provenance.json`.
+No previously accepted mathematical target stage is rerun: the first run
+accepted zero targets. The short official checker tool build is repeated in
+the fresh hosted environment; it is not a P196 proof rebuild.
