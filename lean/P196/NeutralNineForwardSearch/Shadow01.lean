@@ -1,7 +1,25 @@
-import P196.NeutralNineForwardSearch.FirstBoxes
+import P196.NeutralNineForwardSearch.BoxPartition
+import P196.NeutralNineForwardSearch.Shadow01Part00
+import P196.NeutralNineForwardSearch.Shadow01Part01
+import P196.NeutralNineForwardSearch.Shadow01Part02
+import P196.NeutralNineForwardSearch.Shadow01Part03
+import P196.NeutralNineForwardSearch.Shadow01Part04
+import P196.NeutralNineForwardSearch.Shadow01Part05
+import P196.NeutralNineForwardSearch.Shadow01Part06
+import P196.NeutralNineForwardSearch.Shadow01Part07
+import P196.NeutralNineForwardSearch.Shadow01Part08
+import P196.NeutralNineForwardSearch.Shadow01Part09
+import P196.NeutralNineForwardSearch.Shadow01Part10
+import P196.NeutralNineForwardSearch.Shadow01Part11
+import P196.NeutralNineForwardSearch.Shadow01Part12
+import P196.NeutralNineForwardSearch.Shadow01Part13
+import P196.NeutralNineForwardSearch.Shadow01Part14
+import P196.NeutralNineForwardSearch.Shadow01Part15
+import P196.NeutralNineForwardSearch.Shadow01Part16
+import P196.NeutralNineForwardSearch.Shadow01Part17
 
-/-! The next disjoint starting-word boxes reached in the saved shadow
-continuation. No shadow cursor is promoted before these exact checks pass. -/
+/-! The original eight boxes, proved by bounded kernel checks and exact
+Cartesian partition transport. No shadow cursor is promoted here. -/
 namespace NeutralNineForwardSearch.Shadow01
 open NeutralNineForwardSearch NeutralNineLeftCharge
 set_option autoImplicit false
@@ -9,11 +27,44 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 16000000
 
-def boxes : List (List (List Nat)) :=
-  [[[8],[4,5,12,13,14,16],[5,6,7,15,16,17],[7,8,9,16,17,18],[4],[9],[14],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9]],[[8],[4,5,7,8,9,12],[8],[0,3,4,5,7,8],[3],[9],[14],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9]],[[8],[4,5,7,8,9,12,13,14,16,17,18],[7],[4,5,6,8,9,10,13,14,15,17,18],[3],[9],[14],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9]],[[8],[14,16,18],[16],[13,15,17],[3],[9],[14],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9]],[[17],[14],[16],[8,9,10,11,12,13,14,15],[12],[10,11,12,13,14,15,16,17],[6],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9]],[[17],[14],[16],[2,4,6,8],[13],[7,9,11,13],[6],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9]],[[17],[14],[17],[16,17,18],[0,1,2,10,11],[0,7,8,9,10,17,18],[6],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9]],[[17],[14],[18],[7,8,9,10,11,12,13,14,15],[10],[10,11,12,13,14,15,16,17,18],[6],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9],[9]]]
+private theorem rejected_box0 : boxRejected box0=true := by
+  exact (BoxPartition.rejected_split pre0 [4] [5,12,13,14,16] post0 checked_part00 (BoxPartition.rejected_split pre0 [5] [12,13,14,16] post0 checked_part01 (BoxPartition.rejected_split pre0 [12] [13,14,16] post0 checked_part02 (BoxPartition.rejected_split pre0 [13] [14,16] post0 checked_part03 (BoxPartition.rejected_split pre0 [14] [16] post0 checked_part04 checked_part05)))))
+
+private theorem rejected_box1 : boxRejected box1=true := by
+  exact checked_part06
+
+private theorem rejected_box2 : boxRejected box2=true := by
+  exact (BoxPartition.rejected_split pre2 [4,5,7,8,9] [12,13,14,16,17,18] post2 checked_part07 (BoxPartition.rejected_split pre2 [12,13,14,16,17] [18] post2 checked_part08 checked_part09))
+
+private theorem rejected_box3 : boxRejected box3=true := by
+  exact checked_part10
+
+private theorem rejected_box4 : boxRejected box4=true := by
+  exact checked_part11
+
+private theorem rejected_box5 : boxRejected box5=true := by
+  exact checked_part12
+
+private theorem rejected_box6 : boxRejected box6=true := by
+  exact (BoxPartition.rejected_split pre6 [16] [17,18] post6 checked_part13 (BoxPartition.rejected_split pre6 [17] [18] post6 checked_part14 checked_part15))
+
+private theorem rejected_box7 : boxRejected box7=true := by
+  exact (BoxPartition.rejected_split pre7 [7,8,9,10,11,12,13] [14,15] post7 checked_part16 checked_part17)
 
 theorem all_rejected : boxes.all boxRejected=true := by
-  decide +kernel
+  apply List.all_eq_true.mpr
+  intro Ds hm
+  change Ds ∈ [box0,box1,box2,box3,box4,box5,box6,box7] at hm
+  simp only [List.mem_cons, List.mem_singleton] at hm
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact rejected_box0
+  · exact rejected_box1
+  · exact rejected_box2
+  · exact rejected_box3
+  · exact rejected_box4
+  · exact rejected_box5
+  · exact rejected_box6
+  · exact rejected_box7
 
 theorem no_cap_for_member (Ds : List (List Nat)) (hm : Ds∈boxes)
     (P : Nat → List Nat)
