@@ -4,6 +4,10 @@
 
 **P196 is unresolved. No accepted decimal all-time certificate is supplied by the repository's current constructive bridges.** The question about the particular orbit of 196 is separate from existence of some decimal Lychrel number. The [research guide](RESEARCH_GUIDE.md) explains the distinction and the major families.
 
+## W20/scalar T240: full-row charge
+
+[W20Charge](../reports/W20Charge.md) binds the established normalization-charge law to the original complete edgeB, retaining both exits and exact crops. Every accepted row has the checked phase residue; all480 phase/parity entries are verified. Root charge is9 for even width and6 for odd width. The three lap starts differ, so no80-period row or carry identification is used. Source0891ce89 passed2 builds,2 fresh official kernel replays and10 endpoint audits. These are compatible necessary filters, with no cap or P196 decision. A separate frozen-constructor control found zero additional standalone-filter pruning at its root and saved cursor; it is computational evidence only. Joint carry/residue correlation and the concrete support binder remain separate pending work.
+
 ## W20/scalar T240: verified outer-head restriction
 
 Main checkpoint[3fb3653c](https://github.com/taco-jpg/p196-algorithm/commit/3fb3653c53ff1d628d3a7a3dfb9a0cc1c810a218) publishes `W20ScalarT240.caps_head_bulk_except45`: every actual accepted cap width has the rooted lattice head except phases45,125,205, whose remaining domain is{4,9}. The original240 rows remain independent, including239→0; both normalization exits and real suffix carries are retained. The coupled phase26 contradiction eliminates the preliminary6→12→9 track. Head equality alone does not imply the inward carry required to remove a column. [Exact statement, source provenance and verification](../reports/W20ScalarT240.md).
