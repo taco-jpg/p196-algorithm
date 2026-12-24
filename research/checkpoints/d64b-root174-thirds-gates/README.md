@@ -1,0 +1,3 @@
+# Original root17,4 third-domain kernel checks
+
+Seven singleton proof-only obligations use the unchanged prefix Engine and actual45 original opening edges. The closing physical third lower bound and actual coefficient upper bound would give13,14,15. No exploratory graph survivor list is accepted as a premise. The old graph describes cyclic support, not forward-path emptiness; the new closed Lean obligations must actually pass. Fifteen.lean is deliberately outside this gate pending these checks. No original query, lost discovery probe or Python transition evaluation occurs. Preserve every outcome and keep the unchanged8GiB/1200-second per-file limits.
