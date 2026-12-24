@@ -1,3 +1,62 @@
+# P196 T240 continuation — Ports/Bits published; Fourth53 Boolean certificate repair
+
+Newest live anchors supersede older liveness. No cap or P196 verdict. Read current branches/jobs before doing anything.
+
+```json
+{
+  "p196": "UNDECIDED",
+  "main_observed": "5e2c65788a842d3848ce9f3319e04894f2a3d1cb",
+  "ports_bits": {
+    "original_source": "099380380100fb3d8b279f6f66fbf19eaef8a5be",
+    "original_run": 51612533937,
+    "fresh_replays": 3,
+    "audits": 6,
+    "acceptance": "3942050c3b0b72efa78a8a9223b3295b51be48cf",
+    "integration_run": 51624764093,
+    "maintenance_recovery_run": 51626292763,
+    "status": "Published accepted source on main5e2c6578; no replay repeated."
+  },
+  "fourth53": {
+    "owner": "root only",
+    "branch": "research/4363-outer-fourth53",
+    "original_source": "103234e6d91869fa76d4da95d3d354b45e49dcbf",
+    "first_gate": {
+      "source": "af8515e0fe448201a28044469cbcde3e948ed3db",
+      "run": 51627406917,
+      "job": 159578031858,
+      "status": "FAILED finite private Decidable code generation"
+    },
+    "second_gate": {
+      "source": "a17cb3327fd066d33b9dbe28b6cb6ef23ebe6d68",
+      "run": 51628805763,
+      "job": 159582694629,
+      "status": "FAILED same finite code generation"
+    },
+    "sole_successor": {
+      "source": "e30c748ab709d06aa3305fa6da41a2bae1119ff8",
+      "finite_blob": "26becaa2e1833fa10593d9b9cfcca14357ee7bb3",
+      "actual_blob": "e590da25338f2229b47672628ac4614bff89fb11",
+      "runs": [
+        {
+          "id": 51629246760,
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "scope": "Explicit Boolean boundary check with ordinary Lean soundness proof; closed decide +kernel checks unchanged. Two fresh official replays/three audits required. No new acceptance yet.",
+      "failure_evidence": "Both complete job logs and exact repair records in branch."
+    }
+  },
+  "constructor": {
+    "owner": "constructive_research ONLY",
+    "last_observed_progress": "b02648ff2805f768054a3284ae4f054132826e53",
+    "status": "No mutation or duplicate query. Prior e5c prefix remains untrusted until owner validates it."
+  }
+}
+```
+
+---
+
 # P196 T240 continuation — integration mathematics PASS, reference-only recovery active
 
 Newest live anchors override older statuses. No P196/cap claim. Full original acceptance and source identities are in the preceding checkpoint sections.
