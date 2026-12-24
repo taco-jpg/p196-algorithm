@@ -1,0 +1,49 @@
+from pathlib import Path,PurePosixPath
+import json,hashlib,urllib.request,zipfile,stat,re,os
+base=Path(__file__).resolve().parent
+cfg=json.loads((base/'generic_download_input.json').read_text())
+planfile=Path('/tmp/p196_incoming_profile_hosted_41ada/plan.json')
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def need(b,m):
+ if not b:raise RuntimeError(m)
+need(sha(planfile)==cfg['plan_sha256'],'Plan')
+p=json.loads(planfile.read_text());t=p['targets'][0]
+archive=base/'P196_IncomingProfile_Generic_Kernel_PASS_51662881473.zip'
+if not archive.exists():
+ tmp=archive.with_suffix('.download')
+ with urllib.request.urlopen(cfg['url'],timeout=90) as f,tmp.open('xb') as out:
+  for chunk in iter(lambda:f.read(1024*1024),b''):out.write(chunk)
+ os.replace(tmp,archive)
+need(archive.stat().st_size==cfg['expected_bytes'] and sha(archive)==cfg['expected_sha256'],'Raw archive identity')
+dest=base/'generic_readback';dest.mkdir(exist_ok=False)
+with zipfile.ZipFile(archive) as z:
+ names=z.namelist();need(len(names)==len(set(names)),'Duplicate ZIP member')
+ for x in z.infolist():
+  q=PurePosixPath(x.filename);need(not q.is_absolute() and '..' not in q.parts and chr(92) not in x.filename and not stat.S_ISLNK(x.external_attr>>16),'Unsafe ZIP path')
+ need(z.testzip() is None,'CRC')
+ z.extractall(dest)
+g=json.loads((dest/'module_gate.json').read_text())
+need(g['status']=='PASS_NEW_MODULE_OFFICIAL_REPLAY_AND_AXIOM_AUDIT' and g['module']==t['module'],'Gate')
+need(g['source_sha256']==t['source_sha256']==sha(dest/'source.lean'),'Source')
+need(g['object_sha256']==t['compiled_object']['object_sha256']==sha(dest/'module.olean'),'Original object')
+need(g['endpoints']==t['endpoints'] and g['runtime']==p['runtime'] and g['ledger_writes']==g['accepted_dependency_replays']==0,'Scope/runtime')
+need(g['compile_receipt_sha256']==sha(dest/'compile_receipt.json')==p['evidence']['generic_compile_receipt_sha256'],'Original compile receipt')
+c=json.loads((dest/'compile_receipt.json').read_text());need(c['returncode']==0 and c['status']=='COMPILER_SUCCESS' and c['compiler_log_sha256']==sha(dest/'compiler.log'),'Compiler')
+rp=dest/'official/receipt.json';need(g['official_receipt_sha256']==sha(rp),'Official receipt')
+v=json.loads(rp.read_text());need(v['status']=='PASS' and v['module']==t['module'] and v['before']==v['after'] and v['endpoints']==t['endpoints'],'Official status')
+expected={r['module']:{'source':r['source_sha256'],'object':r['object_sha256']} for r in p['imports']}
+expected[t['module']]={'source':t['source_sha256'],'object':t['compiled_object']['object_sha256']}
+need(set(v['before'])==set(cfg['expected_closure']),'Exact project closure')
+need(all(v['before'][m]==expected[m]for m in v['before']),'Every closure pair')
+need(v['checker_sha256']==p['runtime']['checker_sha256'] and v['compiler_sha256']==p['runtime']['lean_sha256'],'Runtime pins')
+need(v['source_recompile'] is False and v['address_space_limit_bytes']==8*1024**3 and v['timeout_per_step']==1200,'Resource/source boundary')
+need([s['stage']for s in v['steps']]==['official_kernel_replay','imported_axiom_audit'] and all(s['returncode']==0 for s in v['steps']),'Full two-stage gate')
+for s in v['steps']:need(sha(dest/'official'/(s['stage']+'.log'))==s['log_sha256'],'Original log')
+audit=(dest/'official/imported_axiom_audit.log').read_text()
+need(all("'"+e+"'"in audit for e in t['endpoints']),'All six endpoints')
+axioms=[{a.strip()for a in s.split(',')if a.strip()}for s in re.findall(r'depends on axioms:\s*\[([^]]*)\]',audit,re.S)]
+need(all(a<={'propext','Quot.sound','Classical.choice'}for a in axioms) and 'sorryAx'not in audit and 'Lean.ofReduceBool'not in audit,'Allowed axioms')
+need((dest/'official/AxiomAudit.lean').read_text()=='import '+t['module']+'\n'+'\n'.join('#print axioms '+e for e in t['endpoints'])+'\n','Exact fresh audit source')
+result={'status':'PASS_GENERIC_SAME_OBJECT_FIRST_OFFICIAL_GATE_READBACK','run_id':cfg['run_id'],'source_commit':cfg['source_commit'],'artifact_id':cfg['artifact_id'],'archive_path':str(archive),'archive_bytes':archive.stat().st_size,'archive_sha256':sha(archive),'zip_members':len(names),'CRC_checked':True,'module':t['module'],'source_sha256':sha(dest/'source.lean'),'object_sha256':sha(dest/'module.olean'),'official_receipt_sha256':sha(rp),'official_receipt_path':str(rp),'compile_receipt_sha256':sha(dest/'compile_receipt.json'),'new_official_replays':1,'audit_endpoints':6,'old_proof_replays':0,'old_dependency_compiles':0,'exact_project_closure':len(v['before']),'steps':v['steps'],'scope':'Generic incoming-profile normalization only. Finite table result remains separate.'}
+out=base/'generic_readback.json';out.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+print(json.dumps(result))
