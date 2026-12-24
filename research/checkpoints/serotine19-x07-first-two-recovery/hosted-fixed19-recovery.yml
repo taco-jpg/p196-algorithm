@@ -1,0 +1,291 @@
+# INACTIVE TEMPLATE: root publishes these exact bytes under the workflow path.
+name: Serotine19 fixed19 old import recovery
+run-name: Fixed19 unchanged import recovery / ${{ github.sha }}
+'on':
+  push:
+    branches:
+      - research/serotine19-x07-original-third-20261224
+    paths:
+      - .github/workflows/serotine19-fixed19-recovery.yml
+      - research/checkpoints/serotine19-x07-first-two-recovery/runner/restore_fixed19.py
+      - research/checkpoints/serotine19-x07-first-two-recovery/runner/supervise_fixed19.py
+      - research/checkpoints/serotine19-x07-first-two-recovery/runner/run_fixed19.sh
+      - research/checkpoints/serotine19-x07-first-two-recovery/launch.json
+permissions:
+  contents: read
+concurrency:
+  group: serotine19-fixed19-old-import-recovery
+  cancel-in-progress: false
+jobs:
+  recover-old-imports:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      FIXED19_PREFIX: research/checkpoints/serotine19-x07-first-two-recovery
+      FIXED19_LAUNCH_SHA256: d5ebd40e9d83ca3cf8edbae01cb8199815855cca3abe8b0962ccbf4ea95b14f2
+    steps:
+      - name: Bind the sealed launch and restore the exact regular-file packet
+        id: packet
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 1200
+          taskset -pc "$(python3 -I -c 'import os; print(min(os.sched_getaffinity(0)))')" "$$"
+          python3 -B - <<'PY'
+          import hashlib, json, os, re, tarfile, time, traceback, urllib.request
+          from pathlib import Path, PurePosixPath
+          base = Path(os.environ['RUNNER_TEMP']) / ('serotine19-fixed19-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
+          base.mkdir(parents=True, exist_ok=False)
+          evidence = base / 'artifacts'; evidence.mkdir()
+          control = evidence / 'controller'; control.mkdir()
+          packet = base / 'packet'; packet.mkdir()
+          deadline = time.monotonic() + 420
+          record = {'status': 'BOOTSTRAP_RUNNING', 'downloads': [], 'native_proof_executions': 0}
+          def save():
+              (evidence / 'bootstrap.json').write_text(json.dumps(record, indent=2) + '\n')
+          save()
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('FIXED19_BASE=' + str(base) + '\n')
+              env.write('FIXED19_TOOLCHAIN_ROOT=' + str(base / 'toolchain/lean-4.19.0-linux') + '\n')
+              env.write('FIXED19_CHECKER_SOURCE=' + str(base / 'official-checker') + '\n')
+              env.write('FIXED19_RUN_CPU=' + str(min(os.sched_getaffinity(0))) + '\n')
+          def fetch(commit, relative, destination, expected, maximum, exact_size=None):
+              if re.fullmatch('[0-9a-f]{40}', commit) is None:
+                  raise RuntimeError('Public input must name an immutable commit')
+              url = 'https://raw.githubusercontent.com/' + repo + '/' + commit + '/' + relative
+              digest, size = hashlib.sha256(), 0
+              with urllib.request.urlopen(url, timeout=30) as response, destination.open('xb') as out:
+                  if response.url != url:
+                      raise RuntimeError('Unexpected raw-download redirect')
+                  while True:
+                      if time.monotonic() > deadline:
+                          raise TimeoutError('Packet bootstrap deadline')
+                      block = response.read(1024 * 1024)
+                      if not block: break
+                      size += len(block)
+                      if size > maximum: raise RuntimeError('Download exceeds frozen bound')
+                      digest.update(block); out.write(block)
+              if (expected is not None and digest.hexdigest() != expected) or (exact_size is not None and size != exact_size):
+                  raise RuntimeError('Frozen public input mismatch: ' + relative)
+              record['downloads'].append({'url': url, 'bytes': size, 'sha256': digest.hexdigest()}); save()
+          try:
+              repo, head, prefix = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA'], os.environ['FIXED19_PREFIX']
+              if re.fullmatch('[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo) is None:
+                  raise RuntimeError('Unexpected repository identity')
+              fetch(head, prefix + '/launch.json', control / 'launch.json', os.environ['FIXED19_LAUNCH_SHA256'], 1024**2)
+              launch = json.loads((control / 'launch.json').read_text())
+              if launch['schema'] != 'serotine19-fixed19-hosted-launch-v1' or launch['publisher_branch'] != os.environ['GITHUB_REF_NAME'] or launch['repository'] != repo:
+                  raise RuntimeError('Wrong launch schema or publisher branch')
+              fetch(head, launch['workflow_path'], control / 'workflow.yml', None, 1024**2)
+              workflow = (control / 'workflow.yml').read_text()
+              pin = os.environ['FIXED19_LAUNCH_SHA256']
+              if workflow.count(pin) != 1 or hashlib.sha256(workflow.replace(pin, '__FIXED19_LAUNCH_SHA256__').encode()).hexdigest() != launch['workflow_template_sha256']:
+                  raise RuntimeError('Workflow differs from the sealed template')
+              for row in launch['runner_files']:
+                  fetch(head, prefix + '/' + row['path'], control / Path(row['path']).name, row['sha256'], row['bytes'], row['bytes'])
+              item = launch['input_archive']
+              archive = base / 'fixed19-inputs.tar.gz'
+              fetch(item['commit'], item['path'], archive, item['sha256'], item['bytes'], item['bytes'])
+              with tarfile.open(archive, 'r:gz') as tar:
+                  members = tar.getmembers()
+                  names = [m.name for m in members]
+                  if len(members) != 95 or len(set(names)) != 95 or sum(m.size for m in members) != 18639787:
+                      raise RuntimeError('Changed archive member inventory')
+                  for member in members:
+                      path = PurePosixPath(member.name)
+                      if not member.isfile() or path.is_absolute() or '..' in path.parts or path.as_posix() != member.name or member.size < 0:
+                          raise RuntimeError('Only canonical regular archive members are allowed')
+                  rows = {}
+                  for name, digest in launch['control_sha256'].items():
+                      member = tar.getmember(name)
+                      raw = tar.extractfile(member).read()
+                      if hashlib.sha256(raw).hexdigest() != digest:
+                          raise RuntimeError('Frozen control mismatch: ' + name)
+                      rows[name] = {'bytes': len(raw), 'sha256': digest}
+                  fmap = json.loads(tar.extractfile('regular-file-map.json').read())
+                  if len(fmap['entries']) != 92: raise RuntimeError('Expected exactly 92 payload entries')
+                  for row in fmap['entries']:
+                      if row['package_path'] in rows: raise RuntimeError('Duplicate package member')
+                      rows[row['package_path']] = row
+                  if set(rows) != set(names): raise RuntimeError('Archive differs from the exact file map')
+                  for member in members:
+                      row = rows[member.name]
+                      if member.size != row['bytes']: raise RuntimeError('Archive length mismatch')
+                      destination = packet / member.name
+                      destination.parent.mkdir(parents=True, exist_ok=True)
+                      digest = hashlib.sha256()
+                      with tar.extractfile(member) as source, destination.open('xb') as out:
+                          while True:
+                              if time.monotonic() > deadline: raise TimeoutError('Packet extraction deadline')
+                              block = source.read(1024 * 1024)
+                              if not block: break
+                              digest.update(block); out.write(block)
+                      if digest.hexdigest() != row['sha256']: raise RuntimeError('Archive byte mismatch: ' + member.name)
+                      destination.chmod(0o444)
+              record.update(status='PACKET_BOUND_ONLY', workflow_commit=head, input_commit=item['commit'], regular_members=95,
+                            accepted_inputs_reused=8, old_recovery_targets=19, consumer_execution=False)
+              save()
+          except BaseException as error:
+              record.update(status='BOOTSTRAP_FAILED', error=str(error)); save()
+              (evidence / 'bootstrap-failure.txt').write_text(traceback.format_exc())
+              raise
+          PY
+      - name: Install the pinned official Lean 4.19.0 release
+        id: toolchain
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 1200
+          taskset -pc "$FIXED19_RUN_CPU" "$$"
+          archive="$FIXED19_BASE/lean-4.19.0-linux.tar.zst"
+          curl --fail --show-error --location --retry 3 --max-time 600 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output "$archive"
+          python3 -B - "$archive" "$FIXED19_BASE/artifacts" <<'PY'
+          import hashlib, json, pathlib, sys
+          archive, out = map(pathlib.Path, sys.argv[1:])
+          digest = hashlib.file_digest(archive.open('rb'), 'sha256').hexdigest()
+          size = archive.stat().st_size
+          expected = '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe'
+          receipt = {'archive_sha256': digest, 'expected_sha256': expected, 'archive_bytes': size,
+                     'status': 'PASS' if digest == expected and size == 343842845 else 'FAIL'}
+          (out / 'toolchain-download.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          if receipt['status'] != 'PASS': raise SystemExit('Pinned official release archive mismatch')
+          PY
+          mkdir "$FIXED19_BASE/toolchain"
+          tar --zstd -xf "$archive" --directory "$FIXED19_BASE/toolchain"
+          python3 -B - "$FIXED19_TOOLCHAIN_ROOT" "$FIXED19_BASE/artifacts" <<'PY'
+          import hashlib, json, pathlib, subprocess, sys
+          root, out = map(pathlib.Path, sys.argv[1:])
+          compiler = root / 'bin/lean'
+          digest = hashlib.file_digest(compiler.open('rb'), 'sha256').hexdigest()
+          version = subprocess.check_output([str(compiler), '--version'], text=True, timeout=30).strip()
+          expected = '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
+          expected_version = 'Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)'
+          receipt = {'lean_binary_sha256': digest, 'lean_version': version,
+                     'status': 'PASS' if digest == expected and version == expected_version else 'FAIL'}
+          (out / 'compiler-pin.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          if receipt['status'] != 'PASS': raise SystemExit('Official compiler identity mismatch')
+          PY
+          printf '%s/bin\n' "$FIXED19_TOOLCHAIN_ROOT" >> "$GITHUB_PATH"
+      - name: Build the official checker from the accepted source commit
+        id: checker
+        timeout-minutes: 21
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 1200
+          taskset -pc "$FIXED19_RUN_CPU" "$$"
+          git init "$FIXED19_CHECKER_SOURCE"
+          git -C "$FIXED19_CHECKER_SOURCE" remote add origin https://github.com/leanprover/lean4checker
+          git -C "$FIXED19_CHECKER_SOURCE" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+          git -C "$FIXED19_CHECKER_SOURCE" checkout --detach FETCH_HEAD
+          test "$(git -C "$FIXED19_CHECKER_SOURCE" rev-parse HEAD)" = e11f65c651edd58d68ba260015d2bfde5102cd7f
+          cd "$FIXED19_CHECKER_SOURCE"
+          timeout --signal=TERM --kill-after=10s 1190s lake build Lean4Checker lean4checker 2>&1 | tee "$FIXED19_BASE/artifacts/checker-build.log"
+          git diff --exit-code
+          printf 'FIXED19_CHECKER=%s/.lake/build/bin/lean4checker\n' "$FIXED19_CHECKER_SOURCE" >> "$GITHUB_ENV"
+          python3 -B - "$FIXED19_CHECKER_SOURCE" "$FIXED19_BASE/artifacts" <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys
+          root, out = map(pathlib.Path, sys.argv[1:])
+          binary = root / '.lake/build/bin/lean4checker'
+          provenance = {'checker_source_commit': subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True, timeout=30).strip(),
+                        'checker_binary_sha256': hashlib.file_digest(binary.open('rb'), 'sha256').hexdigest(),
+                        'checker_build_log_sha256': hashlib.sha256((out / 'checker-build.log').read_bytes()).hexdigest(),
+                        'status': 'BUILT_FROM_PINNED_OFFICIAL_SOURCE', 'engineering_setup_only': True,
+                        'address_space_bytes_per_process': 2147483648, 'cpu_count': 1}
+          (out / 'checker-provenance.json').write_text(json.dumps(provenance, indent=2) + '\n')
+          toolchain = pathlib.Path(os.environ['FIXED19_TOOLCHAIN_ROOT'])
+          download = json.loads((out / 'toolchain-download.json').read_text())
+          compiler = json.loads((out / 'compiler-pin.json').read_text())
+          runtime = {'schema': 'p196-hosted-pinned-runtime-v1',
+                     'lean_binary': {'path': str(toolchain / 'bin/lean'), 'sha256': compiler['lean_binary_sha256']},
+                     'checker_binary': {'path': str(binary), 'sha256': provenance['checker_binary_sha256']},
+                     'checker_source_commit': provenance['checker_source_commit'],
+                     'install_provenance': {'release_tag': 'v4.19.0', 'source_git_commit': '6caaee842e9495688c1567e78c0e68dbb96942aa',
+                                            'archive_bytes': download['archive_bytes'], 'archive_sha256': download['archive_sha256'],
+                                            'actual_lean_version': compiler['lean_version'],
+                                            'actual_lake_version': subprocess.check_output([str(toolchain / 'bin/lake'), '--version'], text=True, timeout=30).strip()},
+                     'checker_build_log_sha256': provenance['checker_build_log_sha256'],
+                     'workflow_commit': os.environ['GITHUB_SHA'], 'workflow_run_id': os.environ['GITHUB_RUN_ID']}
+          path = out / 'runtime-receipt.json'; path.write_text(json.dumps(runtime, indent=2) + '\n')
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('FIXED19_RUNTIME_RECEIPT_SHA256=' + hashlib.sha256(path.read_bytes()).hexdigest() + '\n')
+          PY
+      - name: Recover and officially replay only the nineteen lost outputs
+        id: recover
+        timeout-minutes: 21
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$FIXED19_BASE/artifacts/controller/run_fixed19.sh" \
+            --packet "$FIXED19_BASE/packet" \
+            --stage "$FIXED19_BASE/recovery-stage" \
+            --output "$FIXED19_BASE/artifacts/recovery" \
+            --toolchain "$FIXED19_TOOLCHAIN_ROOT" \
+            --checker "$FIXED19_CHECKER" \
+            --runtime-receipt "$FIXED19_BASE/artifacts/runtime-receipt.json" \
+            --expected-runtime-receipt "$FIXED19_RUNTIME_RECEIPT_SHA256" \
+            2>&1 | tee "$FIXED19_BASE/artifacts/recovery-console.log"
+          python3 -B - <<'PY'
+          import hashlib, json, os, pathlib
+          base = pathlib.Path(os.environ['FIXED19_BASE']); out = base / 'artifacts'
+          paths = [out / 'recovery.guard.json', out / 'recovery/recovered-inputs.json', out / 'recovery/accepted-objects.json']
+          guard, report, accepted = [json.loads(path.read_text()) for path in paths]
+          targets = json.loads((base / 'packet/recovery-manifest.json').read_text())['recovery_target_order']
+          if guard['status'] != 'GUARD_PASSED' or guard['driver_returncode'] != 0 or guard['cleanup'] != 'REAPED':
+              raise SystemExit('Independent aggregate guard did not pass')
+          if report['status'] != 'FIXED19_RECOVERY_ACCEPTED' or report['official_replay_count'] != 19 or report['accepted_inputs_reused_without_rebuild'] != 8:
+              raise SystemExit('The actual old19 recovery did not pass')
+          if set(accepted) != set(targets) or set(report['modules']) != set(targets) or report['new_consumer_modules_built']:
+              raise SystemExit('Recovery scope changed or is incomplete')
+          for module in targets:
+              row = report['modules'][module]; replay = row['replay']
+              if row['status'] != 'FRESH_OBJECT_OFFICIALLY_REPLAYED' or replay['status'] != 'PASSED' or replay['returncode'] != 0 or replay['timed_out'] or replay['interrupted']:
+                  raise SystemExit('Missing fresh successful replay: ' + module)
+              for suffix, key in [('.lean', 'source_sha256'), ('.olean', 'object_sha256')]:
+                  path = out / 'recovery/objects/lean' / (module.replace('.', '/') + suffix)
+                  if hashlib.sha256(path.read_bytes()).hexdigest() != accepted[module][key]:
+                      raise SystemExit('Retained accepted bytes changed: ' + module)
+          receipt = {'status': 'FIXED19_RECOVERY_AND_GUARD_ACCEPTED', 'old_modules_recovered': 19, 'accepted_inputs_reused': 8,
+                     'new_mathematical_results': [], 'consumer_executed': False, 'p196_decided': False,
+                     'bindings': {str(path.relative_to(out)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}}
+          (out / 'recovery-acceptance.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          PY
+      - name: Record actual outcomes without substituting workflow success for proof acceptance
+        if: always()
+        shell: bash
+        env:
+          PACKET_OUTCOME: ${{ steps.packet.outcome }}
+          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
+          CHECKER_OUTCOME: ${{ steps.checker.outcome }}
+          RECOVERY_OUTCOME: ${{ steps.recover.outcome }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os, pathlib
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / ('serotine19-fixed19-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']) / 'artifacts'
+          out.mkdir(parents=True, exist_ok=True)
+          record = {'status': 'ACTUAL_WORKFLOW_OUTCOMES_ONLY', 'workflow_commit': os.environ['GITHUB_SHA'],
+                    'run_id': os.environ['GITHUB_RUN_ID'], 'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+                    'steps': {key: os.environ[key + '_OUTCOME'] for key in ['PACKET', 'TOOLCHAIN', 'CHECKER', 'RECOVERY']},
+                    'new_mathematical_results': [], 'consumer_executed': False, 'p196_decided': False}
+          (out / 'workflow-outcomes.json').write_text(json.dumps(record, indent=2) + '\n')
+          PY
+      - name: Preserve accepted outputs, partial work, and raw failure evidence
+        if: always()
+        timeout-minutes: 7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: serotine19-fixed19-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine19-fixed19-${{ github.run_id }}-${{ github.run_attempt }}/artifacts/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+          overwrite: false

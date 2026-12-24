@@ -1,0 +1,18 @@
+--- gate_hosted_third.py@b28ab8e
++++ gate_hosted_third.py@diagnostic90
+@@ -306,8 +306,13 @@
+     save_json(gate.output / 'imports-before.json', verify_restored(root, c))
+     (gate.output / 'OriginalThird.source.lean.txt').write_bytes(target.read_bytes())
+     gate.receipt['phase'] = 'compile'; gate.save()
+-    gate.stage('compile', [str(lean), '-j1', '-DElab.async=false', '-DwarningAsError=true',
+-                          '-o', str(obj.relative_to(lean_root)), str(target.relative_to(lean_root))], lean_root, env)
++    gate.receipt['diagnostic_compile'] = {'profiler': True, 'profiler_threshold': 0, 'wall_limit_seconds': 90,
++                                         'contract_stage_upper_bound_seconds': STAGE_SECONDS, 'source_unchanged': True}
++    gate.save()
++    gate.stage('compile', [str(lean), '--profile', '-Dprofiler.threshold=0', '-j1',
++                          '-DElab.async=false', '-DwarningAsError=true', '-o',
++                          str(obj.relative_to(lean_root)), str(target.relative_to(lean_root))],
++               lean_root, env, seconds=90)
+     require(regular(obj), 'No regular object after successful compilation')
+     object_sha = sha(obj); gate.receipt.update(object_sha256=object_sha, object_bytes=obj.stat().st_size, phase='integrity')
+     save_json(gate.output / 'imports-after-compile.json', verify_restored(root, c, object_sha))

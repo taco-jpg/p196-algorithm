@@ -7,5 +7,5 @@ ulimit -v 2097152
 ulimit -t 1200
 export P196_FIXED19_AGGREGATE_GUARD=1200
 export PYTHONDONTWRITEBYTECODE=1
-exec taskset -c "$recovery_cpu" timeout --signal=TERM --kill-after=5s 1195s \
-  python3 -B "$recovery_runner_dir/restore_fixed19.py" "$@"
+exec taskset -c "$recovery_cpu" \
+  python3 -B "$recovery_runner_dir/supervise_fixed19.py" "$@"

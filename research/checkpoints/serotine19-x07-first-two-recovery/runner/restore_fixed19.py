@@ -10,6 +10,9 @@ from pathlib import Path
 HELPER_SHA = '6b5f0c4b67c49f72267640975bfb46b3b1756f3ffd7c00e7ac6afa2c1b6e58c8'
 HELPER_PATH = 'evidence/peer57/shared/workflow-provenance/restore_imports.py'
 AS_LIMIT = 2 * 1024**3
+# Preserve the unchanged old sources' original elaboration and warning policy.
+# The successful peer restoration used ordinary Lake defaults, not LEAN_FLAGS.
+RECOVERY_LEAN_FLAGS = ['-j1', '-DElab.async=false']
 TARGETS = ('P196.X07GuardBridge.Complement', 'P196.X07GuardBridge.Exit', 'P196.PaperX07Rigidity.Padded', 'P196.PaperX07Rigidity.Valuation', 'P196.PaperX07Rigidity.SecondStep', 'P196.PaperX07Rigidity.Scalars', 'P196.PaperX07Rigidity.Blocks', 'P196.PaperX07Rigidity.Arithmetic', 'P196.PaperX07Rigidity.ThirdStep', 'P196.PaperX07Rigidity.Canonical', 'P196.PaperX07SecondDivisors.ScalarInt', 'P196.PaperX07SecondDivisors.Scalar', 'P196.PaperX07Rigidity.UReversal', 'P196.PaperX07SecondDivisors.SignedOuter', 'P196.PaperX07SecondDivisors.Width', 'P196.PaperX07SecondDivisors.Inputs', 'P196.PaperX07SecondDivisors.Source', 'P196.PaperX07SecondDivisors.FirstExit', 'P196.PaperX07SecondDivisors.Main')
 REUSED = ('P196.Foundations.LychrelDigitSums', 'P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits', 'P196.X07GuardBridge.Digits', 'P196.Drafts.Agent108ModularAutonomy.AutonomyDefs', 'P196.Drafts.Agent108ModularAutonomy.LeadingWitness', 'P196.X07GuardBridge.Padding', 'P196.X07GuardBridge.Basic', 'P196.X07GuardBridge.Guard')
 FREEZE_SHA = '942eb981154f4bd4519ac89ca4b3c8682a3c175d838b7fe8b7f47bf472e05a68'
@@ -36,7 +39,7 @@ def run(args, peer):
                 scope='19 unchanged historical modules; 8 accepted inputs reused',
                 new_consumer_modules_built=[], canonical_gate=False, p196_decided=False)
             self.progress.pop('new_full_gauge_modules_built', None)
-            self.deadline = STARTED + 1190
+            self.deadline = STARTED + 1185
             self.target_rows, self.accepted_rows = [], []
             self.persist()
 
@@ -58,8 +61,9 @@ def run(args, peer):
             self.cpu = affinity[0]
             self.progress['resource_limits'] = {'address_space_soft_hard_bytes': memory,
                 'cpu_soft_hard_seconds': cpulim, 'cpu_affinity': affinity, 'aggregate_wall_seconds': 1200,
-                'external_term_at_seconds': 1195, 'external_kill_grace_seconds': 5,
-                'native_stage_deadline_seconds': 1190}
+                'external_term_at_seconds': 1190, 'external_kill_at_seconds': 1195,
+                'native_stage_deadline_seconds': 1185,
+                'aggregate_supervisor': 'Linux child-subreaper with owned-descendant cleanup'}
             freeze_raw = read(args.packet / 'freeze.json', peer.MAX_JSON)
             require(sha(freeze_raw) == FREEZE_SHA, 'Fixed19 freeze mismatch')
             freeze = peer.parse_json(freeze_raw)
@@ -128,6 +132,11 @@ def run(args, peer):
                 'adapter_sha256': sha(read(Path(__file__), peer.MAX_SOURCE)),
                 'historical_full_receipt_sha256': peer.RECEIPT_SHA256,
                 'accepted_inputs_reused': list(REUSED), 'recovery_targets': list(TARGETS)}
+            self.progress['compiler_options'] = {'flags': RECOVERY_LEAN_FLAGS,
+                'autoImplicit': 'original default', 'warnings': 'retained as diagnostics',
+                'historical_checker_binary_sha256': manifest['toolchain']['checker_binary_sha256'],
+                'historical_checker_hash_is_current_requirement': False,
+                'current_checker_identity': 'actual pinned-source build bound by runtime receipt'}
             for name, data in [('recovery-manifest.json', raw), ('regular-file-map.json', map_raw),
                                ('freeze.json', freeze_raw), ('restore_fixed19.py.txt', read(Path(__file__), peer.MAX_SOURCE)),
                                ('restore_imports.py.txt', read(args.packet / HELPER_PATH, peer.MAX_SOURCE)),
@@ -202,7 +211,7 @@ def run(args, peer):
                 self.current = record; self.progress['modules'][module] = record
                 receipt = args.output / 'receipts' / (module + '.json'); receipt.parent.mkdir(parents=True,exist_ok=True)
                 peer.checkpoint(receipt,record); self.persist()
-                self.invoke('compile:' + module, [lean,*peer.LEAN_FLAGS,'-o',str(obj.relative_to(cwd)),str(src.relative_to(cwd))],
+                self.invoke('compile:' + module, [lean,*RECOVERY_LEAN_FLAGS,'-o',str(obj.relative_to(cwd)),str(src.relative_to(cwd))],
                             args.output / 'logs' / (module + '.compile.log'), cwd)
                 object_bytes = read(obj,peer.MAX_OBJECT)
                 record.update(status='FRESH_OBJECT_PENDING_REPLAY',object_sha256=sha(object_bytes),object_bytes=len(object_bytes))
