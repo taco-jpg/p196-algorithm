@@ -1,3 +1,9 @@
+# Current state: exact generation4 source reviews passed; one cloud preflight activation
+
+Prepared source474dceb9 passed input/preparer review8b1740dd and composed-worker/workflow reviewd2e91865. The previous native process has exited with final332ab UNKNOWN preserved. ONE successor workflow is being activated. Source pins, publisher/input/API/stream controls, exact restoration and complete RUP validation against163a remain mandatory before any native search. Only then are reviewed Fifth360 and Outer49 three clauses appended; retained Fourth1240 is not duplicated. All original frontier data and resource/proof policies remain unchanged. GENERATION4_ACTIVATION.json records the exact source and reviews; no runtime result or P196 verdict is asserted.
+
+## Historical prepared-source checkpoint
+
 # Current state: generation4 source composition prepared; not activated
 
 Final generation3 is completed UNKNOWN. Exact final332ab checkpoint is retained. EPOCH4_PREPARATION.md and GENERATION4_SOURCE_VERIFICATION.json describe complete163a-base replay and the363-clause Fifth360/Outer49 append. Both component literal reviews passed; composed/preparer reviews and actual CI preflight remain pending. No replay/solve or resource-policy change. Old Fourth1240 stays in the prior base.
