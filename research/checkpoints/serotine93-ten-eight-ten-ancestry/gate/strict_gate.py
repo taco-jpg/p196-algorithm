@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.IncomingFourNineTenEight","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/IncomingFourNineTenEight.lean.txt","bytes":13305,"sha256":"8c23f0684d5ee9ed6b45a3339fe5b9d365e4f866654b49937e2fcc581ba3ca95","audit":{"path":"audits/IncomingFourNineTenEight.lean","bytes":1146,"sha256":"fa891e2cca3ac044dc6693839c29cb76f0c526067e485cf042551417eadbf90c"},"endpoints":["P196.Actual196NongrowthAdjacency.IncomingFourNineTenEight.next_four_nine_ten_eight_iff"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/GrowingNineNineZeroSeventeenControl.lean.txt","bytes":15080,"sha256":"405570e843f7aecbacc1a871a2c3ca80596494ab213248875da06085d62522ef","audit":{"path":"audits/GrowingNineNineZeroSeventeen.lean","bytes":9325,"sha256":"c4ec5c63f4ed15685306eaf8fecaaefc0b6a2b38f315a349e417e3d94f127a70"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl.exact_numeric_history","P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl.full_growing_predecessor_control"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -93,10 +93,10 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module complete incoming49108 inverse; no active-tree, canonical-ledger, or P196 verdict."}
+            "scope":"Archival one-module growing99017 predecessor control; no active-tree, canonical-ledger, or P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -182,9 +182,9 @@ def main():
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
         need(len(imported)==2,"Exactly two accepted imports required")
-        incoming="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
-        need(imported[incoming]["identity"][0]=="16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
-             "Frozen PrefixObstruction source changed")
+        incoming="P196.Actual196NongrowthAdjacency.LongerNineNineZeroSeventeenControl"
+        need(imported[incoming]["identity"][0]=="db13e088e59c98c2fa4c43a81214e65e26818ce1b1a7e8f7e4204dd15e1d8025",
+             "Frozen Longer99017 source changed")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
@@ -264,7 +264,7 @@ def main():
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
                 save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==1,"Incomplete gate scope")
+        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==2,"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:
