@@ -1,0 +1,124 @@
+import P196.CarrySpectrum.Templates
+
+/-! Finite canonical-digit guards from the actual carry 和 previous-digit state.
+No successor closure or actual196 orbit connection is asserted. -/
+
+namespace P196.CarrySpectrum
+open Agent120.Neutral LatticeBand
+set_option autoImplicit false
+namespace Template
+variable {r : Nat}
+
+theorem lastAfter_none (word : List Nat) :
+    Edge.lastAfter word none = word.getLast? := by
+  cases hrev : word.reverse with
+  | nil =>
+      have hw : word = [] := by
+        simpa using congrArg List.reverse hrev
+      subst word
+      rfl
+  | cons x xs =>
+      have hw : word = (x :: xs).reverse := by
+        simpa using congrArg List.reverse hrev
+      rw [hw, Edge.lastAfter_reverse, List.getLast?_reverse]
+
+def canonicalState (base : Nat) (word : List Nat) : Nat × Option Nat :=
+  ((norm base word 0).2, (norm base word 0).1.getLast?)
+
+def CanonicalGuard (base : Nat) (word : List Nat) : Prop :=
+  (norm base word 0).2 = 0 → (norm base word 0).1.getLast? ≠ some 0
+
+theorem canonicalState_reduce (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (e : Fin r → Nat) (he : ∀ i, 0 < e i) :
+    canonicalState base (realize t e) =
+      canonicalState base (realize t (ofAssignment (edgeChoice e))) := by
+  have h := congrArg (fun s : Edge.State => (s.1, s.2.1))
+    (edgeAction_reduce base 0 0 hb t ht e he (0, none, false) (by decide))
+  simpa only [canonicalState, Edge.U, Edge.run, lastAfter_none] using h
+
+theorem canonicalGuard_reduce (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (e : Fin r → Nat) (he : ∀ i, 0 < e i) :
+    CanonicalGuard base (realize t e) ↔
+      CanonicalGuard base (realize t (ofAssignment (edgeChoice e))) := by
+  have h := canonicalState_reduce base hb t ht e he
+  have hc := congrArg Prod.fst h
+  have hd := congrArg Prod.snd h
+  change (norm base (realize t e) 0).2 =
+    (norm base (realize t (ofAssignment (edgeChoice e))) 0).2 at hc
+  change (norm base (realize t e) 0).1.getLast? =
+    (norm base (realize t (ofAssignment (edgeChoice e))) 0).1.getLast? at hd
+  unfold CanonicalGuard
+  rw [hc, hd]
+
+theorem canonicalGuard_finite_test_iff (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t) :
+    (∀ e : Fin r → Nat, (∀ i, 0 < e i) → CanonicalGuard base (realize t e)) ↔
+      (∀ c : Fin r → Fin 3, CanonicalGuard base (realize t (ofAssignment c))) := by
+  constructor
+  · intro h c
+    exact h (ofAssignment c) (ofAssignment_positive c)
+  · intro h e he
+    exact (canonicalGuard_reduce base hb t ht e he).mpr (h (edgeChoice e))
+
+/-- Finite canonical guards plus finite histogram witnesses certify every value. -/
+theorem histogram_finite_value_safety_of_finite_guard (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (hguard : ∀ c : Fin r → Fin 3,
+      CanonicalGuard base (realize t (ofAssignment c)))
+    (hfinite : ∀ c : Fin r → Fin 2, ∃ a d : Nat, a ≠ d ∧
+      finishedHistogram base (realize t (ofAssignment c)) a = true ∧
+      finishedHistogram base (realize t (ofAssignment c)) d = true) :
+    ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      ¬ IsPal base (val base (realize t e)) :=
+  histogram_finite_value_safety base hb t ht
+    ((canonicalGuard_finite_test_iff base hb t ht).mpr hguard) hfinite
+
+/-- One finite test contains both its canonical guard 和 odd edge. -/
+theorem edge_finite_value_safety_of_finite_guard (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (hfinite : ∀ c : Fin r → Fin 3,
+      CanonicalGuard base (realize t (ofAssignment c)) ∧
+      ∃ a d : Nat, Edge.observed base a d (realize t (ofAssignment c)) = true) :
+    ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      ¬ IsPal base (val base (realize t e)) :=
+  edge_finite_value_safety base hb t ht
+    ((canonicalGuard_finite_test_iff base hb t ht).mpr (fun c => (hfinite c).1))
+    (fun c => (hfinite c).2)
+
+theorem histogram_finite_step_safety_of_finite_guard (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t) (N : (Fin r → Nat) → Nat)
+    (hword : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      realize t e = pairs (digits base (N e)))
+    (hguard : ∀ c : Fin r → Fin 3,
+      CanonicalGuard base (realize t (ofAssignment c)))
+    (hfinite : ∀ c : Fin r → Fin 2, ∃ a d : Nat, a ≠ d ∧
+      finishedHistogram base (realize t (ofAssignment c)) a = true ∧
+      finishedHistogram base (realize t (ofAssignment c)) d = true) :
+    ∀ e : Fin r → Nat, (∀ i, 0 < e i) → ¬ IsPal base (step base (N e)) :=
+  step_safety_of_realization base hb t N hword
+    (histogram_finite_value_safety_of_finite_guard base hb t ht hguard hfinite)
+
+theorem edge_finite_step_safety_of_finite_guard (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t) (N : (Fin r → Nat) → Nat)
+    (hword : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      realize t e = pairs (digits base (N e)))
+    (hfinite : ∀ c : Fin r → Fin 3,
+      CanonicalGuard base (realize t (ofAssignment c)) ∧
+      ∃ a d : Nat, Edge.observed base a d (realize t (ofAssignment c)) = true) :
+    ∀ e : Fin r → Nat, (∀ i, 0 < e i) → ¬ IsPal base (step base (N e)) :=
+  step_safety_of_realization base hb t N hword
+    (edge_finite_value_safety_of_finite_guard base hb t ht hfinite)
+
+end Template
+end P196.CarrySpectrum
+
+#print axioms P196.CarrySpectrum.Template.lastAfter_none
+#print axioms P196.CarrySpectrum.Template.canonicalState_reduce
+#print axioms P196.CarrySpectrum.Template.canonicalGuard_reduce
+#print axioms P196.CarrySpectrum.Template.canonicalGuard_finite_test_iff
+#print axioms P196.CarrySpectrum.Template.histogram_finite_value_safety_of_finite_guard
+#print axioms P196.CarrySpectrum.Template.edge_finite_value_safety_of_finite_guard
+#print axioms P196.CarrySpectrum.Template.histogram_finite_step_safety_of_finite_guard
+#print axioms P196.CarrySpectrum.Template.edge_finite_step_safety_of_finite_guard
