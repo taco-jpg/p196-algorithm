@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-477 registered groups; 6,433 distinct active Lean modules; 10,834 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+478 registered groups; 6,434 distinct active Lean modules; 10,837 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3895,6 +3895,20 @@ Necessary all-width restrictions on the original capsB predicate, with all240 in
 **Root modules:** [P196.W20ScalarT240.PenultGraph](<../lean/P196/W20ScalarT240/PenultGraph.lean>), [P196.W20ScalarT240.ThirdPhysical](<../lean/P196/W20ScalarT240/ThirdPhysical.lean>).
 
 **Result documentation:** [reports/W20ScalarT240InnerColumns.md](<../reports/W20ScalarT240InnerColumns.md>).
+
+## W20ScalarT240Mass
+
+**registered-result** — Exact mass balance of actual W20 T240 cap edges
+
+Thin physical adapter from the established PaperMultiBand normalization conservation theorem and GaugeLists full-window identity to the original complete W20 edgeB. Retains both actual normalized exits, exact carry masses, moving/stationary crops, all independent240 rows and the literal239-to0 edge. For t<240, dst.sum+massDebit(t)+9*edgeCarryMass(t,src)=2*src.sum+massCredit(t); its balanced modulo9 consequence holds at every accepted original cap row. No new generic ledger, independent residue choices, accepted cap, unsatisfiability result or P196 decision is asserted.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240Mass.json](<../lean/registry.d/W20ScalarT240Mass.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.Mass](<../lean/P196/W20ScalarT240/Mass.lean>).
+
+**Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
+
+**Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
 
 ## X07FiveReturn
 
