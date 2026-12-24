@@ -31,3 +31,5 @@ The separate workflow research-x07-accepted171-recovery.yml is manual-dispatch o
 The synthetic tests use explicitly nonproof fixture bytes and exercise missing/changed inherited entries, mismatched guarded objects, failed intake, changed reader, changed native binding, failed original phases, extra modules, missing traces, duplicate/traversal/symlink ZIP entries, mutation during packaging, and repeated export. Passing them does not establish any mathematical theorem.
 
 At this source checkpoint the execution host is offline. The18 new Python tests and real accepted171 export have not yet been run. No original171 recovery success is claimed until the hosted export receipt is actually observed.
+
+The checkpoint includes byte-identical copies of the reader and its three Python imports from e2c3884423521eec793361af8dcf2c53334d6edf. The workflow pins every copied source. These files were absent from the earlier proof-history tree; they are added solely for this read-only intake.
