@@ -105,8 +105,12 @@ theorem incoming10176_nine_fifth (q : Nat → Nat) (L : Nat)
     (by rw [← hs3, ← he4]; exact hadj)
   have hfifth : NineFifthCases q s L := by
     rcases hcases with ⟨hd,hx,hv⟩ | ⟨hd,hx,hv⟩
-    · exact Or.inl ⟨hd, by omega, hx, by rw [he4]; exact hv⟩
-    · exact Or.inr ⟨hd, by omega, hx, by rw [he4]; exact hv⟩
+    · change d = 0 at hd
+      exact Or.inl ⟨hd, by simpa only [hd, Nat.add_zero] using hs3,
+        hx, by rw [he4]; exact hv⟩
+    · change d = 1 at hd
+      exact Or.inr ⟨hd, by simpa only [hd] using hs3,
+        hx, by rw [he4]; exact hv⟩
   refine ⟨hfifth, ?_⟩
   intro heighteen
   rcases hfifth with hlow | hhigh

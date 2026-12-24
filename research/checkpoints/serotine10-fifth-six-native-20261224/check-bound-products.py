@@ -29,7 +29,12 @@ if not after:
     assert sha(ledger_raw)==frozen['original_ledger_sha256'] and len(ledger)==29
     for module in frozen['new_modules']:
         stem=module.replace('.','/')
-        assert not (root/('lean/.lake/build/lib/lean/'+stem+'.olean')).exists(),('new module already has object',module)
+        obj_path=root/('lean/.lake/build/lib/lean/'+stem+'.olean')
+        if module==frozen['partial_compile_reuse']['module']:
+            assert obj_path.exists(),('Original compiled-only product missing',module)
+            assert module not in ledger,('Compiled-only product must not be accepted',module)
+        else:
+            assert not obj_path.exists(),('Unbound new module already has object',module)
     assert set(ledger)==set(frozen['old_selected_modules'])
 extra_raw=(root/frozen['additional_old_receipt_path']).read_bytes()
 assert sha(extra_raw)==frozen['additional_old_receipt_sha256']
@@ -97,13 +102,32 @@ for module,row in records.items():
         assert ledger.get(module)==actual['canonical_replay_key'],(module,'original ledger')
     old[module]=actual
 assert len(old)==44 and len(frozen['old_selected_modules'])==29
+partial_spec=frozen['partial_compile_reuse']
+partial_raw=(root/partial_spec['manifest_path']).read_bytes()
+assert sha(partial_raw)==partial_spec['manifest_sha256']
+partial=json.loads(partial_raw)
+assert partial['status']=='COMPILED_ONLY_OFFICIAL_REPLAY_AND_FULL_TYPES_PENDING'
+assert partial['module']==partial_spec['module'] and len(partial['files'])==8
+assert partial['accepted_replay_key'] is None and not partial['ledger_modified']
+partial_expected={path:{'bytes':pin['bytes'],'sha256':pin['sha256']} for path,pin in partial['files'].items()}
+partial_observed={}
+for path in partial_expected:
+    target=root/path
+    if target.exists():
+        b=target.read_bytes();partial_observed[path]={'bytes':len(b),'sha256':sha(b)}
+    else:partial_observed[path]=None
 result={'status':'passed','stage':'after' if after else 'before',
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
-        'inherited_product_sets':old,'native_commands_by_checker':0,'ledger_modified_by_checker':False}
+        'inherited_product_sets':old,'native_commands_by_checker':0,'ledger_modified_by_checker':False,
+        'compiled_only_original_q17_products':partial_observed,
+        'compiled_only_original_q17_products_match':partial_observed==partial_expected}
+if not after:
+    assert partial_observed==partial_expected,'Original compiled-only eight products must match before native gate'
 if after:
     before=json.loads((out/'before.json').read_text())
     assert old==before['inherited_product_sets']
     (out/'after-original-inputs.json').write_text(json.dumps(result,indent=2)+'\n')
+    assert partial_observed==partial_expected==before['compiled_only_original_q17_products'],'Original compiled-only Q17 eight changed'
     report_bytes=(out/'verification.json').read_bytes();report=json.loads(report_bytes)
     assert report['status']=='passed' and not report['errors']
     assert len(ledger)==31 and set(ledger)==set(frozen['old_selected_modules']) | set(frozen['new_modules'])
@@ -126,6 +150,10 @@ if after:
         new[module]={'source_sha256':row['source_sha256'],'object_sha256':sha(obj),'trace_sha256':sha(trace),'canonical_replay_key':key}
     types=json.loads((out/'types-receipt.json').read_text())
     assert types['status']=='passed' and types['returncode']==0 and set(types['observed_axioms'])==set(frozen['new_endpoints'])
-    result.update(new_modules=new,report_sha256=sha(report_bytes),six_intended_types='passed',main_activation=False)
+    lake_log=(Path(os.environ['RUNNER_TEMP'])/'r17-full-lake-build.log').read_text()
+    import re
+    assert not re.search(r'\]\s+(?:Building|Built)\s+P196\.Actual196NongrowthAdjacency\.Incoming10176SeventeenFifth(?:\s|$)',lake_log),'Original Q17 source was recompiled'
+    result.update(new_modules=new,report_sha256=sha(report_bytes),six_intended_types='passed',main_activation=False,
+                  compiled_only_q17_originals_unchanged=True,q17_source_recompiled=False)
 (out/('after.json' if after else 'before.json')).write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps({k:v for k,v in result.items() if k!='inherited_product_sets'}))
