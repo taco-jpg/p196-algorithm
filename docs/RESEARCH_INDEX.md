@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-477 registered groups; 6,433 distinct active Lean modules; 10,834 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+482 registered groups; 6,439 distinct active Lean modules; 10,865 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -1178,6 +1178,18 @@ At every shared admissible initial decimal width at most fourteen, exactly eight
 
 **Root modules:** [P196.EightCarryWidthBound.Sharpness](<../lean/P196/EightCarryWidthBound/Sharpness.lean>).
 
+## EvenPeriodAffineReset
+
+**registered-result** — Shared positive-even-period affine scalar reset modulo eleven
+
+Unchanged established source by13b, issue481/8023934659. Any positive even period with zero slope at every even source and a shared cyclic affine recurrence forces equality of the residue sequence. No physical, cap-width or word-period hypothesis. Canonical intake for the W20 consumer, not a new independent proof.
+
+**Endpoint registry:** [lean/registry.d/EvenPeriodAffineReset.json](<../lean/registry.d/EvenPeriodAffineReset.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.EvenPeriodAffineReset.Core](<../lean/P196/EvenPeriodAffineReset/Core.lean>).
+
+**Result documentation:** [reports/EvenPeriodAffineReset.md](<../reports/EvenPeriodAffineReset.md>).
+
 ## EvenTargetPredecessorParity
 
 **registered-result** — Closed-form complete predecessor parity for every even target
@@ -1563,6 +1575,30 @@ Under original First228 and Width18, the existing38 seamTable charge cases const
 **Root modules:** [P196.N228Mod11Rows.Mod11Rows](<../lean/P196/N228Mod11Rows/Mod11Rows.lean>).
 
 **Result documentation:** [reports/N228Mod11Rows.md](<../reports/N228Mod11Rows.md>), [results/N228Mod11Rows.md](<../results/N228Mod11Rows.md>).
+
+## N228OddCellJoin
+
+**registered-result** — Established same-source decimal normalization and digit-sum join
+
+Exact unchanged source by d64b, issue476/8021513351. Its76 tuples are equivalent to the two original normalization relations and their shared digit-sum relation, retaining all eight coordinates and actual variable aliases. Imported for existing Paths and future joint44 consumer; not an additional original constraint or new proof.
+
+**Endpoint registry:** [lean/registry.d/N228OddCellJoin.json](<../lean/registry.d/N228OddCellJoin.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.N228OddCellJoin.Basic](<../lean/P196/N228OddCellJoin/Basic.lean>).
+
+**Result documentation:** [reports/N228OddCellJoin.md](<../reports/N228OddCellJoin.md>).
+
+## N228OddRowSupportPaths
+
+**registered-result** — Established generic complete layered-row path support
+
+Unchanged established generic path module by d64b, issue481/8022504958. Complete forward and backward path membership and shared-row support; no physical boundary or construction supplied.
+
+**Endpoint registry:** [lean/registry.d/N228OddRowSupportPaths.json](<../lean/registry.d/N228OddRowSupportPaths.json>). **Modules:** 1. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.N228OddRowSupport.Paths](<../lean/P196/N228OddRowSupport/Paths.lean>).
+
+**Result documentation:** [reports/N228OddRowSupportPaths.md](<../reports/N228OddRowSupportPaths.md>).
 
 ## N76AdjustableEntry
 
@@ -3843,6 +3879,30 @@ A symbolic phase4 producer reaches an a=5 full-fibre refund source through actua
 **Root modules:** [P196.V3SourceConnection.Ordinary](<../lean/P196/V3SourceConnection/Ordinary.lean>), [P196.V3SourceConnection.LeftPort](<../lean/P196/V3SourceConnection/LeftPort.lean>), [P196.V3SourceConnection.Stock](<../lean/P196/V3SourceConnection/Stock.lean>).
 
 **Result documentation:** [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>), [results/V3SourceConnection.md](<../results/V3SourceConnection.md>).
+
+## W20Charge
+
+**registered-result** — Full-row alternating charge for the original W20 T240 cap
+
+Thin actual-edge adapter reuses established modular normalization and word algebra. Both physical exits and complete moving/fixed crops are retained. Each of the original240 independent cap rows has a width-parity-sensitive charge modulo11, bound through the shared verified even-period affine reset to its preceding one or two actual edges, including238-to239-to0. All480 finite phase/parity values are checked. Root residues are9 for even width and6 for odd width; these are compatible necessary filters, not a cap witness or a contradiction. Existing mod9 law, generic-period reset and scalar-gauge transport are not reproved.
+
+**Endpoint registry:** [lean/registry.d/W20Charge.json](<../lean/registry.d/W20Charge.json>). **Modules:** 2. **Endpoint registrations:** 10.
+
+**Root modules:** [P196.W20ScalarT240.PhaseCharge](<../lean/P196/W20ScalarT240/PhaseCharge.lean>).
+
+**Result documentation:** [reports/W20Charge.md](<../reports/W20Charge.md>).
+
+## W20ChargeSupport
+
+**registered-result** — Ordered modulo-eleven coefficient support for original W20 rows
+
+The concrete signed coefficient transition is bound to each actual W20 row and the already-verified phase charge. Generic layered-path support is reused unchanged from d64b. Every supplied concrete row survives both boundary passes and every coefficient support projection. This certifies the standalone eleven-state mathematical filter only; it does not certify JavaScript implementation, joint44 application, a candidate, or nonexistence.
+
+**Endpoint registry:** [lean/registry.d/W20ChargeSupport.json](<../lean/registry.d/W20ChargeSupport.json>). **Modules:** 1. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.W20ScalarT240.ChargeSupport](<../lean/P196/W20ScalarT240/ChargeSupport.lean>).
+
+**Result documentation:** [reports/W20ChargeSupport.md](<../reports/W20ChargeSupport.md>).
 
 ## W20OuterTriple
 

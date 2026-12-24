@@ -1,6 +1,6 @@
 # Established same-source decimal normalization and digit-sum join
 
-Status: ESTABLISHED by the original publisher; byte-identical canonical dependency intake PENDING its compiler/replay gate.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source d108b8c56bb9208bbf81e08d9db88602b9182767. P196 remains unresolved.
 
 Exact unchanged source by d64b, issue476/8021513351. Its76 tuples are equivalent to the two original normalization relations and their shared digit-sum relation, retaining all eight coordinates and actual variable aliases. Imported for existing Paths and future joint44 consumer; not an additional original constraint or new proof.
 

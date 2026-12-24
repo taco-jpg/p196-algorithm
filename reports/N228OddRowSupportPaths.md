@@ -1,6 +1,6 @@
 # Established generic complete layered-row path support
 
-Status: ESTABLISHED by the original publisher; byte-identical canonical dependency intake PENDING its compiler/replay gate.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source d108b8c56bb9208bbf81e08d9db88602b9182767. P196 remains unresolved.
 
 Unchanged established generic path module by d64b, issue481/8022504958. Complete forward and backward path membership and shared-row support; no physical boundary or construction supplied.
 

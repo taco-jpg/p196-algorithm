@@ -1,6 +1,6 @@
 # Full-row alternating charge for the original W20 T240 cap
 
-Status: PRIOR RESULT LEAN-VERIFIED at0891ce89; unchanged physical charge theorem retained. Shared-reset consumer revision PENDING the canonical gate; P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source d108b8c56bb9208bbf81e08d9db88602b9182767. P196 remains unresolved.
 
 ## Original physical edge
 

@@ -1,6 +1,6 @@
 # Ordered modulo-eleven support for original W20 rows
 
-Status: PENDING canonical compilation and official replay. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source d108b8c56bb9208bbf81e08d9db88602b9182767. P196 remains unresolved.
 
 The concrete ordered transition carries prefix residue r to (r+q)%11 at even coefficient positions and (r+10*q)%11 at odd positions. Both start residue0 and the actual complete-row charge are retained. The supplied row follows one common sequence of prefix residues; the inherited forward/backward support therefore retains all of its coefficients.
 
