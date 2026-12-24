@@ -11,7 +11,7 @@ set_option Elab.async false
 set_option maxRecDepth 10000
 set_option maxHeartbeats 8000000
 
-private theorem depth_contradiction
+private theorem depth_next_interval
     (A L H : Nat → Nat → Nat)
     (bounds : ∀ i, i≤6 → ∀ d, A i d≤18 ∧ L i d≤1 ∧ H i d≤1)
     (low : ∀ i, i≤6 → ∀ d, 1≤d → d≤3 →
@@ -23,10 +23,10 @@ private theorem depth_contradiction
     (odd : ∀ i, i≤5 → i%2=1 → ∀ d, 1≤d → d≤4 →
       A (i+1) d=(A i d+L i d)%10+(A i d+H i (d-1))%10)
     (values : A 0 1=11 ∧ A 1 1=2 ∧ A 2 1=4 ∧ A 3 1=6 ∧
-      A 4 1=14 ∧ A 5 1=9 ∧ A 6 1=0 ∧ A 7 1=0)
+      A 4 1=14 ∧ A 5 1=9 ∧ A 6 1=0)
     (inlets : L 0 1=0 ∧ L 1 1=0 ∧ L 2 1=0 ∧ L 3 1=1 ∧
-      L 4 1=0 ∧ L 5 1=1 ∧ L 6 1=0) : False := by
-  rcases values with ⟨w0,w1,w2,w3,w4,w5,w6,w7⟩
+      L 4 1=0 ∧ L 5 1=1 ∧ L 6 1=0) : 7≤A 7 1 ∧ A 7 1≤9 := by
+  rcases values with ⟨w0,w1,w2,w3,w4,w5,w6⟩
   rcases inlets with ⟨b0,b1,b2,b3,b4,b5,b6⟩
   have hw0 : H 0 1=1 := by
     have h0 := high 0 (by omega) 1 (by omega) (by omega)
@@ -72,11 +72,6 @@ private theorem depth_contradiction
     have h1 := low 4 (by omega) 1 (by omega) (by omega)
     have h2 := bounds 4 (by omega) 2
     omega
-  have v6 : A 6 2=0 := by
-    have h0 := even 6 (by omega) (by omega) 1 (by omega) (by omega)
-    have h1 := low 6 (by omega) 1 (by omega) (by omega)
-    have h2 := bounds 6 (by omega) 2
-    omega
   have vk1 : A 1 2=1 ∧ L 1 2=0 := by
     have h0 := odd 1 (by omega) (by omega) 2 (by omega) (by omega)
     have h1 := low 1 (by omega) 1 (by omega) (by omega)
@@ -86,11 +81,6 @@ private theorem depth_contradiction
     have h0 := odd 3 (by omega) (by omega) 2 (by omega) (by omega)
     have h1 := low 3 (by omega) 1 (by omega) (by omega)
     have h2 := bounds 3 (by omega) 2
-    omega
-  have vk5 : A 5 2=9 ∧ L 5 2=1 := by
-    have h0 := odd 5 (by omega) (by omega) 2 (by omega) (by omega)
-    have h1 := low 5 (by omega) 1 (by omega) (by omega)
-    have h2 := bounds 5 (by omega) 2
     omega
   have hv0 : H 0 2=0 := by
     have h0 := high 0 (by omega) 2 (by omega) (by omega)
@@ -162,12 +152,21 @@ private theorem depth_contradiction
   have n4 : A 4 3=9 := by
     have h0 := odd 3 (by omega) (by omega) 3 (by omega) (by omega)
     omega
-  have h0 := even 4 (by omega) (by omega) 2 (by omega) (by omega)
-  have h1 := bounds 4 (by omega) 2
+  have v5 : 13≤A 5 2 ∧ A 5 2≤14 := by
+    have h0 := even 4 (by omega) (by omega) 2 (by omega) (by omega)
+    have h1 := bounds 4 (by omega) 2
+    omega
+  have v6 : 7≤A 6 2 ∧ A 6 2≤10 := by
+    have h0 := odd 5 (by omega) (by omega) 2 (by omega) (by omega)
+    have h1 := bounds 5 (by omega) 2
+    omega
+  have h0 := even 6 (by omega) (by omega) 1 (by omega) (by omega)
+  have h1 := low 6 (by omega) 1 (by omega) (by omega)
+  have h2 := bounds 6 (by omega) 2
   omega
 
-/-- An actual eight-row obstruction, including the third inward column. -/
-theorem no_even_eleven_two_four_six_fourteen_nine_zero_zero {M T : Nat}
+/-- The seven actual source rows force the next observed coefficient into7..9. -/
+theorem even_eleven_two_four_six_fourteen_nine_zero_next_bounds {M T : Nat}
     (E : Nat → MWEdge) (h : Fields.Laws E M T) (t c : Nat)
     (ht : t+7≤T) (hc : c+2<M) (heven : t%2=0)
     (ho : ∀ u, t≤u → u≤t+7 → origin u+5≤c)
@@ -178,15 +177,15 @@ theorem no_even_eleven_two_four_six_fourteen_nine_zero_zero {M T : Nat}
     (hz4 : Fields.column E (t+4) (c-1)=14)
     (hz5 : Fields.column E (t+5) (c-1)=9)
     (hz6 : Fields.column E (t+6) (c-1)=0)
-    (hz7 : Fields.column E (t+7) (c-1)=0)
     (hlow0 : Fields.inlet E t (c-1)=0)
     (hlow1 : Fields.inlet E (t+1) (c-1)=0)
     (hlow2 : Fields.inlet E (t+2) (c-1)=0)
     (hlow3 : Fields.inlet E (t+3) (c-1)=1)
     (hlow4 : Fields.inlet E (t+4) (c-1)=0)
     (hlow5 : Fields.inlet E (t+5) (c-1)=1)
-    (hlow6 : Fields.inlet E (t+6) (c-1)=0) : False := by
-  apply depth_contradiction
+    (hlow6 : Fields.inlet E (t+6) (c-1)=0) :
+    7≤Fields.column E (t+7) (c-1) ∧ Fields.column E (t+7) (c-1)≤9 := by
+  apply depth_next_interval
     (fun i d => Fields.column E (t+i) (c-d))
     (fun i d => Fields.inlet E (t+i) (c-d))
     (fun i d => Fields.high E (t+i) (c-d))
@@ -223,10 +222,60 @@ theorem no_even_eleven_two_four_six_fourteen_nine_zero_zero {M T : Nat}
       (by omega) (by omega) (by omega) (by omega)
     have hp : c-d+1=c-(d-1) := by omega
     simpa only [hg,Nat.sub_zero,hp,Nat.add_assoc] using hs
-  · exact ⟨hz0,hz1,hz2,hz3,hz4,hz5,hz6,hz7⟩
+  · exact ⟨hz0,hz1,hz2,hz3,hz4,hz5,hz6⟩
   · exact ⟨hlow0,hlow1,hlow2,hlow3,hlow4,hlow5,hlow6⟩
 
-/-- The same finite obstruction for a genuine First228 stream. -/
+/-- The previous zero-ending obstruction is a direct corollary of the interval. -/
+theorem no_even_eleven_two_four_six_fourteen_nine_zero_zero {M T : Nat}
+    (E : Nat → MWEdge) (h : Fields.Laws E M T) (t c : Nat)
+    (ht : t+7≤T) (hc : c+2<M) (heven : t%2=0)
+    (ho : ∀ u, t≤u → u≤t+7 → origin u+5≤c)
+    (hz0 : Fields.column E t (c-1)=11)
+    (hz1 : Fields.column E (t+1) (c-1)=2)
+    (hz2 : Fields.column E (t+2) (c-1)=4)
+    (hz3 : Fields.column E (t+3) (c-1)=6)
+    (hz4 : Fields.column E (t+4) (c-1)=14)
+    (hz5 : Fields.column E (t+5) (c-1)=9)
+    (hz6 : Fields.column E (t+6) (c-1)=0)
+    (hz7 : Fields.column E (t+7) (c-1)=0)
+    (hlow0 : Fields.inlet E t (c-1)=0)
+    (hlow1 : Fields.inlet E (t+1) (c-1)=0)
+    (hlow2 : Fields.inlet E (t+2) (c-1)=0)
+    (hlow3 : Fields.inlet E (t+3) (c-1)=1)
+    (hlow4 : Fields.inlet E (t+4) (c-1)=0)
+    (hlow5 : Fields.inlet E (t+5) (c-1)=1)
+    (hlow6 : Fields.inlet E (t+6) (c-1)=0) : False := by
+  have hnext := even_eleven_two_four_six_fourteen_nine_zero_next_bounds E h t c ht hc heven ho
+    hz0 hz1 hz2 hz3 hz4 hz5 hz6 hlow0 hlow1 hlow2 hlow3 hlow4 hlow5 hlow6
+  omega
+
+/-- The next-coefficient interval for a genuine First228 stream. -/
+theorem first228_even_eleven_two_four_six_fourteen_nine_zero_next_bounds
+    (Q : Nat → List Nat) (h : First228 Q) (t c : Nat)
+    (hc : c+2<(Q 0).length) (heven : t%2=0)
+    (ho : ∀ u, t≤u → u≤t+7 → origin u+5≤c)
+    (hz0 : SpatialFourRigidity.column Q t (c-1)=11)
+    (hz1 : SpatialFourRigidity.column Q (t+1) (c-1)=2)
+    (hz2 : SpatialFourRigidity.column Q (t+2) (c-1)=4)
+    (hz3 : SpatialFourRigidity.column Q (t+3) (c-1)=6)
+    (hz4 : SpatialFourRigidity.column Q (t+4) (c-1)=14)
+    (hz5 : SpatialFourRigidity.column Q (t+5) (c-1)=9)
+    (hz6 : SpatialFourRigidity.column Q (t+6) (c-1)=0)
+    (hlow0 : Fields.inlet (edge228 Q) t (c-1)=0)
+    (hlow1 : Fields.inlet (edge228 Q) (t+1) (c-1)=0)
+    (hlow2 : Fields.inlet (edge228 Q) (t+2) (c-1)=0)
+    (hlow3 : Fields.inlet (edge228 Q) (t+3) (c-1)=1)
+    (hlow4 : Fields.inlet (edge228 Q) (t+4) (c-1)=0)
+    (hlow5 : Fields.inlet (edge228 Q) (t+5) (c-1)=1)
+    (hlow6 : Fields.inlet (edge228 Q) (t+6) (c-1)=0) :
+    7≤SpatialFourRigidity.column Q (t+7) (c-1) ∧
+      SpatialFourRigidity.column Q (t+7) (c-1)≤9 := by
+  exact even_eleven_two_four_six_fourteen_nine_zero_next_bounds (edge228 Q)
+    (First228Fields.first228_column_laws Q h (t+7)) t c
+    (Nat.le_refl _) hc heven ho hz0 hz1 hz2 hz3 hz4 hz5 hz6
+    hlow0 hlow1 hlow2 hlow3 hlow4 hlow5 hlow6
+
+/-- The original zero-ending obstruction for a genuine First228 stream. -/
 theorem first228_no_even_eleven_two_four_six_fourteen_nine_zero_zero
     (Q : Nat → List Nat) (h : First228 Q) (t c : Nat)
     (hc : c+2<(Q 0).length) (heven : t%2=0)
@@ -251,6 +300,8 @@ theorem first228_no_even_eleven_two_four_six_fourteen_nine_zero_zero
     (Nat.le_refl _) hc heven ho hz0 hz1 hz2 hz3 hz4 hz5 hz6 hz7
     hlow0 hlow1 hlow2 hlow3 hlow4 hlow5 hlow6
 
+#print axioms even_eleven_two_four_six_fourteen_nine_zero_next_bounds
+#print axioms first228_even_eleven_two_four_six_fourteen_nine_zero_next_bounds
 #print axioms no_even_eleven_two_four_six_fourteen_nine_zero_zero
 #print axioms first228_no_even_eleven_two_four_six_fourteen_nine_zero_zero
 end UniformSixRelaxationProbe.EvenEightSharedDepth
