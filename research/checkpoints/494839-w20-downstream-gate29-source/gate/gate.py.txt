@@ -1,0 +1,349 @@
+"""Source-bound research gate. This script never writes a replay-ledger entry."""
+from __future__ import annotations
+
+import ast
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import sys
+
+
+def require(test, message):
+    if not test:
+        raise SystemExit(message)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha(path):
+    h = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text())
+
+
+def write_json(path, value):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+def git(*args, check=True):
+    return subprocess.run(["git", *args], capture_output=True, check=check)
+
+
+def git_file(ref, path):
+    result = git("show", ref + ":" + path, check=False)
+    return result.stdout if result.returncode == 0 else None
+
+
+def module_path(module):
+    return "lean/" + module.replace(".", "/") + ".lean"
+
+
+def module_name(path):
+    return path.removeprefix("lean/").removesuffix(".lean").replace("/", ".")
+
+
+def check_file(path, pin):
+    data = Path(path).read_bytes()
+    require(len(data) == pin["bytes"] and digest(data) == pin["sha256"], "File identity differs: " + str(path))
+    if pin.get("git_blob"):
+        actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+        require(actual == pin["git_blob"], "Git blob differs: " + str(path))
+
+
+def settings():
+    root = Path(os.environ["GATE_ROOT"])
+    raw = (root / "INPUTS.json").read_bytes()
+    expected = os.environ["INPUTS_SHA256"]
+    require(re.fullmatch(r"[0-9a-f]{64}", expected), "Fill the exact INPUTS_SHA256 before launching.")
+    require(digest(raw) == expected, "Reviewed gate-input bytes differ.")
+    cfg = json.loads(raw)
+    require(cfg["schema"] == "p196-w20-downstream-gate-v1" and cfg["ready"] is True,
+            "Excluded draft is not ready: bind the successful accepted21 artifact and final fresh main first.")
+    require(cfg["repository"] == os.environ["GITHUB_REPOSITORY"], "Repository differs.")
+    require(cfg["branch"] == os.environ["GITHUB_REF_NAME"], "Research branch differs.")
+    require(os.environ["GITHUB_WORKFLOW_REF"].split("@", 1)[0].endswith("/" + cfg["workflow"]), "Workflow identity differs.")
+    require(cfg["gate_root"] == root.as_posix(), "Gate source location differs.")
+    require(re.fullmatch(r"[0-9a-f]{40}", cfg["fresh_main_base"]), "Fresh-main pin is not a full commit.")
+    require(cfg["counts"] == {"accepted": {"modules": 21, "projects": 6, "endpoints": 78},
+                              "pending": {"modules": 8, "projects": 5, "endpoints": 18},
+                              "total": {"modules": 29, "projects": 11, "endpoints": 96}}, "Scope is not the reviewed 29/11/96 union.")
+    require(cfg["operating_limits"] == {"job_minutes": 120, "canonical_minutes": 100, "replay_budget_minutes": 80, "replay_batch_size": 1},
+            "Preserve the reviewed120/100/80-minute operating limits and replay batch1.")
+    projects = cfg["projects"]
+    require(set(cfg["accepted_projects"]).isdisjoint(cfg["pending_projects"]), "Project cohorts overlap.")
+    require(set(projects) == set(cfg["accepted_projects"]) | set(cfg["pending_projects"]), "Project cohort coverage differs.")
+    for label, names in (("accepted", cfg["accepted_projects"]), ("pending", cfg["pending_projects"])):
+        modules = [m for n in names for m in projects[n]["modules"]]
+        endpoints = [e for n in names for e in projects[n]["endpoints"]]
+        count = cfg["counts"][label]
+        require(len(names) == count["projects"] and len(modules) == len(set(modules)) == count["modules"], "Module cohort count differs.")
+        require(len(endpoints) == len(set(endpoints)) == count["endpoints"], "Endpoint cohort count differs.")
+    modules = [m for p in projects.values() for m in p["modules"]]
+    endpoints = [e for p in projects.values() for e in p["endpoints"]]
+    require(len(modules) == len(set(modules)) == 29 and len(endpoints) == len(set(endpoints)) == 96, "Union counts differ.")
+    require(set(cfg["source_files"]) == {module_path(m) for m in modules}, "Source coverage differs.")
+    require(set(cfg["registry_files"]) == {"lean/registry.d/" + n + ".json" for n in projects}, "Registry coverage differs.")
+    require(set(cfg["allowed_axioms"]) == {"Classical.choice", "Quot.sound", "propext"}, "Allowed-axiom policy differs.")
+    for name, pin in cfg["support_files"].items():
+        require(isinstance(pin, dict), "Fill all reviewed support-file identities.")
+        check_file(root / name, pin)
+    old = cfg["accepted21"]
+    require(old["source_commit"] == "2769d8645037f2d0a459ef804a2adb72b68ef66d" and old["run_id"] == 51570179554,
+            "Accepted21 source/run differs from the reserved recovery gate.")
+    require(re.fullmatch(r"[0-9a-f]{40}", old.get("receipt_commit") or ""), "Successful accepted21 receipt commit is missing.")
+    require(isinstance(old.get("files"), dict) and set(old["files"]) == {
+        "verification.json", "source_manifest.json", "cache-binding.json", "cohorts.json", "artifact.json", "artifact-source.json"},
+        "Bind all six actual accepted21 evidence files.")
+    require(isinstance(old.get("artifact_id"), int) and old["artifact_id"] > 0, "Accepted artifact ID is missing.")
+    require(re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}", old.get("artifact_digest") or ""), "Accepted artifact digest is missing.")
+    require(re.fullmatch(r"[0-9a-f]{64}", old.get("archive_sha256") or ""), "Accepted archive digest is missing.")
+    return cfg, root
+
+
+def accepted_modules(cfg):
+    return {m for n in cfg["accepted_projects"] for m in cfg["projects"][n]["modules"]}
+
+
+def helper(root):
+    return runpy.run_path(str(root / "gate/w20_accepted_cache.py.txt"))
+
+
+def baseline_guard(cfg):
+    base = cfg["fresh_main_base"]
+    require(git("merge-base", "--is-ancestor", base, "HEAD", check=False).returncode == 0, "Fresh main is not an ancestor.")
+    missing49 = [p for p in cfg["required_baseline_files"] if "OuterThird49" in p and git_file(base, p) is None]
+    require(not missing49, "Peer OuterThird49 is absent from fresh main: adding it would require +2 modules/+1 project/+2 endpoints (31/12/98), not 29/11/96. Missing: " + ", ".join(missing49))
+    for path in cfg["protected_main_paths"]:
+        before = git_file(base, path)
+        now = Path(path).read_bytes() if Path(path).is_file() else None
+        require(before == now, "Protected current-main input changed: " + path)
+    for path, pin in cfg["required_baseline_files"].items():
+        before = git_file(base, path)
+        require(before is not None and digest(before) == pin["sha256"], "Required peer dependency differs in fresh main: " + path)
+        check_file(path, pin)
+    for prefix, expected in (("lean/P196", set(cfg["source_files"])), ("lean/registry.d", set(cfg["registry_files"]))):
+        raw = git("diff", "--name-status", "--no-renames", base, "HEAD", "--", prefix).stdout.decode()
+        rows = [line.split("\t") for line in raw.splitlines()]
+        require(all(len(r) == 2 and r[0] == "A" for r in rows), "The gate must add files without altering existing " + prefix)
+        require({r[1] for r in rows} == expected, "Actual source/registry delta differs from the exact selected scope: " + prefix)
+        untracked = git("ls-files", "--others", "--exclude-standard", "--", prefix).stdout
+        require(not untracked.strip(), "Untracked source/registry files alter canonical selection.")
+    catalog = ast.parse(Path("tools/research_catalog.py").read_text())
+    outputs = next(ast.literal_eval(n.value) for n in catalog.body if isinstance(n, ast.Assign)
+                   and any(isinstance(t, ast.Name) and t.id == "OUTPUTS" for t in n.targets))
+    require(len(outputs) == 14 and {"docs/catalog/audits.json", "docs/catalog/endpoints.csv"} <= set(outputs),
+            "Use the reviewed current 14-output catalog.")
+
+
+def bootstrap():
+    cfg, _ = settings()
+    commits = {cfg["fresh_main_base"], cfg["accepted21"]["source_commit"], cfg["accepted21"]["receipt_commit"],
+               "4d4dd7f7a6b7310187c28fd19a79ecd81b584b27"}
+    for path in Path(".").rglob("source_manifest.json"):
+        value = read_json(path)
+        source = value.get("verified_source_commit") or value.get("source_commit")
+        if source is not None:
+            require(isinstance(source, str) and re.fullmatch(r"[0-9a-f]{40}", source), "Invalid pinned source commit: " + str(path))
+            commits.add(source)
+    for source in sorted(commits):
+        subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", source], check=True)
+    with Path(os.environ["GITHUB_ENV"]).open("a") as stream:
+        for key, value in {"FRESH_MAIN_BASE": cfg["fresh_main_base"], "DOWNSTREAM_REPORT": cfg["output_report"]}.items():
+            require("\n" not in value, "Invalid workflow environment value.")
+            print(key + "=" + value, file=stream)
+
+
+def source_guard():
+    cfg, root = settings()
+    baseline_guard(cfg)
+    for path, pin in {**cfg["source_files"], **cfg["registry_files"], **cfg["pending_reports"]}.items():
+        check_file(path, pin)
+        require(git_file("HEAD", path) == Path(path).read_bytes(), "Staged source input differs from committed HEAD: " + path)
+    for name, project in cfg["projects"].items():
+        require(read_json("lean/registry.d/" + name + ".json") == {name: project}, "Selected registry differs: " + name)
+    old = cfg["accepted21"]
+    preserved = {}
+    for name, pin in old["files"].items():
+        path = old["report"] + "/" + name
+        check_file(path, pin)
+        require(git_file(old["receipt_commit"], path) == Path(path).read_bytes(), "Accepted evidence differs from its receipt commit: " + path)
+        preserved[path] = pin["sha256"]
+    api = helper(root)
+    receipt, manifest, binding, record, artifact = api["evidence"]()
+    require(receipt["source_commit"] == old["source_commit"], "Accepted source identity differs.")
+    run = api["api"]("/repos/" + cfg["repository"] + "/actions/runs/" + str(old["run_id"]))
+    require(run["status"] == "completed" and run["conclusion"] == "success", "Accepted21 recovery run is not completely successful.")
+    require(run["head_sha"] == old["source_commit"] and run["run_attempt"] == old["run_attempt"]
+            and run["head_branch"] == api["BRANCH"] and run["event"] == "push"
+            and run["path"].split("@", 1)[0] == api["WORKFLOW"], "Accepted21 successful-run identity differs.")
+    require(Path("lean/lean-toolchain").read_text().strip() == receipt["toolchain"], "Accepted21 toolchain differs.")
+    require(sha("tools/verify.py") == receipt["verification_script_sha256"]
+            and sha("tools/lean_source.py") == receipt["verification_support_sha256"]["lean_source.py"],
+            "Accepted21 canonical verifier/support differs.")
+    for path in ("lean/lean-toolchain", "lean/lakefile.toml", "lean/lakefile.lean", "lean/lake-manifest.json"):
+        current = Path(path).read_bytes() if Path(path).is_file() else None
+        require(git_file(old["source_commit"], path) == current, "Accepted21 build configuration differs: " + path)
+    for key in ("source_commit", "run_id", "run_attempt", "artifact_id", "artifact_name", "artifact_digest", "archive_sha256"):
+        require(record[key] == old[key], "Accepted artifact identity differs: " + key)
+    for name in cfg["accepted_projects"]:
+        require(binding["projects"][name] == cfg["projects"][name], "Accepted selected registry differs: " + name)
+    for path, pin in manifest["source_files"].items():
+        require(cfg["source_files"][path]["sha256"] == pin["sha256"] and cfg["source_files"][path]["bytes"] == pin["bytes"],
+                "Accepted selected source differs: " + path)
+    for cohort in binding.get("cohorts", []):
+        for kind in ("receipt", "manifest"):
+            require(sha(cohort[kind]) == cohort[kind + "_sha256"], "Original cohort evidence differs.")
+            preserved[cohort[kind]] = cohort[kind + "_sha256"]
+    for path, value in binding.get("exports_sha256", {}).items():
+        require(sha(path) == value, "Original direct Lean export differs: " + path)
+        preserved[path] = value
+    for peer in cfg["peer_receipts"]:
+        check_file(peer["path"], peer)
+        evidence = read_json(peer["path"])
+        require(evidence["status"] == "passed" and not evidence["errors"], "Peer receipt is not accepted.")
+        require(evidence["source_commit"] == peer["source_commit"] and set(evidence["requested_build_modules"]) == set(peer["modules"]), "Peer receipt scope differs.")
+        require(set(evidence["endpoint_audits"][peer["project"]]["requested"]) == set(peer["endpoints"]), "Peer endpoints differ.")
+        for module in peer["modules"]:
+            require(evidence["source_modules_sha256"][module] == sha(module_path(module)), "Peer accepted source differs: " + module)
+        preserved[peer["path"]] = peer["sha256"]
+    spec = importlib.util.spec_from_file_location("gate_lean_source", "tools/lean_source.py")
+    syntax = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(syntax)
+    closure, todo = {}, sorted(accepted_modules(cfg))
+    while todo:
+        module = todo.pop()
+        if module in closure:
+            continue
+        path = module_path(module)
+        current = Path(path).read_bytes()
+        require(git_file(old["source_commit"], path) == current, "Accepted21 import dependency changed: " + path)
+        closure[module] = digest(current)
+        for dependency in syntax.imports(current.decode()):
+            dep_path = module_path(dependency)
+            if Path(dep_path).is_file():
+                todo.append(dependency)
+            else:
+                require(not dependency.startswith("P196."), "Missing local import: " + dependency)
+    bound = {"schema": 1, "status": "source-bindings-checked-before-build", "source_commit": os.environ["GITHUB_SHA"],
+             "main_base": cfg["fresh_main_base"], "modules": sorted(module_name(p) for p in cfg["source_files"]),
+             "projects": cfg["projects"], "source_files": cfg["source_files"], "accepted21_import_closure": closure,
+             "accepted21_module_keys": receipt["phases"]["kernel_replay"]["accepted_module_keys"],
+             "accepted21_provenance": old, "preserved_files_sha256": preserved,
+             "normal_main_workflow_unchanged": True, "unrelated_global_registry_equality_required": False}
+    write_json(Path(os.environ["RUNNER_TEMP"], "w20-downstream-input-binding.json"), bound)
+    print("Source gate: exact29 additions/11 registries/96 endpoints; accepted21 closure and both peer dependencies match.")
+
+
+def cache_guard():
+    cfg, root = settings()
+    bound = read_json(Path(os.environ["RUNNER_TEMP"], "w20-downstream-input-binding.json"))
+    api = helper(root)
+    receipt, _, _, _, _ = api["evidence"]()
+    ledger_path = Path("lean/.lake/kernel-replay-ok.json")
+    require(ledger_path.is_file(), "Accepted21 actual saved replay ledger is unavailable; no Lean gate started.")
+    ledger = read_json(ledger_path)
+    keys = bound["accepted21_module_keys"]
+    missing = [m for m, key in keys.items() if ledger.get(m) != key or api["object_key"](m, receipt["toolchain"]) != key]
+    require(not missing, "Accepted21 object/trace/actual-ledger reuse is unavailable; stop before recompilation: " + ", ".join(missing))
+    bound["accepted21_cache"] = {"status": "all-21-exact-objects-traces-and-actual-ledger-matched",
+                                 "module_keys": keys, "actual_ledger_sha256": sha(ledger_path), "ledger_modified_by_guard": False}
+    write_json(Path(os.environ["RUNNER_TEMP"], "w20-downstream-input-binding.json"), bound)
+    print("All21 accepted module keys are physically present in the actual saved ledger; canonical verification follows.")
+
+
+def report():
+    cfg, root = settings()
+    baseline_guard(cfg)
+    bound = read_json(Path(os.environ["RUNNER_TEMP"], "w20-downstream-input-binding.json"))
+    raw = Path(os.environ["RUNNER_TEMP"], "w20-downstream-verification.json")
+    receipt = read_json(raw)
+    require(receipt["status"] == "passed" and receipt["mode"] == "changed" and not receipt["errors"], "Canonical verification did not pass.")
+    require(receipt["source_commit"] == os.environ["GITHUB_SHA"] and receipt["base"] == cfg["fresh_main_base"], "Canonical source/base differs.")
+    require(set(receipt["requested_build_modules"]) == set(bound["modules"]) and set(receipt["requested_audit_projects"]) == set(cfg["projects"]), "Canonical selection differs.")
+    require(set(receipt["allowed_axioms"]) == set(cfg["allowed_axioms"]), "Canonical axiom policy differs.")
+    require(receipt["verification_script_sha256"] == sha("tools/verify.py") and receipt["verification_support_sha256"]["lean_source.py"] == sha("tools/lean_source.py"), "Canonical tool identity differs.")
+    for phase in ("rules", "build", "kernel_replay", "axioms"):
+        require(receipt["phases"][phase]["status"] == "passed" and not receipt["phases"][phase].get("errors", []), "Canonical phase did not pass: " + phase)
+    build, replay, axioms = (receipt["phases"][p] for p in ("build", "kernel_replay", "axioms"))
+    require(build["selected_module_count"] == 29 and build["returncode"] == 0, "Canonical build coverage differs.")
+    require(replay["module_count"] == 29 and replay["incomplete_count"] == 0 and replay["accepted_unchanged_count"] + replay["requested_replay_count"] == 29, "Canonical replay coverage differs.")
+    require(replay["accepted_unchanged_count"] >= 21, "The accepted21 cohort was unexpectedly replayed.")
+    require(set(replay["accepted_module_keys"]) == set(bound["modules"]), "Canonical accepted-key coverage differs.")
+    require(axioms["endpoint_entries_checked"] == 96 and set(receipt["endpoint_audits"]) == set(cfg["projects"]), "Canonical endpoint coverage differs.")
+    api = helper(root)
+    ledger = read_json("lean/.lake/kernel-replay-ok.json")
+    for module, key in replay["accepted_module_keys"].items():
+        require(ledger.get(module) == key == api["object_key"](module, receipt["toolchain"]), "Actual post-gate object/trace/ledger identity differs: " + module)
+    for module, key in bound["accepted21_module_keys"].items():
+        require(replay["accepted_module_keys"][module] == key, "Accepted21 object changed during the new gate: " + module)
+    for path, pin in cfg["source_files"].items():
+        check_file(path, pin)
+        require(receipt["source_modules_sha256"][module_name(path)] == pin["sha256"], "Receipt source differs: " + path)
+    for name, project in cfg["projects"].items():
+        check_file("lean/registry.d/" + name + ".json", cfg["registry_files"]["lean/registry.d/" + name + ".json"])
+        audit = receipt["endpoint_audits"][name]
+        require(set(audit["requested"]) == set(audit["observed_axioms"]) == set(project["endpoints"]), "Endpoint correspondence differs: " + name)
+        require(all(set(xs) <= set(cfg["allowed_axioms"]) for xs in audit["observed_axioms"].values()), "Unexpected axiom: " + name)
+    tree = {"modules": receipt["source_modules_sha256"], "registry": receipt["registry_sha256"], "toolchain": receipt["toolchain"]}
+    require(digest(json.dumps(tree, sort_keys=True).encode()) == receipt["source_tree_sha256"], "Canonical current-tree fingerprint is inconsistent.")
+    for path, value in bound["preserved_files_sha256"].items():
+        require(sha(path) == value, "Accepted prior receipt/export changed: " + path)
+    out = Path(cfg["output_report"])
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "verification.json").write_bytes(raw.read_bytes())
+    write_json(out / "source_manifest.json", {"source_commit": receipt["source_commit"], "base_commit": receipt["base"], "source_files": cfg["source_files"]})
+    write_json(out / "cache-binding.json", bound)
+    write_json(out / "cohorts.json", {"accepted21": cfg["accepted21"], "accepted_projects": cfg["accepted_projects"], "new_projects": cfg["pending_projects"], "counts": cfg["counts"]})
+    start, end = "<!-- w20-downstream-integration:start -->", "<!-- w20-downstream-integration:end -->"
+    for name in cfg["projects"]:
+        path = Path("reports", name + ".md")
+        text = path.read_text()
+        require(len(re.findall(r"^Status:", text, flags=re.M)) == 1, "Preserve exactly one report Status line: " + name)
+        if name in cfg["pending_projects"]:
+            text = re.sub(r"^Status:.*$", "Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.", text, count=1, flags=re.M)
+        if start in text:
+            require(end in text, "Incomplete prior integration report block.")
+            before, rest = text.split(start, 1)
+            _, after = rest.split(end, 1)
+            text = before.rstrip() + "\n" + after.lstrip("\n")
+        block = (start + "\n\n## Canonical downstream integration\n\nVerification: source `" + receipt["source_commit"]
+                 + "` against main `" + receipt["base"] + "` passed the unchanged canonical gate for 29 selected modules, 11 groups and 96 endpoints. "
+                 + str(replay["accepted_unchanged_count"]) + " modules reused exact actual saved keys; " + str(replay["requested_replay_count"])
+                 + " received fresh official replay. All21 earlier accepted keys remained identical. The registered statements retain every hypothesis, including the conditional Terminal53 phase53 premise. No cap witness or P196 resolution is asserted.\n\n"
+                 + "[Canonical receipt](research/W20DownstreamIntegration/verification.json) · [Source manifest](research/W20DownstreamIntegration/source_manifest.json) · [Actual cache binding](research/W20DownstreamIntegration/cache-binding.json)\n\n" + end + "\n")
+        path.write_text(text.rstrip() + "\n\n" + block)
+    print("Canonical acceptance recorded:29 modules/11 projects/96 endpoints; accepted21 identities preserved.")
+
+
+def artifact_record():
+    cfg, _ = settings()
+    out = Path(cfg["output_report"])
+    source = read_json(out / "artifact-source.json")
+    require(os.environ["ACCEPTED_ARTIFACT_ID"].isdigit(), "Immutable artifact upload did not return an ID.")
+    record = {"schema": 1, "repository": cfg["repository"], "workflow": cfg["workflow"],
+              "run_id": int(os.environ["GITHUB_RUN_ID"]), "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "source_commit": os.environ["GITHUB_SHA"], "artifact_name": source["artifact_name"],
+              "artifact_id": int(os.environ["ACCEPTED_ARTIFACT_ID"]), "artifact_url": os.environ["ACCEPTED_ARTIFACT_URL"],
+              "artifact_digest": os.environ["ACCEPTED_ARTIFACT_DIGEST"], "archive_sha256": source["archive_sha256"]}
+    write_json(out / "artifact.json", record)
+
+
+if __name__ == "__main__":
+    commands = {"bootstrap": bootstrap, "sources": source_guard, "cache": cache_guard, "report": report, "artifact-record": artifact_record}
+    require(len(sys.argv) == 2 and sys.argv[1] in commands, "usage: gate.py.txt bootstrap|sources|cache|report|artifact-record")
+    commands[sys.argv[1]]()
