@@ -1,6 +1,6 @@
 # Original cap outer-third9 exclusion
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 Finite source1c163053/run51563529008 already passed onefresh officialreplay and oneaudit(propext,Quot.sound),errors[]. Its exact source/key is reused. Actualcaps consumer5b28f663 is now under this combinedgate, with only the prior localidentifier partial renamedprefix_edge.
 

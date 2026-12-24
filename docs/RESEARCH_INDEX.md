@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-537 registered groups; 6,769 distinct active Lean modules; 11,983 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+538 registered groups; 6,771 distinct active Lean modules; 11,985 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4561,6 +4561,18 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240OuterThird51
+
+**registered-result** — Original cap outer-third-nine exclusion from five physical edges
+
+OriginalcapsB width>=3 excludes outercoefficient2=9 atactual51/131/211; originalpartialedges, actualsuffixcarries andheadconstraints retained.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240OuterThird51.json](<../lean/registry.d/W20ScalarT240OuterThird51.json>). **Modules:** 2. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.OuterThird51](<../lean/P196/W20ScalarT240/OuterThird51.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterThird51.md](<../reports/W20ScalarT240OuterThird51.md>).
 
 ## W20ScalarT240PairedDomains
 
