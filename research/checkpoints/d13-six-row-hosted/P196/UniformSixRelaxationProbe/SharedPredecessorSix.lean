@@ -35,6 +35,11 @@ def Supported (a0 a1 a2 a3 a4 a5 l0 l1 l2 l3 l4 h0 h1 h2 h3 h4 : Nat) : Prop :=
     (10≤v1 → v1≤14 → v2=2*(v1-10) → 2*(v1-10)+1≤v3) ∧
     (4≤v1 → v1≤8 → v2=2*v1+2 → v3≤2*v1+1)
 
+/-- Specialize the core DecidablePred instance to the bounded proposition. -/
+private instance boundedExistsDecidable (n : Nat) (p : Nat → Prop) [DecidablePred p] :
+    Decidable (∃ i : Nat, i<n ∧ p i) :=
+  Nat.decidableExistsLT (p := p) n
+
 instance supportedDecidable
     (a0 a1 a2 a3 a4 a5 l0 l1 l2 l3 l4 h0 h1 h2 h3 h4 : Nat) :
     Decidable (Supported a0 a1 a2 a3 a4 a5 l0 l1 l2 l3 l4 h0 h1 h2 h3 h4) := by
@@ -130,7 +135,7 @@ theorem fields_supported {M T : Nat}
     have hz := OddExtremalTurn.odd_minimal_high_forces_rise E h
       (t+1) (c-1) (Fields.column E (t+1) (c-2))
       (by omega) (by omega) hodd hmargin hlo hhi
-      (by simpa only [hsub])
+      (by simp only [hsub])
       (by simpa only [hsub,show t+1+1=t+2 by omega] using he)
     simpa only [hsub,show t+1+2=t+3 by omega] using hz
   have fall :
@@ -142,7 +147,7 @@ theorem fields_supported {M T : Nat}
     have hz := OddExtremalTurn.odd_maximal_low_forces_fall E h
       (t+1) (c-1) (Fields.column E (t+1) (c-2))
       (by omega) (by omega) hodd hmargin hlo hhi
-      (by simpa only [hsub])
+      (by simp only [hsub])
       (by simpa only [hsub,show t+1+1=t+2 by omega] using he)
     simpa only [hsub,show t+1+2=t+3 by omega] using hz
   exact ⟨Fields.column E t (c-2),(bounds 0 (by decide)).1,Fields.inlet E t (c-2),(bounds 0 (by decide)).2,

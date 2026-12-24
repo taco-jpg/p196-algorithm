@@ -1,3 +1,11 @@
+# Revision02: observed Lean errors repaired
+
+Current generic source 是 85aac1f0d514dca1bb4670db49316bd5297b8ec5888abe3917dffbc53ac9fd2e. The earlier hosted run51616194803 completed with strict exit1: the bounded-natural Decidable instance was not synthesized 和 两 unnecessary simpa steps were rejected. Source02 adds a private adapter to the existing core Nat.decidableExistsLT API 和 replaces those 两 proof steps with simp. The Supported predicate, public statements, imports 和 physical assumptions remain unchanged. The literal e2266467 source has not yet started a hosted target action.
+
+All raw failed receipts remain at commitb2bf82e2dd3fd3ae6bf2a9874a8ff7f9e4176e2e; the failure intake 和 exact repair/review are retained alongside 这 package. No failed axiom print is accepted. The source-bound132-pair recovery actually passed; no accepted dependency proof was rebuilt or replayed. The current gate changes only current source/hash bindings 和 the recorded parent. Both earlier native outcomes remain UNKNOWN_UNCOLLECTED_OFFLINE. Source02 still requires its own strict build, same-object official replay 和 endpoint audits.
+
+## Historical first-attempt preparation
+
 # Six-row physical support: isolated hosted verification
 
 这 package verifies 两 unchanged new Lean sources in order: SharedPredecessorSix (0574f544...) 和 EvenSixRowHiddenTurn (e2266467...). 两 native attempts,91667 and65688, lost their executor connection before a numeric completion was collected. Those outcomes remain UNKNOWN_UNCOLLECTED_OFFLINE. 这 hosted attempt will produce its own original receipts; it does not relabel either native attempt.
