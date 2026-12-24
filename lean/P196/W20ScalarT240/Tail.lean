@@ -282,5 +282,25 @@ theorem rawWindow_getD (width t i : Nat) (src : List Nat) (hi : i < width) :
 #print axioms caps_scalar_tail
 #print axioms caps_odd_tail_carry
 
+/-- Public reuse of the already verified normalization length fact. -/
+theorem norm_length_eq (A : List Nat) (c : Nat) :
+    (norm A c).1.length = A.length :=
+  norm_length A c
+
+/-- Public reuse of the already verified actual W20 lower-port bound. -/
+theorem leftLow_le_one (t j : Nat) : leftLow t j ≤ 1 :=
+  leftLow_le t j
+
+/-- Public reuse of the existing full six-phase scalar arithmetic tuple. -/
+theorem scalar_facts_all (t : Nat) :
+    scalar t ≤ 18 ∧ scalarCarry t ≤ 1 ∧
+    (scalar t + scalarCarry t)/10 = scalarCarry t ∧
+    scalar ((t+1)%240) = 2*scalarDigit t :=
+  scalar_facts t
+
+#print axioms norm_length_eq
+#print axioms leftLow_le_one
+#print axioms scalar_facts_all
+
 end W20ScalarT240
 

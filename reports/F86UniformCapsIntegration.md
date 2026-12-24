@@ -11,3 +11,9 @@ The downloaded report was bound back to every source-module hash, the complete r
 Evidence: [official run51526960524](https://github.com/taco-jpg/p196-algorithm/actions/runs/51526960524), [machine-readable report](research/F86UniformCaps/verification.json), [exact source receipt](research/F86UniformCaps/publication_verification.json), and [verification log](research/F86UniformCaps/verification.log).
 
 Concurrent main additions through `8acd235335dcbef1475cc3ecaa8909ad76d57525` are preserved. Generated catalog conflicts are resolved by regeneration from the merged sources. The source integration receives its own changed-only gate before publication to main; the earlier report certifies its stated exact source snapshot only.
+
+## Source-bound merged verification
+
+The exact merged commit `773b6e9e327fcf86155f8f87c8ec9a8829acc047` passed official changed-only run [51532278112](https://github.com/taco-jpg/p196-algorithm/actions/runs/51532278112) against `176aec86de8fc458671e44bfc73cbb11d6b70888`. It covered 276 selected modules: 271 fresh official kernel replays and 5 accepted unchanged keys, with 974 registered endpoint entries audited. All 6,523 source hashes matched the downloaded report, whose SHA256 is `cd85f31f7a65e4586d825e08479b3ca47f3b60232fdb0aab173d6c1f8b9a4842`. The [report](research/F86UniformCaps/merged773/verification.json), [source binding](research/F86UniformCaps/merged773/source_binding.json), and [log](research/F86UniformCaps/merged773/verification.log) retain the exact scope.
+
+This subsequent integration preserves concurrent main through `1102350db5ca16b0b680ef6a19a97270f796dd0c`. Its official incremental gate uses the previously verified `773b6e9e327fcf86155f8f87c8ec9a8829acc047` as the base and first attempts to restore that run's authentic cache. Verification tooling, toolchain, replay policy, and allowed axioms are unchanged. It does not assert the existence of an accepted cap pair or resolve P196.
