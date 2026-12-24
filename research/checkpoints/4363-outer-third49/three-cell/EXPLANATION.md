@@ -1,4 +1,6 @@
 # Three-cell phase49 obstruction
+
+> **Canonical correspondence.** This explanation accompanies the [finite certificate](../../../../lean/P196/W20ScalarT240/OuterThird49Finite.lean) and [actual-cap theorem](../../../../lean/P196/W20ScalarT240/OuterThird49.lean). The [accepted verification receipt](../../../../reports/research/W20ScalarT240OuterThird49/verification.json) supplies their proof-status evidence; the computational counts and separate downstream composition retain the scope stated below.
 Status: LEAN-VERIFIED three-cell statement. Exact source aaab426de4f383290b624764ef166af89de76c98 passed gate51571293540/job159390388944: two fresh official kernel replays 和 two endpoint audits. The original accepted receipt is retained at reports/research/W20ScalarT240OuterThird49/verification.json. This paper explanation is supplemental; acceptance comes from the exact Lean declarations 和 replay.
 
 For an original cap of width>=3, fix b in{0,80,160} 和 assume the actual
