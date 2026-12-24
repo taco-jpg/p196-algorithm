@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, traceback
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 MANIFEST=HERE/'manifest.json'
-EXPECTED_MANIFEST='eba67a319a8af6d76d3110def09a382a89c0c3c87688e954a0efa13e4f245075'
+EXPECTED_MANIFEST='1b93aff18e4d91a691943d1e12249042c867aa53f31c3df726900062a1c72688'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def git(*args):
     return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()
@@ -20,6 +20,9 @@ try:
     assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
     assert git('rev-parse','HEAD^')==m['expected_branch_parent']
     assert git('merge-base',m['base_commit'],'HEAD')==m['base_commit']
+    for path,row in m['retained_failed_attempt_evidence'].items():
+        assert sha(ROOT/path)==row['sha256'],path
+        assert git('hash-object',path)==row['git_blob'],path
     for row in m['modules'].values():
         assert sha(ROOT/row['path'])==row['sha256'],row['path']
         assert git('hash-object',row['path'])==row['git_blob'],row['path']

@@ -139,7 +139,8 @@ theorem literal_70_71_pair (P R T : List Nat) (x y : Nat)
     intro hz
     have hg := h71.2.1
     change (if exitCarry (a::b::A).reverse 0=0 then false else true)=true at hg
-    simp [hz] at hg
+    rw [hz] at hg
+    simp at hg
   have hg : exitCarry (a::b::A).reverse 0=1 := by omega
   rw [high_cons,high_cons] at hg
   have hp := prefix_two closing71 a b x y A T rfl h71
