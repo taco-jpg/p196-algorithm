@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,872 research/guide documents and 789 plain-text records; 2,428 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,873 research/guide documents and 790 plain-text records; 2,430 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,872 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,428 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,430 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **2,428 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 99 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 2 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 321 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 322 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 17 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 781 |
-| **[Total](#source-queue)** | **2,428** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 782 |
+| **[Total](#source-queue)** | **2,430** |
 
 ## Status meanings
 
@@ -1479,7 +1479,7 @@ Each of the **2,428 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 321.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 322.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1804,6 +1804,7 @@ Each of the **2,428 source records** appears in exactly one section below. These
 | [calculation/renewal_synthesis_20261221/resume_x07/README.md](<../calculation/renewal_synthesis_20261221/resume_x07/README.md>) | Scope/open passages at source lines 46, 98. | No candidate located |
 | [calculation/renewal_synthesis_20261221/resume_x07/bulk/README.md](<../calculation/renewal_synthesis_20261221/resume_x07/bulk/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [reports/audit_2026-10-28/AUDIT_Nseries.md](<../reports/audit_2026-10-28/AUDIT_Nseries.md>) | Scope/open passages at source lines 7, 43, 98, 99, 100, 101; 1 more in source record. | No candidate located |
+| [reports/research/Actual196Native22TraceData/README.md](<../reports/research/Actual196Native22TraceData/README.md>) | Scope/open passages at source lines 9. Failure/correction mentions at source lines 5. | No candidate located |
 
 [Back to queue overview](#queue-overview)
 
@@ -1858,7 +1859,7 @@ Each of the **2,428 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 781.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 782.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2563,6 +2564,7 @@ Each of the **2,428 source records** appears in exactly one section below. These
 | [calculation/renewal_synthesis_20261221/resume_certificate/profile_edge_validation.txt](<../calculation/renewal_synthesis_20261221/resume_certificate/profile_edge_validation.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [calculation/robust_exterior/logs.txt](<../calculation/robust_exterior/logs.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [reports/research/Actual196AnchorNormalForm/source_history/NativeAnchorNormalForm_before_four_case.lean.txt](<../reports/research/Actual196AnchorNormalForm/source_history/NativeAnchorNormalForm_before_four_case.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Scope/open passages at source lines 6. | [Actual196AnchorNormalForm](RESEARCH_INDEX.md#actual196anchornormalform) |
+| [reports/research/Actual196Native22TraceData/failed_0001/TraceData.lean.txt](<../reports/research/Actual196Native22TraceData/failed_0001/TraceData.lean.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [reports/research/Actual196NativeSuffixCore/source_history/README_before_packaging_repair.md.txt](<../reports/research/Actual196NativeSuffixCore/source_history/README_before_packaging_repair.md.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Failure/correction mentions at source lines 7. | [Actual196NativeSuffixCore](RESEARCH_INDEX.md#actual196nativesuffixcore) |
 | [reports/research/Actual196NativeSuffixCore/source_history/publication_manifest.json.before.txt](<../reports/research/Actual196NativeSuffixCore/source_history/publication_manifest.json.before.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [Actual196NativeSuffixCore](RESEARCH_INDEX.md#actual196nativesuffixcore), [Core](RESEARCH_INDEX.md#core) |
 | [reports/research/Actual196NativeSuffixCore/source_history/source_manifest.json.before.txt](<../reports/research/Actual196NativeSuffixCore/source_history/source_manifest.json.before.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [Actual196NativeSuffixCore](RESEARCH_INDEX.md#actual196nativesuffixcore), [Core](RESEARCH_INDEX.md#core) |

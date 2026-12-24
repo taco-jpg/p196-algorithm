@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-562 registered groups; 6,862 distinct active Lean modules; 12,248 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+563 registered groups; 6,885 distinct active Lean modules; 12,249 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -63,6 +63,16 @@ For the original full folded-coefficient DFA, acceptance of the canonical 196 se
 **Endpoint registry:** [lean/registry.d/Actual196FoldedDFAMinimumStates.json](<../lean/registry.d/Actual196FoldedDFAMinimumStates.json>). **Modules:** 15. **Endpoint registrations:** 48.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.GenericMinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Negative](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean>).
+
+## Actual196Native22TraceData
+
+**registered-result** — Exact saved native22 LRAT typed data
+
+Compile and kernel-replay the unchanged saved native22 LRAT literal declarations after a physical source split. This certifies typed data only; no checker reduction, CNF unsatisfiability, DFA state bound or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196Native22TraceData.json](<../lean/registry.d/Actual196Native22TraceData.json>). **Modules:** 23. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.FoldedDFAMonitor.Native22Refutation.TraceData](<../lean/P196/FoldedDFAMonitor/Native22Refutation/TraceData.lean>).
 
 ## Actual196NativeSamples
 
