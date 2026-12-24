@@ -89,9 +89,17 @@ private theorem even_zero_three (n j k : Nat)
     (hn : n≤18) (hj : j≤1) (hq : k=(n+j)/10)
     (he : 3=k%10+n%10) : n=3 ∨ n=12 := by
   have hk : k≤1 := by omega
+  have hm : (k)%10=k := Nat.mod_eq_of_lt (by omega)
+  rw [hm] at he
   by_cases hh : n<10
-  · left; omega
-  · right; omega
+  · left
+    have hnmod : n%10=n := Nat.mod_eq_of_lt hh
+    rw [hnmod] at he
+    omega
+  · right
+    have hk1 : k=1 := by omega
+    have hnquot : n/10=1 := by omega
+    omega
 
 private theorem first_even_upper (n j r out : Nat)
     (hn : n=3 ∨ n=12) (hj : j≤1) (hr : r<10)
@@ -109,17 +117,33 @@ private theorem seven_even_nine (n j k : Nat)
     (hn : n≤18) (hj : j≤1) (hq : k=(n+j)/10)
     (he : 9=(7+k)%10+n%10) : n=2 ∨ n=11 := by
   have hk : k≤1 := by omega
+  have hm : (7+k)%10=7+k := Nat.mod_eq_of_lt (by omega)
+  rw [hm] at he
   by_cases hh : n<10
-  · left; omega
-  · right; omega
+  · left
+    have hnmod : n%10=n := Nat.mod_eq_of_lt hh
+    rw [hnmod] at he
+    omega
+  · right
+    have hk1 : k=1 := by omega
+    have hnquot : n/10=1 := by omega
+    omega
 
 private theorem seven_even_fourteen (n j k : Nat)
     (hn : n≤18) (hj : j≤1) (hq : k=(n+j)/10)
     (he : 14=(7+k)%10+n%10) : n=7 ∨ n=16 := by
   have hk : k≤1 := by omega
+  have hm : (7+k)%10=7+k := Nat.mod_eq_of_lt (by omega)
+  rw [hm] at he
   by_cases hh : n<10
-  · left; omega
-  · right; omega
+  · left
+    have hnmod : n%10=n := Nat.mod_eq_of_lt hh
+    rw [hnmod] at he
+    omega
+  · right
+    have hk1 : k=1 := by omega
+    have hnquot : n/10=1 := by omega
+    omega
 
 private theorem nine_even_twelve (n j : Nat)
     (hq : 0=(n+j)/10)
@@ -149,7 +173,7 @@ private theorem high_odd_two_zero (n j : Nat)
   constructor <;> omega
 
 private theorem high_odd_two_one (n j : Nat)
-    (hn : n≤18) (hj : j≤1) (hq : 1=(n+j)/10)
+    (_hn : n≤18) (hj : j≤1) (hq : 1=(n+j)/10)
     (he : 2=(n+j)%10+(n+1)%10) : n=10 ∧ j=1 := by
   have hlo : 10≤n+j := by omega
   have hhi : n+j<20 := by omega
@@ -432,8 +456,9 @@ theorem no_even_zero_zero_zero_seven_fifteen_five_eleven_six {M T : Nat}
   have hsub : c-2-1=c-3 := by omega
   rcases frame with ⟨n0,n1,n2,n3,v1⟩ | ⟨n2,n3,n4,j3,n5⟩
   · -- The SAME N column at c-3 is the small-jump column.
+    have hv1eq : Fields.column E (t+1) (c-2)=3 := v1
     have hv1 : Fields.column E (t+1) (c-2)≤8 := by
-      rw [v1]
+      rw [hv1eq]
       decide
     have hs := EvenSmallJumpTurn.even_small_jump_forces_repeat
       E h t (c-2) 3 (by omega) (by omega) heven
@@ -465,7 +490,8 @@ theorem no_even_zero_zero_zero_seven_fifteen_five_eleven_six {M T : Nat}
     have lower : Fields.column E (t+4) (c-3)+8≤
         Fields.column E (t+5) (c-3) := by
       simpa only [hsub,h24,h25] using hs.1
-    rw [n4] at lower
+    have hn4eq : Fields.column E (t+4) (c-3)=2 := n4
+    rw [hn4eq] at lower
     exact (by decide : ¬(10≤9)) (Nat.le_trans lower n5)
 
 /-- Genuine First228 form. Laws are derived at t+7; no independent field,
