@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: research/41ada-actual196-observations
       - name: Install pinned Lean toolchain manager
         shell: bash
         run: |
@@ -31,6 +32,53 @@ jobs:
           path: lean/.lake
           key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Reconcile current main without changing verified source bytes
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          P196_MAIN_BASE=$(git rev-parse origin/main)
+          echo "P196_MAIN_BASE=$P196_MAIN_BASE" >> "$GITHUB_ENV"
+          if git merge --no-ff --no-commit "$P196_MAIN_BASE"; then
+            :
+          else
+            python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          allowed = set(["docs/catalog/files.csv","docs/catalog/sources.json","docs/catalog/projects.json","docs/catalog/archives.csv.gz","docs/catalog/duplicates.json","docs/catalog/summary.json","docs/RESEARCH_INDEX.md","docs/DRAFT_INDEX.md","docs/FORMALIZATION_BACKLOG.md","docs/FILE_INDEX.md","docs/ARCHIVE_CONTENTS.md","docs/COMPUTATION_INDEX.md"])
+          conflicts = subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=U", "-z"]).decode().split("\0")
+          conflicts = [p for p in conflicts if p]
+          if not conflicts:
+              raise SystemExit("Merge failed without generated-file conflicts; stop for review")
+          if set(conflicts) - allowed:
+              raise SystemExit("Non-generated merge conflicts require review: " + repr(sorted(set(conflicts) - allowed)))
+          for path in conflicts:
+              subprocess.run(["git", "checkout", "--theirs", "--", path], check=True)
+              subprocess.run(["git", "add", "--", path], check=True)
+          PY
+          fi
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          manifest = json.loads(Path("reports/research/Actual196ObservationObstructions/source_manifest.json").read_text())
+          if manifest["source_count"] != 16 or manifest["audited_endpoint_count"] != 50:
+              raise SystemExit("Unexpected intake scope")
+          for row in manifest["modules"]:
+              path = "lean/" + row["module"].replace(".", "/") + ".lean"
+              actual = subprocess.check_output(["git", "hash-object", path], text=True).strip()
+              if actual != row["git_blob"]:
+                  raise SystemExit("Exact source changed: " + path)
+          PY
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md
+          if test -f "$(git rev-parse --git-path MERGE_HEAD)"; then
+            git commit -m 'Reconcile current main before actual196 observation publication'
+          elif ! git diff --cached --quiet; then
+            git commit -m 'Refresh actual196 observation catalog before canonical gate'
+          fi
       - name: Run repository tooling regression tests
         run: python3 -B -m unittest discover -s tools -p 'test_*.py'
       - name: Run unchanged source verification gate
@@ -38,7 +86,7 @@ jobs:
         shell: bash
         run: |
           ulimit -v 8388608
-          python3 tools/verify.py --changed 4901050eb671f0c420a08b306067d17a4a545f8f --report-json "$RUNNER_TEMP/actual196-observations-verification.json" 2>&1 | tee "$RUNNER_TEMP/actual196-observations-verification.log"
+          python3 tools/verify.py --changed "$P196_MAIN_BASE" --report-json "$RUNNER_TEMP/actual196-observations-verification.json" 2>&1 | tee "$RUNNER_TEMP/actual196-observations-verification.log"
       - name: Preserve successful source-bound receipt
         shell: bash
         run: |
@@ -67,6 +115,14 @@ jobs:
           python3 tools/research_catalog.py --check
           python3 tools/check_references.py --check
           git rev-parse HEAD
+      - name: Publish verified reconciliation to main without force
+        shell: bash
+        run: |
+          git merge-base --is-ancestor "$P196_MAIN_BASE" HEAD
+          git diff --exit-code
+          git diff --cached --exit-code
+          git push origin HEAD:refs/heads/main
+          git rev-parse HEAD
       - name: Retain exact verification evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -83,3 +139,4 @@ jobs:
         with:
           path: lean/.lake
           key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
