@@ -8,6 +8,6 @@ The 19,462 clauses are retained in their original order and use original DIMACS 
 
 The shared SelectedData module contains exactly 17 positive words, 1,716 negative words, 12 physical implication edges, 20 required prefixes, and 30 forbidden prefix labels. Its data counts are checked here; the full FactsSound proof remains a separate premise supplied by the finite-fact project.
 
-CoreData is reused byte for byte from the prior successful compilation. This gate owns its first official kernel replay and retains the accepted object separately from the cache. The failed large trace source is neither imported nor retried. A separate uncompiled Refutation draft is retained outside the Lean module tree until its proof dependency is verified.
+CoreData and SelectedData are reused byte for byte. Their first official kernel replays belong to the SharedData gate; this binding gate reuses the source-bound accepted object keys and retains the accepted objects separately from the cache. The failed large trace source is neither imported nor retried. A separate uncompiled Refutation draft is retained outside the Lean module tree until its proof dependency is verified.
 
 No SAT solver or decimal trajectory is executed by this publication packet. The exact source hashes, endpoint registry, canonical build, official replay, and axiom audits remain mandatory before publication.
