@@ -27,7 +27,10 @@ theorem front_triple_projection (g p f t u : Nat) :
 theorem front_third_bounded (g p f t u : Nat) :
     frontThirdStep g p f t u≤18 := by
   unfold frontThirdStep
-  split <;> try split <;> omega
+  dsimp only
+  split
+  · split <;> omega
+  · omega
 
 #print axioms front_triple_projection
 #print axioms front_third_bounded

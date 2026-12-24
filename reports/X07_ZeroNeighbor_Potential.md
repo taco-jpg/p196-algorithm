@@ -54,7 +54,7 @@ TwoPredecessorShape sharpens the overflow branch to the complete paired word9^s[
 
 The accepted two-cell finite relaxation has a27-edge cycle with totalE17,g7, forcing17*w<=7*A for every signed potential valid on that entire relaxation. FrontPairActualEntry now retains the genuine first phase16 inputs(1,1,1), then finds a shared-clock relaxed route to that cycle. Subsequent binary ports are not asserted physically realized.
 
-The new FrontTriple model retains one more outside coefficient. Its finite cycle proof excludes even a single traversal of the named17/7 cycle: the critical erasure resets the third coefficient to16; the next updates put it in[12,13], then[4,7], then[13,16]. The next prescribed input0 contradicts its carry. FrontTripleActual connects the model to actual complete-word normalization for source gaps of span at least2. These new sources are pending the53-module gate.
+The new FrontTriple model retains one more outside coefficient. Its finite cycle proof excludes even a single traversal of the named17/7 cycle: the critical erasure resets the third coefficient to16; the next updates put it in[12,13], then[4,7], then[13,16]. The next prescribed input0 contradicts its carry. FrontTripleActual connects the model to actual complete-word normalization for source gaps of span at least2. The53-module gate failed on a missing existing dependency and rootModel normalization; corrected sources are in the67-module gate.
 
 The full third-cell extension was also computed:123462 states,493848 edges,288287 tight edges relative to the accepted two-cell potential. The tight graph is acyclic and its maximum path length is33. Code, exact rank vector, compressed data and source pins are saved. This is computational evidence until its finite certificate is accepted; a stronger rational potential and total actual consumer are being developed separately.
 
@@ -63,3 +63,14 @@ The full third-cell extension was also computed:123462 states,493848 edges,28828
 These restrictions concern possible regular-family renewals and invalid proof shortcuts. They do not give unrestricted regular-family nonreturn, a compatible repeatable guard, or a complete infinite safe decimal orbit. The literal196 orbit is not identified with the regular family. The actual N20 time39 zero-free row remains a checked obstruction to relying on a permanent zero band.
 
 A new separated-packet proof would duplicate DecimalProfile.phi_separated, isolated_decomposition, and NumericBridge.iter_embed. Those results already supply actual overflow-coupled evolution while sufficient separation remains. A collision-inclusive invariant for the complete phase16 outer/central profile is still absent from this work. Historical weaker bounds, failed source attempts and their review scopes remain available in Git rather than being relabeled as current verification.
+
+
+## Exact three-cell coefficient and ordinary consumer (pending gate)
+
+The full three-cell graph admits a natural potential H in{0,2,4,6,8,10,12} with3*E+H(next)<=H+7*g. Every493848edge and30870singleton charge seed was independently checked. Both actual phase16 initial values are0. A22-edge cycle has totalE14,g6; the pending FrontTripleOptimal certificate gives the matching lower bound7*w<=3*A for any signed potential valid on all admitted edges.
+
+The complete table is saved as compressed uint64 data and a separately decoded dictionary. Exact natural-number packing uses bases7,512,256,16. Six bounded ordinary-kernel proof modules cover all18 outer values and all19^3 front triples with both control bits. No unsafe evaluation or external assertion is used as a proof.
+
+The source-complete actual consumer uses6*ell_old+liveH_next<=6*ell_next+liveH_old+14*g, with separate physical maps for span-two sources and surviving singletons. Consumed singletons use their old potential; empty gaps clip to0. At the actual regular target predecessor, substitution gives34r+92<=28s+42, hence candidate17r+25<=14s. Endpoint: X07AdaptiveZeros.integer_return_front_triple_charge; fixed-shift corollary14c<3r+25. Full acceptance is pending the current67-module gate.
+
+The source checkpoint also imports the prior NeutralRunInverse module unchanged, with32 attributed dependency endpoints and a precise origin manifest. The new mathematical contribution is its actual regular-predecessor application, not the existing neutral grammar. P196 remains unresolved.

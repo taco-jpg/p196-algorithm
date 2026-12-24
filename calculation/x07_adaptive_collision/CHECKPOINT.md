@@ -1,29 +1,24 @@
-# X07 adaptive fronts: current checkpoint
+# X07 three-front checkpoint
 
-P196 UNRESOLVED. The owned research branch is research/x07-adaptive-zeros-5c8c105226cc. Main integration remains with f86.
+P196 UNRESOLVED. Owned research branch5c8c; main integration remains with f86.
 
-## Latest complete acceptance
+## Accepted boundary
 
-Source64b57db9a617c6cace1893ff794fb2e8f0e09a1a passed run51540740173/job159288811870:46 source builds,46 FRESH official kernel replays,223 endpoint audits, source rules,errors=[]. No unchanged-replay skips. The complete report is verification/github_51540740173.json; VERIFIED46_INTAKE.json pins every selected source, acceptance key, endpoint and artifact. Baseline trusted verifier/scanner/Lake/toolchain are unchanged.
+Source64b57db9a617c6cace1893ff794fb2e8f0e09a1a passed run51540740173/job159288811870:46builds,46fresh official replays,223endpoint audits,errors=[]. VERIFIED46_INTAKE.json and the complete receipt remain permanent atc35fec785df4506bd98cdc90b2f871f9defdc981. Accepted actual return bounds are41*r+63<=34*s and6*r+14<=5*s, for r>=20,m>=1,s>=2. The N27 nonpalindromic multiple99 backward-positivity counterexample is also accepted.
 
-For N_r=11*10^r*(10^(r+2)-1), r>=20,m>=1,s>=2, T^m(N_r)=N_s implies BOTH41r+63<=34s and6r+14<=5s. Exact ordinary two-step predecessor positivity is now accepted in both overflow branches. BackwardZeroWitness proves a canonical nonpalindromic multiple99 with zero paired column, then two further nonpalindromic multiples99, lands atN27 in3steps. This disproves blanket positivity three steps backward, not P196.
+## Current67 modules/327 endpoints, acceptance pending
 
-## Current additional sources
+The53-source run51542424705 failed before replay: FrontTripleModel needed explicit let normalization before splitting its modulus bound; NeutralRunInverse was absent from the frozen Git branch. Model's statement is unchanged. Existing neutral grammar sourcebc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c is now imported unchanged with its32 endpoints and origin metadata. Those are not new X07 results. New Live explicitly qualifies CarryHistory.iterPairs_admissible. Full failed logs and source snapshots remain retained.
 
-The selected next scope is53 modules/253 endpoints. New acceptance is pending for:
+The3cell graph has123462states/493848edges. Exact integer relaxation found H in{0,2,4,6,8,10,12} satisfying3*E+H(next)<=H+7*g. Independent checking covered every edge and30870 consuming-singleton seedsH>=6. Both actual initial potentials are0. A22-edge tight cycle has totalE14,g6, so the finite coefficient is computationally sharp. Full binary tableSHA bf7f45efc5d23736b57270d9f28b130b50eb01bcecc054a7e099615d81c8dc60. No more coefficient probes are needed.
 
-- TwoPredecessorShape: complete overflow paired word9^s[18,18]9^s, reusing the existing carry chain.
-- TwoPredecessorLanguage: actual nongrowth prefix[5,4], existing NeutralRunInverse.Route from1 to1 or2, and exact center[14,8,14] or[13,18,13]. No new neutral grammar.
-- FrontPairBothReachable/FrontPairActualEntry: actual phase16 first inputs(1,1,1), actual next retained state(17,6,17,11,7), then a relaxed shared-clock eight-edge route to the diagonal critical vertex. Later deep ports remain relaxed.
-- FrontTripleModel/FrontTripleActual: a third retained coefficient with its actual deeper inlet; physical adapters require lo>=3,hi+2<L,source zero gap span>=2.
-- FrontTripleCycle: the old17/7 critical cycle has no third-cell lift. Its five-edge fragment forces third coefficients16,[12,13],[4,7],[13,16], after which its requested next inlet0 is impossible. Periodicity is not needed for this contradiction.
+The full table is saved compressed and as323 distinct half-potential rows/136 matrices/15 slices. Every packed entry was decoded against the binary original. FrontTriplePotentialData packs exact natural integers with bases7/512/256/16. Six certificate modules cover all18 outer values and kernel-reduce all finite transitions. FrontTriplePotential assembles the bound; FrontTripleOptimal proves the matching signed-potential obstruction7*w<=3*A from the exact cycle. All newly generated sources await this gate; no optimizer output is an axiom.
 
-## Exact computational continuation, not yet a Lean theorem
+The actual TripleActual/Singleton adapters feed an abstract total budget. FrontTripleBudget/Live prove6*ell_old+liveH_next<=6*ell_next+liveH_old+14*g for every gap length, and telescope with actual width. FrontTripleReturn substitutes initial gapr-8,width2r+10,H0 and predecessor width2s+3:
 
-The three-cell extension has123462 states and493848 edges. Reusing the verified two-cell7/17 table, all slacks are nonnegative and the288287 zero-slack edges form a DAG. Every tight path has at most33 edges. The generator, exact monodromy relations, compressed full rank vector and source pins are saved. The rank vector decompresses to one byte per encoded state, with a separate SHA256. The local third-coordinate formula was independently checked against27436 complete symmetric-word normalizations. No improved global coefficient follows as an established theorem until a finite Lean certificate and the total singleton/empty-gap consumer are accepted.
+    6*(r-8)+14*(2*r+10)<=14*(2*s+3)
+    17*r+25<=14*s.
 
-A separate exact-potential lane now tests a stronger rational coefficient and preserves concrete positive-cycle obstructions when infeasible. The symbolic predecessor lane is constructing a full-word converse using route_to_actual. No duplicate isolated-packet proof is being attempted: DecimalProfile isolation and its ordinary embedding already cover the separated regime, while collision-inclusive closure remains open.
+The candidate fixed-shift exclusion is14*c<3*r+25. Independent source/API/coverage review passed; compilation, official replay and endpoint audits are still pending. This remains a necessary return restriction, not unrestricted nonreturn or P196 resolution.
 
-## Recovery and publication
-
-All prior failed compiler runs, exact corrected sources, scoped reviews and accepted receipts remain in Git. The source correction to Charge was a namespace qualification, not a statement change. The earlier verified28 receipt is retained as history. Large reproducible local object files were moved to owned/tmp storage with content-hash checks and stable symlinks when the shared disk filled; source and proof content were preserved. Failed-gate dependency objects are never counted as replay acceptance.
+The exact two-step shape/Route-language sources are included. Their complete-word converse is being developed separately using existing route_to_actual and route_alphabet; do not duplicate that grammar. The previously computed tightDAG rank33 and the obstruction to the old17/7 cycle remain preserved. All sources, actual tables, generator code, failed attempts, scoped reviews and exact accepted receipts are remotely checkpointed. Reuse the accepted46sources while new verification runs.
