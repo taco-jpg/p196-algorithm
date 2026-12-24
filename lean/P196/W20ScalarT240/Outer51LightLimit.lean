@@ -26,7 +26,7 @@ theorem phase50_pair_constraints_allow_third_five :
       ([6,8,13] : List Nat).getD 1 0 ∈ ([4,8] : List Nat) ∧
       ([6,8,13] : List Nat).getD 2 0 ≠ 9 := by
   intro Q hQ
-  simp only [List.mem_cons, List.mem_singleton] at hQ
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hQ
   rcases hQ with rfl | rfl <;> decide +kernel
 
 #print axioms phase50_pair_constraints_allow_third_five
