@@ -23,6 +23,8 @@ private theorem lower_tail_source (e f l k v s : Nat)
   all_goals rcases hlcases with rfl|rfl
   all_goals rcases hkcases with hq|hq
   all_goals simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,hq] at hs ⊢
+  all_goals try constructor
+  all_goals try constructor
   all_goals omega
 
 private theorem lower_source (c d e f k v s : Nat)
