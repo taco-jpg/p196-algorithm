@@ -102,15 +102,24 @@ jobs:
               raise SystemExit("Canonical verification did not pass")
           audited = "Actual196FoldedDFAMinimumStates" in report.get("requested_audit_projects", [])
           name = "verification.json" if audited else "maintenance_verification.json"
-          if audited:
+          def require_proof_receipt(proof):
+              if proof.get("status") != "passed" or proof.get("errors"):
+                  raise SystemExit("The source-bound proof receipt did not pass")
+              if "Actual196FoldedDFAMinimumStates" not in proof.get("requested_audit_projects", []):
+                  raise SystemExit("The source-bound proof receipt omitted the project")
               for row in manifest["modules"]:
-                  if report["source_modules_sha256"].get(row["module"]) != row["source_sha256"]:
+                  if proof["source_modules_sha256"].get(row["module"]) != row["source_sha256"]:
                       raise SystemExit("Report source pin mismatch: " + row["module"])
-              phases = report["phases"]
-              if phases["axioms"]["endpoint_entries_checked"] != 48:
+              phases = proof["phases"]
+              if phases["axioms"]["status"] != "passed" or phases["axioms"]["endpoint_entries_checked"] != 48:
                   raise SystemExit("Unexpected endpoint audit scope")
+              if phases["build"]["status"] != "passed":
+                  raise SystemExit("Canonical source build incomplete")
               if phases["kernel_replay"]["status"] != "passed" or phases["kernel_replay"]["incomplete_count"] != 0:
                   raise SystemExit("Official kernel replay incomplete")
+          if audited:
+              require_proof_receipt(report)
+              phases = report["phases"]
               summary = {
                   "status": "passed", "mode": report["mode"],
                   "source_commit": report["source_commit"],
@@ -127,6 +136,11 @@ jobs:
               if paragraph not in text and replacement not in text:
                   raise SystemExit("Unexpected README verification paragraph")
               readme.write_text(text.replace(paragraph, replacement))
+          else:
+              prior_path = destination / "verification.json"
+              if not prior_path.is_file():
+                  raise SystemExit("A maintenance-only run cannot establish initial proof verification")
+              require_proof_receipt(json.loads(prior_path.read_text()))
           shutil.copyfile(source, destination / name)
           PYREPORT
       - name: Regenerate catalogs and check local references
