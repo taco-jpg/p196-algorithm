@@ -1,15 +1,22 @@
 # Anchored scalar one-tail completeness and sharpness
 
-**Status: CANONICAL CI PENDING; MAIN PREREQUISITES PENDING.**
+**Status: PROOF GATE VERIFIED; REFERENCE-CHECK RETRY PENDING; MAIN INTEGRATION PENDING.**
 
-This integration candidate contains 19 concrete Lean modules and 46 printed
-axiom-audit endpoints. Its registry and manifest describe the recorded source
-snapshot. They do not certify unfinished compilation, kernel replay,
-prerequisite integration or repository verification. The manifest records
-historical source-matched local receipts individually. The local proof queue
-was interrupted by shared-host resource failures. This isolated research
-branch runs the unchanged canonical verifier on the frozen required source
-closure; actual CI receipts will determine its final verification status.
+The first canonical CI run built all 77 selected modules, freshly replayed
+all 77 with the official kernel checker, and passed all 342 selected endpoint
+audits. The owned result has 19 concrete modules and 46 endpoints. Catalog
+generation and checking also passed; the overall workflow failed on one
+generated navigation link for the CI-only prerequisite group.
+
+The [first proof report](../reports/research/UniformCapLeftTailCompleteness/first_ci_verification.json),
+[actual workflow conclusion](../reports/research/UniformCapLeftTailCompleteness/first_ci_run_metadata.json),
+and [precise recovery record](../reports/research/UniformCapLeftTailCompleteness/first_ci_attempt.json)
+remain separate. The retry changes only the CI-registry classification metadata,
+with the same source bytes, module roots and endpoint contracts. It reruns
+the unchanged gates from accepted cache state. No shared prerequisite or
+concrete source has been published to main by this workflow. Historical local
+observations in source_manifest.json remain a record of the earlier preparation;
+the actual canonical report is the proof-verification evidence.
 
 ## Exact mathematical scope
 
@@ -17,7 +24,7 @@ closure; actual CI receipts will determine its final verification status.
 at all 229 layers, and all 228 `phaseStep` edges. Table-dependent statements
 retain `r : Fin 2`. The scalar relation and old domain arrays are unchanged.
 
-| Intended statement | Principal endpoint | Scope |
+| Theorem | Principal endpoint | Scope |
 | --- | --- | --- |
 | Exact node completeness | `mem_domain_iff_realizable` | A retained value at a specified layer is equivalent to some complete anchored scalar loop visiting it there. |
 | Exact edge completeness | `supported_edge_iff_realizable` | Every scalar edge between retained adjacent values occurs on a complete anchored loop, including closure. |
@@ -52,7 +59,7 @@ JSON as a Lean theorem.
 The existing forward/backward domain computation, arrays, scalar relation,
 physical-frame correspondence and earlier greedy traces belong to
 ffba608bf883's `UniformCapLeftTailDynamics` lane. Rotation 0 here reuses
-exactly ffba's earlier 190-nonbulk trace. Its intended new contribution is
+exactly ffba's earlier 190-nonbulk trace. Its new contribution is
 the Lean certificate and optimality theorem. The saved rotation-1 trace
 also attains 190; the earlier saved greedy trace attained 166. Input and
 literal-source hashes are retained in the manifest and existing review.
@@ -74,10 +81,10 @@ or unrelated domain-count modules. External prerequisites remain under
 their existing owner and shared integration gate. A source file's presence
 does not establish a verified object or current-main integration.
 
-Final integration requires source-matched Lean 4.19 compilation, official
-kernel replay, endpoint axiom audits, compatible verified prerequisites,
-the authorized repository gate and generated catalog checks. Update this
-note from collected receipts before labeling the package verified. The
+The first canonical proof gate completed source-matched Lean 4.19 compilation,
+official kernel replay and endpoint axiom audits in the frozen prerequisite
+context. Main integration still requires compatible canonical prerequisites,
+a reconciled repository gate and regenerated catalog/reference checks. The
 source snapshot and initial metadata were prepared without running a compiler.
 The separate CI workflow publishes only run evidence and an owned-source intake artifact;
 shared prerequisite publication remains under its existing ownership.
