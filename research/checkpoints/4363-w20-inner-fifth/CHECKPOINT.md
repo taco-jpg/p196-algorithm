@@ -1,6 +1,6 @@
 # W20/T240 next inner coefficient
 
-Current status: PHYSICAL FOUNDATION LEAN-VERIFIED; finite Fifth tables remain computational; generic rank draft remains separately pending.
+Current status: PHYSICAL FOUNDATION 和 GENERIC SPARSE SUPPORT LEAN-VERIFIED. Complete Fifth finite certificates 和 the actual Fin240 consumer remain pending their coordinated gate.
 
 The exact FifthRelation.lean 和 FifthPhysical.lean checkpoint bytes are now canonical on main9c8e9ba43ba456f990ae94fceb122184cba15e08. Sourcec1dc9645 passed run51551731582 on its first attempt:2 builds,2 FRESH official kernel replays,3 endpoint audits, errors[]. This author independently read the canonical receipt 和 matched both canonical files byte-for-byte to the checkpoint. No source change or repeated replay was made. CANONICAL_VERIFICATION.json preserves the exact source hashes, accepted module keys, endpoint axioms, 和 receipt binding.
 
@@ -12,7 +12,15 @@ Independent semantic review is f1b51340f7268154bdf1ace290bf2536f82d9bcc/research
 
 FIFTH_GRAPH_REVIEW.json 和 fifth-saved-audit.cjs bind root's c1dc9645 graph. All18,350 already saved edges 和39,824 saved witnesses matched independent sequential normalization; radix projections, final edge restriction, counts, 和 stage monotonicity also matched. No new candidate enumeration or pruning run was executed by this reviewer. The computed10659->2067 Fifth-state pruning projects to469 Fourth states 和120 pairs; these finite tables still require their own canonical certificates and actual-cycle consumer.
 
-DeletionRank.lean extracts the old U5 three_columns_core rank argument to arbitrary next/prev with next(prev t)=t. It has no U5 imports or fixed124-phase assumption. Its compilation/replay 和 the new sparse certificate remain root-owned and pending; GENERIC_RANK.md records exact provenance. No cap witness or P196 verdict is supplied.
+DeletionRank.lean extracts the old U5 three_columns_core rank argument to arbitrary next/prev with next(prev t)=t. It has no U5 imports or fixed124-phase assumption. The canonical generic rank, Fifth successor/clock lemmas, 和 two finite probes passed support gate 51554680050: four builds, four fresh official replays, five endpoint audits, errors[]. GENERIC_RANK.md 和 SUPPORT_VERIFICATION.json record the independently read source/receipt. The full finite table remains separately pending. No cap witness or P196 verdict is supplied.
+
+## Actual Fin240 consumer
+
+The complete 198-line FifthRankConsumer.lean source is remotely preserved at 8395be548010115108631403f9ab338fdf117afa, blob ef7bc91fe49aba5f15b4c987235c5eceb7e0ed89, SHA256 f9845e286478e6733d2ca23f744fdb4c5ed8d82972d821124baca5b1ea88be34. Its corrected import is P196.DeletionRank. No proof body changed from f0e58c0f.
+
+It exposes caps_fifth_node_checked, caps_fifth_rank_zero, caps_fifth_rank_domain, 和 caps_fifth_rank_projected. The node certificate proves actual entry positivity for every row; the edge implication discharges the target-zero shortcut using the next actual row. The Fin240 successor/predecessor includes 239→0. Rank-zero membership is a separate explicit certificate on the FULL Fifth code 19*a+w. Projection occurs afterward: id for the full domain, division by19 for Fourth, division by361 for pairs. No row12 equality or cap-sufficiency claim is introduced.
+
+Independent semantic review PASS: 46055bfb09aba9a8d72f76a382f204a841144571/research/checkpoints/4363-reviews/FifthRankConsumer-8395be54.json. Root owns compilation/replay together with the finite certificates; this checkpoint makes no compiler claim for the consumer.
 
 ## Historical design 和 source preparation
 
