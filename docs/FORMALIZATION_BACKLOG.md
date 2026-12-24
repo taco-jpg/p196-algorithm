@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,752 research/guide documents and 732 plain-text records; 2,335 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,754 research/guide documents and 732 plain-text records; 2,337 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,867 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -16,7 +16,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,335 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
+Each of the **2,337 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -24,7 +24,7 @@ Each of the **2,335 source records** appears in exactly one section below. These
 | [Claims left unmatched or open by statement audits](#coverage-unformalized-or-unmatched) | 241 |
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 74 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 15 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 260 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 262 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 294 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 112 |
@@ -33,7 +33,7 @@ Each of the **2,335 source records** appears in exactly one section below. These
 | [Cross-reference notes](#coverage-source-cross-reference) | 2 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 732 |
-| **[Total](#source-queue)** | **2,335** |
+| **[Total](#source-queue)** | **2,337** |
 
 ## Status meanings
 
@@ -728,7 +728,7 @@ Each of the **2,335 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 260.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 262.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -951,6 +951,7 @@ Each of the **2,335 source records** appears in exactly one section below. These
 | [reports/audit_2026-10-28/AUDIT_N.md](<../reports/audit_2026-10-28/AUDIT_N.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [F1Semigroup](RESEARCH_INDEX.md#f1semigroup) |
 | [reports/audit_2026-10-28/FORMALIZATION_K1.md](<../reports/audit_2026-10-28/FORMALIZATION_K1.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [K1Finite](RESEARCH_INDEX.md#k1finite) |
 | [reports/synthesis_2026-10-31/SYNTHESIS.md](<../reports/synthesis_2026-10-31/SYNTHESIS.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [CertificateBounds208](RESEARCH_INDEX.md#certificatebounds208), [Drafts.Agent112CertificateAdmissibility](DRAFT_INDEX.md#draftsagent112certificateadmissibility), [Drafts.Agent112EventualRealizability](DRAFT_INDEX.md#draftsagent112eventualrealizability), [Drafts.Agent317M99C317Uniformity](DRAFT_INDEX.md#draftsagent317m99c317uniformity) |
+| [research/4363-t72-numeric-return/CHECKPOINT.md](<../research/4363-t72-numeric-return/CHECKPOINT.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump), [V3FiniteReturnBridge](RESEARCH_INDEX.md#v3finitereturnbridge), [V3NumericalReturn](RESEARCH_INDEX.md#v3numericalreturn) |
 | [results/AgentN18EightyEightRenormalization.md](<../results/AgentN18EightyEightRenormalization.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [Core](RESEARCH_INDEX.md#core) |
 | [results/DecimalColumnEncoding.md](<../results/DecimalColumnEncoding.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [DecimalColumnEncoding](RESEARCH_INDEX.md#decimalcolumnencoding) |
 | [results/GeneralHeadSixBarrier.md](<../results/GeneralHeadSixBarrier.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [GeneralHeadSixBarrier](RESEARCH_INDEX.md#generalheadsixbarrier) |
@@ -981,6 +982,7 @@ Each of the **2,335 source records** appears in exactly one section below. These
 | [results/PaperEvenProfiles.md](<../results/PaperEvenProfiles.md>) | linked-lean-coverage-needs-review | 2 \| 25 | [PaperBandBudgets](RESEARCH_INDEX.md#paperbandbudgets), [PaperEvenProfiles](RESEARCH_INDEX.md#paperevenprofiles) |
 | [results/PaperPeriodTwoBound.md](<../results/PaperPeriodTwoBound.md>) | linked-lean-coverage-needs-review | 9 \| 47 | [PaperPeriodTwoBound](RESEARCH_INDEX.md#paperperiodtwobound) |
 | [results/PaperSealFamilies.md](<../results/PaperSealFamilies.md>) | linked-lean-coverage-needs-review | 9 \| 53 | [Paper213](RESEARCH_INDEX.md#paper213), [PaperRegularFamily](RESEARCH_INDEX.md#paperregularfamily), [PaperSealFamilies](RESEARCH_INDEX.md#papersealfamilies) |
+| [results/V3NumericalReturn.md](<../results/V3NumericalReturn.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [MovingWall](RESEARCH_INDEX.md#movingwall), [V3FiniteReturnBridge](RESEARCH_INDEX.md#v3finitereturnbridge), [V3NumericalReturn](RESEARCH_INDEX.md#v3numericalreturn) |
 | [results/V3RefillIncoming.md](<../results/V3RefillIncoming.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [V3RefillIncoming](RESEARCH_INDEX.md#v3refillincoming) |
 | [results/V3RefillReturn.md](<../results/V3RefillReturn.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [V3RefillReturn](RESEARCH_INDEX.md#v3refillreturn), [V3SourceConnection](RESEARCH_INDEX.md#v3sourceconnection) |
 | [results/V3SourceConnection.md](<../results/V3SourceConnection.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [V3SourceConnection](RESEARCH_INDEX.md#v3sourceconnection) |

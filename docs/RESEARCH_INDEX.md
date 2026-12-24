@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-470 registered groups; 6,392 distinct active Lean modules; 10,708 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+471 registered groups; 6,393 distinct active Lean modules; 10,711 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3580,13 +3580,15 @@ Complete original odd/even correlated-cap raw outputs using actual carries; a re
 
 **registered-result** — Exact T72/J24 finite raw return supplies an original all-time decimal cycle
 
-For the fixed rec0/W20 exterior, V=[10,10,4], C=[10,10], 和 every junction J of length24 with coefficients at most18, proves that the literal complete raw72-step return from outer count8/inner count32 to the same J with outer count8/inner count38 implies an original MovingWall accepted72-edge cycle. Every intermediate raw row factors through the fixed234-coefficient extracted junction; its exact length clock 和 all original local splices are derived, not assumed. The cycle has stationary outer count 和 inner gain6, with original minimum counters2. The imported all-time soundness proves positive ordinary decimal Lychrel seeds for every original gauge counter pair a,k>=2, including the exact reference source. No returning junction, SAT model, formal solver equivalence, concrete decimal witness, or conclusion about196 is supplied. Numeric endpoint equality is not a substitute for the literal raw return.
+For the fixed rec0/W20 exterior, V=[10,10,4], C=[10,10], 和 every junction J of length24 with coefficients at most18, proves that the literal complete raw72-step return from outer count8/inner count32 to the same J with outer count8/inner count38 implies an original MovingWall accepted72-edge cycle. Every intermediate raw row factors through the fixed234-coefficient extracted junction; its exact length clock 和 all original local splices are derived, not assumed. The cycle has stationary outer count 和 inner gain6, with original minimum counters2. The imported all-time soundness proves positive ordinary decimal Lychrel seeds for every original gauge counter pair a,k>=2, including the exact reference source. No returning junction, SAT model, formal solver equivalence, concrete decimal witness, or conclusion about196 is supplied. These original endpoints take a literal raw return. The separately registered V3NumericalReturn package proves its exact ordinary numerical equivalence for this same protected J24 family.
 
 **Endpoint registry:** [lean/registry.d/V3FiniteReturnBridge.json](<../lean/registry.d/V3FiniteReturnBridge.json>). **Modules:** 8. **Endpoint registrations:** 32.
 
 **Root modules:** [P196.V3FiniteReturnBridge.Bridge](<../lean/P196/V3FiniteReturnBridge/Bridge.lean>).
 
 **Result documentation:** [reports/V3FiniteReturnBridge.md](<../reports/V3FiniteReturnBridge.md>), [results/V3FiniteReturnBridge.md](<../results/V3FiniteReturnBridge.md>).
+
+**Sources named by the registry scope:** [results/V3NumericalReturn.md](<../results/V3NumericalReturn.md>). The scope still determines the covered subset.
 
 ## V3JunctionClosure
 
@@ -3685,6 +3687,18 @@ Actual entry formulas and carry gates for the surviving coefficient9 family, mat
 **Root modules:** [P196.V3NineRefill.MirrorTail](<../lean/P196/V3NineRefill/MirrorTail.lean>), [P196.V3NineRefill.NormalMatch](<../lean/P196/V3NineRefill/NormalMatch.lean>), [P196.V3NineRefill.Ordinary](<../lean/P196/V3NineRefill/Ordinary.lean>).
 
 **Result documentation:** [reports/V3NineRefill.md](<../reports/V3NineRefill.md>), [results/V3NineRefill.md](<../results/V3NineRefill.md>).
+
+## V3NumericalReturn
+
+**registered-result** — Exact T72/J24 numerical endpoint and literal return equivalence
+
+Lean-compiled and officially kernel-replayed specialization. For every junction J of length24 with coefficients at most18, the exact 72-step ordinary numerical endpoint equality is equivalent to the complete literal raw return. Actual raw length676 follows from the existing protected-frame theorem; symmetry and boundedness allow reuse of ReverseAddInverse.symmetric_value_injective. The existing original MovingWall cycle and positive ordinary Lychrel consequences are imported. No new general injectivity theorem, returning J, accepted decimal witness, solver equivalence or conclusion about196 is claimed.
+
+**Endpoint registry:** [lean/registry.d/V3NumericalReturn.json](<../lean/registry.d/V3NumericalReturn.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.V3NumericalReturn.Bridge](<../lean/P196/V3NumericalReturn/Bridge.lean>).
+
+**Result documentation:** [results/V3NumericalReturn.md](<../results/V3NumericalReturn.md>).
 
 ## V3PostRefillContinuation
 
