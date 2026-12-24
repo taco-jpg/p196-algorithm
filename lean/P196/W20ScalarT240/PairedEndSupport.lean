@@ -53,7 +53,7 @@ private theorem endMatchB_actual (width : Nat) (Q : List Nat)
     omega
   unfold endMatchB
   rw [hP, hS]
-  apply Bool.and_eq_true.mpr
+  rw [Bool.and_eq_true]
   constructor
   · by_cases hp : j < a
     · simp only [hp, ↓reduceIte, decide_eq_true_eq]
@@ -89,7 +89,7 @@ theorem edge_pinned_values_survive (width t : Nat) (src dst : List Nat)
     starts ends hs ht j hj field
   intro i hi k hk
   unfold pinEnds
-  apply Bool.and_eq_true.mpr
+  rw [Bool.and_eq_true]
   refine ⟨hm i hi k hk, ?_⟩
   by_cases hk0 : k = 0
   · subst k

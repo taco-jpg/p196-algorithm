@@ -1,15 +1,18 @@
-Status: PENDING CANONICAL VERIFICATION. Complete source; compilation, official kernel replay 和 endpoint audits pending. P196 remains unresolved.
+Status: PENDING CANONICAL VERIFICATION. Syntax-only repair after failed59aa gate; actual successful build/replay/audit required. P196 remains unresolved.
 
 # Complete paired end blocks in the existing W20 joint support
 
-Status: complete Lean source; no local build, official replay, or new pruning claim.
+Status: syntax-only Boolean API repair; canonical compilation/replay pending.
+The first hosted build failed only on Bool.and_eq_true.mpr. Two rewrites replace
+those applications; all theorem statements remain unchanged. The original
+70a232e3 source review remains a semantic review, not a successful compiler run.
 The parent owns the canonical gate and publication.
 
 ## Exact new source
 
 Module: P196.W20ScalarT240.PairedEndSupport.
 Namespace: W20ScalarT240.JointChargeSupport.
-Source SHA-256: 70a232e3da00627c82fd8e12e9887e153739d881e614fa4d7d21d7a275d0d216.
+Source SHA-256: b599eba6cb54e4d697288fb4a542cc6c1caea122818f70b0b2886222a66c113f.
 
 The source imports only the established JointChargeSupport module. It neither
 imports the pending outer-profile and inner-fourth certificates nor regenerates
