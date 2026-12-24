@@ -16,7 +16,7 @@ for name,want in EXPECTED.items():assert sha(ROOT/name)==want,name
 before={m+'.lean':sha(ROOT/(m+'.lean')) for m in MODS}
 report={'status':'IN_PROGRESS','toolchain':'leanprover/lean4:v4.19.0','sources':before,'builds':[],'replays':[],
 'scope':'Isolated source-bound gate; no repository-wide gate, solver, cap or P196 decision.',
-'third_source_commit':'f3b1fa1159bd9f4f79a9c7f49c3a7d7236e87ae7'}
+'third_source_commits':{'relation':'f3b1fa1159bd9f4f79a9c7f49c3a7d7236e87ae7','physical':'775fc751fdb5b341d7c620158f6c4be342f09fd4'}}
 def save():(ROOT/'verification.json').write_text(json.dumps(report,indent=2)+'\n')
 def run(args,label):
  t=time.monotonic();log=ROOT/(label+'.log')
@@ -61,5 +61,7 @@ if 'PenultGraph' in replayed:
 assert before=={m+'.lean':sha(ROOT/(m+'.lean')) for m in MODS}
 report.update(status='PASS' if replayed==MODS else 'PARTIAL',accepted_modules=replayed,checker_sha256=sha(checker),script_sha256=sha(Path(__file__)))
 save()
+print('VERIFICATION_JSON='+json.dumps(report,sort_keys=True),flush=True)
+if 'PenultGraph' in replayed:print('DOMAINS_JSON='+json.dumps(domains),flush=True)
 assert replayed==MODS,report['status']
 print('ALL TARGETED BUILDS AND OFFICIAL REPLAYS PASSED',flush=True)

@@ -5,7 +5,7 @@ set_option maxHeartbeats 8000000
 set_option maxRecDepth 10000
 set_option Elab.async false
 
-attribute [irreducible] penultStages penultDomain penultPrune
+attribute [local irreducible] penultStages penultDomain penultPrune
 
 /-- Every complete240-edge walk survives each of the four pruning rounds.
 The predecessor is (t+239)%240 and the actual closing edge is retained. -/
