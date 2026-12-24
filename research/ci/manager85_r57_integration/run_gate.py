@@ -22,6 +22,15 @@ import urllib.request
 PACKET = "research/ci/manager85_r57_integration"
 LEGACY = "research/ci/serotine57_t5_canonical"
 REPO = "taco-jpg/p196-algorithm"
+STARTUP_DOC_PATHS = (
+    "docs/FILE_INDEX.md",
+    "docs/FORMALIZATION_BACKLOG.md",
+    "docs/catalog/files.csv",
+    "docs/catalog/sources.json",
+    "docs/catalog/summary.json",
+    "docs/history/BRANCH_CONSOLIDATION_2026-12-24.md",
+    "docs/history/branch-consolidation-2026-12-24.json",
+)
 
 
 def need(ok, message):
@@ -90,6 +99,131 @@ def limits():
     os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
     resource.setrlimit(resource.RLIMIT_AS, (8 * 1024**3, 8 * 1024**3))
     resource.setrlimit(resource.RLIMIT_CPU, (1200, 1200))
+
+
+def startup_root_entries(value, expected_members=17):
+    need(isinstance(value, dict) and value.get("truncated") is False
+         and isinstance(value.get("tree"), list) and len(value["tree"]) <= 4096
+         and (expected_members is None or len(value["tree"]) == expected_members),
+         "Startup tree is incomplete or has an unexpected member count")
+    rows = {}
+    modes = {"tree": {"040000"}, "blob": {"100644", "100755", "120000"}, "commit": {"160000"}}
+    for row in value["tree"]:
+        name = row.get("path")
+        need(isinstance(name, str) and name not in ("", ".", "..") and "/" not in name
+             and "\\" not in name and "\0" not in name and name not in rows,
+             "Startup root has an invalid or repeated member")
+        need(row.get("type") in modes and row.get("mode") in modes[row["type"]]
+             and isinstance(row.get("sha"), str) and re.fullmatch(r"[0-9a-f]{40}", row["sha"]),
+             "Startup root has an invalid mode, type, or object identity")
+        rows[name] = {key: row[key] for key in ("path", "mode", "type", "sha")}
+    ordered = sorted(rows.values(), key=lambda row: (row["path"] + ("/" if row["type"] == "tree" else "")).encode())
+    raw = b"".join((row["mode"].lstrip("0") + " " + row["path"]).encode() + b"\0"
+                   + bytes.fromhex(row["sha"]) for row in ordered)
+    identity = hashlib.sha1(b"tree " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    need(identity == value.get("sha"), "Startup root object identity differs")
+    return rows
+
+
+def validate_startup_documents(manifest, observed_main, commit=None, comparison=None, root=None,
+                               base_document_trees=None, observed_document_trees=None):
+    base, policy = manifest["base_commit"], manifest["startup_main_policy"]
+    need(policy["allowed_modified_paths"] == list(STARTUP_DOC_PATHS)
+         and policy["max_compare_files"] == 299 and policy["observed_main_is_build_input"] is False,
+         "Startup document allowance differs from the reviewed scope")
+    expected = startup_root_entries(policy["base_root"])
+    need(policy["base_root"]["sha"] == manifest["base_root_tree"], "Frozen startup root differs")
+    need(isinstance(observed_main, str) and re.fullmatch(r"[0-9a-f]{40}", observed_main),
+         "Observed main is not an exact commit identity")
+    result = {"source_base_commit": base, "source_base_root": manifest["base_root_tree"],
+              "observed_main_commit": observed_main, "observed_main_is_build_input": False,
+              "source_lean_tree": expected["lean"]["sha"], "latest_main_acceptance_claim": False}
+    if observed_main == base:
+        need(commit is comparison is root is base_document_trees is observed_document_trees is None,
+             "Unexpected descendant evidence for identical main")
+        return dict(result, status="IDENTICAL_MAIN_FIXED_BASE", observed_main_root=manifest["base_root_tree"],
+                    observed_lean_tree=expected["lean"]["sha"], modified_paths=[])
+    need(isinstance(commit, dict) and commit.get("sha") == observed_main
+         and isinstance(commit.get("tree"), dict) and isinstance(root, dict)
+         and commit["tree"].get("sha") == root.get("sha"), "Observed commit/root identity differs")
+    need(isinstance(comparison, dict) and comparison.get("status") == "ahead"
+         and comparison.get("behind_by") == 0 and type(comparison.get("ahead_by")) is int
+         and comparison["ahead_by"] > 0 and comparison.get("base_commit", {}).get("sha") == base
+         and comparison.get("merge_base_commit", {}).get("sha") == base,
+         "Observed main is not the required descendant of the fixed base")
+    files = comparison.get("files")
+    need(isinstance(files, list) and len(files) < 300
+         and comparison.get("truncated", False) is False
+         and comparison.get("files_truncated", False) is False,
+         "Startup comparison is absent, truncated, or at the API file cap")
+    need("total_files" not in comparison or type(comparison["total_files"]) is int
+         and comparison["total_files"] == len(files), "Startup comparison file count differs")
+    names = []
+    for row in files:
+        need(isinstance(row, dict) and row.get("filename") in STARTUP_DOC_PATHS
+             and row.get("status") == "modified" and "previous_filename" not in row
+             and isinstance(row.get("sha"), str) and re.fullmatch(r"[0-9a-f]{40}", row["sha"]),
+             "Startup main changed a path or operation outside the seven documents")
+        names.append(row["filename"])
+    need(len(names) == len(set(names)), "Startup comparison repeats a file")
+    observed = startup_root_entries(root)
+    need(set(observed) == set(expected), "Startup root membership changed")
+    for name, previous in expected.items():
+        current = observed[name]
+        need(current["mode"] == previous["mode"] and current["type"] == previous["type"],
+             "Startup root mode or type changed: " + name)
+        need(name == "docs" or current["sha"] == previous["sha"],
+             "Startup non-document object changed: " + name)
+    need(bool(names) == (root["sha"] != manifest["base_root_tree"]),
+         "Startup root and changed-file evidence disagree")
+    parents = {"docs"} | {str(PurePosixPath(name).parent) for name in names} if names else set()
+    base_document_trees = {} if base_document_trees is None else base_document_trees
+    observed_document_trees = {} if observed_document_trees is None else observed_document_trees
+    need(isinstance(base_document_trees, dict) and isinstance(observed_document_trees, dict)
+         and set(base_document_trees) == set(observed_document_trees) == parents,
+         "Exact bounded document parent-tree evidence is required")
+    base_rows, current_rows, tree_receipts = {}, {}, {}
+    for parent in sorted(parents):
+        before, current = base_document_trees[parent], observed_document_trees[parent]
+        base_rows[parent] = startup_root_entries(before, expected_members=None)
+        current_rows[parent] = startup_root_entries(current, expected_members=None)
+        if parent == "docs":
+            before_id, current_id = expected["docs"]["sha"], observed["docs"]["sha"]
+        else:
+            name = PurePosixPath(parent).name
+            need(name in base_rows["docs"] and name in current_rows["docs"], "Document parent is absent")
+            left, right = base_rows["docs"][name], current_rows["docs"][name]
+            need(left["type"] == right["type"] == "tree" and left["mode"] == right["mode"] == "040000",
+                 "Document intermediate mode or type changed")
+            before_id, current_id = left["sha"], right["sha"]
+        need(before["sha"] == before_id and current["sha"] == current_id,
+             "Document parent-tree object linkage differs")
+        need(set(base_rows[parent]) == set(current_rows[parent]), "Document tree membership changed")
+        allowed_children = {PurePosixPath(name).name for name in names if str(PurePosixPath(name).parent) == parent}
+        if parent == "docs":
+            allowed_children |= {PurePosixPath(name).name for name in parents if name != "docs"}
+        for name, left in base_rows[parent].items():
+            right = current_rows[parent][name]
+            need(left["mode"] == right["mode"] and left["type"] == right["type"],
+                 "Document entry mode or type changed: " + parent + "/" + name)
+            need(name in allowed_children or left["sha"] == right["sha"],
+                 "Unlisted document object changed: " + parent + "/" + name)
+        tree_receipts[parent] = {"base_tree": before_id, "observed_tree": current_id,
+                                 "members": len(base_rows[parent])}
+    file_receipts = []
+    for row in files:
+        path = PurePosixPath(row["filename"])
+        before, current = base_rows[str(path.parent)][path.name], current_rows[str(path.parent)][path.name]
+        need(before["type"] == current["type"] == "blob" and before["mode"] == current["mode"]
+             and current["mode"] in {"100644", "100755"}, "Document leaf is a symlink or changed mode/type")
+        need(current["sha"] == row["sha"] and current["sha"] != before["sha"],
+             "Comparison blob does not match the actual modified document leaf")
+        file_receipts.append({"path": str(path), "base_blob": before["sha"], "observed_blob": current["sha"],
+                              "mode": current["mode"], "type": current["type"]})
+    return dict(result, status="DOCS_ONLY_DESCENDANT_FIXED_BASE", observed_main_root=root["sha"],
+                observed_lean_tree=observed["lean"]["sha"], modified_paths=sorted(names),
+                ahead_by=comparison["ahead_by"], behind_by=0,
+                document_parent_trees=tree_receipts, modified_file_identities=file_receipts)
 
 
 class Gate:
@@ -210,6 +344,100 @@ class Gate:
     def clean(self):
         need(not self.git("status", "--porcelain", "--untracked-files=all"), "Candidate worktree is not clean")
 
+    def check_startup_main(self):
+        self.frozen_ok()
+        base = self.base
+        path = self.out / "startup-main-receipt.json"
+        receipt = {"status": "CHECKING", "manifest_sha256": sha(self.raw_manifest),
+                   "workflow_commit": self.state["workflow_commit"], "source_base_commit": base,
+                   "source_base_root": self.m["base_root_tree"], "observed_main_commit": None,
+                   "observed_main_is_build_input": False, "latest_main_acceptance_claim": False,
+                   "normalized_json_records": {},
+                   "record_encoding": "Complete normalized JSON values, not original HTTP body bytes",
+                   "started_at": now()}
+        save(path, receipt)
+
+        def preserve(label, value, provenance):
+            dest = self.out / "startup-main" / (label + ".json")
+            save(dest, value)
+            raw = read(dest)
+            receipt["normalized_json_records"][label] = dict(provenance,
+                path=str(dest.relative_to(self.out)), bytes=len(raw), sha256=sha(raw))
+            save(path, receipt)
+            return value
+
+        def capture(label, suffix):
+            return preserve(label, self.github(suffix), {"source": "github-json", "api_suffix": suffix})
+
+        try:
+            need(base == self.m["base_commit"] == self.state["base_commit"], "Fixed source base changed")
+            reference = capture("ref", "git/ref/heads/main")
+            need(reference.get("ref") == "refs/heads/main"
+                 and reference.get("object", {}).get("type") == "commit", "Unexpected observed main ref")
+            main = reference["object"]["sha"]
+            receipt["observed_main_commit"] = main
+            self.state["observed_main_at_start"] = main
+            need(isinstance(main, str) and re.fullmatch(r"[0-9a-f]{40}", main), "Malformed observed main commit")
+            if main == base:
+                result = validate_startup_documents(self.m, main)
+            else:
+                commit = capture("commit", "git/commits/" + main)
+                tree = commit.get("tree", {}).get("sha")
+                need(isinstance(tree, str) and re.fullmatch(r"[0-9a-f]{40}", tree), "Malformed observed root")
+                comparison = capture("compare", "compare/" + base + "..." + main)
+                root = capture("root", "git/trees/" + tree)
+                files = comparison.get("files")
+                need(isinstance(files, list) and len(files) < 300
+                     and all(isinstance(row, dict) and row.get("filename") in STARTUP_DOC_PATHS
+                             and row.get("status") == "modified" for row in files),
+                     "Startup changed paths exceed the bounded document scope")
+                names = [row["filename"] for row in files]
+                parents = {"docs"} | {str(PurePosixPath(name).parent) for name in names} if names else set()
+                base_root = startup_root_entries(self.m["startup_main_policy"]["base_root"])
+                main_root = startup_root_entries(root)
+                base_trees, main_trees, base_rows, main_rows = {}, {}, {}, {}
+                for parent in sorted(parents):
+                    if parent == "docs":
+                        base_id, main_id = base_root["docs"]["sha"], main_root["docs"]["sha"]
+                    else:
+                        name = PurePosixPath(parent).name
+                        left, right = base_rows["docs"].get(name), main_rows["docs"].get(name)
+                        need(left and right and left["type"] == right["type"] == "tree",
+                             "Document parent must remain a directory")
+                        base_id, main_id = left["sha"], right["sha"]
+                    raw = self.git("ls-tree", "-z", base + ":" + parent, binary=True)
+                    need(len(raw) <= 4 * 1024**2 and (not raw or raw.endswith(b"\0")),
+                         "Local document tree output exceeds its bound or is incomplete")
+                    rows = []
+                    for item in raw.split(b"\0"):
+                        if not item:
+                            continue
+                        metadata, name = item.split(b"\t", 1)
+                        mode, kind, identity = metadata.decode().split(" ")
+                        rows.append({"mode": mode, "type": kind, "sha": identity, "path": name.decode()})
+                    before = {"sha": base_id, "tree": rows, "truncated": False}
+                    label = parent.replace("/", "-")
+                    base_trees[parent] = preserve("base-" + label, before,
+                        {"source": "local-git-ls-tree", "treeish": base + ":" + parent})
+                    base_rows[parent] = startup_root_entries(before, expected_members=None)
+                    current = capture("observed-" + label, "git/trees/" + main_id)
+                    need(current.get("sha") == main_id, "Observed document tree identity differs")
+                    main_trees[parent] = current
+                    main_rows[parent] = startup_root_entries(current, expected_members=None)
+                result = validate_startup_documents(self.m, main, commit, comparison, root,
+                                                    base_trees, main_trees)
+            need(self.base == self.m["base_commit"] == self.state["base_commit"] == base,
+                 "Startup observation must not adopt a different source base")
+            receipt.update(result)
+        except BaseException as error:
+            receipt.update(status="REJECTED", error={"type": type(error).__name__, "message": str(error)})
+            raise
+        finally:
+            receipt["finished_at"] = now()
+            save(path, receipt)
+            self.state["startup_main_receipt_sha256"] = sha(read(path))
+            self.persist()
+
     def prepare(self):
         need(not self.state.get("workflow_commit"), "Preparation cannot reuse an earlier attempt")
         need(os.environ.get("GITHUB_REPOSITORY") == REPO and os.environ.get("GITHUB_EVENT_NAME") == "push",
@@ -220,11 +448,16 @@ class Gate:
         previous = self.m["previous_workflow"]
         need(self.git("rev-list", "--parents", "-n", "1", "HEAD").split()
              == [commit, previous["commit"], self.base],
-             "Corrective workflow must have exactly the ordered pinned C3 and fresh-main parents")
+             "Corrective workflow must have exactly the ordered attempt3 and frozen-base parents")
+        prior = self.m["prior_workflow"]
         original = self.m["original_workflow"]
-        need(previous["base_commit"] == "325dc8fc6c5a8b07e940c768f3a8f82e3245f450"
+        need(previous["base_commit"] == "ea4ce0d14a4455f31759321252626c3c5101152d"
              and self.git("rev-list", "--parents", "-n", "1", previous["commit"]).split()
-             == [previous["commit"], original["commit"], previous["base_commit"]],
+             == [previous["commit"], prior["commit"], previous["base_commit"]],
+             "Attempt3 workflow must retain exactly its ordered C3 and ea4 parents")
+        need(prior["base_commit"] == "325dc8fc6c5a8b07e940c768f3a8f82e3245f450"
+             and self.git("rev-list", "--parents", "-n", "1", prior["commit"]).split()
+             == [prior["commit"], original["commit"], prior["base_commit"]],
              "Pinned C3 must retain exactly its ordered original-C and base325 parents")
         need(original["base_commit"] == "e8a9f3dc37d6edb9a1e6b8ff240dd79fc0eec16e"
              and self.git("rev-list", "--parents", "-n", "1", original["commit"]).split()
@@ -234,6 +467,9 @@ class Gate:
              "Original workflow tree differs")
         need(sha(self.git("show", original["commit"] + ":" + PACKET + "/gate-manifest.json", binary=True))
              == original["manifest_sha256"], "Original workflow manifest differs")
+        need(self.git("rev-parse", prior["commit"] + "^{tree}") == prior["tree"], "Prior workflow tree differs")
+        need(sha(self.git("show", prior["commit"] + ":" + PACKET + "/gate-manifest.json", binary=True))
+             == prior["manifest_sha256"], "Prior workflow manifest differs")
         need(self.git("rev-parse", previous["commit"] + "^{tree}") == previous["tree"],
              "Previous workflow tree differs")
         need(sha(self.git("show", previous["commit"] + ":" + PACKET + "/gate-manifest.json", binary=True))
@@ -254,8 +490,6 @@ class Gate:
         for row in self.m["payload"]:
             need(not self.git("ls-tree", self.base, "--", row["path"]), "Payload path already exists at base")
         self.sources_ok()
-        main = self.github("git/ref/heads/main")["object"]["sha"]
-        need(main == self.base, "Main moved before start; rebind and review before execution")
         for name, row in self.files.items():
             raw = read(self.repo / rel(name))
             need(len(raw) == row["bytes"] and sha(raw) == row["sha256"], "Control mismatch: " + name)
@@ -270,9 +504,10 @@ class Gate:
             with dest.open("xb") as stream:
                 stream.write(raw)
         self.frozen_ok()
-        self.state.update(workflow_commit=commit, base_commit=self.base, observed_main_at_start=main,
+        self.state.update(workflow_commit=commit, base_commit=self.base, observed_main_at_start=None,
                           candidate_commit=None, runner_repository=str(self.repo))
         self.persist()
+        self.check_startup_main()
         self.run("detach-base", ["git", "checkout", "--detach", self.base], timeout=120)
         self.clean()
         for row in self.m["payload"]:
