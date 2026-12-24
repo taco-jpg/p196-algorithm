@@ -140,7 +140,7 @@ theorem phase75_prefix17413_cut (Z T : List Nat)
       have wT : 13::T=NeutralRunInverse.aligned C 1 0++[4+exitCarry C 1] := by
         simpa only [exitCarry,Nat.reduceAdd,Nat.reduceDiv] using wt.2
       cases C with
-      | nil => simp [NeutralRunInverse.aligned,exitCarry] at wT
+      | nil => simp [NeutralRunInverse.aligned,digits,exitCarry] at wT
       | cons d D =>
         have bd := bC d (by simp)
         have bD : bounded D := fun x hx => bC x (by simp [hx])
@@ -163,7 +163,7 @@ theorem literal_closing_prefix17413_even_next (P Z T : List Nat) (v w u : Nat)
     2*v≤w+4 := by
   obtain ⟨D,rfl,bD,gD,wD⟩ := phase75_prefix17413_cut Z ((2*v)::w::u::T) h75
   cases D with
-  | nil => simp [NeutralRunInverse.aligned,exitCarry] at wD
+  | nil => simp [NeutralRunInverse.aligned,digits,exitCarry] at wD
   | cons e E =>
     have be := bD e (by simp)
     have bE : bounded E := fun x hx => bD x (by simp [hx])
@@ -178,7 +178,7 @@ theorem literal_closing_prefix17413_even_next (P Z T : List Nat) (v w u : Nat)
     have wE : w::u::T=NeutralRunInverse.aligned E 0 0++[4+exitCarry E 0] := by
       simpa only [exitCarry,Nat.add_zero,hvdiv] using wD.2
     cases E with
-    | nil => simp [NeutralRunInverse.aligned,exitCarry] at wE
+    | nil => simp [NeutralRunInverse.aligned,digits,exitCarry] at wE
     | cons f F =>
       have bf := bE f (by simp)
       have bF : bounded F := fun x hx => bE x (by simp [hx])
