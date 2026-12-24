@@ -1,0 +1,67 @@
+--- accepted-v2/restore
++++ successor6/restore
+@@ -6,7 +6,7 @@
+ 
+ RUNTIME_PARENT=Path('/workspace/scratch/ffba608bf883/native_runtime')
+ RUNTIME=RUNTIME_PARENT/'runtime'
+-CHECKPOINTS=frozenset(['23c40522c67ab9f4482f0f2bebc7e962826c821a', '95c50898ffe3509bafe5139d62245be7dca8c8bf', 'a6112c9bff52c92a1cad7277a791cf99570b9200', 'b0bb953f38afa989c0f021d3da674029c9c4381d', 'dbb4565af70d90b11767f50c515aea0661fb3a01', 'fbb30ad534996bde6f61ea686c578a7f4384e9be'])
++CHECKPOINTS = frozenset(['23c40522c67ab9f4482f0f2bebc7e962826c821a', '306c506952ec725fb602e5ad6b60474ebdda285f', '846c34444dbb2de1ee763d3ffa552682e810fc83'])
+ CP='research/checkpoints/serotine24-same-tail-20261224/'
+ REPO='taco-jpg/p196-algorithm'
+ 
+@@ -100,7 +100,9 @@
+         source=workspace/relative; host.need(source.is_file() and not source.is_symlink(),'Checkpoint source not regular')
+         chain=locator['archive_member_chain']; host.need(len(chain)<=1,'Unexpected repository member chain')
+         if chain:
+-            host.need(host.sha(source)=='8456a4ea1d25188486bf78c7edf996099586d6c64074fe6c2b3d8e8cfdda6db3','Four-object ZIP differs')
++            expected_archive=locator.get('archive_sha256','8456a4ea1d25188486bf78c7edf996099586d6c64074fe6c2b3d8e8cfdda6db3')
++            host.need(expected_archive in {'8456a4ea1d25188486bf78c7edf996099586d6c64074fe6c2b3d8e8cfdda6db3','5b976148778194278ca99226bee44ceac9cc34016817b7704fb2bd1841d4da0c'},'Unreviewed repository archive')
++            host.need(host.sha(source)==expected_archive,'Pinned repository archive differs')
+             data=member(source,chain[0])
+         else:
+             data=source.read_bytes()
+@@ -109,6 +111,7 @@
+     with destination.open('xb') as f:
+         f.write(data)
+     return {'path':str(destination),'sha256':row['expected_sha256'],'bytes':len(data)}
++
+ 
+ def main():
+     p=argparse.ArgumentParser(); p.add_argument('--manifest',type=Path,required=True); p.add_argument('--authorization',type=Path,required=True)
+@@ -119,7 +122,7 @@
+     workspace=Path(os.environ['GITHUB_WORKSPACE']).resolve(); inventory=host.read(packet/'artifact_inventory.json')
+     locators=host.read(packet/'input_byte_locators.json'); extra=host.read(packet/'checkpoint_restore_map.json')
+     rows=locators['required_overlay_files']+extra['files']
+-    host.need(len(locators['required_overlay_files'])==310 and locators['pair_count']==155,'Import locator count differs')
++    host.need(len(locators['required_overlay_files'])==312 and locators['pair_count']==156,'Import locator count differs')
+     unique={}
+     for row in rows:
+         dest=row['destination']
+@@ -127,9 +130,9 @@
+             host.need(unique[dest]['expected_sha256']==row['expected_sha256'],'Conflicting restore destination')
+         else:
+             unique[dest]=row
+-    host.need(len(extra['files'])==107 and len(unique)==417,'Repair restore inventory differs')
++    host.need(len(extra['files'])==262 and len(unique)==574,'Repair restore inventory differs')
+     host.need(set(extra['allowed_repository_commits']).issubset(CHECKPOINTS),'Restore-map commit set differs')
+-    host.need(not any(Path(dest).name=='EightBulkAcceptedSuccessorCounterexample.lean' for dest in unique),'Excluded six source included')
++    host.need(not any(Path(dest).name in {'EightBulkWidthTwoPhysicalReturnExclusion.lean','EightBulkForcedPrefixInletMismatch.lean','EightBulkThirdCoefficientMismatch.lean'} for dest in unique),'Unrelated new consumer included')
+     cache=Path(os.environ['RUNNER_TEMP'])/'p196-r24-existing-artifacts'; cache.mkdir(exist_ok=False)
+     providers=inventory['providers']; archives={}
+     for key in ['runtime_artifact','e8_artifact','suffix_artifact']:
+@@ -140,12 +143,13 @@
+     gate=host.load_gate(); plan,config,inputs,specs=host.prepared(gate)
+     host.need(not gate.state_check(config,inputs),'A new-module stage was improperly preaccepted')
+     host.need(not Path(config['target']['object']).exists(),'New-module object already exists')
+-    host.save(packet/'restore_receipt.json',{'schema':'p196-isolated-hosted-v2-restore-v1','status':'RESTORED_AND_SOURCE_PREFLIGHT_PASS',
++    host.save(packet/'restore_receipt.json',{'schema':'p196-isolated-hosted-successor-six-restore-v1','status':'RESTORED_AND_SOURCE_PREFLIGHT_PASS',
+               'module':host.MODULE,'source_sha256':host.SOURCE_SHA,'controller_sha256':host.CONTROLLER_SHA,
+-              'input_pair_count':155,'runtime':runtime,'restored_files':restored,'input_snapshot_sha256':gate.json_sha(inputs),
++              'input_pair_count':156,'runtime':runtime,'restored_files':restored,'input_snapshot_sha256':gate.json_sha(inputs),
+               'native_processes_launched':0,'new_module_proof_credit':0,'accepted_proofs_rebuilt':0,'accepted_proofs_replayed':0,
+               'github_sha':os.environ['GITHUB_SHA'],'github_run_id':os.environ['GITHUB_RUN_ID']})
+     print(json.dumps({'status':'RESTORED_AND_SOURCE_PREFLIGHT_PASS','files':len(restored),'native_processes_launched':0}),flush=True)
+ 
++
+ if __name__=='__main__':
+     main()
