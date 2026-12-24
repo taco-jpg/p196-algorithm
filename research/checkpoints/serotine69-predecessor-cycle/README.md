@@ -10,11 +10,14 @@ checker, 和 imported all five endpoint types/axioms. The independent acceptance
 audit confirms every original artifact binding. The original conjecture remains
 unresolved.
 
-Repository maintenance in that run subsequently stopped at one unresolved
-historical source locator. The locator now targets the immutable original GitHub
-source. The completion workflow reuses the accepted proof receipt 和 exact
-producing cache, records checker identity, 和 runs repository maintenance without
-invoking Lean, Lake, or the checker again. Its outcome is recorded separately.
+Repository maintenance subsequently passed in actual run51661420340 at
+`4db13b25288f04d0099309300e010137bb7ca7cb`: catalogs, references, checkpoint
+provenance 和 preservation all returned zero. The completion reused the accepted
+proof receipt 和 exact producing cache, recorded the actual checker identity,
+和 invoked no Lean compiler or checker. Earlier failures remain preserved.
+The final receipt is in `completion02/original_artifact.zip`, SHA-256
+`f2e6f05c6e77948fb9abbcaa234eaf583ce485869e7e333fe8e8fbc430a2facc`.
+Main-branch integration belongs to coordinator28.
 
 | Endpoint | Observed axioms |
 | --- | --- |
