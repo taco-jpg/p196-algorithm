@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-574 registered groups; 6,911 distinct active Lean modules; 12,321 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+575 registered groups; 6,912 distinct active Lean modules; 12,324 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -113,6 +113,16 @@ Finite certificates use canonical base-10 reverse-and-add. Actual iterate105 sha
 **Endpoint registry:** [lean/registry.d/Actual196ObservationObstructions.json](<../lean/registry.d/Actual196ObservationObstructions.json>). **Modules:** 16. **Endpoint registrations:** 50.
 
 **Root modules:** [P196.Orbit196N228Separation.SeedPrefix](<../lean/P196/Orbit196N228Separation/SeedPrefix.lean>), [P196.Orbit196N228Separation.PrefixPalindromeObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeObstruction.lean>), [P196.Orbit196N228Separation.PrefixPalindromeMassObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeMassObstruction.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part155](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part155.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part205](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part205.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part255](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part255.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part305](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part305.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part355](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part355.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part405](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part405.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part455](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part455.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part505](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part505.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part555](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part555.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part602](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part602.lean>), [P196.Orbit196N228Separation.PrefixPredecessorObstruction](<../lean/P196/Orbit196N228Separation/PrefixPredecessorObstruction.lean>), [P196.Orbit196N228Separation.ClockedObservationObstruction](<../lean/P196/Orbit196N228Separation/ClockedObservationObstruction.lean>), [P196.Orbit196ParikhSeparation.Obstruction](<../lean/P196/Orbit196ParikhSeparation/Obstruction.lean>).
+
+## Actual196OuterElevenResidualControls
+
+**registered-result** — Exact controls for outer-eleven residual second coefficients zero, two, and nine
+
+Three exact positive reverse-and-add controls realize the remaining Q(1)=0,2,9 local classes with SAME time4 Q outer11, full clock10001000, first palindrome at time8, nine canonical actual rows, and nonzero modulo3/zero modulo11 throughout. No ancestry to196 or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196OuterElevenResidualControls.json](<../lean/registry.d/Actual196OuterElevenResidualControls.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.OuterElevenResidualControls](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenResidualControls.lean>).
 
 ## Actual196PositiveSampleProvenance
 
