@@ -1,0 +1,288 @@
+import P196.Direct196Overflow.AZeroActualCentre
+
+/-!
+Original masked reachability of one coherent physical ten-row history.
+SOURCE ONLY until strict compilation, SAME-object replay and full audits.
+No frontier is enumerated. The existing Route proof is consumed directly;
+all ports and masks remain those of the same physical coefficient functions.
+No all-width exclusion or P196 decision is claimed.
+-/
+namespace Direct196Overflow.AZeroActualReach
+open Lychrel196 DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroTenLayerStrip
+open Direct196Overflow.AZeroMaskedCentre
+open Direct196Overflow.AZeroActualMiddle
+open Direct196Overflow.AZeroActualMiddleChain
+open Direct196Overflow.AZeroActualMask
+open Direct196Overflow.AZeroActualCentre
+open N152CarrySeparation.NeutralRunInverse (Route tick)
+open X07AdaptiveZeros.RegularInverseLanguage (interval)
+set_option autoImplicit false
+set_option Elab.async false
+
+inductive OriginalMaskedReach (m b : Nat) : Nat → MaskedNode → Prop where
+  | zero : OriginalMaskedReach m b 0 initialMasked
+  | succ {i : Nat} {s t : MaskedNode}
+      (prefix : OriginalMaskedReach m b i s)
+      (edge : OriginalMaskedStep (columnSpec m b i) s t) :
+      OriginalMaskedReach m b (i+1) t
+
+def growthFlag (j : Nat) : Nat :=
+  if j = 0 ∨ j = 1 ∨ j = 6 ∨ j = 8 then 1 else 0
+
+private def rowSlots (slot : Nat → Option Nat) : Nat → Nat → List (Option Nat)
+  | row,0 => [slot row]
+  | row,count+1 => slot row :: rowSlots slot (row+1) count
+
+private def rowValues (q : Nat → Nat → Nat) (cut row count : Nat) : List Nat :=
+  q row cut :: List.ofFn (fun i : Fin count => q (row+1+i.val) cut)
+
+private theorem row_values_succ (q : Nat → Nat → Nat)
+    (cut row count : Nat) :
+    rowValues q cut row (count+1) =
+      q row cut :: rowValues q cut (row+1) count := by
+  simp [rowValues,List.ofFn_succ,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm]
+
+private theorem actual_raw_column
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (slot : Nat → Option Nat)
+    (cut row count : Nat)
+    (hAd : ∀ j, row ≤ j → j < row+count → Admissible (W j) (q j))
+    (hcut : ∀ j, row ≤ j → j < row+count → cut < W j/2)
+    (hmap : ∀ j, row ≤ j → j < row+count →
+      nextColumns (q j) (W j) cut = q (j+1) cut)
+    (hallow : ∀ j, row ≤ j → j ≤ row+count → Allows (slot j) (q j cut))
+    (hbinary : q (row+count) cut = 0 ∨ q (row+count) cut = 11) :
+    RawColumn (rowSlots slot row count)
+      (physicalPorts W q cut row count)
+      (physicalPorts W q (cut+1) row count)
+      (rowValues q cut row count) := by
+  induction count generalizing row with
+  | zero =>
+    exact RawColumn.nil (slot row) (q row cut)
+      (hallow row (by omega) (by omega))
+      (by simpa only [Nat.add_zero] using hbinary)
+  | succ count ih =>
+    have ht := actual_transition (W row) (q row)
+      (hAd row (by omega) (by omega)) cut
+      (hcut row (by omega) (by omega))
+    have he := (actual_emit (W row) (q row)
+      (hAd row (by omega) (by omega)) cut
+      (hcut row (by omega) (by omega))).trans
+      (hmap row (by omega) (by omega))
+    have htail := ih (row:=row+1)
+      (fun j hj0 hj1 => hAd j (by omega) (by omega))
+      (fun j hj0 hj1 => hcut j (by omega) (by omega))
+      (fun j hj0 hj1 => hmap j (by omega) (by omega))
+      (fun j hj0 hj1 => hallow j (by omega) (by omega))
+      (by simpa only [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using hbinary)
+    rw [row_values_succ]
+    exact RawColumn.cons (hallow row (by omega) (by omega)) ht he htail
+
+private theorem actual_ten_step
+    (spec : Spec) (slot : Nat → Option Nat)
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (cut rho tau : Nat)
+    (hslots : spec.fixed = rowSlots slot 0 10)
+    (hAd : ∀ j, j < 10 → Admissible (W j) (q j))
+    (hcut : ∀ j, j < 10 → cut < W j/2)
+    (hmap : ∀ j, j < 10 → nextColumns (q j) (W j) cut = q (j+1) cut)
+    (hallow : ∀ j, j ≤ 10 → Allows (slot j) (q j cut))
+    (hbinary : q 10 cut = 0 ∨ q 10 cut = 11)
+    (hroute : tau ∈ routeChoices spec.routeActive rho (q 5 cut)) :
+    OriginalMaskedStep spec (physicalNode W q cut rho)
+      (physicalNode W q (cut+1) tau) := by
+  have hc := actual_raw_column W q slot cut 0 10
+    (fun j _ hj => hAd j hj) (fun j _ hj => hcut j hj)
+    (fun j _ hj => hmap j hj) (fun j _ hj => hallow j hj) hbinary
+  rw [← hslots] at hc
+  have hcolumn : RawColumn spec.fixed
+      (physicalPorts W q cut 0 10) (physicalPorts W q (cut+1) 0 10)
+      [q 0 cut,q 1 cut,q 2 cut,q 3 cut,q 4 cut,q 5 cut,
+       q 6 cut,q 7 cut,q 8 cut,q 9 cut,q 10 cut] := by
+    simpa [rowValues,List.ofFn_succ] using hc
+  have ha : q 0 cut ≤ 18 := (hAd 0 (by decide)).2.2.1 cut
+    (by have := hcut 0 (by decide); omega)
+  exact physical_column_masked spec
+    (⟨physicalPorts W q cut 0 10,rho⟩ : Node)
+    (⟨physicalPorts W q (cut+1) 0 10,tau⟩ : Node)
+    q cut ha hcolumn hroute
+
+private theorem physical_initial_node
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hAd : ∀ j, j < 10 → Admissible (W j) (q j))
+    (hcarry : ∀ j, j < 10 → carry (q j) (W j) = growthFlag j) :
+    physicalNode W q 0 1 = initialMasked := by
+  have hs : ∀ j, j < 10 →
+      actualState (W j) (q j) 0 = initial (growthFlag j) := by
+    intro j hj
+    simpa only [hcarry j hj] using actual_initial (W j) (q j) (hAd j hj)
+  unfold physicalNode
+  simp only [physicalPorts,Nat.reduceAdd]
+  rw [hs 0 (by decide),hs 1 (by decide),hs 2 (by decide),
+    hs 3 (by decide),hs 4 (by decide),hs 5 (by decide),
+    hs 6 (by decide),hs 7 (by decide),hs 8 (by decide),hs 9 (by decide)]
+  simp [initialMasked,initialNode,prefixMask,bits,highIn,window,growthFlag]
+
+private theorem route_cons_choices (s t a : Nat) (w : List Nat)
+    (hr : Route s (a :: w) t) :
+    ∃ u, u ∈ routeChoices true s a ∧ Route u w t := by
+  cases hr with
+  | @hold s t w hc hr =>
+    refine ⟨s,?_,hr⟩
+    simp [routeChoices,AZeroFiveLayerStrip.routeNext,hc]
+  | @move s t w hr =>
+    refine ⟨tick s,?_,hr⟩
+    simp [routeChoices,AZeroFiveLayerStrip.routeNext]
+
+private theorem route_reaches (m b k : Nat)
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hstep : ∀ a, a < k → ∀ s t,
+      t ∈ routeChoices (columnSpec m b a).routeActive s (q 5 a) →
+      OriginalMaskedReach m b a (physicalNode W q a s) →
+      OriginalMaskedReach m b (a+1) (physicalNode W q (a+1) t))
+    (a n s t : Nat) (ha : 2 ≤ a) (hn : a+n ≤ k)
+    (hstop : a+n ≤ m+3)
+    (hr : Route s (interval (q 5) a n) t)
+    (hs : OriginalMaskedReach m b a (physicalNode W q a s)) :
+    OriginalMaskedReach m b (a+n) (physicalNode W q (a+n) t) := by
+  induction n generalizing a s with
+  | zero =>
+    change Route s [] t at hr
+    cases hr
+    simpa only [Nat.add_zero] using hs
+  | succ n ih =>
+    change Route s (q 5 a :: interval (q 5) (a+1) n) t at hr
+    obtain ⟨u,hu,htail⟩ := route_cons_choices s t (q 5 a)
+      (interval (q 5) (a+1) n) hr
+    have hactive : (columnSpec m b a).routeActive = true := by
+      simp [columnSpec,ha,show a < m+3 by omega]
+    have hnext := hstep a (by omega) s u
+      (by simpa only [hactive] using hu) hs
+    have hend := ih (a:=a+1) (s:=u) (by omega) (by omega)
+      (by omega) htail hnext
+    simpa only [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using hend
+
+private theorem after_route_reaches (m b k : Nat)
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hstep : ∀ a, a < k → ∀ s t,
+      t ∈ routeChoices (columnSpec m b a).routeActive s (q 5 a) →
+      OriginalMaskedReach m b a (physicalNode W q a s) →
+      OriginalMaskedReach m b (a+1) (physicalNode W q (a+1) t))
+    (a n rho : Nat) (ha : m+3 ≤ a) (hn : a+n ≤ k)
+    (hs : OriginalMaskedReach m b a (physicalNode W q a rho)) :
+    OriginalMaskedReach m b (a+n) (physicalNode W q (a+n) rho) := by
+  induction n generalizing a with
+  | zero => simpa only [Nat.add_zero] using hs
+  | succ n ih =>
+    have hactive : (columnSpec m b a).routeActive = false := by
+      simp [columnSpec,show ¬ a < m+3 by omega]
+    have hnext := hstep a (by omega) rho rho
+      (by simp [hactive,routeChoices]) hs
+    have hend := ih (a:=a+1) (by omega) (by omega) hnext
+    simpa only [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using hend
+
+/-- Every consumed column of these SAME physical rows lies on an
+original masked path. The existing finite Route witness is used directly.
+The final route marker is the supplied finish, not a new selection. -/
+theorem actual_masked_reachable
+    (m b finish k : Nat) (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hk0 : m+3 ≤ k) (hk1 : k ≤ W 0/2)
+    (hAd : ∀ j, j < 10 → Admissible (W j) (q j))
+    (hcarry : ∀ j, j < 10 → carry (q j) (W j) = growthFlag j)
+    (hwidth : ∀ j, j < 10 → W (j+1) = nextWidth (q j) (W j))
+    (hmap : ∀ j, j < 10 → ∀ a, a < W (j+1) →
+      nextColumns (q j) (W j) a = q (j+1) a)
+    (hprefix : ∀ j, j ≤ 10 → ∀ a,
+      a < ((prefixes m b).getD j []).length →
+      q j a = ((prefixes m b).getD j []).getD a 0)
+    (hbinary : ∀ a, a < W 10 → q 10 a = 0 ∨ q 10 a = 11)
+    (hroute : Route 1 (interval (q 5) 2 (m+1)) finish) :
+    OriginalMaskedReach m b k (physicalNode W q k finish) := by
+  have hbound : ∀ j, j ≤ 10 → W 0 ≤ W j := by
+    intro j
+    induction j with
+    | zero => intro _; exact Nat.le_refl _
+    | succ j ih =>
+      intro hj
+      have hprev := ih (by omega)
+      have hnext : W j ≤ nextWidth (q j) (W j) := by
+        unfold nextWidth
+        split <;> omega
+      rw [← hwidth j (by omega)] at hnext
+      omega
+  have hadvance : ∀ a, a < k → ∀ s t,
+      t ∈ routeChoices (columnSpec m b a).routeActive s (q 5 a) →
+      OriginalMaskedReach m b a (physicalNode W q a s) →
+      OriginalMaskedReach m b (a+1) (physicalNode W q (a+1) t) := by
+    intro a ha s t hr hs
+    apply OriginalMaskedReach.succ hs
+    let slot := fun j => prefixSlot ((prefixes m b).getD j []) a
+    apply actual_ten_step (columnSpec m b a) slot W q a s t
+    · simp [columnSpec,prefixes,rowSlots,slot]
+    · exact hAd
+    · intro j hj
+      have := hbound j (by omega)
+      omega
+    · intro j hj
+      apply hmap j hj a
+      have := hbound (j+1) (by omega)
+      omega
+    · intro j hj
+      dsimp only [slot]
+      by_cases hp : a < ((prefixes m b).getD j []).length
+      · simpa only [prefixSlot,if_pos hp,Allows] using hprefix j hj a hp
+      · simp only [prefixSlot,if_neg hp,Allows]
+    · apply hbinary a
+      have := hbound 10 (by decide)
+      omega
+    · exact hr
+  have h0 : OriginalMaskedReach m b 0 (physicalNode W q 0 1) := by
+    rw [physical_initial_node W q hAd hcarry]
+    exact OriginalMaskedReach.zero
+  have h1 := hadvance 0 (by omega) 1 1
+    (by simp [columnSpec,routeChoices]) h0
+  have h2 := hadvance 1 (by omega) 1 1
+    (by simp [columnSpec,routeChoices]) h1
+  have hmid : OriginalMaskedReach m b (m+3)
+      (physicalNode W q (m+3) finish) := by
+    have h := route_reaches m b k W q hadvance 2 (m+1) 1 finish
+      (by omega) (by omega) (by omega) hroute h2
+    simpa only [show 2+(m+1)=m+3 by omega] using h
+  have hend := after_route_reaches m b k W q hadvance
+    (m+3) (k-(m+3)) finish (by omega) (by omega) hmid
+  simpa only [show m+3+(k-(m+3))=k by omega] using hend
+
+/-- A late196 history with bounded gap supplies an actual original
+masked path to a full-mask physical centre at depth>=23.
+This states the exact all-width exclusion still needed. -/
+theorem late_actual_reachable_centre
+    (t m b finish : Nat) (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (d : Nat → Nat) (ht : 110 ≤ t) (hm : m ≤ 7)
+    (hroot : Canonical (orbit 196 (t-10)) d (W 0))
+    (hq0 : q 0 = columnSum d (W 0))
+    (hAd : ∀ j, j < 10 → Admissible (W j) (q j))
+    (hcarry : ∀ j, j < 10 → carry (q j) (W j) = growthFlag j)
+    (hwidth : ∀ j, j < 10 → W (j+1) = nextWidth (q j) (W j))
+    (hmap : ∀ j, j < 10 → ∀ a, a < W (j+1) →
+      nextColumns (q j) (W j) a = q (j+1) a)
+    (hprefix : ∀ j, j ≤ 10 → ∀ a,
+      a < ((prefixes m b).getD j []).length →
+      q j a = ((prefixes m b).getD j []).getD a 0)
+    (hbinary : ∀ a, a < W 10 → q 10 a = 0 ∨ q 10 a = 11)
+    (hroute : Route 1 (interval (q 5) 2 (m+1)) finish)
+    (hK : ∃ a, a < W 3 ∧ 2*a ≤ W 3-1 ∧ 10 ≤ q 3 a)
+    (hI : ∃ a, a < W 5 ∧ 2*a ≤ W 5-1 ∧ 10 ≤ q 5 a)
+    (hG : ∃ a, a < W 7 ∧ 2*a ≤ W 7-1 ∧ 10 ≤ q 7 a) :
+    23 ≤ W 0/2 ∧
+      OriginalMaskedReach m b (W 0/2) (physicalNode W q (W 0/2) finish) ∧
+      ∃ choice, choice < 11 ∧
+        centreResult (physicalNode W q (W 0/2) finish) choice = some 7 := by
+  obtain ⟨hdepth,hcentre⟩ := late_actual_chain_centre_result
+    t W q d finish ht hroot hq0 hwidth hmap hbinary hK hI hG
+  refine ⟨hdepth,?_,hcentre⟩
+  exact actual_masked_reachable m b finish (W 0/2) W q
+    (by omega) (Nat.le_refl _) hAd hcarry hwidth hmap hprefix hbinary hroute
+
+#print axioms actual_masked_reachable
+#print axioms late_actual_reachable_centre
+
+end Direct196Overflow.AZeroActualReach
