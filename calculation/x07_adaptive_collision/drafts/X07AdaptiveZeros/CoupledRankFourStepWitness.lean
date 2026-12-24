@@ -11,7 +11,7 @@ physical history therefore does not extend the old all-masked history.
 -/
 namespace X07AdaptiveZeros.CoupledRankFourStepWitness
 open DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory
-open PaperBandBudgets SevenColumnProjection
+open PaperBandBudgets PaperRegularNoReturn SevenColumnProjection
 open CoupledRankThreeStepWitness
 
 set_option Elab.async false
