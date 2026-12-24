@@ -33,7 +33,7 @@ def roots : List (List Nat) :=
 theorem roots_generated : roots=generatedRoots := by
   rw [DataRep.generatedRoots_decompose]
   simp only [roots, DataRep.A00.rows_generated, DataRep.A01.rows_generated, DataRep.A02.rows_generated, DataRep.A03.rows_generated, DataRep.A04.rows_generated, DataRep.A05.rows_generated, DataRep.A06.rows_generated, DataRep.A07.rows_generated, DataRep.A08.rows_generated, DataRep.A09.rows_generated, DataRep.A10.rows_generated, DataRep.A11.rows_generated, DataRep.A12.rows_generated, DataRep.A13.rows_generated, DataRep.A14.rows_generated, DataRep.A15.rows_generated, DataRep.A16.rows_generated, DataRep.A17.rows_generated, DataRep.A18.rows_generated,
-    DataRep.range19_eq, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    DataRep.range19_eq, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
 
 theorem roots_length : roots.length = 15610 := by
   simp only [roots, List.length_append,
@@ -48,7 +48,7 @@ theorem roots_partition : roots=chunk 0++chunk 1++chunk 2++chunk 3++chunk 4++chu
   have h := DataRep.partition_of_length_le roots 32 488 hlen
   change roots = (List.range 488).flatMap chunk at h
   simpa only [DataRep.range488_eq, List.flatMap_cons, List.flatMap_nil,
-    List.append_nil] using h
+    List.append_nil, List.append_assoc] using h
 
 #print axioms generated_mem
 #print axioms roots_generated

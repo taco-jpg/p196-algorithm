@@ -66,7 +66,7 @@ theorem block18_generated : block18 = generatedPair 1 18 := by
 
 theorem rows_generated : rows = generatedFirst 1 := by
   simp only [rows, block00_generated, block01_generated, block02_generated, block03_generated, block04_generated, block05_generated, block06_generated, block07_generated, block08_generated, block09_generated, block10_generated, block11_generated, block12_generated, block13_generated, block14_generated, block15_generated, block16_generated, block17_generated, block18_generated,
-    generatedFirst, range19_eq, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    generatedFirst, range19_eq, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
 
 end NeutralNineRightWidthSix.DataRep.A01
 
