@@ -1,4 +1,3 @@
-import P196.Direct196Overflow.Foundation
 import P196.Agent107FoldedTransducer.Agent107TransducerOutput
 
 /-!
