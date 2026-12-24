@@ -1,13 +1,13 @@
-name: P196 organization review 3ba5
+name: P196 postpublication reconciliation 92af
 on:
   push:
     branches:
-      - 'organize/p196-hosted-review-3ba5-7c962da3eee9'
+      - 'organize/p196-hosted-reconcile-92af-7c962da3eee9'
 permissions:
   contents: write
   actions: read
 concurrency:
-  group: p196-frozen-review-3ba5
+  group: p196-postpublication-reconcile-92af
   cancel-in-progress: false
 jobs:
   integrate:
@@ -27,14 +27,14 @@ jobs:
         with:
           path: controller
           persist-credentials: false
-      - name: Checkout exact new research parent
+      - name: Checkout exact published organization
         uses: actions/checkout@v4
         with:
-          ref: 3ba5c2c903d9b7de563205a02b98fd0303fc27ab
+          ref: 92af573a93dc23479019fd189ca711318fb086a1
           path: candidate
           fetch-depth: 0
           persist-credentials: false
-      - name: Merge exact reviewed parents and pinned overlays
+      - name: Validate published identities and apply the reviewed overlays
         run: |
           set -euo pipefail
           python3 -B -c 'import ast,pathlib; [ast.parse(p.read_bytes(),filename=str(p)) for p in pathlib.Path("../controller/audit").glob("*.py")]'
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B tools/verify.py --rules-only --report-json "$RUNNER_TEMP/source-rules.json" 2>&1 | tee "$RUNNER_TEMP/source-rules.log"
-      - name: Update only the reviewed overview and evidence files
+      - name: Reconcile only the reviewed overview and intake records
         run: |
           set -euo pipefail
           python3 -B ../controller/audit/root_patch.py --root "$PWD" --tooling-log "$RUNNER_TEMP/tooling.log" --rules-report "$RUNNER_TEMP/source-rules.json" | tee "$RUNNER_TEMP/root-patch.json"
@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B tools/research_catalog.py --write 2>&1 | tee "$RUNNER_TEMP/final-catalog-write.log"
-          python3 -B ../controller/audit/freeze_candidate.py "$PWD" "$RUNNER_TEMP/frozen-candidate.json"
+          python3 -B ../controller/audit/freeze_candidate.py "$PWD" "$RUNNER_TEMP/frozen-candidate.json" ../controller
       - name: Check the complete uncached canonical catalog
         run: |
           set -euo pipefail
@@ -90,17 +90,17 @@ jobs:
         run: |
           set -euo pipefail
           audit_snapshot="$(git rev-parse HEAD)"
-          python3 -B -u ../controller/audit/independent_final_3ba5.py --root "$PWD" --output "$RUNNER_TEMP/independent-final-audit.json" --catalog-frozen --frozen-local-commit "$audit_snapshot" --reuse-archive-audit ../controller/audit/independent_final_audit_36ab.json --reuse-archive-manifest ../controller/audit/immutable_36ab_tree_manifest.json 2>&1 | tee "$RUNNER_TEMP/independent-final-audit.log"
+          python3 -B -u ../controller/audit/independent_final_reconciliation.py --root "$PWD" --output "$RUNNER_TEMP/independent-final-audit.json" --catalog-frozen --frozen-local-commit "$audit_snapshot" --reuse-archive-audit ../controller/audit/independent_final_audit_36ab.json --reuse-archive-manifest ../controller/audit/immutable_36ab_tree_manifest.json 2>&1 | tee "$RUNNER_TEMP/independent-final-audit.log"
       - name: Emit exact audit receipts and upload immutable blobs for connector publication
         run: |
           set -euo pipefail
           python3 -B ../controller/audit/publish_objects.py "$PWD" "$RUNNER_TEMP" ../controller 2>&1 | tee "$RUNNER_TEMP/final-publication.log"
-          cp docs/audit/pending_intake_binding.json "$RUNNER_TEMP/current-proof-binding.json"
+          cp docs/audit/post_review_binding.json "$RUNNER_TEMP/current-proof-binding.json"
       - name: Retain audit receipts and diagnostic evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: p196-organization-review-3ba5
+          name: p196-postpublication-reconciliation-92af
           if-no-files-found: error
           retention-days: 90
           path: |

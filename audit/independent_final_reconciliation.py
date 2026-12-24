@@ -292,20 +292,23 @@ def check_active_evidence(root,paths,blobs,registry,full_report_path,ci_metadata
                 meta,p=row.split(b'\t',1);mode,kind,h=meta.decode().split()
                 if mathematical(p.decode()):result[p.decode()]=h
         return result
-    upstream='3ba5c2c903d9b7de563205a02b98fd0303fc27ab';parent='e3a98aeb77c8d10287966b006b1b9e89cd71cd9d'
+    upstream='485abd0364fe5188b996da7f0bf326c3b5fc8a7c';parent='e3a98aeb77c8d10287966b006b1b9e89cd71cd9d'
     old=snapshot(parent);current={p:blobs[p] for p in paths if mathematical(p)}
     need(set(old)<=set(current) and all(current[p]==h for p,h in old.items()),'completed prior mathematical source changed')
     added=set(current)-set(old);lean_added={p for p in added if p.endswith('.lean')}
-    groups={'Actual196TwentyOneStateLowerBound','UniformLeftRootPairTwo','W20ScalarT240OuterThird51'}
-    need(len(lean_added)==11 and added-lean_added=={'lean/registry.d/'+p+'.json' for p in groups},'unexpected new mathematical intake')
+    groups={'Actual196TwentyOneStateLowerBound','UniformLeftRootPairTwo','W20ScalarT240OuterThird51','Actual196UniversalStateConstraint','PeriodicCapReturn'}
+    need(len(lean_added)==15 and added-lean_added=={'lean/registry.d/'+p+'.json' for p in groups},'unexpected new mathematical intake')
     prior_path='docs/audit/native_acceptance_intake_binding.json';prior_raw=(root/prior_path).read_bytes()
     need(digest(prior_raw)=='bf603b2fff26edacf8637347cfa58ef22cef7b1b7f218751c6acc98533eb138e','completed 0409 receipt changed')
     previous=_check_completed_0409_evidence(root,paths-added,blobs,{p:v for p,v in registry.items() if p not in groups},full_report_path,ci_metadata_path)
-    raw=(root/'docs/audit/pending_intake_binding.json').read_bytes();binding=json.loads(raw)
+    raw=(root/'docs/audit/post_review_binding.json').read_bytes();binding=json.loads(raw)
     need(binding['status']=='pending-additional-proof-verification' and binding['input_identity_status']=='passed' and binding['new_compilation_claimed'] is False,'new intake incorrectly described as fully verified')
     need(binding['current_upstream_commit']==upstream and binding['organization_parent_commit']==parent,'frozen pending intake parents differ')
     need(binding['completed_binding']=={'path':prior_path,'sha256':digest(prior_raw),'published_commit':parent},'completed scope pointer differs')
     need(binding['completed_scope']==json.loads(prior_raw)['current_scope'],'completed proof scope changed')
+    historical_raw=(root/'docs/audit/pending_intake_binding.json').read_bytes()
+    need(digest(historical_raw)=='add0f22de1ea9959e82b75b5f9cecb3cad4292f94a037816f381eece9cc058c8','historical eleven-module intake changed')
+    need(binding['published_organization_commit']=='92af573a93dc23479019fd189ca711318fb086a1' and binding['preceding_pending_binding']=={'path':'docs/audit/pending_intake_binding.json','sha256':digest(historical_raw),'published_commit':'92af573a93dc23479019fd189ca711318fb086a1'},'preceding pending scope pointer differs')
     identity=digest(json.dumps(current,sort_keys=True,separators=(',',':')).encode())
     need(identity==binding['current_mathematical_input_fingerprint_sha256'] and len(current)==binding['current_mathematical_input_count'],'current input fingerprint differs')
     for p,h in binding['verification_tools_sha256'].items():need(digest((root/p).read_bytes())==h,'verification tools changed')
@@ -315,11 +318,11 @@ def check_active_evidence(root,paths,blobs,registry,full_report_path,ci_metadata
     fingerprint=digest(json.dumps({'modules':sources,'registry':regsha,'toolchain':toolchain},sort_keys=True).encode())
     need((regsha,fingerprint,toolchain)==(binding['current_registry_sha256'],binding['current_source_tree_sha256'],binding['toolchain']),'current pending fingerprint differs')
     actual=(len(sources),len(registry),sum(len(p['endpoints']) for p in registry.values()),len({e for p in registry.values() for e in p['endpoints']}))
-    need(actual==(6780,540,12012,11415)==tuple(binding['current_scope'][k] for k in ['active_lean_modules','registered_projects','endpoint_registrations','unique_endpoint_names']),'current scope differs')
+    need(actual==(6784,542,12031,11434)==tuple(binding['current_scope'][k] for k in ['active_lean_modules','registered_projects','endpoint_registrations','unique_endpoint_names']),'current scope differs')
     pending={p[5:-5].replace('/','.') for p in lean_added}
-    need(set(binding['pending_modules'])==pending and len(binding['pending_modules'])==11,'pending Lean modules omitted or duplicated')
+    need(set(binding['pending_modules'])==pending and len(binding['pending_modules'])==15,'pending Lean modules omitted or duplicated')
     expected=[{'project':p,'endpoint':e} for p in sorted(groups) for e in registry[p]['endpoints']]
-    need(binding['pending_endpoint_registrations']==expected and len(expected)==29,'pending endpoint registrations omitted')
+    need(binding['pending_endpoint_registrations']==expected and len(expected)==48,'pending endpoint registrations omitted')
     need(binding['new_registry_contracts']=={p:registry[p] for p in sorted(groups)},'pending registry contracts changed')
     declared={r['path']:r for r in binding['new_sources']}
     need(set(declared)==lean_added and all(declared[p]['git_blob']==blobs[p] and declared[p]['sha256']==digest((root/p).read_bytes()) for p in lean_added),'pending source identities differ')
@@ -327,8 +330,8 @@ def check_active_evidence(root,paths,blobs,registry,full_report_path,ci_metadata
     need(set(pin)==set(current) and {p for p in current if current[p]!=pin[p]}=={correction['path']} and pin[correction['path']]==correction['upstream_blob'] and current[correction['path']]==correction['current_blob'],'unexpected current proof-input modification')
     if published_commit:
         need(git('rev-parse','HEAD').decode().strip()==published_commit,'published checkout differs')
-        need(git('rev-list','--parents','-n','1',published_commit).decode().split()[1:]==[upstream,parent],'published parents differ')
-    return {'validation':'Every current mathematical input is identified. Completed exact-source coverage remains the immutable 6769-module 0409 union; eleven newer upstream modules are explicitly pending independent proof-evidence binding.','proof_coverage_status':'pending-additional-proof-verification','composition_receipt_sha256':digest(raw),'mathematical_inputs':len(current),'source_tree_sha256':fingerprint,'registry_sha256':regsha,'full_baseline_modules':6458,'current_modules':6780,'current_groups':540,'covered_current_modules':6769,'covered_current_groups':537,'covered_endpoint_registrations':11983,'pending_current_modules':11,'pending_current_groups':3,'pending_endpoint_registrations':29,'ci_runs':previous['ci_runs'],'modified_widthfour_reverse_importers':268,'no_new_compilation_claimed':True}
+        need(git('rev-list','--parents','-n','1',published_commit).decode().split()[1:]==['92af573a93dc23479019fd189ca711318fb086a1'],'published parents differ')
+    return {'validation':'Every current mathematical input is identified. Completed exact-source coverage remains the immutable 6769-module 0409 union; fifteen newer upstream modules are explicitly pending independent proof-evidence binding.','proof_coverage_status':'pending-additional-proof-verification','composition_receipt_sha256':digest(raw),'mathematical_inputs':len(current),'source_tree_sha256':fingerprint,'registry_sha256':regsha,'full_baseline_modules':6458,'current_modules':6784,'current_groups':542,'covered_current_modules':6769,'covered_current_groups':537,'covered_endpoint_registrations':11983,'pending_current_modules':15,'pending_current_groups':5,'pending_endpoint_registrations':48,'ci_runs':previous['ci_runs'],'modified_widthfour_reverse_importers':268,'no_new_compilation_claimed':True}
 
 def check_archives(root, paths, table):
     """Stream real containers independently; preserve order and duplicate names."""
@@ -568,7 +571,7 @@ def audit(root,full_report_path,ci_metadata_path,archive_receipt_path=None,archi
      expected={registry[name]['endpoint_modules'][e] for name in names if e in registry[name].get('endpoint_modules',{})}
      must(set(filter(None,r['declared_definition_modules'].split(';')))==expected,f'endpoint definition modules {e}')
      must(set(r['registries'].split(';'))=={origins[name] for name in names},f'endpoint registries {e}')
-    current_counts=readj('docs/audit/pending_intake_binding.json')['current_scope']
+    current_counts=readj('docs/audit/post_review_binding.json')['current_scope']
     must((len(active),len(registry),sum(len(p['endpoints']) for p in registry.values()),len(endpoints))==tuple(current_counts[k] for k in ['active_lean_modules','registered_projects','endpoint_registrations','unique_endpoint_names']),'active registry counts differ from source-bound current CI evidence')
     print(f'PASS all {len(registry)} registry groups, {len(active)} Lean files, {len(endpoints)} unique endpoints; exact roots/modules/scopes/owners preserved',flush=True)
     sources=readj('docs/catalog/sources.json'); src={r['path']:r for r in sources}

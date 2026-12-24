@@ -19,26 +19,26 @@ need(git('rev-parse','HEAD^{tree}').decode().strip()==freeze['expected_tree']==a
 need(not git('status','--porcelain'),'candidate changed after independent audit')
 need(audit['counts']['source_tree_fingerprint']==freeze['source_tree_fingerprint'],'frozen source fingerprint differs')
 need(audit['published_commit'] is None and audit['frozen_local_commit']==freeze['local_snapshot_commit'],'local snapshot incorrectly labelled published')
-counts=audit['counts'];need((counts['lean'],counts['groups'],counts['endpoint_registrations'],counts['unique_endpoints'])==(6780,540,12012,11415),'proof scope differs')
+counts=audit['counts'];need((counts['lean'],counts['groups'],counts['endpoint_registrations'],counts['unique_endpoints'])==(6784,542,12031,11434),'proof scope differs')
 refraw=(out/'final-reference-audit.json').read_bytes();ref=json.loads(refraw);need(not ref['errors'] and not ref['unresolved_literal_paths'],'reference gate incomplete')
 ref_summary={key:ref[key] for key in ['document_count','archived_document_count','reference_count','status_counts']}
 ref_summary.update(errors=0,unresolved_literal_paths=0,report_sha256=sha(refraw),report_bytes=len(refraw),log_sha256=sha((out/'final-reference-audit.log').read_bytes()))
 rulesraw=(out/'source-rules.json').read_bytes();rules=json.loads(rulesraw)
 need(rules['status']=='passed' and rules['mode']=='rules-only' and rules['phases']['rules']['status']=='passed','source gate incomplete')
-compact=dict(audit);compact.update(expected_tree=freeze['expected_tree'],intended_final_parents=freeze['parents'],full_report_sha256=sha(raw),full_report_bytes=len(raw),reference_gate=ref_summary,hosted_run_id=int(os.environ['GITHUB_RUN_ID']),hosted_controller_commit=os.environ['GITHUB_SHA'],organization_review_scope_commit=freeze['parents'][0],proof_coverage_status='pending-additional-proof-verification',source_rules_report_sha256=sha(rulesraw),tooling_log_sha256=sha((out/'tooling.log').read_bytes()))
+compact=dict(audit);compact.update(expected_tree=freeze['expected_tree'],intended_final_parents=freeze['parents'],full_report_sha256=sha(raw),full_report_bytes=len(raw),reference_gate=ref_summary,hosted_run_id=int(os.environ['GITHUB_RUN_ID']),hosted_controller_commit=os.environ['GITHUB_SHA'],organization_review_scope_commit=freeze['organization_review_scope_commit'],proof_coverage_status='pending-additional-proof-verification',source_rules_report_sha256=sha(rulesraw),tooling_log_sha256=sha((out/'tooling.log').read_bytes()))
 compact_raw=(json.dumps(compact,sort_keys=True,separators=(',',':'))+'\n').encode();(out/'independent-final-audit.compact.json').write_bytes(compact_raw)
 print('P196_FINAL_REFERENCE_SUMMARY_JSON_BEGIN');print(json.dumps(ref_summary,sort_keys=True,separators=(',',':')));print('P196_FINAL_REFERENCE_SUMMARY_JSON_END')
 print('P196_FINAL_INDEPENDENT_AUDIT_JSON_BEGIN');print(compact_raw.decode(),end='');print('P196_FINAL_INDEPENDENT_AUDIT_JSON_END')
-parents=freeze['parents'];before=tree(parents[0]);organization=tree(parents[1]);current=tree('HEAD')
+parents=freeze['parents'];before=tree(parents[0]);current=tree('HEAD')
 need(set(before)<=set(current),'integration deleted a current research file')
 changes=[{'path':p,'mode':mode,'type':'blob','sha':h} for p,(mode,h) in sorted(current.items()) if before.get(p)!=(mode,h)]
-known={h for mode,h in before.values()}|{h for mode,h in organization.values()}|{e['sha'] for e in json.loads((controller/'audit/overlay.json').read_text())['entries']}
+known={h for mode,h in before.values()}|{e['sha'] for e in json.loads((controller/'audit/overlay.json').read_text())['entries']}
 records=[]
 for entry in changes:
  rawfile=(root/entry['path']).read_bytes()
  need(hashlib.sha1(b'blob '+str(len(rawfile)).encode()+b'\0'+rawfile).hexdigest()==entry['sha'],'publication byte identity changed')
  records.append(dict(entry,bytes=len(rawfile),sha256=sha(rawfile)))
-manifest={'repository':'taco-jpg/p196-algorithm','base_commit':parents[0],'parents':parents,'expected_tree':freeze['expected_tree'],'files':len(current),'changes':records,'independent_audit_status':'passed','proof_coverage_status':'pending-additional-proof-verification','organization_review_scope_commit':parents[0],'compact_receipt_sha256':sha(compact_raw)}
+manifest={'repository':'taco-jpg/p196-algorithm','base_commit':parents[0],'parents':parents,'expected_tree':freeze['expected_tree'],'files':len(current),'changes':records,'independent_audit_status':'passed','proof_coverage_status':'pending-additional-proof-verification','organization_review_scope_commit':freeze['organization_review_scope_commit'],'compact_receipt_sha256':sha(compact_raw)}
 (out/'publication-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 def post(path,value):
  need(path=='git/blobs','only immutable blob uploads are permitted')
@@ -57,7 +57,7 @@ try:
  compact_object=post('git/blobs',{'encoding':'base64','content':base64.b64encode(compact_raw).decode()})
  for rawdata,value in [(manifest_raw,manifest_object),(compact_raw,compact_object)]:
   need(value['sha']==hashlib.sha1(b'blob '+str(len(rawdata)).encode()+b'\0'+rawdata).hexdigest(),'receipt Git blob identity differs')
- result={'status':'audited-publication-ready','organization_review_scope_commit':parents[0],'tree':freeze['expected_tree'],'parents':parents,'changed_paths':len(changes),'uploaded_blobs':uploaded,'manifest_git_blob':manifest_object['sha'],'compact_receipt_git_blob':compact_object['sha'],'independent_compact_sha256':sha(compact_raw),'full_report_sha256':sha((out/'independent-final-audit.json').read_bytes()),'reference_report_sha256':sha(refraw),'proof_coverage_status':'pending-additional-proof-verification','completed_lean_modules':6769,'pending_lean_modules':11,'refs_modified':False}
+ result={'status':'audited-publication-ready','organization_review_scope_commit':freeze['organization_review_scope_commit'],'tree':freeze['expected_tree'],'parents':parents,'changed_paths':len(changes),'uploaded_blobs':uploaded,'manifest_git_blob':manifest_object['sha'],'compact_receipt_git_blob':compact_object['sha'],'independent_compact_sha256':sha(compact_raw),'full_report_sha256':sha((out/'independent-final-audit.json').read_bytes()),'reference_report_sha256':sha(refraw),'proof_coverage_status':'pending-additional-proof-verification','completed_lean_modules':6769,'pending_lean_modules':15,'refs_modified':False}
  (out/'publication-result.json').write_text(json.dumps(result,indent=2)+'\n')
  print('P196_PUBLICATION_RESULT_JSON_BEGIN');print(json.dumps(result,sort_keys=True));print('P196_PUBLICATION_RESULT_JSON_END')
 except Exception as error:

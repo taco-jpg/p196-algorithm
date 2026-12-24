@@ -4,7 +4,7 @@ import hashlib,json,pathlib,re,subprocess,sys
 root=pathlib.Path(sys.argv[1]).resolve()
 def git(*args):
     return subprocess.check_output(['git','-C',str(root),*args]).decode().strip()
-assert git('rev-parse','HEAD')=='3ba5c2c903d9b7de563205a02b98fd0303fc27ab'
+assert git('rev-parse','HEAD')=='92af573a93dc23479019fd189ca711318fb086a1'
 commits={'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476','4d4dd7f7a6b7310187c28fd19a79ecd81b584b27','83dc1c40f76e8377d287d416f95efc83adcfbbb8','36ab46071a80eff056a92aa3fb3cec9ebf8b6cb5','0409bfc07c294fedce1efb1ea9cdbd6d319e76ce'}
 for path in root.rglob('source_manifest.json'):
     manifest=json.loads(path.read_text())
