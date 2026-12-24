@@ -78,6 +78,34 @@ private theorem block_certificate : ∀ k : Fin 4,
     validSources (stateAt (4*k.val)) (widthBlock k.val) = true := by
   decide
 
+private theorem block_zero :
+    (widthBlock 0).length = 4 ∧
+    run (stateAt 0) (widthBlock 0) = (stateAt 4, 1) ∧
+    overflowCount (stateAt 0) (widthBlock 0) = 1 ∧
+    validSources (stateAt 0) (widthBlock 0) = true :=
+  block_certificate ⟨0, by decide⟩
+
+private theorem block_one :
+    (widthBlock 1).length = 4 ∧
+    run (stateAt 4) (widthBlock 1) = (stateAt 8, 3) ∧
+    overflowCount (stateAt 4) (widthBlock 1) = 1 ∧
+    validSources (stateAt 4) (widthBlock 1) = true :=
+  block_certificate ⟨1, by decide⟩
+
+private theorem block_two :
+    (widthBlock 2).length = 4 ∧
+    run (stateAt 8) (widthBlock 2) = (stateAt 12, 3) ∧
+    overflowCount (stateAt 8) (widthBlock 2) = 1 ∧
+    validSources (stateAt 8) (widthBlock 2) = true :=
+  block_certificate ⟨2, by decide⟩
+
+private theorem block_three :
+    (widthBlock 3).length = 4 ∧
+    run (stateAt 12) (widthBlock 3) = (stateAt 0, 3) ∧
+    overflowCount (stateAt 12) (widthBlock 3) = 1 ∧
+    validSources (stateAt 12) (widthBlock 3) = true :=
+  block_certificate ⟨3, by decide⟩
+
 private theorem last_block_prefix_certificate :
     run (stateAt 12) ((widthBlock 3).take 3) = (stateAt 15, 2) ∧
     overflowCount (stateAt 12) ((widthBlock 3).take 3) = 0 ∧
@@ -93,16 +121,16 @@ theorem initial_width_certificate :
     run initial widthEntryInputs = (widthState, 12) ∧
     overflowCount initial widthEntryInputs = 6 ∧
     validSources initial widthEntryInputs = true := by
-  have b1 := block_certificate ⟨1, by decide⟩
-  have b2 := block_certificate ⟨2, by decide⟩
-  have b3 := block_certificate ⟨3, by decide⟩
+  have b1 := block_one
+  have b2 := block_two
+  have b3 := block_three
   refine ⟨by decide, ?_, ?_, ?_⟩
   · simpa only [widthEntryInputs, widthState, run_append, phase_entry_certificate.2.1,
       b1.2.1, b2.2.1, b3.2.1]
-  · simp only [widthEntryInputs, overflowCount_append, phase_entry_certificate.2.1,
+  · simp only [widthEntryInputs, overflowCount_append, run_append, phase_entry_certificate.2.1,
       phase_entry_certificate.2.2.1, b1.2.1, b2.2.1, b3.2.1,
       b1.2.2.1, b2.2.2.1, b3.2.2.1]
-  · simp only [widthEntryInputs, validSources_append, phase_entry_certificate.2.1,
+  · simp only [widthEntryInputs, validSources_append, run_append, phase_entry_certificate.2.1,
       phase_entry_certificate.2.2.2, b1.2.1, b2.2.1, b3.2.1,
       b1.2.2.2, b2.2.2.2, b3.2.2.2, Bool.true_and]
 
@@ -113,16 +141,16 @@ theorem width_loop_certificate :
     run widthState widthLoopInputs = (widthState, 10) ∧
     overflowCount widthState widthLoopInputs = 4 ∧
     validSources widthState widthLoopInputs = true ∧ Valid widthState := by
-  have b0 := block_certificate ⟨0, by decide⟩
-  have b1 := block_certificate ⟨1, by decide⟩
-  have b2 := block_certificate ⟨2, by decide⟩
-  have b3 := block_certificate ⟨3, by decide⟩
+  have b0 := block_zero
+  have b1 := block_one
+  have b2 := block_two
+  have b3 := block_three
   refine ⟨by decide, ?_, ?_, ?_, by decide⟩
   · simpa only [loop_segments, widthState, run_append, b0.2.1, b1.2.1,
       b2.2.1, b3.2.1]
-  · simp only [loop_segments, widthState, overflowCount_append, b0.2.1,
+  · simp only [loop_segments, widthState, overflowCount_append, run_append, b0.2.1,
       b1.2.1, b2.2.1, b3.2.1, b0.2.2.1, b1.2.2.1, b2.2.2.1, b3.2.2.1]
-  · simp only [loop_segments, widthState, validSources_append, b0.2.1,
+  · simp only [loop_segments, widthState, validSources_append, run_append, b0.2.1,
       b1.2.1, b2.2.1, b3.2.1, b0.2.2.2, b1.2.2.2, b2.2.2.2,
       b3.2.2.2, Bool.true_and]
 
@@ -133,9 +161,9 @@ theorem before_last_certificates :
     widthLoopInputs = loopPrefix ++ [zeroInput] ∧
     run initial initialPrefix = (stateAt 15, 11) ∧
     run widthState loopPrefix = (stateAt 15, 9) := by
-  have b0 := block_certificate ⟨0, by decide⟩
-  have b1 := block_certificate ⟨1, by decide⟩
-  have b2 := block_certificate ⟨2, by decide⟩
+  have b0 := block_zero
+  have b1 := block_one
+  have b2 := block_two
   refine ⟨by decide, by decide, ?_, ?_⟩
   · simp only [initialPrefix, run_append, phase_entry_certificate.2.1,
       b1.2.1, b2.2.1, last_block_prefix_certificate.1]
@@ -218,8 +246,9 @@ theorem before_last_trace (n : Nat) :
       constructor
       · simp only [widthRepeats, beforeLast, before_last_certificates.2.1,
           List.append_assoc]
-      · simp [beforeLast, run_append, (initial_width_repeat_trace n).2.1,
-          before_last_certificates.2.2.2, Nat.mul_succ, Nat.add_assoc]
+      · simp [beforeLast, run_append, initial_width_certificate.2.1,
+          run_width_repeats, before_last_certificates.2.2.2, Nat.mul_succ,
+          Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
 
 #print axioms before_last_trace
 
@@ -237,8 +266,8 @@ theorem saturated_proper_prefix_positive (n t : Nat)
     omega
   have htaken : (widthEntryInputs ++ widthRepeats n).take t =
       (beforeLast n).take t := by
-    rw [hb.1, List.take_append]
-    simp [Nat.sub_eq_zero_of_le hlen]
+    rw [hb.1]
+    exact List.take_append_of_le_length hlen
   have hmono := prefix_cost_le initial ((beforeLast n).take t)
     ((beforeLast n).drop t)
   rw [List.take_append_drop, hb.2] at hmono

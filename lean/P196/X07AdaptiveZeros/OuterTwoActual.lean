@@ -70,9 +70,11 @@ theorem regular_model_return_second (r h s : Nat) (hr : 20≤r)
     (iterPairs (regularColumns r) (phaseWord 16 r).length h).2 1=0 := by
   have hw := (regular_model_return_data r h s hr he).1
   let D := phaseWord 16 r
+  change (iterPairs (regularColumns r) D.length h).1=2*s+4 at hw
   have hlen : D.length=2*r+10 := phase16_length r (by omega)
   have hmono := PaperBandBudgets.iter_width (regularColumns r) D.length h
     (regular_admissible r)
+  rw [hw] at hmono
   have hs : 2≤s := by omega
   have hcan : DecimalDigits.Canonical (val 10 D) (digitAt D) D.length :=
     (Agent422DecimalCompatibility.canonical_iff _ _ _).mp
