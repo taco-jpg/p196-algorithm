@@ -155,7 +155,8 @@ theorem caps_outer_second57 (width : Nat) (rows : List (List Nat))
           have hh := hb0
           rw [hrow] at hh
           exact of_decide_eq_true ((List.all_eq_true.mp hh) b (by simp))
-        have hyb : y=b := by simp [y,hrow]
+        have hyb : y=b := by
+          exact congrArg (fun q : List Nat => q.getD 1 0) hrow
         constructor
         · rw [hyb]
           exact hb
