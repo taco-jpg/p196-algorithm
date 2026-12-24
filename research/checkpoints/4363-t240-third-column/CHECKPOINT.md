@@ -1,0 +1,9 @@
+# T240 next-inner-column checkpoint
+
+Status: computed necessary-relation investigation, with complete Lean relation/example proof drafts pending compilation. No physical adapter, certified graph result, cap, exclusion or P196 verdict is asserted. Parent physical/penultimate proof remains route_audit ownership; W23 construction remains constructive_research ownership.
+
+The pair (z,x) is the third-last and penultimate coefficient. All branches share the actual candidate lower inlet b into z. Set a=(z+b)/10 and h=(x+c)/10 with c=scalarCarry(t). Odd: z'=(z+b)%10+(z+h)%10. Moving even: z'=(x+a)%10+(z+h)%10. Stationary even retains predecessor v,d with b=(v+d)/10 and z'=(z+b)%10+(v+(z+h)/10)%10. The penultimate output uses the same z,x,b. Actual complete-edge implication and width3 physical boundary must still be proved from T240Spec.
+
+Using the pending four-round penultimate domains, the exact exploratory graph has532 nodes,709 edges, and one142-node cyclic SCC. This is a computation only; a finite pruning certificate and real240-walk theorem are not yet supplied. The earlier nonscalar x12-cycle has two coherent z lifts, one included in ThirdRelation.lean. It remains a relaxation; inward material is not yet consistent across time. No wider spatial census was launched. Existing k1_depth/FINAL.md already contains broader top-window censuses; those results must be reused, not recomputed without a distinct obligation.
+
+Actual generator is graph.js and exact computed output is graph-result.json. ThirdRelation.lean contains no placeholders or extra axioms, but its draft proofs must compile and pass official replay before verification is claimed. The outstanding physical proof uses source U++[z,x,s_t], target V++[z',x',s_next], original low/high normalizers, and actual W20 predecessor when U=[]; no12-period cap assumption or removal of239-to0 is allowed.
