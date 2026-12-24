@@ -1,0 +1,194 @@
+import P196.CarrySpectrum.EdgeWord
+import P196.MovingWall.Norm
+
+/-!
+W29's unordered-edge parity quotient for the original all-base normalizer.
+The full state retains the actual carry, previous digit, 和 accumulated bit.
+The first normalized copy may differ from every later copy. Empty blocks are
+allowed. No successor closure or infinite reverse-and-add conclusion is asserted.
+-/
+
+namespace P196.CarrySpectrum.Edge
+
+open Agent120.Neutral LatticeBand
+
+/-- Actual carry, actual previously emitted digit, 和 one parity-mask coordinate. -/
+abbrev State := Nat × (Option Nat × Bool)
+
+/-- Exact all-base coefficient-block action on one unordered-edge bit. -/
+def U (base a b : Nat) (w : List Nat) (state : State) : State :=
+  ((norm base w state.1).2,
+    run a b (norm base w state.1).1 state.2)
+
+@[simp] theorem U_nil (base a b : Nat) (state : State) :
+    U base a b [] state = state := by
+  simp only [U, norm, run, lastAfter, parityFrom, Bool.xor_false]
+
+/-- Exact composition through the same intervening carry 和 previous digit. -/
+theorem U_append (base a b : Nat) (xs ys : List Nat) (state : State) :
+    U base a b (xs ++ ys) state =
+      U base a b ys (U base a b xs state) := by
+  simp only [U, norm_append, run_append]
+
+/-- Four copies 和 two copies have exactly the same full edge-parity state. -/
+theorem U_rp_four_eq_two (base a b : Nat) (hb : 2 ≤ base)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (base - 1))
+    (state : State) (he : state.1 ≤ 1) :
+    U base a b (rp w 4) state = U base a b (rp w 2) state := by
+  simp only [U, MovingWall.norm_rp_idem base (by omega) w hw state.1 he 3,
+    MovingWall.norm_rp_idem base (by omega) w hw state.1 he 1]
+  simp only [rp_succ, rp_zero, List.append_nil]
+  apply congrArg (fun z => ((norm base w state.1).2, z))
+  simpa only [List.append_assoc] using
+    run_three_tail a b (norm base w state.1).1
+      (norm base w (norm base w state.1).2).1 state.2
+
+/-- The original W29 transducer identity, with every state field retained. -/
+theorem U_four_eq_two (base a b : Nat) (hb : 2 ≤ base)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (base - 1))
+    (state : State) (he : state.1 ≤ 1) :
+    U base a b w (U base a b w (U base a b w (U base a b w state))) =
+      U base a b w (U base a b w state) := by
+  simpa only [rp, U_append, U_nil] using
+    U_rp_four_eq_two base a b hb w hw state he
+
+/-- The two-step period starts at exponent two, preserving the first transient. -/
+theorem U_rp_shift_two (base a b : Nat) (hb : 2 ≤ base)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (base - 1))
+    (state : State) (he : state.1 ≤ 1) (q : Nat) :
+    U base a b (rp w (q + 4)) state =
+      U base a b (rp w (q + 2)) state := by
+  induction q with
+  | zero =>
+      simpa only [Nat.zero_add] using
+        U_rp_four_eq_two base a b hb w hw state he
+  | succ q ih =>
+      change U base a b (rp w ((q + 4) + 1)) state =
+        U base a b (rp w ((q + 2) + 1)) state
+      rw [rp_succ' w (q + 4), rp_succ' w (q + 2), U_append, U_append, ih]
+
+theorem U_rp_reduce_ge_two (base a b : Nat) (hb : 2 ≤ base)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (base - 1))
+    (state : State) (he : state.1 ≤ 1) (k : Nat) (hk : 2 ≤ k) :
+    U base a b (rp w k) state =
+      U base a b (rp w (2 + k % 2)) state := by
+  revert hk
+  induction k using Nat.strongRecOn with
+  | ind k ih =>
+      intro hk
+      by_cases htwo : k = 2
+      · subst k
+        simp
+      by_cases hthree : k = 3
+      · subst k
+        simp
+      have hk4 : 4 ≤ k := by omega
+      have hstep := U_rp_shift_two base a b hb w hw state he (k - 4)
+      have hl : k - 4 + 4 = k := by omega
+      have hr : k - 4 + 2 = k - 2 := by omega
+      rw [hl, hr] at hstep
+      rw [hstep, ih (k - 2) (by omega) (by omega)]
+      have hmod : (k - 2) % 2 = k % 2 := by omega
+      rw [hmod]
+
+/-- Exact positive-power representative used in W29. -/
+def reducedExponent (k : Nat) : Nat := if k = 1 then 1 else 2 + k % 2
+
+theorem reducedExponent_cases (k : Nat) :
+    reducedExponent k = 1 ∨ reducedExponent k = 2 ∨ reducedExponent k = 3 := by
+  unfold reducedExponent
+  split
+  · exact Or.inl rfl
+  · have hm := Nat.mod_lt k (by decide : 0 < 2)
+    omega
+
+/-- Every positive number of copies reduces to one, two, or three copies. -/
+theorem U_rp_reduce (base a b : Nat) (hb : 2 ≤ base)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (base - 1))
+    (state : State) (he : state.1 ≤ 1) (k : Nat) (hk : 0 < k) :
+    U base a b (rp w k) state =
+      U base a b (rp w (reducedExponent k)) state := by
+  by_cases hone : k = 1
+  · subst k
+    simp [reducedExponent]
+  · simp only [reducedExponent, hone, if_false]
+    exact U_rp_reduce_ge_two base a b hb w hw state he k (by omega)
+
+/-- The quotient works inside arbitrary contexts. Only the actual prefix needs
+its coefficient bound to establish the incoming bit carry at the repeated block. -/
+theorem U_context_reduce (base a b : Nat) (hb : 2 ≤ base)
+    (pre w suffix : List Nat)
+    (hprefix : ∀ v ∈ pre, v ≤ 2 * (base - 1))
+    (hw : ∀ v ∈ w, v ≤ 2 * (base - 1))
+    (state : State) (he : state.1 ≤ 1) (k : Nat) (hk : 0 < k) :
+    U base a b (pre ++ rp w k ++ suffix) state =
+      U base a b (pre ++ rp w (reducedExponent k) ++ suffix) state := by
+  have hc : (U base a b pre state).1 ≤ 1 :=
+    norm_carry_le_one base (by omega) pre state.1 hprefix he
+  have hr := U_rp_reduce base a b hb w hw
+    (U base a b pre state) hc k hk
+  simpa only [U_append] using congrArg (U base a b suffix) hr
+
+/-- A nonzero binary outgoing carry emits the actual final digit `1`. -/
+def finish (a b : Nat) (state : State) : Option Nat × Bool :=
+  if state.1 = 0 then state.2 else run a b [1] state.2
+
+/-- The finalizer updates the boundary edge to the overflow digit exactly once. -/
+theorem finish_U_eq_run (base a b : Nat) (w : List Nat) (state : State) :
+    finish a b (U base a b w state) =
+      run a b
+        (if (norm base w state.1).2 = 0 then (norm base w state.1).1
+          else (norm base w state.1).1 ++ [1]) state.2 := by
+  by_cases hc : (norm base w state.1).2 = 0
+  · simp only [finish, U, hc, if_true]
+  · simp only [finish, U, hc, if_false, run_append]
+
+/-- Whole normalized-word observation, including actual final overflow. -/
+def observed (base a b : Nat) (w : List Nat) : Bool :=
+  (finish a b (U base a b w (0, none, false))).2
+
+/-- Arbitrary surrounding contexts retain the same finalized observation. -/
+theorem observed_context_reduce (base a b : Nat) (hb : 2 ≤ base)
+    (pre w suffix : List Nat)
+    (hprefix : ∀ v ∈ pre, v ≤ 2 * (base - 1))
+    (hw : ∀ v ∈ w, v ≤ 2 * (base - 1)) (k : Nat) (hk : 0 < k) :
+    observed base a b (pre ++ rp w k ++ suffix) =
+      observed base a b (pre ++ rp w (reducedExponent k) ++ suffix) := by
+  apply congrArg (fun state => (finish a b state).2)
+  exact U_context_reduce base a b hb pre w suffix hprefix hw
+    (0, none, false) (by decide) k hk
+
+/-- Exact binding to canonical digits retains the original last-digit guard.
+The carry bound comes from the complete coefficient word. -/
+theorem observed_eq_canonical (base a b : Nat) (hb : 2 ≤ base)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (base - 1))
+    (hlast : (norm base w 0).2 = 0 → (norm base w 0).1.getLast? ≠ some 0) :
+    observed base a b w = parity a b (digits base (val base w)) := by
+  have hc := norm_carry_le_one base (by omega) w 0 hw (by decide)
+  have hd := digits_of_norm base hb w (norm base w 0).1 (norm base w 0).2
+    (by rfl) hc hlast
+  unfold observed
+  rw [finish_U_eq_run, hd]
+  simp only [run, parity, Bool.false_xor]
+
+/-- A finalized odd edge bit excludes the original numeric palindrome predicate. -/
+theorem not_IsPal_of_observed (base a b : Nat) (hb : 2 ≤ base)
+    (w : List Nat) (hw : ∀ v ∈ w, v ≤ 2 * (base - 1))
+    (hlast : (norm base w 0).2 = 0 → (norm base w 0).1.getLast? ≠ some 0)
+    (hodd : observed base a b w = true) : ¬ IsPal base (val base w) := by
+  have heq := observed_eq_canonical base a b hb w hw hlast
+  have hod : parity a b (digits base (val base w)) = true := heq.symm.trans hodd
+  intro hp
+  change digits base (val base w) = (digits base (val base w)).reverse at hp
+  exact not_palindrome_of_odd a b (digits base (val base w)) hod hp.symm
+
+end P196.CarrySpectrum.Edge
+
+#print axioms P196.CarrySpectrum.Edge.U_append
+#print axioms P196.CarrySpectrum.Edge.U_four_eq_two
+#print axioms P196.CarrySpectrum.Edge.U_rp_reduce
+#print axioms P196.CarrySpectrum.Edge.U_context_reduce
+#print axioms P196.CarrySpectrum.Edge.finish_U_eq_run
+#print axioms P196.CarrySpectrum.Edge.observed_context_reduce
+#print axioms P196.CarrySpectrum.Edge.observed_eq_canonical
+#print axioms P196.CarrySpectrum.Edge.not_IsPal_of_observed
