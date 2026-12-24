@@ -1,6 +1,6 @@
 # Actual V3 later refill — research checkpoint
 
-P196 remains undecided. Last fully verified source: commit502b4ed91fd245410f2dbc637c0d766eb00c0ed8, tree5047d5b7b44af1a5b2fa088bcfff8f95c25991ad;22 compiled modules,22 fresh official lean4checker replays,111 audited endpoint entries. [Exact gate](https://github.com/taco-jpg/p196-algorithm/actions/runs/51521789475). The unchanged verifier ran changed-files-only against baselinef0226331937874c910faa84d6bf48c4f426e94a3. This is no full-repository/main certification.
+P196 remains undecided. Last fully verified source: commit6153eb995115ce3dd7adc21864a0d35d820f6ee9, treed987350cbeb05668b2595fa1a32e68e935caf883;23 compiled modules,23 fresh official lean4checker replays,117 audited endpoint entries. [Exact gate](https://github.com/taco-jpg/p196-algorithm/actions/runs/51522391577). The unchanged verifier ran changed-files-only against baselinef0226331937874c910faa84d6bf48c4f426e94a3. This is no full-repository/main certification.
 
 ## Verified constructive result
 
@@ -12,7 +12,7 @@ Outer count stays constant; inner n+3→n+2; neutral q+4→q. This finite block 
 
 The existing five edges reach cap[4,5,7,15,9,2,2,5,5]. Phase9 has a leading9 和 two V tiles; reducing the complementary pair refunds two neutral cells, giving cap[10,15,10,9,5]. Phase10 absorbs non-V port[9,5,2] into cap[0,7,7,0,15,9,5,2]. `AfterRefundPort` 和 `LaterPort` derive later odd LEFT ports; `Continuation`, `SourceContinuation`, 和 `CounterLedger` join the first ten edges. `PhaseFourteenJoin` 和 `OriginalEleven` supply the eleventh.
 
-All22 modules through TerminalRoute are verified. Sources: `lean/P196/V3LateRefill/`; registered endpoints: `lean/registry.d/V3LateRefill.json`. Allowed axioms: propext, Classical.choice, Quot.sound. No sorry/admit/custom axioms were accepted.
+All23 modules through UnopposedChannel are verified. Sources: `lean/P196/V3LateRefill/`; registered endpoints: `lean/registry.d/V3LateRefill.json`. Allowed axioms: propext, Classical.choice, Quot.sound. No sorry/admit/custom axioms were accepted.
 
 ## Verified obstructions
 
@@ -48,6 +48,16 @@ Still required: an all-time fully accepted recurrent source with sustainable neu
 
 The portable complete-independent-prefix trace continues after correlated absorption fails18 through65, checking full mwNextJ, actual LEFT ports, exact recuts 和 ordinary decimal steps. At66 the first neutral-wire opposition failure has actual inputs(0,0), with q224,k112 in both tested stock-rich sources. This is representation failure, not orbit termination. Source scripts/receipts are repository-relative under calculation/v3_late_refill; source pinf022633 remains explicit.
 
-New UnopposedChannel is a pending compile/replay adapter: it reuses existing complete normalization decompositions to replace the opposition restriction by the actual emitted coefficient9*(1-e)+9*(1-d). Its even_zero_inlets retains the entire mwNextJ equation, finite boundary pads 和 true RIGHT inlet0, producing18^(q-1). PaperRunRewrite already proves exact finite-run rewriting; AbsorbingBand already handles absorbing-run normalization. No new scalar bulk law is claimed. Continuing beyond66 requires actual finite interfaces 和 counters.
+UnopposedChannel is verified at6153eb9: it reuses existing complete normalization decompositions to replace the opposition restriction by the actual emitted coefficient9*(1-e)+9*(1-d). Its even_zero_inlets retains the entire mwNextJ equation, finite boundary pads 和 true RIGHT inlet0, producing18^(q-1). PaperRunRewrite already proves exact finite-run rewriting; AbsorbingBand already handles absorbing-run normalization. No new scalar bulk law is claimed. Continuing beyond66 requires actual finite interfaces 和 counters.
 
 Internal relocation scout sources 和 exact bounded outputs are preserved as internal_reframe_scout.mjs/.json; its underlying RIGHT map is factored through right_core.mjs. Reproduction preserves every prior RIGHT-map output exactly. These RIGHT-only candidates are not asserted physically attained. The verified frame accounting applies to any candidate satisfying its stated exact factorization.
+
+## Current incomplete package 和 failed gate
+
+Checkpoint cc5d482d6e7d884eb54fd89d839264484f53dbd6 attempted27 modules. Run51523430180/job159232399342 FAILED. AbsorbingChannel had projection/list-association errors; repair080810cbbcbb69b224ba67797b3d839f8ac710ca awaits replay. SourceTerminalData exhausted the unchanged8GiB limit. Its replacement dc6ed6bff2d98accd0e76f96ade8320b6599bc2f retains the identical table/Guard/operation/public statements, with explicit successor indices checked in100 batches of at most32 rows. Coverage proofs retain all5924 labelled cases:5574 guard-true transitions 和350 vacuous guards. No limit or mathematical premise was weakened.
+
+The pending all-width package is SourceTerminalData, SourceTerminalSemantics, OriginalTerminal15, SourceGuardCollapse, OriginalBarrier. Proposed result: any bounded original P with U(s) prefixP, s%6=0, carriedBit1, 和 actual remainder carry1 has all later linked carries forced 和 final outside terminal15. Thus the terminal16 repair is incompatible with this original construction. The full phase18 displayed-input barrier is composed without silently assuming odd LEFT15/17 reachability. Independent source/table review ecdb1e92c9d72ac857c87bdb3427110d8c46c38d passed; it does not replace compilation/replay.
+
+The portable literal trace distinguishes a proof margin from numerical equality. Outer2 loses a≥2 at92 but candidate equality holds through266; first failure267 still has a nonpalindromic source. Larger outer4/8 variants pass through300. Observed missing-LEFT-tile phases91,179,267 have spacing88. The historical protected rec0 front claim is PAPER PROOF only; matching B39/U20 data is verified, but capture, finite potential certificate, 和 actual transition soundness remain open. Cap_return is recovering the original PRO-R06-d-ac36 archive before any census restart; runtime will validate recovered data. See reports/V3ProtectedFrontApplicabilityAudit.md.
+
+The actual-word recut scout preserved eight cases through160. After18, all recovered caps have length1 or2 和 neutral1; no wider-prefix refill witness appeared. Complete finite ordinary checks passed. This is no global exclusion or Accounted-chain proof. Exact scripts, bounds, source pins 和 compressed complete receipts are in calculation/v3_late_refill/.

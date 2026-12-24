@@ -70,10 +70,12 @@ theorem band_exits (t q s : Nat) (A R : List Nat)
     intro x hx
     exact hJ x (by simp [bandWord,hx])
   constructor
-  · exact congrArg (fun p : List Nat×Nat => p.2) (band_low t q s A R hs hn hA)
+  · have h := congrArg (fun p : List Nat×Nat => p.2) (band_low t q s A R hs hn hA)
+    exact h
   · unfold mweJb
     rw [right_carry t (bandWord A (q+1) s R) hJ]
-    exact congrArg (fun p : List Nat×Nat => p.2) (band_high t q s A R hs hn hR)
+    have h := congrArg (fun p : List Nat×Nat => p.2) (band_high t q s A R hs hn hR)
+    exact h
 
 def oddLeft (t s : Nat) (A : List Nat) : List Nat :=
   leftOdd t A (reset s)++[lowFirst t s A+digit s]
@@ -100,13 +102,13 @@ theorem odd_middle_reset (t q s : Nat) (A R : List Nat)
       ([highFirst t s R]++(norm 10 R.reverse (rightCarry t)).1.reverse)=
       [digit s]++(List.replicate q (digit s)++
         ([highFirst t s R]++(norm 10 R.reverse (rightCarry t)).1.reverse)) := by
-    simp only [List.replicate_succ,List.singleton_append]
+    simp only [List.replicate_succ,List.singleton_append,List.cons_append]
   rw [hl,hh,List.zipWith_append (by rfl),List.zipWith_append (by simp)]
   simp only [List.zipWith_replicate,Nat.min_self,List.zipWith_cons_cons,
     List.zipWith_nil_left,List.append_nil]
   have hy : digit s+digit s=2*digit s := by omega
   simp only [hy,bandWord,oddLeft,oddRight,leftOdd,capOdd,List.append_assoc,
-    List.singleton_append]
+    List.singleton_append,List.cons_append,List.zipWith_cons_cons]
 
 theorem odd_raw_reset (t q s : Nat) (A R : List Nat)
     (ht : t%2=1) (hs : s≤18) (hn : s≠9)
@@ -186,7 +188,7 @@ theorem even_middle_reset (t q s x : Nat) (A R : List Nat)
           (List.replicate q (digit s)++
             (highFirst t s (R++[x])::
               (norm 10 R.reverse ((x+rightCarry t)/10)).1.reverse)) := by
-    simp only [List.cons_append,List.singleton_append]
+    simp only [List.cons_append,List.singleton_append,List.nil_append]
   rw [hl,hh,List.zipWith_append (by simp [norm_length]),
     List.zipWith_append (by simp)]
   simp only [List.zipWith_replicate,Nat.min_self]
