@@ -16,7 +16,7 @@ import runpy
 import sys
 
 ORIGINAL_MONITOR_SHA256 = "69cf9bc589657b925b7bc67b4f7c07aef7c128bf857cbda365f6f69638018f04"
-DRIVER_SHA256 = "e0bdd2622f3fa46c38d7ced1c848d47144e8488f79c5fcc18d5f086cafddc6df"
+DRIVER_SHA256 = "fe85c0c53ac55111e3a61f63ffcb22d655cc5d5c7514949e7daa85785204916b"
 
 
 def require(value, message):
@@ -55,7 +55,7 @@ def scope_violation(row, selected, foundation, reused, canonical_start):
         if kind == "replay":
             return {"kind": "official_replay_before_all_prebuilds", "module": module, "pid": row["pid"]}
         if kind == "compile" and module is not None and module not in selected - reused:
-            return {"kind": "prebuild_compiler_outside_fixed24", "module": module, "pid": row["pid"]}
+            return {"kind": "prebuild_compiler_outside_fixed17", "module": module, "pid": row["pid"]}
     elif (kind == "compile" and module in selected and
           row["start_boot_seconds"] >= canonical_start):
         return {"kind": "selected_object_recompiled_during_canonical", "module": module, "pid": row["pid"]}
@@ -112,7 +112,7 @@ def main():
             self.scope_driver_final = None
             self.record.update(
                 scope_schema="p196-fixed31-prebuild-continuous-monitor-v1",
-                monitored_command_kind="prebuild24-then-unchanged-canonical",
+                monitored_command_kind="prebuild17-then-unchanged-canonical",
                 scope_adapter_sha256=adapter_sha, scope_driver_sha256=DRIVER_SHA256,
                 scope_monitor_pid=os.getpid(), canonical_command=canonical,
                 original_monitor_sha256=ORIGINAL_MONITOR_SHA256,

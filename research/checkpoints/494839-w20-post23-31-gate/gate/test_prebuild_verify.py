@@ -45,14 +45,14 @@ class Fixtures(unittest.TestCase):
         self.runtime = self.temp / "runtime"
         self.runtime.mkdir()
         self.selected = {"P196.Fixture.M" + str(i) for i in range(31)}
-        self.reused = {"P196.Fixture.M" + str(i) for i in range(7)}
-        self.repaired = {"P196.Fixture.M" + str(i) for i in range(7, 16)}
+        self.reused = {"P196.Fixture.M" + str(i) for i in range(14)}
+        self.repaired = {"P196.Fixture.M" + str(i) for i in range(14, 19)}
         self.dependencies = {m: [] for m in self.selected}
-        self.dependencies["P196.Fixture.M16"] = ["P196.Fixture.M7"]
-        self.dependencies["P196.Fixture.M17"] = ["P196.Fixture.M16"]
+        self.dependencies["P196.Fixture.M19"] = ["P196.Fixture.M14"]
+        self.dependencies["P196.Fixture.M20"] = ["P196.Fixture.M19"]
         self.layers = [[m for m in sorted(self.selected)
-                        if m not in {"P196.Fixture.M16", "P196.Fixture.M17"}],
-                       ["P196.Fixture.M16"], ["P196.Fixture.M17"]]
+                        if m not in {"P196.Fixture.M19", "P196.Fixture.M20"}],
+                       ["P196.Fixture.M19"], ["P196.Fixture.M20"]]
 
     def tearDown(self):
         self.owner.cleanup()
@@ -63,11 +63,11 @@ class Fixtures(unittest.TestCase):
 
     def test_exact_partition_and_dependency_order(self):
         plan = self.plan()
-        self.assertEqual(len(plan), 24)
-        self.assertEqual(sum(x["reason"] == "reviewed-source-repair" for x in plan), 9)
-        self.assertEqual(sum(x["reason"] == "previously-blocked" for x in plan), 15)
+        self.assertEqual(len(plan), 17)
+        self.assertEqual(sum(x["reason"] == "reviewed-source-repair" for x in plan), 5)
+        self.assertEqual(sum(x["reason"] == "previously-blocked" for x in plan), 12)
         self.assertEqual([x["module"] for x in plan[-2:]],
-                         ["P196.Fixture.M16", "P196.Fixture.M17"])
+                         ["P196.Fixture.M19", "P196.Fixture.M20"])
 
     def test_duplicate_or_missing_layer_module_rejected(self):
         for layers in (self.layers + [[next(iter(self.reused))]], self.layers[:-1]):
@@ -76,11 +76,11 @@ class Fixtures(unittest.TestCase):
                                 self.repaired, self.dependencies)
 
     def test_same_layer_import_and_reused_changed_import_rejected(self):
-        self.dependencies["P196.Fixture.M8"] = ["P196.Fixture.M7"]
+        self.dependencies["P196.Fixture.M15"] = ["P196.Fixture.M14"]
         with self.assertRaises(AssertionError):
             self.plan()
-        self.dependencies["P196.Fixture.M8"] = []
-        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M7"]
+        self.dependencies["P196.Fixture.M15"] = []
+        self.dependencies["P196.Fixture.M0"] = ["P196.Fixture.M14"]
         with self.assertRaises(AssertionError):
             self.plan()
 
@@ -89,15 +89,15 @@ class Fixtures(unittest.TestCase):
         def run(entry):
             called.append(entry["module"])
             return dict(entry, status="prebuild-failed" if entry["module"] ==
-                        "P196.Fixture.M7" else "built-unreplayed")
+                        "P196.Fixture.M14" else "built-unreplayed")
         rows, states = D.run_schedule(self.plan(), self.reused, run, lambda *_: None)
-        self.assertEqual(states["P196.Fixture.M7"], "prebuild-failed")
-        self.assertEqual(states["P196.Fixture.M16"], "blocked-not-invoked")
-        self.assertEqual(states["P196.Fixture.M17"], "blocked-not-invoked")
-        self.assertNotIn("P196.Fixture.M16", called)
-        self.assertNotIn("P196.Fixture.M17", called)
+        self.assertEqual(states["P196.Fixture.M14"], "prebuild-failed")
+        self.assertEqual(states["P196.Fixture.M19"], "blocked-not-invoked")
+        self.assertEqual(states["P196.Fixture.M20"], "blocked-not-invoked")
+        self.assertNotIn("P196.Fixture.M19", called)
+        self.assertNotIn("P196.Fixture.M20", called)
         self.assertIn("P196.Fixture.M30", called)
-        self.assertEqual(len(called), 22)
+        self.assertEqual(len(called), 15)
 
     def test_capture_preserves_long_stdout_stderr_and_actual_nonzero_exit(self):
         command = [sys.executable, "-c",
@@ -198,20 +198,20 @@ class Fixtures(unittest.TestCase):
         return code, json.loads(receipt.read_bytes()), calls, ledger
 
     def test_execute_never_launches_canonical_after_prebuild_failure(self):
-        code, record, calls, ledger = self.execute_fixture(failed="P196.Fixture.M7")
+        code, record, calls, ledger = self.execute_fixture(failed="P196.Fixture.M14")
         self.assertEqual(code, 1)
         self.assertFalse(record["canonical_started"])
         self.assertIsNone(record["canonical_returncode"])
         self.assertEqual(record["status"], "PREBUILD_FAILED_CANONICAL_NOT_RUN")
         self.assertTrue(all(command[0] == "lake" for command in calls))
-        self.assertEqual(len(calls), 22)
+        self.assertEqual(len(calls), 15)
         self.assertEqual(ledger.read_bytes(), b'{"old.foundation":"actual-old-key"}\n')
 
     def test_execute_runs_canonical_last_on_same_outputs_and_keeps_returncode(self):
         code, record, calls, ledger = self.execute_fixture(canonical_exit=7)
         self.assertEqual(code, 7)
-        self.assertEqual(len(calls), 25)
-        self.assertEqual(sum(command[0] == "lake" for command in calls), 24)
+        self.assertEqual(len(calls), 18)
+        self.assertEqual(sum(command[0] == "lake" for command in calls), 17)
         self.assertEqual(calls[-1], record["canonical_command"])
         self.assertTrue(record["canonical_selected_outputs_unchanged"])
         self.assertFalse(record["mathematical_acceptance_inferred"])
@@ -219,7 +219,7 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(record["canonical_returncode"], 7)
         self.assertEqual(ledger.read_bytes(), b'{"old.foundation":"actual-old-key"}\n')
 
-    def test_preserved_scope_forbids119_compiles_and112_replays(self):
+    def test_preserved_scope_forbids126_compiles_and112_replays(self):
         foundation = {"P196.Foundation"}
         reused = {"P196.Preserved"}
         selected = reused | {"P196.New"}
@@ -267,7 +267,7 @@ class Fixtures(unittest.TestCase):
         if not baseline.is_file():
             baseline = PACKAGE / "INPUTS.json"
         cfg = json.loads(baseline.read_bytes())
-        raw = (PACKAGE / "REPAIR9_MAP.json").read_bytes()
+        raw = (PACKAGE / "REPAIR5_MAP.json").read_bytes()
         repair = json.loads(raw)
         self.assertEqual(D.digest(raw), D.REPAIR_MAP_SHA256)
         self.assertEqual(D.blob_id(raw), D.REPAIR_MAP_BLOB)
@@ -276,10 +276,32 @@ class Fixtures(unittest.TestCase):
         flattened = [m for layer in cfg["topological_layers"] for m in layer]
         self.assertEqual(set(flattened), selected)
         self.assertEqual(len(flattened), 31)
-        reused = set(repair["unchanged_successful_objects"])
+        reused = D.unreplayed_modules(repair)
         repaired = {r["module"] for r in repair["revisions"]}
-        self.assertEqual((len(reused), len(repaired), len(selected - reused - repaired)), (7, 9, 15))
+        self.assertEqual((len(reused), len(repaired), len(selected - reused - repaired)), (14, 5, 12))
         self.assertFalse(reused & repaired)
+        cohorts = repair["unchanged_successful_objects"]
+        self.assertEqual(reused, set(cohorts["prior_seven"]) | set(cohorts["additional_seven"]))
+        self.assertEqual((len(cohorts["prior_seven"]), len(cohorts["additional_seven"])), (7, 7))
+        malformed = []
+        overlap = json.loads(json.dumps(repair))
+        overlap["unchanged_successful_objects"]["additional_seven"][0] = cohorts["prior_seven"][0]
+        malformed.append(overlap)
+        duplicate = json.loads(json.dumps(repair))
+        duplicate["unchanged_successful_objects"]["prior_seven"][0] = cohorts["prior_seven"][1]
+        malformed.append(duplicate)
+        missing = json.loads(json.dumps(repair))
+        missing["unchanged_successful_objects"]["additional_seven"].pop()
+        malformed.append(missing)
+        wrong_total = json.loads(json.dumps(repair))
+        wrong_total["unchanged_successful_objects"]["total"] = 13
+        malformed.append(wrong_total)
+        stale_shape = json.loads(json.dumps(repair))
+        stale_shape["unchanged_successful_objects"] = cohorts["prior_seven"]
+        malformed.append(stale_shape)
+        for damaged in malformed:
+            with self.assertRaises(AssertionError):
+                D.unreplayed_modules(damaged)
 
     def test_no_syntax_or_library_write_calls_in_new_driver(self):
         for path in (HERE / "prebuild_verify.py", HERE / "prebuild_monitor.py"):

@@ -11,7 +11,7 @@ def write(root, name, raw):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(raw)
 
-class SevenObjectIntake(unittest.TestCase):
+class FourteenObjectIntake(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source = Path(os.environ.get('PARTIAL31_SOURCE_ROOT', '.')).resolve()
@@ -94,12 +94,15 @@ class SevenObjectIntake(unittest.TestCase):
                                       cached, self.safe, self.temp)
 
     def test_actual_archive_objects_and_absent_keys(self):
-        self.assertEqual(len(self.bundle['members']), 843)
-        self.assertEqual(len(self.bundle['objects']), 7)
+        self.assertEqual(len(self.bundle['members']), 888)
+        self.assertEqual(len(self.bundle['objects']), 14)
         ledger = self.safe['ledger_data'](self.bundle['ledger_raw'])
         self.assertEqual(len(ledger), 6560)
         self.assertTrue(self.bundle['selected'].isdisjoint(ledger))
         self.assertTrue(set(self.bind()['reused_import_closure']).isdisjoint(self.revisions))
+        self.assertEqual({x['original_source_commit'] for x in self.bundle['costs'].values()},
+                         {self.h['FIRST_ORIGINAL'],self.h['ORIGINAL']})
+        self.assertEqual(len(self.bundle['failed_prebuild_history']),5)
 
     def test_corrupt_zip_rejected(self):
         with self.assertRaises(Exception):
@@ -110,10 +113,16 @@ class SevenObjectIntake(unittest.TestCase):
         pins = copy.deepcopy(self.pins); pins['run_id'] += 1
         with self.assertRaises(RuntimeError): self.negative_auth(pins)
 
-    def test_wrong_actual_object_key_rejected(self):
+    def test_wrong_actual_object_or_cost_rejected(self):
         pins = copy.deepcopy(self.pins)
         pins['objects'][sorted(self.h['REUSED'])[0]]['actual_object_key'] = '0' * 64
         with self.assertRaises(RuntimeError): self.negative_auth(pins)
+        for source in (self.h['FIRST_ORIGINAL'], self.h['ORIGINAL']):
+            pins = copy.deepcopy(self.pins)
+            module = next(m for m,p in pins['prior_object_resources'].items() if p['original_source_commit']==source)
+            pins['prior_object_resources'][module]['known_same_object_compile_replay_seconds'] += 1
+            with self.subTest(origin=source):
+                with self.assertRaises(RuntimeError): self.negative_auth(pins)
 
     def test_extra_output_scope_rejected(self):
         pins = copy.deepcopy(self.pins); pins['output_files'][self.h['LEDGER']] = pins['ledger']
@@ -142,26 +151,27 @@ class SevenObjectIntake(unittest.TestCase):
             with self.assertRaises(RuntimeError): self.bind()
 
     def test_actual_diagnostic_cost_lineage(self):
-        value = self.h['diagnostics'](self.cfg, self.pins, self.revisions,
-                                      self.gate, self.safe, self.bundle)
+        value = self.h['diagnostics'](self.cfg, self.pins['historical_partial_retry'], self.bundle['old_revisions'],
+                                      self.gate, self.safe, {'resource': self.bundle['original_resource']})
         self.assertEqual(len(value['history']), 9)
         for module, row in value['history'].items():
             self.assertEqual(row['cumulative_failed_source_compile_seconds'],
-                self.revisions[module]['diagnostic']['cumulative_original_source_seconds'])
+                self.bundle['old_revisions'][module]['diagnostic']['cumulative_original_source_seconds'])
         self.assertGreater(value['history']['P196.W20ScalarT240.Terminal48D14BackFinite']
                            ['cumulative_failed_source_compile_seconds'], 631)
 
     def test_changed_diagnostic_cost_rejected(self):
-        revisions = copy.deepcopy(self.revisions)
+        revisions = copy.deepcopy(self.bundle['old_revisions'])
         revisions[sorted(revisions)[0]]['diagnostic']['diagnostic_compile_seconds'] += 1
         with self.assertRaises(RuntimeError):
-            self.h['diagnostics'](self.cfg, self.pins, revisions, self.gate, self.safe, self.bundle)
+            self.h['diagnostics'](self.cfg, self.pins['historical_partial_retry'], revisions, self.gate, self.safe,
+                                  {'resource': self.bundle['original_resource']})
 
     def test_exact_selective_install_preserves_foundations_and_ledger(self):
         plan = self.bind()
         try:
             actions = self.h['install_outputs'](self.repo, self.pins, self.bundle, plan, self.safe)
-            self.assertEqual(len(actions), 49)
+            self.assertEqual(len(actions), 98)
             self.assertEqual(set(actions.values()), {'created'})
             for name in self.pins['output_files']:
                 self.assertEqual((self.repo / 'lean' / name).read_bytes(), self.bundle['members'][name])
@@ -205,15 +215,15 @@ class SevenObjectIntake(unittest.TestCase):
 
 if __name__ == '__main__':
     started = time.monotonic()
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(SevenObjectIntake)
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(FourteenObjectIntake)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    receipt = dict(schema='p196-fixed31-selective7-fixtures-v1',
+    receipt = dict(schema='p196-fixed31-selective14-fixtures-v1',
         status='passed' if result.wasSuccessful() else 'failed', tests_run=result.testsRun,
         failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped),
         elapsed_seconds=time.monotonic()-started, tests_sha256=sha(Path(__file__).read_bytes()),
         helper_sha256=sha((Path(__file__).parent / 'partial31.py').read_bytes()),
-        inputs_sha256=sha(SevenObjectIntake.cfg_raw), source_commit=os.environ.get('GITHUB_SHA'),
-        original_zip_sha256=SevenObjectIntake.pins['zip']['sha256'],
+        inputs_sha256=sha(FourteenObjectIntake.cfg_raw), source_commit=os.environ.get('GITHUB_SHA'),
+        original_zip_sha256=FourteenObjectIntake.pins['zip']['sha256'],
         original_raw_archive_authenticated=True, compiler_or_checker_executed=False,
         live_cache_or_ledger_modified=False, synthetic_git_boundary=True)
     path = Path(os.environ['RUNNER_TEMP']) / 'w20-partial31-fixtures.json'
