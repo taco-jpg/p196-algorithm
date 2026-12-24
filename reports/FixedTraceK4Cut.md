@@ -1,9 +1,9 @@
-# FixedTraceK4Cut: frozen source pending verification
+# FixedTraceK4Cut: Check00-only memory repair pending verification
 
-Original11 Lean files remain unchanged. The proposed endpoint excludes every four-coefficient literal lift of the previously verified K2 witness across the eight exact edges220..227 to0. There are361 hidden third/fourth states per row,19 extra coefficients on moving frames (one zero port otherwise), and two reverse-carry choices. The compact certificate covers17094 literal cases. The physical-cap assembly is separate.
+Original run51530712194 at commita8a7d6fb8580287655fbefa2ed9b31e821e2d477 failed only Check00 with INTERNAL PANIC: out of memory under8GiB. Ten requested objects were retained, but official replay did not run. Original11 sources, manifest, receipt and artifact17745806054 remain preserved. No mathematical verdict follows from that failure.
 
-Core and Data passed local compilation and official replay. Original Check00 ended with signal9 after48.18 wall seconds, an empty diagnostic log, and no object. LOCAL_STATUS.json records the actual gate history; the original manifest's lean_compilations field records its earlier generator counter. No local finite queue is active. The unchanged canonical verifier runs under Lean4.19.0 with8GiB address-space and1200 CPU-second limits.
+This revision preserves checked_00 : stageB parameters masks0=true. Nineteen row modules each cover19 hidden states ×19 extra ports ×2 carries=722 cases. One rowsB_sound theorem reconstructs all361 states by state%19 +19*(state/19)=state. Original Core, Data, Main and Check01–07 remain byte-identical. The checker predicate and finite bounds are unchanged.
 
-The branch base lacks the previously verified N152CarrySeparation.CarrySeparation module. Its exact unchanged source is included as an explicit dependency, yielding12 requested modules and19 K4 endpoint audits. This dependency mathematics is not a new result. The four existing prefix dependencies and all41 original prefix sources remain unchanged.
+The gate includes31 K4 modules plus unchanged CarrySeparation:32 requested modules and39 K4 endpoints. The original41 prefix sources remain unchanged. Canonical verifier, Lean toolchain,8GiB memory limit and1200 CPU-second limit remain unchanged. No local finite compilation is active; the existing research-branch cache is reused under normal source/object checks.
 
-Exact objects, source/import hashes, current report/ledger replay keys, receipts, and resource diagnostics are retained even on failure. The exporter performs no compiler or replay invocation and assigns no mathematical verdict. Source-only publication remains pending until actual receipts pass. P196 remains unresolved.
+The fixed eight-edge witness obstruction is separate from the physical-cap assembly. Exact objects, source/import hashes and current report/ledger evidence are preserved even on failure. P196 remains unresolved.
