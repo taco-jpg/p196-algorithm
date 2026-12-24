@@ -1,0 +1,118 @@
+name: research-serotine72-saved104-cache-recovery
+on:
+  push:
+    branches: [research/serotine72-saved104-algebra-verify-20261224]
+    paths:
+      - research/checkpoints/serotine72-saved104-cache-recovery/cache_recovery.tar.gz
+      - .github/workflows/research-serotine72-saved104-cache-recovery.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine72-saved104-cache-only-recovery
+  cancel-in-progress: false
+jobs:
+  recover-original-cache-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_ARCHIVE_REL: research/checkpoints/serotine72-saved104-cache-recovery/cache_recovery.tar.gz
+      P196_ARCHIVE_SHA256: '4ffb72ad410503b6affc2e65e7b66d58c46699ec496de43fb5ee200fe89f89e4'
+      P196_ARCHIVE_BYTES: '843834'
+      P196_CONTENTS_SHA256: 'd163880825e604442b6bbc20b29c3e3e74077438b95332c5e651e5a7621dcd53'
+      P196_MEMBER_COUNT: '29'
+      SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
+    steps:
+      - name: Initialize recovery evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-cache-output'
+          out.mkdir(exist_ok=False)
+          (out/'workflow_intake.json').write_text(json.dumps({'status':'PREPARING_CACHE_ONLY_RECOVERY','source_commit':os.environ['GITHUB_SHA'],'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'archive_sha256':os.environ['P196_ARCHIVE_SHA256'],'native_invocations':0,'new_theorem_credit':0},indent=2)+'\n')
+          PY
+      - name: Checkout only the immutable recovery packet and fixed workflow
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine72-saved104-cache-recovery/cache_recovery.tar.gz
+            /.github/workflows/research-serotine72-saved104-cache-recovery.yml
+      - name: Verify and retain the exact original source and recovery packet
+        id: intake
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,io,json,os,shutil,tarfile
+          from pathlib import Path,PurePosixPath
+          raw=Path(os.environ['P196_ARCHIVE_REL']).read_bytes()
+          if len(raw)!=int(os.environ['P196_ARCHIVE_BYTES']) or hashlib.sha256(raw).hexdigest()!=os.environ['P196_ARCHIVE_SHA256']:raise SystemExit('Frozen recovery archive mismatch')
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-cache-output'
+          (out/'cache_recovery.tar.gz').write_bytes(raw)
+          destination=Path(os.environ['RUNNER_TEMP'])/'p196-r72-cache-intake'
+          destination.mkdir(exist_ok=False)
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:
+              members=archive.getmembers();names=[m.name for m in members]
+              if len(names)!=int(os.environ['P196_MEMBER_COUNT']) or len(names)!=len(set(names)):raise SystemExit('Wrong or duplicate recovery archive members')
+              for member in members:
+                  name=PurePosixPath(member.name)
+                  if not member.isfile() or name.is_absolute() or '..' in name.parts or name.as_posix()!=member.name:raise SystemExit('Unsafe archive member')
+              contents=archive.extractfile('CONTENTS.json').read()
+              if hashlib.sha256(contents).hexdigest()!=os.environ['P196_CONTENTS_SHA256']:raise SystemExit('Recovery content inventory mismatch')
+              inventory=json.loads(contents);expected={x['path']:x for x in inventory['files']}
+              if len(expected)!=len(inventory['files']) or set(names)!=set(expected)|{'CONTENTS.json'}:raise SystemExit('Recovery archive inventory mismatch')
+              for member in members:
+                  data=archive.extractfile(member).read()
+                  if member.name!='CONTENTS.json':
+                      row=expected[member.name]
+                      if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Recovery member mismatch: '+member.name)
+                  path=destination/member.name;path.parent.mkdir(parents=True,exist_ok=True)
+                  with path.open('xb') as output:output.write(data)
+                  path.chmod(0o444)
+          (out/'CONTENTS.json').write_bytes(contents)
+          (out/'packet_extraction.json').write_text(json.dumps({'status':'PASS','archive_sha256':os.environ['P196_ARCHIVE_SHA256'],'files':len(names)},indent=2)+'\n')
+          PY
+          python3 -B "$RUNNER_TEMP/p196-r72-cache-intake/extract_cache.py" prepare
+      - name: Restore original 92af run cache, then same-toolchain prefix only
+        id: original_cache
+        timeout-minutes: 12
+        continue-on-error: true
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+          fail-on-cache-miss: false
+          lookup-only: false
+          enableCrossOsArchive: false
+      - name: Select only source and replay-key matched original closure files
+        if: always() && steps.intake.outcome == 'success'
+        timeout-minutes: 3
+        env:
+          P196_CACHE_PRIMARY_KEY: ${{ steps.original_cache.outputs.cache-primary-key }}
+          P196_CACHE_MATCHED_KEY: ${{ steps.original_cache.outputs.cache-matched-key }}
+          P196_CACHE_HIT: ${{ steps.original_cache.outputs.cache-hit }}
+          P196_CACHE_OUTCOME: ${{ steps.original_cache.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/p196-r72-cache-intake/extract_cache.py" recover
+      - name: Retain exact matched files and every recovery outcome
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-r72-original-cache-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r72-cache-output
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 30
