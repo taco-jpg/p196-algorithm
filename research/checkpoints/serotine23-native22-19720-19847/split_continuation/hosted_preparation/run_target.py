@@ -88,6 +88,9 @@ def commands_for(gate, row):
 
 def validate_acceptance(row, plan, execution_file, gate=None, candidate=None):
     """Validate existing or proposed acceptance without starting a native process."""
+    rows = checked_rows(plan)
+    index = TARGETS.index(row['module'])
+    assert row == rows[index], 'Acceptance row differs from the frozen plan'
     gate = gate or load_gate()
     paths = target_paths(row)
     accepted = candidate if candidate is not None else read_json(paths['logs'] / 'ACCEPTED.json')
@@ -147,6 +150,18 @@ def validate_acceptance(row, plan, execution_file, gate=None, candidate=None):
             assert binding['object']['sha256'] == expected['object_sha256']
         else:
             assert expected['origin'] == 'earlier_split_target'
+            assert module in TARGETS[:index], 'Dependency is not an earlier split target'
+            previous_row = rows[TARGETS.index(module)]
+            previous = validate_acceptance(previous_row, plan, execution_file, gate)
+            previous_paths = target_paths(previous_row)
+            assert binding['source'] == info(previous_paths['source'])
+            assert binding['object'] == info(previous_paths['object'])
+            assert binding['object']['sha256'] == previous['object_sha256']
+            assert binding['acceptance'] == info(previous_paths['logs'] / 'ACCEPTED.json')
+            assert binding['stages'] == gate.original_stages(
+                previous_paths['logs'], previous_paths['source'], previous_paths['object'])
+            assert binding['dependency_manifest'] == info(previous_paths['dependency'])
+            assert binding['dependency_manifest']['sha256'] == previous['dependency_manifest_sha256']
     assert set(accepted['allowed_axioms']) <= gate.ALLOWED
     return accepted
 
@@ -247,6 +262,10 @@ def main():
     initial_permit = validate_identity(args.execution_file, row['module'])
     accepted_previous = {spec['module']: validate_acceptance(spec, plan, args.execution_file, gate)
                          for spec in rows[:index]}
+    for previous in rows[:index]:
+        pin = info(target_paths(previous)['dependency'])
+        assert pin['sha256'] == accepted_previous[previous['module']]['dependency_manifest_sha256']
+        watch(pin)
     computed, visiting = {}, set()
 
     def visit(module):
@@ -313,6 +332,10 @@ def main():
         binding = dependency['import_closure'][module]
         assert binding['source']['sha256'] == expected['source_sha256']
         assert binding['object']['sha256'] == expected['object_sha256']
+        if module in earlier:
+            pin = info(target_paths(earlier[module])['dependency'])
+            assert pin['sha256'] == accepted_previous[module]['dependency_manifest_sha256']
+            binding['dependency_manifest'] = pin
         watch_tree(binding)
     paths['audit'].parent.mkdir(parents=True, exist_ok=True)
     if paths['audit'].exists():
