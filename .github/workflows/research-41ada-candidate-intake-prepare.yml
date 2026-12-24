@@ -1,0 +1,46 @@
+name: P196 saved receipts and dormant candidate intake
+on:
+  push:
+    branches: [research/41ada-saved-cnf21-readback]
+    paths: ['reproduction/actual196_candidate_intake_41ada/preserve_dispatch.json', '.github/workflows/research-41ada-candidate-intake-prepare.yml']
+permissions: {contents: write, actions: read}
+concurrency: {group: p196-41ada-candidate-intake-prepare, cancel-in-progress: false}
+jobs:
+  preserve:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            reproduction/actual196_candidate_intake_41ada
+            reproduction/actual196_ice21_continuation_41ada
+            reports/research/Actual196BooleanCertificate
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12', architecture: x64}
+      - name: Read only the completed extraction artifact
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/17766292788/zip > "$RUNNER_TEMP/completed-readback.zip"
+      - name: Preserve exact receipts and reject the existing UNSAT terminal
+        env: {GH_TOKEN: '${{ github.token }}'}
+        shell: bash
+        run: |
+          python3 -B reproduction/actual196_candidate_intake_41ada/preserve_and_check.py \
+            --artifact "$RUNNER_TEMP/completed-readback.zip" \
+            --helper reproduction/actual196_candidate_intake_41ada/prepare_actual_candidate.py \
+            --base-payload reproduction/actual196_ice21_continuation_41ada/payload/0003.b64 \
+            --soundness-report reports/research/Actual196BooleanCertificate/verification.json \
+            2>&1 | tee "$RUNNER_TEMP/intake-preparation.log"
+      - name: Keep preparation diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-candidate-intake-prepare-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/intake-preparation.log
+            reproduction/actual196_candidate_intake_41ada/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
