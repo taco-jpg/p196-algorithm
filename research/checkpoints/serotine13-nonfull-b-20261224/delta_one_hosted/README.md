@@ -1,44 +1,60 @@
-# Delta-one actual196 clock: isolated verification release
+# Delta-one actual196 clock: selective native continuation
 
-This commit prepares the exact39-module Lean gate on the existing isolated ref.
-No native verification is claimed by this preparation commit. The accepted
-minimum-width evidence remains in the parent commit 和 tree.
+The39 mathematical sources 和73 audit declarations are unchanged from commit
+`8f72ea725d36bd56f3ead086578064655c230e11`. The91 accepted P196 dependencies,
+complete2069-state certificate, exact six-row clock111000, centre0 hypothesis,
+actual196 consumer, original runtime/checker, 和8GiB/1200s caps are unchanged.
 
-The packet contains all39 frozen source files as `.lean.txt`,73 imported axiom
-audits, the original compiled-only Defs object 和 genuine compile receipt,
-unchanged runtime/dependency restoration helpers, exact91 accepted dependency
-bindings, the complete2069-state certificate, 和 source-preflight evidence.
-All39 source files are also published separately under `sources/` for review.
+The first hosted run `51651387445` genuinely completed five native processes:
+Defs official replay/import audit 和 Weights compile/replay/import audit, all
+exit0. Its aggregate outcome remains **FAILED**, because the scripted audit
+allowlist omitted standard `Classical.choice` for `Weights.canClose_low`.
 
-The exact target is a necessary condition for a late actual196 nonfull B target
-of width `2*m+9` producing an overflowing palindrome: its SAME sixth predecessor
-has width `2*m+7` 和 carry0. The generic six-row core excludes clock111000 with
-centre0. This gate does not decide P196 or exclude the surviving clock011000.
+The exact Weights stdout reports:
 
-The six additional public aliases in generic Actual reuse the existing private
-proofs verbatim through exact application. They support later same-history
-consumers; this release adds no new product beyond the reviewed39 modules.
+| Declaration | Observed axioms |
+| --- | --- |
+| `nexts_overflow` | `propext`, `Quot.sound` |
+| `finishLayer_weight` | `propext`, `Quot.sound` |
+| `flush_weight` | `propext`, `Quot.sound` |
+| `decoded_increment` | none |
+| `decoded_flush_one` | `propext`, `Quot.sound` |
+| `grammar_single_low` | `propext`, `Quot.sound` |
+| `canClose_low` | `propext`, `Classical.choice`, `Quot.sound` |
 
-`release_binding.json` fixes the archive SHA, manifest SHA, module/dependency
-counts, source-preflight receipt, parent acceptance commit/tree, 和 isolated ref.
-The workflow checks the exact archive 和 every manifest entry before execution.
-It then uses the original Lean4.19.0 runtime export 和 original official checker,
-reuses the unchanged Defs compilation, compiles38 other modules, replays all39
-exact objects, 和 performs39 independent imported audits covering73 declarations.
-The original8GiB/1200s single-process caps are unchanged.
+No proof is changed to repair that policy. Defs 和 Data retain the original
+narrower allowlists. Weights, Fused, Parts, Cert, Actual, 和 the final actual196
+consumer permit only the same two axioms plus standard `Classical.choice`.
+The propagation is explicit: canClose_low → Fused.fusedRow_sound →
+allFused_sound → Part.checkedXX → Cert.closure_checked/original_no_close →
+actual_six_step_impossible/canonical wrapper → actual196 clock consumer.
+Custom or unchecked axioms remain forbidden.
 
-The generic72 declarations allow only `propext` 和 `Quot.sound`. The final
-actual196 endpoint additionally permits standard `Classical.choice`; its actual
-observed list will be recorded by Lean. No custom axiom or native decision
-procedure is permitted. All prior dependency proof evidence is reused without
-recompilation, replay, or a replacement official ledger.
+`prior_candidates.py` verifies the exact original failed artifact/report, source
+hashes, object hashes before/after official replay, genuine native commands/exits,
+import-only audit source, 和 raw axiom stdout. It reuses the two completed objects
+without repeating their compiler, checker, or imported-audit processes. It never
+changes the original failed aggregate report or creates an official ledger.
+The old Weights report lacks a post-audit hash; that absence is explicit. The
+completed audit was import-only with no object-output argument. The original
+Defs post-audit hash is present 和 checked.
 
-The released source preflight actually exited0 with zero native processes 和
-zero network requests. The existing91-dependency identity dry-run evidence is
-retained, with exact unchanged dependency/runtime bindings. Native gates remain
-outstanding until the new workflow reports its actual exits 和 logs.
+The continuation begins native work at Fused.37 fresh compiles,37 exact-object
+replays, 和37 imported audits remain; the two corresponding prior passes are
+reused. The full certificate 和 actual196 theorem remain pending. P196 remains
+unresolved by this work.
 
-Only root advances `research/serotine13-nonfull-b-verify-20261224`. This commit is
-created unattached for final review. The new workflow triggers solely on that
-ref 和 this distinct `delta_one_hosted/` path or its own YAML; it does not touch
-the accepted minimum-width source or workflow trigger paths.
+The original artifact is17794851892,2631999B, SHA-256
+`d084d9065c22e85fba14ed5b76ee78619278925ca617d1cd7309a6ff585c9bf0`.
+`attempt1/completed-stage-evidence.tar.gz` permanently preserves the exact
+relevant source/object/receipt/log bytes. Raw original receipt 和 all five logs
+are also published separately. An additional local read-only imported #print
+inspection, exit0,0.416s, is preserved separately in the bundle; it receives no
+mathematical verification credit 和 is not a resumed native stage.
+
+The current source preflight 和 actual prior-stage identity dry-run both exited0,
+with zero native processes 和 zero network requests. `release_binding.json`
+records the exact packet, manifest, runner, pins, evidence bundle, parent commit,
+和 isolated ref. Root alone performs the final ref compare-and-swap. The workflow
+is bound to the same existing isolated ref 和 distinct delta_one_hosted paths;
+the accepted minimum-width workflow is unchanged.

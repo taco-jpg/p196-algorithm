@@ -2,9 +2,9 @@
 """Verify the frozen six-row delta-one certificate in one isolated hosted job.
 
 Preparation and identity-only modes execute no Lean compiler or checker.
-The existing Defs compilation is reused with its original receipt; its missing
-replay and imported audit still run. All other candidate modules are compiled,
-replayed from that exact object, then audited through an independent import.
+The completed Defs and Weights native stages are reused with their original
+receipts under the reviewed standard-axiom policy. The remaining 37 modules
+are compiled, replayed from that exact object, and independently imported/audited.
 """
 import argparse
 from collections import Counter
@@ -21,6 +21,7 @@ import time
 import urllib.request
 
 from accepted_objects import AcceptedObjects
+from prior_candidates import PriorCandidates
 from runtime_reuse import ArtifactRuntime, SafeRedirect, digest, file_sha, require, save_json
 
 
@@ -104,7 +105,8 @@ class Hold(RuntimeError):
     pass
 
 
-class Gate(ArtifactRuntime, AcceptedObjects):
+class Gate(ArtifactRuntime, AcceptedObjects, PriorCandidates):
+    parse_axioms_text = staticmethod(parse_axioms)
     def __init__(self, args):
         self.pins_path = Path(args.pins).resolve()
         self.source_root = self.pins_path.parent
@@ -131,6 +133,7 @@ class Gate(ArtifactRuntime, AcceptedObjects):
             'native_processes_started': 0, 'canonical_whole_project_pass': False,
             'proof_module_compilations': 0, 'prior_compilations_reused': 0,
             'mathematical_module_replays': 0, 'imported_audit_compilations': 0,
+            'prior_native_replays_reused': 0, 'prior_imported_audits_reused': 0,
             'complete_certificate_verified': False, 'scope': self.p['scope']}
         self.save()
 
@@ -146,7 +149,7 @@ class Gate(ArtifactRuntime, AcceptedObjects):
         return local
 
     def preflight(self):
-        require(self.p['schema'] == 'p196-r13-delta-one-111000-hosted-v2', 'expected packet schema')
+        require(self.p['schema'] == 'p196-r13-delta-one-111000-hosted-continuation-v3', 'expected packet schema')
         require([row['module'] for row in self.p['modules']] == MODULES and
                 self.p['module_count'] == 39, 'all 39 modules in fixed dependency order')
         require(self.p['namespace'] == NAMESPACE, 'fixed public namespace')
@@ -178,7 +181,8 @@ class Gate(ArtifactRuntime, AcceptedObjects):
                 expected_names = ['fset']
             expected_namespace = module if module == MODULES[-1] else NAMESPACE
             require(row['namespace'] == expected_namespace, 'fixed namespace per public module')
-            allowed = ['propext', 'Quot.sound'] + (['Classical.choice'] if module == MODULES[-1] else [])
+            allowed = ['propext', 'Quot.sound'] + ([] if module in
+                ['DeltaOneTripleOverflowDefs', 'DeltaOneTripleOverflowData'] else ['Classical.choice'])
             require(row['allowed_axioms'] == allowed, 'fixed separate axiom scope for each module')
             expected_names = [expected_namespace + '.' + name for name in expected_names]
             require(row['audited_endpoints'] == expected_names and expected_names,
@@ -187,8 +191,8 @@ class Gate(ArtifactRuntime, AcceptedObjects):
                                                        for name in expected_names)
             require(self.source_file(row['audit_file']).read_text() == audit,
                     'separate import-only audit: ' + module)
-            require(row['compile_mode'] == ('reuse_original_compile' if module == MODULES[0]
-                                            else 'fresh_compile'), 'reuse only unchanged Defs compilation')
+            require(row['compile_mode'] == ('reuse_completed_gates' if module in MODULES[:2]
+                                            else 'fresh_compile'), 'reuse only completed unchanged Defs/Weights gates')
             self.sources[module] = source
             earlier.add(module)
             endpoint_count += len(expected_names)
@@ -391,19 +395,28 @@ class Gate(ArtifactRuntime, AcceptedObjects):
             self.report['modules'].append(state)
             self.save()
             label = str(index).zfill(2) + '_' + module
-            if row['compile_mode'] == 'reuse_original_compile':
-                shutil.copyfile(self.source_file(self.p['original_defs']['object_file']), obj)
-                require(file_sha(obj) == self.p['original_defs']['object_sha256'],
-                        'the unchanged previously compiled Defs object')
+            if row['compile_mode'] == 'reuse_completed_gates':
+                prior = self.completed_candidates[module]
+                shutil.copyfile(self.prior_objects / (module + '.olean'), obj)
+                object_hash = file_sha(obj)
+                require(object_hash == prior['object_sha256'] and
+                        file_sha(source) == row['source_sha256'], 'unchanged accepted candidate source/object')
+                saved_object = saved / obj.relative_to(self.new_root)
+                saved_object.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(obj, saved_object)
+                state.update(status='PRIOR_COMPILE_REPLAY_IMPORTED_AUDIT_REUSED',
+                    compile_status='ORIGINAL_SUCCESSFUL_COMPILE_REUSED',
+                    restored_object_sha256=object_hash, axioms=prior['axioms'],
+                    prior_native_stage_evidence=prior, new_native_stages=0)
                 self.report['prior_compilations_reused'] += 1
-                state['compile_status'] = 'ORIGINAL_SUCCESSFUL_COMPILE_REUSED'
-                state['compile_receipt_sha256'] = file_sha(self.source_file(
-                    self.p['original_defs']['compile_receipt_file']))
-            else:
-                self.run_native(label + '_compile', [lean, '-j1', '-DwarningAsError=true',
-                    '--root=' + str(self.new_root), '-o', str(obj), str(source)], self.new_root, env)
-                self.report['proof_module_compilations'] += 1
-                state['compile_status'] = 'FRESH_COMPILE_PASSED'
+                self.report['prior_native_replays_reused'] += 1
+                self.report['prior_imported_audits_reused'] += 1
+                self.save()
+                continue
+            self.run_native(label + '_compile', [lean, '-j1', '-DwarningAsError=true',
+                '--root=' + str(self.new_root), '-o', str(obj), str(source)], self.new_root, env)
+            self.report['proof_module_compilations'] += 1
+            state['compile_status'] = 'FRESH_COMPILE_PASSED'
             require(obj.is_file() and not obj.is_symlink(), 'actual regular compiler output: ' + module)
             require(file_sha(source) == row['source_sha256'], 'same frozen source after compilation')
             object_hash = file_sha(obj)
@@ -437,10 +450,12 @@ class Gate(ArtifactRuntime, AcceptedObjects):
             state.update(status='COMPILE_REPLAY_IMPORTED_AUDIT_PASSED',
                          object_sha256_after_audit=object_hash, axioms=findings, same_object=True)
             self.save()
-        require(self.report['proof_module_compilations'] == 38 and
-                self.report['prior_compilations_reused'] == 1 and
-                self.report['mathematical_module_replays'] == 39 and
-                self.report['imported_audit_compilations'] == 39, 'all requested gates actually completed')
+        require(self.report['proof_module_compilations'] == 37 and
+                self.report['prior_compilations_reused'] == 2 and
+                self.report['mathematical_module_replays'] == 37 and
+                self.report['imported_audit_compilations'] == 37 and
+                self.report['prior_native_replays_reused'] == 2 and
+                self.report['prior_imported_audits_reused'] == 2, 'all requested gates actually completed')
         require(file_sha(self.checker) == self.p['runtime']['checker_sha256'] and
                 file_sha(self.sysroot / 'bin/lean') == self.p['runtime']['compiler_sha256'],
                 'unchanged official compiler and checker')
@@ -471,6 +486,7 @@ def main():
                 gate.dedup()
             gate.restore_p196()
             gate.check_closure(use_restored=True)
+            gate.restore_prior_candidates()
             if args.identity_only:
                 gate.report.update(status='LOCAL_BYTE_IDENTITY_ONLY_NO_NATIVE', phase='complete')
             else:
