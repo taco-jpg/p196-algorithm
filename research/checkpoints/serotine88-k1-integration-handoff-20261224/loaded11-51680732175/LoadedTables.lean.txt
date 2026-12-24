@@ -1,0 +1,256 @@
+import P196.K1WindowRetention.Horizon
+import Init.Data.Int.DivMod.Lemmas
+
+/-!
+SOURCE-ONLY PROOF ATTEMPT. No compilation, replay, or endpoint acceptance.
+Decoded finite tables retain Lat.load's mathematical value bounds.
+Signed nB is unrestricted. The original corrected truncating remainder
+and constructor are explicit. This does not certify parsing, C++ overflow,
+arrays, loops, physical table/carry agreement, coverage, or orbit196 entry.
+-/
+namespace P196.K1WindowRetention.LoadedTables
+set_option autoImplicit false
+set_option Elab.async false
+
+structure LoadedLattice where
+  p : Nat
+  m : Nat
+  nB : Int
+  base : Nat
+  pPositive : 0 < p
+  mPositive : 0 < m
+  baseLower : 2 ≤ base
+  baseUpper : base ≤ 32
+  gam : Fin p → Nat
+  W : Fin p → Fin m → Nat
+  cu : Fin p → Fin m → Nat
+  gamBit : ∀ t, gam t ≤ 1
+  coefficientBound : ∀ t i, W t i ≤ 2 * base - 2
+  carryBit : ∀ t i, cu t i ≤ 1
+
+/-- Per-offset mathematical domain admitted by main; H stays explicit. -/
+structure SearchArgs (L : LoadedLattice) where
+  w : Nat
+  offset : Nat
+  widthLower : 1 ≤ w
+  widthUpper : w + 10 < 128
+  offsetUpper : offset < 2 * L.m
+
+def normalizedRemainder (x : Int) (m : Nat) : Int :=
+  let r := Int.tmod x (m : Int)
+  if r < 0 then r + (m : Int) else r
+
+theorem normalizedRemainder_eq_emod (x : Int) {m : Nat} (hm : 0 < m) :
+    normalizedRemainder x m = x % (m : Int) := by
+  have hnonneg := Int.emod_nonneg x (show (m : Int) ≠ 0 by omega)
+  have hlt := Int.emod_lt_of_pos x (show 0 < (m : Int) by omega)
+  have he := Int.tmod_eq_emod (a := x) (b := (m : Int))
+  simp only [Int.natAbs_ofNat] at he
+  unfold normalizedRemainder
+  by_cases h : 0 ≤ x ∨ (m : Int) ∣ x
+  · simp only [if_pos h, Int.sub_zero] at he
+    rw [he]
+    rw [if_neg (by omega)]
+    omega
+  · simp only [if_neg h] at he
+    rw [he]
+    rw [if_pos (by omega)]
+    omega
+
+theorem normalizedRemainder_bounds (x : Int) {m : Nat} (hm : 0 < m) :
+    0 ≤ normalizedRemainder x m ∧ normalizedRemainder x m < (m : Int) := by
+  rw [normalizedRemainder_eq_emod x hm]
+  exact ⟨Int.emod_nonneg x (by omega), Int.emod_lt_of_pos x (by omega)⟩
+
+def timeIndex (L : LoadedLattice) (t : Nat) : Fin L.p :=
+  ⟨t % L.p, Nat.mod_lt t L.pPositive⟩
+
+def spatialIndex (L : LoadedLattice) (x : Int) : Fin L.m :=
+  ⟨(normalizedRemainder (x - L.nB) L.m).toNat,
+    (Int.toNat_lt (normalizedRemainder_bounds (x - L.nB) L.mPositive).1).2
+      (normalizedRemainder_bounds (x - L.nB) L.mPositive).2⟩
+
+theorem spatialIndex_spec (L : LoadedLattice) (x : Int) :
+    ((spatialIndex L x).val : Int) = (x - L.nB) % (L.m : Int) := by
+  change ((normalizedRemainder (x - L.nB) L.m).toNat : Int) =
+    (x - L.nB) % (L.m : Int)
+  rw [Int.toNat_of_nonneg (normalizedRemainder_bounds (x - L.nB) L.mPositive).1,
+    normalizedRemainder_eq_emod (x - L.nB) L.mPositive]
+
+def loadedGrowth (L : LoadedLattice) (t : Nat) : Nat :=
+  L.gam (timeIndex L t)
+
+def loadedCell (L : LoadedLattice) (t : Nat) (x : Int) : Nat :=
+  L.W (timeIndex L t) (spatialIndex L x)
+
+def loadedCarry (L : LoadedLattice) (t : Nat) (x : Int) : Nat :=
+  L.cu (timeIndex L t) (spatialIndex L x)
+
+def constructorDenominator (L : LoadedLattice) : Int := 2 * (L.m : Int)
+
+def constructorThreshold (L : LoadedLattice) (w : Nat) : Int :=
+  max 400 (2 * L.nB + 2 * ((w + 10 : Nat) : Int))
+
+/-- Literal original expression, including truncating integer division. -/
+def constructorInteger (L : LoadedLattice) (w offset : Nat) : Int :=
+  constructorDenominator L *
+    Int.tdiv (constructorThreshold L w + constructorDenominator L - 1)
+      (constructorDenominator L) + (offset : Int)
+
+def constructorLength (L : LoadedLattice) (w offset : Nat) : Nat :=
+  (constructorInteger L w offset).toNat
+
+/-- Exact signed-threshold rounding interval, before the offset is added. -/
+theorem constructorInteger_bounds (L : LoadedLattice) (w offset : Nat) :
+    constructorThreshold L w + (offset : Int) ≤ constructorInteger L w offset ∧
+      constructorInteger L w offset <
+        constructorThreshold L w + constructorDenominator L + (offset : Int) := by
+  have hm := L.mPositive
+  have hd : 0 < constructorDenominator L := by
+    unfold constructorDenominator
+    omega
+  have ha : 400 ≤ constructorThreshold L w := Int.le_max_left _ _
+  have hnum : 0 ≤ constructorThreshold L w + constructorDenominator L - 1 := by
+    omega
+  have ht := Int.tdiv_eq_ediv_of_nonneg
+    (a := constructorThreshold L w + constructorDenominator L - 1)
+    (b := constructorDenominator L) hnum
+  have hlo := Int.lt_mul_ediv_self_add
+    (x := constructorThreshold L w + constructorDenominator L - 1)
+    (k := constructorDenominator L) hd
+  have hhi := Int.mul_ediv_self_le
+    (x := constructorThreshold L w + constructorDenominator L - 1)
+    (k := constructorDenominator L) (by omega)
+  unfold constructorInteger
+  rw [ht]
+  constructor <;> omega
+
+private theorem constructorInteger_nonneg
+    (L : LoadedLattice) (w offset : Nat) : 0 ≤ constructorInteger L w offset := by
+  have h := (constructorInteger_bounds L w offset).1
+  have ha : 400 ≤ constructorThreshold L w := Int.le_max_left _ _
+  have ho : 0 ≤ (offset : Int) := Int.ofNat_zero_le _
+  omega
+
+private theorem constructorLength_exact
+    (L : LoadedLattice) (w offset : Nat) :
+    (constructorLength L w offset : Int) = constructorInteger L w offset := by
+  exact Int.toNat_of_nonneg (constructorInteger_nonneg L w offset)
+
+/-- No information is lost by the constructor's Int.toNat conversion. -/
+theorem constructorLength_spec (L : LoadedLattice) (w offset : Nat) :
+    (constructorLength L w offset : Int) =
+      (2 * (L.m : Int)) *
+        Int.tdiv
+          (max 400 (2 * L.nB + 2 * ((w + 10 : Nat) : Int)) +
+            2 * (L.m : Int) - 1)
+          (2 * (L.m : Int)) + (offset : Int) := by
+  exact constructorLength_exact L w offset
+
+def loadedProgram (L : LoadedLattice) (A : SearchArgs L) : Program where
+  base := L.base
+  freeWidth := A.w
+  initialLength := constructorLength L A.w A.offset
+  growth := loadedGrowth L
+  cell := loadedCell L
+  carry := loadedCarry L
+
+/-- Original t0=0, time modulo p, and corrected signed coordinate lookup. -/
+theorem loaded_lookup (L : LoadedLattice) (A : SearchArgs L) (t : Nat) (x : Int) :
+    (loadedProgram L A).growth t = L.gam (timeIndex L t) ∧
+      (loadedProgram L A).cell t x = L.W (timeIndex L t) (spatialIndex L x) ∧
+      (loadedProgram L A).carry t x = L.cu (timeIndex L t) (spatialIndex L x) ∧
+      (timeIndex L t).val = t % L.p ∧
+      ((spatialIndex L x).val : Int) = (x - L.nB) % (L.m : Int) := by
+  exact ⟨rfl, rfl, rfl, rfl, spatialIndex_spec L x⟩
+
+/-- All legal-frame bounds follow from the original loaded domains. -/
+theorem loaded_frame_legal (L : LoadedLattice) (A : SearchArgs L) (t : Nat) :
+    FrameLegal (frame (loadedProgram L A) t) := by
+  constructor
+  · exact L.baseLower
+  · exact L.baseUpper
+  · change 11 ≤ A.w + 10
+    have hw := A.widthLower
+    omega
+  · exact A.widthUpper
+  · exact L.gamBit (timeIndex L t)
+  · exact L.carryBit (timeIndex L t)
+      (spatialIndex L (anchor (loadedProgram L A) t))
+  · intro j _hj
+    exact L.coefficientBound (timeIndex L (t + 1))
+      (spatialIndex L (anchor (loadedProgram L A) (t + 1) + (j : Int)))
+
+private theorem initial_le_lengthAt (E : Program) (t : Nat) :
+    E.initialLength ≤ lengthAt E t := by
+  induction t with
+  | zero => exact Nat.le_refl E.initialLength
+  | succ t ih =>
+      simp only [lengthAt]
+      omega
+
+theorem loaded_length_lower (L : LoadedLattice) (A : SearchArgs L) (t : Nat) :
+    400 ≤ lengthAt (loadedProgram L A) t := by
+  have hround := (constructorInteger_bounds L A.w A.offset).1
+  have ha : 400 ≤ constructorThreshold L A.w := Int.le_max_left _ _
+  have ho : 0 ≤ (A.offset : Int) := Int.ofNat_zero_le _
+  have he := constructorLength_exact L A.w A.offset
+  have hlen := initial_le_lengthAt (loadedProgram L A) t
+  change constructorLength L A.w A.offset ≤ lengthAt (loadedProgram L A) t at hlen
+  omega
+
+/-- The whole K-cell crop fits inside the physical half-row at every time. -/
+theorem loaded_crop_room (L : LoadedLattice) (A : SearchArgs L) (t : Nat) :
+    window (loadedProgram L A) ≤ halfLength (lengthAt (loadedProgram L A) t) := by
+  have hlen := loaded_length_lower L A t
+  have hw := A.widthUpper
+  change A.w + 10 ≤ (lengthAt (loadedProgram L A) t + 1) / 2
+  omega
+
+/-- A coordinate bound only: no physical table agreement is asserted. -/
+theorem loaded_anchor_above_boundary
+    (L : LoadedLattice) (A : SearchArgs L) (t : Nat) :
+    L.nB ≤ anchor (loadedProgram L A) t := by
+  have hround := (constructorInteger_bounds L A.w A.offset).1
+  have hthreshold : 2 * L.nB + 2 * ((A.w + 10 : Nat) : Int) ≤
+      constructorThreshold L A.w := Int.le_max_right _ _
+  have ho : 0 ≤ (A.offset : Int) := Int.ofNat_zero_le _
+  have he := constructorLength_exact L A.w A.offset
+  have hlen := initial_le_lengthAt (loadedProgram L A) t
+  change constructorLength L A.w A.offset ≤ lengthAt (loadedProgram L A) t at hlen
+  change L.nB ≤
+    (((lengthAt (loadedProgram L A) t + 1) / 2 : Nat) : Int) -
+      ((A.w + 10 : Nat) : Int)
+  omega
+
+/-- Accepted retention specialized to literal loaded data. The genuine prefix
+and SAME continuation premises remain; legal-frame premises are discharged. -/
+theorem loaded_feasible_of_concrete_continuation
+    {L : LoadedLattice} {A : SearchArgs L}
+    {assigned H : Nat} {digits : Row} {X : Nat → Row}
+    (hH : 1 ≤ H)
+    (hfit : PrefixFits (loadedProgram L A) assigned digits (X 0))
+    (hstep : ∀ k, k < H →
+      ConcreteStep (frame (loadedProgram L A) k) (X k) (X (k + 1))) :
+    feasible (loadedProgram L A) assigned H digits = true ∧
+      ∃ Q, run (loadedProgram L A) 0 H (initialMask (loadedProgram L A) assigned digits) =
+          some Q ∧
+        Represents (window (loadedProgram L A)) Q (X H) := by
+  exact feasible_of_concrete_continuation
+    (E := loadedProgram L A) (assigned := assigned) (H := H)
+    (digits := digits) (X := X) hH (loaded_frame_legal L A 0)
+    hfit (fun k _hk => loaded_frame_legal L A k) hstep
+
+#print axioms normalizedRemainder_eq_emod
+#print axioms normalizedRemainder_bounds
+#print axioms spatialIndex_spec
+#print axioms constructorInteger_bounds
+#print axioms constructorLength_spec
+#print axioms loaded_lookup
+#print axioms loaded_frame_legal
+#print axioms loaded_length_lower
+#print axioms loaded_crop_room
+#print axioms loaded_anchor_above_boundary
+#print axioms loaded_feasible_of_concrete_continuation
+
+end P196.K1WindowRetention.LoadedTables
