@@ -269,3 +269,14 @@ endpoints passed compile 和 official replay. The13-module source/object
 closure 和 original failed elaboration are remotely preserved in
 receipts/mass-verified-closure.zip. No mass, pending pair, or mod11 cut was
 silently added to the saved frontier. A coherent-residue diagnostic follows.
+
+## Active constructor migration and coherent-residue measurement
+
+The authoritative cursor is now paired-frontier.json; the former joined
+cursor is marked MIGRATED_DO_NOT_RESUME. The verified142 paired-domain
+filter preserves all20 actual frames and52425 completed decisions, with
+unchanged original equations. See CONSTRUCTOR_CHECKPOINT.md and exact
+paired-migration.json. The mass diagnostic is disposable: all9 tracks
+survive at root, while the active parent retains only residue8 and removes
+one value. No mass/mod11 layer is activated. A same-frontier CDCL encoding
+is under reuse/semantics review, with no new numerical solver launched.
