@@ -59,7 +59,9 @@ def main():
         model=learner.solver.get_model() if answer else None
         proof=capture.seal_native_proof(learner.solver,folder,sha(b'proof-control-config'),sha(json.dumps(clauses).encode()),answer)
         require(proof['bytes']>0 if not answer else bool(model and 1 in model),'Proof/model capture failed')
-        controls.append(dict(name=label,satisfiable=answer,proof=proof,model_saved_before_close=bool(model)))
+        decoded_proof=Solver._proof_bin2text(bytearray((folder/'native_proof.bin').read_bytes()))
+        require(answer or '0' in decoded_proof,'UNSAT toy proof lacks the empty clause')
+        controls.append(dict(name=label,satisfiable=answer,proof=proof,model_saved_before_close=bool(model),empty_clause_recorded=('0' in decoded_proof)))
     result=dict(status='PASS_DIRECT22_PREPARATION',manifest_sha256=sha(raw),source_sha256=m['files'],states=22,inherited_refinements=6805,inherited_inputs_unchanged=True,four_case_constraints=False,full_closure_clauses=16366945,source_groups=len(pins),protected_function_AST_equal=True,native_logging_controls=controls,p196_native_queries=0,lean_started=False,p196_status='UNRESOLVED')
     (a.root/'direct22_preparation_receipt.json').write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(dict(status=result['status'],states=22,source_groups=len(pins),p196_native_queries=0,logging_controls=2)))

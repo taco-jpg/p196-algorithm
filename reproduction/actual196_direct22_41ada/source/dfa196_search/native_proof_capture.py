@@ -3,7 +3,7 @@
 Proof logging leaves the pinned learner and clauses unchanged. Native bytes
 remain unverified evidence, not a Lean certificate.
 """
-import hashlib, inspect, json, os
+import ctypes, hashlib, inspect, json, os
 from pathlib import Path
 from resume_protocol import enc, put, require, sha
 
@@ -32,11 +32,21 @@ def seal_native_proof(solver, run_dir, config_sha256, query_sha256, sat):
     getter = inspect.getsource(type(native).get_proof).encode()
     require(hashlib.sha256(getter).hexdigest() == 'a252db05cb86a88d868ddffb994812d4297a9303d336e8fcf23649d15fa4daae',
             'Pinned public proof getter changed')
+    require(os.name == 'posix', 'Native proof capture requires the pinned POSIX runtime')
+    require(hashlib.sha256(Path(inspect.getfile(type(native))).read_bytes()).hexdigest()
+            == 'd3463ac8a357bc938b03b9786880e0b9e15b34cf65b773e4993d8ec41e37690f',
+            'Pinned Python solver wrapper changed')
     path = Path(run_dir) / 'native_proof.bin'
     digest = hashlib.sha256()
     size = 0
     try:
-        # Match the pinned public getter: seek/read before deleting the solver.
+        # PySAT1.8.dev24 owns a separate C FILE* from fdopen. Its binary
+        # tracer can retain bytes despite Python seek/read and solver deletion.
+        # Flush C output streams before the pinned getter's seek/read lifecycle.
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.fflush.argtypes = [ctypes.c_void_p]
+        libc.fflush.restype = ctypes.c_int
+        require(libc.fflush(None) == 0, 'C stdio proof flush failed')
         native.prfile.seek(0)
         with path.open('xb') as output:
             while True:
@@ -50,10 +60,12 @@ def seal_native_proof(solver, run_dir, config_sha256, query_sha256, sat):
             os.fsync(output.fileno())
     finally:
         solver.delete()
+    require(sat or size > 0, 'UNSAT native proof stream is empty')
     result = dict(schema='p196-native-proof-capture-v1',
         status='NATIVE_BYTES_UNCHECKED', backend='cadical195',
         config_sha256=config_sha256, query_sha256=query_sha256,
         satisfiable=sat, file=path.name, bytes=size, sha256=digest.hexdigest(),
+        capture_method='libc_fflush_all_then_seek_read_before_delete',
         native_solver_closed=True, native_solver_repeated=False,
         lean_theorem=False, p196_status='UNRESOLVED')
     put(Path(run_dir) / 'native_proof.json', result)
@@ -69,6 +81,8 @@ def audit_native_proof(run_dir, cfg, query_sha256):
             and result['query_sha256'] == query_sha256
             and type(result['satisfiable']) is bool
             and result['file'] == 'native_proof.bin'
+            and result['capture_method'] == 'libc_fflush_all_then_seek_read_before_delete'
+            and (result['satisfiable'] or result['bytes'] > 0)
             and result['native_solver_closed'] is True
             and result['native_solver_repeated'] is False
             and result['lean_theorem'] is False,
