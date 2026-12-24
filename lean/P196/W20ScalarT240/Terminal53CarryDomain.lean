@@ -44,10 +44,10 @@ private theorem actual_ports
   constructor
   · intro h1
     apply OuterThird53Ports.low_port_of_history _ _ _ _ hh
-    exact Or.inl (by rw [h1]; decide)
+    exact Or.inl (by rw [h1])
   · intro h16
     apply OuterThird53Ports.high_port_of_history _ _ _ _ hh
-    exact Or.inr (by rw [h16]; decide)
+    exact Or.inr (by rw [h16])
 
 /-- Whole-word exclusion using the target's actual zero-port law. -/
 theorem caps_phase53_third_ne_one
@@ -65,6 +65,34 @@ theorem caps_phase53_third_ne_sixteen
   exact Terminal53CarrySixteen.caps_phase53_third_ne_sixteen_of_one_inlet
     width rows hc b hb (actual_ports width rows hc b hb).2
 
+/-- Keep the finite joint-domain elimination separate from the actual row
+expressions. Each case uses an existing literal domain entry. -/
+private theorem pair_mem_of_joint (s t : Nat)
+    (hp : OuterJoint53To61.JointPair s t)
+    (hlo : 1 ≤ t) (hhi : t ≤ 16) (hne1 : t ≠ 1) (hne16 : t ≠ 16) :
+    (s,t) ∈ pairDomain := by
+  rcases hp with ⟨rfl,ht⟩ | ⟨rfl,ht⟩
+  · simp only [OuterJoint53To61.third10, List.mem_cons,
+      List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · omega
+    · exact (hne1 rfl).elim
+    · decide
+    · decide
+    · decide
+    · decide
+    · decide
+  · simp only [OuterJoint53To61.third14, List.mem_cons,
+      List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · decide
+    · decide
+    · decide
+    · decide
+    · decide
+    · exact (hne16 rfl).elim
+    · omega
+
 /-- Direct composition of the existing joint domain, bounds and exclusions. -/
 theorem caps_phase53_pair_domain
     (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
@@ -79,11 +107,7 @@ theorem caps_phase53_pair_domain
     width rows hc b hb
   have hne1 := caps_phase53_third_ne_one width rows hc b hb
   have hne16 := caps_phase53_third_ne_sixteen width rows hc b hb
-  simp only [OuterJoint53To61.JointPair, OuterJoint53To61.third10,
-    OuterJoint53To61.third14, List.mem_cons, List.not_mem_nil, or_false] at hpair
-  simp only [pairDomain, List.mem_cons, List.not_mem_nil, or_false,
-    Prod.mk.injEq]
-  omega
+  exact pair_mem_of_joint _ _ hpair hbounds.1 hbounds.2 hne1 hne16
 
 #print axioms caps_phase53_third_ne_one
 #print axioms caps_phase53_third_ne_sixteen
