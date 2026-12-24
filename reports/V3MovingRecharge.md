@@ -2,6 +2,8 @@
 
 **LEAN-VERIFIED.** This package supplies complete original W20/V3 junction identities for a coupled neutral conversion, resolves its returned carry mismatch, 和 charges the absorbed inner tile to the ordinary decimal orbit's counter. It also proves the actual post-conversion boundary conditions through the first required moving repair. The remaining problem is a source-compatible return with a sustainable counter budget. No such return, invariant class, decimal Lychrel witness, or decision about196 is supplied.
 
+**Current follow-through for the displayed returned-state pairing:** [V3MovingCarryFailure](V3MovingCarryFailure.md) proves the next three complete original splices at phases11–13, then `Left.phase14_equal_inlets` gives both actual inlets0. The opposed-carry premise of this prescribed neutral formula therefore fails at14. Its later right-only factorizations are conditional diagnostics, not a whole continued trajectory. Different actual returns or channel states remain outside that scoped failure.
+
 ## Exact setting 和 attribution
 
 The background words `B t`, `U t`, `V t`, `C t`, the actual carry normalizations, 和 `mwNextJ` are the existing definitions in `V3JunctionClosure`, `V3JunctionTail`, 和 `V3NeutralChannel`. Write

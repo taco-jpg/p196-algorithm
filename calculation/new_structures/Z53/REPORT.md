@@ -3,22 +3,24 @@
 **Status: PARTIAL (10/10 committed cell reports inspected; 0/10 uses a known-unsound prefilter; active and uncommitted long-seam MDD shards still have unresolved completeness hazards).**  
 **Label: COMPUTED** repository/issue-history audit only. This is not a decimal Lychrel theorem.
 
+**Current scope clarification (2026-12-23):** the historical 10-report audit below checked the known even-centre Q39 and strict-W9 MDD hazards; it did not validate every algebraic reduction or all-width argument in those reports. The [current W38 review](../W38/CELL_REPORT.md) corrects its midpoint-only odd-centre reduction and leaves its arbitrary-centre, independent q,k>=20 claim unproved by the supplied carry-cone argument. W38's recorded 12,470-junction fixed-centre computation is retained separately. The historical audit findings below do not certify that stronger conclusion.
+
 ## Scope and method
 
 The audit targeted reported-complete T* cells and the filters that could falsely turn a finite search into an EXHAUSTED-NONE claim. It cross-checked the latest #475 DONE/ALERT and FEED/COMBINE history, #474 comments pages 18-25, the binding scope in docs/FOCUS_SWARM.md, and each committed cell report listed below.
 
 | Committed report | Cell scope | Filter audit |
 |---|---|---|
-| W10/CELL_REPORT.md | Phase 0, U=(4,9,14), |J|=3–4, even C=2–12 | Direct 137,180-J enumeration; explicitly no mod-11 pruning. |
-| W17/CELL_REPORT.md | Phase 0, U=(8,9,10), |J|=3–4, even C=2–12 | Exact centre-independent endpoint cone; no MDD or mod-11 pruning. |
-| W26/CELL_REPORT.md | Phase 0, U=(9,4,14), |J|=3–4, odd C=3–13 | Direct full-J enumeration; explicitly no MDD or mod-11 pruning. |
-| W38/CELL_REPORT.md | Phase 0, U=(9,16,2), |J|=3–4, odd C=3–13 | Q39 gates are applied only to odd C; complete post-gate J enumeration; no MDD. |
-| W42/CELL_REPORT.md | Phase 0, U=(10,8,9), |J|=3–4, odd C=3–13 | Q39 gates are applied only to odd C; complete post-gate J enumeration; no MDD. |
-| X05/CELL_REPORT.md | Phase 0, U=(9,6,12), |J|=3–4, odd C=15–23 | Direct enumeration of all 137,180 J words; no mod-11 or MDD pruning. |
-| V16/CELL_REPORT.md | Phase 3, all 30 U3 rotations, |J|=3–4, every finite C | Direct 4,115,400 (U,J) search plus reset-cone proof; no MDD or mod-11 pruning. |
-| agent-X11/CELL_REPORT.md (commit 22edb0b) | Phase 0, U=(9,10,8), |J|=3–4, even C=14–24 | Direct enumeration of all 137,180 J words with an independent digit-array engine; no mod-11 or MDD pruning. |
-| X24/CELL_REPORT.md | Phase 1, all 30 U3 rows, |J|=3–4, both C parities | Full unfiltered 4,115,400 (U,J) product; temporary W9 damage is allowed; R02 MDD not used. |
-| X24/U6_REPORT.md | Phase 1, U6=(17,14,17,1,4,1), |J|=3–4, both C parities | Direct 137,180-J local-collar scan with a proved centre cone; no odd-only modular gate. |
+| W10/CELL_REPORT.md | Phase 0, U=(4,9,14), \|J\|=3–4, even C=2–12 | Direct 137,180-J enumeration; explicitly no mod-11 pruning. |
+| W17/CELL_REPORT.md | Phase 0, U=(8,9,10), \|J\|=3–4, even C=2–12 | Exact centre-independent endpoint cone; no MDD or mod-11 pruning. |
+| W26/CELL_REPORT.md | Phase 0, U=(9,4,14), \|J\|=3–4, odd C=3–13 | Direct full-J enumeration; explicitly no MDD or mod-11 pruning. |
+| W38/CELL_REPORT.md | Phase 0, U=(9,16,2), junction lengths 3–4; recorded screen fixes C=[0,16,0] at q=k=20,40,80,160 | Q39 was restricted to odd centres; the 12,470-J screen uses no MDD. The midpoint-only centre reduction was subsequently corrected, and the arbitrary-centre/q,k>=20 lift remains a proof-review obligation; see the current W38 report. |
+| W42/CELL_REPORT.md | Phase 0, U=(10,8,9), \|J\|=3–4, odd C=3–13 | Q39 gates are applied only to odd C; complete post-gate J enumeration; no MDD. |
+| X05/CELL_REPORT.md | Phase 0, U=(9,6,12), \|J\|=3–4, odd C=15–23 | Direct enumeration of all 137,180 J words; no mod-11 or MDD pruning. |
+| V16/CELL_REPORT.md | Phase 3, all 30 U3 rotations, \|J\|=3–4, every finite C | Direct 4,115,400 (U,J) search plus reset-cone proof; no MDD or mod-11 pruning. |
+| agent-X11/CELL_REPORT.md (commit 22edb0b) | Phase 0, U=(9,10,8), \|J\|=3–4, even C=14–24 | Direct enumeration of all 137,180 J words with an independent digit-array engine; no mod-11 or MDD pruning. |
+| X24/CELL_REPORT.md | Phase 1, all 30 U3 rows, \|J\|=3–4, both C parities | Full unfiltered 4,115,400 (U,J) product; temporary W9 damage is allowed; R02 MDD not used. |
+| X24/U6_REPORT.md | Phase 1, U6=(17,14,17,1,4,1), \|J\|=3–4, both C parities | Direct 137,180-J local-collar scan with a proved centre cone; no odd-only modular gate. |
 
 These are scoped endpoint obstructions, not global statements about the decimal Lychrel problem.
 
@@ -46,4 +48,4 @@ Q43's 257,093,987-state SCC symmetry exclusion is a p16 result, not a p12/m9 exc
 
 ## Conclusion
 
-No unsound prefilter was found in the ten committed cell reports inspected. The overall status is **PARTIAL**, not EXHAUSTED-NONE: the active long-seam census is not complete, strict-W9 pruning cannot stand in for endpoint-only completeness, and the phase-0 MDD shard contract needs source-grounded validation before any exhaustive claim. No all-time candidate or global no-go has been established.
+The historical audit found no use of the two specified known-unsound prefilters (even-centre Q39 pruning or strict-W9 MDD pruning for endpoint-only completeness) in the ten committed cell reports inspected. That finding does not certify W38's subsequently corrected odd-centre reduction or its unresolved all-width argument. The overall status is **PARTIAL**, not EXHAUSTED-NONE: the active long-seam census is not complete, strict-W9 pruning cannot stand in for endpoint-only completeness, and the phase-0 MDD shard contract needs source-grounded validation before any exhaustive claim. No all-time candidate or global no-go has been established.

@@ -1,6 +1,33 @@
 # Phase-26 defect: short physical contradiction
 
-> **Formalization update (2026-12-23): the argument below is a historical preverification draft.** Its coupled phase-26 obstruction, including width 2 and the three independent laps, is now covered by the [W20ScalarT240 report](../../../reports/W20ScalarT240.md), [registered endpoints](../../../lean/registry.d/W20ScalarT240.json), and [ExceptionalHead.lean](../../../lean/P196/W20ScalarT240/ExceptionalHead.lean). The original pending-build wording remains below as history. The eight-profile relaxation and its example remain COMPUTED evidence; no accepted cap or ordinary returning centre is supplied. See the [current source map](README.md#current-source-and-evidence-map) for exact original and canonical file locations.
+## Current formalization follow-through
+
+The later [W20ScalarT240 report](../../../reports/W20ScalarT240.md) 和
+[registry](../../../lean/registry.d/W20ScalarT240.json) now provide the actual-edge
+adapter, checked head domains 和 the three-edge contradiction below. The exact
+canonical proof is [ExceptionalHead.lean](../../../lean/P196/W20ScalarT240/ExceptionalHead.lean):
+`three_edges_exclude_head12`, `caps_phase26_heads` 和 `caps_head_bulk_except45`.
+The same actual rows 和 suffix carries are retained independently at 26,106,186;
+`caps_width_two` handles the necessary width lower bound using the prior scalar-tail proof.
+
+The eight-profile census, two phase 0 pair states 和 relaxed witness below remain
+COMPUTED. No Lean equivalence for those programs/data or accepted physical cap is
+supplied. The outstanding [Construction](../../../lean/P196/W20ScalarT240/Spec.lean)
+requires width>=23 和 all 240 edges including 239-to-0; width>=2 is only a necessary
+consequence of acceptance. The surviving phase45/125/205 domain {4,9} does not
+justify peeling or an accepted return.
+
+The later [W20OuterTriple package](../../../reports/W20OuterTriple.md) also
+certifies eight explicit 240-row traces in a weaker three-column relation, plus
+its interface controls. The earlier two-column census 和 saved-data provenance
+remain computational; the projected traces supply no accepted physical cap.
+
+See the [current source and evidence map](README.md#current-source-and-evidence-map) for the exact original and canonical file locations.
+
+## Historical draft status 和 argument
+
+The original status below is retained as development history. Its uncompiled
+mathematical argument now has the registered counterparts linked above.
 
 Status: analytic argument plus uncompiled Lean arithmetic draft. The complete
 actual-edge adapter is being formalized separately; this is not yet an

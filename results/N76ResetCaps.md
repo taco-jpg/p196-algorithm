@@ -9,4 +9,5 @@ The literal phase6 source `[0,0] ++ M ++ [0,4]` has successor head1.
 The literal phase7 cap begins8, so those two cap choices cannot connect for any target middle.
 This proves individual edges 和 one scoped incompatibility, not a closed cycle or196 entry.
 Existing frames, normalization laws, 和 deterministic acceptance interfaces are reused.
-Import-only publication candidate; the separate public gate is pending at preparation.
+Historical preparation note (retained): Import-only publication candidate; the separate public gate is pending at preparation.
+Current verification: the separate public gate subsequently passed five builds, five fresh official kernel replays 和14 endpoint audits, as recorded in [the completed report](../reports/N76ResetCaps.md).

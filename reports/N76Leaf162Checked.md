@@ -40,7 +40,13 @@ it derives necessary modulo-11 seam conditions from accepted moving-wall edges.
 It does not supply this Leaf162 contradiction or discharge these premises.
 An exact-name, namespace, branch-premise, 和 related-result audit through main
 commit `86174b8a10d2beb5638a9b17197c1d7ba04be196` found no public equivalent.
-The separately coordinated physical-model bridge remains outside this package.
+The physical-model bridge remains a separate package. Its later public
+[N76PhysicalBridge report](N76PhysicalBridge.md) 和
+[registry](../lean/registry.d/N76PhysicalBridge.json) now discharge all 79 domains
+和 38 rows from the original accepted width 18 N76 edges for this exact branch.
+`N76PhysicalBridge.physical_suffix_restriction` proves
+`Q27[17]=5 → Q30[16]≤8 ∨ Q30[17]≤8`; it supplies no global N76 exclusion.
+The earlier public-equivalence audit above retains its original commit baseline.
 
 ## Source provenance 和 preservation
 

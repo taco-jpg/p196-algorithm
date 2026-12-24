@@ -23,7 +23,7 @@ J_RAW=19**3+19**4
 C_RAW=10*sum(19**r for r in range(1,7))
 C_GATED=sum(19**r for r in range(1,7))
 assert (J_RAW,C_RAW,C_GATED,J_RAW*C_RAW,C_GATED*(626+11844)) == (137180,496595400,49659540,68122956972000,619254463800)
-print('SEARCH_SPACE_PASS raw_pairs=68122956972000 gated_pairs=619254463800 J_words=12470')
+print('HISTORICAL_SPACE_COUNTS raw_pairs=68122956972000 legacy_midpoint_pairs=619254463800 J_screen_words=12470 superseded_midpoint_gate=1')
 
 def template_pair(J,C,q,k):
     h=B+W*q+list(J)+U*k

@@ -8,6 +8,13 @@ For original capsB width rows=true, width>=3 和 k:Fin3, the actual row at49+80*
 
 Claim: issue481 comment8030298764. Root owns the finite certificate, constructive_research supplied the actual-row adapter, route_audit reviewed the sources 和 owns main reconciliation;494839 retains its phase50 consumer 和 later global third2 projection.
 
+
+## Current canonical navigation
+
+[The result note](../../../reports/W20ScalarT240OuterThird49.md), [registry](../../../lean/registry.d/W20ScalarT240OuterThird49.json) 和 [original receipt](../../../reports/research/W20ScalarT240OuterThird49/verification.json) identify the two accepted declarations in [OuterThird49Finite.lean](../../../lean/P196/W20ScalarT240/OuterThird49Finite.lean) 和 [OuterThird49.lean](../../../lean/P196/W20ScalarT240/OuterThird49.lean). The source header's draft wording is historical. [The integration receipt](../../../reports/research/W20ScalarT240OuterThird49/integration-verification.json) is separate from the original two-fresh-replay receipt.
+
+[The old five-cell text](OuterThird49Finite.lean.txt) has a different statement with two extra bounded coefficients; its failed build is not retroactively accepted. The two [three-cell](three-cell/OuterThird49Finite.lean.txt) [copies](three-cell/OuterThird49.lean.txt) exactly match the current active modules. The saved [five-cell counts](diagnostic-result.json) 和 [three-cell counts](three-cell/diagnostic-result.json) remain computational records without a registered JavaScript/data-equivalence theorem.
+
 ## Preserved five-cell attempt
 
 The historical source[10,6,2,w,v],w/v in0..18, at actual start49/129/209 used the original partialEdgeB semantics 和 headDomain at every next row. Both moving crops retained the original consumed coefficient at the old cut. Adjacent edges shared their whole observed prefix; inward suffix carries were independently relaxed binary values.

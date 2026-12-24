@@ -1,146 +1,315 @@
 # Verification evidence
 
-## Postpublication inventory reconciliation at 485abd03
+## Current active verification
 
-The published organization at 92af573a preserved nineteen concurrently added paths. This reconciliation inventories the exact research parent 485abd0364fe5188b996da7f0bf326c3b5fc8a7c together with the organization changes: 6,784 active Lean modules, 542 groups, 12,031 registrations and 11,434 distinct endpoint names. The [new intake binding](audit/post_review_binding.json) independently identifies every current source and registry contract while retaining completed 6,769-module proof coverage. Fifteen newer modules and 48 registrations remain pending independent proof-evidence binding; no new Lean compilation is claimed.
+Research snapshot [`ebecf62e083034c8faae625e69c190530974ed38`](https://github.com/taco-jpg/p196-algorithm/tree/ebecf62e083034c8faae625e69c190530974ed38), with the documented ScalarPairing 和 PeriodicCapGluing scope-prose corrections, has **complete exact-source build, official kernel-replay 和 endpoint-audit coverage: 6,791 active modules, 544 groups, 12,084 endpoint entries (11,487 distinct names), 和 7,037 mathematical inputs**. The accepted current record retains five original executions: the successful full base 和 four exact changed-source gates. No single full execution of the final 6,791-module tree is claimed.
 
-The four additions since the preceding review belong to [PeriodicCapReturn](../results/PeriodicCapReturn.md), three modules and seventeen registrations, and [Actual196UniversalStateConstraint](../reports/research/Actual196UniversalStateConstraint/README.md), one module and two registrations. Their original mathematical scopes and upstream evidence remain unchanged. The [publication ledger](audit/post_review_intake.json) and [earlier eleven-module intake](audit/pending_intake_binding.json) preserve the prior boundary. The canonical indexes now account for all nineteen added paths; later research is outside this dated inventory until refreshed.
+| Evidence cohort | Exact completed scope |
+| --- | --- |
+| Full base `7550153f94807472bd14f5d9e4dcd6a6d94677b0` | [Run51549415792](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792), job159317484226: 6,578 modules, 517 groups and 11,488 endpoint entries; 6,297 accepted cached replay keys and 281 fresh replays. |
+| Cumulative extension `7f20009aa6a8733109ac593740d57d9a2a535654` against that base | [Run51559390597](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597), job159350563581: 62 selected modules, 17 contracts and 175 entries; 61 accepted cached keys and one fresh replay. This includes the already known SixChecker overlap. |
+| Cumulative extension at `485abd0364fe5188b996da7f0bf326c3b5fc8a7c`, `--changed56820` | [Run51560865234](https://github.com/taco-jpg/p196-algorithm/actions/runs/51560865234), job159355525963, final round3: 145 selected modules, nine groups and 385 entries; 144 accepted cached keys and one fresh replay. The [exact retained report](../reports/research/PeriodicCapReturn/verification.json) covers the whole concurrent delta, including PeriodicCapReturn three/17 and UniversalStateConstraint one/two; it is not a three-module-only run. |
+| Positive-sample provenance `592e14248fa7922acc7edef55a640d8dc250867f` | [Run51574691211](https://github.com/taco-jpg/p196-algorithm/actions/runs/51574691211): five selected modules, one group 和 51 endpoint entries; five accepted unchanged replay keys 和 zero fresh replays. [The original report](../reports/research/Actual196PositiveSampleProvenance/verification.json) 和 [publication summary](../reports/research/Actual196PositiveSampleProvenance/canonical_publication_summary.json) preserve this exact scope. The preceding five-fresh-replay attempt stopped only at a later publication guard. |
+| Source-bound OuterThird49 integration `2973ccb1ded30dd938093a17dc1cd817b947bfd2` | [The exact integration receipt](../reports/research/W20ScalarT240OuterThird49/integration-verification.json) checks two selected modules, one group 和 two endpoint entries, with two accepted unchanged replay keys 和 zero fresh replays. [The original fresh-replay report](../reports/research/W20ScalarT240OuterThird49/verification.json) is retained separately: source `aaab426de4f383290b624764ef166af89de76c98`, [run51571293540](https://github.com/taco-jpg/p196-algorithm/actions/runs/51571293540), job159390388944, two fresh replays. |
+| Historical485 exact-source composition | [Run51574576812](https://github.com/taco-jpg/p196-algorithm/actions/runs/51574576812), job159401294778, accepted at `257aebe19801cdd724cb967dd090de7b46489902`: complete485 input/contract binding and original artifact/publication validation passed. This integration checked retained evidence and source identities without rerunning Lean. |
+
+The [current receipt](audit/lean_ci_verification.json), [input manifest](audit/lean_input_manifest.json) 和 [strict composition validation](audit/current_composition_validation.json) bind every current source, registry contract 和 global mathematical input to its original execution scope, with zero pending active modules. The exact source union covers 213 additions beyond the full 6,578-module base; endpoint registrations are reconciled by actual ownership 和 contracts rather than added as disjoint counts. [The ebec registry context](audit/registry_metadata_context_ebecf62.json) pins only the already reviewed Periodic scope-prose difference for the two latest reports. [The prior485 accepted bundle](audit/history/composed_active_485abd0.tar.gz) remains byte-exact history. Composition validates retained evidence 和 source identity without performing another Lean execution.
+
+Earlier individual FourthDomains, BooleanCertificate, Acceptance, NativeSamples, OuterThird51, TwentyOneStateLowerBound and RootPairTwo receipts remain valid historical executions. In particular, [the RootPairTwo report](../reports/research/UniformLeftRootPairTwo/verification.json) is the original combined 11-module/three-group/29-entry gate with 11 fresh replays, not a one-module-only receipt. The current cumulative 145-module cohort contains those same sources; retained receipts are not duplicate research results or new execution claims.
+
+The [dc10 pending binding](audit/post_review_binding.json), [earlier eleven-module intake](audit/pending_intake_binding.json) and [publication ledger](audit/post_review_intake.json) preserve their original pre-binding boundary. The independent composition above now closes the current-source verification obligation for that exact intake. [The parallel verification narrative](https://github.com/taco-jpg/p196-algorithm/blob/dc10e2473f67a1036dd4ae8b387e51621dd0a0ff/docs/VERIFICATION.md) retains the complete original 0409/ea9/80eef and earlier organization lineage.
+
+Historical archive acceptance is separate: **ten packages, 2,110 unique archived modules 和 20 final endpoints** have exact successful receipts. The [accepted ten-package aggregate](audit/collected/archive_continuation_51571092675/accepted-10-aggregate.json) 和 [continuation history](audit/archive_parallel_continuation.json) retain the independently validated K7C004 addition. The earlier [nine-package collection](audit/archive_receipt_collection.json) 和 all failed attempts remain history. [The serial K7C003 validation](audit/collected/archive_K7C003_serial_51557017437/validation.json) remains exact history. The full 31-package/34,867-module/62-endpoint archive aggregate remains incomplete.
+
+## Historical accepted active coverage at 3ba5c2c9
+
+Research snapshot [`3ba5c2c903d9b7de563205a02b98fd0303fc27ab`](https://github.com/taco-jpg/p196-algorithm/tree/3ba5c2c903d9b7de563205a02b98fd0303fc27ab), with the documented ScalarPairing 和 PeriodicCapGluing scope corrections, has **complete exact-source build, kernel-replay 和 endpoint-audit coverage: 6,780 active modules, 540 groups, 12,012 endpoint entries 和 7,022 mathematical inputs**. One full base 和 six exact checked extensions supply this coverage. There was no single full execution of the final 6,780-module tree.
+
+| Evidence cohort | Exact completed scope |
+| --- | --- |
+| Full base `7550153f94807472bd14f5d9e4dcd6a6d94677b0` | [Run 51549415792](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792), [job 159317484226](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792/job/159317484226): 6,578 modules, 517 groups 和 11,488 endpoint entries; 6,297 matching accepted replay keys 和 281 fresh replays. |
+| Cumulative extension `7f20009aa6a8733109ac593740d57d9a2a535654` against that full base | [Run 51559390597](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597), [job 159350563581](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597/job/159350563581): 62 selected modules, 17 contracts 和 175 endpoint entries; 61 matching accepted keys 和 one fresh replay. |
+| Retained FourthDomains extension `ce08abdc8fb38df160bf546bd282d8dcaf24864a` against `56820e91` | [Run 51559172798](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559172798), [job 159349843207](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559172798/job/159349843207): 15 selected modules, one group 和 23 endpoints; 15 matching accepted keys 和 zero fresh replays. |
+| Retained BooleanCertificate extension `41df88515639f3ce8e5b6cc07602ce235885f15f` against `ea9e7f08` | [Run 51560311242](https://github.com/taco-jpg/p196-algorithm/actions/runs/51560311242), [job 159353627565](https://github.com/taco-jpg/p196-algorithm/actions/runs/51560311242/job/159353627565): six selected modules, one group 和 21 endpoints; six fresh replays 和 no reused keys. |
+| Retained Acceptance extension `92b132fd24e822fe66b126212211f4af77851e6e` against `4caf3a4c` | [Run 51561725820](https://github.com/taco-jpg/p196-algorithm/actions/runs/51561725820), [job 159358358832](https://github.com/taco-jpg/p196-algorithm/actions/runs/51561725820/job/159358358832): one selected module, one group 和 three endpoints; one matching accepted replay key 和 zero fresh replays. |
+| Retained NativeSamples extension `c3d4d4cc171ff29c0b857eb2eb303be0f1646aac` against `fb4abfdf` | [Run 51562607937](https://github.com/taco-jpg/p196-algorithm/actions/runs/51562607937): 108 selected modules, one group 和 290 endpoint entries; 108 fresh official replays 和 no reused keys. |
+| Retained combined RootPairTwo extension `3ba5c2c903d9b7de563205a02b98fd0303fc27ab` against `0409bfc0` | [Run 51567404980](https://github.com/taco-jpg/p196-algorithm/actions/runs/51567404980), [job 159377381175](https://github.com/taco-jpg/p196-algorithm/actions/runs/51567404980/job/159377381175): 11 selected modules, three groups 和 29 endpoint entries; all 11 received fresh official replay. The exact scope is OuterThird51 (two/two), TwentyOneStateLowerBound (eight/24) 和 RootPairTwo (one/three). |
+| Strictly bound current union | 6,780 modules, 540 groups, 12,012 endpoint entries (11,415 distinct names) 和 7,022 exact mathematical inputs. All seven canonical verifier jobs passed. |
+
+The six extensions cover 202 added modules 和 one previously known overlap, `UniformCapGluing.SixChecker`. The accepted [current receipt](audit/lean_ci_verification.json) 和 [input manifest](audit/lean_input_manifest.json) bind every exact current source, registry contract 和 global mathematical input to these original execution scopes. Original reports, artifact bytes 和 failed preparation stages remain preserved. The narrowly pinned context relationship permits only the already-audited registry scope-prose corrections; it does not replace an unaudited theorem contract.
+
+[The NativeSamples receipt](../reports/research/Actual196NativeSamples/verification.json) verifies its complete 108-module/290-endpoint packet, including the repaired Catalog proof. [Its manifest](../reports/research/Actual196NativeSamples/source_manifest.json) retains original source/provenance identities 和 historical pending labels; the [passed publication summary](../reports/research/Actual196NativeSamples/canonical_publication_summary.json) supplies the later outcome. The literal sample consequences do not establish external generator equivalence or an accepting invariant.
+
+[The combined RootPairTwo receipt](../reports/research/UniformLeftRootPairTwo/verification.json) covers all 11 selected modules, not just the one-module root restriction. The earlier [OuterThird51 receipt](../reports/research/W20ScalarT240OuterThird51/verification.json) 和 [eight-module twenty-one-state receipt](../reports/research/Actual196TwentyOneStateLowerBound/verification.json) remain exact historical evidence. Their earlier pending labels, proof repairs 和 failed preparation stages are preserved. The narrower OuterThird51 packet belongs to the prior dd106 composition; the current union uses the later combined original gate for those same modules. None of these changed-source jobs is a full repository build, 和 composing their retained evidence performs no duplicate Lean run.
+
+The separately verified archive now covers **nine packages, 1,781 unique archived modules 和 18 endpoints**. [The serial K7C003 validation](audit/collected/archive_K7C003_serial_51557017437/validation.json) retains the accepted original16GiB execution 和 all earlier16/32GiB failures. Complete acceptance of all31 packages remains separate.
+
+## Historical accepted active coverage at dd106cd8
+
+Research snapshot [`dd106cd8c8873e38494b5f844541bc37a31ba803`](https://github.com/taco-jpg/p196-algorithm/tree/dd106cd8c8873e38494b5f844541bc37a31ba803), with the documented ScalarPairing 和 PeriodicCapGluing scope corrections, has **complete exact-source build, kernel-replay 和 endpoint-audit coverage: 6,771 active modules, 538 groups, 11,985 endpoint entries 和 7,011 mathematical inputs**. One full base 和 six exact checked extensions supply this coverage. There was no single full execution of the final 6,771-module tree.
+
+| Evidence cohort | Exact completed scope |
+| --- | --- |
+| Full base `7550153f94807472bd14f5d9e4dcd6a6d94677b0` | [Run 51549415792](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792), [job 159317484226](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792/job/159317484226): 6,578 modules, 517 groups 和 11,488 endpoint entries; 6,297 matching accepted replay keys 和 281 fresh replays. |
+| Cumulative extension `7f20009aa6a8733109ac593740d57d9a2a535654` against that full base | [Run 51559390597](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597), [job 159350563581](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597/job/159350563581): 62 selected modules, 17 contracts 和 175 endpoint entries; 61 matching accepted keys 和 one fresh replay. |
+| Retained FourthDomains extension `ce08abdc8fb38df160bf546bd282d8dcaf24864a` against `56820e91` | [Run 51559172798](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559172798), [job 159349843207](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559172798/job/159349843207): 15 selected modules, one group 和 23 endpoints; 15 matching accepted keys 和 zero fresh replays. |
+| Retained BooleanCertificate extension `41df88515639f3ce8e5b6cc07602ce235885f15f` against `ea9e7f08` | [Run 51560311242](https://github.com/taco-jpg/p196-algorithm/actions/runs/51560311242), [job 159353627565](https://github.com/taco-jpg/p196-algorithm/actions/runs/51560311242/job/159353627565): six selected modules, one group 和 21 endpoints; six fresh replays 和 no reused keys. |
+| Retained Acceptance extension `92b132fd24e822fe66b126212211f4af77851e6e` against `4caf3a4c` | [Run 51561725820](https://github.com/taco-jpg/p196-algorithm/actions/runs/51561725820), [job 159358358832](https://github.com/taco-jpg/p196-algorithm/actions/runs/51561725820/job/159358358832): one selected module, one group 和 three endpoints; one matching accepted replay key 和 zero fresh replays. |
+| Retained NativeSamples extension `c3d4d4cc171ff29c0b857eb2eb303be0f1646aac` against `fb4abfdf` | [Run 51562607937](https://github.com/taco-jpg/p196-algorithm/actions/runs/51562607937): 108 selected modules, one group 和 290 endpoint entries; 108 fresh official replays 和 no reused keys. |
+| Retained OuterThird51 extension `721f187bbdb3cd23337a328bdb2890904f0b407d` against `0409bfc0` | [Run 51566307244](https://github.com/taco-jpg/p196-algorithm/actions/runs/51566307244), [job 159373692972](https://github.com/taco-jpg/p196-algorithm/actions/runs/51566307244/job/159373692972): two selected modules, one group 和 two endpoint entries; one fresh actual-consumer replay 和 one accepted finite-module key. |
+| Strictly bound current union | 6,771 modules, 538 groups, 11,985 endpoint entries (11,388 distinct names) 和 7,011 exact mathematical inputs. All seven canonical verifier jobs passed. |
+
+The six extensions cover 193 added modules 和 one previously known overlap, `UniformCapGluing.SixChecker`. The accepted [current receipt](audit/lean_ci_verification.json) 和 [input manifest](audit/lean_input_manifest.json) bind every exact current source, registry contract 和 global mathematical input to these original execution scopes. Original reports, artifact bytes 和 failed preparation stages remain preserved. The narrowly pinned context relationship permits only the already-audited registry scope-prose corrections; it does not replace an unaudited theorem contract.
+
+[The NativeSamples receipt](../reports/research/Actual196NativeSamples/verification.json) verifies its complete 108-module/290-endpoint packet, including the repaired Catalog proof. [Its manifest](../reports/research/Actual196NativeSamples/source_manifest.json) retains original source/provenance identities 和 historical pending labels; the [passed publication summary](../reports/research/Actual196NativeSamples/canonical_publication_summary.json) supplies the later outcome. The literal sample consequences do not establish external generator equivalence or an accepting invariant.
+
+[The OuterThird51 receipt](../reports/research/W20ScalarT240OuterThird51/verification.json) verifies the finite obstruction 和 actual-cap consumer together. [The original finite receipt](../reports/research/W20ScalarT240OuterThird51/original-1c163053-verification.json) preserves the finite module's fresh replay. The later actual consumer uses that exact accepted key, with its own fresh replay. Earlier consumer elaboration failures 和 repairs remain linked from [the result note](../reports/W20ScalarT240OuterThird51.md). Neither packet is a full repository build, 和 no duplicate Lean run is performed to compose their current coverage.
+
+The separately verified archive now covers **nine packages, 1,781 unique archived modules 和 18 endpoints**. [The serial K7C003 validation](audit/collected/archive_K7C003_serial_51557017437/validation.json) retains the accepted original16GiB execution 和 all earlier16/32GiB failures. Complete acceptance of all31 packages remains separate.
+
+## Historical accepted active coverage at fb4abfdf
+
+Research snapshot [`fb4abfdf4e63f6650a273a033c53ba3655593bf0`](https://github.com/taco-jpg/p196-algorithm/tree/fb4abfdf4e63f6650a273a033c53ba3655593bf0), with the documented ScalarPairing 和 PeriodicCapGluing scope corrections, has **complete exact-source build, kernel-replay 和 endpoint-audit coverage: 6,661 active modules, 536 groups, 11,693 endpoint entries 和 6,899 mathematical inputs**. One full base 和 four exact checked extensions supply this coverage. There was no single full execution of the final 6,661-module tree.
+
+[Remote recovery run 51566104566](https://github.com/taco-jpg/p196-algorithm/actions/runs/51566104566) independently passed the recovered maintenance suite, strict composition 和 exact binding of all 6,899 current mathematical inputs. It integrated existing proof receipts without rerunning Lean. The accepted receipt 和 input manifest below record the completed installation.
+
+| Evidence cohort | Exact completed scope |
+| --- | --- |
+| Full base `7550153f94807472bd14f5d9e4dcd6a6d94677b0` | [Run 51549415792](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792), [job 159317484226](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792/job/159317484226): 6,578 modules, 517 groups 和 11,488 endpoint entries; 6,297 matching accepted replay keys 和 281 fresh replays. |
+| Cumulative extension `7f20009aa6a8733109ac593740d57d9a2a535654` against that full base | [Run 51559390597](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597), [job 159350563581](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597/job/159350563581): 62 selected modules, 17 contracts 和 175 endpoint entries; 61 matching accepted keys 和 one fresh replay. |
+| Retained FourthDomains extension `ce08abdc8fb38df160bf546bd282d8dcaf24864a` against `56820e91` | [Run 51559172798](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559172798), [job 159349843207](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559172798/job/159349843207): 15 selected modules, one group 和 23 endpoints; 15 matching accepted keys 和 zero fresh replays. |
+| Retained BooleanCertificate extension `41df88515639f3ce8e5b6cc07602ce235885f15f` against `ea9e7f08` | [Run 51560311242](https://github.com/taco-jpg/p196-algorithm/actions/runs/51560311242), [job 159353627565](https://github.com/taco-jpg/p196-algorithm/actions/runs/51560311242/job/159353627565): six selected modules, one group 和 21 endpoints; six fresh replays 和 no reused keys. |
+| Retained Acceptance extension `92b132fd24e822fe66b126212211f4af77851e6e` against `4caf3a4c` | [Run 51561725820](https://github.com/taco-jpg/p196-algorithm/actions/runs/51561725820), [job 159358358832](https://github.com/taco-jpg/p196-algorithm/actions/runs/51561725820/job/159358358832): one selected module, one group 和 three endpoints; one matching accepted replay key 和 zero fresh replays. |
+| Strictly bound current union | 6,661 modules, 536 groups, 11,693 endpoint entries (11,096 distinct names) 和 6,899 exact mathematical inputs. All five canonical verifier jobs 和 their publication/binding steps succeeded. |
+
+The extensions cover 83 added modules 和 one unchanged overlap, `UniformCapGluing.SixChecker`. The 62-module cumulative selection checks the current extended UniformCapGluing contract, the six-endpoint RootThird project 和 the other then-new contracts. FourthDomains, BooleanCertificate 和 Acceptance each retain their own exact later source snapshots 和 endpoint audits. No duplicate Lean run was performed to assemble this evidence.
+
+The three retained later original reports retain the earlier wording of two registry scope fields. The corrected ScalarPairing 和 PeriodicCapGluing contracts were already audited in the full/combined gates. The [pinned registry-context binding](audit/lean_ci_verification.json) binds only those exact prose differences, checking every other source, contract 和 global input. Original report bytes, fingerprints 和 artifacts are unchanged. This is a narrowly checked context relationship, not permission to substitute an unaudited theorem contract.
+
+The Boolean workflow created a reconciliation commit before invoking the verifier: its trigger `2199d728a2e09460b6580200967b923da4925025` differs from the exact checked source `41df88515639f3ce8e5b6cc07602ce235885f15f`. The source-bound receipt records the checked commit. Earlier Fourth OOM/elaboration failures 和 the export-parser failure after the original cf919 proof pass remain distinct historical outcomes in [the source report](../reports/W20ScalarT240FourthDomains.md).
+
+The [active receipt](audit/lean_ci_verification.json), [complete input manifest](audit/lean_input_manifest.json), [cumulative report](audit/history/extension_56820e9_report.json), [Fourth report](../reports/research/W20ScalarT240FourthDomains/verification.json) 和 [Boolean report](../reports/research/Actual196BooleanCertificate/verification.json) 和 [Acceptance report](../reports/research/W20ScalarT240Acceptance/verification.json) preserve the exact accepted scopes. Original artifacts are retained for the [full base](audit/history/active_ci_7550153_artifact.zip), [cumulative extension](audit/history/extension_56820e9_artifact.zip), [Fourth packet](audit/history/fourth_ce08abd_artifact.zip) 和 [Boolean packet](audit/history/boolean_41df885_artifact.zip). [Original workflow records](audit/history/retained_4caf_workflow_records.tar.gz) preserve the checked-source/trigger distinction.
+
+The final Acceptance packet contributes one original-predicate introduction module, without changing earlier proof source. [Its original 6cca receipt](../reports/research/W20ScalarT240Acceptance/original-6cca3861-verification.json) retains the separate earlier fresh replay. The current receipt records the final original artifact identity 和 exact source/contract binding.
+
+The [accepted 56820 composition](audit/history/composed_active_56820e9.tar.gz) 和 every earlier accepted or failed stage remain preserved below. The full base covers the separately documented upstream WidthFourFrames proof repair; the organizer changed no mathematical proof source. Active acceptance neither verifies the separate historical archive nor supplies a satisfying Boolean invariant, accepted decimal cap or P196 verdict.
+
+The separate archive now has **nine accepted packages, 1,781 unique archived modules 和 18 endpoints**. [The later serial K7C003 validation](audit/collected/archive_K7C003_serial_51557017437/validation.json) adds 649 archive modules after all original canonical gates passed at 16 GiB with 665 fresh replays including 16 active dependencies. Original failed attempts remain preserved. Complete acceptance of all 31 packages is still pending.
+
+## Historical accepted active coverage at 4caf3a4c
+
+Historical research snapshot [`4caf3a4c0df09ee679f38b08d32ac9ecd78cfc13`](https://github.com/taco-jpg/p196-algorithm/tree/4caf3a4c0df09ee679f38b08d32ac9ecd78cfc13), with the documented ScalarPairing 和 PeriodicCapGluing scope corrections, has **complete exact-source build, kernel-replay 和 endpoint-audit coverage: 6,660 active modules, 535 groups, 11,690 endpoint entries 和 6,897 mathematical inputs**. One full base 和 three exact checked extensions supply this coverage. There was no single full execution of the final 6,660-module tree.
+
+| Evidence cohort | Exact completed scope |
+| --- | --- |
+| Full base `7550153f94807472bd14f5d9e4dcd6a6d94677b0` | [Run 51549415792](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792), [job 159317484226](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792/job/159317484226): 6,578 modules, 517 groups 和 11,488 endpoint entries; 6,297 matching accepted replay keys 和 281 fresh replays. |
+| Cumulative extension `7f20009aa6a8733109ac593740d57d9a2a535654` against that full base | [Run 51559390597](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597), [job 159350563581](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597/job/159350563581): 62 selected modules, 17 contracts 和 175 endpoint entries; 61 matching accepted keys 和 one fresh replay. |
+| Retained FourthDomains extension `ce08abdc8fb38df160bf546bd282d8dcaf24864a` against `56820e91` | [Run 51559172798](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559172798), [job 159349843207](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559172798/job/159349843207): 15 selected modules, one group 和 23 endpoints; 15 matching accepted keys 和 zero fresh replays. |
+| Retained BooleanCertificate extension `41df88515639f3ce8e5b6cc07602ce235885f15f` against `ea9e7f08` | [Run 51560311242](https://github.com/taco-jpg/p196-algorithm/actions/runs/51560311242), [job 159353627565](https://github.com/taco-jpg/p196-algorithm/actions/runs/51560311242/job/159353627565): six selected modules, one group 和 21 endpoints; six fresh replays 和 no reused keys. |
+| Strictly bound current union | 6,660 modules, 535 groups, 11,690 endpoint entries (11,093 distinct names) 和 6,897 exact mathematical inputs. All four canonical verifier jobs 和 their publication/binding steps succeeded. |
+
+The extensions cover 82 added modules 和 one unchanged overlap, `UniformCapGluing.SixChecker`. The 62-module cumulative selection checks the current extended UniformCapGluing contract, the six-endpoint RootThird project 和 the other then-new contracts. FourthDomains 和 BooleanCertificate each retain their own exact later source snapshots 和 endpoint audits. No duplicate Lean run was performed to assemble this evidence.
+
+The two later original reports retain the earlier wording of two registry scope fields. The corrected ScalarPairing 和 PeriodicCapGluing contracts were already audited in the full/combined gates. The [pinned registry-context record](audit/registry_metadata_context_4caf3a4.json) binds only those exact prose differences, checking every other source, contract 和 global input. Original report bytes, fingerprints 和 artifacts are unchanged. This is a narrowly checked context relationship, not permission to substitute an unaudited theorem contract.
+
+The Boolean workflow created a reconciliation commit before invoking the verifier: its trigger `2199d728a2e09460b6580200967b923da4925025` differs from the exact checked source `41df88515639f3ce8e5b6cc07602ce235885f15f`. The source-bound receipt records the checked commit. Earlier Fourth OOM/elaboration failures 和 the export-parser failure after the original cf919 proof pass remain distinct historical outcomes in [the source report](../reports/W20ScalarT240FourthDomains.md).
+
+The [active receipt](audit/lean_ci_verification.json), [complete input manifest](audit/lean_input_manifest.json), [cumulative report](audit/history/extension_56820e9_report.json), [Fourth report](../reports/research/W20ScalarT240FourthDomains/verification.json) 和 [Boolean report](../reports/research/Actual196BooleanCertificate/verification.json) preserve the exact accepted scopes. Original artifacts are retained for the [full base](audit/history/active_ci_7550153_artifact.zip), [cumulative extension](audit/history/extension_56820e9_artifact.zip), [Fourth packet](audit/history/fourth_ce08abd_artifact.zip) 和 [Boolean packet](audit/history/boolean_41df885_artifact.zip). [Original workflow records](audit/history/retained_4caf_workflow_records.tar.gz) preserve the checked-source/trigger distinction.
+
+The [accepted 56820 composition](audit/history/composed_active_56820e9.tar.gz) 和 every earlier accepted or failed stage remain preserved below. The full base covers the separately documented upstream WidthFourFrames proof repair; the organizer changed no mathematical proof source. Active acceptance neither verifies the separate historical archive nor supplies a satisfying Boolean invariant, accepted decimal cap or P196 verdict.
+
+## Historical accepted active coverage at 56820e91
+
+Historical research snapshot [`56820e91df06aeb21b2b03c57011c094828f2862`](https://github.com/taco-jpg/p196-algorithm/tree/56820e91df06aeb21b2b03c57011c094828f2862), with the documented ScalarPairing 和 PeriodicCapGluing registry-scope corrections, has **complete exact-source build, kernel-replay 和 endpoint-audit coverage**: **6,639 active modules, 533 registry groups, 11,646 endpoint entries 和 6,874 mathematical inputs**. Coverage combines one full base with one exact cumulative extension; there was no single full execution of the final 6,639-module tree.
+
+| Evidence cohort | Exact completed scope |
+| --- | --- |
+| Full base `7550153f94807472bd14f5d9e4dcd6a6d94677b0` | [Run 51549415792](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792), [job 159317484226](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792/job/159317484226): all rules, build, replay 和 endpoint audit passed for 6,578 modules, 517 groups 和 11,488 entries; 281 fresh replays 和 6,297 matching accepted keys. |
+| Cumulative extension `7f20009aa6a8733109ac593740d57d9a2a535654`, checked against that same full base | [Run 51559390597](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597), [job 159350563581](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559390597/job/159350563581): all-source rules across 6,639 modules; 62 selected modules built/replayed 和 17 contracts/175 endpoint entries audited; 61 matching accepted keys 和 one fresh replay. |
+| Strictly bound current union | 6,639 modules, 533 groups, 11,646 endpoint entries (11,049 distinct names) 和 6,874 exact source/contract/toolchain inputs. Both outer jobs 和 receipt binders passed. |
+
+The 62-module extension selection contains 61 modules added since the full base 和 one unchanged overlap module, `UniformCapGluing.SixChecker`. It audits the current extended UniformCapGluing contract 和 every newly added contract, including the six-endpoint RootThird project. Intermediate contract versions are not substituted for the final inputs.
+
+The [active receipt](audit/lean_ci_verification.json), [complete input manifest](audit/lean_input_manifest.json), [exact cumulative report](audit/history/extension_56820e9_report.json) 和 [original artifact ZIP](audit/history/extension_56820e9_artifact.zip) preserve this binding. Both organizer registry corrections change scope prose only, but their exact bytes are verified contract inputs. Earlier accepted compositions 和 failed historical wrappers remain preserved below.
+
+The full base also covers the upstream WidthFourFrames proof repair; the original literal frame data 和 public theorem statement remain unchanged. This separate upstream repair does not introduce an organizer proof change. Current active acceptance does not verify the independent historical archive or supply an accepted decimal cap.
+
+## Historical accepted active coverage at cfa00c67
+
+The exact cfa00 universe passed as **6,634 modules, 532 groups, 11,638 endpoint entries 和 6,868 bound mathematical inputs**, using the successful full source `7550153f94807472bd14f5d9e4dcd6a6d94677b0` plus combined extension `0ffcb018082e4c1fecbbb8222ec04131840f3646`.
+
+[Run 51557391448](https://github.com/taco-jpg/p196-algorithm/actions/runs/51557391448), [job 159343877326](https://github.com/taco-jpg/p196-algorithm/actions/runs/51557391448/job/159343877326), passed the unchanged verifier 和 its binder. It checked source rules across 6,634 modules, built/replayed **57 selected modules**, 和 audited **16 groups/167 endpoint entries**. There were **54 fresh replays 和 3 matching accepted keys**. The selection contains 56 modules added since the full base, including PairedEndSupport, plus one unchanged overlap module, `UniformCapGluing.SixChecker`. Therefore 57 selected modules is not a claim of 57 new source modules.
+
+[The exact cfa report](audit/history/extension_cfa00c6_report.json), [original artifact ZIP](audit/history/extension_cfa00c6_artifact.zip) 和 [preserved composition](audit/history/composed_active_cfa00c6.tar.gz) retain that cohort. The full base's 6,578 modules, 517 groups, 11,488 entries, 281 fresh replays 和 6,297 accepted keys remain detailed in the df040 history below. UniformCapGluing's extended contract 和 both organizer scope-prose corrections were bound explicitly. This accepted composition was not one full execution of the final cfa00 tree.
+
+## Historical accepted active coverage at df040211
+
+Historical research snapshot [`df040211b2bfb2d518ac6ef309928368ec0a9bc9`](https://github.com/taco-jpg/p196-algorithm/tree/df040211b2bfb2d518ac6ef309928368ec0a9bc9), with the documented ScalarPairing registry-scope correction, has **complete exact-source coverage from a full base gate plus one exact additive extension**: **6,579 active modules, 518 registry groups, 11,492 endpoint entries 和 6,799 mathematical inputs**. Each receipt retains its actual execution scope; there was no single full execution of the final 6,579-module tree.
+
+| Evidence cohort | Completed scope |
+| --- | --- |
+| Full a717 base, source `7550153f94807472bd14f5d9e4dcd6a6d94677b0` | [Run 51549415792](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792), [job 159317484226](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549415792/job/159317484226): complete source rules, build, kernel replay 和 endpoint audit passed for 6,578 modules, 517 groups 和 11,488 entries. **281 fresh replays 和 6,297 matching accepted keys.** The outer job 和 its binder also succeeded. |
+| Exact PairedEndSupport extension, source `1113e2bf63df862486fbf0240aa79b0db4c7403d` | [Run 51552456023](https://github.com/taco-jpg/p196-algorithm/actions/runs/51552456023), [job 159327573507](https://github.com/taco-jpg/p196-algorithm/actions/runs/51552456023/job/159327573507): all-source rules for 6,579 modules; one selected module 和 one group/four endpoints passed; one matching accepted replay key 和 zero fresh replays. |
+| Exact df040 union | 6,579 modules, 518 groups, 11,492 endpoint entries 和 6,799 individually bound mathematical inputs. The extension adds exactly the paired source module 和 registry contract to the complete base. |
+
+The [preserved df040 composition](audit/history/composed_active_df04021.tar.gz) retains the exact receipt 和 complete input manifest binding these actual reports to that historical source universe. The [corrected-scope paired report](../reports/research/W20PairedEndSupport/verification-corrected-scope.json) preserves its one-module selection. Its original [fresh replay receipt](../reports/research/W20PairedEndSupport/verification-fresh-c9b315c5.json) remains a separate earlier execution.
+
+The new full gate covers the upstream `WidthFourFrames.lean` proof repair. Its literal 76-frame data, `actualFrame` definition 和 public `frames_checked` statement remain identical; 76 small private kernel checks replace the monolithic proof. The [repair report](../results/WidthFourFrameCertificateRepair.md) retains that provenance. This is an upstream proof repair, separate from the organizer's documentation changes. The ScalarPairing registry correction is also included as a fingerprinted contract input.
+
+The [research state](CURRENT_STATE.md) explains the theorem scopes. Conditional cap-to-orbit bridges still require an accepted cap. Earlier successful, failed 和 interrupted stages remain preserved below; the current success does not rewrite their outcomes. The historical archive is a separate source universe 和 remains only partially verified.
+
+## Historical accepted active coverage at e89197c
+
+The exact historical e891 mathematical inputs have **complete coverage from a full corrected-scope verification plus one exact additive extension**: **6,459 active modules, 496 registry groups, 10,978 endpoint entries 和 6,657 mathematical inputs**. This binds research snapshot [`e89197caefb9cf582d85de68a9eca6712e29a28f`](https://github.com/taco-jpg/p196-algorithm/tree/e89197caefb9cf582d85de68a9eca6712e29a28f) together with the documented ScalarPairing registry-scope correction.
+
+The full canonical verifier passed at source `55bc77544ec2d0e22f327e8c07747779175149b5` in [run 51544169916](https://github.com/taco-jpg/p196-algorithm/actions/runs/51544169916), [job 159300110002](https://github.com/taco-jpg/p196-algorithm/actions/runs/51544169916/job/159300110002). The exact ChargeQuotient extension passed at source `efd38cbe147185944f2ee059225ee414b6569be9`, using `--changed 55bc77544ec2d0e22f327e8c07747779175149b5`, in [run 51545558464](https://github.com/taco-jpg/p196-algorithm/actions/runs/51545558464), [job 159304713217](https://github.com/taco-jpg/p196-algorithm/actions/runs/51545558464/job/159304713217).
+
+| Evidence cohort | Exact completed scope |
+| --- | --- |
+| Full corrected-scope verifier | 6,458 modules, 495 groups 和 10,974 endpoint entries; 6,458 matching accepted replay keys, zero fresh replays |
+| Additive ChargeQuotient verifier | Whole-source rules for 6,459 modules; one selected module built/replayed 和 one group with four endpoints audited; one matching accepted replay key, zero fresh replays |
+| Exact historical e891 union | 6,459 modules, 496 groups, 10,978 endpoint entries 和 6,657 bound mathematical inputs |
+| Independent artifact collector | Exact ZIP/report/log/input bytes, source contracts 和 complete phase scopes revalidated; no Lean rerun |
+
+**Both original overall jobs failed after the canonical verifier passed.** Their separate receipt binders compared allowed-axiom lists by order. This was a later evidence-binding failure; those job outcomes remain recorded as failed. The subsequent collector at `b9f5fcd5c048405c6911424a2156903131160504` completed successfully in [run 51547115599](https://github.com/taco-jpg/p196-algorithm/actions/runs/51547115599), [job 159309879444](https://github.com/taco-jpg/p196-algorithm/actions/runs/51547115599/job/159309879444). It validated the retained artifacts using exact allowed sets with duplicate rejection. It did not rerun Lean or rewrite the earlier job conclusions.
+
+The [preserved e891 composition](audit/history/composed_active_e89197c.tar.gz) contains the exact receipt 和 complete input manifest binding this coverage to that historical snapshot. The [artifact recovery record](audit/active_ci_artifact_recovery.json) retains the original acceptance decision. The [full report archive](audit/history/active_ci_55bc775.tar.gz) 和 [original binder artifacts](audit/history/scope_binder_original_artifacts.tar.gz) preserve successful proof phases 和 failed outer-job provenance. The [corrected-scope extension report](../reports/research/W20ScalarT240ChargeQuotient/verification-corrected-scope.json) is distinct from the preserved [earlier upstream receipt](../reports/research/W20ScalarT240ChargeQuotient/verification.json).
+
+The ScalarPairing correction changes registry scope prose, which is a fingerprinted proof-contract input. The full 55bc verification includes that correction. The scope-prose correction changes neither a theorem body nor the core verifier or its lexical helper. This evidence is a full baseline plus one checked extension; there was no single full execution of the final 6,459-module tree.
+
+The [current research state](CURRENT_STATE.md) describes the theorem scopes independently of compilation. The complete accepted-cap W20 implication still requires an accepted cap. Earlier successful runs, historical computed controls, source-only checks 和 cached proof objects retain their exact scopes.
+
+### Preserved verification stages
+
+The retained full `7da82f8` gate covers 6,440 modules, 483 groups 和 10,868 endpoint entries. The following five additive cohorts selected 6/3/3/1/5 modules 和 36/18/8/1/43 endpoint entries respectively: joint-charge/frozen-domain additions, scalar suffix/paired domains, physical prefix/downstream cuts, phase mass, then assembly/scalar pairing. Their completed earlier composition at `4901050` covered 6,458 modules, 495 groups, 10,974 endpoint entries 和 6,655 mathematical inputs. These figures describe the contracts before the ScalarPairing prose correction.
+
+The [full 7da record](audit/history/active_ci_7da82f8.tar.gz), [8acd composed history](audit/history/composed_active_8acd235.tar.gz) 和 [becb composed history](audit/history/composed_active_becb524.tar.gz) preserve their exact original reports. The [audit directory](audit/README.md) distinguishes current candidate status from retained historical evidence. Historical verification archives do not add mathematical source.
+
+The separate [archive gate](ARCHIVE_VERIFICATION.md) must account for 31 packages, 34,867 archived modules 和 62 final endpoints. Eight receipt-confirmed packages cover 1,132 archived modules 和 16 final endpoints; complete archive acceptance remains pending.
+
+## Historical active verification at 8acd235
+
+The following preserved section describes the earlier 8acd235 snapshot. Its references to current counts or composed coverage belong to that historical source universe, not the publication candidate above.
 
 
-## Organization review at 3ba5c2c9
+The exact mathematical inputs at main commit
+[`8acd235335dcbef1475cc3ecaa8909ad76d57525`](https://github.com/taco-jpg/p196-algorithm/commit/8acd235335dcbef1475cc3ecaa8909ad76d57525)
+have **composed coverage from a complete baseline and four ordered checked extensions**.
+Each original run retains its actual execution scope.
 
-This review is pinned to research commit 3ba5c2c903d9b7de563205a02b98fd0303fc27ab: 6,780 active Lean modules, 540 groups, 12,012 registrations and 11,415 distinct endpoint names. The [intake record](audit/pending_intake_binding.json) retains completed 6,769-module 0409 proof coverage unchanged and lists eleven newer modules and 29 registrations awaiting independent current-input evidence binding. Later additions are outside this review until reconciliation; no new compilation or full-current-tree proof pass is claimed.
+The [full baseline run 51513534482](https://github.com/taco-jpg/p196-algorithm/actions/runs/51513534482)
+covers all 6,387 original modules at f022633. Every one of those sources remains
+byte-identical. The [P8 extension run 51522459345](https://github.com/taco-jpg/p196-algorithm/actions/runs/51522459345),
+[verification job 159229281074](https://github.com/taco-jpg/p196-algorithm/actions/runs/51522459345/job/159229281074),
+passed at source `906458d586bf16d6b0717afaa9f8c3516a873377`, using
+`--changed f0226331937874c910faa84d6bf48c4f426e94a3`.
+The later 176aec receipt/catalog commit changes no mathematical input.
 
-The additions are [Actual196TwentyOneStateLowerBound](../reports/research/Actual196TwentyOneStateLowerBound/README.md), eight modules and 24 registrations; [UniformLeftRootPairTwo](../results/UniformLeftRootPairTwo.md), one module and three registrations; and [W20ScalarT240OuterThird51](../reports/W20ScalarT240OuterThird51.md), two modules and two registrations. Their exact upstream sources, original reports, bounded hypotheses, failed attempts and recovery history remain intact. The research catalog records each scope and relationship to P196. Static inventory and source rules do not accept a new mathematical claim.
+The [W20 extension run 51527141355](https://github.com/taco-jpg/p196-algorithm/actions/runs/51527141355),
+[verification job 159244498729](https://github.com/taco-jpg/p196-algorithm/actions/runs/51527141355/job/159244498729),
+passed at source `6fc94219c960aa020db5b655f49dc0790e2b6b50`, using
+`--changed 176aec86de8fc458671e44bfc73cbb11d6b70888`.
+Its subsequent 3fb3653 publication commit changes only documentation, catalog
+and receipt paths. All four extensions completed on 23 December 2026 in America/Los_Angeles;
+original machine timestamps remain UTC in their reports.
 
-## Completed 0409 snapshot: native-sample / W20 acceptance extensions
+The [W20 triple run 51528693977](https://github.com/taco-jpg/p196-algorithm/actions/runs/51528693977),
+[job 159249554050](https://github.com/taco-jpg/p196-algorithm/actions/runs/51528693977/job/159249554050),
+checked source `cbd16ead7f1aaa024d5c66e379b2c1b4933a7006` against 3fb3653.
+The next e90b4aa publication changes only documentation, catalog and receipts.
+The [Layered run 51529498965](https://github.com/taco-jpg/p196-algorithm/actions/runs/51529498965),
+[job 159252171257](https://github.com/taco-jpg/p196-algorithm/actions/runs/51529498965/job/159252171257),
+checked source `16875a6e89fe1f0b92e3d6ca30607c5145bbc7cb` against e90b4aa.
 
-That completed snapshot preserves research through 0409bfc07c294fedce1efb1ea9cdbd6d319e76ce: **6,769 active Lean modules**, **537 groups**, **11,983 endpoint registrations** and **11,386 distinct endpoint names**. The [current source binding](audit/native_acceptance_intake_binding.json) adds 109 modules and 293 registrations to the completed Boolean-certificate scope. The [NativeSamples gate](../reports/research/Actual196NativeSamples/verification.json) built and freshly replayed all 108 selected modules and audited 290 endpoints. The [Acceptance gate](../reports/research/W20ScalarT240Acceptance/verification.json) built its one selected module, reused its exact accepted replay key and audited three endpoints. The two original completed reports, dependency identities, historical pending manifests and failed proof-repair attempts remain separate evidence. This composed current coverage does not claim a new full-repository replay or completion of historical archive verification. Neither extension supplies an accepted cap or invariant DFA.
+The final checked Layered source and publication 8acd235 have divergent Git
+history. Their entire `lean/` trees are nevertheless identical
+(`339183166a348d7cdfb37cf09377d7aff1e4a7c9`), as are their entire `tools/`
+trees (`3ddab0486da8f3d23a5df38dce47b349b88be699`). The receipt binds that
+exact source equality without claiming a documentation-only descendant.
 
-## Completed 4caf snapshot: Boolean-certificate extension
+| Evidence cohort | Exact scope |
+| --- | --- |
+| Complete baseline | 6,387 original modules; all prior accepted replay keys matched |
+| P8 extension | All 24 then-added modules and the unchanged original V3 bridge: 25 builds/replay checks, 24 matching prior keys, one fresh official replay |
+| W20 extension | Seven additional modules, all freshly replayed; 26 endpoint entries |
+| W20 triple extension | Two added modules; two accepted prior replay keys; six endpoint entries |
+| Layered extension | Two added modules; two accepted prior replay keys; two endpoint entries |
+| Current whole-tree rules | 6,422 modules and 475 registered groups passed |
+| Unchanged contracts retained from baseline | 468 groups and 10,639 endpoint entries |
+| Extension endpoint audits | 148 entries across P8ReturnReachability (68), P8SharpShield240 (11), V3FiniteReturnBridge (32), V3NumericalReturn (3), W20ScalarT240 (26), W20OuterTriple (6) and LayeredDomainCompleteness (2) |
+| Combined active coverage | All 6,422 modules and 10,787 endpoint entries in 475 groups |
+| Current input identity | 6,599 source, registry and Lake/toolchain inputs |
 
-That completed snapshot preserves research through `4caf3a4c0df09ee679f38b08d32ac9ecd78cfc13`: **6,660 active Lean modules**, **535 groups**, **11,690 endpoint registrations** 和 **11,093 distinct endpoint names**. The [current source binding](audit/boolean_intake_binding.json) reconciles six added modules 和 twenty-one registrations with [the completed canonical report](../reports/research/Actual196BooleanCertificate/verification.json). Its exact current source, dependency equivalence, import/proof repairs 和 prior failed attempts remain separately recorded. Every active module is covered by completed compilation, official kernel replay 和 endpoint evidence; this is a composed evidence union rather than one newly executed full-repository run. A passing Boolean certificate would supply the sufficient theorem premise, but none is supplied.
+The [composed receipt](audit/lean_ci_verification.json) links the original full
+report inside [active_ci_f022633.tar.gz](audit/history/active_ci_f022633.tar.gz)
+and the exact [P8](../reports/research/P8ReturnReachability/verification.json),
+[W20 scalar](../reports/research/W20ScalarT240/verification.json),
+[W20 triple](../reports/research/W20OuterTriple/verification.json) and
+[Layered](../reports/research/LayeredDomainCompleteness/verification.json) extension reports.
+The [current input manifest](audit/lean_input_manifest.json) pins the combined
+snapshot. No report is rewritten to claim a single full run over the larger
+tree. Intermediate full reports remain preserved below.
 
-## Completed ea9 snapshot: source-bound verification
+Composition requires unchanged original sources, global registry/axiom policy,
+pinned compiler and Lake inputs, active verifier and source helper. Every added
+module needs build/replay coverage; every changed or new registry contract
+needs an exact endpoint/axiom audit. The ordered reports must contain nested
+source snapshots, and each intermediate contract must equal the current
+contract restricted to the then-known groups. Each checked-source-to-next-base binding is pinned to its complete Git
+comparison. The final report's source hashes cover the entire current tree.
 
-The completed snapshot preserves research through `ea9e7f0847c2bcb7d2a96fc129c85890b084a721`: **6,654 active Lean modules**, **534 groups**, **11,669 endpoint registrations** 和 **11,072 distinct endpoint names**. The [current source binding](audit/fourth_intake_binding.json) reconciles the fifteen added fourth-domain modules 和 twenty-three registrations with [completed run 51559172798](https://github.com/taco-jpg/p196-algorithm/actions/runs/51559172798), verified source `ce08abdc`, 和 [the exact retained report](../reports/research/W20ScalarT240FourthDomains/verification.json). That gate records fifteen selected modules, twenty-three endpoint audits, zero fresh replays 和 fifteen accepted unchanged keys; its earlier fresh/source-specific records retain their own scope. All current active modules are covered by the completed evidence union. No new single full-repository execution is claimed.
+The reusable [composition validator](../tools/check_composed_evidence.py)
+rejects changed, missing or uncovered proof inputs and unsupported base-context
+bindings. It validates existing evidence without running Lean.
 
-## Completed 56820 snapshot: source-bound verification
+```bash
+python3 tools/check_composed_evidence.py
+python3 tools/check_lean_evidence.py
+```
 
-The completed snapshot preserves research through `56820e91df06aeb21b2b03c57011c094828f2862`: **6,639 active Lean modules**, **533 groups**, **11,646 endpoint registrations** 和 **11,049 distinct endpoint names**. The [latest source binding](audit/latest_intake_binding.json) records the exact five-module/eight-registration addition to the completed snapshot below. [Canonical run 51556608683](https://github.com/taco-jpg/p196-algorithm/actions/runs/51556608683), with [its exact retained report](../reports/research/F86MiddleLap/verification.json), verifies six selected modules 和 eleven endpoint audits with six fresh replays, including the reused RotationOne source. The earlier [Fifth-support report](../reports/research/W20ScalarT240FifthSupport/verification.json) retains its own four-module/five-endpoint scope. All current sources are covered by the completed evidence union, without claiming one newly executed full-repository replay. The complete-graph finite certificate 和 actual-240-row consumer remain separate from representative probe checks.
+The organization edits do not change mathematical sources, `tools/verify.py`
+or `tools/lean_source.py`. Maintenance tests and reference/catalog checks
+validate the separate indexing and evidence tooling.
 
-## Completed cfa snapshot: source-bound verification
+The separate [archive run](https://github.com/taco-jpg/p196-algorithm/actions/runs/51513534539)
+has not produced a complete accepted aggregate receipt. Active coverage does
+not cover the 34,867 archived Lean sources. A complete archive claim requires
+the 31-package aggregate described in [ARCHIVE_VERIFICATION.md](ARCHIVE_VERIFICATION.md).
 
-The completed snapshot integrates source intake through `cfa00c67e5e1b5a1f9fb4f27080346676916f114`: **6,634 active Lean modules**, **532 groups**, **11,638 endpoint registrations** 和 **11,041 distinct endpoint names**. The [current intake binding](audit/current_intake_binding.json) verifies the exact **38-module / 95-registration addition** against [completed canonical run 51553576364](https://github.com/taco-jpg/p196-algorithm/actions/runs/51553576364) 和 the [retained exact report](../reports/research/F86SpatialBulk/verification.json). That run selected **57 modules / 167 endpoint audits**, with **54 fresh kernel replays 和 3 accepted unchanged keys**, including affected prior results. Its verified source is `cfa00c67`; the controller commit is a different identity. Source, registry, toolchain, verifier 和 dependency checks reconcile the full current tree with the completed snapshot below. No active module remains outside that completed evidence union. This is not a newly executed single full 6,634-module run. Earlier source-specific records retain their original scopes in the [intake record](../research/checkpoints/f86-spatial-bulk-20261224/README.md).
+## Earlier full gate for the corrected verifier
 
-## Completed 80eef snapshot: source-bound verification
+The [full gate at f022633](https://github.com/taco-jpg/p196-algorithm/actions/runs/51513534482)
+passed for 6,387 modules, 469 groups and 10,671 endpoint entries. Its initial
+`--changed` invocation switched to full verification because `tools/verify.py`
+changed. All 6,387 prior replay keys matched; no fresh replay was required.
+That run's organization job passed 100 maintenance tests, all 12 generated catalogs
+and 8,916 local links. These counts describe that historical revision.
 
-The completed snapshot preserves research through `80eef64a4418b9874959b45245dcb8f0c3b42cc1`: **6,596 active Lean modules**, **520 registry groups**, **11,543 endpoint registrations** 和 **10,946 distinct endpoint names**. These are separate units, not counts of independent discoveries.
+The exact earlier phase report, receipt and 6,558-input manifest are preserved
+together in [active_ci_f022633.tar.gz](audit/history/active_ci_f022633.tar.gz),
+with the archive digest recorded in the current receipt. The earlier scheduled
+receipt and incomplete local attempts also remain preserved. The later research
+additions are covered by the exact ordered extensions and composition checks above.
 
-The [completed snapshot source binding](audit/active_integration_binding.json) reconciles the exact source bytes, imports, verifier/toolchain configuration, registry contracts 和 completed gate evidence. The [independently audited 36ab snapshot](audit/independent_organization_36ab.json) supplies the preceding complete organization/coverage baseline. Its full baseline plus thirteen scoped extensions cover the historical 6,458-module tree described below. The following additional completed gates preserve their actual changed-only scope:
+## Intermediate full gate after the first rec0 integration
 
-| Additional completed gate | Build 和 kernel scope | Endpoint scope |
-| --- | --- | --- |
-| [Charge-quotient run 51542068606](https://github.com/taco-jpg/p196-algorithm/actions/runs/51542068606), source `a7313c39` | 1 selected module; 0 fresh replays 和 1 accepted unchanged key. | 1 group, 4 endpoints. [Exact receipt](../reports/research/W20ScalarT240ChargeQuotient/verification.json). |
-| [Uniform-cap merged run 51532278112](https://github.com/taco-jpg/p196-algorithm/actions/runs/51532278112), source `773b6e9e` | 276 selected modules; 271 fresh replays 和 5 accepted unchanged keys. The contribution adds 101 repository modules 和 repairs one existing width-four proof implementation. | 51 selected groups, 974 endpoint audits, including rechecked existing results. [Exact receipt](../reports/research/F86UniformCaps/merged773/verification.json). |
-| [Fourth-column run 51544623935](https://github.com/taco-jpg/p196-algorithm/actions/runs/51544623935), source `67b26a2f` | 2 selected modules; 2 fresh replays. | 1 group, 4 endpoints. [Exact receipt](../reports/research/W20ScalarT240FourthPhysical/verification.json). |
-| [Actual-196 observation run 51547393445](https://github.com/taco-jpg/p196-algorithm/actions/runs/51547393445), verified merge `64ae54a7` | 16 selected modules; 0 fresh replays 和 16 accepted unchanged keys. The workflow created the verified merge internally; its trigger commit is a different identity. | 1 group, 50 endpoints. [Exact receipt](../reports/research/Actual196ObservationObstructions/verification.json). |
-| [Paired-end support run 51549614467](https://github.com/taco-jpg/p196-algorithm/actions/runs/51549614467), source `8c5dc024` | 1 selected module; 0 fresh replays 和 1 accepted unchanged key. Its separate preceding receipt records the fresh replay. | 1 group, 4 endpoints. [Exact receipt](../reports/research/W20PairedEndSupport/verification.json). |
-| [Folded-DFA canonical receipt](../reports/research/Actual196FoldedDFAMinimumStates/verification.json), verified merge `d256adf2` | 15 selected modules; 15 fresh official replays after the documented canonical import port. | 1 group, 48 endpoints. |
-| [Fifth-column canonical receipt](../reports/research/W20ScalarT240FifthPhysical/verification.json), source `c1dc9645` | 2 selected modules; 2 fresh official replays. | 1 group, 3 endpoints. |
+[Run 51518040684](https://github.com/taco-jpg/p196-algorithm/actions/runs/51518040684)
+verified all 6,392 modules and 10,708 endpoint entries from the `64afc424` main
+snapshot at runner commit `a91e7be`. All 6,392 matching prior replay keys were
+accepted; no fresh replay was required. Its exact phase report, receipt and
+6,564-input manifest are preserved in
+[active_ci_a91e7be.tar.gz](audit/history/active_ci_a91e7be.tar.gz).
+The subsequent full gate at runner commit
+[`5eb00f0992a164c868d457678687793ce801e683`](https://github.com/taco-jpg/p196-algorithm/commit/5eb00f0992a164c868d457678687793ce801e683),
+[run 51520324012](https://github.com/taco-jpg/p196-algorithm/actions/runs/51520324012),
+covered the e47c318 snapshot: 6,396 modules, 471 groups and 10,729 endpoint
+entries, with six fresh official replays and 6,390 accepted prior keys. Its exact
+report, receipt and 6,569-input manifest are preserved in
+[active_ci_5eb00f0.tar.gz](audit/history/active_ci_5eb00f0.tar.gz). That full
+run predates the T240/checker/charge additions; it is retained as historical
+evidence, not relabelled as a run over the current source universe.
 
-The artifact bytes were compared with the saved reports; exact source identities 和 completion evidence are retained in the binding. The older F86 selected set includes the historical W20 Tail file; its later public aliases are covered by the later inner-column gate, not silently attributed to the earlier hash. The corrected width-four certificate retains its original data 和 theorem statement, with changed proof bytes accounted for in [preservation](PRESERVATION.md).
-
-These gates do not become a newly executed full 6,596-module run merely by being combined. A later full run must state its own exact source scope. Source-only checks, empty documentation-only gates, running jobs 和 historical archive packages remain separate. In particular, the Actual196 maintenance receipt selected zero modules; its presence does not replace the 16-module theorem receipt.
-
-## Historical 4901 snapshot: full baseline 和 verified extensions
-
-The reviewed 4901 snapshot contained **6,458 active Lean modules**, **495 registered groups** 和 **10,974 endpoint entries** (10,377 distinct declaration names), with source-bound evidence from a completed full baseline gate and thirteen unique completed changed-source extensions. No single fresh full build of this expanded tree during organization is claimed.
-
-| Completed gate | Actual build and kernel scope | Endpoint scope |
-| --- | --- | --- |
-| [Full baseline run 51513534482](https://github.com/taco-jpg/p196-algorithm/actions/runs/51513534482), commit `f0226331937874c910faa84d6bf48c4f426e94a3` | All 6,387 requested modules passed. Fresh kernel replays: 0; unchanged accepted keys: 6,387. | 469 groups, 10,671 entries. |
-| [P8/V3 extension run 51522459345](https://github.com/taco-jpg/p196-algorithm/actions/runs/51522459345), source `906458d586bf16d6b0717afaa9f8c3516a873377` | 25 selected modules passed: 24 additions plus one unchanged original root. **Fresh replays: 1; unchanged accepted keys: 24.** Rules covered all 6,411 files then present. | 4 selected groups, 114 entries, including 82 new registrations and 32 rechecked original entries. |
-| [W20 extension run 51527141355](https://github.com/taco-jpg/p196-algorithm/actions/runs/51527141355), source `6fc94219c960aa020db5b655f49dc0790e2b6b50` | All 7 additions passed. **Fresh replays: 7; unchanged accepted keys: 0.** Rules covered all 6,418 files then present. | 1 new group, 26 new registrations. |
-| [Outer-triple extension run 51528693977](https://github.com/taco-jpg/p196-algorithm/actions/runs/51528693977), source `cbd16ead7f1aaa024d5c66e379b2c1b4933a7006` | Both additions passed. **Fresh replays: 0; unchanged accepted keys: 2.** Rules covered all 6,420 files then present. | 1 new group, 6 new registrations. |
-| [Layered-domain extension run 51529498965](https://github.com/taco-jpg/p196-algorithm/actions/runs/51529498965), source `16875a6e89fe1f0b92e3d6ca30607c5145bbc7cb` | Both additions passed. **Fresh replays: 0; unchanged accepted keys: 2.** Rules covered all 6,422 files then present. | 1 new group, 2 new registrations. |
-| [Inner-column extension run 51530508599](https://github.com/taco-jpg/p196-algorithm/actions/runs/51530508599), source `e3324265cc45d1a050cade058da545f24b51bcd4` | 12 selected modules: 6 new modules, the revised Tail module and 5 affected unchanged importers. **Fresh replays: 0; accepted unchanged keys: 12.** Rules covered all 6,428 files then present. | 2 groups, 53 audits, including 27 new registrations. |
-| [Scalar-gauge extension run 51531146677](https://github.com/taco-jpg/p196-algorithm/actions/runs/51531146677), source `eba64e897dfb1bfb0e63c1fc039566e5d51a4da3` | All 5 additions passed. **Fresh replays: 5; accepted unchanged keys: 0.** | 1 new group, 20 new registrations. |
-| [Mass-adapter extension run 51532268972](https://github.com/taco-jpg/p196-algorithm/actions/runs/51532268972), source `7f7ee8c4e4e95a67b3e7d21afeed406eb9cee0cc` | The added module passed. **Fresh replays: 1; accepted unchanged keys: 0.** | 1 new group, 3 new registrations. |
-| [Combined charge/support extension run 51533241425](https://github.com/taco-jpg/p196-algorithm/actions/runs/51533241425), source `7672a15e0cf938f42ab035e22fa623b770ed004a` | All 6 additions passed. **Fresh replays: 0; accepted unchanged keys: 6.** | 5 new groups, 31 new registrations. |
-| [Joint44/prefix extension run 51534328838](https://github.com/taco-jpg/p196-algorithm/actions/runs/51534328838), source `83b1275926723d001fe6e42eb06e7ce9e1c7ba78` | All 6 additions passed. **Fresh replays: 6; accepted unchanged keys: 0.** | 4 new groups, 36 new registrations. |
-| [Combined paired-domain/suffix extension run 51534998728](https://github.com/taco-jpg/p196-algorithm/actions/runs/51534998728), source `560f40bcedc6988bb15170594e1d8bf4e996e5e9` | All 3 additions passed. **Fresh replays: 0; accepted unchanged keys: 3.** | 2 new groups, 18 new registrations. |
-| [Physical-prefix/downstream extension run 51537000331](https://github.com/taco-jpg/p196-algorithm/actions/runs/51537000331), source `15313560b95d9914f312da75bc55e8793668d10d` | All 3 additions passed. **Fresh replays: 0; accepted unchanged keys: 3.** | 3 new groups, 8 new registrations. |
-| [Phase-mass extension run 51538428144](https://github.com/taco-jpg/p196-algorithm/actions/runs/51538428144), source `ff266231e4efc80f6c544a1dc8fbe6bfa292c28b` | The added module passed. **Fresh replays: 1; accepted unchanged keys: 0.** | 1 new group, 1 new registration. |
-| [Assembly/pairing extension run 51541266629](https://github.com/taco-jpg/p196-algorithm/actions/runs/51541266629), source `82cb1ddb71a826721dca8bb86d2a35814f1dba96` | All 5 additions passed. **Fresh replays: 0; accepted unchanged keys: 5.** | 2 new groups, 43 new registrations. |
-
-The full baseline [job](https://github.com/taco-jpg/p196-algorithm/actions/runs/51513534482/job/159200393458) explicitly records full verification forced by the verifier change, the passing build, complete kernel-key coverage, 10,671 endpoint audits and `ALL CHECKS PASSED`. The downloaded report independently records full mode and four passed phases. A green workflow alone was not used to infer scope.
-
-The [P8/V3 job](https://github.com/taco-jpg/p196-algorithm/actions/runs/51522459345/job/159229281074) verifies changed sources against `f0226331`; its [saved report](../reports/research/P8ReturnReachability/verification.json) is byte-identical to the downloaded artifact. The [W20 job](https://github.com/taco-jpg/p196-algorithm/actions/runs/51527141355/job/159244498729) verifies seven additions against `176aec86`; its [saved report](../reports/research/W20ScalarT240/verification.json) is likewise byte-identical to the successful artifact. The W20 report includes the complete source-hash map at its own revision but selects only its seven new modules for build and replay. Coverage of the other modules comes from the earlier completed gates.
-
-The P8/V3 additions are [P8ReturnReachability](../lean/registry.d/P8ReturnReachability.json) (10 files, 58 endpoints), [P8SharpShield240](../lean/registry.d/P8SharpShield240.json) (13 files, 21 endpoints) and [V3NumericalReturn](../lean/registry.d/V3NumericalReturn.json) (1 file, 3 endpoints). The original V3 finite-return source is unchanged; its scope text points to the separately formalized numerical equivalence, so its root and 32 endpoints were rechecked. The [P8 report](../reports/P8ReturnReachability.md) retains the conditional boundary: no returned centre, actual intersection with the orbit of 196, concrete decimal Lychrel instance or P196 verdict is supplied.
-
-[W20ScalarT240](../lean/registry.d/W20ScalarT240.json) adds seven modules and 26 registered endpoints. Its [report](../reports/W20ScalarT240.md) credits the reused scalar-tail foundations and retains the original 240-row cap predicate. The result gives necessary outer-head restrictions for that specified family, with remaining exceptional choices; it supplies no accepted cap, unrestricted-centre classification, decimal witness or P196 verdict. It is separate from the earlier P8/V3 extension.
-
-[W20OuterTriple](../lean/registry.d/W20OuterTriple.json) adds two modules and six endpoints. The [successful job](https://github.com/taco-jpg/p196-algorithm/actions/runs/51528693977/job/159249554050) verifies changed sources against `3fb3653c`; its [saved report](../reports/research/W20OuterTriple/verification.json) is byte-identical to the downloaded artifact. The [research report](../reports/W20OuterTriple.md) distinguishes concrete witnesses for a weaker three-column relation from the original `capsB` predicate. Those projected witnesses expose limits of the proposed head deletion argument; they establish no full cap, unrestricted-centre classification or P196 verdict. Historical `.lean.txt` phase-charge drafts remain outside this active verification scope.
-
-[LayeredDomainCompleteness](../lean/registry.d/LayeredDomainCompleteness.json) adds two modules and two endpoints. Its [successful job](https://github.com/taco-jpg/p196-algorithm/actions/runs/51529498965/job/159252171257) verifies changed sources against `e90b4aa6`, and its [saved report](../reports/research/LayeredDomainCompleteness/verification.json) matches the downloaded artifact exactly. The generic theorems place retained values and retained adjacent edges on complete anchored paths under the supplied predecessor/successor support assumptions. They provide no scalar data, physical cap realization, decimal orbit or P196 verdict. Earlier fresh replay evidence belongs to its earlier run; the current receipt records two accepted unchanged keys.
-
-[W20ScalarT240InnerColumns](../lean/registry.d/W20ScalarT240InnerColumns.json) adds six modules and 24 endpoints. Three public aliases expose existing private Tail facts and add three helper endpoints to [W20ScalarT240](../lean/registry.d/W20ScalarT240.json). The [inner-column job](https://github.com/taco-jpg/p196-algorithm/actions/runs/51530508599/job/159255454808) verifies the exact revised Tail source, all five affected unchanged importers and the six additions against `8acd2353`; its [saved report](../reports/research/W20ScalarT240InnerColumns/verification.json) matches the downloaded artifact. An independent header scan derives the same 12-module reverse import closure. The old Tail proof terms remain byte-identical around the inserted aliases; its earlier whole-file digest is preserved historically rather than presented as current.
-
-The [inner-column report](../reports/W20ScalarT240InnerColumns.md) gives necessary penultimate/third-column restrictions for the original 240-row cap predicate and retains both normalization exits and the true 239-to0 edge. Its twelve-phase arithmetic clock does not impose twelve-phase equality on unknown cap words. Checked nonscalar projected cycles obstruct unconditional scalar peeling; they do not give a full cap, arbitrary-centre exclusion, all-time decimal certificate or P196 verdict.
-
-[W20ScalarGauge](../reports/W20ScalarGauge.md) adds five modules and 20 endpoints for full physical scalar-rotation transport. Both directions increase width by one, giving the stated unrestricted-width existence equivalence without same-width equivalence, a cap witness or a numerical return. Its [five-fresh-replay receipt](../reports/research/W20ScalarGauge/verification.json) binds the exact published sources. [W20ScalarT240Mass](../reports/W20ScalarT240Mass.md) then adds one module and three endpoints, adapting established normalization conservation to the actual full W20 edge. Its [one-fresh-replay receipt](../reports/research/W20ScalarT240Mass/verification.json) covers the exact mass identity and modulo-nine consequence while retaining both exits and literal cycle closure.
-
-The [combined Charge/Support receipt](../reports/research/W20Charge/verification.json) covers six additions across five groups and 31 endpoints. It imports the established [even-period affine reset](../reports/EvenPeriodAffineReset.md), [normalization join](../reports/N228OddCellJoin.md) and [layered paths](../reports/N228OddRowSupportPaths.md), then binds [actual phase charge](../reports/W20Charge.md) and [coefficient support](../reports/W20ChargeSupport.md). The [ChargeSupport copy](../reports/research/W20ChargeSupport/verification.json) is byte-identical: these two paths represent one run, with six accepted unchanged keys and zero fresh replays. Earlier fresh Charge evidence remains historical. These necessary filters do not themselves certify an implementation, a candidate or a global exclusion.
-
-The [Joint44/prefix receipt](../reports/research/W20Joint44/verification.json) covers six additions, four groups and 36 endpoints with six fresh replays. It combines reused [original-row support](../reports/N228OddRowSupportOriginal.md), [same-tuple physical and charge support](../reports/W20JointChargeSupport.md), the [frozen row239 certificate](../reports/W20Row239Certificate.md) and the [saved-prefix obstruction](../reports/W20ExceptionalPrefix.md). At that revision the row239 conclusions retained their explicit input-domain hypotheses, seven downstream propagation deletions remained computational, and the saved-prefix contradiction lacked its physical projection. The later physical-prefix/downstream extension below closes those specified formalization gaps while preserving the hypotheses. No global cap exclusion or P196 verdict follows.
-
-The [combined paired-domain/scalar-suffix receipt](../reports/research/W20ScalarT240ScalarSuffix/verification.json) selects all three additions and both registry groups against `6bfd23fd`: three accepted unchanged keys, zero fresh replays and 18 endpoint audits. [PairedDomains](../reports/W20ScalarT240PairedDomains.md) certifies necessary coupled third/penultimate phase domains; its 142 phase-labelled pairs do not count physical caps or classify SCCs. [ScalarSuffix](../reports/W20ScalarT240ScalarSuffix.md) gives scalar padding and removal under the stated actual carry-matching condition. Its width-minimal-cap consequence is a required even-phase carry defect, without asserting that a cap exists or permitting unconditional peeling.
-
-The earlier [paired-domain-only run 51533038522](https://github.com/taco-jpg/p196-algorithm/actions/runs/51533038522) was also checked against its actual artifact and exact source snapshot `f129c1594f83a21ca1305f9746be2cfb8e7ef2db`. Its [saved report](../reports/research/W20ScalarT240PairedDomains/verification.json) records two accepted unchanged keys and 12 endpoint audits. The latest combined run covers those same current modules again, so the earlier run remains historical rather than adding another two modules to current coverage. The failed suffix attempts and repair records remain in their original report directory.
-
-The [physical-prefix/downstream receipt](../reports/research/W20PrefixPhysical/verification.json) selects three additions and three groups against `becb5246`, with three accepted unchanged keys and eight endpoint audits. [PrefixPhysical](../reports/W20PrefixPhysical.md) derives each positive observed partial prefix from the actual accepted edge, using the carry from its omitted reversed suffix and retaining both the high exit and moving consumed head. [SavedPrefixCap](../reports/W20SavedPrefixCap.md) then excludes the eight specified concrete saved triple representatives at every width at least five. It preserves the validity of their earlier weaker projected witnesses and does not exclude their head masks, other traces, smaller widths or general cap existence.
-
-[Row239Downstream](../reports/W20Row239Downstream.md) formalizes the seven formerly computational downstream exclusions: four low-digit exclusions in row0 and three coefficient exclusions in row1. Its theorem assumes the actual width23 cap and the exact frozen row239 domain predicate. This completes that conditional interpretation of the measured deletions; the hypotheses do not hold automatically for a later producer with incompatible domains. The original controls and preceding verification records remain historical.
-
-The [phase-mass receipt](../reports/research/W20ScalarT240PhaseMass/verification.json) adds one module and the single `caps_mass_track` endpoint against `c3a1d0aa`, with one fresh replay. [PhaseMass](../reports/W20ScalarT240PhaseMass.md) directly reuses the established physical modulo-nine mass law to couple each actual row residue to the actual row0 residue for every step through n=240, including the closing row. It does not choose independent residues at different phases. The separate nine-track export remains runtime evidence; no additional kernel theorem that all hypothetical tracks close is claimed. The original isolated source, failed source-policy attempt, repaired diagnostic harness and provenance remain preserved. This consumer activates no producer cut and supplies no accepted cap or P196 verdict.
-
-The latest [Assembly/ScalarPairing receipt](../reports/research/W20Assembly/verification.json) covers five additions and two groups against `1102350d`, with five accepted unchanged keys and 43 endpoint audits. [ScalarPairing](../reports/W20ScalarPairing.md) supplies exact list/window identities. [Assembly](../reports/W20Assembly.md) uses an actual accepted original cap to prove the complete 240-step raw return with gain3, the exact enlarged-core identity and ordinary all-time nonpalindromicity already at positive reserve one. The actual within-block trace, both normalization exits, scalar stock and the true closing row remain part of that implication. The original source-bound ScalarPairing registry at that historical revision contained an older unfinished-assembly description. The final integration reuses the separately verified scope-only correction; its modules, endpoints 和 hypotheses remain unchanged.
-
-These theorems do not supply their cap hypothesis. No accepted cap or concrete decimal witness has been found, and the result does not identify the orbit of196. The saved single-edge controls and independent computations remain supporting evidence with their own scopes, rather than cap cycles. Existing normalization, framing and pumping results are reused.
-
-### Exact input and artifact binding
-
-An independent check compared every current source SHA256, merged-registry hash, requested module/project set, observed endpoint and axiom list, verifier/helper bytes and toolchain with the actual reports. Every original Lean source remains identical to the full baseline. The 71 added Lean files and twenty-six new registry fragments bring the mathematical input count to **6,655**. Among the original 6,558 files, only V3FiniteReturnBridge.scope differs from `f0226331`, and its group is included in the P8/V3 audit. The first W20, outer-triple and layered-domain extensions add sources without changing their predecessors. The earlier inner-column extension also revises the later-added Tail file and appends three endpoints to its existing group; both exact deltas and the affected build closure are recorded. The four W20 charge/gauge/mass/joint receipts add eighteen modules and eleven groups without changing an earlier active source or registry. The paired-domain/suffix receipt adds three further modules and two groups; the latest physical-prefix/downstream receipt adds three modules and three groups. The subsequent phase-mass and assembly/pairing extensions also preserve every preceding active input. Each source snapshot is checked against its published counterpart, and the final snapshot binds the complete current mathematical input set. The original full-baseline registry contracts and axiom policy remain unchanged apart from the documented V3 scope text. This binding check reads completed evidence and does not execute Lean.
-
-The [machine-readable record](verification_evidence.json) retains phase outcomes, exact source/registry fingerprints, log excerpts and artifact digests. Full baseline artifact `17739380949` has ZIP SHA256 `35a7c339db36b9bb6847f1171cecedba47484422d438ce5cfb2ce2f33c9d3bc8`. P8/V3 artifact `17741453106` has ZIP SHA256 `c967d4f9fc2b3cd732a347f23065d02eb078019a697b81c4abde74777553495e`. W20 artifact `17743777400` has ZIP SHA256 `5805c395e1701e1a6fb5e10e38f6cea87d98903fddbcec8b7511db6f1252176a`. Outer-triple artifact `17745425345` has ZIP SHA256 `f388995afe14a34aad594fc9b5cc339bb3cc4423fb46bf3142f0b4e17d5d283a`. Layered-domain artifact `17745605158` has ZIP SHA256 `a472bf238e1c21722a40ecfdc0f9e67b9ad04d61186c287db01caf854ae36a05`. Inner-column artifact `17745322986` has ZIP SHA256 `4c6aa37f6787fd97c4b317d8ebd7775a26ad6afacc93144c1f2af91e4a859d6b`; its report member is `t240-inner-publication-verification.json`.
-
-The four newer artifact ZIPs were downloaded and checked against their GitHub SHA256 digests; each embedded report matches the saved repository bytes:
-
-| Run | Artifact | ZIP SHA256 |
-| --- | --- | --- |
-| 51531146677 | `17745955784` | `71d97d4c346d455b7100762c317566e645972ed95be736fd3ad71fbf88622879` |
-| 51532268972 | `17745734767` | `6391e3fe72ef78d1e668c348888ede8a3357d158cd645b77c5971646ebd1e1d9` |
-| 51533241425 | `17746870709` | `84f497ff9000a974235866664ef87753634073a9c058bb49ce0d528bfbf1d779` |
-| 51534328838 | `17746731839` | `deae42315a8860730b69ad3756105dab3297e81dd46f428531b18d513bc833b9` |
-
-The combined paired-domain/suffix artifact `17746967399` has ZIP SHA256 `fd2ef6e61b56c294fe4ae88023830602ae3ad5112dd20fae9ecb52d66de9d7cc`. The independently checked prior paired-domain artifact `17746103899` has ZIP SHA256 `e92bea6f1e1a9bfbc1a42763c537521e2c6e27ac5911f08a410f0386e15f3321`. Both embedded reports match the repository copies exactly.
-
-The physical-prefix artifact `17748386099` has ZIP SHA256 `5a045d7da0b4012fc1e34f69eeca386265a4fa42cfc09bd7832a0ffc8a0440ca`; its embedded report is byte-identical to the saved current receipt.
-
-The phase-mass artifact `17749015469` has ZIP SHA256 `e9ce6c4678f245efc52404794996738620f2f0ecd9f1c81c886c54e1a1054c4e`; its embedded report matches the saved current receipt exactly.
-
-The latest assembly/pairing artifact `17748763233` has ZIP SHA256 `684162983c8cd6bb676286d9c95c6f8e466f03cae5cfb01635a0a90aaddd1e91`; its embedded report matches the saved current receipt exactly.
-
-Earlier extension evidence and the prior 176, 3fb, e90, 8acd, a656, 6bfd, becb, c3a and 1102 source bindings remain historical in the same record. Every entry retains its own actual replay counts; seven W20 replays do not turn the other 6,411 modules then present into a fresh full replay.
-
-The original [6,558-input manifest](audit/lean_input_manifest.json) stays pinned. Its two current metadata differences are the earlier projects.SprintAgent04.note correction and later V3FiniteReturnBridge.scope clarification. The 97 later added inputs are separate. The two verified revisions within those later inputs—Tail and its registry fragment—are recorded with their previous and current byte identities. Normalizing only those text fields restores the original registry contracts. The strict historical diagnostic reports these differences; an older match is not relabeled as current.
-
-The current workflow selects the full canonical gate when its workflow file changes. This configuration is not itself a completed run; a subsequent full result must be recorded from its actual report and log.
-
-## Historical active source: original audited revision
-
+## Historical active verification at the original audit baseline
 
 The active registered Lean source at commit
 `83dc1c40f76e8377d287d416f95efc83adcfbbb8` has a successful full verification
@@ -169,7 +338,7 @@ endpoints audited, and `ALL CHECKS PASSED` without a changed-only suffix.
 This is the full scheduled workflow path. A green push job by itself is insufficient
 evidence for a full rebuild: push jobs normally run only the changed closure.
 
-## Why the original receipt covers its audited revision
+## Why this receipt covers the audited revision
 
 The [comparison from the full-run revision to the audited revision](https://github.com/taco-jpg/p196-algorithm/compare/ea18ac1eb5d763ab991e3bfd3cfe5c13d308decc...83dc1c40f76e8377d287d416f95efc83adcfbbb8)
 contains 12 commits and 58 changed paths. None changes `lean/`, `tools/`, or
@@ -207,11 +376,11 @@ as a new full verification.
 The original organizational receipt, source identities, exact log excerpts, and
 scope limitations remain in [verification_evidence.json](verification_evidence.json).
 Its statements about an unchanged verifier describe that earlier organizational
-revision. The [detailed CI receipt](audit/lean_ci_verification.json) and the
-[per-file mathematical input manifest](audit/lean_input_manifest.json) distinguish
-that historical verifier from the added tooling. All 6,558 mathematical input files were checked individually at that historical
-revision. The current metadata differences and 27 additional inputs are documented
-above; the pinned old manifest is not a current exact-source assertion.
+revision. The [detailed CI receipt](audit/lean_ci_verification.json) retains that
+run under its historical receipts; the [per-file mathematical input manifest](audit/lean_input_manifest.json)
+pinned the then-current composed coverage in the preserved 8acd235 stage above. Current corrected-contract acceptance is tracked separately at the top of this document. The earlier 6,558-file
+identity comparison remains historical evidence, rather than a claim that its
+registry bytes still match after the documented metadata correction.
 
 ## Published organization commit: check completed
 
@@ -222,8 +391,9 @@ was published successfully. Its
 and [verification job](https://github.com/taco-jpg/p196-algorithm/actions/runs/51500180539/job/159156613463)
 both completed successfully. The continuation audit read the actual job log and
 compared all the proof-input paths above, plus `tools/verify.py`, between
-`83dc1c4` and `6fb6ffa`; none changed. Later verifier and shared lexical-helper changes have separate tooling tests;
-their required full gate has now passed at `f0226331`, as recorded above.
+`83dc1c4` and `6fb6ffa`; none changed. Later verifier and shared lexical-helper
+changes required separate tooling tests and a new full CI gate; both are now
+covered by the successful `f022633` run recorded above.
 
 | Check in that publication run | Observed outcome |
 | --- | --- |
@@ -235,10 +405,10 @@ their required full gate has now passed at `f0226331`, as recorded above.
 
 The reference checker reported 173 external links without checking them over the
 network. These figures describe that pinned run, not future repository contents.
-At that historical publication, full Lean evidence was the earlier scheduled run.
-The current full baseline and P8 extension are recorded at the start of this page. The
-interrupted local attempt remains recorded as interrupted; successful publication
-does not rewrite its outcome.
+For that `6fb6ffa` publication, the full Lean evidence was the earlier scheduled
+run. The later corrected verifier has its own successful full receipt at
+`f022633`. The interrupted local attempt remains recorded as interrupted;
+successful publication does not rewrite its outcome.
 
 ## What the verifier establishes
 
@@ -249,9 +419,16 @@ axioms are `propext`, `Classical.choice`, and `Quot.sound`.
 
 The replay ledger is content keyed: the pinned toolchain, the compiled `.olean`,
 and the Lake trace contribute to a module's key. An unchanged previously accepted
-key can be reused. Accordingly, the cited full run freshly replayed six modules
-and reused 6,381 accepted keys. It did not rerun those 6,381 kernel replays from
-scratch. The endpoint axiom audit covered all 10,671 endpoints in that full run.
+key can be reused. The historical scheduled run `51393808827` freshly replayed
+six modules and reused 6,381 accepted keys. The later `f022633` full run reused
+all 6,387 matching accepted keys; both audited 10,671 endpoint entries at their
+respective revisions. The intermediate full run `51518040684` reused all 6,392 matching
+accepted keys and audited 10,708 entries. The subsequent full run `51520324012`
+reused 6,390 matching accepted keys, freshly replayed six modules and audited
+10,729 endpoint entries at the e47 snapshot. The historical 8acd235 composed record combines
+the unchanged f022633 baseline with four ordered extension runs. Their
+respective selected-module/endpoint scopes are 25/114, 7/26, 2/6 和 2/2.
+That historical coverage union contains all 6,422 modules 和 10,787 entries at its pinned snapshot.
 
 Compilation and axiom checking do not constitute independent mathematical review
 of a paper's interpretation of a theorem. A conditional theorem remains
@@ -259,10 +436,22 @@ conditional. A verified obstruction can rule out one mechanism without resolving
 P196. See [CURRENT_STATE.md](CURRENT_STATE.md) for the research conclusions.
 The 139 draft groups are explicitly unreviewed even though their sources pass the
 same verification gates. Endpoint entries can repeat a declaration name, and
-isolated draft modules can reuse namespaces; neither 10,671 entries nor 10,074
-distinct names is a count of independently reviewed mathematical results.
+isolated draft modules can reuse namespaces. Neither registered endpoint entries
+nor distinct declaration names count independently reviewed mathematical results.
 
 ## Reproduce the active checks
+
+For organization maintenance, the existing catalog, checkpoint and preservation gates remain the authoritative entry points:
+
+```sh
+python3 -m unittest discover -s tools -p 'test_*.py'
+python3 tools/research_catalog.py --check
+python3 tools/check_references.py --check
+python3 tools/audit_checkpoints.py --check
+python3 tools/audit_preservation.py --check
+```
+
+The [checkpoint guide](CHECKPOINTS.md) explains exact historical source resolution; the [preservation guide](PRESERVATION.md) accounts for every original path, recorded redirect and authorized content correction. These checks complement the existing strict composition validator; they do not compile Lean.
 
 Requirements are Python 3 and the toolchain pinned in
 [lean/lean-toolchain](../lean/lean-toolchain), currently Lean 4.19.0. The verifier
@@ -279,11 +468,10 @@ To save a report with separate rule, build, replay and endpoint outcomes:
 python3 tools/verify.py --report-json /tmp/p196-verification.json
 ```
 
-To compare current inputs against the pinned historical successful
-CI run, use `python3 tools/check_lean_evidence.py`. This compares every recorded
+To confirm only that the current proof inputs still match the recorded successful
+verification evidence, use `python3 tools/check_lean_evidence.py`. This compares every recorded
 input's bytes, rejects new or missing inputs, and explicitly reports that Lean was
-not run. It currently reports the known metadata difference and P8 additions
-described above. A separate source-policy check is available as
+not run. A separate source-policy check is available as
 `python3 tools/verify.py --rules-only --report-json /tmp/p196-source-rules.json`.
 That mode does not compile, replay or audit endpoints and is labeled accordingly.
 A later registry metadata correction can change byte identity without changing a
@@ -381,12 +569,13 @@ endpoint audit. Its success line is `SOURCE RULES PASSED`, never the full-gate
 
 Historical registry fragments are now read in one Git batch, and parsed sources
 are reused for the import graph. These changes remove per-result Git subprocesses
-and repeated source scans from a documentation-only check. The
-historical full-build receipt predates this selector fix. The required full gate
-for the changed verifier completed successfully in run `51513534482`; its actual
-full scope and current input binding are recorded above.
+and repeated source scans from a documentation-only check. The earlier scheduled
+receipt predates this selector fix. The required full gate for the corrected
+verifier passed at `f022633` in run `51513534482`, as recorded under
+[Earlier full gate for the corrected verifier](#earlier-full-gate-for-the-corrected-verifier). Further verifier
+changes still require appropriate new verification.
 
-## Completed local integration checks
+## Historical local integration checks
 
 The machine-readable record preserves three later completed local changed-only
 gates: before integration of `c63dd067`, after that verifier update, and after
@@ -395,6 +584,7 @@ replay targets and zero new endpoint audits. Their timestamps, verifier hashes a
 log digests remain distinct. They supplement historical evidence without changing
 the outcome of either interrupted attempt or claiming a fresh full run.
 
+
 ## Historical archives are a separate universe
 
 The full active verifier does not build `.lean` files inside ZIP archives or old
@@ -402,7 +592,7 @@ Git tags. In particular, [calculation/math_v7.zip](../calculation/math_v7.zip)
 contains 34,867 historical Lean source members. Its own README identifies them as
 archive-only, outside main's registry and CI build. Its historical width-eight runs
 report approximately 8.8–9.0 GB peak memory, above the repository's 8 GB per-file
-contribution budget. They are outside the active registered verification universe.
+contribution budget. They remain outside the current active verification claim.
 
 Those historical sources and claims are preserved for provenance and separate
 review. Their presence in an archive is neither a current successful build receipt
@@ -435,12 +625,5 @@ closure; the active workflow verifies the complete active project separately.
 The earlier expanded-project source preflight remains pinned historical evidence.
 A full historical archive rebuild remains unverified until an actual successful
 full-gate receipt is available; no memory-heavy module is silently counted as built.
-
-The current runner registers all **62 final theorem declarations**, retaining the
-old 31 printed axiom lists only as provenance. Complete aggregation requires exact
-current-input full reports and matching hashed logs with the full success line.
-The runner keeps strict current-input cache boundaries. An earlier candidate's
-legacy progress-only bridge is retained as historical tooling evidence and is not
-installed after the verifier changed.
 
 See [ARCHIVE.md](../ARCHIVE.md) for the history boundaries and archive navigation.

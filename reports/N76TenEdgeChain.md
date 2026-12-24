@@ -134,6 +134,8 @@ The single registry root `P196.N76TenEdgeChain.TenEdges` covers exactly these si
 
 This package supplies no numerical query, phase4 predecessor, phase15 acceptance, closed seam, N228 cycle, all-time decimal witness, ordinary196 entry, or proof/disproof of the196 conjecture. Those obligations remain separate from the finite chain proved here.
 
+Current next-edge status: [N76TenEdgeLimit](N76TenEdgeLimit.md) proves `tail5nine_no_phase15` for this exact leading10 forward family, including the attained instances supplied here. Its actual phase15 source head lies in8..10, while the original moving-cut theorem requires11. Thus the next edge is excluded for this family; it is not an outstanding extension. Other leading blocks 和 a compatible full return remain separate.
+
 ## Original repository gate
 
 `python3 tools/verify.py --changed 1f70a8899886da85de48d9ed8b9158d221bd04bd` passed: 16 builds/16 fresh official kernel replays/34 audits;133.094068seconds wall,84.990196seconds CPU,489696KiB peak RSS,one CPU/8GiB. Source 和 registry bytes match the frozen reviewed candidate.

@@ -1,0 +1,731 @@
+#!/usr/bin/env python3
+"""Synthetic identity/scope regressions; these fixtures do not run Lean."""
+import copy
+import hashlib
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import check_composed_evidence as checker
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+class ComposedEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        defaults = patch.object(checker, "DEFAULT_EXTENSIONS", ("reports/research/P8ReturnReachability/verification.json",))
+        defaults.start()
+        self.addCleanup(defaults.stop)
+        self.base, self.head = "1" * 40, "2" * 40
+        self.write("lean/P196/Core.lean", "theorem original : True := True.intro\n")
+        self.write("lean/P196/Bridge.lean", "import P196.Core\ntheorem bridge : True := original\n")
+        self.write("lean/lean-toolchain", "leanprover/lean4:v4.19.0\n")
+        self.write("lean/lakefile.toml", "name = 'fixture'\n")
+        self.write("lean/lake-manifest.json", '{"packages": []}\n')
+        self.write("tools/verify.py", "# synthetic verifier identity\n")
+        self.write("tools/lean_source.py", "# synthetic support identity\n")
+        self.write_json("lean/registry.json", {
+            "allowed_axioms": ["Classical.choice", "Quot.sound", "propext"],
+            "projects": {"Core": {"roots": ["P196.Core"], "modules": ["P196.Core"], "endpoints": ["original"]}},
+        })
+        self.old_bridge = {"roots": ["P196.Bridge"], "modules": ["P196.Bridge"],
+                           "endpoints": ["bridge"], "scope": "original contract"}
+        self.write_json("lean/registry.d/Bridge.json", {"Bridge": self.old_bridge})
+        snap = checker.snapshot(self.root)
+        self.baseline_report = self.report(snap, self.base, "full", None,
+                                           ["P196.Bridge", "P196.Core"], ["Bridge", "Core"])
+        inputs = snap["input_git_blob_sha1"]
+        self.baseline_manifest = {
+            "baseline_commit": self.base, "verified_ci_commit": self.base, "verified_ci_run": 1,
+            "input_count": len(inputs), "input_git_blob_sha1": inputs,
+            "inputs_fingerprint_sha256": digest(json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode()),
+            "working_copy_matches_verified_inputs": True, "mismatched_paths": [],
+        }
+        self.baseline_receipt = {
+            "status": "passed", "audited_commit": self.base,
+            "ci": {"mode": "full", "conclusion": "success", "run_id": 1},
+            "report": {"path": "active_ci_report.json", "sha256": digest(self.json_bytes(self.baseline_report))},
+            "identity": {"input_manifest": "lean_input_manifest.json"},
+        }
+        self.save_baseline()
+        self.write("lean/P196/Added.lean", "import P196.Core\ntheorem added : True := original\n")
+        self.write_json("lean/registry.d/Added.json", {
+            "Added": {"roots": ["P196.Added"], "modules": ["P196.Added"], "endpoints": ["added"]},
+        })
+        self.write_json("lean/registry.d/Bridge.json", {"Bridge": self.old_bridge | {"scope": "updated contract"}})
+        self.extension = self.report(checker.snapshot(self.root), self.head, "changed", self.base,
+                                     ["P196.Added", "P196.Bridge"], ["Added", "Bridge"])
+        self.save_extension()
+
+    @staticmethod
+    def json_bytes(value):
+        return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+
+    def write(self, path, value):
+        destination = self.root / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(value)
+
+    def write_json(self, path, value):
+        self.write(path, self.json_bytes(value).decode())
+
+    def save_baseline(self):
+        path = self.root / checker.DEFAULT_BASELINE
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(path, "w:gz") as archive:
+            for name, obj in [("active_ci_report.json", self.baseline_report),
+                              ("lean_ci_verification.json", self.baseline_receipt),
+                              ("lean_input_manifest.json", self.baseline_manifest)]:
+                body = self.json_bytes(obj)
+                entry = tarfile.TarInfo(name)
+                entry.size = len(body)
+                archive.addfile(entry, io.BytesIO(body))
+
+    def report(self, snap, commit, mode, base, selected, projects):
+        registry = snap["registry"]
+        audits = {p: {"requested": registry["projects"][p]["endpoints"],
+                      "observed_axioms": {e: ["propext"] for e in registry["projects"][p]["endpoints"]}}
+                  for p in projects}
+        report = {
+            "status": "passed", "mode": mode, "base": base, "source_commit": commit,
+            "toolchain": snap["toolchain"], "compiler_version": "synthetic pinned compiler",
+            "source_modules_sha256": snap["source_modules_sha256"],
+            "registry_sha256": digest(json.dumps(registry, sort_keys=True).encode()),
+            "allowed_axioms": registry["allowed_axioms"],
+            "registered_projects": len(registry["projects"]),
+            "registered_endpoint_entries": sum(len(p["endpoints"]) for p in registry["projects"].values()),
+            "verification_script_sha256": digest((self.root / "tools/verify.py").read_bytes()),
+            "verification_support_sha256": {"lean_source.py": digest((self.root / "tools/lean_source.py").read_bytes())},
+            "requested_build_modules": selected, "requested_audit_projects": projects,
+            "endpoint_audits": audits, "errors": [],
+            "phases": {
+                "rules": {"status": "passed", "errors": []},
+                "build": {"status": "passed", "returncode": 0, "selected_module_count": len(selected)},
+                "kernel_replay": {"status": "passed", "module_count": len(selected),
+                    "accepted_unchanged_count": len(selected) - 1, "requested_replay_count": 1,
+                    "incomplete_count": 0, "errors": [],
+                    "accepted_module_keys": {m: digest(("accepted:" + m).encode()) for m in selected}},
+                "axioms": {"status": "passed", "errors": [],
+                           "endpoint_entries_checked": sum(len(a["requested"]) for a in audits.values())},
+            },
+        }
+        report["source_tree_sha256"] = checker.source_fingerprint(report)
+        return report
+
+    def save_extension(self):
+        self.write_json("reports/research/P8ReturnReachability/verification.json", self.extension)
+
+    def add_second_extension(self):
+        self.write("lean/P196/Later.lean", "import P196.Added\ntheorem later : True := added\n")
+        self.write_json("lean/registry.d/Later.json", {
+            "Later": {"roots": ["P196.Later"], "modules": ["P196.Later"], "endpoints": ["later"]},
+        })
+        self.later = self.report(checker.snapshot(self.root), "3" * 40, "changed", self.head,
+                                 ["P196.Later"], ["Later"])
+        self.chain_paths = ["reports/research/P8ReturnReachability/verification.json",
+                            "reports/research/W20ScalarT240/verification.json"]
+        self.save_later()
+
+    def save_later(self):
+        self.write_json("reports/research/W20ScalarT240/verification.json", self.later)
+
+    def refresh_extension_snapshot(self):
+        snap = checker.snapshot(self.root)
+        self.extension.update({
+            "source_modules_sha256": snap["source_modules_sha256"], "toolchain": snap["toolchain"],
+            "registry_sha256": digest(json.dumps(snap["registry"], sort_keys=True).encode()),
+            "registered_projects": len(snap["registry"]["projects"]),
+            "registered_endpoint_entries": sum(len(v["endpoints"]) for v in snap["registry"]["projects"].values()),
+        })
+        self.extension["source_tree_sha256"] = checker.source_fingerprint(self.extension)
+        self.save_extension()
+
+    def reject(self, message):
+        with self.assertRaisesRegex(checker.EvidenceError, message):
+            checker.validate_composition(self.root)
+
+    def test_valid_additive_coverage_counts_overlap_once(self):
+        result = checker.validate_composition(self.root, include_inputs=True)
+        self.assertEqual(result["mode"], "composed")
+        self.assertEqual(result["extension"]["mode"], "changed")
+        self.assertEqual(result["coverage"]["active_modules"], 3)
+        self.assertEqual(result["coverage"]["endpoint_entries"], 3)
+        self.assertEqual(result["coverage"]["new_modules"], ["P196.Added"])
+        self.assertEqual(result["coverage"]["extension_overlap_modules"], ["P196.Bridge"])
+        self.assertEqual(result["coverage"]["changed_registry_projects"], ["Added", "Bridge"])
+        self.assertIn("no single current full run", result["claim"])
+
+    def test_changed_original_proof_rejected_even_with_matching_current_report(self):
+        self.write("lean/P196/Core.lean", "theorem original : True := by trivial\n")
+        self.refresh_extension_snapshot()
+        self.reject("original baseline Lean source changed")
+
+    def test_toolchain_change_rejected(self):
+        self.write("lean/lean-toolchain", "leanprover/lean4:v4.20.0\n")
+        self.refresh_extension_snapshot()
+        self.reject("global/Lake/toolchain/legacy-registry input changed")
+
+    def test_added_lake_override_rejected(self):
+        self.write("lean/lakefile.lean", "import Lake\n")
+        self.reject("global/Lake/toolchain/legacy-registry input changed")
+
+    def test_added_root_json_rejected(self):
+        self.write_json("lean/extra.json", {"unexpected": "global input"})
+        self.refresh_extension_snapshot()
+        self.reject("global/Lake/toolchain/legacy-registry input changed")
+
+    def test_added_root_lean_rejected_as_global_input(self):
+        self.write("lean/Extra.lean", "theorem extra : True := True.intro\n")
+        self.refresh_extension_snapshot()
+        self.reject("global/Lake/toolchain/legacy-registry input changed")
+
+    def test_added_nested_p196_json_rejected(self):
+        self.write_json("lean/P196/auxiliary/extra.json", {"unexpected": "global input"})
+        self.refresh_extension_snapshot()
+        self.reject("global/Lake/toolchain/legacy-registry input changed")
+
+    def test_added_nested_registry_json_rejected(self):
+        self.write_json("lean/registry.d/auxiliary/extra.json", {"unexpected": "global input"})
+        self.refresh_extension_snapshot()
+        self.reject("global/Lake/toolchain/legacy-registry input changed")
+
+    def test_lake_cache_subtrees_are_outside_input_universe(self):
+        before = checker.snapshot(self.root)
+        for prefix in ("lean/.lake", "lean/P196/nested/.lake", "lean/registry.d/.lake"):
+            self.write(prefix + "/Extra.lean", "incomplete cached source\n")
+            self.write(prefix + "/extra.json", "not a JSON document\n")
+            self.write(prefix + "/extra.toml", "not a TOML document\n")
+            self.write(prefix + "/lean-toolchain", "unrelated cached toolchain\n")
+        self.assertEqual(checker.snapshot(self.root), before)
+        self.assertEqual(checker.validate_composition(self.root)["status"], "passed")
+
+    def test_changed_core_verifier_rejected(self):
+        self.write("tools/verify.py", "# changed verifier\n")
+        self.reject("Core verifier identity changed")
+
+    def test_changed_lexical_helper_rejected(self):
+        self.write("tools/lean_source.py", "# changed support\n")
+        self.reject("Verification helper identity changed")
+
+    def test_uncovered_new_module_rejected(self):
+        self.write("lean/P196/Uncovered.lean", "theorem uncovered : True := True.intro\n")
+        self.refresh_extension_snapshot()
+        self.reject("new current module is outside")
+
+    def test_unaudited_changed_contract_rejected(self):
+        self.extension["requested_audit_projects"].remove("Bridge")
+        self.extension["endpoint_audits"].pop("Bridge")
+        self.extension["phases"]["axioms"]["endpoint_entries_checked"] = 1
+        self.save_extension()
+        self.reject("changed/new registry contract is outside")
+
+    def test_exact_endpoint_contract_rejected(self):
+        self.write_json("lean/registry.d/Bridge.json", {
+            "Bridge": self.old_bridge | {"scope": "updated", "endpoints": ["different_endpoint"]}})
+        self.refresh_extension_snapshot()
+        self.reject("Exact endpoint contract mismatch")
+
+    def test_incomplete_phase_rejected(self):
+        self.extension["phases"]["build"]["status"] = "incomplete"
+        self.save_extension()
+        self.reject("phase failed or is incomplete")
+
+    def test_forbidden_observed_axiom_rejected(self):
+        self.extension["endpoint_audits"]["Added"]["observed_axioms"]["added"] = ["sorryAx"]
+        self.save_extension()
+        self.reject("forbidden observed axiom")
+
+    def test_missing_accepted_key_rejected(self):
+        self.extension["phases"]["kernel_replay"]["accepted_module_keys"].pop("P196.Added")
+        self.save_extension()
+        self.reject("replay coverage/count mismatch")
+
+    def test_wrong_baseline_rejected(self):
+        self.extension["base"] = "3" * 40
+        self.save_extension()
+        self.reject("exact full baseline")
+
+    def test_nonfull_baseline_rejected(self):
+        self.baseline_report["mode"] = "changed"
+        self.baseline_receipt["report"]["sha256"] = digest(self.json_bytes(self.baseline_report))
+        self.save_baseline()
+        self.reject("Baseline must be a full")
+
+    def test_tampered_baseline_report_rejected(self):
+        self.baseline_report["source_commit"] = "3" * 40
+        self.save_baseline()
+        self.reject("does not bind its exact report")
+
+    def test_valid_three_cohort_composition_retains_individual_scopes(self):
+        self.add_second_extension()
+        result = checker.validate_composition(self.root, extension=self.chain_paths)
+        self.assertEqual(result["mode"], "composed")
+        self.assertNotIn("extension", result)
+        self.assertEqual([r["mode"] for r in result["extensions"]], ["changed", "changed"])
+        self.assertEqual([r["selected_modules"] for r in result["extensions"]], [2, 1])
+        self.assertEqual([r["endpoint_entries"] for r in result["extensions"]], [2, 1])
+        self.assertEqual(result["coverage"]["active_modules"], 4)
+        self.assertEqual(result["coverage"]["new_modules"], ["P196.Added", "P196.Later"])
+        self.assertEqual(result["coverage"]["endpoint_entries"], 4)
+        self.assertEqual(result["coverage"]["baseline_only_endpoint_entries"], 1)
+        self.assertEqual(result["coverage"]["extension_audited_endpoint_entries"], 3)
+        self.assertIn("no single current full run", result["claim"])
+
+    def test_wrong_intermediate_snapshot_rejected(self):
+        self.add_second_extension()
+        self.extension["source_modules_sha256"]["P196.Added"] = "f" * 64
+        self.extension["source_tree_sha256"] = checker.source_fingerprint(self.extension)
+        self.save_extension()
+        with self.assertRaisesRegex(checker.EvidenceError, "intermediate source snapshot"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_omitted_later_extension_rejected(self):
+        self.add_second_extension()
+        self.reject("Final extension source snapshot")
+
+    def test_changed_earlier_extension_source_rejected(self):
+        self.add_second_extension()
+        self.write("lean/P196/Added.lean", "import P196.Core\ntheorem added : True := by trivial\n")
+        self.later["source_modules_sha256"] = checker.snapshot(self.root)["source_modules_sha256"]
+        self.later["source_tree_sha256"] = checker.source_fingerprint(self.later)
+        self.save_later()
+        with self.assertRaisesRegex(checker.EvidenceError, "intermediate source snapshot"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_unaudited_later_contract_rejected(self):
+        self.add_second_extension()
+        self.later["requested_audit_projects"] = []
+        self.later["endpoint_audits"] = {}
+        self.later["phases"]["axioms"]["endpoint_entries_checked"] = 0
+        self.save_later()
+        with self.assertRaisesRegex(checker.EvidenceError, "intermediate registry universe"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_later_incomplete_phase_rejected(self):
+        self.add_second_extension()
+        self.later["phases"]["kernel_replay"]["status"] = "incomplete"
+        self.save_later()
+        with self.assertRaisesRegex(checker.EvidenceError, "extension 2: a phase failed"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_unbound_later_base_rejected(self):
+        self.add_second_extension()
+        self.later["base"] = "4" * 40
+        self.save_later()
+        with self.assertRaisesRegex(checker.EvidenceError, "checked-source context binding"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_pinned_context_requires_exact_snapshot_and_verifier(self):
+        for (source, base), binding in checker.CONTEXT_BINDINGS.items():
+            previous = {"source_commit": source, **{field: binding[field] for field in (
+                "source_tree_sha256", "registry_sha256", "verification_script_sha256", "verification_support_sha256")}}
+            self.assertEqual(checker.context_binding(previous, base)["kind"], "pinned-git-comparison")
+            for field in ("source_tree_sha256", "registry_sha256", "verification_script_sha256"):
+                with self.subTest(source=source, field=field), self.assertRaisesRegex(checker.EvidenceError, "Pinned context fingerprint"):
+                    checker.context_binding(previous | {field: "0" * 64}, base)
+
+    def test_five_cohorts_preserve_each_incremental_scope(self):
+        self.add_second_extension()
+        paths = list(self.chain_paths)
+        previous_commit = self.later["source_commit"]
+        for number, name in [(4, "Third"), (5, "Fourth")]:
+            self.write(f"lean/P196/{name}.lean", f"import P196.Core\ntheorem {name.lower()} : True := original\n")
+            self.write_json(f"lean/registry.d/{name}.json", {
+                name: {"roots": [f"P196.{name}"], "modules": [f"P196.{name}"], "endpoints": [name.lower()]},
+            })
+            report = self.report(checker.snapshot(self.root), str(number) * 40, "changed", previous_commit,
+                                 [f"P196.{name}"], [name])
+            path = f"reports/research/{name}/verification.json"
+            self.write_json(path, report)
+            paths.append(path)
+            previous_commit = report["source_commit"]
+        result = checker.validate_composition(self.root, extension=paths)
+        self.assertEqual([r["selected_modules"] for r in result["extensions"]], [2, 1, 1, 1])
+        self.assertEqual([r["endpoint_entries"] for r in result["extensions"]], [2, 1, 1, 1])
+        self.assertEqual(result["coverage"]["active_modules"], 6)
+        self.assertEqual(result["coverage"]["endpoint_entries"], 6)
+        self.assertEqual(result["coverage"]["extension_audited_endpoint_entries"], 5)
+        self.assertEqual(len(result["coverage"]["new_modules"]), 4)
+        self.assertEqual(result["mode"], "composed")
+        self.assertNotIn("extension", result)
+
+    def test_repeatable_extension_cli(self):
+        self.add_second_extension()
+        command = [sys.executable, str(Path(checker.__file__)), "--root", str(self.root)]
+        for path in self.chain_paths:
+            command.extend(["--extension", path])
+        result = json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(len(result["extensions"]), 2)
+        self.assertEqual(result["coverage"]["active_modules"], 4)
+        self.assertEqual(result["mode"], "composed")
+
+    def test_cli_is_read_only_and_never_reports_full_run(self):
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        command = [sys.executable, str(Path(checker.__file__)), "--root", str(self.root),
+                   "--extension", "reports/research/P8ReturnReachability/verification.json"]
+        process = subprocess.run(command, capture_output=True, text=True, check=True)
+        result = json.loads(process.stdout)
+        self.assertEqual(result["mode"], "composed")
+        self.assertEqual(result["status"], "passed")
+        after = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        self.assertEqual(before, after)
+        self.write("tools/verify.py", "# changed\n")
+        failed = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertEqual(json.loads(failed.stdout)["status"], "failed")
+
+
+    def enable_pinned_binder_recovery(self):
+        raw = self.json_bytes(self.baseline_report)
+        pin = copy.deepcopy(next(iter(checker.PINNED_POSTPROCESSING_RECOVERIES.values())))
+        pin.update({
+            "source_commit": self.base, "original_run_id": 1, "original_job_id": 11,
+            "report_sha256": digest(raw),
+            "source_tree_sha256": self.baseline_report["source_tree_sha256"],
+            "registry_sha256": self.baseline_report["registry_sha256"],
+            "input_fingerprint_sha256": self.baseline_manifest["inputs_fingerprint_sha256"],
+            "selected_build_modules": 2, "audited_projects": 2, "audited_endpoint_entries": 2,
+            "registry_allowed_axioms": list(reversed(self.baseline_report["allowed_axioms"])),
+            "report_allowed_axioms": list(self.baseline_report["allowed_axioms"]),
+        })
+        self.baseline_receipt["ci"].update({
+            "conclusion": "failure", "job_conclusion": "failure", "job_id": 11,
+            "verifier_step_conclusion": "success", "binder_step_conclusion": "failure",
+        })
+        self.baseline_receipt["postprocessing_recovery"] = copy.deepcopy(pin)
+        self.recovery_pin = pin
+        self.recovery_key = (self.base, 1, digest(raw))
+        self.recovery_pins = {self.recovery_key: pin}
+        replacement = patch.object(checker, "PINNED_POSTPROCESSING_RECOVERIES", self.recovery_pins)
+        replacement.start(); self.addCleanup(replacement.stop)
+        self.save_baseline()
+
+    def test_exact_pinned_artifact_recovery_preserves_original_failure(self):
+        self.enable_pinned_binder_recovery()
+        result = checker.validate_composition(self.root)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["baseline"]["ci"]["conclusion"], "failure")
+        self.assertEqual(result["baseline"]["postprocessing_recovery"]["collector_run_conclusion"], "success")
+        self.assertEqual(result["mode"], "composed")
+
+    def test_failed_baseline_without_recovery_is_rejected(self):
+        self.baseline_receipt["ci"].update({"conclusion": "failure", "job_conclusion": "failure",
+            "verifier_step_conclusion": "success", "binder_step_conclusion": "failure"})
+        self.save_baseline()
+        self.reject("no pinned postprocessing recovery")
+
+    def test_recovery_rejects_failed_canonical_verifier(self):
+        self.enable_pinned_binder_recovery()
+        self.baseline_receipt["ci"]["verifier_step_conclusion"] = "failure"
+        self.save_baseline(); self.reject("failed wrapper and successful verifier")
+
+    def test_recovery_rejects_unknown_failed_run(self):
+        self.enable_pinned_binder_recovery()
+        self.baseline_receipt["ci"]["run_id"] = 2
+        self.save_baseline(); self.reject("does not match an exact pinned recovery")
+
+    def test_recovery_rejects_wrong_original_failure_reason(self):
+        self.enable_pinned_binder_recovery()
+        self.recovery_pin["original_binder_failure"] = "different failure"
+        self.baseline_receipt["postprocessing_recovery"] = copy.deepcopy(self.recovery_pin)
+        self.save_baseline(); self.reject("different failure cause")
+
+    def test_recovery_rejects_failed_collector(self):
+        self.enable_pinned_binder_recovery()
+        self.recovery_pin["collector_run_conclusion"] = "failure"
+        self.baseline_receipt["postprocessing_recovery"] = copy.deepcopy(self.recovery_pin)
+        self.save_baseline(); self.reject("artifact-only validation")
+
+    def test_recovery_rejects_collector_lean_execution_claim(self):
+        self.enable_pinned_binder_recovery()
+        self.recovery_pin["collector_performed_lean_compilation"] = True
+        self.baseline_receipt["postprocessing_recovery"] = copy.deepcopy(self.recovery_pin)
+        self.save_baseline(); self.reject("artifact-only validation")
+
+    def test_recovery_rejects_wrong_artifact_identity(self):
+        self.enable_pinned_binder_recovery()
+        self.baseline_receipt["postprocessing_recovery"]["artifact_zip_sha256"] = "0" * 64
+        self.save_baseline(); self.reject("exact retained collector evidence")
+
+    def test_recovery_rejects_wrong_completion_marker(self):
+        self.enable_pinned_binder_recovery()
+        self.recovery_pin["exact_completion_marker"] = "RULE CHECKS PASSED"
+        self.baseline_receipt["postprocessing_recovery"] = copy.deepcopy(self.recovery_pin)
+        self.save_baseline(); self.reject("full completion evidence")
+
+    def test_recovery_rejects_wrong_input_fingerprint(self):
+        self.enable_pinned_binder_recovery()
+        self.recovery_pin["input_fingerprint_sha256"] = "0" * 64
+        self.baseline_receipt["postprocessing_recovery"] = copy.deepcopy(self.recovery_pin)
+        self.save_baseline(); self.reject("input fingerprint mismatch")
+
+    def test_recovery_rejects_incomplete_scope(self):
+        self.enable_pinned_binder_recovery()
+        self.recovery_pin["selected_build_modules"] = 1
+        self.baseline_receipt["postprocessing_recovery"] = copy.deepcopy(self.recovery_pin)
+        self.save_baseline(); self.reject("scope is not complete")
+
+    def test_recovery_rejects_duplicate_allowed_axioms(self):
+        self.enable_pinned_binder_recovery()
+        self.recovery_pin["registry_allowed_axioms"].append("propext")
+        self.baseline_receipt["postprocessing_recovery"] = copy.deepcopy(self.recovery_pin)
+        self.save_baseline(); self.reject("allowed-axiom policy")
+
+
+
+    def restore_full_baseline_fixture(self):
+        (self.root / "lean/P196/Added.lean").unlink()
+        (self.root / "lean/registry.d/Added.json").unlink()
+        self.write_json("lean/registry.d/Bridge.json", {"Bridge": self.old_bridge})
+
+    def test_full_baseline_only_accepts_exact_current_inputs(self):
+        self.restore_full_baseline_fixture()
+        result = checker.validate_composition(self.root, extension=[])
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["mode"], "full-evidence")
+        self.assertEqual(result["extensions"], [])
+        self.assertEqual(result["coverage"]["active_modules"], 2)
+        self.assertIn("did not run Lean", result["claim"])
+
+    def test_full_baseline_only_rejects_new_source(self):
+        with self.assertRaisesRegex(checker.EvidenceError, "every current mathematical input"):
+            checker.validate_composition(self.root, extension=[])
+
+    def test_full_baseline_only_rejects_changed_registry(self):
+        self.restore_full_baseline_fixture()
+        self.write_json("lean/registry.d/Bridge.json", {"Bridge": self.old_bridge | {"scope": "not verified"}})
+        with self.assertRaisesRegex(checker.EvidenceError, "every current mathematical input"):
+            checker.validate_composition(self.root, extension=[])
+
+    def test_full_baseline_only_cli_is_read_only(self):
+        self.restore_full_baseline_fixture()
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        command = [sys.executable, str(Path(checker.__file__)), "--root", str(self.root), "--full-baseline-only"]
+        result = json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(result["mode"], "full-evidence")
+        self.assertEqual(before, {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
+
+    def test_empty_default_extensions_selects_full_evidence(self):
+        self.restore_full_baseline_fixture()
+        with patch.object(checker, "DEFAULT_EXTENSIONS", ()):
+            result = checker.validate_composition(self.root)
+        self.assertEqual(result["mode"], "full-evidence")
+
+    def test_full_baseline_only_and_extension_flags_are_exclusive(self):
+        self.restore_full_baseline_fixture()
+        command = [sys.executable, str(Path(checker.__file__)), "--root", str(self.root),
+                   "--full-baseline-only", "--extension", "reports/research/P8ReturnReachability/verification.json"]
+        process = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(process.returncode, 0)
+        self.assertIn("not allowed with argument", process.stderr)
+
+
+
+    def enable_pinned_scope_context(self, different_base=False):
+        self.add_second_extension()
+        snap = checker.snapshot(self.root)
+        path = "lean/registry.d/Bridge.json"
+        current_body = (self.root / path).read_bytes()
+        original_body = current_body.replace(b'"updated contract"', b'"original contract"')
+        self.scope_edits = {"Bridge": {
+            "path": path, "original_blob": checker.git_blob(original_body),
+            "current_blob": checker.git_blob(current_body),
+            "original_scope": "original contract", "current_scope": "updated contract"}}
+        original_registry = copy.deepcopy(snap["registry"])
+        original_registry["projects"]["Bridge"]["scope"] = "original contract"
+        self.later["registry_sha256"] = digest(json.dumps(original_registry, sort_keys=True).encode())
+        self.later["source_tree_sha256"] = checker.source_fingerprint(self.later)
+        if different_base:
+            self.later["base"] = "4" * 40
+        self.save_later()
+        raw = self.json_bytes(self.later)
+        current_inputs = snap["input_git_blob_sha1"]
+        original_inputs = dict(current_inputs, **{path: checker.git_blob(original_body)})
+        self.metadata_pin = {
+            "report_sha256": digest(raw), "report_base": self.later["base"],
+            "reported_registry_sha256": self.later["registry_sha256"],
+            "reported_source_tree_sha256": self.later["source_tree_sha256"],
+            "current_scoped_registry_sha256": digest(json.dumps(snap["registry"], sort_keys=True).encode()),
+            "reported_inputs_fingerprint_sha256": checker.fingerprint(original_inputs),
+            "current_scoped_inputs_fingerprint_sha256": checker.fingerprint(current_inputs),
+            "lean_tree": "a" * 40, "patches": ["Bridge"],
+        }
+        self.metadata_base_contexts = {}
+        if different_base:
+            earlier_inputs = checker.scoped_input_map(snap, self.extension["source_modules_sha256"],
+                                                      {"Core", "Bridge", "Added"})
+            original_base = dict(earlier_inputs, **{path: checker.git_blob(original_body)})
+            self.metadata_base_contexts[(self.head, self.later["base"])] = {
+                "kind": "pinned-complete-input-map-prose-only", "source_commit": self.head,
+                "base_commit": self.later["base"],
+                **{k: self.extension[k] for k in ("source_tree_sha256", "registry_sha256",
+                    "verification_script_sha256", "verification_support_sha256")},
+                "source_input_count": len(earlier_inputs), "base_input_count": len(original_base),
+                "source_inputs_fingerprint_sha256": checker.fingerprint(earlier_inputs),
+                "base_inputs_fingerprint_sha256": checker.fingerprint(original_base),
+                "changed_inputs": {path: {"source_blob": checker.git_blob(current_body),
+                                            "base_blob": checker.git_blob(original_body)}},
+            }
+        for name, value in [("PINNED_REGISTRY_SCOPE_EDITS", self.scope_edits),
+                            ("PINNED_METADATA_REPORTS", {self.later["source_commit"]: self.metadata_pin}),
+                            ("PINNED_METADATA_BASE_CONTEXTS", self.metadata_base_contexts)]:
+            replacement = patch.object(checker, name, value)
+            replacement.start(); self.addCleanup(replacement.stop)
+
+    def test_exact_scope_context_keeps_original_report_fingerprints(self):
+        self.enable_pinned_scope_context()
+        before = (self.root / self.chain_paths[-1]).read_bytes()
+        result = checker.validate_composition(self.root, extension=self.chain_paths)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["identity"]["reported_registry_sha256"], self.later["registry_sha256"])
+        self.assertNotEqual(result["identity"]["registry_sha256"], self.later["registry_sha256"])
+        self.assertEqual(result["extensions"][-1]["report_sha256"], digest(before))
+        self.assertFalse(result["extensions"][-1]["registry_metadata_context"]["raw_report_modified"])
+        self.assertEqual(before, (self.root / self.chain_paths[-1]).read_bytes())
+        self.assertEqual(result["mode"], "composed")
+
+    def test_scope_context_rejects_unapproved_current_scope(self):
+        self.enable_pinned_scope_context()
+        self.write_json("lean/registry.d/Bridge.json", {"Bridge": self.old_bridge | {"scope": "unreviewed scope"}})
+        with self.assertRaises(checker.EvidenceError):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_scope_context_rejects_non_scope_contract_field(self):
+        self.enable_pinned_scope_context()
+        self.write_json("lean/registry.d/Bridge.json", {"Bridge": self.old_bridge |
+            {"scope": "updated contract", "title": "unapproved metadata field"}})
+        with self.assertRaises(checker.EvidenceError):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_scope_context_rejects_altered_historical_scope_string(self):
+        self.enable_pinned_scope_context()
+        self.scope_edits["Bridge"]["original_scope"] = "different old scope"
+        with self.assertRaisesRegex(checker.EvidenceError, "outside the approved scope string"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_scope_context_rejects_altered_source(self):
+        self.enable_pinned_scope_context()
+        self.write("lean/P196/Core.lean", "theorem original : False := by sorry\n")
+        with self.assertRaisesRegex(checker.EvidenceError, "original baseline Lean source changed"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_scope_context_rejects_rewritten_raw_report(self):
+        self.enable_pinned_scope_context()
+        self.later["unreviewed_annotation"] = True
+        self.save_later()
+        with self.assertRaisesRegex(checker.EvidenceError, "report bytes or base changed"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_scope_context_rejects_unapproved_edit_set(self):
+        self.enable_pinned_scope_context()
+        self.metadata_pin["patches"].append("Core")
+        with self.assertRaisesRegex(checker.EvidenceError, "unapproved scope-edit set"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_scope_context_requires_prior_corrected_contract_coverage(self):
+        self.enable_pinned_scope_context()
+        snap = checker.snapshot(self.root)
+        with self.assertRaisesRegex(checker.EvidenceError, "already be covered"):
+            checker.registry_metadata_context(self.root, self.later, self.json_bytes(self.later),
+                                               snap["registry"], snap, {"Core", "Added"})
+
+    def test_exact_metadata_base_context_uses_complete_input_maps(self):
+        self.enable_pinned_scope_context(different_base=True)
+        result = checker.validate_composition(self.root, extension=self.chain_paths)
+        self.assertEqual(result["extensions"][-1]["base_context"]["kind"],
+                         "pinned-complete-input-map-prose-only")
+        self.assertEqual(result["status"], "passed")
+
+    def test_metadata_base_context_rejects_wrong_input_fingerprint(self):
+        self.enable_pinned_scope_context(different_base=True)
+        self.metadata_base_contexts[(self.head, self.later["base"])]["base_inputs_fingerprint_sha256"] = "0" * 64
+        with self.assertRaisesRegex(checker.EvidenceError, "base input map mismatch"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+
+
+
+    def test_report_accepts_exact_pinned_subset_of_approved_edits(self):
+        self.enable_pinned_scope_context()
+        self.scope_edits["UnusedApproved"] = dict(self.scope_edits["Bridge"])
+        result = checker.validate_composition(self.root, extension=self.chain_paths)
+        self.assertEqual(result["extensions"][-1]["registry_metadata_context"]["projects"], ["Bridge"])
+
+    def test_metadata_base_accepts_exact_pinned_subset_of_approved_edits(self):
+        self.enable_pinned_scope_context(different_base=True)
+        self.scope_edits["UnusedApproved"] = dict(self.scope_edits["Bridge"])
+        self.assertEqual(checker.validate_composition(self.root, extension=self.chain_paths)["status"], "passed")
+
+    def normalized_source_context(self):
+        self.enable_pinned_scope_context()
+        snap = checker.snapshot(self.root)
+        current = snap["input_git_blob_sha1"]
+        edit = self.scope_edits["Bridge"]
+        original = dict(current, **{edit["path"]: edit["original_blob"]})
+        base = "e" * 40
+        record = {
+            "kind": "pinned-complete-input-map-prose-only",
+            "source_commit": self.later["source_commit"], "base_commit": base,
+            **{k: self.later[k] for k in ("source_tree_sha256", "registry_sha256",
+                "verification_script_sha256", "verification_support_sha256")},
+            "source_input_scope": "validated-current-scoped-metadata",
+            "source_input_count": len(current),
+            "source_inputs_fingerprint_sha256": checker.fingerprint(current),
+            "reported_source_input_count": len(original),
+            "reported_source_inputs_fingerprint_sha256": checker.fingerprint(original),
+            "base_input_count": len(original),
+            "base_inputs_fingerprint_sha256": checker.fingerprint(original),
+            "changed_inputs": {edit["path"]: {"source_blob": edit["current_blob"],
+                                             "base_blob": edit["original_blob"]}},
+            "reported_source_to_base_changes": {},
+        }
+        self.metadata_base_contexts[(self.later["source_commit"], base)] = record
+        return snap, base, record
+
+    def test_metadata_base_binds_raw_and_corrected_prior_context_separately(self):
+        snap, base, record = self.normalized_source_context()
+        result = checker.context_binding(self.later, base, snap, set(snap["registry"]["projects"]))
+        self.assertEqual(result["reported_source_inputs_fingerprint_sha256"],
+                         self.metadata_pin["reported_inputs_fingerprint_sha256"])
+        self.assertNotEqual(result["source_inputs_fingerprint_sha256"],
+                            result["reported_source_inputs_fingerprint_sha256"])
+
+    def test_metadata_base_rejects_unbound_prior_raw_map(self):
+        snap, base, record = self.normalized_source_context()
+        record["reported_source_inputs_fingerprint_sha256"] = "0" * 64
+        with self.assertRaisesRegex(checker.EvidenceError, "raw report input map"):
+            checker.context_binding(self.later, base, snap, set(snap["registry"]["projects"]))
+
+    def test_metadata_base_rejects_wrong_original_to_base_comparison(self):
+        snap, base, record = self.normalized_source_context()
+        record["reported_source_to_base_changes"] = {"lean/P196/Core.lean": {
+            "source_blob": "1" * 40, "base_blob": "2" * 40}}
+        with self.assertRaisesRegex(checker.EvidenceError, "Raw reported-source to base"):
+            checker.context_binding(self.later, base, snap, set(snap["registry"]["projects"]))
+
+    def test_scope_context_rejects_empty_edit_subset(self):
+        self.enable_pinned_scope_context()
+        self.metadata_pin["patches"] = []
+        with self.assertRaisesRegex(checker.EvidenceError, "unapproved scope-edit set"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+    def test_metadata_base_rejects_empty_change_subset(self):
+        self.enable_pinned_scope_context(different_base=True)
+        self.metadata_base_contexts[(self.head, self.later["base"])]["changed_inputs"] = {}
+        with self.assertRaisesRegex(checker.EvidenceError, "unapproved input"):
+            checker.validate_composition(self.root, extension=self.chain_paths)
+
+
+if __name__ == "__main__":
+    unittest.main()

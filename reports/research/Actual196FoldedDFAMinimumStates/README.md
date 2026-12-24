@@ -40,9 +40,13 @@ The checkpoint validator checks the [publication manifest](publication_manifest.
 
 Canonical Lean sources are in [FoldedDFAMonitor](../../../lean/P196/FoldedDFAMonitor/), with the exact endpoint map in the [registry](../../../lean/registry.d/Actual196FoldedDFAMinimumStates.json).
 
-- `source_manifest.json` records every staged source hash, original verified source/object hash, exact receipt hash, audited declaration, 和 direct import.
-- `canonical_source_comparison.json` records the pinned main-source comparisons.
-- `lean/registry.d/Actual196FoldedDFAMinimumStates.json` maps all 48 endpoints to their 15 modules.
-- The complete original verification archive is preserved separately as `portable_generic20_verified.tar.gz`, SHA-256 `028835ee10bcc8e1182de0a8c2631d12f5103ca1361d02ba8f2b05d8877e389b`.
+- [source_manifest.json](source_manifest.json) records every staged source hash, original verified source/object hash, exact receipt hash, audited declaration, 和 direct import.
+- [canonical_source_comparison.json](canonical_source_comparison.json) records the pinned main-source comparisons; [the local receipts](local_receipts/) retain the original isolated checks.
+- [The canonical registry](../../../lean/registry.d/Actual196FoldedDFAMinimumStates.json) maps all 48 endpoints to their 15 modules. [The generic certificate](../../../lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Certificate.lean) supplies the reusable implication; [GenericMinimumStates.lean](../../../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean) instantiates the 20-state bound; [Candidate110Negative.lean](../../../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean) contains the separate finite negative example.
+- The original off-repository verification archive was retained separately as `portable_generic20_verified.tar.gz`, SHA-256 `028835ee10bcc8e1182de0a8c2631d12f5103ca1361d02ba8f2b05d8877e389b`. It is historical external provenance, not a file in this checkout. The source manifest, local receipts 和 canonical source-bound receipt linked above are available here.
 
 P196 remains unresolved.
+
+## Stronger bound using this certificate
+
+The later [compact twenty-one-state packet](../Actual196TwentyOneStateLowerBound/README.md) reuses this twenty-prefix certificate, 31 of its negative proofs 和 the already checked positive extension through time 19. Its separately registered endpoint proves `21 ≤ N` under the same original full-word `Closed`, `Safe` 和 actual196-seed acceptance premises. The present 15-module packet still proves its stated `20 ≤ N` bound; its unique certificate, generic checker, finite negative control 和 original receipts remain intact. The stronger necessary bound is not a new copy of this work, an attainable optimum, or an accepting DFA.

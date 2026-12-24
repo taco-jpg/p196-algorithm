@@ -1,5 +1,11 @@
 # Coupled prefix conditions for V3 neutral regeneration
 
+## Current continuation status
+
+[V3BackwardCompatibility](V3BackwardCompatibility.md) subsequently proves `no_phase0_predecessor_41145`: no bounded phase0 source of any length reaches a phase1 suffix `[4,11,4,5]` in the original one-V-tile splice format. The coefficient4 source-return route below is therefore excluded in that format. Its conditional carry theorems 和 finite HandPatch instance remain valid. With an actual predecessor plus the eight-splice contract, coefficient9 is forced; `phase0_nine_birth` supplies an entry into that suffix, while a complete source-compatible return remains open.
+
+## Historical construction direction
+
 **LEAN-VERIFIED.** The realized neutral branch in `V3NeutralRegeneration` still needs a source prefix that restores the whole junction. This package derives its upstream conditions from complete original MovingWall splices. It connects the coefficient equations to the actual carries of the same evolving junctions, then specializes them to the `[6,4,11,4,5]` construction branch.
 
 ## Eight-splice compatibility
@@ -74,7 +80,11 @@ e2 = 1 → e7 = 0
 J 6 = A6 ++ [2 + 4*e0 + 2*e2, 5]
 ```
 
-The other displayed row identities are also included in its Lean statement. In particular the next phase1 neighbor cannot be repaired by selecting one late carry while ignoring the earlier carries 和 their coefficient changes. The unresolved construction problem is to realize these correlated conditions through actual prefixes 和 reproduce a complete source junction.
+The other displayed row identities are also included in its Lean statement. In particular the next phase1 neighbor cannot be repaired by selecting one late carry while ignoring the earlier carries 和 their coefficient changes.
+
+Historical proposed obligation (retained): The unresolved construction problem is to realize these correlated conditions through actual prefixes 和 reproduce a complete source junction.
+
+The later predecessor exclusion above rules out that source return for the exact coefficient4 suffix in the original one-V-tile format. It does not invalidate the conditional ten-splice theorem or exclude a different suffix or moving-cut representation.
 
 ## Proof dependencies 和 verification
 

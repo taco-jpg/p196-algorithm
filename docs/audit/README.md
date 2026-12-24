@@ -6,50 +6,52 @@ theorem's hypotheses or supplies a missing decimal return certificate.
 
 | Evidence | Outcome and exact scope |
 | --- | --- |
-| [Historical original active-tree CI evidence](lean_ci_verification.json) | Successful scheduled full verification of all 6,387 active Lean modules, 469 registered groups and 10,671 endpoint entries. The CI run validated 6,381 matching prior kernel-replay records and freshly replayed six modules. |
-| [Current active coverage](../verification_evidence.json) | Full baseline: 6,387 modules/469 groups/10,671 entries. Thirteen unique extensions bring coverage to 6,458 modules and 10,974 entries. Latest assembly/pairing scope: 5 additions/2 groups/43 endpoints, with 0 fresh replays and 5 accepted unchanged keys. Complete-return and all-time-safety implications still require an actual accepted cap. |
-| [Historical mathematical input manifest](lean_input_manifest.json) | All 6,558 active sources, registry files and Lake/toolchain configuration files were individually matched at the recorded verification baseline. The later `f0226331` correction to `SprintAgent04.note` changes registry bytes; the original manifest remains pinned and its strict comparison reports that difference. Navigation Markdown is not a mathematical build input. |
+| [Active-tree verification record](../VERIFICATION.md#current-active-verification) | Current ebec inventory: 6,791 modules, 544 groups, 12,084 endpoint entries 和 11,487 distinct names. Complete exact-source coverage retains five original executions: full755, two cumulative gates 和 the source-bound positive-provenance/OuterThird49 integration receipts. [Strict composition](current_composition_validation.json) leaves zero active modules pending; no single full 6,791-module execution is claimed. |
+| [Original cumulative Periodic report](../../reports/research/PeriodicCapReturn/verification.json) | Original run51560865234/job159355525963 checks 145 modules, nine groups and 385 entries against56820, with 144 accepted cached keys and one fresh replay. It includes the later Periodic and UniversalStateConstraint packages along with earlier concurrent additions. |
+| [NativeSamples report](../../reports/research/Actual196NativeSamples/verification.json) 和 [combined RootPairTwo report](../../reports/research/UniformLeftRootPairTwo/verification.json) | NativeSamples: 108 modules/290 entries with 108 fresh replays. Later combined gate: 11 modules/29 entries with 11 fresh replays, comprising OuterThird51 two/two, TwentyOneStateLowerBound eight/24 和 RootPairTwo one/three. The prior narrower OuterThird51 和 21-state reports remain preserved. |
+| [PositiveSampleProvenance](../../reports/research/Actual196PositiveSampleProvenance/verification.json) 和 [OuterThird49 integration](../../reports/research/W20ScalarT240OuterThird49/integration-verification.json) | The positive packet verifies five modules/51 entries with five accepted unchanged replay keys, zero fresh replays. The phase49 integration verifies two modules/two entries with two cached keys, zero fresh replays; [its earlier original receipt](../../reports/research/W20ScalarT240OuterThird49/verification.json) records two fresh replays. Prior positive fresh execution, failed source variants 和 five-cell OOM remain distinct history. |
+| [P8](../../reports/research/P8ReturnReachability/verification.json), [W20 scalar](../../reports/research/W20ScalarT240/verification.json), [W20 triple](../../reports/research/W20OuterTriple/verification.json), [Layered](../../reports/research/LayeredDomainCompleteness/verification.json), [Assembly](../../reports/research/W20Assembly/verification.json) 和 [ChargeQuotient](../../reports/research/W20ScalarT240ChargeQuotient/verification.json) reports | Original source-bound reports retain their selected build/replay scope, complete snapshot hashes 和 observed axioms. The [corrected-scope quotient report](../../reports/research/W20ScalarT240ChargeQuotient/verification-corrected-scope.json) is separately bound to the corrected full baseline. Earlier reports remain preserved; their scopes are not expanded. |
+| [Mathematical input manifest](lean_input_manifest.json) | All 7,037 current source, registry 和 Lake/toolchain inputs are bound to accepted retained execution scopes. [Exact registry context](registry_metadata_context_ebecf62.json) permits only the already audited Periodic scope-prose difference in the latest reports while preserving every original fingerprint. |
+| [Historical e891 artifact recovery record](active_ci_artifact_recovery.json) | Both historical canonical verifier phases passed; their original outer jobs failed later in order-sensitive axiom-list binders. A successful independent collector validated exact bytes, source contracts 和 complete phases using allowed sets with duplicate rejection. It did not rerun Lean. |
 | [Local full-run attempt](lean_verification.json) | Whole-source rules passed. The fresh local build was stopped when workspace storage filled; this report is explicitly incomplete and is not presented as a local full proof audit. |
-| [Completed integration checks](../verification_evidence.json) | Preserves the interrupted earlier attempt, the completed pre-update changed-only run, and completed post-`c63dd067` and post-`2de0a982` runs. Each completed integration gate passed all source rules with zero changed build/replay targets and zero endpoint audits; none is a fresh full proof audit. |
 | [Archived source rules](archived_source_rules.json) | All 34,867 archived Lean files plus 16 active dependencies pass source-policy, duplicate, root-availability and `P196` import checks. No archived compilation, kernel replay or endpoint audit is claimed. See the [archive guide](ARCHIVED_LEAN.md). |
 | [Expanded archive preflight](../archive_verification_evidence.json) | Independently prepared and source-checked all 34,867 archive modules plus all 6,387 active modules: 41,254 modules in 470 groups. Its pinned input/helper fingerprints remain historical evidence; compilation, kernel replay and endpoint audits were not run. Current preparation uses the smaller exact dependency closure through the [canonical runner](../ARCHIVE_VERIFICATION.md). |
-| [Archive CI tooling checks](archive_ci_tooling.json) | Package-selection and false-green regression tests, a measured pinned-Lake serialization probe, a fresh one-module replay with batch size 1, and the historical 62-endpoint/progress-cache candidate checks, with the current canonical runner review recorded separately. This is software validation, not an archived proof receipt. |
+| [Archive CI tooling checks](archive_ci_tooling.json) | Package-selection and false-green regression tests, a measured pinned-Lake serialization probe, and a fresh one-module replay with batch size 1. This is software validation, not an archived proof receipt. |
+| [Independent archive package continuation](archive_parallel_continuation.json) | The [accepted ten-package aggregate](collected/archive_continuation_51571092675/accepted-10-aggregate.json) covers 2,110 archived modules 和 20 final endpoints after the independent K7C004 receipt validation. The earlier nine-package observation remains preserved. The later serial 16 GiB K7C003 run passed all canonical gates with 665 fresh replays, covering 649 archive modules plus 16 active dependencies 和 two endpoints. [Exact collector validation](collected/archive_K7C003_serial_51557017437/validation.json) retains source/artifact identities. Original K8C010 和 earlier K7 failures, including the 16/32 GiB K7C003 attempts, remain failed historical outcomes. Complete matching receipts for all 31 packages remain necessary. |
 | [Verifier regression checks](verifier_regression.json) | Actual-Lean fixtures exercise valid proof, missing endpoint, forbidden axiom, compile failure and source-only mode. Source-identity rejection cases and lexical boundary tests are separate software checks, not research results. |
 | [Independent organization review](independent_review.json) | Checks mathematical report-body preservation, original/canonical duplicate identity, compatibility paths, preserved corrupt-source bytes, relocated history and displayed endpoint names. |
 | [Consolidation verification](consolidation-verification.json) | Full preprocessing comparison for the preserved C++ entry paths and their canonical sources. |
-| [Original-tree preservation](../PRESERVATION.md) and [reviewed changes](preservation_changes.json) | Accounts for every original Git blob, the 91 one-to-one computation-package moves, and each reviewed content repair. This is preservation evidence, not a mathematical theorem. |
-| [Checkpoint reconciliation](../CHECKPOINTS.md) | Separates saved research manifests, actual reproduction outcomes and unavailable historical inputs. |
-| [U32 bounded reproduction](../../calculation/new_structures/U32/reproduction_receipt.json) | Completed finite census, independent carry comparisons and cut-charge checks. The original damaged source and numerical CSV remain preserved; the 64 historical bigint controls remain unreproduced. |
+| [Checkpoint audit](checkpoint_audit.json) and [guide](../CHECKPOINTS.md) | Exact saved-manifest identities, historical source resolution, package status and reproducibility boundaries. A historical pending label is preserved rather than rewritten as a successful old execution. |
+| [Preservation changes](preservation_changes.json) and [guide](../PRESERVATION.md) | Original baseline identities, explicit path mappings, canonical aliases and reviewed source corrections. |
+| [Reference audit](reference_audit.json) and [guide](../REFERENCE_AUDIT.md) | Local destinations and recorded external-source checks, with access limitations kept explicit. |
+| [Archive receipt collection](archive_receipt_collection.json) | The original collection observed nine accepted 和 22 missing/unverified packages. The later validated K7C004 addition raises current acceptance to ten, leaving 21 outside complete acceptance. Historical unsuccessful aggregation remains preserved; the complete 31-package requirement is unchanged. |
 
-The archive runner's temporary registry explicitly maps all **62** final ancestry
-and prefix-exclusion theorems across its 31 roots. Its source-only report records
-that coverage; actual archived endpoint-axiom execution remains **not run**.
-The additional preparation regression checks the previously unprinted ancestry
-family rather than relying only on the archive's 31 old `#print axioms` lines.
-The current package workflow uses strict current-input cache and receipt identities.
-The earlier candidate bridge remains historical and is not installed after the
-verifier changed. The [archive guide](ARCHIVED_LEAN.md) explains the complete
-62-endpoint acceptance boundary and the required successful package aggregation.
+The [verification guide](../VERIFICATION.md#current-active-verification) gives
+the current acceptance decision, preserved baseline/extension cohorts, exact-input requirements 和 their limits. The [composition validator](../../tools/check_composed_evidence.py)
+checks those requirements against the current tree and retained source reports.
+It does not run Lean or synthesize a broader CI execution claim.
 
-The original historical full CI run is
-[51393808827](https://github.com/taco-jpg/p196-algorithm/actions/runs/51393808827),
-at commit `ea18ac1eb5d763ab991e3bfd3cfe5c13d308decc`. Its `lean/` Git tree is
-identical to the organization baseline `83dc1c40f76e8377d287d416f95efc83adcfbbb8`.
-The input manifest pins that historical byte identity. The later `f0226331`
-correction to `SprintAgent04.note` changes `lean/registry.json` while leaving its
-module, root and endpoint contract unchanged. The original manifest is retained,
-so its strict source-identity comparison reports this registry difference. The
-newer verification scope and actual outcomes belong in the [current verification
-record](../VERIFICATION.md); the historical receipt is not rewritten to imply a
-fresh build. Navigation Markdown remains outside the mathematical input set.
+The exact phase report, receipt and input manifest from each complete gate are
+preserved together in [active_ci_f022633.tar.gz](history/active_ci_f022633.tar.gz),
+[active_ci_a91e7be.tar.gz](history/active_ci_a91e7be.tar.gz) and
+[active_ci_5eb00f0.tar.gz](history/active_ci_5eb00f0.tar.gz),
+[active_ci_7da82f8.tar.gz](history/active_ci_7da82f8.tar.gz),
+[composed_active_8acd235.tar.gz](history/composed_active_8acd235.tar.gz) 和
+[composed_active_becb524.tar.gz](history/composed_active_becb524.tar.gz) 和
+[active_ci_55bc775.tar.gz](history/active_ci_55bc775.tar.gz) 和
+[composed_active_e89197c.tar.gz](history/composed_active_e89197c.tar.gz).
+The [original binder artifacts](history/scope_binder_original_artifacts.tar.gz) preserve the later failed receipt-binding jobs alongside their successful verifier phases.
+These verification-history archives contain no additional mathematical source.
+The earlier scheduled receipt and incomplete local attempts retain their actual
+outcomes. Navigation edits do not alter proof inputs; edits to registered scope text require matching verification because registry files are mathematical inputs.
 
-Inspect the historical identity locally (the documented metadata corrections and P8/V3 additions now differ):
+Check source identity locally:
 
 ```bash
 python3 tools/check_lean_evidence.py
 ```
 
-That command checks bytes against the recorded full CI input set; it does not run
+That command checks bytes against the recorded verification input manifest; it does not run
 Lean. Any new, missing or changed mathematical input invalidates the match and
 requires fresh verification. The normal full gate remains:
 
@@ -61,3 +63,7 @@ For an explicitly limited source-policy check, use `--rules-only`. Its output an
 JSON report state that compilation, kernel replay and endpoint audits were not run.
 Avoid interpreting a successful source-only check, a saved archive, or a matching
 filename as a proof verification result.
+
+The [parallel dc10 evidence map](https://github.com/taco-jpg/p196-algorithm/blob/dc10e2473f67a1036dd4ae8b387e51621dd0a0ff/docs/audit/README.md) preserves the original scheduled 6,387-module receipt, historical 6,558-input comparison and old metadata difference without overwriting that observation. The current receipt and manifest above are the maintained acceptance decision.
+
+The single catalog also exposes [exact statement-audit rows](../catalog/audits.json) and [endpoint owners](../catalog/endpoints.csv). Its 674 source reviews retain separate mathematical, computed and historical assertions; five of the nineteen navigation clusters are explicitly related W20 subgroups.

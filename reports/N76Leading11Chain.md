@@ -130,6 +130,8 @@ The independent source review checked375 pinned artifacts, including all323 unch
 
 This result proves a finite sequence of nine original edges beginning at phase7. It proves no predecessor before7, acceptance of original phase16, return to an earlier word, closed76/228 seam, arbitrary N228 solution, ordinary196 orbit membership, or decision of P196. The earlier leading10 和 leading12 obstructions remain unchanged with their original scopes.
 
+Current follow-through: [N76ForwardSeventeen](N76ForwardSeventeen.md) proves `leading11_ten_original_edges` for this same `elevenMiddle B`, extending it through original phase16. Its changed compatible11 family reaches phase17 only with the additional `[1,2]` suffix. These are registered companion extensions; the original nine-edge theorem 和 its range remain unchanged.
+
 ## Original repository gate
 
 `python3 tools/verify.py --changed 1438b43f568da4221852e3881662e294aa525f88` passed: 5 builds/5 fresh official kernel replays/11 audits;55.942841seconds wall,55.126291seconds CPU,487312KiB peak RSS,one CPU/8GiB. Source 和 registry bytes match the frozen reviewed candidate.

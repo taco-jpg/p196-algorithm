@@ -12,3 +12,9 @@ The checked time19 positive has center coefficient4. If the second inequality fa
 The earlier21-state proof used finite coverage to force both equalities. This new statement retains the consequent disjunction for every N, including21 and larger. It makes no claim that either equality is separately impossible, that a21-state model exists, or that P196 is resolved. No trajectory, arithmetic search, SAT query, or active worker input is changed.
 
 The single imported module is already verified on canonical main at679f0fd3b83168d6055bae55d3933a1ebafd38e7. Existing proof sources, verifier, scanner, toolchain and gates are unchanged.
+
+## Canonical endpoint map
+
+[The two-entry registry](../../../lean/registry.d/Actual196UniversalStateConstraint.json) maps both declarations to [UniversalConstraint.lean](../../../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/UniversalConstraint.lean). `transfer_acceptance_separates_prefixes` assumes original `Closed`, `Safe` 和 acceptance of the explicit transfer word `⟨[18, 7], some 4⟩`; it needs no seed-acceptance premise. `actual196_necessary_state_disjunction` instead assumes original `Closed`, `Safe` 和 acceptance of `⟨[7], some 18⟩`, deriving the transfer acceptance if the second state inequality fails.
+
+The [21-state packet](../Actual196TwentyOneStateLowerBound/README.md) supplies the imported exact transfer step 和 rejected final word. This extension does not impose `N ≤ 20`, strengthen the original invariant premises, or make either disjunct independently necessary. [The exact receipt](verification.json) 和 [publication summary](canonical_publication_summary.json) record source `15fc990405d4c6cd236e9e56cf5ef67dc127d6a5`, run `51569912654`: one changed module, one fresh official replay 和 two endpoint audits. Its scope is separate from whole-tree composition.

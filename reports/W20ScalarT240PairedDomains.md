@@ -30,6 +30,8 @@ The underlying scalar-tail, outer-head, penultimate and coherent third-column ph
 
 ## Verification and ownership
 
+The current [canonical receipt](research/W20ScalarT240PairedDomains/verification.json) passed for source `f129c1594f83a21ca1305f9746be2cfb8e7ef2db`. The source-only readiness procedure 和 earlier gates below are preserved as publication history; they do not leave the current paired-domain theorem pending.
+
 Root owns ThirdFinite.lean, copied byte-for-byte from382323d37ac148b6fd1135fb0ac3149df1a4d298. Route owns ThirdGraph.lean from8fbaa5e0787402bb2711929cb41b0a8421e54639. Root independently reviewed the complete consumer; its source-bound review is retained alongside this report. All source versions and failed compiler attempts remain in research history.
 
 ### Historical verification plan

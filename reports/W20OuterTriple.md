@@ -2,6 +2,10 @@
 
 Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source cbd16ead7f1aaa024d5c66e379b2c1b4933a7006. P196 remains unresolved.
 
+## Current physical follow-through
+
+[W20PrefixPhysical](W20PrefixPhysical.md) now supplies the actual-edge partial-prefix projection. [W20SavedPrefixCap](W20SavedPrefixCap.md) uses the same actual coefficients 和 suffix carries to exclude the specified phases47..53 prefixes, hence exactly eight saved traceFor representatives, at every width>=5. The weaker finite certificates remain valid; this does not exclude their head masks, other triple paths, smaller widths or all caps.
+
 ## Exact finite statements
 
 The original physical cap predicate is W20ScalarT240.capsB. The new traceB checker is explicitly weaker: it retains the first three coefficients at each actual time, both low/high normalization within that prefix, the prescribed original high exit, the consumed moving head and all240 successor links including239-to0. A moving edge uses a fourth coefficient and a deeper bit shared only within that edge. The full low exit, scalar boundary and temporal sharing of all deeper coefficients are omitted.

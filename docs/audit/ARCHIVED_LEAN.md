@@ -6,7 +6,7 @@ not look inside ZIP files. The historical archive is preserved byte for byte.
 
 | Source | Lean source files | Status and scope |
 | --- | ---: | --- |
-| Active `lean/P196/` | 6,458 | Full baseline: 6,387 modules. Thirteen unique changed-source extensions cover 71 additions; the earlier Tail revision retains its affected-closure receipt. The latest assembly/pairing run covers five additions and 43 endpoints with five accepted unchanged keys. See [current evidence](../VERIFICATION.md). The [original manifest](lean_input_manifest.json) remains historical. |
+| Active `lean/P196/` | 6,791 | Complete exact-source coverage combines the successful full755 base 和 exact original changed-source gates. Earlier accepted scopes, original e891 failures 和 recovery remain preserved. See the [active verification record](../VERIFICATION.md#current-active-verification). |
 | [`calculation/math_v7.zip`](../../calculation/math_v7.zip) | 34,867 | Historical width-7/8 prefix certificates, outside the active-project registry and build. Their archive README reports successful offline builds in October 2026. That historical claim is distinct from a fresh audit. |
 
 The archive contains 19 width-7 packages (5,711 modules) and 12 width-8 packages
@@ -25,6 +25,12 @@ that inexpensive source audit without extracting tens of thousands of files:
 ```bash
 python3 tools/verify_archive.py --audit-only --report-json /tmp/p196-archive-source-rules.json
 ```
+
+## Current package receipts 和 recovery
+
+Ten width-7 packages have artifact-validated successful receipts covering 2,110 unique archived modules 和 20 final endpoints. Independently validated K7C004 adds 329 archived modules 和 two endpoints in [the accepted partial aggregate](collected/archive_continuation_51571092675/accepted-10-aggregate.json); the earlier nine-package observation is retained. K7C003's later serial 16 GiB run passed all original canonical gates for 649 archive modules plus 16 dependencies, with 665 fresh replays 和 two endpoints. [The independent collector validation](collected/archive_K7C003_serial_51557017437/validation.json) preserves exact source/report/artifact identity 和 the restored 4,742 progress-file transport; the collector did not rerun Lean. The original K8C010 pilot 和 earlier K7 failures remain unchanged. K7C003's earlier 16 GiB 和 32 GiB attempts both failed before successful replay/endpoint audit; their outcomes are preserved separately.
+
+K7C013, K7C016 和 K7C018 are included after their completed independent artifact checks. The [current archive status](archive_parallel_continuation.json) 和 [consolidated artifact history](history/historical_archive_ci_f022_20261224.tar.gz) retain exact receipt validation 和 failed attempts. The [current continuation guide](../ARCHIVE_VERIFICATION.md#current-continuation-和-failed-build-recovery) preserves measured resource evidence 和 historical launch status. Complete archive acceptance still requires all 31 matching successful package receipts. These partial results do not upgrade the whole archive or the separate active candidate.
 
 ## Canonical verification workflow
 
@@ -88,3 +94,5 @@ Only a passing complete-coverage report upgrades this archive's current build
 status. Both historical source-only receipts retain their original scope and
 fingerprints. Separate old-tag files documented as needing 20–40 GB are outside
 `math_v7.zip` and outside this workflow; this gate makes no claim to compile them.
+
+The [later collection record](archive_receipt_collection.json) preserves the successful receipt-collection workflow and its unsuccessful complete aggregation: 22 packages still lack accepted coverage. The [canonical guide](../ARCHIVE_VERIFICATION.md#collected-package-receipts-and-serial-continuation) links the guarded serial controller, exact retry limits and reservation rules. Queued jobs and restored caches are not additional accepted proofs.

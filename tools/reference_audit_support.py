@@ -166,6 +166,41 @@ def load_dispositions() -> dict:
     return result
 
 
+def load_online_checks(root: Path) -> dict:
+    """Join existing dated receipts; this function performs no network access."""
+    result = {}
+    sources = (
+        (DATA / "external_link_checks.json", "checks", "checked_date"),
+        (Path("docs/GITHUB_REFERENCE_AUDIT.json"), "references", "audit_date"),
+        (DATA / "external_citations.json", "checks", "checked_on"),
+    )
+    for relative, collection, fallback_date in sources:
+        path = root / relative
+        if not path.exists():
+            continue
+        document = json.loads(path.read_text())
+        records = document.get(collection, [])
+        # The expanded historical audit used a URL-keyed map; the canonical
+        # dated list and the earlier ten-record receipt both use a list.
+        if isinstance(records, dict):
+            records = [dict(row, url=row.get("url", url)) for url, row in records.items()]
+        for recorded in records:
+            row = dict(recorded)
+            url = row["url"]
+            status = row.get("status", row.get("error", "recorded"))
+            if url.lower().endswith(".pdf") and status == 200 and "pdf" not in row.get("content_type", "").lower():
+                status = "redirect-is-not-cited-pdf"
+            row.update(
+                status=status,
+                checked_date=row.get("checked_date") or row.get("supplemental_audit_date") or row.get("checked_on") or document.get(fallback_date),
+                evidence_path=str(relative),
+            )
+            if url in result:
+                row["earlier_check"] = result[url]
+            result[url] = row
+    return result
+
+
 def audit(root: Path, destination_parser, heading_parser, prose_parser, html_parser, bare_url_parser, progress=False) -> dict:
     global ROOT, _destination_parser, _heading_parser, _prose_parser, _html_parser, _bare_url_parser
     ROOT = root.resolve()
@@ -202,27 +237,7 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     skipped_prose_files = [{"path": name, "reason": reason} for name, (_, reason) in decoded.items() if reason is not None]
     docs = list(document_texts)
     dispositions = load_dispositions()
-    online_path = ROOT / DATA / "external_link_checks.json"
-    online = json.loads(online_path.read_text()) if online_path.exists() else {}
-    online_checks = {row["url"]: dict(row, checked_date=online.get("checked_date")) for row in online.get("checks", [])}
-    # Retain the earlier retrieval history, then prefer the later direct HTTP
-    # evidence. A 200 HTML redirect is not the cited PDF and is labelled as such.
-    direct_path = ROOT / DATA / "external_citations.json"
-    if direct_path.exists():
-        direct = json.loads(direct_path.read_text())
-        for recorded in direct.get("checks", []):
-            row = dict(recorded)
-            status = row.get("status", row.get("error", "recorded"))
-            if row["url"].lower().endswith(".pdf") and status == 200 and "pdf" not in row.get("content_type", "").lower():
-                status = "redirect-is-not-cited-pdf"
-            row.update(status=status, checked_date=direct.get("checked_on"), evidence_path=str(DATA / "external_citations.json"))
-            if row["url"] in online_checks:
-                row["earlier_check"] = online_checks[row["url"]]
-            online_checks[row["url"]] = row
-    github_path = ROOT / "docs/GITHUB_REFERENCE_AUDIT.json"
-    if github_path.exists():
-        github = json.loads(github_path.read_text())
-        online_checks.update({row["url"]: dict(row, checked_date=row.get("supplemental_audit_date", github.get("audit_date"))) for row in github.get("references", [])})
+    online_checks = load_online_checks(ROOT)
     archive_members = defaultdict(list)
     archive_documents = []
     archive_contents = {}

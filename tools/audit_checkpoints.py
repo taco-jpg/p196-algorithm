@@ -27,6 +27,335 @@ GENERATED_MANIFEST = "calculation/decimal_frontier/lattice_kinks/agent3_threecel
 COMPACT21_RECOVERY_SOURCE = "ac6c154bdc8d5c9a4dafc08ffba9e34579f28476"
 
 
+def _digest(value, width):
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{" + str(width) + "}", value) is not None
+
+
+def _safe_relative(value):
+    return (isinstance(value, str) and bool(value) and "\\" not in value and "\0" not in value
+            and not Path(value).is_absolute() and ".." not in Path(value).parts
+            and Path(value).as_posix() == value and value != ".")
+
+
+def _nonnegative_integer(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def inspect_historical_lean_manifest(name, value):
+    """Check a historical schema and receipt without asserting today's identity."""
+    if not (name.startswith("docs/audit/history/") and name.endswith("_lean_input_manifest.json")):
+        return None
+    errors = []
+    value = value if isinstance(value, dict) else {}
+    identities = value.get("input_git_blob_sha1")
+    valid_map = (isinstance(identities, dict) and bool(identities)
+                 and all(_safe_relative(path) and path.startswith("lean/")
+                         and ".lake" not in Path(path).parts
+                         and (path.endswith((".lean", ".json", ".toml"))
+                              or Path(path).name == "lean-toolchain")
+                         and _digest(digest, 40) for path, digest in identities.items()))
+    if not valid_map:
+        errors.append("Invalid historical mathematical input map")
+    elif (not _nonnegative_integer(value.get("input_count")) or value.get("input_count") != len(identities)
+          or value.get("inputs_fingerprint_sha256") != hashlib.sha256(
+              json.dumps(identities, sort_keys=True, separators=(",", ":")).encode()).hexdigest()):
+        errors.append("Historical mathematical input count or fingerprint differs")
+    receipt_name = name.removesuffix("_lean_input_manifest.json") + "_lean_ci_verification.json"
+    try:
+        receipt = json.loads((ROOT / receipt_name).read_text())
+    except (OSError, ValueError):
+        receipt = {}
+    receipt = receipt if isinstance(receipt, dict) else {}
+    if not (receipt.get("schema") == value.get("schema") == 1
+            and _digest(value.get("verified_ci_commit"), 40)
+            and _digest(value.get("baseline_commit"), 40)
+            and _digest(value.get("baseline_lean_git_tree"), 40)
+            and value.get("verified_ci_commit") == receipt.get("audited_commit")
+            and value.get("baseline_commit") == receipt.get("organization_baseline_commit")
+            and value.get("verified_ci_run") == receipt.get("ci", {}).get("run_id")
+            and value.get("baseline_lean_git_tree") == receipt.get("identity", {}).get("lean_tree_at_organization_baseline")):
+        errors.append("Historical receipt/source binding is absent or inconsistent")
+    if valid_map and receipt.get("counts", {}).get("active_lean_modules") != sum(
+            p.startswith("lean/P196/") and p.endswith(".lean") for p in identities):
+        errors.append("Historical receipt module count differs from the retained map")
+    return {"path": name, "schema": "retained historical Lean input identities",
+            "status": "needs-schema-review" if errors else "parsed-historical",
+            "input_count": len(identities) if isinstance(identities, dict) else 0,
+            "historical_receipt": receipt_name, "errors": errors,
+            "note": "Checks the retained map fingerprint and original receipt correspondence. "
+                    "It does not compare historical inputs with today's source or assert current compilation."}
+
+
+def inspect_transport_manifest(name, value, inventory, check):
+    """Check transport entries as exact files, including old mutable status."""
+    if not (isinstance(value, dict) and isinstance(value.get("entries"), list)):
+        return None
+    declared = value["entries"]
+    valid = (bool(declared) and value.get("schema") == 1
+             and all(isinstance(row, dict) and _safe_relative(row.get("path"))
+                     and _digest(row.get("sha256"), 64)
+                     and _digest(row.get("git_blob_sha1"), 40)
+                     and _nonnegative_integer(row.get("bytes")) for row in declared)
+             and len({row["path"] for row in declared}) == len(declared))
+    if not valid:
+        return {"path": name, "schema": "transport file identities",
+                "status": "needs-schema-review", "errors": ["Malformed or duplicate transport entries"]}
+    for row in declared:
+        target = row["path"]
+        retained = None
+        guard = value.get("status_update_guard", {})
+        # Only this explicit historical status-update contract can resolve
+        # its mutable status target through an exact retained history copy.
+        if (value.get("mode") == "additive-evidence-and-guarded-status-update"
+                and isinstance(guard, dict)
+                and guard.get("path") == target == "docs/audit/archive_parallel_continuation.json"):
+            current = ROOT / target
+            raw = current.read_bytes() if current.is_file() else b""
+            if len(raw) != row["bytes"] or hashlib.sha256(raw).hexdigest() != row["sha256"]:
+                for candidate in inventory:
+                    if not (candidate.startswith("docs/audit/history/archive_parallel_continuation_")
+                            and candidate.endswith(".json")):
+                        continue
+                    saved = (ROOT / candidate).read_bytes()
+                    blob = hashlib.sha1(b"blob " + str(len(saved)).encode() + b"\0" + saved).hexdigest()
+                    if (len(saved) == row["bytes"] and hashlib.sha256(saved).hexdigest() == row["sha256"]
+                            and blob == row["git_blob_sha1"]):
+                        retained = candidate
+                        break
+        check(name, retained or target, row["sha256"], row["bytes"],
+              historical=target if retained else None, role="transported-file",
+              expected_git_blob=row["git_blob_sha1"])
+    return {"path": name, "schema": "transport byte lengths, SHA-256 and Git blob identities",
+            "status": "inspected", "note": "Transport integrity only; no compiler acceptance implied."}
+
+
+def inspect_progress_manifest(name, value):
+    """Validate retained progress metadata without treating it as proof acceptance."""
+    if not (isinstance(value, dict) and value.get("role") ==
+            "partial-build-progress; not a theorem or verification receipt"):
+        return None
+    errors = []
+    binding, entries, payload, provenance = (value.get(key) for key in
+                                             ("binding", "cache_files", "payload", "provenance"))
+    if not (value.get("schema") == 1 and isinstance(binding, dict)
+            and all(_digest(binding.get(key), 64) for key in
+                    ("archive_sha256", "canonical_runner_sha256", "input_fingerprint",
+                     "preparation_sha256", "staged_registry_sha256"))
+            and binding.get("source_contract_commit") == "f0226331937874c910faa84d6bf48c4f426e94a3"
+            and isinstance(binding.get("toolchain"), str)
+            and isinstance(binding.get("selected_packages"), list)
+            and len(binding["selected_packages"]) == 1
+            and re.fullmatch(r"K[78]C[0-9]{3}", str(binding["selected_packages"][0]))
+            and isinstance(entries, list) and bool(entries)
+            and all(isinstance(row, dict) and _safe_relative(row.get("path"))
+                    and _digest(row.get("sha256"), 64) and _nonnegative_integer(row.get("bytes"))
+                    and _nonnegative_integer(row.get("mtime_ns"))
+                    and _nonnegative_integer(row.get("mode")) and row["mode"] <= 0o777
+                    for row in entries)
+            and len({row["path"] for row in entries}) == len(entries)
+            and _nonnegative_integer(value.get("uncompressed_bytes"))
+            and value.get("uncompressed_bytes") == sum(row["bytes"] for row in entries)
+            and isinstance(payload, dict) and payload.get("path") == "lake-progress.tar.gz"
+            and _digest(payload.get("sha256"), 64) and _nonnegative_integer(payload.get("bytes"))
+            and isinstance(provenance, dict)
+            and provenance.get("source_kind") == "current-canonical-attempt"
+            and provenance.get("progress_bundle_claims_acceptance") is False):
+        return {"path": name, "schema": "source-bound partial build progress",
+                "status": "needs-schema-review", "errors": ["Malformed progress metadata"],
+                "verification_claimed": False}
+    folder = (ROOT / name).parent
+
+    def read_object(path):
+        try:
+            obj = json.loads(path.read_text())
+            return obj if isinstance(obj, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    prep_path = folder / "archive-preparation.json"
+    prep = read_object(prep_path)
+    prep_raw = prep_path.read_bytes() if prep_path.is_file() else b""
+    if not (hashlib.sha256(prep_raw).hexdigest() == binding["preparation_sha256"]
+            and prep.get("archive_sha256") == binding["archive_sha256"]
+            and prep.get("archive_runner_sha256") == binding["canonical_runner_sha256"]
+            and prep.get("input_fingerprint") == binding["input_fingerprint"]
+            and prep.get("selected_packages") == binding["selected_packages"]
+            and prep.get("toolchain") == binding["toolchain"]
+            and prep.get("staged_configuration_sha256", {}).get("lean/registry.json") == binding["staged_registry_sha256"]):
+        errors.append("Progress preparation binding differs")
+    origin, capture, attempt = (provenance.get(key, {}) for key in ("origin", "capture", "canonical_attempt"))
+    if not (isinstance(origin, dict) and isinstance(capture, dict) and isinstance(attempt, dict)
+            and _nonnegative_integer(capture.get("run_id")) and capture["run_id"] > 0
+            and _nonnegative_integer(capture.get("run_attempt")) and capture["run_attempt"] > 0
+            and _digest(capture.get("head_sha"), 40)
+            and capture.get("repository") == "taco-jpg/p196-algorithm"
+            and isinstance(capture.get("ref"), str)
+            and origin.get("run_id") == capture["run_id"]
+            and origin.get("head_sha") == capture["head_sha"]
+            and origin.get("cache_ref") == capture["ref"]
+            and origin.get("cache_key") ==
+                f"archive-v1-{binding['selected_packages'][0]}-{binding['input_fingerprint']}-"
+                f"{capture['run_id']}-{capture['run_attempt']}-diagnostic"):
+        errors.append("Progress origin/capture binding differs")
+    receipt_path = folder / "origin-attempt-receipt.json"
+    if not receipt_path.exists():
+        receipt_path = folder / "receipt.json"
+    receipt = read_object(receipt_path)
+    receipt_raw = receipt_path.read_bytes() if receipt_path.is_file() else b""
+    if not (isinstance(attempt, dict)
+            and hashlib.sha256(receipt_raw).hexdigest() == attempt.get("receipt_sha256")
+            and receipt.get("input_fingerprint") == binding["input_fingerprint"]
+            and receipt.get("selected_packages") == binding["selected_packages"]
+            and receipt.get("archive_sha256") == binding["archive_sha256"]
+            and receipt.get("status") == attempt.get("status")
+            and receipt.get("return_code") == attempt.get("return_code")
+            and receipt.get("verification_report_sha256") == attempt.get("verification_report_sha256")):
+        errors.append("Original attempt receipt binding differs")
+    preservation_path = folder / "progress-preservation.json"
+    if preservation_path.is_file():
+        preservation = read_object(preservation_path)
+        transport = preservation.get("transport_result", {})
+        if preservation.get("verification_claimed") is not False:
+            errors.append("Progress preservation claims verification")
+    else:
+        preservation_path = folder.parent / "transport-validation.json"
+        transport = read_object(preservation_path)
+    manifest_digest = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+    if preservation_path.name == "progress-preservation.json" and preservation.get("manifest_sha256", manifest_digest) != manifest_digest:
+        errors.append("Progress preservation manifest digest differs")
+    if not (isinstance(transport, dict) and transport.get("binding") == binding
+            and transport.get("manifest_sha256") == manifest_digest
+            and transport.get("cache_files") == len(entries)
+            and transport.get("uncompressed_bytes") == value["uncompressed_bytes"]
+            and transport.get("compiler_invoked") is False
+            and transport.get("verification_claimed") is False
+            and transport.get("status") in {"partial-progress-preserved", "partial-progress-restored"}
+            and ("payload_sha256" not in transport or transport["payload_sha256"] == payload["sha256"])):
+        errors.append("Progress transport summary differs")
+    external_reference = None
+    for parent in folder.parents:
+        if not parent.is_relative_to(ROOT):
+            break
+        retained = read_object(parent / "validation.json")
+        transport_record = retained.get("transports", {}).get("progress", {})
+        progress_record = retained.get("progress_transport", {})
+        if (isinstance(transport_record, dict) and isinstance(progress_record, dict)
+                and transport_record.get("source_run") == capture.get("run_id")
+                and transport_record.get("source_head") == capture.get("head_sha")
+                and progress_record.get("manifest_sha256") == manifest_digest
+                and progress_record.get("binding") == binding
+                and _nonnegative_integer(transport_record.get("id")) and transport_record["id"] > 0
+                and _digest(transport_record.get("sha256"), 64)):
+            external_reference = {"record": (parent / "validation.json").relative_to(ROOT).as_posix(),
+                                  "artifact_id": transport_record["id"], "artifact_sha256": transport_record["sha256"]}
+            break
+    if external_reference is None:
+        status_path = ROOT / "docs/audit/archive_parallel_continuation.json"
+        status = read_object(status_path)
+        accepted = status.get("continuation_attempts", {}).get(str(capture.get("run_id")), {}).get("accepted_packages", {}).get(binding["selected_packages"][0], {})
+        if (isinstance(accepted, dict) and accepted.get("input_fingerprint") == binding["input_fingerprint"]
+                and accepted.get("progress_manifest_sha256") == manifest_digest
+                and _nonnegative_integer(accepted.get("progress_artifact_id")) and accepted["progress_artifact_id"] > 0
+                and _digest(accepted.get("progress_artifact_sha256"), 64)):
+            external_reference = {"record": status_path.relative_to(ROOT).as_posix(),
+                                  "artifact_id": accepted["progress_artifact_id"],
+                                  "artifact_sha256": accepted["progress_artifact_sha256"]}
+    if external_reference is not None:
+        external_reference["url"] = "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/" + str(external_reference["artifact_id"])
+    payload_path = folder / payload["path"]
+    payload_checked = payload_path.is_file()
+    if not payload_checked and external_reference is None:
+        errors.append("External progress payload has no matching retained artifact reference")
+    if payload_checked:
+        raw = payload_path.read_bytes()
+        if len(raw) != payload["bytes"] or hashlib.sha256(raw).hexdigest() != payload["sha256"]:
+            errors.append("Retained progress payload bytes differ")
+    return {"path": name, "schema": "source-bound partial build progress",
+            "status": "needs-schema-review" if errors else "inspected-progress-metadata",
+            "errors": errors, "cache_file_count": len(entries),
+            "preparation": prep_path.relative_to(ROOT).as_posix(),
+            "origin_receipt": receipt_path.relative_to(ROOT).as_posix(),
+            "transport_summary": preservation_path.relative_to(ROOT).as_posix(),
+            "payload_sha256": payload["sha256"], "payload_bytes_checked": payload_checked,
+            "external_payload_reference": external_reference,
+            "payload_scope": "retained payload bytes" if payload_checked else
+                "external progress payload; only retained metadata checked here",
+            "cache_file_payloads_rehashed": False, "verification_claimed": False,
+            "note": "Progress cannot establish theorem acceptance; the unchanged archive verifier owns that gate."}
+
+
+def inspect_positive_sample_manifest(name, value, check):
+    if not (isinstance(value, dict) and value.get("schema") ==
+            "p196-canonical-positive-sample-provenance-publication-v1"):
+        return None
+    group = "Actual196PositiveSampleProvenance"
+    entries, dependencies = value.get("modules"), value.get("canonical_dependencies")
+    errors = []
+
+    def source_row(row):
+        return (isinstance(row, dict) and isinstance(row.get("module"), str)
+                and re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+", row["module"])
+                and row.get("path") == "lean/" + row["module"].replace(".", "/") + ".lean"
+                and _digest(row.get("source_sha256"), 64)
+                and _digest(row.get("git_blob"), 40)
+                and _nonnegative_integer(row.get("bytes")))
+
+    valid = (value.get("project") == group
+             and isinstance(entries, list) and bool(entries)
+             and value.get("source_count") == len(entries)
+             and all(source_row(row)
+                     and isinstance(row.get("printed_endpoints"), list) and row["printed_endpoints"]
+                     and all(isinstance(e, str) and e for e in row["printed_endpoints"])
+                     and isinstance(row.get("imports"), list)
+                     and all(isinstance(m, str) and m.startswith("P196.") for m in row["imports"])
+                     for row in entries)
+             and len({row["module"] for row in entries}) == len(entries)
+             and isinstance(dependencies, list)
+             and value.get("canonical_dependency_count") == len(dependencies)
+             and all(source_row(row) and _digest(row.get("verified_at_commit"), 40)
+                     for row in dependencies)
+             and len({row["module"] for row in dependencies}) == len(dependencies)
+             and value.get("registry_path") == "lean/registry.d/" + group + ".json"
+             and _digest(value.get("registry_sha256"), 64)
+             and _digest(value.get("registry_git_blob"), 40))
+    if valid:
+        declared = [e for row in entries for e in row["printed_endpoints"]]
+        names = {row["module"] for row in entries}
+        dependency_names = {row["module"] for row in dependencies}
+        valid = (not names & dependency_names
+                 and value.get("audited_endpoint_count") == len(declared) == len(set(declared))
+                 and {m for row in entries for m in row["imports"]} - names == dependency_names)
+    else:
+        declared = []
+    gate_path = (ROOT / name).parent / "verification.json"
+    try:
+        gate = json.loads(gate_path.read_text())
+        registry = json.loads((ROOT / value.get("registry_path", "")).read_text()).get(group, {})
+    except (OSError, ValueError, AttributeError):
+        gate, registry = {}, {}
+    if not (valid and isinstance(gate, dict) and gate.get("status") == "passed"
+            and _digest(gate.get("source_commit"), 40)
+            and isinstance(registry, dict)
+            and set(registry.get("modules", [])) == names
+            and set(registry.get("endpoints", [])) == set(declared)
+            and registry.get("endpoint_modules") ==
+                {e: row["module"] for row in entries for e in row["printed_endpoints"]}
+            and set(gate.get("endpoint_audits", {}).get(group, {}).get("observed_axioms", {})) == set(declared)
+            and all(gate.get("source_modules_sha256", {}).get(row["module"]) == row["source_sha256"]
+                    for row in entries + dependencies)):
+        errors.append("Positive sample source, dependency, registry or endpoint correspondence differs")
+    if not errors:
+        for row in entries + dependencies:
+            check(name, row["path"], row["source_sha256"], row["bytes"],
+                  expected_git_blob=row["git_blob"], snapshot=gate["source_commit"],
+                  role="positive-provenance-source" if row in entries else "canonical-dependency-comparison")
+        check(name, value["registry_path"], value["registry_sha256"],
+              expected_git_blob=value["registry_git_blob"], role="positive-provenance-registry")
+        check(name, "verification.json", role="canonical-gate-record")
+    return {"path": name, "schema": "positive sample canonical source, dependency and endpoint correspondence",
+            "status": "needs-schema-review" if errors else "inspected", "errors": errors}
+
+
 def run(verify_generated=False):
     raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
     deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
@@ -66,7 +395,7 @@ def run(verify_generated=False):
               expected_git_blob=None):
         source = ROOT / manifest
         candidate = source.parent / target
-        if target.startswith(("calculation/", "lean/", "reports/", "results/", "docs/", "tools/", "reproduction/")):
+        if role == "transported-file" or target.startswith(("calculation/", "lean/", "reports/", "results/", "docs/", "tools/", "reproduction/")):
             candidate = ROOT / target
         row = {"manifest": manifest, "declared_path": historical or target, "role": role}
         if not candidate.is_file():
@@ -115,6 +444,13 @@ def run(verify_generated=False):
 
     for name in paths:
         value = json.loads((ROOT / name).read_text())
+        extra = (inspect_historical_lean_manifest(name, value)
+                 or inspect_progress_manifest(name, value)
+                 or inspect_positive_sample_manifest(name, value, check)
+                 or inspect_transport_manifest(name, value, inventory, check))
+        if extra is not None:
+            manifests.append(extra)
+            continue
         if name == "lean/lake-manifest.json":
             manifests.append({"path": name, "schema": "Lake dependency configuration", "status": "parsed", "note": "No research-file hashes; Lean build audit owns dependency validation."})
             continue

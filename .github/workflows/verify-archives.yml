@@ -8,6 +8,7 @@ on:
       - .github/actions/verify-archive/action.yml
       - calculation/math_v7.zip
       - tools/verify_archive.py
+      - tools/archive_input_gate.py
       - tools/prepare_archive_audit.py
       - tools/verify.py
       - tools/lean_source.py
@@ -16,7 +17,6 @@ on:
       - lean/lake-manifest.json
       - lean/lean-toolchain
       - lean/registry.json
-      - lean/registry.d/**
       # Dependency closure is derived from the current source, not a stale
       # hand-maintained list of today's 16 dependency modules.
       - lean/P196/**
@@ -37,10 +37,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
-      packages: ${{ steps.plan.outputs.packages }}
+      packages: ${{ steps.plan.outputs.packages || '[]' }}
+      should-verify: ${{ steps.inputs.outputs.should-verify }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Compare the complete consumed archive inputs
+        id: inputs
+        shell: bash
+        env:
+          ARCHIVE_EVENT: ${{ github.event_name }}
+          ARCHIVE_BEFORE: ${{ github.event.before }}
+        run: |
+          python3 tools/archive_input_gate.py --event "$ARCHIVE_EVENT" --before "$ARCHIVE_BEFORE" \
+            --fetch-missing --report "$RUNNER_TEMP/archive-input-gate.json"
+      - name: Preserve the input comparison without a proof claim
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-input-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/archive-input-gate.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Generate immutable package plan
+        if: steps.inputs.outputs.should-verify == 'true'
         id: plan
         shell: bash
         run: |
@@ -62,6 +83,7 @@ jobs:
               print("packages=" + json.dumps(matrix_packages, separators=(",", ":")), file=output)
           PY
       - uses: actions/upload-artifact@v4
+        if: steps.inputs.outputs.should-verify == 'true'
         with:
           name: archive-plan
           path: ${{ runner.temp }}/archive-plan.json
@@ -72,6 +94,7 @@ jobs:
   pilot:
     name: Pilot high-memory package K8C010
     needs: plan
+    if: needs.plan.outputs.should-verify == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -85,6 +108,7 @@ jobs:
   packages:
     name: Verify ${{ matrix.package }}
     needs: plan
+    if: needs.plan.outputs.should-verify == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
@@ -103,7 +127,7 @@ jobs:
 
   aggregate:
     name: Require complete archive verification
-    if: always()
+    if: always() && needs.plan.outputs.should-verify == 'true'
     needs: [plan, pilot, packages]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -117,7 +141,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           # Includes the pilot plus the other thirty package receipts.
-          pattern: archive-*-*
+          pattern: archive-*-K*
           path: ${{ runner.temp }}/archive-receipts
           merge-multiple: false
       - name: Check full build, kernel, axiom and source coverage
