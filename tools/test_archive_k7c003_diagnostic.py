@@ -197,7 +197,7 @@ class CacheProvenanceTests(unittest.TestCase):
         self.assertIn("cache-available=true", (self.root / "outputs").read_text())
         self.assertEqual(observation["exact_matches"][0]["version"], "a" * 64)
         self.assertEqual(diagnostic.select_cache_mode(observation, "true", diagnostic.CACHE_KEY, False),
-                         "restored-original-cache")
+                         "restored-matching-input-cache")
         for hit, key in [("", ""), ("false", diagnostic.CACHE_KEY), ("true", "different-key")]:
             with self.subTest(hit=hit, key=key), self.assertRaises(ValueError):
                 diagnostic.select_cache_mode(observation, hit, key, True)
@@ -225,6 +225,26 @@ class CacheProvenanceTests(unittest.TestCase):
             changed = dict(observation, **{field: value})
             with self.subTest(field=field), self.assertRaises(ValueError):
                 diagnostic.select_cache_mode(changed, "", "", True)
+
+    def test_selected_partial_cache_has_exact_source_provenance(self):
+        observation = self.observe(self.present())
+        self.assertEqual(diagnostic.CACHE_KEY, "archive-v1-K7C003-" +
+                         diagnostic.FINGERPRINT + "-51540242775-1-diagnostic")
+        self.assertEqual(observation["cache_source"], diagnostic.CACHE_SOURCE)
+        self.assertEqual(observation["cache_source"]["input_fingerprint"], diagnostic.FINGERPRINT)
+        self.assertEqual(observation["cache_source"]["contract_commit"], diagnostic.CONTRACT_COMMIT)
+        self.assertEqual(observation["cache_source"]["run_id"], 51540242775)
+        self.assertEqual(observation["cache_source"]["artifact_id"], 17750503601)
+        self.assertEqual(diagnostic.MEMORY_GIB, 32)
+        self.assertEqual(diagnostic.BASELINE_MEMORY_GIB, 16)
+        self.assertEqual(diagnostic.select_cache_mode(
+            observation, "true", diagnostic.CACHE_KEY, False), "restored-matching-input-cache")
+
+    def test_changed_cache_source_provenance_is_rejected(self):
+        observation = self.observe(self.present())
+        changed = dict(observation, cache_source=dict(diagnostic.CACHE_SOURCE, run_id=1))
+        with self.assertRaises(ValueError):
+            diagnostic.select_cache_mode(changed, "true", diagnostic.CACHE_KEY, False)
 
     def test_prefix_match_is_not_exact_cache_identity(self):
         entry = dict(self.present()[0], key=diagnostic.CACHE_KEY + "-other")

@@ -25,7 +25,19 @@ PACKAGE = "K7C003"
 CONTRACT_COMMIT = "f0226331937874c910faa84d6bf48c4f426e94a3"
 FINGERPRINT = "5985c356565e26ad6e3b02c70bfeaed1e27127d3932de1d9ffe48e0678d99e32"
 ARCHIVE_SHA256 = "2518bcfca41540e9280a62b4f01328d1831fb13582f13c2e8569d2cd658aaa50"
-CACHE_KEY = "archive-v1-K7C003-" + FINGERPRINT + "-51531667591-1"
+ORIGINAL_CACHE_KEY = "archive-v1-K7C003-" + FINGERPRINT + "-51531667591-1"
+CACHE_KEY = "archive-v1-K7C003-" + FINGERPRINT + "-51540242775-1-diagnostic"
+MEMORY_GIB = 32
+BASELINE_MEMORY_GIB = 16
+CACHE_SOURCE = {
+    "repository": "taco-jpg/p196-algorithm",
+    "ref": "refs/heads/maintenance/archive-parallel-20261223",
+    "contract_commit": CONTRACT_COMMIT, "input_fingerprint": FINGERPRINT,
+    "run_id": 51540242775, "job_id": 159287157039, "artifact_id": 17750503601,
+    "receipt_sha256": "cdc8fb29cbc01939c3c1e595882fec2e0226384a3ede4aa9c060b8a7af6f966f",
+    "verification_report_sha256": "57f45768d303fa336b03afe5ecde48130bbbc718ed50bcb387cb8143c281d8d1",
+    "status": "failed build; exact original inputs; saved partial build progress",
+}
 RUNNER_SHA256 = "194a375611e84d2c74c396a2475b3efab50c917fb889288e530cb9501e7faaa3"
 TOOL_SHA256 = {
     "verify.py": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
@@ -251,7 +263,7 @@ def cache_diagnostics(work, diagnostics):
         found.append(entry)
     write_json(diagnostics / "original-cache-inspection.json", {
         "schema": 1, "cache_key": CACHE_KEY, "input_fingerprint": FINGERPRINT,
-        "files": found, "note": "Cache evidence only; no compiler success inferred."})
+        "cache_source": CACHE_SOURCE, "files": found, "note": "Cache evidence only; no compiler success inferred."})
 
 
 def observe_cache(diagnostics):
@@ -268,7 +280,8 @@ def observe_cache(diagnostics):
                    "repository": REPOSITORY, "ref": CACHE_REF, "key": CACHE_KEY,
                    "github_run_id": os.environ.get("GITHUB_RUN_ID"),
                    "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
-                   "input_fingerprint": FINGERPRINT, "query_exit_code": result.returncode}
+                   "input_fingerprint": FINGERPRINT, "query_exit_code": result.returncode,
+                   "cache_source": CACHE_SOURCE}
     path = diagnostics / "cache-availability.json"
     write_json(path, observation)
     if result.returncode != 0:
@@ -301,7 +314,7 @@ def observe_cache(diagnostics):
 
 def select_cache_mode(observation, cache_hit, matched_key, allow_cold):
     expected = {"status": "queried", "query_exit_code": 0, "repository": REPOSITORY, "ref": CACHE_REF,
-                "key": CACHE_KEY, "input_fingerprint": FINGERPRINT,
+                "key": CACHE_KEY, "input_fingerprint": FINGERPRINT, "cache_source": CACHE_SOURCE,
                 "github_run_id": os.environ.get("GITHUB_RUN_ID"),
                 "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}
     if not expected["github_run_id"] or any(observation.get(k) != v for k, v in expected.items()):
@@ -311,8 +324,8 @@ def select_cache_mode(observation, cache_hit, matched_key, allow_cold):
         raise ValueError("cache observation lacks exact match evidence")
     if matching:
         if cache_hit != "true" or matched_key != CACHE_KEY:
-            raise ValueError("listed original cache was not restored exactly; cold fallback is not permitted")
-        return "restored-original-cache"
+            raise ValueError("listed selected cache was not restored exactly; cold fallback is not permitted")
+        return "restored-matching-input-cache"
     if not allow_cold or cache_hit == "true" or matched_key:
         raise ValueError("cold diagnostic requires confirmed cache absence and explicit authorization")
     return "cold-after-confirmed-cache-absence"
@@ -353,7 +366,11 @@ def main():
         write_json(work / "runner-resources.json", resources)
         write_json(diagnostics / "recovery-contract.json", {
             "schema": 1, "package": PACKAGE, "contract_commit": CONTRACT_COMMIT,
-            "input_fingerprint": FINGERPRINT, "original_cache_key": CACHE_KEY,
+            "input_fingerprint": FINGERPRINT, "original_cache_key": ORIGINAL_CACHE_KEY,
+            "selected_cache_key": CACHE_KEY, "selected_cache_source": CACHE_SOURCE,
+            "requested_address_space_limit_gib_per_process": MEMORY_GIB,
+            "baseline_address_space_limit_gib_per_process": BASELINE_MEMORY_GIB,
+            "resource_choice_is_outside_proof_input_fingerprint": True,
             "original_run_id": 51531667591, "original_job_id": 159259478440,
             "original_artifact_id": 17745739627, "controller_sha256": digest(__file__),
             "instrumentation_only": True, "prepared_at_utc": utc(),
@@ -373,7 +390,7 @@ def main():
     observation_path = diagnostics / "cache-availability.json"
     observation = json.loads(observation_path.read_text())
     cache_mode = select_cache_mode(observation, args.cache_hit, args.cache_matched_key, args.allow_cold_start)
-    if cache_mode == "restored-original-cache":
+    if cache_mode == "restored-matching-input-cache":
         if not (work / "lean/.lake").is_dir():
             parser.error("restored Lake directory is missing")
         cache_diagnostics(work, diagnostics)
@@ -383,12 +400,16 @@ def main():
     original.update(LEAN_NUM_THREADS="1", KERNEL_REPLAY_JOBS="1",
                     KERNEL_REPLAY_BATCH_SIZE="1", KERNEL_REPLAY_BUDGET_MIN="270")
     env = observer_environment(diagnostics, original)
-    command = [*runner, "--resume", "--memory-gib", "16", "--threads", "1",
+    command = [*runner, "--resume", "--memory-gib", str(MEMORY_GIB), "--threads", "1",
                "--timeout-seconds", "19200", "--report-json", str(work / "verification.json"),
                "--receipt-json", str(work / "receipt.json")]
     outcome = {"schema": 1, "status": "running", "started_at_utc": utc(),
                "input_fingerprint": FINGERPRINT, "cache_key": CACHE_KEY,
-               "cache_mode": cache_mode, "cache_observation_sha256": digest(observation_path),
+               "cache_mode": cache_mode, "cache_source": CACHE_SOURCE,
+               "requested_address_space_limit_gib_per_process": MEMORY_GIB,
+               "baseline_address_space_limit_gib_per_process": BASELINE_MEMORY_GIB,
+               "resource_choice_is_outside_proof_input_fingerprint": True,
+               "cache_observation_sha256": digest(observation_path),
                "command": command, "canonical_acceptance_unchanged": True}
     write_json(diagnostics / "recovery-outcome.json", outcome)
     completed = subprocess.run(command, cwd=root, env=env)
