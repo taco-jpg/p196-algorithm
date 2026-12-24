@@ -1,6 +1,6 @@
 # Exact raw7114 caller gate preparation
 
-Status: DATA-ONLY INCOMPLETE PREPARATION. No native command, workflow activation,
+Status: DATA-ONLY CONCRETE CANDIDATE, PENDING INDEPENDENT CONTROL REVIEW. No native command, workflow activation,
 branch update, or mathematical acceptance has been performed by this packet.
 
 The sole planned target is
@@ -31,13 +31,47 @@ Actual read-only work now completed:
   FurtherGrowth archive is accepted-51673662590.
 
 The `provenance/original17-*` files and `successor_gate.py` are exact prior
-controller sources retained as implementation inputs, not a runnable gate for
-this target. The final isolated preparer, fixed control, runtime bootstrap and
-one-module/full-two-type runner are still being assembled. The intended native
-stages are only target strict compilation, official SAME-object replay, and the
-two complete imported type/axiom audits. Old proofs will not be rebuilt or
-replayed. The parent researcher10 owns review, publication and activation on the
-existing root route. No new native route is authorized here.
+controller sources. The new `run_gate.py` imports the original stage helper
+unchanged and reuses its snapshot, raw-receipt, SAME-object and axiom parsing
+logic. The concrete control is SHA256
+`f59b209b891a922a03e49fe21d5b54a28778483a3eb23568b936d5dc29b309de`.
+It selects exactly one new module, two endpoints, three native proof stages,
+27 original imports, one CPU, 8GiB and a combined 1200-second proof budget.
+The original three compiled-cache context rows are named separately, with null
+individual replay keys. No accepted target trace or key is manufactured.
+
+`prepare.py` restores seven immutable original archives, verifies exact source,
+object, original trace and receipt/context bindings, proves the selected import
+graph is closed with no unused module, and stages the frozen source/audit. The
+actual local data-only preparation exited0 with all27 imports. The additional
+46 bounded AST/YAML/byte/scope checks in `validate_packet.py` also exited0. These
+are data/control checks, not Lean proof acceptance. The first data-only attempt
+retains its genuine failed status-string assertion under `attempts/data-dry1`;
+the repair matches the actual original descriptor status exactly.
+
+Local validation used the genuine researcher94 Actions ZIP. CI instead restores
+its original permanent tar wrapping from three immutable chunks; every selected
+member is independently size/SHA256 pinned in the control. No tar member is
+accepted from its filename alone. The original wrapping difference is explicit
+in `local-data-validation.json` and `local-originals.json`.
+
+`bootstrap_runtime.py` uses the existing root elan4.19/official-checker source
+route instead of the slow exported runtime transport. It checks the original
+compiler/shared-library hashes and exact version, official checker commit
+`e11f65c651edd58d68ba260015d2bfde5102cd7f`, clean tracked source before/after its
+tooling build, and records the actual checker executable hash. Tooling commands
+are separately recorded; none compiles a P196 dependency. The runner snapshots
+the actual compiler, checker and their bound source files before its three
+proof stages. It hashes all27 original source/object pairs before/after, even
+on a failed target stage, and emits genuine commands, return codes and raw logs.
+
+`workflow.candidate.yml` is an inert packet file. It names only the existing
+root finite branch and concurrency group, with read-only repository permission.
+The parent researcher10 owns its final review, publication and activation after
+the current root gate is terminal. This packet changes no active workflow,
+repository source, registry, replay ledger, branch or main ref. The two target
+statements and full audit remain byte-identical to their original reviewed
+592c/79d9 snapshots. Separate fifth/global sources are excluded.
 
 The separate fifth caller `cc46fb67` and its independent researcher17 review are
 preserved separately. Researcher89 reports actual producer acceptance at
