@@ -1,0 +1,7 @@
+# Full-seam extraction 和 original native030 failure
+
+P196 remains unresolved. The five-endpoint FullSeamExtraction source2596b7cb has independent source reviewc8c0d92d, but no compile/replay/imported-audit acceptance. All94 accepted dependency pairs match prior receipts. The actual full transition, width20, explicit three-nine collar 和 all228 independent rows remain. Complementarity follows from the retained final9 before any RIGHT acceptance; no temporal hC conclusion is asserted.
+
+Native030 first encountered ENOSPC before any native child. After filesystem recovery, its original controller2dae5f33/plan38d1176b attempted only PositiveTarget. Actual strictcompile exit-11 in0.620961137 seconds, empty log, no produced object/replay/audit; wholecontroller2.569733376 seconds. All120acceptedpairs were unchanged. Remaining four targets were never attempted. The actual service finishedFAILED/fence1/result2529. Original sources 和 policies are unchanged. Static runtime diagnosis fe754eed supports an address-space exhaustion hypothesis; exact fault remains unconfirmed. A separate allocator-environment repair is being prepared, not accepted here.
+
+The two stronger GainTwoArrivalBounds/Classifier sources have independent static review b187557b,320checks, but remain uncompiled. General middle-port source review is preserved; MaximalReturn remains uncompiled. None of these files is added to the verified main build or the frozen030scope.
