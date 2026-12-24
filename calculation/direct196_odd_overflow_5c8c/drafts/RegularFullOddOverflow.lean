@@ -159,8 +159,23 @@ private theorem output_pairs_odd (k : Nat) (q : Nat → Nat)
       List.ofFn (fun i : Fin k => emit (p i.val) (q i.val) (p (i.val+1)).high) ++
         [(q k + (p k).low) % 10 + (p k).delay.toNat] := by
   have hd : (2*k+1)/2 = k := by omega
-  simp only [pathOutput, hd, inputCenter_odd, terminalExtra, hp,
-    Nat.one_ne_zero, if_false] <;> rfl
+  have hhalf :
+      (List.ofFn (fun i : Fin ((2*k+1)/2) =>
+        emit (p i.val) (q i.val) (p (i.val+1)).high)) =
+      List.ofFn (fun i : Fin k =>
+        emit (p i.val) (q i.val) (p (i.val+1)).high) := by
+    apply List.ext_getElem
+    · simpa only [List.length_ofFn] using hd
+    · intro i hi hj
+      simp only [List.getElem_ofFn]
+  change (List.ofFn (fun i : Fin ((2*k+1)/2) =>
+      emit (p i.val) (q i.val) (p (i.val+1)).high)) ++
+      (terminalExtra (p ((2*k+1)/2)) (inputCenter (2*k+1) q)).toList =
+    List.ofFn (fun i : Fin k =>
+      emit (p i.val) (q i.val) (p (i.val+1)).high) ++
+      [(q k + (p k).low) % 10 + (p k).delay.toNat]
+  rw [hhalf, hd, inputCenter_odd]
+  simp only [terminalExtra, hp, Nat.one_ne_zero, if_false] <;> rfl
 
 /-- Existing output and symmetric reconstruction identify the full literal
 successor, not merely its emitted lower prefix. -/
