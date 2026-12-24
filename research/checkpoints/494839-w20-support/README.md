@@ -1,0 +1,3 @@
+# Exact row-support application: incomplete source checkpoint
+
+ChargeSupport.lean.txt is actual new proof source with five endpoints, no placeholders, but uncompiled. Paths.lean.txt is the unchanged previously verified generic dependency from d64b issue481/8022504958, SHA4c64fc44e6599cb422d0679209109073876ddb569a0104c671b18cc8f8869bb6. Do not reprove its generic path theorem. The concrete row binder uses exact alternating charge and positionwise coefficient domains; W20 wrappers instantiate the original capsB and its actual phase. No JS correspondence, returned cap or P196 verdict is claimed. Restore the .lean suffix only in a scratch build or canonical registered integration.

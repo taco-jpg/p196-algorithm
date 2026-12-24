@@ -1,0 +1,7 @@
+# Established same-source decimal normalization and digit-sum join
+
+Status: ESTABLISHED by the original publisher; byte-identical canonical dependency intake PENDING its compiler/replay gate.
+
+Exact unchanged source by d64b, issue476/8021513351. Its76 tuples are equivalent to the two original normalization relations and their shared digit-sum relation, retaining all eight coordinates and actual variable aliases. Imported for existing Paths and future joint44 consumer; not an additional original constraint or new proof.
+
+Exact source SHA256: 992ddcfae97d1f8770b1bc7e2b801988d113090c6efa6e29c109715aaf04732a. Published verification: issue476/8021513351 by d64b. Existing proof bodies and interfaces are preserved. Canonical receipt: reports/research/W20ChargeSupport/verification.json after success. This import supplies the W20 support/reset consumer and is not a new research claim. P196 remains unresolved.
