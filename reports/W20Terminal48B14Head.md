@@ -20,3 +20,5 @@ In the remaining [4,7,13,6] branch, that same preceding edge forces original44 f
 No actual49 or53 condition is needed. The three laps are never identified; only already established exterior-port transport is used. The proof contains symbolic bounded arithmetic and closed evaluations of known ports, with no new source-domain enumeration or solver call.
 
 The earlier nine-edge head9 literal remains compatible with this implication. The theorem does not exclude the entire B14 branch, construct a240-row cap, establish an original196 capture, or decide P196. The imported B14Back and Terminal44B14Boundary sources retain their own verification status.
+
+Source revision: the canonical candidate uses the independently reviewed one-literal correction of the private phase44 low-port assertion from0 to1. The original archived source and frozen31 packet remain unchanged. The correction, found by source/specification inspection, is recorded in the [separate revision map](https://github.com/taco-jpg/p196-algorithm/blob/297c141642f066d19520836296e67dd545106834/research/checkpoints/494839-w20-post23-31-gate/SOURCE_REVISION_MAP.json); it has not yet been compiled or replayed.

@@ -1,6 +1,6 @@
 # Combined original B13 predecessor profile
 
-SOURCE/API REVIEWED ONLY; compilation, replay 和 axiom audit remain pending. Review44f0cebf56df10136c340206ae8576d1cc50ef1e binds the exact source. All imported pending dependencies still require canonical acceptance.
+Status: SOURCE/API REVIEWED ONLY; compilation, replay 和 axiom audit remain pending. Review44f0cebf56df10136c340206ae8576d1cc50ef1e binds the exact source. All imported pending dependencies still require canonical acceptance.
 
 For original capsB, independent offsets0/80/160 和 actual52=[13,17,2,13,Y] with Y8/17/18, the result combines actual49.take4=[10,8,6,6], exact FifthChain on original49..52, 和 SixthProfile on original47..49.
 

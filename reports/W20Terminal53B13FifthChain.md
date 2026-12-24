@@ -1,6 +1,6 @@
 # Exact B13 fifth-chain correlation
 
-SOURCE REVIEWED ONLY; compilation, replay 和 axiom audit remain pending. Review7222bd6a9f34d44aea8fd643d3e40a189b5ae074 binds both exact sources. Outside frozen23 和 post23six.
+Status: SOURCE REVIEWED ONLY; compilation, replay 和 axiom audit remain pending. Review7222bd6a9f34d44aea8fd643d3e40a189b5ae074 binds both exact sources. Outside frozen23 和 post23six.
 
 Under original capsB, independent offsets0/80/160 和 actual52 prefix[13,17,2,13,Y], Y in{8,17,18}, the SAME actual rows have these correlations.
 

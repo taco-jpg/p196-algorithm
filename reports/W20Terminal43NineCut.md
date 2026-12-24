@@ -1,6 +1,6 @@
 # Original42 nine-tail exclusion
 
-**Status: complete source; compilation, official replay 和 axiom audit pending.**
+Status: complete source; compilation, official replay 和 axiom audit pending.
 
 The exact original42 predecessor of actual43 prefix [11,12,10,5,2] forces original42 fourth12, fifth9 和 its actual suffix carry H42(5)=0. The original low inlet gives L42(5)=1. Existing StationaryNineTail.stationary_nine_tail_impossible then contradicts target H43(5)=0 on that SAME42-to43 edge, for every allowed width including5.
 

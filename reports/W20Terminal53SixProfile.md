@@ -1,6 +1,6 @@
 # Original third-six temporal profile
 
-SOURCE/API REVIEWED ONLY; compilation, replay and axiom audit remain pending. Independent review844ca9d47687a131bd0dac05e64a1377e1a7a18f binds this exact source. Separate from frozen23 and post23fourteen.
+Status: SOURCE/API REVIEWED ONLY; compilation, replay and axiom audit remain pending. Independent review844ca9d47687a131bd0dac05e64a1377e1a7a18f binds this exact source. Separate from frozen23 and post23fourteen.
 
 The original capsB hypothesis, independent b=0/80/160, and actual Q53[2]=6 suffice. The accepted owner theorem OuterFourth53.caps_six_fourth_domain at beta0 gives the six-valued fourth domain, hence Q53[3]>=12. This supplies the former explicit lower-bound premise to both saved backward consumers.
 

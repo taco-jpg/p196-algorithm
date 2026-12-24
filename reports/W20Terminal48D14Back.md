@@ -1,6 +1,6 @@
 # Original D14 sixth-column alternatives
 
-SOURCE/API REVIEWED ONLY; canonical compilation, replay 和 axiom audit remain pending. Review74ebd6495bb054fce12857fdbf59e17406bd6246 binds both exact sources.
+Status: SOURCE/API REVIEWED ONLY; canonical compilation, replay 和 axiom audit remain pending. Review74ebd6495bb054fce12857fdbf59e17406bd6246 binds both exact sources.
 
 For original capsB 和 independent offsets0/80/160, actual48=[7,12,5,10,14] forces actual47=[13,5,12,14,16] 和 H47(5)=1. Under actual49 fifth5/7, let v=Q47[5], w=Q48[5], c=H47(6), d=H48(6). The two SAME adjacent edges give (v+c)/10=1, w=(v+1)%10+(v+c)%10, 和 Q49[4]=(w+1)%10+(14+(w+d)/10)%10.
 

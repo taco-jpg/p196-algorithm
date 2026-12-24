@@ -1,6 +1,6 @@
 # Shared original43 fifth profile
 
-**Status: source-reviewed; uncompiled, unreplayed, axiom audit pending.**
+Status: source-reviewed; uncompiled, unreplayed, axiom audit pending.
 
 The two modules preserve the SAME actual43/44 rows and original omitted-suffix carries. Five finite lemmas combine the stationary43 and moving44 equations. The actual-cap consumer obtains these equations from PrefixWindowCaps, binds the actual H43(4) through high-carry recursion, and intersects them with Terminal42FifthBounds on the SAME fifth cell.
 
