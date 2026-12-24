@@ -2,65 +2,66 @@ import P196.X07AdaptiveZeros.FrontTripleChecks
 
 /-! Complete slice assembled from small ordinary-kernel Boolean rows. -/
 namespace X07AdaptiveZeros
+set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 20000000
 
 private theorem checked_row_1_0 : frontTripleCheckRow 1 0=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_1 : frontTripleCheckRow 1 1=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_2 : frontTripleCheckRow 1 2=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_3 : frontTripleCheckRow 1 3=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_4 : frontTripleCheckRow 1 4=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_5 : frontTripleCheckRow 1 5=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_6 : frontTripleCheckRow 1 6=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_7 : frontTripleCheckRow 1 7=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_8 : frontTripleCheckRow 1 8=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_9 : frontTripleCheckRow 1 9=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_10 : frontTripleCheckRow 1 10=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_11 : frontTripleCheckRow 1 11=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_12 : frontTripleCheckRow 1 12=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_13 : frontTripleCheckRow 1 13=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_14 : frontTripleCheckRow 1 14=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_15 : frontTripleCheckRow 1 15=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_16 : frontTripleCheckRow 1 16=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_17 : frontTripleCheckRow 1 17=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_1_18 : frontTripleCheckRow 1 18=true := by
-  decide
+  decide +kernel
 
 theorem front_triple_budget_at_1 : FrontTripleBudgetAt 1 := by
   unfold FrontTripleBudgetAt
@@ -92,61 +93,61 @@ theorem front_triple_budget_at_1 : FrontTripleBudgetAt 1 := by
 #print axioms front_triple_budget_at_1
 
 private theorem checked_row_2_0 : frontTripleCheckRow 2 0=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_1 : frontTripleCheckRow 2 1=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_2 : frontTripleCheckRow 2 2=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_3 : frontTripleCheckRow 2 3=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_4 : frontTripleCheckRow 2 4=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_5 : frontTripleCheckRow 2 5=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_6 : frontTripleCheckRow 2 6=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_7 : frontTripleCheckRow 2 7=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_8 : frontTripleCheckRow 2 8=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_9 : frontTripleCheckRow 2 9=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_10 : frontTripleCheckRow 2 10=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_11 : frontTripleCheckRow 2 11=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_12 : frontTripleCheckRow 2 12=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_13 : frontTripleCheckRow 2 13=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_14 : frontTripleCheckRow 2 14=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_15 : frontTripleCheckRow 2 15=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_16 : frontTripleCheckRow 2 16=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_17 : frontTripleCheckRow 2 17=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_2_18 : frontTripleCheckRow 2 18=true := by
-  decide
+  decide +kernel
 
 theorem front_triple_budget_at_2 : FrontTripleBudgetAt 2 := by
   unfold FrontTripleBudgetAt
@@ -178,61 +179,61 @@ theorem front_triple_budget_at_2 : FrontTripleBudgetAt 2 := by
 #print axioms front_triple_budget_at_2
 
 private theorem checked_row_3_0 : frontTripleCheckRow 3 0=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_1 : frontTripleCheckRow 3 1=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_2 : frontTripleCheckRow 3 2=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_3 : frontTripleCheckRow 3 3=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_4 : frontTripleCheckRow 3 4=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_5 : frontTripleCheckRow 3 5=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_6 : frontTripleCheckRow 3 6=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_7 : frontTripleCheckRow 3 7=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_8 : frontTripleCheckRow 3 8=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_9 : frontTripleCheckRow 3 9=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_10 : frontTripleCheckRow 3 10=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_11 : frontTripleCheckRow 3 11=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_12 : frontTripleCheckRow 3 12=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_13 : frontTripleCheckRow 3 13=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_14 : frontTripleCheckRow 3 14=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_15 : frontTripleCheckRow 3 15=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_16 : frontTripleCheckRow 3 16=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_17 : frontTripleCheckRow 3 17=true := by
-  decide
+  decide +kernel
 
 private theorem checked_row_3_18 : frontTripleCheckRow 3 18=true := by
-  decide
+  decide +kernel
 
 theorem front_triple_budget_at_3 : FrontTripleBudgetAt 3 := by
   unfold FrontTripleBudgetAt

@@ -11,7 +11,7 @@ def header():
     return ['import P196.X07AdaptiveZeros.CoupledRankChecks',
       'import P196.Agent104P620Witness.PrefixCertificate','',
       '/-! Complete bounded checks reduced by the ordinary kernel. -/',
-      'namespace X07AdaptiveZeros.CoupledRank',
+      'namespace X07AdaptiveZeros.CoupledRank','set_option Elab.async false',
       'set_option maxRecDepth 100000','set_option maxHeartbeats 20000000','']
 def cases(n):
     return SIMP+['    rcases hi with '+' | '.join(['rfl']*n)]
@@ -22,7 +22,7 @@ def main():
         ls=header()
         for p in range(19):
             ls += [f'private theorem base_row_{a}_{p} : baseLineCheck {a} {p}=true := by',
-                   '  decide','']
+                   '  decide +kernel','']
         name=f'base_slice_{a}'
         ls += [f'theorem {name} (p f t : Nat) (hp : p≤18) (hf : f≤18) (ht : t≤18) :',
                f'    BaseAt {a} p f t := by',
@@ -40,7 +40,7 @@ def main():
         ls=header()
         for i in range(start,stop):
             ls += [f'private theorem local_row_{i} : localLineCheck {i}=true := by',
-                   '  decide','']
+                   '  decide +kernel','']
         name=f'local_slice_{chunk}'
         ls += [f'theorem {name} : ∀ i : Nat, {start}≤i → i<{stop} →',
                '    ∀ b v : Nat, b≤18 → v≤18 → LocalAt i b v := by',

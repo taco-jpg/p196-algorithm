@@ -9,6 +9,7 @@ and width of the same complete trajectory. No carry realization is assumed.
 -/
 namespace X07AdaptiveZeros
 open DecimalDigits FoldedDecimal CarryHistory PaperBandBudgets
+open OverflowCarryNormalization
 open Agent120.Neutral PaperRegularFamily PaperRegularNoReturn
 open SevenColumnProjection ThirdImageDepth
 

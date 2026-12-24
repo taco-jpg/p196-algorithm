@@ -62,7 +62,7 @@ theorem live_front_four_potential_step (weight allowance : Nat)
         q L (lo,hi) ha hlo hhi hspan hr
       have hnext := live_four_le_boundary F (nextColumns q L) (gapStep q L (lo,hi))
       rw [hOldLive]
-      dsimp only [gapLength]
+      dsimp only [gapLength] at hstep ⊢
       omega
     · have hsingle : hi=lo+1 := by omega
       have hOldLength : gapLength (lo,hi)=1 := by

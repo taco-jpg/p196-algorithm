@@ -3,65 +3,66 @@ import P196.Agent104P620Witness.PrefixCertificate
 
 /-! Complete bounded checks reduced by the ordinary kernel. -/
 namespace X07AdaptiveZeros.CoupledRank
+set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 20000000
 
 private theorem base_row_11_0 : baseLineCheck 11 0=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_1 : baseLineCheck 11 1=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_2 : baseLineCheck 11 2=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_3 : baseLineCheck 11 3=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_4 : baseLineCheck 11 4=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_5 : baseLineCheck 11 5=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_6 : baseLineCheck 11 6=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_7 : baseLineCheck 11 7=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_8 : baseLineCheck 11 8=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_9 : baseLineCheck 11 9=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_10 : baseLineCheck 11 10=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_11 : baseLineCheck 11 11=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_12 : baseLineCheck 11 12=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_13 : baseLineCheck 11 13=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_14 : baseLineCheck 11 14=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_15 : baseLineCheck 11 15=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_16 : baseLineCheck 11 16=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_17 : baseLineCheck 11 17=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_11_18 : baseLineCheck 11 18=true := by
-  decide
+  decide +kernel
 
 theorem base_slice_11 (p f t : Nat) (hp : p≤18) (hf : f≤18) (ht : t≤18) :
     BaseAt 11 p f t := by

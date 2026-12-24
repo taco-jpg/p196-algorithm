@@ -3,65 +3,66 @@ import P196.Agent104P620Witness.PrefixCertificate
 
 /-! Complete bounded checks reduced by the ordinary kernel. -/
 namespace X07AdaptiveZeros.CoupledRank
+set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 20000000
 
 private theorem base_row_3_0 : baseLineCheck 3 0=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_1 : baseLineCheck 3 1=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_2 : baseLineCheck 3 2=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_3 : baseLineCheck 3 3=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_4 : baseLineCheck 3 4=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_5 : baseLineCheck 3 5=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_6 : baseLineCheck 3 6=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_7 : baseLineCheck 3 7=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_8 : baseLineCheck 3 8=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_9 : baseLineCheck 3 9=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_10 : baseLineCheck 3 10=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_11 : baseLineCheck 3 11=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_12 : baseLineCheck 3 12=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_13 : baseLineCheck 3 13=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_14 : baseLineCheck 3 14=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_15 : baseLineCheck 3 15=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_16 : baseLineCheck 3 16=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_17 : baseLineCheck 3 17=true := by
-  decide
+  decide +kernel
 
 private theorem base_row_3_18 : baseLineCheck 3 18=true := by
-  decide
+  decide +kernel
 
 theorem base_slice_3 (p f t : Nat) (hp : p≤18) (hf : f≤18) (ht : t≤18) :
     BaseAt 3 p f t := by

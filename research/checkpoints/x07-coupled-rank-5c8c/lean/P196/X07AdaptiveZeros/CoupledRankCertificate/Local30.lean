@@ -3,152 +3,153 @@ import P196.Agent104P620Witness.PrefixCertificate
 
 /-! Complete bounded checks reduced by the ordinary kernel. -/
 namespace X07AdaptiveZeros.CoupledRank
+set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 20000000
 
 private theorem local_row_1440 : localLineCheck 1440=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1441 : localLineCheck 1441=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1442 : localLineCheck 1442=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1443 : localLineCheck 1443=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1444 : localLineCheck 1444=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1445 : localLineCheck 1445=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1446 : localLineCheck 1446=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1447 : localLineCheck 1447=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1448 : localLineCheck 1448=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1449 : localLineCheck 1449=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1450 : localLineCheck 1450=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1451 : localLineCheck 1451=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1452 : localLineCheck 1452=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1453 : localLineCheck 1453=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1454 : localLineCheck 1454=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1455 : localLineCheck 1455=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1456 : localLineCheck 1456=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1457 : localLineCheck 1457=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1458 : localLineCheck 1458=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1459 : localLineCheck 1459=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1460 : localLineCheck 1460=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1461 : localLineCheck 1461=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1462 : localLineCheck 1462=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1463 : localLineCheck 1463=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1464 : localLineCheck 1464=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1465 : localLineCheck 1465=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1466 : localLineCheck 1466=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1467 : localLineCheck 1467=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1468 : localLineCheck 1468=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1469 : localLineCheck 1469=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1470 : localLineCheck 1470=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1471 : localLineCheck 1471=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1472 : localLineCheck 1472=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1473 : localLineCheck 1473=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1474 : localLineCheck 1474=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1475 : localLineCheck 1475=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1476 : localLineCheck 1476=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1477 : localLineCheck 1477=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1478 : localLineCheck 1478=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1479 : localLineCheck 1479=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1480 : localLineCheck 1480=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1481 : localLineCheck 1481=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1482 : localLineCheck 1482=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1483 : localLineCheck 1483=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1484 : localLineCheck 1484=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1485 : localLineCheck 1485=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1486 : localLineCheck 1486=true := by
-  decide
+  decide +kernel
 
 private theorem local_row_1487 : localLineCheck 1487=true := by
-  decide
+  decide +kernel
 
 theorem local_slice_30 : ∀ i : Nat, 1440≤i → i<1488 →
     ∀ b v : Nat, b≤18 → v≤18 → LocalAt i b v := by
