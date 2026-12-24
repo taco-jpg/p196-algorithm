@@ -29,7 +29,7 @@ jobs and zero artifacts at its exact98cf revision. The accepted generic predeces
 and one explicitly reviewed completed clock execution exhaust the other permitted
 prior runs. An unknown or prior padded execution fails closed.
 
-preparation_hold is true, and reviewed_clock_run remains null until the root
-publisher supplies the real completed clock execution identity. This prepared
-workflow is inactive. Source/API validation is distinct from native theorem
+preparation_hold is true. reviewed_clock_run binds successful run51667924997 at
+commit5c91efaa, with the original receipt preserved under history/. The root
+publisher owns release and ref activation. This prepared workflow is inactive. Source/API validation is distinct from native theorem
 acceptance; the new padded source is not declared verified by this packet alone.
