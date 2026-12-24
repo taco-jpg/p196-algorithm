@@ -251,9 +251,22 @@ theorem excluded_1600 :
       (SevenColumn.Certificate.wordCode [16,0,0]) = none := by
   decide +kernel
 
+/-- Public reuse of the existing physical even-output zero-port lemma.
+All source, width, and actual carry hypotheses are unchanged. -/
+theorem nongrowth_even_zero_ports_public
+    (q : Nat → Nat) (L i v : Nat) (ha : Admissible L q) (hi : i < L)
+    (hg : DecimalDigits.carry q L = 0)
+    (hl : DecimalDigits.carry q i = 0)
+    (hh : DecimalDigits.carry q (L - i) = 0)
+    (he : nextColumns q L i = 2 * v) :
+    q i = v ∧ DecimalDigits.carry q (i + 1) = 0 ∧
+      DecimalDigits.carry q (L - 1 - i) = 0 :=
+  nongrowth_even_zero_ports q L i v ha hi hg hl hh he
+
 #print axioms fourteens_zero_source
 #print axioms three_transition_zero_prefix
 #print axioms sevens_zero_initial_choices
 #print axioms nine_zero_run
 #print axioms excluded_1600
+#print axioms nongrowth_even_zero_ports_public
 end Direct196Overflow.AZeroRunCarry
