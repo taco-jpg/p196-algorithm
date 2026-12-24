@@ -35,4 +35,4 @@ assert sha((root / "tools/verify.py").read_bytes()) == "825200eb2e40fa0e5954907e
 assert sha((root / "tools/lean_source.py").read_bytes()) == "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 toolchain = (root / "lean/lean-toolchain").read_text().strip()
 assert toolchain == "leanprover/lean4:v4.19.0"
-print("Exact one-module/two-endpoint source packet; canonical controls unchanged.")
+print("Exact one-module/three-endpoint source packet; canonical controls unchanged.")

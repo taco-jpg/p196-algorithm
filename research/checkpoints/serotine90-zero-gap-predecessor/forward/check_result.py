@@ -13,7 +13,7 @@ assert report["status"]=="passed" and report["errors"]==[]
 assert report["requested_build_modules"]==[TARGET]
 assert report["requested_audit_projects"]==["Actual196ZeroGapCarryCompletion"]
 assert report["phases"]["build"]["selected_module_count"]==1
-assert report["phases"]["axioms"]["endpoint_entries_checked"]==2
+assert report["phases"]["axioms"]["endpoint_entries_checked"]==3
 for phase in ["rules","build","kernel_replay","axioms"]:
  assert report["phases"][phase]["status"]=="passed"
 r=report["phases"]["kernel_replay"]
