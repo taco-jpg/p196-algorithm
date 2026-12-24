@@ -1,0 +1,543 @@
+--- sparse-seventeen-forward-gate/preflight_inputs.py
++++ sparse-seventeen-ancestry-gate/preflight_inputs.py
+@@ -1,12 +1,15 @@
+ #!/usr/bin/env python3
+-"""Exact five-import intake for one new module. No compiler/checker execution. Default CLI is read-only."""
++"""Exact eight-import intake for one new module. No compiler/checker execution. Default CLI is read-only."""
+ from pathlib import Path, PurePosixPath
+ import hashlib, json, re, shutil, tarfile, tempfile, types, zipfile
+ 
+ PACKET = Path(__file__).resolve().parent
+ REPO = PACKET.parents[3]
+ FOURTHCHAIN = 'P196.Prefix10176.FourthChain7114'
+-TARGET = 'P196.Prefix10176.SparseSeventeenForward'
++TARGET = 'P196.Prefix10176.SparseSeventeenAncestry'
++FIFTHCHAIN = 'P196.Prefix10176.FifthChain7114'
++GROWING = 'P196.Prefix10176.GrowingPredecessorFourth'
++REMAINING = 'P196.Prefix10176.RemainingPredecessorFourth'
+ FURTHER = 'P196.Prefix10176.FurtherGrowthBound'
+ NINEFOURTH = 'P196.Prefix10176.NineFourth'
+ FOUNDATION = 'P196.Foundations.LychrelDigitSums'
+@@ -427,6 +430,271 @@
+     return selected, archive, acceptance
+ 
+ 
++def load_original_single_target(spec, rules, identity, module, archive_id,
++                                endpoints, required_status, expected_pins, direct_imports):
++    """Read original 1-target context and its 14 immutable members; no native execution."""
++    assert spec['status'] == 'ACCEPTED_ORIGINAL_SINGLE_TARGET'
++    assert spec['module'] == module and spec['expected_selected_members'] == 14
++    assert spec['trace'] is None and spec['accepted_key'] is None
++    assert spec['endpoints'] == endpoints
++    short = module.rsplit('.', 1)[1]
++    assert spec['source_member'] == 'work/sources/' + module.replace('.', '/') + '.lean'
++    assert spec['object_member'] == 'work/module-objects/' + module.replace('.', '/') + '.olean'
++    assert spec['audit_member'] == 'work/audits/' + short + 'Audit.lean'
++    assert spec['result_member'] == 'result.json' and spec['runtime_member'] == 'runtime.json'
++    assert spec['stage_prefix'] == '01-' + short
++    provenance = spec['provenance']
++    assert re.fullmatch(r'[0-9a-f]{40}', provenance['producing_commit'])
++    assert all(isinstance(provenance[k], int) and provenance[k] > 0
++               for k in ('run_id', 'job_id', 'artifact_id', 'original_artifact_bytes'))
++    assert re.fullmatch(r'[0-9a-f]{64}', provenance['original_artifact_sha256'])
++    archive = relative(REPO, spec['archive']['repository_path'])
++    assert archive.stat().st_size == spec['archive']['bytes']
++    assert sha(archive) == spec['archive']['sha256']
++    names = {spec[k] for k in ('source_member', 'object_member', 'audit_member', 'result_member', 'runtime_member')}
++    names.update(spec['stage_prefix'] + '/' + stage + suffix
++                 for stage in ('compile', 'replay', 'audit')
++                 for suffix in ('.json', '.stdout.log', '.stderr.log'))
++    assert len(names) == 14 and set(spec['members']) == names
++    selected = {}
++    with zipfile.ZipFile(archive) as z:
++        all_names = z.namelist()
++        for name, expected in spec['members'].items():
++            assert all_names.count(name) == 1
++            member = z.getinfo(name)
++            assert not member.is_dir() and member.file_size == expected['bytes']
++            raw = z.read(member)
++            assert hashlib.sha256(raw).hexdigest() == expected['sha256']
++            selected[(archive_id, name)] = raw
++    assert len(selected) == 14
++    def data(name): return selected[(archive_id, name)]
++    result = json.loads(data(spec['result_member']))
++    context = spec['producer_context']
++    assert result['status'] == context['required_result_status'] == required_status
++    assert result['source_commit'] == provenance['producing_commit']
++    assert result['toolchain'] == TOOLCHAIN
++    assert context['module_count'] == len(result['targets']) == 1
++    assert result['accepted_import_count'] == context['accepted_import_count'] == len(expected_pins)
++    assert result['new_endpoint_count'] == context['endpoint_count'] == len(endpoints)
++    assert result['new_compiles'] == result['new_replays'] == result['new_imported_audits'] == 1
++    assert result['old_dependency_compiles'] == result['old_dependency_replays'] == 0
++    assert context['ordered_targets'] == [module]
++    assert [item['module'] for item in result['targets']] == [module]
++    assert context['accepted_import_pins'] == expected_pins
++    target = result['targets'][0]
++    assert target['status'] == 'STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_AUDIT_PASS'
++    assert target['module'] == module and target['endpoints'] == endpoints
++    assert target['source_sha256'] == spec['source_sha256'] == hashlib.sha256(data(spec['source_member'])).hexdigest()
++    assert target['object_sha256'] == spec['object_sha256'] == hashlib.sha256(data(spec['object_member'])).hexdigest()
++    assert len(data(spec['object_member'])) == spec['object_bytes']
++    assert hashlib.sha256(data(spec['audit_member'])).hexdigest() == spec['audit_sha256']
++    assert rules.imports(data(spec['source_member']).decode()) == direct_imports
++    audit = data(spec['audit_member']).decode()
++    assert rules.imports(audit) == [module]
++    clean = rules.strip(audit)
++    assert len(re.findall(r'^[ \t]*example\b', clean, re.M)) == len(endpoints)
++    assert re.findall(r'^[ \t]*#print axioms\s+(\S+)', clean, re.M) == endpoints
++    runtime = json.loads(data(spec['runtime_member']))
++    assert runtime == result['runtime']
++    assert runtime['checker_source_commit'] == identity['source_commit']
++    assert runtime['checker_binary_sha256'] == identity['binary_sha256']
++    assert runtime['checker_binary_bytes'] == identity['binary_bytes']
++    assert runtime['checker_source_hashes'] == identity['tracked_source_sha256']
++    assert runtime['checker_cache_key'] == CACHE_KEY
++    assert runtime['original_identity_receipt_sha256'] == IDENTITY_SHA256
++    assert runtime['cache_builds'] == 0 and runtime['local_runtime_identity_substituted'] is False
++    assert runtime['toolchain'] == TOOLCHAIN
++    dependencies = {item['module']: item for item in result['dependencies']}
++    assert len(result['dependencies']) == len(dependencies) == len(expected_pins)
++    assert set(dependencies) == set(expected_pins)
++    for old_module, expected in expected_pins.items():
++        actual = dependencies[old_module]
++        for field in ('source_sha256', 'object_sha256', 'trace_sha256'):
++            assert actual[field] == expected[field]
++        if expected['trace_sha256'] is None:
++            assert actual['trace_path'] is None
++            assert actual['acceptance']['accepted_key'] is None
++    assert [record['stage'] for record in target['stages']] == ['compile', 'replay', 'audit']
++    stages = []
++    for record in target['stages']:
++        stage = record['stage']; stem = spec['stage_prefix'] + '/' + stage
++        assert json.loads(data(stem + '.json')) == record
++        assert record['status'] == 'PASSED' and record['returncode'] == 0 and not record.get('wall_timeout')
++        assert record['object_sha256'] == spec['object_sha256'] and record['object_bytes'] == spec['object_bytes']
++        assert record['input_object_sha256'] == (None if stage == 'compile' else spec['object_sha256'])
++        for channel in ('stdout', 'stderr'):
++            raw = data(stem + '.' + channel + '.log')
++            assert len(raw) == record[channel]['bytes'] and hashlib.sha256(raw).hexdigest() == record[channel]['sha256']
++        if stage == 'replay':
++            assert record['command'][-2:] == ['-v', module]
++            assert data(stem + '.stdout.log').decode() == 'replaying ' + module + '\n'
++        else:
++            assert all(flag in record['command'] for flag in (
++                '-j1', '-s65536', '-DwarningAsError=true', '-DautoImplicit=false', '-DElab.async=false'))
++            assert '-R' in record['command']
++            output = data(stem + '.stdout.log').decode() + data(stem + '.stderr.log').decode()
++            assert original_axiom_output(output, endpoints) == record['endpoint_axioms']
++        stages.append({'stage': stage, 'member': stem + '.json', **spec['members'][stem + '.json']})
++    acceptance = {
++        'kind': 'original_single_target_with_producer_context',
++        'receipt_sha256': spec['members'][spec['result_member']]['sha256'],
++        'source_commit': result['source_commit'], 'workflow_run': str(provenance['run_id']),
++        'job_id': provenance['job_id'], 'artifact_id': provenance['artifact_id'],
++        'accepted_key': None, 'stage_receipts': stages,
++        'producer_module_count': 1, 'producer_endpoint_count': len(endpoints),
++        'producer_import_count': len(expected_pins), 'selected_member_count': 14,
++        'basis': 'Original source/object/full audit, runtime, global result and three raw successful stages. No reconstructed trace or acceptance key.'}
++    return selected, archive, acceptance
++
++
++def load_accepted_fifthchain(spec, rules, original_intake, identity, nine_spec, further_spec, fourth_spec):
++    pins = {item['module']: {kind + '_sha256': item[kind]['sha256'] if item[kind] else None
++                            for kind in ('source', 'object', 'trace')}
++            for item in original_intake['modules']}
++    for reused in (nine_spec, further_spec, fourth_spec):
++        pins[reused['module']] = {key: reused[key] for key in ('source_sha256', 'object_sha256')}
++        pins[reused['module']]['trace_sha256'] = None
++    assert set(pins) == {FOUNDATION, TRANSPORT, NINEFOURTH, FURTHER, FOURTHCHAIN}
++    return load_original_single_target(spec, rules, identity, FIFTHCHAIN, 'fifthchain_accepted',
++        [FIFTHCHAIN + '.physical_fifth_chain_correlations'], 'ONE_MODULE_ONE_ENDPOINT_STRICT_PASS', pins, [FOURTHCHAIN])
++
++
++def load_accepted_remaining(spec, rules, original_intake, identity, growing_spec):
++    pins = {item['module']: {kind + '_sha256': item[kind]['sha256'] if item[kind] else None
++                            for kind in ('source', 'object', 'trace')}
++            for item in original_intake['modules']}
++    pins[GROWING] = {key: growing_spec[key] for key in ('source_sha256', 'object_sha256')}
++    pins[GROWING]['trace_sha256'] = None
++    assert set(pins) == {FOUNDATION, TRANSPORT, GROWING}
++    return load_original_single_target(spec, rules, identity, REMAINING, 'remaining_accepted',
++        [REMAINING + '.physical_6314_predecessor_fourth_cases', REMAINING + '.physical_689_predecessor_fourth_cases'],
++        'ONE_MODULE_TWO_ENDPOINTS_STRICT_PASS', pins, [GROWING])
++
++
++def load_accepted_growing(spec, rules, original_intake, identity):
++    """Validate original global 2/4 producer context; select only Growing's 14 members."""
++    assert spec['status'] == 'ACCEPTED_ORIGINAL_GLOBAL_TWO_MODULE_FOUR_ENDPOINTS'
++    assert spec['module'] == GROWING and spec['expected_selected_members'] == 14
++    assert spec['trace'] is None and spec['accepted_key'] is None
++    assert spec['source_member'] == 'work/sources/P196/Prefix10176/GrowingPredecessorFourth.lean'
++    assert spec['object_member'] == 'work/module-objects/P196/Prefix10176/GrowingPredecessorFourth.olean'
++    assert spec['audit_member'] == 'work/audits/GrowingPredecessorFourthAudit.lean'
++    assert spec['result_member'] == 'result.json' and spec['runtime_member'] == 'runtime.json'
++    assert spec['stage_prefix'] == '02-GrowingPredecessorFourth'
++    assert spec['endpoints'] == [GROWING + '.physical_growth_fourth_cases',
++                                 GROWING + '.physical_nongrowth_growth_fourth_cases']
++    provenance = spec['provenance']
++    assert re.fullmatch(r'[0-9a-f]{40}', provenance['producing_commit'])
++    assert all(isinstance(provenance[k], int) and provenance[k] > 0
++               for k in ('run_id', 'job_id', 'artifact_id', 'original_artifact_bytes'))
++    assert re.fullmatch(r'[0-9a-f]{64}', provenance['original_artifact_sha256'])
++    archive = relative(REPO, spec['archive']['repository_path'])
++    assert archive.stat().st_size == spec['archive']['bytes']
++    assert sha(archive) == spec['archive']['sha256']
++    names = {spec[k] for k in ('source_member', 'object_member', 'audit_member', 'result_member', 'runtime_member')}
++    names.update(spec['stage_prefix'] + '/' + stage + suffix
++                 for stage in ('compile', 'replay', 'audit')
++                 for suffix in ('.json', '.stdout.log', '.stderr.log'))
++    assert len(names) == 14 and set(spec['members']) == names
++    selected = {}
++    with zipfile.ZipFile(archive) as z:
++        all_names = z.namelist()
++        for name, expected in spec['members'].items():
++            assert all_names.count(name) == 1
++            member = z.getinfo(name)
++            assert not member.is_dir() and member.file_size == expected['bytes']
++            raw = z.read(member)
++            assert hashlib.sha256(raw).hexdigest() == expected['sha256']
++            selected[('growing_accepted', name)] = raw
++    assert len(selected) == 14
++    def data(name): return selected[('growing_accepted', name)]
++    result = json.loads(data(spec['result_member']))
++    context = spec['producer_context']
++    assert result['status'] == context['required_result_status'] == 'TWO_MODULE_FOUR_ENDPOINTS_STRICT_PASS'
++    assert result['source_commit'] == provenance['producing_commit']
++    assert result['toolchain'] == TOOLCHAIN and result['accepted_import_count'] == 4
++    assert result['new_endpoint_count'] == 4
++    assert result['new_compiles'] == result['new_replays'] == result['new_imported_audits'] == 2
++    assert result['old_dependency_compiles'] == result['old_dependency_replays'] == 0
++    assert context['ordered_targets'] == ['P196.Prefix10176.FourthChain7114', GROWING]
++    assert [target['module'] for target in result['targets']] == context['ordered_targets']
++    assert set(context['targets']) == set(context['ordered_targets'])
++    for producer_target in result['targets']:
++        expected = context['targets'][producer_target['module']]
++        assert producer_target['status'] == 'STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_AUDIT_PASS'
++        assert producer_target['source_sha256'] == expected['source_sha256']
++        assert producer_target['object_sha256'] == expected['object_sha256']
++        assert producer_target['endpoints'] == expected['endpoints'] and len(expected['endpoints']) == 2
++        assert [stage['stage'] for stage in producer_target['stages']] == ['compile', 'replay', 'audit']
++        for record in producer_target['stages']:
++            assert record['status'] == 'PASSED' and record['returncode'] == 0 and not record.get('wall_timeout')
++            assert record['object_sha256'] == expected['object_sha256']
++            assert record['object_bytes'] == expected['object_bytes']
++            assert record['input_object_sha256'] == (None if record['stage'] == 'compile' else expected['object_sha256'])
++            if record['stage'] != 'replay':
++                assert set(record['endpoint_axioms']) == set(expected['endpoints'])
++                assert all(set(values) <= ALLOWED for values in record['endpoint_axioms'].values())
++    target = result['targets'][1]
++    assert target['module'] == GROWING and target['endpoints'] == spec['endpoints']
++    assert target['source_sha256'] == spec['source_sha256'] == hashlib.sha256(data(spec['source_member'])).hexdigest()
++    assert target['object_sha256'] == spec['object_sha256'] == hashlib.sha256(data(spec['object_member'])).hexdigest()
++    assert len(data(spec['object_member'])) == spec['object_bytes']
++    assert hashlib.sha256(data(spec['audit_member'])).hexdigest() == spec['audit_sha256']
++    assert rules.imports(data(spec['source_member']).decode()) == [TRANSPORT]
++    audit = data(spec['audit_member']).decode()
++    assert rules.imports(audit) == [GROWING]
++    assert len(re.findall(r'^[ \t]*example\b', rules.strip(audit), re.M)) == 2
++    assert re.findall(r'^[ \t]*#print axioms\s+(\S+)', rules.strip(audit), re.M) == spec['endpoints']
++    runtime = json.loads(data(spec['runtime_member']))
++    assert runtime == result['runtime']
++    assert runtime['checker_source_commit'] == identity['source_commit']
++    assert runtime['checker_binary_sha256'] == identity['binary_sha256']
++    assert runtime['checker_binary_bytes'] == identity['binary_bytes']
++    assert runtime['checker_source_hashes'] == identity['tracked_source_sha256']
++    assert runtime['checker_cache_key'] == CACHE_KEY
++    assert runtime['original_identity_receipt_sha256'] == IDENTITY_SHA256
++    assert runtime['cache_builds'] == 0 and runtime['local_runtime_identity_substituted'] is False
++    assert runtime['toolchain'] == TOOLCHAIN
++    original_dependencies = {item['module']: item for item in result['dependencies']}
++    assert len(result['dependencies']) == len(original_dependencies) == 4
++    assert set(original_dependencies) == set(context['accepted_import_pins']) == {
++        FOUNDATION, TRANSPORT, 'P196.Prefix10176.NineFourth', 'P196.Prefix10176.FurtherGrowthBound'}
++    for module, expected in context['accepted_import_pins'].items():
++        actual = original_dependencies[module]
++        for field in ('source_sha256', 'object_sha256', 'trace_sha256'):
++            assert actual[field] == expected[field]
++    for old in original_intake['modules']:
++        actual = original_dependencies[old['module']]
++        for kind in ('source', 'object', 'trace'):
++            assert actual[kind + '_sha256'] == (old[kind]['sha256'] if old[kind] else None)
++    stages = []
++    for record in target['stages']:
++        stage = record['stage']; stem = spec['stage_prefix'] + '/' + stage
++        assert json.loads(data(stem + '.json')) == record
++        for channel in ('stdout', 'stderr'):
++            raw = data(stem + '.' + channel + '.log')
++            assert len(raw) == record[channel]['bytes'] and hashlib.sha256(raw).hexdigest() == record[channel]['sha256']
++        if stage == 'replay':
++            assert record['command'][-2:] == ['-v', GROWING]
++            assert data(stem + '.stdout.log').decode() == 'replaying ' + GROWING + '\n'
++        else:
++            assert all(flag in record['command'] for flag in (
++                '-j1', '-s65536', '-DwarningAsError=true', '-DautoImplicit=false', '-DElab.async=false'))
++            output = data(stem + '.stdout.log').decode() + data(stem + '.stderr.log').decode()
++            assert original_axiom_output(output, spec['endpoints']) == record['endpoint_axioms']
++        stages.append({'stage': stage, 'member': stem + '.json', **spec['members'][stem + '.json']})
++    acceptance = {
++        'kind': 'original_growing_target_with_global_producer_context',
++        'receipt_sha256': spec['members'][spec['result_member']]['sha256'],
++        'source_commit': result['source_commit'], 'workflow_run': str(provenance['run_id']),
++        'job_id': provenance['job_id'], 'artifact_id': provenance['artifact_id'],
++        'accepted_key': None, 'stage_receipts': stages,
++        'producer_module_count': 2, 'producer_endpoint_count': 4, 'producer_import_count': 4,
++        'selected_member_count': 14,
++        'basis': 'Original global 2/4 success context; Growing source/object/full audit plus its three raw successful stages. No Growing trace exists.'}
++    return selected, archive, acceptance
++
++
+ def preflight(materialize=True):
+     assert sha(PLAN_PATH) == INITIAL_PLAN_SHA256, 'plan changed after import'
+     plan = read(PLAN_PATH)
+@@ -460,7 +728,7 @@
+         source = bound(REPO, item['source']); audit = bound(REPO, item['audit'])
+         assert source.stat().st_size == item['source']['bytes']
+         assert audit.stat().st_size == item['audit']['bytes']
+-        assert item['direct_imports'] == [FOURTHCHAIN]
++        assert item['direct_imports'] == [FIFTHCHAIN, REMAINING]
+         source_clean = validate_lean(rules, source, item['direct_imports'])
+         audit_clean = validate_lean(rules, audit, [target])
+         source_prints = re.findall(r'^[ \t]*#print axioms\s+(\S+)', source_clean, re.M)
+@@ -522,6 +790,37 @@
+     fourth_blobs, fourth_archive, fourth_acceptance = load_accepted_fourthchain(fourth, rules, intake, identity, nine, further)
+     blobs.update(fourth_blobs); archives['fourthchain_accepted'] = fourth_archive
+     assert len(blobs) == 62
++    fifth_path = bound(PACKET, plan['fifthchain_intake']); fifth = read(fifth_path)
++    fifth_blobs, fifth_archive, fifth_acceptance = load_accepted_fifthchain(
++        fifth, rules, intake, identity, nine, further, fourth)
++    blobs.update(fifth_blobs); archives['fifthchain_accepted'] = fifth_archive
++    assert len(blobs) == 76
++    growing_path = bound(PACKET, plan['growing_intake']); growing = read(growing_path)
++    growing_blobs, growing_archive, growing_acceptance = load_accepted_growing(growing, rules, intake, identity)
++    assert growing_archive.resolve() == fourth_archive.resolve()
++    for member in ('result.json', 'runtime.json'):
++        assert growing_blobs[('growing_accepted', member)] == fourth_blobs[('fourthchain_accepted', member)]
++        assert growing['members'][member] == fourth['members'][member]
++    blobs.update(growing_blobs); archives['growing_accepted'] = growing_archive
++    assert len(blobs) == 90
++    remaining_path = bound(PACKET, plan['remaining_intake']); remaining = read(remaining_path)
++    remaining_blobs, remaining_archive, remaining_acceptance = load_accepted_remaining(
++        remaining, rules, intake, identity, growing)
++    blobs.update(remaining_blobs); archives['remaining_accepted'] = remaining_archive
++    assert len(blobs) == plan['selected_logical_binding_count'] == 104
++    physical, aliases = {}, {}
++    for (archive_id, member), raw in blobs.items():
++        pair = (str(archives[archive_id].resolve()), member)
++        if pair in physical: assert physical[pair] == raw
++        physical[pair] = raw
++        aliases.setdefault(pair, []).append(archive_id)
++    assert len(physical) == plan['selected_unique_archive_member_count'] == 102
++    overlaps = [{'archive_path': pair[0], 'member': pair[1], 'aliases': sorted(ids),
++                 'bytes': len(physical[pair]), 'sha256': hashlib.sha256(physical[pair]).hexdigest()}
++                for pair, ids in sorted(aliases.items()) if len(ids) > 1]
++    assert len(overlaps) == 2
++    assert {entry['member'] for entry in overlaps} == {'result.json', 'runtime.json'}
++    assert all(entry['aliases'] == ['fourthchain_accepted', 'growing_accepted'] for entry in overlaps)
+     destinations = materialize_selected(blobs, materialize)
+     def path(entry): return str(destinations[(entry['archive_id'], entry['member'])])
+     dependencies = []
+@@ -562,7 +861,20 @@
+                          'object_sha256': fourth['object_sha256'], 'trace_path': None, 'trace_sha256': None,
+                          'acceptance': fourth_acceptance})
+     assert len(dependencies) == 5
+-    assert [item['module'] for item in dependencies] == plan['accepted_project_modules'] == [FOUNDATION, TRANSPORT, NINEFOURTH, FURTHER, FOURTHCHAIN]
++    assert [item['module'] for item in dependencies] == [FOUNDATION, TRANSPORT, NINEFOURTH, FURTHER, FOURTHCHAIN]
++    for module, archive_id, spec, acceptance in (
++            (FIFTHCHAIN, 'fifthchain_accepted', fifth, fifth_acceptance),
++            (GROWING, 'growing_accepted', growing, growing_acceptance),
++            (REMAINING, 'remaining_accepted', remaining, remaining_acceptance)):
++        dependencies.append({'module': module,
++                             'source_path': str(destinations[(archive_id, spec['source_member'])]),
++                             'source_sha256': spec['source_sha256'],
++                             'object_path': str(destinations[(archive_id, spec['object_member'])]),
++                             'object_sha256': spec['object_sha256'], 'trace_path': None, 'trace_sha256': None,
++                             'acceptance': acceptance})
++    assert len(dependencies) == 8
++    assert [item['module'] for item in dependencies] == plan['accepted_project_modules'] == [
++        FOUNDATION, TRANSPORT, NINEFOURTH, FURTHER, FOURTHCHAIN, FIFTHCHAIN, GROWING, REMAINING]
+     packet_bindings = {}
+     for p in PACKET.rglob('*'):
+         if p.is_file() and '__pycache__' not in p.parts:
+@@ -573,6 +885,9 @@
+     return {'status': 'READY' if materialize else 'READY_FOR_CI_MATERIALIZATION',
+             'native_proof_executions': 0, 'materialized': materialize,
+             'selected_member_count': len(blobs), 'selected_member_bytes': sum(map(len, blobs.values())),
++            'selected_unique_archive_member_count': len(physical),
++            'selected_unique_archive_member_bytes': sum(map(len, physical.values())),
++            'shared_original_context_bindings': overlaps,
+             'plan_sha256': sha(PLAN_PATH), 'dependencies_manifest_sha256': sha(intake_path),
+             'sources': {m: str(p) for m, p in sources.items()}, 'audits': {m: str(p) for m, p in audits.items()}, 'audit_sha256': audit_hashes,
+             'dependencies': dependencies, 'targets': TARGETS, 'endpoint_count': 1,
+--- sparse-seventeen-forward-gate/verify_sparse_seventeen_forward.py
++++ sparse-seventeen-ancestry-gate/verify_sparse_seventeen_ancestry.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""One new direct Lean module; the five accepted imports are never rebuilt or replayed."""
++"""One new direct Lean module; the eight accepted imports are never rebuilt or replayed."""
+ from pathlib import Path
+ import argparse, datetime as dt, json, os, re, resource, shutil, signal, subprocess, time, traceback
+ from preflight_inputs import PACKET,TARGETS,ENDPOINTS,SOURCE_HASHES,TOOLCHAIN,CACHE_KEY,ALLOWED,sha,read,preflight
+@@ -93,7 +93,7 @@
+   dest=src/modpath(m,'.lean');dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(inputs['sources'][m],dest);frozen[str(dest)]=SOURCE_HASHES[m]
+  lean,checker,env,facts=runtime(evidence,inputs);env['LEAN_PATH']=str(objects)
+  frozen[str(lean)]=facts['lean_binary_sha256'];frozen[str(checker)]=facts['checker_binary_sha256']
+- receipt={'status':'RUNNING','source_commit':subprocess.check_output(['git','-C',str(REPO),'rev-parse','HEAD']).decode().strip(),'toolchain':TOOLCHAIN,'runtime':facts,'targets':[],'dependencies':inputs['dependencies'],'accepted_import_count':5,'new_endpoint_count':1,'old_dependency_compiles':0,'old_dependency_replays':0,'new_compiles':0,'new_replays':0,'new_imported_audits':0,'started_utc':now()}
++ receipt={'status':'RUNNING','source_commit':subprocess.check_output(['git','-C',str(REPO),'rev-parse','HEAD']).decode().strip(),'toolchain':TOOLCHAIN,'runtime':facts,'targets':[],'dependencies':inputs['dependencies'],'accepted_import_count':8,'new_endpoint_count':1,'old_dependency_compiles':0,'old_dependency_replays':0,'new_compiles':0,'new_replays':0,'new_imported_audits':0,'started_utc':now()}
+  write(evidence/'result.json',receipt)
+  try:
+   version=stage([str(lean),'--version'],src,env,evidence/'version',frozen)
+@@ -142,7 +142,7 @@
+ 
+ def main():
+  parser=argparse.ArgumentParser();parser.add_argument('phase',choices=['preflight','run','collect']);args=parser.parse_args()
+- evidence=Path(os.environ['RUNNER_TEMP'])/'r89-sparse-seventeen-forward-evidence';evidence.mkdir(parents=True,exist_ok=True)
++ evidence=Path(os.environ['RUNNER_TEMP'])/'r89-sparse-seventeen-ancestry-evidence';evidence.mkdir(parents=True,exist_ok=True)
+  if args.phase=='preflight':
+   try:result=preflight()
+   except Exception as error:result={'status':'PREFLIGHT_FAILED','native_proof_executions':0,'error':str(error)}
+--- sparse-seventeen-forward-gate/plan.json
++++ sparse-seventeen-ancestry-gate/plan.json
+@@ -1,5 +1,5 @@
+ {
+-  "schema": "p196-one-module-one-endpoint-sparse-seventeen-forward-v1",
++  "schema": "p196-one-module-one-endpoint-sparse-seventeen-ancestry-v1",
+   "status": "FROZEN_SOURCE_ONLY",
+   "toolchain": "leanprover/lean4:v4.19.0",
+   "expected_module_count": 1,
+@@ -25,30 +25,48 @@
+     "P196.Prefix10171.Branch1279.PhysicalTransport",
+     "P196.Prefix10176.NineFourth",
+     "P196.Prefix10176.FurtherGrowthBound",
+-    "P196.Prefix10176.FourthChain7114"
++    "P196.Prefix10176.FourthChain7114",
++    "P196.Prefix10176.FifthChain7114",
++    "P196.Prefix10176.GrowingPredecessorFourth",
++    "P196.Prefix10176.RemainingPredecessorFourth"
+   ],
+   "modules": [
+     {
+-      "module": "P196.Prefix10176.SparseSeventeenForward",
++      "module": "P196.Prefix10176.SparseSeventeenAncestry",
+       "endpoints": [
+-        "P196.Prefix10176.SparseSeventeenForward.physical_sparse_seventeen_fifth"
++        "P196.Prefix10176.SparseSeventeenAncestry.physical_sparse_ancestor_fifth_cases"
+       ],
+       "direct_imports": [
+-        "P196.Prefix10176.FourthChain7114"
++        "P196.Prefix10176.FifthChain7114",
++        "P196.Prefix10176.RemainingPredecessorFourth"
+       ],
+       "source": {
+-        "path": "research/checkpoints/serotine89-prefix10176/7114-sparse-seventeen-forward/SparseSeventeenForward.lean.txt",
+-        "bytes": 8404,
+-        "sha256": "ab8a0a90fec035026ce5f0f05eae32ac744fd9a14a8f54b9362f6861831b2983",
+-        "git_blob": "890ad1f46ed43872f609f3419ac92f9b2878b2b0"
++        "path": "research/checkpoints/serotine89-prefix10176/7114-sparse-seventeen-ancestry/SparseSeventeenAncestry.lean.txt",
++        "bytes": 16580,
++        "sha256": "69b70e570a8f5771d143b8085b9c7dbc82166d3edf077d27babe0d0e94290900",
++        "git_blob": "d88738f992859bcd74d2ff0d3e5d5fb5e703ff4f"
+       },
+       "audit": {
+-        "path": "research/checkpoints/serotine89-prefix10176/7114-sparse-seventeen-forward/SparseSeventeenForward.expected-audit.lean.txt",
+-        "bytes": 1734,
+-        "sha256": "2a756c495bd76a568d6a4d10086d472762c9557a23f6945334c46bb2ae3ec04e",
+-        "git_blob": "576aac9b09ce66595ecb26ecbca2a5ef7ac20804"
++        "path": "research/checkpoints/serotine89-prefix10176/7114-sparse-seventeen-ancestry/SparseSeventeenAncestry.expected-audit.lean.txt",
++        "bytes": 3194,
++        "sha256": "b4c202592fe76b37650cfcd7469e8286301eb1853a93065f37fdfc8043e04121",
++        "git_blob": "9bc5a4b120cc623923693ec9945c70da0973021e"
+       }
+     }
+   ],
+-  "original_dependency_proofs": 0
++  "original_dependency_proofs": 0,
++  "fifthchain_intake": {
++    "path": "fifthchain-intake.json",
++    "sha256": "b16a259f1a38e8b32f64b17322f2993cd185a02548f2f445d0e977859c293abb"
++  },
++  "growing_intake": {
++    "path": "growing-intake.json",
++    "sha256": "560398b2065656212b1a110b9cfd91a863433eaf2d735c9b5983b1a4a5ab9b3f"
++  },
++  "remaining_intake": {
++    "path": "remaining-intake.json",
++    "sha256": "c0fb7bb2073c1e77208b4e37fc1f45c85ff6246ee54d5189a6d8fe644b7e35a9"
++  },
++  "selected_logical_binding_count": 104,
++  "selected_unique_archive_member_count": 102
+ }
+--- sparse-seventeen-forward-gate/workflow.yml.txt
++++ sparse-seventeen-ancestry-gate/workflow.yml.txt
+@@ -1,4 +1,4 @@
+-name: Strict Serotine89 sparse-seventeen forward
++name: Strict Serotine89 sparse-seventeen ancestry
+ 
+ on:
+   push:
+@@ -9,7 +9,7 @@
+   contents: read
+ 
+ concurrency:
+-  group: p196-r89-sparse-seventeen-forward-strict
++  group: p196-r89-sparse-seventeen-ancestry-strict
+   cancel-in-progress: false
+ 
+ jobs:
+@@ -25,20 +25,22 @@
+           fetch-depth: 1
+           sparse-checkout-cone-mode: false
+           sparse-checkout: |
+-            /research/checkpoints/serotine89-prefix10176/7114-sparse-seventeen-forward/
+-            /research/checkpoints/serotine89-prefix10176/sparse-seventeen-forward-gate/
++            /research/checkpoints/serotine89-prefix10176/7114-sparse-seventeen-ancestry/
++            /research/checkpoints/serotine89-prefix10176/sparse-seventeen-ancestry-gate/
+             /research/checkpoints/serotine89-prefix10176/nine-fourth/dependency-intake.json
+             /research/checkpoints/serotine89-prefix10176/accepted-51672763206/proof-evidence.zip
+             /research/checkpoints/serotine89-prefix10176/accepted-51673662590/proof-evidence.zip
+             /research/checkpoints/serotine89-prefix10176/accepted-51678482564/proof-evidence.zip
++            /research/checkpoints/serotine89-prefix10176/accepted-51682554079/proof-evidence.zip
++            /research/checkpoints/serotine89-prefix10176/accepted-51679364195/proof-evidence.zip
+             /research/checkpoints/serotine89-prefix10171/branch1279/accepted/proof-evidence.zip
+             /research/checkpoints/serotine69-twozero-20261224/accepted-inputs.tar.gz
+             /research/checkpoints/serotine69-twozero-20261224/producing-checker-identity.json
+             /research/checkpoints/serotine69-twozero-20261224/lean_source.py
+-            /.github/workflows/research-r89-sparse-seventeen-forward-strict.yml
++            /.github/workflows/research-r89-sparse-seventeen-ancestry-strict.yml
+             /.gitignore
+       - name: Bind exact sources and original accepted import receipts
+-        run: python3 research/checkpoints/serotine89-prefix10176/sparse-seventeen-forward-gate/verify_sparse_seventeen_forward.py preflight
++        run: python3 research/checkpoints/serotine89-prefix10176/sparse-seventeen-ancestry-gate/verify_sparse_seventeen_ancestry.py preflight
+       - name: Restore only the immutable producing checker cache
+         id: producing-cache
+         uses: actions/cache/restore@v4
+@@ -50,7 +52,7 @@
+         shell: bash
+         run: |
+           set -euo pipefail
+-          evidence="$RUNNER_TEMP/r89-sparse-seventeen-forward-evidence"
++          evidence="$RUNNER_TEMP/r89-sparse-seventeen-ancestry-evidence"
+           mkdir -p "$evidence"
+           exec > >(tee "$evidence/toolchain-setup.stdout.log") 2> >(tee "$evidence/toolchain-setup.stderr.log" >&2)
+           trap 'status=$?; printf "%s\n" "$status" > "$evidence/toolchain-setup.returncode"' EXIT
+@@ -63,16 +65,16 @@
+         env:
+           P196_CACHE_HIT: ${{ steps.producing-cache.outputs.cache-hit }}
+           P196_CACHE_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-5b334ea028bc39250d906c2248188b7db70b8539-51659011572-1
+-        run: python3 research/checkpoints/serotine89-prefix10176/sparse-seventeen-forward-gate/verify_sparse_seventeen_forward.py run
++        run: python3 research/checkpoints/serotine89-prefix10176/sparse-seventeen-ancestry-gate/verify_sparse_seventeen_ancestry.py run
+       - name: Preserve every available source, object, receipt, and raw stream
+         if: always()
+-        run: python3 research/checkpoints/serotine89-prefix10176/sparse-seventeen-forward-gate/verify_sparse_seventeen_forward.py collect
++        run: python3 research/checkpoints/serotine89-prefix10176/sparse-seventeen-ancestry-gate/verify_sparse_seventeen_ancestry.py collect
+       - name: Publish complete attempt evidence
+         if: always()
+         uses: actions/upload-artifact@v4
+         with:
+-          name: r89-sparse-seventeen-forward-strict-${{ github.run_id }}-${{ github.run_attempt }}
+-          path: ${{ runner.temp }}/r89-sparse-seventeen-forward-evidence
++          name: r89-sparse-seventeen-ancestry-strict-${{ github.run_id }}-${{ github.run_attempt }}
++          path: ${{ runner.temp }}/r89-sparse-seventeen-ancestry-evidence
+           include-hidden-files: true
+           if-no-files-found: error
+           retention-days: 30
