@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 env:
   GATE_ROOT: research/checkpoints/494839-w20-predecessor-gate
-  INPUTS_SHA256: 8bbf5f63af6e65a13c8a3609e3e1768fd64b5649ebe7f098c078d1609caa4fd5
+  INPUTS_SHA256: acdf4b7fb121c3c99566b12f528f4cb7803039350943fbf42824e33c51ae4b4e
 jobs:
   canonical:
     runs-on: ubuntu-latest
@@ -29,6 +29,37 @@ jobs:
     - name: Bind original mathematics, maintenance recovery and pinned source commits
       run: |
         python3 "$GATE_ROOT/gate/gate.py" bootstrap
+    - name: Pass all nineteen bounded Ports intake fixtures before any Lean invocation
+      timeout-minutes: 5
+      run: |
+        set -euo pipefail
+        ulimit -v 2097152
+        timeout --kill-after=5s 120s python3 -B "$GATE_ROOT/gate/test_ports_cache.py" 2>&1 | tee "$RUNNER_TEMP/w20-ports-cache-fixtures.log"
+        python3 - <<'PY'
+        import hashlib, json, os, re, subprocess
+        from pathlib import Path
+        root = Path(os.environ["GATE_ROOT"])
+        temp = Path(os.environ["RUNNER_TEMP"])
+        sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+        log = temp / "w20-ports-cache-fixtures.log"
+        text = log.read_text()
+        match = re.search(r"(?m)^Ran (\d+) tests in ([0-9.]+)s$", text)
+        assert match and int(match.group(1)) == 19 and re.search(r"(?m)^OK$", text), "All nineteen fixtures must pass."
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        assert head == os.environ["GITHUB_SHA"]
+        record = {
+            "schema": "p196-ports-python-fixtures-v1", "status": "passed",
+            "tests_run": 19, "reported_seconds": float(match.group(2)),
+            "source_commit": head, "inputs_sha256": os.environ["INPUTS_SHA256"],
+            "helper_sha256": sha(root / "gate/ports_cache.py"),
+            "test_source_sha256": sha(root / "gate/test_ports_cache.py"),
+            "fixture_log_sha256": sha(log), "compiler_or_checker_executed": False,
+            "live_cache_or_ledger_modified": False,
+            "process_virtual_memory_limit_bytes": 2147483648,
+            "command_wall_limit_seconds": 120
+        }
+        (temp / "w20-ports-cache-fixtures.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+        PY
     - name: Bind exact fresh-main additions, selected sources and original receipts
       env:
         GITHUB_TOKEN: ${{ github.token }}
@@ -78,13 +109,18 @@ jobs:
         GITHUB_TOKEN: ${{ github.token }}
       run: |
         python3 "$GATE_ROOT/gate/paired37.py" install "$RUNNER_TEMP/w20-paired37-original"
-    - name: Restore only the accepted Generic object and its actual saved entry
-      run: |
-        python3 "$GATE_ROOT/gate/generic_cache.py"
     - name: Restore exact permanent peer objects without adding replay-ledger entries
       run: |
         python3 "$GATE_ROOT/gate/peer_objects.py" --report "$RUNNER_TEMP/w20-peer-joint-objects.json"
-    - name: Require all38 actual reused keys, prior resource bindings and peer dependencies
+    - name: Restore two receipt-authenticated Ports objects with explicit original provenance
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python3 "$GATE_ROOT/gate/ports_cache.py"
+    - name: Restore only the accepted Generic object and its actual saved entry
+      run: |
+        python3 "$GATE_ROOT/gate/generic_cache.py"
+    - name: Require all40 previously accepted keys, distinct prior resources and peer dependencies
       id: accepted37_ready
       run: |
         python3 "$GATE_ROOT/gate/gate.py" cache
@@ -205,6 +241,9 @@ jobs:
           ${{ runner.temp }}/w20-paired37-cache-intake.json
           ${{ runner.temp }}/w20-generic-cache-intake.json
           ${{ runner.temp }}/w20-generic-cache-prior-resource.json
+          ${{ runner.temp }}/w20-ports-cache-intake.json
+          ${{ runner.temp }}/w20-ports-cache-fixtures.json
+          ${{ runner.temp }}/w20-ports-cache-fixtures.log
           ${{ runner.temp }}/w20-dependency21-plan.json
           ${{ runner.temp }}/w20-dependency21-intake.json
           ${{ runner.temp }}/w20-main-cache-intake.json

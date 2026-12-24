@@ -1,17 +1,31 @@
-# Combined W20 predecessor integration
+# Combined50 canonical integration
 
-Status: SOURCE COMPLETE; activation is held for exact accepted Ports object/ledger/resource intake.
+Status: SOURCE-COMPLETE; the combined canonical workflow has not run.
 
-The reviewed source stage290654db9ab6a13dedd0c756e68ce3bdd62ffb7c is anchored by40b2839d03397c3088c19cf7df85f46ba9beb293. The frozen union contains50 modules,19 projects 和133 endpoints, with87 local source dependencies. [SOURCE_IDENTITY.json](SOURCE_IDENTITY.json) binds all mathematical source/registry bytes. [INPUTS.json](INPUTS.json) binds the executable support.
+This checkpoint preserves all50 Lean source files,19 registry fragments and133 registered endpoints from source stage `290654db9ab6a13dedd0c756e68ce3bdd62ffb7c`, based on main `f53d96cfc8711d27bf2c3088667bcd0af26a66ed`. The original37 selected modules, the independently accepted MovingNineTail module and the two accepted Ports modules have exact prior object identities. The remaining10 selected modules still need the unchanged canonical verifier.
 
-Original37 mathematics 和 resources passed in [run51600787017](https://github.com/taco-jpg/p196-algorithm/actions/runs/51600787017):35 fresh replay,2 exact-key reuse 和105 endpoint audits. That whole run remains failure because later maintenance failed. Independent publication-only [run51613547031](https://github.com/taco-jpg/p196-algorithm/actions/runs/51613547031) completed successfully; its receipt preserves the exact original objects, raw evidence 和 actual saved ledger.
+## Recorded prior acceptance
 
-Generic MovingNineTail passed [run51606367280](https://github.com/taco-jpg/p196-algorithm/actions/runs/51606367280). Selective intake installs its seven exact files 和 one actual archived ledger entry, preserving all unrelated entries. Its six dependency object keys 和 prior compile/replay cost5.534635463000001 seconds remain authenticated. Thirteen isolated Python fixtures passed [run51614741286](https://github.com/taco-jpg/p196-algorithm/actions/runs/51614741286). The temporary standalone registry is absent from the final union.
+Original37 run51600787017 passed mathematical and resource acceptance, then failed later maintenance. Separate publication-only recovery51613547031 succeeded while preserving the original raw receipts and objects. Its whole-run failure is not rewritten.
 
-The prepared gate restores immutable21 dependencies, overlays accepted37 through paired mathematical/maintenance provenance, installs Generic selectively, restores peer dependencies, then invokes the unchanged canonical verifier. It binds known prior plus current resource cost to the same actual objects. PrefixTransport 和 WidthFour retain unresolved earlier historical cost 和 must receive no new invocation. Partial outputs, the actual ledger 和 resource evidence are uploaded before mutable cache save. The successful packager body is unchanged.
+The Generic leaf uses only its authentic archived output files and actual saved ledger entry. Its measured compile-plus-replay cost remains attached to its exact accepted key.
 
-Owner Ports mathematics has now passed in run51612533937 at the exact frozen d48 finite 和 b666 actual sources; later catalog maintenance failed. Root is obtaining the actual saved ledger 和 resource evidence so those two accepted modules are reused. This changes no50-module source byte. The prepared gate remains unactivated while that final intake is added.
+Owner Ports run51612533937 passed canonical mathematics before later maintenance failed. Source d48ff74d and actual source b6669be9 are byte-identical to the frozen50 tree. The owner archive lacks a serialized replay ledger. The selective Ports helper therefore labels its two exact original canonical receipt keys as `RECEIPT_AUTHENTICATED_REUSE`, with `archived_ledger_available=false`. It installs only six matching object files and those two previously accepted pairs. It does not install OuterJoint53Bits.
 
-The integrated ten-support-file snapshot has independent source reviewb627361e7b1ef5703fb46d82f70a64d9488ff730. Local Python AST execution was unavailable because the execution host returned502. The workflow performs AST checks before Lean. Root controls all reference updates 和 activation; this checkpoint itself launches no compiler.
+## Required execution order
 
-Separate WidthSix, min12 refinement 和 FourteenBack work remains outside this frozen50 source union. No cap witness, actual196 entry, or P196 resolution is claimed.
+The workflow first fetches immutable source refs, then runs all19 bounded Python fixture cases with a120-second command limit and2GiB virtual memory. A failure stops the workflow before any Lean invocation. These fixture results are implementation evidence only.
+
+The cache sequence is immutable21 full dependencies, paired37 outputs and actual ledger, unchanged peer objects, Ports receipt-authenticated pairs, then the Generic actual archived entry. The gate checks the resulting ledger chain and requires all40 selected prior keys to remain exact.
+
+Current canonical compilation and replay retain the existing monitor, unchanged verifier, one worker,6GiB virtual-memory limit and1200-second per-module limit. Ports prior cost bounds are32 and17 seconds from the retained full original log; that historical run used8GiB. Exact historical per-module replay time and replay RSS remain unknown. Earlier unknown costs on the two historical original37 reuses remain explicit and prohibit new invocations for those objects.
+
+Actual partial outputs, ledger and evidence are packaged immediately after canonical execution and before mutable cache save. The partial packager only gains the Ports receipt and fixture files; its original successful no-argument body is byte-identical.
+
+## Files and activation
+
+The exact machine-readable bindings are in [GATE_PACKET.json](GATE_PACKET.json), [SOURCE_IDENTITY.json](SOURCE_IDENTITY.json) and [INPUTS.json](INPUTS.json). The workflow preview is [WORKFLOW.yml](WORKFLOW.yml). New executable files are [ports_cache.py](gate/ports_cache.py) and [test_ports_cache.py](gate/test_ports_cache.py); the original complete resource log is [original-job.log](ports-evidence/original-job.log).
+
+The root agent alone may advance the owned research branch from expected parent `b8d42402fd185c53c447ca03edf9ccc500f48b36`. Preparation creates only Git objects. The reviewed workflow must be installed at the configured isolated workflow path to activate the single canonical run. No main branch, native constructor input, solver query or owner branch is modified.
+
+No cap witness, actual196 entry or P196 decision is claimed.

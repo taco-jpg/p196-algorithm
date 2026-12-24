@@ -175,7 +175,9 @@ def _w20_partial_bundle():
             "w20-accepted37-cache-intake.json", "w20-peer-joint-objects.json",
             "w20-dependency21-plan.json", "w20-dependency21-intake.json",
             "w20-paired37-provenance.json", "w20-paired37-cache-intake.json",
-            "w20-generic-cache-intake.json", "w20-generic-cache-prior-resource.json")
+            "w20-generic-cache-intake.json", "w20-generic-cache-prior-resource.json",
+            "w20-ports-cache-intake.json", "w20-ports-cache-fixtures.json",
+            "w20-ports-cache-fixtures.log")
     ] + [
         (lake / "verification-build.log", lake, "evidence/verification-build.log"),
         (repo / "lean/lean-toolchain", repo, "evidence/lean-toolchain"),

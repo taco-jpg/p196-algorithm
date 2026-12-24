@@ -119,7 +119,8 @@ def settings():
                         "gate/resource_monitor.py", "gate/bundle.py",
                         "gate/dependency21_cache.py", "gate/historical21_cache.py",
                         "gate/paired37.py", "gate/generic_cache.py",
-                        "gate/test_generic_cache.py"}
+                        "gate/test_generic_cache.py", "gate/ports_cache.py",
+                        "gate/test_ports_cache.py"}
     require(set(cfg["support_files"]) == required_support, "Reviewed support-file coverage differs.")
     for name, pin in cfg["support_files"].items():
         check_file(root / name, pin)
@@ -202,6 +203,7 @@ def bootstrap():
                cfg["accepted37_publication"]["retained_commit"], recovery["source_commit"],
                recovery["receipt_commit"], cfg["dependency21"]["receipt_commit"],
                generic["source_commit"], generic["receipt_commit"], generic["retention_commit"],
+               cfg["ports"]["source_commit"], cfg["ports"]["receipt_commit"],
                "4d4dd7f7a6b7310187c28fd19a79ecd81b584b27",
                "ac6c154bdc8d5c9a4dafc08ffba9e34579f28476"}
     # Dated source_manifest variants also need their actual historical snapshots.
@@ -236,6 +238,10 @@ def source_guard():
         require(git_file("HEAD", path) == Path(path).read_bytes(), "Staged source input differs from committed HEAD: " + path)
     for name, project in cfg["projects"].items():
         require(read_json("lean/registry.d/" + name + ".json") == {name: project}, "Selected registry differs: " + name)
+    log_path = str(root / cfg["ports"]["job_log"]["path"])
+    check_file(log_path, cfg["ports"]["job_log"])
+    require(git_file("HEAD", log_path) == Path(log_path).read_bytes(),
+            "Original Ports resource log differs from committed source evidence.")
     old = cfg["accepted37"]
     paired = paired_helper(root)
     # The unchanged old helper's whole-run-success plan is not called.
@@ -327,13 +333,136 @@ def source_guard():
              "current_import_closure_sha256": closure,
              "accepted37_module_keys": receipt["phases"]["kernel_replay"]["accepted_module_keys"],
              "accepted37_provenance": old, "accepted37_paired_provenance": provenance,
-             "generic_provenance": cfg["generic"],
+             "generic_provenance": cfg["generic"], "ports_provenance": cfg["ports"],
              "preserved_files_sha256": preserved,
              "unchanged_peer_module_keys": peer_original["phases"]["kernel_replay"]["accepted_module_keys"],
              "normal_main_workflow_unchanged": True, "unrelated_global_registry_equality_required": False,
              "no_acceptance_synthesized_from_receipts": True}
     write_json(Path(os.environ["RUNNER_TEMP"], "w20-downstream-input-binding.json"), bound)
     print("Source gate: exact accepted37 preservation plus thirteen additional selected modules and twenty-eight endpoints.")
+
+
+def bind_ports_intake(cfg, root, bound, ledger, api, toolchain, generic):
+    path = Path(os.environ["RUNNER_TEMP"], "w20-ports-cache-intake.json")
+    intake = read_json(path)
+    pins = cfg["ports"]
+    modules = set(pins["modules"])
+    require(intake["schema"] == "p196-selective-ports-intake-v1"
+            and intake["status"] == "passed"
+            and intake["source_commit"] == os.environ["GITHUB_SHA"]
+            and intake["inputs_sha256"] == os.environ["INPUTS_SHA256"]
+            and intake["helper_sha256"] == sha(root / "gate/ports_cache.py")
+            and set(intake["modules"]) == modules,
+            "Selective Ports intake identity differs.")
+    require(intake["reuse_mode"] == "RECEIPT_AUTHENTICATED_REUSE"
+            and intake["archived_ledger_available"] is False
+            and intake["compiler_or_checker_executed"] is False
+            and intake["combined_canonical_acceptance_claimed"] is False
+            and intake["canonical_verifier_unchanged"] is True
+            and intake["original_maintenance_failure_preserved"] is True
+            and intake["archived_member_count_verified"] == 12
+            and intake["installed_member_count"] == 6,
+            "Ports receipt-origin reuse must remain distinct from an archived-ledger restoration.")
+    require(intake["historical_source_commit"] == pins["source_commit"]
+            and intake["receipt_commit"] == pins["receipt_commit"]
+            and intake["original_receipt"] == pins["receipt"]
+            and intake["original_archive"] == pins["archive"]
+            and intake["accepted_module_keys"] == pins["accepted_module_keys"],
+            "Ports original acceptance evidence differs.")
+    original = intake["original_run"]
+    require(original["run_id"] == pins["run_id"]
+            and original["run_attempt"] == pins["run_attempt"]
+            and original["job_id"] == pins["job_id"]
+            and original["source_commit"] == pins["source_commit"]
+            and original["conclusion"] == "failure"
+            and original["mathematical_stages"] == "success"
+            and original["later_maintenance"] == "failure",
+            "Preserve the original Ports mathematical success and later maintenance failure.")
+    source = intake["source_binding"]
+    require(source["source_commit"] == os.environ["GITHUB_SHA"]
+            and source["toolchain"] == toolchain
+            and source["final_project"] == pins["final_project"]
+            and source["final_endpoints"] == pins["final_endpoints"]
+            and modules <= set(source["import_closure_sha256"])
+            and all(cfg["current_import_closure_sha256"].get(m) == h
+                    for m, h in source["import_closure_sha256"].items()),
+            "Ports current source and import binding differs.")
+    installation = intake["installation"]
+    expected_outputs = {"lean/.lake/build/lib/lean/" + m.replace(".", "/") + suffix
+                        for m in modules for suffix in (".olean", ".ilean", ".trace")}
+    require(set(installation["outputs"]) == expected_outputs
+            and installation["archived_ledger_available"] is False
+            and installation["accepted_pairs_copied_from_original_canonical_receipt"]
+                == pins["accepted_module_keys"]
+            and generic["installation"]["ledger_before_sha256"]
+                == installation["ledger_after_sha256"],
+            "Ports must precede the last selective Generic ledger merge.")
+    generic_added = (generic["installation"]["ledger_entries_after"]
+                     - generic["installation"]["ledger_entries_before"])
+    require(generic_added in (0, 1), "Generic changed more than its single entry.")
+    after_ports = dict(ledger)
+    if generic_added:
+        after_ports.pop(cfg["generic"]["module"])
+    unrelated = {m: k for m, k in after_ports.items() if m not in modules}
+    require(installation["ledger_entries_after"] == len(after_ports)
+            and installation["unrelated_entries_preserved"] == len(unrelated)
+            and installation["unrelated_entries_sha256"]
+                == digest((json.dumps(unrelated, indent=2, sort_keys=True) + "\n").encode()),
+            "Ports selective merge did not preserve its observed unrelated entries.")
+    require(set(intake["objects"]) == set(intake["prior_resource"]) == modules
+            and modules.isdisjoint(bound["prior_object_resources"]),
+            "Ports object or prior-resource coverage differs.")
+    for index, module in enumerate(pins["modules"]):
+        key = pins["accepted_module_keys"][module]
+        obj = intake["objects"][module]
+        stem = Path("lean/.lake/build/lib/lean", *module.split("."))
+        require(key == obj["accepted_key"] == ledger.get(module)
+                == api["object_key"](module, toolchain),
+                "Previously accepted Ports object key changed: " + module)
+        for suffix in (".olean", ".ilean", ".trace"):
+            check_file(str(stem) + suffix, obj[suffix])
+        prior = intake["prior_resource"][module]
+        rp = prior["resource_receipt_pin"]
+        expected_rp = {**pins["job_log"], "path": str(root / pins["job_log"]["path"]),
+                       "source_commit": pins["source_commit"],
+                       "receipt_commit": pins["receipt_commit"],
+                       "run_id": pins["run_id"], "job_id": pins["job_id"]}
+        require({k: v for k, v in rp.items() if k != "canonical_window_seconds"} == expected_rp
+                and isinstance(rp["canonical_window_seconds"], (int, float))
+                and 0 < rp["canonical_window_seconds"] < 15,
+                "Ports conservative resource bound lost its original complete log binding.")
+        check_file(root / pins["job_log"]["path"], pins["job_log"])
+        require(prior["module"] == module and prior["accepted_key"] == key
+                and prior["olean_sha256"] == obj[".olean"]["sha256"]
+                and prior["trace_sha256"] == obj[".trace"]["sha256"]
+                and prior["compile_replay_seconds"]
+                    == pins["resource"]["compile_replay_upper_seconds"][module]
+                and prior["cost_kind"] == "conservative_upper_bound_not_an_exact_per_module_measurement"
+                and prior["build_elapsed_reported_seconds"] == pins["resource"]["build_elapsed_reported"][index]
+                and prior["build_peak_rss_kib"] == pins["resource"]["build_peak_rss_kib"][index]
+                and prior["per_module_replay_seconds"] is None
+                and prior["per_module_replay_peak_rss_bytes"] is None
+                and prior["original_virtual_memory_limit_bytes"] == 8589934592,
+                "Ports prior resource must retain its conservative cost and original eight-GiB limit.")
+        bound["prior_object_resources"][module] = prior
+    fixture_path = Path(os.environ["RUNNER_TEMP"], "w20-ports-cache-fixtures.json")
+    fixtures = read_json(fixture_path)
+    require(fixtures["schema"] == "p196-ports-python-fixtures-v1"
+            and fixtures["status"] == "passed" and fixtures["tests_run"] == 19
+            and fixtures["source_commit"] == os.environ["GITHUB_SHA"]
+            and fixtures["inputs_sha256"] == os.environ["INPUTS_SHA256"]
+            and fixtures["helper_sha256"] == sha(root / "gate/ports_cache.py")
+            and fixtures["test_source_sha256"] == sha(root / "gate/test_ports_cache.py")
+            and fixtures["fixture_log_sha256"]
+                == sha(Path(os.environ["RUNNER_TEMP"], "w20-ports-cache-fixtures.log"))
+            and fixtures["compiler_or_checker_executed"] is False
+            and fixtures["live_cache_or_ledger_modified"] is False,
+            "All nineteen bounded Python fixtures must pass before canonical compilation.")
+    bound["ports_receipt_authenticated_intake"] = intake
+    bound["ports_receipt_authenticated_intake_sha256"] = sha(path)
+    bound["ports_accepted_module_keys"] = pins["accepted_module_keys"]
+    bound["ports_python_fixtures"] = fixtures
+    bound["ports_python_fixtures_sha256"] = sha(fixture_path)
 
 
 def cache_guard():
@@ -464,6 +593,7 @@ def cache_guard():
     bound["generic_selective_intake"] = generic
     bound["generic_selective_intake_sha256"] = sha(generic_path)
     bound["generic_accepted_key"] = gp["accepted_key"]
+    bind_ports_intake(cfg, root, bound, ledger, api, toolchain, generic)
     peer = read_json(Path(os.environ["RUNNER_TEMP"], "w20-peer-joint-objects.json"))
     require(peer["status"] == "authenticated-peer-objects-restored-canonical-verification-required"
             and peer["current_source_commit"] == os.environ["GITHUB_SHA"]
@@ -475,7 +605,7 @@ def cache_guard():
                 == api["object_key"](module, toolchain), "Authentic peer object differs: " + module)
         require(peer["modules"][module]["actual_saved_ledger_key"] == ledger.get(module),
                 "Peer saved-ledger observation changed.")
-    require(set(bound["prior_object_resources"]) == foundation_modules(cfg) | {gm},
+    require(set(bound["prior_object_resources"]) == foundation_modules(cfg) | {gm} | set(cfg["ports"]["modules"]),
             "Accepted object-bound resource coverage differs.")
     for module, prior in bound["prior_object_resources"].items():
         stem = Path("lean/.lake/build/lib/lean", *module.split("."))
@@ -495,11 +625,11 @@ def cache_guard():
     bound["prebuild_ledger_sha256"] = sha(ledger_path)
     bound["unchanged_peer_object_restoration"] = peer
     bound["minimum_unchanged_accepted37_keys"] = 37
-    bound["minimum_unchanged_accepted_keys_including_generic"] = 38
+    bound["minimum_unchanged_accepted_keys_including_generic_and_ports"] = 40
     bound["peer_modules_are_not_selected_replay_targets"] = True
     bound["ledger_modified_by_guard"] = False
     write_json(Path(os.environ["RUNNER_TEMP"], "w20-downstream-input-binding.json"), bound)
-    print("All37 original keys and the selective Generic key match actual saved objects; prior resource records remain bound to those objects.")
+    print("All37 original keys, Generic and the two receipt-authenticated Ports keys match actual objects; distinct prior-resource provenance is preserved.")
 
 
 def report():
@@ -549,11 +679,15 @@ def report():
     ledger = read_json("lean/.lake/kernel-replay-ok.json")
     for module, key in replay["accepted_module_keys"].items():
         require(ledger.get(module) == key == api["object_key"](module, receipt["toolchain"]), "Actual post-gate object/trace/ledger identity differs: " + module)
-    require(replay["accepted_unchanged_count"] >= 38,
-            "The canonical verifier did not retain all37 original keys plus Generic.")
+    require(replay["accepted_unchanged_count"] >= 40,
+            "The canonical verifier did not retain all37 original keys, Generic and both Ports keys.")
     require(replay["accepted_module_keys"].get(cfg["generic"]["module"])
             == bound["generic_accepted_key"] == cfg["generic"]["accepted_key"],
             "The independently accepted Generic object key changed.")
+    for module, key in bound["ports_accepted_module_keys"].items():
+        require(replay["accepted_module_keys"].get(module) == key
+                == cfg["ports"]["accepted_module_keys"][module],
+                "A previously accepted Ports object key changed: " + module)
     for module, key in bound["accepted37_module_keys"].items():
         require(replay["accepted_module_keys"].get(module) == key,
                 "An accepted37 object key changed: " + module)
@@ -563,7 +697,11 @@ def report():
     require(sha(Path(os.environ["RUNNER_TEMP"], "w20-paired37-cache-intake.json"))
             == bound["accepted37_paired_intake_sha256"]
             and sha(Path(os.environ["RUNNER_TEMP"], "w20-generic-cache-intake.json"))
-            == bound["generic_selective_intake_sha256"],
+            == bound["generic_selective_intake_sha256"]
+            and sha(Path(os.environ["RUNNER_TEMP"], "w20-ports-cache-intake.json"))
+            == bound["ports_receipt_authenticated_intake_sha256"]
+            and sha(Path(os.environ["RUNNER_TEMP"], "w20-ports-cache-fixtures.json"))
+            == bound["ports_python_fixtures_sha256"],
             "Authenticated prior intake evidence changed during the gate.")
     costs = {}
     for module, key in replay["accepted_module_keys"].items():
@@ -611,6 +749,7 @@ def report():
     write_json(out / "cache-binding.json", bound)
     write_json(out / "cohorts.json", {"accepted37": cfg["accepted37"],
                "accepted37_publication": cfg["accepted37_publication"], "generic": cfg["generic"],
+               "ports": cfg["ports"],
                "preserved_projects": cfg["foundation_projects"],
                "new_projects": cfg["pending_projects"], "counts": cfg["counts"]})
     start, end = "<!-- w20-predecessor-integration:start -->", "<!-- w20-predecessor-integration:end -->"
@@ -638,11 +777,11 @@ def report():
         block = (start + "\n\n## Canonical predecessor integration\n\nVerification: source `" + receipt["source_commit"]
                  + "` against main `" + receipt["base"] + "` passed the unchanged canonical gate for " + str(cfg["counts"]["total"]["modules"]) + " selected modules, "
                  + str(cfg["counts"]["total"]["projects"]) + " groups and " + str(cfg["counts"]["total"]["endpoints"]) + " endpoints. "
-                 + str(replay["accepted_unchanged_count"]) + " modules reused exact actual saved keys; " + str(replay["requested_replay_count"])
-                 + " received fresh official replay. The37 prior module keys remain byte-identical. Their original mathematical run remains a whole-run failure followed by a separately successful maintenance publication. Thirteen additional selected source modules supply the additional28 endpoints; the independently accepted MovingNineTail leaf is retained with its actual saved object, ledger and resource provenance. Two unchanged peer dependencies retain their exact original accepted object keys; no replay-ledger entries were synthesized for them. Individual recognized compilation/replay invocations and known prior-plus-current per-module costs satisfied the1200-second resource bound, under one worker and6GiB virtual memory. Two historical exact-key reuses retain explicitly unresolved earlier cost and received no new invocation; no zero lifetime cost is claimed. The predecessor-five no16 endpoint retains its explicit fourth-coordinate lower-bound premise. The unconditional endpoints remain limited to their exact stated bounds. All registered hypotheses remain explicit. No cap witness or P196 resolution is asserted.\n\n"
+                 + str(replay["accepted_unchanged_count"]) + " modules reused exact previously accepted object keys; " + str(replay["requested_replay_count"])
+                 + " received fresh official replay. The37 prior module keys remain byte-identical. Their original mathematical run remains a whole-run failure followed by a separately successful maintenance publication. Thirteen additional selected source modules supply the additional28 endpoints; the independently accepted MovingNineTail leaf is retained with its actual saved object, ledger and resource provenance. The two Ports modules retain the exact keys authenticated by their original passed canonical receipt and actual objects; their original serialized ledger was unavailable and is not claimed to have been archived. Their later maintenance failure remains explicit. Two unchanged peer dependencies retain their exact original accepted object keys; no replay-ledger entries were synthesized for them. Current recognized compilation/replay invocations ran under one worker and6GiB virtual memory. Known prior-plus-current per-module costs satisfied the1200-second resource bound. Ports prior costs are conservative32-second and17-second bounds from the original complete log; that historical run used an8GiB limit, and its exact per-module replay time and replay RSS remain unknown. Two historical exact-key reuses retain explicitly unresolved earlier cost and received no new invocation; no zero lifetime cost is claimed. The predecessor-five no16 endpoint retains its explicit fourth-coordinate lower-bound premise. The unconditional endpoints remain limited to their exact stated bounds. All registered hypotheses remain explicit. No cap witness or P196 resolution is asserted.\n\n"
                  + " · ".join(report_links) + "\n\n" + end + "\n")
         path.write_text(text.rstrip() + "\n\n" + block)
-    print("Exact canonical predecessor union accepted; all37 prior keys and peer objects preserved; per-file resource guard passed.")
+    print("Exact canonical predecessor union accepted; all40 prior selected keys and peer objects preserved; per-file resource guard passed.")
 
 
 def artifact_record():
