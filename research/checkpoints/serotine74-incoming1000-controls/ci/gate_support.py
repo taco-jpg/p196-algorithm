@@ -73,7 +73,8 @@ def check(stage):
    src=(R/'lean'/(rel+'.lean')).read_bytes()
    products={s:(R/'lean/.lake/build/lib/lean'/(rel+s)).read_bytes() for s in M['companions']}
    key=h(M['toolchain'].encode()+products['.olean']+products['.trace'])
-   row.update(source_sha256=h(src),key=key,products={s:h(b) for s,b in products.items()})
+   ir_products={s:(R/'lean/.lake/build/ir'/(rel+s)).read_bytes() for s in M['required_ir_companions']}
+   row.update(source_sha256=h(src),key=key,products={s:h(b) for s,b in products.items()},ir_products={s:h(b) for s,b in ir_products.items()})
    row['accepted']=h(src)==pin['source_sha256'] and key==pin['accepted_key']
   except OSError as e: row['error']=str(e)
   if not row['accepted']: errors.append('Original dependency missing/mismatched: '+mod)
@@ -92,7 +93,9 @@ def check(stage):
   with zipfile.ZipFile(O/'original-dependency-products.zip','w',zipfile.ZIP_DEFLATED) as z:
    for mod in M['dependencies']:
     rel=mod.replace('.','/')
-    for path in ['lean/'+rel+'.lean']+['lean/.lake/build/lib/lean/'+rel+s for s in M['companions']]: z.write(R/path,path)
+    paths=['lean/'+rel+'.lean']+['lean/.lake/build/lib/lean/'+rel+s for s in M['companions']]
+    paths+=['lean/.lake/build/ir/'+rel+s for s in M['required_ir_companions']]
+    for path in paths: z.write(R/path,path)
 
 def final():
  r=json.loads((O/'verification.json').read_text()); replay=r['phases']['kernel_replay']

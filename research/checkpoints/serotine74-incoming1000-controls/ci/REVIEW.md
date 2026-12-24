@@ -33,3 +33,7 @@ Primary cache-scope reference: https://docs.github.com/en/actions/reference/work
 Python source syntax passed. YAML parsed with fourteen steps. The source/registry/audit identities were bound. The original artifact has exactly one matching source 和 each required companion per restored module. All three replay keys match the original accepted values. The unchanged logger's Git blob matches its remote original. No compiler, checker, workflow, artifact-network download, or remote mutation was executed by this review.
 
 The workflow destination is `.github/workflows/research-r74-incoming1000-controls.yml`; the review directory already follows that repository layout. The active theorem source is supplied separately by root74's existing `formalization/lean/P196/...` file. `policy-git-blobs.json`, this review 和 the static receipt are review artifacts; the portable runtime plan embeds all necessary policy pins.
+
+## Independent prelaunch correction
+
+The original prepared candidate `8feac8ada0b87150965bc927ab8cca4a0467affb` was never dispatched. Independent review found that Lean4.19 Lake also requires generated C output for an up-to-date module. Original artifact17792789568 has no C members. The corrected preflight therefore requires restored-cache `.lake/build/ir/<module>.c` and `.c.hash` for all ten imports, records their exact bytes before/after, and includes them in the original dependency archive. Missing IR stops before any native command. It does not synthesize C files or alter Lake policy.
