@@ -1,6 +1,6 @@
 # Selective accepted MovingNineTail intake
 
-Status: SOURCE REVIEW PASSED; PYTHON FIXTURES PENDING.
+Status: SOURCE REVIEW AND 13 PYTHON FIXTURES PASSED.
 
 This checkpoint supplies a support helper for the combined 50-module gate. It does not change a Lean statement, run a compiler or checker, register the historical standalone project, or accept the combined gate.
 
@@ -27,3 +27,9 @@ The accepted Generic run contained one fresh official replay and two allowed-axi
 `gate/test_generic_cache.py` authenticates the real retained bundle, then uses disposable Git checkouts and an explicitly synthetic unrelated ledger marker. It covers selective preservation, exact-byte idempotence, source and dependency changes, missing traces, registry/endpoint defects, conflicting target objects and keys, symlink confinement, safe hardlink replacement, changed-ledger rejection, pinned archive/resource tampering, a malicious inner-archive link, and resource-to-object identity. It never modifies the runner's live Lean cache or runs Lean.
 
 The separate fixture workflow has a five-minute job bound, a two-minute Python bound and 2 GiB virtual-memory limit. It fetches only the pinned provenance commits, runs AST checks and the Python fixtures, and uploads the actual fixture receipt/log. A passed fixture run is Python implementation evidence, not a mathematical verification claim. Full current gate integration remains independently reviewed and canonically verified.
+
+## Actual fixture result
+
+[Run 51614741286](https://github.com/taco-jpg/p196-algorithm/actions/runs/51614741286), job `159535526775`, completed successfully against unchanged helper `c1985089` and tests `86d3ea3f`. All 13 tests passed in approximately 2.94 seconds. The AST/source-hash checks also passed. Complete fetched job output, its exact logged result record, API artifact metadata and a source-bound run record are preserved under `evidence/`. Artifact `17779796620` contains the original uploaded receipt and fixture log; its reported ZIP digest is `f346cc13aac90c08ccc280b6c6b4d6ec80cf22e21efe801bd82e219dad33076d`.
+
+This establishes the bounded Python fixture result. The current combined gate's real intake and canonical verification remain separate operations.
