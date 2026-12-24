@@ -1,4 +1,4 @@
-# X07 checkpoint33 — exact initial credit elaboration repair
+# X07 checkpoint34 — core order repair 和 finite-wrapper diagnosis
 
 P196 remains UNRESOLVED.
 
@@ -12,7 +12,7 @@ The prior100 accepted modules are not new research credit. The Actions cache res
 
 ## New source under verification
 
-FrontPairInitialSlack fa491cfd66322a9ab3c7c0e32754041c17170e187ca27adcf24f2cdae0112738 adds9 endpoints. Prior sourcead6cea failed gate51570886500/job159389058455 on three elaboration/reduction details: a missing finalrfl, unreduced tuple projections, 和 time1+1 versus2 in the induction base. This repair changes only those proof steps; all nine statements remain identical. The exact failed log is preserved under verification. The failed gate reached no kernel replay. Exact actual relative time2: gap[9,r), width2*r+11, outer8, left window(6,14), right window(2,9), live potential0. This retains exactly20 initial credit units in the old14/34 budget. The candidate residual formula is41*r+124<=34*s+17*c+7*k for h>=2, 和 the ordinary consumer proposes unconditional41*r+90<=34*s. The existing return-time bound supplies h>=2 for both already accepted ancestor alternatives. No waiting premise is introduced. These statements remain PENDING until compilation, fresh replay 和 audits pass.
+FrontPairInitialSlack def2105664529b000e39e6ed171c5663a03563ee4b9000565b433476d5a82b3b adds9 endpoints. Prior sourcead6cea failed gate51570886500/job159389058455 on three elaboration/reduction details: a missing finalrfl, unreduced tuple projections, 和 time1+1 versus2 in the induction base. This repair changes only those proof steps; all nine statements remain identical. The exact failed log is preserved under verification. The failed gate reached no kernel replay. Exact actual relative time2: gap[9,r), width2*r+11, outer8, left window(6,14), right window(2,9), live potential0. This retains exactly20 initial credit units in the old14/34 budget. The candidate residual formula is41*r+124<=34*s+17*c+7*k for h>=2, 和 the ordinary consumer proposes unconditional41*r+90<=34*s. The existing return-time bound supplies h>=2 for both already accepted ancestor alternatives. No waiting premise is introduced. These statements remain PENDING until compilation, fresh replay 和 audits pass.
 
 ThirdSeedPrefixProjection5b00a087 adds3 pending finite-data endpoints: the26 saved inverseUnion words project to only[18,0],[18,9],[9,0],[4,10],[2,5],[1,2]; the four e764 forced A/B pairs are outside this obstruction; literal[4,11,14,11,4] is outside. No inverse search or actual196 orbit binding is added. Independent source review by repo_survey PASS. Reuse response#481/8030394114. Current gate selects103 modules/542 endpoints.
 
@@ -23,3 +23,11 @@ Finite branch research/x07-finite-certificates-5c8c105226cc at37a8dbbe5cc2a19b2d
 Higher inverse checkpoint2f6a876b5084fb2981a4a0d70660c6f0bc4283c9 is preserved as an additional parent of this checkpoint. Its actual Python reproducer, complete graph data, two excluded Lean drafts 和 pending-obligation manifest remain at their original paths in that commit; no duplicate copies are made here. Uniform centre confinement of zeros is computationally false, including a seventh-overflow family with q[8]=0 and arbitrarily distant centre. Productive zero-edge runs have computed maxima1/2/1. issue_frontier owns finite/actual zero-run formalization; lean_environment owns its ordinary adapter. These are not yet accepted claims.
 
 repo_survey is testing only the two existing H slices relevant to the first-two-step coupled-clock credit; no full rank computation is repeated. Main integration remains f86. Root owns the active research refs 和 acceptance; no main ref update is performed.
+
+## Checkpoint34 correction 和 preservation
+
+Second gate51572159669/job159393228106 failed only on unavailable Eq.le. This revision uses core omega after numeral reduction. No fresh replay reached in either failed gate; all9 statements unchanged.
+
+Finite receipt intake51572283591 recovered16 FAILED Local receipts; no leaf is accepted. The prior sentence describing active checks is historical. The37 wrapper/generator repairs introduce the scalar index/bounds explicitly. All1761 numerical proof prefixes and61 public statements are preserved; counts48/33 were already correct. A corrected finite push will cancel the stale run in its existing concurrency group.
+
+Higher inverse2f6a876b is reachable through checkpoint32 history; coupled credit e7a12c79 and seventh charge2b59c89a through checkpoint33. This commit also preserves finite zero-pair core68e2be57, higher actual/Route43ae177e, and ordinary seventh consumerd1ecc3fb as history parents. All remain pending source checkpoints.

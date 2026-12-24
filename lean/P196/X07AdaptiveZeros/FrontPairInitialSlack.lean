@@ -202,7 +202,9 @@ theorem regular_front_pair_initial_slack_trajectory (r h : Nat)
   | succ h ih =>
       by_cases hone : h=1
       · subst h
-        simpa only [Nat.reduceAdd] using (regular_two_step_front_pair_slack r hr).le
+        have hbase := regular_two_step_front_pair_slack r hr
+        simp only [Nat.reduceAdd]
+        omega
       · have ih' := ih (by omega)
         let q := regularColumns r
         let L := (phaseWord 16 r).length
