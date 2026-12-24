@@ -4,6 +4,9 @@ import re
 import subprocess
 # Preserve the PhaseMass archive and pre-repair compact21 source identities.
 commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27', 'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476'}
+# Original revisions already pinned by the unchanged checkpoint auditor.
+# Shallow CI needs these objects for its historical-prose/transport checks.
+commits.update(["39e7ef50f24e0034472ea72c41fae81991c9eba7","ea713112f7766907e748751b1c599da42edd0c15","8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7","9ff57c54751da220f1d2b1bac9e7774ccca7d0e6","f53d96cfc8711d27bf2c3088667bcd0af26a66ed","e879d8e8ca113534f8f0ad56649d1719d42c3b74"])
 for path in Path('.').rglob('source_manifest.json'):
     manifest = json.loads(path.read_text())
     source = manifest.get('verified_source_commit') or manifest.get('source_commit')
