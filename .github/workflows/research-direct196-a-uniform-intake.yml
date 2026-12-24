@@ -1,0 +1,100 @@
+name: Direct196 Uniform2 original-byte intake only
+
+on:
+  push:
+    branches:
+      - research/direct196-a-history-intake-5c8c105226cc
+    paths:
+      - calculation/direct196_odd_overflow_5c8c/accepted-Uniform2-pins.json
+      - .github/workflows/research-direct196-a-uniform-intake.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: direct196-a-uniform-intake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  original_artifact_intake:
+    if: github.ref == 'refs/heads/research/direct196-a-history-intake-5c8c105226cc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate unchanged original-byte reader and support files
+        run: |
+          python3 -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          pins = {
+              "calculation/x07_finite_aggregate/intake_accepted.py": "f2131d8b494acd77f0212c571d0a7811c377de9fb6012624ee2f42fecaa62c1b",
+              "calculation/x07_finite_aggregate/download.py": "3f528a4ec2b4dd3c5d631024a45e3e72cf491d3638610df4f39e0d10f496839b",
+              "calculation/x07_finite_aggregate/intake.py": "a04e622a3d44c9aea2d11145308a3775cdb496735565bbc244dca128875f5ce9",
+              "calculation/x07_finite_aggregate/durability/bundle.py": "bf1ed6ff72c90dfcc18fbb631878a4f678c5afdef90040012742658b8e4b2555",
+          }
+          for name, expected in pins.items():
+              actual = hashlib.sha256(Path(name).read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit("Original reader/support hash mismatch: " + name)
+              print(name + " " + actual, flush=True)
+          PY
+      - name: Read the two pinned original Uniform2 archives without proof execution
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/x07_finite_aggregate/intake_accepted.py --pins calculation/direct196_odd_overflow_5c8c/accepted-Uniform2-pins.json --out "$RUNNER_TEMP/direct196-a-uniform-intake" --cache "$RUNNER_TEMP/direct196-a-uniform-intake-original-zips"
+      - name: Print bounded original metadata identities
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          out = Path(os.environ["RUNNER_TEMP"]) / "direct196-a-uniform-intake"
+          receipt = json.loads((out / "receipt.json").read_text())
+          assert receipt["status"] == "passed"
+          assert receipt["lean_invocations"] == 0 and receipt["new_ledger_entries"] == 0
+          names = ["manifest.json","verification.json","kernel-replay-ok.json","native_replay_ledger_binding.json","project.registry.json","lean/lean-toolchain"]
+          rows = []
+          for name in names:
+              path = out / "original" / name
+              h = hashlib.sha256()
+              with path.open("rb") as stream:
+                  while block := stream.read(1048576):
+                      h.update(block)
+              rows.append({"path":name,"bytes":path.stat().st_size,"sha256":h.hexdigest()})
+          print("DIRECT196_A_UNIFORM_ORIGINAL_METADATA " + json.dumps(rows,sort_keys=True),flush=True)
+          print("DIRECT196_A_UNIFORM_INTAKE_RECEIPT " + json.dumps(receipt,sort_keys=True),flush=True)
+          PY
+      - name: Compare existing original X07 keys without modifying the ledger
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'direct196-a-uniform-intake'
+          plan_path=Path('calculation/direct196_odd_overflow_5c8c/recovery/earlier_history/X07_reuse_plan.json')
+          raw=plan_path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='dcf356cd949628907085119795bf68a69d9f714f405dd7b441a6003913ac6623'
+          plan=json.loads(raw)
+          ledger=json.loads((out/'original/kernel-replay-ok.json').read_bytes())
+          mismatches=[{'module':m,'original':k,'current':ledger.get(m)} for m,k in plan['original_native_keys'].items() if ledger.get(m)!=k]
+          result={'schema':'p196.exact125.native-key-observation.v1','status':'ALL_ORIGINAL_KEYS_PRESENT' if not mismatches else 'KEY_CONFLICTS','count':len(plan['original_native_keys']),'mismatches':mismatches,'ledger_writes':0,'proof_execution':False}
+          (out/'x07-key-observation.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+          print('DIRECT196_ORIGINAL_X07_KEYS '+json.dumps(result,sort_keys=True))
+          PY
+      - name: Preserve exact original native bytes and integrity receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-a-uniform-intake-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/direct196-a-uniform-intake
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
