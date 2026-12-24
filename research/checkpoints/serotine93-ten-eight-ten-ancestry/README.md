@@ -139,3 +139,10 @@ The fixed37 canonical integration handoff covers exactly its original eight modu
 Original run51678301343 at source37a870bd passed all three native stages. Evidence827f29acbe5e68d8bba6712b7ffe649301de53d7 preserves the exact source/object/replay/full intended audit. Both LongerNineNineZeroSeventeenControl endpoints use no axioms; source8221B/db13e088, object335656B/ecf4f591. Root total44 endpoints in11 modules (34 ancestry,10 control); peer59two remain separate.
 
 The active next gate now selects only IncomingNineNineZeroSeventeenReachable, four endpoints with eight original accepted imports. The actual three-stage Incoming99017 receipt and original PrefixObstruction receipt are bound without fabricated keys or accepted-proof reexecution. GrowingNineNineZeroSeventeenControl source and complete audit are saved as uncompiled drafts; their shared tail uses the newly accepted Longer2 theorem.
+
+
+## Original physical414918 exclusion accepted
+
+Original run51678850647 at00e6c193 passed all three native stages for IncomingNineNineZeroSeventeenReachable. Evidence212ede9e3dcace5ba6109e63aa8ed192ca63f455 preserves all141 original members. Exact result9245B/727b5c75, source11925B/e1d95198, object953960B/b428c559. Four full imported types retain the physical no-output obstruction and both actual earlier canonical rows. Root48endpoints/12modules (38ancestry,10control); peer59two separate.
+
+The active next gate selects ONLY IncomingFourNineTenEight, one exact iff with two original accepted imports. The complete three-edge composition source and expanded audit are saved as pending; they consume the accepted Reachable4 and the still-pending inverse1. Independent mathematical review is in progress. The additional width8/mod11 proposal is omitted because accepted maximal-nine parity already excludes that width in the full future1000 setting.
