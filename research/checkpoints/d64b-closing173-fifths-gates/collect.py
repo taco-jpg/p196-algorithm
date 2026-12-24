@@ -1,0 +1,99 @@
+"""Preserve exact receipts and source identities after every CI outcome."""
+from pathlib import Path
+import hashlib, json, os, shutil, subprocess
+
+ROOT=Path.cwd()
+HERE=Path(__file__).resolve().parent
+m=json.loads((HERE/'manifest.json').read_text())
+out=Path(os.environ['RUNNER_TEMP'])/'d64b-closing173-fifths-gates'
+out.mkdir(parents=True,exist_ok=True)
+sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def copy(path,relative):
+    source=Path(path)
+    if source.exists():
+        target=out/relative;target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(source,target)
+        return {'path':relative,'sha256':sha(target),'bytes':target.stat().st_size}
+
+identity={'status':'INCOMPLETE_OR_FAILED','repository':m['repository'],
+          'source_commit':os.environ.get('GITHUB_SHA'),'base_commit':m['base_commit'],
+          'branch':os.environ.get('GITHUB_REF_NAME'),'run_id':os.environ.get('GITHUB_RUN_ID'),
+          'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),
+          'run_url':os.environ.get('GITHUB_SERVER_URL','https://github.com')+'/'+
+             os.environ.get('GITHUB_REPOSITORY',m['repository'])+'/actions/runs/'+os.environ.get('GITHUB_RUN_ID',''),
+          'P196_status':'UNRESOLVED','main_branch_integration_claimed':False,
+          'catalog_outcome':os.environ.get('CATALOG_OUTCOME'),
+          'preflight_outcome':os.environ.get('PREFLIGHT_OUTCOME'),
+          'verification_outcome':os.environ.get('VERIFICATION_OUTCOME'),
+          'files':[],'module_objects':{},'errors':[]}
+for path in sorted(HERE.rglob('*')):
+    if path.is_file() and '__pycache__' not in path.parts:
+        identity['files'].append(copy(path,'control/'+str(path.relative_to(HERE))))
+for module in m['new_modules']:
+    row=m['modules'][module]
+    identity['files'].append(copy(ROOT/row['path'],'source/'+row['path']))
+    prefix=ROOT/'lean/.lake/build/lib/lean'/Path(*module.split('.'))
+    item={}
+    for suffix in ['.olean','.trace']:
+        p=prefix.with_suffix(suffix)
+        if p.exists():item[suffix]={'sha256':sha(p),'bytes':p.stat().st_size}
+    trace=prefix.with_suffix('.trace')
+    if trace.exists():identity['files'].append(copy(trace,'lake_traces/'+module+'.trace'))
+    identity['module_objects'][module]=item
+for path in m['registry_fragments']:
+    identity['files'].append(copy(ROOT/path,'source/'+path))
+ledger=ROOT/'lean/.lake/kernel-replay-ok.json'
+if ledger.exists():identity['files'].append(copy(ledger,'kernel-replay-ok.json'))
+for name in m['unchanged_tools_git_blobs']:
+    identity['files'].append(copy(ROOT/'tools'/name,'canonical_tools/'+name))
+report=out/'verification.json';exitfile=out/'verification_exit_code.txt'
+if report.exists() and exitfile.exists():
+    try:
+        r=json.loads(report.read_text())
+        assert int(exitfile.read_text().strip())==0,'canonical verifier exit was not0'
+        assert os.environ.get('VERIFICATION_OUTCOME')=='success'
+        assert os.environ.get('CATALOG_OUTCOME')=='success'
+        assert os.environ.get('PREFLIGHT_OUTCOME')=='success'
+        assert r['status']=='passed' and r['mode']=='changed'
+        assert r['source_commit']==os.environ['GITHUB_SHA'] and r['base']==m['base_commit']
+        assert r['verification_script_sha256']==m['canonical_verifier_sha256']
+        assert r['toolchain']==m['toolchain']
+        assert set(r['allowed_axioms'])==set(m['allowed_axioms'])
+        assert all(r['phases'][phase]['status']=='passed' for phase in ['rules','build','kernel_replay','axioms'])
+        assert set(m['new_modules'])==set(r['requested_build_modules'])
+        replay=r['phases']['kernel_replay']
+        assert replay['module_count']==replay['requested_replay_count']==2
+        assert replay['accepted_unchanged_count']==replay['incomplete_count']==0
+        assert set(replay['accepted_module_keys'])==set(m['new_modules'])
+        assert r['phases']['build']['returncode']==0
+        assert r['phases']['build']['selected_module_count']==2
+        assert r['phases']['axioms']['endpoint_entries_checked']==15
+        for module,row in m['modules'].items():
+            assert r['source_modules_sha256'][module]==row['sha256'],module
+        for row in m['registry_fragments'].values():
+            project=row['project'];entry=row['entry'];audit=r['endpoint_audits'][project]
+            assert set(audit['requested'])==set(entry['endpoints'])
+            for endpoint in entry['endpoints']:
+                assert endpoint in audit['observed_axioms'],endpoint
+                assert set(audit['observed_axioms'][endpoint])<=set(m['allowed_axioms'])
+        identity.update(status='VERIFIED_CHANGED_ONLY',verification_sha256=sha(report),
+            requested_build_modules=r['requested_build_modules'],
+            endpoint_audits=r['endpoint_audits'],phases=r['phases'])
+    except Exception as error:
+        identity['errors'].append(repr(error))
+else:
+    identity['errors'].append('Canonical receipt or process exit record is absent; no completed verification claim.')
+identity['files']=[x for x in identity['files'] if x is not None]
+(out/'source_bound_receipt.json').write_text(json.dumps(identity,indent=2)+'\n')
+print(json.dumps({k:identity[k] for k in ['status','source_commit','run_url','errors']}),flush=True)
+if os.environ.get('VERIFICATION_OUTCOME')=='success' and identity['status']!='VERIFIED_CHANGED_ONLY':
+    raise SystemExit(1)
+
+# Emit the actual reports so an executor outage does not hide their contents.
+for label,path in [('SOURCE_BOUND_RECEIPT',out/'source_bound_receipt.json'),
+                   ('CANONICAL_REPORT',report)]:
+    if path.exists():
+        print('D64B_'+label+'_BEGIN',flush=True)
+        print(path.read_text(),end='',flush=True)
+        print('D64B_'+label+'_END',flush=True)
+        print('D64B_'+label+'_SHA256='+sha(path),flush=True)
