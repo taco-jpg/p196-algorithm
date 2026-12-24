@@ -130,7 +130,7 @@ private theorem fifth_five_border (a b c d e : Nat)
       (e+(d+(c+(b+a/10)/10)/10)/10)/10=1 := by omega
   rcases hcases with hl0|hl1 <;>
     by_cases hg : (a+(b+(c+(d+(e+1)/10)/10)/10)/10)/10=0
-  all_goals simp [frameWindow,window,closingEven,digits,exitCarry,*]
+  all_goals simp [frameWindow,window,closingEven,digits,exitCarry, *]
 
 private theorem fifth_five_last_checked :
     ∀ i : Fin 2, ∀ d e : Fin 19,
