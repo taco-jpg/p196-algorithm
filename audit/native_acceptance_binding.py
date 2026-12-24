@@ -153,9 +153,9 @@ def validate(root,evidence_dir,hosted=True):
    payload=download_artifact(spec['artifact_id']);need(sha(payload)==spec['artifact_zip_sha256'],'downloaded artifact digest differs')
    (evidence_dir/(str(spec['artifact_id'])+'.zip')).write_bytes(payload)
    with zipfile.ZipFile(io.BytesIO(payload)) as z:
-    report_names=[n for n in z.namelist() if not n.endswith('/') and pathlib.PurePosixPath(n).name=='verification.json']
+    report_names=[n for n in z.namelist() if not n.endswith('/') and n.endswith('.json')]
     matching=[n for n in report_names if z.read(n)==raw]
-    need(matching,'hosted artifact does not contain the exact retained canonical report')
+    need(matching,'hosted artifact does not contain the exact retained canonical report; JSON members: '+repr(report_names))
    (evidence_dir/(str(spec['run_id'])+'-metadata.json')).write_text(json.dumps({'run':run,'job':job,'artifact':artifact},indent=2)+'\n')
   else:matching=[]
   record=dict(spec);record.update(report_sha256=sha(raw),report_bytes=len(raw),dependency_closure_modules=len(closure),source_tree_sha256=report['source_tree_sha256'],registry_sha256=report['registry_sha256'],artifact_report_members=matching,run_url='https://github.com/'+REPO+'/actions/runs/'+str(spec['run_id']),job_url='https://github.com/'+REPO+'/actions/runs/'+str(spec['run_id'])+'/job/'+str(spec['job_id']))
