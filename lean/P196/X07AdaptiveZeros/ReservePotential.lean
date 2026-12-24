@@ -74,10 +74,12 @@ theorem return_time_potential (r m s : Nat) (hr : 20≤r) (hm : 1≤m) (hs : 2�
       simpa only [←W_value r,←W_value s,
         PaperX07Predecessors.decimal_orbit_eq] using he
     exact False.elim (early_no_return m r s hm hsmall hr hs he')
-  · by_contra hbound
-    have hn := integer_no_return_potential r (m-16) s hr (by omega)
-    apply hn
-    simpa only [show 16+(m-16)=m by omega] using he
+  · have hn : ¬3*(m-16)+38≤4*r := by
+      intro hbound
+      have hneq := integer_no_return_potential r (m-16) s hr hbound
+      apply hneq
+      simpa only [show 16+(m-16)=m by omega] using he
+    omega
 
 #print axioms zero_gap_potential_reserve
 #print axioms zero_gap_nonempty_potential
