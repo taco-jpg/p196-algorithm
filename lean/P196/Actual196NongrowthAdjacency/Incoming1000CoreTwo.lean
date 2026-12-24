@@ -9,6 +9,7 @@ classes and center evenness are used inside the finite check.
 -/
 namespace P196.Actual196NongrowthAdjacency.Incoming1000CoreTwo
 open DecimalDigits FoldedDecimal Lychrel196
+open P196.Agent9.InverseFibers
 open IncomingNineParity Incoming1000NineBoundary
 open Incoming1000CoreThree (reflectState profileState_reflected)
 set_option Elab.async false
