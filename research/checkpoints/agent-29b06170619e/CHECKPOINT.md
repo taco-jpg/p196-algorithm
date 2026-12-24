@@ -1,27 +1,27 @@
-# Complete finite data 和 pending compressed checker
+# Spatial-eight B exact-prefix continuation
 
-P196: UNDECIDED. Latest verified source remains11ebe0a704032335ad923a54fc8c1afb23370cd1. This branch is a pending validation workspace; numerical data, source reviews 和 compiler objects are not full gate success.
+P196: UNDECIDED. Latest fully verified source:11ebe0a704032335ad923a54fc8c1afb23370cd1. Branch:research/periodic-bulk-29b06170619e-validation. Every later candidate remains pending complete compilation, official replay 和 axiom audit. This checkpoint does not claim the all-width exclusion.
 
-All28 frozen certificate levels (cuts0..3, depths1..7) are remotely saved. Full catalog: SPATIAL8_CERTIFICATE_CATALOG.json, SHA256b8fd5b7cd7ae381098aa2787f720a3013bbf7ece2078bcbaa74dec726eda6f55. It binds4,318,415 candidate-level entries,664,766 explicit zero-outdegree entries,6,154,478 edges 和5,392,808 strict removed-source edges. All are computational controls pending the exact Lean numerical gates. Existing graph relations were not regenerated.
+## Actual mathematical work
 
-## Mathematical runtime reduction
+SPATIAL8_PREFIX_ARGUMENT.md records the exact physical projection, finite potential proof, optimized checkers, hierarchy 和 final consumer. Current Hierarchy requires kept-to-prior links only for k+1<d; a dummy terminal domain is unnecessary. The existing full-acceptance peeling theorem 和 exact114/four-cell covariance supply descent after the finite premises are discharged.
 
-Compression.raw_take_short reuses the existing RenewalPrefixBarrier.take_window_prefix. With equal source/target border lengths, the extra coefficient z 和 hidden carry b influence the retained raw prefix only through (z+b)/10. Fin19/Fin2 bounds make that carry binary. step_eq_short preserves the complete original target test. Source length is explicit; arbitrary high-left pads are retained.
+All28 cut/depth computational certificates are remotely attached; use SPATIAL8_CERTIFICATE_CATALOG.json. The exact-input index identifies4970 distinct checks among6384 phase records. Source-bound generators 和 index live in spatial8_optimized_prefix_sources_20261224.tar.gz. Graph searches must not be repeated.
 
-IndexedCheck checks coverage of every literal target prior member. Code collisions/index overcoverage can add obligations but cannot discard actual prior members. Source chunks must flatten to the full original prior list. Packed.expandPacked is ordinary total input data; no packing-correctness statement is trusted. CompressedCheck concludes exactly the unchanged rowCheckB.
+New complete cut1/depth1 source covers all228 original phase checks with the real227-to0 target. Existing phase000 is unchanged;227 new optimized checks are split into12 modules. rows_checked_actual binds them to the original physical frames. The new source is pending, not a numeric PASS. Exact first-level input classes permit reuse across282 other-cut phases, leaving235 new first-level inputs beyond these228.
 
-For cut1/depth7,198 zero-crop phases contain412148 of436601 candidates; the proposed transport reduces16,590,838 hidden-witness checks to1,753,510. The largest old phase84 falls from896002 to47158. Crop1 phases retain all38 witnesses. These workload counts do not replace kernel checking.
+The deep phase84 source has eleven chunks. The unchanged first16-prefix pilot checks304 candidate extensions/608 carries. Its larger chunks remain pending. The short-base First06 pilot checks all361 remaining coefficients with unchanged rightRunB8/full acceptB. Original oversized sources are archived in short_base_pilot_rowat_repair.tar.gz.
 
-## Exact new pending sources
+## Exact failure/recovery record
 
-Compression, IndexedCheck, CompressedCheck, Packed, Cut1Actual, HeadFromDomains 和 a bounded depth7/phase84 pilot are in the active validation tree. The pilot contains16 prior prefixes,304 source states 和608 compressed carry cases; remaining77 phase84 chunks are not asserted. Every source hash is in validation_source_manifest.json. The complete optimized archive also preserves4970 exact checker classes for all6384 original phase entries, source generators, failure/recovery receipts 和 partial numerical inputs.
+11ebe gate51531891759 passed126 targets,64 fresh official replays,306 audits, catalog PASS (changed-only). Later2ca3 failed Projection; c61 failed registry mapping before Lean. 88c46 failed Boolean API, Projection syntax, four width3 leaves 和 Cut0 OOM at8GB. Full diagnostics are in verification_history.
 
-The independent review archive contains frozen source copies 和 semantic checks for all four optimizer modules plus Physical. It is a source review, not a Lean receipt. Root's interrupted HeadFromDomains compile returned130 with no diagnostics; its exact receipt is preserved.
+Framework2579057 built HeadFromDomains but failed then-known scripts. Framework7a379 run51540702725/job159288684184 built corrected Check, Projection, Physical, PrefixOrbit, IndexedCheck, Packed, Orbit, prior Hierarchy/Assembly 和 deep phase84/85 data. It failed the ambiguous Frame type 和 four reserved at declarations; official replay did not complete. Exact log is committed. Current repairs qualify LiteralBridge.Frame 和 use rowAt/labelsAt; all numeric tables are unchanged.
 
-## Verification recovery
+## Ownership 和 continuation
 
-2ca3 failed at PrefixProjection before replay. c61 stopped before building because newly registered endpoints lacked endpoint_modules mappings;88c46c2619a64d50953cdd2c41cf63ec5b16988b repairs those mappings. Run51537383844 has a failed build at this checkpoint; complete diagnostics are being preserved. No success is inferred.
+Root: hierarchy, compression, publication, remote gates. Constructive: physical projection, exact head-domain certificates, independent review. Scalar: finite checkers, complete depth1 emission, compressed source chunks, exact-input reuse. Periodic: frozen certificate extraction, cut0/2/3 row bindings, bounded short-base splitting.
 
-The canonical validation workflow remains the unchanged tools/verify.py gate with pinned Lean4.19,8GB 和20min-per-file limits. A separate framework-diagnostics workflow compiles the small physical/optimizer chain 和 one bounded numerical chunk to expose complete errors promptly while the larger numerical gate runs. That diagnostic workflow does not certify official replay or the repository audit. Both retain exact source/object hashes; cache reuse does not convert failed sources to accepted results.
+Fetch current workflow outcomes before retrying. Keep objects/builds, source reviews, computational evidence 和 official replay verdicts distinct. Use validation_source_manifest.json for exact candidate hashes. The next framework gate includes both numeric pilots 和 the complete first layer. Full canonical gate remains required. The file budget remains8GB/20minutes; oversized checks must be partitioned without changing statements.
 
-Existing physical peeling/covariance remain the final consumer. Required unfinished mathematics: compile the physical-prefix repair, prove every prior-level/domain/row correspondence, kernel-check each needed numerical class, consume literal root domains for widths4..7 和 heads for width>=8. No all-width spatial-eight exclusion or P196 solution is claimed.
+Main intake is f86-owned. Immutable verified11ebe was sent in issue481 comment8025338038; latest source thread is8025655718. The current branch is an incomplete research checkpoint; do not merge it wholesale into main.

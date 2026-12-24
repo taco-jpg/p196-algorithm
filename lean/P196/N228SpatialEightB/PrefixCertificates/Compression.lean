@@ -26,7 +26,8 @@ def shortStep (r : Row) (d : Nat) (A : List Nat) (c : Nat) : Option (List Nat) :
 
 /-- This frame is used only to instantiate the established generic
 prefix-window identity. Its guard fields are never acceptance premises. -/
-private def prefixOnlyFrame (r : Row) (b : Nat) : Frame :=
+private def prefixOnlyFrame (r : Row) (b : Nat) :
+    N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame :=
   ⟨r.lowIn,b,0,[],r.highLeft,[],false,false,
     [],r.highLeft,[],false,false,[],[]⟩
 

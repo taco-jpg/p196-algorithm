@@ -17,12 +17,12 @@ theorem prefix_hierarchy_prior (R : Nat → List Nat) (s d : Nat)
     (ranks : Nat → Nat) (labels : Nat → Nat → Labels)
     (hcap : RightCaps228 R s) (hw : d+1≤(R 0).length)
     (hzero : ∀ t, t<228 → [] ∈ (labels 0 t).prior)
-    (hlink : ∀ k, k<d → ∀ t, t<228 → ∀ A,
+    (hlink : ∀ k, k+1<d → ∀ t, t<228 → ∀ A,
       A ∈ (labels k t).kept → A ∈ (labels (k+1) t).prior)
     (hcheck : ∀ k, k<d → ∀ t, t<228 →
       rowCheckB (actualRow t s) k (ranks k)
         (labels k t) (labels k ((t+1)%228))=true) :
-    ∀ k, k≤d → ∀ t, t<228 → (R t).take k ∈ (labels k t).prior := by
+    ∀ k, k<d → ∀ t, t<228 → (R t).take k ∈ (labels k t).prior := by
   intro k
   induction k with
   | zero =>
@@ -35,7 +35,7 @@ theorem prefix_hierarchy_prior (R : Nat → List Nat) (s d : Nat)
     have hkept := prefix_level_membership R s k (ranks k) (labels k)
       hcap (by omega) hprev (hcheck k hkd)
     intro t ht
-    exact hlink k hkd t ht ((R t).take (k+1)) (hkept t ht)
+    exact hlink k hk t ht ((R t).take (k+1)) (hkept t ht)
 
 /-- The endpoint is the literal retained domain, not merely a potential
 equality or a producer-supplied graph vertex. -/
@@ -43,7 +43,7 @@ theorem prefix_hierarchy_kept (R : Nat → List Nat) (s d : Nat)
     (ranks : Nat → Nat) (labels : Nat → Nat → Labels)
     (hcap : RightCaps228 R s) (hw : d+1≤(R 0).length)
     (hzero : ∀ t, t<228 → [] ∈ (labels 0 t).prior)
-    (hlink : ∀ k, k<d → ∀ t, t<228 → ∀ A,
+    (hlink : ∀ k, k+1<d → ∀ t, t<228 → ∀ A,
       A ∈ (labels k t).kept → A ∈ (labels (k+1) t).prior)
     (hcheck : ∀ k, k<d → ∀ t, t<228 →
       rowCheckB (actualRow t s) k (ranks k)

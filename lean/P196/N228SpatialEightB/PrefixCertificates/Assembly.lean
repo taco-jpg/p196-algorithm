@@ -21,7 +21,7 @@ separate explicit premises. -/
 theorem no_right_caps228_of_literal_hierarchy
     (ranks : Nat → Nat → Nat) (labels : Nat → Nat → Nat → Labels)
     (hzero : ∀ s, s<4 → ∀ t, t<228 → [] ∈ (labels s 0 t).prior)
-    (hlink : ∀ s, s<4 → ∀ k, k<7 → ∀ t, t<228 → ∀ A,
+    (hlink : ∀ s, s<4 → ∀ k, k+1<7 → ∀ t, t<228 → ∀ A,
       A ∈ (labels s k t).kept → A ∈ (labels s (k+1) t).prior)
     (hcheck : ∀ s, s<4 → ∀ k, k<7 → ∀ t, t<228 →
       rowCheckB (actualRow t s) k (ranks s k)
