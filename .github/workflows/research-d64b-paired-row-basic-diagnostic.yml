@@ -1,0 +1,45 @@
+name: research-d64b-paired-row-basic-diagnostic
+on:
+  push:
+    branches: [research/d64b-paired-row-support]
+    paths: ["research/checkpoints/d64b-paired-row-basic-diagnostic/**", ".github/workflows/research-d64b-paired-row-basic-diagnostic.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: research-d64b-paired-row-basic-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      LEAN_NUM_THREADS: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned Lean launcher
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore same-branch compiled prerequisites
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d64b-paired-basic-diagnostic-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d64b-paired-row-support-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Capture only the failed module's full diagnostics
+        run: |
+          echo 'dc904b3913a895b6a1f509ce00f8ef411f28740b502594b5623e60e2c0e3dcf0  research/checkpoints/d64b-paired-row-basic-diagnostic/diagnose.py' | sha256sum --check --strict
+          python3 research/checkpoints/d64b-paired-row-basic-diagnostic/diagnose.py
+      - name: Preserve exact diagnostics and actual outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-paired-basic-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-paired-row-basic-diagnostic
+          if-no-files-found: error
+          retention-days: 30
