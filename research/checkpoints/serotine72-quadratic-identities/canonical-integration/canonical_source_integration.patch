@@ -1,0 +1,841 @@
+--- /dev/null
++++ b/lean/P196/PaperQuadraticParity/CarryRuns.lean
+@@ -0,0 +1,130 @@
++import P196.PaperSpatialWeightsMod198.PeriodicCarries
++import P196.PaperBulkLinearCharges.Cyclic
++
++/-!
++Exact integer identities underlying the final two universal masks in
++`reports/Agent3QuadraticParityNoGo.md`.
++
++The original 48-cell physical carry relation is reused unchanged. Both
++directions use the SAME coefficient word. The proof uses a local flux
++identity and cyclic reindexing, so it does not need the report's additional
++coefficient bounds or nonnine anchor. This file does not assert the separate
++104-row rank certificate or the full covariance classification.
++-/
++
++namespace PaperQuadraticParity
++
++open MovingCorridorFlux PaperAffineRuns PaperBulkLinearCharges
++open PaperSpatialWeightsMod198
++
++/-- The local flux law holds for every deterministic map on binary inputs. -/
++theorem binary_map_flux (f : Int → Int) (a d : Int)
++    (ha : a = 0 ∨ a = 1) (hd : d = 0 ∨ d = 1) :
++    a * (1 - f a) - f d * (1 - d) =
++      a * (1 - f d) - f a * (1 - d) := by
++  rcases ha with rfl | rfl <;> rcases hd with rfl | rfl <;> simp <;> omega
++
++theorem next48_up (i : Nat) : next48 true i = next 48 i := rfl
++
++theorem next48_down (i : Nat) : next48 false i = prev 48 i := by
++  simp only [next48, Bool.false_eq_true, if_false, prev]
++  congr 1
++
++theorem ascending_equation (P a : Nat → Int) (ha : CyclicCarry true P a)
++    (i : Nat) (hi : i < 48) :
++    a (next 48 i) = if P i + a i ≥ 10 then 1 else 0 := by
++  simpa only [next48_up] using ha.2 i hi
++
++theorem descending_equation (P d : Nat → Int) (hd : CyclicCarry false P d)
++    (i : Nat) (hi : i < 48) :
++    d (prev 48 i) = if P i + d i ≥ 10 then 1 else 0 := by
++  simpa only [next48_down] using hd.2 i hi
++
++/-- Pointwise conservation at one cell, retaining both physical carry ports. -/
++theorem physical_carry_flux (P a d : Nat → Int)
++    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d)
++    (i : Nat) (hi : i < 48) :
++    a i * (1 - a (next 48 i)) - d (prev 48 i) * (1 - d i) =
++      a i * (1 - d (prev 48 i)) - a (next 48 i) * (1 - d i) := by
++  rw [ascending_equation P a ha i hi, descending_equation P d hd i hi]
++  exact binary_map_flux (fun c => if P i + c ≥ 10 then 1 else 0)
++    (a i) (d i) (ha.1 i hi) (hd.1 i hi)
++
++/-- Exact equality of the ascending and descending numbers of 1-to-0 runs. -/
++theorem carry_run_identity (P a d : Nat → Int)
++    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
++    prefixSum (fun i => a i * (1 - a (next 48 i))) 48 =
++      prefixSum (fun i => d i * (1 - d (next 48 i))) 48 := by
++  let F : Nat → Int := fun i => a i * (1 - d (prev 48 i))
++  have hlocal := sum_congr
++    (fun i => a i * (1 - a (next 48 i)) - d (prev 48 i) * (1 - d i))
++    (fun i => F i - F (next 48 i)) 48 (by
++      intro i hi
++      dsimp only [F]
++      rw [prev_next 48 i (by decide) hi]
++      exact physical_carry_flux P a d ha hd i hi)
++  rw [sum_sub, sum_sub, sum_next F 48 (by decide)] at hlocal
++  have hdown : prefixSum (fun i => d (prev 48 i) * (1 - d i)) 48 =
++      prefixSum (fun i => d i * (1 - d (next 48 i))) 48 := by
++    have hshift := sum_prev (fun i => d i * (1 - d (next 48 i))) 48 (by decide)
++    have he := sum_congr
++      (fun i => d (prev 48 i) * (1 - d (next 48 (prev 48 i))))
++      (fun i => d (prev 48 i) * (1 - d i)) 48 (by
++        intro i hi
++        dsimp only
++        rw [next_prev 48 i (by decide) hi])
++    rw [he] at hshift
++    exact hshift
++  rw [hdown] at hlocal
++  omega
++
++/-- The report's ninth identity as an exact equality of integer sums. -/
++theorem carry_run_products (P a d : Nat → Int)
++    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
++    prefixSum a 48 - prefixSum (fun i => a i * a (next 48 i)) 48 =
++      prefixSum d 48 - prefixSum (fun i => d i * d (next 48 i)) 48 := by
++  have h := carry_run_identity P a d ha hd
++  have hexpand (c : Nat → Int) :
++      prefixSum (fun i => c i * (1 - c (next 48 i))) 48 =
++        prefixSum c 48 - prefixSum (fun i => c i * c (next 48 i)) 48 := by
++    have he := sum_congr
++      (fun i => c i * (1 - c (next 48 i)))
++      (fun i => c i - c i * c (next 48 i)) 48 (by
++        intro i _
++        dsimp only
++        rw [Int.mul_sub, Int.mul_one])
++    rw [he, sum_sub]
++  rwa [hexpand a, hexpand d] at h
++
++/-- At an even coefficient the two exiting carries agree. -/
++theorem parity_carry_cell (P a d : Nat → Int)
++    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d)
++    (i : Nat) (hi : i < 48) :
++    a (next 48 i) + P i % 2 * d (prev 48 i) =
++      d (prev 48 i) + P i % 2 * a (next 48 i) := by
++  have hx : P i % 2 = 0 ∨ P i % 2 = 1 := by omega
++  rcases hx with hx | hx
++  · have hn : P i ≠ 9 := by omega
++    have he : a (next 48 i) = d (prev 48 i) := by
++      rw [ascending_equation P a ha i hi, descending_equation P d hd i hi]
++      exact binary_threshold_reset (P i) (a i) (d i) hn (ha.1 i hi) (hd.1 i hi)
++    simp only [hx, Int.zero_mul, Int.add_zero, he]
++  · simp only [hx, Int.one_mul]
++    omega
++
++/-- Integer precursor of the eighth universal quadratic parity identity. -/
++theorem parity_carry_products (P a d : Nat → Int)
++    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
++    prefixSum a 48 + prefixSum (fun i => P (next 48 i) % 2 * d i) 48 =
++      prefixSum d 48 + prefixSum (fun i => P i % 2 * a (next 48 i)) 48 := by
++  have h := sum_congr
++    (fun i => a (next 48 i) + P i % 2 * d (prev 48 i))
++    (fun i => d (prev 48 i) + P i % 2 * a (next 48 i)) 48
++    (fun i hi => parity_carry_cell P a d ha hd i hi)
++  rw [sum_add, sum_add, sum_next a 48 (by decide), sum_prev d 48 (by decide)] at h
++  have he := dot_prev 48 (by decide) (fun i => P i % 2) d
++  change prefixSum (fun i => P i % 2 * d (prev 48 i)) 48 =
++    prefixSum (fun i => P (next 48 i) % 2 * d i) 48 at he
++  rwa [he] at h
++
++end PaperQuadraticParity
+--- /dev/null
++++ b/lean/P196/PaperQuadraticParity/Identities.lean
+@@ -0,0 +1,188 @@
++import P196.PaperQuadraticParity.CarryRuns
++
++/-!
++The nine universal identity masks from `Agent3QuadraticParityNoGo.md`.
++
++The 22-feature order and literal masks agree with the original `model.py`:
++the constant, six variables x,y,a,d,A,D, and the fifteen distinct pair
++products in lexicographic order. Feature sums and mask evaluation are
++integer lifts; the final result takes the residue modulo two.
++
++Only the mask-correspondence lemmas expand the 22-entry coefficient sum.
++The 48-cell sums stay abstract and reuse the existing cyclic reindexing
++theorems. No finite rank certificate or full covariance classification is
++asserted here.
++-/
++
++namespace PaperQuadraticParity
++
++open MovingCorridorFlux PaperAffineRuns PaperBulkLinearCharges
++open PaperSpatialWeightsMod198
++
++/-- The exact local feature order used by the original quadratic model. -/
++def featureRow (P a d : Nat → Int) (i : Nat) : List Int :=
++  let x := P i % 2
++  let y := P (next 48 i) % 2
++  let aa := a i
++  let dd := d i
++  let A := a (next 48 i)
++  let D := d (next 48 i)
++  [1, x, y, aa, dd, A, D,
++    x*y, x*aa, x*dd, x*A, x*D,
++    y*aa, y*dd, y*A, y*D,
++    aa*dd, aa*A, aa*D, dd*A, dd*D, A*D]
++
++theorem featureRow_length (P a d : Nat → Int) (i : Nat) :
++    (featureRow P a d i).length = 22 := rfl
++
++/-- The value of one feature at one physical cell; unused indices are zero. -/
++def featureAt (P a d : Nat → Int) (i k : Nat) : Int :=
++  (featureRow P a d i).getD k 0
++
++/-- The integer lift of each feature's cyclic GF(2) sum. -/
++def featureSum (P a d : Nat → Int) (k : Nat) : Int :=
++  prefixSum (fun i => featureAt P a d i k) 48
++
++/-- Dot product with exactly the low 22 bits of the original coefficient mask. -/
++def maskDot (mask : Nat) (v : Nat → Int) : Int :=
++  prefixSum (fun k => if mask.testBit k then v k else 0) 22
++
++/-- The original nine masks, in the original order. -/
++def identityMasks : List Nat :=
++  [1, 6, 40, 80, 16640, 33280, 2162688, 9240, 1179672]
++
++theorem maskDot_1 (v : Nat → Int) :
++    maskDot 1 v = v 0 := by
++  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
++
++theorem maskDot_6 (v : Nat → Int) :
++    maskDot 6 v = v 1 + v 2 := by
++  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
++
++theorem maskDot_40 (v : Nat → Int) :
++    maskDot 40 v = v 3 + v 5 := by
++  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
++
++theorem maskDot_80 (v : Nat → Int) :
++    maskDot 80 v = v 4 + v 6 := by
++  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
++
++theorem maskDot_16640 (v : Nat → Int) :
++    maskDot 16640 v = v 8 + v 14 := by
++  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
++
++theorem maskDot_33280 (v : Nat → Int) :
++    maskDot 33280 v = v 9 + v 15 := by
++  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
++
++theorem maskDot_2162688 (v : Nat → Int) :
++    maskDot 2162688 v = v 16 + v 21 := by
++  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
++
++theorem maskDot_9240 (v : Nat → Int) :
++    maskDot 9240 v = v 3 + v 4 + v 10 + v 13 := by
++  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
++
++theorem maskDot_1179672 (v : Nat → Int) :
++    maskDot 1179672 v = v 3 + v 4 + v 17 + v 20 := by
++  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
++
++private theorem shifted_pair_even (f : Nat → Int) :
++    (prefixSum f 48 + prefixSum (fun i => f (next 48 i)) 48) % 2 = 0 := by
++  rw [sum_next f 48 (by decide)]
++  omega
++
++/-- Constant feature: the physical cycle has even length 48. -/
++theorem identity_mask_1 (P a d : Nat → Int) :
++    maskDot 1 (featureSum P a d) % 2 = 0 := by
++  rw [maskDot_1]
++  change prefixSum (fun _ => (1 : Int)) 48 % 2 = 0
++  rw [sum_const]
++  decide
++
++/-- Cyclic shift of coefficient parity. -/
++theorem identity_mask_6 (P a d : Nat → Int) :
++    maskDot 6 (featureSum P a d) % 2 = 0 := by
++  rw [maskDot_6]
++  change (prefixSum (fun i => P i % 2) 48 +
++    prefixSum (fun i => P (next 48 i) % 2) 48) % 2 = 0
++  exact shifted_pair_even (fun i => P i % 2)
++
++/-- Cyclic shift of ascending carry. -/
++theorem identity_mask_40 (P a d : Nat → Int) :
++    maskDot 40 (featureSum P a d) % 2 = 0 := by
++  rw [maskDot_40]
++  change (prefixSum a 48 + prefixSum (fun i => a (next 48 i)) 48) % 2 = 0
++  exact shifted_pair_even a
++
++/-- Cyclic shift of descending carry. -/
++theorem identity_mask_80 (P a d : Nat → Int) :
++    maskDot 80 (featureSum P a d) % 2 = 0 := by
++  rw [maskDot_80]
++  change (prefixSum d 48 + prefixSum (fun i => d (next 48 i)) 48) % 2 = 0
++  exact shifted_pair_even d
++
++/-- Cyclic shift of the parity/ascending-carry product. -/
++theorem identity_mask_16640 (P a d : Nat → Int) :
++    maskDot 16640 (featureSum P a d) % 2 = 0 := by
++  rw [maskDot_16640]
++  change (prefixSum (fun i => P i % 2 * a i) 48 +
++    prefixSum (fun i => P (next 48 i) % 2 * a (next 48 i)) 48) % 2 = 0
++  exact shifted_pair_even (fun i => P i % 2 * a i)
++
++/-- Cyclic shift of the parity/descending-carry product. -/
++theorem identity_mask_33280 (P a d : Nat → Int) :
++    maskDot 33280 (featureSum P a d) % 2 = 0 := by
++  rw [maskDot_33280]
++  change (prefixSum (fun i => P i % 2 * d i) 48 +
++    prefixSum (fun i => P (next 48 i) % 2 * d (next 48 i)) 48) % 2 = 0
++  exact shifted_pair_even (fun i => P i % 2 * d i)
++
++/-- Cyclic shift of the product of the two physical carries. -/
++theorem identity_mask_2162688 (P a d : Nat → Int) :
++    maskDot 2162688 (featureSum P a d) % 2 = 0 := by
++  rw [maskDot_2162688]
++  change (prefixSum (fun i => a i * d i) 48 +
++    prefixSum (fun i => a (next 48 i) * d (next 48 i)) 48) % 2 = 0
++  exact shifted_pair_even (fun i => a i * d i)
++
++/-- At even coefficients the two exiting carries agree. -/
++theorem identity_mask_9240 (P a d : Nat → Int)
++    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
++    maskDot 9240 (featureSum P a d) % 2 = 0 := by
++  rw [maskDot_9240]
++  change (prefixSum a 48 + prefixSum d 48 +
++    prefixSum (fun i => P i % 2 * a (next 48 i)) 48 +
++    prefixSum (fun i => P (next 48 i) % 2 * d i) 48) % 2 = 0
++  have h := parity_carry_products P a d ha hd
++  omega
++
++/-- The two cyclic carry sequences have the same number of 1-to-0 runs. -/
++theorem identity_mask_1179672 (P a d : Nat → Int)
++    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
++    maskDot 1179672 (featureSum P a d) % 2 = 0 := by
++  rw [maskDot_1179672]
++  change (prefixSum a 48 + prefixSum d 48 +
++    prefixSum (fun i => a i * a (next 48 i)) 48 +
++    prefixSum (fun i => d i * d (next 48 i)) 48) % 2 = 0
++  have h := carry_run_products P a d ha hd
++  omega
++
++/-- Every original identity mask vanishes on the original physical carry pair. -/
++theorem universal_identity_mask (P a d : Nat → Int)
++    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d)
++    (mask : Nat) (hmask : mask ∈ identityMasks) :
++    maskDot mask (featureSum P a d) % 2 = 0 := by
++  simp only [identityMasks, List.mem_cons, List.not_mem_nil, or_false] at hmask
++  rcases hmask with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
++  · exact identity_mask_1 P a d
++  · exact identity_mask_6 P a d
++  · exact identity_mask_40 P a d
++  · exact identity_mask_80 P a d
++  · exact identity_mask_16640 P a d
++  · exact identity_mask_33280 P a d
++  · exact identity_mask_2162688 P a d
++  · exact identity_mask_9240 P a d ha hd
++  · exact identity_mask_1179672 P a d ha hd
++
++end PaperQuadraticParity
+--- a/lean/P196/PaperBulkLinearCharges/Congruence.lean
++++ b/lean/P196/PaperBulkLinearCharges/Congruence.lean
+@@ -17,7 +17,7 @@
+ 
+ theorem refl (M x : Int) : Cong M x x := by
+   unfold Cong
+-  simpa using Int.dvd_zero M
++  simp
+ 
+ theorem symm {M x y : Int} (h : Cong M x y) : Cong M y x := by
+   apply (cong_iff_emod M y x).mpr
+--- /dev/null
++++ b/lean/registry.d/PaperQuadraticParity.json
+@@ -0,0 +1,46 @@
++{
++  "PaperQuadraticParity": {
++    "id": "Paper-Agent3-Quadratic-Parity-Universal-Nine",
++    "title": "Nine universal quadratic parity identities and exact cyclic carry-run equality",
++    "scope": "Formalizes the universal-identity component of reports/Agent3QuadraticParityNoGo.md. For arbitrary period48 coefficient and binary-carry functions satisfying the original ascending and descending CyclicCarry relations, exact integer telescoping proves equality of ascending and descending cyclic one-to-zero carry-run counts. In the original22-feature order (constant, six local bits, and fifteen distinct quadratic products), each of the nine literal masks [1,6,40,80,16640,33280,2162688,9240,1179672] has even feature sum. The proof uses actual cyclic carry recurrences and existing cyclic reindexing; it assumes no finite witness matrix or random-control result. This package covers these universal identities only. Gauge normalization, independence of the72 phase directions, the saved104 covariance certificate, physical finite-row correspondence and the complete no-nonzero-observable classification are separate obligations. It does not decide P196 or establish decimal Lychrel existence.",
++    "roots": [
++      "P196.PaperQuadraticParity.Identities"
++    ],
++    "modules": [
++      "P196.PaperQuadraticParity.CarryRuns",
++      "P196.PaperQuadraticParity.Identities"
++    ],
++    "endpoints": [
++      "PaperQuadraticParity.binary_map_flux",
++      "PaperQuadraticParity.next48_up",
++      "PaperQuadraticParity.next48_down",
++      "PaperQuadraticParity.ascending_equation",
++      "PaperQuadraticParity.descending_equation",
++      "PaperQuadraticParity.physical_carry_flux",
++      "PaperQuadraticParity.carry_run_identity",
++      "PaperQuadraticParity.carry_run_products",
++      "PaperQuadraticParity.parity_carry_cell",
++      "PaperQuadraticParity.parity_carry_products",
++      "PaperQuadraticParity.featureRow_length",
++      "PaperQuadraticParity.maskDot_1",
++      "PaperQuadraticParity.maskDot_6",
++      "PaperQuadraticParity.maskDot_40",
++      "PaperQuadraticParity.maskDot_80",
++      "PaperQuadraticParity.maskDot_16640",
++      "PaperQuadraticParity.maskDot_33280",
++      "PaperQuadraticParity.maskDot_2162688",
++      "PaperQuadraticParity.maskDot_9240",
++      "PaperQuadraticParity.maskDot_1179672",
++      "PaperQuadraticParity.identity_mask_1",
++      "PaperQuadraticParity.identity_mask_6",
++      "PaperQuadraticParity.identity_mask_40",
++      "PaperQuadraticParity.identity_mask_80",
++      "PaperQuadraticParity.identity_mask_16640",
++      "PaperQuadraticParity.identity_mask_33280",
++      "PaperQuadraticParity.identity_mask_2162688",
++      "PaperQuadraticParity.identity_mask_9240",
++      "PaperQuadraticParity.identity_mask_1179672",
++      "PaperQuadraticParity.universal_identity_mask"
++    ]
++  }
++}
+--- /dev/null
++++ b/docs/audit/serotine72_universal_nine_acceptance.json
+@@ -0,0 +1,429 @@
++{
++  "status": "ACTUAL_ACCEPTED_TWO_TARGET_GATE",
++  "source_commit": "386e135305af59801db43915a8386758c6076c2c",
++  "workflow_run": 51661934169,
++  "modules": [
++    {
++      "module": "P196.Agent102AffineScalar.Agent102RunDefs",
++      "source_sha256": "1544d22e098c659f804e27faab228f4ebb13c8f9d8fc290c6d90f413286cefcf",
++      "object_sha256": "2ba933c12cd362ab42964f6a2d219b56d8f309b2fe44a20467160f65a46e34e3",
++      "source_path": "accepted_execution/gate/lean_env/P196/Agent102AffineScalar/Agent102RunDefs.lean.txt",
++      "object_path": "accepted_execution/gate/lean_env/P196/Agent102AffineScalar/Agent102RunDefs.olean",
++      "trace": {
++        "path": "accepted_execution/gate/lean_env/P196/Agent102AffineScalar/Agent102RunDefs.trace",
++        "sha256": "ee7000e537519a07f79bc872d3b0747199bbe01c9c99a10fb2b9d2acd94160a2",
++        "bytes": 481
++      },
++      "endpoints": [],
++      "acceptance_kind": "EXACT_ORIGINAL_SOURCE_OBJECT_TRACE_REUSE",
++      "original_accepted_replay_key": "4615a08060c5917dabc7173ecb4584f5eaa2c78fc49906feb8127d317bf63cc9"
++    },
++    {
++      "module": "P196.Agent102AffineScalar.Agent102AffineArithmetic",
++      "source_sha256": "f709643ee77bca958a0ace6cc26cd96ce324ef2039db1c3c00064d0a1cfba9a9",
++      "object_sha256": "dec40f66d373d82c8a8f463a48365826ef7b38715ebd677dc65f08b11537206b",
++      "source_path": "accepted_execution/gate/lean_env/P196/Agent102AffineScalar/Agent102AffineArithmetic.lean.txt",
++      "object_path": "accepted_execution/gate/lean_env/P196/Agent102AffineScalar/Agent102AffineArithmetic.olean",
++      "trace": {
++        "path": "accepted_execution/gate/lean_env/P196/Agent102AffineScalar/Agent102AffineArithmetic.trace",
++        "sha256": "a7144c643f694863e7f2ddc1df33ec1693d3cdcaf9f8cd48129acfda81b773e4",
++        "bytes": 2252
++      },
++      "endpoints": [
++        "Agent102.Affine.eval_zero",
++        "Agent102.Affine.eval_add",
++        "Agent102.Affine.intercept_bounds_of_cutoff",
++        "Agent102.Affine.eval_pos_of_slope_pos",
++        "Agent102.Affine.eval_neg_of_slope_neg",
++        "Agent102.Affine.eval_nonneg_iff",
++        "Agent102.Affine.eval_neg_iff",
++        "Agent102.Affine.eval_positivePart",
++        "Agent102.Affine.eval_positivePart_nonneg",
++        "Agent102.Affine.compareCutoff_comm",
++        "Agent102.Affine.eval_lt_of_slope_lt",
++        "Agent102.Affine.eval_le_iff",
++        "Agent102.Affine.eval_lt_iff",
++        "Agent102.Affine.eval_eq_iff",
++        "Agent102.Affine.eval_le_stable",
++        "Agent102.Affine.eval_lt_stable",
++        "Agent102.Affine.eval_eq_stable"
++      ],
++      "acceptance_kind": "EXACT_ORIGINAL_SOURCE_OBJECT_TRACE_REUSE",
++      "original_accepted_replay_key": "eaa09f94664abda73d5b11eea29fc418fe4a45292492062ea4c72e1dc4806f86"
++    },
++    {
++      "module": "P196.MovingCorridorFlux.Core",
++      "source_sha256": "fc1303efe446d42cd3d179a277ccb36f956c48f05935577c00e71b4ea522cfbd",
++      "object_sha256": "969a39f0de6dab418d769a117f39a408caf120c64e84815709762b2ff24d4fdc",
++      "source_path": "accepted_execution/gate/lean_env/P196/MovingCorridorFlux/Core.lean.txt",
++      "object_path": "accepted_execution/gate/lean_env/P196/MovingCorridorFlux/Core.olean",
++      "trace": {
++        "path": "accepted_execution/gate/lean_env/P196/MovingCorridorFlux/Core.trace",
++        "sha256": "4d758d5bedb238efe66ab4f94de72b2ec081e3156a1fef0592c73524112c60ed",
++        "bytes": 1290
++      },
++      "endpoints": [
++        "MovingCorridorFlux.prefixSum_zero",
++        "MovingCorridorFlux.prefixSum_succ",
++        "MovingCorridorFlux.window_self",
++        "MovingCorridorFlux.window_succ_right",
++        "MovingCorridorFlux.window_concat",
++        "MovingCorridorFlux.window_move",
++        "MovingCorridorFlux.prefixSum_shift",
++        "MovingCorridorFlux.window_shift",
++        "MovingCorridorFlux.pair_prefix_flux",
++        "MovingCorridorFlux.fixed_window_flux",
++        "MovingCorridorFlux.moving_window_flux",
++        "MovingCorridorFlux.fixed_window_flux_on",
++        "MovingCorridorFlux.moving_window_flux_on",
++        "MovingCorridorFlux.moving_window_mod_on"
++      ],
++      "acceptance_kind": "EXACT_ORIGINAL_SOURCE_OBJECT_TRACE_REUSE",
++      "original_accepted_replay_key": "841f2ccc35eab599cd96596df346c91268c4b085388ae272820e042bf7773c5d"
++    },
++    {
++      "module": "P196.PaperAffineRuns.Sums",
++      "source_sha256": "3d1db965c2c4c44bfbedea8132242c23638d58d8c82a044935a3097fae1a62fe",
++      "object_sha256": "20c672a8d09916c6357d9311b1759957b2cb4ba81080fbd76a4bd51a4f939d92",
++      "source_path": "accepted_execution/gate/lean_env/P196/PaperAffineRuns/Sums.lean.txt",
++      "object_path": "accepted_execution/gate/lean_env/P196/PaperAffineRuns/Sums.olean",
++      "trace": {
++        "path": "accepted_execution/gate/lean_env/P196/PaperAffineRuns/Sums.trace",
++        "sha256": "75a6ce2d81963b2bb7eb26466baa2ad753e6ba1855f23dc49a2c833b07217506",
++        "bytes": 418
++      },
++      "endpoints": [
++        "PaperAffineRuns.sum_congr",
++        "PaperAffineRuns.sum_const",
++        "PaperAffineRuns.sum_add",
++        "PaperAffineRuns.sum_sub",
++        "PaperAffineRuns.sum_mul_left",
++        "PaperAffineRuns.sum_mul_right",
++        "PaperAffineRuns.sum_swap",
++        "PaperAffineRuns.sum_nonneg",
++        "PaperAffineRuns.sum_mono",
++        "PaperAffineRuns.term_le_sum",
++        "PaperAffineRuns.sum_zero",
++        "PaperAffineRuns.sum_single",
++        "PaperAffineRuns.sum_eq_one",
++        "PaperAffineRuns.bump_orthant",
++        "PaperAffineRuns.dot_bump",
++        "PaperAffineRuns.affine_bump",
++        "PaperAffineRuns.dot_affine",
++        "PaperAffineRuns.slope_nonneg",
++        "PaperAffineRuns.bounded_slope_zero"
++      ],
++      "acceptance_kind": "EXACT_ORIGINAL_SOURCE_OBJECT_TRACE_REUSE",
++      "original_accepted_replay_key": "61e8cc9f65b7f550a8a5316273fcaed330ed0a54f7a74a66ab88a1aede23c07f"
++    },
++    {
++      "module": "P196.PaperSpatialWeightsMod198.PeriodicCarries",
++      "source_sha256": "98c5818a23d6125f9511b98f9339b3241b638402c8a85c9fe97de50a3dad5a8b",
++      "object_sha256": "02c90423da6da204e6da62f90761b7164f95ca5f6511ede366171bd854b0920b",
++      "source_path": "accepted_execution/gate/lean_env/P196/PaperSpatialWeightsMod198/PeriodicCarries.lean.txt",
++      "object_path": "accepted_execution/gate/lean_env/P196/PaperSpatialWeightsMod198/PeriodicCarries.olean",
++      "trace": null,
++      "endpoints": [
++        "PaperSpatialWeightsMod198.next48_bound",
++        "PaperSpatialWeightsMod198.advance48_bound",
++        "PaperSpatialWeightsMod198.advance48_formula",
++        "PaperSpatialWeightsMod198.advance48_covers",
++        "PaperSpatialWeightsMod198.binary_threshold_reset",
++        "PaperSpatialWeightsMod198.cyclicCarry_unique_at",
++        "PaperSpatialWeightsMod198.cyclicCarry_unique",
++        "PaperSpatialWeightsMod198.threshold_quotient",
++        "PaperSpatialWeightsMod198.cyclicCarry_quotient",
++        "PaperSpatialWeightsMod198.cyclicCarry_iff_quotients"
++      ],
++      "acceptance_kind": "STRICT_COMPILE_SAME_OBJECT_OFFICIAL_REPLAY_IMPORTED_ENDPOINT_AUDIT",
++      "receipt": "accepted_execution/gate/modules/P196.PaperSpatialWeightsMod198.PeriodicCarries/receipt.json",
++      "trace_status": "ABSENT_IN_ORIGINAL_EXECUTION_NO_TRACE_INVENTED"
++    },
++    {
++      "module": "P196.PaperBulkLinearCharges.Congruence",
++      "source_sha256": "ffb46f74cb5c6bfdb0d516e914d96536ce3b2b43e5a6c073501b8d8b15b8fd6e",
++      "object_sha256": "713b904fbab93c35eb4cfe0f103c5d6e0990a4101e98280652de2ca8dcd64f2a",
++      "source_path": "accepted_execution/gate/lean_env/P196/PaperBulkLinearCharges/Congruence.lean.txt",
++      "object_path": "accepted_execution/gate/lean_env/P196/PaperBulkLinearCharges/Congruence.olean",
++      "trace": null,
++      "endpoints": [
++        "PaperBulkLinearCharges.cong_iff_emod",
++        "PaperBulkLinearCharges.Cong.refl",
++        "PaperBulkLinearCharges.Cong.symm",
++        "PaperBulkLinearCharges.Cong.trans",
++        "PaperBulkLinearCharges.Cong.add",
++        "PaperBulkLinearCharges.Cong.sub",
++        "PaperBulkLinearCharges.Cong.mul_left",
++        "PaperBulkLinearCharges.Cong.mul_right",
++        "PaperBulkLinearCharges.Cong.pow",
++        "PaperBulkLinearCharges.Cong.zero_iff",
++        "PaperBulkLinearCharges.Cong.sum",
++        "PaperBulkLinearCharges.Cong.eq_of_bounds",
++        "PaperBulkLinearCharges.cong_mod",
++        "PaperBulkLinearCharges.cong_zero_iff"
++      ],
++      "acceptance_kind": "STRICT_COMPILE_SAME_OBJECT_OFFICIAL_REPLAY_IMPORTED_ENDPOINT_AUDIT",
++      "receipt": "accepted_execution/gate/modules/P196.PaperBulkLinearCharges.Congruence/receipt.json",
++      "trace_status": "ABSENT_IN_ORIGINAL_EXECUTION_NO_TRACE_INVENTED"
++    },
++    {
++      "module": "P196.PaperBulkLinearCharges.Cyclic",
++      "source_sha256": "7045d0dc9d135ad418eeb0a1c7194e00a58c52c47efcc324371dd142cb862797",
++      "object_sha256": "bd3cdf8c3c9ea5ff51349428e6739082f42527dc7fbb555ec16691af8f702083",
++      "source_path": "accepted_execution/gate/lean_env/P196/PaperBulkLinearCharges/Cyclic.lean.txt",
++      "object_path": "accepted_execution/gate/lean_env/P196/PaperBulkLinearCharges/Cyclic.olean",
++      "trace": null,
++      "endpoints": [
++        "PaperBulkLinearCharges.next_lt",
++        "PaperBulkLinearCharges.prev_lt",
++        "PaperBulkLinearCharges.next_eq_of_lt",
++        "PaperBulkLinearCharges.next_last",
++        "PaperBulkLinearCharges.prev_zero",
++        "PaperBulkLinearCharges.prev_eq_of_pos",
++        "PaperBulkLinearCharges.prev_next",
++        "PaperBulkLinearCharges.next_prev",
++        "PaperBulkLinearCharges.sum_next",
++        "PaperBulkLinearCharges.sum_prev",
++        "PaperBulkLinearCharges.dot_next",
++        "PaperBulkLinearCharges.dot_prev"
++      ],
++      "acceptance_kind": "STRICT_COMPILE_SAME_OBJECT_OFFICIAL_REPLAY_IMPORTED_ENDPOINT_AUDIT",
++      "receipt": "accepted_execution/gate/modules/P196.PaperBulkLinearCharges.Cyclic/receipt.json",
++      "trace_status": "ABSENT_IN_ORIGINAL_EXECUTION_NO_TRACE_INVENTED"
++    },
++    {
++      "module": "P196.PaperQuadraticParity.CarryRuns",
++      "source_sha256": "396019f1227ce761beb59c3e0341966c005a00d1f8e7691add65c176501b6b28",
++      "object_sha256": "3643e6725ee2133ac5cf1ad738d5a4f3368160458c45906970ad6630dbf31d4d",
++      "source_path": "accepted_execution/gate/lean_env/P196/PaperQuadraticParity/CarryRuns.lean.txt",
++      "object_path": "accepted_execution/gate/lean_env/P196/PaperQuadraticParity/CarryRuns.olean",
++      "trace": null,
++      "endpoints": [
++        "PaperQuadraticParity.binary_map_flux",
++        "PaperQuadraticParity.next48_up",
++        "PaperQuadraticParity.next48_down",
++        "PaperQuadraticParity.ascending_equation",
++        "PaperQuadraticParity.descending_equation",
++        "PaperQuadraticParity.physical_carry_flux",
++        "PaperQuadraticParity.carry_run_identity",
++        "PaperQuadraticParity.carry_run_products",
++        "PaperQuadraticParity.parity_carry_cell",
++        "PaperQuadraticParity.parity_carry_products"
++      ],
++      "acceptance_kind": "STRICT_COMPILE_SAME_OBJECT_OFFICIAL_REPLAY_IMPORTED_ENDPOINT_AUDIT",
++      "receipt": "accepted_execution/gate/modules/P196.PaperQuadraticParity.CarryRuns/receipt.json",
++      "trace_status": "ABSENT_IN_ORIGINAL_EXECUTION_NO_TRACE_INVENTED"
++    },
++    {
++      "module": "P196.PaperQuadraticParity.Identities",
++      "source_sha256": "b8738fbc7f7e18353fddf077f50a8ddc834324a3b99e8646721078c2e6751c7e",
++      "object_sha256": "4063a642d3e1e459c8cfcc15b693c43790f853bf4e0151c416973014e1704f67",
++      "source_path": "accepted_execution/gate/lean_env/P196/PaperQuadraticParity/Identities.lean.txt",
++      "object_path": "accepted_execution/gate/lean_env/P196/PaperQuadraticParity/Identities.olean",
++      "trace": null,
++      "endpoints": [
++        "PaperQuadraticParity.featureRow_length",
++        "PaperQuadraticParity.maskDot_1",
++        "PaperQuadraticParity.maskDot_6",
++        "PaperQuadraticParity.maskDot_40",
++        "PaperQuadraticParity.maskDot_80",
++        "PaperQuadraticParity.maskDot_16640",
++        "PaperQuadraticParity.maskDot_33280",
++        "PaperQuadraticParity.maskDot_2162688",
++        "PaperQuadraticParity.maskDot_9240",
++        "PaperQuadraticParity.maskDot_1179672",
++        "PaperQuadraticParity.identity_mask_1",
++        "PaperQuadraticParity.identity_mask_6",
++        "PaperQuadraticParity.identity_mask_40",
++        "PaperQuadraticParity.identity_mask_80",
++        "PaperQuadraticParity.identity_mask_16640",
++        "PaperQuadraticParity.identity_mask_33280",
++        "PaperQuadraticParity.identity_mask_2162688",
++        "PaperQuadraticParity.identity_mask_9240",
++        "PaperQuadraticParity.identity_mask_1179672",
++        "PaperQuadraticParity.universal_identity_mask"
++      ],
++      "acceptance_kind": "STRICT_COMPILE_SAME_OBJECT_OFFICIAL_REPLAY_IMPORTED_ENDPOINT_AUDIT",
++      "receipt": "accepted_execution/gate/modules/P196.PaperQuadraticParity.Identities/receipt.json",
++      "trace_status": "ABSENT_IN_ORIGINAL_EXECUTION_NO_TRACE_INVENTED"
++    }
++  ],
++  "new_endpoint_count": 30,
++  "dependency_endpoint_count": 36,
++  "original_recovered_imports": 4,
++  "trace_file_count": 4,
++  "limits": {
++    "address_space_bytes": 8589934592,
++    "wall_seconds_per_file": 1200,
++    "cpu_seconds_per_file": 1200,
++    "threads": 1,
++    "cpu_affinity_count": 1,
++    "stack_bytes": 67108864
++  },
++  "allowed_axioms": [
++    "Classical.choice",
++    "Quot.sound",
++    "propext"
++  ],
++  "checker_binding": {
++    "mode": "OFFICIAL_CHECKOUT_BUILD_BOUND_ONCE",
++    "binary_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
++    "official_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
++    "official_tree_oid": "2153faeae5e2e0fd2a8bc04bde47f0c81174dc20",
++    "build_provenance_sha256": "8d39d799adf6bcce37ac5c01ceac54985e0423cdaa442ef29778167117f13234",
++    "build_log_sha256": "22ac2a74f0ab93785d2d638b668af78486bd8398d0c49bfe3688b430609f939c",
++    "build_provenance_path": "/home/runner/work/_temp/p196-r72-output/checker-build/build_receipt.json"
++  },
++  "scope": "Universal-nine identities and cyclic carry-run equality. No saved104 classification, full repository build, global P196 proof, or decimal Lychrel conclusion is asserted.",
++  "artifact": {
++    "id": 17799327882,
++    "node_id": "MDg6QXJ0aWZhY3QxNzc5OTMyNzg4Mg==",
++    "name": "serotine72-quadratic-identities-51661934169-1",
++    "size_in_bytes": 150117491,
++    "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17799327882",
++    "archive_download_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17799327882/zip",
++    "expired": false,
++    "digest": "sha256:b68c4ac8466644ee7658798a8e86cee363ba84948f9722a89a370a05cc1a4623",
++    "created_at": "2026-12-24T20:31:21Z",
++    "updated_at": "2026-12-24T20:31:21Z",
++    "expires_at": "2027-01-23T20:31:13Z",
++    "workflow_run": {
++      "id": 51661934169,
++      "repository_id": 1417407400,
++      "head_repository_id": 1417407400,
++      "head_branch": "research/serotine72-quadratic-identities-verify-20261224",
++      "head_sha": "386e135305af59801db43915a8386758c6076c2c"
++    }
++  },
++  "compact_packet": {
++    "path": "research/checkpoints/serotine72-quadratic-identities/universal_nine_acceptance.tar.gz",
++    "bytes": 2073013,
++    "sha256": "be788c1b3f9a1167fb2288970ca2c823c72bfbe7f440a5c695d0ada091463bd2"
++  },
++  "new_theorem_audits_30": {
++    "P196.PaperQuadraticParity.CarryRuns": {
++      "receipt_sha256": "2c2e7c29682b490d8a5112d2cc92fe859216989938585f7cfa84306ffaf836d7",
++      "audit_log_sha256": "448c3ddaa54effd2a0974b9ca9fb607b02e39b1a6735b06ba80326a2e398a27c",
++      "object_sha256": "3643e6725ee2133ac5cf1ad738d5a4f3368160458c45906970ad6630dbf31d4d",
++      "axioms": {
++        "PaperQuadraticParity.binary_map_flux": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.next48_up": [],
++        "PaperQuadraticParity.next48_down": [
++          "propext"
++        ],
++        "PaperQuadraticParity.ascending_equation": [],
++        "PaperQuadraticParity.descending_equation": [
++          "propext"
++        ],
++        "PaperQuadraticParity.physical_carry_flux": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.carry_run_identity": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.carry_run_products": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.parity_carry_cell": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.parity_carry_products": [
++          "propext",
++          "Quot.sound"
++        ]
++      }
++    },
++    "P196.PaperQuadraticParity.Identities": {
++      "receipt_sha256": "c581b7b470f140d655300868989fa9635c75afb68bef19cfcfb3cf40febce95a",
++      "audit_log_sha256": "37596326eab84f1fb62c8d9794eeb4f0390448db19e51f2b82f00c0aa093184b",
++      "object_sha256": "4063a642d3e1e459c8cfcc15b693c43790f853bf4e0151c416973014e1704f67",
++      "axioms": {
++        "PaperQuadraticParity.featureRow_length": [],
++        "PaperQuadraticParity.maskDot_1": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.maskDot_6": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.maskDot_40": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.maskDot_80": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.maskDot_16640": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.maskDot_33280": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.maskDot_2162688": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.maskDot_9240": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.maskDot_1179672": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.identity_mask_1": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.identity_mask_6": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.identity_mask_40": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.identity_mask_80": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.identity_mask_16640": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.identity_mask_33280": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.identity_mask_2162688": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.identity_mask_9240": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.identity_mask_1179672": [
++          "propext",
++          "Quot.sound"
++        ],
++        "PaperQuadraticParity.universal_identity_mask": [
++          "propext",
++          "Quot.sound"
++        ]
++      }
++    }
++  },
++  "canonical_integration_status": "Historical isolated gate acceptance only; canonical integration and any composed/full-tree verification have separate receipts."
++}
+--- /dev/null
++++ b/results/Agent3QuadraticParityUniversalIdentities.md
+@@ -0,0 +1,11 @@
++# Universal quadratic parity identities and cyclic carry runs
++
++The two accepted modules prove the nine universal feature identities from the original quadratic-parity paper and its exact integer carry-run equality. The scope is period48 cyclic words with the original ascending and descending binary carry relations.
++
++The carry theorem states that the sum of a_i(1-a_next(i)) equals the sum of d_i(1-d_next(i)) as integers. The feature theorems retain the paper's22-coordinate order and nine masks [1,6,40,80,16640,33280,2162688,9240,1179672]; each corresponding feature sum is even.
++
++Actual strict compilation, official replay of the same objects and all30 imported public-endpoint audits passed in [run51661934169](https://github.com/taco-jpg/p196-algorithm/actions/runs/51661934169), source386e135305af59801db43915a8386758c6076c2c. The allowed axiom set is propext, Classical.choice and Quot.sound. Three original dependencies have36 separately recorded imported audits; four additional original dependencies are exact accepted source/object/trace transports. The [acceptance record](../docs/audit/serotine72_universal_nine_acceptance.json) and [compact exact evidence](../research/checkpoints/serotine72-quadratic-identities/universal_nine_acceptance.tar.gz) preserve those distinct scopes and the actual failed-source repair history.
++
++Canonical modules are [CarryRuns](../lean/P196/PaperQuadraticParity/CarryRuns.lean) and [Identities](../lean/P196/PaperQuadraticParity/Identities.lean). The [registry fragment](../lean/registry.d/PaperQuadraticParity.json) lists all30 accepted endpoints. Existing Cong.refl receives only the reviewed strict-linter proof repair, replacing `simpa using Int.dvd_zero M` by `simp`; its statement is unchanged.
++
++This result is partial coverage of [Agent3QuadraticParityNoGo](../reports/Agent3QuadraticParityNoGo.md). The saved104 dual-certificate assembly, normalized coefficient interfaces, physical covariance bindings and complete no-nonzero-observable conclusion remain outside this accepted gate. Neither this packet nor its integration draft resolves P196 or proves decimal Lychrel existence.
+--- a/reports/PaperProofCoverage.md
++++ b/reports/PaperProofCoverage.md
+@@ -163,7 +163,7 @@
+ | [Agent3Phase6ShoulderEraser](../results/Agent3Phase6ShoulderEraser.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+ | [Agent3PhaseBetaNoGo](../results/Agent3PhaseBetaNoGo.md) | Complete original rec2 actual-carry classification for every M>=2: covariance exists iff M divides99, via PaperPhaseCarryCovariance. Exact finite interface: 392 independent phase/carry coordinates with beta0 normalized; all original reference/signed-single-site tests, literal integer witnesses and divisor sufficiency retained. | PaperPhaseCarryCovariance; see exact source map and registry. |
+ | [Agent3PhaseRigidity](../results/Agent3PhaseRigidity.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+-| [Agent3QuadraticParityNoGo](../results/Agent3QuadraticParityNoGo.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
++| [Agent3QuadraticParityNoGo](../results/Agent3QuadraticParityNoGo.md) | **Partial:** [PaperQuadraticParity](../lean/registry.d/PaperQuadraticParity.json) verifies the nine universal masks and exact cyclic carry-run equality. | Thirty imported endpoints passed the exact two-target gate; saved104 certificates, physical covariance binding and the full classification remain separate. |
+ | [Agent3Rec2PerturbationRadius](../results/Agent3Rec2PerturbationRadius.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+ | [Agent3ScalarCarryModuli](../results/Agent3ScalarCarryModuli.md) | Complete every-modulus classification: PaperScalarCarryModuli. Exact source W2/A2 data, actual unique binary cyclic descending carries, checked integer gcd/Bezout witnesses, universal iff M divides99 and M divides alpha, and unique canonical residue0. Original carry lists are identified internally; no supplied scalar charge relation is used. | None detected by exact-name search. |
+ | [Agent3SevenCellPhaseCovariance](../results/Agent3SevenCellPhaseCovariance.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
