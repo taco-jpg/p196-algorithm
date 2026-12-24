@@ -54,6 +54,7 @@ theorem returning_phase8_four_five_zero_late
   have hquot : (4+d+fourthInlet Q 8)/10=0 := by omega
   have hrem : (4+d)%10=4+d := Nat.mod_eq_of_lt (by omega)
   rw [hquot,hrem] at hw9
+  simp only [Nat.reduceMod,Nat.zero_add] at hw9
   change tail2 (Q 9)=4+d at hw9
   have hl := returning_phase9_small_second_pair Q h hw
     (by rw [hz9]; decide) (by rw [hz9]; decide) hx9
@@ -114,9 +115,10 @@ theorem returning_left_root_eight_fifth_one_low_late
     simpa only [hquot,hrem,Nat.add_comm,Nat.add_left_comm,Nat.add_assoc] using hrow8
   have htails : prefix3 (Q 8)=aligned L 0 0++[4+exitCarry L 0] ∧
       tail2 (Q 8)=0 ∧ tail1 (Q 8)=4 ∧ tail0 (Q 8)=8 := by
-    rw [hrow8']
-    simpa only [List.append_assoc,List.cons_append,List.nil_append] using
-      opening_append_tails (aligned L 0 0++[4+exitCarry L 0]) 0 4 8
+    have hcat : Q 8=(aligned L 0 0++[4+exitCarry L 0])++[0,4,8] :=
+      hrow8'.trans (List.append_assoc (aligned L 0 0) [4+exitCarry L 0] [0,4,8]).symm
+    rw [hcat]
+    exact opening_append_tails (aligned L 0 0++[4+exitCarry L 0]) 0 4 8
   have hv8 : tail3 (Q 8)=4+exitCarry L 0 := by
     dsimp only [tail3]
     rw [htails.1,List.getLastD_concat]
