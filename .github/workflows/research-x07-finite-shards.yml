@@ -1,0 +1,246 @@
+name: X07 finite certificate shards
+
+on:
+  push:
+    branches: [research/x07-finite-certificates-5c8c105226cc]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: x07-finite-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run repository and focused orchestration regression tests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/x07-finite-preflight"
+          python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/x07-finite-preflight/repository-tests.log"
+          python3 -B -m unittest discover -s calculation/x07_finite_validation -p 'test_driver.py' -v 2>&1 | tee "$RUNNER_TEMP/x07-finite-preflight/driver-tests.log"
+      - name: Run unchanged official source rules
+        run: |
+          set -euo pipefail
+          python3 -B tools/verify.py --rules-only --report-json "$RUNNER_TEMP/x07-finite-preflight/rules.json" 2>&1 | tee "$RUNNER_TEMP/x07-finite-preflight/rules.log"
+      - name: Regenerate and validate catalog without changing proof sources
+        run: |
+          set -euo pipefail
+          python3 -B tools/research_catalog.py --write 2>&1 | tee "$RUNNER_TEMP/x07-finite-preflight/catalog-write.log"
+          python3 -B tools/research_catalog.py --check 2>&1 | tee "$RUNNER_TEMP/x07-finite-preflight/catalog-check.log"
+          python3 -B tools/check_references.py --check 2>&1 | tee "$RUNNER_TEMP/x07-finite-preflight/references.log"
+          git diff --binary > "$RUNNER_TEMP/x07-finite-preflight/generated-catalog.patch"
+      - name: Preserve preflight evidence and generated catalog patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-preflight-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/x07-finite-preflight
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+  shard:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the toolchain manager
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download exact accepted84 dependency recovery artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: x07-dependency-closure-51561686264-1
+          run-id: 51561686264
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          path: ${{ runner.temp }}/x07-accepted84
+      - name: Check source pins, recover exact dependencies, and build official checker
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py prepare --shard ${{ matrix.shard }} --out "$RUNNER_TEMP/x07-finite" --artifact "$RUNNER_TEMP/x07-accepted84"
+      - name: Preserve preparation and dependency provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-prepare
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/prepare
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify shared module 0 with a fresh kernel replay
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py common --shard ${{ matrix.shard }} --slot 0 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint shared module 0 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-common0
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/common-0
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify shared module 1 with a fresh kernel replay
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py common --shard ${{ matrix.shard }} --slot 1 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint shared module 1 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-common1
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/common-1
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify leaf slot 0 independently
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py leaf --shard ${{ matrix.shard }} --slot 0 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint leaf slot 0 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-leaf0
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/slot-0
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify leaf slot 1 independently
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py leaf --shard ${{ matrix.shard }} --slot 1 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint leaf slot 1 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-leaf1
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/slot-1
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify leaf slot 2 independently
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py leaf --shard ${{ matrix.shard }} --slot 2 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint leaf slot 2 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-leaf2
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/slot-2
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify leaf slot 3 independently
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py leaf --shard ${{ matrix.shard }} --slot 3 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint leaf slot 3 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-leaf3
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/slot-3
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify leaf slot 4 independently
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py leaf --shard ${{ matrix.shard }} --slot 4 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint leaf slot 4 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-leaf4
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/slot-4
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify leaf slot 5 independently
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py leaf --shard ${{ matrix.shard }} --slot 5 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint leaf slot 5 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-leaf5
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/slot-5
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify leaf slot 6 independently
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py leaf --shard ${{ matrix.shard }} --slot 6 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint leaf slot 6 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-leaf6
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/slot-6
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Verify leaf slot 7 independently
+        if: always()
+        continue-on-error: true
+        run: python3 -B calculation/x07_finite_validation/driver.py leaf --shard ${{ matrix.shard }} --slot 7 --out "$RUNNER_TEMP/x07-finite"
+      - name: Checkpoint leaf slot 7 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-leaf7
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/slot-7
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Require every assigned leaf and shared module to have passed
+        if: always()
+        run: python3 -B calculation/x07_finite_validation/driver.py finish --shard ${{ matrix.shard }} --out "$RUNNER_TEMP/x07-finite"
+      - name: Preserve shard summary without claiming aggregate acceptance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-${{ github.run_id }}-${{ github.run_attempt }}-s${{ matrix.shard }}-summary
+          path: ${{ runner.temp }}/x07-finite/shard-${{ matrix.shard }}/summary.json
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
