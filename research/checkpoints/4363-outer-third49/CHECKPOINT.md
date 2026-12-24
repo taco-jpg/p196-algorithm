@@ -1,5 +1,7 @@
 # Eight-edge phase49 residual obstruction
 
+> **Current evidence map.** See the [canonical finite proof](../../../lean/P196/W20ScalarT240/OuterThird49Finite.lean), [physical-cap consumer](../../../lean/P196/W20ScalarT240/OuterThird49.lean), [original accepted receipt](../../../reports/research/W20ScalarT240OuterThird49/verification.json), [integration receipt](../../../reports/research/W20ScalarT240OuterThird49/integration-verification.json) and [final source binding](../../../docs/audit/final_intake_binding.json). The original failed five-cell attempt and diagnostic counts below retain their historical status.
+
 Status: LEAN-VERIFIED three-cell strengthening. The historical five-cell certificate below failed with an out-of-memory panic; it was not accepted. The stronger width>=3 theorem passed the unchanged canonical verifier 和 official kernel replay.
 
 Accepted source: aaab426de4f383290b624764ef166af89de76c98. Original gate: 51571293540 / job 159390388944. Original receipt: reports/research/W20ScalarT240OuterThird49/verification.json, retained unchanged from cc760e060228f5e24a70ed529f7098fd2b67f00a. Both modules received fresh official replay 和 both endpoints passed the allowed-axiom audit. The accepted actual-cap endpoint is W20ScalarT240.OuterThird49.caps_phase49_prefix_ne_10_6_2.

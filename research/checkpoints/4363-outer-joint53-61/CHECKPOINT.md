@@ -1,6 +1,10 @@
 # Joint53..61 research checkpoint
 
-Status: LEAN-VERIFIED by the original eae1efde canonical receipt; publication reconciliation pending.
+Status: LEAN-VERIFIED. The original eae1efde acceptance and completed source-bound reconciliation are recorded separately in the [original receipt](../../../reports/research/W20ScalarT240OuterJoint53To61/verification.json), [integration receipt](../../../reports/research/W20ScalarT240OuterJoint53To61/integration-verification.json), and [current source binding](../../../docs/audit/end_head_intake_binding.json).
+
+Historical intake status, retained verbatim:
+
+> Status: LEAN-VERIFIED by the original eae1efde canonical receipt; publication reconciliation pending.
 
 Complete original drafts and source-only review are preserved at1405717ee1a8f2e88939227dfc4a68d95c7856ab. The current mathematical declarations are identical; only draft-status comments were updated before this first gate. The active files are `lean/P196/W20ScalarT240/OuterJoint53To61Finite.lean` and `lean/P196/W20ScalarT240/OuterJoint53To61.lean`. The registry fragment contains exactly three endpoints: pair_of_chain, pair_domain_eight_edges, caps_pair_domain.
 
