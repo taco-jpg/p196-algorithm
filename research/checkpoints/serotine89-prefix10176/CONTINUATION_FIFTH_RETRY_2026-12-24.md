@@ -1,3 +1,7 @@
+# Latest binding: third Fifth native attempt pending
+
+The exact second failure and third repair are authoritative in fifth-chain-attempt02/ and fifth-chain-gate/RETRY_03.md. Current source810f2274/10662B, planf5090621, source-freezebe66f0a0, unchanged audit1a9d9106. Original fad19/run51682089419 failed only broad simplifier recursion. Exactly three all_goals calls now use omega within the existing finite cases; every other source byte is unchanged. No resource increase, new premise, gate expansion or accepted theorem. The entire previous checkpoint below is preserved as history; its two source drafts and peer reviews are unchanged.
+
 # Researcher89 continuation: exact Fifth repair and sparse source packet
 
 Original decimal196 remains UNRESOLVED. This is a research checkpoint outside the verified main build. Do not rerun established producers merely to restore labels.
