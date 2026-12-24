@@ -1,0 +1,567 @@
+--- accepted-d972-engine.py
++++ successor6/gate.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Prospective single-module Continuation V2 gate. Default: preparation, no native process.
++"""Prospective single-module accepted-successor six-endpoint gate. Default: preparation, no native process.
+ 
+ Native entry: --run --slot-receipt EVENT. It performs only the new aggregate's
+ strict compilation, official same-object replay, and imported axiom audits.
+@@ -23,25 +23,25 @@
+ import time
+ 
+ ROOT = Path('/workspace/scratch/ee28969dc423')
+-OUT = ROOT / 'evidence/continuation_v2_repair002_gate'
++OUT = ROOT / 'evidence/successor6_gate'
+ OVERLAY = OUT / 'overlay'
+ INPUT = OUT / 'input_manifest.json'
+-INPUT_SHA = 'a7884d25e9368d58a10624e8d48ec917d5dea21cf8b523d2037249e7e1067d56'
++INPUT_SHA = '95b67916adf57c55f210c41c288306ea652dfc1f2c9e7ec090b37d1cc78109d5'
+ ENDPOINTS = OUT / 'endpoints.json'
+-ENDPOINTS_SHA = '8d3b62e22757a77e4fdce0736bc5a111cac634d3a0d53baacc0206d92cba5cde'
++ENDPOINTS_SHA = 'aa3ed2ac44b273405d74a1a0a5d9a46264531f43e01e8927624cfce5c3d79f85'
+ DELTA_REVIEW = OUT / 'delta_review.json'
+-MODULE = 'P196.NeutralNineCap.EightBulkCompleteWidthContinuationV2'
+-SOURCE_SHA = '8626d8b0e7a87785c296d6db490a3744e2234644b5ba4a5e6853efe4d90b14e5'
+-ASSEMBLY = OUT / 'assembly.json'
+-ASSEMBLY_SHA = 'ccb743be87783d26d532fc4028394ee80ae994f08a85fec5ef9bb531f6575860'
++MODULE = 'P196.NeutralNineCap.EightBulkAcceptedSuccessorCounterexample'
++SOURCE_SHA = '6912d8640614065f10e2ed6dd490d4172b972602231b46370e7eace01720c297'
++ASSEMBLY = OUT / 'source_manifest.json'
++ASSEMBLY_SHA = '3e939ecd7ac46a1ecfd059f5df215c7360bc4338d576ab69bee320fb7d8c4e43'
+ FAILED_CONTROLLER_SHA = '223af09fd108f40a46988b01cbfdcf03e960acb3cea0394902de27f8a2b353c6'
+ FAILED_ASSEMBLY_SHA = 'c56db78c0c2db8b7f4207d0dba85e71aa1cfd302893308111d27ed73c1c91032'
+ FAILED_SOURCE_SHA = '202ad93bdb2e74f248621579ed4517c3f281d183876e84c8832f2da20ce66fa4'
+ FAILED_INPUT_SHA = 'b3cb57232c2e962ad75ae66b3b41922759e2df76b2cbb55197c7cc91118f0a7d'
+ REPAIR_PATCH_SHA = '6df40f6b477612ec1097f1d940c482ee4b5844675a5c53f122d0fea298f9cb64'
+ SOURCE_REVIEW_SHA = '45183374aac47239268a7cae13bdd4171681b057d7497d42df8ca2b85073d360'
+-DEPENDENCIES = ROOT / 'evidence/runtime_recovery/suffix_dependencies.json'
+-DEPENDENCIES_SHA = '3ace14248f2572eb2981d5836fa8d2d71675cd64d7542bcad5d332a17d129527'
++DEPENDENCIES = OUT / 'dependencies.json'
++DEPENDENCIES_SHA = 'e81c3fa1bc284734f16663a9284bdf61cd6e7934b987ac01679cb9c3e05c75ea'
+ SYSROOT = Path('/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain')
+ LEAN = SYSROOT / 'bin/lean'
+ CHECKER = SYSROOT.parent / 'checker/.lake/build/bin/lean4checker'
+@@ -56,7 +56,7 @@
+                Path('/tmp/p196-r24-gate-prep-a2x57y0o/final_gate'),
+                ROOT / 'evidence/runtime_recovery/final_gate']
+ ALLOWED = {'propext', 'Classical.choice', 'Quot.sound'}
+-SCHEMA = 'p196-continuation-native-gate-v2'
++SCHEMA = 'p196-successor-six-native-gate-v1'
+ LIMITS = {'address_space_bytes': 3 * 1024 ** 3, 'cpu_seconds': 1200,
+           'wall_seconds': 1200, 'threads': 1}
+ RUNTIME = {'lean': str(LEAN), 'lean_sha256': LEAN_SHA, 'checker': str(CHECKER),
+@@ -67,6 +67,11 @@
+                'LD_LIBRARY_PATH': str(SYSROOT / 'lib/lean') + ':' + str(SYSROOT / 'lib')}
+ 
+ 
++BASELINE_ENGINE_SHA = 'd97263d569355c8d49eada20c32352dc18d24490618bdac5c15f9a6fb6e743b6'
++CERT_MODULE = 'P196.NeutralNineCap.EightBulkCompleteWidthContinuationV2'
++CERT_SOURCE_SHA = '8626d8b0e7a87785c296d6db490a3744e2234644b5ba4a5e6853efe4d90b14e5'
++CERT_OBJECT_SHA = '3573a339cc568f81de912a74345b4aa589ab30db3c18223859088a57c58c611a'
++
+ class GateError(RuntimeError):
+     pass
+ 
+@@ -137,8 +142,14 @@
+ 
+ 
+ def audit_text(module, symbols):
+-    return ('import ' + module + '\nset_option Elab.async false\n' +
+-            ''.join('#print axioms ' + symbol + '\n' for symbol in symbols))
++    assembly = read(ASSEMBLY)
++    need(module == MODULE, 'Typed audit module differs')
++    groups = [item for item in assembly['typed_audits'] if item['endpoints'] == symbols]
++    need(len(groups) == 1, 'Expected one exact pre-reviewed typed audit group')
++    item = groups[0]
++    check_file(item['path'], item['sha256'])
++    return Path(item['path']).read_text()
++
+ 
+ 
+ def axiom_inventory(text, symbols):
+@@ -159,136 +170,64 @@
+     need(os.access(LEAN, os.X_OK) and os.access(CHECKER, os.X_OK), 'Runtime is not executable')
+ 
+ 
+-def verify_failed_assembly(assembly):
+-    aggregate = Path(assembly['source']).read_bytes()
+-    need(hashlib.sha256(aggregate).hexdigest() == FAILED_SOURCE_SHA, 'Aggregate source differs')
+-    need(len(assembly['original_fragments']) == 5, 'Expected five original bodies')
+-    for item in assembly['preserved_history']:
+-        check_file(item['original'], item['sha256'])
+-        check_file(item['snapshot'], item['sha256'])
+-    old_source = next(item for item in assembly['preserved_history'] if item['sha256'] ==
+-                      '05a5c3d75b0919c8c05c5b41a0400cb684bad41f114e6067bd266cf47fc3f3e9')
+-    old_aggregate = Path(old_source['snapshot']).read_bytes()
+-    endpoints, union, namespaces, gaps, previous = [], [], [], [], 0
+-    originals = {'P196.NeutralNineCap.' + Path(item['source']).stem for item in assembly['original_fragments']}
+-    for index, item in enumerate(assembly['original_fragments']):
+-        check_file(item['source'], item['source_sha256'])
+-        check_file(item['snapshot'], item['source_sha256'])
+-        original = Path(item['source']).read_bytes()
+-        body = b''.join(line for line in original.splitlines(keepends=True)
+-                        if not re.fullmatch(rb'import [A-Za-z0-9_.]+\r?\n?', line))
+-        start, end = item['aggregate_start_byte'], item['aggregate_end_byte_exclusive']
+-        need(start >= previous and aggregate[start:end] == body, 'Aggregate body range differs')
+-        need(len(body) == item['body_bytes'] and hashlib.sha256(body).hexdigest() == item['body_sha256'],
+-             'Original stripped body hash differs')
+-        if index < 4:
+-            need(old_aggregate[item['v1_aggregate_start_byte']:item['v1_aggregate_end_byte_exclusive']] == body,
+-                 'Previously frozen V1 body bytes changed in V2')
+-        gaps.append(aggregate[previous:start])
+-        previous = end
+-        ns = item['namespace']
+-        need(re.findall(rb'^namespace (\S+)\s*$', body, re.M) == [ns.encode()] and
+-             re.findall(rb'^end (\S+)\s*$', body, re.M) == [ns.encode()], 'Namespace boundaries differ')
+-        symbols = [ns + '.' + value.decode() for value in re.findall(rb'^#print axioms (\S+)\s*$', body, re.M)]
+-        need(symbols == item['endpoints'], 'Original endpoint inventory differs')
+-        endpoints.extend(symbols)
+-        namespaces.append(ns)
+-        for name in imports(item['source']):
+-            if name not in originals and name not in union:
+-                union.append(name)
+-    gaps.append(aggregate[previous:])
+-    outside = re.sub(rb'/\-.*?\-/', b'', b'\n'.join(gaps), flags=re.S)
+-    need([line.decode() for line in outside.splitlines() if line.strip()] == ['import ' + name for name in union],
+-         'Additional content outside frozen bodies')
+-    need(union == assembly['external_import_union'] == imports(assembly['source']), 'External import union differs')
+-    need(endpoints == assembly['endpoints'] and len(endpoints) == len(set(endpoints)) == 31,
+-         'Expected the exact thirty-one fully qualified endpoints')
+-    need([len(item['endpoints']) for item in assembly['original_fragments']] == [5, 5, 3, 4, 14],
+-         'Original-namespace endpoint group sizes differ')
+-    need(assembly['frozen4_before'] == assembly['frozen4_after'], 'Frozen-four before/after pins differ')
+-    for item in assembly['frozen4_after'].values():
+-        check_file(item['source'], item['source_sha256'])
+-        check_file(item['object'], item['object_sha256'])
+-    return {'status': 'MECHANICAL_BYTE_MAPPING_VERIFIED', 'body_count': 5,
+-            'endpoint_count': 31, 'body_endpoint_counts': [5, 5, 3, 4, 14],
+-            'assembly_sha256': FAILED_ASSEMBLY_SHA, 'source_sha256': FAILED_SOURCE_SHA,
+-            'frozen4_source_object_pins_verified': True, 'v1_body_bytes_unchanged': True,
+-            'independent_delta_review_inherited_from_v1': False,
+-            'assembly_proof_credit': 0, 'native_processes_launched': 0}
+ 
+ 
+ def verify_assembly(assembly):
+-    """Revalidate failed original provenance, then the exact reviewed four-hunk repair."""
+-    need(assembly['schema'] == 'p196-completewidth-v2-four-hunk-repair-assembly-v1', 'Repair assembly schema differs')
+-    need(assembly['module'] == MODULE and assembly['source_sha256'] == SOURCE_SHA, 'Repair source binding differs')
+-    for name, expected in [('failed_controller', FAILED_CONTROLLER_SHA), ('failed_assembly', FAILED_ASSEMBLY_SHA),
+-                           ('failed_source', FAILED_SOURCE_SHA), ('failed_input_manifest', FAILED_INPUT_SHA)]:
+-        ref = assembly[name]
+-        need(ref['sha256'] == expected, 'Failed provenance pin differs: ' + name)
+-        check_file(ref['path'], expected)
+-        check_file(ref['snapshot'], expected)
+-    failed_assembly = read(assembly['failed_assembly']['path'])
+-    need(failed_assembly['source'] == assembly['failed_source']['path'], 'Failed assembly source differs')
+-    failed_verification = verify_failed_assembly(failed_assembly)
+-    for item in assembly['preserved_history']:
+-        check_file(item['original'], item['sha256'])
+-        check_file(item['snapshot'], item['sha256'])
+-    original = Path(assembly['failed_source']['path']).read_bytes()
++    need(assembly['module'] == MODULE and assembly['source_sha256'] == SOURCE_SHA,
++         'Successor source binding differs')
++    for item in assembly['bound_files']:
++        check_file(item['path'], item['sha256'])
++    source = Path(assembly['source']).read_text()
+     check_file(assembly['source'], SOURCE_SHA)
+-    repaired = Path(assembly['source']).read_bytes()
+-    need(len(repaired) == assembly['source_bytes'], 'Repaired source size differs')
+-    patch = Path(assembly['repair_patch']['path']).read_bytes()
+-    need(assembly['repair_patch']['sha256'] == REPAIR_PATCH_SHA and
+-         hashlib.sha256(patch).hexdigest() == REPAIR_PATCH_SHA, 'Repair patch pin differs')
+-    expected_patch = ''.join(difflib.unified_diff(original.decode().splitlines(keepends=True),
+-        repaired.decode().splitlines(keepends=True),
+-        fromfile='failed202ad/EightBulkCompleteWidthContinuationV2.lean.txt',
+-        tofile='repair001/EightBulkCompleteWidthContinuationV2.lean.txt')).encode()
+-    need(patch == expected_patch and len(re.findall(rb'^@@ ', patch, re.M)) == assembly['four_hunks'] == 4,
+-         'Repair is not the exact four-hunk delta')
+-    before = re.findall(rb'^theorem\b.*?:=\s*by\b', original, re.M | re.S)
+-    after = re.findall(rb'^theorem\b.*?:=\s*by\b', repaired, re.M | re.S)
+-    need(before == after and len(after) == assembly['statement_headers_count'] == 31,
+-         'The thirty-one statement headers changed')
+-    need(hashlib.sha256(b'\n\x00'.join(after)).hexdigest() == assembly['statement_headers_sha256'],
+-         'Statement header digest differs')
+-    need(assembly['endpoints'] == failed_assembly['endpoints'] and
+-         assembly['external_import_union'] == failed_assembly['external_import_union'] == imports(assembly['source']),
+-         'Repair endpoint or external import inventory differs')
+-    need(assembly['repaired_bodies_equal_failed_v2'] is False and assembly['repaired_bodies_equal_v1'] is False,
+-         'Repaired bodies must not inherit an unchanged-body claim')
+-    repair = read(assembly['source_repair_record']['path'])
+-    need(repair['failed_source_sha256'] == FAILED_SOURCE_SHA and repair['repaired_source_sha256'] == SOURCE_SHA and
+-         repair['diff_sha256'] == REPAIR_PATCH_SHA and repair['all31_theorem_statements_byte_identical'] is True,
+-         'Source repair record differs')
+-    review_ref = assembly['source_review']
+-    need(review_ref['sha256'] == SOURCE_REVIEW_SHA, 'Source review pin differs')
+-    review = read(review_ref['path'])
+-    need(review['status'] == 'PASS_SOURCE_REPAIR_REVIEW_NATIVE_PENDING' and review['reviewer'] and
+-         review['failed_source_sha256'] == FAILED_SOURCE_SHA and review['repaired_source_sha256'] == SOURCE_SHA and
+-         review['patch_sha256'] == REPAIR_PATCH_SHA and review['statement_headers_unchanged'] == 31 and
+-         review['new_native_processes_launched'] == 0 and review['new_mathematical_credit'] == 0,
+-         'Independent source repair review differs')
+-    failed = assembly['actual_failed_compile']
+-    need(failed['run'] == 51660725300, 'Original failed run differs')
+-    receipt, log = read(failed['receipt']['path']), Path(failed['log']['path'])
+-    need(receipt['status'] == 'FAILED_OR_INCOMPLETE' and receipt['returncode'] == 1 and
+-         receipt['stage'] == 'compile' and receipt['module'] == MODULE and
+-         receipt['controller_sha256'] == FAILED_CONTROLLER_SHA and receipt['native_processes_started'] == 1 and
+-         receipt['log_sha256'] == sha(log) == failed['log']['sha256'], 'Original failed compile evidence differs')
+-    return {'status': 'FAILED_ASSEMBLY_AND_EXACT_REPAIR_VERIFIED', 'endpoint_count': 31,
+-            'body_endpoint_counts': [5, 5, 3, 4, 14], 'assembly_sha256': ASSEMBLY_SHA,
+-            'source_sha256': SOURCE_SHA, 'failed_source_provenance': failed_verification,
+-            'original_failed_run': 51660725300, 'exact_repair_hunks': 4,
+-            'statement_headers_unchanged': 31, 'source_review_sha256': SOURCE_REVIEW_SHA,
+-            'repaired_bodies_equal_failed_v2': False, 'repaired_bodies_equal_v1': False,
+-            'assembly_proof_credit': 0, 'native_processes_launched': 0}
++    need(imports(assembly['source']) == [CERT_MODULE], 'Successor import scope differs')
++    original = Path(assembly['original_source']['path']).read_text()
++    old = '  \u00b7 decide\n  \u00b7 decide\n'
++    new = '  \u00b7 unfold GenuineGuards\n    decide\n  \u00b7 decide\n'
++    need(original.count(old) == 1 and source == original.replace(old, new, 1),
++         'Source is not the exact reviewed prospective guard-unfold insertion')
++    headers = re.findall(r'(?m)^theorem[\s\S]*?:=\s*by', source)
++    need(headers == assembly['theorem_headers'] ==
++         re.findall(r'(?m)^theorem[\s\S]*?:=\s*by', original) and len(headers) == 6,
++         'The six public theorem statements changed')
++    need(not re.search(r'\b(?:sorry|admit|sorryAx)\b|(?m:^\s*(?:axiom|opaque)\b)', source),
++         'Forbidden proof placeholder or new axiom')
++    printed = re.findall(r'^#print axioms ([A-Za-z0-9_.]+)$', source, re.M)
++    need([assembly['namespace'] + '.' + name for name in printed] == assembly['endpoints'],
++         'Compiled endpoint inventory differs')
++    audit_manifest = read(assembly['audit_manifest']['path'])
++    need(audit_manifest['source_sha256'] == SOURCE_SHA and audit_manifest['module'] == MODULE,
++         'Original expected-type audit source binding differs')
++    need([item['endpoint'] for item in audit_manifest['endpoints']] == assembly['endpoints'] and
++         len(audit_manifest['groups']) == len(assembly['typed_audits']) == 2,
++         'Original audit inventory differs')
++    for item, previous in zip(assembly['typed_audits'], audit_manifest['groups']):
++        need(item['sha256'] == previous['sha256'] and item['endpoints'] == previous['endpoints'],
++             'Original typed group identity changed')
++        audit = audit_text(MODULE, item['endpoints'])
++        need(len(re.findall(r'^example\b', audit, re.M)) == 3 and
++             re.findall(r'^#print axioms ([A-Za-z0-9_.]+)$', audit, re.M) == item['endpoints'],
++             'Typed group examples or axiom inventory differs')
++        need(imports(item['path']) == [MODULE], 'Typed audit imports another module')
++    review = read(assembly['source_review']['path'])
++    need(review['status'] == 'SOURCE_REVIEW_PASS_UNCOMPILED' and
++         review['source_sha256'] == SOURCE_SHA and
++         review['audit_manifest_sha256'] == assembly['audit_manifest']['sha256'] and
++         review['unchanged_public_endpoints'] == 6 and review['native_processes_launched'] == 0,
++         'Independent frozen source and explicit-type review differs')
++    return {'status': 'EXACT_REVIEWED_SUCCESSOR_SOURCE_AND_TWO_TYPED_AUDITS',
++            'module': MODULE, 'source_sha256': SOURCE_SHA, 'endpoints': 6,
++            'new_proof_credit': 0, 'old_rebuilds': 0, 'old_replays': 0}
++
+ 
+ 
+ def review_identities():
+     return {'module': MODULE, 'controller_sha256': sha(__file__), 'source_sha256': SOURCE_SHA,
+             'input_manifest_sha256': INPUT_SHA, 'assembly_sha256': ASSEMBLY_SHA,
+-            'endpoint_manifest_sha256': ENDPOINTS_SHA, 'limits': LIMITS}
++            'endpoint_manifest_sha256': ENDPOINTS_SHA, 'dependency_manifest_sha256': DEPENDENCIES_SHA,
++            'limits': LIMITS, 'baseline_engine_sha256': BASELINE_ENGINE_SHA,
++            'prior_accepted_source_sha256': CERT_SOURCE_SHA,
++            'prior_accepted_object_sha256': CERT_OBJECT_SHA}
++
+ 
+ 
+ def delta_review_status():
+@@ -309,55 +248,47 @@
+ 
+ 
+ def configuration():
+-    check_file(INPUT, INPUT_SHA)
+-    check_file(ASSEMBLY, ASSEMBLY_SHA)
+-    check_file(ENDPOINTS, ENDPOINTS_SHA)
+-    check_file(DEPENDENCIES, DEPENDENCIES_SHA)
++    for path, expected in [(INPUT, INPUT_SHA), (ASSEMBLY, ASSEMBLY_SHA),
++                           (ENDPOINTS, ENDPOINTS_SHA), (DEPENDENCIES, DEPENDENCIES_SHA)]:
++        check_file(path, expected)
+     manifest, assembly, dependency = read(INPUT), read(ASSEMBLY), read(DEPENDENCIES)
+-    endpoint_manifest = read(ENDPOINTS)
+-    need(manifest['overlay'] == str(OVERLAY), 'Unexpected overlay directory')
+-    need(manifest['runtime'] == RUNTIME and manifest['limits'] == LIMITS, 'Runtime or resource pins differ')
+-    need(manifest['assembly_manifest'] == {'path': str(ASSEMBLY), 'sha256': ASSEMBLY_SHA}, 'Assembly reference differs')
+-    need(manifest['endpoint_manifest'] == {'path': str(ENDPOINTS), 'sha256': ENDPOINTS_SHA}, 'Endpoint reference differs')
+-    need(manifest['dependency_manifest'] == {'path': str(DEPENDENCIES), 'sha256': DEPENDENCIES_SHA}, 'Dependency reference differs')
++    need(manifest['overlay'] == str(OVERLAY) and manifest['runtime'] == RUNTIME and manifest['limits'] == LIMITS,
++         'Sole overlay, runtime, or resource limits differ')
++    for key, path, expected in [('assembly_manifest', ASSEMBLY, ASSEMBLY_SHA),
++                                ('endpoint_manifest', ENDPOINTS, ENDPOINTS_SHA),
++                                ('dependency_manifest', DEPENDENCIES, DEPENDENCIES_SHA)]:
++        need(manifest[key] == {'path': str(path), 'sha256': expected}, 'Manifest reference differs: ' + key)
+     target = manifest['target']
+-    need(target['module'] == MODULE and target['source_sha256'] == SOURCE_SHA, 'Target source binding differs')
+-    need(target['source'] == assembly['source'], 'Frozen original source path differs')
+-    need(target['compile_source'] == str(OVERLAY / relative(MODULE, '.lean')), 'Compiler source path differs')
+-    need(target['object'] == str(OVERLAY / relative(MODULE, '.olean')), 'Canonical output path differs')
+-    need(target['endpoints'] == assembly['endpoints'], 'Do not derive endpoint names from aggregate module name')
+-    need(endpoint_manifest == {'module': MODULE, 'source_sha256': SOURCE_SHA, 'assembly_sha256': ASSEMBLY_SHA,
+-                               'endpoints': target['endpoints']}, 'Endpoint manifest binding differs')
++    need(target['module'] == MODULE and target['source_sha256'] == SOURCE_SHA and target['source'] == assembly['source'],
++         'Target source identity differs')
++    need(target['compile_source'] == str(OVERLAY / relative(MODULE, '.lean')) and
++         target['object'] == str(OVERLAY / relative(MODULE, '.olean')), 'New target paths differ')
++    need(target['endpoints'] == assembly['endpoints'] and len(target['endpoints']) == 6,
++         'Six-endpoint scope differs')
++    need(read(ENDPOINTS) == {'module': MODULE, 'source_sha256': SOURCE_SHA,
++         'assembly_sha256': ASSEMBLY_SHA, 'endpoints': target['endpoints']}, 'Endpoint manifest differs')
+     need(manifest.get('prospective_only') is True and manifest.get('slot_assigned') is False and
+          manifest.get('slot_claimed') is False and manifest.get('native_processes_launched') == 0,
+-         'Prospective input manifest must record no assigned/claimed slot or native execution')
+-    need(manifest['preserved_history'] == assembly['preserved_history'], 'Preserved history inventory differs')
+-    need(manifest['accepted_old_import_count'] == 154 and len(manifest['imports']) == 155, 'Expected154 old pairs plus Bridge')
++         'Frozen preparation must record no native execution or allocated slot')
++    need(manifest['preserved_history'] == assembly['preserved_history'], 'Preserved source history differs')
+     accepted = {entry['module']: entry for entry in dependency['accepted_imports']}
++    need(len(manifest['imports']) == manifest['accepted_old_import_count'] == len(accepted) == 156,
++         'Accepted dependency count differs')
+     seen = set()
+     for entry in manifest['imports']:
+         module = entry['module']
+-        need(module not in seen and module != MODULE, 'Duplicate or new module in accepted inputs')
++        need(module not in seen and module != MODULE and module in accepted, 'Duplicate or unaccepted dependency')
+         seen.add(module)
+         need(entry['source'] == str(OVERLAY / relative(module, '.lean')) and
+-             entry['object'] == str(OVERLAY / relative(module, '.olean')), 'Input is outside the sole overlay')
+-        if module == BRIDGE_MODULE:
+-            need(entry['source_sha256'] == BRIDGE_SOURCE_SHA and entry['object_sha256'] == BRIDGE_OBJECT_SHA,
+-                 'Frozen Bridge pins differ')
+-        else:
+-            need(module in accepted, 'Unaccepted old dependency: ' + module)
+-            for key in ['source_sha256', 'object_sha256', 'imports']:
+-                need(entry[key] == accepted[module][key], 'Accepted input binding differs: ' + module)
+-    need(BRIDGE_MODULE in seen, 'Missing Bridge input')
+-    bridge = manifest['bridge']
+-    need(bridge['module'] == BRIDGE_MODULE and bridge['source_sha256'] == BRIDGE_SOURCE_SHA and
+-         bridge['object_sha256'] == BRIDGE_OBJECT_SHA and bridge['endpoints'] == BRIDGE_ENDPOINTS,
+-         'Bridge prerequisite inventory differs')
++             entry['object'] == str(OVERLAY / relative(module, '.olean')), 'Input outside the sole overlay')
++        for key in ['source_sha256', 'object_sha256', 'imports']:
++            need(entry[key] == accepted[module][key], 'Accepted pair binding differs: ' + module)
+     check_runtime()
+     manifest['assembly_verification'] = verify_assembly(assembly)
+     manifest['input_manifest_sha256'] = sha(INPUT)
+     manifest['independent_delta_review'] = delta_review_status()
+     return manifest
++
+ 
+ 
+ def input_snapshot(config):
+@@ -381,6 +312,8 @@
+     for item in config['preserved_history']:
+         add(item['original'], item['sha256'])
+         add(item['snapshot'], item['sha256'])
++    for item in read(DEPENDENCIES)['acceptance_files']:
++        add(item['path'], item['sha256'])
+     review = config['independent_delta_review']
+     if review['status'] == 'PASS':
+         add(review['path'], review['sha256'])
+@@ -408,66 +341,38 @@
+             if path.is_file():
+                 files[str(path)] = sha(path)
+     return {'files': dict(sorted(files.items())), 'imports': sorted(import_map, key=lambda x: x['module']),
+-            'input_pair_count': 155, 'environment': ENVIRONMENT}
+-
+-
+-def evidence_path(original, receipt, expected):
+-    original = Path(original)
+-    choices = [original, receipt.parent / original.name,
+-               receipt.parent / 'audits' / original.name, receipt.parent / 'sources' / original.name]
+-    for candidate in choices:
+-        if candidate.is_file() and sha(candidate) == expected:
+-            return candidate
+-    raise GateError('Missing exact evidence bytes: ' + str(original))
+-
+-
+-def bridge_receipt(path, kind):
+-    record = read(path)
+-    symbols = [] if kind == 'replay' else BRIDGE_ENDPOINTS
+-    need(record.get('status') == 'PASS' and record.get('returncode') == 0 and record.get('timed_out') is False,
+-         'Bridge stage lacks completed exit-zero PASS')
+-    need(record.get('stage') == kind and record.get('module') == BRIDGE_MODULE and record.get('symbols') == symbols,
+-         'Bridge stage or exact endpoint inventory differs')
+-    for side in ['before', 'after']:
+-        need(record.get('source_' + side + '_sha256') == BRIDGE_SOURCE_SHA, 'Bridge source binding differs')
+-        need(record.get('object_' + side + '_sha256') == BRIDGE_OBJECT_SHA, 'Bridge object binding differs')
+-    runtime = record.get('toolchain', {})
+-    need(runtime.get('lean_sha256') == LEAN_SHA and runtime.get('checker_sha256') == CHECKER_SHA,
+-         'Bridge runtime hashes differ')
+-    need(record.get('slot_receipt'), 'Bridge stage lacks slot reference')
+-    log = evidence_path(record['log'], path, record['log_sha256'])
+-    refs = [{'path': str(path), 'sha256': sha(path)}, {'path': str(log), 'sha256': sha(log)}]
+-    command = record.get('command', [])
+-    if kind == 'replay':
+-        need(len(command) == 2 and Path(command[0]).name == 'lean4checker' and command[1] == BRIDGE_MODULE,
+-             'Bridge replay is not the official exact-module invocation')
+-    else:
+-        need(len(command) == 4 and Path(command[0]).name == 'lean' and
+-             command[1:3] == ['-j1', '-DwarningAsError=true'], 'Bridge imported audit is not strict serialized Lean')
+-        audit = evidence_path(record['audit_source'], path, record['audit_source_sha256'])
+-        need(audit.read_text() == audit_text(BRIDGE_MODULE, symbols), 'Bridge audit source differs')
+-        need(axiom_inventory(log.read_text(), symbols) == record.get('axioms'), 'Bridge inventory disagrees with log')
+-        refs.append({'path': str(audit), 'sha256': sha(audit)})
+-    return refs
++            'input_pair_count': 156, 'environment': ENVIRONMENT}
++
++
++
++
++
+ 
+ 
+ def bridge_gate():
+-    references, errors = [], []
+-    for kind in ['replay', 'audit']:
+-        valid = []
+-        for base in BRIDGE_DIRS:
+-            for path in sorted(base.glob(kind + '-EightBulkCompleteWidthBridge-*.json')):
+-                if path.name.endswith('.started.json'):
+-                    continue
+-                try:
+-                    valid.append(bridge_receipt(path, kind))
+-                except (GateError, OSError, KeyError, ValueError):
+-                    continue
+-        if valid:
+-            references.extend(valid[0])
+-        else:
+-            errors.append('Pending exact Bridge ' + kind + ' exit/log/endpoint evidence')
+-    return {'status': 'PASS' if not errors else 'PENDING', 'references': references, 'errors': errors}
++    """Preserve the engine hook; its prerequisite is now the fully accepted V2 object."""
++    try:
++        check_file(DEPENDENCIES, DEPENDENCIES_SHA)
++        dependency = read(DEPENDENCIES)
++        old = {entry['module']: entry for entry in read(dependency['prior_input_manifest']['path'])['imports']}
++        accepted = {entry['module']: entry for entry in dependency['accepted_imports']}
++        need(len(old) == 155 and len(accepted) == len(dependency['accepted_imports']) == 156,
++             'Expected the unchanged155 accepted imports plus accepted V2')
++        for name, original in old.items():
++            need(name in accepted, 'Missing prior accepted pair')
++            for key in ['source_sha256', 'object_sha256', 'imports']:
++                need(accepted[name][key] == original[key], 'Prior accepted import changed: ' + name)
++        need(set(accepted) == set(old) | {CERT_MODULE}, 'Additional unaccepted import')
++        need(accepted[CERT_MODULE]['source_sha256'] == CERT_SOURCE_SHA and
++             accepted[CERT_MODULE]['object_sha256'] == CERT_OBJECT_SHA and
++             accepted[CERT_MODULE]['imports'] == imports(dependency['accepted_certificate']['source']['path']),
++             'Accepted V2 import binding differs')
++        result = verify_certificate(dependency)
++        return {'status': 'PASS', 'references': dependency['acceptance_files'], 'errors': [],
++                'accepted_pairs': 156, 'accepted_certificate': result, 'new_native_processes': 0}
++    except (GateError, OSError, KeyError, ValueError, RuntimeError) as error:
++        return {'status': 'INVALID', 'references': [], 'errors': [str(error)]}
++
+ 
+ 
+ def stage_specs(config):
+@@ -688,7 +593,7 @@
+             'native_processes_launched': 0, 'controller_sha256': sha(__file__),
+             'toolchain': RUNTIME, 'environment': ENVIRONMENT, 'limits': LIMITS,
+             'allowed_axioms': sorted(ALLOWED), 'blockers': [], 'reuse': {},
+-            'bridge_gate': bridge_gate(), 'run_contract': '--run --slot-receipt EVENT; V2 aggregate only',
++            'bridge_gate': bridge_gate(), 'run_contract': '--run --slot-receipt EVENT; reviewed successor-six target only',
+             'prospective_only': True, 'slot_assigned': False, 'slot_claimed': False,
+             'identities': review_identities(), 'independent_delta_review': delta_review_status(),
+             'v1_compile_credit': 0,
+@@ -702,7 +607,7 @@
+         plan.update(target=config['target'], input_manifest={'path': str(INPUT), 'sha256': sha(INPUT)},
+                     endpoint_manifest={'path': str(ENDPOINTS), 'sha256': ENDPOINTS_SHA},
+                     endpoint_inventory_sha256=json_sha(config['target']['endpoints']),
+-                    input_pair_count=155, accepted_old_import_count=154,
++                    input_pair_count=156, accepted_old_import_count=156,
+                     input_snapshot_sha256=json_sha(inputs), assembly_verification=config['assembly_verification'],
+                     preserved_history=config['preserved_history'],
+                     independent_delta_review=config['independent_delta_review'],
+@@ -718,6 +623,7 @@
+         save(saved, plan)
+     save_latest(OUT / 'prepared.json', plan)
+     return plan, config, inputs
++
+ 
+ 
+ def numbered(base):
+@@ -1043,6 +949,85 @@
+             run_requested(plan, config, slot_reference(args.slot_receipt))
+ 
+ 
++def verify_certificate(dependency):
++    certificate = dependency['accepted_certificate']
++    for item in dependency['acceptance_files']:
++        check_file(item['path'], item['sha256'])
++    need(certificate['permanent_commit'] == '846c34444dbb2de1ee763d3ffa552682e810fc83' and
++         certificate['module'] == CERT_MODULE and certificate['source_sha256'] == CERT_SOURCE_SHA and
++         certificate['object_sha256'] == CERT_OBJECT_SHA, 'Accepted V2 identity differs')
++    intake = read(certificate['intake']['path'])
++    acceptance = read(certificate['acceptance']['path'])
++    root_review = read(certificate['root_review']['path'])
++    protocol = read(certificate['protocol_review']['path'])
++    need(intake['status'] == 'STRICT_SAME_OBJECT_REPLAY_ALL31_IMPORTED_AUDITS_PASS' and
++         acceptance['status'] == 'FULL_GATE_PASS' and
++         protocol['status'] == 'ACTUAL_ALL13_SEALS_JOURNALS_IMPORTS_PASS' and
++         root_review['status'] == 'PASS_ACTUAL_SOURCE_OBJECT_RECEIPTS_AND31_IMPORTED_AXIOMS',
++         'The prior accepted object has no exact actual full-verification evidence')
++    for value in [intake, acceptance, root_review, protocol]:
++        need(value['source_sha256'] == CERT_SOURCE_SHA and value['object_sha256'] == CERT_OBJECT_SHA,
++             'Prior source/object binding differs')
++    need(root_review['acceptance_sha256'] == protocol['acceptance_receipt_sha256'] ==
++         intake['full_gate_acceptance_sha256'] == certificate['acceptance']['sha256'],
++         'Prior independent reviews bind another acceptance receipt')
++    need(acceptance['accepted_stage_count'] == protocol['accepted_stages'] == root_review['actual_stages'] == 13 and
++         len(acceptance['endpoints']) == protocol['accepted_endpoints'] == root_review['imported_endpoint_count'] == 31,
++         'Prior actual stage or endpoint count differs')
++    need(acceptance['old_proofs_rebuilt'] == acceptance['old_proofs_replayed'] ==
++         root_review['new_native_processes_during_review'] == 0,
++         'Unexpected prior dependency replay or review execution')
++    for kind in ['source', 'object']:
++        check_file(certificate[kind]['path'], certificate[kind + '_sha256'])
++    original_prefix = certificate['original_gate_root'] + '/'
++    snapshot = Path(certificate['snapshot_root'])
++    def local(original):
++        need(original.startswith(original_prefix), 'Prior receipt escaped its exact gate root')
++        path = snapshot / 'gate' / original[len(original_prefix):]
++        if not path.exists() and path.suffix == '.lean':
++            path = Path(str(path) + '.txt')
++        regular(path)
++        return path
++    endpoints = acceptance['endpoints']
++    stages = ['compile', 'replay'] + ['audit-group' + str(i).zfill(2) for i in range(11)]
++    need(set(acceptance['receipts']) == set(stages), 'Prior stage receipt set differs')
++    imported = {}
++    for index, stage in enumerate(stages):
++        reference = acceptance['receipts'][stage]
++        receipt = local(reference['path'])
++        check_file(receipt, reference['sha256'])
++        record = read(receipt)
++        symbols = endpoints if stage == 'compile' else [] if stage == 'replay' else endpoints[3*(index-2):3*(index-2)+3]
++        need(record['status'] == 'PASS' and type(record['returncode']) is int and record['returncode'] == 0 and
++             record['stage'] == stage and record['module'] == CERT_MODULE and record['symbols'] == symbols and
++             record['object_sha256'] == CERT_OBJECT_SHA and record['native_processes_started'] == 1,
++             'Prior actual stage binding differs')
++        need(all(record[key] is False for key in ['timed_out', 'deadline_overrun',
++             'collection_deadline_overrun', 'postcheck_deadline_overrun']) and record['execution_error'] is None,
++             'Prior stage was incomplete or exceeded a deadline')
++        log = local(record['log'])
++        check_file(log, record['log_sha256'])
++        if stage.startswith('audit'):
++            need(axiom_inventory(log.read_text(), symbols) == record['axioms'], 'Prior imported axioms differ')
++            imported.update(record['axioms'])
++        completion = receipt.parent / 'completion.json'
++        completed = read(completion)
++        observed = read(snapshot / 'gate/invocations' / ('attempt' + str(index+1).zfill(3)) /
++                        ('observed-stage-' + str(index).zfill(2) + '.json'))
++        need(completed['status'] == 'PASS' and completed['stage_receipt'] == reference and
++             completed['object_sha256'] == CERT_OBJECT_SHA and observed['status'] == 'STAGE_COMPLETIONS_OBSERVED',
++             'Prior completion seal or journal differs')
++        need(len(observed['stage_completions']) == 1, 'Prior observation inventory differs')
++        item = observed['stage_completions'][0]
++        need(item['stage_receipt'] == reference and item['completion_receipt']['sha256'] == sha(completion) and
++             completed['completed_monotonic'] <= item['observed_monotonic'] <= record['stage_deadline_monotonic'],
++             'Prior actual post-seal observation differs')
++    need(set(imported) == set(endpoints), 'Prior imported endpoint coverage differs')
++    return {'status': 'PASS_PRIOR_ACTUAL13_STAGE31_ENDPOINT_CERTIFICATE',
++            'source_sha256': CERT_SOURCE_SHA, 'object_sha256': CERT_OBJECT_SHA,
++            'permanent_commit': certificate['permanent_commit'], 'new_native_processes': 0}
++
++
+ if __name__ == '__main__':
+     try:
+         main()
