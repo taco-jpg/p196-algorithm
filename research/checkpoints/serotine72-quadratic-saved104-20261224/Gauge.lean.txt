@@ -1,0 +1,138 @@
+import P196.PaperQuadraticParity.Identities
+
+/-! Exact normalization by the original nine universal identity masks.
+This is an algebraic component of the saved104 covariance classification.
+The source is pending its own strict compilation and kernel replay. -/
+
+namespace PaperQuadraticParity
+
+open MovingCorridorFlux PaperAffineRuns PaperBulkLinearCharges
+open PaperSpatialWeightsMod198
+
+def maskCoefficient (mask k : Nat) : Int := if mask.testBit k then 1 else 0
+
+def identityMask (r : Nat) : Nat := identityMasks.getD r 0
+
+def gaugePosition (r : Nat) : Nat := [0, 1, 5, 6, 8, 9, 16, 10, 17].getD r 0
+
+theorem gaugePosition_lt (r : Nat) (hr : r < 9) : gaugePosition r < 22 := by
+  have h : ∀ r : Fin 9, gaugePosition r.val < 22 := by decide
+  exact h ⟨r, hr⟩
+
+theorem identityMask_mem (r : Nat) (hr : r < 9) : identityMask r ∈ identityMasks := by
+  have h : ∀ r : Fin 9, identityMask r.val ∈ identityMasks := by decide
+  exact h ⟨r, hr⟩
+
+/-- Each selected coordinate belongs to exactly one original mask. -/
+theorem gauge_kronecker (r s : Nat) (hr : r < 9) (hs : s < 9) :
+    maskCoefficient (identityMask r) (gaugePosition s) = if r = s then 1 else 0 := by
+  have h : ∀ r s : Fin 9,
+      maskCoefficient (identityMask r.val) (gaugePosition s.val) =
+        if r.val = s.val then 1 else 0 := by decide
+  exact h ⟨r, hr⟩ ⟨s, hs⟩
+
+theorem maskDot_coefficient (mask : Nat) (v : Nat → Int) :
+    maskDot mask v = prefixSum (fun k => maskCoefficient mask k * v k) 22 := by
+  apply sum_congr
+  intro k _
+  cases h : mask.testBit k <;> simp [maskCoefficient, h]
+
+def phaseDot (c : Nat → Int) (t : Nat) (v : Nat → Int) : Int :=
+  prefixSum (fun k => c (22 * t + k) * v k) 22
+
+/-- Remove the nine zero-function directions independently at every phase. -/
+def normalizeCoeffs (c : Nat → Int) (i : Nat) : Int :=
+  c i - prefixSum (fun r => c (22 * (i / 22) + gaugePosition r) *
+    maskCoefficient (identityMask r) (i % 22)) 9
+
+theorem normalizeCoeffs_at (c : Nat → Int) (t k : Nat) (hk : k < 22) :
+    normalizeCoeffs c (22 * t + k) =
+      c (22 * t + k) - prefixSum (fun r => c (22 * t + gaugePosition r) *
+        maskCoefficient (identityMask r) k) 9 := by
+  have hdiv : (22 * t + k) / 22 = t := by omega
+  have hmod : (22 * t + k) % 22 = k := by omega
+  simp only [normalizeCoeffs, hdiv, hmod]
+
+/-- All nine selected coefficients are exactly zero, before reduction modulo2. -/
+theorem normalized_gauge_zero (c : Nat → Int) (t r : Nat) (hr : r < 9) :
+    normalizeCoeffs c (22 * t + gaugePosition r) = 0 := by
+  rw [normalizeCoeffs_at c t (gaugePosition r) (gaugePosition_lt r hr)]
+  have he := sum_congr
+    (fun s => c (22 * t + gaugePosition s) *
+      maskCoefficient (identityMask s) (gaugePosition r))
+    (fun s => if s = r then c (22 * t + gaugePosition r) else 0) 9 (by
+      intro s hs
+      rw [gauge_kronecker s r hs hr]
+      by_cases hsr : s = r
+      · subst s
+        simp
+      · simp [hsr])
+  rw [he, sum_single, if_pos hr]
+  omega
+
+/-- Integer expansion of the normalization, with every phase and mask explicit. -/
+theorem phaseDot_normalize (c : Nat → Int) (t : Nat) (v : Nat → Int) :
+    phaseDot (normalizeCoeffs c) t v = phaseDot c t v -
+      prefixSum (fun r => c (22 * t + gaugePosition r) * maskDot (identityMask r) v) 9 := by
+  unfold phaseDot
+  calc
+    prefixSum (fun k => normalizeCoeffs c (22 * t + k) * v k) 22 =
+        prefixSum (fun k => c (22 * t + k) * v k -
+          prefixSum (fun r => c (22 * t + gaugePosition r) *
+            maskCoefficient (identityMask r) k) 9 * v k) 22 := by
+      apply sum_congr
+      intro k hk
+      rw [normalizeCoeffs_at c t k hk, Int.sub_mul]
+    _ = prefixSum (fun k => c (22 * t + k) * v k) 22 -
+        prefixSum (fun k => prefixSum (fun r => c (22 * t + gaugePosition r) *
+          maskCoefficient (identityMask r) k) 9 * v k) 22 := sum_sub _ _ _
+    _ = prefixSum (fun k => c (22 * t + k) * v k) 22 -
+        prefixSum (fun r => c (22 * t + gaugePosition r) *
+          maskDot (identityMask r) v) 9 := by
+      congr 1
+      calc
+        prefixSum (fun k => prefixSum (fun r => c (22 * t + gaugePosition r) *
+            maskCoefficient (identityMask r) k) 9 * v k) 22 =
+            prefixSum (fun k => prefixSum (fun r =>
+              (c (22 * t + gaugePosition r) * maskCoefficient (identityMask r) k) * v k) 9) 22 := by
+          apply sum_congr
+          intro k _
+          exact (sum_mul_right (fun r => c (22 * t + gaugePosition r) *
+            maskCoefficient (identityMask r) k) (v k) 9).symm
+        _ = prefixSum (fun r => prefixSum (fun k =>
+              (c (22 * t + gaugePosition r) * maskCoefficient (identityMask r) k) * v k) 22) 9 :=
+          sum_swap _ 22 9
+        _ = prefixSum (fun r => c (22 * t + gaugePosition r) *
+              maskDot (identityMask r) v) 9 := by
+          apply sum_congr
+          intro r _
+          rw [maskDot_coefficient, ← sum_mul_left]
+          apply sum_congr
+          intro k _
+          exact Int.mul_assoc _ _ _
+
+def quadraticCharge (c : Nat → Int) (t : Nat) (P a d : Nat → Int) : Int :=
+  phaseDot c t (featureSum P a d)
+
+/-- Normalizing coefficients preserves every original physical quadratic charge. -/
+theorem normalized_physical_charge (c : Nat → Int) (t : Nat) (P a d : Nat → Int)
+    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
+    Cong 2 (quadraticCharge (normalizeCoeffs c) t P a d)
+      (quadraticCharge c t P a d) := by
+  have hzero : Cong 2
+      (prefixSum (fun r => c (22 * t + gaugePosition r) *
+        maskDot (identityMask r) (featureSum P a d)) 9) 0 := by
+    have hsum := Cong.sum 9
+      (fun r => c (22 * t + gaugePosition r) * maskDot (identityMask r) (featureSum P a d))
+      (fun _ => (0 : Int)) (by
+        intro r hr
+        have hm : Cong 2 (maskDot (identityMask r) (featureSum P a d)) 0 := by
+          apply (cong_iff_emod 2 _ 0).mpr
+          simpa using universal_identity_mask P a d ha hd (identityMask r) (identityMask_mem r hr)
+        simpa only [Int.mul_zero] using hm.mul_left (c (22 * t + gaugePosition r)))
+    simpa only [sum_const, Int.mul_zero] using hsum
+  unfold quadraticCharge
+  rw [phaseDot_normalize]
+  simpa only [Int.sub_zero] using (Cong.refl 2 (phaseDot c t (featureSum P a d))).sub hzero
+
+end PaperQuadraticParity
