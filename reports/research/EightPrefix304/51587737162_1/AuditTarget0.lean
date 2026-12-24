@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkTwoColumnGraph
+#print axioms NeutralNineCap.EightBulkTwoColumnGraph.actual_prefix_step
