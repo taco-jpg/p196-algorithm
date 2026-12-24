@@ -1,5 +1,7 @@
 # Checked periodic cap return intake
 
+> **Completion receipt (2026-12-24 UTC).** The exact three canonical modules and seventeen registered endpoints now have a passed [integrated repository receipt](../../../reports/research/PeriodicCapReturn/verification.json), independently tied to the published sources by the [completion audit](../../../docs/audit/post_review_proof_binding.json). That audit checked the existing three-round evidence without recompilation. The intake paragraphs below preserve the standalone evidence, original failed attempts and then-pending publication requirements; the [intake manifest](intake.json) is unchanged.
+
 P196 remains unresolved. No cap witness, ordinary decimal Lychrel instance, or seed196 proof is supplied.
 
 This intake preserves three exact checked Lean sources and their original seventeen-endpoint registry. The standalone package compiled and passed official kernel replay with only the standard allowed axioms. Full sources were published at https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8028710993.

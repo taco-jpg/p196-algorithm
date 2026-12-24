@@ -1,6 +1,10 @@
 # Original cap joint second/third support from phase53 to61
 
-Status: LEAN-VERIFIED by the original eae1efde canonical receipt; publication reconciliation pending.
+Status: LEAN-VERIFIED. The original eae1efde acceptance and completed source-bound reconciliation are recorded separately in the [original receipt](research/W20ScalarT240OuterJoint53To61/verification.json), [integration receipt](research/W20ScalarT240OuterJoint53To61/integration-verification.json), and [current source binding](../docs/audit/end_head_intake_binding.json).
+
+Historical intake status, retained verbatim:
+
+> Status: LEAN-VERIFIED by the original eae1efde canonical receipt; publication reconciliation pending.
 
 For original `capsB width rows=true`, width>=3, and independently indexed k:Fin3, let t=53+80*k. The actual pair `((rows.getD t []).getD 1 0, (rows.getD t []).getD 2 0)` necessarily belongs to:
 

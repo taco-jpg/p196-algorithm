@@ -25,6 +25,11 @@ DATA = ROOT / "docs/audit"
 GENERATED_MANIFEST = "calculation/decimal_frontier/lattice_kinks/agent3_threecell_boolean/manifest.json"
 # Exact pre-repair source retained in Git; this is not a compilation receipt.
 COMPACT21_RECOVERY_SOURCE = "ac6c154bdc8d5c9a4dafc08ffba9e34579f28476"
+STRICT_PACKET_SCHEMAS = {
+    "p196-labelled21-query-source-manifest-v1",
+    "p196-labelled21-query-assignments-publication-v1",
+    "p196-canonical-positive-sample-provenance-publication-v1",
+}
 
 
 def run(verify_generated=False):
@@ -115,6 +120,23 @@ def run(verify_generated=False):
 
     for name in paths:
         value = json.loads((ROOT / name).read_text())
+        strict_packet = isinstance(value, dict) and value.get("schema") in STRICT_PACKET_SCHEMAS
+        if strict_packet and "files" in value:
+            # Additive compatibility maps supplement the source/endpoint/history
+            # contract below; they must never replace its named-schema checks.
+            mapping = value["files"]
+            valid_map = (isinstance(mapping, dict) and bool(mapping)
+                         and all(isinstance(target, str) and isinstance(row, dict)
+                                 and isinstance(row.get("sha256"), str)
+                                 and re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
+                                 and type(row.get("bytes")) is int and row["bytes"] >= 0
+                                 for target, row in mapping.items()))
+            if not valid_map:
+                manifests.append({"path": name, "schema": "malformed additive compatibility map",
+                                  "status": "needs-schema-review"})
+                continue
+            for target, row in mapping.items():
+                check(name, target, row["sha256"], row["bytes"], role="additive-compatibility-map")
         if name == "lean/lake-manifest.json":
             manifests.append({"path": name, "schema": "Lake dependency configuration", "status": "parsed", "note": "No research-file hashes; Lean build audit owns dependency validation."})
             continue
@@ -148,7 +170,7 @@ def run(verify_generated=False):
                 old = row.get("frozen", row.get("source", ""))
                 check(name, Path(old).name, row["sha256"], row.get("bytes"), old)
             schema = "historical absolute frozen paths"
-        elif isinstance(value, dict) and isinstance(value.get("files"), dict):
+        elif isinstance(value, dict) and isinstance(value.get("files"), dict) and not strict_packet:
             for target, row in value["files"].items():
                 check(name, target, row.get("sha256"), row.get("bytes"))
             schema = "relative file hash map"
@@ -257,6 +279,250 @@ def run(verify_generated=False):
                 schema = "intake Git blobs, source hashes and endpoint correspondence"
             else:
                 schema = "unsupported"
+        elif isinstance(value, dict) and value.get("schema") in {
+                "p196-labelled21-query-source-manifest-v1",
+                "p196-labelled21-query-assignments-publication-v1"}:
+            parent = ROOT / Path(name).parent
+            historical = parent.name == "source_history"
+            folder = parent.parent if historical else parent
+            def packet(filename):
+                path = folder / filename
+                return json.loads(path.read_text()) if path.is_file() else {}
+            publication, intake, gate = (packet("publication_manifest.json"),
+                                        packet("source_manifest.json"), packet("verification.json"))
+            old_publication = packet("source_history/attempt_0001_publication_manifest.json")
+            old_intake = packet("source_history/attempt_0001_source_manifest.json")
+            failure = packet("source_history/attempt_0001_failure.json")
+            recovery = packet("source_recovery.json")
+            entries, old_entries = publication.get("modules", []), old_publication.get("modules", [])
+            dependencies = publication.get("canonical_dependencies", [])
+            project = "Actual196TwentyOneQueryAssignments"
+            def identity(entry, path_required=False):
+                return (isinstance(entry, dict) and isinstance(entry.get("module"), str)
+                        and (not path_required or entry.get("path")
+                             == "lean/" + entry["module"].replace(".", "/") + ".lean")
+                        and isinstance(entry.get("source_sha256"), str)
+                        and re.fullmatch(r"[0-9a-f]{64}", entry["source_sha256"])
+                        and isinstance(entry.get("git_blob"), str)
+                        and re.fullmatch(r"[0-9a-f]{40}", entry["git_blob"]))
+            valid = (publication.get("schema") == old_publication.get("schema")
+                     == "p196-labelled21-query-assignments-publication-v1"
+                     and intake.get("schema") == old_intake.get("schema") == "p196-labelled21-query-source-manifest-v1"
+                     and publication.get("project") == old_publication.get("project") == project
+                     and isinstance(entries, list) and bool(entries)
+                     and intake.get("modules") == entries and old_intake.get("modules") == old_entries
+                     and isinstance(old_entries, list) and len(old_entries) == len(entries)
+                     and all(identity(e, True) and isinstance(e.get("endpoints"), list)
+                             and all(isinstance(p, str) for p in e["endpoints"]) for e in entries + old_entries)
+                     and isinstance(dependencies, list) and bool(dependencies)
+                     and all(identity(e) for e in dependencies)
+                     and old_publication.get("canonical_dependencies") == dependencies
+                     and publication.get("source_count") == old_publication.get("source_count") == len(entries)
+                     and publication.get("registry_path") == old_publication.get("registry_path")
+                     == "lean/registry.d/" + project + ".json"
+                     and isinstance(publication.get("registry_sha256"), str)
+                     and re.fullmatch(r"[0-9a-f]{64}", publication["registry_sha256"])
+                     and old_publication.get("registry_sha256") == publication["registry_sha256"]
+                     and gate.get("status") == "passed"
+                     and all(gate.get("phases", {}).get(p, {}).get("status") == "passed"
+                             for p in ("rules", "build", "kernel_replay", "axioms"))
+                     and (not historical or Path(name).name in {
+                         "attempt_0001_publication_manifest.json", "attempt_0001_source_manifest.json"}))
+            if valid:
+                owned = {e["module"] for e in entries}
+                old = {e["module"]: e for e in old_entries}
+                endpoints = {p: e["module"] for e in entries for p in e["endpoints"]}
+                pins = {e["module"]: e["source_sha256"] for e in dependencies}
+                registry_path = ROOT / publication["registry_path"]
+                registry = json.loads(registry_path.read_text()).get(project, {}) if registry_path.is_file() else {}
+                audit = gate.get("endpoint_audits", {}).get(project, {})
+                observed = audit.get("observed_axioms", {})
+                repair = publication.get("proof_repair", {})
+                repaired = "P196.FoldedDFAMonitor.TwentyOneStateLowerBound.QueryAssignments"
+                recovered = recovery.get("sources", [])
+                valid = (len(owned) == len(entries) == len(old) and set(old) == owned
+                         and repaired in owned and len(pins) == len(dependencies)
+                         and intake.get("direct_dependency_source_pin") == old_intake.get("direct_dependency_source_pin") == pins
+                         and not owned & set(pins)
+                         and len(endpoints) == sum(len(e["endpoints"]) for e in entries)
+                         and publication.get("audited_endpoint_count") == old_publication.get("audited_endpoint_count") == len(endpoints)
+                         and set(observed) == set(endpoints) == set(audit.get("requested", []))
+                         and all(isinstance(a, list) and set(a) <= {"propext", "Classical.choice", "Quot.sound"}
+                                 for a in observed.values())
+                         and registry.get("endpoint_modules") == endpoints
+                         and set(registry.get("modules", [])) == owned
+                         and len(registry.get("endpoints", [])) == len(endpoints)
+                         and set(registry.get("endpoints", [])) == set(endpoints)
+                         and all(gate.get("source_modules_sha256", {}).get(e["module"]) == e["source_sha256"]
+                                 for e in entries + dependencies)
+                         and all(old[e["module"]]["endpoints"] == e["endpoints"] for e in entries)
+                         and repair == intake.get("proof_repair")
+                         and repair.get("statement_change") is False
+                         and repair.get("failed_run") == failure.get("run_id")
+                         and failure.get("failure_module") == repaired and failure.get("full_gate") == "FAIL"
+                         and failure.get("main_published") is False
+                         and isinstance(recovered, list) and len(recovered) == len(old)
+                         and all(isinstance(e, dict) for e in recovered)
+                         and {e.get("module") for e in recovered} == owned
+                         and all(isinstance(e, dict) and e.get("module") in old
+                                 and e.get("sha256") == old[e["module"]]["source_sha256"]
+                                 and e.get("git_blob") == old[e["module"]]["git_blob"] for e in recovered))
+                for entry in entries:
+                    prior = old[entry["module"]]
+                    if entry["module"] == repaired:
+                        valid = (valid and repair.get("before_sha256") == prior["source_sha256"]
+                                 and repair.get("after_sha256") == entry["source_sha256"])
+                    else:
+                        valid = valid and entry == prior
+            if valid:
+                selected = old_entries if historical else entries
+                for entry in selected:
+                    target, original_path, role = entry["path"], None, "canonical-query-source"
+                    if historical and entry["module"] == repaired:
+                        target = (folder / "source_history/QueryAssignments_a538_oom.lean.txt").relative_to(ROOT).as_posix()
+                        original_path, role = entry["path"], "retained-failed-source"
+                    check(name, target, entry["source_sha256"], expected_git_blob=entry["git_blob"],
+                          historical=original_path, role=role)
+                for dependency in dependencies:
+                    check(name, "lean/" + dependency["module"].replace(".", "/") + ".lean",
+                          dependency["source_sha256"], expected_git_blob=dependency["git_blob"],
+                          role="canonical-dependency-comparison")
+                check(name, publication["registry_path"], publication["registry_sha256"], role="recorded-registry")
+                namespace = recovery.get("namespace_repair", {})
+                digest = namespace.get("old_sha256")
+                valid = (isinstance(digest, str) and bool(re.fullmatch(r"[0-9a-f]{64}", digest))
+                         and namespace.get("new_sha256") == old[repaired]["source_sha256"])
+                if valid:
+                    check(name, (folder / "source_history/QueryAssignments_before_namespace_fix.lean.txt").relative_to(ROOT).as_posix(),
+                          digest, historical="pre-namespace-fix QueryAssignments.lean", role="retained-pre-repair-source")
+            schema = (("historical failed query intake and retained source identities" if historical else
+                       "canonical query assignments, dependency pins and endpoint correspondence")
+                      if valid else "unsupported")
+        elif (isinstance(value, dict) and value.get("schema")
+              == "p196-canonical-positive-sample-provenance-publication-v1"):
+            folder = ROOT / Path(name).parent
+            def packet(filename):
+                path = folder / filename
+                return json.loads(path.read_text()) if path.is_file() else {}
+            project = "Actual196PositiveSampleProvenance"
+            entries = value.get("modules", [])
+            dependencies = value.get("canonical_dependencies", [])
+            gate = packet("verification.json")
+            recovery = packet("recovery/source_recovery.json")
+            originals = recovery.get("recovered_sources", [])
+            repairs = value.get("proof_repairs", [])
+            def identity(entry):
+                return (isinstance(entry, dict) and isinstance(entry.get("module"), str)
+                        and entry.get("path") == "lean/" + entry["module"].replace(".", "/") + ".lean"
+                        and isinstance(entry.get("source_sha256"), str)
+                        and re.fullmatch(r"[0-9a-f]{64}", entry["source_sha256"])
+                        and isinstance(entry.get("git_blob"), str)
+                        and re.fullmatch(r"[0-9a-f]{40}", entry["git_blob"])
+                        and isinstance(entry.get("bytes"), int) and entry["bytes"] >= 0)
+            valid = (value.get("project") == project
+                     and isinstance(entries, list) and bool(entries)
+                     and isinstance(dependencies, list) and bool(dependencies)
+                     and value.get("source_count") == len(entries)
+                     and value.get("canonical_dependency_count") == len(dependencies)
+                     and all(identity(e) and isinstance(e.get("imports"), list)
+                             and all(isinstance(m, str) for m in e["imports"])
+                             and isinstance(e.get("printed_endpoints"), list)
+                             and all(isinstance(p, str) for p in e["printed_endpoints"]) for e in entries)
+                     and all(identity(e) for e in dependencies)
+                     and value.get("registry_path") == "lean/registry.d/" + project + ".json"
+                     and isinstance(value.get("registry_sha256"), str)
+                     and re.fullmatch(r"[0-9a-f]{64}", value["registry_sha256"])
+                     and isinstance(value.get("registry_git_blob"), str)
+                     and re.fullmatch(r"[0-9a-f]{40}", value["registry_git_blob"])
+                     and isinstance(value.get("canonical_base"), str)
+                     and re.fullmatch(r"[0-9a-f]{40}", value["canonical_base"])
+                     and gate.get("status") == "passed"
+                     and all(gate.get("phases", {}).get(p, {}).get("status") == "passed"
+                             for p in ("rules", "build", "kernel_replay", "axioms"))
+                     and isinstance(gate.get("source_commit"), str)
+                     and re.fullmatch(r"[0-9a-f]{40}", gate["source_commit"])
+                     and recovery.get("schema") == "p196-positive-five-offline-recovery-v1"
+                     and isinstance(originals, list) and len(originals) == len(entries)
+                     and all(isinstance(e, dict) and isinstance(e.get("module"), str)
+                             and isinstance(e.get("source_sha256"), str)
+                             and re.fullmatch(r"[0-9a-f]{64}", e["source_sha256"])
+                             and isinstance(e.get("git_blob"), str)
+                             and re.fullmatch(r"[0-9a-f]{40}", e["git_blob"])
+                             and isinstance(e.get("bytes"), int) and e["bytes"] >= 0 for e in originals)
+                     and isinstance(repairs, list)
+                     and all(isinstance(e, dict) and isinstance(e.get("module"), str) for e in repairs))
+            if valid:
+                owned = {e["module"] for e in entries}
+                pinned = {e["module"] for e in dependencies}
+                endpoints = {p: e["module"] for e in entries for p in e["printed_endpoints"]}
+                registry_path = ROOT / value["registry_path"]
+                registry = json.loads(registry_path.read_text()).get(project, {}) if registry_path.is_file() else {}
+                audit = gate.get("endpoint_audits", {}).get(project, {})
+                observed = audit.get("observed_axioms", {})
+                historical = {e["module"]: e for e in originals}
+                by_repair = {e["module"]: e for e in repairs}
+                valid = (len(owned) == len(entries) and len(pinned) == len(dependencies)
+                         and not owned & pinned
+                         and pinned == {m for e in entries for m in e["imports"]} - owned
+                         and len(endpoints) == sum(len(e["printed_endpoints"]) for e in entries)
+                         and value.get("audited_endpoint_count") == len(endpoints)
+                         and set(observed) == set(endpoints) == set(audit.get("requested", []))
+                         and all(isinstance(a, list) and set(a) <= {"propext", "Classical.choice", "Quot.sound"}
+                                 for a in observed.values())
+                         and set(gate.get("requested_build_modules", [])) >= owned
+                         and set(registry.get("modules", [])) == owned
+                         and registry.get("endpoint_modules") == endpoints
+                         and len(registry.get("endpoints", [])) == len(endpoints)
+                         and set(registry.get("endpoints", [])) == set(endpoints)
+                         and set(historical) == owned and len(by_repair) == len(repairs)
+                         and set(by_repair) <= owned
+                         and all(gate.get("source_modules_sha256", {}).get(e["module"]) == e["source_sha256"]
+                                 for e in entries + dependencies))
+                for entry in entries:
+                    old = historical[entry["module"]]
+                    repair = by_repair.get(entry["module"])
+                    if repair:
+                        valid = (valid and repair.get("before_sha256") == old.get("source_sha256")
+                                 and repair.get("before_git_blob") == old.get("git_blob")
+                                 and repair.get("after_sha256") == entry["source_sha256"]
+                                 and repair.get("after_git_blob") == entry["git_blob"]
+                                 and all(repair.get(k) is True for k in ("public_statements_unchanged",
+                                     "imports_unchanged", "literal_data_unchanged", "endpoint_names_unchanged")))
+                    else:
+                        valid = (valid and all(old.get(k) == entry[k]
+                                              for k in ("source_sha256", "git_blob", "bytes")))
+            if valid:
+                for entry in entries + dependencies:
+                    check(name, entry["path"], entry["source_sha256"], entry["bytes"],
+                          snapshot=gate["source_commit"], expected_git_blob=entry["git_blob"],
+                          role="canonical-positive-source" if entry["module"] in owned else "canonical-dependency-comparison")
+                check(name, value["registry_path"], value.get("registry_sha256"),
+                      expected_git_blob=value.get("registry_git_blob"), role="recorded-registry")
+                retained = {
+                    "P196.FoldedDFAMonitor.ActualPositiveSamples.Soundness":
+                        "attempts/run51569160592/Soundness.original.txt",
+                    "P196.FoldedDFAMonitor.ActualPositiveSamples.Collection":
+                        "attempts/attempt_0003/Collection.before.lean.txt",
+                }
+                for module, repair in by_repair.items():
+                    old = historical[module]
+                    target = retained.get(module)
+                    if target is None:
+                        valid = False
+                        continue
+                    check(name, target, old.get("source_sha256"), old.get("bytes"),
+                          historical="lean/" + module.replace(".", "/") + ".lean",
+                          expected_git_blob=old.get("git_blob"), role="retained-pre-repair-source")
+                generator = recovery.get("original_generator", {})
+                digest = generator.get("sha256")
+                valid = (valid and isinstance(digest, str) and bool(re.fullmatch(r"[0-9a-f]{64}", digest))
+                         and value.get("recovery", {}).get("original_generator_sha256") == digest
+                         and recovery.get("canonical_base") == value.get("canonical_base")
+                         and all(e.get("verified_at_commit") == value.get("canonical_base") for e in dependencies))
+                if valid:
+                    check(name, "recovery/build_checkpoint_sources.py", digest, generator.get("bytes"),
+                          role="retained-original-generator")
+            schema = "positive-sample canonical sources, endpoint ownership, direct dependencies and pre-repair identities" if valid else "unsupported"
         elif isinstance(value, dict) and value.get("schema") in {
                 "p196-universal-state-canonical-intake-v1",
                 "p196-universal-state-constraint-publication-v1"}:

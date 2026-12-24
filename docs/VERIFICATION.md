@@ -1,13 +1,85 @@
 # Verification evidence
 
-## Postpublication inventory reconciliation at 485abd03
+## Completed source evidence through 6cc00339
+
+The exact source scope at `6cc00339b64099331f0b67f751a08ff6ade0cad3` contains **6,817 active Lean modules**, **550 registered groups**, **12,147 endpoint registrations** 和 **11,550 distinct endpoint names**. The [completed current binding](audit/head_reconciliation_binding.json) extends the immutable [6,815-module binding](audit/end_head_intake_binding.json) from independently audited organization commit `f26b4c10f33562375ef8c8a4deafb2e797785c8b`. The two added modules 和 nine endpoints match a completed canonical gate with two fresh official kernel replays. Current source bytes, dependencies, configuration, registered scope 和 axiom policy are checked against that evidence.
+
+[Anchor normal form](../reports/research/Actual196AnchorNormalForm/README.md) shows that any original closed, safe DFA21 accepting the actual folded196 seed has a language-equivalent representative with the exact NativeAnchorLabels. The permutation fixes start state zero, conjugates transitions 和 final states together, 和 preserves acceptance of every original Word, including optional centers. The representative satisfies one of the existing four query cases. The anchor-label convention therefore introduces no restriction on the original 21-state search.
+
+The conditional refutation transfers retain an explicit premise refuting every labelled DFA21. This packet establishes no such refutation, case feasibility, CNF encoding completeness, satisfying invariant or unconditional 22-state bound. The earlier query-assignment theorem retains its labelled statement; the new normal form now supplies that label convention up to language-preserving state renaming.
+
+[Native suffix composition](../reports/research/Actual196NativeSuffixCore/README.md), [Joint53–61](../reports/W20ScalarT240OuterJoint53To61.md), full Fifth domains 和 preceding cap constraints retain their scoped conclusions. New graph data, production-search effects 和 an accepted complete cap remain separate obligations. The [full active report](audit/active_full_92af_verification.json) covers the earlier 6,784-module tree; the 33 later modules have separately reconciled completed evidence. No new single full build of the expanded tree is claimed.
+
+The [latest intake ledger](audit/head_reconciliation_sources.json) preserves all 17 added upstream files 和 eight generated revisions in the final five-commit delta. The historical pre-four-case source 和 packaging-failure records remain available. Every earlier source binding, intake ledger 和 completed organization snapshot is preserved. Later research requires separate reconciliation.
+
+**P196 remains unresolved.** Retained historical `math_v7` verification remains **9 of 31 packages**, **1,781 of 34,867 archived Lean modules** 和 **18 of 62 final endpoints**. The remaining packages retain their actual unfinished status; see the [archive verification record](ARCHIVE_VERIFICATION.md).
+
+## Historical completed source evidence through 1ee8e0cb
+
+The exact source scope at `1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86` contains **6,815 active Lean modules**, **549 registered groups**, **12,138 endpoint registrations** 和 **11,541 distinct endpoint names**. The [completed current binding](audit/end_head_intake_binding.json) extends the immutable [6,812-module binding](audit/final_concurrent_intake_binding.json) preserved in audited organization commit `06cb407aabc0d84d11b574b14bdc66c34f7188d5`. The three additional modules 和 six registrations are matched to completed canonical compilation, official kernel replay, endpoint-axiom checks 和 exact current dependencies. Later additions require their own reconciliation.
+
+[Native suffix composition](../reports/research/Actual196NativeSuffixCore/README.md) supplies three generic rejection lemmas for checked bad chains, physical predecessors 和 checked forward segments under the original invariant premises. It supports reuse of saved suffix proofs. A new graph dataset, its finite edge checks, a satisfying invariant, a stronger state bound 和 a P196 decision remain outside this result.
+
+[Joint53–61](../reports/W20ScalarT240OuterJoint53To61.md) gives 14 necessary second/third coefficient pairs at phases 53/133/213 for original accepted caps of width at least three. It retains eight shared physical edges, the actual omitted-suffix carries, all head guards 和 three independently indexed laps. The 14 pairs are not asserted to extend to a cap; diagnostic counts, production-search effects 和 cap realization remain separately classified. The preceding full Fifth domains, Outer53/57 restrictions 和 actual-196 query constraints retain their exact scopes in the research index.
+
+The retained [full active verification report](audit/active_full_92af_verification.json) covers the preceding 6,784-module tree. Its verification job passed compilation, official replay 和 all endpoint-axiom checks; its separate organization job failed on the then-stale catalog. The 31 later modules have separately reconciled completed evidence. This record makes no new single full-build claim for the expanded tree.
+
+The [latest source-intake ledger](audit/end_head_intake_sources.json) records all 43 added upstream paths 和 eleven generated revisions in the final 14-commit delta. Original source histories, object-restoration incidents, prior evidence 和 the preceding intake ledgers remain preserved. The new object archive is included in the complete inventory. Publication workflows use the canonical catalog output tuple.
+
+**P196 remains unresolved.** Retained historical `math_v7` verification remains **9 of 31 packages**, **1,781 of 34,867 archived Lean modules** 和 **18 of 62 final endpoints**. The remaining archive packages retain their actual incomplete or failed status; see the [archive verification record](ARCHIVE_VERIFICATION.md).
+
+## Historical completed source evidence through 94b92183
+
+The exact source scope at `94b921834d08a668fdba67f352c8781d37457b70` contains **6,812 active Lean modules**, **547 registered groups**, **12,132 endpoint registrations** 和 **11,535 distinct endpoint names**. The [completed current binding](audit/final_concurrent_intake_binding.json) extends the preserved [6,793-module binding](audit/maintenance_intake_binding.json) with the 16 Fifth-domain modules 和 three OuterSecond53/57 modules. Current source bytes, dependency closures, registered endpoints 和 accepted replay keys are matched to their completed canonical evidence. Later research remains outside this exact boundary until separately reconciled.
+
+The retained [full active verification report](audit/active_full_92af_verification.json) independently covers all 6,784 modules 和 12,031 endpoint registrations at the preceding `92af573a` source. Its compilation, 463 fresh official replays, 6,321 accepted unchanged keys 和 complete endpoint-axiom audit passed. Its separate organization job failed on the then-stale catalog. The 28 later modules retain their separately checked source-bound extensions; this record does not claim a new single full build of the expanded tree.
+
+[Full Fifth domains](../reports/W20ScalarT240FifthDomains.md) restrict original width-at-least-five cap rows to a checked 2,067-code domain, with 469 Fourth-state projections 和 120 pair projections. [Outer53/57](../reports/W20ScalarT240OuterSecondDomains.md) restricts the second coefficient of original width-at-least-two caps to `{10,14}` at phases 53/133/213 和 `{2,7,9}` at 57/137/217. These results retain the original cap hypotheses, physical edges 和 actual carry requirements. All 240 physical rows remain distinct. They do not supply a cap, an accepted complete return or a P196 decision. Rejected inlet uniqueness, failed proof attempts 和 the successful replacements remain separately indexed.
+
+[QueryAssignments](../reports/research/Actual196TwentyOneQueryAssignments/README.md) retains its six pairwise distinctions under Closed, Safe 和 actual-196 seed acceptance. Its four necessary query tuples additionally require DFA21 和 NativeAnchorLabels in the original order; no tuple feasibility or stronger state lower bound is asserted.
+
+The [latest source-intake ledger](audit/final_concurrent_intake_sources.json) preserves all 68 new upstream files, five explicit manifest revisions 和 eleven regenerated catalog outputs in the 27-commit delta. Earlier intake ledgers 和 verification receipts remain intact. Publication workflows use the canonical catalog output tuple. The reviewed archive serial profile keeps the original proof sources, verifier, kernel replay 和 axiom checks.
+
+**P196 remains unresolved.** Historical archive verification remains **9 of 31 packages**, covering **1,781 of 34,867 archived Lean modules** 和 **18 of 62 final endpoints**. The remaining packages are not marked verified; see the [archive verification record](ARCHIVE_VERIFICATION.md).
+
+## Historical completed source evidence through 12065429
+
+The exact source scope at `120654292790a5aa424a0a1052594cfe6ac83430` contains **6,793 active Lean modules**, **545 registered groups**, **12,092 endpoint registrations** 和 **11,495 distinct endpoint names**. The [completed current binding](audit/maintenance_intake_binding.json) extends the immutable [6,791-module binding](audit/final_intake_binding.json) with two QueryAssignments modules 和 eight registrations. Every current source, dependency, executable contract 和 accepted replay key is bound to completed canonical evidence. Later research remains outside this exact boundary until separately reconciled.
+
+The retained [full active verification report](audit/active_full_92af_verification.json) separately covers all 6,784 modules 和 12,031 endpoint registrations at the preceding `92af573a` source. It completed compilation, 463 fresh official replays, 6,321 accepted unchanged keys 和 the full axiom audit. Its verification job succeeded; its separate organization job failed on the then-stale catalog. The nine later modules are covered by the documented seven-module 和 two-module extensions. No new single full build of the expanded 6,793-module tree is claimed.
+
+[QueryAssignments](../reports/research/Actual196TwentyOneQueryAssignments/README.md) proves six pairwise state distinctions for every state count under original Closed, Safe 和 actual-196 seed acceptance. Its four permitted query tuples additionally require DFA21 和 NativeAnchorLabels in the constructor's original order. These are necessary restrictions: no tuple feasibility, satisfying invariant, stronger state lower bound or P196 conclusion is asserted. Earlier positive-sample provenance 和 OuterThird49 scopes remain in the research index 和 canonical verification history.
+
+The [new source-intake ledger](audit/maintenance_intake_sources.json) accounts for all 18 later upstream paths, including the failed numeric proof 和 preserved namespace repair. Publication workflows now use the canonical catalog output list. The archive action uses the separately reviewed serial elaboration profile while retaining the original sources, verifier 和 acceptance criteria.
+
+**P196 remains unresolved.** Historical archive verification is still **9 of 31 packages**, covering **1,781 of 34,867 archived Lean modules** 和 **18 of 62 final endpoints**. The remaining packages stay explicitly unverified until their full gates pass; see the [archive verification record](ARCHIVE_VERIFICATION.md).
+
+## Historical completed source evidence through ebecf62e
+
+The exact source scope at `ebecf62e083034c8faae625e69c190530974ed38` contains **6,791 active Lean modules**, **544 registered groups**, **12,084 endpoint registrations** 和 **11,487 distinct endpoint names**. The [completed binding](audit/final_intake_binding.json) extends the immutable [6,784-module binding](audit/post_review_proof_binding.json) with seven modules 和 53 registrations from two separately verified families. It checks current dependency bytes, executable registry contracts 和 accepted-key lineage against retained successful proof checks. This is composed completed evidence; it is not a new single full-repository build.
+
+[Actual-196 positive sample provenance](../reports/research/Actual196PositiveSampleProvenance/README.md) connects saved finite words to the original Closed invariant 和 actual-196 seed acceptance. It reuses numerical orbit certificates, checks eleven further saved times through 602, 和 combines the saved 22-word 和 31-word collections. Acceptance alone supplies no safe invariant or all-time conclusion.
+
+[OuterThird49](../reports/W20ScalarT240OuterThird49.md) excludes the actual three-cell prefix [10,6,2] at phases 49,129,209 for original accepted capsB of width at least three. Its eight-edge chain retains actual carries, exterior cells 和 head guards. It does not assert an unconditional third-coefficient exclusion or supply a cap witness.
+
+The [source-intake ledger](audit/final_intake_sources.json) preserves all 48 incoming upstream file identities 和 their failed-attempt history. Later research is outside this exact frozen evidence boundary until separately reconciled. The generated catalog records its own current source scope. **P196 remains unresolved; complete historical archive verification remains unfinished.**
+
+## Historical completed source evidence at 485abd03
+
+All **6,784 active Lean modules**, **542 groups**, **12,031 endpoint registrations** and **11,434 distinct names** are covered by the [completed exact-source evidence union](audit/post_review_proof_binding.json). It preserves the completed 6,769-module baseline and closes the fifteen-module, forty-eight-registration gap using the actual canonical artifacts. No Lean source, executable registry contract, toolchain or canonical verifier changed during this reconciliation.
+
+The retained [first](../reports/research/PeriodicCapReturn/verification_round_0001.json), [second](../reports/research/PeriodicCapReturn/verification_round_0002.json) and [final](../reports/research/PeriodicCapReturn/verification.json) reports trace 24, 120 and 1 fresh official kernel replays. The final round covers 145 selected modules and 385 endpoint audits; all 144 reused keys are traced to earlier fresh successful checks. These wider report counts are not additional discoveries. Exact dependency closures, source hashes, configurations and endpoint ownership match the published tree.
+
+The earlier [eleven-module pending receipt](audit/pending_intake_binding.json) and [fifteen-module pending receipt](audit/post_review_binding.json) preserve their historical states before artifact collection. Those states are superseded by the completed binding. The [verification history](VERIFICATION.md) retains the original snapshots. This evidence union does not claim a newly executed single full-repository build or completion of the historical archive. The archive has nine verified packages and twenty-two missing or unverified packages under its separate recorded contract.
+
+## Historical pending inventory reconciliation at 485abd03
 
 The published organization at 92af573a preserved nineteen concurrently added paths. This reconciliation inventories the exact research parent 485abd0364fe5188b996da7f0bf326c3b5fc8a7c together with the organization changes: 6,784 active Lean modules, 542 groups, 12,031 registrations and 11,434 distinct endpoint names. The [new intake binding](audit/post_review_binding.json) independently identifies every current source and registry contract while retaining completed 6,769-module proof coverage. Fifteen newer modules and 48 registrations remain pending independent proof-evidence binding; no new Lean compilation is claimed.
 
 The four additions since the preceding review belong to [PeriodicCapReturn](../results/PeriodicCapReturn.md), three modules and seventeen registrations, and [Actual196UniversalStateConstraint](../reports/research/Actual196UniversalStateConstraint/README.md), one module and two registrations. Their original mathematical scopes and upstream evidence remain unchanged. The [publication ledger](audit/post_review_intake.json) and [earlier eleven-module intake](audit/pending_intake_binding.json) preserve the prior boundary. The canonical indexes now account for all nineteen added paths; later research is outside this dated inventory until refreshed.
 
 
-## Organization review at 3ba5c2c9
+## Historical pending organization review at 3ba5c2c9
 
 This review is pinned to research commit 3ba5c2c903d9b7de563205a02b98fd0303fc27ab: 6,780 active Lean modules, 540 groups, 12,012 registrations and 11,415 distinct endpoint names. The [intake record](audit/pending_intake_binding.json) retains completed 6,769-module 0409 proof coverage unchanged and lists eleven newer modules and 29 registrations awaiting independent current-input evidence binding. Later additions are outside this review until reconciliation; no new compilation or full-current-tree proof pass is claimed.
 
