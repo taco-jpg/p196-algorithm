@@ -1,0 +1,151 @@
+name: research-serotine72-saved104-algebra-retry
+on:
+  push:
+    branches: [research/serotine72-saved104-algebra-verify-20261224]
+    paths:
+      - research/checkpoints/serotine72-saved104-algebra-retry/ci_gate.tar.gz
+      - .github/workflows/research-serotine72-saved104-algebra-retry.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine72-saved104-algebra-retry
+  cancel-in-progress: false
+jobs:
+  certificate-retry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_ARCHIVE_REL: research/checkpoints/serotine72-saved104-algebra-retry/ci_gate.tar.gz
+      P196_ARCHIVE_SHA256: '4932a5c8f7413f8f7c1d436a40c0fcbd9bd0a0646778c92c933cc0a09445970e'
+      P196_ARCHIVE_BYTES: '125832'
+      P196_CONTENTS_SHA256: '983b7505aa57e54703d9e4ce322114f8c9b116bceb6bfb15e31a67bbc0bae76e'
+      P196_MEMBER_COUNT: '59'
+      P196_AUTHORIZATION_REFERENCE: Serotine72 p196-quadratic-parity-saved104-algebra-retry; fixed reviewed Certificates proof repair
+    steps:
+      - name: Initialize retained evidence before intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-retry-output'
+          out.mkdir(exist_ok=False)
+          (out/'workflow_intake.json').write_text(json.dumps({'status':'PREPARING','source_commit':os.environ['GITHUB_SHA'],'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'authorization_reference':os.environ['P196_AUTHORIZATION_REFERENCE'],'archive_sha256':os.environ['P196_ARCHIVE_SHA256']},indent=2)+'\n')
+          PY
+      - name: Checkout only the frozen source packet and this fixed workflow
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine72-saved104-algebra-retry/ci_gate.tar.gz
+            /.github/workflows/research-serotine72-saved104-algebra-retry.yml
+      - name: Verify every byte and safely extract the fixed intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,io,json,os,tarfile
+          from pathlib import Path,PurePosixPath
+          raw=Path(os.environ['P196_ARCHIVE_REL']).read_bytes()
+          if len(raw)!=int(os.environ['P196_ARCHIVE_BYTES']) or hashlib.sha256(raw).hexdigest()!=os.environ['P196_ARCHIVE_SHA256']:raise SystemExit('Frozen archive mismatch')
+          destination=Path(os.environ['RUNNER_TEMP'])/'p196-r72-retry-intake';destination.mkdir(exist_ok=False)
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:
+              members=archive.getmembers();names=[m.name for m in members]
+              if len(names)!=int(os.environ['P196_MEMBER_COUNT']) or len(names)!=len(set(names)):raise SystemExit('Wrong or duplicate archive members')
+              for member in members:
+                  name=PurePosixPath(member.name)
+                  if not member.isfile() or name.is_absolute() or '..' in name.parts or name.as_posix()!=member.name:raise SystemExit('Unsafe member')
+              contents=archive.extractfile('CONTENTS.json').read()
+              if hashlib.sha256(contents).hexdigest()!=os.environ['P196_CONTENTS_SHA256']:raise SystemExit('Content inventory mismatch')
+              manifest=json.loads(contents);expected={x['path']:x for x in manifest['files']}
+              if len(expected)!=len(manifest['files']) or set(names)!=set(expected)|{'CONTENTS.json'}:raise SystemExit('Archive inventory mismatch')
+              for member in members:
+                  data=archive.extractfile(member).read()
+                  if member.name!='CONTENTS.json':
+                      row=expected[member.name]
+                      if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Member mismatch: '+member.name)
+                  path=destination/member.name;path.parent.mkdir(parents=True,exist_ok=True)
+                  with path.open('xb') as output:output.write(data)
+                  path.chmod(0o444)
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-retry-output'
+          (out/'CONTENTS.json').write_bytes(contents)
+          (out/'intake_extraction.json').write_text(json.dumps({'status':'PASS','archive_sha256':os.environ['P196_ARCHIVE_SHA256'],'files':len(names)},indent=2)+'\n')
+          PY
+      - name: Recover exact accepted evidence without proof execution
+        timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/p196-r72-retry-intake/programs/recover_artifacts.py" \
+            --output-dir "$RUNNER_TEMP/p196-r72-retry-archives" \
+            --evidence-dir "$RUNNER_TEMP/p196-r72-retry-output/artifact-recovery"
+      - name: Install the exact official Lean 4.19.0 release
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_TOOLS_ROOT="$RUNNER_TEMP/p196-r72-retry-tools"
+          mkdir "$P196_TOOLS_ROOT"
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 3 --max-time 600 \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst \
+            --output "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst"
+          python3 - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'p196-r72-retry-tools/lean-4.19.0-linux.tar.zst'
+          if p.stat().st_size!=343842845 or hashlib.file_digest(p.open('rb'),'sha256').hexdigest()!='6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe':raise SystemExit('Official release archive mismatch')
+          PY
+          if ! command -v zstd >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y zstd
+          fi
+          tar --zstd -xf "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst" -C "$P196_TOOLS_ROOT"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'p196-r72-retry-tools/lean-4.19.0-linux'
+          pin=hashlib.file_digest((root/'bin/lean').open('rb'),'sha256').hexdigest()
+          if pin!='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023':raise SystemExit('Official compiler executable mismatch')
+          (Path(os.environ['RUNNER_TEMP'])/'p196-r72-retry-output/release_receipt.json').write_text(json.dumps({'status':'PASS','tag':'v4.19.0','archive_sha256':'6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe','archive_bytes':343842845,'lean_root':str(root),'compiler_sha256':pin},indent=2)+'\n')
+          PY
+      - name: Verify only the fixed Certificates repair with strict shared per-file budgets
+        timeout-minutes: 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/p196-r72-retry-intake/programs/run_certificate_retry.py" \
+            --execute-authorized --authorization-reference "$P196_AUTHORIZATION_REFERENCE" \
+            --lean-root "$RUNNER_TEMP/p196-r72-retry-tools/lean-4.19.0-linux" \
+            --evidence-root "$RUNNER_TEMP/p196-r72-retry-archives" \
+            --evidence-dir "$RUNNER_TEMP/p196-r72-retry-output/artifact-recovery" \
+            --work-dir "$RUNNER_TEMP/p196-r72-retry-output/gate"
+      - name: Always retain sources objects actual logs errors and original receipts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -d "$RUNNER_TEMP/p196-r72-retry-intake" ]]; then
+            cp -a "$RUNNER_TEMP/p196-r72-retry-intake" "$RUNNER_TEMP/p196-r72-retry-output/frozen-intake"
+          fi
+      - name: Upload complete proof evidence even after failure
+        if: always()
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine72-saved104-algebra-retry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r72-retry-output/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
