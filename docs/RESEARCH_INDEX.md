@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-562 registered groups; 6,862 distinct active Lean modules; 12,248 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+566 registered groups; 6,892 distinct active Lean modules; 12,272 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3638,6 +3638,30 @@ LEAN-VERIFIED open 456-step fixture blocks transport their actual final seams. E
 
 **Result documentation:** [results/PeriodicCapReturn.md](<../results/PeriodicCapReturn.md>).
 
+## PeriodicCapRightExterior
+
+**registered-result** — Physical spatial-three RIGHT exterior restrictions
+
+Necessary boundary domains for the original full 684-row spatial-three RightCaps predicate at every spatial cut. The actual 683-to-zero closing edge fixes the terminal coefficient to 4 and the predecessor low exit to 0; longer roots have penultimate coefficient 1 or 10 and third-from-right coefficient in [1,3,5,10,12,14]. A root ending [d,1,1,4] additionally has d in [0,4,5,13,14]. The free-cap and complete window versions retain actual normalization carries and independent rows. Twenty-one unchanged previously published source modules are included only as dependencies for two new adapters and their nine registered endpoints. No constant cap width, shorter row period, cap witness, numerical exclusion, decimal Lychrel witness, or P196 conclusion is asserted. Source-bound canonical compilation, official replay and axiom auditing are required.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapRightExterior.json](<../lean/registry.d/PeriodicCapRightExterior.json>). **Modules:** 23. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.PeriodicCapReturn.RightExterior](<../lean/P196/PeriodicCapReturn/RightExterior.lean>), [P196.PeriodicCapReturn.RightRoot114](<../lean/P196/PeriodicCapReturn/RightRoot114.lean>).
+
+**Result documentation:** [results/PeriodicCapRightExterior.md](<../results/PeriodicCapRightExterior.md>).
+
+## PeriodicCapRightRootSixteen
+
+**registered-result** — Original684 spatial-three RIGHT cap sixteen-edge root pairs
+
+Necessary first-two-cell constraints for original684 independently indexed RIGHT cap rows with root x::y::T. Actual edges0–15 transport the same arbitrary source suffix and its physical reverse carry. Constant width follows from accepted width preservation. The three cuts allow respectively27,62,4 root pairs; cut2 gives x in [4,13] and y in [6,15]. All original684 premises and the genuine683-to0 edge remain. No shorter temporal period, full cap witness, arbitrary-width exclusion or P196 conclusion is claimed.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapRightRootSixteen.json](<../lean/registry.d/PeriodicCapRightRootSixteen.json>). **Modules:** 5. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.PeriodicCapReturn.RightRootSixteen.Core](<../lean/P196/PeriodicCapReturn/RightRootSixteen/Core.lean>).
+
+**Result documentation:** [results/PeriodicCapRightRootSixteen.md](<../results/PeriodicCapRightRootSixteen.md>).
+
 ## PeriodicCapRootRestrictions
 
 **registered-result** — Physical cap root domains and equivalent finite evaluation
@@ -3647,6 +3671,30 @@ Necessary boundary domains for actual 684-row LEFT and RIGHT caps. LEFT roots re
 **Endpoint registry:** [lean/registry.d/PeriodicCapRootRestrictions.json](<../lean/registry.d/PeriodicCapRootRestrictions.json>). **Modules:** 5. **Endpoint registrations:** 14.
 
 **Root modules:** [P196.PeriodicCapReturn.LeftFiveHead](<../lean/P196/PeriodicCapReturn/LeftFiveHead.lean>), [P196.PeriodicCapReturn.LeftFiveCheck](<../lean/P196/PeriodicCapReturn/LeftFiveCheck.lean>), [P196.PeriodicCapReturn.RootDomain](<../lean/P196/PeriodicCapReturn/RootDomain.lean>), [P196.PeriodicCapReturn.LeftFiveEval](<../lean/P196/PeriodicCapReturn/LeftFiveEval.lean>), [P196.PeriodicCapReturn.RightRootDomain](<../lean/P196/PeriodicCapReturn/RightRootDomain.lean>).
+
+## PeriodicCapSpatialThreeCharge
+
+**registered-result** — Original spatial-three RIGHT cap alternating charge
+
+A modulo-11 alternating-charge recurrence for each complete physical spatial-three RIGHT cap edge, specialized to the original 684-row returning cap predicate. The real edges 682 to 683 and 683 to zero force the phase-zero free-cap alternating sum: residues [10,3,1] for even width and [3,7,5] for odd width, indexed by the spatial cut modulo 3. Width is arbitrary and automatically preserved by accepted edges; all 684 cap rows remain independent. The list-checker adapter uses the unchanged complete capsB predicate. Existing window-charge, physical-field, reset and width results are reused. No shorter row period, cap witness, arbitrary-width exclusion, native cut activation or P196 conclusion is asserted. Actual source-bound canonical compilation, official replay and allowed-axiom checks are required.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapSpatialThreeCharge.json](<../lean/registry.d/PeriodicCapSpatialThreeCharge.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.SpatialThreeCharge](<../lean/P196/PeriodicCapReturn/SpatialThreeCharge.lean>).
+
+**Result documentation:** [results/PeriodicCapSpatialThreeCharge.md](<../results/PeriodicCapSpatialThreeCharge.md>).
+
+## PeriodicCapSpatialThreeLeftCharge
+
+**registered-result** — Original spatial-three LEFT cap alternating charge
+
+A modulo-11 alternating-charge recurrence for complete physical spatial-three LEFT cap edges and the original 684-row returning predicate. The actual 682-to-683-to-zero edges force the free-cap root residues [1,8,10] for even width and [3,7,5] for odd width, indexed by spatial cut modulo 3. Width is arbitrary and automatically preserved; all cap rows remain independent. The actual prefix guard, its high-exit-selected pad, reset exits and physical inlet digits remain intact. The list-checker endpoint uses the unchanged complete capsB predicate. Existing window-charge, LeftFields and width proofs are reused. No shorter row period, cap witness, arbitrary-width impossibility, native activation or P196 conclusion is asserted. Canonical compilation, official replay and allowed-axiom checks are required.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapSpatialThreeLeftCharge.json](<../lean/registry.d/PeriodicCapSpatialThreeLeftCharge.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.SpatialThreeLeftCharge](<../lean/P196/PeriodicCapReturn/SpatialThreeLeftCharge.lean>).
+
+**Result documentation:** [results/PeriodicCapSpatialThreeLeftCharge.md](<../results/PeriodicCapSpatialThreeLeftCharge.md>).
 
 ## PeriodicCapWidth
 
