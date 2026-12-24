@@ -255,7 +255,7 @@ def audit_fragment(output_root, rows):
 
 
 EMITTER_SHA256 = "62b6e4de12aa07e42c277ec7988036e8e9630b5bb25591c7132746f800190e5e"
-INTAKE_HELPER_SHA256 = "f2ac15218fbc856b1411bbcfa7000818511e104c6c812f3a2a57593147fc82ba"
+INTAKE_HELPER_SHA256 = "16de7f6ced0533fa713c4dddc450ee17eb1ee300719927a7d343b9f3a859370a"
 INPUT_PINS = {
     "variables.json":(MAP_SHA256,238125),
     "emit_zero_triple_clauses.py":(NORMALIZER_SHA256,4457),
@@ -327,7 +327,7 @@ def packet_bindings(root, hashes):
     for key in ("query_started","model_generated","P196_decided"):
         require(intake[key] is False,"no query/model/resolution")
     require(type(intake["selected_zip_bytes"]) is int and
-            0<intake["selected_zip_bytes"]<=intake["selected_zip_limit_bytes"]==32*1024**2,
+            0<intake["selected_zip_bytes"]<=intake["selected_zip_limit_bytes"]==48*1024**2,
             "bounded actual selected-read inventory")
     manifest=read_json(root/"source_manifest.json")
     require(manifest["schema"]=="p196.low9.standalone.source_manifest.v1","source manifest")

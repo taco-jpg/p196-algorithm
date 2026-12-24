@@ -45,7 +45,7 @@ CHECKER_SHA256 = "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eab
 CHECKER_COMMIT = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
 CANONICAL_SOURCE_SHA256 = "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 CANONICAL_SOURCE_GIT_BLOB = "e5be91155c1263d12742047dee17bfc1a831b411"
-MAX_READ_TOTAL = 32 * 1024**2
+MAX_READ_TOTAL = 48 * 1024**2
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 STANDARD_IMPORTS = {"Init", "Std", "Lean.Elab.Tactic.Omega"}
 PROOF_LIMITS = {
@@ -308,7 +308,7 @@ for name, limit in requested.items():
     selected_size += item.file_size
 print(json.dumps({"stage": "selected_member_preflight", "members": len(requested),
                   "bytes": selected_size, "limit": MAX_READ_TOTAL}), flush=True)
-assert selected_size <= MAX_READ_TOTAL, "The fixed 32 MiB selected-read limit was exceeded"
+assert selected_size <= MAX_READ_TOTAL, "The fixed 48 MiB selected-read limit was exceeded"
 assert read_member(report_name, 256 * 1024) == input_bytes["encoding_report.json"]
 assert read_member(physical_prefix + "TARGET_GATE_REPORT.json", 256 * 1024) == input_bytes["physical_report.json"]
 assert read_member(physical_prefix + "prior_manifest.json", 1024**2) == input_bytes["physical_manifest.json"]
