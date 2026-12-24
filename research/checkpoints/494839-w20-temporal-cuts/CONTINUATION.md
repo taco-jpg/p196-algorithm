@@ -1,11 +1,15 @@
-# Source checkpoint continuation
+# Current continuation: ten complete source drafts
 
-All seven proposed projected exclusions now have complete Lean drafts and independent source reviews. They remain compiler-pending. Current active dependency run51552516458/sourcee3daa7fa must finish before these new sources are activated; do not duplicate its accepted finite proof or cancel its branch.
+This supersedes the prior three-module CHECKPOINT.md 和 seven-module continuation. The seven previous sources remain byte-identical.
 
-This revision adds Special52e0a669ca, ThreeCuts7a037d1a (only binder renames from61ce), Phase536a1eff37, and Valuesb5501529. Original876/bc8/cf8 and active7cc/e623 sources are unchanged. Registry/report/workflow drafts now cover7modules/31endpoints. The previous CHECKPOINT.md is a historical checkpoint of the first3modules; this continuation supersedes its list of outstanding source-writing assignments.
+New refined/ contains67bc690b 和6c3f7dc3, with6 endpoints preserving one actual source/carry/target tuple under both endpoint exclusions. New carry/ contains190f8ccf with3 endpoints for actual lowCarry(b+49,Q,3)=0 at independent b0/80/160, without copied masks. Parent refined review 和 independent carry review09918280 passed. Canonical compilation/replay remain pending.
 
-Actual predecessor evidence comes from existing saved edges, not a repeated graph census. All new kernel obligations remain explicit:376+546+252+76+107=1357 small valuations. The three new tuple-preservation endpoints and two Boolean table endpoints are generic proofs with no new finite classification.
+Current pending-gate registry union:10modules/40endpoints across3groups. The six-module cut group has1383 finite valuations (1357+26). All actual Lean sources remain .lean.txt outside the active tree.
 
-Recovery: fresh-read the active profile workflow and its branch. If successful, intake its exact receipt/export and sources, reconcile current main, then install the seven preserved .lean.txt source files under their canonical lean/P196 paths, both registries and reports, and the saved temporal exporter. Activate the pending workflow on research/494839-w20-temporal-cuts with the actual verified profile base. Gate failures require concrete Lean fixes, not changes to theorem strength or input domains. Keep all source-only work excluded from main until it passes.
+Dependency run51552516458/job159327774127 on e3daa7fa remains active. Do not cancel or duplicate it. Next gate stays on research/494839-w20-window-profile after the ENTIRE run 和 cache save finish. Exact-cache/source/object guard proposal is archived under pending-gate/serialized-handoff-proposal. That archived version still pins7/31; runtime_setup is updating it to10/40. It is inert text. The earlier sibling-branch workflow is superseded for activation. Canonical verifier unchanged.
 
-Conditional control checkpoints remain de902e559 for the48-value forward gain and6c6b931e for the27-value temporal gain. Native construction/query ownership remains4363; no live solver state or input is changed here. P196 is unresolved.
+reviews/integration preserves independent39c1d256 audit of the original7modules/31endpoints. The stale report-only scope text is corrected. Initial finite source3c80d653 retains its original accepted receipt; no new source acceptance is inferred.
+
+Residual saved-tuple explanation is remotely published at4f22842a, research/494839-forward-edge-control/support-extraction, reportc38cac11. It answers4363 in8028717352. Phase50 third5 remains snapshot-specific. The current A/Bcontrol announced in8027730792 compares15valuepairs with seven both-end tuple exclusions on the same6c6final masks; source is prepared but independent review/execution remain pending. Native query belongs to4363.
+
+P196 remains unresolved. No accepted cap or actual196 intersection is claimed.

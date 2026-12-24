@@ -1,6 +1,6 @@
-# Two actual fifth-cell prefix exclusions
+# Seven actual outer-prefix exclusions 和 coefficient consequences
 
-Status: PENDING CANONICAL VERIFICATION. All376 finite obligations remain ordinary Lean kernel decisions, not assumed certificates. Source-only semantic review passed.
+Status: PENDING CANONICAL VERIFICATION. The six-module group has1383 finite valuations, expressed as ordinary Lean kernel decisions. Complete source drafts 和 independent source reviews are available; compilation, official replay 和 endpoint audits remain pending.
 
 # Saved five-cell projection intake: two targeted cuts
 
@@ -89,9 +89,9 @@ The motivating files were retrieved at exact commit
 The two saved viable graphs retain 483 and445 initial five-prefixes for
 heads4 and9 respectively. They were only decompressed and inspected.
 
-The four proposed phase52 cuts and phase53 [12,18] cut are outside this
-module. Their carry/wrap cases remain separate, unformalized obligations.
-This delivery does not require their resolution or claim them as proved.
+The four phase52 cuts 和 the phase53 [12,18] cut are outside the original
+two-cut module. Their complete companion sources are described below. The
+five modules remain subject to the same pending canonical verification gate.
 
 The only repeated source fragments are tiny Boolean-checker extraction
 and the existing private Std take-succ convenience helper. The existing
@@ -108,3 +108,7 @@ SavedFivePhase536a1eff37 excludes[12,18] at actual phase53 by the76-case inverse
 SavedFiveValuesb5501529 composes all required tuple exclusions with107 literal Forward-table projection checks. For each b=0,80,160 it excludes Q[b+49][2]=10,Q[b+50][2]=1,Q[b+52][2]=1/5,Q[b+53][1]=18. There are15 excluded value pairs on12 distinct coefficient IDs. Its width23 Boolean consumer needs only the original AssignmentAgrees premise, retains23*t+j and checks all240 actual row IDs. It supplies no CNF-unit-clause or serializer assertion.
 
 All new source-only semantic/API reviews passed. The complete group has5 modules/26 endpoints; together with temporalrelations there are7 modules/31 endpoints. Full compilation, official kernel replay and endpoint audits remain pending. All original sources andfailed preliminary 9-wrap reasoning are preserved in the source READMEs. This is not a full5-cell graph formalization or a P196 verdict.
+
+## Actual low-carry consumer
+
+SavedFiveCarry190f8ccf adds actual lowCarry(b+49,Q,3)=0, b0/80/160, independently of copied masks. The13 Forward49 rows 和 the excluded[10,3,10] give successive low exits1,0,0 for either binary inlet. Its26 existing-row/inlet checks add no graph enumeration. LowAssignmentAgrees 和 original C IDs are explicit. Source review09918280 passed; compilation remains pending. The six-module group has29 endpoints.
