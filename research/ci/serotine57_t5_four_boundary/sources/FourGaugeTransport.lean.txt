@@ -1,0 +1,205 @@
+import P196.X07FiveReturnFullGauge.IncomingFourCore
+
+/-!
+Full bounded signed-word transport for the original T4 families.
+The same witness supplies the canonical digits, repunit factorization,
+and first-sum coefficient word. Positive ordinary iterates then agree
+with the accepted original source. Time zero uses its actual word.
+No quotient recursion is identified across a guard exit.
+-/
+
+namespace X07FiveReturnFullGauge
+
+open Agent120.Neutral PaperX07Renewal PaperX07PalindromicSources
+
+private theorem fourGauge_word_length (family : Bool) (m : Nat) (A : List Nat)
+    (hword : signedDifferences A = signedDifferences
+      (X07FourStepSource.sourceA (X07FourStep.originalQuadrant family m))) :
+    A.length = X07FourStep.originalWidth family m := by
+  have he := congrArg List.length hword
+  rw [signed_differences_length, signed_differences_length,
+    X07FourStepSource.sourceA_length, X07FourStep.original_width] at he
+  exact he
+
+private theorem fourGauge_word_pairword (family : Bool) (m : Nat) (A : List Nat)
+    (ha : ∀ a ∈ A, a < 10)
+    (hword : signedDifferences A = signedDifferences
+      (X07FourStepSource.sourceA (X07FourStep.originalQuadrant family m))) :
+    pairs (A ++ comp A) =
+      X07FourStepSource.pairword (X07FourStep.originalQuadrant family m) := by
+  rw [same_differences_pairword A
+    (X07FourStepSource.sourceA (X07FourStep.originalQuadrant family m)) ha
+    (X07FourStepSource.sourceA_bounded _ (X07FourStep.original_bound family m))
+    hword]
+  exact X07FourStepSource.source_digit_pairword _
+    (X07FourStep.original_bound family m)
+
+private theorem fourGauge_word_canonical (family : Bool) (m : Nat) (A : List Nat)
+    (ha : ∀ a ∈ A, a < 10)
+    (hword : signedDifferences A = signedDifferences
+      (X07FourStepSource.sourceA (X07FourStep.originalQuadrant family m))) :
+    Canonical 10 (A ++ comp A) := by
+  have hb : ∀ d ∈ A ++ comp A, d < 10 := by
+    intro d hd
+    rcases List.mem_append.mp hd with hd | hd
+    · exact ha d hd
+    · exact comp_bounded A d hd
+  have hh : (pairs (A ++ comp A)).head? =
+      some (if family then (14 : Nat) else 16) := by
+    rw [fourGauge_word_pairword family m A ha hword]
+    simp [X07FourStepSource.pairword, X07FourStepSource.half,
+      List.head?_append, X07FourStep.original_head]
+  have hhigh : 9 < (if family then (14 : Nat) else 16) := by
+    cases family <;> decide
+  refine ⟨hb, ?_⟩
+  generalize hd : A ++ comp A = D at *
+  intro hz
+  have hr : D.reverse.head? = some 0 := by rw [List.head?_reverse, hz]
+  obtain ⟨tail, ht⟩ := List.head?_eq_some_iff.mp hr
+  cases D with
+  | nil => simp [pairs] at hh
+  | cons d ds =>
+    have hb0 := hb d (by simp)
+    unfold pairs at hh
+    rw [ht] at hh
+    simp only [List.zipWith_cons_cons, List.head?_cons, Option.some.injEq] at hh
+    omega
+
+private theorem fourGauge_word_factorization (family : Bool) (m q : Nat)
+    (A : List Nat) (ha : ∀ a ∈ A, a < 10)
+    (hword : signedDifferences A = signedDifferences
+      (X07FourStepSource.sourceA (X07FourStep.originalQuadrant family m)))
+    (hq : q = 10 ^ X07FourStep.originalWidth family m - val 10 A) :
+    val 10 (A ++ comp A) = (10 ^ X07FourStep.originalWidth family m - 1) * q := by
+  have hc := comp_value A ha
+  rw [fourGauge_word_length family m A hword] at hc
+  have hqcomp : q = val 10 (comp A) + 1 := by omega
+  have hbase : 10 ^ X07FourStep.originalWidth family m - 1 =
+      val 10 A + val 10 (comp A) := by omega
+  rw [val_append, fourGauge_word_length family m A hword, hqcomp, hbase, ← hc]
+  simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.one_mul]
+  omega
+
+private theorem fourGauge_zero_data (family : Bool) (m q : Nat)
+    (hs : FourFamilySource family m q) :
+    (digits 10 ((10 ^ X07FourStep.originalWidth family m - 1) * q)).length =
+        2 * X07FourStep.originalWidth family m ∧
+      ¬ IsPal 10 ((10 ^ X07FourStep.originalWidth family m - 1) * q) := by
+  obtain ⟨A, ha, hword, hq, _⟩ := hs
+  have hf := fourGauge_word_factorization family m q A ha hword hq
+  have hdigits : digits 10 ((10 ^ X07FourStep.originalWidth family m - 1) * q) =
+      A ++ comp A := by
+    rw [← hf]
+    exact digits_val 10 (by decide) _ (fourGauge_word_canonical family m A ha hword)
+  refine ⟨?_, ?_⟩
+  · rw [hdigits]
+    simp only [List.length_append, comp_length, fourGauge_word_length family m A hword]
+    omega
+  · intro hp
+    have h9 : 9 ∈ X07FourStepSource.pairword
+        (X07FourStep.originalQuadrant family m) := by
+      simp [X07FourStepSource.pairword, X07FourStepSource.half]
+    have hpairs : pairs (digits 10
+        ((10 ^ X07FourStep.originalWidth family m - 1) * q)) =
+        X07FourStepSource.pairword (X07FourStep.originalQuadrant family m) := by
+      rw [hdigits]
+      exact fourGauge_word_pairword family m A ha hword
+    rw [← hpairs] at h9
+    unfold pairs at h9
+    unfold IsPal at hp
+    rw [← hp, List.zipWith_self] at h9
+    obtain ⟨d, _, he⟩ := List.mem_map.mp h9
+    omega
+
+/-- The complete signed-word fibre has the same first ordinary sum as
+the exact original source with the same family and parameter. -/
+theorem fourFamilySource_first_sum (family : Bool) (m q : Nat)
+    (hs : FourFamilySource family m q) :
+    step 10 ((10 ^ X07FourStep.originalWidth family m - 1) * q) =
+      step 10 (X07FourStep.originalSource family m) := by
+  obtain ⟨A, ha, hword, hq, _⟩ := hs
+  calc
+    step 10 ((10 ^ X07FourStep.originalWidth family m - 1) * q) =
+        val 10 (X07FourStepSource.pairword
+          (X07FourStep.originalQuadrant family m)) := by
+      rw [← fourGauge_word_factorization family m q A ha hword hq,
+        step_eq_val_pairs 10 (by decide),
+        digits_val 10 (by decide) _ (fourGauge_word_canonical family m A ha hword),
+        fourGauge_word_pairword family m A ha hword]
+    _ = step 10 (X07FourStep.originalSource family m) := by
+      rw [X07FourStep.original_source]
+      exact (X07FourStepSource.source_first_sum
+        (X07FourStep.originalQuadrant family m) (if family then 14 else 16)
+        (X07FourStep.original_bound family m) (X07FourStep.original_head family m)
+        (by cases family <;> decide)).symm
+
+/-- All positive ordinary iterates agree, without a later quotient guard. -/
+theorem fourFamilySource_orbit_after_one (family : Bool) (m q : Nat)
+    (hs : FourFamilySource family m q) (t : Nat) :
+    orbit 10 ((10 ^ X07FourStep.originalWidth family m - 1) * q) (t+1) =
+      orbit 10 (X07FourStep.originalSource family m) (t+1) := by
+  induction t with
+  | zero => exact fourFamilySource_first_sum family m q hs
+  | succ t ih => exact congrArg (step 10) ih
+
+/-- Return, nonpalindromicity, digit clock, and returned guard for every
+complete original T4 signed-word realization, including source time zero. -/
+theorem fourFamilySource_four_step_certificate (family : Bool) (m q : Nat)
+    (hs : FourFamilySource family m q) :
+    orbit 10 ((10 ^ X07FourStep.originalWidth family m - 1) * q) 4 =
+        (10 ^ (X07FourStep.originalWidth family m + 1) - 1) *
+          X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m) ∧
+      (∀ t, t ≤ 4 → ¬ IsPal 10
+        (orbit 10 ((10 ^ X07FourStep.originalWidth family m - 1) * q) t)) ∧
+      (∀ t, t ≤ 4 →
+        (digits 10 (orbit 10
+          ((10 ^ X07FourStep.originalWidth family m - 1) * q) t)).length =
+          2 * X07FourStep.originalWidth family m + (t+1)/2) ∧
+      X07GuardBridge.Guarded (X07FourStep.originalWidth family m + 1)
+        (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact (fourFamilySource_orbit_after_one family m q hs 3).trans
+      (X07FourStep.original_four_additions family m)
+  · intro t ht
+    cases t with
+    | zero => exact (fourGauge_zero_data family m q hs).2
+    | succ t =>
+      rw [fourFamilySource_orbit_after_one family m q hs t]
+      exact X07FourStep.original_all_nonpal family m (t+1) ht
+  · intro t ht
+    cases t with
+    | zero => simpa [orbit] using (fourGauge_zero_data family m q hs).1
+    | succ t =>
+      rw [fourFamilySource_orbit_after_one family m q hs t]
+      exact X07FourStep.original_orbit_digit_length family m (t+1) ht
+  · have he := X07FourStep.original_endpoint_guard family m
+    have hp : 0 < 10 ^ X07FourStep.originalWidth family m := Nat.pow_pos (by decide)
+    exact ⟨Nat.lt_of_lt_of_le hp he.1, he.2.1, he.2.2⟩
+
+/-- The full A-family fibre inherits nonpalindromicity through time eight
+and the existing positive-quotient larger-repunit exclusion at time eight. -/
+theorem fourFamilySource_familyA_continuation (m q : Nat)
+    (hs : FourFamilySource false m q) :
+    (∀ t, t ≤ 8 → ¬ IsPal 10
+      (orbit 10 ((10 ^ X07FourStep.originalWidth false m - 1) * q) t)) ∧
+      (∀ k Q, 10 + 10*m < k → 0 < Q →
+        orbit 10 ((10 ^ X07FourStep.originalWidth false m - 1) * q) 8 ≠
+          (10 ^ k - 1) * Q) := by
+  refine ⟨?_, ?_⟩
+  · intro t ht
+    cases t with
+    | zero =>
+      exact (fourFamilySource_four_step_certificate false m q hs).2.1 0 (by decide)
+    | succ t =>
+      rw [fourFamilySource_orbit_after_one false m q hs t]
+      exact X07FourStep.familyA_all_nonpal_through_eight m (t+1) ht
+  · intro k Q hk hQ he
+    apply X07FourStep.familyA_eight_additions_no_larger_repunit m k Q hk hQ
+    exact (fourFamilySource_orbit_after_one false m q hs 7).symm.trans he
+
+end X07FiveReturnFullGauge
+
+#print axioms X07FiveReturnFullGauge.fourFamilySource_first_sum
+#print axioms X07FiveReturnFullGauge.fourFamilySource_orbit_after_one
+#print axioms X07FiveReturnFullGauge.fourFamilySource_four_step_certificate
+#print axioms X07FiveReturnFullGauge.fourFamilySource_familyA_continuation

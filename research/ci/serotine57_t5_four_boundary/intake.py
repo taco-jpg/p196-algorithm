@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Fixed FourGaugeTransport/GuardBoundary input binding; this file launches no processes."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import urllib.request
+
+REPO = "taco-jpg/p196-algorithm"
+TOOLCHAIN = "leanprover/lean4:v4.19.0"
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def member(root, name):
+    p = PurePosixPath(name)
+    need(isinstance(name, str) and name and str(p) == name and not p.is_absolute()
+         and ".." not in p.parts and "\\" not in name and "\x00" not in name,
+         "Invalid relative path")
+    return root / name
+
+def read(path, maximum=256 * 1024**2):
+    path = Path(os.path.abspath(path))
+    need(all(not p.is_symlink() for p in (path, *path.parents)), "Symlink rejected")
+    info = path.stat()
+    need(stat.S_ISREG(info.st_mode) and info.st_size <= maximum, "Invalid input file")
+    data = path.read_bytes()
+    need(len(data) == info.st_size, "Input changed during read")
+    return data
+
+def unique(pairs):
+    result = {}
+    for k, v in pairs:
+        need(k not in result, "Repeated JSON key")
+        result[k] = v
+    return result
+
+def decode(data):
+    value = json.loads(data, object_pairs_hook=unique)
+    need(isinstance(value, dict), "JSON object required")
+    return value
+
+def load(path, expected=None):
+    raw = read(path, 16 * 1024**2)
+    need(expected is None or sha(raw) == expected, "JSON digest mismatch: " + str(path))
+    return decode(raw)
+
+def save(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".pending")
+    tmp.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+    os.replace(tmp, path)
+
+def copy(raw, dest):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("xb") as stream:
+        stream.write(raw)
+    need(read(dest) == raw, "Copy changed")
+
+def inventory(root):
+    result = set()
+    for p in root.rglob("*"):
+        need(not p.is_symlink(), "Artifact symlink")
+        if p.is_file():
+            result.add(p.relative_to(root).as_posix())
+    return result
+
+CORE = "P196.X07FiveReturnFullGauge.IncomingFourCore"
+WIDTH = "P196.X07FiveReturnFullGauge.IncomingFourWidth"
+SCALAR = "P196.X07FiveReturnMinimality.Scalar"
+DONOR_NEW = ["P196.X07FiveReturnFullGauge.GuardedFactorization",
+             "P196.X07FiveReturnFullGauge.GuardedT11Intake"]
+TARGETS = ["P196.X07FiveReturnFullGauge.FourGaugeTransport",
+           "P196.X07FiveReturnFullGauge.GuardBoundaryIntake"]
+
+def packet(args):
+    c = load(args.packet / "input-manifest.json", args.expected_manifest)
+    need(c["schema"] == "p196-four-boundary-standalone-v1" and c["canonical_gate"] is False
+         and c["old_dependency_builds"] == c["old_dependency_replays"] == 0, "Wrong standalone contract")
+    need(len(c["accepted_imports"]) == 55 and len(c["targets"]) == 2
+         and [len(t["endpoints"]) for t in c["targets"]] == [4, 3]
+         and [t["module"] for t in c["targets"]] == TARGETS, "Wrong proof scope")
+    names = [r["module"] for r in c["accepted_imports"]] + [r["module"] for r in c["targets"]]
+    need(len(names) == len(set(names)) == 57 and WIDTH not in names
+         and not set(DONOR_NEW) & set(names), "Duplicate or out-of-scope module")
+    need(all(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*", n)
+             and n.split(".")[0] not in {"Init", "Lean", "Std", "Lake"} for n in names), "Invalid module name")
+    records = {r["path"]: r for r in c["files"]}
+    need(len(records) == len(c["files"])
+         and inventory(args.packet) == set(records) | {"input-manifest.json"}, "Packet inventory mismatch")
+    for name, row in records.items():
+        raw = read(member(args.packet, name))
+        need(len(raw) == row["bytes"] and sha(raw) == row["sha256"], "Frozen packet mismatch: " + name)
+    donor = load(args.packet / "accepted-guarded-donor.json")
+    context = load(args.packet / "guarded-accepted-context.json")
+    need(donor["schema"] == "p196-accepted-guarded-donor-v1"
+         and donor["canonical_gate"] is False and donor["new_module_order"] == DONOR_NEW
+         and len(donor["accepted_modules"]) == 57, "Wrong accepted donor")
+    expected = [r for r in donor["accepted_modules"] if r["module"] not in DONOR_NEW]
+    need(c["accepted_imports"] == expected
+         and context["accepted_modules"] == donor["accepted_modules"]
+         and sha(read(args.packet / "guarded-accepted-context.json")) == donor["accepted_context_sha256"]
+         and c["overlap_variant_provenance"] == context["overlap_variant_provenance"],
+         "Changed accepted source/object selection")
+    return c
+
+def bind(args, c):
+    need(os.environ.get("GITHUB_REPOSITORY") == REPO
+         and os.environ.get("GITHUB_REF_NAME") == "ci/serotine57-t5-gauge", "Unexpected hosted scope")
+    raw = read(args.workflow).decode()
+    need(raw.count(args.expected_manifest) == 1, "Unexpected manifest binding count")
+    template = raw.replace(args.expected_manifest, "__P196_MANIFEST_SHA256__").encode()
+    need(sha(template) == c["workflow_template_sha256"]
+         and template == read(args.packet / "workflow.template.yml"), "Workflow provenance mismatch")
+    save(args.output / "source-scope.json", {"status": "SOURCE_SCOPE_BOUND",
+        "source_commit": os.environ["GITHUB_SHA"], "manifest_sha256": args.expected_manifest,
+        "workflow_sha256": sha(raw.encode()), "canonical_gate": False, "accepted_inputs": 55,
+        "new_modules": [t["module"] for t in c["targets"]], "new_endpoint_count": 7,
+        "old_dependency_builds": 0, "old_dependency_replays": 0})
+
+def github(path, maximum):
+    need(os.environ.get("GITHUB_ACTIONS") == "true", "Hosted transport only")
+    request = urllib.request.Request("https://api.github.com/repos/" + REPO + path,
+        headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                 "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        raw = response.read(maximum + 1)
+    need(len(raw) <= maximum, "GitHub response too large")
+    return decode(raw)
+
+def transport(args, c):
+    d = load(args.packet / "accepted-guarded-donor.json")
+    metadata = github("/actions/artifacts/" + str(d["artifact_id"]), 2 * 1024**2)
+    need(metadata["id"] == d["artifact_id"] and not metadata["expired"]
+         and metadata["name"] == d["artifact_name"] and metadata["size_in_bytes"] == d["artifact_bytes"]
+         and metadata["digest"] == "sha256:" + d["artifact_zip_sha256"]
+         and metadata["workflow_run"]["id"] == d["run_id"]
+         and metadata["workflow_run"]["head_sha"] == d["source_commit"], "Guarded artifact identity mismatch")
+    save(args.output / "guarded-donor-metadata.json", metadata)
+
+def donor_pairs(root, d, c, output):
+    rows = {r["path"]: r for r in d["files"]}
+    need(len(rows) == len(d["files"]) == 546 and inventory(root) == set(rows),
+         "Guarded archive inventory mismatch")
+    for name, row in rows.items():
+        raw = read(member(root, name))
+        need(len(raw) == row["bytes"] and sha(raw) == row["sha256"], "Guarded artifact file mismatch")
+        if not name.startswith("inputs/lean/"):
+            copy(raw, member(output / "guarded", name))
+    r = load(root / "gate/receipt.json", d["raw_gate_receipt_sha256"])
+    need(r["status"] == "PASS_SCOPED" and r["source_commit"] == d["source_commit"]
+         and r["run_id"] == str(d["run_id"]) and r["canonical_gate"] is False
+         and (r["accepted_input_count"], r["accepted_new_module_count"], r["audited_endpoint_count"]) == (55, 2, 5)
+         and r["old_dependency_builds"] == r["old_dependency_replays"] == 0,
+         "Incomplete Guarded/T11 acceptance")
+    runtime = load(root / "runtime-receipt.json", d["runtime_receipt_sha256"])
+    need(runtime["lean_binary"]["sha256"] == c["official_runtime"]["lean_binary_sha256"]
+         and runtime["checker_binary"]["sha256"] == c["official_runtime"]["checker_binary_sha256_existing_hosted_recipe"]
+         and runtime["checker_source_commit"] == c["official_runtime"]["checker_source_commit"],
+         "Prior official runtime identity mismatch")
+    old = load(root / "inputs/input-context.json", d["old55_source_context_sha256"])
+    need(old["status"] == "EXACT_55_ACCEPTED_INPUTS_READY"
+         and old["accepted_imports"] == c["accepted_imports"]
+         and old["overlap_variant_provenance"] == c["overlap_variant_provenance"],
+         "Original accepted context mismatch")
+    post = load(root / "input-postcheck.json", d["raw_input_postcheck_sha256"])
+    need(post["status"] == "ALL_55_ACCEPTED_INPUTS_AND_NEW_SOURCES_UNCHANGED"
+         and post["accepted_module_count"] == 55 and not post["native_invocations"], "Original postcheck mismatch")
+    modules = {x["module"]: x for x in r["modules"]}
+    need(list(modules) == DONOR_NEW, "Original fresh-module scope mismatch")
+    for name, item in modules.items():
+        need(item == load(root / "gate" / name / "receipt.json") and item["status"] == "PASS_SCOPED"
+             and item["same_object_official_replay"] and item["imported_complete_type_ascriptions_passed"]
+             and item["canonical_kernel_key"] is item["trace_sha256"] is None, "Prior module receipt mismatch")
+        need(all(s["status"] == "PASSED" and s["returncode"] == 0 for s in item["stages"]), "Prior stage failed")
+        need(all(set(a) <= ALLOWED for a in item["observed_axioms"].values()), "Prior unapproved axiom")
+    pairs = {}
+    for row in c["accepted_imports"]:
+        src = read(member(root / "inputs", row["source_path"]))
+        obj = read(member(root / "inputs", row["object_path"]))
+        need(sha(src) == row["source_sha256"] and len(src) == row["source_bytes"]
+             and sha(obj) == row["object_sha256"] and len(obj) == row["object_bytes"], "Accepted context pair changed")
+        pairs[row["module"]] = (src, obj)
+    need(len(pairs) == 55 and CORE in pairs and SCALAR in pairs and WIDTH not in pairs
+         and not set(DONOR_NEW) & set(pairs), "Incorrect retained input closure")
+    return pairs
+
+def prepare(args, c):
+    need(not args.output.exists(), "Use a fresh intake output directory")
+    args.output.mkdir(parents=True)
+    state = {"status": "BINDING_ACCEPTED_INPUTS", "canonical_gate": False,
+             "old_dependency_builds": 0, "old_dependency_replays": 0, "native_invocations": []}
+    save(args.output / "progress.json", state)
+    try:
+        pairs = donor_pairs(args.donor, load(args.packet / "accepted-guarded-donor.json"), c,
+                            args.output / "evidence")
+        need(len(pairs) == 55, "Accepted pair count mismatch")
+        for row in c["accepted_imports"]:
+            src, obj = pairs[row["module"]]
+            for kind, raw in (("source", src), ("object", obj)):
+                need(sha(raw) == row[kind + "_sha256"] and len(raw) == row[kind + "_bytes"], "Selected pair mismatch")
+                copy(raw, member(args.output, row[kind + "_path"]))
+        for target in c["targets"]:
+            raw = read(member(args.packet, target["packet_source_path"]))
+            need(sha(raw) == target["source_sha256"] and len(raw) == target["source_bytes"], "New source mismatch")
+            copy(raw, member(args.output, target["source_path"]))
+        context = {"status": "EXACT_55_ACCEPTED_INPUTS_READY", "canonical_gate": False,
+            "manifest_sha256": args.expected_manifest, "accepted_imports": c["accepted_imports"],
+            "overlap_variant_provenance": c["overlap_variant_provenance"], "variant_policy": c["variant_policy"],
+            "native_invocations": [], "canonical_ledger_mutations": False,
+            "old_dependency_builds": 0, "old_dependency_replays": 0}
+        save(args.output / "input-context.json", context)
+        state.update(status="EXACT_55_ACCEPTED_INPUTS_READY", input_context_sha256=sha(read(args.output / "input-context.json")))
+    except BaseException as error:
+        state.update(status="INPUT_INTAKE_FAILED", error={"type": type(error).__name__, "message": str(error)})
+        raise
+    finally:
+        save(args.output / "progress.json", state)
+
+def postcheck(args, c):
+    result = {"status": "POSTCHECK_RUNNING", "old_dependency_builds": 0, "old_dependency_replays": 0,
+              "native_invocations": [], "canonical_ledger_mutations": False, "checked_modules": []}
+    try:
+        for row in c["accepted_imports"]:
+            for kind in ("source", "object"):
+                need(sha(read(member(args.inputs, row[kind + "_path"]))) == row[kind + "_sha256"], "Accepted input changed")
+            result["checked_modules"].append(row["module"])
+        for row in c["targets"]:
+            need(sha(read(member(args.inputs, row["source_path"]))) == row["source_sha256"], "Target source changed")
+        allowed = {r["object_path"] for r in c["accepted_imports"]}
+        allowed.update(r["source_path"].removesuffix(".lean") + ".olean" for r in c["targets"])
+        actual = {p.relative_to(args.inputs).as_posix() for p in (args.inputs / "lean").rglob("*.olean")}
+        need(actual <= allowed and len(actual) >= 55, "Unexpected post-gate object")
+        need(not list((args.inputs / "lean").rglob("*.trace"))
+             and not list((args.inputs / "lean").rglob("kernel-replay-ok.json")), "Canonical state created")
+        result.update(status="ALL_55_ACCEPTED_INPUTS_AND_NEW_SOURCES_UNCHANGED", accepted_module_count=55)
+    except BaseException as error:
+        result.update(status="POSTCHECK_FAILED", error={"type": type(error).__name__, "message": str(error)})
+        raise
+    finally:
+        save(args.output / "input-postcheck.json", result)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("bind", "transport", "prepare", "postcheck"))
+    parser.add_argument("--packet", type=Path, required=True)
+    parser.add_argument("--expected-manifest", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    for name in ("workflow", "donor", "inputs"):
+        parser.add_argument("--" + name, type=Path)
+    args = parser.parse_args()
+    for k, v in vars(args).items():
+        if isinstance(v, Path):
+            setattr(args, k, Path(os.path.abspath(v)))
+    c = packet(args)
+    {"bind": bind, "transport": transport, "prepare": prepare, "postcheck": postcheck}[args.mode](args, c)
+
+if __name__ == "__main__":
+    main()
+

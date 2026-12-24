@@ -1,0 +1,375 @@
+--- accepted-guarded/gate.py
++++ four-boundary/gate.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Hosted-only finite standalone gate: NEW GuardedFactorization then GuardedT11Intake."""
++"""Hosted-only finite standalone gate: NEW FourGaugeTransport then GuardBoundaryIntake."""
+ import argparse
+ from contextlib import contextmanager
+ from datetime import datetime, timezone
+@@ -96,12 +96,12 @@
+     def __init__(self, args, c):
+         self.args, self.c = args, c
+         self.cpu = min(os.sched_getaffinity(0))
+-        self.receipt = {"schema": "p196-guarded-t11-standalone-result-v1", "status": "RUNNING",
++        self.receipt = {"schema": "p196-four-boundary-standalone-result-v1", "status": "RUNNING",
+             "started_at_utc": utc(), "source_commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+             "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "manifest_sha256": args.expected_manifest,
+             "runtime_receipt_sha256": args.expected_runtime_receipt, "canonical_gate": False,
+             "canonical_ledger_mutations": False, "new_trace_sha256": None, "new_canonical_kernel_key": None,
+-            "p196_decided": False, "accepted_input_count": 55, "new_module_count": 2, "endpoint_count": 5,
++            "p196_decided": False, "accepted_input_count": 55, "new_module_count": 2, "endpoint_count": 7,
+             "old_dependency_builds": 0, "old_dependency_replays": 0, "modules": [],
+             "resource_limits": {"address_space_bytes": AS_LIMIT, "cpu_affinity": [self.cpu],
+                 "module_proof_budget_seconds": MODULE_BUDGET, "unconditional_cleanup_seconds_max": 5,
+@@ -251,7 +251,7 @@
+                 save(args.output / target["module"] / "receipt.json", r)
+                 gate.persist()
+     gate.receipt.update(status="PASS_SCOPED", accepted_new_module_count=2,
+-                        audited_endpoint_count=5, all_55_accepted_input_pairs_preserved=True)
++                        audited_endpoint_count=7, all_55_accepted_input_pairs_preserved=True)
+     gate.persist()
+ 
+ def main():
+--- accepted-guarded/intake.py
++++ four-boundary/intake.py
+@@ -1,14 +1,12 @@
+ #!/usr/bin/env python3
+-"""Fixed Guarded/T11 input binding and transport; this file launches no processes."""
++"""Fixed FourGaugeTransport/GuardBoundary input binding; this file launches no processes."""
+ import argparse
+-import base64
+ import hashlib
+ import json
+ import os
+ from pathlib import Path, PurePosixPath
+ import re
+ import stat
+-import zipfile
+ import urllib.request
+ 
+ REPO = "taco-jpg/p196-algorithm"
+@@ -78,24 +76,21 @@
+ CORE = "P196.X07FiveReturnFullGauge.IncomingFourCore"
+ WIDTH = "P196.X07FiveReturnFullGauge.IncomingFourWidth"
+ SCALAR = "P196.X07FiveReturnMinimality.Scalar"
+-
+-def scalar_row(s):
+-    stem = SCALAR.replace(".", "/")
+-    return {"module": SCALAR, "source_path": "lean/" + stem + ".lean",
+-        "source_sha256": s["source"]["sha256"], "source_bytes": s["source"]["bytes"],
+-        "object_path": "lean/" + stem + ".olean", "object_sha256": s["object"]["sha256"],
+-        "object_bytes": s["object"]["bytes"], "canonical_key_provenance": None,
+-        "trace_sha256_provenance": None, "donor_kind": "RESEARCHER71_ACCEPTED_STANDALONE",
+-        "prior_hosted_run_id": s["prior_hosted_run_id"], "storage_commit": s["storage_commit"]}
++DONOR_NEW = ["P196.X07FiveReturnFullGauge.GuardedFactorization",
++             "P196.X07FiveReturnFullGauge.GuardedT11Intake"]
++TARGETS = ["P196.X07FiveReturnFullGauge.FourGaugeTransport",
++           "P196.X07FiveReturnFullGauge.GuardBoundaryIntake"]
+ 
+ def packet(args):
+     c = load(args.packet / "input-manifest.json", args.expected_manifest)
+-    need(c["schema"] == "p196-guarded-t11-standalone-v1" and c["canonical_gate"] is False
++    need(c["schema"] == "p196-four-boundary-standalone-v1" and c["canonical_gate"] is False
+          and c["old_dependency_builds"] == c["old_dependency_replays"] == 0, "Wrong standalone contract")
+     need(len(c["accepted_imports"]) == 55 and len(c["targets"]) == 2
+-         and [len(t["endpoints"]) for t in c["targets"]] == [3, 2], "Wrong proof scope")
++         and [len(t["endpoints"]) for t in c["targets"]] == [4, 3]
++         and [t["module"] for t in c["targets"]] == TARGETS, "Wrong proof scope")
+     names = [r["module"] for r in c["accepted_imports"]] + [r["module"] for r in c["targets"]]
+-    need(len(names) == len(set(names)) == 57 and WIDTH not in names, "Duplicate or out-of-scope module")
++    need(len(names) == len(set(names)) == 57 and WIDTH not in names
++         and not set(DONOR_NEW) & set(names), "Duplicate or out-of-scope module")
+     need(all(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*", n)
+              and n.split(".")[0] not in {"Init", "Lean", "Std", "Lake"} for n in names), "Invalid module name")
+     records = {r["path"]: r for r in c["files"]}
+@@ -104,12 +99,15 @@
+     for name, row in records.items():
+         raw = read(member(args.packet, name))
+         need(len(raw) == row["bytes"] and sha(raw) == row["sha256"], "Frozen packet mismatch: " + name)
+-    donor = load(args.packet / "accepted-corewidth-donor.json")
+-    context = load(args.packet / "core-accepted-context.json")
+-    s = load(args.packet / "scalar-intake.json")
+-    expected = [r for r in donor["accepted_modules"] if r["module"] != WIDTH] + [scalar_row(s)]
++    donor = load(args.packet / "accepted-guarded-donor.json")
++    context = load(args.packet / "guarded-accepted-context.json")
++    need(donor["schema"] == "p196-accepted-guarded-donor-v1"
++         and donor["canonical_gate"] is False and donor["new_module_order"] == DONOR_NEW
++         and len(donor["accepted_modules"]) == 57, "Wrong accepted donor")
++    expected = [r for r in donor["accepted_modules"] if r["module"] not in DONOR_NEW]
+     need(c["accepted_imports"] == expected
+          and context["accepted_modules"] == donor["accepted_modules"]
++         and sha(read(args.packet / "guarded-accepted-context.json")) == donor["accepted_context_sha256"]
+          and c["overlap_variant_provenance"] == context["overlap_variant_provenance"],
+          "Changed accepted source/object selection")
+     return c
+@@ -125,7 +123,7 @@
+     save(args.output / "source-scope.json", {"status": "SOURCE_SCOPE_BOUND",
+         "source_commit": os.environ["GITHUB_SHA"], "manifest_sha256": args.expected_manifest,
+         "workflow_sha256": sha(raw.encode()), "canonical_gate": False, "accepted_inputs": 55,
+-        "new_modules": [t["module"] for t in c["targets"]], "new_endpoint_count": 5,
++        "new_modules": [t["module"] for t in c["targets"]], "new_endpoint_count": 7,
+         "old_dependency_builds": 0, "old_dependency_replays": 0})
+ 
+ def github(path, maximum):
+@@ -139,46 +137,45 @@
+     return decode(raw)
+ 
+ def transport(args, c):
+-    d = load(args.packet / "accepted-corewidth-donor.json")
++    d = load(args.packet / "accepted-guarded-donor.json")
+     metadata = github("/actions/artifacts/" + str(d["artifact_id"]), 2 * 1024**2)
+     need(metadata["id"] == d["artifact_id"] and not metadata["expired"]
+          and metadata["name"] == d["artifact_name"] and metadata["size_in_bytes"] == d["artifact_bytes"]
+          and metadata["digest"] == "sha256:" + d["artifact_zip_sha256"]
+          and metadata["workflow_run"]["id"] == d["run_id"]
+-         and metadata["workflow_run"]["head_sha"] == d["source_commit"], "Core artifact identity mismatch")
+-    save(args.output / "core-donor-metadata.json", metadata)
+-    s = load(args.packet / "scalar-intake.json")
+-    a = s["archive"]
+-    result = github("/git/blobs/" + a["git_blob"], 2 * 1024**2)
+-    need(result["sha"] == a["git_blob"] and result["size"] == a["bytes"]
+-         and result["encoding"] == "base64", "Scalar blob metadata mismatch")
+-    raw = base64.b64decode("".join(result["content"].split()), validate=True)
+-    need(len(raw) == a["bytes"] and sha(raw) == a["sha256"]
+-         and hashlib.sha1(("blob " + str(len(raw)) + "\x00").encode() + raw).hexdigest() == a["git_blob"],
+-         "Scalar archive byte mismatch")
+-    copy(raw, args.output / "scalar-original-evidence.zip")
+-    save(args.output / "scalar-transport.json", {"status": "EXACT_ACCEPTED_SCALAR_ARCHIVE_BOUND", **a})
+-
+-def core_pairs(root, d, output):
++         and metadata["workflow_run"]["head_sha"] == d["source_commit"], "Guarded artifact identity mismatch")
++    save(args.output / "guarded-donor-metadata.json", metadata)
++
++def donor_pairs(root, d, c, output):
+     rows = {r["path"]: r for r in d["files"]}
+-    need(len(rows) == len(d["files"]) == 475 and inventory(root) == set(rows), "Core archive inventory mismatch")
++    need(len(rows) == len(d["files"]) == 546 and inventory(root) == set(rows),
++         "Guarded archive inventory mismatch")
+     for name, row in rows.items():
+         raw = read(member(root, name))
+-        need(len(raw) == row["bytes"] and sha(raw) == row["sha256"], "Core artifact file mismatch")
++        need(len(raw) == row["bytes"] and sha(raw) == row["sha256"], "Guarded artifact file mismatch")
+         if not name.startswith("inputs/lean/"):
+-            copy(raw, member(output / "corewidth", name))
++            copy(raw, member(output / "guarded", name))
+     r = load(root / "gate/receipt.json", d["raw_gate_receipt_sha256"])
+     need(r["status"] == "PASS_SCOPED" and r["source_commit"] == d["source_commit"]
+          and r["run_id"] == str(d["run_id"]) and r["canonical_gate"] is False
+-         and (r["accepted_input_count"], r["accepted_new_module_count"], r["audited_endpoint_count"]) == (53, 2, 8)
+-         and r["old_dependency_builds"] == r["old_dependency_replays"] == 0, "Incomplete Core/Width acceptance")
+-    old = load(root / "inputs/input-context.json", d["old53_source_context_sha256"])
+-    need(len(old["accepted_imports"]) == 53, "Original accepted context mismatch")
++         and (r["accepted_input_count"], r["accepted_new_module_count"], r["audited_endpoint_count"]) == (55, 2, 5)
++         and r["old_dependency_builds"] == r["old_dependency_replays"] == 0,
++         "Incomplete Guarded/T11 acceptance")
++    runtime = load(root / "runtime-receipt.json", d["runtime_receipt_sha256"])
++    need(runtime["lean_binary"]["sha256"] == c["official_runtime"]["lean_binary_sha256"]
++         and runtime["checker_binary"]["sha256"] == c["official_runtime"]["checker_binary_sha256_existing_hosted_recipe"]
++         and runtime["checker_source_commit"] == c["official_runtime"]["checker_source_commit"],
++         "Prior official runtime identity mismatch")
++    old = load(root / "inputs/input-context.json", d["old55_source_context_sha256"])
++    need(old["status"] == "EXACT_55_ACCEPTED_INPUTS_READY"
++         and old["accepted_imports"] == c["accepted_imports"]
++         and old["overlap_variant_provenance"] == c["overlap_variant_provenance"],
++         "Original accepted context mismatch")
+     post = load(root / "input-postcheck.json", d["raw_input_postcheck_sha256"])
+-    need(post["status"] == "ALL_53_ACCEPTED_INPUTS_AND_NEW_SOURCES_UNCHANGED"
+-         and post["accepted_module_count"] == 53 and not post["native_invocations"], "Original postcheck mismatch")
++    need(post["status"] == "ALL_55_ACCEPTED_INPUTS_AND_NEW_SOURCES_UNCHANGED"
++         and post["accepted_module_count"] == 55 and not post["native_invocations"], "Original postcheck mismatch")
+     modules = {x["module"]: x for x in r["modules"]}
+-    need(set(modules) == {CORE, WIDTH}, "Original fresh-module scope mismatch")
++    need(list(modules) == DONOR_NEW, "Original fresh-module scope mismatch")
+     for name, item in modules.items():
+         need(item == load(root / "gate" / name / "receipt.json") and item["status"] == "PASS_SCOPED"
+              and item["same_object_official_replay"] and item["imported_complete_type_ascriptions_passed"]
+@@ -186,46 +183,15 @@
+         need(all(s["status"] == "PASSED" and s["returncode"] == 0 for s in item["stages"]), "Prior stage failed")
+         need(all(set(a) <= ALLOWED for a in item["observed_axioms"].values()), "Prior unapproved axiom")
+     pairs = {}
+-    for row in d["accepted_modules"]:
+-        if row["module"] == WIDTH:
+-            continue
++    for row in c["accepted_imports"]:
+         src = read(member(root / "inputs", row["source_path"]))
+         obj = read(member(root / "inputs", row["object_path"]))
+         need(sha(src) == row["source_sha256"] and len(src) == row["source_bytes"]
+-             and sha(obj) == row["object_sha256"] and len(obj) == row["object_bytes"], "Accepted Core context changed")
++             and sha(obj) == row["object_sha256"] and len(obj) == row["object_bytes"], "Accepted context pair changed")
+         pairs[row["module"]] = (src, obj)
+-    need(len(pairs) == 54 and CORE in pairs and WIDTH not in pairs, "Incorrect retained Core input closure")
++    need(len(pairs) == 55 and CORE in pairs and SCALAR in pairs and WIDTH not in pairs
++         and not set(DONOR_NEW) & set(pairs), "Incorrect retained input closure")
+     return pairs
+-
+-def scalar_pair(archive, s, output):
+-    need(s["status"] == "PASS_EXACT_BYTES_PRIOR_STANDALONE_ACCEPTANCE_REUSED"
+-         and s["prior_acceptance_status"] == "ACCEPTED_STANDALONE_EXACT_SOURCE_AND_OBJECT"
+-         and s["module"] == SCALAR and s["source"]["imports"] == ["Std"]
+-         and s["object"]["trace"] is s["object"]["canonical_lake_key"] is None, "Unaccepted Scalar descriptor")
+-    need([x["stage"] for x in s["prior_stage_receipts"]] == ["compile", "official_replay", "imported_audit"]
+-         and all(x["status"] == "passed" and x["returncode"] == 0 for x in s["prior_stage_receipts"]),
+-         "Scalar prior acceptance incomplete")
+-    raw = read(archive, 2 * 1024**2)
+-    need(len(raw) == s["archive"]["bytes"] and sha(raw) == s["archive"]["sha256"], "Scalar archive mismatch")
+-    pins = {r["path"]: r for r in s["members"]}
+-    need(len(pins) == len(s["members"]) == 14, "Scalar inventory mismatch")
+-    seen, values = set(), {}
+-    with zipfile.ZipFile(archive) as bundle:
+-        for info in bundle.infolist():
+-            member(output, info.filename)
+-            need(not info.is_dir() and not stat.S_ISLNK(info.external_attr >> 16)
+-                 and info.filename not in seen and info.filename in pins, "Invalid Scalar archive member")
+-            row = pins[info.filename]
+-            need(info.file_size == row["bytes"], "Scalar member size mismatch")
+-            data = bundle.read(info)
+-            need(len(data) == row["bytes"] and sha(data) == row["sha256"], "Scalar member hash mismatch")
+-            copy(data, member(output / "scalar71/original", info.filename))
+-            values["original/" + info.filename] = data
+-            seen.add(info.filename)
+-    need(seen == set(pins), "Missing Scalar evidence")
+-    src, obj = values[s["source"]["path"]], values[s["object"]["path"]]
+-    need(sha(src) == s["source"]["sha256"] and sha(obj) == s["object"]["sha256"], "Scalar selected pair mismatch")
+-    return src, obj
+ 
+ def prepare(args, c):
+     need(not args.output.exists(), "Use a fresh intake output directory")
+@@ -234,9 +200,8 @@
+              "old_dependency_builds": 0, "old_dependency_replays": 0, "native_invocations": []}
+     save(args.output / "progress.json", state)
+     try:
+-        pairs = core_pairs(args.core, load(args.packet / "accepted-corewidth-donor.json"), args.output / "evidence")
+-        s = load(args.packet / "scalar-intake.json")
+-        pairs[SCALAR] = scalar_pair(args.scalar, s, args.output / "evidence")
++        pairs = donor_pairs(args.donor, load(args.packet / "accepted-guarded-donor.json"), c,
++                            args.output / "evidence")
+         need(len(pairs) == 55, "Accepted pair count mismatch")
+         for row in c["accepted_imports"]:
+             src, obj = pairs[row["module"]]
+@@ -289,7 +254,7 @@
+     parser.add_argument("--packet", type=Path, required=True)
+     parser.add_argument("--expected-manifest", required=True)
+     parser.add_argument("--output", type=Path, required=True)
+-    for name in ("workflow", "core", "scalar", "inputs"):
++    for name in ("workflow", "donor", "inputs"):
+         parser.add_argument("--" + name, type=Path)
+     args = parser.parse_args()
+     for k, v in vars(args).items():
+--- accepted-guarded/workflow.template.yml
++++ four-boundary/workflow.template.yml
+@@ -1,10 +1,10 @@
+-name: P196 Serotine57 guarded physical-state and T11 intake verification
++name: P196 Serotine57 four-family transport and guard-boundary verification
+ 'on':
+   push:
+     branches:
+     - ci/serotine57-t5-gauge
+     paths:
+-    - research/ci/serotine57_t5_guarded/**
++    - research/ci/serotine57_t5_four_boundary/**
+     - .github/workflows/serotine57-t5-gauge-verify.yml
+ permissions:
+   contents: read
+@@ -13,14 +13,14 @@
+   group: serotine57-t5-gauge-scoped-verification
+   cancel-in-progress: false
+ jobs:
+-  standalone-guarded-t11:
++  standalone-four-boundary:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 85
+     env:
+       LEAN_NUM_THREADS: '1'
+       PYTHONDONTWRITEBYTECODE: '1'
+-      P196_PACKET_PATH: research/ci/serotine57_t5_guarded
+-      P196_PUBLICATION_PARENT: e576f44c1c4c3fe979f7837b7e9bc4a3d87d8ac5
++      P196_PACKET_PATH: research/ci/serotine57_t5_four_boundary
++      P196_PUBLICATION_PARENT: 2de40e7a4e6ab653fc5aa21acc1848379f36b043
+       P196_EXPECTED_MANIFEST_SHA256: __P196_MANIFEST_SHA256__
+     steps:
+     - name: Initialize runner-local evidence paths
+@@ -28,7 +28,7 @@
+       shell: bash
+       run: |
+         set -euo pipefail
+-        P196_EVIDENCE="$RUNNER_TEMP/serotine57-guarded-verification"
++        P196_EVIDENCE="$RUNNER_TEMP/serotine57-four-boundary-verification"
+         mkdir -p "$P196_EVIDENCE"
+         {
+           printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE"
+@@ -46,7 +46,7 @@
+         persist-credentials: false
+         sparse-checkout-cone-mode: false
+         sparse-checkout: |
+-          /research/ci/serotine57_t5_guarded/
++          /research/ci/serotine57_t5_four_boundary/
+           /.github/workflows/serotine57-t5-gauge-verify.yml
+     - name: Bind the exact research scope and unchanged canonical tree
+       id: scope
+@@ -60,7 +60,7 @@
+         python3 -I -B "$P196_PACKET_PATH/intake.py" bind \
+           --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
+           --workflow .github/workflows/serotine57-t5-gauge-verify.yml --output "$P196_EVIDENCE"
+-    - name: Bind the accepted Core artifact and exact accepted Scalar archive
++    - name: Bind the immutable accepted Guarded artifact containing the exact old 55 pairs
+       id: transport
+       env:
+         GH_TOKEN: ${{ github.token }}
+@@ -69,17 +69,17 @@
+         set -euo pipefail
+         python3 -I -B "$P196_PACKET_PATH/intake.py" transport \
+           --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
+-          --output "$RUNNER_TEMP/serotine57-guarded-transport"
+-    - name: Download the immutable accepted Core and Width artifact
+-      id: core_download
++          --output "$RUNNER_TEMP/serotine57-four-boundary-transport"
++    - name: Download the immutable accepted Guarded artifact
++      id: donor_download
+       uses: actions/download-artifact@v4
+       with:
+-        artifact-ids: 17802965868
+-        run-id: 51670841923
++        artifact-ids: 17804017753
++        run-id: 51673616726
+         repository: taco-jpg/p196-algorithm
+         github-token: ${{ github.token }}
+         merge-multiple: true
+-        path: ${{ runner.temp }}/serotine57-guarded-core
++        path: ${{ runner.temp }}/serotine57-four-boundary-donor
+     - name: Install the pinned official Lean 4.19.0 release
+       id: toolchain
+       timeout-minutes: 15
+@@ -151,10 +151,9 @@
+         set -euo pipefail
+         python3 -I -B "$P196_PACKET_PATH/intake.py" prepare \
+           --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
+-          --core "$RUNNER_TEMP/serotine57-guarded-core" \
+-          --scalar "$RUNNER_TEMP/serotine57-guarded-transport/scalar-original-evidence.zip" \
++          --donor "$RUNNER_TEMP/serotine57-four-boundary-donor" \
+           --output "$P196_EVIDENCE/inputs" 2>&1 | tee "$P196_EVIDENCE/intake.log"
+-    - name: Compile and replay only GuardedFactorization then GuardedT11Intake with imported audits
++    - name: Compile and replay only FourGaugeTransport then GuardBoundaryIntake with imported audits
+       id: gate
+       continue-on-error: true
+       timeout-minutes: 41
+@@ -191,7 +190,7 @@
+         if packet.is_dir():shutil.copytree(packet,out/'controls/packet')
+         workflow=pathlib.Path('.github/workflows/serotine57-t5-gauge-verify.yml')
+         if workflow.is_file():shutil.copyfile(workflow,out/'controls/serotine57-t5-gauge-verify.yml')
+-        transport=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine57-guarded-transport'
++        transport=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine57-four-boundary-transport'
+         if transport.is_dir():
+             for file in transport.glob('*.json'):
+                 (out/'transport').mkdir(exist_ok=True);shutil.copyfile(file,out/'transport'/file.name)
+@@ -204,8 +203,8 @@
+       if: always()
+       uses: actions/upload-artifact@v4
+       with:
+-        name: p196-serotine57-guarded-${{ github.run_id }}-${{ github.run_attempt }}
+-        path: ${{ runner.temp }}/serotine57-guarded-verification
++        name: p196-serotine57-four-boundary-${{ github.run_id }}-${{ github.run_attempt }}
++        path: ${{ runner.temp }}/serotine57-four-boundary-verification
+         include-hidden-files: true
+         if-no-files-found: error
+         retention-days: 30

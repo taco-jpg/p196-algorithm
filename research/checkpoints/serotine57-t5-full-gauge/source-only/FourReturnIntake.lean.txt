@@ -1,0 +1,166 @@
+import P196.X07FiveReturnFullGauge.ResidueTimeAncestry
+import P196.X07FiveReturnFullGauge.GuardedFactorization
+import P196.X07FiveReturnFullGauge.FourGaugeTransport
+
+/-!
+The original T4 return has even exponent and quotient residue nine or ten.
+The accepted finite ancestry bound excludes every later even full T5 source
+on its scalar orbit. Physical statements retain guards through the compared
+endpoint. No scalar/ordinary identification past a guard exit is asserted.
+-/
+
+namespace X07FiveReturnFullGauge
+
+private theorem original_four_return_even (family : Bool) (m : Nat) :
+    (X07FourStep.originalWidth family m + 1) % 2 = 0 := by
+  cases family <;> simp [X07FourStep.originalWidth] <;> omega
+
+private theorem original_four_return_guard (family : Bool) (m : Nat) :
+    X07GuardBridge.Guarded (X07FourStep.originalWidth family m + 1)
+      (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) := by
+  have he := X07FourStep.original_endpoint_guard family m
+  have hp : 0 < 10 ^ X07FourStep.originalWidth family m :=
+    Nat.pow_pos (by decide)
+  exact ⟨Nat.lt_of_lt_of_le hp he.1, he.2.1, he.2.2⟩
+
+/-- Exact residues of the two original T4 returned quotients. -/
+theorem original_four_return_mod11 (family : Bool) (m : Nat) :
+    X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m) % 11 =
+      if family then 9 else 10 := by
+  cases family
+  · change (71 * 10 ^ (9+10*m-1) - 6) % 11 = 10
+    have hp := X07QuotientMod11.ten_pow_mod11 (9+10*m-1)
+    have he : (9+10*m-1) % 2 = 0 := by omega
+    simp only [he, ↓reduceIte] at hp
+    have hb : 0 < 10 ^ (9+10*m-1) := Nat.pow_pos (by decide)
+    have hs : 71 * 10 ^ (9+10*m-1) - 6 + 6 =
+        71 * 10 ^ (9+10*m-1) := by omega
+    have hm := congrArg (fun n : Nat => n % 11) hs
+    simp only [Nat.add_mod, Nat.mul_mod, hp] at hm
+    omega
+  · change (221 * 10 ^ (13+22*m-2) - 12) % 11 = 9
+    have hp := X07QuotientMod11.ten_pow_mod11 (13+22*m-2)
+    have he : (13+22*m-2) % 2 ≠ 0 := by omega
+    simp only [if_neg he] at hp
+    have hb : 0 < 10 ^ (13+22*m-2) := Nat.pow_pos (by decide)
+    have hs : 221 * 10 ^ (13+22*m-2) - 12 + 12 =
+        221 * 10 ^ (13+22*m-2) := by omega
+    have hm := congrArg (fun n : Nat => n % 11) hs
+    simp only [Nat.add_mod, Nat.mul_mod, hp] at hm
+    omega
+
+/-- The returned scalar orbit never enters an even full T5 source fibre. -/
+theorem original_four_return_scalar_no_even_family
+    (family : Bool) (m t k : Nat) (heven : k % 2 = 0) :
+    ¬ FamilySource k (X07GuardBridge.quotientOrbit
+      (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) t) := by
+  have hg := original_four_return_guard family m
+  have hr := original_four_return_mod11 family m
+  have hres :
+      X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m) % 11 = 9 ∨
+      X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m) % 11 = 10 := by
+    cases family <;> simp only [Bool.false_eq_true, ↓reduceIte] at hr <;> omega
+  exact residue_nine_ten_no_even_family_source _ t k hg.1 hg.2.2 hres heven
+
+/-- Every guarded ordinary time from the actual T4 returned integer
+excludes both full source families, at every proposed target exponent. -/
+theorem original_four_return_guarded_no_full_sources
+    (family : Bool) (m t : Nat)
+    (hg : ∀ j, j ≤ t →
+      X07GuardBridge.Guarded (X07FourStep.originalWidth family m + 1)
+        (X07GuardBridge.quotientOrbit
+          (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) j)) :
+    (∀ k Q, FamilySource k Q →
+      Lychrel196.orbit
+        ((10 ^ (X07FourStep.originalWidth family m + 1) - 1) *
+          X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) t ≠
+        (10 ^ k - 1) * Q) ∧
+    (∀ target n Q, FourFamilySource target n Q →
+      Lychrel196.orbit
+        ((10 ^ (X07FourStep.originalWidth family m + 1) - 1) *
+          X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) t ≠
+        (10 ^ X07FourStep.originalWidth target n - 1) * Q) := by
+  have hprevious : ∀ j, j < t →
+      X07GuardBridge.Guarded (X07FourStep.originalWidth family m + 1)
+        (X07GuardBridge.quotientOrbit
+          (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) j) := by
+    intro j hj
+    exact hg j (by omega)
+  have horbit := X07GuardBridge.guarded_orbit_eq
+    (X07FourStep.originalWidth family m + 1)
+    (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) t hprevious
+  refine ⟨?_, ?_⟩
+  · intro k Q hs he
+    have hf := he
+    rw [horbit] at hf
+    have hu := guarded_factorization_unique
+      (X07FourStep.originalWidth family m + 1) k
+      (X07GuardBridge.quotientOrbit
+        (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) t) Q
+      (hg t (Nat.le_refl t)) hs.2.1 hf
+    have hsource : FamilySource (X07FourStep.originalWidth family m + 1)
+        (X07GuardBridge.quotientOrbit
+          (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) t) := by
+      rw [hu.1, hu.2]
+      exact hs
+    exact original_four_return_scalar_no_even_family family m t
+      (X07FourStep.originalWidth family m + 1)
+      (original_four_return_even family m) hsource
+  · intro target n Q hs he
+    have htarget : X07GuardBridge.Guarded
+        (X07FourStep.originalWidth target n) Q := by
+      obtain ⟨_, _, _, _, h⟩ := hs
+      exact h
+    have hf := he
+    rw [horbit] at hf
+    have hw := (guarded_factorization_unique
+      (X07FourStep.originalWidth family m + 1) (X07FourStep.originalWidth target n)
+      (X07GuardBridge.quotientOrbit
+        (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) t) Q
+      (hg t (Nat.le_refl t)) htarget hf).1
+    have heven := original_four_return_even family m
+    rw [hw] at heven
+    cases target <;> simp [X07FourStep.originalWidth] at heven <;> omega
+
+/-- Every actual full T4 signed-word realization has, at ordinary time four,
+a returned integer outside both full T4 and full T5 source families. -/
+theorem fourFamilySource_return_no_full_sources
+    (family : Bool) (m q : Nat) (hs : FourFamilySource family m q) :
+    (∀ k Q, FamilySource k Q →
+      Agent120.Neutral.orbit 10
+        ((10 ^ X07FourStep.originalWidth family m - 1) * q) 4 ≠
+        (10 ^ k - 1) * Q) ∧
+    (∀ target n Q, FourFamilySource target n Q →
+      Agent120.Neutral.orbit 10
+        ((10 ^ X07FourStep.originalWidth family m - 1) * q) 4 ≠
+        (10 ^ X07FourStep.originalWidth target n - 1) * Q) := by
+  have hc := fourFamilySource_four_step_certificate family m q hs
+  have hg0 : ∀ j, j ≤ 0 →
+      X07GuardBridge.Guarded (X07FourStep.originalWidth family m + 1)
+        (X07GuardBridge.quotientOrbit
+          (X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m)) j) := by
+    intro j hj
+    have hz : j = 0 := by omega
+    subst j
+    exact hc.2.2.2
+  have hr := original_four_return_guarded_no_full_sources family m 0 hg0
+  refine ⟨?_, ?_⟩
+  · intro k Q ht he
+    apply hr.1 k Q ht
+    change (10 ^ (X07FourStep.originalWidth family m + 1) - 1) *
+        X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m) =
+      (10 ^ k - 1) * Q
+    exact hc.1.symm.trans he
+  · intro target n Q ht he
+    apply hr.2 target n Q ht
+    change (10 ^ (X07FourStep.originalWidth family m + 1) - 1) *
+        X07FourStep.returnedQuotient family (X07FourStep.originalWidth family m) =
+      (10 ^ X07FourStep.originalWidth target n - 1) * Q
+    exact hc.1.symm.trans he
+
+end X07FiveReturnFullGauge
+
+#print axioms X07FiveReturnFullGauge.original_four_return_mod11
+#print axioms X07FiveReturnFullGauge.original_four_return_scalar_no_even_family
+#print axioms X07FiveReturnFullGauge.original_four_return_guarded_no_full_sources
+#print axioms X07FiveReturnFullGauge.fourFamilySource_return_no_full_sources
