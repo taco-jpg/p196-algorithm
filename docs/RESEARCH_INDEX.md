@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-495 registered groups; 6,458 distinct active Lean modules; 10,974 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+496 registered groups; 6,474 distinct active Lean modules; 11,024 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -19,6 +19,16 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 12.
 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
+
+## Actual196ObservationObstructions
+
+**registered-result** — Actual 196 observation obstructions with a separate bounded-seed normalization bridge
+
+Finite certificates use canonical base-10 reverse-and-add. Actual iterate105 shares its ordered outer11 digits on both sides, width, residue modulo99, and exact digit sum with a palindrome. Actual iterate602 shares those observations with a distinct nonpalindrome whose next iterate is palindromic. Classifier safety quantifies over every integer with an accepted observation; clocked versions retain safety for every integer at every time. A separate actual10 collision preserves full and parity-separated digit/pair histograms, center, width, outer digits, and residue modulo99; its comparison reaches a palindrome after19 additions, excluding the stated globally closed current/next-palindrome safety invariants. Comparison integers are not asserted to be actual196 orbit members. Separately, coefficients at most18 in a middle block between the fixed existing seed exterior and its reverse yield the exact39-cell phase-one mirror-digit prefix after normalization; the seed specialization assumes that bound on Q0. Actual196 entry into that seed family remains unproved. These results do not prove or disprove P196.
+
+**Endpoint registry:** [lean/registry.d/Actual196ObservationObstructions.json](<../lean/registry.d/Actual196ObservationObstructions.json>). **Modules:** 16. **Endpoint registrations:** 50.
+
+**Root modules:** [P196.Orbit196N228Separation.SeedPrefix](<../lean/P196/Orbit196N228Separation/SeedPrefix.lean>), [P196.Orbit196N228Separation.PrefixPalindromeObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeObstruction.lean>), [P196.Orbit196N228Separation.PrefixPalindromeMassObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeMassObstruction.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part155](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part155.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part205](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part205.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part255](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part255.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part305](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part305.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part355](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part355.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part405](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part405.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part455](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part455.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part505](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part505.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part555](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part555.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part602](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part602.lean>), [P196.Orbit196N228Separation.PrefixPredecessorObstruction](<../lean/P196/Orbit196N228Separation/PrefixPredecessorObstruction.lean>), [P196.Orbit196N228Separation.ClockedObservationObstruction](<../lean/P196/Orbit196N228Separation/ClockedObservationObstruction.lean>), [P196.Orbit196ParikhSeparation.Obstruction](<../lean/P196/Orbit196ParikhSeparation/Obstruction.lean>).
 
 ## AdaptiveCarryDecoding
 
