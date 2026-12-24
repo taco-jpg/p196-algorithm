@@ -79,19 +79,19 @@ def runtime(evidence,inputs):
 def run(evidence):
  inputs=preflight();write(evidence/'preflight.json',inputs);assert inputs['status']=='READY','original dependency receipt/object binding is incomplete'
  work=evidence/'work';assert not work.exists(),'preserve existing attempt; do not overwrite'
- src=work/'sources';imports=work/'accepted-imports';objects=work/'new-objects';audits=work/'audits'
- for d in (src,imports,objects,audits):d.mkdir(parents=True)
+ src=work/'sources';objects=work/'module-objects';audits=work/'audits'
+ for d in (src,objects,audits):d.mkdir(parents=True)
  frozen=dict(inputs['packet_bindings'])
  for entry in inputs['dependencies']:
   for kind,suffix in (('object','.olean'),('trace','.trace')):
    source=entry.get(kind+'_path')
    if source is not None:
-    dest=imports/modpath(entry['module'],suffix);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,dest);dest.chmod(0o444);frozen[str(dest)]=entry[kind+'_sha256']
+    dest=objects/modpath(entry['module'],suffix);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,dest);dest.chmod(0o444);frozen[str(dest)]=entry[kind+'_sha256']
   frozen[entry['source_path']]=entry['source_sha256'];frozen[entry['object_path']]=entry['object_sha256']
   if entry['trace_path']:frozen[entry['trace_path']]=entry['trace_sha256']
  for m in TARGETS:
   dest=src/modpath(m,'.lean');dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(inputs['sources'][m],dest);frozen[str(dest)]=SOURCE_HASHES[m]
- lean,checker,env,facts=runtime(evidence,inputs);env['LEAN_PATH']=str(objects)+os.pathsep+str(imports)
+ lean,checker,env,facts=runtime(evidence,inputs);env['LEAN_PATH']=str(objects)
  frozen[str(lean)]=facts['lean_binary_sha256'];frozen[str(checker)]=facts['checker_binary_sha256']
  receipt={'status':'RUNNING','source_commit':subprocess.check_output(['git','-C',str(REPO),'rev-parse','HEAD']).decode().strip(),'toolchain':TOOLCHAIN,'runtime':facts,'targets':[],'dependencies':inputs['dependencies'],'accepted_import_count':16,'new_endpoint_count':11,'old_dependency_compiles':0,'old_dependency_replays':0,'new_compiles':0,'new_replays':0,'new_imported_audits':0,'started_utc':now()}
  write(evidence/'result.json',receipt)
