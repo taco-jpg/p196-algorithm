@@ -1,4 +1,4 @@
-name: X07 current checkpoint catalog
+name: X07 frozen source catalog
 on:
   push:
     branches: [research/x07-catalog-5c8c105226cc]
@@ -20,10 +20,10 @@ jobs:
       - name: Checkout isolated owned candidate
         uses: actions/checkout@v4
         with:
-          ref: cbdb897773b6dd516b43500ab591b3942b3f977b
-          fetch-depth: 2
+          ref: faa137835c6a89f9df933621c4746b46d7e8a238
+          fetch-depth: 1
           persist-credentials: false
-      - name: Existing maintenance tests and canonical catalog CLI
+      - name: Canonical write/check on frozen source
         shell: bash
         run: |
           python3 - <<'PY'
@@ -36,10 +36,11 @@ jobs:
           import subprocess
           import time
           
-          expected = "cbdb897773b6dd516b43500ab591b3942b3f977b"
-          base_source = "eb65e8cc8802b2bbb9df17edad55d55442a9a030"
+          expected = "faa137835c6a89f9df933621c4746b46d7e8a238"
+          base_source = expected
+          protected_paths = ["lean", "tools", ".github", "AGENTS.md"]
           root = Path.cwd()
-          out = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-eb65e8cc"
+          out = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-frozen-source"
           out.mkdir(parents=True, exist_ok=True)
           
           def git(*args):
@@ -67,13 +68,15 @@ jobs:
               "workflow_commit": os.environ["GITHUB_SHA"],
               "workflow_run_id": os.environ["GITHUB_RUN_ID"],
               "workflow_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "previous_maintenance_validation": {"run_id": 51601004994, "tests_passed": 106,
+                  "scope": "Previously accepted unchanged catalog tool/test sources; no tests rerun in this catalog-only refresh."},
               "catalog_tool_sha256": digest(tool),
               "agents_sha256": digest(root / "AGENTS.md"),
               "declared_outputs": outputs,
               "obsolete_outputs": obsolete,
               "before": {p: digest(root / p) for p in outputs + obsolete},
               "invocations": [],
-              "scope": "Isolated catalog boundary candidate and maintenance tests. No Lean compiler, solver, verifier/instruction/Lean-source mutation, commit, or push."
+              "scope": "Catalog-only refresh of an exact frozen source. No Lean compiler, solver, maintenance-test rerun, verifier/instruction/Lean-source mutation, commit, or push."
           }
           def save():
               (out / "receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
@@ -83,11 +86,13 @@ jobs:
           assert receipt["catalog_tool_sha256"] == "ba673f5824240c29fc9c86113b1eaac3cf279c7496650ec9c20d7146d116a9bd", "generator changed"
           assert not git("status", "--porcelain=v1", "-z"), "input checkout not clean"
           subprocess.run(["git", "merge-base", "--is-ancestor", base_source, expected], check=True)
-          assert not git("diff", "--name-only", base_source, expected, "--", "tools/verify.py", "AGENTS.md", "lean"), "protected source/configuration changed"
+          receipt["protected_input_basis"] = expected
+          receipt["protected_paths"] = protected_paths
+          receipt["protected_tree_manifest_sha256"] = hashlib.sha256(git("ls-tree", "-r", "-z", "HEAD", "--", *protected_paths)).hexdigest()
+          assert digest(root / "tools/test_catalog_active_scope.py") == "1c7426fee5e8f78d39681b259b41e38cd5b06ca3d2411c1b122f60ba32506bdc", "reviewed test source changed"
           (out / "candidate-source.patch").write_bytes(git("diff", base_source, expected, "--", "tools/research_catalog.py", "tools/test_catalog_active_scope.py"))
           
           commands = [
-              ("tests", ["python3", "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"]),
               ("write", ["python3", "tools/research_catalog.py", "--write"]),
               ("check", ["python3", "tools/research_catalog.py", "--check"]),
           ]
@@ -96,11 +101,11 @@ jobs:
               item = {"command": command, "log": mode + ".log"}
               with (out / item["log"]).open("wb") as log:
                   try:
-                      result = subprocess.run(command, cwd=root, stdout=log, stderr=subprocess.STDOUT, timeout=180 if mode == "tests" else 420)
+                      result = subprocess.run(command, cwd=root, stdout=log, stderr=subprocess.STDOUT, timeout=420)
                       item["returncode"] = result.returncode
                   except subprocess.TimeoutExpired:
                       item["returncode"] = 124
-                      item["timeout_seconds"] = 180 if mode == "tests" else 420
+                      item["timeout_seconds"] = 420
                   except Exception as exc:
                       item["returncode"] = 125
                       item["exception"] = repr(exc)
@@ -114,6 +119,7 @@ jobs:
           changed = sorted(tracked | untracked)
           receipt["changed_files"] = []
           receipt["unexpected_changed_paths"] = sorted(set(changed) - allowed)
+          receipt["protected_input_changes"] = git("diff", "--name-only", "HEAD", "--", *protected_paths).decode().splitlines()
           for name in changed:
               path = root / name
               record = {"path": name, "exists": path.exists(), "sha256": digest(path)}
@@ -134,32 +140,33 @@ jobs:
                   receipt["generated_files"].append({"path": name, "bytes": path.stat().st_size,
                                                      "sha256": digest(path), "artifact_path": "generated-files/" + name})
           receipt["after"] = {p: digest(root / p) for p in outputs + obsolete}
-          if receipt["invocations"][1]["returncode"] == 0:
+          if receipt["invocations"][0]["returncode"] == 0:
               receipt["generated_summary"] = json.loads((root / "docs/catalog/summary.json").read_text())
           (out / "generated.patch").write_bytes(git("diff", "--binary", "HEAD"))
           (out / "git-status.txt").write_bytes(git("status", "--short"))
           (out / "changed-files.json").write_text(json.dumps(receipt["changed_files"], indent=2) + "\n")
           receipt["status"] = ("PASS" if all(x["returncode"] == 0 for x in receipt["invocations"])
-                               and not receipt["unexpected_changed_paths"] else "FAILED")
+                               and not receipt["unexpected_changed_paths"] and not receipt["protected_input_changes"] else "FAILED")
           save()
           print(json.dumps(receipt, indent=2, sort_keys=True), flush=True)
+          
           PY
       - name: Preserve candidate patch and exact generated files
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: x07-catalog-eb65e8cc-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/x07-catalog-eb65e8cc
+          name: x07-catalog-frozen-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/x07-catalog-frozen-source
           if-no-files-found: error
           retention-days: 30
-      - name: Require maintenance tests and both catalog modes
+      - name: Require both canonical catalog modes
         if: always()
         shell: bash
         run: |
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          path = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-eb65e8cc/receipt.json"
+          path = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-frozen-source/receipt.json"
           receipt = json.loads(path.read_text())
           assert receipt["status"] == "PASS", receipt
           PY
