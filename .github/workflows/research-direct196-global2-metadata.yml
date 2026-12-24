@@ -1,0 +1,38 @@
+name: Read exact original Global2 proof metadata
+on:
+  push:
+    branches: [research/direct196-global2-metadata-5c8c105226cc]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: direct196-global2-metadata-5c8c105226cc
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate and expose only original Global2 metadata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          echo "c275d9497db5d23bf2a3525672a5c7daa2346b986040239d08b671eee41711e4  calculation/direct196_odd_overflow_5c8c/recovery/global2_metadata/export_global2_metadata.py" | sha256sum --check
+          python3 -B calculation/direct196_odd_overflow_5c8c/recovery/global2_metadata/export_global2_metadata.py
+      - name: Preserve exact original metadata and provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: global2-original-metadata-${{ github.run_id }}
+          path: ${{ runner.temp }}/global2-original-metadata
+          if-no-files-found: error
+          retention-days: 90
