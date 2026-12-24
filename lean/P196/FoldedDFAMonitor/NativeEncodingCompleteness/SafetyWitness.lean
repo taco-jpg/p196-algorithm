@@ -139,7 +139,7 @@ theorem safe_exists_boolean_safety {N : Nat} (M : DFA N) (hs : Safe M) :
     · rename_i hallowed
       apply List.all_eq_true.mpr
       intro b _
-      apply boolImplies_iff.mpr
+      apply (boolImplies_iff _ _).mpr
       intro hab
       have parts := Bool.and_eq_true_iff.mp hab
       have hr : MonitorReachable M a m := of_decide_eq_true parts.1
@@ -154,7 +154,7 @@ theorem safe_exists_boolean_safety {N : Nat} (M : DFA N) (hs : Safe M) :
     intro m _
     apply List.all_eq_true.mpr
     intro c hmem
-    apply boolImplies_iff.mpr
+    apply (boolImplies_iff _ _).mpr
     intro hab
     have parts := Bool.and_eq_true_iff.mp hab
     have hr : MonitorReachable M a m := of_decide_eq_true parts.1

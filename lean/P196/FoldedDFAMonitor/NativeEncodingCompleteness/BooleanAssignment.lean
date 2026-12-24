@@ -26,10 +26,10 @@ theorem decodeCenter_code (c : Option Nat) (hc : Encoding.CenterValid c) :
   | none => rfl
   | some v =>
       have he := hc.2
-      simp only [decodeCenter, Encoding.centerCode, Nat.add_eq_zero,
-        Nat.one_ne_zero, and_false, if_false, Nat.add_sub_cancel]
-      congr 1
-      omega
+      have hn : v / 2 + 1 ≠ 0 := by omega
+      have hv : 2 * (v / 2) = v := by omega
+      simp only [decodeCenter, Encoding.centerCode, if_neg hn, Nat.add_sub_cancel]
+      exact congrArg some hv
 
 /-- The unique original transition target and the original eleven final slots. -/
 def booleanOfDFA {N : Nat} (M : DFA N) : Encoding.BooleanDFA N where
@@ -79,6 +79,7 @@ theorem booleanOfDFA_accepts {N : Nat} (M : DFA N)
     ((booleanOfDFA M).toDFA.run M.start w.pairs) w.center = true ↔ _
   rw [booleanOfDFA_run M M.start w.pairs hw,
     booleanOfDFA_final M (M.run M.start w.pairs) w.center hc]
+  rfl
 
 /-- The native sample-prefix transition implication under the actual DFA run. -/
 theorem sample_prefix_transition {N : Nat} (M : DFA N)
