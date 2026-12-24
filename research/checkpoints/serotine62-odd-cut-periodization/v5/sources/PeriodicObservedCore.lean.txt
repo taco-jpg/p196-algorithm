@@ -1,0 +1,101 @@
+import P196.UniformSixRelaxationProbe.StationaryFourthSavedCore
+
+/-!
+Source-only periodic-observation consumer of the existing finite fourth bridge.
+
+The finite bridge is used unchanged at horizon 20. Its eligible interval
+2 through 13 contains one representative of every residue modulo 12.
+Only the supplied observations are periodic; no periodicity or infinite
+extension of the hidden fourth-value and inlet witnesses is assumed.
+
+This draft has not been compiled, replayed, or audited. Acceptance also
+depends on the exact StationaryFourthSavedCore dependency closure.
+-/
+namespace UniformSixRelaxationProbe.PeriodicObservedCore
+
+open N76UniformCapGluing
+open CoherentFourthStream StationaryFourthStream
+open StationaryTripleCycle StationaryGraphCertificate StationaryTripleRankData
+open StationaryFourthTerminalCore StationaryFourthSavedCore
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem periodic_mod
+    (f : Nat → Nat) (hf : ∀ s, f (s % 12) = f s)
+    (s t : Nat) (h : s % 12 = t % 12) : f s = f t := by
+  calc
+    f s = f (s % 12) := (hf s).symm
+    _ = f (t % 12) := congrArg f h
+    _ = f t := hf t
+
+/-- A single horizon-20 coherent fourth witness suffices for membership
+at every observed time. The four observation clauses are exactly the
+tail of OriginalFourthPeriodization.Observations12, so that existing
+predicate can be supplied as hobs.2 without importing its periodization
+theorems here. The saved identifier retains the original six-phase clock
+and all four supplied observations, including the visible quotient b. -/
+theorem coherent_twenty_in_saved_core
+    (w z x b : Nat → Nat)
+    (hobs :
+      (∀ s, w (s % 12) = w s) ∧
+      (∀ s, z (s % 12) = z s) ∧
+      (∀ s, x (s % 12) = x s) ∧
+      (∀ s, b (s % 12) = b s))
+    (hc : CoherentFourthUpTo 20 (sixValue 0) w z x b) :
+    ∀ t : Nat, ∃ j : Fin coreCount,
+      coreId j = encode (phase t) (observedVertex w z x b t) := by
+  have hclock : sixValue 0 = uniform := by
+    funext s
+    simp only [sixValue, sixCycle, uniform, Nat.add_zero]
+  have hp := (coherent_fourth_iff_projected 20
+    (sixValue 0) w z x b).mp hc
+  rw [hclock] at hp
+  obtain ⟨_v, _k, _hvk, hids⟩ :=
+    projected_fourth_witnesses_in_saved_core 20 w z x b hp
+  rcases hobs with ⟨hw, hz, hx, hb⟩
+  intro t
+  let q := (t + 10) % 12 + 2
+  have hleft : 2 ≤ q := by
+    dsimp [q]
+    omega
+  have hright : q + 7 ≤ 20 := by
+    dsimp [q]
+    omega
+  have hmod : q % 12 = t % 12 := by
+    dsimp [q]
+    omega
+  obtain ⟨j, hj⟩ := hids q hleft hright
+  have hphase : phase q = phase t := by
+    apply Fin.eq_of_val_eq
+    change q % 6 = t % 6
+    have hdiv : 6 ∣ 12 := by decide
+    calc
+      q % 6 = (q % 12) % 6 := (Nat.mod_mod_of_dvd q hdiv).symm
+      _ = (t % 12) % 6 := by rw [hmod]
+      _ = t % 6 := Nat.mod_mod_of_dvd t hdiv
+  have hvertex : observedVertex w z x b q = observedVertex w z x b t := by
+    unfold observedVertex
+    rw [periodic_mod w hw q t hmod, periodic_mod z hz q t hmod,
+      periodic_mod x hx q t hmod, periodic_mod b hb q t hmod]
+  exact ⟨j, by simpa only [hphase, hvertex] using hj⟩
+
+/-- Every-horizon coherence is consumed only at horizon 20. Witnesses
+for different horizons need not agree, and no infinite hidden witness
+is inferred by this observed-membership conclusion. -/
+theorem coherent_every_horizon_in_saved_core
+    (w z x b : Nat → Nat)
+    (hobs :
+      (∀ s, w (s % 12) = w s) ∧
+      (∀ s, z (s % 12) = z s) ∧
+      (∀ s, x (s % 12) = x s) ∧
+      (∀ s, b (s % 12) = b s))
+    (hc : ∀ T : Nat, CoherentFourthUpTo T (sixValue 0) w z x b) :
+    ∀ t : Nat, ∃ j : Fin coreCount,
+      coreId j = encode (phase t) (observedVertex w z x b t) := by
+  exact coherent_twenty_in_saved_core w z x b hobs (hc 20)
+
+#print axioms coherent_twenty_in_saved_core
+#print axioms coherent_every_horizon_in_saved_core
+
+end UniformSixRelaxationProbe.PeriodicObservedCore
