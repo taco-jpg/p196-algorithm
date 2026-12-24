@@ -1,0 +1,5 @@
+# Accepted Nat pair-sum loop; exact word-conversion failure
+
+Actual run51659757464/job159685825403 at c1fa0e8ea1a91b11023bdda804597d8193f3e6cd reused the accepted ClearBit object without recompilation, replay, or module-audit repetition. PairSum source058e7e022d132e55f5f9dde63b8fc82e0d83679de20148ed5ca94b892feec479 strictly compiled, passed official replay of the same object, and passed all five imported type/axiom checks. Three actual exits0; objectd6a96c9725beb552413f0124cd746c497ac1af2f3937e32e7899b20947a3cea9. The next Word64 compile failed only the literal UInt64.toNat1 conversion in clear64_toNat; no Word64 acceptance. Overall failure is preserved.
+
+The complete original ZIP artifact17798471161 has1068556bytes and SHA256 ede9c0c328552af941dce9964ce2968ba4a9552f1a38fc8629272bba1c43d3e3. Concatenate the eight artifact.partNNN.b64 files in lexical order and base64-decode ignoring line endings to recover the original ZIP. It retains the unchanged nested original ClearBit artifact and every original receipt, source, object and raw log. No full-window or P196 resolution claim.
