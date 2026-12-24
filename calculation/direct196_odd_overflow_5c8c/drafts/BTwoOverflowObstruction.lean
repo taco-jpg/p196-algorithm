@@ -42,7 +42,7 @@ def Step (s : State) (a : Nat) (t : State) : Prop :=
 
 /-- Begin after the two fixed target coefficients2,17. -/
 def PrefixTwo (s : State) : Prop :=
-  s.left = GState.s11 ∧ s.right = GState.s11 ∧
+  s.left = ZeroGapBSecond.State.s11 ∧ s.right = ZeroGapBSecond.State.s11 ∧
     ∃ a b : Nat, ∃ p o n : FState,
       RawStep a 2 (initial 1) (initial 1) (initial 0) p o n ∧
       RawStep b 17 p o n s.first s.second s.third
@@ -184,19 +184,19 @@ private def ClosedAt (g : GState) : Prop :=
       Edge g (output u a.val e.val) (decode j) →
       goodPorts (advance u a.val b.val c.val e.val) (decode j) = true
 
-private theorem closed00 : ClosedAt GState.s00 := by
+private theorem closed00 : ClosedAt ZeroGapBSecond.State.s00 := by
   unfold ClosedAt
   decide +kernel
 
-private theorem closed01 : ClosedAt GState.s01 := by
+private theorem closed01 : ClosedAt ZeroGapBSecond.State.s01 := by
   unfold ClosedAt
   decide +kernel
 
-private theorem closed11 : ClosedAt GState.s11 := by
+private theorem closed11 : ClosedAt ZeroGapBSecond.State.s11 := by
   unfold ClosedAt
   decide +kernel
 
-private theorem closed10 : ClosedAt GState.s10 := by
+private theorem closed10 : ClosedAt ZeroGapBSecond.State.s10 := by
   unfold ClosedAt
   decide +kernel
 
@@ -210,7 +210,7 @@ private theorem prefix_checked :
         output (advance initialPorts a.val b.val c.val e.val)
           x.val h.val = 17 →
         goodPorts (advance (advance initialPorts a.val b.val c.val e.val)
-          x.val f.val g.val h.val) GState.s11 = true := by
+          x.val f.val g.val h.val) ZeroGapBSecond.State.s11 = true := by
   decide +kernel
 
 private def centreInput (u : Ports) : Nat :=
@@ -238,19 +238,19 @@ private def NoTerminalAt (g : GState) : Prop :=
     goodPorts u g = true →
     ∀ (e : Fin 2) (j : Fin 4), ¬ CanClose u g e.val (decode j)
 
-private theorem terminal00 : NoTerminalAt GState.s00 := by
+private theorem terminal00 : NoTerminalAt ZeroGapBSecond.State.s00 := by
   unfold NoTerminalAt
   decide +kernel
 
-private theorem terminal01 : NoTerminalAt GState.s01 := by
+private theorem terminal01 : NoTerminalAt ZeroGapBSecond.State.s01 := by
   unfold NoTerminalAt
   decide +kernel
 
-private theorem terminal11 : NoTerminalAt GState.s11 := by
+private theorem terminal11 : NoTerminalAt ZeroGapBSecond.State.s11 := by
   unfold NoTerminalAt
   decide +kernel
 
-private theorem terminal10 : NoTerminalAt GState.s10 := by
+private theorem terminal10 : NoTerminalAt ZeroGapBSecond.State.s10 := by
   unfold NoTerminalAt
   decide +kernel
 
@@ -307,7 +307,7 @@ private theorem prefix_numeric (a b c e x f g h : Nat)
     (hsecond : Controls (advance initialPorts a b c e) x f g h)
     (hysecond : output (advance initialPorts a b c e) x h = 17) :
     goodPorts (advance (advance initialPorts a b c e) x f g h)
-      GState.s11 = true := by
+      ZeroGapBSecond.State.s11 = true := by
   have ha := hfirst.1
   have hb := hfirst.2.1
   have hc := hfirst.2.2.1
