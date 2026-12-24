@@ -1,0 +1,619 @@
+import P196.Drafts.Agent3TwoHistory.InverseFibers
+import P196.Actual196NongrowthAdjacency.Profiles
+import P196.Direct196History010.Canonical
+import P196.Direct196Nongrowth.LocalGrammar
+import P196.Drafts.Agent3TwoHistory.WordBridge
+
+/-! Exact two-column nonnine projection for the 010 carry-history branch.
+The original Local relations share the SAME middle carry state. The literal
+rows describe finite pair realizability only; no whole-word or actual196
+sufficiency is asserted. Both emitted coefficients differ from nine. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs
+
+open P196.Agent9.InverseFibers
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+
+/-- Transparent reset value, definitionally matching the original base. -/
+def reduced (s : Nat) : Nat := s - 9 * (if 10 ≤ s then 1 else 0)
+
+/-- The original remainder digits, without independently choosing an output. -/
+def emit (x : Symbol) (p q : State) : Nat :=
+  (x.val + low p) % 10 + (x.val + high q) % 10
+
+theorem emit_lt (x : Symbol) (p q : State) : emit x p q < 19 := by
+  have ha := Nat.mod_lt (x.val + low p) (by decide : 0 < 10)
+  have hb := Nat.mod_lt (x.val + high q) (by decide : 0 < 10)
+  unfold emit
+  omega
+
+def emitted (x : Symbol) (p q : State) : Symbol := ⟨emit x p q, emit_lt x p q⟩
+
+/-- Original quotient guards. Symbol supplies the source bound. -/
+def edgeB (x : Symbol) (p q : State) : Bool :=
+  decide ((x.val + low p) / 10 = low q ∧
+    (x.val + high q) / 10 = high p)
+
+theorem edgeB_of_local (x y : Symbol) (p q : State)
+    (h : Local y p q x.val) : edgeB x p q = true := by
+  simp only [edgeB, decide_eq_true_eq]
+  exact ⟨h.2.1, h.2.2.1⟩
+
+theorem emitted_local (x : Symbol) (p q : State)
+    (h : edgeB x p q = true) : Local (emitted x p q) p q x.val := by
+  have hg : (x.val + low p) / 10 = low q ∧
+      (x.val + high q) / 10 = high p := by
+    simpa only [edgeB, decide_eq_true_eq] using h
+  exact ⟨x.isLt, hg.1, hg.2, rfl⟩
+
+/-- The same q belongs to both original edges. -/
+def pairB (x w : Symbol) (p q r : State) : Bool :=
+  decide (edgeB x p q = true ∧ edgeB w q r = true ∧
+    emit x p q ≠ 9 ∧ emit w q r ≠ 9 ∧
+    reduced (emit x p q) + reduced (emit w q r) ≤ 9)
+
+/-- Literal rows from the single saved nonnine-pair projection. -/
+def allowedRows : Array (List Nat) := #[
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17],
+  [0, 1, 2, 5, 6, 7, 10, 11, 12, 15, 16],
+  [0, 1, 5, 6, 10, 11, 15],
+  [0, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18],
+  [0, 1, 2, 3, 5, 6, 7, 10, 11, 12, 15, 16, 17],
+  [0, 1, 2, 5, 6, 10, 11, 15, 16],
+  [0, 1, 5, 10, 15],
+  [0, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17],
+  [0, 1, 2, 4, 5, 6, 9, 10, 11, 14, 15, 16],
+  [0, 1, 4, 5, 9, 10, 14, 15],
+  [0, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+  [0, 1, 2, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16],
+  [0, 1, 4, 5, 6, 9, 10, 11, 14, 15],
+  [0, 4, 5, 9, 10, 14]
+]
+
+def allowedB (x w : Nat) : Bool := (allowedRows.getD x []).contains w
+
+def Allowed (x w : Nat) : Prop := x < 19 ∧ w < 19 ∧ allowedB x w = true
+
+instance (x w : Nat) : Decidable (Allowed x w) := by
+  unfold Allowed
+  infer_instance
+
+/-- Original finite witness predicate, with emitted symbols retained. -/
+def RealizesPair (x w : Nat) : Prop :=
+  ∃ (p q r : State) (y z : Symbol),
+    Local y p q x ∧ Local z q r w ∧ y.val ≠ 9 ∧ z.val ≠ 9 ∧
+      reduced y.val + reduced z.val ≤ 9
+
+theorem pairB_of_local (x w y z : Symbol) (p q r : State)
+    (hx : Local y p q x.val) (hw : Local z q r w.val)
+    (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hsum : reduced y.val + reduced z.val ≤ 9) : pairB x w p q r = true := by
+  have hey : emit x p q = y.val := hx.2.2.2
+  have hez : emit w q r = z.val := hw.2.2.2
+  simp only [pairB, hey, hez, decide_eq_true_eq]
+  exact ⟨edgeB_of_local x y p q hx, edgeB_of_local w z q r hw, hy, hz, hsum⟩
+
+theorem pairB_realizes (x w : Symbol) (p q r : State)
+    (h : pairB x w p q r = true) : RealizesPair x.val w.val := by
+  have hg : edgeB x p q = true ∧ edgeB w q r = true ∧
+      emit x p q ≠ 9 ∧ emit w q r ≠ 9 ∧
+      reduced (emit x p q) + reduced (emit w q r) ≤ 9 := by
+    simpa only [pairB, decide_eq_true_eq] using h
+  exact ⟨p, q, r, emitted x p q, emitted w q r,
+    emitted_local x p q hg.1, emitted_local w q r hg.2.1,
+    hg.2.2.1, hg.2.2.2.1, hg.2.2.2.2⟩
+
+/-- The two shared-state quotient guards determine its two bits from
+only the external incoming bits; this formula also covers source nine. -/
+private def outerFirst (x w : Symbol) (a b : Fin 2) : Nat :=
+  (x.val + a.val) % 10 + (x.val + (w.val + b.val) / 10) % 10
+
+private def outerSecond (x w : Symbol) (a b : Fin 2) : Nat :=
+  (w.val + (x.val + a.val) / 10) % 10 + (w.val + b.val) % 10
+
+-- Exact arithmetic projection over only 19*19*2*2 external-bit assignments.
+private theorem finite_reduced_sound : ∀ (x w : Symbol) (a b : Fin 2),
+    outerFirst x w a b ≠ 9 → outerSecond x w a b ≠ 9 →
+    reduced (outerFirst x w a b) + reduced (outerSecond x w a b) ≤ 9 →
+    allowedB x.val w.val = true := by
+  decide +kernel
+
+private theorem finite_sound (x w : Symbol) (p q r : State)
+    (h : pairB x w p q r = true) : allowedB x.val w.val = true := by
+  have hg : ((x.val + low p) / 10 = low q ∧
+      (x.val + high q) / 10 = high p) ∧
+      ((w.val + low q) / 10 = low r ∧
+      (w.val + high r) / 10 = high q) ∧
+      emit x p q ≠ 9 ∧ emit w q r ≠ 9 ∧
+      reduced (emit x p q) + reduced (emit w q r) ≤ 9 := by
+    simpa only [pairB, edgeB, decide_eq_true_eq] using h
+  have ha : low p < 2 := by unfold low; have := p.isLt; omega
+  have hb : high r < 2 := Nat.mod_lt _ (by decide)
+  let a : Fin 2 := ⟨low p, ha⟩
+  let b : Fin 2 := ⟨high r, hb⟩
+  have hey : outerFirst x w a b = emit x p q := by
+    change (x.val + low p) % 10 + (x.val + (w.val + high r) / 10) % 10 = _
+    rw [hg.2.1.2]
+    rfl
+  have hez : outerSecond x w a b = emit w q r := by
+    change (w.val + (x.val + low p) / 10) % 10 + (w.val + high r) % 10 = _
+    rw [hg.1.1]
+    rfl
+  apply finite_reduced_sound x w a b
+  · simpa only [hey] using hg.2.2.1
+  · simpa only [hez] using hg.2.2.2.1
+  · simpa only [hey, hez] using hg.2.2.2.2
+
+/-- One saved witness per allowed pair, encoded p+4*q+16*r.
+Values at disallowed pairs are irrelevant. -/
+def witnessCodes : Array (Fin 64) := #[
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 36, 36, 36, 36, 36, 36,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 36, 0, 36, 36, 36, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 0, 0, 36, 36, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 0, 0, 0, 36, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 38, 38, 38, 38, 38, 38, 38, 38, 38,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 36, 0, 36, 36, 36, 36,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 0, 0, 36, 36, 36, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 0, 0, 0, 36, 36, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 36, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 63, 47, 47, 47, 47, 63, 47, 47, 47, 47,
+  9, 9, 9, 9, 25, 9, 9, 9, 9, 61, 45, 45, 45, 45, 61, 45, 45, 45, 45,
+  9, 9, 9, 9, 25, 9, 9, 9, 0, 61, 45, 45, 45, 0, 61, 45, 45, 45, 0,
+  9, 9, 9, 0, 25, 9, 9, 0, 0, 61, 45, 45, 0, 0, 61, 45, 45, 0, 0,
+  9, 9, 0, 0, 25, 9, 0, 0, 0, 61, 45, 0, 0, 0, 61, 45, 0, 0, 0,
+  9, 0, 0, 0, 25, 0, 0, 0, 0, 63, 47, 47, 47, 47, 63, 47, 47, 47, 47,
+  9, 9, 9, 9, 25, 9, 9, 9, 9, 61, 45, 45, 45, 45, 61, 45, 45, 45, 0,
+  9, 9, 9, 0, 25, 9, 9, 9, 0, 61, 45, 45, 45, 0, 61, 45, 45, 0, 0,
+  9, 9, 0, 0, 25, 9, 9, 0, 0, 61, 45, 45, 0, 0, 61, 45, 0, 0, 0,
+  9, 0, 0, 0, 25, 9, 0, 0, 0, 61, 45, 0, 0, 0, 61, 0, 0, 0, 0
+]
+
+def witnessCode (x w : Symbol) : Fin 64 := witnessCodes.getD (19 * x.val + w.val) 0
+
+def witnessP (x w : Symbol) : State :=
+  ⟨(witnessCode x w).val % 4, Nat.mod_lt _ (by decide)⟩
+def witnessQ (x w : Symbol) : State :=
+  ⟨((witnessCode x w).val / 4) % 4, Nat.mod_lt _ (by decide)⟩
+def witnessR (x w : Symbol) : State :=
+  ⟨(witnessCode x w).val / 16, by have := (witnessCode x w).isLt; omega⟩
+
+-- Only saved selected witnesses are checked for completeness.
+private theorem finite_complete : ∀ (x w : Symbol), allowedB x.val w.val = true →
+    pairB x w (witnessP x w) (witnessQ x w) (witnessR x w) = true := by
+  decide +kernel
+
+theorem adjacent_local_allowed {x w : Nat} {y z : Symbol} {p q r : State}
+    (hx : Local y p q x) (hw : Local z q r w)
+    (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hsum : reduced y.val + reduced z.val ≤ 9) : Allowed x w := by
+  let xx : Symbol := ⟨x, hx.1⟩
+  let ww : Symbol := ⟨w, hw.1⟩
+  exact ⟨hx.1, hw.1, finite_sound xx ww p q r
+    (pairB_of_local xx ww y z p q r hx hw hy hz hsum)⟩
+
+/-- Exact finite pair equivalence, without a global lifting conclusion. -/
+theorem allowed_iff_realizes (x w : Nat) : Allowed x w ↔ RealizesPair x w := by
+  constructor
+  · rintro ⟨hx, hw, ha⟩
+    let xx : Symbol := ⟨x, hx⟩
+    let ww : Symbol := ⟨w, hw⟩
+    exact pairB_realizes xx ww (witnessP xx ww) (witnessQ xx ww) (witnessR xx ww)
+      (finite_complete xx ww ha)
+  · rintro ⟨p, q, r, y, z, hx, hw, hy, hz, hsum⟩
+    exact adjacent_local_allowed hx hw hy hz hsum
+
+def allowedPairs : List (Nat × Nat) :=
+  (List.range 19).flatMap (fun x =>
+    ((List.range 19).filter (fun w => allowedB x w)).map (fun w => (x, w)))
+
+def excludedPairs : List (Nat × Nat) :=
+  (List.range 19).flatMap (fun x =>
+    ((List.range 19).filter (fun w => !(allowedB x w))).map (fun w => (x, w)))
+
+theorem allowed_pair_count : allowedPairs.length = 233 := by decide +kernel
+theorem excluded_pair_count : excludedPairs.length = 128 := by decide +kernel
+theorem not_allowed_eight_eight : ¬ Allowed 8 8 := by decide +kernel
+
+#print axioms emitted_local
+#print axioms pairB_of_local
+#print axioms pairB_realizes
+#print axioms adjacent_local_allowed
+#print axioms allowed_iff_realizes
+#print axioms allowed_pair_count
+#print axioms excluded_pair_count
+#print axioms not_allowed_eight_eight
+
+end Direct196Nongrowth.ZeroOneZeroPairs
+
+namespace Direct196Nongrowth.ZeroOneZeroPairs
+open DecimalDigits FoldedDecimal
+open P196.Agent9.InverseFibers
+open P196.Actual196NongrowthAdjacency
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- Original full columns, with the same actual shared carry state. -/
+theorem profile_nonnine_adjacent (q : Nat → Nat) (L : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 0) (i : Nat) (hi : i + 1 < L)
+    (hy : nextColumns q L i ≠ 9)
+    (hz : nextColumns q L (i + 1) ≠ 9)
+    (hbase : reduced (nextColumns q L i) +
+      reduced (nextColumns q L (i + 1)) ≤ 9) :
+    Allowed (q i) (q (i + 1)) := by
+  exact adjacent_local_allowed
+    (actual_column_local q L hq hs hc i (by omega))
+    (actual_column_local q L hq hs hc (i + 1) hi) hy hz hbase
+
+/-- An excluded source pair must emit nine to escape this grammar guard. -/
+theorem forbidden_pair_requires_nine (q : Nat → Nat) (L : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 0) (i : Nat) (hi : i + 1 < L)
+    (hguard : nextColumns q L i ≠ 9 → nextColumns q L (i + 1) ≠ 9 →
+      reduced (nextColumns q L i) + reduced (nextColumns q L (i + 1)) ≤ 9)
+    (hbad : ¬ Allowed (q i) (q (i + 1))) :
+    nextColumns q L i = 9 ∨ nextColumns q L (i + 1) = 9 := by
+  by_cases hy : nextColumns q L i = 9
+  · exact Or.inl hy
+  · by_cases hz : nextColumns q L (i + 1) = 9
+    · exact Or.inr hz
+    · exact False.elim (hbad (profile_nonnine_adjacent q L hq hs hc i hi
+        hy hz (hguard hy hz)))
+
+private theorem local_eight_nonnine {y : Symbol} {p q : State}
+    (h : Local y p q 8) : y.val ≠ 9 := by
+  have hp : low p ≤ 1 := by unfold low; omega
+  have hq : high q ≤ 1 := by unfold high; omega
+  have he := h.2.2.2
+  omega
+
+/-- Consecutive original eights cannot meet this actual successor guard.
+The quantified positions include an odd midpoint without a parity premise. -/
+theorem profile_no_eight_eight (q : Nat → Nat) (L : Nat)
+    (hq : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 0) (i : Nat) (hi : i + 1 < L)
+    (hguard : nextColumns q L i ≠ 9 → nextColumns q L (i + 1) ≠ 9 →
+      reduced (nextColumns q L i) + reduced (nextColumns q L (i + 1)) ≤ 9) :
+    ¬ (q i = 8 ∧ q (i + 1) = 8) := by
+  rintro ⟨hx, hx'⟩
+  have hfirst := actual_column_local q L hq hs hc i (by omega)
+  have hsecond := actual_column_local q L hq hs hc (i + 1) hi
+  rw [hx] at hfirst
+  rw [hx'] at hsecond
+  have hy := local_eight_nonnine hfirst
+  have hz := local_eight_nonnine hsecond
+  have hallowed := profile_nonnine_adjacent q L hq hs hc i hi hy hz (hguard hy hz)
+  rw [hx, hx'] at hallowed
+  exact not_allowed_eight_eight hallowed
+
+#print axioms profile_nonnine_adjacent
+#print axioms forbidden_pair_requires_nine
+#print axioms profile_no_eight_eight
+
+end Direct196Nongrowth.ZeroOneZeroPairs
+
+/-! Arithmetic presentation of the same finite pair relation.
+No whole-word or orbit196 realization is asserted. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def sourceHigh (x : Nat) : Nat := if 10 ≤ x then 1 else 0
+
+/-- Minimum reset value for a nonnine source with the opposite inlet fixed.
+Residue four is exceptional because emitted nine is excluded. -/
+def minimumReset (x k : Nat) : Nat :=
+  let d := x % 10
+  if d = 4 then (if k = 0 then 8 else 1)
+  else if d < 5 then 2 * d + k else 2 * d + k - 9
+
+def ArithmeticAllowed (x w : Nat) : Prop :=
+  x < 19 ∧ w < 19 ∧
+    if x = 9 then w = 0 ∨ 9 ≤ w
+    else if w = 9 then x = 0 ∨ 9 ≤ x
+    else minimumReset x (sourceHigh w) + minimumReset w (sourceHigh x) ≤ 9
+
+instance (x w : Nat) : Decidable (ArithmeticAllowed x w) := by
+  unfold ArithmeticAllowed
+  infer_instance
+
+private theorem finite_arithmetic : ∀ (x w : Fin 19),
+    Allowed x.val w.val ↔ ArithmeticAllowed x.val w.val := by
+  decide +kernel
+
+/-- Exact arithmetic form, retaining both original source bounds. -/
+theorem allowed_iff_arithmetic (x w : Nat) :
+    Allowed x w ↔ ArithmeticAllowed x w := by
+  by_cases hx : x < 19
+  · by_cases hw : w < 19
+    · exact finite_arithmetic ⟨x, hx⟩ ⟨w, hw⟩
+    · simp only [Allowed, ArithmeticAllowed, hw, false_and, and_false]
+  · simp only [Allowed, ArithmeticAllowed, hx, false_and]
+
+theorem realizes_iff_arithmetic (x w : Nat) :
+    RealizesPair x w ↔ ArithmeticAllowed x w :=
+  (allowed_iff_realizes x w).symm.trans (allowed_iff_arithmetic x w)
+
+theorem nonnine_allowed_iff (x w : Nat)
+    (hx : x < 19) (hw : w < 19) (hx9 : x ≠ 9) (hw9 : w ≠ 9) :
+    Allowed x w ↔
+      minimumReset x (sourceHigh w) + minimumReset w (sourceHigh x) ≤ 9 := by
+  rw [allowed_iff_arithmetic]
+  simp only [ArithmeticAllowed, hx, hw, hx9, hw9, if_false, true_and]
+
+#print axioms allowed_iff_arithmetic
+#print axioms realizes_iff_arithmetic
+#print axioms nonnine_allowed_iff
+
+end Direct196Nongrowth.ZeroOneZeroPairs
+
+/-! Consumers of the accepted actual010 small-row bridge and mixed grammar.
+No projected-pair sufficiency or assertion that a pattern occurs along
+orbit196 is made. The pending complete010 source criterion is not imported. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs
+
+open DecimalDigits FoldedDecimal NormalizationBridge Lychrel196
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem local_grammar_guard (q : Nat → Nat) (L : Nat)
+    (hsrc : LocalSmallGrammar (nextColumns q L) L)
+    (i : Nat) (hi : i + 1 < L) :
+    nextColumns q L i ≠ 9 → nextColumns q L (i + 1) ≠ 9 →
+      reduced (nextColumns q L i) + reduced (nextColumns q L (i + 1)) ≤ 9 := by
+  intro hy hz
+  have hb := hsrc.2.1 (i + 1) (by omega) hi
+  simp only [Nat.add_sub_cancel] at hb
+  simpa only [reduced, PaperCompanionRuns.base, PaperCompanionRuns.kap]
+    using hb hy hz
+
+/-- Every nonnine successor pair in the supplied accepted mixed grammar
+has one of the exact233 source pairs, with its same physical middle state. -/
+theorem local_grammar_nonnine_adjacent (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hc : carry q L = 0)
+    (hsrc : LocalSmallGrammar (nextColumns q L) L)
+    (i : Nat) (hi : i + 1 < L)
+    (hy : nextColumns q L i ≠ 9) (hz : nextColumns q L (i + 1) ≠ 9) :
+    Allowed (q i) (q (i + 1)) :=
+  profile_nonnine_adjacent q L ha.2.2.1 ha.2.2.2.1 hc i hi hy hz
+    (local_grammar_guard q L hsrc i hi hy hz)
+
+private theorem actual196_010_local_grammar
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 1)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) (L + 1) = 0)
+    (hpal : Palindrome (orbit 196 (t + 3))) :
+    LocalSmallGrammar (nextColumns (columnSum d L) L) L := by
+  have ha := canonical_admissible (orbit 196 t) d L hcan
+  have ha1 : Admissible L (nextColumns (columnSum d L) L) := by
+    simpa only [nextWidth, hc0, if_true] using admissible_next (columnSum d L) L ha
+  have hsmall := (Direct196History010.actual196_010_small_iff
+    t d L hcan hc0 hc1 hc2).mp hpal
+  exact (overflow_small_iff_local (nextColumns (columnSum d L) L) L ha1 hc1).mp hsmall
+
+theorem actual196_010_nonnine_adjacent
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 1)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) (L + 1) = 0)
+    (hpal : Palindrome (orbit 196 (t + 3)))
+    (i : Nat) (hi : i + 1 < L)
+    (hy : nextColumns (columnSum d L) L i ≠ 9)
+    (hz : nextColumns (columnSum d L) L (i + 1) ≠ 9) :
+    Allowed (columnSum d L i) (columnSum d L (i + 1)) := by
+  have hsrc := actual196_010_local_grammar t d L hcan hc0 hc1 hc2 hpal
+  exact local_grammar_nonnine_adjacent (columnSum d L) L
+    (canonical_admissible (orbit 196 t) d L hcan) hc0 hsrc i hi hy hz
+
+/-- All-position obstruction, including odd midpoint-adjacent positions. -/
+theorem actual196_010_no_eight_eight
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 0)
+    (hc1 : carry (nextColumns (columnSum d L) L) L = 1)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) L) (L + 1) = 0)
+    (hpal : Palindrome (orbit 196 (t + 3)))
+    (i : Nat) (hi : i + 1 < L) :
+    ¬ (columnSum d L i = 8 ∧ columnSum d L (i + 1) = 8) := by
+  have ha := canonical_admissible (orbit 196 t) d L hcan
+  have hsrc := actual196_010_local_grammar t d L hcan hc0 hc1 hc2 hpal
+  exact profile_no_eight_eight (columnSum d L) L ha.2.2.1 ha.2.2.2.1
+    hc0 i hi (local_grammar_guard (columnSum d L) L hsrc i hi)
+
+#print axioms local_grammar_nonnine_adjacent
+#print axioms actual196_010_nonnine_adjacent
+#print axioms actual196_010_no_eight_eight
+
+end Direct196Nongrowth.ZeroOneZeroPairs
+
+/-! Uniform physical padding of an original finite nonnine pair.
+This module stops at the accepted mirrored-word normalization interface.
+Canonical010 first-hit sharpness is a further obligation, not asserted here. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs
+open P196.Agent9.InverseFibers
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+private theorem reset_le_nine (y : Symbol) : reduced y.val ≤ 9 := by
+  have hy := y.isLt
+  unfold reduced
+  split <;> omega
+
+private theorem reset_le_eight_from_one {y : Symbol} {q : State} {x : Nat}
+    (h : Local y 1 q x) (hy : y.val ≠ 9) : reduced y.val ≤ 8 := by
+  have hb : high q ≤ 1 := by unfold high; omega
+  have hx := h.1
+  have hc := h.2.2.1
+  have he := h.2.2.2
+  have hv := y.isLt
+  change (x + high q) / 10 = 1 at hc
+  change x % 10 + (x + high q) % 10 = y.val at he
+  unfold reduced
+  split <;> omega
+
+private theorem reset_le_eight_into_two {y : Symbol} {p : State} {x : Nat}
+    (h : Local y p 2 x) (hy : y.val ≠ 9) : reduced y.val ≤ 8 := by
+  have hb : low p ≤ 1 := by unfold low; have := p.isLt; omega
+  have hx := h.1
+  have hc := h.2.1
+  have he := h.2.2.2
+  have hv := y.isLt
+  change (x + low p) / 10 = 1 at hc
+  change (x + low p) % 10 + x % 10 = y.val at he
+  unfold reduced
+  split <;> omega
+
+def prefixInputs (p : State) : List Nat :=
+  match p.val with
+  | 0 => []
+  | 1 => [0]
+  | 2 => [0,10]
+  | _ => [0,10,9]
+
+def prefixOutputs (p : State) : List Symbol :=
+  match p.val with
+  | 0 => []
+  | 1 => [1]
+  | 2 => [1,0]
+  | _ => [1,1,0]
+
+def suffixInputs (p : State) : List Nat :=
+  match p.val with
+  | 0 => [0]
+  | 1 => [10,0,0]
+  | 2 => [0,0]
+  | _ => [9,10,0,0]
+
+def suffixOutputs (p : State) : List Symbol :=
+  match p.val with
+  | 0 => [0]
+  | 1 => [0,1,0]
+  | 2 => [1,0]
+  | _ => [0,1,1,0]
+
+private theorem suffix_path (p : State) : Path (suffixOutputs p) p (suffixInputs p) := by
+  rcases p with ⟨p, hp⟩
+  have hs : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 := by omega
+  rcases hs with rfl | rfl | rfl | rfl
+  · exact ⟨0, by decide, by decide⟩
+  · exact ⟨2, by decide, 0, by decide, 0, by decide, by decide⟩
+  · exact ⟨0, by decide, 0, by decide, by decide⟩
+  · exact ⟨3, by decide, 2, by decide, 0, by decide, 0, by decide, by decide⟩
+
+private theorem prepend_prefix (p : State) (ss : List Symbol) (xs : List Nat)
+    (h : Path ss p xs) :
+    Path (prefixOutputs p ++ ss) 0 (prefixInputs p ++ xs) := by
+  rcases p with ⟨p, hp⟩
+  have hs : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 := by omega
+  rcases hs with rfl | rfl | rfl | rfl
+  · exact h
+  · exact ⟨1, by decide, h⟩
+  · exact ⟨1, by decide, 2, by decide, h⟩
+  · exact ⟨1, by decide, 3, by decide, 3, by decide, h⟩
+
+def paddedInputs (p r : State) (x w : Nat) : List Nat :=
+  [9,0,0,10,0,0] ++ prefixInputs p ++ [x,w] ++ suffixInputs r
+
+def paddedOutputs (p r : State) (y z : Symbol) : List Symbol :=
+  [18,0,1,0,1,0] ++ prefixOutputs p ++ [y,z] ++ suffixOutputs r
+
+/-- A finite original pair extends to an original complete folded path.
+The same original pair states occur inside the padded witness. -/
+theorem padded_path {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w) :
+    Path (paddedOutputs p r y z) 0 (paddedInputs p r x w) := by
+  have hpair : Path (y :: z :: suffixOutputs r) p (x :: w :: suffixInputs r) :=
+    ⟨q, hx, r, hw, suffix_path r⟩
+  have hpre := prepend_prefix p _ _ hpair
+  unfold paddedOutputs paddedInputs
+  simp only [List.append_assoc]
+  change Path (18 :: 0 :: 1 :: 0 :: 1 :: 0 ::
+      (prefixOutputs p ++ y :: z :: suffixOutputs r)) 0
+    (9 :: 0 :: 0 :: 10 :: 0 :: 0 ::
+      (prefixInputs p ++ x :: w :: suffixInputs r))
+  exact ⟨0, by decide, 0, by decide, 1, by decide,
+    2, by decide, 0, by decide, 0, by decide, hpre⟩
+
+/-- Reuses the accepted exact ordinary mirrored-word normalization bridge. -/
+theorem padded_realizes {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w) :
+    Realizes (paddedOutputs p r y z) 0 (paddedInputs p r x w) :=
+  path_realizes _ _ _ (padded_path hx hw)
+
+def ResetChain : List Symbol → Prop
+  | [] => True
+  | a :: ss => a.val ≠ 9 ∧
+      match ss with
+      | [] => True
+      | b :: _ => reduced a.val + reduced b.val ≤ 9 ∧ ResetChain ss
+
+/-- The padding preserves every adjacent reset guard and never emits nine. -/
+theorem padded_reset_chain {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w)
+    (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hsum : reduced y.val + reduced z.val ≤ 9) :
+    ResetChain (paddedOutputs p r y z) := by
+  have hyb := reset_le_nine y
+  have hzb := reset_le_nine z
+  have hleft : p = 1 → reduced y.val ≤ 8 := by
+    intro hp
+    subst p
+    exact reset_le_eight_from_one hx hy
+  have hright : r = 2 → reduced z.val ≤ 8 := by
+    intro hr
+    subst r
+    exact reset_le_eight_into_two hw hz
+  have hzero : reduced 0 = 0 := rfl
+  have hone : reduced 1 = 1 := rfl
+  have heighteen : reduced 18 = 9 := rfl
+  rcases p with ⟨p, hp⟩
+  rcases r with ⟨r, hr⟩
+  have hp' : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 := by omega
+  have hr' : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
+  rcases hp' with rfl | rfl | rfl | rfl <;>
+    rcases hr' with rfl | rfl | rfl | rfl <;>
+    simp_all [paddedOutputs, prefixOutputs, suffixOutputs, ResetChain] <;> omega
+
+theorem padded_half_length_le (p r : State) (x w : Nat) :
+    (paddedInputs p r x w).length ≤ 15 := by
+  rcases p with ⟨p, hp⟩
+  rcases r with ⟨r, hr⟩
+  have hp' : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 := by omega
+  have hr' : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
+  rcases hp' with rfl | rfl | rfl | rfl <;>
+    rcases hr' with rfl | rfl | rfl | rfl <;>
+    simp [paddedInputs, prefixInputs, suffixInputs]
+
+theorem padded_input_has_ten (p r : State) (x w : Nat) :
+    10 ∈ paddedInputs p r x w := by
+  simp [paddedInputs]
+
+#print axioms padded_path
+#print axioms padded_realizes
+#print axioms padded_reset_chain
+#print axioms padded_half_length_le
+#print axioms padded_input_has_ten
+
+end Direct196Nongrowth.ZeroOneZeroPairs
