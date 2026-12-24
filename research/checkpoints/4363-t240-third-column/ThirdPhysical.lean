@@ -210,7 +210,7 @@ private theorem append_triple_of_three (L : List Nat) (h : 3≤L.length) :
     simp at h
   rw [List.concat_eq_append] at hu
   subst B
-  exact ⟨U,z,x,s,by simp only [List.append_assoc,List.singleton_append]⟩
+  exact ⟨U,z,x,s,by simp [List.append_assoc]⟩
 
 /-- Complete physical edge projection, including the width3 W20 boundary. -/
 theorem edge_third_of_scalar_tails (width t : Nat) (src dst : List Nat)
