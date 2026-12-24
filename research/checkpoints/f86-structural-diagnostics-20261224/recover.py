@@ -57,9 +57,13 @@ def prepare():
     assert pr["head"]["ref"]=="research/f86-structural-diagnostics-20261224"
     assert pr["head"]["repo"]["full_name"]==P["repository"]
     assert git("rev-parse","HEAD")==pr["head"]["sha"]
-    assert git("rev-parse","HEAD^")==P["bootstrap"]
+    subprocess.run(["git","merge-base","--is-ancestor",P["bootstrap"],"HEAD"],cwd=ROOT,check=True)
+    changed=git("diff","--name-only",P["bootstrap"],"HEAD").splitlines()
+    assert all(x.startswith("research/checkpoints/f86-structural-diagnostics-20261224/") or
+       x==".github/workflows/research-f86-structural-diagnostics.yml" for x in changed)
     OUT.mkdir(exist_ok=False); CONTROL.mkdir()
-    for name in ("recover.py","pins.json","trigger_review.json","original_job.log"):
+    for name in ("recover.py","pins.json","trigger_review.json","original_job.log",
+                 "cache_miss_receipt.json","cache_miss_run_51585416940.log"):
         shutil.copy2(HERE.with_name(name),CONTROL/name)
     write(OUT/"trigger_receipt.json",{"event":"pull_request","base_ref":pr["base"]["ref"],
        "base_sha":pr["base"]["sha"],"head_sha":pr["head"]["sha"],"draft":pr["draft"],
@@ -130,20 +134,28 @@ def export_cache(label):
                 txt=out.read_text(errors="replace")
                 if re.search(r'(?im)(^|\n).*?\berror\b|"severity"\s*:\s*"error"',txt):
                     found=True
-                    print("ORIGINAL_CACHED_DIAGNOSTIC "+module+" "+str(rel),flush=True)
+                    print("RECOVERED_CACHE_LOG "+module+" "+str(rel),flush=True)
                     print(txt,flush=True)
         by_module[module]=found
-    write(dest/"manifest.json",{"cache_key":P["authentic_cache_key"],"files":records,
+    observation=json.loads((OUT/"cache_observation.json").read_text())
+    write(dest/"manifest.json",{"cache_observation":observation,"files":records,
         "cached_error_text_found":by_module,"note":"Raw pre-existing cached evidence; no proof acceptance inferred."})
     return by_module
 def inspect():
-    assert os.environ["RESTORED_CACHE_KEY"]==P["authentic_cache_key"]
-    assert os.environ["CACHE_HIT"]=="true"
+    restored=os.environ.get("RESTORED_CACHE_KEY","")
+    exact=os.environ.get("ORIGINAL_CACHE_HIT","")=="true"
+    if exact: assert restored==P["authentic_cache_key"]
+    observation={"requested_original_cache_key":P["authentic_cache_key"],
+        "restored_cache_key":restored or None,"original_cache_exact_hit":exact,
+        "original_cached_diagnostics_available":exact,
+        "fallback_scope":"Official current/base/default-branch cache access only; no cache save.",
+        "cache_miss_cause":"UNPROVED" if not exact else None}
+    write(OUT/"cache_observation.json",observation)
     checked_sources()
     found=export_cache("cache_before_any_reproduction")
-    missing=[m for m in P["failed_modules"] if not found[m]]
-    write(OUT/"diagnostic_plan.json",{"original_cache_exact_hit":True,
-        "cache_key":P["authentic_cache_key"],"modules_needing_log_reproduction":missing,
+    missing=[m for m in P["failed_modules"] if not exact or not found[m]]
+    write(OUT/"diagnostic_plan.json",{"original_cache_exact_hit":exact,
+        "cache_observation":observation,"modules_needing_log_reproduction":missing,
         "proof_gate_pass":False,"source_mutation":False})
     with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("needs_build="+("true" if missing else "false")+"\n")
     print(json.dumps({"original_cached_errors":found,"reproduce_only":missing}),flush=True)
@@ -183,7 +195,8 @@ def finish():
         rs.append(json.loads(p.read_text()))
     write(OUT/"diagnostic_receipt.json",{"status":"DIAGNOSTIC_COLLECTION_COMPLETE_NO_CANONICAL_PROOF_PASS",
         "failed_original_run":P["failed_run_id"],"source_commit":P["source_commit"],
-        "cache_key":P["authentic_cache_key"],"plan":plan,"leaf_reproductions":rs,
+        "cache_observation":json.loads((OUT/"cache_observation.json").read_text()),
+        "plan":plan,"leaf_reproductions":rs,
         "source_pins_after":checked_sources(),"no_remote_push":True,"no_existing_source_edits":True,
         "no_new_kernel_replay_or_axiom_gate":True})
     print("DIAGNOSTIC_COLLECTION_COMPLETE_NO_CANONICAL_PROOF_PASS",flush=True)
