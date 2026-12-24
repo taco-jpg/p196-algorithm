@@ -72,11 +72,20 @@ theorem actual_one_eight_seventeen_ports
   have hf2 := (folded_carry_transition q L 2 (by omega) ha.2.2.2.1).2
   rw [show L - 1 - 2 = L - 3 by omega] at hf2
   have hv0 : q 0 = 10 := by omega
+  have hlv1 : DecimalDigits.carry q 1 = 1 := by
+    rw [hl1,hv0]
+  have hl2n : DecimalDigits.carry q 2 = (q 1 + 1) / 10 := by
+    simpa only [hlv1] using hl2
+  have hl3n : DecimalDigits.carry q 3 =
+      (q 2 + (q 1 + 1) / 10) / 10 := by
+    simpa only [hl2n] using hl3
+  simp only [hv0,hlv1,hl2n,hl3n] at he1 he2 hb2 hb3
   have hv1 : q 1 = 7 := by omega
   have hv2 : q 2 = 9 := by omega
-  have hlv1 : DecimalDigits.carry q 1 = 1 := by omega
-  have hlv2 : DecimalDigits.carry q 2 = 0 := by omega
-  have hlv3 : DecimalDigits.carry q 3 = 0 := by omega
+  have hlv2 : DecimalDigits.carry q 2 = 0 := by
+    rw [hl2n,hv1]
+  have hlv3 : DecimalDigits.carry q 3 = 0 := by
+    rw [hl3n,hv1,hv2]
   have hhv1 : DecimalDigits.carry q (L - 1) = 0 := by omega
   have hhv2 : DecimalDigits.carry q (L - 2) = 1 := by omega
   have hhv3 : DecimalDigits.carry q (L - 3) = 1 := by omega
@@ -146,15 +155,12 @@ theorem nongrowth_after_three_ports
   have hl1 : DecimalDigits.carry q 1 = 0 := by
     change (q 0 + 0) / 10 = 0
     rw [h0]
-    decide
   have hl2 : DecimalDigits.carry q 2 = 0 := by
     change (q 1 + DecimalDigits.carry q 1) / 10 = 0
     rw [h1,hl1]
-    decide
   have hl3 : DecimalDigits.carry q 3 = 1 := by
     change (q 2 + DecimalDigits.carry q 2) / 10 = 1
     rw [h2,hl2]
-    decide
   have hb := carry_bounded q L ha.2.2.1 (L - 3) (by omega)
   have he := folded_emission_no_overflow q L 2 (by omega) ha.2.2.2.1 hg
   rw [hout,h2,hl2,show L - 1 - 2 = L - 3 by omega] at he
