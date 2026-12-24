@@ -1,0 +1,76 @@
+name: Serotine5 canonical stationary-core integration
+on:
+  push:
+    branches: [research/serotine5-canonical-promotion]
+    paths:
+      - ".github/workflows/research-serotine5-canonical-promotion.yml"
+      - "research/ci/serotine5_canonical_promotion/**"
+      - "lean/P196/**"
+      - "lean/registry.d/StationaryTripleDeletionCore.json"
+      - "lean/registry.d/StationaryTripleInterfaces.json"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: serotine5-canonical-stationary-core-integration
+  cancel-in-progress: false
+jobs:
+  integration:
+    if: ${{ github.ref == 'refs/heads/research/serotine5-canonical-promotion' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      PINS_SHA256: "bf8952319324f9d07449614498537ad23292a0136c96dcda6114c1d6671c5b31"
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 10
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the pinned Lean 4.19.0 toolchain
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          elan toolchain install leanprover/lean4:v4.19.0
+      - name: Restore authentic Lake build and replay progress
+        timeout-minutes: 15
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-serotine5-canonical-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-serotine5-canonical-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Check exact inputs and required repository maintenance
+        timeout-minutes: 40
+        run: python3 research/ci/serotine5_canonical_promotion/run_gate.py prepare
+      - name: Run the unchanged canonical verifier under the preserved limits
+        timeout-minutes: 25
+        run: python3 research/ci/serotine5_canonical_promotion/run_gate.py verify
+      - name: Preserve actual receipts catalog outputs and cache snapshots
+        if: always()
+        timeout-minutes: 10
+        run: python3 research/ci/serotine5_canonical_promotion/run_gate.py collect
+      - name: Upload actual integration evidence
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine5-canonical-integration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine5-canonical-integration/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Preserve authentic Lake build and replay progress
+        if: always()
+        timeout-minutes: 15
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-serotine5-canonical-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
