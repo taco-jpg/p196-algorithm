@@ -4,7 +4,7 @@ P196 remains unresolved. Accepted results here constrain candidate eight-cell pe
 
 ## Accepted mathematical increment
 
-Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **56 modules /138 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. Native attempt04 then accepted ZeroFourteenTenTail 和 TenSuffixTransport (six endpoints), reusing212 pairs. The reviewed hosted05 continuation then accepted TenPredecessors 和 CorridorAdvance, bringing this strict input set to216 pairs.
+Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **62 modules /153 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. Native attempt04 then accepted ZeroFourteenTenTail 和 TenSuffixTransport (six endpoints), reusing212 pairs. The reviewed hosted05 continuation then accepted TenPredecessors 和 CorridorAdvance, bringing this strict input set to216 pairs. Hosted06 restored3 previously accepted supplemental pairs without rebuilding them, then accepted6 new modules/15 endpoints, bringing the reusable set to225 pairs.
 
 | New module | Conditional result |
 | --- | --- |
@@ -19,8 +19,14 @@ Native attempt01 completed ten strict module checks: five new mathematical modul
 | EightBulkTenSuffixTransport | Seven opening windows force d in[0,4,5,13,14] before[1,10,4]; before[0,1,10,4], coefficient9 和 the actual prefix exit1 are forced. Physical consumers retain the original returned stream. |
 | EightBulkTenPredecessors | Full/free root[a,10,9,0,1,1,4] forces a in[3,7,8,12,16,17,18], retaining the original positive return 和 arbitrary prefix. |
 | EightBulkCorridorAdvance | The actual first-crop suffix ending7 forces its preceding coefficient2 or7; the physical five-tail consumer retains all later complete edges. |
+| EightBulkWidthSevenDomainRefined | Strengthens the width-seven root filter: e=1 forces d in[4,5,13,14], in both penultimate branches. |
+| EightBulkCorridorMiddle | Actual phase10[a,1,13] forces a in[1,3,5,10,12,14]; also binds phase9 predecessor/prefix-carry pairs. |
+| EightBulkCorridorRefinement | Corrected phase5 correlations are(11,1)/(16,0), with actual later rows and phase8 predecessor alphabet5,6,7,14,15,16,18. |
+| EightBulkFourteenTail | Excludes arbitrary-prefix full/free root suffix[14,9,0,1,1,4]; its reusable physical phase1 obstruction is also audited. |
+| EightBulkRootPredecessorAlphabet | Arbitrary-prefix full/free root suffix[b,9,0,1,1,4] forces b in[10,11,13,15,16,17]. |
+| EightBulkFourteenTenTail | Excludes arbitrary-prefix full/free root suffix[14,9,0,1,10,4], through the actual phase1 obstruction and corrected phase5 correlation. |
 
-The additional width-seven domain theorem is separately accepted in `width7_domain/`. Width7 enumeration remains unrun.
+The original width-seven domain theorem is separately accepted in `width7_domain/`; its stronger refined domain is accepted in `hosted06/`. Width7 enumeration remains unrun pending its own exact-input preflight.
 
 ## Verification evidence
 
@@ -48,7 +54,7 @@ The independent final native04 binding review in `accepted04/reviews/actual_comp
 
 ## Host outage continuity
 
-`REMOTE_CONTINUATION_AFTER_LIBRARY16.json` preserves the exact ordered recovery chain after the last complete Library16 checkpoint. Current strict count56/138; local native05 was never launched. The same frozen gate ran once on the reviewed hosted runner; HOSTED05_INVOCATION.json records its actual terminal result. Library17 is not saved; Library16 remains intact.
+`REMOTE_CONTINUATION_AFTER_LIBRARY16.json` preserves the exact ordered recovery chain after the last complete Library16 checkpoint. Current strict count62/153; local native05 was never launched. The same frozen gate ran once on the reviewed hosted runner; HOSTED05_INVOCATION.json records its actual terminal result. Library17 is not saved; Library16 remains intact.
 
 ## Hosted05 exact continuation
 
@@ -56,12 +62,20 @@ Run51613025310 at sourceb41747e1aa0ea6d23c025b15fb73be924dd31b5c completed. Repo
 
 The exact86-file increment is `hosted05/strict-increment-hosted05.json`, SHA256920ed12bb81e705b4d9216d0ec0af5ed7a73e6c44038cc7d5381bedc27d2298e. FourteenTail611f then failed at line127 on a quotient normalization step; nine later targets were blocked. A narrow normalized-hd repair524c is independently source-reviewed 和 pending strict verification. This failure does not invalidate the two accepted targets. `hosted05/INDEX.json` records both accepted pairs; `hosted05/final_binding_cap.json` 和 `hosted05/final_binding_construction.json` independently bind all86 packaged files, both actual objects, six successful stage receipts 和 all4 endpoint axiom sets.
 
+## Hosted06 completed prefix
+
+The sole run51616979108 at source39375890a21546c48ad671eb4d6c44d5bca04b86 is terminal. Report commit77872d60c9ecd3fa0794a54671f34221e444fc51 preserves6 strict accepted modules/15 endpoint audits: RefinedDomain, Middle, correctedRefinement, repairedFourteenTail, RootPredecessorAlphabet 和 FourteenTenTail. `hosted06/INDEX.json` records the actual source/object/receipt bindings 和 each successful stage. Independent final binding `hosted06/final_binding.json` verified all127 records, six actual objects,18 successful stages,15 exact endpoint axiom sets 和 all219 inherited pairs (review SHA25668e71007e7751320bcf7fad56f316f8f13f2bfa0811f6a087cecc38f15be947a). Exact127-file recovery package `hosted06/strict-increment-hosted06.json` has SHA256e58d3579d3195144e1123c3d3262180b19a0b0259f5ecb6ea6feeda3ce7bb6d9.
+
+TenPhaseTwo source9f0ca555 then ended with compiler exit-9 after1200.76977268 wall seconds and1199.833448 CPU seconds. Its log is empty, wall_timeout=false, and the configured CPU limit is1200 seconds. No Lean arithmetic diagnostic was produced. That source is unaccepted;5 later targets were blocked. The failed attempt and all accepted predecessors remain sealed. A proof-context performance repair is being prepared without changing accepted objects or verification limits.
+
+The separate matched-family source2a454bf1 and stronger arbitrary-prefix FifteenTail5c89c46a are independently source-reviewed drafts. Their dependencies and their own strict checks are still required. No complete return or decimal196 resolution follows from these drafts.
+
 ## Failed 和 pending work
 
 Native01's original DoubleNine redundant-tactic failure is preserved. Its narrow repaired source passed in native02. Native02 as a whole finished failed because TenPredecessors could not close two omega obligations at lines138 和144. Its failed sorryAx diagnostic is rejected; five later sources were blocked. The repaired TenPredecessors source6c0c31ae passed hosted05.
 
 `pending/` preserves prepared-source snapshots; `pending/status.json` distinguishes a snapshot since accepted from still-pending drafts. Source review alone never implies Lean acceptance.
 
-The old CorridorRefinement draft44afb had a missing reverse-carry term 和 is rejected. Corrected draft7b06a478 is still pending strict verification. The proposed arbitrary SixTail exclusion based on the erroneous formula is withdrawn. The corrected source instead gives phase5 pairs(11,1)/(16,0); the surviving branch motivates the pending TenCorridor 和 TenRefinedPredecessors consumers.
+The old CorridorRefinement draft44afb had a missing reverse-carry term 和 is rejected. Corrected draft7b06a478 passed hosted06 strict compilation, official same-object replay, 和 all3 imported endpoint audits. The proposed arbitrary SixTail exclusion based on the erroneous formula is withdrawn. The corrected source instead gives phase5 pairs(11,1)/(16,0); the surviving branch motivates the pending TenCorridor 和 TenRefinedPredecessors consumers.
 
 Native2315 remains unobserved 和 was not restarted. M8 remains closed UNKNOWN/-9; no rerun. Canonical main is unchanged. All publication paths here are outside the legacy hosted proof workflow trigger paths.

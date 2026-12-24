@@ -112,6 +112,34 @@ private theorem aligned_seven (y c : Nat) (hy : y≤6) (hc : c≤1) :
   have ha : y+c+y=2*y+c := by omega
   simp [NeutralRunInverse.aligned,digits,exitCarry,hm,hd,hm0,hd0,ha]
 
+/- Keep scalar arithmetic outside the complete-window proof contexts.
+The failed predecessor had no accepted object or diagnostic location. -/
+private theorem binary_quotient (a c : Nat) (ha : a≤18) (hc : c≤1) :
+    (a+c)/10≤1 := by omega
+
+private theorem forced_first_carry (q j s : Nat)
+    (hq : q≤1) (hj : j≤1) (hs : s≤1)
+    (hcarry : (7+2*q+j+s)/10=1) : q=1 := by
+  by_cases hq0 : q=0
+  · have hd : (7+2*q+j+s)/10=0 := Nat.div_eq_of_lt (by omega)
+    omega
+  · omega
+
+private theorem small_middle_coefficient (j s : Nat)
+    (hj : j≤1) (hs : s≤1) (hcarry : (9+j+s)/10=1) :
+    (9+j+s)%10+j≤2 := by
+  have hmod : (9+j+s)%10=j+s-1 := by omega
+  omega
+
+private theorem shifted_small_bounds (d : Nat) (hd : d≤2) :
+    4≤4+d ∧ 4+d≤6 := by omega
+
+private theorem crop_scalar_contradiction (y c a : Nat)
+    (hy0 : 4≤y) (hy1 : y≤6) (hc : c≤1) (hya : 2*y+c=a)
+    (ha : (a=5 ∨ a=14) ∨ (a=6 ∨ a=15) ∨
+      (a=7 ∨ a=16) ∨ a=18) : False := by
+  rcases ha with ha|ha|ha|ha <;> omega
+
 private theorem phase_five_eleven_carry (r : Nat) (R : Nat → List Nat)
     (P : List Nat) (hroot : wordAt r 5++R 5=P++[11,11,6])
     (hsteps : ∀ t, 5≤t → t≤12 →
@@ -136,7 +164,7 @@ private theorem phase_five_eleven_carry (r : Nat) (R : Nat → List Nat)
   have hc : exitCarry Q (lowInAt r 5)=1 := by
     rcases hopts with h11|h16
     · exact h11.2.1
-    · omega
+    · exact False.elim ((by decide : (11:Nat)≠16) (hd.trans h16.1))
   have hpq : P=Q := List.append_cancel_right (by simpa only [←hd] using hp)
   rw [hpq]
   exact hc
@@ -190,7 +218,14 @@ private theorem phase_seven_small_predecessor_impossible
         (List.append_cancel_right he)
       have hya : 2*y+c=a := by
         simpa only [List.getLastD_concat] using hlast
-      rcases hopts with h5|h6|h7|h18 <;> omega
+      have haopts : (a=5 ∨ a=14) ∨ (a=6 ∨ a=15) ∨
+          (a=7 ∨ a=16) ∨ a=18 := by
+        rcases hopts with h5|h6|h7|h18
+        · exact Or.inl h5.1
+        · exact Or.inr (Or.inl h6.1)
+        · exact Or.inr (Or.inr (Or.inl h7.1))
+        · exact Or.inr (Or.inr (Or.inr h18.1))
+      exact crop_scalar_contradiction y c a hy0 hy1 hc hya haopts
 
 /-- The full phase2 suffix [9,2,0,3,4,10] cannot persist through the
 actual edges2…14. The full bulk supplies its predecessor, and the true
@@ -224,7 +259,7 @@ theorem phase_two_nine_two_suffix_impossible (r : Nat) (R : Nat → List Nat)
       rw [hs2]
       exact List.mem_append_left [z,9,2,0,3,4,10] ha)
     let q := (z+c2)/10
-    have hq : q≤1 := by dsimp only [q]; omega
+    have hq : q≤1 := binary_quotient z c2 hz hc2
     let L := (9+q)%10+z%10
     have hw2 := window2 r (wordAt r 2++R 2) (wordAt r 3++R 3) h2
     rw [hs2] at hw2
@@ -245,7 +280,7 @@ theorem phase_two_nine_two_suffix_impossible (r : Nat) (R : Nat → List Nat)
       rw [hs3]
       exact List.mem_append_left [L,11+q,2,3,7,5] ha)
     let j := (L+c3)/10
-    have hj : j≤1 := by dsimp only [j]; omega
+    have hj : j≤1 := binary_quotient L c3 hL hc3
     let N := (L+c3)%10+(L+1)%10
     have hw3 := window3 r (wordAt r 3++R 3) (wordAt r 4++R 4) h3
     rw [hs3] at hw3
@@ -265,7 +300,7 @@ theorem phase_two_nine_two_suffix_impossible (r : Nat) (R : Nat → List Nat)
       rw [hs4]
       exact List.mem_append_left [N,2+2*q+j,5,6,14,10] ha)
     let k4 := (N+c4)/10
-    have hk4 : k4≤1 := by dsimp only [k4]; omega
+    have hk4 : k4≤1 := binary_quotient N c4 hN hc4
     let T := 2+2*q+j+k4+N%10
     have hw4 := window4 r (wordAt r 4++R 4) (wordAt r 5++R 5) h4
     rw [hs4] at hw4
@@ -286,28 +321,24 @@ theorem phase_two_nine_two_suffix_impossible (r : Nat) (R : Nat → List Nat)
       rw [hs5]
       exact List.mem_append_left [T,7+2*q+j,11,11,6] ha)
     let s := (T+c5)/10
-    have hs : s≤1 := by dsimp only [s]; omega
+    have hs : s≤1 := binary_quotient T c5 hT hc5
     have hprefix5 : exitCarry (P5++[T,7+2*q+j]) (lowInAt r 5)=1 :=
       phase_five_eleven_carry r R (P5++[T,7+2*q+j])
         (by simpa only [List.append_assoc,List.cons_append,List.nil_append] using hs5)
-        (fun t ht0 ht1 => hsteps t (by omega) (by omega))
+        (fun t ht0 ht1 => hsteps t
+          (Nat.le_trans (by decide : 2≤5) ht0)
+          (Nat.le_trans ht1 (by decide : 12≤14)))
     have hcarry : (7+2*q+j+s)/10=1 := by
       rw [exit_append] at hprefix5
       simpa only [exitCarry,c5,s] using hprefix5
-    have hq1 : q=1 := by
-      by_cases hq0 : q=0
-      · have hd : (7+2*q+j+s)/10=0 := Nat.div_eq_of_lt (by omega)
-        omega
-      · omega
+    have hq1 : q=1 := forced_first_carry q j s hq hj hs hcarry
     have hs5' : wordAt r 5++R 5=P5++[T,9+j,11,11,6] := by
       simpa only [hq1,Nat.reduceMul,Nat.reduceAdd] using hs5
     have hcarry' : (9+j+s)/10=1 := by
       simpa only [hq1,Nat.reduceMul,Nat.reduceAdd] using hcarry
     let U := (T+c5)%10+(T+1)%10
     let D := (9+j+s)%10+j
-    have hD : D≤2 := by
-      dsimp only [D]
-      omega
+    have hD : D≤2 := small_middle_coefficient j s hj hs hcarry'
     have hw5 := existingCorridorRefinementWindow5 r
       (wordAt r 5++R 5) (wordAt r 6++R 6) h5
     rw [hs5'] at hw5
@@ -327,7 +358,7 @@ theorem phase_two_nine_two_suffix_impossible (r : Nat) (R : Nat → List Nat)
       rw [hs6]
       exact List.mem_append_left [U,D,4,3,13] ha)
     let q6 := (U+c6)/10
-    have hq6 : q6≤1 := by dsimp only [q6]; omega
+    have hq6 : q6≤1 := binary_quotient U c6 hU hc6
     let V := D+q6+U%10
     have hw6 := existingCorridorRefinementWindow6 r
       (wordAt r 6++R 6) (wordAt r 7++R 7) h6
@@ -342,9 +373,9 @@ theorem phase_two_nine_two_suffix_impossible (r : Nat) (R : Nat → List Nat)
         simpa only [V,List.append_assoc,List.cons_append,List.nil_append] using he
       exact (List.append_cancel_right hh).symm
     exact phase_seven_small_predecessor_impossible r R (P7++[V]) (4+D)
-      (by omega) (by omega)
+      (shifted_small_bounds D hD).1 (shifted_small_bounds D hD).2
       (by simpa only [List.append_assoc,List.singleton_append] using hs7)
-      (fun t ht0 ht1 => hsteps t (by omega) ht1)
+      (fun t ht0 ht1 => hsteps t (Nat.le_trans (by decide : 2≤7) ht0) ht1)
 
 #print axioms phase_two_nine_two_suffix_impossible
 end NeutralNineCap.EightBulkTenPhaseTwo
