@@ -544,7 +544,7 @@ def prepare(args):
     manifest_raw = file_bytes(directory / "payload_manifest.json")
     require(digest(manifest_raw) == args.expected_manifest, "Payload manifest differs")
     manifest = json.loads(manifest_raw)
-    require(manifest["schema"] == "p196-r91-neighbor-ancestry-payload-v1", "Unexpected manifest schema")
+    require(manifest["schema"] == "p196-r91-1715-neighbor-payload-v1", "Unexpected manifest schema")
     for name, pin in manifest["files"].items():
         body = file_bytes(directory / safe_path(name))
         require(len(body) == pin["bytes"] and digest(body) == pin["sha256"],
