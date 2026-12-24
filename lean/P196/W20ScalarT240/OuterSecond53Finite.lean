@@ -108,6 +108,42 @@ theorem second_domain_four_edges (k : Fin 3) (y : Nat) (hy : y≤18)
   · exact Or.inl hy10
   · exact Or.inr hy14
 
+
+private theorem middle_checked : ∀ k : Fin 3, ∀ a : Fin 2,
+    prefixNext (54+80*k.val)
+      (prefixNext (53+80*k.val) [12,10] 0) a.val=[7,6] ∧
+    prefixNext (54+80*k.val)
+      (prefixNext (53+80*k.val) [12,14] 1) a.val=[7,6] ∧
+    prefixNext (55+80*k.val) [7,6] 0=[14,12] := by
+  decide +kernel
+
+theorem middle_prefixes_four_edges (k : Fin 3) (y : Nat) (hy : y≤18)
+    (p1 p2 p3 p4 : List Nat) (c0 c1 c2 c3 : Nat)
+    (h0 : partialEdgeB (53+80*k.val) [12,y] p1 c0=true)
+    (h1 : partialEdgeB (54+80*k.val) p1 p2 c1=true)
+    (h2 : partialEdgeB (55+80*k.val) p2 p3 c2=true)
+    (h3 : partialEdgeB (56+80*k.val) p3 p4 c3=true)
+    (g1 : p1.getD 0 0∈headDomain (54+80*k.val))
+    (g2 : p2.getD 0 0∈headDomain (55+80*k.val))
+    (g3 : p3.getD 0 0∈headDomain (56+80*k.val))
+    (g4 : p4.getD 0 0∈headDomain (57+80*k.val)) : p2=[7,6] ∧ p3=[14,12] := by
+  have ht := trace_domain_four_edges k y hy p1 p2 p3 p4 c0 c1 c2 c3
+    h0 h1 h2 h3 g1 g2 g3 g4
+  have bc1 := carry_bound _ _ _ _ h1
+  have hm := middle_checked k ⟨c1,by omega⟩
+  have e0 := next_of_edge _ _ _ _ h0
+  have e1 := next_of_edge _ _ _ _ h1
+  rw [←e0] at e1
+  have hp2 : p2=[7,6] := by
+    rcases ht.2 with ⟨hy10,hc0⟩ | ⟨hy14,hc0⟩
+    · rw [hy10,hc0] at e1
+      exact e1.symm.trans hm.1
+    · rw [hy14,hc0] at e1
+      exact e1.symm.trans hm.2.1
+  have e2 := next_of_edge _ _ _ _ h2
+  rw [hp2,ht.1] at e2
+  exact ⟨hp2,e2.symm.trans hm.2.2⟩
+
 /-- Both possible seconds survive this four-edge relaxation.
 The phase54 and56 inlets remain independently free in this relaxation.
 This makes no assertion that either relaxed trace extends to a cap. -/
@@ -120,5 +156,6 @@ theorem two_relaxed_witnesses (k : Fin 3) (a b : Fin 2) :
 
 #print axioms trace_domain_four_edges
 #print axioms second_domain_four_edges
+#print axioms middle_prefixes_four_edges
 #print axioms two_relaxed_witnesses
 end W20ScalarT240.OuterSecond53

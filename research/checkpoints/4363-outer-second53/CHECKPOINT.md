@@ -8,6 +8,10 @@ The finite bound covers y:Fin19 and four independent carries:Fin2. Diagnostic co
 
 trace_domain_four_edges retains c2=0 and (y,c0)=(10,0) or(14,1). two_relaxed_witnesses checks both branches for every binary c1,c3. The initially proposed c1=c2=c3=0 strengthening was rejected before compilation; its actual source and counterexample explanation remain in rejected-fullcarry.lean.txt and REJECTED_INLET_UNIQUENESS.md. Representative merged-path witnesses must not be treated as forced carries.
 
-The adjacent57 source authored at5e10d26d126e7c19fb3a3a5d639d77859c4428a0 keeps the original capsB and four actual edges at57/137/217. Its independent source review is ad0c3930c749ee333cf558ce1a8a5deae7333bd8/research/checkpoints/4363-reviews/OuterSecond57-5e10d26d.json. Both windows share the unchanged canonical gate,3modules and7endpoints; no cap or solver verdict is inferred.
+The adjacent57 source authored at5e10d26d126e7c19fb3a3a5d639d77859c4428a0 keeps the original capsB and four actual edges at57/137/217. Its independent source review is ad0c3930c749ee333cf558ce1a8a5deae7333bd8/research/checkpoints/4363-reviews/OuterSecond57-5e10d26d.json. Both windows share the unchanged canonical gate,3modules and9endpoints; no cap or solver verdict is inferred.
 
 Accepted prerequisite main40851a9c3ef23e775739a109646ff48a26d58b90 includes Outer49 and Outer51. Resource limits remain8GiB/1200s per module. The current receipt belongs in reports/research/W20ScalarT240OuterSecondDomains/verification.json. Generation3 construction remains unchanged withFourth1240 only; the new restrictions are not active solver clauses.
+
+The actual caps_second_trace endpoint exposes the joint same-row relation: inward carry at55 is0; the pair(second53,inward53) is(10,0) or(14,1); prefixes55 and56 are[7,6] and[14,12]. It leaves inward54 and inward56 unrestricted. The original domain theorem is a direct projection of this stronger actual statement. Frozen-model applicability was checked without propagation: all these unary domains already occur in the saved original root, so this is unconditional proof provenance, not new unary pruning.
+
+The isolated workflow explicitly bounds each serial new-module build with timeout1200 and8GiB before the unchanged canonical verifier. Fresh replay and endpoint checks remain required; resource policy is not weakened.

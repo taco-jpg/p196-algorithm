@@ -34,6 +34,17 @@ jobs:
             lake-${{ hashFiles('lean/lean-toolchain') }}-2973ccb1ded30dd938093a17dc1cd817b947bfd2-51573417469-1
             lake-${{ hashFiles('lean/lean-toolchain') }}-aaab426de4f383290b624764ef166af89de76c98-51571293540-1
             lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Build each new module within the unchanged resource budget
+        timeout-minutes: 65
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          cd lean
+          for module in P196.W20ScalarT240.OuterSecond53Finite P196.W20ScalarT240.OuterSecond53 P196.W20ScalarT240.OuterSecond57
+          do
+            /usr/bin/time -f 'BUILD_ELAPSED_SECONDS=%e BUILD_MAX_RSS_KIB=%M' timeout --kill-after=30s 1200s lake build "$module" 2>&1 | tee "$RUNNER_TEMP/outer-second53-57-build.$module.log"
+          done
       - name: Run unchanged source verification gate
         timeout-minutes: 155
         shell: bash
@@ -54,9 +65,9 @@ jobs:
           kr=r['phases']['kernel_replay']
           assert set(kr['accepted_module_keys'])==expected
           assert kr['incomplete_count']==0 and kr['errors']==[]
-          assert r['phases']['axioms']['endpoint_entries_checked']==7
+          assert r['phases']['axioms']['endpoint_entries_checked']==9
           shutil.copyfile(source,'reports/research/W20ScalarT240OuterSecondDomains/verification.json')
-          print('Three requested modules and seven endpoints passed the unchanged canonical gate')
+          print('Three requested modules and nine endpoints passed the unchanged canonical gate')
           PY
           python3 - <<'PY'
           from pathlib import Path
@@ -121,6 +132,7 @@ jobs:
           path: |
             ${{ runner.temp }}/outer-second53-57-verification.json
             ${{ runner.temp }}/outer-second53-57-verification.log
+            ${{ runner.temp }}/outer-second53-57-build.*.log
             ${{ runner.temp }}/outer-second53-57-objects.tar.gz
             ${{ runner.temp }}/outer-second53-57-objects.tar.json
           if-no-files-found: warn
