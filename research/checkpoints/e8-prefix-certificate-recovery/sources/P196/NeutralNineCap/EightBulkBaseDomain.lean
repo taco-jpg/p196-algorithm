@@ -30,6 +30,7 @@ theorem lookup_vertex (i : Fin 219488) : lookup (vertex i)=some i := by
   have hy : i.val%722%38/2<19 := by omega
   have hb : i.val%722%2<2 := by omega
   unfold vertex lookup
+  dsimp only
   rw [dif_pos ⟨hx,hy,hb⟩]
   congr 1
   apply Fin.ext
