@@ -1,0 +1,23 @@
+{
+  "schema": "p196.accepted_byte_export_exact_report_repair.v1",
+  "old_source_sha256": "ba0e9d7af5da6462b03191b4dcfc5016853e1d57bcde083cc3744786e9dcfdfe",
+  "new_source_sha256": "e52433abeebf44d5bea9e6743112da831a83889616b30a91c7ca960832081f17",
+  "exact_replacements": [
+    {
+      "before": "exported = []\nomitted = []\ntotal_raw = 0\n",
+      "after": "# Preserve the exact report bytes, including original JSON whitespace/order.\n# Its public sorted stdout representation cannot substitute for this hash pin.\nreport_size = REPORT.stat().st_size\nassert report_size <= LIMITS[\"report_bytes\"]\nassert report_size <= LIMITS[\"total_raw_bytes\"]\nreport_count = (report_size + LIMITS[\"raw_bytes_per_chunk\"] - 1) // LIMITS[\"raw_bytes_per_chunk\"]\nreport_observed = 0\nreport_digest = hashlib.sha256()\nwith REPORT.open(\"rb\") as stream:\n    for index in range(report_count):\n        data = stream.read(LIMITS[\"raw_bytes_per_chunk\"])\n        assert data, \"Raw gate report ended early\"\n        report_observed += len(data)\n        report_digest.update(data)\n        emit({\n            **common,\n            \"record\": \"chunk\",\n            \"record_kind\": \"gate_report\",\n            \"module\": None,\n            \"kind\": \"gate_report\",\n            \"sha256\": report_hash,\n            \"bytes\": report_size,\n            \"chunk_index\": index,\n            \"chunk_count\": report_count,\n            \"raw_chunk_bytes\": len(data),\n            \"base64\": base64.b64encode(data).decode(\"ascii\"),\n        })\n    assert stream.read(1) == b\"\", \"Raw gate report grew during transfer\"\nassert report_observed == report_size and report_digest.hexdigest() == report_hash\nemit({\n    **common,\n    \"record\": \"file_complete\",\n    \"record_kind\": \"gate_report\",\n    \"module\": None,\n    \"kind\": \"gate_report\",\n    \"sha256\": report_hash,\n    \"bytes\": report_size,\n    \"chunk_count\": report_count,\n})\nexported = []\nomitted = []\ntotal_raw = report_size\n"
+    },
+    {
+      "before": "    \"total_raw_bytes\": total_raw,\n",
+      "after": "    \"total_raw_bytes\": total_raw,\n    \"raw_gate_report_bytes\": report_size,\n    \"raw_gate_report_exported\": True,\n    \"aggregate_raw_count_includes_gate_report\": True,\n"
+    }
+  ],
+  "new_limits": false,
+  "raw_report_limit_bytes": 8388608,
+  "total_raw_limit_bytes": 16777216,
+  "total_json_log_limit_bytes": 33554432,
+  "raw_report_counts_in_both_aggregate_limits": true,
+  "Lean_source_or_checker_changes": false,
+  "native_query": false,
+  "unaccepted_object_export": false
+}

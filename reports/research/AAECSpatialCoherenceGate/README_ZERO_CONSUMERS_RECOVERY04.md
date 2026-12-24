@@ -1,0 +1,11 @@
+# Explicit recovery of zero-consumer proof inputs
+
+Both exact accepted-target cache restorations failed before Lean. Run51586783028 on8dfee created no target gate report and accepted no target. Its exact log and failure identity are retained in history. This source recovery is an explicit reviewed revision, never an automatic fallback inside a run.
+
+The unchanged3388 runner now receives111 custom modules:94 hash-pinned committed baseline pairs,13 explicitly recovered previously accepted sources, and4 new pending leaves. The17 targets print56 endpoints. The four core sources accepted by51584800417 are compared against their actual accepted object identities, including28b6 object881e9c9a78defa13e07ba3afc336f3d1e9cae6ce999f74699e22f018265d3afb. All13 recovery builds must actually compile and replay; byte equality never substitutes for replay.
+
+Every baseline source/object pair and archive part remains unchanged. Compiler/checker binary pins, canonical source checks, warningAsError, one worker,8GiB AS,1200CPU and1200wall per command, same-object replay, and the three permitted axioms remain unchanged. No accepted mathematical dependency cache is restored or required. Optional cache export is retention only and will not serve as a prerequisite for future work.
+
+Selected source histories remain intact: Right114 uses438 with old64c retained; final DoubleEncoding uses comment-corrected37c with982 retained; all unobserved local proof attempts remain unknown. OriginalDouble25ec has the independent e683 source review. No native SAT query or model mutation is part of this gate.
+
+The bounded exporter validates actual native0/0, axiom inventories, unchanged source/object bytes and direct dependencies before emitting3072-byte base64 chunks. The exact raw TARGET_GATE_REPORT.json is also transferred, preserving its original byte hash. Limits:8MiB/report,1MiB/source,8MiB/object,16MiB total raw including the report,32MiB JSON log,512MiB AS,60CPU seconds and120wall seconds. Complete chunk counts, hashes and pair-complete records are required for reuse. Artifacts remain authoritative if logs truncate; the emitter cannot establish delivery. Independent exporter review and root activation remain separate gates.

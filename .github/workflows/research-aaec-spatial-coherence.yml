@@ -30,7 +30,7 @@ jobs:
           from pathlib import Path
           prefix='reports/research/AAECSpatialCoherenceGate/'
           manifest=Path(prefix+'manifest.json')
-          assert hashlib.sha256(manifest.read_bytes()).hexdigest()=='e793ecf7a06c9b131051f1113b8db67505fa21bf04adced5e26ca3fdf471e080'
+          assert hashlib.sha256(manifest.read_bytes()).hexdigest()=='82ad5bcbd1ea591e4e4d270014813411fd0f990e4f342c7b4aa07f16efa43f24'
           m=json.loads(manifest.read_bytes())
           assert os.environ['GITHUB_REF_NAME']==m['branch']
           assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==m['parent_commit']
@@ -43,18 +43,12 @@ jobs:
               assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==expected,p
           assert hashlib.sha256(Path(prefix+'run_targets.py').read_bytes()).hexdigest()==m['runner_sha256']
           assert hashlib.sha256(Path(prefix+'prepare_checked_cache.py').read_bytes()).hexdigest()==m['cache_preparer_sha256']
-          assert hashlib.sha256(Path(prefix+'intake_accepted_cache.py').read_bytes()).hexdigest()==m['cache_intake_sha256']
-          assert len(m['accepted_cache_intakes'])==1
-          e=m['accepted_cache_intakes'][0]
-          assert e['cache_key']=='aaec-spatial-checked-targets-51584800417-1'
-          assert e['run_id']=='51584800417' and e['run_attempt']=='1'
-          assert e['source_commit']=='2dda037555e09318c312284c703abdb65164f481'
-          assert e['report_sha256']=='9df79d8cc3cc138abb417742d35c838ecac382e17deca827236f4b9c3c812398'
-          assert hashlib.sha256(Path(e['prior_manifest_path']).read_bytes()).hexdigest()==e['prior_manifest_sha256']
-          assert len(m['modules'])==111 and len(m['pending_modules'])==13
-          assert len(set(m['modules'])-set(m['pending_modules']))==98
-          assert len(e['modules'])==4 and all(n not in m['pending_modules'] for n in e['modules'])
-          assert sum(len(m['modules'][n]['expected_endpoints']) for n in m['pending_modules'])==37
+          assert hashlib.sha256(Path(prefix+'export_accepted_bytes.py').read_bytes()).hexdigest()==m['accepted_byte_exporter_sha256']
+          assert len(m['modules'])==111 and len(m['pending_modules'])==17
+          assert len(set(m['modules'])-set(m['pending_modules']))==94
+          assert m['cached_previously_verified_imports']==0
+          assert not m.get('accepted_cache_intakes')
+          assert sum(len(m['modules'][n]['expected_endpoints']) for n in m['pending_modules'])==56
           for review in m['semantic_reviews']:
               assert hashlib.sha256(Path(review['path']).read_bytes()).hexdigest()==review['sha256']
           parent=Path('reports/research/FixedTraceK4PhysicalGate/run_targets.py').read_text()
@@ -68,20 +62,6 @@ jobs:
           assert m['resource_limits']=={'one_cpu':True,'lean_threads':1,'address_space_bytes':8589934592,'cpu_seconds_per_command':1200,'wall_seconds_per_command':1200}
           print('Exact isolated target scope and original gate delta verified.')
           PY
-      - name: Restore exact accepted four-core cache
-        id: core_cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/aaec-spatial-checked-target-cache
-          key: aaec-spatial-checked-targets-51584800417-1
-          fail-on-cache-miss: true
-      - name: Validate and retain only the four accepted core pairs
-        id: core_intake
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "${{ steps.core_cache.outputs.cache-hit }}" = 'true'
-          python3 reports/research/AAECSpatialCoherenceGate/intake_accepted_cache.py --cache-index 0
       - name: Install pinned Lean 4.19
         shell: bash
         run: |
@@ -110,7 +90,7 @@ jobs:
             cd lean/.lake/lean4checker
             timeout 1200 taskset -c "$AAEC_CPU" lake build Lean4Checker lean4checker
           fi
-      - name: Recover nine accepted sources and verify four pending zero-consumer leaves
+      - name: Explicitly recover thirteen accepted sources and verify four pending zero-consumer leaves
         shell: bash
         timeout-minutes: 270
         run: |
@@ -131,12 +111,17 @@ jobs:
               print(json.dumps({'status':'NO_TARGET_GATE_REPORT_CREATED','target_gate_success_observed':False}),flush=True)
           print('AAEC_TARGET_GATE_REPORT_END',flush=True)
           PY
+      - name: Export bounded bytes from actually accepted proof targets
+        if: always()
+        shell: bash
+        timeout-minutes: 3
+        run: timeout 120 python3 reports/research/AAECSpatialCoherenceGate/export_accepted_bytes.py
       - name: Retain only actual accepted target source and object pairs
-        if: always() && steps.core_intake.outcome == 'success'
+        if: always()
         shell: bash
         run: python3 reports/research/AAECSpatialCoherenceGate/prepare_checked_cache.py
       - name: Save exact per-run accepted target cache and all gate receipts
-        if: always() && steps.core_intake.outcome == 'success'
+        if: always()
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/aaec-spatial-checked-target-cache
