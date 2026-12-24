@@ -6,6 +6,7 @@ name: research-w20-window-profile
     - research/494839-w20-window-profile
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: research-w20-window-profile
   cancel-in-progress: true
@@ -162,6 +163,65 @@ jobs:
         path: lean/.lake
         key: w20-window-profile-206313a85d4767fc65b4a8ffddc606aaa9f228fc-51565808739-1
         fail-on-cache-miss: true
+    - name: Inspect cache and accepted artifact metadata after an exact-cache miss
+      if: failure() && steps.accepted_cache.outcome == 'failure'
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python3 - <<'PY'
+        """Read-only metadata after an exact-cache miss. Never builds or edits a ledger."""
+        import json, os, urllib.error, urllib.parse, urllib.request
+        from pathlib import Path
+        
+        repo = os.environ["GITHUB_REPOSITORY"]
+        api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+        headers = {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                   "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        
+        def get(path, collection):
+            items, pages = [], []
+            for page in range(1, 101):
+                url = api_base + path + ("&" if "?" in path else "?") + "per_page=100&page=" + str(page)
+                request = urllib.request.Request(url, headers=headers)
+                try:
+                    with urllib.request.urlopen(request, timeout=60) as response:
+                        data = json.load(response)
+                except urllib.error.HTTPError as error:
+                    return {"error": {"status": error.code, "message": error.read(2000).decode(errors="replace")},
+                            "items": items, "pages": pages}
+                rows = data[collection]
+                pages.append({"page": page, "returned": len(rows), "total_count": data.get("total_count")})
+                items.extend(rows)
+                if len(rows) < 100:
+                    return {"items": items, "pages": pages}
+            return {"items": items, "pages": pages, "truncated_after_pages": 100}
+        
+        caches = get("/repos/" + repo + "/actions/caches", "actions_caches")
+        caches["items"] = [{k: row.get(k) for k in
+                            ("id", "key", "ref", "version", "created_at", "last_accessed_at", "size_in_bytes")}
+                           for row in caches["items"]]
+        artifacts = {}
+        for run_id in (51565808739, 51552516458, 51541557496):
+            result = get("/repos/" + repo + "/actions/runs/" + str(run_id) + "/artifacts", "artifacts")
+            result["items"] = [{k: row.get(k) for k in
+                                ("id", "name", "size_in_bytes", "expired", "created_at", "expires_at", "digest", "workflow_run")}
+                               for row in result["items"]]
+            artifacts[str(run_id)] = result
+        report = {"schema": 1, "status": "read-only metadata; no build or replay",
+                  "repository": repo, "source_commit": os.environ["GITHUB_SHA"],
+                  "branch": os.environ["GITHUB_REF_NAME"], "run_id": os.environ["GITHUB_RUN_ID"],
+                  "caches": caches, "accepted_run_artifacts": artifacts}
+        path = Path(os.environ["RUNNER_TEMP"], "w20-cache-recovery-metadata.json")
+        path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+        print("Cache metadata entries:", len(caches["items"]))
+        for row in caches["items"]:
+            if any(word in str(row["key"]) for word in ("window", "494839")):
+                print(json.dumps(row, sort_keys=True))
+        for run_id, result in artifacts.items():
+            print("Accepted run", run_id, "artifacts:", json.dumps(result, sort_keys=True))
+        if "error" in caches:
+            print("Cache metadata API error:", json.dumps(caches["error"], sort_keys=True))
+        PY
     - name: Match all 21 accepted objects, traces and replay ledger entries
       run: |
         python3 - <<'PY'
@@ -423,6 +483,7 @@ jobs:
         path: |
           ${{ runner.temp }}/w20-window-reconciliation-verification.json
           ${{ runner.temp }}/w20-window-reconciliation-cache-binding.json
+          ${{ runner.temp }}/w20-cache-recovery-metadata.json
           reports/research/W20WindowReconciliation/
           reports/research/W20PrefixWindow45/verification-fresh-e3daa7fa.json
           reports/research/W20PrefixWindow45/source_manifest-fresh-e3daa7fa.json
