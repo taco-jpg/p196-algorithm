@@ -1,0 +1,57 @@
+name: f86 fresh spatial684 LEFT8 construction
+on:
+  push:
+    branches: [research/f86-spatial684-left8-20261224]
+    paths:
+      - '.github/workflows/research-f86-spatial684-left8.yml'
+      - 'research/checkpoints/f86-spatial684-left8-20261224/run.py'
+      - 'research/checkpoints/f86-spatial684-left8-20261224/retain.py'
+      - 'research/checkpoints/f86-spatial684-left8-20261224/inputs.json'
+      - 'research/checkpoints/f86-spatial684-left8-20261224/literal_enum.cpp'
+      - 'research/checkpoints/f86-spatial684-left8-20261224/reference.mjs'
+      - 'research/checkpoints/f86-spatial684-left8-20261224/frames.json'
+      - 'research/checkpoints/f86-spatial684-left8-20261224/phase_words.json'
+      - 'research/checkpoints/f86-spatial684-left8-20261224/L8_cut*.frames.txt'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: f86-spatial684-left8-construction
+  cancel-in-progress: false
+jobs:
+  construct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/checkpoints/f86-spatial684-left8-20261224
+      - name: Verify controller syntax
+        run: python3 -m py_compile research/checkpoints/f86-spatial684-left8-20261224/run.py research/checkpoints/f86-spatial684-left8-20261224/retain.py
+      - name: Audit and retain the exact preceding artifact
+        id: prior
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/f86-spatial684-left8-20261224/retain.py audit
+      - name: Compile, cross-check and execute the reserved domain
+        id: construct
+        run: python3 research/checkpoints/f86-spatial684-left8-20261224/run.py
+      - name: Preserve actual raw outcomes in the research branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR_AUDIT_OUTCOME: ${{ steps.prior.outcome }}
+          CONSTRUCTION_OUTCOME: ${{ steps.construct.outcome }}
+        run: python3 research/checkpoints/f86-spatial684-left8-20261224/retain.py publish
+      - name: Retain the complete evidence even after any failed step
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-spatial684-left8-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/f86-left8/
+            ${{ runner.temp }}/f86-left8-prior/
+            ${{ runner.temp }}/f86-left8-retained/
+          if-no-files-found: warn
+          retention-days: 30
