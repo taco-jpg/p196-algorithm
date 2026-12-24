@@ -19,7 +19,7 @@ theorem checkpointWords_accepted {N : Nat} (M : DFA N) (hc : Closed M)
     (hseed : M.accepts ⟨[7], some 18⟩) :
     ∀ w ∈ checkpointWords, M.accepts w := by
   intro w hw
-  simp only [checkpointWords, List.mem_cons, List.mem_singleton] at hw
+  simp only [checkpointWords, List.mem_cons, List.mem_nil_iff, or_false] at hw
   rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact word105_accepted M hc hseed
   · exact word155_accepted M hc hseed
