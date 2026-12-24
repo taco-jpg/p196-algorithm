@@ -1,0 +1,250 @@
+name: research-serotine59-native22-consumer85
+'on':
+  push:
+    branches:
+    - research/serotine59-native22-verify-20261224
+    paths:
+    - research/checkpoints/serotine59-native22-20040-20103/consumer85_ci.tar.gz
+    - .github/workflows/research-serotine59-native22-consumer85.yml
+  workflow_dispatch:
+    inputs:
+      authorization_reference:
+        description: Root coordination reference for this reviewed three-consumer continuation
+        required: true
+        type: string
+      reuse_artifact_id:
+        description: Optional previous exact Consumer85 chain artifact ID
+        required: false
+        default: ''
+        type: string
+      reuse_run_id:
+        description: Workflow run ID for that artifact
+        required: false
+        default: ''
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine59-native22-consumer85-abd8007c-3eb9b34b
+  cancel-in-progress: false
+jobs:
+  consumer85:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 225
+    env:
+      LEAN_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_ARCHIVE_REL: research/checkpoints/serotine59-native22-20040-20103/consumer85_ci.tar.gz
+      P196_ARCHIVE_SHA256: 398bd27d5de948dd36fcc8f8e01faf523e780d0b0ea4b41757a43c6fc511311c
+      P196_ARCHIVE_BYTES: 89393
+      P196_CONTENTS_SHA256: fffc15b567d9701841a273a2d7f639a5313f34a793c564dd7f6c70e1be9cf1e0
+      P196_MEMBER_COUNT: 32
+      P196_INTAKE_SHA256: cedac3b3f2b77c4275636cabe84d447835c04beaea6369c91e0355da1f1aac73
+      P196_AUTHORIZATION_REFERENCE: ${{ inputs.authorization_reference || format('root-coordinated reviewed Consumer85 continuation
+        {0}', github.sha) }}
+      P196_REUSE_ARTIFACT_ID: ${{ inputs.reuse_artifact_id }}
+      P196_REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+    steps:
+    - name: Initialize retained three-consumer evidence
+      shell: bash
+      run: "set -euo pipefail\npython3 - <<'PY'\nimport json,os,re\nfrom pathlib import Path\nout=Path(os.environ['RUNNER_TEMP'])/'p196-consumer85-output'\n\
+        out.mkdir(exist_ok=False)\n(out/'workflow_intake.json').write_text(json.dumps({'status':'PREPARING','source_commit':os.environ['GITHUB_SHA'],'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'authorization_reference':os.environ['P196_AUTHORIZATION_REFERENCE'],'archive_sha256':os.environ['P196_ARCHIVE_SHA256']},indent=2)+'\\\
+        n')\nartifact=os.environ['P196_REUSE_ARTIFACT_ID'];run=os.environ['P196_REUSE_RUN_ID']\nif bool(artifact)!=bool(run)\
+        \ or (artifact and (not re.fullmatch(r'[0-9]+',artifact) or not re.fullmatch(r'[0-9]+',run))):\n    raise SystemExit('Reuse\
+        \ needs one numeric artifact ID and its workflow run ID')\nif not os.environ['P196_AUTHORIZATION_REFERENCE'].strip():raise\
+        \ SystemExit('Coordination reference required')\nPY\n"
+    - name: Checkout only frozen intakes accepted packages and the owned workflow
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout-cone-mode: false
+        sparse-checkout: '/research/checkpoints/serotine59-native22-20040-20103/consumer85_ci.tar.gz
+
+          /research/checkpoints/serotine59-native22-20040-20103/portable_local37_ci.tar.gz
+
+          /research/checkpoints/serotine59-native22-20040-20103/remaining27_accepted_ci.tar.gz
+
+          /research/checkpoints/serotine59-native22-20040-20103/accepted-originalbindings37/P196_Serotine59_OriginalBindings37_Accepted_51658666579.tar.gz
+
+          /research/checkpoints/serotine59-native22-20040-20103/accepted-core37/P196_Serotine59_Core37_Accepted_51663458755.tar.gz
+
+          /.github/workflows/research-serotine59-native22-consumer85.yml
+
+          '
+    - name: Verify three pinned intakes and both accepted compact packages
+      shell: bash
+      run: "set -euo pipefail\npython3 - <<'PYCODE'\nimport hashlib,io,json,os,tarfile\nfrom pathlib import Path,PurePosixPath\n\
+        tmp=Path(os.environ['RUNNER_TEMP']);out=tmp/'p196-consumer85-output'\nspecs=[(Path(os.environ['P196_ARCHIVE_REL']),os.environ['P196_ARCHIVE_SHA256'],int(os.environ['P196_ARCHIVE_BYTES']),os.environ['P196_CONTENTS_SHA256'],int(os.environ['P196_MEMBER_COUNT']),tmp/'p196-consumer85-intake'),(Path('research/checkpoints/serotine59-native22-20040-20103/portable_local37_ci.tar.gz'),'6260bf8fb231143cebe62b71745b14f36405c1f6f3b500ce16513a84cb7a586b',1060138,'6306a288c1f554a35253522afb02bb2a9a1e78d0e66d7345e6bd9cf0de7a409e',74,tmp/'p196-local37-intake'),(Path('research/checkpoints/serotine59-native22-20040-20103/remaining27_accepted_ci.tar.gz'),'519ac66a063a7c127f2bbf8b1a25e0bc630fecb6758399d9f550e91d49455be8',324692,'4e238ee36c46d1ac945b7dad54c97f1cb79eec27ef1ab1e0d8442e41a03c5f87',25,tmp/'p196-remaining27-intake')]\n\
+        records=[]\nfor path,pin,size,inventory_pin,count,destination in specs:\n    raw=path.read_bytes()\n    if len(raw)!=size\
+        \ or hashlib.sha256(raw).hexdigest()!=pin:raise SystemExit('Frozen intake archive mismatch')\n    destination.mkdir(exist_ok=False)\n\
+        \    with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:\n        members=archive.getmembers();names=[m.name\
+        \ for m in members]\n        if len(names)!=count or len(names)!=len(set(names)):raise SystemExit('Wrong or duplicate\
+        \ archive member set')\n        for member in members:\n            name=PurePosixPath(member.name)\n            if\
+        \ not member.isfile() or not name.parts or name.is_absolute() or '..' in name.parts or name.as_posix()!=member.name:raise\
+        \ SystemExit('Unsafe intake member')\n        contents=archive.extractfile('CONTENTS.json').read()\n        if hashlib.sha256(contents).hexdigest()!=inventory_pin:raise\
+        \ SystemExit('Content inventory mismatch')\n        rows=json.loads(contents)['files'];expected={x['path']:x for x\
+        \ in rows}\n        if len(expected)!=len(rows) or set(names)!=set(expected)|{'CONTENTS.json'}:raise SystemExit('Archive/inventory\
+        \ mismatch')\n        for member in members:\n            data=archive.extractfile(member).read()\n            if\
+        \ member.name!='CONTENTS.json':\n                row=expected[member.name]\n                if len(data)!=row['bytes']\
+        \ or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Pinned intake member differs')\n          \
+        \  dest=destination/member.name;dest.parent.mkdir(parents=True,exist_ok=True)\n            with dest.open('xb') as\
+        \ stream:stream.write(data)\n            dest.chmod(0o444)\n    records.append({'archive_sha256':pin,'content_inventory_sha256':inventory_pin,'files':count,'destination':str(destination)})\n\
+        intake=tmp/'p196-consumer85-intake'\nif hashlib.sha256((intake/'intake.json').read_bytes()).hexdigest()!=os.environ['P196_INTAKE_SHA256']:raise\
+        \ SystemExit('Frozen Consumer85 intake differs')\nplan=json.loads((intake/'intake.json').read_bytes())\nremaining=json.loads((intake/'Remaining27_ACCEPTED.json').read_bytes())\n\
+        core=json.loads((intake/'Core37_ACCEPTED.json').read_bytes())\nif remaining['status']!='ACTUAL_ACCEPTED_ARTIFACT'\
+        \ or core['status']!='ACTUAL_ACCEPTED':raise SystemExit('Actual accepted prerequisites are required')\nfor row in\
+        \ [plan['accepted_originalbindings37_package'],{'repository_path':core['repository_path'],'sha256':core['package_sha256'],'bytes':core['package_bytes']}]:\n\
+        \    path=Path(row['repository_path'])\n    if path.stat().st_size!=row['bytes'] or hashlib.file_digest(path.open('rb'),'sha256').hexdigest()!=row['sha256']:raise\
+        \ SystemExit('Accepted compact package differs')\n(out/'CONTENTS.json').write_bytes((intake/'CONTENTS.json').read_bytes())\n\
+        for name in ['Remaining27_ACCEPTED.json','Remaining27_REQUIRED.json','Core37_ACCEPTED.json','Local37_ACCEPTED.json']:\n\
+        \    (out/name).write_bytes((intake/name).read_bytes())\n(out/'intake_extraction.json').write_text(json.dumps({'status':'PASS','archives':records,'intake_sha256':os.environ['P196_INTAKE_SHA256'],'actual_remaining27_artifact':remaining['artifact_id']},indent=2)+'\\\
+        n')\nPYCODE\n"
+    - name: Download only exact accepted proof archives and actual artifact metadata
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: "set -euo pipefail\npython3 - <<'PYCODE'\nimport base64,hashlib,json,os,urllib.parse,urllib.request\nfrom pathlib\
+        \ import Path\ntmp=Path(os.environ['RUNNER_TEMP']);out=tmp/'p196-consumer85-output';archives=tmp/'p196-consumer85-archives';archives.mkdir(exist_ok=False)\n\
+        records=out/'downloads';records.mkdir()\nrecipe=json.loads((tmp/'p196-consumer85-intake/foundation39/provenance/portable_restoration_recipe.json').read_bytes())\n\
+        binding=json.loads((tmp/'p196-consumer85-intake/Local37_ACCEPTED.json').read_bytes());api='https://api.github.com/repos/taco-jpg/p196-algorithm'\n\
+        class Redirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self,req,fp,code,msg,headers,newurl):\n\
+        \        if urllib.parse.urlsplit(newurl).scheme!='https':raise RuntimeError('Non-HTTPS redirect refused')\n     \
+        \   redirected=super().redirect_request(req,fp,code,msg,headers,newurl)\n        if urllib.parse.urlsplit(newurl).netloc!=urllib.parse.urlsplit(req.full_url).netloc:redirected.remove_header('Authorization')\n\
+        \        return redirected\nopener=urllib.request.build_opener(Redirect())\ndef request(url):\n    if urllib.parse.urlsplit(url).scheme!='https'\
+        \ or urllib.parse.urlsplit(url).netloc!='api.github.com':raise RuntimeError('Unexpected archive API origin')\n   \
+        \ return urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'p196-consumer85-intake'})\n\
+        def get_json(url):\n    with opener.open(request(url),timeout=180) as response:return json.load(response)\ndef write_bytes(name,raw,pin,size):\n\
+        \    if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=pin:raise RuntimeError('Pinned archive bytes differ: '+name)\n\
+        \    path=archives/name\n    with path.open('xb') as stream:stream.write(raw)\n    path.chmod(0o444)\ndef action_archive(name,artifact_id,run_id,head_sha,artifact_name,pin,size):\n\
+        \    meta=get_json(api+'/actions/artifacts/'+str(artifact_id))\n    if meta['id']!=artifact_id or meta['name']!=artifact_name\
+        \ or meta['size_in_bytes']!=size or meta['digest']!='sha256:'+pin or meta['expired'] or meta['workflow_run']['id']!=run_id\
+        \ or meta['workflow_run']['head_sha']!=head_sha:raise RuntimeError('Actual artifact metadata differs: '+name)\n  \
+        \  (records/(name+'.metadata.json')).write_text(json.dumps(meta,indent=2)+'\\n')\n    path=archives/(name+'.zip');temporary=archives/(name+'.partial');digest=hashlib.sha256();count=0\n\
+        \    with opener.open(request(api+'/actions/artifacts/'+str(artifact_id)+'/zip'),timeout=180) as response,temporary.open('xb')\
+        \ as stream:\n        for block in iter(lambda:response.read(1024*1024),b''):\n            count+=len(block)\n   \
+        \         if count>size:raise RuntimeError('Archive exceeds pinned size')\n            digest.update(block);stream.write(block)\n\
+        \    if count!=size or digest.hexdigest()!=pin:raise RuntimeError('Pinned artifact archive differs: '+name)\n    temporary.replace(path);path.chmod(0o444)\n\
+        for name in ['trace_data','core_data']:\n    row=recipe['archives'][name];action_archive(name,row['artifact_id'],row['workflow_run_id'],row['workflow_head_sha'],row['name'],row['sha256'],row['size_bytes'])\n\
+        action_archive('local37',binding['artifact_id'],binding['workflow_run_id'],binding['workflow_head_sha'],binding['artifact_name'],binding['artifact_zip_sha256'],binding['artifact_zip_bytes'])\n\
+        donor=json.loads((tmp/'p196-remaining27-intake/provenance/donor19963_actual.json').read_bytes())\nmeta=donor['artifact']\n\
+        action_archive('donor19963',meta['id'],meta['workflow_run']['id'],meta['workflow_run']['head_sha'],meta['name'],donor['archive_sha256'],donor['archive_bytes'])\n\
+        for name,path in [('grouped',tmp/'p196-remaining27-intake/Grouped_ACCEPTED.json'),('remaining27',tmp/'p196-consumer85-intake/Remaining27_ACCEPTED.json')]:\n\
+        \    value=json.loads(path.read_bytes())\n    if value['status']!='ACTUAL_ACCEPTED_ARTIFACT':raise RuntimeError('Actual\
+        \ accepted prerequisite is required')\n    action_archive(name,value['artifact_id'],value['workflow_run_id'],value['workflow_head_sha'],value['artifact_name'],value['artifact_zip_sha256'],value['artifact_zip_bytes'])\n\
+        checkpoint=recipe['archives']['root_checkpoint_v2'];location=get_json(api+'/contents/'+checkpoint['repository_path']+'?ref='+checkpoint['commit'])\n\
+        if location['type']!='file' or location['size']!=checkpoint['size_bytes']:raise RuntimeError('Immutable checkpoint\
+        \ locator differs')\nblob=get_json(api+'/git/blobs/'+location['sha'])\nif blob['sha']!=location['sha'] or blob['encoding']!='base64':raise\
+        \ RuntimeError('Checkpoint blob identity differs')\nwrite_bytes('root_checkpoint_v2.tar.gz',base64.b64decode(blob['content']),checkpoint['sha256'],checkpoint['size_bytes'])\n\
+        (records/'root_checkpoint_v2.locator.json').write_text(json.dumps({'commit':checkpoint['commit'],'repository_path':checkpoint['repository_path'],'git_blob_sha':blob['sha'],'sha256':checkpoint['sha256']},indent=2)+'\\\
+        n')\nhelper=recipe['archives']['extra_helpers'];blob=get_json(helper['locator']['api'])\nif blob['sha']!=helper['locator']['git_blob_sha']\
+        \ or blob['encoding']!='base64':raise RuntimeError('Accepted helper blob identity differs')\nwrite_bytes('extra_helpers.tar.gz',base64.b64decode(blob['content']),helper['sha256'],helper['size_bytes'])\n\
+        (records/'extra_helpers.locator.json').write_text(json.dumps({'git_blob_sha':blob['sha'],'sha256':helper['sha256']},indent=2)+'\\\
+        n')\nPYCODE\n"
+    - name: Restore one selected previous exact Consumer85 chain attempt
+      if: ${{ inputs.reuse_artifact_id != '' }}
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        artifact-ids: ${{ inputs.reuse_artifact_id }}
+        run-id: ${{ inputs.reuse_run_id }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/p196-consumer85-reuse
+        merge-multiple: true
+    - name: Install only the exact official Lean4.19.0 release
+      shell: bash
+      run: "set -euo pipefail\nP196_TOOLS_ROOT=\"$RUNNER_TEMP/p196-consumer85-tools\"\nmkdir \"$P196_TOOLS_ROOT\"\ncurl --proto\
+        \ '=https' --tlsv1.2 --fail --location --retry 3 --max-time 600 \\\n  https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst\
+        \ \\\n  --output \"$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst\"\npython3 - <<'PY'\nimport hashlib,os\nfrom pathlib\
+        \ import Path\np=Path(os.environ['RUNNER_TEMP'])/'p196-consumer85-tools/lean-4.19.0-linux.tar.zst'\nif p.stat().st_size!=343842845\
+        \ or hashlib.file_digest(p.open('rb'),'sha256').hexdigest()!='6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe':raise\
+        \ SystemExit('Official release archive mismatch')\nPY\nif ! command -v zstd >/dev/null; then\n  sudo apt-get update\n\
+        \  sudo apt-get install --no-install-recommends -y zstd\nfi\ntar --zstd -xf \"$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst\"\
+        \ -C \"$P196_TOOLS_ROOT\"\npython3 - <<'PY'\nimport hashlib,json,os\nfrom pathlib import Path\nroot=Path(os.environ['RUNNER_TEMP'])/'p196-consumer85-tools/lean-4.19.0-linux'\n\
+        pin=hashlib.file_digest((root/'bin/lean').open('rb'),'sha256').hexdigest()\nif pin!='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023':raise\
+        \ SystemExit('Official compiler executable mismatch')\nout=Path(os.environ['RUNNER_TEMP'])/'p196-consumer85-output/release_receipt.json'\n\
+        out.write_text(json.dumps({'status':'PASS','tag':'v4.19.0','archive_sha256':'6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe','archive_bytes':343842845,'lean_root':str(root),'compiler_sha256':pin},indent=2)+'\\\
+        n')\nPY\n"
+    - name: Run only81 then2 then2 exact consumer gates with same-object continuity
+      timeout-minutes: 195
+      shell: bash
+      run: "set -euo pipefail\nP196_REUSE_ARGS=()\nif [[ -n \"$P196_REUSE_ARTIFACT_ID\" ]]; then\n  P196_REUSE_ARGS=(--reuse-from\
+        \ \"$RUNNER_TEMP/p196-consumer85-reuse/chain\")\nfi\npython3 -B \"$RUNNER_TEMP/p196-consumer85-intake/programs/run_consumer85_ci.py\"\
+        \ \\\n  --execute-authorized --authorization-reference \"$P196_AUTHORIZATION_REFERENCE\" \\\n  --support-intake \"\
+        $RUNNER_TEMP/p196-local37-intake\" \\\n  --remaining27-intake \"$RUNNER_TEMP/p196-remaining27-intake\" \\\n  --lean-root\
+        \ \"$RUNNER_TEMP/p196-consumer85-tools/lean-4.19.0-linux\" \\\n  --archives-dir \"$RUNNER_TEMP/p196-consumer85-archives\"\
+        \ \\\n  --originalbindings37-package \"research/checkpoints/serotine59-native22-20040-20103/accepted-originalbindings37/P196_Serotine59_OriginalBindings37_Accepted_51658666579.tar.gz\"\
+        \ \\\n  --core37-package \"research/checkpoints/serotine59-native22-20040-20103/accepted-core37/P196_Serotine59_Core37_Accepted_51663458755.tar.gz\"\
+        \ \\\n  --local37-artifact \"$RUNNER_TEMP/p196-consumer85-archives/local37.zip\" \\\n  --local37-artifact-metadata\
+        \ \"$RUNNER_TEMP/p196-consumer85-output/downloads/local37.metadata.json\" \\\n  --donor19963-artifact \"$RUNNER_TEMP/p196-consumer85-archives/donor19963.zip\"\
+        \ \\\n  --donor19963-artifact-metadata \"$RUNNER_TEMP/p196-consumer85-output/downloads/donor19963.metadata.json\"\
+        \ \\\n  --grouped-artifact \"$RUNNER_TEMP/p196-consumer85-archives/grouped.zip\" \\\n  --grouped-artifact-metadata\
+        \ \"$RUNNER_TEMP/p196-consumer85-output/downloads/grouped.metadata.json\" \\\n  --remaining27-artifact \"$RUNNER_TEMP/p196-consumer85-archives/remaining27.zip\"\
+        \ \\\n  --remaining27-artifact-metadata \"$RUNNER_TEMP/p196-consumer85-output/downloads/remaining27.metadata.json\"\
+        \ \\\n  --work-dir \"$RUNNER_TEMP/p196-consumer85-output/chain\" \\\n  \"${P196_REUSE_ARGS[@]}\"\n"
+    - name: Always preserve the three new proof pairs and all actual receipts and raw logs
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: native22-consumer85-abd8007c-3eb9b34b-${{ github.run_id }}-${{ github.run_attempt }}
+        path: '${{ runner.temp }}/p196-consumer85-output/workflow_intake.json
+
+          ${{ runner.temp }}/p196-consumer85-output/CONTENTS.json
+
+          ${{ runner.temp }}/p196-consumer85-output/intake_extraction.json
+
+          ${{ runner.temp }}/p196-consumer85-output/downloads/
+
+          ${{ runner.temp }}/p196-consumer85-output/release_receipt.json
+
+          ${{ runner.temp }}/p196-consumer85-output/Remaining27_ACCEPTED.json
+
+          ${{ runner.temp }}/p196-consumer85-output/Remaining27_REQUIRED.json
+
+          ${{ runner.temp }}/p196-consumer85-output/Core37_ACCEPTED.json
+
+          ${{ runner.temp }}/p196-consumer85-output/Local37_ACCEPTED.json
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/receipt.json
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/.chain.lock
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/previous_chain_receipt.json
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/restoration-evidence/
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/prerequisite/
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/checker_reuse/
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/receipt.json
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/.runner.lock
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/*.log
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/ImportedAudit.lean
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/reused_receipt.json
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/previous_failed_receipt.json
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/lean_env/P196/FoldedDFAMonitor/Native22Refutation/SavedRup20040_20103OriginalBindingsRemaining27.lean
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/lean_env/P196/FoldedDFAMonitor/Native22Refutation/SavedRup20040_20103OriginalBindingsRemaining27.olean
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/lean_env/P196/FoldedDFAMonitor/Native22Refutation/SavedRup20040_20103OriginalBlock64.lean
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/lean_env/P196/FoldedDFAMonitor/Native22Refutation/SavedRup20040_20103OriginalBlock64.olean
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/lean_env/P196/FoldedDFAMonitor/Native22Refutation/SavedRup20040_20103OriginalCore64.lean
+
+          ${{ runner.temp }}/p196-consumer85-output/chain/gates/*/lean_env/P196/FoldedDFAMonitor/Native22Refutation/SavedRup20040_20103OriginalCore64.olean
+
+          '
+        include-hidden-files: true
+        if-no-files-found: warn
+        retention-days: 30
+        compression-level: 6
+        overwrite: false

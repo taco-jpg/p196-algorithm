@@ -1,0 +1,114 @@
+def run_one(spec, package_root, run, accepted_root, dependencies, context, check_external, reuse_from=None):
+    MOD, PIN = spec['module'], spec['source']['sha256']
+    eps, ENDPOINT_COUNT = spec['endpoints'], spec['endpoint_count']
+    root, run, accepted_root = Path(package_root).resolve(), Path(run).resolve(), Path(accepted_root).resolve()
+    lean_root, checker = Path(context['lean_root']), Path(context['checker'])
+    checker_pin = context['checker_binding']['binary_sha256']
+    envroot = run / 'lean_env'
+    src = root / spec['source']['path']
+    target = envroot / Path(*MOD.split('.')).with_suffix('.lean')
+    obj = target.with_suffix('.olean')
+    args = SimpleNamespace(reuse_from=Path(reuse_from) if reuse_from else None)
+    owns_run, process = False, None
+    lock_handles = []
+    receipt = {'schema': PROTOCOL, 'status': 'RUNNING', 'phase': 'attempt_setup',
+        'module': MOD, 'source_sha256': PIN, 'source_path': spec['source']['path'],
+        'intake_sha256': context['intake_sha256'], 'endpoint_count': ENDPOINT_COUNT,
+        'endpoint_sequence_sha256': spec['endpoint_sequence_sha256'], 'limits': LIMITS,
+        'authorization_reference': context['authorization_reference'],
+        'work_dir': str(run), 'package_root': str(root), 'started_at': utc_now(),
+        'compiled_object_sha256': None, 'stages': []}
+    def save():
+        receipt['updated_at'] = utc_now()
+        atomic_json(run / 'receipt.json', receipt)
+    try:
+        require(bool(context['authorization_reference'].strip()), 'Coordination reference is required')
+        require(not run.is_relative_to(root) and not root.is_relative_to(run)
+                and not run.is_relative_to(accepted_root) and not accepted_root.is_relative_to(run),
+                'Target work directory overlaps immutable inputs')
+        run.mkdir(parents=True, exist_ok=False)
+        owns_run = True
+        lock = (run / '.runner.lock').open('xb')
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lock_handles.append(lock)
+        save()
+        for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(signum, interrupted)
+        check_external('target_preflight')
+        require(len(dependencies) == spec['expected_import_file_count'], 'Target import scope differs')
+        actual_imports = {str(p.relative_to(accepted_root)): sha(p) for p in accepted_root.rglob('*') if p.is_file()}
+        require(actual_imports == dependencies, 'Accepted foundation changed before target import')
+        for relative, pin in dependencies.items():
+            original, destination = accepted_root / relative, envroot / relative
+            require(not original.is_symlink() and original.resolve().is_relative_to(accepted_root),
+                    'Accepted import escapes its root')
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            os.link(original, destination)
+            require(sha(destination) == pin, 'Accepted import hardlink differs')
+        source = src.read_bytes()
+        require(len(source) == spec['source']['bytes'] and hashlib.sha256(source).hexdigest() == PIN,
+                'Frozen target source differs')
+        declarations, prints = source_endpoints(source.decode())
+        require(declarations == prints == eps and len(eps) == len(set(eps)) == ENDPOINT_COUNT
+                and hashlib.sha256(json.dumps(eps, separators=(',', ':')).encode()).hexdigest()
+                == spec['endpoint_sequence_sha256'], 'Frozen target declaration/audit identities differ')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open('xb') as stream:
+            stream.write(source)
+        target.chmod(0o444)
+        audit = run / 'ImportedAudit.lean'
+        audit.write_text('import ' + MOD + '\n\n' + '\n'.join('#print axioms ' + e for e in eps) + '\n')
+        audit.chmod(0o444)
+        audit_pin = sha(audit)
+        script_pin = sha(__file__)
+        receipt.update({'endpoints': eps, 'audit_source_sha256': audit_pin,
+            'gate_script_sha256': script_pin, 'input_controller_sha256': context['input_controller_sha256'],
+            'chain_controller_sha256': context['chain_controller_sha256'],
+            'dependencies': dict(dependencies), 'actual_prerequisites': context['actual_prerequisites'],
+            'prior_consumers': context['prior_consumers'], 'checker_binding': context['checker_binding'],
+            'tools': {'lean_root': str(lean_root), 'lean': str(lean_root / 'bin/lean'), 'lean_sha256': LEAN_PIN,
+                      'checker': str(checker), 'checker_sha256': checker_pin}})
+        identity = canonical_hash({'protocol': PROTOCOL, 'runner_sha256': script_pin,
+            'chain_controller_sha256': context['chain_controller_sha256'],
+            'helper_sha256': context['input_controller_sha256'], 'intake_sha256': context['intake_sha256'],
+            'module': MOD, 'source_sha256': PIN, 'endpoint_sequence_sha256': spec['endpoint_sequence_sha256'],
+            'dependencies': dependencies, 'actual_prerequisites': context['actual_prerequisites'],
+            'prior_consumers': context['prior_consumers'], 'lean_sha256': LEAN_PIN,
+            'checker_official_commit': CHECKER_COMMIT, 'limits': LIMITS})
+        receipt['input_identity_sha256'] = identity
+        def check_inputs(boundary):
+            check_external(MOD + ':' + boundary)
+            require(sha(__file__) == script_pin and sha(src) == PIN and sha(target) == PIN and sha(audit) == audit_pin,
+                    'Target/controller/audit source changed at ' + boundary)
+            current = {str(p.relative_to(envroot)): sha(p) for p in envroot.rglob('*')
+                       if p.is_file() and p not in {target, obj}}
+            require(current == dependencies, 'Accepted import tree changed at ' + boundary)
+            require(sha(lean_root / 'bin/lean') == LEAN_PIN and sha(checker) == checker_pin,
+                    'Bound tool binary changed at ' + boundary)
+        check_inputs('preflight')
+        frozen, reused = None, []
+        if args.reuse_from:
+            previous = args.reuse_from.resolve()
+            require(previous != run and not run.is_relative_to(previous), 'Invalid previous consumer attempt')
+            prior_lock = (previous / '.runner.lock').open('rb')
+            fcntl.flock(prior_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_handles.append(prior_lock)
+            prior_raw = (previous / 'receipt.json').read_bytes()
+            prior = json.loads(prior_raw)
+            require(prior.get('schema') == PROTOCOL and prior.get('input_identity_sha256') == identity
+                    and prior.get('limits') == LIMITS and prior.get('module') == MOD,
+                    'Previous consumer has another input identity')
+            if prior.get('stages') and prior['stages'][0].get('status') == 'PASS':
+                prior, prior_raw, reused, old_object = reuse_prefix(previous, identity, checker_pin, MOD)
+                frozen = prior['compiled_object_sha256']
+                shutil.copyfile(old_object, obj)
+                require_compiled_object(sha(obj), frozen, 'reuse:copy')
+                (run / 'reused_receipt.json').write_bytes(prior_raw)
+                receipt['compiled_object_sha256'] = frozen
+                receipt['reuse'] = {'directory': str(previous), 'receipt_sha256': hashlib.sha256(prior_raw).hexdigest(),
+                    'successful_prefix_stages': [entry['stage'] for entry in reused]}
+            else:
+                (run / 'previous_failed_receipt.json').write_bytes(prior_raw)
+                receipt['previous_failed_attempt'] = {'receipt_sha256': hashlib.sha256(prior_raw).hexdigest(),
+                    'status': prior.get('status'), 'successful_prefix_stages': []}
+                args.reuse_from = None
