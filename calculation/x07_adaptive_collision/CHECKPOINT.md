@@ -1,9 +1,17 @@
-# X07 continuation checkpoint
+# X07 two-neighbor research checkpoint
 
-FULL VERIFIED28: source00886692c97c16b1e305ec40735a494a4a2ade2b, run51530843678/job159256552820.28 builds,28 fresh official replays,142 endpoints, source rules allPASS; errors=[]. Main result ordinary-family6*r+13<=5*s. Exact immutable intake and full original receipt are included. P196 unresolved.
+Source branch: `research/x07-adaptive-zeros-5c8c105226cc`. P196 remains UNRESOLVED.
 
-Current source adds4 complete but separately pending modules: RegularPredecessorShape, TwoPredecessor, OuterThreeReachable, PhaseThreePrefix. Total32modules/162endpoints; a complete gate is required. Duplicate pending copies are removed from the current tree but preserved in Git history. TwoPredecessor does not assert its unresolved overflow branch. Folded predecessor uniqueness is not individual integer uniqueness. Existing W3 strong connectivity is imported without a BFS.
+## Established boundary
 
-New research: lean_environment owns exact FrontPairActual emission; issue_frontier owns the pure model, minimal9→1→2→4 obstruction and zero-slack census; root owns a stronger joint-potential search/certificate. The COMPUTED6,498-state outer/near/far graph has no zero-slack cycle for the old4E/10G inequality. This is not yet a Lean-verified improved rate. Source-span guards and actual near/far carry coherence must remain. repo_survey finishes the exact predecessor-shape proof and source-matched baseline recovery.
+Source `00886692c97c16b1e305ec40735a494a4a2ade2b` passed run51530843678/job159256552820:28 modules,28 fresh official kernel replays,142 endpoint audits. The actual theorem is `integer_return_predecessor_charge`: for r>=20,m>=1,s>=2, T^m(N_r)=N_s implies6r+13<=5s. Full receipt and source intake are permanently saved in this branch. Main integration remains f86's lane.
 
-Canonical source/decoder, phase tables, prefix normalization, ancestry and lower-width law are imported unchanged. f86 is canonical main integrator. Do not copy branch-only workflow or pending continuation into a verified main claim. Actual sources, receipts, reviews, failures and dependency references are preserved; checkpointing is not completion.
+## New actual work saved here (pending this gate)
+
+The complete joint outer/near/far graph has6,498 states and25,992 edges. Exact integer potential H in[0,28] satisfies candidate7*E+H(next)<=H+17*g, with E=2*(1-g)*entry+g. LP proposed the ratio; an independent exact integer shortest-path check verifies every edge. FrontPairPotential.lean contains the full table and ordinary kernel-reduced finite proofs, including H>=14 at every nongrowth consuming boundary. FrontPairOptimal.lean retains a27-edge cycle with17 erosion and7 growth and a symbolic signed-potential lower bound. FrontPairActual.lean supplies exact physical near/far normalization for source span>=2. FrontPairInitial.lean supplies phase16 q6=8 and q(r+1)=13. FrontPairCycle.lean eliminates the old scalar saturation itinerary. All code/data/generators and source pins are preserved alongside this checkpoint; no LP result is accepted as a theorem.
+
+The preceding32-module run51533336776 failed Shape's bounded lemma only: a rewrite changed the digitAt term in membership but not in the goal. This exact mismatch is fixed. Its available dependency artifact was source/hash checked and used to recover missing local baseline objects; this is not kernel acceptance. The local TwoPredecessor compiler passed but its independent replay hit1200s wall timeout, retained as a failed attempt.
+
+## Active unresolved obligations
+
+The physical singleton adapter and total live-gap budget are now saved as FrontPairSingleton, FrontPairBudget and FrontPairLive. Their proofs remain pending this gate. A consuming singleton is paid by the old H>=14 finite lemma. FrontPairReturn attaches that trajectory to the verified regular return/predecessor API, with candidate ordinary endpoint41*r+51<=34*s (r>=20,m>=1,s>=2) and excluded shifts34*c<7*r+51. The old verified6*r+13<=5*s bound remains available and is stronger for some small parameters. No new result is established until this43-module/195-endpoint gate passes. The shape owner has a saved actual two-step predecessor positivity proof covering both overflow branches; it remains outside this registered tree until its source is ready. No ordinary lift of either relaxed critical cycle is inferred. Larger return targets, source entrance, renewed guards, uniform safe closure and seed196 connection remain unresolved.

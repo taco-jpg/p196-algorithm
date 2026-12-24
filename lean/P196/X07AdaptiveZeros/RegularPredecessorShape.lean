@@ -45,7 +45,7 @@ theorem regular_predecessor_word_bounded (s i : Nat)
   have hm : digitAt (regularPredecessorWord s) i∈regularPredecessorWord s := by
     simp only [digitAt,List.getElem?_eq_getElem hi,Option.getD_some]
     exact List.getElem_mem hi
-  rw [regular_predecessor_word_shape] at hm
+  rw [regular_predecessor_word_shape] at hm ⊢
   simp only [List.mem_append,List.mem_cons,List.mem_nil_iff,List.mem_replicate,
     or_false] at hm
   omega
