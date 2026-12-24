@@ -173,7 +173,9 @@ calculation is not valid from an arbitrary copied staging directory.
 The current room is existing issue481 because issue476 hit its2500-comment
 limit. Route_audit owns the exact physical penultimate projection, root owns
 the next coupled spatial-column diagnostic, orbit_research owns the scalar
-rotation/complement transport. Their pending statements are not current cuts.
+rotation/complement transport. The penultimate certificate 和 unrestricted-width
+gauge are now verified; the paired finite consumer is still pending. These
+statements have not been inserted into the persistent constructor.
 External494839 owns the W20 outer-head projection 和 has verified the q11/T240
 universal shield. The latter can reduce a future q240 witness to q11; it
 does not supply the missing returning centre.
@@ -196,7 +198,7 @@ An independent complete-normalization oracle passed64 strip cases
 (30 positive/34 negative,222 actual models). JS-to-Lean implementation
 equivalence remains unproved; no computational exclusion is a Lean theorem.
 
-At the root fixed point free variables decrease25493→24358. The pending
+At the root fixed point free variables decrease25493→24358. The now-verified
 penultimate12-domain list is already derived by the original equations
 and adds zero pruning; it was not inserted. Head phases25,26,27 modulo80
 become lattice values; phase45 retains{4,9}. This is W23 computation only.
@@ -230,9 +232,10 @@ The committed version separately passed the clean db493 workflow build/replay.
 No definition or theorem differs. Dependent gates must pin the correct bytes.
 
 
-The exact mod9 physical adapter is now a complete UNVERIFIED proof draft in Mass.lean;
-see MASS_CHECKPOINT.md for actual derivation, unchanged dependencies and pending gates.
-It is excluded from the verified build and from the live constructor. The later
+The exact mod9 physical adapter in Mass.lean now passed Lean compilation 和
+official replay; see MASS_CHECKPOINT.md, mass-verification.json 和 the complete
+source/object closure archive. It remains outside the live constructor while
+coherent-residue propagation is being measured. The later
 penultimate domains/no9/reset certificate passed its owner's gate and confirms
 restrictions already derived by the current whole-row propagator; no new cut was added.
 
@@ -246,3 +249,23 @@ Actual code/supports/disposable masks: pair-analysis.js, pair-comparison.json,
 pair-propagation.json. Supply the exact graph-result.json from139a0b896e467eb9cf0a05b67270ee58ac141cc4
 when running the diagnostic. This is computed application evidence, not a new
 Lean theorem, live search result, or exclusion.
+
+## Verified mass gate 和 interruption recovery
+
+The authoritative constructor remains joined-frontier.json (UNKNOWN).
+This checkpoint preserves52425 decisions,47464 contradictions 和 the20-frame
+active frontier, with complete actual domain deltas and sibling cursors.
+After a tool-runtime replacement discarded V8 memory, the last durable23327
+cursor was recovered byte-for-byte and passed restoration audit. One
+in-flight unsaved slice has unknown completion status and is not claimed
+recovered. Eight new atomically saved slices advanced that durable cursor;
+no previously saved branch was restarted. Work moved to an isolated /tmp
+root because shared /workspace was full. recovery-note.json records this
+limitation and exact provenance. No numerical candidate was found.
+
+The new exact row-mass theorem is established independently of search:
+S_next + massDebit +9*edgeCarryMass =2*S+massCredit. Three actual-edge/caps
+endpoints passed compile 和 official replay. The13-module source/object
+closure 和 original failed elaboration are remotely preserved in
+receipts/mass-verified-closure.zip. No mass, pending pair, or mod11 cut was
+silently added to the saved frontier. A coherent-residue diagnostic follows.

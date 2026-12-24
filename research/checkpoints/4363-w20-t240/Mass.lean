@@ -74,7 +74,7 @@ theorem edge_mass_exact (width t : Nat) (src dst : List Nat)
     · rw [hwindow]
       simp only [window,hg,Nat.one_ne_zero,↓reduceIte,Nat.one_mul]
       rw [Agent2Exterior.sum_zipWith_add _ _ (by
-        simp only [List.length_append,List.length_singleton,List.length_cons,hU,hV])]
+        simp only [List.length_append,List.length_singleton,List.length_cons,List.length_nil,hU,hV])]
       simp only [Agent2Exterior.sum_append,List.sum_cons,List.sum_nil,Nat.add_zero]
       omega
   have heR : edgeR 0 width t src dst=true := by
