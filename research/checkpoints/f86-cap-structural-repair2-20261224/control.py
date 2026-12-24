@@ -11,12 +11,9 @@ BASE = "1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86"
 BRANCH = "research/f86-cap-structural-repair2-20261224"
 ROOT = "research/checkpoints/f86-cap-structural-repair2-20261224"
 BOOTSTRAP = {".github/workflows/research-f86-cap-structural-repair2.yml", ROOT + "/control.py", ROOT + "/intake.json"}
-GENERATED = {"docs/FILE_INDEX.md", "docs/FORMALIZATION_BACKLOG.md", "docs/RESEARCH_INDEX.md",
-             "docs/catalog/files.csv", "docs/catalog/projects.json", "docs/catalog/sources.json",
-             "docs/catalog/summary.json", "docs/catalog/duplicates.json",
-             "docs/catalog/archives.csv.gz", "docs/DRAFT_INDEX.md",
-             "docs/ARCHIVE_CONTENTS.md", "docs/COMPUTATION_INDEX.md",
-             "docs/catalog/audits.json", "docs/catalog/endpoints.csv"}
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+from research_catalog import OUTPUTS
+GENERATED = set(OUTPUTS)
 TOOLS = {"tools/verify.py": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
          "tools/lean_source.py": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"}
 OUT = Path(os.environ["RUNNER_TEMP"]) / "f86-cap-structural-repair2"

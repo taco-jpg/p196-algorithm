@@ -33,6 +33,45 @@ def retain_recovered_archive(root,data):
  if target.exists():require(target.read_bytes()==data,'Historical recovery archive has conflicting bytes')
  else:target.write_bytes(data)
  return target
+def record_intake_first_pass(intake,audit):
+ """Preserve prior intake statuses without claiming the final workflow passed."""
+ require(isinstance(intake,dict) and isinstance(audit,dict),'First-pass intake metadata must be objects')
+ require(audit.get('status')=='passed-independent-first-pass'
+         and audit.get('final_audit_claimed',False) is False
+         and audit.get('publication_claimed_at_write',False) is False,
+         'Only an observed first independent pass may be recorded here')
+ for key in ('organization_audit_history','organization_status_history'):
+  require(key not in intake or isinstance(intake[key],list),'Intake history must remain a list: '+key)
+ audit=copy.deepcopy(audit)
+ state={
+  'status':'first-independent-pass-recorded',
+  'final_whole_repository_organization_audit':'bound-to-enclosing-workflow-final-gates-and-publication-record',
+  'final_organization_acceptance':{
+   'recorded_stage':'first-independent-pass-recorded',
+   'mathematical_snapshot':audit.get('snapshot'),
+   'first_pass_record':audit.get('record'),
+   'workflow_run_id':audit.get('final_workflow_run_id'),
+   'publication_record_member':'publication.json',
+   'publication_record_location':'Immutable enclosing-workflow artifact',
+   'acceptance_requires':[
+    'Every final whole-repository gate completed successfully after this metadata write.',
+    'The enclosing workflow completed successfully.',
+    'Its immutable publication record binds the checked commit and records the actual publication outcome.'
+   ],
+   'final_audit_claimed_at_write':False,
+   'publication_claimed_at_write':False
+  }
+ }
+ previous={key:copy.deepcopy(intake[key]) for key in state if key in intake}
+ if previous and previous!=state:
+  history=intake.setdefault('organization_status_history',[])
+  if previous not in history:history.append(previous)
+ if 'current_organization_audit' in intake and intake['current_organization_audit']!=audit:
+  previous_audit=copy.deepcopy(intake['current_organization_audit'])
+  history=intake.setdefault('organization_audit_history',[])
+  if previous_audit not in history:history.append(previous_audit)
+ intake.update(state)
+ intake['current_organization_audit']=audit
 def current_proof():
  r=readj('docs/audit/lean_ci_verification.json')
  m=readj('docs/audit/lean_input_manifest.json')
@@ -157,7 +196,6 @@ else:
  evidence['current_organization_audit']={'status':'passed-independent-first-pass','record':'docs/audit/organization_merge_validation.json','snapshot':receipt['audited_commit'],'scope_report_sha256':record['scope_audit']['raw_sha256'],'payload_report_sha256':record['payload_audit']['raw_sha256'],'final_workflow_run_id':os.environ.get('GITHUB_RUN_ID'),'publication_gate':'All whole-tree checks are repeated after final metadata and catalog regeneration; their immutable workflow result binds the published commit.'}
  put('docs/verification_evidence.json',evidence)
  intake=readj('docs/audit/post_review_intake.json')
- if 'current_organization_audit' in intake:intake.setdefault('organization_audit_history',[]).append(intake['current_organization_audit'])
- intake['current_organization_audit']=copy.deepcopy(evidence['current_organization_audit'])
+ record_intake_first_pass(intake,evidence['current_organization_audit'])
  put('docs/audit/post_review_intake.json',intake)
  print(json.dumps({'stage':record['stage'],'maintenance_tests':record['maintenance_tests'],'source_counts':scope['counts'],'payload_counts':payload['counts'],'recovered_historical_sources':len(historical),'final_audit_claimed':False},sort_keys=True))

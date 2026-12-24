@@ -6,7 +6,7 @@ The finite Boolean arrays use the original deterministic transition function and
 
 The semantic safety relation contains exactly original DFA/monitor pairs reached by a finite bounded positive-outer prefix. Completing such a prefix with an applicable valid center gives an original admissible symmetric word. The original Safe premise therefore supplies every terminal rejection clause, establishing a Boolean witness for all canonical four-state safety rows.
 
-This does not claim a native solver model or refutation. The separate vendor closure-state/table correspondence and exact CNF identifier mapping remain explicit obligations. P196 remains unresolved.
+This packet supplies no native solver model or refutation. The later native-row 和 checked-clause results below close their exact forward semantic interfaces; exact selected numeric-instance correspondence 和 refutation remain separate. P196 remains unresolved.
 
 ## Exact registered scope
 
@@ -24,7 +24,7 @@ The completion theorem assumes each of the first `k` pair coefficients is at mos
 
 The final safety-witness theorem requires only the original `Safe M` premise for arbitrary `N`. It constructs, by classical decidability of actual finite-prefix reachability, a Boolean relation satisfying every unchanged canonical four-state row in `checkSafetyRows (booleanOfDFA M)`. Initial 和 edge closure are generic; the terminal rejection uses `Safe`, admissible completion 和 the original proved monitor correspondence. No `Closed`, seed-acceptance or small-state hypothesis is required for this implication.
 
-[Canonical closure completeness](../NativeEncodingClosureCompleteness/README.md) separately supplies the original `Closed`/Horn-witness equivalences. The canonical global safety-witness existence obligation is now proved under `Safe`; these component results do not supply a native solver model, a combined native-CNF completeness theorem, vendor INIT/sentinel/table correspondence, exact CNF variable identifiers, a solver-certificate transfer, a labelled refutation, or an actual closed/safe seed-accepting invariant. P196 remains unresolved.
+[Canonical closure completeness](../NativeEncodingClosureCompleteness/README.md) separately supplies the original `Closed`/Horn-witness equivalences. The canonical global safety-witness existence obligation is proved under `Safe`. The later native-row 和 checked-clause results below build on these components; they retain explicit finite-fact, rule-check 和 whole-clause equality premises. No native solver model, selected numeric-instance transfer, labelled refutation or actual closed/safe seed-accepting invariant is supplied. P196 remains unresolved.
 
 ## Preserved failed attempts
 
@@ -33,3 +33,15 @@ The final safety-witness theorem requires only the original `Safe M` premise for
 [Attempt 2](failed_attempt_0002/record.json) retains its [SafetyWitness source](failed_attempt_0002/SafetyWitness.source.txt) 和 [complete log](failed_attempt_0002/verification.log). The remaining Boolean-case proof required `rfl` after substitution instead of the old pre-substitution equation. Exact comparison of all three saved variants with their active counterparts finds only these local proof-fragment changes; definitions, theorem statements 和 endpoint names are unchanged. Failed elaboration's printed `sorryAx` belongs to those unsuccessful source hashes, which do not inherit acceptance from the repaired sources.
 
 The preparation-time `UNCOMPILED`, `LEAN_GATE_PENDING` 和 input-only statuses in the [source manifest](source_manifest.json), [publication manifest](publication_manifest.json) 和 [independent source review](independent_source_review.json) remain historical records. The original source review's separate-closure obligation is already covered by the linked canonical closure package; its retained wording does not reopen that completed canonical result. No saved source, log, manifest or proof file is rewritten by this documentation update.
+
+## Later native row 和 checked-clause follow-through
+
+[NativeVendorClosureCompleteness](../NativeVendorClosureCompleteness/README.md) now supplies forward native-row soundness, including both INIT views 和 the delay/sentinel convention, 和 `Closed M`-based propositional closure witnesses. [NativeCNFClauseCompleteness](../NativeCNFClauseCompleteness/README.md) supplies a Boolean satisfying assignment for every checked typed rule list under original `Closed M`, `Safe M` 和 separately proved `FactsSound M f`. Numeric transfer additionally requires exact equality of the **entire** relabelled CNF clause list with those checked rules. These generic forward results do not certify any selected numeric instance, its external sample/prefix facts or a solver refutation. Concrete identifiers, full instance correspondence, invariant existence 和 P196 remain separate. The earlier canonical components retain their original owners.
+
+## Earlier native-interface wording (retained history)
+
+> This does not claim a native solver model or refutation. The separate vendor closure-state/table correspondence and exact CNF identifier mapping remain explicit obligations. P196 remains unresolved.
+
+> The canonical global safety-witness existence obligation is now proved under `Safe`; these component results do not supply a native solver model, a combined native-CNF completeness theorem, vendor INIT/sentinel/table correspondence, exact CNF variable identifiers, a solver-certificate transfer, a labelled refutation, or an actual closed/safe seed-accepting invariant.
+
+These passages retain the earlier publication boundary. The current follow-through above supersedes only the listed native-row 和 generic typed-clause obligations.

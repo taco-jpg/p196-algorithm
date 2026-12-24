@@ -2,7 +2,7 @@
 
 Status: LEAN-VERIFIED by the exact canonical receipt.
 
-Accepted source aaab426de4f383290b624764ef166af89de76c98 passed gate51571293540/job159390388944 with2 builds,2 fresh official kernel replays 和2 endpoint audits. The original [verification receipt](research/W20ScalarT240OuterThird49/verification.json) remains unchanged. A separate [integration receipt](research/W20ScalarT240OuterThird49/integration-verification.json) records publication against the newer main baseline without presenting reused evidence as fresh replay.
+Accepted source aaab426de4f383290b624764ef166af89de76c98 passed gate51571293540/job159390388944 with2 builds,2 fresh official kernel replays 和2 endpoint audits. The original [verification receipt](research/W20ScalarT240OuterThird49/verification.json) remains unchanged. A separate [integration receipt](research/W20ScalarT240OuterThird49/integration-verification.json) records publication against the newer main baseline without presenting reused evidence as fresh replay. The separately published [final intake binding](../docs/audit/final_intake_binding.json) records that source correspondence 和 keeps both execution scopes.
 
 The finite endpoint no_third_two_eight_edges excludes a shared eight-edge prefix chain beginning[10,6,2], at each49/129/209. Original partialEdgeB, outward high exits, consumed exterior cells 和 every next headDomain guard remain.
 

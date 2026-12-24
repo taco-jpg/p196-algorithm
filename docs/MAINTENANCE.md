@@ -60,7 +60,7 @@ is not the complete trust audit. The [verification guide](VERIFICATION.md) separ
 actual build/replay/axiom outcomes from source identity and static checks.
 `python3 tools/check_lean_evidence.py` checks whether current mathematical inputs
 match the exact recorded source/input manifest; it does not run Lean or accept
-changed inputs. The [composition validator](../tools/check_composed_evidence.py)
+changed inputs. The [parallel published binding](audit/publication_current_binding.json) 和 [its historical navigation](audit/history/navigation_0917.json) remain preserved; their historical-only manifest description does not override this repository's current composed-input contract. The [composition validator](../tools/check_composed_evidence.py)
 separately checks the ordered full-base/changed-source evidence against current
 sources, registry contracts 和 global inputs. Its accepted union must preserve
 each original execution scope; it does not claim one full execution of the final
@@ -77,16 +77,16 @@ python3 tools/check_lean_evidence.py
 python3 tools/check_composed_evidence.py
 python3 tools/audit_organization_snapshot.py \
   --output /tmp/p196-organization-audit \
-  --snapshot 1f25df2be667bbc9b971016fb356514ea62d5dd8 \
-  --expected-reviews 718 --expected-clusters 19 \
-  --expected-modules 6824 --expected-projects 553 \
-  --expected-endpoint-entries 12174 --expected-inputs 7079
+  --snapshot 7b16b676a887cc04a4eef76baf61eee4e063b07e \
+  --expected-reviews 751 --expected-clusters 19 \
+  --expected-modules 6862 --expected-projects 562 \
+  --expected-endpoint-entries 12248 --expected-inputs 7126
 python3 tools/audit_catalog_payloads.py --output /tmp/p196-catalog-payload-audit.json
 ```
 
 [The snapshot auditor](../tools/audit_organization_snapshot.py) pins a reviewed
 research snapshot, original preservation baseline 和 expected review/module/
-contract counts. Its no-override defaults remain an earlier frozen review contract; the example above explicitly selects the reviewed, accepted `1f25df2b` source union 和 its 718 source records. Use explicit
+contract counts. Its no-override defaults remain an earlier frozen review contract; the example above explicitly selects the reviewed, accepted `7b16b676` source union 和 its 751 source records. Use explicit
 `--snapshot` 和 `--expected-*` arguments only after reviewing the new source scope,
 updating the curated mappings 和 binding exact proof evidence; do not merely
 advance the expected numbers until a mismatch disappears. It checks current
@@ -130,3 +130,13 @@ audit baseline. Review and explain an intentional edit before updating its exact
 hash there; an unexplained bulk hash refresh defeats that check. The [checkpoint
 audit](CHECKPOINTS.md) separates current obligations from dated and superseded
 claims while retaining the original research history.
+
+## Publishing the complete generated catalog
+
+The generated-file set is defined once in `research_catalog.OUTPUTS`. Publication workflows use that tuple for staging 和 generated-conflict allowlists, so a later catalog output cannot be omitted by an old copied list. After regeneration 和 the normal checks, the existing publication step stages the canonical set with:
+
+```sh
+python3 -c 'import subprocess, sys; sys.path.insert(0, "tools"); from research_catalog import OUTPUTS; subprocess.run(["git", "add", "--", *OUTPUTS], check=True)'
+```
+
+Stage the explicitly reviewed source 和 report paths required by the particular publication as well. Preserve the canonical verification command, its complete dependency selection 和 the nonforce publication check. The maintained workflows retain their original proof gates, report paths, permissions 和 resource limits.
