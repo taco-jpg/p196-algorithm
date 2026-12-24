@@ -57,3 +57,8 @@ No pending source is represented as an established theorem here. All incomplete 
 ## Remaining obligation
 
 Larger target parameters are still allowed. Neither a general no-return theorem for every N_s nor a bridge from the ordinary196 orbit has been established. The next substantive distinction is between free prefix/carry paths and the additional constraints imposed by a single actual decimal trajectory.
+
+
+## Actual two-column application source
+
+OuterTwoActual.lean now binds the finite table to the existing actual prefix projection and exposes the target second pair column0. OuterTwoWidth.lean contains the full proposed trajectory argument with initial potential17 and terminal potential36, giving20s>=24r+47 and hence6r+12<=5s. Source is pending until the complete gate passes. The preceding22-module gate failed at two implementation errors; no added theorem is promoted from that failed gate. Failed-leaf diagnostics preserve exact errors without modifying the trusted verifier.

@@ -24,7 +24,8 @@ theorem regular_first_target_slack (r : Nat) (hr : 20≤r) :
   have hf := live_gap_potential_step q L (8,r) ha (by omega) (by omega)
     (fun i hi hj => phase16_zero_columns r i hr hi hj)
   have hOld : liveBoundaryPotential q (8,r)=3 := by
-    change (if 8<r then frontPotential (q 7)+frontPotential (q r) else 0)=3
+    change (if 8<r then frontPotential (regularColumns r 7)+
+      frontPotential (regularColumns r r) else 0)=3
     obtain ⟨_,h7,hR⟩ := regular_front_values r hr
     rw [if_pos (by omega),h7,hR]
     decide

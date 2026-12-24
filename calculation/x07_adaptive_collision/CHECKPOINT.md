@@ -7,3 +7,7 @@ This checkpoint preserves5 more complete sources: TargetWidthCharge(+10 candidat
 Owned work: issue_frontier finishes TargetWidthCharge; lean_environment finishes JointWidthReachable; repo_survey owns OuterTwoActual through existing ActualPrefix, including target second-column=0; root owns InitialCarry/InitialSlack, OuterTwoPotential, final two-column live-width application, publication and intake. Local disk ENOSPC was recovered by relocating redundant downloaded ZIPs; hosted-source-matched LivePotential/WidthCharge objects were staged with86 source checks. Original failures and successful receipts are retained locally and remotely.
 
 Checkpointing is not completion. Continue from the actual files and reuse all verified17-module results. No main integration or P196 verdict is claimed. f86 remains the main publisher.
+
+## Two-column application checkpoint
+
+OuterTwoActual.lean reuses actual_forwardPrefix and highDigits_segment. OuterTwoWidth.lean proposes6*r+12<=5*s and fixed-shift exclusion5*c<r+12. Total24 modules/120 endpoints. Prior22-module run51525864168/job159240334805 failed at InitialSlack (a local let-name rewrite, now fixed) and JointWidthReachable (diagnostic clipped by the unchanged verifier). A branch-only failure step now records each missing leaf's full compiler output, without changing verification rules or converting a failed gate into success. Root and reachable-cycle owner are fixing concrete diagnostics. Prior17-module f6f382c0 remains the latest complete PASS until the new gate succeeds.

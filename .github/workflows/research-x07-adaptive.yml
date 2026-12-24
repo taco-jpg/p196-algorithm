@@ -71,6 +71,25 @@ jobs:
           assert r["endpoint_audits"]["X07AdaptiveZeros"]["requested"]
           print(json.dumps(r,indent=2,sort_keys=True))
           PY
+      - name: Preserve failed-leaf compiler diagnostics
+        if: failure()
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          modules=json.loads(Path("lean/registry.d/X07AdaptiveZeros.json").read_text())["X07AdaptiveZeros"]["modules"]
+          for module in modules:
+              obj=Path("lean/.lake/build/lib/lean").joinpath(*module.split(".")).with_suffix(".olean")
+              if obj.exists():
+                  continue
+              result=subprocess.run(["lake","build",module],cwd="lean",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=1200)
+              log=Path(os.environ["RUNNER_TEMP"])/("x07-compile-"+module+".log")
+              log.write_text(result.stdout)
+              print(json.dumps({"diagnostic_only":module,"returncode":result.returncode,"log":str(log)}),flush=True)
+              print(result.stdout,flush=True)
+          PY
       - name: Export exact available dependency closure
         if: always()
         run: |
@@ -91,6 +110,7 @@ jobs:
           path: |
             ${{ runner.temp }}/x07.json
             ${{ runner.temp }}/x07.log
+            ${{ runner.temp }}/x07-compile-*.log
           if-no-files-found: warn
           retention-days: 30
       - uses: actions/cache/save@v4
