@@ -21,3 +21,12 @@ The exact3cell tight graph has two computed cyclic SCCs,18 和1743 states. Their
 Actual code/data:front_tight_scc.js,front_three_tight_scc.json,front_four_tight_scc.json,generate_front_four_optimal.js. Full original3cell table/generator remain saved.
 
 Root now investigates the actual second global outer coefficient coupled with the3cell tight graph, reusing outer_two_actual_transition. issue_frontier checks collision-inclusive Route invariants. No repeated4cell optimization. Local transport interrupted computations; no missing terminal receipt is labeledPASS. GitHub publication/hosted verification continued. Unrestricted regular reentry, a safe infinite decimal orbit 和 P196 remain unresolved.
+
+
+## Coupled outer2/front4 strict-rank continuation — COMPUTED
+
+Adding only outer2 to front3 leaves a12-edge tight cycle. Coupling outer2 AND front4 removes every tight cycle inside both possible triple SCCs:6498states/13357edges/maxrank19 和629223states/1713306edges/maxrank51. The exact local rank vectors are retained losslessly as run-length lists. State index inside a sorted triple component is361*tripleIndex+19*outerSecond+frontFourth. Every edge uses the existing actual outerTwoNext formula and the explicit frontFourStep formula; both binary inlets are retained.
+
+New actual files:outer_two_triple_tight.js/.json,outer_two_four_tight.js/.json. This is computational evidence, not an accepted Lean certificate. The abstract bounded-rank refinement theorem is being formalized in RankRefinement.lean; root must still assemble a global condensation rank and a compact finite checker. The two local DAGs alone are not yet a complete global rank proof. Generic actual four-front/singleton adapters are also still required for an improved ordinary bound.
+
+This data checkpoint changes no Lean source. Hosted gate51547322472/job159310564093 remains the exact verification attempt for unchanged0dc8a5be source. Latest accepted boundary remains64b57db9 until that gate passes. Local root research files are synchronized after transport recovery.
