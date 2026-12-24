@@ -30,6 +30,7 @@ private theorem seed_bound (c : Fin 2) : ∀ z ∈ seed c,z≤18 := by
 theorem checked_source_step (c : Fin 2) :
     PrefixStep (fixedPrefix c) (fixedDaughter c) := by
   have h : ∀ c : Fin 2,PrefixStep (fixedPrefix c) (fixedDaughter c) := by
+    unfold PrefixStep
     decide +kernel
   exact h c
 

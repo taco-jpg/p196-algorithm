@@ -27,6 +27,7 @@ theorem checked_zero (p : Fin 8) (r : Fin 20) :
   have h : ∀ p : Fin 8,∀ r : Fin 20,
       PrefixStep (cap p++pad p r)
         (cap (nextPhase p)++(tile (nextPhase p)).take r.val) := by
+    unfold PrefixStep
     decide +kernel
   exact h p r
 
@@ -36,6 +37,7 @@ theorem checked_one (p : Fin 8) (r : Fin 20) :
   have h : ∀ p : Fin 8,∀ r : Fin 20,
       PrefixStep (cap p++tile p++pad p r)
         (cap (nextPhase p)++tile (nextPhase p)++(tile (nextPhase p)).take r.val) := by
+    unfold PrefixStep
     decide +kernel
   exact h p r
 

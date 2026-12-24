@@ -1,0 +1,56 @@
+import P196.V3LateRefill.ProtectedFrontData
+
+/-! Both-port closure and exact integer drift. Indexed witnesses and
+32-row batches reuse the SourceTerminalData checking architecture.
+No physical clock or protected-prefix persistence is presumed. -/
+namespace V3LateRefill.ProtectedFrontCertificate
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+def pick : List Row → Nat → Option Row
+  | [],_ => none
+  | S::_,0 => some S
+  | _::T,n+1 => pick T n
+
+private theorem mem_of_pick (L : List Row) (n : Nat) (S : Row)
+    (h : pick L n=some S) : S∈L := by
+  induction L generalizing n with
+  | nil => simp [pick] at h
+  | cons X L ih =>
+    cases n with
+    | zero =>
+      have hx : X=S := Option.some.inj h
+      rw [←hx]
+      simp
+    | succ n => exact List.mem_cons.mpr (Or.inr (ih n h))
+
+abbrev rowBounds (p : Fin 8) (r : Row) : Prop :=
+  r.residue<20 ∧ r.value≤18 ∧ r.neighbor≤18 ∧ r.potential≤51 ∧
+    r.value≠bulk p r.residue
+
+def entries (p : Fin 8) : List (Row × (Nat × Nat)) :=
+  (rows p).zip (successors p)
+
+def checkEntry (p : Fin 8) (E : Row × (Nat × Nat)) : Bool :=
+  decide (rowBounds p E.1) && [0,1].all fun h =>
+    match pick (rows (P8UniversalPump.nextPhase p))
+      (if h=0 then E.2.1 else E.2.2) with
+    | none => false
+    | some z =>
+      match step (E.1.state p) h with
+      | none => false
+      | some (s,delta) => decide (s=z.state (P8UniversalPump.nextPhase p) ∧
+          (z.potential : Int)-(E.1.potential : Int)=22*delta+5)
+
+private theorem all_from_slice (L : List (Row × (Nat × Nat)))
+    (f : (Row × (Nat × Nat)) → Bool) (n m : Nat)
+    (htake : ((L.drop n).take m).all f=true)
+    (hdrop : (L.drop (n+m)).all f=true) :
+    (L.drop n).all f=true := by
+  have hd : ((L.drop n).drop m).all f=true := by
+    simpa only [List.drop_drop,Nat.add_comm] using hdrop
+  have h := congrArg (fun K : List (Row × (Nat × Nat)) => K.all f)
+    (List.take_append_drop m (L.drop n))
+  simpa only [List.all_append,htake,hd,Bool.true_and] using h.symm
+

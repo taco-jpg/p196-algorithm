@@ -347,6 +347,10 @@ private theorem row_checked (p : Fin 8) (r : Row) (hr : r∈rows p) :
   subst R
   exact ⟨a,b,List.all_eq_true.mp (checked p) (r,(a,b)) hE⟩
 
+private theorem and_true_parts {a b : Bool} (h : (a && b)=true) :
+    a=true ∧ b=true := by
+  cases a <;> cases b <;> simp_all
+
 abbrev Certified (s : State) (p : Nat) : Prop :=
   (⟨s.residue,s.value,s.neighbor,p⟩ : Row) ∈ rows s.phase
 
@@ -355,7 +359,7 @@ theorem certified_bounds (s : State) (p : Nat) (hc : Certified s p) :
       s.value≠bulk s.phase s.residue := by
   obtain ⟨a,b,h⟩ := row_checked s.phase
     (⟨s.residue,s.value,s.neighbor,p⟩ : Row) hc
-  exact of_decide_eq_true (Bool.and_eq_true.mp h).1
+  exact of_decide_eq_true (and_true_parts h).1
 
 theorem certified_potential_le (s : State) (p : Nat) (hc : Certified s p) :
     p≤51 := (certified_bounds s p hc).2.2.2.1
@@ -366,7 +370,7 @@ theorem step_certified (s : State) (p h : Nat)
       (p' : Int)-(p : Int)=22*delta+5 := by
   obtain ⟨a,b,hrow⟩ := row_checked s.phase
     (⟨s.residue,s.value,s.neighbor,p⟩ : Row) hc
-  have hports := (Bool.and_eq_true.mp hrow).2
+  have hports := (and_true_parts hrow).2
   have hm : h ∈ [0,1] := by
     simp only [List.mem_cons,List.mem_singleton]
     omega

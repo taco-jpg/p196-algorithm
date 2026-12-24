@@ -7,3 +7,11 @@ Authors: e764 cap_return (physical/source bridge), runtime_audit (existing certi
 PRO-R06-d-ac36.zip is the original archive, SHA2560ef2089d7869673d56a15fa1849ec5bf9d6d0e3b5addb755d1eb925dcf75d1ac. All11 original manifest checks and the supplied verifier passed. No global census rerun. Its943-state both-port source restriction contains940 original recurrent states plus3 transients;1,886 labelled transitions use explicit indexed witnesses and32-row kernel batches, with complete row coverage. Finite successor map covers the actual four-cell output but still requires the physical captured-prefix composition. No P196 claim.
 
 Coordination: issue481/8023087589,8023210541,8023465937,8023639998. The full prior verification artifact is durable at reports/verification/V3LateRefill_20211e3_full.zip. The dedicated CI now preserves the canonical source-bound Lake/official-replay cache using the repository's established cache workflow; no ledger entries or proofs are synthesized, and all verifier/toolchain/resource rules remain unchanged.
+
+## Active physical join
+
+Run17 at d6036afa5ace1ca148154d724e4d8e1a9dfe5355 failed three finite proof declarations: missing PrefixStep decidability unfolding and an unavailable Boolean API. SourceCapture/PrefixPreservation now unfold the concrete relation before kernel decisions; Certificate uses an explicit four-case Boolean eliminator. Statements, rows, clock and carries are unchanged. All new protected-front results remain PENDING the full gate.
+
+ProtectedFrontShape supplies exact first-mismatch semantics and both recut cases. Advance.physical_step derives the next actual ordinary View from the actual port and protected next position, including prefix, phase, fold fit and wrap across a complete U tile. No independent future clock premise is inserted. The contact continuation targets first defect39/40 by step88*a+81, with lower bound88*a+75, for the two original families with positive outer width a. Contact means loss of the protected four-cell window, not loss of the cap or termination of the ordinary orbit.
+
+Portable recovery scripts, exact audit receipt and source-control receipts are published under calculation/v3_late_refill/. The portable audit and all eight controls reproduce their complete original JSON bytes. The Lean generator suffix includes the Boolean repair.

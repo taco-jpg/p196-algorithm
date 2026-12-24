@@ -1,0 +1,81 @@
+private theorem row_checked (p : Fin 8) (r : Row) (hr : r∈rows p) :
+    ∃ a b, checkEntry p (r,(a,b))=true := by
+  have hm : r∈(entries p).map Prod.fst := by
+    rw [coverage]
+    exact hr
+  obtain ⟨E,hE,hES⟩ := List.mem_map.mp hm
+  obtain ⟨R,a,b⟩ := E
+  change R=r at hES
+  subst R
+  exact ⟨a,b,List.all_eq_true.mp (checked p) (r,(a,b)) hE⟩
+
+private theorem and_true_parts {a b : Bool} (h : (a && b)=true) :
+    a=true ∧ b=true := by
+  cases a <;> cases b <;> simp_all
+
+abbrev Certified (s : State) (p : Nat) : Prop :=
+  (⟨s.residue,s.value,s.neighbor,p⟩ : Row) ∈ rows s.phase
+
+theorem certified_bounds (s : State) (p : Nat) (hc : Certified s p) :
+    s.residue<20 ∧ s.value≤18 ∧ s.neighbor≤18 ∧ p≤51 ∧
+      s.value≠bulk s.phase s.residue := by
+  obtain ⟨a,b,h⟩ := row_checked s.phase
+    (⟨s.residue,s.value,s.neighbor,p⟩ : Row) hc
+  exact of_decide_eq_true (and_true_parts h).1
+
+theorem certified_potential_le (s : State) (p : Nat) (hc : Certified s p) :
+    p≤51 := (certified_bounds s p hc).2.2.2.1
+
+theorem step_certified (s : State) (p h : Nat)
+    (hc : Certified s p) (hh : h≤1) :
+    ∃ s' delta p', step s h=some (s',delta) ∧ Certified s' p' ∧ p'≤51 ∧
+      (p' : Int)-(p : Int)=22*delta+5 := by
+  obtain ⟨a,b,hrow⟩ := row_checked s.phase
+    (⟨s.residue,s.value,s.neighbor,p⟩ : Row) hc
+  have hports := (and_true_parts hrow).2
+  have hm : h ∈ [0,1] := by
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+  have hgood := List.all_eq_true.mp hports h hm
+  change (match pick (rows (P8UniversalPump.nextPhase s.phase))
+      (if h=0 then a else b) with
+    | none => false
+    | some z =>
+      match step s h with
+      | none => false
+      | some (s',delta) => decide (s'=z.state (P8UniversalPump.nextPhase s.phase) ∧
+          (z.potential : Int)-(p : Int)=22*delta+5))=true at hgood
+  cases hpick : pick (rows (P8UniversalPump.nextPhase s.phase))
+      (if h=0 then a else b) with
+  | none => simp only [hpick,Bool.false_eq_true] at hgood
+  | some z =>
+    have hz := mem_of_pick _ _ _ hpick
+    simp only [hpick] at hgood
+    cases he : step s h with
+    | none => simp only [he,Bool.false_eq_true] at hgood
+    | some edge =>
+      rcases edge with ⟨s',delta⟩
+      simp only [he] at hgood
+      obtain ⟨hstate,hphi⟩ := of_decide_eq_true hgood
+      have hcert : Certified (z.state (P8UniversalPump.nextPhase s.phase)) z.potential := by
+        exact hz
+      have hcert' : Certified s' z.potential := by
+        rw [hstate]
+        exact hcert
+      exact ⟨s',delta,z.potential,he,hcert',
+        certified_potential_le s' z.potential hcert',hphi⟩
+
+/-- Finite state membership, with no implicit physical source claim. -/
+theorem source_seeds :
+    Certified ⟨⟨4,by decide⟩,19,0,17⟩ 18 ∧
+    Certified ⟨⟨4,by decide⟩,19,0,18⟩ 18 ∧
+    Certified ⟨⟨5,by decide⟩,19,9,8⟩ 23 ∧
+    Certified ⟨⟨5,by decide⟩,19,9,9⟩ 23 := by
+  decide +kernel
+
+#print axioms checked
+#print axioms certified_bounds
+#print axioms certified_potential_le
+#print axioms step_certified
+#print axioms source_seeds
+end V3LateRefill.ProtectedFrontCertificate
