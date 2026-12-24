@@ -1,0 +1,139 @@
+--- v4/runner.py
++++ v5/runner.py
+@@ -100,7 +100,7 @@
+         return local
+ 
+     def preflight(self):
+-        require(self.p['schema'] == 'p196-r13-middle-value-resume-v4', 'fixed three-target continuation schema')
++        require(self.p['schema'] == 'p196-r13-middle-value-resume-v5', 'fixed three-target continuation schema')
+         require([row['module'] for row in self.p['modules']] == MODULES and
+                 self.p['module_count'] == 3, 'exact three remaining targets in dependency order')
+         require(self.p['resource_limits'] == LIMITS, '8GiB/1200s single-process native caps')
+@@ -160,6 +160,7 @@
+         self.check_closure(use_restored=False)
+         self.check_math_scope()
+         self.check_prior_failure()
++        self.check_latest_failure()
+         shutil.copyfile(self.pins_path, self.output / 'pins.json')
+         for relative in self.p['prepared_files']:
+             target = self.output / 'frozen_packet' / relative
+@@ -230,7 +231,8 @@
+                 pin['source_commit'] == '18757325f6d48fb351a5b88f90d81775c3ea4960' and
+                 pin['expected_conclusion'] == 'failure' and pin['run_attempt'] == 1,
+                 'exact observed partial-pass execution')
+-        require(self.p['prior_source_checkpoint'] == pin['source_commit'], 'retain failed release ancestry')
++        require(self.p['prior_source_checkpoint'] == self.p['latest_failed_gate']['source_commit'],
++                'retain latest failed release ancestry')
+         evidence = {}
+         for name, row in pin['files'].items():
+             data = self.source_file(row['packet_file']).read_bytes()
+@@ -315,8 +317,12 @@
+         after = ('  rw [List.append_assoc,wordValue_append,List.cons_append,List.nil_append,\n'
+                  '    wordValue_cons,Nat.zero_add]\n')
+         original = evidence['failed_source'].decode()
+-        require(original.count(before) == 1 and self.sources[MODULES[0]] == original.replace(before, after),
+-                'only normalize the singleton append before the existing value rewrite')
++        tail = '    Nat.mul_comm,Nat.mul_left_comm,Nat.add_comm]\n'
++        repaired = original.replace(before, after).replace(
++            tail, tail + '  rw [Nat.add_mul,Nat.one_mul,Nat.mul_assoc]\n')
++        require(original.count(before) == 1 and original.count(tail) == 1 and
++                self.sources[MODULES[0]] == repaired,
++                'only the diagnosed append normalization and final distributivity rewrites')
+         errors = [line for line in evidence['failed_compile_log'].decode().splitlines() if ': error:' in line]
+         require(len(errors) == 1 and 'BDeltaOneExactValue.lean:37:41: error:' in errors[0] and
+                 "tactic 'rewrite' failed" in errors[0], 'exact observed rewrite diagnostic')
+@@ -335,6 +341,69 @@
+             'failed_target': MODULES[0], 'original_failure_preserved': True,
+             'artifact_download_verified': False}
+ 
++    def check_latest_failure(self):
++        pin = self.p['latest_failed_gate']
++        require(pin['run_id'] == 51660194376 and pin['artifact_id'] == 17798159549 and
++                pin['source_commit'] == 'ac9e32c228049bc5d64b5288a720366ff8a63120' and
++                pin['run_attempt'] == 1 and pin['expected_conclusion'] == 'failure',
++                'exact observed arithmetic failure after accepted dependency reuse')
++        evidence = {}
++        for name, row in pin['files'].items():
++            data = self.source_file(row['packet_file']).read_bytes()
++            require(len(data) == row['bytes'] and digest(data) == row['sha256'],
++                    'exact latest failure evidence: ' + name)
++            evidence[name] = data
++        receipt, old_pins = json.loads(evidence['receipt']), json.loads(evidence['pins'])
++        require(receipt['status'] == 'FAILED' and receipt['workflow_run'] == str(pin['run_id']) and
++                receipt['workflow_commit'] == pin['source_commit'] and receipt['workflow_attempt'] == '1' and
++                receipt['pins_sha256'] == digest(evidence['pins']) and
++                receipt['runner_sha256'] == digest(evidence['runner']), 'original arithmetic-failure execution')
++        require(receipt['native_processes_started'] == 1 and
++                all(receipt[k] == 0 for k in ['proof_module_compilations',
++                    'mathematical_module_replays', 'imported_audit_compilations']) and
++                receipt['prior_compilations_reused'] == 1 and
++                receipt['accepted_fullword_native_stages_repeated'] == 0 and
++                receipt['all_requested_module_gates_passed'] is False and
++                receipt['phase'] == '00_P196Research13.BDeltaOneExactValue_compile' and
++                len(receipt['steps']) == len(receipt['modules']) == 1,
++                'no remaining target passed and accepted FullWord was never rerun')
++        accepted = receipt['accepted_fullword']
++        require(accepted['status'] == 'PRIOR_COMPILE_REPLAY_IMPORTED_AUDIT_REUSED' and
++                accepted['new_native_stages'] == 0 and accepted['object_sha256'] ==
++                self.p['accepted_fullword']['object_sha256'] and accepted['source_sha256'] ==
++                self.p['accepted_fullword']['source_sha256'], 'unchanged accepted FullWord attribution')
++        step, module = receipt['steps'][0], receipt['modules'][0]
++        require(step['label'] == receipt['phase'] and step['status'] == 'FAILED' and
++                step['exit'] == 1 and not step['wall_timeout'] and step['limits'] == LIMITS and
++                step['log_sha256'] == digest(evidence['compile_log']) and
++                module['module'] == MODULES[0] and module['status'] == 'STARTING' and
++                module.get('compile_status') is None and
++                module['source_sha256'] == digest(evidence['source']), 'genuine failed compile only')
++        for key in ['runtime', 'dependencies', 'accepted_A6', 'accepted_Gate12', 'accepted_Gate5',
++                    'accepted_fullword', 'prior_failed_gate', 'earlier_failed_gate', 'resource_limits',
++                    'allowed_axioms', 'scope', 'claims', 'workflow_file', 'workflow_ref']:
++            require(self.p[key] == old_pins[key], 'unchanged v4 contract: ' + key)
++        require([r['module'] for r in old_pins['modules']] == MODULES, 'same remaining three targets')
++        for index, target in enumerate(self.p['modules']):
++            original = dict(old_pins['modules'][index])
++            if index == 0:
++                require(original['source_sha256'] == digest(evidence['source']), 'exact source to repair')
++                original.update(source_sha256=target['source_sha256'], source_bytes=target['source_bytes'])
++            require(target == original, 'all public statements, imports, audits, and other sources unchanged')
++        source = evidence['source'].decode()
++        tail = '    Nat.mul_comm,Nat.mul_left_comm,Nat.add_comm]\n'
++        require(source.count(tail) == 1 and self.sources[MODULES[0]] == source.replace(
++            tail, tail + '  rw [Nat.add_mul,Nat.one_mul,Nat.mul_assoc]\n'),
++            'only close the displayed distributivity and associativity goal')
++        errors = [s for s in evidence['compile_log'].decode().splitlines() if ': error:' in s]
++        require(len(errors) == 1 and errors[0].endswith(
++            'BDeltaOneExactValue.lean:36:75: error: unsolved goals'), 'actual remaining arithmetic diagnostic')
++        self.report['latest_failure_binding'] = {'run_id': pin['run_id'],
++            'source_commit': pin['source_commit'], 'artifact_id': pin['artifact_id'],
++            'zip_sha256': pin['zip_sha256'], 'original_status': 'FAILED',
++            'receipt_sha256': digest(evidence['receipt']), 'new_target_stages_accepted': 0,
++            'accepted_fullword_native_stages_repeated': 0, 'artifact_download_verified': False}
++
+     def dedup(self):
+         if self.p['preparation_hold']:
+             raise Hold('Frozen continuation held for coordinated review and release')
+@@ -343,14 +412,21 @@
+         current = int(os.environ['GITHUB_RUN_ID'])
+         runs = self.api('/actions/workflows/' + self.p['workflow_file'] + '/runs?per_page=100')
+         previous = [run for run in runs['workflow_runs'] if run['id'] != current]
+-        known = {p['run_id']: p for p in [self.p['prior_failed_gate'], self.p['earlier_failed_gate']]}
+-        if len(previous) != 2 or {r['id'] for r in previous} != set(known):
++        known = {p['run_id']: p for p in [self.p['prior_failed_gate'], self.p['earlier_failed_gate'],
++                                        self.p['latest_failed_gate']]}
++        if len(previous) != 3 or {r['id'] for r in previous} != set(known):
+             raise Hold('An additional or unknown execution requires a reviewed stage-preserving continuation')
+         for run in previous:
+             pin = known[run['id']]
+             require(run['status'] == 'completed' and run['conclusion'] == 'failure' and
+                     run['head_sha'] == pin['source_commit'] and run['run_attempt'] == 1,
+-                    'only the two exact completed failures are superseded')
++                    'only the three exact completed failures are superseded')
++        latest = self.p['latest_failed_gate']
++        with self.open_zip(self.download('latest_failed_gate', latest)) as archive:
++            for name, row in latest['files'].items():
++                require(archive.read(row['artifact_path']) == self.source_file(row['packet_file']).read_bytes(),
++                        'latest failure equals original GitHub artifact bytes: ' + name)
++        self.report['latest_failure_binding']['artifact_download_verified'] = True
+         pin = self.p['prior_failed_gate']
+         self.prior_archive_path = self.download('prior_failed_gate', pin)
+         with self.open_zip(self.prior_archive_path) as archive:
