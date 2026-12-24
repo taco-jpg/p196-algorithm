@@ -29,9 +29,12 @@ prove P196.
 
 OuterElevenTrace2714Scalar.lean.txt contains two complete uncompiled
 arithmetic proofs and ImportedAuditScalar.lean.txt contains their full
-intended types. The future canonical5-edge source is being authored by
-the frontier_selection helper; root retains the backward physical binding
-and later same-history consumer. No native workflow was activated for this
+intended types. The future canonical5-edge source is complete at original486fe25a.
+Root's complete physical source now binds all original rows, carries,
+width overlaps, full0001000 clock and eighth-output palindrome to prove
+5<=L and U4<=1 under Q1=2,U3=14. Its expanded audit is complete.
+All three source modules remain uncompiled; independent physical review
+and the exact incoming171514 original lower bound remain pending. No native workflow was activated for this
 new direction. Current earlier native scopes remain unchanged.
 
 Fourth10 computational U4 values are1..9,12,14; fourth11 values4..11.
