@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **59 compressed files** with **43,562 entries**, of which **43,450 are regular file members**, including **35,113 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **60 compressed files** with **43,747 entries**, of which **43,635 are regular file members**, including **35,200 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -54,6 +54,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/EightPrefixCertificateNative/e8-native-0004/accepted-targets0-2/accepted_targets0-2.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0004/accepted-targets0-2/accepted_targets0-2.zip>) | 40 | 6 | 924,162 |
 | [reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets0-58/accepted_targets0-58.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets0-58/accepted_targets0-58.zip>) | 605 | 118 | 4,556,529 |
 | [reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets59-64/accepted_targets59-64.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0005/accepted-targets59-64/accepted_targets59-64.zip>) | 75 | 12 | 2,620,466 |
+| [reports/research/EightPrefixCertificateNative/e8-native-0006-51661624825/result_packet/native_source/source_delta.zip](<../reports/research/EightPrefixCertificateNative/e8-native-0006-51661624825/result_packet/native_source/source_delta.zip>) | 185 | 87 | 31,284,817 |
 | [reports/research/EightPrefixContinuation/EightBulkDepthThreeCoherence56_verified.zip](<../reports/research/EightPrefixContinuation/EightBulkDepthThreeCoherence56_verified.zip>) | 32 | 2 | 947,365 |
 | [reports/research/EightPrefixContinuation/P196_EightBulkSplice66_Verified.zip](<../reports/research/EightPrefixContinuation/P196_EightBulkSplice66_Verified.zip>) | 29 | 3 | 2,298,832 |
 | [reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkPrefixReturn_verified.zip](<../reports/research/EightPrefixContinuation/accepted_prefix_walk/EightBulkPrefixReturn_verified.zip>) | 54 | 5 | 1,420,152 |
