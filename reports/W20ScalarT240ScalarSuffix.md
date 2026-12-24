@@ -1,6 +1,6 @@
 # Exact scalar-suffix padding and conditional removal
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 For every actual positive-width edge A -> B at phase t, appending scalar(t) to A and scalar((t+1)%240) to B preserves the original complete edgeB at width W+1. Conversely, such a padded edge implies the original W-edge when the actual low exit of A is scalarCarry(t). Both actual normalization exits, coefficient bounds, consumed outer border and both crop cases remain.
 

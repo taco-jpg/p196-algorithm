@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-476 registered groups; 6,428 distinct active Lean modules; 10,814 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+478 registered groups; 6,434 distinct active Lean modules; 10,840 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3856,6 +3856,20 @@ Eight explicit 240-edge traces satisfy only the coherent three-column projection
 
 **Result documentation:** [reports/W20OuterTriple.md](<../reports/W20OuterTriple.md>).
 
+## W20ScalarGauge
+
+**registered-result** — Actual W20 scalar-rotation gauge at arbitrary width
+
+Complete physical transports for all positive actual cap widths and six scalar rotations, using shifts142/62 and rotation increments1/5. Both normalized carry exits, coefficient bounds, moving/stationary crops and literal239-to0 closure are retained. Full240-row transport gives equivalence of unrestricted-width existence for scalar starts8 and16. Each map increases width W to W+1; no same-width equivalence, inverse map, cap witness, ordinary numerical return or P196 decision is asserted. Existing PaperCarryCentralizer normalization complement and K1Twist/Agent14ParityFlip glide remain credited. Reusable rawR_window and edge_raw_eq support the separate mass and conditional-padding consumers.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarGauge.json](<../lean/registry.d/W20ScalarGauge.json>). **Modules:** 5. **Endpoint registrations:** 20.
+
+**Root modules:** [P196.W20ScalarT240.GaugeCycle](<../lean/P196/W20ScalarT240/GaugeCycle.lean>).
+
+**Result documentation:** [reports/W20ScalarGauge.md](<../reports/W20ScalarGauge.md>).
+
+**Sources named by the registry scope:** [reports/Agent14ParityFlip.md](<../reports/Agent14ParityFlip.md>), [results/Agent14ParityFlip.md](<../results/Agent14ParityFlip.md>), [results/PaperCarryCentralizer.md](<../results/PaperCarryCentralizer.md>). The scope still determines the covered subset.
+
 ## W20ScalarT240
 
 **registered-result** — Original W20 T240 cap tail constraints and coupled outer-head rigidity
@@ -3881,6 +3895,18 @@ Necessary all-width restrictions on the original capsB predicate, with all240 in
 **Root modules:** [P196.W20ScalarT240.PenultGraph](<../lean/P196/W20ScalarT240/PenultGraph.lean>), [P196.W20ScalarT240.ThirdPhysical](<../lean/P196/W20ScalarT240/ThirdPhysical.lean>).
 
 **Result documentation:** [reports/W20ScalarT240InnerColumns.md](<../reports/W20ScalarT240InnerColumns.md>).
+
+## W20ScalarT240ScalarSuffix
+
+**registered-result** — Exact scalar padding and conditional removal in the original T240 cap
+
+Same-clock arbitrary-width scalar-suffix padding and conditional removal for the original complete edgeB/capsB. Removal requires the actual preceding low exit at every phase to match scalarCarry; both physical exits, all coefficients, moving/stationary crops and actual239-to0 remain. A width-minimal accepted cap therefore needs an even-phase carry defect before its known scalar tail. No cap existence, unconditional peeling, all-width exclusion, numerical return or P196 verdict is asserted. Gauge raw-window and normalization APIs and existing Tail/ExceptionalHead facts are reused.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240ScalarSuffix.json](<../lean/registry.d/W20ScalarT240ScalarSuffix.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.ScalarSuffix](<../lean/P196/W20ScalarT240/ScalarSuffix.lean>).
+
+**Result documentation:** [reports/W20ScalarT240ScalarSuffix.md](<../reports/W20ScalarT240ScalarSuffix.md>).
 
 ## X07FiveReturn
 
