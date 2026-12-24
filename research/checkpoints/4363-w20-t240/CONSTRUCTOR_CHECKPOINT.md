@@ -1,87 +1,29 @@
-# Same-predicate constructor: verified pair migration
+# W23/T240 constructor: STOPPED_EXIT137_UNKNOWN
 
-Status remains UNKNOWN. No physical cap or P196 verdict.
-The exact prior52425-decision/47464-contradiction frontier at126d1af2
-was migrated to the verified142 paired-domain filter. All20 active frames,
-their original variable IDs, complete ordered alternatives, 和 next indices
-are retained. Completed siblings are not restarted. Original16800 finite
-tables remain literal; the240 new binary tables constrain the actual
-third/penultimate variables, using code19*penult+third.
+P196 remains unresolved. The sole Glucose4 process returned exit 137 without a cause; native state is lost. No SAT/UNSAT or physical candidate. No recovery query has launched. This supersedes older RUNNING/no-CDCL/PhaseMass-pending text.
 
-Immutable Lean table: e19e8d9ca063995ae0c825d13ebc068b53118975,
-reports/research/W20ScalarT240PairedDomains/domains.json,
-Git blob8d7fd849fbef674c289e191e1e8a1569c1063034.
-Necessary endpoint W20ScalarT240.caps_third_domains passed run51531231067.
-The producer retains all240 independent rows 和 original239→0 equations.
+## Exact latest input
 
-Active cursor: paired-frontier.json. Engine: paired-search.js.
-Its source pins preserve unchanged csp.js 和 row-support.js.
-paired-migration.json records every frame's actual propagation result,
-original alternatives 和 source/target hashes. The migrated root is
-consistent, with220 updates/320 row events; all20 frames remain consistent.
-Roundtrip restoration audit passed. The inherited old-root independent
-reference flag was explicitly cleared: this migration does not claim a
-new slow-reference comparison. No search slice has run under this layer
-as of this checkpoint. The prior local joined-frontier.json is marked
-MIGRATED_DO_NOT_RESUME; exact pre-migration bytes remain in126d1af2.
+receipts/cdcl-input52425.zip is remotely stored here, Git blob 941bb5279ef9fdf094c77d97358f63b5d4356804, SHA256 f4d92dd9ed906bb01b78034dbcce610d0cbd3cb67893d6aba0cc5db97c499777 (4,961,675 bytes). Its 21-file manifest includes original equations, reviewed compact encoder, model, mapping, CNF, controls, runner 和 the exact migrated frontier.
+CNF SHA256 0c0bd25b053d6a1c235525b49f2e7aaf4c1a1f2df73e5fafbc9307c9304b05ad; 306606 SAT variables / 1181020 clauses.
+Model SHA256 f0b0fc47bd175e05bc77130be7a16a37589130ca5060347cedc95d822cb14d58.
+Mapping SHA256 68c2c1278088348384fbc7d7b73866cedd1c7e41d0540dbb69a0ab3c6860884b.
 
-Reproduce: node paired-search.js audit; node paired-search.js run 15000 100000. The run atomically persists the actual
-cursor. It never treats an empty exhausted stack as a fresh root. Removed
-old alternatives are skipped explicitly; preserved next indices still
-record all previously completed alternatives. Any full assignment must
-satisfy every original table 和 the verified pairs before model export,
-then pass independent original integer/physical checks 和 Lean capsB plus
-the existing complete all-time return endpoint. Computational exhaustion
-is not a Lean exclusion theorem.
+The 52425-node / 47464-contradiction original cursor retains all20 frames. The CNF uses global paired root domains, all16800 original tables, 240 verified pair tables 和 exactly34 completed-prefix blockers. No mass/mod11/frozen Row239/minimum-defect cut. Do not launch the preserved DFS concurrently with recovery.
 
-## Coherent mass diagnostic
+## Stopped worker and saved learning
 
-mass-support.js adds a mod9 source-sum state to the existing complete
-row-support interface on DISPOSABLE copies only. One root residue picks
-the full240-entry trace through S_next=2*S+massCredit-massDebit mod9.
-It never chooses independent row residues. mass-control.js independently
-enumerates actual source normalization, both inlets, target sums 和 source
-mass on576 small cases:50 positive/526 negative,91 actual models; exact
-supported domains agree. No JS-to-Lean equivalence theorem is claimed.
+receipts/native-checkpoint.json supersedes the worker's historical RUNNING receipt. Last complete checkpoint: batch12,245312 conflicts,599630 decisions,762 restarts,77016086 propagations,291.6241732720009 seconds. Work after it is unknown 和 is not claimed recovered.
 
-Root result: all9 coherent traces survive, zero value removal from195666.
-At the exact saved active parent: only initial residue8 survives; the other
-8 conflict at actual row238. Its union removes just1 value,184380→184379.
-Full schedule, per-track outcomes 和 actual union domains are preserved in
-mass-diagnostic.json. This measured gain does not justify nine separate
-lookaheads at every search node. No mass or mod11 cut entered production.
+Saved emitted prefix:424739 lines,50964625 raw bytes, SHA256 cbcfd8fa4014eca4aace38c93efdf4559713069509858613c13330a6e92415d6. Gzip:13889093 bytes,SHA256 a4331c77cc15df5098471be260dbb5ef0f4fba013cf3ed64cd3029e837225a30.
+receipts/native-proof-parts.json records four parts. At this metadata checkpoint those binary parts are STILL TRANSFERRING; the manifest alone is not the proof. Local immutable copy: /tmp/4363-t240-producer/research/checkpoints/4363-w20-t240/native-checkpoint.drup.gz.
 
-The physical row-mass binder itself is Lean-verified and now canonical
-P196.W20ScalarT240.Mass on main3c4b34f0. The additional concrete trace
-consumer in pending/PhaseMass.lean is still under its own bounded compile/
-replay gate; it is not an established result or a production premise.
-The first optional recursive finite-closure attempt was interrupted without
-a compiler result. Its actual source is retained separately. The current
-source removes that optional theorem and retains the actual-cap induction
-and Lean trace export. The strict runner and pending status are preserved.
+The proof prefix is untrusted solver output, not a refutation or Lean theorem. get_proof reads a complete prefix; native trail/heuristics were not serialized. Validate reusable additions before recovery. RUP suffices for monotone reuse; generic RAT preservation alone does not. The old runner refuses to overwrite native-search.json. Do not bypass its guard to restart a fresh query. A streaming snapshot writer is being prepared; exit137's cause is undiagnosed.
 
-## Next active implementation work
+## Verification and acceptance
 
-Root assigned a standard CDCL encoding of this SAME unexplored region.
-Orbit audits the existing Bits/table encoder and native-state contract;
-route audits migration and prefix-blocking semantics. No CDCL solver has
-launched and no second constructor runs. Any future encoding must retain
-the exact current cursor through prefix-blocking clauses, every original
-equation, source bounds, real carry exits 和 all240 rows. The current
-paired cursor remains the authoritative completed-search record.
+Physical source review fec1e2095b32e55846aa71fd639541ba74e26533 passed all36760 bounded controls, actual ports, aliases 和239→0. Frontier review f5ea9498e5056b0082499abb8cb1f2e69b3abc7d independently checked88 toy stops/1380 leaves and all34 blockers. Recovery audit aaf2bea3c5a24f3a1588d5af14b24755f368421f independently binds all19 inputs/fixture 和 batch12. These are computational controls, not a Lean encoder-equivalence theorem.
 
-## Input and serialization review repair
+Any SAT candidate requires original-equation/physical replay 和 a complete Lean return. Existing P8SharpShield240.sharp240_numeric_return_suffices accepts the independent240-step reserve11→14 return for C=J0++[8,8]++J0.reverse. capsB alone is not that endpoint.
 
-The final engine now pins original fixture Git blob08c39e2bc0f395a58018ff723c5a127df241d689.
-Its migrate() function explicitly clears/scopes the inherited old-root
-reference flag. These guards change no physical equation or cursor region.
-SourceSHA2566b49d0e0e3151cee7634fa4cc4a7062294c77f9c62cccc0d6f70e31f4d326178;
-Git blob1bb2f67f07c1eee4a26a83e1070fad96160db54b.
-Metadata repinning initially changed top-level JSON key order and triggered
-the byte-order roundtrip check. Canonical frames-last serialization was
-restored after deepStrictEqual confirmed identical logical state. The final
-restoration audit passes. Every domain/frame/counter stayed unchanged;
-search-state SHA2561a36a66c07bf79f3b50521f4a1a886a0736bacdeeed7096b5e39a9752432ea96.
-Independent actual audit/source receipt is d7814f1884e653d745ef317de69d6812d7424e28,
-research/checkpoints/4363-reviews/paired-migration/. It confirms all16800
-original records, all20 frames, and exact34 completed-prefix blockers.
+Verified pair theorem W20ScalarT240.caps_third_domains supports the142-pair filter. Actual Mass endpoints are canonical. W20ScalarT240.caps_mass_track is now MAIN1102350db5ca16b0b680ef6a19a97270f796dd0c; import P196.W20ScalarT240.PhaseMass. Gate51538428144/job159281224401 passed fresh official replay, endpoint audit 和 all2649 exported values. Standalone source/receipt/archive remain at4d4dd7f7. Optional finite closure is not claimed. No new mass cut is active.
