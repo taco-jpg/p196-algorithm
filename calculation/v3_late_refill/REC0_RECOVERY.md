@@ -109,3 +109,17 @@ The finite-map public namespace is `V3LateRefill.ProtectedFrontCertificate`. Reg
 ## Exact portable rerun
 
 The portable audit reproduced all402680 receipt bytes, SHA256 `b310f5ec3c73f77e9738a9cf02faae21355cf6e4a52bbde4fc47e077094affa2`. The eight source controls reproduced all14394 bytes, SHA256 `6ebc405185fae3189d032a77c7561c4be53ba1f261702e0a56d09514e509fd6b`. Both checks compare complete bytes. The Certificate Boolean-elimination repair is retained in its generator suffix.
+
+## Exact contact and subsequent cap change (pending gate)
+
+The classified boundary edges all reach state(4,0,1,9), position39 and potential0. The actual drift identity gives ordinary time88*outer+79. ExactContact retains the full ordinary source, real carry, actual target frame and every earlier protected observation. FiniteSafety uses the existing parity theorem to establish nonpalindromicity through that finite contact time.
+
+The separate eight-step continuation uses the existing complete branch_factorization with both possible actual inlets. Its level sizes are1,2,4,4,8,9,18,19,38. At time8 every retained prefix has length41, agrees with phase4 cap through index37, and has index38 equal0or9 instead of1. The actual source-family time is88*outer+87. It does not assert earliest cap failure exactly8 or clock failure, and does not decide P196.
+
+Reproduce the complete finite receipt and exact Lean data:
+
+```bash
+python3 calculation/v3_late_refill/after_contact_prefix.py --out /tmp/after_contact_prefix.json --lean-out /tmp/AfterContactData.lean
+```
+
+This command reproduced the published JSON byte for byte and the exact AfterContactData Git blob `ec5e52d6b7b744b9c72e882032dcdd1b4521f282`. The compact levels JSON embedded in that receipt has SHA256 `db2c7d7c17f3b900f71ea6f16cd353abce63d18f15af4b684411ab3a3ddb5cef` after standard json.dumps serialization. New Lean verification remains pending until an exact gate receipt is attached.

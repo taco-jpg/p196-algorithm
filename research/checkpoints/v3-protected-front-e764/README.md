@@ -25,3 +25,9 @@ boundary_contacts.py and its JSON preserve all32 finite cases and eight literal 
 ## Elaboration repair and finite safety
 
 The Observation local definition formerly named prefix is renamed observedPrefix because prefix is a Lean parser keyword. Every owned consumer is updated consistently; no mathematical premise changes. Shape uses the core classical double-negation eliminator, and the finite trace uses explicit nonnegativity of the terminal natural coordinate. SourceNoReturn excludes actual time240 return to either original captured family with any positive target outer width, allowing changed neutral/inner stock. FiniteSafety joins the actual captured interval and exact contact frame to the existing parity safety theorem. All new endpoints still require the complete canonical gate; the29/149 verified receipt remains the accepted baseline.
+
+## Complete eight-step continuation and return timing
+
+AfterContact retains the actual complete normalization branch at each step. At ordinary time88*outer+87, the pairword has length beyond index38, matches the phase4 cap through index37, and has coefficient38 in{0,9} instead of1. The exact finite level data and JSON reproduce byte for byte. Every retained prefix has an odd coefficient, so FiniteSafety preserves actual nonpalindromicity through this cap change. No future clock or universal earliest-change-at8 premise is used.
+
+ReturnTiming reuses the published P8ReturnReachability cap-prefix injectivity to derive phase agreement of actual Views. A protected return between either original source family forces t+88*targetOuter=88*sourceOuter. SourceNoReturn uses this at240. The unchanged canonical10-source project/registry is imported with its published source-bound receipt references; it is credited as reuse. Owned suite50modules/257endpoints, plus10reusedmodules/68endpoints. Everything beyond the accepted29/149 source remains pending the complete canonical gate.

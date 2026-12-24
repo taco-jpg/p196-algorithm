@@ -30,17 +30,15 @@ theorem view_prefix (N q : Nat) (s : State) (hv : View N q s) :
     (sourceWord N).take (observedPrefix q s).length=observedPrefix q s := by
   obtain ⟨E,he⟩ := hv
   rw [he]
-  simp only [frame,List.append_assoc,List.take_append,List.take_length,
-    Nat.sub_self,List.take_zero,List.append_nil]
+  simp only [frame,List.append_assoc,List.take_left]
 
 theorem view_window (N q : Nat) (s : State) (hv : View N q s) :
     slice (sourceWord N) (observedPrefix q s).length 4=sourceWindow s := by
   obtain ⟨E,he⟩ := hv
   have hn := sourceWindow_length s
   rw [he]
-  simp only [slice,frame,List.append_assoc,List.drop_append,List.drop_length,
-    Nat.sub_self,List.drop_zero,List.nil_append,List.take_append,
-    ←hn,List.take_length,List.take_zero,List.append_nil]
+  simp only [slice,frame,List.append_assoc,List.drop_left]
+  rw [←hn,List.take_left]
 
 theorem view_fit (N q : Nat) (s : State) (hv : View N q s) :
     (observedPrefix q s).length+4≤(digits 10 N).length/2 := by
@@ -130,6 +128,19 @@ theorem initial_certified (c : Fin 2) : Certified (initialState c) 23 := by
   · exact source_seeds.2.2.1
   · exact source_seeds.2.2.2
 
+private theorem initial_components (c : Fin 2) :
+    start (initialState c)=⟨17,by decide⟩ ∧
+      sourceWindow (initialState c)=
+        [(tile SourceCapture.phase5).getD 17 0,
+          (tile SourceCapture.phase5).getD 18 0,9,8+c.val] := by
+  have h : ∀ c : Fin 2,
+      start (initialState c)=⟨17,by decide⟩ ∧
+        sourceWindow (initialState c)=
+          [(tile SourceCapture.phase5).getD 17 0,
+            (tile SourceCapture.phase5).getD 18 0,9,8+c.val] := by
+    decide +kernel
+  exact h c
+
 /-- Both original source families are now attached to the actual
 ordinary pairword, the archived state, and the physical absolute position. -/
 theorem original_source_view (neutral a inner : Nat) (c : Fin 2) :
@@ -141,10 +152,13 @@ theorem original_source_view (neutral a inner : Nat) (c : Fin 2) :
   refine ⟨?_,initial_certified c,?_,SourceCapture.original_value_positive _ _ _ _⟩
   · refine ⟨D,?_⟩
     rw [SourceCapture.protectedPrefix_split] at hd
+    change sourceWord (SourceCapture.originalValue neutral (a+1) inner c)=
+      frame (outerPrefix SourceCapture.phase5 (a+1) (start (initialState c))++
+        sourceWindow (initialState c)) D
+    rw [(initial_components c).1,(initial_components c).2]
     exact hd
-  · unfold position observedPrefix initialState
-    rw [prefix_length]
-    change 39+20*(a+1)+17+2=58+20*(a+1)
+  · unfold position observedPrefix
+    rw [prefix_length,(initial_components c).1]
     omega
 
 #print axioms view_prefix

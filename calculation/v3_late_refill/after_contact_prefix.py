@@ -2,7 +2,7 @@
 """Eight-step prefix propagation after rec0 contact.
 COMPUTATIONAL EVIDENCE ONLY; both inward carries retained.
 """
-import argparse,json
+import argparse,json,hashlib
 from pathlib import Path
 import full_correlated_trace as d
 def branch(p,h):
@@ -28,8 +28,22 @@ def calculate():
     assert d.B(4)[38]==1
     assert all(p[:38]==tuple(d.B(4)[:38]) and p[38] in (0,9) for p in levels[8])
     return dict(status='COMPUTATIONAL_EVIDENCE_ONLY',sourcePin=d.SOURCE_PIN,interpretation='41-cell mirrored prefixes; independent bits overapproximate actual full-word inlets',initialPrefix=d.B(4)+[1,9],levels=levels,edges=edges,summaries=summaries,conclusion='At time8 coefficient38 differs from the phase4 cap for every retained port history.',limitation='No earliest failure at8, future clock failure, palindrome, or P196 claim.')
+
+def lean_data(levels):
+    digest=hashlib.sha256(json.dumps(levels).encode()).hexdigest()
+    header="import P196.P8SharpShield.Prefix\n\n/-! The exact two-inlet prefix levels after rec0 boundary contact.\nThese supplied levels are checked against branchPrefix in AfterContact.lean.\nNo physical clock is imposed after the contact.\nSource JSON SHA256: db2c7d7c17f3b900f71ea6f16cd353abce63d18f15af4b684411ab3a3ddb5cef\n-/\nnamespace V3ProtectedFront.AfterContact\n\ndef initialPrefix : List Nat :=\n  P8UniversalPump.cap ⟨4,by decide⟩++[1,9]\n\n"
+    assert digest in header
+    text=header+'def levels : Nat → List (List Nat)\n'
+    for t,words in enumerate(levels):
+        text+='  | '+str(t)+' => [\n'
+        text+=',\n'.join('      ['+','.join(map(str,p))+']' for p in words)+']\n'
+    return text+'  | _ => []\n\nend V3ProtectedFront.AfterContact\n'
+
 if __name__=='__main__':
     ap=argparse.ArgumentParser(); ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument('--lean-out',type=Path)
     args=ap.parse_args(); result=calculate()
     args.out.write_text(json.dumps(result,indent=2)+'\n')
+    if args.lean_out:
+        args.lean_out.write_text(lean_data(result['levels']))
     print(json.dumps({'sizes':[len(x) for x in result['levels']],'summaries':result['summaries']}))
