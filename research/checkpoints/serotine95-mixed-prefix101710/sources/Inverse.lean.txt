@@ -39,7 +39,13 @@ theorem prefix_ten_seventeen_ten_inverse (q : Nat → Nat) (L : Nat)
   rw [show L-1-1 = L-2 by omega] at ht1 he1
   rw [hc1, hb1] at ht1
   rw [hc1, hp.2.2.1] at he1
-  have h1 : q 1 = 8 ∧ carry q 2 = 0 ∧ carry q (L-2) = 1 := by omega
+  have h1 : q 1 = 8 ∧ carry q 2 = 0 ∧ carry q (L-2) = 1 := by
+    have hq : q 1 = 8 := by omega
+    have hb : carry q (L-2) = 1 := by omega
+    refine ⟨hq, ?_, hb⟩
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hq, hc1]
+    decide
   have hq2 := ha.2.2.1 2 (by omega)
   have hb3 := carry_bounded q L ha.2.2.1 (L-3) (by omega)
   have ht2 := folded_carry_transition q L 2 (by omega) ha.2.2.2.1
@@ -80,7 +86,13 @@ theorem prefix_five_eight_fifteen_inverse (q : Nat → Nat) (L : Nat)
   rw [show L-1-1 = L-2 by omega] at ht1 he1
   rw [h0.2.1, h0.2.2] at ht1
   rw [h0.2.1, hp.2.2.1] at he1
-  have h1 : q 1 = 14 ∧ carry q 2 = 1 ∧ carry q (L-2) = 0 := by omega
+  have h1 : q 1 = 14 ∧ carry q 2 = 1 ∧ carry q (L-2) = 0 := by
+    have hq : q 1 = 14 := by omega
+    have hb : carry q (L-2) = 0 := by omega
+    refine ⟨hq, ?_, hb⟩
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hq, h0.2.1]
+    decide
   have hq2 := ha.2.2.1 2 (by omega)
   have hb3 := carry_bounded q L ha.2.2.1 (L-3) (by omega)
   have ht2 := folded_carry_transition q L 2 (by omega) ha.2.2.2.1
