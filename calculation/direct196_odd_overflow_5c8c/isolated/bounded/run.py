@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resume one original native leaf, then use unchanged run_targets for three new leaves."""
+"""Reuse one fully verified original leaf, then verify only the three remaining leaves."""
 import argparse, hashlib, importlib.util, json, os, subprocess, sys, traceback, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -104,7 +104,15 @@ def main():
     resume = importlib.util.module_from_spec(resume_spec)
     resume_spec.loader.exec_module(resume)
     native_target = resume.validate_staged(root, out, policy)
+    complete_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/bounded/resume_complete.py"
+    require(digest(complete_path) == policy["program_sha256"][complete_path.relative_to(root).as_posix()],
+            "pinned completed full-type audit validator")
+    complete_spec = importlib.util.spec_from_file_location("pinned_complete_resume", complete_path)
+    complete_resume = importlib.util.module_from_spec(complete_spec)
+    complete_spec.loader.exec_module(complete_resume)
+    complete_leaf = complete_resume.validate_staged(root, out, policy)
     resumed_name = resume.MODULE
+    require(complete_resume.MODULE == resumed_name, "same one complete resumed leaf")
     require(order[0] == resumed_name, "resume only the first original native leaf")
     native_receipt = out / "native_resume/original" / policy["resume_native"]["target_receipt"]
     native_reference = {"module":resumed_name,
@@ -114,6 +122,16 @@ def main():
         "object_sha256":native_target["object_sha256"],
         "original_run":policy["resume_native"]["original"]["run_id"],
         "three_native_phases_repeated":False}
+    complete_cfg = policy["resume_complete"]
+    complete_receipt = out / "complete_resume/original" / complete_cfg["local_receipt"]
+    complete_reference = {"module":resumed_name,
+        "receipt":complete_receipt.relative_to(out).as_posix(),
+        "receipt_sha256":digest(complete_receipt),
+        "source_sha256":complete_leaf["source_sha256"],
+        "object_sha256":complete_leaf["object_sha256"],
+        "audit_sha256":complete_cfg["audit_sha256"],
+        "original_run":complete_cfg["original"]["run_id"],
+        "full_type_audit_repeated":False}
     source_snapshot = {name: (payload / b["source"], b["source_sha256"])
                        for name,b in dict(accepted, **targets).items()}
     fixed_files = {root / rel: wanted for rel,wanted in policy["program_sha256"].items()}
@@ -123,6 +141,7 @@ def main():
         fixed_files[root / target["audit_file"]] = target["audit_sha256"]
     fixed_files.update({root / rel: wanted for rel,wanted in policy["original"]["protected_sha256"].items()})
     fixed_files.update(resume.fixed_inputs(out))
+    fixed_files.update(complete_resume.fixed_inputs(out))
     fixed_files.update({root / v["path"]:v["sha256"]
                         for v in policy["resume_native"]["audit_reference_files"].values()})
     for name in ("accepted_inputs.json","intake.json","policy.json","original_pins.json",
@@ -143,7 +162,7 @@ def main():
                PYTHONDONTWRITEBYTECODE="1",ELAN_TOOLCHAIN=runtime["toolchain"])
     env["PATH"] = str(compiler.parent) + ":" + env.get("PATH","")
     completed, ready = {}, dict(accepted)
-    record = {"schema":"p196.bounded-gap.isolated-resume-execution.v1","status":"running",
+    record = {"schema":"p196.bounded-gap.isolated-complete-resume-execution.v1","status":"running",
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],
         "accepted_inputs":287,"target_order":order,"completed_targets":[],
@@ -152,7 +171,9 @@ def main():
         "old_compilation":False,"old_replay":False,"p196_status":"UNDECIDED",
         "utility_sha256":policy["utility_sha256"],
         "resumed_native":native_reference,"completed_full_type_audits":[],
-        "fresh_native_modules":[],"reused_native_modules":[]}
+        "fresh_native_modules":[],"reused_native_modules":[],
+        "resumed_full_type":complete_reference,
+        "fresh_full_type_audits":[],"reused_full_type_audits":[]}
     receipt = out / "execution.json"
     atomic(receipt, record)
     def check_inputs(local):
@@ -205,13 +226,16 @@ def main():
             local_receipt = node / "execution.json"
             generated = {}
             if name == resumed_name:
-                require(index == 0, "one exact native resume position")
+                require(index == 0, "one exact complete-leaf resume position")
                 check_inputs({})
                 generated[name] = native_target["object_sha256"]
                 local["reused_native"] = native_reference
-                local["status"] = "ORIGINAL_NATIVE_PASSED_CURRENT_FULL_TYPE_AUDIT_PENDING"
+                local["reused_full_type"] = complete_reference
+                require(complete_resume.validate_staged(root, out, policy) == complete_leaf,
+                        "same exact completed original leaf")
+                axioms = complete_leaf["axioms"]
+                local["status"] = "ORIGINAL_COMPLETE_LEAF_REUSED"
                 atomic(local_receipt,local)
-                expected_axioms = native_target["axioms"]
             else:
                 config = {"modules":ready,"targets":{name:b},"target_order":[name]}
                 utility.run_targets(config,node,payload,compiler,checker,env,local_receipt,
@@ -219,17 +243,17 @@ def main():
                 require(local["completed_targets"] == [name] and
                         local["targets"][name]["status"] == "passed", "existing three-action gate")
                 expected_axioms = local["targets"][name]["axioms"]
-            audit = out / "audits" / (name.rsplit(".",1)[1] + ".lean")
-            require(digest(audit) == b["audit_sha256"], "frozen full expected-type audit")
-            action = execute("explicit-full-type-and-axiom-audit",
-                [str(compiler),"-j1","-DwarningAsError=true",str(audit)],node,env,payload/"sources")
-            local["full_type_audit"] = action
-            atomic(local_receipt,local)
-            require(action["status"] == "passed" and action["exit_code"] == 0,
-                    "full expected-type audit failed")
-            axioms = utility.audit_axioms(Path(action["log"]).read_text(),b["endpoints"])
-            require(axioms == expected_axioms and
-                    digest(audit) == b["audit_sha256"], "full audit identity")
+                audit = out / "audits" / (name.rsplit(".",1)[1] + ".lean")
+                require(digest(audit) == b["audit_sha256"], "frozen full expected-type audit")
+                action = execute("explicit-full-type-and-axiom-audit",
+                    [str(compiler),"-j1","-DwarningAsError=true",str(audit)],node,env,payload/"sources")
+                local["full_type_audit"] = action
+                atomic(local_receipt,local)
+                require(action["status"] == "passed" and action["exit_code"] == 0,
+                        "full expected-type audit failed")
+                axioms = utility.audit_axioms(Path(action["log"]).read_text(),b["endpoints"])
+                require(axioms == expected_axioms and
+                        digest(audit) == b["audit_sha256"], "full audit identity")
             check_inputs(generated)
             completed.update(generated)
             ready[name] = dict(b,object_sha256=generated[name])
@@ -238,26 +262,33 @@ def main():
             atomic(local_receipt,local)
             record["completed_targets"].append(name)
             record["completed_full_type_audits"].append(name)
+            record["reused_full_type_audits" if name == resumed_name else "fresh_full_type_audits"].append(name)
             record["reused_native_modules" if name == resumed_name else "fresh_native_modules"].append(name)
             record["targets"][name] = {"status":"ISOLATED_ACCEPTANCE",
                 "source_sha256":b["source_sha256"],"object_sha256":generated[name],
                 "endpoints":b["endpoints"],"axioms":axioms,
                 "full_type_audit_sha256":b["audit_sha256"],
                 "native_verification":"original_three_phases_reused" if name == resumed_name else "fresh_three_phases",
+                "full_type_verification":"original_completed_audit_reused" if name == resumed_name else "fresh_full_type_audit",
                 "receipt":local_receipt.relative_to(out).as_posix(),
                 "receipt_sha256":digest(local_receipt)}
             atomic(receipt,record)
         check_inputs({})
         require(digest(archive) == policy["original"]["zip_sha256"], "original archive changed")
         resume.validate_staged(root, out, policy)
+        complete_resume.validate_staged(root, out, policy)
         require(record["completed_targets"] == order and
                 record["completed_full_type_audits"] == order and
                 record["reused_native_modules"] == [resumed_name] and
-                record["fresh_native_modules"] == order[1:], "exact resumed4/11 accounting")
+                record["fresh_native_modules"] == order[1:] and
+                record["reused_full_type_audits"] == [resumed_name] and
+                record["fresh_full_type_audits"] == order[1:], "exact resumed4/11 accounting")
         record["status"] = "ISOLATED_ACCEPTANCE"
         record["fresh_modules"] = 3
         record["resumed_modules"] = 1
         record["full_type_audit_count"] = 4
+        record["fresh_full_type_audit_count"] = 3
+        record["reused_full_type_audit_count"] = 1
         record["endpoint_count"] = 11
     except BaseException as error:
         record.update(status="FAILED_INCOMPLETE",error=repr(error),traceback=traceback.format_exc())

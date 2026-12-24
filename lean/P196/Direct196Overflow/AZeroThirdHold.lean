@@ -43,6 +43,15 @@ private theorem overflow_data (l h z x y : Nat) (s r : State)
     simpa [nextState, hg] using hr
   · simpa only [emit, hg, Nat.one_ne_zero, if_false, hl, hd] using he.symm
 
+private theorem overflow_three_input (p h x b : Nat)
+    (_hp : p = 2 ∨ p = 11) (_hh : h ≤ 1) (_hx : x ≤ 18) (_hb : b ≤ 1)
+    (_hc : (x+b)/10 = h)
+    (_he : 3 = (x+p/10)%10 + (p+h)%10) : x = 1 ∨ x = 10 := by
+  rcases _hp with rfl | rfl <;>
+    rcases (show h = 0 ∨ h = 1 by omega) with rfl | rfl <;>
+    simp only [Nat.reduceDiv,Nat.reduceMod,Nat.reduceAdd,Nat.add_zero] at _he _hc <;>
+    omega
+
 /-- The actual preceding source coefficient is2 or11. If its next two
 overflow emissions are3 and at least11, the second is exactly11 and
 the following overflow port is (low0,high1,delay0). -/
@@ -60,12 +69,8 @@ private theorem overflow_three_then_large
     overflow_data (p / 10) s.high ((p + s.high) % 10) x 3 s r
       hs hl rfl hd ht he
   have hpl : p / 10 ≤ 1 := by omega
-  have hxcase : x = 1 ∨ x = 10 := by
-    rcases hp with hp | hp
-    · rw [hp] at hxe
-      omega
-    · rw [hp] at hxe
-      omega
+  have hxcase : x = 1 ∨ x = 10 :=
+    overflow_three_input p s.high x r.high hp hh hx hrh hxc hxe
   rcases hxcase with hxone | hxten
   · have hrl0 : r.low = 0 := by omega
     have hrd' : r.delay.toNat = 1 + r.high := by omega
@@ -84,6 +89,338 @@ private theorem overflow_three_then_large
       overflow_data 1 r.high r.high y z r u hr hrl1 rfl hrd' ht' he'
     have hm : (y + 1) % 10 < 10 := Nat.mod_lt _ (by decide)
     omega
+
+/-- A bounded scalar arithmetic certificate; no transducer row is searched. -/
+private theorem fixed_nongrowth (l h y v lo hi x : Nat) (s r : State)
+    (hg : s.overflow = 0) (hl : s.low = l) (hh : s.high = h)
+    (ht : Transition s x r) (he : emit s x r.high = y)
+    (hcheck : ∀ a : Fin 19, ∀ b : Fin 2,
+      (a.val+b.val)/10 = h →
+      y = (a.val+l)%10 + (a.val+b.val)%10 →
+      a.val = v ∧ (a.val+l)/10 = lo ∧ b.val = hi) :
+    x = v ∧ r.low = lo ∧ r.high = hi := by
+  obtain ⟨hx,hb,hc,hrl,hout⟩ := nongrowth_data l h x y s r hg hl hh ht he
+  have h := hcheck ⟨x,by omega⟩ ⟨r.high,by omega⟩ hc hout
+  exact ⟨h.1,hrl.trans h.2.1,h.2.2⟩
+
+private structure Strip where
+  a : Nat → Nat
+  b : Nat → Nat
+  c : Nat → Nat
+  d : Nat → Nat
+  e : Nat → Nat
+  pb : Nat → State
+  pc : Nat → State
+  pd : Nat → State
+  pe : Nat → State
+  bg : ∀ i, i < 5 → (pb i).overflow = 0
+  cg : ∀ i, i < 5 → (pc i).overflow = 0
+  dg : ∀ i, i < 5 → (pd i).overflow = 0
+  eg : ∀ i, i < 5 → (pe i).overflow = 1
+  bt : ∀ i, i < 5 → Transition (pb i) (b i) (pb (i+1))
+  ct : ∀ i, i < 5 → Transition (pc i) (c i) (pc (i+1))
+  dt : ∀ i, i < 5 → Transition (pd i) (d i) (pd (i+1))
+  et : ∀ i, i < 5 → Transition (pe i) (e i) (pe (i+1))
+  be : ∀ i, i < 5 → emit (pb i) (b i) (pb (i+1)).high = a i
+  ce : ∀ i, i < 5 → emit (pc i) (c i) (pc (i+1)).high = b i
+  de : ∀ i, i < 5 → emit (pd i) (d i) (pd (i+1)).high = c i
+  ee : ∀ i, i < 5 → emit (pe i) (e i) (pe (i+1)).high = d i
+
+private theorem b_fixed (S : Strip) (i l h y v lo hi : Nat)
+    (hi5 : i < 5) (hl : (S.pb i).low = l) (hh : (S.pb i).high = h)
+    (hy : S.a i = y) (hcheck : ∀ a : Fin 19, ∀ b : Fin 2,
+      (a.val+b.val)/10 = h →
+      y = (a.val+l)%10 + (a.val+b.val)%10 →
+      a.val = v ∧ (a.val+l)/10 = lo ∧ b.val = hi) :
+    S.b i = v ∧ (S.pb (i+1)).low = lo ∧ (S.pb (i+1)).high = hi := by
+  exact fixed_nongrowth l h y v lo hi (S.b i) (S.pb i) (S.pb (i+1))
+    (S.bg i hi5) hl hh (S.bt i hi5) ((S.be i hi5).trans hy) hcheck
+
+private theorem c_fixed (S : Strip) (i l h y v lo hi : Nat)
+    (hi5 : i < 5) (hl : (S.pc i).low = l) (hh : (S.pc i).high = h)
+    (hy : S.b i = y) (hcheck : ∀ a : Fin 19, ∀ b : Fin 2,
+      (a.val+b.val)/10 = h →
+      y = (a.val+l)%10 + (a.val+b.val)%10 →
+      a.val = v ∧ (a.val+l)/10 = lo ∧ b.val = hi) :
+    S.c i = v ∧ (S.pc (i+1)).low = lo ∧ (S.pc (i+1)).high = hi := by
+  exact fixed_nongrowth l h y v lo hi (S.c i) (S.pc i) (S.pc (i+1))
+    (S.cg i hi5) hl hh (S.ct i hi5) ((S.ce i hi5).trans hy) hcheck
+
+private theorem d_fixed (S : Strip) (i l h y v lo hi : Nat)
+    (hi5 : i < 5) (hl : (S.pd i).low = l) (hh : (S.pd i).high = h)
+    (hy : S.c i = y) (hcheck : ∀ a : Fin 19, ∀ b : Fin 2,
+      (a.val+b.val)/10 = h →
+      y = (a.val+l)%10 + (a.val+b.val)%10 →
+      a.val = v ∧ (a.val+l)/10 = lo ∧ b.val = hi) :
+    S.d i = v ∧ (S.pd (i+1)).low = lo ∧ (S.pd (i+1)).high = hi := by
+  exact fixed_nongrowth l h y v lo hi (S.d i) (S.pd i) (S.pd (i+1))
+    (S.dg i hi5) hl hh (S.dt i hi5) ((S.de i hi5).trans hy) hcheck
+
+
+private theorem overflow_one_input (x b : Nat)
+    (_hx : x ≤ 18) (_hb : b ≤ 1) (_hc : (x+b)/10 = 1)
+    (_he : 1 = x%10) : x = 11 := by omega
+
+private theorem overflow_zero_input (x b : Nat)
+    (_hx : x ≤ 18) (_hb : b ≤ 1) (_hc : (x+b)/10 = 1)
+    (_he : 0 = x%10) : x = 10 := by omega
+
+private theorem six_overflow_delay_le (x h b : Nat)
+    (_hx : x ≤ 18) (_hh : h ≤ 1) (_hb : b ≤ 1)
+    (_hc : (x+b)/10 = h) (_he : 6 = (x+1)%10 + (1+h)) :
+    (x+b)%10 ≤ 5 := by
+  rcases (show h = 0 ∨ h = 1 by omega) with rfl | rfl <;> omega
+
+private theorem overflow_output_bound (x l z y : Nat)
+    (_he : y = (x+l)%10 + z) : y ≤ 9+z := by
+  have := Nat.mod_lt (x+l) (by decide : 0 < 10)
+  omega
+
+private theorem zero_one_nine_fourteen (x b y : Nat)
+    (_hx : x ≤ 18) (_hb : b ≤ 1) (_hc : (x+b)/10 = 1)
+    (_he : y = x%10+(x+b)%10) (_hy : y = 9 ∨ y = 14) :
+    x = 9 ∨ x = 14 ∨ x = 17 := by omega
+
+private theorem zero_zero_nine_fourteen_seventeen (x b y : Nat)
+    (_hx : x ≤ 18) (_hb : b ≤ 1) (_hc : (x+b)/10 = 0)
+    (_he : y = x%10+(x+b)%10) (_hy : y = 9 ∨ y = 14 ∨ y = 17) :
+    x = 4 ∨ x = 7 ∨ x = 8 := by omega
+
+private theorem zero_one_four_seven_eight (x b y : Nat)
+    (_hx : x ≤ 18) (_hb : b ≤ 1) (_hc : (x+b)/10 = 1)
+    (_he : y = x%10+(x+b)%10) (_hy : y = 4 ∨ y = 7 ∨ y = 8) :
+    12 ≤ x := by omega
+
+private theorem initial_large_scalar (a b c d hb hc hd : Nat)
+    (_ha : a = 9 ∨ a = 14)
+    (_bb : b ≤ 18) (_cb : c ≤ 18) (_db : d ≤ 18)
+    (_bh : hb ≤ 1) (_ch : hc ≤ 1) (_dh : hd ≤ 1)
+    (_bc : (b+hb)/10 = 0) (_cc : (c+hc)/10 = 0) (_dc : (d+hd)/10 = 1)
+    (_bo : a = (b+1)%10+(b+hb)%10)
+    (_co : b = c%10+(c+hc)%10)
+    (_do_ : c = d%10+(d+hd)%10) : 11 ≤ d := by omega
+
+private theorem initial_ports (S : Strip) (p : Nat)
+    (hbl : (S.pb 0).low = 1) (hbh : (S.pb 0).high = 1)
+    (hcl : (S.pc 0).low = 0) (hch : (S.pc 0).high = 0)
+    (hdl : (S.pd 0).low = 0) (hdh : (S.pd 0).high = 0)
+    (hp : p = 2 ∨ p = 11) (heh : (S.pe 0).high ≤ 1)
+    (hel : (S.pe 0).low = p/10)
+    (hed : (S.pe 0).delay.toNat = (p+(S.pe 0).high)%10)
+    (ha0 : S.a 0 = 9) (ha1 : S.a 1 = 9 ∨ S.a 1 = 14) :
+    (S.pb 1).low = 1 ∧ (S.pb 1).high = 0 ∧
+    (S.pc 1).low = 0 ∧ (S.pc 1).high = 0 ∧
+    (S.pd 1).low = 0 ∧ (S.pd 1).high = 1 ∧
+    S.d 1 = 11 ∧
+    (S.pe 2).low = 0 ∧ (S.pe 2).high = 1 ∧ (S.pe 2).delay.toNat = 0 := by
+  obtain ⟨bv0,bl1,bh1⟩ := b_fixed S 0 1 1 9 14 1 0
+    (by decide) hbl hbh ha0 (by decide +kernel)
+  obtain ⟨cv0,cl1,ch1⟩ := c_fixed S 0 0 0 14 7 0 0
+    (by decide) hcl hch bv0 (by decide +kernel)
+  obtain ⟨dv0,dl1,dh1⟩ := d_fixed S 0 0 0 7 3 0 1
+    (by decide) hdl hdh cv0 (by decide +kernel)
+  obtain ⟨bb,bh,bc,_,bo⟩ :=
+    nongrowth_data 1 0 (S.b 1) (S.a 1) (S.pb 1) (S.pb 2)
+      (S.bg 1 (by decide)) bl1 bh1 (S.bt 1 (by decide)) (S.be 1 (by decide))
+  obtain ⟨cb,ch,cc,_,co⟩ :=
+    nongrowth_data 0 0 (S.c 1) (S.b 1) (S.pc 1) (S.pc 2)
+      (S.cg 1 (by decide)) cl1 ch1 (S.ct 1 (by decide)) (S.ce 1 (by decide))
+  obtain ⟨db,dh,dc,_,do_⟩ :=
+    nongrowth_data 0 1 (S.d 1) (S.c 1) (S.pd 1) (S.pd 2)
+      (S.dg 1 (by decide)) dl1 dh1 (S.dt 1 (by decide)) (S.de 1 (by decide))
+  have hz := initial_large_scalar (S.a 1) (S.b 1) (S.c 1) (S.d 1)
+    (S.pb 2).high (S.pc 2).high (S.pd 2).high
+    ha1 bb cb db bh ch dh bc cc dc bo
+    (by simpa only [Nat.add_zero] using co)
+    (by simpa only [Nat.add_zero] using do_)
+  obtain ⟨dv1,_,el2,eh2,ed2⟩ :=
+    overflow_three_then_large p (S.e 0) (S.e 1) (S.d 1)
+      (S.pe 0) (S.pe 1) (S.pe 2) hp heh
+      (S.eg 0 (by decide)) (S.eg 1 (by decide)) hel hed
+      (S.et 0 (by decide)) ((S.ee 0 (by decide)).trans dv0)
+      (S.et 1 (by decide)) (S.ee 1 (by decide)) hz
+  exact ⟨bl1,bh1,cl1,ch1,dl1,dh1,dv1,el2,eh2,ed2⟩
+
+private theorem column_one_after_nine (S : Strip)
+    (hbl : (S.pb 1).low = 1) (hbh : (S.pb 1).high = 0)
+    (hcl : (S.pc 1).low = 0) (hch : (S.pc 1).high = 0)
+    (hdl : (S.pd 1).low = 0) (hdh : (S.pd 1).high = 1)
+    (ha : S.a 1 = 9) (hd : S.d 1 = 11) :
+    (S.pb 2).low = 0 ∧ (S.pb 2).high = 0 ∧
+    (S.pc 2).low = 0 ∧ (S.pc 2).high = 0 ∧
+    (S.pd 2).low = 1 ∧ (S.pd 2).high = 0 := by
+  obtain ⟨bb,bh,bc,bl,bo⟩ :=
+    nongrowth_data 1 0 (S.b 1) 9 (S.pb 1) (S.pb 2)
+      (S.bg 1 (by decide)) hbl hbh (S.bt 1 (by decide))
+      ((S.be 1 (by decide)).trans ha)
+  obtain ⟨cb,ch,cc,cl,co⟩ :=
+    nongrowth_data 0 0 (S.c 1) (S.b 1) (S.pc 1) (S.pc 2)
+      (S.cg 1 (by decide)) hcl hch (S.ct 1 (by decide)) (S.ce 1 (by decide))
+  obtain ⟨db,dh,dc,dl,do_⟩ :=
+    nongrowth_data 0 1 (S.d 1) (S.c 1) (S.pd 1) (S.pd 2)
+      (S.dg 1 (by decide)) hdl hdh (S.dt 1 (by decide)) (S.de 1 (by decide))
+  rw [hd] at dc dl do_
+  have cv : S.c 1 ≤ 3 := by omega
+  have bv : S.b 1 ≤ 7 := by omega
+  have b4 : S.b 1 = 4 := by omega
+  have c2 : S.c 1 = 2 := by omega
+  exact ⟨by omega,by omega,by omega,by omega,by omega,by omega⟩
+
+private theorem short_fourteen_impossible (S : Strip)
+    (hbl : (S.pb 2).low = 0) (hbh : (S.pb 2).high = 1)
+    (hcl : (S.pc 2).low = 0) (hch : (S.pc 2).high = 0)
+    (hdl : (S.pd 2).low = 1) (hdh : (S.pd 2).high = 1)
+    (hel : (S.pe 2).low = 0) (heh : (S.pe 2).high = 1)
+    (hed : (S.pe 2).delay.toNat = 0) (ha : S.a 2 = 14) : False := by
+  obtain ⟨bv,_,_⟩ := b_fixed S 2 0 1 14 17 1 0
+    (by decide) hbl hbh ha (by decide +kernel)
+  obtain ⟨cv,_,_⟩ := c_fixed S 2 0 0 17 8 0 1
+    (by decide) hcl hch bv (by decide +kernel)
+  obtain ⟨dv,_,_⟩ := d_fixed S 2 1 1 8 13 1 1
+    (by decide) hdl hdh cv (by decide +kernel)
+  obtain ⟨_,_,_,_,_,hout⟩ :=
+    overflow_data 0 1 0 (S.e 2) 13 (S.pe 2) (S.pe 3)
+      (S.eg 2 (by decide)) hel heh hed (S.et 2 (by decide))
+      ((S.ee 2 (by decide)).trans dv)
+  have := overflow_output_bound (S.e 2) 0 0 13 hout
+  omega
+
+private theorem last_d_fifteen (S : Strip)
+    (hbl : (S.pb 4).low = 0) (hbh : (S.pb 4).high = 0)
+    (hcl : (S.pc 4).low = 1) (hch : (S.pc 4).high = 1)
+    (hdl : (S.pd 4).low = 0) (hdh : (S.pd 4).high = 1)
+    (ha : S.a 4 = 9 ∨ S.a 4 = 4) : S.d 4 = 15 := by
+  rcases ha with ha | ha
+  · obtain ⟨bv,_,_⟩ := b_fixed S 4 0 0 9 4 0 1
+      (by decide) hbl hbh ha (by decide +kernel)
+    obtain ⟨cv,_,_⟩ := c_fixed S 4 1 1 4 11 1 1
+      (by decide) hcl hch bv (by decide +kernel)
+    exact (d_fixed S 4 0 1 11 15 1 1
+      (by decide) hdl hdh cv (by decide +kernel)).1
+  · obtain ⟨bv,_,_⟩ := b_fixed S 4 0 0 4 2 0 0
+      (by decide) hbl hbh ha (by decide +kernel)
+    obtain ⟨cv,_,_⟩ := c_fixed S 4 1 1 2 10 1 1
+      (by decide) hcl hch bv (by decide +kernel)
+    exact (d_fixed S 4 0 1 10 15 1 0
+      (by decide) hdl hdh cv (by decide +kernel)).1
+
+private theorem fourteen_mid_ports (S : Strip)
+    (hbl : (S.pb 2).low = 0) (hbh : (S.pb 2).high = 0)
+    (hcl : (S.pc 2).low = 0) (hch : (S.pc 2).high = 0)
+    (hdl : (S.pd 2).low = 1) (hdh : (S.pd 2).high = 0)
+    (hel : (S.pe 2).low = 0) (heh : (S.pe 2).high = 1)
+    (hed : (S.pe 2).delay.toNat = 0) (ha : S.a 2 = 14) :
+    (S.pb 3).low = 0 ∧ (S.pb 3).high = 0 ∧
+    (S.pc 3).low = 0 ∧ (S.pc 3).high = 1 ∧
+    (S.pd 3).low = 0 ∧ (S.pd 3).high = 0 ∧
+    (S.pe 3).low = 1 ∧ (S.pe 3).high ≤ 1 ∧
+    (S.pe 3).delay.toNat = 1+(S.pe 3).high := by
+  obtain ⟨bv,bl3,bh3⟩ := b_fixed S 2 0 0 14 7 0 0
+    (by decide) hbl hbh ha (by decide +kernel)
+  obtain ⟨cv,cl3,ch3⟩ := c_fixed S 2 0 0 7 3 0 1
+    (by decide) hcl hch bv (by decide +kernel)
+  obtain ⟨dv,dl3,dh3⟩ := d_fixed S 2 1 0 3 1 0 0
+    (by decide) hdl hdh cv (by decide +kernel)
+  obtain ⟨eb,eh,ec,el,ed,eo⟩ :=
+    overflow_data 0 1 0 (S.e 2) 1 (S.pe 2) (S.pe 3)
+      (S.eg 2 (by decide)) hel heh hed (S.et 2 (by decide))
+      ((S.ee 2 (by decide)).trans dv)
+  have ev := overflow_one_input (S.e 2) (S.pe 3).high eb eh ec
+    (by simpa only [Nat.add_zero] using eo)
+  have el' : (S.pe 3).low = 1 := by simpa only [ev] using el
+  have ed' : (S.pe 3).delay.toNat = 1+(S.pe 3).high := by
+    rw [ed,ev]
+    omega
+  exact ⟨bl3,bh3,cl3,ch3,dl3,dh3,el',eh,ed'⟩
+
+private theorem fourteen_finish_impossible (S : Strip)
+    (hbl : (S.pb 3).low = 0) (hbh : (S.pb 3).high = 0)
+    (hcl : (S.pc 3).low = 0) (hch : (S.pc 3).high = 1)
+    (hdl : (S.pd 3).low = 0) (hdh : (S.pd 3).high = 0)
+    (hel : (S.pe 3).low = 1) (heh : (S.pe 3).high ≤ 1)
+    (hed : (S.pe 3).delay.toNat = 1+(S.pe 3).high)
+    (ha3 : S.a 3 = 14) (ha4 : S.a 4 = 9 ∨ S.a 4 = 4) : False := by
+  obtain ⟨bv,bl4,bh4⟩ := b_fixed S 3 0 0 14 7 0 0
+    (by decide) hbl hbh ha3 (by decide +kernel)
+  obtain ⟨cv,cl4,ch4⟩ := c_fixed S 3 0 1 7 13 1 1
+    (by decide) hcl hch bv (by decide +kernel)
+  obtain ⟨dv,dl4,dh4⟩ := d_fixed S 3 0 0 13 6 0 1
+    (by decide) hdl hdh cv (by decide +kernel)
+  obtain ⟨eb,eh,ec,_,ed,eo⟩ :=
+    overflow_data 1 (S.pe 3).high (1+(S.pe 3).high)
+      (S.e 3) 6 (S.pe 3) (S.pe 4)
+      (S.eg 3 (by decide)) hel rfl hed (S.et 3 (by decide))
+      ((S.ee 3 (by decide)).trans dv)
+  have ed4 : (S.pe 4).delay.toNat ≤ 5 := by
+    rw [ed]
+    exact six_overflow_delay_le (S.e 3) (S.pe 3).high (S.pe 4).high
+      eb heh eh ec eo
+  have dv4 := last_d_fifteen S bl4 bh4 cl4 ch4 dl4 dh4 ha4
+  obtain ⟨_,_,_,_,_,eo4⟩ :=
+    overflow_data (S.pe 4).low (S.pe 4).high (S.pe 4).delay.toNat
+      (S.e 4) 15 (S.pe 4) (S.pe 5)
+      (S.eg 4 (by decide)) rfl rfl rfl (S.et 4 (by decide))
+      ((S.ee 4 (by decide)).trans dv4)
+  have := overflow_output_bound (S.e 4) (S.pe 4).low (S.pe 4).delay.toNat 15 eo4
+  omega
+
+private theorem nine_mid_ports (S : Strip)
+    (hbl : (S.pb 2).low = 0) (hbh : (S.pb 2).high = 0)
+    (hcl : (S.pc 2).low = 0) (hch : (S.pc 2).high = 0)
+    (hdl : (S.pd 2).low = 1) (hdh : (S.pd 2).high = 0)
+    (hel : (S.pe 2).low = 0) (heh : (S.pe 2).high = 1)
+    (hed : (S.pe 2).delay.toNat = 0) (ha : S.a 2 = 9) :
+    (S.pb 3).low = 0 ∧ (S.pb 3).high = 1 ∧
+    (S.pc 3).low = 0 ∧ (S.pc 3).high = 0 ∧
+    (S.pd 3).low = 0 ∧ (S.pd 3).high = 1 ∧
+    (S.pe 3).low = 1 ∧ (S.pe 3).high ≤ 1 ∧
+    (S.pe 3).delay.toNat = (S.pe 3).high := by
+  obtain ⟨bv,bl3,bh3⟩ := b_fixed S 2 0 0 9 4 0 1
+    (by decide) hbl hbh ha (by decide +kernel)
+  obtain ⟨cv,cl3,ch3⟩ := c_fixed S 2 0 0 4 2 0 0
+    (by decide) hcl hch bv (by decide +kernel)
+  obtain ⟨dv,dl3,dh3⟩ := d_fixed S 2 1 0 2 0 0 1
+    (by decide) hdl hdh cv (by decide +kernel)
+  obtain ⟨eb,eh,ec,el,ed,eo⟩ :=
+    overflow_data 0 1 0 (S.e 2) 0 (S.pe 2) (S.pe 3)
+      (S.eg 2 (by decide)) hel heh hed (S.et 2 (by decide))
+      ((S.ee 2 (by decide)).trans dv)
+  have ev := overflow_zero_input (S.e 2) (S.pe 3).high eb eh ec
+    (by simpa only [Nat.add_zero] using eo)
+  have el' : (S.pe 3).low = 1 := by simpa only [ev] using el
+  have ed' : (S.pe 3).delay.toNat = (S.pe 3).high := by
+    rw [ed,ev]
+    omega
+  exact ⟨bl3,bh3,cl3,ch3,dl3,dh3,el',eh,ed'⟩
+
+private theorem nine_finish_impossible (S : Strip)
+    (hbl : (S.pb 3).low = 0) (hbh : (S.pb 3).high = 1)
+    (hcl : (S.pc 3).low = 0) (hch : (S.pc 3).high = 0)
+    (hdl : (S.pd 3).low = 0) (hdh : (S.pd 3).high = 1)
+    (hel : (S.pe 3).low = 1) (heh : (S.pe 3).high ≤ 1)
+    (hed : (S.pe 3).delay.toNat = (S.pe 3).high)
+    (ha : S.a 3 = 9 ∨ S.a 3 = 14) : False := by
+  obtain ⟨bb,bh,bc,_,bo⟩ :=
+    nongrowth_data 0 1 (S.b 3) (S.a 3) (S.pb 3) (S.pb 4)
+      (S.bg 3 (by decide)) hbl hbh (S.bt 3 (by decide)) (S.be 3 (by decide))
+  have bv := zero_one_nine_fourteen (S.b 3) (S.pb 4).high (S.a 3)
+    bb bh bc (by simpa only [Nat.add_zero] using bo) ha
+  obtain ⟨cb,ch,cc,_,co⟩ :=
+    nongrowth_data 0 0 (S.c 3) (S.b 3) (S.pc 3) (S.pc 4)
+      (S.cg 3 (by decide)) hcl hch (S.ct 3 (by decide)) (S.ce 3 (by decide))
+  have cv := zero_zero_nine_fourteen_seventeen (S.c 3) (S.pc 4).high (S.b 3)
+    cb ch cc (by simpa only [Nat.add_zero] using co) bv
+  obtain ⟨db,dh,dc,_,do_⟩ :=
+    nongrowth_data 0 1 (S.d 3) (S.c 3) (S.pd 3) (S.pd 4)
+      (S.dg 3 (by decide)) hdl hdh (S.dt 3 (by decide)) (S.de 3 (by decide))
+  have dv := zero_one_four_seven_eight (S.d 3) (S.pd 4).high (S.c 3)
+    db dh dc (by simpa only [Nat.add_zero] using do_) cv
+  obtain ⟨_,_,_,_,_,eo⟩ :=
+    overflow_data 1 (S.pe 3).high (S.pe 3).high (S.e 3) (S.d 3)
+      (S.pe 3) (S.pe 4) (S.eg 3 (by decide)) hel rfl hed
+      (S.et 3 (by decide)) (S.ee 3 (by decide))
+  have := overflow_output_bound (S.e 3) 1 (S.pe 3).high (S.d 3) eo
+  omega
 
 /-- A finite strip of the ORIGINAL four literal transitions cannot carry
 the indicated third-hold continuation. No centre or arbitrary state graph
@@ -113,172 +450,37 @@ theorem third_hold_transitions_impossible
       (a 1 = 9 ∧
         ((a 2 = 14 ∧ a 3 = 14 ∧ (a 4 = 9 ∨ a 4 = 4)) ∨
          (a 2 = 9 ∧ (a 3 = 9 ∨ a 3 = 14))))) : False := by
-  obtain ⟨bb0,bh1,bc0,bl1,bo0⟩ :=
-    nongrowth_data 1 1 (b 0) (a 0) (pb 0) (pb 1)
-      (hbg 0 (by decide)) hb0l hb0h (hbt 0 (by decide)) (hbe 0 (by decide))
-  have bv0 : b 0 = 14 := by omega
-  have bp1l : (pb 1).low = 1 := by omega
-  have bp1h : (pb 1).high = 0 := by omega
-  obtain ⟨cb0,ch1,cc0,cl1,co0⟩ :=
-    nongrowth_data 0 0 (c 0) (b 0) (pc 0) (pc 1)
-      (hcg 0 (by decide)) hc0l hc0h (hct 0 (by decide)) (hce 0 (by decide))
-  have cv0 : c 0 = 7 := by omega
-  have cp1l : (pc 1).low = 0 := by omega
-  have cp1h : (pc 1).high = 0 := by omega
-  obtain ⟨db0,dh1,dc0,dl1,do0⟩ :=
-    nongrowth_data 0 0 (d 0) (c 0) (pd 0) (pd 1)
-      (hdg 0 (by decide)) hd0l hd0h (hdt 0 (by decide)) (hde 0 (by decide))
-  have dv0 : d 0 = 3 := by omega
-  have dp1l : (pd 1).low = 0 := by omega
-  have dp1h : (pd 1).high = 1 := by omega
-  obtain ⟨bb1,bh2,bc1,bl2,bo1⟩ :=
-    nongrowth_data 1 0 (b 1) (a 1) (pb 1) (pb 2)
-      (hbg 1 (by decide)) bp1l bp1h (hbt 1 (by decide)) (hbe 1 (by decide))
-  obtain ⟨cb1,ch2,cc1,cl2,co1⟩ :=
-    nongrowth_data 0 0 (c 1) (b 1) (pc 1) (pc 2)
-      (hcg 1 (by decide)) cp1l cp1h (hct 1 (by decide)) (hce 1 (by decide))
-  obtain ⟨db1,dh2,dc1,dl2,do1⟩ :=
-    nongrowth_data 0 1 (d 1) (c 1) (pd 1) (pd 2)
-      (hdg 1 (by decide)) dp1l dp1h (hdt 1 (by decide)) (hde 1 (by decide))
-  have ha1 : a 1 = 9 ∨ a 1 = 14 := by omega
-  have bv1 : b 1 = 4 ∨ b 1 = 6 ∨ b 1 = 9 := by omega
-  have cv1 : c 1 = 2 ∨ c 1 = 3 ∨ c 1 = 4 := by omega
-  have dv1large : 11 ≤ d 1 := by omega
-  have ho0 : emit (pe 0) (e 0) (pe 1).high = 3 :=
-    (hee 0 (by decide)).trans dv0
-  obtain ⟨dv1,ev1,ep2l,ep2h,ep2d⟩ :=
-    overflow_three_then_large p (e 0) (e 1) (d 1) (pe 0) (pe 1) (pe 2)
-      hp he0h (heg 0 (by decide)) (heg 1 (by decide)) he0l he0d
-      (het 0 (by decide)) ho0 (het 1 (by decide)) (hee 1 (by decide)) dv1large
+  let S : Strip :=
+    { a:=a, b:=b, c:=c, d:=d, e:=e,
+      pb:=pb, pc:=pc, pd:=pd, pe:=pe,
+      bg:=hbg, cg:=hcg, dg:=hdg, eg:=heg,
+      bt:=hbt, ct:=hct, dt:=hdt, et:=het,
+      be:=hbe, ce:=hce, de:=hde, ee:=hee }
+  have ha1 : S.a 1 = 9 ∨ S.a 1 = 14 := by
+    rcases hshape with ⟨h14,_⟩ | ⟨h9,_⟩
+    · exact Or.inr h14
+    · exact Or.inl h9
+  obtain ⟨bl1,bh1,cl1,ch1,dl1,dh1,dv1,el2,eh2,ed2⟩ :=
+    initial_ports S p hb0l hb0h hc0l hc0h hd0l hd0h
+      hp he0h he0l he0d ha0 ha1
   rcases hshape with ⟨ha1,ha2⟩ | ⟨ha1,hrest⟩
-  · have bv1' : b 1 = 6 := by omega
-    have cv1' : c 1 = 3 := by omega
-    have bp2l : (pb 2).low = 0 := by omega
-    have bp2h : (pb 2).high = 1 := by omega
-    have cp2l : (pc 2).low = 0 := by omega
-    have cp2h : (pc 2).high = 0 := by omega
-    have dp2l : (pd 2).low = 1 := by omega
-    have dp2h : (pd 2).high = 1 := by omega
-    obtain ⟨bb2,bh3,bc2,bl3,bo2⟩ :=
-      nongrowth_data 0 1 (b 2) (a 2) (pb 2) (pb 3)
-        (hbg 2 (by decide)) bp2l bp2h (hbt 2 (by decide)) (hbe 2 (by decide))
-    have bv2 : b 2 = 17 := by omega
-    obtain ⟨cb2,ch3,cc2,cl3,co2⟩ :=
-      nongrowth_data 0 0 (c 2) (b 2) (pc 2) (pc 3)
-        (hcg 2 (by decide)) cp2l cp2h (hct 2 (by decide)) (hce 2 (by decide))
-    have cv2 : c 2 = 8 := by omega
-    obtain ⟨db2,dh3,dc2,dl3,do2⟩ :=
-      nongrowth_data 1 1 (d 2) (c 2) (pd 2) (pd 3)
-        (hdg 2 (by decide)) dp2l dp2h (hdt 2 (by decide)) (hde 2 (by decide))
-    have dv2 : d 2 = 13 := by omega
-    obtain ⟨eb2,eh3,ec2,el3,ed3,eo2⟩ :=
-      overflow_data 0 1 0 (e 2) (d 2) (pe 2) (pe 3)
-        (heg 2 (by decide)) ep2l ep2h ep2d (het 2 (by decide)) (hee 2 (by decide))
-    have hm : e 2 % 10 < 10 := Nat.mod_lt _ (by decide)
-    omega
-  · have bv1' : b 1 = 4 := by omega
-    have cv1' : c 1 = 2 := by omega
-    have bp2l : (pb 2).low = 0 := by omega
-    have bp2h : (pb 2).high = 0 := by omega
-    have cp2l : (pc 2).low = 0 := by omega
-    have cp2h : (pc 2).high = 0 := by omega
-    have dp2l : (pd 2).low = 1 := by omega
-    have dp2h : (pd 2).high = 0 := by omega
-    obtain ⟨bb2,bh3,bc2,bl3,bo2⟩ :=
-      nongrowth_data 0 0 (b 2) (a 2) (pb 2) (pb 3)
-        (hbg 2 (by decide)) bp2l bp2h (hbt 2 (by decide)) (hbe 2 (by decide))
-    obtain ⟨cb2,ch3,cc2,cl3,co2⟩ :=
-      nongrowth_data 0 0 (c 2) (b 2) (pc 2) (pc 3)
-        (hcg 2 (by decide)) cp2l cp2h (hct 2 (by decide)) (hce 2 (by decide))
-    obtain ⟨db2,dh3,dc2,dl3,do2⟩ :=
-      nongrowth_data 1 0 (d 2) (c 2) (pd 2) (pd 3)
-        (hdg 2 (by decide)) dp2l dp2h (hdt 2 (by decide)) (hde 2 (by decide))
-    obtain ⟨eb2,eh3,ec2,el3,ed3,eo2⟩ :=
-      overflow_data 0 1 0 (e 2) (d 2) (pe 2) (pe 3)
-        (heg 2 (by decide)) ep2l ep2h ep2d (het 2 (by decide)) (hee 2 (by decide))
+  · obtain ⟨bv1,bl2,bh2⟩ := b_fixed S 1 1 0 14 6 0 1
+      (by decide) bl1 bh1 ha1 (by decide +kernel)
+    obtain ⟨cv1,cl2,ch2⟩ := c_fixed S 1 0 0 6 3 0 0
+      (by decide) cl1 ch1 bv1 (by decide +kernel)
+    obtain ⟨_,dl2,dh2⟩ := d_fixed S 1 0 1 3 11 1 1
+      (by decide) dl1 dh1 cv1 (by decide +kernel)
+    exact short_fourteen_impossible S bl2 bh2 cl2 ch2 dl2 dh2 el2 eh2 ed2 ha2
+  · obtain ⟨bl2,bh2,cl2,ch2,dl2,dh2⟩ :=
+      column_one_after_nine S bl1 bh1 cl1 ch1 dl1 dh1 ha1 dv1
     rcases hrest with ⟨ha2,ha3,ha4⟩ | ⟨ha2,ha3⟩
-    · have bv2 : b 2 = 7 := by omega
-      have cv2 : c 2 = 3 := by omega
-      have dv2 : d 2 = 1 := by omega
-      have ev2 : e 2 = 11 := by omega
-      have bp3l : (pb 3).low = 0 := by omega
-      have bp3h : (pb 3).high = 0 := by omega
-      have cp3l : (pc 3).low = 0 := by omega
-      have cp3h : (pc 3).high = 1 := by omega
-      have dp3l : (pd 3).low = 0 := by omega
-      have dp3h : (pd 3).high = 0 := by omega
-      have ep3l : (pe 3).low = 1 := by omega
-      have ep3d : (pe 3).delay.toNat = 1 + (pe 3).high := by omega
-      obtain ⟨bb3,bh4,bc3,bl4,bo3⟩ :=
-        nongrowth_data 0 0 (b 3) (a 3) (pb 3) (pb 4)
-          (hbg 3 (by decide)) bp3l bp3h (hbt 3 (by decide)) (hbe 3 (by decide))
-      have bv3 : b 3 = 7 := by omega
-      have bp4l : (pb 4).low = 0 := by omega
-      have bp4h : (pb 4).high = 0 := by omega
-      obtain ⟨cb3,ch4,cc3,cl4,co3⟩ :=
-        nongrowth_data 0 1 (c 3) (b 3) (pc 3) (pc 4)
-          (hcg 3 (by decide)) cp3l cp3h (hct 3 (by decide)) (hce 3 (by decide))
-      have cv3 : c 3 = 13 := by omega
-      have cp4l : (pc 4).low = 1 := by omega
-      have cp4h : (pc 4).high = 1 := by omega
-      obtain ⟨db3,dh4,dc3,dl4,do3⟩ :=
-        nongrowth_data 0 0 (d 3) (c 3) (pd 3) (pd 4)
-          (hdg 3 (by decide)) dp3l dp3h (hdt 3 (by decide)) (hde 3 (by decide))
-      have dv3 : d 3 = 6 := by omega
-      have dp4l : (pd 4).low = 0 := by omega
-      have dp4h : (pd 4).high = 1 := by omega
-      obtain ⟨eb3,eh4,ec3,el4,ed4,eo3⟩ :=
-        overflow_data 1 (pe 3).high (1 + (pe 3).high) (e 3) (d 3) (pe 3) (pe 4)
-          (heg 3 (by decide)) ep3l rfl ep3d (het 3 (by decide)) (hee 3 (by decide))
-      have ev3 : e 3 = 4 ∨ e 3 = 13 := by omega
-      have ep4d : (pe 4).delay.toNat ≤ 5 := by omega
-      obtain ⟨bb4,bh5,bc4,bl5,bo4⟩ :=
-        nongrowth_data 0 0 (b 4) (a 4) (pb 4) (pb 5)
-          (hbg 4 (by decide)) bp4l bp4h (hbt 4 (by decide)) (hbe 4 (by decide))
-      have bv4 : b 4 = 2 ∨ b 4 = 4 := by omega
-      obtain ⟨cb4,ch5,cc4,cl5,co4⟩ :=
-        nongrowth_data 1 1 (c 4) (b 4) (pc 4) (pc 5)
-          (hcg 4 (by decide)) cp4l cp4h (hct 4 (by decide)) (hce 4 (by decide))
-      have cv4 : c 4 = 10 ∨ c 4 = 11 := by omega
-      obtain ⟨db4,dh5,dc4,dl5,do4⟩ :=
-        nongrowth_data 0 1 (d 4) (c 4) (pd 4) (pd 5)
-          (hdg 4 (by decide)) dp4l dp4h (hdt 4 (by decide)) (hde 4 (by decide))
-      have dv4 : d 4 = 15 := by omega
-      obtain ⟨eb4,eh5,ec4,el5,ed5,eo4⟩ :=
-        overflow_data (pe 4).low (pe 4).high (pe 4).delay.toNat
-          (e 4) (d 4) (pe 4) (pe 5)
-          (heg 4 (by decide)) rfl rfl rfl (het 4 (by decide)) (hee 4 (by decide))
-      have hm : (e 4 + (pe 4).low) % 10 < 10 := Nat.mod_lt _ (by decide)
-      omega
-    · have bv2 : b 2 = 4 := by omega
-      have cv2 : c 2 = 2 := by omega
-      have dv2 : d 2 = 0 := by omega
-      have ev2 : e 2 = 10 := by omega
-      have bp3l : (pb 3).low = 0 := by omega
-      have bp3h : (pb 3).high = 1 := by omega
-      have cp3l : (pc 3).low = 0 := by omega
-      have cp3h : (pc 3).high = 0 := by omega
-      have dp3l : (pd 3).low = 0 := by omega
-      have dp3h : (pd 3).high = 1 := by omega
-      have ep3l : (pe 3).low = 1 := by omega
-      have ep3d : (pe 3).delay.toNat = (pe 3).high := by omega
-      obtain ⟨bb3,bh4,bc3,bl4,bo3⟩ :=
-        nongrowth_data 0 1 (b 3) (a 3) (pb 3) (pb 4)
-          (hbg 3 (by decide)) bp3l bp3h (hbt 3 (by decide)) (hbe 3 (by decide))
-      have bv3 : b 3 = 9 ∨ b 3 = 14 ∨ b 3 = 17 := by omega
-      obtain ⟨cb3,ch4,cc3,cl4,co3⟩ :=
-        nongrowth_data 0 0 (c 3) (b 3) (pc 3) (pc 4)
-          (hcg 3 (by decide)) cp3l cp3h (hct 3 (by decide)) (hce 3 (by decide))
-      have cv3 : c 3 = 4 ∨ c 3 = 7 ∨ c 3 = 8 := by omega
-      obtain ⟨db3,dh4,dc3,dl4,do3⟩ :=
-        nongrowth_data 0 1 (d 3) (c 3) (pd 3) (pd 4)
-          (hdg 3 (by decide)) dp3l dp3h (hdt 3 (by decide)) (hde 3 (by decide))
-      have dv3 : 12 ≤ d 3 := by omega
-      obtain ⟨eb3,eh4,ec3,el4,ed4,eo3⟩ :=
-        overflow_data 1 (pe 3).high (pe 3).high (e 3) (d 3) (pe 3) (pe 4)
-          (heg 3 (by decide)) ep3l rfl ep3d (het 3 (by decide)) (hee 3 (by decide))
-      have hm : (e 3 + 1) % 10 < 10 := Nat.mod_lt _ (by decide)
-      omega
+    · obtain ⟨bl3,bh3,cl3,ch3,dl3,dh3,el3,eh3,ed3⟩ :=
+        fourteen_mid_ports S bl2 bh2 cl2 ch2 dl2 dh2 el2 eh2 ed2 ha2
+      exact fourteen_finish_impossible S bl3 bh3 cl3 ch3 dl3 dh3
+        el3 eh3 ed3 ha3 ha4
+    · obtain ⟨bl3,bh3,cl3,ch3,dl3,dh3,el3,eh3,ed3⟩ :=
+        nine_mid_ports S bl2 bh2 cl2 ch2 dl2 dh2 el2 eh2 ed2 ha2
+      exact nine_finish_impossible S bl3 bh3 cl3 ch3 dl3 dh3 el3 eh3 ed3 ha3
 
 private theorem actual_third_hold_impossible (t L : Nat) (d : Nat → Nat)
     (ht : 105 ≤ t) (hL : 19 ≤ L)
@@ -326,6 +528,7 @@ private theorem actual_third_hold_impossible (t L : Nat) (d : Nat → Nat)
     rw [carry_congr_upto qg (columnSum g' L) L hsame (L - 4) (by omega)]
     exact hg'h4
   let qa := columnSum a (L - 1)
+  change DecimalDigits.carry qa (L - 1) = 1 at hga
   have haa : Admissible (L - 1) qa :=
     NormalizationBridge.canonical_admissible _ _ _ ha
   have hacols : ∀ i, i < L → nextColumns qa (L - 1) i = qg i := by
@@ -436,6 +639,26 @@ private theorem route_nine_tail (a : Nat) (w : List Nat) (finish : Nat)
   | hold _ htail => exact htail
   | move _ => change 14 = 9 at ha; omega
 
+private theorem route_head_one (a : Nat) (w : List Nat) (finish : Nat)
+    (hr : Route 1 (a :: w) finish) :
+    (a = 9 ∧ Route 1 w finish) ∨ (a = 14 ∧ Route 2 w finish) := by
+  cases hr with
+  | hold _ htail => exact Or.inl ⟨rfl,htail⟩
+  | move htail => exact Or.inr ⟨rfl,htail⟩
+
+private theorem route_head_two (a : Nat) (w : List Nat) (finish : Nat)
+    (hr : Route 2 (a :: w) finish) :
+    a = 14 ∧ Route 3 w finish := by
+  cases hr with
+  | hold hs _ => simp [canHold] at hs
+  | move htail => exact ⟨rfl,htail⟩
+
+private theorem route_head_three (a : Nat) (w : List Nat) (finish : Nat)
+    (hr : Route 3 (a :: w) finish) : a = 9 ∨ a = 4 := by
+  cases hr with
+  | hold _ _ => exact Or.inl rfl
+  | move _ => exact Or.inr rfl
+
 private theorem route_after_two_holds (q : Nat → Nat) (n finish : Nat)
     (hr : Route 1 (interval q 2 (n + 7)) finish)
     (h2 : q 2 = 9) (h3 : q 3 = 9) :
@@ -443,15 +666,11 @@ private theorem route_after_two_holds (q : Nat → Nat) (n finish : Nat)
   have hr' : Route 1 (q 4 :: q 5 :: interval q 6 (n + 3)) finish :=
     route_nine_tail (q 3) _ finish
       (route_nine_tail (q 2) _ finish hr h2) h3
-  cases hr' with
-  | hold _ _ => exact Or.inl rfl
-  | move htail =>
-    right
-    refine ⟨rfl,?_⟩
-    have htwo : Route 2 (q 5 :: interval q 6 (n + 3)) finish := htail
-    cases htwo with
-    | hold hs _ => simp [canHold] at hs
-    | move _ => rfl
+  rcases route_head_one (q 4) (q 5 :: interval q 6 (n + 3)) finish hr'
+    with hhold | hmove
+  · exact Or.inl hhold.1
+  · have hnext := route_head_two (q 5) (interval q 6 (n + 3)) finish hmove.2
+    exact Or.inr ⟨hmove.1,hnext.1⟩
 
 private theorem route_after_three_holds (q : Nat → Nat) (n finish : Nat)
     (hr : Route 1 (interval q 2 (n + 7)) finish)
@@ -464,36 +683,27 @@ private theorem route_after_three_holds (q : Nat → Nat) (n finish : Nat)
     route_nine_tail (q 4) _ finish
       (route_nine_tail (q 3) _ finish
         (route_nine_tail (q 2) _ finish hr h2) h3) h4
-  cases hr' with
-  | move htail =>
-    left
-    refine ⟨rfl,?_⟩
-    have htwo : Route 2 (q 6 :: q 7 :: q 8 :: interval q 9 n) finish := htail
-    cases htwo with
-    | hold hs _ => simp [canHold] at hs
-    | move _ => rfl
-  | hold _ htail =>
-    right
-    refine ⟨rfl,?_⟩
-    cases htail with
-    | hold _ htail =>
-      right
-      refine ⟨rfl,?_⟩
-      cases htail with
-      | hold _ _ => exact Or.inl rfl
-      | move _ => exact Or.inr rfl
-    | move htail =>
-      left
-      refine ⟨rfl,?_⟩
-      have htwo : Route 2 (q 7 :: q 8 :: interval q 9 n) finish := htail
-      cases htwo with
-      | hold hs _ => simp [canHold] at hs
-      | move htail =>
-        refine ⟨rfl,?_⟩
-        have hthree : Route 3 (q 8 :: interval q 9 n) finish := htail
-        cases hthree with
-        | hold _ _ => exact Or.inl rfl
-        | move _ => exact Or.inr rfl
+  rcases route_head_one (q 5) (q 6 :: q 7 :: q 8 :: interval q 9 n) finish hr'
+    with hhold | hmove
+  · right
+    refine ⟨hhold.1,?_⟩
+    rcases route_head_one (q 6) (q 7 :: q 8 :: interval q 9 n) finish hhold.2
+      with hhold' | hmove'
+    · right
+      refine ⟨hhold'.1,?_⟩
+      rcases route_head_one (q 7) (q 8 :: interval q 9 n) finish hhold'.2
+        with hhold'' | hmove''
+      · exact Or.inl hhold''.1
+      · exact Or.inr hmove''.1
+    · left
+      obtain ⟨h7,htail⟩ :=
+        route_head_two (q 7) (q 8 :: interval q 9 n) finish hmove'.2
+      exact ⟨hmove'.1,h7,route_head_three (q 8) (interval q 9 n) finish htail⟩
+  · left
+    have hnext :=
+      route_head_two (q 6) (q 7 :: q 8 :: interval q 9 n) finish hmove.2
+    exact ⟨hmove.1,hnext.1⟩
+
 
 /-- A long actual neutral strip has initial route letters9,9,14,14.
 The fourth-only control remains valid; the new exclusion uses its coherent
