@@ -1,6 +1,6 @@
 # Outer second at53/133/213 — original-cap certificate
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the original exact canonical mathematical receipt; publication maintenance pending.
 
 The exact source is staged in lean/P196/W20ScalarT240/OuterSecond53Finite.lean and OuterSecond53.lean. The actual endpoint caps_second_domain keeps original capsB width rows=true, width>=2, and independently indexed k:Fin3. Every omitted-suffix carry is computed from the same actual source row. The four observed lengths are2,2,2,2,1, including an empty omitted suffix when width=2.
 
@@ -21,3 +21,5 @@ The unchanged full verification command is additionally bounded to1200seconds to
 Actual first gate89a0/run51576352459/job159407205186 failed in two_relaxed_witnesses: case-splitting Fin3 left the proof variable hk in the expected type for decide+kernel. The other finite declarations printed permitted axioms, but the module failed and no new theorem is accepted. Exact11.08s/574148KiB build and full log are retained in failures/. The repair reverts all k,a,b before the same closed kernel decision. No mathematical statement, bound, input or policy changes.
 
 Actual second gate11fb/run51576949560/job159409200117 compiled both53modules successfully(10.06s/574168KiB and1.23s/458180KiB), then failed in57's hyb extraction: simp unfolded the nested getD representation before using hrow. No official replay ran, so no new full acceptance is inferred. Repair replaces that one simp with congrArg(fun q:List Nat=>q.getD1 0)hrow. All statements and physical assumptions remain unchanged. Full failed log and the original57source remain preserved by this commit's parent.
+
+Source6a38/run51577645546/job159411539256 passed3fresh official kernel replays and9endpoint audits. The remaining failure was exactly5 unresolved literal paths in the duplicate workflow preview. That preview is now a redirect to the real executable workflow, with full old bytes retained at6a38. Original artifact17762999631 and436319byte accepted-object archive are bound and preserved before the repair gate. The repair must reuse all3 accepted keys with0fresh repeats, while retaining separate original and integration receipts.
