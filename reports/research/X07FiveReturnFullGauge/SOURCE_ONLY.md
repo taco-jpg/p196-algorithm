@@ -1,3 +1,5 @@
+> Historical proposal for the earlier uncompiled candidates. The four-module result is now verified at c16d291a; see [RESULTS.md](RESULTS.md) for current status. Later extensions remain separate.
+
 # X07FiveReturnFullGauge — source-only candidate
 
 **Status: SOURCE_ONLY_UNCOMPILED_UNREPLAYED.** This candidate contains four Lean modules 和 30 theorem endpoints. Compilation, kernel replay, 和 endpoint auditing have not run for this candidate. Static review supplies no theorem acceptance. The registry remains marked as a draft.

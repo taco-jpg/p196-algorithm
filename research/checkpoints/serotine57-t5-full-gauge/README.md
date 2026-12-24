@@ -1,4 +1,13 @@
-# Serotine57 full T5 gauge continuation — checkpoint8
+# Serotine57 full T5 gauge continuation — checkpoint9
+
+## Checkpoint9 — actual four-module result ACCEPTED
+
+Sourcec16d291af6472273e768af4cef82380f68c30a80 completed run51656466944/job159674958343 successfully. All4 modules compiled, all4 actual emitted objects passed fresh official kernel replay, and all30 endpoint audits passed with only propext/Classical.choice/Quot.sound. Incomplete0. The old38 imports and their acceptance keys stayed byte-identical; no old dependency compilation or official replay was repeated. Exact source/object/trace/key records and the original complete successful artifact are permanently retained under accepted/c16d291a/. Canonical report SHA256c5c4aaf96aa2abf37bb0603bbc6d5b74697f33d4275800213207545aaebdd576.
+
+Current mathematical report: reports/research/X07FiveReturnFullGauge/RESULTS.md. It explains the full specified signed-word fibre, positive-time orbit equality, five-addition return, actual quotient width, even-width residue5 modulo11, and same-exponent guarded17039 continuation exclusion. P196 remains unresolved. The source-only label below describes historical candidate checkpoints, not the now-accepted four-module result.
+
+Work continues immediately with the separately prepared2-module/6-endpoint Ancestry/Exit packet. It will reuse all42 accepted modules (old38 plus new4), with zero old official replay. Its own proof acceptance is pending. The wider source-only shared T3/T5 compatibility row and its exact dependency gaps remain preserved; it is not silently included in the small next gate. No main integration or whole-repository acceptance is claimed solely from this source gate.
+
 
 ## Checkpoint8 — actual third failure repaired; shared compatibility row saved
 
