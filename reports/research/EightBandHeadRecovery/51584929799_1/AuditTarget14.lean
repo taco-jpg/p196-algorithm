@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkFirstCropSupport
+#print axioms NeutralNineCap.EightBulkFirstCropSupport.sixteen_edges_first_crop_head_support

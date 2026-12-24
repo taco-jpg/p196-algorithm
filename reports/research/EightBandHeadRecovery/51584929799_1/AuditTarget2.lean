@@ -1,0 +1,16 @@
+import P196.NeutralNineCap.EightBulkCuts
+#print axioms NeutralNineCap.EightBulkCuts.wordAt_eq_rotate
+#print axioms NeutralNineCap.EightBulkCuts.cutShift_formula
+#print axioms NeutralNineCap.EightBulkCuts.word_time38
+#print axioms NeutralNineCap.EightBulkCuts.ports_time38
+#print axioms NeutralNineCap.EightBulkCuts.right_frame_time38
+#print axioms NeutralNineCap.EightBulkCuts.wordAt_time
+#print axioms NeutralNineCap.EightBulkCuts.lowInAt_time
+#print axioms NeutralNineCap.EightBulkCuts.highInAt_time
+#print axioms NeutralNineCap.EightBulkCuts.highAAt_time
+#print axioms NeutralNineCap.EightBulkCuts.vPrevAt_time
+#print axioms NeutralNineCap.EightBulkCuts.right_frame_time
+#print axioms NeutralNineCap.EightBulkCuts.right_high_exit
+#print axioms NeutralNineCap.EightBulkCuts.returning_right_caps_to_zero
+#print axioms NeutralNineCap.EightBulkCuts.no_returning_right_caps304_all_cuts
+#print axioms NeutralNineCap.EightBulkCuts.no_returning_right_caps912_all_cuts

@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkOpeningSecondNineArithmetic
+#print axioms NeutralNineCap.EightBulkOpeningSecondNineArithmetic.three_edges_second_not_nines

@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkSmallCapRun
+#print axioms NeutralNineCap.EightBulkSmallCaps.run

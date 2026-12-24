@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkSmallCapStep
+#print axioms NeutralNineCap.EightBulkSmallCaps.first_five_geometry
+#print axioms NeutralNineCap.EightBulkSmallCaps.accepted_cap_length
+#print axioms NeutralNineCap.EightBulkSmallCaps.selected_of_accept
+#print axioms NeutralNineCap.EightBulkSmallCaps.step_of_accept

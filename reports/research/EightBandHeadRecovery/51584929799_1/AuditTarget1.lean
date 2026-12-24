@@ -1,0 +1,8 @@
+import P196.NeutralNineCap.EightBulkMass
+#print axioms NeutralNineCap.EightBulkMass.right_cap_mass_step
+#print axioms NeutralNineCap.EightBulkMass.physical_offset_residue
+#print axioms NeutralNineCap.EightBulkMass.right_cap_mass_step_nat
+#print axioms NeutralNineCap.EightBulkMass.mass_monodromy304
+#print axioms NeutralNineCap.EightBulkMass.mass_monodromy912
+#print axioms NeutralNineCap.EightBulkMass.no_returning_right_caps304
+#print axioms NeutralNineCap.EightBulkMass.no_returning_right_caps912

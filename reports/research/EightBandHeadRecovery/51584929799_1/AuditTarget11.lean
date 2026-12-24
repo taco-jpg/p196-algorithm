@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkFirstCropLowerBound
+#print axioms NeutralNineCap.EightBulkFirstCropLowerBound.last_three_edges_ge_three
+#print axioms NeutralNineCap.EightBulkFirstCropLowerBound.opening_first_crop_ge_three

@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkSuccessor
+#print axioms NeutralNineCap.EightBulkSmallCaps.accepted_cap_length_all
+#print axioms NeutralNineCap.EightBulkSmallCaps.selected_of_accept_all
+#print axioms NeutralNineCap.EightBulkSmallCaps.step_of_accept_all
+#print axioms NeutralNineCap.EightBulkSmallCaps.run_prefix_of_returning

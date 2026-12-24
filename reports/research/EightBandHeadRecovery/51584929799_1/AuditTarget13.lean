@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkOpeningSecondNine
+#print axioms NeutralNineCap.EightBulkOpeningSecondNine.three_edges_root_second_not_nines
+#print axioms NeutralNineCap.EightBulkOpeningSecondNine.opening_root_second_not_nines

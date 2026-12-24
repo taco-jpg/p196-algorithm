@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkCutPeriod
+#print axioms NeutralNineCap.EightBulkCutPeriod.returning_right_caps_multiple_to_zero
+#print axioms NeutralNineCap.EightBulkCutPeriod.returning_right_caps_laps_divisible9_all_cuts
+#print axioms NeutralNineCap.EightBulkCutPeriod.returning_right_caps_period_divisible2736_all_cuts
+#print axioms NeutralNineCap.EightBulkCutPeriod.returning_right_caps_minimum_period_all_cuts

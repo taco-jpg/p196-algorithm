@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkOpeningHead
+#print axioms NeutralNineCap.EightBulkOpeningHead.opening_heads_and_odd_carries
+#print axioms NeutralNineCap.EightBulkOpeningHead.opening_head_zero

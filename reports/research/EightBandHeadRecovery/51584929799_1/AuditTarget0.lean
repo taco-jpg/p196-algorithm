@@ -1,0 +1,8 @@
+import P196.UniformCapGluing.Right114
+#print axioms N76UniformCapGluing.rightFrame_reduce38
+#print axioms N76UniformCapGluing.rightFrame_period38
+#print axioms N76UniformCapGluing.rightFrame_mod114
+#print axioms N76UniformCapGluing.sixValue_mod114
+#print axioms N76UniformCapGluing.right114_lift
+#print axioms N76UniformCapGluing.caps228_of_right114
+#print axioms N76UniformCapGluing.rightRows114B_sound

@@ -1,0 +1,7 @@
+import P196.NeutralNineCap.EightBulkWidth
+#print axioms NeutralNineCap.EightBulkWidth.wordAt_length
+#print axioms NeutralNineCap.EightBulkWidth.right_frame_geometry
+#print axioms NeutralNineCap.EightBulkWidth.accepted_cap_length
+#print axioms NeutralNineCap.EightBulkWidth.returning_right_caps_width
+#print axioms NeutralNineCap.EightBulkWidth.backShiftCaps_width
+#print axioms NeutralNineCap.EightBulkWidth.returning_to_zero_with_root_width

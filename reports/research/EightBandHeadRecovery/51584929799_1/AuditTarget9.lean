@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkOpeningHeadArithmetic
+#print axioms NeutralNineCap.EightBulkOpeningHeadArithmetic.even_back_zero
+#print axioms NeutralNineCap.EightBulkOpeningHeadArithmetic.odd_back_zero

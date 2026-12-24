@@ -1,0 +1,7 @@
+import P196.NeutralNineCap.EightBulkPeriod
+#print axioms NeutralNineCap.EightBulkPeriod.lap_forecast_step
+#print axioms NeutralNineCap.EightBulkPeriod.lap_charge_step
+#print axioms NeutralNineCap.EightBulkPeriod.returning_right_caps_laps_divisible9
+#print axioms NeutralNineCap.EightBulkPeriod.returning_right_caps_period_divisible2736
+#print axioms NeutralNineCap.EightBulkPeriod.returning_right_caps_minimum_period
+#print axioms NeutralNineCap.EightBulkPeriod.mass_monodromy2736
