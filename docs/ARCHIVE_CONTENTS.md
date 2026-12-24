@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **128 compressed files** with **44,246 entries**, of which **44,134 are regular file members**, including **34,914 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **133 compressed files** with **46,882 entries**, of which **46,770 are regular file members**, including **35,241 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -114,6 +114,11 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [docs/audit/history/structural_cap_696a4dd_artifact.zip](<../docs/audit/history/structural_cap_696a4dd_artifact.zip>) | 10 | 0 | 4,260,208 |
 | [docs/audit/history/suffix_49e7e0d_artifact.zip](<../docs/audit/history/suffix_49e7e0d_artifact.zip>) | 8 | 1 | 844,097 |
 | [docs/audit/history/vendor_94fdb0b_artifact.zip](<../docs/audit/history/vendor_94fdb0b_artifact.zip>) | 10 | 2 | 1,229,687 |
+| [reports/research/Direct196NongrowthOverflow/accepted_import_cache.tar.gz](<../reports/research/Direct196NongrowthOverflow/accepted_import_cache.tar.gz>) | 564 | 70 | 66,154,872 |
+| [reports/research/Direct196NongrowthOverflow/source_history/accepted_gate_08/accepted_import_cache.tar.gz](<../reports/research/Direct196NongrowthOverflow/source_history/accepted_gate_08/accepted_import_cache.tar.gz>) | 476 | 59 | 58,754,014 |
+| [reports/research/Direct196NongrowthOverflow/source_history/accepted_gate_09/accepted_import_cache.tar.gz](<../reports/research/Direct196NongrowthOverflow/source_history/accepted_gate_09/accepted_import_cache.tar.gz>) | 500 | 62 | 61,263,679 |
+| [reports/research/Direct196NongrowthOverflow/source_history/accepted_gate_12/accepted_import_cache.tar.gz](<../reports/research/Direct196NongrowthOverflow/source_history/accepted_gate_12/accepted_import_cache.tar.gz>) | 540 | 67 | 63,656,244 |
+| [reports/research/Direct196NongrowthOverflow/source_history/accepted_gate_13/accepted_import_cache.tar.gz](<../reports/research/Direct196NongrowthOverflow/source_history/accepted_gate_13/accepted_import_cache.tar.gz>) | 556 | 69 | 65,987,653 |
 | [reports/research/W20ScalarT240FifthDomains/accepted-objects.zip](<../reports/research/W20ScalarT240FifthDomains/accepted-objects.zip>) | 117 | 0 | 10,925,152 |
 | [reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz](<../reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz>) | 13 | 3 | 1,305,262 |
 | [reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz>) | 9 | 2 | 883,821 |
