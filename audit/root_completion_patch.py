@@ -102,5 +102,11 @@ pres['integrated_organization_commits'].append(parent)
 for row in pres['changes']:
     if row['current_path']=='README.md':row['current_sha256']=sha(out['README.md'].encode())
 out['docs/audit/preservation_changes.json']=json.dumps(pres,indent=2,sort_keys=True)+'\n'
+eof_path='docs/PRESERVATION.md'
+eof_before=out[eof_path].encode()
+assert sha(eof_before)=='c24dab24622cc714d3e34ece9098092fea279e75584190ff40aa8a1664c5df29','Unexpected R5 preservation output before EOF normalization'
+assert eof_before.endswith(b'\n\n') and not eof_before.endswith(b'\n\n\n')
+out[eof_path]=out[eof_path][:-1]
+eof_normalization={'path':eof_path,'removed_bytes':1,'before_sha256':sha(eof_before),'after_sha256':sha(out[eof_path].encode()),'prior_failed_static_run':51591520375,'scope':'Remove exactly one trailing empty line; every preceding byte is unchanged.'}
 for name,body in out.items():(root/name).write_text(body,encoding='utf-8')
-print(json.dumps({'status':'applied','organization_parent':parent,'source_commit':source,'current_scope':b['current_scope'],'completed_binding_sha256':sha(br),'preceding_binding_sha256':sha(pb),'tooling_tests':147,'tooling_evidence_reused_from_run':51585764406,'tooling_log_sha256':sha(lb),'source_rules_report_sha256':sha(rb),'publisher_workflows':27,'pending_modules':0,'files':[{'path':name,'sha256':sha((root/name).read_bytes())} for name in out]},sort_keys=True))
+print(json.dumps({'status':'applied','documentation_eof_normalization':eof_normalization,'organization_parent':parent,'source_commit':source,'current_scope':b['current_scope'],'completed_binding_sha256':sha(br),'preceding_binding_sha256':sha(pb),'tooling_tests':147,'tooling_evidence_reused_from_run':51585764406,'tooling_log_sha256':sha(lb),'source_rules_report_sha256':sha(rb),'publisher_workflows':27,'pending_modules':0,'files':[{'path':name,'sha256':sha((root/name).read_bytes())} for name in out]},sort_keys=True))
