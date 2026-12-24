@@ -1,4 +1,4 @@
-name: P196 isolated PredecessorCompletion and W29 verification
+name: P196 isolated W29 continuation after XOR parsing repair
 'on':
   push:
     branches:
@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: p196-r76-predecessor-w29-20261224
+  group: p196-r76-w29-continuation-20261224
   cancel-in-progress: false
 jobs:
-  fixed-five-targets:
+  fixed-four-targets:
     if: github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 345
+    timeout-minutes: 285
     env:
-      P196_HOSTED_PACKET: 'research/checkpoints/serotine76-w29-hosted-verify-20261224'
+      P196_HOSTED_PACKET: 'research/checkpoints/serotine76-w29-continuation-20261224'
       LEAN_NUM_THREADS: '1'
       KERNEL_REPLAY_JOBS: '1'
     steps:
@@ -29,22 +29,22 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            research/checkpoints/serotine76-w29-hosted-verify-20261224/
+            research/checkpoints/serotine76-w29-continuation-20261224/
             .github/workflows/research-serotine76-w29-verify-20261224.yml
       - name: Validate the reviewed controller and configuration
         id: controls
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/p196-r76-predecessor-w29/export"
+          mkdir -p "$RUNNER_TEMP/p196-r76-w29-continuation/export"
           python3 - <<'PYCONTROLS'
           import hashlib, json, os, pathlib
           packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
-          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-predecessor-w29/export'
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-w29-continuation/export'
           expected = {
-              'hosted-config.json.txt': 'fa99dd938acc394f01511fabe73f270ca59a4732dc0025c5dc7e6323390c36fc',
-              'hosted_predecessor_w29.py': '2577d229f71527173e228aa83d50719dc2191bf5defd03bb05bddc695922546d',
-              'input-manifest.json.txt': 'e1b084d57d49f09286ffa345833782d54231fb6d9d8859e4af324f8719f59694',
+              'hosted-config.json.txt': 'c99df5e1c6a83d401a52caff0e9ca33bf6ca5299f11630256ca837626efc1012',
+              'hosted_w29_continuation.py': '4aead6dd41cce27de99dee295005bba5cf04a8605a39cb1ab63795e2fd2f384c',
+              'input-manifest.json.txt': '9fbe7bb549de4aa0023886a507838ffd5a8ddeee46a330104f72b43c7bf96ca8',
           }
           status = {'status': 'failed', 'native_processes_started': 0, 'expected': expected,
                     'carrier_commit': os.environ['GITHUB_SHA'], 'errors': []}
@@ -67,20 +67,20 @@ jobs:
               raise SystemExit('CONTROL_VALIDATION_FAILED; NO_NATIVE_PROCESS_STARTED')
           print('CONTROLS_EXACT; NO_NATIVE_PROCESS_STARTED')
           PYCONTROLS
-      - name: Restore once and verify the exact five targets serially
+      - name: Restore once and verify the exact four W29 targets serially
         id: gate
-        timeout-minutes: 330
+        timeout-minutes: 270
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 "$P196_HOSTED_PACKET/hosted_predecessor_w29.py" \
+          python3 "$P196_HOSTED_PACKET/hosted_w29_continuation.py" \
             --execute \
             --attempt "github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --allocation "github-actions:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}" \
-            --config-sha256 'fa99dd938acc394f01511fabe73f270ca59a4732dc0025c5dc7e6323390c36fc' \
-            2>&1 | tee "$RUNNER_TEMP/p196-r76-predecessor-w29/export/bootstrap.raw.log"
+            --config-sha256 'c99df5e1c6a83d401a52caff0e9ca33bf6ca5299f11630256ca837626efc1012' \
+            2>&1 | tee "$RUNNER_TEMP/p196-r76-w29-continuation/export/bootstrap.raw.log"
       - name: Preserve actual outcomes and every produced target object
         if: always()
         shell: bash
@@ -90,13 +90,13 @@ jobs:
         run: |
           python3 - <<'PYOUTCOMES'
           import hashlib, json, os, pathlib, shutil
-          work = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-predecessor-w29'
+          work = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-w29-continuation'
           out = work / 'export'
           out.mkdir(parents=True, exist_ok=True)
           packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
           kept = out / 'workflow-controls'
           kept.mkdir(exist_ok=False)
-          files = [packet / 'hosted-config.json.txt', packet / 'hosted_predecessor_w29.py',
+          files = [packet / 'hosted-config.json.txt', packet / 'hosted_w29_continuation.py',
                    packet / 'input-manifest.json.txt', packet / 'README.md',
                    pathlib.Path('.github/workflows/research-serotine76-w29-verify-20261224.yml')]
           controls = []
@@ -109,8 +109,7 @@ jobs:
           if archive.is_file() and not (out / 'sealed-inputs.zip').exists():
               shutil.copyfile(archive, out / 'sealed-inputs.zip')
           produced = []
-          modules = ['P196.Direct196History100.PredecessorCompletion',
-                     'P196.CarrySpectrum.HistogramWord', 'P196.CarrySpectrum.Histogram',
+          modules = ['P196.CarrySpectrum.HistogramWord', 'P196.CarrySpectrum.Histogram',
                      'P196.CarrySpectrum.EdgeWord', 'P196.CarrySpectrum.Edge']
           for module in modules:
               relative = pathlib.Path(module.replace('.', '/') + '.olean')
@@ -121,24 +120,34 @@ jobs:
                   shutil.copyfile(source, dest)
                   produced.append({'module': module, 'sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
                                    'bytes': source.stat().st_size, 'acceptance_inferred': False})
-          status = {'schema': 'p196-r76-predecessor-w29-workflow-outcomes-v1',
+          status = {'schema': 'p196-r76-w29-continuation-workflow-outcomes-v1',
                     'carrier_commit': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
                     'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
                     'controls_outcome': os.environ['CONTROLS_OUTCOME'], 'gate_outcome': os.environ['GATE_OUTCOME'],
                     'controls': controls, 'produced_objects': produced,
-                    'acceptance_requires': 'passed hosted and native terminal receipts, all fifteen successful serial stages, same-object replay and all 37 imported endpoint axiom audits',
+                    'acceptance_requires': 'passed hosted and native terminal receipts, all twelve successful serial stages, same-object replay and all 30 imported endpoint axiom audits',
                     'dependency_rebuilds_permitted': False, 'dependency_replays_permitted': False,
                     'automatic_native_retry_permitted': False}
           with (out / 'workflow-outcomes.json').open('x') as stream:
               json.dump(status, stream, indent=2)
+              stream.write('\n')
+          bindings = {str(path.relative_to(out)): {
+              'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'bytes': path.stat().st_size}
+              for path in sorted(out.rglob('*'))
+              if path.is_file() and path != out / 'workflow-export-bindings.json'}
+          with (out / 'workflow-export-bindings.json').open('x') as stream:
+              json.dump({'schema': 'p196-finished-workflow-export-bindings-v1', 'files': bindings,
+                         'bindings_written_after_gate_step': True,
+                         'gate_outcome': os.environ['GATE_OUTCOME'],
+                         'bootstrap_log_present': (out / 'bootstrap.raw.log').is_file()}, stream, indent=2, sort_keys=True)
               stream.write('\n')
           PYOUTCOMES
       - name: Upload exact inputs, raw logs, receipts and produced objects
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: p196-r76-predecessor-w29-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/p196-r76-predecessor-w29/export
+          name: p196-r76-w29-continuation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r76-w29-continuation/export
           if-no-files-found: error
           compression-level: 6
           retention-days: 90
