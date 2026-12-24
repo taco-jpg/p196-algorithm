@@ -1,0 +1,57 @@
+import P196.X07QuotientAbsorption.Basic
+
+/-!
+A positive scalar step with nonzero residue modulo eleven cannot cross
+a decimal-width boundary when its successor width is even. The scalar
+growth and bounded padded reversal restrict the successor width to the
+current width or the next width. The accepted modulo-eleven equation
+forces the current width to be even as well.
+
+This local statement uses the actual scalar input and successor. It
+requires no charge assumption and makes no ordinary-orbit identification.
+-/
+
+namespace X07FiveReturnFullGauge
+
+open DecimalQuantitativeMass
+
+/-- A nonzero-residue scalar successor of even width has the same actual
+width as its positive predecessor; that predecessor width is even. -/
+theorem scalar_successor_even_width_eq (u : Nat) (hu : 0 < u)
+    (hnz : X07GuardBridge.quotientStep u % 11 ≠ 0)
+    (heven : decimalLength (X07GuardBridge.quotientStep u) % 2 = 0) :
+    decimalLength u = decimalLength (X07GuardBridge.quotientStep u) ∧
+      decimalLength u % 2 = 0 := by
+  have hm := X07QuotientMod11.quotientStep_mod11 u hu
+  rw [X07QuotientAbsorption.quotientStep_eq_guard u hu] at hm
+  have hprevious : decimalLength u % 2 = 0 := by
+    by_cases h : decimalLength u % 2 = 0
+    · exact h
+    · have hz : X07GuardBridge.quotientStep u % 11 = 0 := by
+        simpa only [if_neg h] using hm
+      exact False.elim (hnz hz)
+  obtain ⟨hL, hlo, hhi⟩ := X07GuardBridge.decimalLength_bounds u hu
+  have hg := X07GuardBridge.quotientStep_gt u
+  have hv : 0 < X07GuardBridge.quotientStep u := Nat.lt_trans hu hg
+  obtain ⟨hK, hvlo, hvhi⟩ :=
+    X07GuardBridge.decimalLength_bounds (X07GuardBridge.quotientStep u) hv
+  have hupper : X07GuardBridge.quotientStep u <
+      10 ^ (decimalLength u + 1) := by
+    have hr := X07GuardBridge.paddedReverse_lt
+      (decimalLength u) (10 ^ decimalLength u - u)
+    unfold X07GuardBridge.quotientStep
+    rw [Nat.pow_succ]
+    omega
+  have hp1 : 10 ^ (decimalLength u - 1) <
+      10 ^ decimalLength (X07GuardBridge.quotientStep u) :=
+    Nat.lt_trans (Nat.lt_of_le_of_lt hlo hg) hvhi
+  have hp2 : 10 ^ (decimalLength (X07GuardBridge.quotientStep u) - 1) <
+      10 ^ (decimalLength u + 1) :=
+    Nat.lt_of_le_of_lt hvlo hupper
+  have hwidthlo := (Nat.pow_lt_pow_iff_right (by decide : 1 < 10)).mp hp1
+  have hwidthhi := (Nat.pow_lt_pow_iff_right (by decide : 1 < 10)).mp hp2
+  exact ⟨by omega, hprevious⟩
+
+end X07FiveReturnFullGauge
+
+#print axioms X07FiveReturnFullGauge.scalar_successor_even_width_eq

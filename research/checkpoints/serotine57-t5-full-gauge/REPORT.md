@@ -1,3 +1,13 @@
+# Checkpoint29 — sealed Sharp/Wide3/4 gate; accepted total remains16/73
+
+Three new modules remain source-only: ScalarWidthTransport1fa2ffa8 (one endpoint), SharpEvenAncestry085f36cd (two endpoints), X07WideBMiddleFour e4aca987 (one endpoint). Exact payload18 files/16 manifest inputs;61 accepted source/object pairs 和696 original donor files reused unchanged. Manifest a38be59a141686d10b415eba35a59517be412a620e643232b7670fb4cdf1a19a; workflow74172795; independent seal review15045ff5. No old compilation or replay, no actual WideB physical/value consumer in this scope. Native outcome pending. Parent8da63378 preserves the accepted FourReturn4 evidence.
+
+Actual196 branch: physical c=4 classifierf8aeb296 is complete source-only/static-pass. Researcher70's authenticated continuation125 delivered source430aa0c9 at04de15e023ffd697651ac950d4fbe784087fb08f: actual196_cfour_nonzero_middle_mod_nine derives orbit196t%9=3 directly from the SAME supplied canonical predecessor's exact c4 shell. Root's saved modulus consumer excludes3; zero-case residue8 is requested to derive t%6=5. The zero branch is being propagated through the already accepted arbitrary-width second/third/fourth/fifth predecessor APIs. No sharp-only sixth-clock premise is imported. Accepted second-prefix language alone permits both incoming middle carries; explicit path controls are being formalized, with no actual196 occurrence asserted.
+
+Task claims T4 transport 和 FourReturn intake finished at accepted events4323/4844; T5 closurefence2 和 actual-wide-Bfence1 remain active. Issue481 owned comment8043390314 now records16/73 和 current scope. P196 UNRESOLVED.
+
+---
+
 # Checkpoint28 — 16 modules / 73 audited endpoints; P196 UNRESOLVED
 
 FourReturnIntake independently accepted: source a6be4d6a76d2a482535af1ebed9d783d7baa8893, run51680866226/job159755694464; source751fe504; objectba770924cb9b1ee8b32c8e425897b9cd19e3c9e54d4945712e8d03ffe5f68399,438776B. Compile1.270s, SAME-object official replay0.468s 和 complete imported four-type/axiom audit0.417s all exit0. Standard axioms only; standalone trace/key null. Raw gate237000e9/module980491da; independent review6969efdb 和 sidecar52cca682.
