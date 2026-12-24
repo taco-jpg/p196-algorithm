@@ -1,3 +1,34 @@
+# Latest Fourth53 source-line correction
+
+This overrides prior liveness and prior incorrect attribution of the code generation error. No new cap or theorem acceptance is claimed.
+
+```json
+{
+  "p196": "UNDECIDED",
+  "ports_bits": "Original acceptance 3942050c; mathematical gate 51612533937:3 fresh/6 audits; integration 51624764093; maintenance-only recovery 51626292763 SUCCESS; published main5e2c6578.",
+  "fourth53": {
+    "branch": "research/4363-outer-fourth53",
+    "source": "ea260a2412f0c3f4a9020ee1436dffc15879547c",
+    "finite_blob": "947a202298450fc9089c30866a90d16cc1a3c262",
+    "actual_blob": "e590da25338f2229b47672628ac4614bff89fb11",
+    "run": 51629654292,
+    "jobs": [
+      {
+        "id": 159585542209,
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "status": "New source unaccepted. Exact numbered source and checkout show persistent line30 diagnostic was decSixFourth, not decBoundaryBits. Both custom Decidable instances now removed; explicit Boolean certificate and ordinary soundness proofs preserve original propositions and public theorem statements. Kernel decide +kernel unchanged. Three failed logs and repair records preserved. Require 2 fresh replays/3 audits, original 8 keys, full maintenance before publication.",
+    "previous_failed_run": 51629246760,
+    "previous_failed_job": 159584162714
+  },
+  "constructor": "Sole constructive owner; no mutation/relaunch; latest observed b02648ff."
+}
+```
+
+---
+
 # P196 T240 continuation — Ports/Bits published; Fourth53 Boolean certificate repair
 
 Newest live anchors supersede older liveness. No cap or P196 verdict. Read current branches/jobs before doing anything.
