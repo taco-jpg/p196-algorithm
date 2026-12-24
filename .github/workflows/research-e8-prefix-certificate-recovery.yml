@@ -59,6 +59,14 @@ jobs:
               source=Path(item["path"])
               assert source.is_file() and not source.is_symlink()
               assert source.stat().st_size==item["bytes"] and digest(source)==item["sha256"]
+          maintenance_pins={"tools/research_catalog.py":"63345cbe30796d954ae0979377c41a3af5cbfb14e4b9f593b590b3092e8d6d5a","tools/test_research_catalog.py":"3dfae4019504cf587873a8167be0a4fab1e869ff996ba9445b2606386540fc84"}
+          for name,expected in maintenance_pins.items():
+              source=Path(name)
+              assert digest(source)==expected
+              ast.parse(source.read_text())
+              target=evidence/"source-inputs"/source
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(source,target)
           for script in control.glob("*.py"):ast.parse(script.read_text())
           record={"status":"passed","source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":1,"pins_sha256":digest(pins),"workflow_sha256":digest(workflow),"scope":"Exact saved-input proof certificate recovery; no graph or normalization query."}
           (evidence/"preflight.json").write_text(json.dumps(record,indent=2)+"\n")
@@ -105,11 +113,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 research/ci/e8_prefix_certificate_recovery/intake.py --artifact "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/transport/accepted-imports.zip" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted135" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json
-      - name: Download the two exact accepted supplemental archives
+      - name: Restore two exact supplemental archives from their pinned Git objects
         timeout-minutes: 15
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -123,9 +129,17 @@ jobs:
               record={"status":"started","commit":spec["commit"],"path":spec["path"],"expected_bytes":spec["bytes"],"expected_sha256":spec["sha256"]}
               start=time.monotonic()
               try:
-                  endpoint="repos/taco-jpg/p196-algorithm/contents/"+spec["path"]+"?ref="+spec["commit"]
-                  with archive.open("xb") as target,(out/(name+".stderr.log")).open("xb") as err:
-                      result=subprocess.run(["gh","api","-H","Accept: application/vnd.github.raw+json",endpoint],stdout=target,stderr=err,timeout=300)
+                  record["transport"]="git-show-exact-commit-and-path"
+                  with (out/(name+".stderr.log")).open("xb") as err:
+                      probe=subprocess.run(["git","cat-file","-e",spec["commit"]+"^{commit}"],stdout=subprocess.DEVNULL,stderr=err,timeout=30)
+                      record["commit_fetch_performed"]=probe.returncode!=0
+                      if probe.returncode!=0:
+                          fetched=subprocess.run(["git","fetch","--no-tags","origin",spec["commit"]],stdout=subprocess.DEVNULL,stderr=err,timeout=300)
+                          record["commit_fetch_exit_code"]=fetched.returncode
+                          assert fetched.returncode==0
+                      record["git_blob"]=subprocess.check_output(["git","rev-parse",spec["commit"]+":"+spec["path"]],stderr=err,text=True,timeout=30).strip()
+                      with archive.open("xb") as target:
+                          result=subprocess.run(["git","show",spec["commit"]+":"+spec["path"]],stdout=target,stderr=err,timeout=300)
                   record["exit_code"]=result.returncode
                   assert result.returncode==0
                   h=hashlib.sha256()

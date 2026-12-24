@@ -1,0 +1,175 @@
+--- a/tools/research_catalog.py
++++ b/tools/research_catalog.py
+@@ -426,13 +426,16 @@
+         for endpoint, module in entry.get('endpoint_modules', {}).items():
+             if endpoint not in entry['endpoints'] or module not in entry['modules']:
+                 raise ValueError(f'{name}: invalid endpoint-module assignment: {endpoint} -> {module}')
+-    active = {p for p in paths if p.endswith('.lean')}
++    # Match tools/verify.py: checkpoint and audit copies are inventory only.
++    active = {p for p in paths if p.startswith('lean/P196/') and p.endswith('.lean')}
+     registered = {module_path(m) for m in owners}
+     if active != registered:
+         raise ValueError(f'Lean registry mismatch: unregistered={sorted(active-registered)}, missing={sorted(registered-active)}')
+     def read_file(path):
+         row = {'path': path, 'kind': kind(path), 'entry_type': 'generated', 'bytes': '',
+                'sha256': '', 'registered_projects': '', 'imports': ''}
++        if path.endswith('.lean') and path not in active:
++            row['kind'] = 'non-active-lean-source'
+         text = None
+         if path not in GENERATED:
+             source = ROOT / path
+@@ -445,7 +448,8 @@
+             row.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+             if path.endswith(TEXT_SUFFIXES) and row['entry_type'] == 'file': text = raw.decode('utf-8')
+             if path.endswith('.lean') and row['entry_type'] == 'file':
+-                row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))
++                if path in active:
++                    row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))
+                 row['imports'] = ';'.join(lean_source.imports(raw.decode('utf-8')))
+         return row, text
+     with ThreadPoolExecutor(max_workers=16) as pool:
+@@ -455,7 +459,8 @@
+             if text is not None: texts[row['path']] = text
+             files.append(row)
+     imports = [(row['path'], module) for row in files for module in row['imports'].split(';') if module]
+-    missing_imports = [(path, module) for path, module in imports
++    active_imports = [(path, module) for path, module in imports if path in active]
++    missing_imports = [(path, module) for path, module in active_imports
+                        if (module == 'P196' or module.startswith('P196.')) and module_path(module) not in active]
+     if missing_imports: raise ValueError(f'Missing repository Lean imports: {missing_imports}')
+     coverage = existing_coverage()
+@@ -502,7 +507,9 @@
+                              'related_sources': [s['path'] for s in sources if name in s['candidate_projects'] and s['status'] != 'navigation-or-maintenance']})
+     print('[archives] inventorying compressed members', flush=True)
+     archive_paths = [f['path'] for f in files if f['kind'] == 'archive' and f['entry_type'] == 'file']
+-    archives = scan_archives(archive_paths, hashes)
++    active_hashes = {digest: [path for path in matches if path in active]
++                     for digest, matches in hashes.items()}
++    archives = scan_archives(archive_paths, active_hashes)
+     archived_hashes = collections.defaultdict(list)
+     for row in archives:
+         if row['sha256']: archived_hashes[row['sha256']].append({'archive': row['archive'], 'member': row['member'], 'member_id': row['member_id']})
+@@ -528,12 +535,12 @@
+                'archive_file_members': sum(a['entry_type'] == 'file' for a in archives),
+                'archive_member_type_counts': dict(sorted(collections.Counter(a['entry_type'] for a in archives).items())),
+                'archive_lean_members': sum(a['kind'] == 'lean-source' for a in archives),
+-               'repository_import_edges_checked': sum(m.startswith('P196.') or m == 'P196' for _, m in imports),
++               'repository_import_edges_checked': sum(m.startswith('P196.') or m == 'P196' for _, m in active_imports),
+                'external_import_modules': sorted({m for _, m in imports if not m.startswith('P196.') and m != 'P196'}),
+                'coverage_metadata': coverage_metadata,
+                'exact_duplicate_groups': len(duplicates),
+                'counting_note': 'Files, groups and endpoint registrations are not counts of distinct proved theorems.',
+-               'verification_note': 'Inventory is not a Lean verification; see docs/VERIFICATION.md.'}
++               'verification_note': 'Inventory is not a Lean verification. Lean sources outside lean/P196/ are non-active and unverified by the active project; historical receipts retain their separate scope. See docs/VERIFICATION.md.'}
+     return files, project_rows, sources, backlog, archives, duplicates, summary
+ 
+ def render():
+@@ -645,6 +652,7 @@
+     lines = [header, '# Complete file inventory\n',
+              f'Every current source file is listed in [files.csv](catalog/files.csv): **{summary["source_files"]:,} source files** plus **{len(GENERATED)} generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership and parsed imports. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.\n',
+              'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).\n',
++             '**Active Lean boundary:** only `lean/P196/` is checked against the registry and for complete repository imports. Other Lean source paths are categorized as `non-active-lean-source`, fully fingerprinted and have their parsed imports recorded; they are unverified by the active project. This includes checkpoint copies, audit inputs and aggregate files. Historical verification receipts retain their separate scope.\n',
+              '## By material type\n', '| Material | Files |\n| --- | ---: |']
+     lines += [f'| {k} | {v:,} |' for k, v in summary['file_kind_counts'].items()]
+     lines += ['\n## Directory responsibilities\n',
+@@ -652,7 +660,7 @@
+               '## Exact duplicates and shared results\n',
+               f'[duplicates.json](catalog/duplicates.json) groups {len(duplicates)} sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.\n',
+               '## Maintenance\n', '```bash\npython3 tools/research_catalog.py --write\npython3 tools/research_catalog.py --check\npython3 tools/verify.py --changed\n```\n',
+-              f'Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved repository imports ({summary["repository_import_edges_checked"]:,} checked edges). External toolchain imports remain the compiler\'s responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.\n']
++              f'Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved repository imports from `lean/P196/` ({summary["repository_import_edges_checked"]:,} checked edges). External toolchain imports remain the compiler\'s responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.\n']
+     outputs['docs/FILE_INDEX.md'] = '\n'.join(lines)
+     by_archive = {path: [] for path in summary['archive_paths']}
+     for row in archives: by_archive[row['archive']].append(row)
+--- a/tools/test_research_catalog.py
++++ b/tools/test_research_catalog.py
+@@ -1,5 +1,6 @@
+ """Regression tests for complete, non-destructive catalog generation."""
+ import copy
++import csv
+ import gzip
+ import hashlib
+ import io
+@@ -287,6 +288,82 @@
+         if name not in self.paths:
+             self.paths.append(name)
+ 
++    def test_checkpoint_lean_copies_are_inventoried_but_not_active(self):
++        active_source = "import P196.Dependency\ntheorem fixture : True := True.intro\n"
++        self.write("lean/P196/Fixture.lean", active_source)
++        self.write("lean/P196/Dependency.lean", "import Std\n")
++        self.write("lean/registry.json", json.dumps({"projects": {
++            "Fixture": {"modules": ["P196.Fixture", "P196.Dependency"],
++                        "roots": ["P196.Fixture"], "endpoints": [],
++                        "scope": "Catalog boundary fixture."}}}))
++        copies = {
++            "research/checkpoints/fixture/sources/P196/Fixture.lean": active_source,
++            "reports/research/Fixture/Audit.lean": "import P196.SnapshotOnly\n",
++            "lean/all.lean": "import P196.Fixture\n",
++            "lean/P196-old/Old.lean": "import P196.OldOnly\n",
++        }
++        for name, contents in copies.items():
++            self.write(name, contents)
++        archive_path = "research/checkpoints/release.zip"
++        with zipfile.ZipFile(self.root / archive_path, "w") as archive:
++            archive.writestr("P196/Fixture.lean", active_source)
++        self.paths.append(archive_path)
++        outputs, summary = catalog.render()
++        rows = {row["path"]: row for row in
++                csv.DictReader(io.StringIO(outputs["docs/catalog/files.csv"]))}
++        self.assertEqual(summary["active_lean_modules"], 2)
++        self.assertEqual(summary["file_kind_counts"]["non-active-lean-source"], 4)
++        self.assertEqual(summary["repository_import_edges_checked"], 1)
++        for name, contents in copies.items():
++            with self.subTest(path=name):
++                self.assertEqual(rows[name]["kind"], "non-active-lean-source")
++                self.assertEqual(int(rows[name]["bytes"]), len(contents.encode()))
++                self.assertEqual(rows[name]["sha256"], hashlib.sha256(contents.encode()).hexdigest())
++                self.assertEqual(rows[name]["imports"], contents.splitlines()[0].split()[1])
++                self.assertEqual(rows[name]["registered_projects"], "")
++        self.assertEqual(rows["lean/P196/Fixture.lean"]["registered_projects"], "Fixture")
++        self.assertEqual(rows["lean/P196/Fixture.lean"]["kind"], "lean-source")
++        self.assertEqual(list(rows["lean/P196/Fixture.lean"]), catalog.FILE_FIELDS)
++        self.assertEqual(catalog.FILE_FIELDS,
++                         ["path", "kind", "entry_type", "bytes", "sha256",
++                          "registered_projects", "imports"])
++        self.assertIn("unverified by the active project", summary["verification_note"])
++        self.assertIn("unverified by the active project", outputs["docs/FILE_INDEX.md"])
++        archived = list(csv.DictReader(io.StringIO(
++            gzip.decompress(outputs["docs/catalog/archives.csv.gz"]).decode())))
++        self.assertEqual(len(archived), 1)
++        self.assertEqual(archived[0]["kind"], "lean-source")
++        self.assertEqual(summary["archive_lean_members"], 1)
++        self.assertEqual(archived[0]["identical_active_files"], "lean/P196/Fixture.lean")
++        duplicate = next(row for row in json.loads(outputs["docs/catalog/duplicates.json"])
++                         if row["sha256"] == hashlib.sha256(active_source.encode()).hexdigest())
++        self.assertEqual(duplicate["paths"], [
++            "lean/P196/Fixture.lean",
++            "research/checkpoints/fixture/sources/P196/Fixture.lean"])
++
++    def test_unregistered_active_lean_still_fails(self):
++        self.write("lean/P196/Drafts/Unregistered.lean", "import Std\n")
++        with self.assertRaisesRegex(ValueError, "Lean registry mismatch: unregistered="):
++            catalog.inventory()
++
++    def test_checkpoint_does_not_replace_missing_registered_module(self):
++        self.write("lean/registry.json", json.dumps({"projects": {
++            "Fixture": {"modules": ["P196.Fixture"], "roots": ["P196.Fixture"],
++                        "endpoints": [], "scope": "Catalog boundary fixture."}}}))
++        self.write("research/checkpoints/fixture/P196/Fixture.lean", "import Std\n")
++        with self.assertRaisesRegex(ValueError, "Lean registry mismatch:.*missing="):
++            catalog.inventory()
++
++    def test_active_import_cannot_resolve_to_checkpoint_only_module(self):
++        self.write("lean/P196/Fixture.lean", "import P196.SnapshotOnly\n")
++        self.write("reports/research/Fixture/P196/SnapshotOnly.lean", "import Std\n")
++        self.write("lean/registry.json", json.dumps({"projects": {
++            "Fixture": {"modules": ["P196.Fixture"], "roots": ["P196.Fixture"],
++                        "endpoints": [], "scope": "Catalog boundary fixture."}}}))
++        with self.assertRaisesRegex(ValueError, "Missing repository Lean imports:.*P196.SnapshotOnly"):
++            catalog.inventory()
++
++
+     def test_plain_text_is_indexed_without_becoming_a_proved_theorem(self):
+         outputs, summary = catalog.render()
+         records = {row["path"]: row for row in json.loads(outputs["docs/catalog/sources.json"])}
