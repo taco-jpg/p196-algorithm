@@ -1,10 +1,10 @@
 # Branch consolidation — 2026-12-24
 
-The receipt retains **459 observed branch names**, including `main`, and **4 live refs** at this observation.
+The receipt retains **460 observed branch names**, including `main`, and **4 live refs** at this observation.
 
 All recorded branch tips remain reachable through Git history. The active source tree comes from main; historical candidate acceptance is not inferred.
 
-Snapshot main: `6817e001f80383d3146af203f5f1a240d3720495`.
+Snapshot main: `47c82dcac31c464520ea29c6203ae706695e9eaa`.
 
 The exact receipt is [branch-consolidation-2026-12-24.json](branch-consolidation-2026-12-24.json). It retains earlier observed tips, including retired and moved refs. Reviewed workflow exceptions are unchanged.
 
@@ -98,7 +98,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/13b-neutral-right-width4-recovery-20261224` | [b0f0d1f62ffa](https://github.com/taco-jpg/p196-algorithm/tree/b0f0d1f62ffaffbf806c8d3e0f0311a03827ff94) | no |
 | branch `research/13b-neutral-right-width5-recovery-20261224` | [8f3b11b1b9eb](https://github.com/taco-jpg/p196-algorithm/tree/8f3b11b1b9eba6790443858b640dc63bee7d82c1) | no |
 | branch `research/13b-neutral-right-width6-recovery-20261224` | [6151debc1cb1](https://github.com/taco-jpg/p196-algorithm/tree/6151debc1cb1a12f01330d6b399fa0b02656ae23) | no |
-| branch `research/13b-neutral-right6-data-diagnostic-20261224` | [066a8a6fd7f9](https://github.com/taco-jpg/p196-algorithm/tree/066a8a6fd7f9cf35254b177b58a216ed9f9dbb7b) | yes |
+| branch `research/13b-neutral-right6-data-diagnostic-20261224` | [066a8a6fd7f9](https://github.com/taco-jpg/p196-algorithm/tree/066a8a6fd7f9cf35254b177b58a216ed9f9dbb7b) | no |
 | branch `research/2fda-eight-width6-recovery` | [2ed203d17370](https://github.com/taco-jpg/p196-algorithm/tree/2ed203d173709b94df666ddf56d37954ab487ecb) | no |
 | branch `research/2fda-native-symbolic-checkpoint09` | [8caf256ddd34](https://github.com/taco-jpg/p196-algorithm/tree/8caf256ddd34fde8278008f51763c7289e9607c3) | no |
 | branch `research/2fda-native-symbolic-checkpoint10` | [dd6a318bae6d](https://github.com/taco-jpg/p196-algorithm/tree/dd6a318bae6d1c884ef93cc81d333f230ddc13f2) | no |
@@ -330,6 +330,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/d64b-prefix1741315-artifact-validation` | [065ebb05755a](https://github.com/taco-jpg/p196-algorithm/tree/065ebb05755a32b4468fffca6e6c97baa1b7300a) | no |
 | branch `research/d64b-prefix1741316` | [c15b5d7c39e8](https://github.com/taco-jpg/p196-algorithm/tree/c15b5d7c39e84fe4aac4781a39c57474f7e39879) | no |
 | branch `research/d64b-prefix1741317` | [0eef5e91424a](https://github.com/taco-jpg/p196-algorithm/tree/0eef5e91424a6991a4fa2ab6d3b4a1e5ef4b1ae9) | no |
+| branch `research/d64b-prefix1741318-whole` | [9bf75c85f2fb](https://github.com/taco-jpg/p196-algorithm/tree/9bf75c85f2fb7c2432b7a8cff709561e3af930ba) | yes |
 | branch `research/d64b-prefix174139-evidence` | [07974e839154](https://github.com/taco-jpg/p196-algorithm/tree/07974e8391548234fa2ab23d82b98ecc0a492d68) | no |
 | branch `research/d64b-prefix174139-gates` | [57e2df84de09](https://github.com/taco-jpg/p196-algorithm/tree/57e2df84de09c3709393503a429017c8b4abac8d) | no |
 | branch `research/d64b-prefix818-artifact-validation` | [5b3bbec973c3](https://github.com/taco-jpg/p196-algorithm/tree/5b3bbec973c3899b80f222e35bd07eb4464e803d) | no |
