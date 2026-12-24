@@ -1,0 +1,75 @@
+import P196.X07FiveReturnFullGauge.CommonExitWord
+import P196.X07FourStep.Complete
+
+/-!
+Core full-word incompatibility with the two original four-addition families.
+The actual source predicate, original family and parameter, complete signed
+word, and source exponent are retained. The numeric complement is bound by
+CommonExitWord, without importing a prefix-history or next-exit trajectory.
+
+Ordinary-orbit wrappers remain in their separate continuation layer. No T4
+transition, finite census, or previously accepted dynamics is reproved here.
+-/
+
+namespace X07FiveReturnFullGauge
+
+open Agent120.Neutral PaperX07PalindromicSources
+
+/-- The full bounded signed-word fibre of an exact original T4 source.
+This definition supplies no new claim about the four-addition dynamics. -/
+def FourFamilySource (family : Bool) (m q : Nat) : Prop :=
+  ∃ A : List Nat,
+    (∀ a ∈ A, a < 10) ∧
+    signedDifferences A = signedDifferences
+      (X07FourStepSource.sourceA (X07FourStep.originalQuadrant family m)) ∧
+    q = 10 ^ X07FourStep.originalWidth family m - val 10 A ∧
+    X07GuardBridge.Guarded (X07FourStep.originalWidth family m) q
+
+private theorem four_realization_length (family : Bool) (m : Nat) (A : List Nat)
+    (hd : signedDifferences A = signedDifferences
+      (X07FourStepSource.sourceA (X07FourStep.originalQuadrant family m))) :
+    A.length = X07FourStep.originalWidth family m := by
+  have he := congrArg List.length hd
+  rw [signed_differences_length, signed_differences_length,
+    X07FourStepSource.sourceA_length, X07FourStep.original_width] at he
+  exact he
+
+/-- These are the actual original words, not replacement prefix predicates. -/
+theorem original_four_signed_prefix (family : Bool) (m : Nat) :
+    (signedDifferences
+      (X07FourStepSource.sourceA (X07FourStep.originalQuadrant family m))).take 2 =
+      (if family then [5, -5] else [7, 9]) := by
+  have hb := X07FourStep.original_bound family m
+  rw [← half_signed_differences _ (X07FourStepSource.sourceA_bounded _ hb),
+    X07FourStepSource.sourceA_pair_half _ hb]
+  cases family <;> rfl
+
+/-- Neither original T4 signed-word fibre can begin at the common T3/T5
+next exit. Its original family width must be the actual guarded exponent. -/
+theorem next_exit_no_four_family_source (h : Nat) (family : Bool) (m : Nat)
+    (hwidth : X07FourStep.originalWidth family m = h+1) :
+    ¬ FourFamilySource family m (88 * 10 ^ (h-1) + 22) := by
+  intro hs
+  obtain ⟨A, ha, hd, hq, _⟩ := hs
+  have hmin : 9 ≤ X07FourStep.originalWidth family m := by
+    cases family <;> simp [X07FourStep.originalWidth] <;> omega
+  have hk : 4 ≤ h+1 := by omega
+  have hl := four_realization_length family m A hd
+  rw [hwidth] at hl hq
+  have hc := PaperX07Renewal.comp_value A ha
+  rw [hl] at hc
+  have hpower : 10 ^ (h+1) = 100 * 10 ^ (h-1) := by
+    rw [show h+1 = (h-1)+2 by omega, Nat.pow_add]
+    simp only [show 10 ^ 2 = 100 by decide, Nat.mul_comm]
+  have hp : 0 < 10 ^ (h-1) := Nat.pow_pos (by decide)
+  have hv : val 10 A = 12 * 10 ^ (h-1) - 22 := by omega
+  have hprefix := common_exit_complement_signed_prefix (h+1) A hk ha hl
+    (by simpa only [show h+1-2 = h-1 by omega] using hv)
+  have he := congrArg (fun w : List Int => w.take 2) hd
+  rw [hprefix, original_four_signed_prefix] at he
+  cases family <;> simp at he
+
+end X07FiveReturnFullGauge
+
+#print axioms X07FiveReturnFullGauge.original_four_signed_prefix
+#print axioms X07FiveReturnFullGauge.next_exit_no_four_family_source
