@@ -1,0 +1,176 @@
+name: Preserve exact archived K7C003 cache as a source-bound artifact
+on:
+  push:
+    branches: [maintenance/archive-parallel-20261223]
+    paths:
+      - .github/workflows/organization-preserve-archive-cache.yml
+      - tools/archive_progress.py
+      - tools/test_archive_progress.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: preserve-original-archive-K7C003-cache
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/maintenance/archive-parallel-20261223'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXACT_CACHE_KEY: archive-v1-K7C003-5985c356565e26ad6e3b02c70bfeaed1e27127d3932de1d9ffe48e0678d99e32-51546968715-1-diagnostic
+      EXACT_INPUT_FINGERPRINT: 5985c356565e26ad6e3b02c70bfeaed1e27127d3932de1d9ffe48e0678d99e32
+    steps:
+      - name: Read reviewed preservation controller
+        uses: actions/checkout@v4
+        with:
+          path: capture-controller
+          persist-credentials: false
+      - name: Read the unchanged original archive verification contract
+        uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Test preservation helper with synthetic files
+        working-directory: capture-controller/tools
+        run: python3 -B -m unittest -q test_archive_progress.py
+      - name: Observe every available cache key and repository limits
+        id: inspect
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import datetime,json,os,pathlib,urllib.error,urllib.request
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'archive-cache-preservation'
+          dest.mkdir(parents=True,exist_ok=True)
+          repo=os.environ['GITHUB_REPOSITORY']
+          assert repo=='taco-jpg/p196-algorithm'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def get(path):
+              url='https://api.github.com/repos/'+repo+path
+              req=urllib.request.Request(url,headers={'Accept':'application/vnd.github+json','Authorization':'Bearer '+os.environ['GH_TOKEN'],'X-GitHub-Api-Version':'2026-03-10'})
+              try:
+                  with opener.open(req,timeout=60) as response:
+                      return {'status':response.status,'url':url,'data':json.load(response)}
+              except urllib.error.HTTPError as error:
+                  return {'status':error.code,'url':url,'error':error.read().decode(errors='replace')[:2000]}
+              except Exception as error:
+                  return {'status':None,'url':url,'error':type(error).__name__+': '+str(error)}
+          pages=[];records=[];complete=False
+          for page in range(1,101):
+              item=get('/actions/caches?per_page=100&page='+str(page));pages.append(item)
+              if item['status']!=200:break
+              rows=item['data'].get('actions_caches')
+              if not isinstance(rows,list):break
+              records.extend(rows)
+              if len(rows)<100:complete=True;break
+          run=get('/actions/runs/51546968715')
+          artifact=get('/actions/artifacts/17753337554')
+          binding=(run['status']==200 and artifact['status']==200
+              and run['data']['head_sha']=='ffb423468a7b0705c24e2860973bc68763e61cdd'
+              and run['data']['status']=='completed' and run['data']['conclusion']=='failure'
+              and artifact['data']['workflow_run']['id']==51546968715
+              and artifact['data']['workflow_run']['head_sha']==run['data']['head_sha']
+              and artifact['data']['digest']=='sha256:89fc44645dfd2a0a721301dc8eb3f50545dbc36730c2750180bd97dba7000fc1')
+          exact=[r for r in records if r.get('key')==os.environ['EXACT_CACHE_KEY'] and r.get('ref')=='refs/heads/maintenance/archive-parallel-20261223']
+          observation={'schema':1,'observed_at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'repository':repo,'cache_pages':pages,'all_cache_records':records,'cache_listing_complete':complete,
+              'exact_key_candidates':exact,'origin_run':run,'origin_artifact':artifact,
+              'origin_binding_valid':binding,'usage':get('/actions/cache/usage'),
+              'storage_limit':get('/actions/cache/storage-limit'),'retention_limit':get('/actions/cache/retention-limit'),
+              'api_documentation':'https://docs.github.com/en/rest/actions/cache',
+              'cache_mutations_performed':False,'lean_compilation_performed':False,'kernel_replay_performed':False}
+          (dest/'cache-observation.json').write_text(json.dumps(observation,indent=2,sort_keys=True)+'\n')
+          available=complete and binding and bool(exact)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('cache-available='+str(available).lower()+'\n')
+          print(json.dumps({'cache_listing_complete':complete,'cache_records':len(records),'exact_candidates':len(exact),'origin_binding_valid':binding,'cache_available':available}))
+          PY
+      - name: Prepare the exact original K7C003 project without building
+        if: steps.inspect.outputs.cache-available == 'true'
+        shell: bash
+        run: |
+          test "$(git -C archive-contract rev-parse HEAD)" = f0226331937874c910faa84d6bf48c4f426e94a3
+          python3 archive-contract/tools/verify_archive.py --prepare-only --package K7C003 \
+            --work-dir "$RUNNER_TEMP/p196-archive-K7C003"
+      - name: Restore only the exact original cache
+        id: restore
+        if: steps.inspect.outputs.cache-available == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          # The path deliberately matches the original producer's cache version.
+          path: ${{ runner.temp }}/p196-archive-K7C003/lean/.lake
+          key: ${{ env.EXACT_CACHE_KEY }}
+          fail-on-cache-miss: false
+      - name: Bind the observed exact cache provenance
+        id: provenance
+        if: steps.restore.outputs.cache-hit == 'true' && steps.restore.outputs.cache-matched-key == env.EXACT_CACHE_KEY
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+          MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib
+          assert os.environ['CACHE_HIT']=='true'
+          assert os.environ['MATCHED_KEY']==os.environ['EXACT_CACHE_KEY']
+          data={'schema':1,'origin':{'run_id':51546968715,'head_sha':'ffb423468a7b0705c24e2860973bc68763e61cdd',
+              'cache_key':os.environ['EXACT_CACHE_KEY'],'cache_ref':'refs/heads/maintenance/archive-parallel-20261223',
+              'original_run_conclusion':'failure','artifact_id':17753337554,
+              'artifact_zip_sha256':'89fc44645dfd2a0a721301dc8eb3f50545dbc36730c2750180bd97dba7000fc1'},
+              'capture':{'run_id':int(os.environ['GITHUB_RUN_ID']),'run_attempt':int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'head_sha':os.environ['GITHUB_SHA'],'repository':os.environ['GITHUB_REPOSITORY'],'ref':os.environ['GITHUB_REF']},
+              'cache_restore':{'exact_hit':True,'matched_key':os.environ['MATCHED_KEY'],
+              'metadata_observation_path':'cache-observation.json'}}
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'archive-cache-preservation'/'cache-capture-provenance.json'
+          p.write_text(json.dumps(data,indent=2,sort_keys=True)+'\n')
+          PY
+      - name: Package validated partial Lake progress without running Lean
+        id: pack
+        if: steps.provenance.outcome == 'success'
+        shell: bash
+        run: |
+          python3 capture-controller/tools/archive_progress.py pack \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --archive "$GITHUB_WORKSPACE/archive-contract/calculation/math_v7.zip" \
+            --work "$RUNNER_TEMP/p196-archive-K7C003" --package K7C003 \
+            --fingerprint "$EXACT_INPUT_FINGERPRINT" \
+            --provenance-json "$RUNNER_TEMP/archive-cache-preservation/cache-capture-provenance.json" \
+            --output "$RUNNER_TEMP/archive-cache-preservation/progress"
+      - name: Record the exact preservation outcome
+        if: always()
+        shell: bash
+        env:
+          INSPECT_OUTCOME: ${{ steps.inspect.outcome }}
+          CACHE_AVAILABLE: ${{ steps.inspect.outputs.cache-available }}
+          RESTORE_OUTCOME: ${{ steps.restore.outcome }}
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+          MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+          PACK_OUTCOME: ${{ steps.pack.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'archive-cache-preservation';p.mkdir(parents=True,exist_ok=True)
+          captured=os.environ['PACK_OUTCOME']=='success'
+          data={'schema':1,'status':'partial-progress-preserved' if captured else 'metadata-only-no-progress-preserved',
+              'inspect_outcome':os.environ['INSPECT_OUTCOME'],'cache_available':os.environ['CACHE_AVAILABLE'],
+              'restore_outcome':os.environ['RESTORE_OUTCOME'],'cache_hit':os.environ['CACHE_HIT'],
+              'cache_matched_key':os.environ['MATCHED_KEY'],'pack_outcome':os.environ['PACK_OUTCOME'],
+              'compilation_performed':False,'kernel_replay_performed':False,'archive_verification_success_claimed':False,
+              'cold_fallback_performed':False,'original_K7C003_status':'failed-build'}
+          (p/'preservation-outcome.json').write_text(json.dumps(data,indent=2,sort_keys=True)+'\n')
+          print(json.dumps(data))
+          PY
+      - name: Preserve cache observations and any validated progress bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-cache-preservation-K7C003-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/archive-cache-preservation
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
