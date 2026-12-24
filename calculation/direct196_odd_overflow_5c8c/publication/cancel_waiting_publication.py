@@ -13,7 +13,7 @@ import publish_checked_catalog as P
 ROOT = Path(__file__).resolve().parents[3]
 PREFIX = "calculation/direct196_odd_overflow_5c8c"
 REPOSITORY = "taco-jpg/p196-algorithm"
-OWN_BRANCH = "research/direct196-a-publish-runtime2-5c8c105226cc"
+OWN_BRANCH = "research/direct196-a-publish-runtime3-5c8c105226cc"
 OLD_RUN = 51673432187
 OLD_SOURCE = "943d3c1ff6a4649fb3c4951382b0b755d419b33d"
 OLD_BRANCH = "research/direct196-a-publish-serialized-5c8c105226cc"

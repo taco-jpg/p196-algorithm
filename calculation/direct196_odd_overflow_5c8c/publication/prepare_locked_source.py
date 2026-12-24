@@ -25,7 +25,7 @@ from research_catalog import OUTPUTS
 import publish_checked_catalog as P
 
 REPOSITORY="taco-jpg/p196-algorithm"
-BRANCH="research/direct196-a-publish-runtime2-5c8c105226cc"
+BRANCH="research/direct196-a-publish-runtime3-5c8c105226cc"
 RESTORER_SHA="b273c59a22028db0eb28eea855e3b1abfd294a002f6d4cd94a1aef0daba8a11b"
 
 def encoded(value):
