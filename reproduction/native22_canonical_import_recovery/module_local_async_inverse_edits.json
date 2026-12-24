@@ -1,0 +1,42 @@
+[
+  {
+    "before": "def build_one(root, module, lake, regen, output, record, receipt, overlay):",
+    "after": "def build_one(root, module, lake, regen, output, record, receipt, overlay, synchronous):"
+  },
+  {
+    "before": "\"lean_worker_threads\": 1, \"elaboration_async\": False, \"scheduling_overlay_sha256\": sha(overlay),",
+    "after": "\"lean_worker_threads\": 1, \"elaboration_async\": False if synchronous else \"SOURCE_DEFAULT\", \"scheduling_overlay_sha256\": sha(overlay),"
+  },
+  {
+    "before": "    recovered = []\n    for original_row in prior[\"completed\"]:",
+    "after": "    recovered = []\n    invalidation = plan.get(\"invalidate_prior_build_context\", {})\n    roots = set(invalidation.get(\"roots\", []))\n    invalidated = set(roots)\n    need(roots <= set(previous_modules), \"Invalidation root was not previously complete\")\n    for module in previous_modules:\n        if set(modules[module][\"imports\"]) & invalidated:\n            invalidated.add(module)\n    need(invalidated == set(invalidation.get(\"modules\", [])),\n         \"Build-context invalidation is not the exact prior descendant closure\")\n    invalidated_rows = []\n    for original_row in prior[\"completed\"]:"
+  },
+  {
+    "before": "        for cache_path, file in files.items():\n            incoming = incoming_files[cache_path]",
+    "after": "        if module in invalidated:\n            for cache_path in mandatory + optional:\n                target = helper.confined(root, cache_path)\n                if target.exists():\n                    helper.backup_existing(target, output / \"invalidated_prior\", module, target.name)\n                    target.unlink()\n            if old is not None:\n                original_paths = helper.object_paths(root, module)\n                for suffix in (\".olean\", \".trace\"):\n                    helper.install_file(old[\"files\"][\"module\" + suffix], original_paths[suffix],\n                                        old[\"identities\"][\"module\" + suffix])\n            invalidated_rows.append({\"module\": module, \"source_sha256\": row[\"source_sha256\"],\n                                     \"previous_files\": row[\"files\"],\n                                     \"reason\": invalidation[\"reason\"]})\n            continue\n        for cache_path, file in files.items():\n            incoming = incoming_files[cache_path]"
+  },
+  {
+    "before": "\"receipt_sha256\": pin[\"receipt_sha256\"], \"completed_modules\": previous_modules,\n        \"failed_module_reused\": False,",
+    "after": "\"receipt_sha256\": pin[\"receipt_sha256\"], \"completed_modules\": [row[\"module\"] for row in recovered],\n        \"previous_complete_modules\": previous_modules, \"invalidated_build_context\": invalidated_rows,\n        \"failed_module_reused\": False,"
+  },
+  {
+    "before": "def scheduling_overlay(root, output):",
+    "after": "def scheduling_overlay(root, output, synchronous=False):"
+  },
+  {
+    "before": "    content = b'weakLeanArgs = [\"-j1\", \"-DElab.async=false\"]\\n' + original\n    generated = tomllib.loads(content.decode())\n    need(generated.pop(\"weakLeanArgs\") == [\"-j1\", \"-DElab.async=false\"] and generated == parsed,\n         \"Scheduling overlay changed package meaning\")\n    path = output / \"single_worker_lakefile.toml\"",
+    "after": "    flags = [\"-j1\", \"-DElab.async=false\"] if synchronous else [\"-j1\"]\n    content = (\"weakLeanArgs = \" + json.dumps(flags) + \"\\n\").encode() + original\n    generated = tomllib.loads(content.decode())\n    need(generated.pop(\"weakLeanArgs\") == flags and generated == parsed,\n         \"Scheduling overlay changed package meaning\")\n    path = output / (\"synchronous_lakefile.toml\" if synchronous else \"single_worker_lakefile.toml\")"
+  },
+  {
+    "before": "    overlay = scheduling_overlay(root, output)\n    record[\"scheduling_overlay_sha256\"] = sha(overlay)\n    record[\"scheduling_policy\"] = \"Official Lake weakLeanArgs=[-j1,-DElab.async=false]; canonical package and proof sources unchanged\"",
+    "after": "    scheduling = plan[\"execution_scheduling\"]\n    need(scheduling[\"default_weak_lean_args\"] == [\"-j1\"] and\n         scheduling[\"synchronous_modules\"] ==\n         [\"P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks\"],\n         \"Reviewed module-local scheduling boundary changed\")\n    overlays = {False: scheduling_overlay(root, output, False),\n                True: scheduling_overlay(root, output, True)}\n    record[\"scheduling_overlay_sha256\"] = sha(overlays[False])\n    record[\"scheduling_overlays_sha256\"] = {\n        \"source_default\": sha(overlays[False]), \"synchronous\": sha(overlays[True])}\n    record[\"synchronous_modules\"] = scheduling[\"synchronous_modules\"]\n    record[\"scheduling_policy\"] = \"Official Lake weakLeanArgs=[-j1]; only TablesChecks adds -DElab.async=false; canonical package and proof sources unchanged\""
+  },
+  {
+    "before": "                build_one(root, module, lake, regen, output, record, receipt, overlay)",
+    "after": "                synchronous = module in scheduling[\"synchronous_modules\"]\n                build_one(root, module, lake, regen, output, record, receipt, overlays[synchronous], synchronous)"
+  },
+  {
+    "before": "        bundle[\"scheduling_overlay_sha256\"] = record[\"scheduling_overlay_sha256\"]",
+    "after": "        bundle[\"scheduling_overlay_sha256\"] = record[\"scheduling_overlay_sha256\"]\n        bundle[\"scheduling_overlays_sha256\"] = record[\"scheduling_overlays_sha256\"]\n        bundle[\"synchronous_modules\"] = record[\"synchronous_modules\"]"
+  }
+]
