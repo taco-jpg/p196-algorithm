@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkShiftOneThreeColumn
+#print axioms NeutralNineCap.EightBulkShiftOneThreeColumn.shared_three_column_traces
+#print axioms NeutralNineCap.EightBulkShiftOneThreeColumn.scalar_projection
+#print axioms NeutralNineCap.EightBulkShiftOneThreeColumn.head_three_nonreference
