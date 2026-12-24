@@ -61,10 +61,12 @@ theorem core_two_finite (p x : Nat) (r : ProductState)
   · exact False.elim (finite_ten ⟨x,hx⟩ r he hr hl hu)
   · obtain ⟨h, hr⟩ := finite_eight ⟨x,hx⟩ r he hr hl hu
     subst r
-    rcases h with rfl | rfl <;> decide
+    rcases h with rfl | rfl <;>
+      simp only [CoreAlternative, EightClass, coreValue, emission] <;> decide
   · obtain ⟨h, hr⟩ := finite_seventeen ⟨x,hx⟩ r he hr hl hu
     subst r
-    rcases h with rfl | rfl <;> decide
+    rcases h with rfl | rfl <;>
+      simp only [CoreAlternative, EightClass, coreValue, emission] <;> decide
 
 /-- The two actual post-growth labels use the same original central inlet.
 Original Admissible supplies the evenness of this single source center. -/
