@@ -65,9 +65,11 @@ separately checks the ordered full-base/changed-source evidence against current
 sources, registry contracts 和 global inputs. Its accepted union must preserve
 each original execution scope; it does not claim one full execution of the final
 tree. The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](ARCHIVE_VERIFICATION.md) for the
-historical math bundle, respecting its separate memory and verification scope.
+historical math bundle, respecting its separate memory and verification scope. The [archive owner ledger](audit/archive_current_owners.json) is a dated observation, not permission to launch another compiler: at `2026-12-24 15:12:18 UTC`, all 14 uncovered packages were already running or queued. Refresh exact ownership before launching; never duplicate a live/queued scope or an accepted package.
 
 ## Frozen organization audits
+
+[The accepted 9ff baseline](audit/history/navigation_9ff57c5.json) retains both successful whole-audit passes at `7d065a56`, together with the exact nine previous navigation bodies 和 their earlier preservation guards. New f53 navigation replacements guard those accepted bytes. Original8d guards remain historical evidence; they no longer substitute for the current installation guard.
 
 Run the independent audits from the repository root, with output outside the
 repository so new audit files do not change the inventory being checked:
@@ -77,16 +79,16 @@ python3 tools/check_lean_evidence.py
 python3 tools/check_composed_evidence.py
 python3 tools/audit_organization_snapshot.py \
   --output /tmp/p196-organization-audit \
-  --snapshot 9ff57c54751da220f1d2b1bac9e7774ccca7d0e6 \
-  --expected-reviews 825 --expected-clusters 19 \
-  --expected-modules 6888 --expected-projects 566 \
-  --expected-endpoint-entries 12269 --expected-inputs 7156
+  --snapshot f53d96cfc8711d27bf2c3088667bcd0af26a66ed \
+  --expected-reviews 836 --expected-clusters 19 \
+  --expected-modules 6894 --expected-projects 568 \
+  --expected-endpoint-entries 12286 --expected-inputs 7164
 python3 tools/audit_catalog_payloads.py --output /tmp/p196-catalog-payload-audit.json
 ```
 
 [The snapshot auditor](../tools/audit_organization_snapshot.py) pins a reviewed
 research snapshot, original preservation baseline 和 expected review/module/
-contract counts. The example explicitly selects the reviewed, accepted `9ff57c54` source union 和 its 825 source records; default scope values must remain pinned to their independently reviewed snapshot. Use explicit
+contract counts. The example explicitly selects the reviewed, proof-bound `f53d96cf` source union 和 its 836 source records; default scope values must remain pinned to their independently reviewed snapshot. Use explicit
 `--snapshot` 和 `--expected-*` arguments only after reviewing the new source scope,
 updating the curated mappings 和 binding exact proof evidence; do not merely
 advance the expected numbers until a mismatch disappears. It checks current

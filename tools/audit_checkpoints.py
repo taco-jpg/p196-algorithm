@@ -77,7 +77,7 @@ HISTORICAL_TRANSPORT_BINDINGS = {
 }
 
 
-# These six prose files gained current-status navigation after their immutable
+# These prose files gained current-status navigation after their immutable
 # checkpoint manifests. Only their exact original Git bytes may satisfy those
 # older documentation entries; every mathematical/data entry still checks the
 # current retained payload. This is provenance, never compilation evidence.
@@ -130,6 +130,18 @@ HISTORICAL_CHECKPOINT_DOCUMENTS = {
                 "sha256": "fabb8af921034930769703bae2c9e741b0429d29e7cade4a5f9be11e1ad1d41e",
                 "git_blob_sha1": "7cbe3f8e27b51eb27b113c7ced8d6c4d4efb2e1f",
                 "bytes": 928
+            }
+        }
+    },
+    "research/checkpoints/f86-spatial-three-right-root-sixteen-20261224/MANIFEST.json": {
+        "manifest_sha256": "bf19512992ed9ddc077c837b4165b80c2709c966e942a303729451347cefcf55",
+        "manifest_git_blob_sha1": "c0686d583f2c3116f4e42def012df21a80491f83",
+        "source_commit": "f53d96cfc8711d27bf2c3088667bcd0af26a66ed",
+        "documents": {
+            "README.md": {
+                "sha256": "ecb093a0bb9a76d9105254049843f514a43a29435e9b9351b15bb440a6d7663f",
+                "git_blob_sha1": "cdea0d2989cd4a80a6b23ce6fa9017a73f8faaf1",
+                "bytes": 1018
             }
         }
     }
