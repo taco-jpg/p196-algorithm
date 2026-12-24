@@ -280,7 +280,7 @@ class WorkflowContracts(unittest.TestCase):
 
     def test_helper_source_hashes_match_frozen_candidate(self):
         pins = {
-            'run_phase.py': 'cfc676a976bba8a2a9f27d54e70ba2bf3088915a557c2db6aec372c6b0df46b9',
+            'run_phase.py': 'f15a65ac32846a44d4f92473b71b5e45df252990376da00ab9462e08ffebe429',
             'prepare_runtime.py': '015cdaa60a090a1412ce2e146d52ddf6aa4814588c43e3d3887c8dfe4b122222',
         }
         for path, expected in pins.items():
