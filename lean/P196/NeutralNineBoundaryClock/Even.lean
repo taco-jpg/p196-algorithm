@@ -67,7 +67,7 @@ theorem even_defect_transport (P P' A : List Nat) (x r t : Nat)
     have hn' : List.replicate r 9++[9,9]=List.replicate (r+2) 9 := by
       change List.replicate r 9++List.replicate 2 9=_
       exact List.replicate_append_replicate
-    simp only [List.append_assoc,hn',List.singleton_append,List.cons_append]
+    simp only [List.append_assoc,hn',List.singleton_append,List.cons_append,List.nil_append]
   have hA : bounded A := by
     intro y hy
     exact h.1 y (by rw [hQ]; exact List.mem_append_left _ hy)
@@ -106,9 +106,13 @@ theorem even_defect_transport (P P' A : List Nat) (x r t : Nat)
   · have htarget : targetWord t P'=
         (f.targetLeft++A'++[y])++
           List.replicate (tailNines P'+(3-move t)) 9 := by
-      rw [target_as_nines]
-      conv_lhs => rw [hp']
-      simp only [List.append_assoc,List.replicate_append_replicate]
+      calc
+        _ = f.targetLeft++(A'++[y]++List.replicate (tailNines P') 9)++
+            List.replicate (3-move t) 9 := by
+          rw [target_as_nines]
+          exact congrArg (fun W : List Nat =>
+            f.targetLeft++W++List.replicate (3-move t) 9) hp'
+        _ = _ := by simp only [List.append_assoc,List.replicate_append_replicate]
     have hcount : tailNines P'+(3-move t)=r+2 := by omega
     have hfull : (B++[oppositeBand x])++List.replicate (r+2) 9=
         (f.targetLeft++A'++[y])++List.replicate (r+2) 9 := by
