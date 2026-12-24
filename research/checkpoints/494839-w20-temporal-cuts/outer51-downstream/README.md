@@ -1,36 +1,59 @@
-# Outer51 downstream consequences
+# Outer51 downstream continuation: three canonical candidates
 
-Status: SOURCE DRAFT; these two new modules await canonical compilation, official replay, 和 axiom audit.
+Status: SOURCE-ONLY; CANONICAL COMPILATION, REPLAY, AND AXIOM AUDIT PENDING.
 
-## Dependency 和 ownership
+This continuation extends the historical two-module/eight-endpoint package at
+`027fc551e01cd4289565fe8fc6b5bd511c1fea85` to three modules/nine endpoints.
+It leaves both reviewed proof sources unchanged:
 
-This is the downstream lane reserved in issue481 comments8028717352 and8029230318. The five-edge obstruction belongs to4363; Orbit supplied its actual-cap lift. Neither proof is duplicated.
+- `Outer51Downstream.lean`: SHA256 `3138bd488926774be457d646edbb4205ae3ecdef1504ff08f2bd68575bf06a48`,
+  Git blob `dc5f664c166b310d9bcfaf03dce8097165feb5e3`.
+- `Outer51DownstreamCaps.lean`: SHA256 `c4f096be1bb8b948e67baae0e7a0c883987cc5d373bfe3970fc1211a7b020266`,
+  Git blob `738fd8b5ca95b4c53806d7a86fe12e938f9433f5`.
 
-The actual-cap dependency was independently read at main `dd106cd8c8873e38494b5f844541bc37a31ba803`. Its receipt binds source `721f187bbdb3cd23337a328bdb2890904f0b407d`, run51566307244/job159373692972: passed, errors[], one fresh consumer replay plus one accepted unchanged finite module, two audited endpoints. The exact copied consumer 和 focused receipt summary are under `dependency/`. The copied source SHA256 matches the receipt.
+The new canonical candidate is
+`lean/P196/W20ScalarT240/Outer51LightLimit.lean`, with one endpoint:
+`W20ScalarT240.Outer51LightLimit.phase50_pair_constraints_allow_third_five`.
+Its source bytes are unchanged from the isolated `.lean.txt` limitation draft,
+SHA256 `6bf639ec21243e5b57f5887e336c948eee78a720834195ad394789e2fc0268b4`.
 
-## Two modules, eight endpoints
+## Exact limitation
 
-Both modules use namespace `W20ScalarT240.PrefixWindow45.Outer51Downstream`.
+The original `ExceptionalPrefix.partialEdgeB` accepts both literal phase50
+edges with inward0:
 
-`Outer51Downstream.lean` has five endpoints. It first proves that a SAME retained temporal tuple with source `[0,13,5]`, `[0,13,14]`, or `[0,17,10]` has target third coefficient9. Its three actual-cap consequences retain the explicit hypothesis:
+- `[0,8,5] → [6,8,13]`;
+- `[0,17,5] → [6,8,13]`.
 
-```lean
-h51 : ∀ b : Nat, (b = 0 ∨ b = 80 ∨ b = 160) →
-  (rows.getD (b+51) []).getD 2 0 ≠ 9
-```
+The theorem also checks the actual head domains, source second-coordinate
+membership in the explicit list `[8,13,17]`, target membership in `[4,8]`,
+source third5, and target third different from9. The proof has two closed
+`decide +kernel` branches.
 
-Those consequences exclude the three complete phase50 prefixes, exclude actual phase50 third coefficient5 through its unique Forward50 tuple, 和 show that actual phase49 third2 forces the SAME row's high suffix carry after three coefficients to zero. The fifth endpoint is the closed weaker-relation witness below.
+This is a witness to the limits of those one-edge necessary conditions. It
+does not claim that either source extends to an actual cap, satisfies the
+omitted full low exit or scalar boundary, or participates in a complete return.
+It does not claim a general derivation of the two proposed second-coordinate
+lists. The stronger Forward premise in the original downstream package remains.
 
-`Outer51DownstreamCaps.lean` imports the accepted `OuterThird51` theorem. A private three-case adapter maps b=0/80/160 to k=0/1/2 in Fin3, preserving the actual equation 51+80*k=b+51. Existing `caps_width_four` supplies width3. Its three public wrappers are `caps_phase50_prefix_exclusions`, `caps_phase50_third_ne_five`, 和 `caps_phase49_two_forces_highCarry_zero`. They retain original capsB but require no additional h51 or frozen-mask premise. All eight endpoints have matching axiom-audit commands.
+## Dependency and integration contract
 
-## Limitation 和 finite scope
+The light module imports only the accepted `ExceptionalPrefix` and
+`HeadDomains` modules at main
+`dd106cd8c8873e38494b5f844541bc37a31ba803`:
 
-The core draft checks four existing retained edges, each with carry0:
+- Spec Git blob `de7351243e4138128234e625253cd72c0a45e6e8`;
+- ExceptionalPrefix Git blob `964b3449b2540a42500384fc6acd7d3fcd5ecbaf`;
+- HeadDomains Git blob `4ff24bf0716b9f395b5ba8ef16223f320932193e`.
 
-`[10,6,2] → [0,13,4] → [6,4,8] → [13,8,16] → [12,15]`.
+The extended registry keeps project ID `W20Outer51Downstream`. It contains
+three module entries, nine endpoint entries, exact endpoint-to-module mappings,
+and two roots: the actual-cap wrapper and the independent light module.
+The report contains one top pending-status line. The new module is a candidate
+for a later canonical gate; this handoff does not change an active branch or
+the canonical verifier.
 
-They share intermediate prefixes 和 avoid third9 at51. They are necessary-relation edges, not a full-cap witness. A phase49 third2 exclusion therefore needs additional physical information 和 is not asserted. There is also no global third10/third14 exclusion: only the listed complete prefixes are excluded.
-
-The small checks reuse retained50, Forward50, 和 retained49:40/20/20 saved records, plus four literal memberships 和 two coefficient facts. No new prefix census, DFS, native query, propagation, or producer/cursor mutation occurred.
-
-Edge/Forward dependencies are pinned to accepted source `206313a85d4767fc65b4a8ffddc606aaa9f228fc`. Saved-edge provenance is `6c6b931eeda04d97c9195586ec882d576fb1cd01/research/checkpoints/494839-forward-edge-control/retained-edges.json`, blob `c4fe38c751c741b3ed0621b298dc22d2c9a5445c`. The witness records have original indices33/66/16/32 at phases49/50/51/52. No cap witness or P196 decision is asserted.
+All actual new text is handed off through Git blobs. The manifest names every
+blob and the unchanged source identities. The parent owns the excluded remote
+checkpoint and eventual canonical gate. No compiler, gate, census, solver, or
+propagation run was started for this continuation.
