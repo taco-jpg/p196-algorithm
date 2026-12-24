@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from a85_source_context import checked_source
 REPOSITORY = "taco-jpg/p196-algorithm"
 BRANCH = "research/direct196-a-publish-serialized-5c8c105226cc"
+HISTORICAL_ACCEPTED_LEAN_TREE = "c5d160bead51a64715c8839c46f80cd4a821a5de"
 LEAN_TREE = "7c55dc7efc3dce7ed911df55077872190abc99cc"
 PROOF_SOURCE = "bc633b238527d1e581f5eb43c993ea895d99a79b"
 PROOF_SHA = "d21efa486f10258706d7c35e3519825d0658911729196d5fdf0df60cd3477ab1"
@@ -169,7 +170,13 @@ def main():
     expected_main = plan["expected_main"]
     need(re.fullmatch(r"[0-9a-f]{40}", expected_main), "invalid expected main")
     need(int(time.time()) < int(os.environ["P196_MAINT_DEADLINE"]), "fixed maintenance budget exhausted")
-    need(git("rev-parse", "HEAD:lean").decode().strip() == LEAN_TREE, "accepted Lean tree changed")
+    need(plan["accepted_lean_tree"] == HISTORICAL_ACCEPTED_LEAN_TREE
+         and plan["publication_lean_tree"] == LEAN_TREE,
+         "historical and publication Lean identities are not the reviewed pair")
+    need(git("rev-parse", expected_main + "^{tree}").decode().strip()
+         == plan["expected_main_tree"], "base root identity changed")
+    need(git("rev-parse", "HEAD:lean").decode().strip() == LEAN_TREE,
+         "publication Lean tree changed")
     need(git("rev-parse", expected_main + ":lean").decode().strip() == plan["base_lean_tree"],
          "base Lean identity changed")
     git("merge-base", "--is-ancestor", expected_main, source)
@@ -228,7 +235,9 @@ def main():
     need(changed == {item["path"] for item in maintenance["changed_files"]},
          "checked generated diff changed")
     receipt.update(expected_main=expected_main, maintenance_receipt_sha256=digest(raw),
-                   original_proof_report_sha256=PROOF_SHA, accepted_lean_tree=LEAN_TREE,
+                   original_proof_report_sha256=PROOF_SHA,
+                   accepted_lean_tree=HISTORICAL_ACCEPTED_LEAN_TREE,
+                   publication_lean_tree=LEAN_TREE, base_lean_tree=plan["base_lean_tree"],
                    modules=85, endpoints=172, accepted_exact_reuses=85, fresh_replays=0,
                    gates_passed=[x["phase"] for x in maintenance["invocations"]])
     save()
