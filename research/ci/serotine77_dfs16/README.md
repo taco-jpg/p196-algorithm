@@ -1,112 +1,87 @@
-# Assigned DFS16 gate
+# DFS16 proof repair v2
 
-Status: REVIEWED_READY_UNEXECUTED. Exact source, type, provenance and controls
-were reviewed. The enabled manifest is bound into the replacement existing
-workflow; actual native results remain pending. The original held manifest
-and independent reviews are preserved under reviews/. The original branch
-returned404 during preparation; only that same finite route is restored.
+Status: PROOF_REPAIR_V2_REVIEWED_READY_UNEXECUTED. The four proof repairs and
+all pin changes have been reviewed. The enabled manifest is bound into the
+existing workflow. The actual continuation has not yet supplied any native
+result; the first failed attempt remains explicitly failed. The held v2
+manifest and preparation README remain preserved under reviews/.
 
-## Exact scope
+## Original failed attempt
 
-One target: P196.K1WindowRetention.DFS, sixteen selected endpoints. The original
-source is 15,467 bytes, SHA256
-282ec74ed9a1e1bd4efe424c9cfe66f3de107a788f4cf6265b87f5f1591c4e5e.
-The corrected explicit imported audit is 6,951 bytes, SHA256
+Run 51676115262 / job 159739969012 compiled the original DFS source with the
+required strict flags and failed with four proof-normalization residuals.
+Replay and imported audit did not start. The failed attempt is preserved at
+checkpoint d20e7bdf845adfc18b5d8ad1e6064ad66352a44d, including:
+
+research/checkpoints/serotine77-dfs16/failed/51676115262/raw_job_159739969012.log
+
+No failed target object is reused. The v2 gate performs the same complete three
+target stages from a clean target-object path.
+
+## Exact source change and unchanged theorem contracts
+
+The repaired source is source/DFS.lean.txt: 15,511 bytes, SHA256
+257dc991750bd04db067085e4c3039b94b02c8a8a3339d34e2255a884f1b9b21,
+Git blob 0b948f232723a8e1064ed8bb9746a43d7fb0a93f. Its immutable path is:
+
+research/checkpoints/serotine77-dfs16/repair-v2/DFS.lean.txt
+
+at checkpoint d20e7bdf845adfc18b5d8ad1e6064ad66352a44d.
+
+Root changed only four proof-body sites: one existing simp-only list gained
+ite_true, and three UInt64 zero-equality branches gained rfl.
+source/REPAIR.json and source/proof-repair.diff are exact copies of the
+published repair records. No theorem premise, conclusion, or definition was
+changed.
+
+The sixteen-endpoint imported audit remains byte-identical:
 f3ee218ad7dfa0005797b83526a78c9e05ef2c984e1cf29f46a7a859db16051a.
-The unchanged full-type contract ledger is bound by
+The original contract ledger remains byte-identical:
 4178fc0ba0d6d10bb46ab4467c9eaab7e095f577e86e0bc86890295b7823e0a6.
-The source and audit are preserved at checkpoint
-5a72d33cdf3b15a2e4c0874cb60547f656d60996.
 
-All source hypotheses, finite horizons, retained-prefix witnesses, and strict
-UInt64 no-wrap conditions remain unchanged. These theorems concern the verified
-functional DFS abstraction. This packet makes no P196 resolution claim or
-claim about a concrete C++ memory layout or execution trace.
+The ledger's producer remains the ORIGINAL source
+282ec74ed9a1e1bd4efe424c9cfe66f3de107a788f4cf6265b87f5f1591c4e5e.
+That original is preserved as source/DFS.original.lean.txt for metadata
+inspection only. The controller binds its exact bytes, binds the new repair
+record, and mechanically compares all sixteen complete declaration headers
+against the repaired source. The historical ledger is not rewritten or
+relabeled as though it originally described v2.
 
-## Accepted dependency closure
+## Unchanged execution controls
 
-| Module | Project imports |
-|---|---|
-| P196.K1MaskNormalization.Norm | none |
-| P196.K1MaskNormalization.ClearBit | none |
-| P196.K1MaskNormalization.PairSum | ClearBit |
-| P196.K1WindowRetention.Scans | Norm |
-| P196.K1WindowRetention.Step | Scans, PairSum |
-| P196.K1WindowRetention.Horizon | Step |
-| P196.K1WindowRetention.DFS | Horizon |
+The exact six accepted dependencies remain Norm, ClearBit, PairSum, Scans,
+Step, and Horizon. Their source/object pairs, original acceptance metadata,
+seven-node project closure, and thirty-three existing archive-part Git blobs
+are unchanged. No accepted dependency is compiled or replayed. Norm retains
+its original warning_as_error=false qualification. Historical SOURCE_BINDING
+metadata is retained as context; accepted Step source remains 5925e3fa...,
+as pinned in input_plan.json.
 
-The two leaf modules also import official Init modules. DFS additionally imports
-Init.Data.UInt.Lemmas. The transitive project closure has exactly seven nodes:
-six accepted inputs and this single new target. No accepted dependency is
-compiled or replayed. No prior original22 or held3 target is selected.
+The bounded helper, official Lean 4.19.0 archive/compiler pins, official
+checker source/binary pins, one CPU/thread, 4 GiB address space, 1,200-second
+CPU/wall limits, and 64 MiB stack are unchanged. So are all five strict flags:
 
-The input plan fixes all twelve accepted source/object hashes and byte counts.
-The original Nat12 accepted archive contains all six pairs directly. Its
-4,773,561 original bytes have SHA256
-046808fe775c8f004fc1d18920816cec30b0086c1676d2aa7fb1158b5c1ac54f.
-Transport uses thirty-three already existing Git blobs from checkpoint
-0479fca08ce2c03869c84882222ae762c0f93023. There is no new object encoding or
-repackaging. Each encoded part is verified against its Git blob identity,
-SHA256, and size before decoding the original archive. Only the six pairs and
-seven bound original provenance files are read for restoration; nested archives
-are not extracted. The intact original ZIP is retained in actual evidence.
+-j1 -s65536 -DautoImplicit=false -DElab.async=false -DwarningAsError=true
 
-### Historical qualifications
+The stage order remains strict compilation, official replay of the SAME
+emitted object, and all sixteen explicit full-type/#print-axioms examples.
+Only propext, Classical.choice, and Quot.sound are permitted. Hash checks,
+exact object inventory, first-failure stopping, raw logs, actual commands,
+partial-object retention, and native token isolation remain unchanged.
 
-Norm's successful original compilation did not enable warning-as-error.
-Its original warning_as_error=false receipt and original replay/audit bindings
-are preserved. This historical compilation is not relabeled strict.
+The control, check_inputs, prepare, bind_runtime, axioms, verify, and main
+function bodies are byte-identical to the original controller. Only constants,
+source binding checks, and the additional historical-ledger/header validation
+changed. controller-repair.diff and metadata-repair.diff record the changes.
 
-source/SOURCE_BINDING.json is unchanged historical producer metadata, not the
-authority for current accepted imports. Its earlier Step source reference
-ac81970a differs from the accepted Step source
-5925e3fa838658b5a252370743ec3649666b9c1945b897e409cd385b2517ddc7.
-The controller uses only the latter exact accepted source/object pair from
-input_plan.json and the accepted Nat12 archive. The complete original Word40
-dependency-binding metadata is retained as historical context; only the six
-listed modules enter the payload.
+## Local verification and preservation
 
-## Execution after root review
+static_validation.json records data-only metadata validation, all sixteen
+header comparisons, unchanged accepted records/transports, and unchanged
+native-stage function bodies. It is not a native acceptance receipt.
+The old controls and their old reviews remain under prior_controls.
 
-The only target stages are serial and stop on the first failure:
-
-1. Strict DFS source compilation with -j1 -s65536 -DautoImplicit=false
-   -DElab.async=false -DwarningAsError=true and one -o destination.
-2. The official lean4checker replays the exact emitted DFS object, whose hash
-   is recorded before and after replay.
-3. Lean imports that object for all sixteen unchanged explicit full-type
-   examples and all sixteen #print axioms commands, with the same strict flags.
-
-The source compilation and imported audit must report exactly the selected
-sixteen endpoints, with only propext, Classical.choice, and Quot.sound allowed.
-Their per-endpoint axiom sets must agree. The imported audit has no -o argument.
-Accepted source/object hashes are checked before and after each target stage,
-and the object inventory is exactly six before compilation and seven afterward.
-
-The official Lean 4.19.0 archive, compiler binary, checker source commit, and
-checker binary are pinned. The checker is built once using the unchanged
-previously successful bootstrap procedure. bounded.py is unchanged from the
-accepted 4 GiB policy: one CPU, one thread, 4 GiB address space, 1,200 seconds
-CPU and wall time, and 64 MiB stack per native stage. Thus the packet permits
-one official-checker bootstrap and three target stages, with zero old proof
-executions. Native child environments contain no GitHub or Actions token.
-
-Running/final receipts preserve actual commands, exit codes, resource limits,
-raw log hashes, runtime identities, exact source/object identity, and original
-dependency provenance. Any partial emitted object remains in failure evidence.
-The root-owned workflow uploads evidence on success or failure and performs no
-Git write. The complete executed workflow is included in that evidence.
-
-## Local preparation checks
-
-Only Python metadata/source inspection, exact archive-member hashing, and
-syntax parsing were used while preparing this packet. validate_metadata()
-performs data-only checks and does not enable or execute the gate. The CLI
-requires the reviewed activation flags, exact single branch, push event, and
-first run attempt before importing the bounded native-stage helper.
-
-The publication map distinguishes small local control files from thirty-three
-existing payload Git blob references. workflow.yml is a proposed replacement
-for .github/workflows/research-serotine77-tailbridge.yml only. The root owns its
-final manifest pin and activation. This directory and its exact text files are
-also persisted in the agent session store.
+publication_files.json describes the local files and existing payload blobs.
+Root separately edits workflow.yml to bind the repaired source/checkpoint
+and final reviewed manifest. There has been no remote mutation or native
+execution during this v2 control preparation, and no P196 resolution claim.
