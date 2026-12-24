@@ -1,6 +1,6 @@
 # Actual196 anchor normal form
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checks, and all nine owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved.
 
 This packet removes the explicit NativeAnchorLabels hypothesis as a restriction on the original21-state DFA search. Under the original Closed, Safe, 和 accepted folded seed([7],some18) hypotheses, it constructs a language-equivalent DFA21 with the constructor's exact anchor labels. The existing twenty-prefix injectivity theorem is reused.
 
