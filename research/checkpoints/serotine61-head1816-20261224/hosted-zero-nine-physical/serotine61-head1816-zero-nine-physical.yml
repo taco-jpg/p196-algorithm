@@ -1,0 +1,74 @@
+name: serotine61-head1816-isolated-zero-nine-physical
+on:
+  push:
+    branches: [research/serotine61-head1816-hosted]
+    paths:
+      - .github/workflows/serotine61-head1816-zero-nine-physical.yml
+      - research/checkpoints/serotine61-head1816-20261224/hosted-zero-nine-physical/**
+      - research/checkpoints/serotine61-head1816-20261224/zero-nine-suffix/PhysicalWitness.lean.txt
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: serotine61-head1816-isolated-zero-nine-physical
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      P196_CHECKPOINT: research/checkpoints/serotine61-head1816-20261224
+    steps:
+      - name: Initialize recoverable execution evidence
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/p196-r61-zero-nine-physical-evidence"
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          p = Path(os.environ['RUNNER_TEMP']) / 'p196-r61-zero-nine-physical-evidence/job_start.json'
+          p.write_text(json.dumps({'status': 'JOB_STARTED_NOT_A_PROOF_RESULT',
+              'started_utc': datetime.now(timezone.utc).isoformat(),
+              'github_sha': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
+              'run_attempt': os.environ['GITHUB_RUN_ATTEMPT']}, indent=2) + '\n')
+          PY
+      - name: Check out the dedicated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify frozen sources and accepted dependency archive without Lean
+        shell: bash
+        run: |
+          python3 "$GITHUB_WORKSPACE/$P196_CHECKPOINT/hosted-zero-nine-physical/run_gate.py" \
+            --package-dir "$GITHUB_WORKSPACE/$P196_CHECKPOINT/hosted-zero-nine-physical" \
+            --checkpoint-dir "$GITHUB_WORKSPACE/$P196_CHECKPOINT" \
+            --preflight-only > "$RUNNER_TEMP/p196-r61-zero-nine-physical-evidence/static_preflight.json"
+      - name: Establish a dedicated one CPU and eight GiB resource boundary
+        shell: bash
+        run: |
+          sudo python3 "$GITHUB_WORKSPACE/$P196_CHECKPOINT/hosted-zero-nine-physical/setup_cgroup.py" \
+            --path "/sys/fs/cgroup/p196-r61-zero-nine-physical-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid "$(id -u)" --gid "$(id -g)" \
+            --receipt "$RUNNER_TEMP/p196-r61-zero-nine-physical-evidence/cgroup_setup.json"
+      - name: Compile, replay the same objects, and audit imported endpoints
+        shell: bash
+        run: |
+          sudo --preserve-env=GITHUB_SHA,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT \
+            /usr/bin/python3 "$GITHUB_WORKSPACE/$P196_CHECKPOINT/hosted-zero-nine-physical/run_gate.py" \
+            --package-dir "$GITHUB_WORKSPACE/$P196_CHECKPOINT/hosted-zero-nine-physical" \
+            --checkpoint-dir "$GITHUB_WORKSPACE/$P196_CHECKPOINT" \
+            --output "$RUNNER_TEMP/p196-r61-zero-nine-physical-evidence/gate" \
+            --tools-dir "$RUNNER_TEMP/p196-r61-zero-nine-physical-official-tools" \
+            --cgroup "/sys/fs/cgroup/p196-r61-zero-nine-physical-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Preserve all available evidence, including partial failure artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine61-head1816-zero-nine-physical-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r61-zero-nine-physical-evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 30
