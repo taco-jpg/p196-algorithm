@@ -1,0 +1,58 @@
+import P196.ResidualCylinder10.KernelDefs
+
+namespace P196ResidualCylinder10.FiniteKernel
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private theorem certificate_09_0 : Certificate 9 0 := by
+  unfold Certificate
+  refine ⟨by decide, rfl, ?_, ?_⟩
+  · intro j
+    rcases j with ⟨j,hj⟩
+    change j<7 at hj
+    have hc : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5 ∨ j=6 := by omega
+    rcases hc with h|h|h|h|h|h|h
+    all_goals
+      subst j
+      rfl
+  · rfl
+
+private theorem certificate_09_1 : Certificate 9 1 := by
+  unfold Certificate
+  refine ⟨by decide, rfl, ?_, ?_⟩
+  · intro j
+    rcases j with ⟨j,hj⟩
+    change j<7 at hj
+    have hc : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5 ∨ j=6 := by omega
+    rcases hc with h|h|h|h|h|h|h
+    all_goals
+      subst j
+      rfl
+  · rfl
+
+private theorem certificate_09_2 : Certificate 9 2 := by
+  unfold Certificate
+  refine ⟨by decide, rfl, ?_, ?_⟩
+  · intro j
+    rcases j with ⟨j,hj⟩
+    change j<7 at hj
+    have hc : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5 ∨ j=6 := by omega
+    rcases hc with h|h|h|h|h|h|h
+    all_goals
+      subst j
+      rfl
+  · rfl
+
+theorem certificate_09 : ∀ b : Fin 3, Certificate 9 b.val := by
+  intro b
+  rcases b with ⟨b,hb⟩
+  have hc : b=0 ∨ b=1 ∨ b=2 := by omega
+  rcases hc with h|h|h
+  · subst b; exact certificate_09_0
+  · subst b; exact certificate_09_1
+  · subst b; exact certificate_09_2
+
+end P196ResidualCylinder10.FiniteKernel
+
+#print axioms P196ResidualCylinder10.FiniteKernel.certificate_09

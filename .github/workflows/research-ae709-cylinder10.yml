@@ -1,0 +1,89 @@
+name: P196 cylinder10 isolated verification
+on:
+  push:
+    branches: [research/ae709-cylinder10-recovery]
+permissions:
+  contents: read
+concurrency:
+  group: p196-ae709-cylinder10-recovery
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore existing built modules
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: c10-recovery-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            c10-recovery-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify changed Lean sources with canonical gate
+        timeout-minutes: 330
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: |
+          set -euo pipefail
+          git diff --exit-code f0226331937874c910faa84d6bf48c4f426e94a3 -- tools/verify.py tools/lean_source.py tools/research_catalog.py lean/lean-toolchain lean/lakefile.toml lean/lakefile.lean lean/lake-manifest.json lean/registry.json
+          test "$(cat lean/lean-toolchain)" = "leanprover/lean4:v4.19.0"
+          ulimit -v 8388608
+          python3 tools/verify.py --changed f0226331937874c910faa84d6bf48c4f426e94a3 --report-json "$RUNNER_TEMP/cylinder10-verification.json" 2>&1 | tee "$RUNNER_TEMP/cylinder10-verification.log"
+      - name: Regenerate and check research catalog
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/cylinder10-protected-inputs.py" <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          paths = set(Path("lean/P196").rglob("*.lean"))
+          paths.update(Path("lean/registry.d").rglob("*.json"))
+          paths.update(map(Path, [
+              "lean/registry.json", "lean/lean-toolchain", "lean/lakefile.toml",
+              "lean/lakefile.lean", "lean/lake-manifest.json",
+              "tools/verify.py", "tools/lean_source.py", "tools/research_catalog.py",
+          ]))
+          print(json.dumps({
+              str(p): hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
+              for p in sorted(paths)
+          }, sort_keys=True))
+          PY
+          python3 "$RUNNER_TEMP/cylinder10-protected-inputs.py" > "$RUNNER_TEMP/cylinder10-inputs-before-catalog.json"
+          trap 'git diff --binary -- docs > "$RUNNER_TEMP/cylinder10-catalog.patch"' EXIT
+          python3 tools/research_catalog.py --write 2>&1 | tee "$RUNNER_TEMP/cylinder10-catalog.log"
+          python3 tools/research_catalog.py --check 2>&1 | tee -a "$RUNNER_TEMP/cylinder10-catalog.log"
+          python3 "$RUNNER_TEMP/cylinder10-protected-inputs.py" > "$RUNNER_TEMP/cylinder10-inputs-after-catalog.json"
+          cmp "$RUNNER_TEMP/cylinder10-inputs-before-catalog.json" "$RUNNER_TEMP/cylinder10-inputs-after-catalog.json"
+      - name: Save verification artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cylinder10-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/cylinder10-verification.json
+            ${{ runner.temp }}/cylinder10-verification.log
+            lean/.lake/kernel-replay-ok.json
+            ${{ runner.temp }}/cylinder10-catalog.patch
+            ${{ runner.temp }}/cylinder10-catalog.log
+            ${{ runner.temp }}/cylinder10-inputs-before-catalog.json
+            ${{ runner.temp }}/cylinder10-inputs-after-catalog.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save branch-specific build progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: c10-recovery-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
