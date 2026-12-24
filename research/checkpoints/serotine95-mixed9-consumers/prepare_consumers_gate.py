@@ -52,8 +52,10 @@ HERE=PACKET
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 TEMPORAL="P196.Agent119EightFamilies.TemporalResidues"
-TEMPORAL_SOURCE_SHA="f367322c5bf8726e2286eb86d0a573605ca3ee194f470fe41b50805c9999c675"
-TEMPORAL_SOURCE_BLOB="4fb5a951d5ebac9f3d102a3ed1e0a7f67d4c4940"
+TEMPORAL_ORIGINAL_SOURCE_SHA="f367322c5bf8726e2286eb86d0a573605ca3ee194f470fe41b50805c9999c675"
+TEMPORAL_ORIGINAL_SOURCE_BLOB="4fb5a951d5ebac9f3d102a3ed1e0a7f67d4c4940"
+TEMPORAL_SOURCE_SHA="10c4b96151c23d9366d692dc1a135cd362b5485c550e20f1af1d19681d06457a"
+TEMPORAL_SOURCE_BLOB="c03469642f02e80b37bfe7986443e7949176ebf4"
 TEMPORAL_ENDPOINT="Agent423.TemporalResidues.orbit_mod99_pow_of_dvd11"
 
 def save(name,value): record(name,value)
@@ -268,6 +270,11 @@ def check_restored_imports(include_temporal=True):
     assert digest(EVIDENCE/"restored-original-ledger.json")==old["ledger_original_sha256"]
     if include_temporal:
         receipt=json.loads((EVIDENCE/"temporal-dependency-acceptance.json").read_text())
+        assert receipt["status"]=="freshly-verified-proof-repaired-existing-dependency"
+        assert receipt["source_sha256"]==TEMPORAL_SOURCE_SHA and receipt["source_git_blob_sha"]==TEMPORAL_SOURCE_BLOB
+        assert receipt["original_source_sha256"]==TEMPORAL_ORIGINAL_SOURCE_SHA
+        assert receipt["original_source_git_blob_sha"]==TEMPORAL_ORIGINAL_SOURCE_BLOB
+        assert receipt["declaration_types_changed"] is False
         assert receipt["new_mathematical_credit"]==0 and receipt["ledger_manually_changed"] is False
         assert old["temporal_acceptance_sha256"]==digest(EVIDENCE/"temporal-dependency-acceptance.json")
         assert old["accepted_keys"][TEMPORAL]==receipt["actual_replay_key"]
@@ -382,9 +389,9 @@ def recover_temporal():
             shutil.copyfile(existing,copy)
             existing.unlink()
     record("temporal-preexisting-cache.json",{"files":prior,"accepted_credit":0,
-        "purpose":"Preserve unaccepted cached objects before the required single original-source build."})
+        "purpose":"Preserve unaccepted cached objects before the required proof-repaired existing-dependency build."})
     assert all(not (ROOT/rel).exists() for rel in companion_paths(TEMPORAL))
-    build_log=run("temporal-original-source-build",["lake","build",TEMPORAL],cwd=LEAN)
+    build_log=run("temporal-proof-repaired-source-build",["lake","build",TEMPORAL],cwd=LEAN)
     strict_build_log(build_log,[*IMPORT_KEYS,WITNESS])
     check_restored_imports(include_temporal=False)
     paths=[str(source),*companion_paths(TEMPORAL)]
@@ -393,7 +400,7 @@ def recover_temporal():
     trace=obj.with_suffix(".trace")
     actual_key=sha(TOOLCHAIN.encode()+obj.read_bytes()+trace.read_bytes())
     executable=official_checker()
-    run("temporal-original-object-official-replay",["lake","env",str(executable),TEMPORAL],cwd=LEAN)
+    run("temporal-proof-repaired-object-official-replay",["lake","env",str(executable),TEMPORAL],cwd=LEAN)
     audit_source=PACKET/"TemporalDependencyAudit.lean.txt"
     destination=EVIDENCE/"temporal-imported-type-audit.lean"
     destination.write_bytes(audit_source.read_bytes())
@@ -411,8 +418,12 @@ def recover_temporal():
     checker_identity()
     assert digest(executable)==json.loads((EVIDENCE/"official-checker-identity.json").read_text())["executable_sha256"]
     record("temporal-dependency-acceptance.json",{
-      "status":"freshly-verified-existing-dependency","source_commit":git("rev-parse","HEAD").decode().strip(),
+      "status":"freshly-verified-proof-repaired-existing-dependency","source_commit":git("rev-parse","HEAD").decode().strip(),
       "module":TEMPORAL,"source_sha256":TEMPORAL_SOURCE_SHA,"source_git_blob_sha":TEMPORAL_SOURCE_BLOB,
+      "original_source_sha256":TEMPORAL_ORIGINAL_SOURCE_SHA,
+      "original_source_git_blob_sha":TEMPORAL_ORIGINAL_SOURCE_BLOB,
+      "proof_repair":"zero-branch definitional divisibility proof",
+      "declaration_types_changed":False,
       "object_sha256":digest(obj),"trace_sha256":digest(trace),"actual_replay_key":actual_key,
       "observed_axioms":observed,"new_mathematical_credit":0,"ledger_manually_changed":False,
       "ledger_original_sha256":sha(original_ledger),"files":files})
@@ -420,6 +431,7 @@ def recover_temporal():
     original["accepted_keys"][TEMPORAL]=actual_key
     original.pop("native_processes_started",None)
     original.update(source_count=5,companion_count=35,temporal_dependency_credit=0,
+                    temporal_dependency_status="proof-repaired-existing-dependency",
                     original_four_native_processes_started=0,temporal_native_verification_performed=True,
                     temporal_acceptance_sha256=digest(EVIDENCE/"temporal-dependency-acceptance.json"))
     record("accepted-imports.json",original)
@@ -601,6 +613,9 @@ def post():
     record("accepted-target.json",{"status":"PASS","source_commit":actual["source_commit"],
         "bindings":bindings,"endpoints":names,"observed_axioms":ax["observed_axioms"],
         "old_dependency_credit":0,"old_witness7_credit":0,"old_source_count":5,"old_companion_count":35,"temporal_dependency_credit":0,
+        "temporal_dependency_status":"proof-repaired-existing-dependency",
+        "temporal_original_source_sha256":TEMPORAL_ORIGINAL_SOURCE_SHA,
+        "temporal_verified_source_sha256":TEMPORAL_SOURCE_SHA,
         "canonical_report_sha256":digest(TEMP/"r95-consumers-verification.json")})
     print("R95_CONSUMERS_ACCEPTED "+json.dumps(json.loads((EVIDENCE/"accepted-target.json").read_text())))
 

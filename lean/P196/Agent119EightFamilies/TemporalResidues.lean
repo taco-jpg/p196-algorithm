@@ -18,7 +18,8 @@ theorem step_preserves_divisor99 (M n : Nat) (hM : M ∣ 99) (hn : M ∣ n) :
     M ∣ step n := by
   by_cases hz : n = 0
   · subst n
-    simpa [step, reverse10, reverseFuel] using (Nat.dvd_zero M)
+    change M ∣ 0
+    exact Nat.dvd_zero M
   · obtain ⟨d, L, hc⟩ := canonical_exists n (by omega)
     have hr := step_mod_of_dvd99 M n d L hM hc
     have hm := Nat.mod_eq_zero_of_dvd hn
