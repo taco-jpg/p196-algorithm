@@ -1,0 +1,58 @@
+name: research-41ada-native22-import-diagnostics
+on:
+  push:
+    branches: [research/41ada-native22-canonical-import-recovery]
+    paths: [.github/workflows/research-41ada-native22-import-diagnostics.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17784845824"
+          run-id: "51625168115"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-common
+          merge-multiple: true
+      - name: Inspect preserved compiler diagnostics without Lean
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,shutil
+          from pathlib import Path
+          base=Path(os.environ["RUNNER_TEMP"])/"prior-common/common-import-recovery"
+          raw=(base/"repair_receipt.json").read_bytes()
+          if hashlib.sha256(raw).hexdigest()!="74aa29e4592adb71b776a809d7cbf52d718c110cb226f6f8a39dfa68caab7ab3":
+              raise SystemExit("Prior receipt changed")
+          receipt=json.loads(raw)
+          module="P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks"
+          row=receipt["attempts"][-1]
+          if receipt["status"]!="FAILED_OR_INCOMPLETE" or row["module"]!=module or row["status"]!="FAILED":
+              raise SystemExit("Unexpected stopped attempt")
+          output=Path("reproduction/native22_canonical_import_recovery/results/51625168115/compiler_diagnostics")
+          output.mkdir(exist_ok=False)
+          files={}
+          for kind in ["stdout","stderr"]:
+              name="build_"+module.replace(".","_")+"."+kind+".log"
+              text=(base/name).read_bytes()
+              digest=hashlib.sha256(text).hexdigest()
+              if digest!=row[kind+"_sha256"]:
+                  raise SystemExit("Diagnostic bytes changed")
+              (output/(kind+".log")).write_bytes(text)
+              files[kind]={"sha256":digest,"bytes":len(text)}
+              print(kind+"\n"+text.decode(errors="replace")[-65536:],flush=True)
+          (output/"readback.json").write_text(json.dumps({"status":"EXACT_PRIOR_DIAGNOSTICS_RETAINED",
+              "original_artifact":17784845824,"original_run":51625168115,
+              "receipt_sha256":hashlib.sha256(raw).hexdigest(),"files":files,
+              "lean_invocations":0,"official_replays":0,"solver_calls":0},indent=2)+"\n")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- reproduction/native22_canonical_import_recovery/results/51625168115/compiler_diagnostics
+          git commit -m 'Retain exact failed cache-repair compiler logs without rerunning it'
+          git push origin HEAD:refs/heads/research/41ada-native22-canonical-import-recovery
