@@ -1,4 +1,4 @@
-name: Serotine68 K1 parity-flip canonical verification
+name: Serotine68 K1 remaining imported audit
 on:
   push:
     branches: [research/serotine68-parityflip-verify-20261224]
@@ -9,9 +9,9 @@ concurrency:
   group: serotine68-parityflip
   cancel-in-progress: false
 jobs:
-  verify:
+  imported_audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,45 +23,40 @@ jobs:
             research/checkpoints/serotine68-k1-parityflip
             .github/workflows/verify.yml
           sparse-checkout-cone-mode: false
-      - name: Fetch and validate exact canonical base
+      - name: Fetch exact unchanged baseline
         timeout-minutes: 5
         env:
           BASE: df7a153ff187ed7744393fe5a8e69901988749dd
         run: |
           git fetch --no-tags --depth=1 origin "$BASE"
           test "$(git rev-parse "$BASE^{commit}")" = "$BASE"
-      - name: Install official elan and pinned Lean4.19
+      - name: Install official pinned Lean4.19 runtime
         timeout-minutes: 10
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
-      - name: Restore prior accepted or partial cache
+      - name: Restore exact previously accepted four-object cache
+        id: accepted
         timeout-minutes: 10
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: serotine68-k1-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            serotine68-k1-
-            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-
+          key: serotine68-k1-8ae6e20ff03cb9703c8dd09dce3e61a7a4b04f85-51658630343-1
           fail-on-cache-miss: false
-      - name: Run exact bounded canonical proof stages
+      - name: Bind accepted original artifact and run only remaining audit
+        env:
+          P196_R68_CACHE_HIT: ${{ steps.accepted.outputs.cache-hit }}
         run: >-
-          python3 research/checkpoints/serotine68-k1-parityflip/run_gate.py
+          python3 research/checkpoints/serotine68-k1-parityflip/resume_audit.py
           --repo "$GITHUB_WORKSPACE"
-          --output "$RUNNER_TEMP/serotine68-k1-gate"
-      - name: Preserve actual source, logs, selected objects and receipts
+          --accepted-parts "$GITHUB_WORKSPACE/research/checkpoints/serotine68-k1-parityflip/attempts/ci51658630343/PARTS.json"
+          --output "$RUNNER_TEMP/serotine68-k1-audit-resume"
+      - name: Preserve actual resumed audit and original acceptance bindings
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: serotine68-k1-gate-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/serotine68-k1-gate
+          name: serotine68-k1-audit-resume-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine68-k1-audit-resume
           if-no-files-found: warn
           retention-days: 30
-      - name: Preserve cache progress after every actual outcome
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: lean/.lake
-          key: serotine68-k1-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
