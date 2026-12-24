@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-541 registered groups; 6,783 distinct active Lean modules; 12,029 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+542 registered groups; 6,784 distinct active Lean modules; 12,031 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -69,6 +69,16 @@ Original Closed/Safe/actual196-seed hypotheses; no invariant existence or P196 r
 **Endpoint registry:** [lean/registry.d/Actual196TwentyOneStateLowerBound.json](<../lean/registry.d/Actual196TwentyOneStateLowerBound.json>). **Modules:** 8. **Endpoint registrations:** 24.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.MinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/MinimumStates.lean>).
+
+## Actual196UniversalStateConstraint
+
+**registered-result** — A necessary state disjunction for every actual196 folded invariant
+
+For every finite state count N, original full-word Closed/Safe and accepted actual196 seed imply run([13]) differs from run([9,16]) or run([6,10,4,4,6]) differs from run([18,7]). Neither disjunct alone, invariant existence, optimality, nor P196 is resolved. The proof reuses the verified time19 transfer and finite negative from the21-state lower bound.
+
+**Endpoint registry:** [lean/registry.d/Actual196UniversalStateConstraint.json](<../lean/registry.d/Actual196UniversalStateConstraint.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.UniversalConstraint](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/UniversalConstraint.lean>).
 
 ## AdaptiveCarryDecoding
 
