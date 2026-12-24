@@ -1,0 +1,80 @@
+name: Incoming profile finite saved-object verification
+on:
+  push:
+    branches: [research/41ada-incoming-profile-finite-replay]
+    paths:
+      - .github/workflows/research-41ada-incoming-profile-finite-replay.yml
+      - reproduction/actual196_incoming_profile_finite_replay_41ada/dispatch.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-incoming-profile-finite-same-object
+  cancel-in-progress: false
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    env:
+      PYTHONUNBUFFERED: '1'
+      PACKET: reproduction/actual196_incoming_profile_finite_replay_41ada
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/research-41ada-incoming-profile-finite-replay.yml
+            /reproduction/actual196_incoming_profile_finite_replay_41ada/
+      - name: Validate exact reviewed source and root activation
+        run: python3 -E "$PACKET/preflight.py"
+      - name: Download four exact existing artifact archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -E "$PACKET/download_inputs.py"
+      - name: Restore existing runtime and original accepted27 imports
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /workspace/scratch
+          python3 -E "$PACKET/restore_inputs.py"
+      - name: Restore accepted quotient and saved regular finite object
+        run: python3 -E "$PACKET/restore_saved_objects.py"
+      - name: Replay only the saved finite object and audit eleven endpoints
+        timeout-minutes: 45
+        run: python3 -E "$PACKET/run_finite_replay.py"
+      - name: Preserve completed one-module gate
+        uses: actions/upload-artifact@v4
+        with:
+          name: incoming-profile-finite-pass-${{ github.run_id }}-1
+          include-hidden-files: true
+          path: |
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/finite_exports
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/finite_quotient_verification.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve every completed and interrupted stage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: incoming-profile-finite-evidence-${{ github.run_id }}-1
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/incoming_finite_preflight.json
+            ${{ runner.temp }}/incoming_quotient_raw_artifacts/download_receipt.json
+            ${{ runner.temp }}/incoming_quotient_runtime/NATIVE_RUNTIME_READY.json
+            ${{ runner.temp }}/incoming_quotient_runtime/NATIVE_RUNTIME_FAILED.json
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/quotient_bootstrap_receipt.json
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/quotient_evidence
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/finite_saved_objects_receipt.json
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/finite_compiled_input
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/accepted_quotient_evidence
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/hosted_finite_stage
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/finite_official_verification
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/finite_exports
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/finite_quotient_verification.json
+            ${{ github.workspace }}/reproduction/actual196_incoming_profile_finite_replay_41ada/
+          if-no-files-found: error
+          retention-days: 30
