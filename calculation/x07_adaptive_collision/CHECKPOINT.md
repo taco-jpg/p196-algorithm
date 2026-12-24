@@ -1,19 +1,9 @@
-# X07 adaptive-zero checkpoint
+# X07 continuation checkpoint
 
-Parent88dd5fc0146302409619782e7b1bbd383686fc8c; dedicated branch research/x07-adaptive-zeros-5c8c105226cc. P196 remains unresolved.
+Verified source f6f382c0497d44ebeab3347bf2b8ef4a07c678c0:17 modules/72 endpoints; run51523558215 attempt2/job159233537309 passed every selected-project gate. Numeric result6r+8<=5s; P196 unresolved. See VERIFIED17_INTAKE.json and reports/X07_ZeroNeighbor_Potential.md.
 
-## Verified foundation
+This checkpoint preserves5 more complete sources: TargetWidthCharge(+10 candidate), InitialCarry(actual first edge), InitialSlack(+11 candidate), JointWidthReachable(reachable abstract saturation), OuterTwoPotential(342-state candidate). Their combined22-module/108-endpoint gate is pending. Actual sources, not just plans, are present. TargetWidthCharge moved from pending/ into the dedicated branch source tree; original incomplete bytes remain in prior Git history. PrefixCounterpaths remains excluded.
 
-Prior14 modules/59 endpoints passed unchanged official changed-source gate run51521569175/job159226377927:14 builds,14 fresh kernel replays, permitted axioms only. VERIFIED14_INTAKE.json pins source files and original registry. Main integration belongs to f86.
+Owned work: issue_frontier finishes TargetWidthCharge; lean_environment finishes JointWidthReachable; repo_survey owns OuterTwoActual through existing ActualPrefix, including target second-column=0; root owns InitialCarry/InitialSlack, OuterTwoPotential, final two-column live-width application, publication and intake. Local disk ENOSPC was recovered by relocating redundant downloaded ZIPs; hosted-source-matched LivePotential/WidthCharge objects were staged with86 source checks. Original failures and successful receipts are retained locally and remotely.
 
-## New actual work
-
-LivePotential.lean: total live-boundary inequality through singleton/empty bands; local compile/replay succeeded, audit recovery after ENOSPC is underway. WidthCharge.lean: complete draft total-trajectory argument and canonical target adapter; proposed6*r+8<=5*s. JointWidthCycle.lean: complete locally verified16-edge rate obstruction,10 erasures/4 overflows, four audited endpoints. audit_live_potential.py/json:61,290 admissible singleton cases, no mismatch, computational evidence only. TargetWidthCharge.lean: separately preserved under pending/; a target-specific outer potential proposes6*r+10<=5*s, unverified.
-
-## Ownership and recovery
-
-repo_survey owns LivePotential audit recovery; issue_frontier owns WidthCharge and TargetWidthCharge; lean_environment owns the reachable/repeatable abstract width cycle. Root owns publication and canonical intake coordination. Use actual sources and their forthcoming official branch gate; do not duplicate verified14-module work. Incomplete PrefixCounterpaths remains excluded under pending/.
-
-## Mathematical limit
-
-Larger regular targets remain possible. This does not establish reachability from196 or unrestricted all-time avoidance, and gives no P196 verdict. Relaxation cycles are not asserted physical. The span2 front identity is not extended to singleton; the new live potential instead vanishes on exhaustion.
+Checkpointing is not completion. Continue from the actual files and reuse all verified17-module results. No main integration or P196 verdict is claimed. f86 remains the main publisher.

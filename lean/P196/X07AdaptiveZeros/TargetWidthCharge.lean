@@ -38,6 +38,32 @@ private theorem target_finite_overflow :
     ∀ a ∈ List.range 19, ∀ b ∈ [0,1], 0<a → 10≤a+b →
       targetOuterPotential (a+1-10*(a/10))+1≤targetOuterPotential a+4 := by decide
 
+theorem target_outer_endpoint_values :
+    targetOuterPotential 8=3 ∧ targetOuterPotential 1=9 := by decide
+
+/-- The abstract path 8,16,7,14,5,10,1 bounds the endpoint difference
+for every scalar potential satisfying these relaxed outer-edge laws.
+It is an optimality certificate for this potential method, not an actual
+phase16 six-step orbit claim. Integer-valued potentials are allowed. -/
+theorem relaxed_outer_endpoint_gap_bound (F : Nat → Int)
+    (hsmall : ∀ a b : Nat, 0<a → a≤18 → b≤1 → a+b<10 →
+      F (2*a+b)+1≤F a)
+    (hlarge : ∀ a b : Nat, 0<a → a≤18 → b≤1 → 10≤a+b →
+      F (a+1-10*(a/10))+1≤F a+4) : F 1≤F 8+6 := by
+  have h8 := hsmall 8 0 (by decide) (by decide) (by decide) (by decide)
+  have h16 := hlarge 16 0 (by decide) (by decide) (by decide) (by decide)
+  have h7 := hsmall 7 0 (by decide) (by decide) (by decide) (by decide)
+  have h14 := hlarge 14 0 (by decide) (by decide) (by decide) (by decide)
+  have h5 := hsmall 5 0 (by decide) (by decide) (by decide) (by decide)
+  have h10 := hlarge 10 0 (by decide) (by decide) (by decide) (by decide)
+  change F 16+1≤F 8 at h8
+  change F 7+1≤F 16+4 at h16
+  change F 14+1≤F 7 at h7
+  change F 5+1≤F 14+4 at h14
+  change F 10+1≤F 5 at h5
+  change F 1+1≤F 10+4 at h10
+  omega
+
 /-- The finite certificate is lifted through the existing actual outer
 column equations; the incoming bit is the computed carry of the word. -/
 theorem target_outer_potential_step (q : Nat → Nat) (L : Nat)
@@ -191,6 +217,8 @@ theorem alltime_fixed_shift_target_width_charge (r c : Nat) (hr : 20≤r)
   have hg := integer_return_target_width_charge r m (r+c) hr hm (by omega) he
   omega
 
+#print axioms target_outer_endpoint_values
+#print axioms relaxed_outer_endpoint_gap_bound
 #print axioms target_outer_potential_step
 #print axioms target_gap_width_charge_step
 #print axioms target_gap_width_charge_trajectory
