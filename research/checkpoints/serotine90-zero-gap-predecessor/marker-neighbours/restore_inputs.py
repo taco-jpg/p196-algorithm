@@ -51,7 +51,7 @@ PHYSICAL = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourRestrictions"
 ONE_INVERSE = "P196.Actual196NongrowthAdjacency.ZeroGapNonemptyControlsOneInverse"
 TARGET_MODULES = [ARITHMETIC, PHYSICAL, ONE_INVERSE]
 TARGET_BLOBS = {
-    ARITHMETIC: "42974a2edf6f626037f4349d5ad5f3b5779fd849",
+    ARITHMETIC: "b6c5cb58efe87ff3a9d90867c58b8a0dbbed7019",
     PHYSICAL: "366031983250997c46c23b040af3ae364b2e8e24",
     ONE_INVERSE: "e5e0b5e6feeaf444e3a1381efe4fa5b43afe89f0",
 }
