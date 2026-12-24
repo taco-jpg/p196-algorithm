@@ -1,0 +1,13 @@
+# Three remaining actual196 history consumers
+
+This continuation preserves the failed original run51659490444 and reuses its one fully accepted module, BDeltaOneEarlierClock. That module passed strict compilation, official same-object replay, and both imported theorem audits. Source173ddd0e93d23b61d198e350c7f2f660269ff6d2b6ffb97bb20fc3088494a299 and object1dc0b2f99c4af0a96b1d922ffe7e905e13db7800087d7ffa728670269f3dc586 are unchanged. The original aggregate remains FAILED at the next module's compilation.
+
+Exactly three targets remain: BEightPrefixActual(two public endpoints), BDeltaOneEighthClock(one), and BDeltaOneNinthClock(one). The first target has a narrow proof-script repair: explicit equations for min(1,6) and min(2,6), Nat.le_min.mpr, and the explicit next-row width in the final odd-centre join. All public statements, clocks, prefixes, centre premises, and complete original-row joins are unchanged. The other two sources are byte-identical to the unstarted original sources. Their acceptance remains pending.
+
+The original four-module/six-endpoint scope is unchanged. This continuation starts only nine native stages for three remaining modules and four remaining audits. No native stage of EarlierClock or of the prior43 research dependencies and91 P196 dependencies is repeated. All44 accepted research objects and91 P196 objects share one complete module root with the new targets.
+
+Research inputs come from the exact artifacts of run51655665970(all39 accepted), run51655665929(only first4 passed modules; its later control failure remains recorded), and run51659490444(only EarlierClock passed; failed adapter excluded). Original Defs compilation attribution and the historical Weights missing post-audit-hash caveat remain unchanged. Original reports, source/object hashes, logs, and audit results are checked without starting Lean or the checker.
+
+The runtime remains the exact pinned Lean4.19.0 compiler and official lean4checker. Each target must pass sequential strict compilation, same-object official replay, and a separate imported audit, with original8GiB/1200-second single-process caps. Only propext, Classical.choice, and Quot.sound are permitted. Failure stops the gate and preserves completed subresults for selective continuation.
+
+The final pending actual196 theorem retains both ninth-prefix alternatives and the same original clock100011000, at t>=109,m>=4,width2m+9, with an outgoing overflowing palindrome. No P196 resolution is claimed. Held source/local-identity modes start no native or network process. Ref mutation and workflow activation remain outside this controller.
