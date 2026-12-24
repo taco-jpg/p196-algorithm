@@ -1,0 +1,59 @@
+name: selective Generic cache Python fixtures
+on:
+  push:
+    branches: [research/494839-generic-cache-intake]
+    paths:
+      - '.github/workflows/research-generic-cache-fixtures.yml'
+      - 'research/checkpoints/494839-generic-cache-intake/**'
+permissions:
+  contents: read
+concurrency:
+  group: generic-cache-fixtures
+  cancel-in-progress: false
+jobs:
+  python-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Authenticate source-only fixture inputs
+        run: |
+          python3 - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          root = Path("research/checkpoints/494839-generic-cache-intake/gate")
+          expected = {
+              "generic_cache.py": "ebfcb5f3f18c8fed97df9d2f6e8477b74796115b6f4aecfb3c5faf5e2729420e",
+              "test_generic_cache.py": "1d851d7665ef50ffc266539dd9b66614a65fe8f2217553a17fc3dca5f8ee0c75",
+          }
+          for name, digest in expected.items():
+              raw = (root / name).read_bytes()
+              if hashlib.sha256(raw).hexdigest() != digest:
+                  raise SystemExit("Frozen Python source differs: " + name)
+              ast.parse(raw, filename=name)
+          PY
+      - name: Fetch only immutable historical provenance
+        run: |
+          git fetch --no-tags --depth=1 origin 74a5e2c465e38777949a3bc4257c4ef346445874
+          git fetch --no-tags --depth=1 origin 5eeb4b67140f80438cee2ac2d0ea659f74864573
+          git fetch --no-tags --depth=1 origin d72e85c121e6f15da095c3b18c9411df2d3555f8
+      - name: Run bounded Python fixtures without Lean or live cache writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          timeout --kill-after=5s 120s python3 -B research/checkpoints/494839-generic-cache-intake/gate/test_generic_cache.py 2>&1 | tee "$RUNNER_TEMP/w20-generic-cache-fixtures.log"
+      - name: Preserve exact fixture evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generic-cache-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/w20-generic-cache-fixtures.json
+            ${{ runner.temp }}/w20-generic-cache-fixtures.log
+          if-no-files-found: error
+          retention-days: 30
