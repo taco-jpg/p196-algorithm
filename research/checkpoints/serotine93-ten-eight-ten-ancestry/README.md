@@ -1,10 +1,10 @@
 # Researcher93: complete ancestry of the surviving (10,8,10) prefix
 
-**Status: 21 endpoints accepted in Lean 4.19: 17 ancestry endpoints 和 4 fixed-control endpoints. P196 remains unresolved.**
+**Status: 24 endpoints accepted in Lean 4.19: 20 ancestry/bound endpoints 和 4 fixed-control endpoints. P196 remains unresolved.**
 
-The three actual source files remain in `sources/*.lean.txt`, excluded from the active main build. Their strict compilation, official same-object kernel replay, 和 imported intended-type/axiom audits passed. Exact sources, objects, commands, successful logs, earlier failures, 和 dependency provenance are preserved remotely. Canonical main integration remains separately owned.
+The five accepted source files remain in `sources/*.lean.txt`, excluded from the active main build. Their strict compilation, official same-object kernel replay, 和 imported intended-type/axiom audits passed. Exact sources, objects, commands, successful logs, earlier failures, 和 dependency provenance are preserved remotely. Canonical main integration remains separately owned.
 
-Latest original evidence: [8f043050](https://github.com/taco-jpg/p196-algorithm/commit/8f043050f1f954b3d049b0363a12082e3cc6f07e). The complete latest archive contains all three exact source/object pairs 和 the original acceptance receipts.
+Latest original evidence: [957028ac](https://github.com/taco-jpg/p196-algorithm/commit/957028ac1713106d6300bcc89da95cad467df59d), actual FourthBound run51667098495. Exact receipt archives for every accepted module remain in the evidence directory.
 
 ## Mathematical result
 
@@ -28,6 +28,8 @@ All names below have prefix `P196.Actual196NongrowthAdjacency.`.
 | TenEightTenAncestry | 7 | Compile/replay run51662153501; corrected imported audit run51662925138 |
 | TenEightTenGrowth | 5 | Run51663481521, first three stages pass |
 | TenEightTenThirdAncestry | 5 | Run51663960879, whole job success |
+| TenEightTenFirstHitControl | 4 | Run51665790594, whole job success |
+| TenEightTenFourthBound | 3 | Run51667098495, whole job success |
 
 The exact names, source hashes, object hashes, byte counts, 和 original evidence commits are in [status.json](status.json). Third-module details are in [third-ancestry-status.json](third-ancestry-status.json). Every endpoint uses only the standard permitted axioms. No accepted dependency was rebuilt or replayed.
 
@@ -70,6 +72,20 @@ The fixed seed49935900350 reaches its first palindrome79993666639997 at time8, w
 
 This rules out a blanket exclusion based on that local history 和 those residues. The early states are not divisible by11, the first hit is short, 和 no196 membership is asserted. Those limitations remain explicit in the continuing analysis.
 
-## Complete pending FourthBound source
+## Accepted fourth-coefficient bound
 
-The next three proof bodies are in sources/TenEightTenFourthBound.lean.txt, with full imported expected types in gate/audits/FourthBound.lean. They propose the new fourth<=10 restriction for actual10810 at t>=4 using the accepted Growth module. They remain uncompiled. The fixed-control gate is not widened to include them; their separate reviewed input controls are being prepared.
+The three endpoints in TenEightTenFourthBound passed actual run51667098495 at source73e4f471, permanent evidence957028ac. Any same-history10810 prefix at t>=4 has fourth coefficient<=10. The immediate predecessor's third coefficient is10, so the exact overflow equation bounds the two output contributions by9 和1. Original strict, replay, 和 imported audit logs remain immutable.
+
+## Complete pending FutureFourth2
+
+The two complete endpoints in sources/TenEightTenFutureFourth.lean.txt remain UNCOMPILED. Literal future1000 ending in a palindrome, original third10, 和 the first two postgrowth nines force width>=8, a third postgrowth nine, 和 original fourth8or17. Its actual196 consumer derives both initial nines from10810, then consumes acceptedFourthBound to force fourth8. The next sole gate restores21 accepted imports 和 executes only this new module.
+
+## Complete pending OuterFiveAncestry7
+
+The complete source 和 seven expanded intended types are in drafts/. Prefix(4,14,12,3,5) forces nongrowth predecessors(2,7,6,1,12) then(1,3,13,0,6). Researcher91's accepted physical support excludes the final prefix as an actual successor. The proposed numeric theorem excludes the original five-column prefix after3 steps. Only width>=5 is assumed; symmetry handles shorter cases internally. Support passed original run51667802971, evidence d73dd02ccedee7929d450b3683e6ece5d17a0a2b. The consumer remains UNCOMPILED, outside accepted24.
+
+The finite width13 residue-family experiment, exact trace, limitations, 和 reproduction source are in notes/Width13ResidueFamily.md. They remain explicitly unformalized.
+
+## Recovery
+
+Researcher93 retains the same Serotine task/fence 和 finite publisher. New scheduled continuation creation was rejected at the existing20-task capacity; no new automation exists. Manager79 has exact continuation references. Foreground research continues. Original decimal196 remains UNRESOLVED.
