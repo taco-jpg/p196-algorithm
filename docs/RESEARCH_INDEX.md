@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-568 registered groups; 6,895 distinct active Lean modules; 12,278 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+569 registered groups; 7,155 distinct active Lean modules; 12,585 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2215,6 +2215,16 @@ For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of nat
 **Result documentation:** [reports/N76WidthFourExclusion.md](<../reports/N76WidthFourExclusion.md>), [results/N76WidthFourExclusion.md](<../results/N76WidthFourExclusion.md>).
 
 **Sources named by the registry scope:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>). The scope still determines the covered subset.
+
+## Native22CoreFacts
+
+**registered-result** — Original-invariant facts for the exact saved22 CNF core
+
+Under the original full-word Closed/Safe/actual196-seed premises, establish the exact saved22-core finite facts: 17 accepted words,1716 rejected words,12 physical implication edges,20 prescribed anchor labels and30 common-suffix exclusions. The prescribed/forbidden labels additionally require NativeAnchorLabelsN. Reuse935 already proved words; only4013 new saved graph edges and623 forbidden leaves are checked. No solver conclusion, selected-CNF unsatisfiability, new state bound or P196 resolution is asserted by this contribution. Shared SelectedData is separately owned.
+
+**Endpoint registry:** [lean/registry.d/Native22CoreFacts.json](<../lean/registry.d/Native22CoreFacts.json>). **Modules:** 260. **Endpoint registrations:** 307.
+
+**Root modules:** [P196.FoldedDFAMonitor.Native22CoreFacts.Negatives](<../lean/P196/FoldedDFAMonitor/Native22CoreFacts/Negatives.lean>), [P196.FoldedDFAMonitor.Native22CoreFacts.PositiveAndPhysical](<../lean/P196/FoldedDFAMonitor/Native22CoreFacts/PositiveAndPhysical.lean>), [P196.FoldedDFAMonitor.Native22CoreFacts.PrefixFacts](<../lean/P196/FoldedDFAMonitor/Native22CoreFacts/PrefixFacts.lean>).
 
 ## Native22SharedData
 
