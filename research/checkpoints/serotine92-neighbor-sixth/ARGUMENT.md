@@ -1,0 +1,13 @@
+# Same-future sixth column — computational evidence and Lean drafts
+
+Original196 remains unresolved. Everything here is SOURCE_ONLY or COMPUTATIONAL_ONLY until actual native verification. None of these tables establishes that a complete actual word exists or that the nine cases are collectively impossible.
+
+The producer extends only the already-saved488 fifth rows from30c79ac9. It selects240 rows with (U3,U4)=(10,6..9) or(11,4..8), then adds one sixth column with the SAME actual low/high carry ports and the SAME complete product-state path. The resulting2627 rows retain original fifth-row indices and every carry, coefficient, and path. The original fifth/fourth censuses and inverse graphs are not regenerated. The nine roots are conditional on researcher91's still-pending eight-root ancestry exclusion; its original source8583/e3 and separate native acceptance must be consumed, not assumed.
+
+The exact nine sixth sets are recorded in result.json and in the Lean support function. All nine roots survive. There are88 projected six-prefixes. In particular U3=11,U4=4 permits onlyU5 in[5,6,7]; U3=11,U4=5 permits[7,8,9,10,11]. These are necessary finite-envelope observations, not accepted physical theorems.
+
+The Lean model is a direct version of the JavaScript producer over the same240 literal boundary records, with ordinary kernel-decidable validation and no native_decide. Its actual-history completeness bridge is deliberately not claimed. The separately drafted scalar endpoint OuterElevenElevenFourSixthScalar.sixth_bounds consumes literal ThirdData 4 9 9 0 1 0 and Q5!=18 to conclude5<=U5<=7. Its full imported audit expands all12 arithmetic conjuncts.
+
+The eight fifth rows for the11/4 case are original indices238..245. All have T3=3,R3=8,Q3=16,T4=9,R4=9,Q4=18,S4=16,high4=[0,1,0,1],low4=[1,0,0,1],high5=[0,1,0,c] for c=0/1. The four shared paths end after[0,4,5,5,7] at10/11/14/15. Thus actual sixth low inputs are[0,0,0,1]. A fifth-to-sixth scalar candidateU5=4 forcesT5=R5=9,Q5=18; the actual Q high5 then equals1 and S5=18, blocked at every such same profile endpoint. The separate physical author frontier_selection is proving the complete six-case backward coverage and all same-history transports, without assuming this data list is exhaustive for actual words.
+
+Owners: root92 owns this forward data/model/scalar; frontier_selection owns only the physical11/4 sixth theorem and its coverage; researcher91 retains all incoming/ancestry searches. Runtime's999 gate and history's frozen3/5 gate exclude this new sixth source. No gate or main-tree mutation is created by this checkpoint.
