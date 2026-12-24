@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-496 registered groups; 6,474 distinct active Lean modules; 11,024 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+517 registered groups; 6,578 distinct active Lean modules; 11,488 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -910,6 +910,18 @@ An explicit total recursive decoder reconstructs a natural coefficient word from
 
 **Root modules:** [P196.BidirectionalWordDecoder.CanonicalDecoder](<../lean/P196/BidirectionalWordDecoder/CanonicalDecoder.lean>), [P196.BidirectionalWordDecoder.Sharpness](<../lean/P196/BidirectionalWordDecoder/Sharpness.lean>).
 
+## BooleanCapCircuit
+
+**registered-result** — Exact Boolean arithmetic for decimal cap construction
+
+The five-bit coefficient bound is exactly q<=18. The factored Boolean normalization circuit returns (q+c) mod10 and (q+c)/10 for q<19,c<2; the four-bit full adder returns exact sums for inputs<16. These finite kernel proofs support the current cap candidate encoder. No SAT, cap existence, First228, decimal Lychrel instance, or orbit-of196 result is claimed.
+
+**Endpoint registry:** [lean/registry.d/BooleanCapCircuit.json](<../lean/registry.d/BooleanCapCircuit.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.BooleanCapCircuit.TruthTable](<../lean/P196/BooleanCapCircuit/TruthTable.lean>).
+
+**Result documentation:** [results/BooleanCapCircuit.md](<../results/BooleanCapCircuit.md>).
+
 ## BoundaryOrdinaryStreams
 
 **registered-result** — Ordinary boundary digit windows and finite protected exterior histories
@@ -1368,6 +1380,18 @@ For an arbitrary type, a finite horizon, retained-value predicates, an edge rela
 
 **Result documentation:** [results/LayeredDomainCompleteness.md](<../results/LayeredDomainCompleteness.md>).
 
+## Left17CapSearch
+
+**registered-result** — Certified modular row binding for the original left-width17 cap search
+
+Specialization of existing certified rotation-zero rows and all-odd-width scalar shift to width17. ReturningLeftCap and finite leftRowsB interfaces; all228 phases. Necessary constraints only, with no cap or First228 witness.
+
+**Endpoint registry:** [lean/registry.d/Left17CapSearch.json](<../lean/registry.d/Left17CapSearch.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.Left17CapSearch.Rows](<../lean/P196/Left17CapSearch/Rows.lean>).
+
+**Result documentation:** [results/Left17CapSearch.md](<../results/Left17CapSearch.md>).
+
 ## LowDigitSumTermination
 
 **registered-result** — Digit sum at most nine forces a palindrome within three steps
@@ -1455,6 +1479,18 @@ For the original rec0/U20/V3 fixture with Width18 and all152 original modulo152 
 **Root modules:** [P196.N152CarryCoordinates.ExtendedNamedCarries](<../lean/P196/N152CarryCoordinates/ExtendedNamedCarries.lean>).
 
 **Result documentation:** [reports/N152CarryCoordinates.md](<../reports/N152CarryCoordinates.md>), [results/N152CarryCoordinates.md](<../results/N152CarryCoordinates.md>).
+
+## N152CarrySeparation
+
+**registered-result** — Exact carry separation, symbolic entry construction, and boundary compatibility
+
+Source-preserved publication of previously private literal carry calculus and symbolic entry constructions used by the original N76 seam bridge. Actual normalization exits stay attached to complete source words. Includes the exact seven-frame spatial correspondence, repaired arbitrary-length initial families, complete boundary and ancestry restrictions, the fourteen-column entry attachment with its Complete7 tail premise, and phase33/34 terminal conditions. All bounds and tail hypotheses remain explicit in Lean. No accepted228 return, finite-horizon survival claim, decimal Lychrel instance, or seed196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/N152CarrySeparation.json](<../lean/registry.d/N152CarrySeparation.json>). **Modules:** 31. **Endpoint registrations:** 224.
+
+**Root modules:** [P196.N152CarrySeparation.AlternateEntry](<../lean/P196/N152CarrySeparation/AlternateEntry.lean>), [P196.N152CarrySeparation.Cap19Entry](<../lean/P196/N152CarrySeparation/Cap19Entry.lean>), [P196.N152CarrySeparation.Cap19Suffix](<../lean/P196/N152CarrySeparation/Cap19Suffix.lean>), [P196.N152CarrySeparation.Cap20Suffix](<../lean/P196/N152CarrySeparation/Cap20Suffix.lean>), [P196.N152CarrySeparation.Cap22Entry](<../lean/P196/N152CarrySeparation/Cap22Entry.lean>), [P196.N152CarrySeparation.Cap24Suffix](<../lean/P196/N152CarrySeparation/Cap24Suffix.lean>), [P196.N152CarrySeparation.Cap33Entry](<../lean/P196/N152CarrySeparation/Cap33Entry.lean>), [P196.N152CarrySeparation.Cap33PrefixGate](<../lean/P196/N152CarrySeparation/Cap33PrefixGate.lean>), [P196.N152CarrySeparation.CarrySeparation](<../lean/P196/N152CarrySeparation/CarrySeparation.lean>), [P196.N152CarrySeparation.NeutralEvenBarrier](<../lean/P196/N152CarrySeparation/NeutralEvenBarrier.lean>), [P196.N152CarrySeparation.NeutralEvenRepair](<../lean/P196/N152CarrySeparation/NeutralEvenRepair.lean>), [P196.N152CarrySeparation.NeutralRunInverse](<../lean/P196/N152CarrySeparation/NeutralRunInverse.lean>), [P196.N152CarrySeparation.PhaseSevenCutJoin](<../lean/P196/N152CarrySeparation/PhaseSevenCutJoin.lean>), [P196.N152CarrySeparation.PhaseSevenRenewalHead](<../lean/P196/N152CarrySeparation/PhaseSevenRenewalHead.lean>), [P196.N152CarrySeparation.PhaseSevenTwelve](<../lean/P196/N152CarrySeparation/PhaseSevenTwelve.lean>), [P196.N152CarrySeparation.PhaseThirtyFourRightEnd](<../lean/P196/N152CarrySeparation/PhaseThirtyFourRightEnd.lean>), [P196.N152CarrySeparation.RenewalPrefixBarrier](<../lean/P196/N152CarrySeparation/RenewalPrefixBarrier.lean>), [P196.N152CarrySeparation.RepairedEntry](<../lean/P196/N152CarrySeparation/RepairedEntry.lean>), [P196.N152CarrySeparation.RepairedUniform](<../lean/P196/N152CarrySeparation/RepairedUniform.lean>), [P196.N152CarrySeparation.ReturnEntry14](<../lean/P196/N152CarrySeparation/ReturnEntry14.lean>), [P196.N152CarrySeparation.S2RenewalGate](<../lean/P196/N152CarrySeparation/S2RenewalGate.lean>), [P196.N152CarrySeparation.SevenFrameConstruct](<../lean/P196/N152CarrySeparation/SevenFrameConstruct.lean>), [P196.N152CarrySeparation.SevenFrameEntry](<../lean/P196/N152CarrySeparation/SevenFrameEntry.lean>), [P196.N152CarrySeparation.SevenFrameLiteralBridge](<../lean/P196/N152CarrySeparation/SevenFrameLiteralBridge.lean>), [P196.N152CarrySeparation.ShortRenewalGate](<../lean/P196/N152CarrySeparation/ShortRenewalGate.lean>), [P196.N152CarrySeparation.TerminalFourObstruction](<../lean/P196/N152CarrySeparation/TerminalFourObstruction.lean>), [P196.N152CarrySeparation.TerminalPrefixConstruct](<../lean/P196/N152CarrySeparation/TerminalPrefixConstruct.lean>), [P196.N152CarrySeparation.TerminalPrefixProduct](<../lean/P196/N152CarrySeparation/TerminalPrefixProduct.lean>), [P196.N152CarrySeparation.TraceExit](<../lean/P196/N152CarrySeparation/TraceExit.lean>), [P196.N152CarrySeparation.TwoColumnJoin](<../lean/P196/N152CarrySeparation/TwoColumnJoin.lean>), [P196.N152CarrySeparation.WidthEighteenRepair](<../lean/P196/N152CarrySeparation/WidthEighteenRepair.lean>).
+
+**Result documentation:** [results/N152CarrySeparation.md](<../results/N152CarrySeparation.md>).
 
 ## N152CycleLift
 
@@ -1574,6 +1610,18 @@ Actual First228 acceptance is preserved by rotateLaps(Q,j)(t)=Q((t+76*j)%228), j
 
 **Result documentation:** [reports/N228LapRotation.md](<../reports/N228LapRotation.md>), [results/N228LapRotation.md](<../results/N228LapRotation.md>).
 
+## N228MassEncoding
+
+**registered-result** — All-root mass rows for the original228 return construction
+
+Every original First228 stream has all228 mod9 mass rows from the existing advance recurrence, with a shared unrestricted root residue inFin9. The finite quotient type isFin(2*rootWidth+1), specializing toFin129 at width64. The proof reuses the existing exact physical carry/mass law and does not select root2, identify distinct laps, assert a returning seam, or decide P196.
+
+**Endpoint registry:** [lean/registry.d/N228MassEncoding.json](<../lean/registry.d/N228MassEncoding.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.N228MassEncoding.Basic](<../lean/P196/N228MassEncoding/Basic.lean>).
+
+**Result documentation:** [results/N228MassEncoding.md](<../results/N228MassEncoding.md>).
+
 ## N228Mod11Rows
 
 **registered-result** — N228 existing modulo11 charge rows
@@ -1622,6 +1670,18 @@ Unchanged established generic path module by d64b, issue481/8022504958. Complete
 
 **Result documentation:** [reports/N228OddRowSupportPaths.md](<../reports/N228OddRowSupportPaths.md>).
 
+## N228SpatialFourBulk
+
+**registered-result** — Original N76 clock and crop specialization of the existing spatial-four bulk
+
+Existing mixed-clock spatial4 mechanism specialized to original N76 crop/high clocks. Actual normalized four-cell cyclic carry closure and entire5-column window at every time and spatial cut. No physical finite caps, full First228 witness, exhaustive cycle classification or Lychrel instance.
+
+**Endpoint registry:** [lean/registry.d/N228SpatialFourBulk.json](<../lean/registry.d/N228SpatialFourBulk.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.N228SpatialFourBulk.Core](<../lean/P196/N228SpatialFourBulk/Core.lean>).
+
+**Result documentation:** [results/N228SpatialFourBulk.md](<../results/N228SpatialFourBulk.md>).
+
 ## N76AdjustableEntry
 
 **registered-result** — Original adjustable phase5-6 entry with actual terminal7 ports
@@ -1633,6 +1693,18 @@ For every bounded finite U, exact original physical edges5 and6 connect predeces
 **Root modules:** [P196.N76AdjustableEntry.EntryPorts](<../lean/P196/N76AdjustableEntry/EntryPorts.lean>).
 
 **Result documentation:** [reports/N76AdjustableEntry.md](<../reports/N76AdjustableEntry.md>), [results/N76AdjustableEntry.md](<../results/N76AdjustableEntry.md>).
+
+## N76ArbitraryWidthCharge
+
+**registered-result** — Complete arbitrary-width alternating-charge rows for the original First228 seam checker
+
+For every original First228 accepted stream Q, every seam has the same arbitrary finite width n and every t<228 satisfies alternatingSum(Q t)%11=residue(t%76,n%2). Both width parities and all228 independent source words are covered. Actual normalization carries, original prefix/suffix guards, padded list equality, and the genuine227-to0 closing edge establish the rows. The root charge is0 for even width and4 for odd width. No Width18 assumption, Q-word temporal subperiod, supplied scalar recurrence, or freely chosen carry field is a premise. The canonical quotient yields the corresponding affine rows. This is a necessary-condition theorem and supplies no accepted return, infinite closure,196 reachability, or conjecture decision.
+
+**Endpoint registry:** [lean/registry.d/N76ArbitraryWidthCharge.json](<../lean/registry.d/N76ArbitraryWidthCharge.json>). **Modules:** 12. **Endpoint registrations:** 14.
+
+**Root modules:** [P196.N76ArbitraryWidthCharge.Rows](<../lean/P196/N76ArbitraryWidthCharge/Rows.lean>).
+
+**Result documentation:** [results/N76ArbitraryWidthCharge.md](<../results/N76ArbitraryWidthCharge.md>).
 
 ## N76AssemblyMod11
 
@@ -1659,6 +1731,18 @@ For the fixed original N76AssemblyMod11 fixture and each t<76, an actual mwedgeO
 **Result documentation:** [reports/N76BoundaryControlCoverage.md](<../reports/N76BoundaryControlCoverage.md>), [results/N76BoundaryControlCoverage.md](<../results/N76BoundaryControlCoverage.md>).
 
 **Sources named by the registry scope:** [reports/N76AssemblyMod11.md](<../reports/N76AssemblyMod11.md>), [results/N76AssemblyMod11.md](<../results/N76AssemblyMod11.md>). The scope still determines the covered subset.
+
+## N76ChargeBinaryEncoding
+
+**registered-result** — Verified8-bit charge quotient for the width64 original seam construction
+
+Width64 original First228 charge rows admit an unsigned8-bit quotient after adding1408; supports compact arithmetic encoding without deleting original witnesses. This is an encoding consequence of the all-width theorem, not a new seam construction or exclusion.
+
+**Endpoint registry:** [lean/registry.d/N76ChargeBinaryEncoding.json](<../lean/registry.d/N76ChargeBinaryEncoding.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.N76ChargeBinaryEncoding.Basic](<../lean/P196/N76ChargeBinaryEncoding/Basic.lean>).
+
+**Result documentation:** [results/N76ChargeBinaryEncoding.md](<../results/N76ChargeBinaryEncoding.md>).
 
 ## N76CycleLift
 
@@ -1798,6 +1882,18 @@ Publication of the existing fixed, kernel-checked conditional Leaf162 certificat
 
 **Result documentation:** [reports/N76Leaf162Checked.md](<../reports/N76Leaf162Checked.md>), [results/N76Leaf162Checked.md](<../results/N76Leaf162Checked.md>).
 
+## N76LiteralBridge
+
+**registered-result** — Exact original-checker bridge and necessary actual228 carry laws
+
+Identifies the literal frame normalizer and both actual carry exits with the original MovingWall checker at every supported phase and arbitrary seam width. LiteralFirst228 is equivalent to original First228 including literal227-to-Q0 closure. Transports repaired-entry families and exact head/right-end conditions. Actual First228 implies the exact two-stream carry-count mass law and weighted congruences modulo5,7,13. Existing general carry telescoping and ordinary all-time assembly are reused. No returning seam, periodic cap pair, global exclusion, decimal Lychrel witness, or seed196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/N76LiteralBridge.json](<../lean/registry.d/N76LiteralBridge.json>). **Modules:** 12. **Endpoint registrations:** 65.
+
+**Root modules:** [P196.N76LiteralBridge.Adapter](<../lean/P196/N76LiteralBridge/Adapter.lean>), [P196.N76LiteralBridge.CarryCountCuts](<../lean/P196/N76LiteralBridge/CarryCountCuts.lean>), [P196.N76LiteralBridge.OriginalGate](<../lean/P196/N76LiteralBridge/OriginalGate.lean>), [P196.N76LiteralBridge.PeriodicAdapter](<../lean/P196/N76LiteralBridge/PeriodicAdapter.lean>), [P196.N76LiteralBridge.PhaseNineteenHeadGate](<../lean/P196/N76LiteralBridge/PhaseNineteenHeadGate.lean>), [P196.N76LiteralBridge.PhaseTwentyEightRightEnd](<../lean/P196/N76LiteralBridge/PhaseTwentyEightRightEnd.lean>), [P196.N76LiteralBridge.PhaseTwentyFourPredecessor](<../lean/P196/N76LiteralBridge/PhaseTwentyFourPredecessor.lean>), [P196.N76LiteralBridge.PhaseTwentyRightEnd](<../lean/P196/N76LiteralBridge/PhaseTwentyRightEnd.lean>), [P196.N76LiteralBridge.PhaseTwentyTwoHeadGate](<../lean/P196/N76LiteralBridge/PhaseTwentyTwoHeadGate.lean>), [P196.N76LiteralBridge.RepairedOriginal](<../lean/P196/N76LiteralBridge/RepairedOriginal.lean>), [P196.N76LiteralBridge.RepairedSixteen](<../lean/P196/N76LiteralBridge/RepairedSixteen.lean>), [P196.N76LiteralBridge.TerminalRightEnd](<../lean/P196/N76LiteralBridge/TerminalRightEnd.lean>).
+
+**Result documentation:** [results/N76LiteralBridge.md](<../results/N76LiteralBridge.md>).
+
 ## N76LocalRestrictions
 
 **registered-result** — Actual N76 Leaf84 和 Leaf88 coefficient restrictions
@@ -1837,6 +1933,18 @@ For every bounded finite P and q,r,s<=1, fourthSource=[2,2,8+q,2-q]++P++[10*r,7,
 **Root modules:** [P196.N76PhaseFourEntry.PhaseFourAssembly](<../lean/P196/N76PhaseFourEntry/PhaseFourAssembly.lean>).
 
 **Result documentation:** [reports/N76PhaseFourEntry.md](<../reports/N76PhaseFourEntry.md>), [results/N76PhaseFourEntry.md](<../results/N76PhaseFourEntry.md>).
+
+## N76PhaseThirtySixRightTail
+
+**registered-result** — Exact source-side terminal-pair repair cut through original phase36
+
+For any prefix P and actual shared intermediate words accepted by full original edges33 through36, Q33=P++[b,a] forces the correlated source triple (b,a,exitCarry P0) to be (0,2,1), (5,2,0), (10,6,1), or (15,6,0). Consequently 2*b+10*exitCarry P0=5*a. Every original First228 return satisfies the complete four-triple restriction and its linear consequence at phases33,109,185, with independently indexed seam words. Supporting phase34 through36 gates retain actual source bounds, normalizer exits, guards and border equations. These are necessary construction constraints; no tuple sufficiency, cap existence, accepted228 seam cycle, global exclusion, decimal Lychrel witness or decision of P196 is claimed. The same original First228 interface also supplies the existing phase34 pair and phase35 actual-prefix-carry restrictions independently at all three laps.
+
+**Endpoint registry:** [lean/registry.d/N76PhaseThirtySixRightTail.json](<../lean/registry.d/N76PhaseThirtySixRightTail.json>). **Modules:** 4. **Endpoint registrations:** 12.
+
+**Root modules:** [P196.N76PhaseThirtySixRightTail.SubsequentPorts](<../lean/P196/N76PhaseThirtySixRightTail/SubsequentPorts.lean>).
+
+**Result documentation:** [results/N76PhaseThirtySixRightTail.md](<../results/N76PhaseThirtySixRightTail.md>).
 
 ## N76PhysicalBridge
 
@@ -3614,6 +3722,120 @@ Formalizes existing agent411 Run425 conditional data without repeating its state
 
 **Result documentation:** [reports/U5Interface.md](<../reports/U5Interface.md>), [results/U5Interface.md](<../results/U5Interface.md>).
 
+## UniformCapAccounting
+
+**registered-result** — Exact returning-cap charges and rotation transfer
+
+Exact mod11 alternating-charge accounting for actual synthetic returning left/right caps. All228 independent phases, genuine final-to-zero return, original physical guards, both normalization exits and distinct border alignments are retained. Even frames reset the charge and the next aligned frame propagates it. A checked76-row affine table handles both physical sides, including the real left wraps at26 and68. The right literal table is proved for all six rotations and all odd widths; one228-row left base table is proved directly. For either side, every rotation and every odd width follows symbolically from any certified base rotation through R_r(t)=(R_s(t)+u(t,r)/2-u(t,s)/2) mod11. Uncompiled duplicate left numeric drafts are excluded. Generic laws retain ConstantCapWidth; the separate previously published UniformCapAutomaticWidth project derives it from actual acceptance. No compatible cap pair, First228 witness, all-width exclusion, Lychrel instance or P196 decision is supplied.
+
+**Endpoint registry:** [lean/registry.d/UniformCapAccounting.json](<../lean/registry.d/UniformCapAccounting.json>). **Modules:** 21. **Endpoint registrations:** 68.
+
+**Root modules:** [P196.UniformCapAccounting.Rows13](<../lean/P196/UniformCapAccounting/Rows13.lean>), [P196.UniformCapAccounting.LeftRotation0](<../lean/P196/UniformCapAccounting/LeftRotation0.lean>), [P196.UniformCapAccounting.ScalarShift](<../lean/P196/UniformCapAccounting/ScalarShift.lean>).
+
+**Result documentation:** [results/UniformCapAccounting.md](<../results/UniformCapAccounting.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [results/UniformCapAutomaticWidth.md](<../results/UniformCapAutomaticWidth.md>). The scope still determines the covered subset.
+
+## UniformCapAutomaticWidth
+
+**registered-result** — Actual returned caps automatically have constant width
+
+Port of accepted-window width preservation into the canonical UniformCapAccounting API. Both normalized operands have source length+1, and both target borders sum to1, so every actual left/right cap edge preserves cap width. Every genuine228-periodic cap therefore supplies ConstantCapWidth automatically. The existing canonical all-phase charge laws and Boolean checker bridges are reused without an extra hW hypothesis. No charge law, numeric residue table, cap gluing theorem, cap witness, computational exclusion, or P196 decision is duplicated or constructed.
+
+**Endpoint registry:** [lean/registry.d/UniformCapAutomaticWidth.json](<../lean/registry.d/UniformCapAutomaticWidth.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.UniformCapAccounting.AutomaticWidth](<../lean/P196/UniformCapAccounting/AutomaticWidth.lean>).
+
+**Result documentation:** [results/UniformCapAutomaticWidth.md](<../results/UniformCapAutomaticWidth.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [results/UniformCapAccounting.md](<../results/UniformCapAccounting.md>). The scope still determines the covered subset.
+
+## UniformCapConverse
+
+**registered-result** — Exact cap converse and uniform-interior length invariance
+
+For an original literal frame with the canonical shape and a resetting uniform coefficient, equal source and target left-cut widths make complete original acceptance equivalent to both exact synthetic cap acceptances. The converse preserves actual normalization exits, full windows and both physical guards, and reconstructs the shared right-head output rather than only matching tails. For arbitrary bounded scalar streams satisfying both binary carry reset equations, actual digit equations and the modulo228 successor equation, an aligned 228-step original seam is accepted if and only if the canonical Caps228 obligations hold. Every uniform interior length at least4 therefore has the same feasibility for fixed boundary streams. The sufficient direction imports the existing UniformCapGluing modules. No cap pair, original First228 witness, ordinary decimal instance or verdict about196 is supplied.
+
+**Endpoint registry:** [lean/registry.d/UniformCapConverse.json](<../lean/registry.d/UniformCapConverse.json>). **Modules:** 2. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.UniformCapConverse.Equivalence](<../lean/P196/UniformCapConverse/Equivalence.lean>).
+
+**Result documentation:** [results/UniformCapConverse.md](<../results/UniformCapConverse.md>).
+
+**Sources named by the registry scope:** [results/UniformCapGluing.md](<../results/UniformCapGluing.md>). The scope still determines the covered subset.
+
+## UniformCapGluing
+
+**registered-result** — Exact uniform finite-cap gluing for the original 228-edge seam
+
+For the unchanged literal original N76 frames, two compatible accepted synthetic two-cell caps glue across every uniform interior of length at least four. Both actual normalization exits, physical prefix/suffix guards, complete target borders, and both bulk alignments are preserved. Caps228 enforces all 228 temporal edges with three independent 76-phase laps and the genuine phase227-to-phase0 return. first228_of_caps supplies the original N228Construction.First228 witness from these exact cap obligations for every middle length; lychrel_of_caps reuses the existing ordinary all-time assembly. SixChecker reflects the exact cap checks into capsB over two finite 228-row lists with one shared rotation of the already published six-cycle. A kernel proof of capsB=true is the sole remaining certificate premise for first228_of_checked and lychrel_of_checked; row counts and the actual 227-to-0 references are checked. This proves the previously paper-only cap-gluing interface, not existence of a cap pair, a concrete First228 witness, a decimal Lychrel instance, or a claim about the orbit of196.
+
+**Endpoint registry:** [lean/registry.d/UniformCapGluing.json](<../lean/registry.d/UniformCapGluing.json>). **Modules:** 4. **Endpoint registrations:** 17.
+
+**Root modules:** [P196.UniformCapGluing.SixChecker](<../lean/P196/UniformCapGluing/SixChecker.lean>).
+
+**Result documentation:** [results/UniformCapGluing.md](<../results/UniformCapGluing.md>).
+
+## UniformCapLeftTail
+
+**registered-result** — Necessary left-cap tail constraints
+
+Previously published exact source from issue476 comment8019463158. Necessary constraints on the last actual coefficient x of P++[x,u,u] for u in the six-cycle. The shifted complete Accept endpoint assumes the stated singleton high-left, empty high-right and target-left, and exact target-right conditions; it forces x%9=u%9, x!=9, and binary carry reset. The unshifted endpoint assumes its exact empty high-left/singleton high-right conditions and forces the actual low exit carry to equal u/10. The prefix P is arbitrary finite length. No table-specific adapter, cap existence, exclusion, First228 witness, or196 entry is asserted. This integration and necessary re-verification are not a new discovery.
+
+**Endpoint registry:** [lean/registry.d/UniformCapLeftTail.json](<../lean/registry.d/UniformCapLeftTail.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.UniformCapGluing.LeftTail](<../lean/P196/UniformCapGluing/LeftTail.lean>).
+
+**Result documentation:** [results/UniformCapLeftTail.md](<../results/UniformCapLeftTail.md>).
+
+## UniformCapRightHeadAdvance
+
+**registered-result** — Actual two-cell head recurrence at advancing right-cap phases
+
+In the canonical N76UniformCapGluing definitions, every target-advancing accepted right cap has first coefficient different from nine and equal actual outgoing carries in both directions. For source cells x,z and actual carry k inward of z, set b=(z+k)/10 and a=(x+b)/10. The next head equals (z+a)%10 plus either (x+b)%10 or (z+k)%10 according to the original high alignment. The proof extracts the fourth actual output cell and reuses the verified head restrictions. A Caps228 wrapper retains genuine terminal closure. Requires at least two source cells and one target cell. No witness, cap-domain exclusion, or P196 verdict is claimed.
+
+**Endpoint registry:** [lean/registry.d/UniformCapRightHeadAdvance.json](<../lean/registry.d/UniformCapRightHeadAdvance.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.UniformCapGluing.HeadAdvance](<../lean/P196/UniformCapGluing/HeadAdvance.lean>).
+
+**Result documentation:** [results/UniformCapRightHeadAdvance.md](<../results/UniformCapRightHeadAdvance.md>).
+
+## UniformCapRightHeadPin
+
+**registered-result** — Forced uniform head and inward carry at advancing right-cap phases
+
+In the canonical N76UniformCapGluing definitions, actual accepted synthetic right caps with high-left length zero and target-left length one force the first cap coefficient to equal the adjacent reset bulk and its actual inward carry to equal the bulk carry. Applies to original phases 7,15,37,45,53,75 modulo 76, hence eighteen phases per full 228-step return. No width restriction; full cap acceptance, binary physical inlet, and legal reset bulk are explicit hypotheses. The generic result also specializes directly to Caps228. This necessary pruning condition asserts neither cap existence nor a domain exclusion.
+
+**Endpoint registry:** [lean/registry.d/UniformCapRightHeadPin.json](<../lean/registry.d/UniformCapRightHeadPin.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.UniformCapGluing.HeadPin](<../lean/P196/UniformCapGluing/HeadPin.lean>).
+
+**Result documentation:** [results/UniformCapRightHeadPin.md](<../results/UniformCapRightHeadPin.md>).
+
+## UniformCapRightHeadRelation
+
+**registered-result** — Exact coupled right-cap head relations at every alignment and target shift
+
+Using the canonical N76UniformCapGluing definitions, actual right-cap normalization and full guarded acceptance imply the coupled head relation for all four high-alignment/target-shift pairs. At high-left length zero, the carry across the first cap coefficient equals the bulk carry. At target-left length zero, the next head equals the corresponding two actual digits. When both lengths equal one, the current head equals the bulk or differs by signed nine and cannot equal nine. A Caps228 wrapper preserves all 228 phases and the genuine phase227-to-phase0 return. Adjacent cap rows must be nonempty; no fixed width is assumed. No cap witness, domain exclusion, or P196 verdict is claimed.
+
+**Endpoint registry:** [lean/registry.d/UniformCapRightHeadRelation.json](<../lean/registry.d/UniformCapRightHeadRelation.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.UniformCapGluing.HeadRelation](<../lean/P196/UniformCapGluing/HeadRelation.lean>).
+
+**Result documentation:** [results/UniformCapRightHeadRelation.md](<../results/UniformCapRightHeadRelation.md>).
+
+## UniformCapSymmetry
+
+**registered-result** — Canonical whole-lap cap rotation and independent alignment
+
+Canonical API integration of the earlier cap rotation argument recorded in issue476 comment8018608541. It reuses published rotateLaps. Six compatible paired rotations reduce to two, preserving fixed widths and all228 phases. Independently accepted left and right caps at possibly different rotations align whenever their rotation parities agree, then supply the original First228. This is consolidation of the earlier argument, not another discovery. No cap exists by these theorems; no decimal instance, ordinary-seed orbit identity,196 entry, or historical-search exclusion is asserted.
+
+**Endpoint registry:** [lean/registry.d/UniformCapSymmetry.json](<../lean/registry.d/UniformCapSymmetry.json>). **Modules:** 1. **Endpoint registrations:** 10.
+
+**Root modules:** [P196.UniformCapSymmetry.Rephase](<../lean/P196/UniformCapSymmetry/Rephase.lean>).
+
+**Result documentation:** [results/UniformCapSymmetry.md](<../results/UniformCapSymmetry.md>).
+
 ## UniformCarryWindows
 
 **registered-result** — Width-independent carry escape windows and finite interval frequency
@@ -3623,6 +3845,18 @@ A nonnegative linear-profile comparison bounds initial decimal digit sum by weig
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 16. **Endpoint registrations:** 9.
 
 **Root modules:** [P196.UniformCarryWindows.UniformEscape](<../lean/P196/UniformCarryWindows/UniformEscape.lean>).
+
+## UniformZeroCap
+
+**registered-result** — All-width exclusion of the original uniform-zero cap family
+
+For every finite-valued right-cap stream R, actual synthetic right-frame acceptance cannot hold throughout the complete original228 phase cycle against constant bulk U=C=D=0, at any cap widths. Direct two-stream normalization propagates the actual first nonzero front nonincreasingly, the phase-seven physical crop strictly advances it, and phase-zero excludes an entirely zero cap by its exact terminal border. The literal227-to0 closure contradicts uniqueness of the same front. Using the checked cap converse, every aligned original seam P ++ zero^(n+4) ++ R fails the original First228 predicate. No fixed-width assumption or finite solver outcome is used. This supplies the exact moving-frame bridge beyond earlier fixed-position extreme-band results. It does not exclude nonzero reset bulks or spatially nonuniform interiors and does not decide196 or decimal Lychrel existence.
+
+**Endpoint registry:** [lean/registry.d/UniformZeroCap.json](<../lean/registry.d/UniformZeroCap.json>). **Modules:** 4. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.UniformZeroCap.Original](<../lean/P196/UniformZeroCap/Original.lean>).
+
+**Result documentation:** [results/UniformZeroCap.md](<../results/UniformZeroCap.md>).
 
 ## UniversalPhasePrefixes
 
@@ -4061,6 +4295,30 @@ The prior W20/scalar-start8 mask1000 capsB predicate remains byte-identical. All
 **Result documentation:** [reports/W20ScalarT240.md](<../reports/W20ScalarT240.md>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## W20ScalarT240ChargeQuotient
+
+**registered-result** — Bounded whole-row quotient for the original W23 phase charge
+
+Translate the existing complete phase-charge necessity into E+198=O+11*k+q with k<38 for each actual width23 row. Reuses caps_phase_charge_table, preserves all240 rows and actual capsB. No new recurrence, solver verdict, cap existence, raw return, or SAT-encoder correctness is asserted.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240ChargeQuotient.json](<../lean/registry.d/W20ScalarT240ChargeQuotient.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.W20ScalarT240.ChargeQuotient](<../lean/P196/W20ScalarT240/ChargeQuotient.lean>).
+
+**Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
+
+## W20ScalarT240FourthPhysical
+
+**registered-result** — Actual W20 T240 fourth-from-tail projection
+
+Necessary coupled y/z/x projection of original capsB at width>=4, including real width4 exterior predecessor and all240 rows. No cap or shortened temporal word period.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FourthPhysical.json](<../lean/registry.d/W20ScalarT240FourthPhysical.json>). **Modules:** 2. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.W20ScalarT240.FourthPhysical](<../lean/P196/W20ScalarT240/FourthPhysical.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FourthPhysical.md](<../reports/W20ScalarT240FourthPhysical.md>).
 
 ## W20ScalarT240InnerColumns
 
