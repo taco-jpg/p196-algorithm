@@ -38,7 +38,7 @@ theorem zero_center_full_mass (q : Nat → Nat) (m : Nat)
       change (List.replicate m 0 ++ [11,0]).getD i 0 = 0
       rw [List.getD_eq_getElem?_getD,
         List.getElem?_append_left (by simpa using hi),
-        List.getElem?_replicate_of_lt hi]
+        List.getElem?_replicate_of_lt hi,Option.getD_some]
     exact hv.trans he
   have hlast : q (m + 3) = 11 := by
     have hv := ZeroGapBWhole.prefix_value q (m + 5)
