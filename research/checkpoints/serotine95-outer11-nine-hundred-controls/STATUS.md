@@ -1,0 +1,3 @@
+# Complete excluded119100 source packet
+
+SOURCE COMPLETE; NATIVE UNCOMPILED. One new module, four public endpoints, four fully expanded imported examples and axiom queries. Exact arithmetic/source checks150/150 PASS. Both earlier010/000 controls and all-time modulo99 shadows are included. Original producer, all computational results and5d6a argument are retained unchanged. New ARGUMENT.md and SOURCE_SPEC.json describe the completed source; no native result is implied by the earlier computational checkpoint. Root95 owns independent review and any separately authorized native route. P196 remains unresolved.
