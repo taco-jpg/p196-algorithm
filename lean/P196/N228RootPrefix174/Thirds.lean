@@ -26,13 +26,14 @@ theorem closed_third_cover : ∀ z : Fin 19, 9≤z.val →
 theorem forbidden_third_exhausted (z : Nat)
     (hz : z ∈ forbiddenClosedThirds) : layers [[17,4,z]] 45 = [] := by
   simp only [forbiddenClosedThirds,List.mem_cons,List.mem_singleton] at hz
-  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | hnil
   · exact third09_exhausted
   · exact third10_exhausted
   · exact third11_exhausted
   · exact third12_exhausted
   · exact third17_exhausted
   · exact third18_exhausted
+  · exact False.elim (List.not_mem_nil hnil)
 
 /-- The same finite physical suffix is transported along the original
 45 opening edges of each independently indexed lap. -/
