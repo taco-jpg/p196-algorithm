@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-595 registered groups; 7,000 distinct active Lean modules; 12,569 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+609 registered groups; 7,048 distinct active Lean modules; 12,709 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -1260,6 +1260,16 @@ Let C_L be the length of the unchanged CrossWidthTargetCensus.targets L list, wh
 
 **Root modules:** [P196.CrossWidthTargetRecurrence.Evaluator](<../lean/P196/CrossWidthTargetRecurrence/Evaluator.lean>).
 
+## D64CarryPrefixGateDependencies
+
+**registered-result** — Isolated verification of D64CarryPrefixGateDependencies
+
+Previously published dependencies restored at their original module paths for this isolated gate; no new mathematical result claimed.
+
+**Endpoint registry:** [lean/registry.d/D64CarryPrefixGateDependencies.json](<../lean/registry.d/D64CarryPrefixGateDependencies.json>). **Modules:** 3. **Endpoint registrations:** 8.
+
+**Root modules:** [P196.N228IndexedPrefixCertificate.Basic](<../lean/P196/N228IndexedPrefixCertificate/Basic.lean>), [P196.N228ClosingPrefix.Core](<../lean/P196/N228ClosingPrefix/Core.lean>), [P196.N228ClosingPrefix844.Scalars](<../lean/P196/N228ClosingPrefix844/Scalars.lean>).
+
 ## DecimalColumnEncoding
 
 **registered-result** — Exact decimal-column encoding, width induction, and physical root regression control
@@ -1624,6 +1634,8 @@ Source-preserved publication of previously private literal carry calculus and sy
 
 **Result documentation:** [results/N152CarrySeparation.md](<../results/N152CarrySeparation.md>).
 
+**Sources named by the registry scope:** [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md>). The scope still determines the covered subset.
+
 ## N152CycleLift
 
 **registered-result** — Exact two-lap N76 seam cycle lift
@@ -1716,6 +1728,76 @@ For the exact rec0/U20/V3 seed family, actual acceptance of every original N152A
 
 **Result documentation:** [reports/N152SeedReachability.md](<../reports/N152SeedReachability.md>), [results/N152SeedReachability.md](<../results/N152SeedReachability.md>).
 
+## N228ClosingPrefix844
+
+**registered-result** — Original closing prefix84 forces third coefficient18
+
+Necessary consequence of the two actual original closing edges; P196 remains unresolved.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix844.json](<../lean/registry.d/N228ClosingPrefix844.json>). **Modules:** 2. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.N228ClosingPrefix844.Core](<../lean/P196/N228ClosingPrefix844/Core.lean>).
+
+## N228ClosingPrefix856
+
+**registered-result** — Original closing856 conditional fifth bounds
+
+Conditional fifth-coefficient bounds for six explicit actual root cells [8,5,6,w,x,u]++T, at independent roots0,76,152: w8 implies x0/1/9, w16 implies x<=9, w17 implies x>=8. No width-five assertion and no exclusion of the currently retained w7 branch.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856.json](<../lean/registry.d/N228ClosingPrefix856.json>). **Modules:** 2. **Endpoint registrations:** 8.
+
+**Root modules:** [P196.N228ClosingPrefix856.Core](<../lean/P196/N228ClosingPrefix856/Core.lean>).
+
+## N228ClosingPrefix856EightEdges
+
+**registered-result** — Actual eight-edge closing856 predecessor constraint
+
+For each actual First228 Q, independently indexed k:Fin3 and arbitrary finite T, Q(76*k)=8::5::6::T implies Q((76*k+222)%228)=4::7::A for some finite A. Eight actual incoming edges68..75 share every intermediate word. No width, mass or equal-root premise is added. Necessary predecessor condition only.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856EightEdges.json](<../lean/registry.d/N228ClosingPrefix856EightEdges.json>). **Modules:** 3. **Endpoint registrations:** 11.
+
+**Root modules:** [P196.N228ClosingPrefix856EightEdges.Scalars](<../lean/P196/N228ClosingPrefix856EightEdges/Scalars.lean>), [P196.N228ClosingPrefix856EightEdges.Core](<../lean/P196/N228ClosingPrefix856EightEdges/Core.lean>), [P196.N228ClosingPrefix856EightEdges.First228](<../lean/P196/N228ClosingPrefix856EightEdges/First228.lean>).
+
+## N228ClosingPrefix856FourEdges
+
+**registered-result** — Actual four-edge closing856 predecessor constraint
+
+For every original First228 Q and independently indexed k:Fin3, Q(76*k)=8::5::6::T implies Q((76*k+226)%228)=1::12::9::3::A for some finite A. No width, mass or equal-root premise. Necessary predecessor condition only; no root856 exclusion or P196 resolution.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856FourEdges.json](<../lean/registry.d/N228ClosingPrefix856FourEdges.json>). **Modules:** 3. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.N228ClosingPrefix856FourEdges.Scalars](<../lean/P196/N228ClosingPrefix856FourEdges/Scalars.lean>), [P196.N228ClosingPrefix856FourEdges.Core](<../lean/P196/N228ClosingPrefix856FourEdges/Core.lean>), [P196.N228ClosingPrefix856FourEdges.First228](<../lean/P196/N228ClosingPrefix856FourEdges/First228.lean>).
+
+## N228ClosingPrefix856SixEdges
+
+**registered-result** — Actual six-edge closing856 predecessor constraint
+
+For every actual First228 Q, independently indexed k:Fin3, and arbitrary finite T, Q(76*k)=8::5::6::T implies Q((76*k+224)%228)=1::4::A for some finite A. Six actual incoming edges70..75 share all intermediate words. No width, mass or equal-root premise. Necessary predecessor condition only.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856SixEdges.json](<../lean/registry.d/N228ClosingPrefix856SixEdges.json>). **Modules:** 3. **Endpoint registrations:** 10.
+
+**Root modules:** [P196.N228ClosingPrefix856SixEdges.Scalars](<../lean/P196/N228ClosingPrefix856SixEdges/Scalars.lean>), [P196.N228ClosingPrefix856SixEdges.Core](<../lean/P196/N228ClosingPrefix856SixEdges/Core.lean>), [P196.N228ClosingPrefix856SixEdges.First228](<../lean/P196/N228ClosingPrefix856SixEdges/First228.lean>).
+
+## N228ClosingPrefix856TenEdges
+
+**registered-result** — Actual ten-edge closing856 predecessor constraint
+
+For each independently indexed original First228 root Q(76*k)=8::5::6::T, the actual phase68 source Q((76*k+220)%228) begins7,13,18. Ten original incoming phases66..75 share every intermediate word. Arbitrary finite tail, with physical length derived in the same chain. Necessary predecessor condition only; no root856 exclusion.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856TenEdges.json](<../lean/registry.d/N228ClosingPrefix856TenEdges.json>). **Modules:** 3. **Endpoint registrations:** 11.
+
+**Root modules:** [P196.N228ClosingPrefix856TenEdges.Scalars](<../lean/P196/N228ClosingPrefix856TenEdges/Scalars.lean>), [P196.N228ClosingPrefix856TenEdges.Core](<../lean/P196/N228ClosingPrefix856TenEdges/Core.lean>), [P196.N228ClosingPrefix856TenEdges.First228](<../lean/P196/N228ClosingPrefix856TenEdges/First228.lean>).
+
+## N228ClosingPrefix856TwelveEdges
+
+**registered-result** — Actual twelve-edge closing856 predecessor constraints
+
+For each actual First228 root856, the same twelve incoming edges64..75 force phase66 head5, phase65 head12 with its actual tail reverse carry0=1, and phase64 head9 with actual tail reverse carry1=0 or head18. Original roots independently0/76/152. Necessary predecessor condition only.
+
+**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856TwelveEdges.json](<../lean/registry.d/N228ClosingPrefix856TwelveEdges.json>). **Modules:** 3. **Endpoint registrations:** 13.
+
+**Root modules:** [P196.N228ClosingPrefix856TwelveEdges.Scalars](<../lean/P196/N228ClosingPrefix856TwelveEdges/Scalars.lean>), [P196.N228ClosingPrefix856TwelveEdges.Core](<../lean/P196/N228ClosingPrefix856TwelveEdges/Core.lean>), [P196.N228ClosingPrefix856TwelveEdges.First228](<../lean/P196/N228ClosingPrefix856TwelveEdges/First228.lean>).
+
 ## N228CycleLift
 
 **registered-result** — N228 original seam target with scalar compatibility
@@ -1801,6 +1883,66 @@ Unchanged established generic path module by d64b, issue481/8022504958. Complete
 **Root modules:** [P196.N228OddRowSupport.Paths](<../lean/P196/N228OddRowSupport/Paths.lean>).
 
 **Result documentation:** [reports/N228OddRowSupportPaths.md](<../reports/N228OddRowSupportPaths.md>).
+
+## N228RootPrefix1741314
+
+**registered-result** — Original whole fourth14 root prefix exclusion
+
+Every independently indexed original First228 root0,76,152 forbids [17,4,13,14] with arbitrary remaining suffix and no width premise. Seven new modules bind 535 saved paired indices to three existing suffix chains. Four unchanged checked closing dependencies are reintroduced. Four/five-cell words use actual closing borders; six-or-more uses checked StrictEven and checked1418.
+
+**Endpoint registry:** [lean/registry.d/N228RootPrefix1741314.json](<../lean/registry.d/N228RootPrefix1741314.json>). **Modules:** 11. **Endpoint registrations:** 26.
+
+**Root modules:** [P196.N228RootPrefix1741314.Basic](<../lean/P196/N228RootPrefix1741314/Basic.lean>).
+
+## N228RootPrefix174131418
+
+**registered-result** — Original arbitrary-tail root prefix174131418 is impossible
+
+Each independently indexed original First228 root0,76,152 cannot begin [17,4,13,14,18], with arbitrary remaining physical tail. One new first-edge certificate joins the already checked1741359.phase1 family; all remaining22 actual transfers are reused. No width, mass, equal-root premise or whole fourth14 exclusion.
+
+**Endpoint registry:** [lean/registry.d/N228RootPrefix174131418.json](<../lean/registry.d/N228RootPrefix174131418.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.N228RootPrefix174131418.Basic](<../lean/P196/N228RootPrefix174131418/Basic.lean>).
+
+## N228RootPrefix174132
+
+**registered-result** — Isolated verification of N228RootPrefix174132
+
+Exact original First228 necessary conditions; P196 unresolved. CI outcome pending.
+
+**Endpoint registry:** [lean/registry.d/N228RootPrefix174132.json](<../lean/registry.d/N228RootPrefix174132.json>). **Modules:** 2. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.N228RootPrefix174132.Data](<../lean/P196/N228RootPrefix174132/Data.lean>), [P196.N228RootPrefix174132.Basic](<../lean/P196/N228RootPrefix174132/Basic.lean>).
+
+## N228RootPrefix174133
+
+**registered-result** — Isolated verification of N228RootPrefix174133
+
+Exact original First228 necessary conditions; P196 unresolved. CI outcome pending.
+
+**Endpoint registry:** [lean/registry.d/N228RootPrefix174133.json](<../lean/registry.d/N228RootPrefix174133.json>). **Modules:** 2. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.N228RootPrefix174133.Data](<../lean/P196/N228RootPrefix174133/Data.lean>), [P196.N228RootPrefix174133.Basic](<../lean/P196/N228RootPrefix174133/Basic.lean>).
+
+## N228RootPrefix174135
+
+**registered-result** — Whole fourth5 exclusion from the closing residual and saved opening joins
+
+Every independently indexed original First228 root0,76,152 forbids [17,4,13,5] with arbitrary finite suffix. The previously checked closing restriction leaves fifth coefficients0,1,2. Six new opening transfer checks reach already checked same-phase families on the same actual intermediate words and tails. No fixed-width or equal-root hypothesis is used.
+
+**Endpoint registry:** [lean/registry.d/N228RootPrefix174135.json](<../lean/registry.d/N228RootPrefix174135.json>). **Modules:** 4. **Endpoint registrations:** 23.
+
+**Root modules:** [P196.N228RootPrefix174135.Basic](<../lean/P196/N228RootPrefix174135/Basic.lean>).
+
+## N228RootPrefix1741359
+
+**registered-result** — Original First228 prefix1741359 exclusion
+
+Prepared actual arbitrary-tail five-cell exclusion; compilation and official replay pending. The four-cell parent174135 is not excluded. P196 unresolved.
+
+**Endpoint registry:** [lean/registry.d/N228RootPrefix1741359.json](<../lean/registry.d/N228RootPrefix1741359.json>). **Modules:** 7. **Endpoint registrations:** 8.
+
+**Root modules:** [P196.N228RootPrefix1741359.Data](<../lean/P196/N228RootPrefix1741359/Data.lean>), [P196.N228RootPrefix1741359.Phase00](<../lean/P196/N228RootPrefix1741359/Phase00.lean>), [P196.N228RootPrefix1741359.Phase04](<../lean/P196/N228RootPrefix1741359/Phase04.lean>), [P196.N228RootPrefix1741359.Phase08](<../lean/P196/N228RootPrefix1741359/Phase08.lean>), [P196.N228RootPrefix1741359.Phase12](<../lean/P196/N228RootPrefix1741359/Phase12.lean>), [P196.N228RootPrefix1741359.Phase16](<../lean/P196/N228RootPrefix1741359/Phase16.lean>), [P196.N228RootPrefix1741359.Basic](<../lean/P196/N228RootPrefix1741359/Basic.lean>).
 
 ## N228SpatialEightB
 
