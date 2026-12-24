@@ -84,7 +84,7 @@ theorem source_guard (t : Nat) (W : List Nat)
   intro S hS A hword
   have hlen := word_length 5 S (by decide) hS
   have ht : 3≤(oddTail S (lowCarry t A)).length := by
-    simp only [oddTail,List.length_zipWith,norm_length,List.length_reverse,Nat.min_self,
+    simp only [V3LateRefill.OriginalSuffix.oddTail,List.length_zipWith,norm_length,List.length_reverse,Nat.min_self,
       hlen,width]
     decide
   rw [hword,V3LateRefill.OriginalSuffix.odd_factor,
