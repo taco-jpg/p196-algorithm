@@ -37,8 +37,7 @@ private theorem target_follower (m b : Nat) :
   change (List.replicate m 0 ++ [11,b]).getD (m + 1) 0 = b
   rw [List.getD_eq_getElem?_getD,
     List.getElem?_append_right (by simp)]
-  rw [show m + 1 - m = 1 by omega]
-  simp
+  rw [List.length_replicate, show m + 1 - m = 1 by omega] <;> simp
 
 /-- A fitting A prefix either has the reflected width m+6 with follower
 zero, or leaves room for the complete reflected return at width 2*m+8. -/

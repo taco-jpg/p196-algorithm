@@ -25,8 +25,7 @@ private theorem source_follower (m a : Nat) :
   change (List.replicate m 0 ++ [5,a]).getD (m + 1) 0 = a
   rw [List.getD_eq_getElem?_getD,
     List.getElem?_append_right (by simp)]
-  rw [show m + 1 - m = 1 by omega]
-  simp
+  rw [List.length_replicate, show m + 1 - m = 1 by omega] <;> simp
 
 private theorem source_restrictions (q : Nat → Nat) (L m a : Nat)
     (ha : Admissible L q) (hfit : m + 5 ≤ L)
