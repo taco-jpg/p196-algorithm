@@ -1,17 +1,13 @@
-# P196 T240 continuation — 2026-12-24 12:00 UTC
+# P196 T240 continuation — 2026-12-24 12:20 UTC
 
-P196 remains **UNDECIDED**. No actual cap or SAT/UNSAT verdict is established. Assembly would yield some positive decimal Lychrel seed from a genuine cap, not specifically196.
-
-The phase53/57 mathematical gate passed three fresh official kernel replays and nine endpoint audits at6a38fd47. Exact accepted objects, original receipt, and separate3-key-reuse publication receipt are permanently preserved at98c2dca6. Fifth is now mainc326b932. The next new mathematical source is the joint53..61 two-module, three-endpoint draft1405717e; it is not yet compiled.
-
-All source/data paths below identify actual remotely saved work. Earlier actual diagnostic input, source, result and mask comparison remain in this branch under `research/checkpoints/4363-joint-prefix53/`. The complete joint Lean drafts are also retained in this tree. Failed53/57 attempts and their full logs remain on the named immutable research branch. No proof status is inferred from a draft or native search prefix.
+P196 remains **UNDECIDED**. Main contains verified53/57 andjoint53..61 results with exact original objects/receipts and separate integration receipts. The next actual Lean sources are the depth3 carry-history/fourth-column obstruction and the binary projection. They are complete drafts, not yet accepted. Exact original-model mapping controls produced nine inactive clauses without solver/propagation. Native generation4 validates the complete retained prefix before any new search.
 
 ```json
 {
-  "captured_utc": "2026-12-24T12:00:00Z",
+  "captured_utc": "2026-12-24T12:20:00Z",
   "p196": "UNDECIDED",
   "host": "OFFLINE; no local compiler or native query",
-  "main": "c326b93216cd8674fe71f18b1da9e65af77b9a14",
+  "main": "a7665f7bb60e7aad973a9381e9bfc01f53bebb62",
   "outer49": {
     "status": "VERIFIED_MAIN",
     "main": "40851a9c3ef23e775739a109646ff48a26d58b90",
@@ -41,7 +37,7 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
     "comment": 8029230318
   },
   "outer53": {
-    "status": "LEAN_VERIFIED_RECEIPT_PRESERVED_MAIN_RECONCILIATION_PENDING",
+    "status": "VERIFIED_MAIN",
     "source": "6a38fd47827958cdb56e84e84193ee3860acf9be",
     "branch": "research/4363-outer-second53",
     "receipt": "98c2dca674c1df7e57efb8b83bea8198954536ff",
@@ -97,17 +93,28 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
         "error": "Outer57 simp normalized nested getD before hrow; repaired with congrArg. Both53modules compiled, but not accepted until6a."
       }
     ],
-    "applicability": "Original frozen model already contains53..57unarydomains; no new unary pruning claimed."
+    "applicability": "Original frozen model already contains53..57unarydomains; no new unary pruning claimed.",
+    "main": "94b921834d08a668fdba67f352c8781d37457b70",
+    "main_integration": {
+      "source": "a87e5fff058f93fb39d34d93fd4f369d0d976b4b",
+      "run": 51580846368,
+      "job": 159422231320,
+      "status": "FULL_SUCCESS",
+      "reused": 3,
+      "fresh": 0,
+      "audits": 9
+    }
   },
   "outer57": {
-    "status": "LEAN_VERIFIED_SAME6a_GATE",
+    "status": "VERIFIED_MAIN",
     "source": "6a38fd47827958cdb56e84e84193ee3860acf9be",
     "receipt": "98c2dca674c1df7e57efb8b83bea8198954536ff",
     "scope": "Original capsB width>=2, actual second57/137/217 in{2,7,9}",
     "endpoint": "W20ScalarT240.OuterSecond57.caps_outer_second57",
     "diagnostic_attempts_per_lap": 172,
     "review": "ad0c3930c749ee333cf558ce1a8a5deae7333bd8",
-    "claim": 8031041149
+    "claim": 8031041149,
+    "main": "94b921834d08a668fdba67f352c8781d37457b70"
   },
   "fifth": {
     "status": "VERIFIED_MAIN",
@@ -154,7 +161,7 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
     "main": "c326b93216cd8674fe71f18b1da9e65af77b9a14"
   },
   "native": {
-    "status": "GENERATION3_EXITED_UNKNOWN_GENERATION4_PREPARING",
+    "status": "GENERATION3_EXITED_UNKNOWN_GENERATION4_RUP_IN_PROGRESS",
     "owner": "constructive_research",
     "source": "fa3d56f590df2f90078dd4e1c35c735a30186c4e",
     "run": 51567716016,
@@ -213,24 +220,32 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
       "gzip_sha256": "7a5fe0caef2ed70a9ae2be8110458f745565b331318f634f89f8086f7cfa1887",
       "parts": 191,
       "solve_seconds": 1246.795,
-      "capture_seconds": 627.349,
-      "preceding_publication_seconds": 78.116,
+      "capture_seconds": 795.554,
+      "preceding_publication_seconds": 148.406,
       "peak_rss_kib": 2055164,
       "proof_status": "UNTRUSTED fullprefix against exact163a base; no SAT/UNSAT or candidate"
     },
     "job_conclusion": "FULL_SUCCESS; native step ended2026-12-24T11:46:41Z",
     "generation4": {
       "owner": "constructive_research",
-      "prepared_checkpoint_prefix": "4343c487",
-      "status": "SOURCE_PREPARATION_REVIEW_NO_QUERY",
-      "base": {
+      "source": "c7afaf299b3c3bd110763f0c832916463bc0f683",
+      "prepared_source": "474dceb96bd7a4fcc2f60d21694503d3a68d3922",
+      "run": 51581940236,
+      "job": 159425891230,
+      "status": "PREFLIGHT_PASS_RUP_IN_PROGRESS_NO_NATIVE_YET",
+      "rup_started_utc": "2026-12-24T12:11:47Z",
+      "source_review": "8b1740dd74088fb3914d0c55c99989b19e661767",
+      "composition_review": "d2e918657c1dbb22931d5b024c4b2e18d32603b6",
+      "prior_checkpoint": "332ab0c357c683cb2cd480a22edbf884f54d33d5",
+      "prior_base": {
         "clauses": 6839555,
         "variables": 306606,
         "raw_sha256": "163a1cb51855b5fe02dd7426e98cfa9107737f83a77b1959518549daec022afb",
         "gzip_sha256": "7904c98f9f2ef28807761aeb96e724e832db00e0ee01f05d03a60cb5113a4039"
       },
-      "requirement": "Validate all7465780records against exact163a CNF before append; no second concurrent query; immutable original IDs/frontier/equations/blockers; unchanged RUP loop and budgets",
-      "review_owner": "orbit_research"
+      "staged_delta": "Fifth360+Outer49three only; no joint53/57/bits/ports payload",
+      "native_tail": "byte-identical; limits/policy unchanged",
+      "requirement": "All7465780records must pass unchangedRUP against exact163a before any native successor call"
     }
   },
   "payloads": {
@@ -242,7 +257,7 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
       "sha256": "79dae1c8c995cccbfb1a27b18471dc7f25268f27d9575816037560d0550891ef"
     },
     "fifth": {
-      "status": "MATERIALIZED_REVIEWED_INACTIVE",
+      "status": "STAGED_GENERATION4_AFTER_RUP_ONLY",
       "source": "c5eb4a9eadf43c89c3b5fb473303cf94f0878329",
       "clauses": 360,
       "bytes": 14575,
@@ -252,13 +267,14 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
     },
     "comment": 8028316981,
     "outer49": {
-      "status": "REVIEWED_INACTIVE",
+      "status": "STAGED_GENERATION4_AFTER_RUP_ONLY",
       "source_prefix": "e5c7b9f7",
       "clauses": 3,
       "bytes": 228,
       "extra_variables": 0,
       "review": "58069c0088b617379e93d644d77f508ffc1a0131",
-      "basis": "W20ScalarT240.OuterThird49.caps_phase49_prefix_ne_10_6_2"
+      "basis": "W20ScalarT240.OuterThird49.caps_phase49_prefix_ne_10_6_2",
+      "source": "e5c7b9f73fb040aec95649a0cb70cf73f8bd7a77"
     }
   },
   "coordination": {
@@ -277,7 +293,7 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
     "assembly_scope": "Any original closed cap implies some positive decimal Lychrel number. Not specifically196. No cap found."
   },
   "history": {
-    "previous_checkpoint": "4f8106ac8ba9d300bbbd34c9d5cc3cf3a2425827",
+    "previous_checkpoint": "541f8c1c72b32f69e6cf22e48e62c37fbb5381c5",
     "full_prior_state": "research/checkpoints/4363-t240-third-column/CHECKPOINT.md at that commit",
     "original_native_input_archive": "78cd3c9cd9c5133d743ef1934547c9212242af65",
     "no_repetition": [
@@ -288,9 +304,9 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
       "phase45 generic merger already TripleWitness"
     ]
   },
-  "resume": "Root owns53/57 main reconciliation and one joint53..61 bounded gate; reuse exact accepted53keys, then publish on fresh main with14catalogs/current audits. Constructive owns sole generation4 exact163a fullprefix validation/composition. Orbit reviews generation4. Route investigates direct nonduplicative consequence of joint53. No theorem/quasi-proof counted before canonical replay. Continue mathematical work; P196 undecided.",
+  "resume": "Usepublished53/57/joint53 theorems directly. Root prepares one combined new3module/6endpoint gate for Ports2modules4endpoints andBits1module2endpoints. Preserve actualsources andmappingoutputs without activequerymutation. Constructive alone monitorsgeneration4 exact163a RUP before native search; Route pursues coherent nextcolumn extension. Do not repeat establishedgate,census,oldqueries. P196undecided.",
   "joint53to61": {
-    "status": "COMPLETE_LEAN_DRAFT_INDEPENDENTLY_REVIEWED_NO_GATE",
+    "status": "VERIFIED_MAIN",
     "owner": "route_audit source; root diagnostic/gate",
     "scope": "Original8edgeprefix53..61, actual independent53/133/213, initial[12,y,z],y10or14,z0..18. Widths3,3,3,3,2,2,2,2,1.",
     "counts": [
@@ -409,20 +425,61 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
       "scope": "Read-only comparison; no query or propagation and no change to constructor"
     },
     "warning": "No new unarycut to oldroot;12crosspairs/lap excluded from its unaryproduct. No satisfiability, implied-network-independence or pruning outcome asserted. Representative carrywitnesses are not unique.",
-    "source": "1405717ee1a8f2e88939227dfc4a68d95c7856ab",
-    "source_directory": "research/checkpoints/4363-outer-joint53-61",
-    "source_blobs": {
-      "finite": "ae7b81180deec639b0587f19f175cecf372621d2",
-      "actual": "e8fee89168202d7866830cb62a05ab4c34824af5",
-      "registry": "a102e2cb74f1acb470e96bc3f702d4d720ac0c24"
-    },
+    "source": "eae1efdeedf824aa795c7ab8eff11713138589dc",
+    "source_directory": "lean/P196/W20ScalarT240",
     "endpoints": [
       "W20ScalarT240.OuterJoint53To61.pair_of_chain",
       "W20ScalarT240.OuterJoint53To61.pair_domain_eight_edges",
       "W20ScalarT240.OuterJoint53To61.caps_pair_domain"
     ],
-    "review": "Root read both complete sources; accepted Outer49 scaffold and accepted53 dependency; no concrete source blocker. Compiler/replay still required.",
-    "claim": 8031612083
+    "claim": 8031612083,
+    "original_draft": "1405717ee1a8f2e88939227dfc4a68d95c7856ab",
+    "main": "a7665f7bb60e7aad973a9381e9bfc01f53bebb62",
+    "math_gate": {
+      "run": 51581376289,
+      "job": 159423986038,
+      "fresh": 2,
+      "audits": 3,
+      "status": "MATHEMATICAL_PASS; later sole diagnostic path failure repaired",
+      "finite_build_seconds": 44.39,
+      "finite_peak_rss_kib": 1154592,
+      "actual_build_seconds": 8.45,
+      "actual_peak_rss_kib": 574160
+    },
+    "acceptance": {
+      "source_commit": "eae1efdeedf824aa795c7ab8eff11713138589dc",
+      "artifact_id": 17766122494,
+      "artifact_zip_sha256": "974422ae3ac03398a0d64e4fe609d8148be33866110660ee61b9300a369d6234",
+      "receipt_sha256": "03ed279b118bd7e9fb120981430fd7b9d79ea32d438b15ce689bbe8947c6d3a8",
+      "archive_sha256": "382f60040c940391faf167dad89ef3b7b4c25b2bd55bcad7d7cc37707f895b64",
+      "archive_bytes": 278920,
+      "accepted_module_keys": {
+        "P196.W20ScalarT240.OuterJoint53To61": "ea45e28350fd5854e2bba0ad0cc04de6156c9821c416039dede8d031150ebada",
+        "P196.W20ScalarT240.OuterJoint53To61Finite": "4df52b6fd87e1d40cc6ac31fd38e0aa4c912ca7a5577ce4fa8221fa10c5f2217"
+      },
+      "endpoint_count": 3,
+      "file_count": 8
+    },
+    "integration": {
+      "source": "ccd28a633061c7025e2440ad6ce7cc52ffdc84c0",
+      "run": 51582456331,
+      "job": 159427627523,
+      "status": "FULL_SUCCESS",
+      "reused": 2,
+      "fresh": 0,
+      "audits": 3,
+      "all_maintenance_pass": true
+    },
+    "proof_files": [
+      "OuterJoint53To61Finite.lean",
+      "OuterJoint53To61.lean"
+    ],
+    "scope_review": "Root independently read complete finite statements and actual adapter; accurate originalcapsB,width>=3,actualsame-rowcarrries andindependentoffsets.",
+    "original_draft_blobs": {
+      "finite": "ae7b81180deec639b0587f19f175cecf372621d2",
+      "actual": "e8fee89168202d7866830cb62a05ab4c34824af5",
+      "registry": "a102e2cb74f1acb470e96bc3f702d4d720ac0c24"
+    }
   },
   "outer49_original_incidence": {
     "checkpoint": "7782652b364be5950204d568008a54386f206c0f",
@@ -478,6 +535,72 @@ All source/data paths below identify actual remotely saved work. Earlier actual 
     "joint_table_or_blocker": 0,
     "limitation": "Full shared-carry network may imply exclusion; no SAT claim. Readonly, no propagation.",
     "new_packet": "Constructive preparing INACTIVE3clause originalmapping append from alreadyacceptedOuter49 theorem; no activeinput change."
+  },
+  "joint53_bits": {
+    "owner": "orbit_research; root owns Lean gate",
+    "source": "6a5bc846049939c09ece0d9b7273eb6b668b616f",
+    "output": "499af6739bf946cc8ae814990c901d0a8fd5059b",
+    "status": "MAPPING_CONTROLS_PASS_LEAN_LEAF_UNCOMPILED_PAYLOAD_INACTIVE",
+    "leaf_source_sha256": "9dea2ea8bd62cecaebfdb1e65311a2a02b41a6aa961d8ce2abd9b9c45a5c7423",
+    "endpoints": [
+      "W20ScalarT240.OuterJoint53Bits.joint_pair_bit_predicate",
+      "W20ScalarT240.OuterJoint53Bits.caps_bit_predicate"
+    ],
+    "predicate": "y bit2=(z bit3 OR z bit4), including all3CNFclauses",
+    "run": 51583238352,
+    "job": 159430217985,
+    "clauses": 9,
+    "bytes": 242,
+    "new_variables": 0,
+    "payload_sha256": "c21451e7c30800e3ee2b1953cba1eeb7145b9fd2fea37be5e407ad62173bab9f",
+    "mapping": [
+      [
+        53,
+        1220,
+        1221,
+        5358,
+        5363,
+        5364
+      ],
+      [
+        133,
+        3060,
+        3061,
+        13431,
+        13436,
+        13437
+      ],
+      [
+        213,
+        4900,
+        4901,
+        21513,
+        21518,
+        21519
+      ]
+    ],
+    "controls": "24 Boolean assignments plus72original-domain pairs;36accept/36reject; no solver, propagation, census or compiler",
+    "receipt_sha256": "662dad94eb2758e992e3202e82059283b0f837f9693a5f9d7ab78ce7e0cff483"
+  },
+  "ports53": {
+    "owner": "route_audit source; root owns gate",
+    "source": "82f900d3540245a667037f3500efac76e0f4e661",
+    "status": "COMPLETE_SOURCE_UNCOMPILED",
+    "directory": "research/checkpoints/4363-outer-third53-ports",
+    "claim": 8032418724,
+    "source_sha256": {
+      "finite": "32e67610b65abf6bc714720818223161ce5f6b8c4d6af42b4325e146fdaa76f2",
+      "actual": "21b3535773bc50c87a16f6b29a5ae4a5302a67f962a0e30c7d72923d01c29364"
+    },
+    "endpoints": [
+      "history_of_check",
+      "history_of_four_edges",
+      "caps_high_port_history",
+      "caps_fourth_obstructions"
+    ],
+    "scope": "OriginalcapsB,width>=3: actualdepth3 highcarryhistory at53/55/56. Width>=4: thirdmod10 in{4,6} forces fourth>=9, fourth9 nextactualcarry1; thirdmod10 in{1,7} forces fourth<=9, fourth9 nextactualcarry0. No depth2zero assumption.",
+    "review": "Root full source read and independent algebra match; constructor independently reviews actual adapter. No new compiler or diagnostic yet.",
+    "continuation": "Route owns coherent same-fourth-column extension after this source, without duplicating depth3census."
   }
 }
 ```
