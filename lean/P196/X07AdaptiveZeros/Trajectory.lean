@@ -76,3 +76,4 @@ theorem ordinary_zero_gap (n : Nat) (d q : Nat → Nat) (L lo hi t : Nat)
 #print axioms zero_gap_trajectory
 #print axioms ordinary_zero_gap
 end X07AdaptiveZeros
+

@@ -72,3 +72,4 @@ theorem zero_gap_step (q : Nat → Nat) (L : Nat) (p : Nat×Nat)
 #print axioms gapStep_upper
 #print axioms zero_gap_step
 end X07AdaptiveZeros
+
