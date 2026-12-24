@@ -105,3 +105,4 @@ os.execve(CONFIG["real_lake"], ["lake", *delegated], environment)
     environment = dict(original_environment)
     environment["PATH"] = str(bindir) + os.pathsep + original_environment.get("PATH", os.defpath)
     return environment, receipt
+

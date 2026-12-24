@@ -1,5 +1,13 @@
 # RIGHT exterior integration packet
 
+## Current follow-through
+
+Historical detached23-source/nine-endpoint bootstrap. Its source-only/pending statements describe the preserved original stage; the active two adapters 和21 unchanged dependencies are now covered by the subsequent source 8f gate. This historical build_capture.py copy lacks sibling intake.json; the actual runnable RIGHT checkpoint is f86-right-exterior-repair3-20261224.
+
+See [the current scoped result](../../../results/PeriodicCapRightExterior.md) 和 [exact active ownership](../../../lean/registry.d/PeriodicCapRightExterior.json). The [original source 8f receipt](../../../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups 和 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../../../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked 和 source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
+
+## Original preparation record
+
 This detached preparation adds exactly 23 canonical Lean source paths and registers only 9 adapter endpoints.
 The two new leaves are RightExterior and RightRoot114; the 21 other leaves are unchanged previously published dependencies.
 The exact 20-source closure is retained from c760b35edc39d78cb116d6205800577c33651158 and its independent review from efd506213c57085395bc25e0703396ec73773f15.

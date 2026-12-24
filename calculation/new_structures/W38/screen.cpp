@@ -1,5 +1,5 @@
 // W38 exact finite representative screen for the rooted p12/m9 phase-0 U=(9,16,2), odd-C cell.
-// The accompanying CELL_REPORT.md proves why the 120-step W9-cut window is width/centre independent.
+// CELL_REPORT.md separates this fixed-centre screen from the all-width/centre proof gap.
 #include <algorithm>
 #include <iostream>
 #include <map>
@@ -11,7 +11,7 @@ using V = vector<int>;
 static const V B={10,4,6,6,7,12,9,16,16,13,0,2,10,17,7,0,18,6,5,18,4,18,14,9,14,8,12,17,10,4,6,4,0,5};
 static const V W={5,18,4,8,1,15,4,0,5};
 static const V U={9,16,2};
-static const V C={0,16,0}; // legal representative; its coefficients do not affect the protected W9-cut cone.
+static const V C={0,16,0}; // fixed legal fixture; arbitrary-centre independence requires proof review.
 static void append(V& a,const V& b){a.insert(a.end(),b.begin(),b.end());}
 static V power(const V& w,int n){V x;x.reserve(w.size()*n);for(int i=0;i<n;i++)append(x,w);return x;}
 static V templ(const V& J,int q,int k){V h=B;append(h,power(W,q));append(h,J);append(h,power(U,k));V p=h;append(p,C);V r=h;reverse(r.begin(),r.end());append(p,r);return p;}
@@ -50,7 +50,7 @@ int main(){
  const long long craw=10*csum;
  const long long cgated=csum;
  if(jraw!=137180||craw!=496595400||cgated!=49659540||cgated*(j3+j4)!=619254463800LL)throw runtime_error("search-space arithmetic regression");
- cout<<"SPACE raw_J="<<jraw<<" raw_C="<<craw<<" raw_pairs="<<jraw*craw<<" gated_C="<<cgated<<" gated_pairs="<<cgated*(j3+j4)<<"\n";
+ cout<<"HISTORICAL_SPACE raw_J="<<jraw<<" raw_C="<<craw<<" raw_pairs="<<jraw*craw<<" legacy_midpoint_C="<<cgated<<" legacy_midpoint_pairs="<<cgated*(j3+j4)<<" superseded_midpoint_gate=1\n";
  cout<<"GATE_COUNTS J3="<<j3<<" J4="<<j4<<" total="<<(j3+j4)<<"\n";
  for(size_t i=0;i<widths.size();i++){
   const Stats&s=stats[i];cout<<"WIDTH q="<<widths[i].first<<" k="<<widths[i].second<<" tested="<<s.tested<<" clock="<<s.clock<<" W9_exact="<<s.w9<<" full_return="<<s.returns<<" first_mismatch_before_cut="<<s.before_cut<<"\n";

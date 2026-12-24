@@ -1,1 +1,5 @@
+**Review update (2026-12-23):** the [precise target](TARGET.md) uses independent `q,k>=20`. Its [companion report](CELL_REPORT.md) preserves the 12,470-junction screen but corrects the odd-centre algebra and leaves the all-centre/all-width lifting argument under review. The following redirect is a historical claim with those limits:
+
 - EXHAUSTED-NONE (scoped all-width cell): the phase-0 U=(9,16,2) odd-centre |J|=3–4, C=3..13 cell cannot preserve W9 after 120 steps; redirect effort to other U orientations/parities or wider/moving seams. Do not generalize this result beyond its stated cell.
+
+**Scope correction:** the preceding EXHAUSTED-NONE statement is the original paper conclusion, not a certified all-width/arbitrary-centre result. The code completes the 12,470-J screen for C=[0,16,0] at q=k=20,40,80,160; selected symbolic fixtures use q,k>=512. The 30-overflow cone argument does not supply the missing uniform dependency bound. Reuse those computations and resolve the stated proof gap before treating the complete q,k>=20 cell as closed; see [CELL_REPORT.md](CELL_REPORT.md).

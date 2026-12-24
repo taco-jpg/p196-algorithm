@@ -14,3 +14,20 @@ Large log sets are packed (`periods33to48/logs.tar.gz`, `p8_stack_centres/runs.t
 | `clock01_T32/` | (32, 01) with w = 11 windows | windows prune < 6 %; forward run interrupted at height 58; UNDECIDED | `README.md` |
 
 Nothing here is about 196 itself, and no Lychrel number is claimed.
+
+## Reproducing the exterior-census postprocessing
+
+The [periods33to48 stage wrapper](periods33to48/studio/run_stage_b.sh) uses the
+maintained [merge](../exterior_census/py/merge_db.py),
+[accepted-stream classifier](../exterior_census/py/check_accepts.py), 和
+[summary](../exterior_census/py/summarize.py) helpers. The summary first looks for
+a regenerated `out/fc_counts_b10.txt` in the canonical exterior-census directory;
+when that run copy is absent, it reads the
+[committed count table](../exterior_census/fc_counts_b10.txt).
+
+For a search replay, build the [existing bxb source](periods33to48/src/bxb.cpp)
+as the stage's `bin/bxb`, then prepare the selected clock lists 和 restored JSONL
+seed records. Invoke the stage wrapper directly with its
+documented `NAME "PERIODS" CAP SEC LISTS [NSHARD]` arguments. Historical
+`driver*.sh` files retain their original Studio working-directory assumptions.
+Recorded results retain the parent report's COMPUTED/UNDECIDED scope.

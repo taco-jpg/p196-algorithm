@@ -287,6 +287,55 @@ class InventoryCoverage(unittest.TestCase):
         if name not in self.paths:
             self.paths.append(name)
 
+
+    def test_explicitly_reviewed_log_is_indexed_without_promoting_other_logs(self):
+        reviewed = 'research/checkpoints/Case/failure.log'
+        raw = 'ERROR: rejected cached receipt\r\nNo theorem accepted.\r\n'
+        untouched = 'research/checkpoints/Case/unreviewed.log'
+        self.write(reviewed, raw)
+        self.write(untouched, 'Unreviewed diagnostic output.\n')
+        self.write('docs/catalog/coverage_annotations.json', json.dumps({
+            'coverage_documents': [],
+            'reviewed_sources': {reviewed: {
+                'disposition': 'navigation_only', 'packages': [],
+                'remaining': ['Retain this failed attempt; no successful proof is inferred.']}}
+        }))
+        files, _, sources, *_ = catalog.inventory()
+        by_path = {row['path']: row for row in files}
+        records = {row['path']: row for row in sources}
+        self.assertIn(reviewed, records)
+        self.assertNotIn(untouched, records)
+        self.assertIn(untouched, by_path)
+        record = records[reviewed]
+        self.assertEqual(record['record_kind'], 'plain-text-record')
+        self.assertEqual(record['status'], 'navigation-or-maintenance')
+        self.assertEqual(record['declared_labels'], [])
+        self.assertFalse(record['complete_document_formalization_asserted'])
+        self.assertEqual(record['source_sha256'], hashlib.sha256(raw.encode()).hexdigest())
+        self.assertEqual(record['source_sha256'], by_path[reviewed]['sha256'])
+        self.assertEqual(record['specific_remaining_obligations'],
+                         ['Retain this failed attempt; no successful proof is inferred.'])
+
+    def test_missing_reviewed_log_still_fails_the_catalog(self):
+        self.write('docs/catalog/coverage_annotations.json', json.dumps({
+            'coverage_documents': [],
+            'reviewed_sources': {'research/checkpoints/Case/missing.log': {
+                'disposition': 'navigation_only', 'packages': []}}
+        }))
+        with self.assertRaisesRegex(ValueError, 'Curated sources missing from the catalog'):
+            catalog.inventory()
+
+    def test_reviewed_log_requires_exact_utf8_text(self):
+        path = 'research/checkpoints/Case/binary.log'
+        self.write(path, '')
+        (self.root / path).write_bytes(b'failure\xff')
+        self.write('docs/catalog/coverage_annotations.json', json.dumps({
+            'coverage_documents': [],
+            'reviewed_sources': {path: {'disposition': 'navigation_only', 'packages': []}}
+        }))
+        with self.assertRaises(UnicodeDecodeError):
+            catalog.inventory()
+
     def test_plain_text_is_indexed_without_becoming_a_proved_theorem(self):
         outputs, summary = catalog.render()
         records = {row["path"]: row for row in json.loads(outputs["docs/catalog/sources.json"])}

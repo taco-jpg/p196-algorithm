@@ -1,6 +1,23 @@
 # Coherent three-column projection of the original W20 T240 cap predicate
 
-> **Verification reconciliation (2026-12-23).** The two canonical finite modules now have the verified [W20OuterTriple report](../../../reports/W20OuterTriple.md), [six-endpoint registry](../../../lean/registry.d/W20OuterTriple.json), and [source-bound receipt](../../../reports/research/W20OuterTriple/verification.json). The pending-build text below and [STATUS.json](STATUS.json) describe the initial checkpoint. The general physical-necessity adapter remains outside the finite proof scope; none of the eight projected traces is a full accepted cap.
+## Current canonical verification
+
+The exact [W20OuterTriple package](../../../reports/W20OuterTriple.md) is now
+registered 和 verified: two active modules 和 six endpoints, with the
+[source-bound receipt](../../../reports/research/W20OuterTriple/verification.json)
+recording compilation, official replay 和 endpoint audits. The canonical
+[TripleWitness.lean](../../../lean/P196/W20ScalarT240/TripleWitness.lean) 和
+[TripleInterface.lean](../../../lean/P196/W20ScalarT240/TripleInterface.lean) are
+byte-identical to their saved `.lean.txt` copies. All eight explicit projected
+traces 和 the four interface controls are covered; the generic physical-cap
+necessity adapter, external search/exporter equivalence 和 exhaustive search
+statistics remain separate. No accepted `capsB` trajectory is supplied.
+
+Current physical follow-through: [W20PrefixPhysical](../../../reports/W20PrefixPhysical.md) now supplies the actual-edge partial-prefix projection. [W20SavedPrefixCap](../../../reports/W20SavedPrefixCap.md) uses the same actual coefficients 和 suffix carries to exclude the specified phases47..53 prefixes, hence exactly eight saved traceFor representatives, at every width>=5. The weaker finite certificates remain valid; this does not exclude their head masks, other triple paths, smaller widths or all caps. The generic necessity adapter for the particular tripleEdgeB/traceB checker remains a distinct statement; the new projection targets partialEdgeB.
+
+The pending compilation statements below describe the frozen local checkpoint,
+whose failed attempt 和 original status are preserved in `STATUS.json` 和 logs.
+
 
 ## Current source map
 
@@ -90,7 +107,7 @@ phases. At time12 the head equals bulk3, the projected actual inward carry
 is0, and the nominal next high port is1. This refutes peeling based only on
 the projected assumptions; it is not a full-cap counterexample.
 
-## Lean artifacts and current verification
+## Lean artifacts 和 historical local verification
 
 `export_lean.py` reproduces `P196/W20ScalarT240/TripleWitness.lean` directly
 from the saved JSON. That module uses the original `norm` and original

@@ -11,31 +11,34 @@ The ZIP remains unchanged. Its checksum is
 The [member catalog](catalog/archives.csv.gz) records every archived member and its
 content hash.
 
-## Current collected archive evidence
+## Collected package receipts and serial continuation
 
-The [latest source-bound collection](audit/archive_collection_17.json) accepts **17 of 31 packages**, covering **5,053 of 34,867 archived Lean modules** 和 **34 of 62 final endpoints**. These totals come from already completed package receipts under the unchanged pinned verification contract. They do not claim complete archive verification.
+The [current owner ledger](audit/archive_current_owners.json) is a point-in-time observation at `2026-12-24 15:35:00 UTC`: all 14 uncovered packages had owners, with four running 和 ten queued-only. It is not an execution permit. Refresh exact package/run/job ownership immediately before any launch; a live or queued owner, or an already accepted receipt, prevents a duplicate compiler run. This dated ownership observation does not add to the accepted totals below.
 
-The receipt-selection job `159474650433` in run `51596565690` completed successfully. At the recorded observation, the overall workflow was still in progress because its separate `K8C004` recovery job remained running; that unfinished attempt contributes no accepted coverage. The canonical aggregate retained **failure** because 14 packages remained missing or unverified 和 the accepted sources did not cover the complete archive. The exact collection artifact, selected package list 和 independent receipt checks are retained in the linked record.
+The [accepted partial aggregate](audit/collected/archive_continuation_51571092675/accepted-17-aggregate.json), [independent validation](audit/collected/archive_continuation_51571092675/accepted-17-validation.json) 和 [current continuation record](audit/archive_parallel_continuation.json) account for **17 passing packages, covering 5,053 of the 34,867 archived modules 和 34 of 62 final endpoints** under the original pinned `f0226331` verification contract. The accepted packages are `K7C000`, `K7C001`, `K7C002`, `K7C003`, `K7C004`, `K7C005`, `K7C006`, `K7C007`, `K7C008`, `K7C009`, `K7C010`, `K7C011`, `K7C012`, `K7C013`, `K7C014`, `K7C016` 和 `K7C018`. The unchanged canonical aggregator checked the exact collected receipts without rerunning Lean. Complete archive acceptance still requires the remaining 14 packages; original failures remain preserved separately from later successful receipts.
 
-The earlier nine-package collection below remains an immutable historical checkpoint. Its source receipts 和 failed attempts are preserved; the later totals supersede only the current coverage summary.
+The separately published [17-package collection receipt](audit/archive_collection_17.json) records the same 17 packages / 5,053 archived modules / 34 endpoints from selection run `51596565690`, job `159474650433`. It independently reconciles the retained source, dependency, input, report 和 log identities without invoking the compiler again. The complete aggregator still returns failure because 14 packages remain missing or unverified. Its separate `K8C004` retry was recorded as running at the receipt's `2026-12-24 13:40:34 UTC` observation; that retry is not accepted or included in these totals. The earlier collection records 和 failed attempts remain unchanged.
 
-## Historical nine-package collection and serial continuation
+### Historical ten-package observation
 
-The [source-bound collection record](audit/archive_receipt_collection.json) records **nine passing packages, covering 1,781 of the 34,867 archived modules** under the original pinned `f0226331` verification contract. The passed packages are `K7C000`, `K7C001`, `K7C002`, `K7C003`, `K7C007`, `K7C008`, `K7C013`, `K7C016`, and `K7C018`.
+The following paragraph preserves the earlier accepted scope 和 its then-current remainder; the 17-package scope above is current.
 
-The [receipt collection run](https://github.com/taco-jpg/p196-algorithm/actions/runs/51568891893) passed its scheduling and collection job, including 26 controller regression tests. The unchanged canonical archive aggregator separately returned **failure**, because **22 packages remain missing or unverified** and the verified source union does not cover the ZIP. Its [retained collection artifact](https://github.com/taco-jpg/p196-algorithm/actions/runs/51568891893/artifacts/17761875203) keeps the accepted receipts together with the unsuccessful historical attempts. Workflow success is not a claim of complete archive verification.
+The [accepted partial aggregate](audit/collected/archive_continuation_51571092675/accepted-10-aggregate.json) 和 [current continuation record](audit/archive_parallel_continuation.json) account for **ten passing packages, covering 2,110 of the 34,867 archived modules 和 20 of 62 final endpoints** under the original pinned `f0226331` verification contract. The passed packages are `K7C000`, `K7C001`, `K7C002`, `K7C003`, `K7C004`, `K7C007`, `K7C008`, `K7C013`, `K7C016` 和 `K7C018`. The independently validated K7C004 receipt adds 329 archived modules 和 two endpoints to the prior nine-package cohort. The [collection record](audit/archive_receipt_collection.json) retains the earlier nine-package observation; complete archive acceptance still needs the remaining 21 packages.
+
+The earlier nine-package [receipt collection run](https://github.com/taco-jpg/p196-algorithm/actions/runs/51568891893) passed its scheduling and collection job, including 26 controller regression tests. The unchanged canonical archive aggregator separately returned **failure**, because **22 packages were then missing or unverified** and the verified source union does not cover the ZIP. Its [retained collection artifact](https://github.com/taco-jpg/p196-algorithm/actions/runs/51568891893/artifacts/17761875203) keeps the accepted receipts together with the unsuccessful historical attempts. Workflow success is not a claim of complete archive verification.
 
 The `K7C003` [serial control](https://github.com/taco-jpg/p196-algorithm/actions/runs/51557017437) completed its exact-source build, official kernel replay, and endpoint axiom audits. The preceding 16 GiB and 32 GiB diagnostic attempts both retained explicit out-of-memory diagnostics. The successful control added only `-DElab.async=false` to a separate scratch Lake build profile; it preserved the original Lean sources, canonical configuration and unchanged verification gate. That result does not establish the cause of the earlier `K8C010` pilot failure, whose original compiler diagnostic was not retained, or establish that every other package passes under the same scheduling profile.
 
-The already tested [guarded continuation controller](https://github.com/taco-jpg/p196-algorithm/tree/1e3032a0a1b4884cc0f2137c4360f3a2dc36491a) and its [operating guide](https://github.com/taco-jpg/p196-algorithm/blob/1e3032a0a1b4884cc0f2137c4360f3a2dc36491a/docs/ARCHIVE_SERIAL_CONTINUATION.md) reuse the original contract. They exclude the nine passing packages and the separately scheduled pilot, retain all failed history, and permit at most two retries. Live and pending archive workflows reserve their entire intended package scope, so a queued complete matrix prevents overlapping retries even before its jobs materialize. A normal controller push performs tests, planning and evidence collection only; actual retries require its guarded execution input. No successful package is inferred from a queued job, cached build object, or scheduling decision.
+The already tested [guarded continuation controller](https://github.com/taco-jpg/p196-algorithm/tree/1e3032a0a1b4884cc0f2137c4360f3a2dc36491a) and its [operating guide](https://github.com/taco-jpg/p196-algorithm/blob/1e3032a0a1b4884cc0f2137c4360f3a2dc36491a/docs/ARCHIVE_SERIAL_CONTINUATION.md) reuse the original contract. The historical plan excluded its then-passing packages 和 live pilot. Current scheduling must consult the exact accepted/current package inventory, exclude every accepted package 和 any live or pending overlap, retain failed history, 和 obey the controller's retry bound. Live and pending archive workflows reserve their entire intended package scope, so a queued complete matrix prevents overlapping retries even before its jobs materialize. A normal controller push performs tests, planning and evidence collection only; actual retries require its guarded execution input. No successful package is inferred from a queued job, cached build object, or scheduling decision.
 
 ## Serial declaration elaboration in package jobs
 
 The shared [package action](../.github/actions/verify-archive/action.yml) applies the
 same [serial profile helper](../tools/archive_serial_profile.py) used by the
-successful `K7C003` control. The helper uses the same implementation as controller
-commit `1e3032a0a1b4884cc0f2137c4360f3a2dc36491a`; integration removes one redundant
-EOF newline while preserving its parsed Python AST. It creates a separate
+successful `K7C003` control. The helper retains the exact accepted controller bytes from
+commit `1e3032a0a1b4884cc0f2137c4360f3a2dc36491a`; the concurrently published
+copy differs only by one final blank line 和 has the same parsed Python AST.
+Keeping the accepted bytes preserves the existing receipt identity. It creates a separate
 `lakefile.archive-serial.toml` as generated output in the temporary staged package's
 Lean directory, adding
 only `weakLeanArgs = ["-DElab.async=false"]`. The original `lakefile.toml`, Lean
@@ -104,7 +107,7 @@ The single [archive workflow](../.github/workflows/verify-archives.yml) runs
 independently of the active-project gate. Its [GitHub Actions page](https://github.com/taco-jpg/p196-algorithm/actions/workflows/verify-archives.yml)
 shows each attempt. Changes to the archive, verifier and support files, workflow,
 pinned configuration or active Lean sources trigger it; **Run workflow** also
-starts an attempt. The ordinary gate separately checks the current active module universe recorded in [VERIFICATION.md](VERIFICATION.md).
+starts an attempt. The ordinary active universe has complete exact-source coverage for 6,905 modules through the successful full 755 base 和 exact original changed-source gates. This does not verify the separate archive. See [current active verification](VERIFICATION.md#current-active-verification).
 
 The archive workflow first produces an immutable plan for all **31 packages**.
 Its independent pilot is `K8C010`: 2,589 archived modules, including the
@@ -123,8 +126,10 @@ matrix, this covers **34,867 archived modules and all 62 final theorem endpoints
 the union of active dependencies contains 16 modules. Source bytes and the active
 registry remain unchanged.
 
-Every job uses a 16 GiB per-process address-space limit, one Lean worker, one
-kernel-replay worker and one module per replay invocation. The runner's
+Every job retains a 16 GiB per-process address-space limit and requests
+`LEAN_NUM_THREADS=1`, one kernel-replay worker and one module per replay invocation.
+That Lean pool setting is not a measured or enforced bound on operating-system
+threads; the separate serial-control measurements below retain their actual scope. The runner's
 320-minute timeout sits inside a 350-minute composite step and 360-minute job;
 kernel replay stops starting chunks after its own 270-minute budget. Preparation,
 cache restoration and evidence preservation also consume the outer job budget.
@@ -156,11 +161,8 @@ artifact is `archive-pilot-K8C010`; the other thirty matrix artifacts are
 - `receipt.json`: process result, report/log hashes, exact completion-marker
   presence, resource measurements and acceptance errors;
 - `runner-resources.json`: observed runner capacity at preparation;
-- `execution-profile/serial-profile/`: the profile receipt, exact Lake shim and
-  per-call requested/delegated command evidence;
-- `lakefile.archive-serial.toml`: generated by the [serial profile helper](../tools/archive_serial_profile.py)
-  in the staged package's Lean directory. Its hash is recorded alongside the
-  unchanged original configuration and input fingerprint.
+- `execution-profile/serial-profile/`: the profile receipt, exact Lake shim 和 per-call requested/delegated command evidence;
+- `lakefile.archive-serial.toml`: generated by [the serial profile helper](../tools/archive_serial_profile.py) in the staged package's Lean directory; its hash is recorded alongside the unchanged original configuration 和 input fingerprint.
 
 A new invocation removes the preceding report and begins with an incomplete
 receipt. A passing package requires exit status zero, an exact
@@ -244,3 +246,48 @@ The [archive-focused audit](audit/ARCHIVED_LEAN.md) retains the package counts,
 source-check receipt and historical resource context. The [archive history](../ARCHIVE.md)
 separately covers old Git tags and failed drafts. This runner handles the identified
 `math_v7` format; it does not claim to compile every historical Git revision.
+
+## Current continuation 和 failed-build recovery
+
+
+K7C003 also failed under its 16 GiB per-process address-space cap. The preserved diagnostic records an explicit out-of-memory failure, largest sampled virtual size of 15.8546 GiB 和 largest sampled per-process resident size of 2.9610 GiB. Those maxima came from different processes at different samples; neither is a guaranteed instantaneous peak. Low sampled resident usage does not rule out exhausting the virtual-address allowance. The measurements support a controlled retry but do not establish virtual-limit causation, physical RAM exhaustion or a cgroup OOM kill. Its exact cache-save evidence remains preserved. Subsequent exact-key observations found no reusable cache; the source-bound preservation attempt produced metadata only.
+
+The later [32 GiB cold retry](https://github.com/taco-jpg/p196-algorithm/actions/runs/51546968715), [job 159309395679](https://github.com/taco-jpg/p196-algorithm/actions/runs/51546968715/job/159309395679), failed at the build stage after 14 controller tests 和 metadata/preparation checks passed. The retained stdout reports `P196.BatchPrefix4.K7C003Branch` with `INTERNAL PANIC: out of memory`; replay 和 final endpoint audit did not run. The f022633 proof fingerprint 和 preparation bytes are unchanged. This attempt supplies no successful archived compiler receipt. That failed attempt's retained history contains cache-save logs, metadata 和 receipts; its compiled `.lake` progress was not recovered. The later [cache audit 和 preservation record](audit/archive_parallel_continuation.json) records the absent exact key 和 metadata-only preservation outcome.
+
+### Completed serial K7C003 receipt
+
+The later [serial run 51557017437](https://github.com/taco-jpg/p196-algorithm/actions/runs/51557017437) passed the unchanged canonical f022 package gates at the original **16 GiB per-process address-space cap**: 649 archived modules plus 16 exact active dependencies, 665 fresh official kernel replays 和 both final endpoints. The execution profile uses `-DElab.async=false` for the selected project build; original Lean source bytes, endpoint contracts 和 acceptance rules remain unchanged.
+
+[The exact collector validation](audit/collected/archive_K7C003_serial_51557017437/validation.json) binds the original reports, logs, source fingerprint 和 artifacts. [Collector run 51565707930](https://github.com/taco-jpg/p196-algorithm/actions/runs/51565707930) performed no Lean compilation or replay. An earlier collector failed a metadata assertion after canonical package acceptance; its separate failure remains recorded.
+
+The new serial diagnostic sampled at most seven OS threads overall 和 five for Branch, compared with the earlier sampled global 342/754-thread observations. These are sampled measurements, not guaranteed instantaneous bounds or a reassignment of earlier global peaks to Branch. The completed serial run's 4,742 progress files were restored 和 hash-validated from their exact transport. This newly recovered progress is distinct from the unavailable earlier failed-attempt cache; transport restoration itself makes no proof-acceptance claim.
+
+### Historical ten-package stage: accepted K7C004 receipt
+
+At the ten-package stage, the independently validated K7C004 packet extended acceptance by 329 archived modules 和 two endpoints. Its source-bound report/artifact checks are recorded in [the accepted ten-package aggregate](audit/collected/archive_continuation_51571092675/accepted-10-aggregate.json) 和 [current continuation evidence](audit/archive_parallel_continuation.json). This addition does not change the original ZIP, f022 input contract, the nine earlier package receipts, or any failed outcome. The ten-package total is 2,110 archived modules 和 20 endpoints; the full 31-package aggregate remains incomplete.
+
+### Earlier independent package receipts
+
+Independent source/report validation also accepted K7C013, K7C016 和 K7C018. The earlier K8C010 和 K7 failures remain failed, including the newly inspected K7C012, K7C014 和 K7C015 receipts. Neither a later package success nor a retry erases those outcomes. The [consolidated artifact history](audit/history/historical_archive_ci_f022_20261224.tar.gz) preserves exact receipts, logs 和 source identities.
+
+The [preserved resource measurement record](audit/archive_parallel_continuation.json) retains the earlier K7C003 diagnostic without replacing its original continuation report. Its SHA-256 is `dfefbe9a07a74a073551aa68d56a17d19db17a32c6174e43263baabd02300ef6`. Archive proof bytes, endpoint contracts 和 whole-package acceptance requirements remain unchanged. All 31 matching successful receipts, 34,867 source members 和 62 endpoint audits are still required for complete acceptance.
+
+### Historical continuation launch
+
+The launch description below is retained as history. Its pilot-running wording records the observation at that launch; the pilot has since failed, 和 no K8C010 package is included in current accepted coverage.
+
+The following preserved launch record describes the earlier stage when the original pilot was running. Its progress statement is historical.
+
+[Run 51531667591](https://github.com/taco-jpg/p196-algorithm/actions/runs/51531667591)
+checks the 30 packages other than K8C010 using the unchanged canonical composite
+action, with at most four package jobs running concurrently. The original
+K8C010 pilot continues in run 51513534539. The new plan job passed its exact
+31-package, 34,867-module, 62-endpoint contract and pilot-fingerprint checks.
+
+The temporary maintenance workflow is pinned to the f022633 source and verifier
+contract. Its aggregate downloads the original pilot receipt together with the
+30 independent receipts and invokes the existing complete aggregate validator.
+A missing, incomplete or mismatched receipt prevents acceptance. The
+[continuation record](audit/archive_parallel_continuation.json) identifies the
+branch, commit, workflow hash and run. This changes execution scheduling without
+changing the proof sources, acceptance rules or mathematical claims.

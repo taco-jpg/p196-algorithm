@@ -1,5 +1,13 @@
 # RIGHT exterior inactive-storage repair
 
+## Current follow-through
+
+Historical storage/reference repair: the first run stopped before Lean on23 saved .lean copies mistaken for active sources; the second passed catalogs then stopped on48 historical references. Saved copies were retained as .lean.txt; actual active source/endpoint statements were unchanged. Its helper is historical without sibling intake.json; repair3 is the complete current RIGHT packet.
+
+See [the current scoped result](../../../results/PeriodicCapRightExterior.md) 和 [exact active ownership](../../../lean/registry.d/PeriodicCapRightExterior.json). The [original source 8f receipt](../../../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups 和 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../../../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked 和 source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
+
+## Original preparation record
+
 Actual run51596552226 failed during catalog validation before any Lean compilation.
 The23 retained historical source copies now use `.lean.txt`; their original bytes, modes and Git blobs are preserved.
 The23 canonical Lean files and9 owned endpoint declarations are unchanged from reviewed bootstrap16cb6e4b.

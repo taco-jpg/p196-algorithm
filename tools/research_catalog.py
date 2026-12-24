@@ -853,7 +853,7 @@ def source_status(path, text, mapped, coverage, projects):
     if declared == ['COMPUTED']: return 'computation-without-lean-mapping', labels
     if 'PAPER PROOF' in declared: return 'paper-without-lean-mapping', labels
     if 'UNDECIDED' in declared or 'CONJECTURE' in declared: return 'open-or-mixed-research', labels
-    if path.endswith('.txt'): return 'plain-text-record-needs-review', labels
+    if path.endswith(('.txt', '.log')): return 'plain-text-record-needs-review', labels
     if path.endswith('.pdf'): return 'unextracted-paper-needs-review', labels
     if path.startswith(('reports/', 'results/', 'calculation/', 'sprint/', 'research/', 'docs/', 'chain_hunt_')):
         return 'unclassified-research-needs-review', labels
@@ -872,6 +872,11 @@ def inventory():
     paths = sorted((present_paths - OBSOLETE_OUTPUTS) | GENERATED)
     print(f'[files] {len(paths)} paths', flush=True)
     aliases = consolidation_aliases(set(paths))
+    # Diagnostic logs become source records only through an explicit maintained
+    # review. Other logs remain byte-inventoried artifacts, not prose claims.
+    annotation_path = ROOT / source_coverage.ANNOTATION_PATH
+    annotation = json.loads(annotation_path.read_text()) if annotation_path.is_file() else {}
+    curated_logs = {p for p in annotation.get('reviewed_sources', {}) if p.endswith('.log')}
     hashes = collections.defaultdict(list)
     files, texts = [], {}
     owners = collections.defaultdict(list)
@@ -901,7 +906,8 @@ def inventory():
                 raw = source.read_bytes(); row['entry_type'] = 'file'
             else: raise ValueError(f'Unsupported repository entry requires explicit inventory support: {path}')
             row.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
-            if path.endswith(TEXT_SUFFIXES) and row['entry_type'] == 'file': text = raw.decode('utf-8')
+            if (path.endswith(TEXT_SUFFIXES) or path in curated_logs) and row['entry_type'] == 'file':
+                text = raw.decode('utf-8')
             if path.endswith('.pdf') and row['entry_type'] == 'file': text = ''  # Accounted, not text-extracted.
             if path.endswith('.lean') and row['entry_type'] == 'file':
                 row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))
@@ -954,7 +960,7 @@ def inventory():
             basis = 'Explicit compatibility redirect in docs/consolidation.json; follow its canonical source.'
         heading = re.search(r'^#{1,3}\s+(.+)', text, re.M)
         sources.append({'path': path, 'title': heading.group(1).strip() if heading else Path(path).stem,
-                        'record_kind': 'plain-text-record' if path.endswith('.txt') else 'research-document',
+                        'record_kind': 'plain-text-record' if path.endswith(('.txt', '.log')) else 'research-document',
                         'status': status, 'author_labels': labels, 'candidate_projects': sorted(mapped),
                         'candidate_project_evidence': {name: evidence[name] for name in sorted(evidence)},
                         'coverage_assessment': {key: value for key, value in assessed.items() if key != 'audit_rows'},

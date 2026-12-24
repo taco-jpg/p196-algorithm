@@ -1,7 +1,5 @@
 # Eight-edge phase49 residual obstruction
 
-> **Current evidence map.** See the [canonical finite proof](../../../lean/P196/W20ScalarT240/OuterThird49Finite.lean), [physical-cap consumer](../../../lean/P196/W20ScalarT240/OuterThird49.lean), [original accepted receipt](../../../reports/research/W20ScalarT240OuterThird49/verification.json), [integration receipt](../../../reports/research/W20ScalarT240OuterThird49/integration-verification.json) and [final source binding](../../../docs/audit/final_intake_binding.json). The original failed five-cell attempt and diagnostic counts below retain their historical status.
-
 Status: LEAN-VERIFIED three-cell strengthening. The historical five-cell certificate below failed with an out-of-memory panic; it was not accepted. The stronger width>=3 theorem passed the unchanged canonical verifier 和 official kernel replay.
 
 Accepted source: aaab426de4f383290b624764ef166af89de76c98. Original gate: 51571293540 / job 159390388944. Original receipt: reports/research/W20ScalarT240OuterThird49/verification.json, retained unchanged from cc760e060228f5e24a70ed529f7098fd2b67f00a. Both modules received fresh official replay 和 both endpoints passed the allowed-axiom audit. The accepted actual-cap endpoint is W20ScalarT240.OuterThird49.caps_phase49_prefix_ne_10_6_2.
@@ -9,6 +7,13 @@ Accepted source: aaab426de4f383290b624764ef166af89de76c98. Original gate: 515712
 For original capsB width rows=true, width>=3 和 k:Fin3, the actual row at49+80*k cannot begin[10,6,2]. The accepted observed widths are3,3,3,3,2,2,2,2,1. Every edge uses its original source row 和 actual omitted-suffix carry. No equality between rows80 apart is assumed.
 
 Claim: issue481 comment8030298764. Root owns the finite certificate, constructive_research supplied the actual-row adapter, route_audit reviewed the sources 和 owns main reconciliation;494839 retains its phase50 consumer 和 later global third2 projection.
+
+
+## Current canonical navigation
+
+[The result note](../../../reports/W20ScalarT240OuterThird49.md), [registry](../../../lean/registry.d/W20ScalarT240OuterThird49.json) 和 [original receipt](../../../reports/research/W20ScalarT240OuterThird49/verification.json) identify the two accepted declarations in [OuterThird49Finite.lean](../../../lean/P196/W20ScalarT240/OuterThird49Finite.lean) 和 [OuterThird49.lean](../../../lean/P196/W20ScalarT240/OuterThird49.lean). The source header's draft wording is historical. [The integration receipt](../../../reports/research/W20ScalarT240OuterThird49/integration-verification.json) is separate from the original two-fresh-replay receipt. The separately published [final intake binding](../../../docs/audit/final_intake_binding.json) records the exact source correspondence.
+
+[The old five-cell text](OuterThird49Finite.lean.txt) has a different statement with two extra bounded coefficients; its failed build is not retroactively accepted. The two [three-cell](three-cell/OuterThird49Finite.lean.txt) [copies](three-cell/OuterThird49.lean.txt) exactly match the current active modules. The saved [five-cell counts](diagnostic-result.json) 和 [three-cell counts](three-cell/diagnostic-result.json) remain computational records without a registered JavaScript/data-equivalence theorem.
 
 ## Preserved five-cell attempt
 

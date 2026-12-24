@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that current mathematical inputs still match the recorded full CI run.
+"""Check that current mathematical inputs match the recorded evidence manifest.
 
 This checks source identity only. It does not run Lean or substitute a new proof
 audit when inputs change. The actual build/replay/axiom evidence is linked from
@@ -42,8 +42,8 @@ def main():
     if errors:
         print("CI SOURCE IDENTITY DOES NOT MATCH:\n" + "\n".join(errors))
         return 1
-    print(f"SOURCE IDENTITY MATCHES: {len(expected)} mathematical inputs match full CI run "
-          f"{manifest['verified_ci_run']}. This command did not run Lean.")
+    print(f"SOURCE IDENTITY MATCHES: {len(expected)} mathematical inputs match the "
+          "recorded verification manifest. This command did not run Lean.")
     return 0
 
 

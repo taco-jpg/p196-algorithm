@@ -82,3 +82,4 @@ class SerialProfileTests(unittest.TestCase):
         self.assertEqual(current["cmdline_sha256"],hashlib.sha256(Path("/proc/self/cmdline").read_bytes()).hexdigest())
 
 if __name__=="__main__": unittest.main(verbosity=2)
+

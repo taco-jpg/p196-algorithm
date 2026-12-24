@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import tarfile
 import unittest
 import zipfile
 from unittest.mock import patch
@@ -772,6 +773,841 @@ class NamedSourceManifestTests(unittest.TestCase):
                 self.assertEqual(missing["failure_count"], 1)
                 self.assertEqual(missing["records"][0]["status"], "missing")
 
+
+
+class RetainedTransportSchemaTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.root_patch = patch.object(audit_checkpoints, "ROOT", self.root)
+        self.data_patch = patch.object(audit_checkpoints, "DATA", self.root / "docs/audit")
+        self.root_patch.start()
+        self.data_patch.start()
+        self.addCleanup(self.temporary.cleanup)
+        self.addCleanup(self.root_patch.stop)
+        self.addCleanup(self.data_patch.stop)
+
+    def put(self, path, value):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        raw = value if isinstance(value, bytes) else (json.dumps(value, sort_keys=True) + "\n").encode()
+        target.write_bytes(raw)
+        return {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw),
+                "git_blob_sha1": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+    def historical(self):
+        name = "docs/audit/history/prior_lean_input_manifest.json"
+        identities = {"lean/P196/Old.lean": "1" * 40}
+        value = {"schema": 1, "input_git_blob_sha1": identities, "input_count": 1,
+                 "inputs_fingerprint_sha256": hashlib.sha256(json.dumps(
+                     identities, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+                 "verified_ci_commit": "a" * 40, "baseline_commit": "b" * 40,
+                 "baseline_lean_git_tree": "c" * 40, "verified_ci_run": 17}
+        receipt = {"schema": 1, "audited_commit": "a" * 40,
+                   "organization_baseline_commit": "b" * 40, "ci": {"run_id": 17},
+                   "identity": {"lean_tree_at_organization_baseline": "c" * 40},
+                   "counts": {"active_lean_modules": 1}}
+        self.put(name, value)
+        self.put("docs/audit/history/prior_lean_ci_verification.json", receipt)
+        return name, value
+
+    def test_historical_map_does_not_claim_current_identity(self):
+        self.historical()
+        self.put("lean/P196/Old.lean", b"-- deliberately different current source\n")
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["manifests"][0]["status"], "parsed-historical")
+
+    def test_historical_map_rejects_changed_fingerprint(self):
+        name, value = self.historical()
+        value["inputs_fingerprint_sha256"] = "0" * 64
+        self.put(name, value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_historical_map_rejects_unsafe_path_even_with_matching_fingerprint(self):
+        name, value = self.historical()
+        value["input_git_blob_sha1"] = {"lean/../Old.lean": "1" * 40}
+        value["inputs_fingerprint_sha256"] = hashlib.sha256(json.dumps(
+            value["input_git_blob_sha1"], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        self.put(name, value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_historical_map_rejects_mismatched_original_receipt(self):
+        name, value = self.historical()
+        value["verified_ci_commit"] = "d" * 40
+        self.put(name, value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def transport(self, path=".github/workflows/retained.yml"):
+        row = {"path": path, **self.put(path, b'{"status":"prior"}\n' if path.endswith(".json") else b"name: retained\n")}
+        name = "docs/audit/transport_manifest.json"
+        value = {"schema": 1, "entries": [row]}
+        self.put(name, value)
+        return name, value
+
+    def test_transport_checks_repository_root_workflow_bytes_and_both_hashes(self):
+        name, value = self.transport()
+        self.assertEqual(audit_checkpoints.run()["failure_count"], 0)
+        value["entries"][0]["git_blob_sha1"] = "0" * 40
+        self.put(name, value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_transport_rejects_duplicate_or_missing_entry(self):
+        name, value = self.transport()
+        value["entries"].append(dict(value["entries"][0]))
+        self.put(name, value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+        value["entries"].pop()
+        self.put(name, value)
+        (self.root / value["entries"][0]["path"]).unlink()
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_transport_rejects_unsafe_path(self):
+        name, value = self.transport()
+        value["entries"][0]["path"] = "../outside"
+        self.put(name, value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_only_guarded_archive_status_can_use_exact_historical_copy(self):
+        target = "docs/audit/archive_parallel_continuation.json"
+        name, value = self.transport(target)
+        original = (self.root / target).read_bytes()
+        self.put("docs/audit/history/archive_parallel_continuation_9.json", original)
+        self.put(target, b'{"newer": true}\n')
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+        value.update(mode="additive-evidence-and-guarded-status-update",
+                     status_update_guard={"path": target})
+        self.put(name, value)
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["records"][0]["status"], "verified-historical-map")
+        self.put("docs/audit/history/archive_parallel_continuation_9.json", b"changed\n")
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def progress(self, failed=True):
+        folder = "docs/audit/collected/example/canonical/"
+        prep = {"archive_sha256": "a" * 64, "archive_runner_sha256": "b" * 64,
+                "input_fingerprint": "c" * 64, "selected_packages": ["K7C004"],
+                "toolchain": "leanprover/lean4:v4.19.0",
+                "staged_configuration_sha256": {"lean/registry.json": "d" * 64}}
+        prep_hash = self.put(folder + "archive-preparation.json", prep)["sha256"]
+        binding = {"archive_sha256": prep["archive_sha256"],
+                   "canonical_runner_sha256": prep["archive_runner_sha256"],
+                   "input_fingerprint": prep["input_fingerprint"],
+                   "selected_packages": prep["selected_packages"], "toolchain": prep["toolchain"],
+                   "staged_registry_sha256": "d" * 64, "preparation_sha256": prep_hash,
+                   "source_contract_commit": "f0226331937874c910faa84d6bf48c4f426e94a3"}
+        receipt = {"archive_sha256": "a" * 64, "input_fingerprint": "c" * 64,
+                   "selected_packages": ["K7C004"], "status": "failed" if failed else "passed",
+                   "return_code": 1 if failed else 0, "verification_report_sha256": "e" * 64}
+        receipt_hash = self.put(folder + "receipt.json", receipt)["sha256"]
+        data = {"schema": 1, "role": "partial-build-progress; not a theorem or verification receipt",
+                "binding": binding,
+                "cache_files": [{"path": "build/Example.olean", "sha256": "1" * 64,
+                                 "bytes": 5, "mode": 420, "mtime_ns": 123}],
+                "uncompressed_bytes": 5,
+                "payload": {"path": "lake-progress.tar.gz", "sha256": "2" * 64, "bytes": 42},
+                "provenance": {"source_kind": "current-canonical-attempt",
+                    "progress_bundle_claims_acceptance": False,
+                    "canonical_attempt": {"receipt_sha256": receipt_hash,
+                        "status": receipt["status"], "return_code": receipt["return_code"],
+                        "verification_report_sha256": receipt["verification_report_sha256"]},
+                    "origin": {"run_id": 123, "head_sha": "3" * 40, "cache_ref": "refs/heads/example",
+                        "cache_key": "archive-v1-K7C004-" + "c" * 64 + "-123-1-diagnostic"},
+                    "capture": {"run_id": 123, "run_attempt": 1, "head_sha": "3" * 40,
+                        "repository": "taco-jpg/p196-algorithm", "ref": "refs/heads/example"}}}
+        self.write_progress(folder, data)
+        return folder, data
+
+    def write_progress(self, folder, data):
+        digest = self.put(folder + "progress-manifest.json", data)["sha256"]
+        summary = {"binding": data["binding"], "manifest_sha256": digest,
+                   "cache_files": len(data["cache_files"]), "uncompressed_bytes": data["uncompressed_bytes"],
+                   "payload_sha256": data["payload"]["sha256"],
+                   "compiler_invoked": False, "verification_claimed": False,
+                   "status": "partial-progress-preserved"}
+        self.put(folder + "progress-preservation.json",
+                 {"verification_claimed": False, "transport_result": summary})
+        self.put(str(Path(folder).parent / "validation.json"),
+                 {"progress_transport": summary, "transports": {"progress": {
+                     "id": 99, "sha256": "9" * 64,
+                     "source_run": data["provenance"]["capture"]["run_id"],
+                     "source_head": data["provenance"]["capture"]["head_sha"]}}})
+
+    def test_failed_attempt_progress_is_metadata_only_and_never_acceptance(self):
+        self.progress(failed=True)
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        entry = result["manifests"][0]
+        self.assertEqual(entry["status"], "inspected-progress-metadata")
+        self.assertFalse(entry["payload_bytes_checked"])
+        self.assertFalse(entry["verification_claimed"])
+        self.assertFalse(entry["cache_file_payloads_rehashed"])
+
+    def test_progress_rejects_preparation_or_origin_receipt_change(self):
+        folder, data = self.progress()
+        self.put(folder + "archive-preparation.json", {"changed": True})
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_progress_rejects_duplicate_cache_paths_despite_updated_transport(self):
+        folder, data = self.progress()
+        data["cache_files"].append(dict(data["cache_files"][0]))
+        data["uncompressed_bytes"] *= 2
+        self.write_progress(folder, data)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_progress_rejects_incorrect_total_bytes(self):
+        folder, data = self.progress()
+        data["uncompressed_bytes"] += 1
+        self.write_progress(folder, data)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_progress_rejects_unsafe_cache_path(self):
+        folder, data = self.progress()
+        data["cache_files"][0]["path"] = "../escape"
+        self.write_progress(folder, data)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_progress_rejects_optimistic_verification_claim(self):
+        folder, data = self.progress()
+        data["provenance"]["progress_bundle_claims_acceptance"] = True
+        self.write_progress(folder, data)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_progress_rejects_another_source_contract_even_if_transport_matches(self):
+        folder, data = self.progress()
+        data["binding"]["source_contract_commit"] = "f" * 40
+        self.write_progress(folder, data)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_progress_rejects_changed_original_attempt(self):
+        folder, data = self.progress()
+        path = self.root / folder / "receipt.json"
+        receipt = json.loads(path.read_text())
+        receipt["return_code"] = 0
+        self.put(folder + "receipt.json", receipt)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_progress_rejects_absent_external_payload_reference(self):
+        folder, data = self.progress()
+        (self.root / Path(folder).parent / "validation.json").unlink()
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_progress_checks_present_payload_bytes(self):
+        folder, data = self.progress()
+        self.put(folder + "lake-progress.tar.gz", b"wrong payload")
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def positive(self):
+        group = "Actual196PositiveSampleProvenance"
+        folder = "reports/research/" + group + "/"
+        def row(module, raw):
+            path = "lean/" + module.replace(".", "/") + ".lean"
+            identity = self.put(path, raw)
+            return {"module": module, "path": path, "source_sha256": identity["sha256"],
+                    "git_blob": identity["git_blob_sha1"], "bytes": identity["bytes"]}
+        module = row("P196.Positive", b"-- positive sample fixture\n")
+        module.update(printed_endpoints=["P196.positive"], imports=["P196.Base"])
+        dependency = row("P196.Base", b"-- dependency fixture\n")
+        dependency["verified_at_commit"] = "4" * 40
+        registry_path = "lean/registry.d/" + group + ".json"
+        registry = {group: {"modules": ["P196.Positive"], "endpoints": ["P196.positive"],
+                           "endpoint_modules": {"P196.positive": "P196.Positive"}}}
+        identity = self.put(registry_path, registry)
+        value = {"schema": "p196-canonical-positive-sample-provenance-publication-v1",
+                 "project": group, "source_count": 1, "audited_endpoint_count": 1,
+                 "canonical_dependency_count": 1, "modules": [module],
+                 "canonical_dependencies": [dependency], "registry_path": registry_path,
+                 "registry_sha256": identity["sha256"], "registry_git_blob": identity["git_blob_sha1"],
+                 "canonical_base": "4" * 40, "proof_repairs": []}
+        gate = {"status": "passed", "source_commit": "4" * 40,
+                "phases": {p: {"status": "passed"} for p in ("rules", "build", "kernel_replay", "axioms")},
+                "requested_build_modules": ["P196.Positive"],
+                "source_modules_sha256": {r["module"]: r["source_sha256"] for r in [module, dependency]},
+                "endpoint_audits": {group: {"requested": ["P196.positive"],
+                                            "observed_axioms": {"P196.positive": []}}}}
+        generator = self.put(folder + "recovery/build_checkpoint_sources.py", b"# retained fixture generator\n")
+        recovery = {"schema": "p196-positive-five-offline-recovery-v1", "canonical_base": "4" * 40,
+                    "recovered_sources": [dict(module)],
+                    "original_generator": {"sha256": generator["sha256"], "bytes": generator["bytes"]}}
+        value["recovery"] = {"original_generator_sha256": generator["sha256"]}
+        self.put(folder + "recovery/source_recovery.json", recovery)
+        self.put(folder + "publication_manifest.json", value)
+        self.put(folder + "verification.json", gate)
+        return folder, value, gate
+
+    def test_positive_publication_binds_sources_dependencies_and_endpoints(self):
+        self.positive()
+        self.assertEqual(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_positive_publication_rejects_missing_observed_endpoint(self):
+        folder, value, gate = self.positive()
+        gate["endpoint_audits"] = {}
+        self.put(folder + "verification.json", gate)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_positive_publication_rejects_changed_dependency(self):
+        self.positive()
+        self.put("lean/P196/Base.lean", b"-- altered dependency\n")
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_positive_publication_rejects_unlisted_direct_dependency(self):
+        folder, value, gate = self.positive()
+        value["modules"][0]["imports"].append("P196.Unlisted")
+        self.put(folder + "publication_manifest.json", value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+
+
+
+    def test_positive_compatibility_map_cannot_hide_missing_recovery(self):
+        folder, value, gate = self.positive()
+        row = value["modules"][0]
+        value["files"] = {row["path"]: {"sha256": row["source_sha256"], "bytes": row["bytes"]}}
+        self.put(folder + "publication_manifest.json", value)
+        (self.root / (folder + "recovery/source_recovery.json")).unlink()
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_positive_compatibility_map_is_checked_before_named_contract(self):
+        folder, value, gate = self.positive()
+        row = value["modules"][0]
+        value["files"] = {row["path"]: {"sha256": "0" * 64, "bytes": row["bytes"]}}
+        self.put(folder + "publication_manifest.json", value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_positive_source_byte_count_rejects_boolean(self):
+        folder, value, gate = self.positive()
+        value["modules"][0]["bytes"] = True
+        self.put(folder + "publication_manifest.json", value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_positive_rejects_failed_phase_despite_passed_top_level(self):
+        folder, value, gate = self.positive()
+        gate["phases"]["kernel_replay"]["status"] = "failed"
+        self.put(folder + "verification.json", gate)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+
+class PinnedHistoricalTransportTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.name = "docs/audit/ebec_proof_delivery_manifest.json"
+        self.original = {
+            "docs/audit/state.json": b'{"scope":"original"}\n',
+            "tools/fixture.py": b"# original fixture\n",
+        }
+        for path, body in self.original.items():
+            self.put(path, body)
+        subprocess.run(["git", "add", "."], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.name=Historical transport fixture",
+                        "-c", "user.email=fixture@example.invalid",
+                        "commit", "-qm", "Retain original transport outputs"], cwd=self.root, check=True)
+        self.commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root).decode().strip()
+        self.value = {"schema": 1, "files": {
+            path: self.identity(body) for path, body in self.original.items()}}
+        self.bindings = {}
+        self.pin()
+        self.put("docs/audit/state.json", b'{"scope":"current"}\n')
+        self.put("tools/fixture.py", b"# current fixture\n")
+        for field, value in (("ROOT", self.root), ("DATA", self.root / "docs/audit"),
+                             ("HISTORICAL_TRANSPORT_BINDINGS", self.bindings)):
+            change = patch.object(audit_checkpoints, field, value)
+            change.start()
+            self.addCleanup(change.stop)
+
+    def put(self, path, body):
+        destination = self.root / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(body)
+
+    @staticmethod
+    def identity(body):
+        return {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+                "git_blob_sha1": hashlib.sha1(
+                    b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest()}
+
+    def pin(self, retained=None):
+        body = (json.dumps(self.value, sort_keys=True) + "\n").encode()
+        self.put(self.name, body)
+        ids = self.identity(body)
+        self.bindings[self.name] = {
+            "manifest_sha256": ids["sha256"], "manifest_git_blob_sha1": ids["git_blob_sha1"],
+            "output_commit": self.commit, "retained_paths": retained or {},
+        }
+
+    def test_all_original_identities_checked_after_current_outputs_change(self):
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["file_record_count"], 2)
+        self.assertEqual(result["status_counts"], {"verified-historical-git": 2})
+        for row in result["records"]:
+            self.assertEqual(row["snapshot_commit"], self.commit)
+            self.assertEqual(row["actual_sha256"], row["expected_sha256"])
+            self.assertEqual(row["actual_git_blob_sha1"], row["expected_git_blob_sha1"])
+            self.assertEqual(row["bytes"], row["expected_bytes"])
+            self.assertFalse(row["current_tree_identity_claimed"])
+            self.assertFalse(row["compiler_acceptance_claimed"])
+
+    def test_rewritten_manifest_cannot_inherit_the_old_history_binding(self):
+        self.value["files"]["tools/fixture.py"]["sha256"] = "0" * 64
+        self.put(self.name, json.dumps(self.value).encode())
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["manifests"][0]["status"], "needs-schema-review")
+        self.assertEqual(result["file_record_count"], 0)
+
+    def test_wrong_original_sha256_is_rejected_even_in_a_pinned_manifest(self):
+        self.value["files"]["tools/fixture.py"]["sha256"] = "0" * 64
+        self.pin()
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 1)
+
+    def test_wrong_original_git_blob_is_rejected_separately(self):
+        self.value["files"]["tools/fixture.py"]["git_blob_sha1"] = "0" * 40
+        self.pin()
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 1)
+
+    def test_wrong_original_byte_count_is_rejected_separately(self):
+        self.value["files"]["tools/fixture.py"]["bytes"] += 1
+        self.pin()
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["size-mismatch"], 1)
+
+    def test_missing_output_commit_never_falls_back_to_current_files(self):
+        for path, body in self.original.items():
+            self.put(path, body)
+        self.bindings[self.name]["output_commit"] = "0" * 40
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["missing"], 2)
+
+    def reference_copy(self):
+        self.value = {"schema": 1, "entries": [
+            {"path": path, **self.identity(body)} for path, body in self.original.items()]}
+        retained = "docs/audit/history/reference_citations_399.json"
+        self.put(retained, self.original["docs/audit/state.json"])
+        self.pin({"docs/audit/state.json": retained})
+        return retained
+
+    def test_explicit_retained_path_and_pinned_commit_bind_all_entries(self):
+        retained = self.reference_copy()
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"], {
+            "verified-historical-git": 1, "verified-historical-map": 1})
+        row = next(row for row in result["records"] if row["resolved_path"] == retained)
+        self.assertEqual(row["declared_path"], "docs/audit/state.json")
+        self.assertFalse(row["current_tree_identity_claimed"])
+
+    def test_tampered_exact_retained_copy_fails_even_when_git_has_original(self):
+        retained = self.reference_copy()
+        self.put(retained, b'{"scope":"tampered"}\n')
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 1)
+
+    def test_duplicate_historical_entries_are_rejected(self):
+        self.reference_copy()
+        self.value["entries"].append(dict(self.value["entries"][0]))
+        self.pin()
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["manifests"][0]["status"], "needs-schema-review")
+
+    def test_unpinned_history_manifest_still_checks_current_files(self):
+        other = "docs/audit/history/unreviewed_manifest.json"
+        self.put(other, json.dumps(self.value).encode())
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        ordinary = [row for row in result["records"] if row["manifest"] == other]
+        self.assertEqual(len(ordinary), 2)
+        self.assertTrue(all(row["status"] == "digest-mismatch" for row in ordinary))
+
+
+    def test_later_reference_list_retains_its_exact_older_snapshot(self):
+        (self.root / self.name).unlink()
+        self.bindings.clear()
+        self.name = "docs/audit/history/reference_closure_430_manifest.json"
+        self.value = {"schema": 1, "entries": [
+            {"path": path, **self.identity(body)} for path, body in self.original.items()]}
+        retained = "docs/audit/history/reference_citations_430.json"
+        self.put(retained, self.original["docs/audit/state.json"])
+        self.pin({"docs/audit/state.json": retained})
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"], {
+            "verified-historical-git": 1, "verified-historical-map": 1})
+        self.put(retained, b'{"scope":"tampered"}\n')
+        tampered = audit_checkpoints.run()
+        self.assertGreater(tampered["failure_count"], 0)
+        (self.root / retained).unlink()
+        missing = audit_checkpoints.run()
+        self.assertGreater(missing["failure_count"], 0)
+        self.assertEqual(missing["status_counts"]["missing"], 1)
+
+
+
+class Archive17NestedTransportTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.name = audit_checkpoints.ARCHIVE17_TRANSPORT_PATH
+        self.base = str(Path(self.name).parent)
+        self.folder = "docs/audit/collected/archive_K7C005_serial_51571092675"
+        self.value = {"schema": 1, "source_contract_commit": "f0226331937874c910faa84d6bf48c4f426e94a3",
+                      "accepted_packages": ["K7C000", "K7C005"], "additive_packages": {},
+                      "canonical_package_files": {}, "frozen_publication_accepted_count": 1,
+                      "full_archive_accepted": False, "proofs_launched": False,
+                      "verified_archive_modules": 2, "verified_final_theorems": 4}
+        self.bodies = {}
+        fingerprints = {"K7C000": "1" * 64, "K7C005": "2" * 64}
+        candidates = []
+        for pkg in self.value["accepted_packages"]:
+            parts = {"archive-preparation.json": self.encode({"package": pkg}),
+                     "verification.json": self.encode({"status": "passed", "package": pkg}),
+                     "verification.log": ("ALL CHECKS PASSED " + pkg + "\n").encode()}
+            parts["receipt.json"] = self.encode({"status": "passed", "return_code": 0,
+                "completion_marker_found": True, "validation_errors": [], "selected_packages": [pkg],
+                "input_fingerprint": fingerprints[pkg],
+                "verification_report_sha256": self.ident(parts["verification.json"])["sha256"],
+                "verification_log_sha256": self.ident(parts["verification.log"])["sha256"]})
+            self.bodies[pkg] = parts
+            self.value["canonical_package_files"][pkg] = {k: self.ident(v) for k, v in parts.items()}
+            candidates.append({"package": pkg, "selected": True, "path": pkg + "/receipt.json",
+                "receipt_sha256": self.ident(parts["receipt.json"])["sha256"], "input_fingerprint": fingerprints[pkg]})
+        for leaf, body in self.bodies["K7C005"].items():
+            self.write(self.folder + "/canonical/" + leaf, body)
+        compressed = io.BytesIO()
+        with tarfile.open(fileobj=compressed, mode="w:gz") as tar:
+            for leaf, body in self.bodies["K7C000"].items():
+                member = tarfile.TarInfo("retained/K7C000/" + leaf)
+                member.size = len(body)
+                tar.addfile(member, io.BytesIO(body))
+        self.history_raw = compressed.getvalue()
+        self.write(audit_checkpoints.ARCHIVE17_HISTORY_PATH, self.history_raw)
+        selection = {"source_contract_commit": self.value["source_contract_commit"],
+            "canonical_aggregate_return_code": 1, "complete_acceptance_requires_unchanged_aggregate_pass": True,
+            "original_history_edited": False, "selected_receipts": {p: p + "/receipt.json" for p in fingerprints},
+            "retained_candidates": candidates}
+        aggregate = {"status": "failed", "verified_packages": self.value["accepted_packages"],
+            "verified_archive_modules": 2, "verified_final_theorems": 4,
+            "errors": ["remaining packages are unverified"], "package_input_fingerprints": fingerprints}
+        self.value["aggregate_validation"] = self.write(self.base + "/accepted-17-aggregate.json", self.encode(aggregate))
+        self.value["receipt_selection"] = self.write(self.base + "/accepted-17-receipt-selection.json", self.encode(selection))
+        diagnostic = self.ident(b"external complete diagnostic ZIP")
+        artifact = {"id": 10, "run": 51571092675, "head": "a" * 40, "name": "retained-artifact",
+                    "sha256": diagnostic["sha256"], "bytes": diagnostic["bytes"]}
+        self.value["aggregate_artifact"] = dict(artifact)
+        summary = self.write(self.folder + "/diagnostics/recovery-outcome.json", b"{}\n")
+        item = {"canonical_artifact": dict(artifact), "diagnostic_artifact": dict(artifact),
+                "progress_artifact": dict(artifact), "source_input_fingerprint": fingerprints["K7C005"],
+                "canonical_files": self.value["canonical_package_files"]["K7C005"].copy(),
+                "diagnostic_summary_files": {"recovery-outcome.json": summary},
+                "independent_full_diagnostic_artifact": diagnostic,
+                "progress_payload_independently_downloaded": False}
+        self.value["additive_packages"]["K7C005"] = item
+        self.sidecar = {"package": "K7C005", "input_fingerprint": fingerprints["K7C005"],
+            "complete_archive_acceptance": False, "compiler_invoked_by_this_review": False,
+            "canonical_artifact": dict(artifact), "diagnostic_artifact": dict(artifact),
+            "progress_artifact": dict(artifact), "progress_payload_independently_downloaded": False}
+        original = b"-- original archived Branch\n"
+        member = "math_v7/lean/P196/BatchPrefix4K8/K8C004Branch.lean"
+        zipped = io.BytesIO()
+        with zipfile.ZipFile(zipped, "w") as z:
+            z.writestr(member, original)
+        self.write("calculation/math_v7.zip", zipped.getvalue())
+        failure_file = self.write("docs/audit/collected/archive_K8C004_original_51531667591/canonical/receipt.json", b'{"status":"failed"}\n')
+        self.value["failed_K8C004"] = {"status": "failed; no acceptance inferred", "artifact": dict(artifact),
+            "files": {"receipt.json": failure_file}, "original_branch_source": dict(self.ident(original), member=member)}
+        self.value["source_selection"] = self.ident(b"external selection")
+        self.value["source_observed_jobs"] = self.ident(b"external jobs")
+        self.value["preserved_prior_queue_action"] = {"artifact": dict(artifact),
+            "original_monitor_later_failed_closed": True, "files": {"decision.json": self.ident(b"original failed monitor")}}
+        self.validation = {"full_archive_acceptance": False, "proofs_rerun_by_this_review": False,
+            "accepted_packages": self.value["accepted_packages"], "expected_incomplete_errors": aggregate["errors"],
+            "receipt_validation_errors": []}
+        self.pin_fixture()
+
+    @staticmethod
+    def encode(value):
+        return (json.dumps(value, sort_keys=True) + "\n").encode()
+
+    @staticmethod
+    def ident(raw):
+        return audit_checkpoints._transport_identity(raw)
+
+    def write(self, path, raw):
+        p = self.root / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(raw)
+        return self.ident(raw)
+
+    def pin_fixture(self):
+        self.pin = self.write(self.name, self.encode(self.value))
+        self.sidecar["collector_manifest_git_blob_sha1"] = self.pin["git_blob_sha1"]
+        self.validation["collector_manifest_git_blob_sha1"] = self.pin["git_blob_sha1"]
+        self.write(self.folder + "/validation.json", self.encode(self.sidecar))
+        self.write(self.base + "/accepted-17-validation.json", self.encode(self.validation))
+
+    def inspect(self):
+        rows = []
+        paths = [p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()]
+        with patch.object(audit_checkpoints, "ROOT", self.root), \
+             patch.object(audit_checkpoints, "ARCHIVE17_TRANSPORT_SHA256", self.pin["sha256"]), \
+             patch.object(audit_checkpoints, "ARCHIVE17_TRANSPORT_GIT_BLOB", self.pin["git_blob_sha1"]), \
+             patch.object(audit_checkpoints, "ARCHIVE17_HISTORY_SHA256", self.ident(self.history_raw)["sha256"]):
+            result = audit_checkpoints.inspect_archive17_transport(self.name, self.value, paths, rows)
+        return result, rows
+
+    def rejected(self):
+        result, _ = self.inspect()
+        self.assertEqual(result["status"], "needs-schema-review")
+        self.assertTrue(result["errors"])
+
+    def test_local_and_tar_identity_pass_without_claiming_external_payload_check(self):
+        result, rows = self.inspect()
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["status"], "inspected-archive-transport")
+        self.assertFalse(result["verification_claimed"])
+        self.assertFalse(result["remote_payloads_rehashed_here"])
+        self.assertTrue(result["external_identity_records"])
+        self.assertTrue(any("historical_archive_ci" in row["resolved_path"] for row in rows))
+
+    def test_changed_collector_manifest_cannot_inherit_binding(self):
+        self.write(self.name, self.encode(dict(self.value, proofs_launched=True)))
+        self.rejected()
+
+    def test_missing_old_canonical_container_fails(self):
+        (self.root / audit_checkpoints.ARCHIVE17_HISTORY_PATH).unlink()
+        self.rejected()
+
+    def test_changed_old_canonical_container_fails(self):
+        self.write(audit_checkpoints.ARCHIVE17_HISTORY_PATH, self.history_raw + b"changed")
+        self.rejected()
+
+    def test_changed_local_canonical_report_fails(self):
+        self.write(self.folder + "/canonical/verification.json", b"changed")
+        self.rejected()
+
+    def test_changed_local_diagnostic_summary_fails(self):
+        self.write(self.folder + "/diagnostics/recovery-outcome.json", b"changed")
+        self.rejected()
+
+    def test_wrong_selected_package_set_fails(self):
+        self.validation["accepted_packages"] = ["K7C000"]
+        self.write(self.base + "/accepted-17-validation.json", self.encode(self.validation))
+        self.rejected()
+
+    def test_external_diagnostic_metadata_cannot_mismatch_artifact(self):
+        self.value["additive_packages"]["K7C005"]["independent_full_diagnostic_artifact"] = dict(self.ident(b"another external ZIP"))
+        self.pin_fixture()
+        self.rejected()
+
+    def test_sidecar_cannot_claim_full_archive_acceptance(self):
+        self.sidecar["complete_archive_acceptance"] = True
+        self.write(self.folder + "/validation.json", self.encode(self.sidecar))
+        self.rejected()
+
+    def test_failed_package_cannot_be_promoted_by_manifest_status(self):
+        self.value["failed_K8C004"]["status"] = "passed"
+        self.pin_fixture()
+        self.rejected()
+
+
+class Archive17StatusTransitionTests(unittest.TestCase):
+    def fixtures(self):
+        old = {"path": audit_checkpoints.ARCHIVE17_STATUS_PATH, **audit_checkpoints._transport_identity(b"accepted10")}
+        history = dict(old, path=audit_checkpoints.ARCHIVE17_ACCEPTED10_PATH)
+        new = {"path": audit_checkpoints.ARCHIVE17_STATUS_PATH, **audit_checkpoints._transport_identity(b"accepted17")}
+        ten = {"entries": [old]}
+        seventeen = {"mode": "additive-evidence-and-guarded-status-update", "entries": [history, new],
+            "status_update_guard": {"path": audit_checkpoints.ARCHIVE17_STATUS_PATH,
+            "expected_before_sha256": old["sha256"], "expected_before_git_blob_sha1": old["git_blob_sha1"]}}
+        return ten, seventeen
+
+    def test_status_transition_requires_exact_history_and_distinct_current(self):
+        old, new = self.fixtures()
+        result = audit_checkpoints.archive17_status_bindings(old, new)
+        self.assertEqual(result["previous"]["sha256"], result["retained"]["sha256"])
+        self.assertNotEqual(result["previous"]["sha256"], result["current"]["sha256"])
+
+    def test_retained_history_sha_git_and_size_are_independently_bound(self):
+        for key, bad in (("sha256", "0" * 64), ("git_blob_sha1", "0" * 40), ("bytes", 99)):
+            with self.subTest(key=key):
+                old, new = self.fixtures()
+                new["entries"][0][key] = bad
+                with self.assertRaises(ValueError):
+                    audit_checkpoints.archive17_status_bindings(old, new)
+
+    def test_missing_history_cannot_use_current_status(self):
+        old, new = self.fixtures()
+        new["entries"].pop(0)
+        with self.assertRaises(ValueError):
+            audit_checkpoints.archive17_status_bindings(old, new)
+
+    def test_wrong_guard_is_rejected(self):
+        old, new = self.fixtures()
+        new["status_update_guard"]["expected_before_git_blob_sha1"] = "f" * 40
+        with self.assertRaises(ValueError):
+            audit_checkpoints.archive17_status_bindings(old, new)
+
+    def test_duplicate_transition_paths_are_rejected(self):
+        old, new = self.fixtures()
+        new["entries"].append(dict(new["entries"][0]))
+        with self.assertRaises(ValueError):
+            audit_checkpoints.archive17_status_bindings(old, new)
+
+
+class HistoricalCheckpointDocumentTests(unittest.TestCase):
+    """An exact old prose snapshot must not relax live source/data checks."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.folder = "research/checkpoints/document-fixture/"
+        self.name = self.folder + "source_manifest.json"
+        self.original = {"README.md": b"# Original status\n",
+                         "DERIVATION.md": b"Original scoped derivation.\n",
+                         "Source.lean.txt": b"-- unchanged retained proof\n",
+                         "OTHER.md": b"Unbound current prose.\n"}
+        for path, body in self.original.items():
+            self.put(self.folder + path, body)
+        self.value = {"status": "UNCOMPILED_DRAFT", "files": {
+            path: {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)}
+            for path, body in self.original.items()}}
+        self.raw_manifest = (json.dumps(self.value, indent=2) + "\n").encode()
+        self.put(self.name, self.raw_manifest)
+        subprocess.run(["git", "add", "."], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.name=Checkpoint fixture",
+                        "-c", "user.email=fixture@example.invalid",
+                        "commit", "-qm", "Original immutable source packet"],
+                       cwd=self.root, check=True)
+        self.commit = subprocess.check_output(["git", "rev-parse", "HEAD"],
+                                              cwd=self.root).decode().strip()
+        self.binding = {"manifest_sha256": hashlib.sha256(self.raw_manifest).hexdigest(),
+                        "manifest_git_blob_sha1": self.blob(self.raw_manifest),
+                        "source_commit": self.commit,
+                        "documents": {path: {**self.value["files"][path],
+                                             "git_blob_sha1": self.blob(self.original[path])}
+                                      for path in ("README.md", "DERIVATION.md")}}
+        self.bindings = {self.name: self.binding}
+        for path in self.binding["documents"]:
+            self.put(self.folder + path, b"Current review; original text follows.\n" + self.original[path])
+        for field, value in (("ROOT", self.root), ("DATA", self.root / "docs/audit"),
+                             ("HISTORICAL_CHECKPOINT_DOCUMENTS", self.bindings)):
+            change = patch.object(audit_checkpoints, field, value)
+            change.start()
+            self.addCleanup(change.stop)
+
+    @staticmethod
+    def blob(body):
+        return hashlib.sha1(b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest()
+
+    def put(self, path, body):
+        p = self.root / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(body)
+
+    def test_corrected_docs_bind_exact_originals_and_all_payloads_are_still_checked(self):
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["file_record_count"], 4)
+        self.assertEqual(result["status_counts"], {"verified": 2, "verified-historical-git": 2})
+        docs = [row for row in result["records"] if row["role"] == "historical-checkpoint-document"]
+        self.assertEqual(len(docs), 2)
+        for row in docs:
+            self.assertEqual(row["snapshot_commit"], self.commit)
+            self.assertEqual(row["snapshot_sha256"], row["expected_sha256"])
+            self.assertEqual(row["snapshot_git_blob_sha1"], row["expected_git_blob_sha1"])
+            self.assertEqual(row["snapshot_bytes"], row["expected_bytes"])
+            self.assertNotEqual(row["actual_sha256"], row["snapshot_sha256"])
+        self.assertFalse(result["manifests"][0]["compiler_acceptance_claimed"])
+
+    def test_manifest_rewrite_cannot_inherit_binding(self):
+        self.put(self.name, self.raw_manifest + b" ")
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["file_record_count"], 0)
+        self.assertEqual(result["manifests"][0]["status"], "needs-schema-review")
+
+    def test_changed_proof_is_not_accepted_from_old_commit(self):
+        self.put(self.folder + "Source.lean.txt", b"-- changed retained proof\n")
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        row = next(r for r in result["records"] if r["declared_path"] == "Source.lean.txt")
+        self.assertEqual(row["status"], "digest-mismatch")
+        self.assertNotIn("snapshot_commit", row)
+
+    def test_unlisted_prose_is_not_accepted_from_old_commit(self):
+        self.put(self.folder + "OTHER.md", b"Changed unbound prose.\n")
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_unavailable_pinned_commit_fails_closed(self):
+        self.binding["source_commit"] = "0" * 40
+        result = audit_checkpoints.run()
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 2)
+        self.assertGreater(result["failure_count"], 0)
+
+    def test_wrong_historical_git_identity_is_rejected(self):
+        self.binding["documents"]["README.md"]["git_blob_sha1"] = "0" * 40
+        result = audit_checkpoints.run()
+        row = next(r for r in result["records"] if r["declared_path"] == "README.md")
+        self.assertEqual(row["status"], "digest-mismatch")
+        self.assertGreater(result["failure_count"], 0)
+
+    def test_wrong_declared_document_digest_or_size_is_rejected(self):
+        for field, value in (("sha256", "0" * 64), ("bytes", 1), ("bytes", True)):
+            with self.subTest(field=field, value=value):
+                saved = self.binding["documents"]["README.md"][field]
+                self.binding["documents"]["README.md"][field] = value
+                result = audit_checkpoints.run()
+                self.assertGreater(result["failure_count"], 0)
+                self.assertEqual(result["file_record_count"], 0)
+                self.binding["documents"]["README.md"][field] = saved
+
+    def test_non_document_cannot_gain_historical_override(self):
+        self.binding["documents"]["Source.lean.txt"] = {
+            **self.value["files"]["Source.lean.txt"],
+            "git_blob_sha1": self.blob(self.original["Source.lean.txt"])}
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_unknown_manifest_keeps_current_byte_contract(self):
+        self.bindings.clear()
+        result = audit_checkpoints.run()
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 2)
+        self.assertGreater(result["failure_count"], 0)
+
+    def test_generated_tsv_preserves_existing_map_and_names_exact_git_docs(self):
+        result = audit_checkpoints.run()
+        result["records"].append({"manifest": "legacy/manifest.json",
+                                  "declared_path": "/old/Source.lean",
+                                  "resolved_path": "legacy/Source.lean.txt",
+                                  "actual_sha256": "1" * 64,
+                                  "status": "verified-historical-map"})
+        with patch.object(audit_checkpoints, "run", return_value=result), \
+                patch("sys.argv", ["audit_checkpoints.py", "--write"]), \
+                patch("sys.stdout", new_callable=io.StringIO):
+            self.assertEqual(audit_checkpoints.main(), 0)
+        body = (self.root / "docs/audit/frozen_source_map.tsv").read_text()
+        rows = list(audit_checkpoints.csv.DictReader(io.StringIO(body), delimiter="\t"))
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[-1]["resolved_path"], "legacy/Source.lean.txt")
+        for row in rows[:2]:
+            self.assertEqual(row["status"], "verified-historical-git")
+            self.assertEqual(row["resolved_path"],
+                             "git:" + self.commit + ":" + self.folder + row["declared_path"])
+            self.assertEqual(row["sha256"], self.value["files"][row["declared_path"]]["sha256"])
 
 if __name__ == "__main__":
     unittest.main()

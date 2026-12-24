@@ -1,6 +1,4 @@
 # Three-cell phase49 obstruction
-
-> **Canonical correspondence.** This explanation accompanies the [finite certificate](../../../../lean/P196/W20ScalarT240/OuterThird49Finite.lean) and [actual-cap theorem](../../../../lean/P196/W20ScalarT240/OuterThird49.lean). The [accepted verification receipt](../../../../reports/research/W20ScalarT240OuterThird49/verification.json) supplies their proof-status evidence; the computational counts and separate downstream composition retain the scope stated below.
 Status: LEAN-VERIFIED three-cell statement. Exact source aaab426de4f383290b624764ef166af89de76c98 passed gate51571293540/job159390388944: two fresh official kernel replays 和 two endpoint audits. The original accepted receipt is retained at reports/research/W20ScalarT240OuterThird49/verification.json. This paper explanation is supplemental; acceptance comes from the exact Lean declarations 和 replay.
 
 For an original cap of width>=3, fix b in{0,80,160} 和 assume the actual
@@ -35,3 +33,9 @@ including width3. Each offset receives its own closed check.
 No cap witness or P196 verdict follows. Global third2 exclusion additionally
 uses the existing Forward49 table to force the full prefix[10,6,2].
 That downstream composition belongs to494839.
+
+## Relationship to the checked proof
+
+[The registry](../../../../lean/registry.d/W20ScalarT240OuterThird49.json) maps the final obstruction to [the direct eight-edge finite proof](../../../../lean/P196/W20ScalarT240/OuterThird49Finite.lean) 和 [its actual-cap consumer](../../../../lean/P196/W20ScalarT240/OuterThird49.lean). The consumer's only extra width premise is `3 ≤ width`; every prefix 和 omitted-suffix carry comes from the same original cap rows. [The current report](../../../../reports/W20ScalarT240OuterThird49.md) 和 [original receipt](../../../../reports/research/W20ScalarT240OuterThird49/verification.json) give the accepted scope. The separately published [final intake binding](../../../../docs/audit/final_intake_binding.json) records the same canonical correspondence; the displayed paper derivation remains supplemental.
+
+The displayed `A/B/C/D/E` derivation is a supplemental paper explanation. The registered Lean proof checks the direct shared eight-edge relation; it does not register each displayed intermediate identity as a separate endpoint. The separate [diagnostic counts](diagnostic-result.json) 和 external implementation correspondence retain their computational status.

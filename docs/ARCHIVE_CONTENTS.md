@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **40 compressed files** with **42,215 entries**, of which **42,103 are regular file members**, including **34,872 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **112 compressed files** with **43,119 entries**, of which **43,007 are regular file members**, including **34,899 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -44,9 +44,81 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [calculation/math_v6.zip](<../calculation/math_v6.zip>) | 6 | 0 | 7,908 |
 | [calculation/math_v7.zip](<../calculation/math_v7.zip>) | 34,887 | 34,867 | 240,950,194 |
 | [calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz](<../calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz>) | 1 | 0 | 2,476,099 |
+| [docs/audit/history/acceptance_92b132f_artifact.zip](<../docs/audit/history/acceptance_92b132f_artifact.zip>) | 2 | 0 | 773,353 |
+| [docs/audit/history/active_ci_55bc775.tar.gz](<../docs/audit/history/active_ci_55bc775.tar.gz>) | 3 | 0 | 4,398,016 |
+| [docs/audit/history/active_ci_5eb00f0.tar.gz](<../docs/audit/history/active_ci_5eb00f0.tar.gz>) | 3 | 0 | 4,343,198 |
+| [docs/audit/history/active_ci_7550153.tar.gz](<../docs/audit/history/active_ci_7550153.tar.gz>) | 3 | 0 | 4,539,844 |
+| [docs/audit/history/active_ci_7550153_artifact.zip](<../docs/audit/history/active_ci_7550153_artifact.zip>) | 3 | 0 | 5,302,891 |
+| [docs/audit/history/active_ci_7da82f8.tar.gz](<../docs/audit/history/active_ci_7da82f8.tar.gz>) | 3 | 0 | 4,369,549 |
+| [docs/audit/history/active_ci_a91e7be.tar.gz](<../docs/audit/history/active_ci_a91e7be.tar.gz>) | 3 | 0 | 4,331,722 |
+| [docs/audit/history/active_ci_f022633.tar.gz](<../docs/audit/history/active_ci_f022633.tar.gz>) | 3 | 0 | 4,317,142 |
+| [docs/audit/history/anchor_524d9a5_artifact.zip](<../docs/audit/history/anchor_524d9a5_artifact.zip>) | 10 | 2 | 1,109,286 |
+| [docs/audit/history/anchor_n_0af7510_artifact.zip](<../docs/audit/history/anchor_n_0af7510_artifact.zip>) | 10 | 2 | 1,188,197 |
+| [docs/audit/history/boolean_41df885_artifact.zip](<../docs/audit/history/boolean_41df885_artifact.zip>) | 2 | 0 | 781,322 |
+| [docs/audit/history/closure_d356bbc_artifact.zip](<../docs/audit/history/closure_d356bbc_artifact.zip>) | 10 | 2 | 1,223,009 |
+| [docs/audit/history/composed_active_1102350.tar.gz](<../docs/audit/history/composed_active_1102350.tar.gz>) | 3 | 0 | 746,393 |
+| [docs/audit/history/composed_active_1ee8e0c.tar.gz](<../docs/audit/history/composed_active_1ee8e0c.tar.gz>) | 3 | 0 | 1,676,369 |
+| [docs/audit/history/composed_active_1f25df2.tar.gz](<../docs/audit/history/composed_active_1f25df2.tar.gz>) | 3 | 0 | 1,754,359 |
+| [docs/audit/history/composed_active_485abd0.tar.gz](<../docs/audit/history/composed_active_485abd0.tar.gz>) | 3 | 0 | 1,536,114 |
+| [docs/audit/history/composed_active_4caf3a4.tar.gz](<../docs/audit/history/composed_active_4caf3a4.tar.gz>) | 3 | 0 | 775,025 |
+| [docs/audit/history/composed_active_56820e9.tar.gz](<../docs/audit/history/composed_active_56820e9.tar.gz>) | 3 | 0 | 746,976 |
+| [docs/audit/history/composed_active_7b16b67.tar.gz](<../docs/audit/history/composed_active_7b16b67.tar.gz>) | 3 | 0 | 1,758,871 |
+| [docs/audit/history/composed_active_8653bd5.tar.gz](<../docs/audit/history/composed_active_8653bd5.tar.gz>) | 3 | 0 | 1,733,416 |
+| [docs/audit/history/composed_active_8acd235.tar.gz](<../docs/audit/history/composed_active_8acd235.tar.gz>) | 3 | 0 | 709,496 |
+| [docs/audit/history/composed_active_8de09b7.tar.gz](<../docs/audit/history/composed_active_8de09b7.tar.gz>) | 3 | 0 | 1,739,108 |
+| [docs/audit/history/composed_active_8f7276c.tar.gz](<../docs/audit/history/composed_active_8f7276c.tar.gz>) | 3 | 0 | 1,806,084 |
+| [docs/audit/history/composed_active_9ff57c5.tar.gz](<../docs/audit/history/composed_active_9ff57c5.tar.gz>) | 3 | 0 | 1,831,224 |
+| [docs/audit/history/composed_active_becb524.tar.gz](<../docs/audit/history/composed_active_becb524.tar.gz>) | 3 | 0 | 720,755 |
+| [docs/audit/history/composed_active_c326b93.tar.gz](<../docs/audit/history/composed_active_c326b93.tar.gz>) | 3 | 0 | 1,619,884 |
+| [docs/audit/history/composed_active_cfa00c6.tar.gz](<../docs/audit/history/composed_active_cfa00c6.tar.gz>) | 3 | 0 | 744,390 |
+| [docs/audit/history/composed_active_dd106cd.tar.gz](<../docs/audit/history/composed_active_dd106cd.tar.gz>) | 3 | 0 | 1,580,790 |
+| [docs/audit/history/composed_active_df04021.tar.gz](<../docs/audit/history/composed_active_df04021.tar.gz>) | 3 | 0 | 707,781 |
+| [docs/audit/history/composed_active_e89197c.tar.gz](<../docs/audit/history/composed_active_e89197c.tar.gz>) | 3 | 0 | 699,280 |
+| [docs/audit/history/composed_active_ebecf62.tar.gz](<../docs/audit/history/composed_active_ebecf62.tar.gz>) | 3 | 0 | 1,575,129 |
+| [docs/audit/history/composed_active_f53d96c.tar.gz](<../docs/audit/history/composed_active_f53d96c.tar.gz>) | 3 | 0 | 1,853,295 |
+| [docs/audit/history/composed_active_fb4abfd.tar.gz](<../docs/audit/history/composed_active_fb4abfd.tar.gz>) | 3 | 0 | 1,493,441 |
+| [docs/audit/history/curation_source_history_dd106.tar.gz](<../docs/audit/history/curation_source_history_dd106.tar.gz>) | 13 | 0 | 394,335 |
+| [docs/audit/history/dfa_padding_5edea03_artifact.zip](<../docs/audit/history/dfa_padding_5edea03_artifact.zip>) | 7 | 1 | 948,581 |
+| [docs/audit/history/extension_56820e9_artifact.zip](<../docs/audit/history/extension_56820e9_artifact.zip>) | 3 | 0 | 2,297,282 |
+| [docs/audit/history/extension_cfa00c6_artifact.zip](<../docs/audit/history/extension_cfa00c6_artifact.zip>) | 3 | 0 | 2,292,013 |
+| [docs/audit/history/fb4_recovery_validation_artifact.zip](<../docs/audit/history/fb4_recovery_validation_artifact.zip>) | 2 | 0 | 734,849 |
+| [docs/audit/history/fifth_631bb87_artifact.zip](<../docs/audit/history/fifth_631bb87_artifact.zip>) | 143 | 0 | 14,917,114 |
+| [docs/audit/history/fourth_ce08abd_artifact.zip](<../docs/audit/history/fourth_ce08abd_artifact.zip>) | 18 | 0 | 993,679 |
+| [docs/audit/history/historical_archive_ci_f022_20261224.tar.gz](<../docs/audit/history/historical_archive_ci_f022_20261224.tar.gz>) | 162 | 0 | 10,577,641 |
+| [docs/audit/history/joint_ccd28a6_artifact.zip](<../docs/audit/history/joint_ccd28a6_artifact.zip>) | 28 | 4 | 4,718,452 |
+| [docs/audit/history/left_five_e879d8e_artifact.zip](<../docs/audit/history/left_five_e879d8e_artifact.zip>) | 18 | 0 | 8,676,428 |
+| [docs/audit/history/native_c3d4d4c_artifact.zip](<../docs/audit/history/native_c3d4d4c_artifact.zip>) | 2 | 0 | 862,223 |
+| [docs/audit/history/native_cnf_ce36d08_artifact.zip](<../docs/audit/history/native_cnf_ce36d08_artifact.zip>) | 10 | 2 | 4,787,891 |
+| [docs/audit/history/organization_9ff_complete_audit.zip](<../docs/audit/history/organization_9ff_complete_audit.zip>) | 47 | 0 | 19,421,995 |
+| [docs/audit/history/organization_f53_complete_audit.zip](<../docs/audit/history/organization_f53_complete_audit.zip>) | 44 | 0 | 19,546,820 |
+| [docs/audit/history/organization_local_recovery_20261224.tar.gz](<../docs/audit/history/organization_local_recovery_20261224.tar.gz>) | 2 | 0 | 1,363,525 |
+| [docs/audit/history/organization_merge_historical_sources.tar.gz](<../docs/audit/history/organization_merge_historical_sources.tar.gz>) | 18 | 0 | 61,430 |
+| [docs/audit/history/organization_merge_historical_sources_0db47cc29211c4f76e02a3b44b0fd1d08aee7f48c78302b26be2b8907a217ddb.tar.gz](<../docs/audit/history/organization_merge_historical_sources_0db47cc29211c4f76e02a3b44b0fd1d08aee7f48c78302b26be2b8907a217ddb.tar.gz>) | 4 | 0 | 13,666 |
+| [docs/audit/history/organization_recovery_e891.tar.gz](<../docs/audit/history/organization_recovery_e891.tar.gz>) | 13 | 0 | 2,831,970 |
+| [docs/audit/history/outer49_2973ccb_artifact.zip](<../docs/audit/history/outer49_2973ccb_artifact.zip>) | 15 | 2 | 3,171,092 |
+| [docs/audit/history/outer_721f187_artifact.zip](<../docs/audit/history/outer_721f187_artifact.zip>) | 2 | 0 | 790,180 |
+| [docs/audit/history/paired_end_1113e2b_artifact.zip](<../docs/audit/history/paired_end_1113e2b_artifact.zip>) | 3 | 0 | 2,217,205 |
+| [docs/audit/history/periodic_return_485abd0_artifact.zip](<../docs/audit/history/periodic_return_485abd0_artifact.zip>) | 20 | 0 | 5,986,814 |
+| [docs/audit/history/positive_592e142_artifact.zip](<../docs/audit/history/positive_592e142_artifact.zip>) | 3 | 0 | 878,281 |
+| [docs/audit/history/query_a23f5ff_artifact.zip](<../docs/audit/history/query_a23f5ff_artifact.zip>) | 2 | 0 | 794,459 |
+| [docs/audit/history/retained_4caf_workflow_records.tar.gz](<../docs/audit/history/retained_4caf_workflow_records.tar.gz>) | 5 | 0 | 511,541 |
+| [docs/audit/history/right24_279435e_artifact.zip](<../docs/audit/history/right24_279435e_artifact.zip>) | 33 | 0 | 23,704,908 |
+| [docs/audit/history/right_exterior_8f7276c_artifact.zip](<../docs/audit/history/right_exterior_8f7276c_artifact.zip>) | 10 | 0 | 2,919,040 |
+| [docs/audit/history/right_root_eight_9ff57c5_artifact.zip](<../docs/audit/history/right_root_eight_9ff57c5_artifact.zip>) | 10 | 0 | 5,043,557 |
+| [docs/audit/history/right_root_sixteen_2ee6b4d_artifact.zip](<../docs/audit/history/right_root_sixteen_2ee6b4d_artifact.zip>) | 18 | 0 | 8,070,879 |
+| [docs/audit/history/root_pair_two_3ba5c2c_artifact.zip](<../docs/audit/history/root_pair_two_3ba5c2c_artifact.zip>) | 8 | 0 | 1,247,309 |
+| [docs/audit/history/safety_538962e_artifact.zip](<../docs/audit/history/safety_538962e_artifact.zip>) | 13 | 3 | 1,571,140 |
+| [docs/audit/history/scope_binder_original_artifacts.tar.gz](<../docs/audit/history/scope_binder_original_artifacts.tar.gz>) | 13 | 0 | 9,445,587 |
+| [docs/audit/history/second_a87e5ff_artifact.zip](<../docs/audit/history/second_a87e5ff_artifact.zip>) | 22 | 3 | 3,425,960 |
+| [docs/audit/history/spatial_three_charges_caee784_artifact.zip](<../docs/audit/history/spatial_three_charges_caee784_artifact.zip>) | 10 | 0 | 2,580,228 |
+| [docs/audit/history/structural_cap_696a4dd_artifact.zip](<../docs/audit/history/structural_cap_696a4dd_artifact.zip>) | 10 | 0 | 4,260,208 |
+| [docs/audit/history/suffix_49e7e0d_artifact.zip](<../docs/audit/history/suffix_49e7e0d_artifact.zip>) | 8 | 1 | 844,097 |
+| [docs/audit/history/vendor_94fdb0b_artifact.zip](<../docs/audit/history/vendor_94fdb0b_artifact.zip>) | 10 | 2 | 1,229,687 |
 | [reports/research/W20ScalarT240FifthDomains/accepted-objects.zip](<../reports/research/W20ScalarT240FifthDomains/accepted-objects.zip>) | 117 | 0 | 10,925,152 |
+| [reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz](<../reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz>) | 13 | 3 | 1,305,262 |
 | [reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz>) | 9 | 2 | 883,821 |
 | [reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz>) | 13 | 3 | 1,379,052 |
+| [research/checkpoints/4363-joint53-bits/original-input.zip](<../research/checkpoints/4363-joint53-bits/original-input.zip>) | 21 | 0 | 27,872,116 |
 | [research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip>) | 5 | 0 | 621,982 |
 | [research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip](<../research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip>) | 5 | 0 | 2,155,119 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |

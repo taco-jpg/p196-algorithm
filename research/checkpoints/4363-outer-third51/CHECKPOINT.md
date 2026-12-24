@@ -1,10 +1,18 @@
-# Current checkpoint status
+# Outer-third51: current follow-through
 
-The [combined canonical receipt](../../../reports/research/W20ScalarT240OuterThird51/verification.json) completes both modules and both endpoint audits. The [result map](../../../reports/W20ScalarT240OuterThird51.md) identifies the canonical finite lemma and actual-cap consumer. The pending prose below is the retained intake history. The diagnostic path-count sequence remains computational evidence; it is distinct from the formally checked final exclusion.
+The original-cap theorem is now formalized in [OuterThird51.lean](../../../lean/P196/W20ScalarT240/OuterThird51.lean), using [the finite five-edge certificate](../../../lean/P196/W20ScalarT240/OuterThird51Finite.lean). [The registry](../../../lean/registry.d/W20ScalarT240OuterThird51.json) 和 [exact canonical receipt](../../../reports/research/W20ScalarT240OuterThird51/verification.json) bind both modules 和 both endpoints: one fresh actual-consumer replay, one exact reused finite replay key, successful builds 和 endpoint audits.
+
+For `width ≥ 3`, original `capsB width rows = true` 和 `k : Fin 3`, the actual outer coefficient `(rows.getD (51 + 80*k.val) []).getD 2 0` is not 9. The consumer uses actual omitted-suffix carries, prefix lengths 3/3/2/2/2/2 和 the original head constraints. It imposes no frozen-root mask, DFS assignment, independent free carry, cap-row period or inner-third substitution. This necessary restriction supplies no accepted cap.
+
+The [saved diagnostic](diagnostic-result.json) still records the separate JavaScript sequence 19 → 19 → 4 → 4 → 8 → 0 at each of the three actual starts. The finite contradiction is proved in Lean; those intermediate diagnostic counts 和 external-program correspondence are not separate registered theorems. No original query or trajectory is rerun here.
+
+[The result note](../../../reports/W20ScalarT240OuterThird51.md) gives exact endpoint navigation 和 distinguishes the separate phase-50 downstream lane. Subsequent [OuterThird49](../../../reports/W20ScalarT240OuterThird49.md) proves the exact full-prefix exclusion `[10,6,2]` at 49/129/209 under original `capsB` 和 `width ≥ 3`; the unconditional third-coefficient-2 consequence still needs the separate full-prefix implication. The [getD](getD-repair.json) 和 [take](take-repair.json) repair records retain their original failed/pending statuses. The original staging notes below remain historical, including their compile/replay tasks that the later receipt closed.
+
+## Historical staging notes
 
 FINITE ACCEPTED:1c163053/run51563529008/receipt6264acc4/key2ef4ae65. Actualconsumer5b28f663 stagedunchanged for combinedgate. Currentmain0409 preserved. Remainingactualcaps compile/replay/audit, then expectedhead mainpublication and494839 handoff.
 
-# Outer-third51 checkpoint
+### Outer-third51 checkpoint
 
 Source prepared; gate pending. Root owns finite certificate/publication; orbit_research owns originalcapsB consumer. Exact intended consumer: width>=3 and capsB width rows=true imply (rows.getD (51+80*k.val) []).getD2 0!=9 for k:Fin3.
 

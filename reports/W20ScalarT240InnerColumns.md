@@ -37,7 +37,7 @@ The finite relation penultB is a computable bounded formulation of this necessar
 
 ThirdStep and caps_third_step are root's complementary extension, retained with original ownership. For width>=3, both successor coordinates use the same source third/penultimate coefficients and the same actual carry from the remaining prefix. Stationary even edges retain the actual farther predecessor. At width3 it is the W20 boundary coefficient with its real carry and high exit. The full wrapper again uses all 240 rows and actual239-to0 closure.
 
-thirdStep_penult derives the existing penultimate relation from the stronger coherent one. No second proof of its finite pruning theorem is introduced.
+thirdStep_penult derives the existing penultimate relation from the stronger coherent one. No second proof of its finite pruning theorem is introduced. Historical draft comments in `ThirdRelation.lean` 和 `ThirdPhysical.lean` describe the pre-verification stage; the registered `edge_third_of_scalar_tails` 和 `caps_third_step` now supply the physical adapter. Mathematical source bytes remain preserved.
 
 ## Surviving relaxation and unresolved construction
 

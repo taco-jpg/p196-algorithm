@@ -103,9 +103,17 @@ conditional only on the stated bounded-centre and raw-return premises.
 e=3. It still requires the exact equality from q240 to q243. No particular
 C satisfying it is present in this package.
 
-The conservative q0>=T threshold does not formalize the older paper's
-q0=5 threshold for T80 or q0=11 for T240. Those sharper two-inlet shield
-certificates remain separate work. The present proof is sufficient for a
+The conservative q0>=T threshold in this package does not itself formalize
+the older paper's q0=5 threshold for T80 or q0=11 for T240.
+
+**Current coverage update (2026-12-23).** [P8SharpShield](P8SharpShield.md)
+subsequently formalized the q8/time160 shield, and
+[P8SharpShield240](P8SharpShield240.md) proves `RawShield 11 240` and exact
+q11-to-q14 versus q240-to-q243 return equivalence. The q5/time80 paper threshold
+remains a distinct obligation in the reviewed registry.
+[P8SharpShield240.Trace80](../lean/P196/P8SharpShield240/Trace80.lean) is the final
+80-edge suffix of the time240 construction. None of these conditional return
+theorems supplies a returning centre. The present proof is sufficient for a
 candidate whose local junction equations establish the return at all widths.
 
 ## Verification and scope

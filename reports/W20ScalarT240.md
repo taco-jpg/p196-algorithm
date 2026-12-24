@@ -6,9 +6,13 @@ Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom au
 
 For the original W20ScalarT240.capsB width rows=true, at every actual t<240, caps_head_bulk_except45 states that headDigit(rows.getD t []) equals (leftRow t).getD(cut t%20)0 when t%80 is not45. At times45,125,205, caps_head_domain instead supplies membership in{4,9}. These are three independent choices in a necessary condition; no assertion says all eight combinations extend to complete caps.
 
+The outstanding [Spec.Construction](../lean/P196/W20ScalarT240/Spec.lean) is exactly `∃ width rows, 23 ≤ width ∧ capsB width rows = true`. Every accepted cap has width at least 2 by `caps_width_two`; that necessary bound supplies no accepted cap at width 2 or at the required width 23. The original predicate retains all 240 edges, including 239-to-0. The later [paired-domain package](W20ScalarT240PairedDomains.md) strengthens the necessary lower bound to3 via `caps_width_three`; the original `caps_width_two` theorem remains unchanged, 和 the width>=23 construction remains open.
+
 All240 unknown rows, actual scalar-side inlets, both normalization exits, complete physical windows, and true239-to0 closure remain. Only known lattice-port data repeat80. Neither cap words nor their inward carries are identified between laps. The scalar inlet does not have period80.
 
 The theorem concerns the particular moving W20/scalar-start8 mask1000 family. It does not classify every unrestricted rec0 centre. Head equality alone does not permit deleting a column: its actual inward carry must match the required port. No accepted cap, complete ordinary return, Lychrel instance or P196 decision is supplied.
+
+Current conditional follow-through: [W20Assembly](W20Assembly.md) now proves that the original complete capsB cycle gives a literal240-step raw return with exterior gain3 for every q>=1, exact243-tile core enlargement, 和 ordinary all-time safety already atq1. It consumes an accepted cycle; it does not construct one. The width>=23 Spec.Construction premise remains open, 和 a separate decimal Lychrel seed would not decide the orbit of196.
 
 ## Coupled physical obstruction
 
@@ -22,19 +26,19 @@ The argument includes width2, where the deeper suffix is empty and its carry is 
 
 ## Provenance and verification
 
-Spec.lean is byte-identical to T240Spec.lean at a351479a348b329da35aec31b55f87ca101a9594. Tail.lean reuses4363's already verified scalar-tail and odd-carry proofs, with only the canonical import path and four public aliases. Original/migrated hashes and Tail.api.patch are retained under reports/research/W20ScalarT240. These foundations are prior work, not additional discoveries.
+Spec.lean is byte-identical to T240Spec.lean at a351479a348b329da35aec31b55f87ca101a9594. The first canonical Tail intake reused4363's scalar-tail 和 odd-carry proofs through import relocation 和 four public aliases, preserved by [provenance.json](research/W20ScalarT240/provenance.json) 和 [Tail.api.patch](research/W20ScalarT240/Tail.api.patch). The later [inner-column migration](research/W20ScalarT240InnerColumns/source-migration.json) adds `norm_length_eq`, `leftLow_le_one` 和 `scalar_facts_all` as three further aliases of existing proof terms. The seven-module package now registers29 endpoints; the original26-endpoint receipt below remains historical. No original predicate or existing proof body changed.
 
 The elementary no-overflow mergers connect to the earlier Q03 first-contact mechanism. The Q51 overflow correction is unnecessary here because the new obstruction uses direct arithmetic. The new contribution is its exact temporal coupling through three physical edges. Older captured-front and isolated matched-port exclusions retain their stricter hypotheses.
 
-The unchanged canonical gate selects the seven new modules against main176aec86de8fc458671e44bfc73cbb11d6b70888. The source-bound receipt is reports/research/W20ScalarT240/verification.json; catalog and local-reference checks follow. No sorry, admit, custom axioms or native_decide. Only propext, Classical.choice and Quot.sound are permitted. This is changed-source coverage, not a full-repository replay.
+The original unchanged canonical gate selected the seven then-new modules against main176aec86de8fc458671e44bfc73cbb11d6b70888. The source-bound receipt is reports/research/W20ScalarT240/verification.json; catalog and local-reference checks follow. No sorry, admit, custom axioms or native_decide. Only propext, Classical.choice and Quot.sound are permitted. This is changed-source coverage, not a full-repository replay.
 
-Local shared-volume ENOSPC was handled by moving only private scratch builds to available temporary memory storage; no foreign research was removed. Spec/Tail/OuterHead/OuterSecond had compiled. Spec replay passed; Tail replay was safely interrupted without a verdict and later replays had not started. Those partial statuses do not substitute for the hosted full gate.
+Local shared-volume ENOSPC was handled by moving only private scratch builds to available temporary memory storage; no foreign research was removed. Spec/Tail/OuterHead/OuterSecond had compiled. Spec replay passed; Tail replay was safely interrupted without a verdict and later replays had not started. Those partial statuses do not substitute for the completed hosted changed-source gate covering all seven package modules 和 26 registered endpoints. Complete repository coverage is documented separately in [VERIFICATION.md](../docs/VERIFICATION.md#current-active-verification).
 
 ## Recovery and computational limits
 
 Research branch research/494839-w20-outer-head retains initial checkpoint1f36fe023e7d3ba897bae19f09094a111fa86c01 and full intermediate source checkpointa6a62a9448d832e035839d684c5ee3275b4ef445. Incomplete historical proofs remain recoverable there; canonical imports now live under lean/P196/W20ScalarT240.
 
-Independent V8/Python controls agree on the first head domains. The coherent two-column overapproximation has eight surviving head profiles, at most six pair states perphase, and two phase0 pair states. These are COMPUTED relaxation facts, not accepted caps. Actual programs, fixtures and data are retained under research/checkpoints/494839-w20-outer-head. Three-column continuation still omits deeper temporal consistency, full low-exit and scalar-boundary obligations.
+Independent V8/Python controls agree on the first head domains. The coherent two-column overapproximation has eight surviving head profiles, at most six pair states perphase, and two phase0 pair states. These are COMPUTED relaxation facts, not accepted caps. Actual programs, fixtures and data are retained under research/checkpoints/494839-w20-outer-head. The later [W20OuterTriple](W20OuterTriple.md) formally checks eight concrete projected 240-row traces 和 four interface controls, while its three-column relation still omits deeper temporal consistency, full low-exit 和 scalar-boundary obligations. Its six registered endpoints do not certify these earlier external search counts or supply an accepted cap.
 
 Coordination: issue481 [initial claim8022658864](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8022658864) and [coupled-obstruction claim8022811800](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8022811800); the independent0/80/160 interface requested in [comment8022754506](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8022754506) is preserved.
 

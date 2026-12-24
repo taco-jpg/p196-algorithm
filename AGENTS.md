@@ -24,6 +24,13 @@ The current entry points are [README.md](README.md), [docs/CURRENT_STATE.md](doc
 - Changes to the verifier, toolchain, Lake configuration or axiom policy require full verification. Deleted or renamed modules must include surviving importers in their affected closure.
 - Run the repository-maintenance tests before publishing tool changes. The workflow runs the same tests.
 
+## Single persistent branch
+
+- Keep `main` as the sole persistent remote working branch. Reuse existing source paths 和 the canonical catalog.
+- Use local worktrees for isolated work. A temporary remote branch must serve a concrete PR or CI requirement; reconcile its unique work into `main` 和 retire the ref after its publishing jobs finish.
+- Preserve failed or unreviewed variants through immutable Git ancestry 和 an exact ref receipt. Do not activate historical candidate modules merely to retire a branch.
+- Before retiring a ref, verify its exact current tip is reachable from `main`. Use an explicit expected-SHA lease; if the tip advanced, preserve the newer work first. Preserve archive tags.
+
 ## Historical coordination
 
 The [instruction archive](docs/history/AGENTS_2026-10-29.md) preserves former mission statements, issue-room procedures, task ownership and restrictions on shared documents. Follow the current guidance above for maintenance, and the user's explicit task and publication authorization.

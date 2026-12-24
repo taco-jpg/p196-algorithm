@@ -2,6 +2,8 @@
 
 This page retains the successive source-bound integration checkpoints and their original future-tense plans. Current repository-wide verification is maintained in [VERIFICATION.md](../docs/VERIFICATION.md). The [offline continuation record](../research/checkpoints/f86-offline-20261224/continuation.json) preserves a later checked contribution, its separate native-search cursor, and the exact external Library archive identity; it does not certify recovery of unpublished search state or an accepted cap.
 
+The [current verification record](../docs/VERIFICATION.md#current-active-verification) binds current active-source coverage separately from those historical stages. The [research index](../docs/RESEARCH_INDEX.md) identifies each canonical proof scope. No accepted finite cap pair is supplied by this intake.
+
 The missing object remains an accepted pair of finite physical caps. The contributed Lean implications do not construct that pair, an original First228 witness, a decimal Lychrel witness, or a proof about seed196.
 
 This integration preserves 43 previously compiled historical modules, incorporates 58 attributed additional modules, and repairs the proof implementation of the existing WidthFourFrames result while retaining its exact 76 data rows and statement. These 101 new repository files are not 101 independent discoveries. Original provenance and statement-level scope remain in their individual project notes and registry fragments.

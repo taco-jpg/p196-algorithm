@@ -39,11 +39,13 @@ overflow through canonical decimal conversion. The JS zero-value convention
 is immaterial here: every complete template has positive integer value,
 which the independent audit asserts for every sample.
 
-Lean counterparts are the current separately owned AssemblyData/AssemblyStep
+Historical pre-gate correspondence (retained): Lean counterparts are the current separately owned AssemblyData/AssemblyStep
 drafts: `exterior_facts_checked`, `stock_facts_checked`, and
 `edge_normalized_pairing`. ScalarPairing provides the exact imported list
 identities. Those sources require the parent-owned compilation/replay gate;
 this audit does not replace it.
+
+Current canonical counterparts: [AssemblyData.lean](../../../../lean/P196/W20ScalarT240/AssemblyData.lean), [AssemblyStep.lean](../../../../lean/P196/W20ScalarT240/AssemblyStep.lean) 和 [ScalarPairing.lean](../../../../lean/P196/W20ScalarT240/ScalarPairing.lean) are registered 和 verified. The [fresh gate](../../../../reports/research/W20Assembly/verification-fresh-e5c5b8d.json) covers five modules/43 endpoints; [AssemblySafety.lean](../../../../lean/P196/W20ScalarT240/AssemblySafety.lean) additionally proves conditional ordinary safety at reserve1. This computational audit remains separate from those proofs. Use the [saved-data replay instructions](../README.md#reproduce-only-the-saved-audit) 和 [wrapper](../replay_saved.py); the original script retains its historical absolute root while the wrapper retargets only an isolated copy.
 
 `audit-receipt.json` records exact source Git blobs, input/output file digests,
 coverage, and boundary rows. `frozen-source-values.json` preserves the values

@@ -13,3 +13,23 @@ The69 negative batches 和37 edge batches use literal row constants 和 small li
 The source manifest binds every source hash, Git blob 和 endpoint module. The dependency manifest pins the existing canonical certificate/Core/Checks closure. A fresh gate must check those pins, build all108 modules, officially replay them 和 audit all290 endpoints before verified publication. A partial or maintenance receipt cannot establish this result.
 
 The larger hosted dataset b8ee8a45… 和 later positive additions are outside this packet. No satisfying DFA, exhausted native query domain, actual future orbit membership, or P196 decision is asserted.
+
+## Canonical proof map 和 provenance boundary
+
+[Actual196NativeSamples](../../../lean/registry.d/Actual196NativeSamples.json) registers 108 active modules 和 290 endpoint entries. [Core.lean](../../../lean/P196/FoldedDFAMonitor/NativeSamples/Core.lean) reuses the original finite-prefix `Ready`, `stepWord`, `Closed`, `Safe` 和 checked-chain definitions. [Catalog.lean](../../../lean/P196/FoldedDFAMonitor/NativeSamples/Catalog.lean) joins the 69 negative batches 和 37 edge batches.
+
+| Catalog endpoint | Exact consequence |
+| --- | --- |
+| `Agent104.DFASafety.NativeSamples.Catalog.negative_count` | The literal negative catalog has length 1,491. |
+| `Agent104.DFASafety.NativeSamples.Catalog.implication_count` | The literal implication catalog has length 877. |
+| `Agent104.DFASafety.NativeSamples.Catalog.every_saved_negative_rejected` | Every listed word is rejected by any original finite `DFA N` satisfying global `Closed` 和 `Safe`. No seed-acceptance premise is required for this rejection theorem. |
+| `Agent104.DFASafety.NativeSamples.Catalog.every_saved_implication_physical` | Every listed pair is an original admissible full-word step, `Ready e.1 ∧ stepWord e.1 = e.2`. |
+| `Agent104.DFASafety.NativeSamples.Catalog.every_saved_implication_respected` | Any original finite `DFA N` satisfying `Closed` respects each listed implication. `Safe` is not a premise of this implication theorem. |
+
+The batch endpoints separately check every negative witness, identify its initial word with the saved literal, 和 establish every physical edge. Their rejection proof ends at the checked forbidden predecessor of the archived palindrome; it does not assert membership in the future orbit of 196. The 183 imported negative witnesses reuse [the existing minimum-state certificate](../Actual196FoldedDFAMinimumStates/README.md). They are not new independent discoveries.
+
+[The exact canonical receipt](verification.json), summarized in [canonical_publication_summary.json](canonical_publication_summary.json), covers source `c3d4d4cc171ff29c0b857eb2eb303be0f1646aac` against the fb4 base: 108 builds, 108 fresh official kernel replays 和 290 endpoint audits. The source-manifest, local-receipt 和 repair-file labels containing `PENDING` or `compiled: false` preserve earlier preparation stages. They do not override this later passed receipt. The [first Catalog repair](catalog_repair_receipt.json) 和 [left-association repair](catalog_left_append_repair.json) preserve the failed attempt 和 proof-composition changes; literal catalogs, public statements 和 the other 107 modules remain unchanged.
+
+[The literal-projection review](literal_projection_review.json), [source manifest](source_manifest.json) 和 [publication manifest](publication_manifest.json) retain the exact external input hash, center conversion, ordering 和 reuse accounting. This source/data audit is computational provenance. The registered theorems prove the Lean literals; they do not prove an external parser/generator equivalence, exhaust the native query domain, or cover the larger later dataset. The reported 1,308 fresh chains, 3,125 stored edges 和 6/725/146 implication-reuse split remain separately documented source/data accounting.
+
+A satisfying closed safe invariant accepting the actual seed is still missing. This packet supplies reusable necessary sample constraints, with no invariant witness, native UNSAT conclusion, optimal-state claim or P196 decision. [Current whole-tree verification](../../../docs/VERIFICATION.md#current-active-verification) binds the overall repository separately.

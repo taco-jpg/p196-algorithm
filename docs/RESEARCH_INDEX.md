@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-568 registered groups; 6,894 distinct active Lean modules; 12,286 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+571 registered groups; 6,908 distinct active Lean modules; 12,306 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3618,7 +3618,7 @@ LEAN-VERIFIED executable cap step equals the complete original Accept predicate.
 
 **registered-result** — Reused canonical prerequisite subset: Exact nonconstant cap separation and spatial-cut alignment
 
-Exact previously published prerequisite sources reused for the spatial-three research branch. No new proof or source novelty claimed here. Exact nonconstant finite-cap factorization for complete original frames, with actual directional normalization exits, distinct boundary digits, preserved physical guards and an aligned-cut converse. The existing spatial-four bulk supplies the concrete collars and shared output; this yields original First228 iff independent cap cycles under left-cut alignment. One-cell spatial extensions align independently found caps to any cut with at most three added coefficients per side, retaining phase227-to0 and all independently indexed laps. The original ordinary all-time assembly is reused conditionally. At unshifted advancing phases the actual first right-cap coefficient and inward tail carry are pinned by the bulk. No returning cap, accepted First228 instance, decimal Lychrel witness, general exclusion,196 reachability or P196 verdict is asserted. Existing uniform gluing, periodic bulk and normalization results retain their original attribution. New generic physical modulo-nine mass balance retains both actual terminal carries and original pads. Canonical path verification is pending at this checkpoint. Reuses the generic actual right-cap peeling converse.
+Exact previously published prerequisite sources reused for the spatial-three research branch. No new proof or source novelty claimed here. Exact nonconstant finite-cap factorization for complete original frames, with actual directional normalization exits, distinct boundary digits, preserved physical guards and an aligned-cut converse. The existing spatial-four bulk supplies the concrete collars and shared output; this yields original First228 iff independent cap cycles under left-cut alignment. One-cell spatial extensions align independently found caps to any cut with at most three added coefficients per side, retaining phase227-to0 and all independently indexed laps. The original ordinary all-time assembly is reused conditionally. At unshifted advancing phases the actual first right-cap coefficient and inward tail carry are pinned by the bulk. No returning cap, accepted First228 instance, decimal Lychrel witness, general exclusion,196 reachability or P196 verdict is asserted. Existing uniform gluing, periodic bulk and normalization results retain their original attribution. New generic physical modulo-nine mass balance retains both actual terminal carries and original pads. Canonical-path verification status is recorded separately in source-bound receipts. Reuses the generic actual right-cap peeling converse.
 
 **Endpoint registry:** [lean/registry.d/PeriodicCapGluing.json](<../lean/registry.d/PeriodicCapGluing.json>). **Modules:** 5. **Endpoint registrations:** 3.
 
@@ -3718,6 +3718,18 @@ A modulo-11 alternating-charge recurrence for complete physical spatial-three LE
 
 **Result documentation:** [results/PeriodicCapSpatialThreeLeftCharge.md](<../results/PeriodicCapSpatialThreeLeftCharge.md>).
 
+## PeriodicCapSpatialThreeRight24
+
+**registered-result** — Exact original684 RIGHT width24 witness checker
+
+A true result of the existing complete rightRowsB684 checker plus all684 explicit width24 checks supplies the full original RightCaps sequence at cut2, exact row count and every row width. All original physical boundaries and the closing683-to0 edge are retained. No candidate rows, native solver conclusion, cap witness, exclusion, generic Lychrel seed or seed196 proof is asserted by this interface.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapSpatialThreeRight24.json](<../lean/registry.d/PeriodicCapSpatialThreeRight24.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.PeriodicCapReturn.SpatialThreeRight24](<../lean/P196/PeriodicCapReturn/SpatialThreeRight24.lean>).
+
+**Result documentation:** [results/PeriodicCapSpatialThreeRight24.md](<../results/PeriodicCapSpatialThreeRight24.md>).
+
 ## PeriodicCapWidth
 
 **registered-result** — Constant physical-cap width at arbitrary returns
@@ -3729,6 +3741,18 @@ LEAN-VERIFIED: resetting-tile physical frames satisfy the original Shape predica
 **Root modules:** [P196.PeriodicCapReturn.Width](<../lean/P196/PeriodicCapReturn/Width.lean>).
 
 **Result documentation:** [results/PeriodicCapWidth.md](<../results/PeriodicCapWidth.md>).
+
+## PeriodicLeftFiveExclusion
+
+**registered-result** — Complete physical period684 spatial-three LEFT width-five exclusion
+
+Candidate original-predicate width-five exclusion awaiting the complete canonical gate. All nine exact eager leaves from7471 are retained. S0H8 alone has actual isolated compilation, official same-object replay and allowed-axiom acceptance; the other eight leaves and repaired assembly remain uncompiled. The existing RootDomain closing-seam tail and first-four-head theorems are reused, with a compatibility wrapper explicitly identified as reuse. No shorter cap-row period, independent carry choice, cap witness or P196 verdict is assumed or asserted.
+
+**Endpoint registry:** [lean/registry.d/PeriodicLeftFiveExclusion.json](<../lean/registry.d/PeriodicLeftFiveExclusion.json>). **Modules:** 10. **Endpoint registrations:** 11.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftFive](<../lean/P196/PeriodicCapReturn/LeftFive.lean>).
+
+**Result documentation:** [results/PeriodicLeftFiveExclusion.md](<../results/PeriodicLeftFiveExclusion.md>).
 
 ## PeriodicResetTiles
 
@@ -4873,6 +4897,18 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240Outer53Consequences
+
+**registered-result** — Actual phase53 high-port histories, fourth-cell bounds and exact bit projection
+
+Original capsB width rows=true gives independent actual phase53/133/213 consequences. Width>=3 supplies the same-row depth3 high-carry history and second/third bit projection; width>=4 supplies conditional fourth-coefficient bounds with the actual boundary9 inward carry retained. Necessary restrictions only; no temporal-row identification, cap witness or active constructor cut.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240Outer53Consequences.json](<../lean/registry.d/W20ScalarT240Outer53Consequences.json>). **Modules:** 3. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.OuterThird53Ports](<../lean/P196/W20ScalarT240/OuterThird53Ports.lean>), [P196.W20ScalarT240.OuterJoint53Bits](<../lean/P196/W20ScalarT240/OuterJoint53Bits.lean>).
+
+**Result documentation:** [reports/W20ScalarT240Outer53Consequences.md](<../reports/W20ScalarT240Outer53Consequences.md>).
 
 ## W20ScalarT240OuterJoint53To61
 
