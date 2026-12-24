@@ -91,7 +91,32 @@ theorem zero_potential_full_mask_terminal (n : Nat) :
       finishMiddle 0 ports (List.replicate n 0) 7 = some 7 := by
   refine ⟨rfl,rfl,zero_middle_family n 7⟩
 
+
+/-- A second explicit terminal control. Its middle supplies the I/G
+bits while the input mask supplies K. This disproves a universal
+terminal bound C_G<=3, independently of the missing prefix path. -/
+def mixedPorts : List State :=
+  [⟨1,0,0,0,true⟩,⟨1,1,0,0,true⟩,
+   ⟨0,1,0,-1,true⟩,⟨0,0,0,-1,true⟩,
+   ⟨0,0,0,-1,true⟩,⟨0,0,1,-1,true⟩,
+   ⟨1,0,0,4,true⟩,⟨0,0,1,-1,true⟩,
+   ⟨1,0,0,6,true⟩,⟨0,0,1,-1,true⟩]
+
+def tailCarryPotential (ss : List State) : Nat :=
+  let g := ss.getD 7 (zeroPort 0)
+  let f := ss.getD 8 (zeroPort 0)
+  let e := ss.getD 9 (zeroPort 0)
+  4*(g.low+g.high) + 2*(f.low+f.high) + e.low+e.high
+
+theorem mixed_terminal_full_mask :
+    mixedPorts.map State.overflow = flags ∧
+      finishMiddle 0 mixedPorts [] 1 = some 7 ∧
+      potential mixedPorts = 3863 ∧
+      tailCarryPotential mixedPorts = 5 := by
+  decide +kernel
+
 #print axioms zero_middle_family
 #print axioms zero_potential_full_mask_terminal
+#print axioms mixed_terminal_full_mask
 
 end Direct196Overflow.AZeroZeroMiddleControl
