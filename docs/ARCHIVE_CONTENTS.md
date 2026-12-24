@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **112 compressed files** with **43,119 entries**, of which **43,007 are regular file members**, including **34,899 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **124 compressed files** with **44,175 entries**, of which **44,063 are regular file members**, including **34,905 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -121,6 +121,18 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/4363-joint53-bits/original-input.zip](<../research/checkpoints/4363-joint53-bits/original-input.zip>) | 21 | 0 | 27,872,116 |
 | [research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip>) | 5 | 0 | 621,982 |
 | [research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip](<../research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip>) | 5 | 0 | 2,155,119 |
+| [research/checkpoints/serotine1-nongrowth/continuation2_objects.zip](<../research/checkpoints/serotine1-nongrowth/continuation2_objects.zip>) | 2 | 0 | 261,384 |
+| [research/checkpoints/serotine1-nongrowth/verified_objects.zip](<../research/checkpoints/serotine1-nongrowth/verified_objects.zip>) | 4 | 0 | 1,949,680 |
+| [research/checkpoints/serotine1-nongrowth/verified_sources.zip](<../research/checkpoints/serotine1-nongrowth/verified_sources.zip>) | 6 | 6 | 11,365 |
+| [research/checkpoints/serotine10-000-adjacent-20261224/exact-table-compiled-object.zip](<../research/checkpoints/serotine10-000-adjacent-20261224/exact-table-compiled-object.zip>) | 1 | 0 | 937,296 |
+| [research/checkpoints/serotine10-000-adjacent-20261224/factorization/verified-object.zip](<../research/checkpoints/serotine10-000-adjacent-20261224/factorization/verified-object.zip>) | 1 | 0 | 140,960 |
+| [research/checkpoints/serotine10-000-adjacent-20261224/verified-objects.zip](<../research/checkpoints/serotine10-000-adjacent-20261224/verified-objects.zip>) | 7 | 0 | 2,377,296 |
+| [research/checkpoints/serotine11-first-hit/checked_objects_20261224.zip](<../research/checkpoints/serotine11-first-hit/checked_objects_20261224.zip>) | 14 | 0 | 3,492,325 |
+| [research/checkpoints/serotine13-nonfull-b-20261224/minimum_width/P196_NonfullB_SuffixNumeric_Verified.tar.gz](<../research/checkpoints/serotine13-nonfull-b-20261224/minimum_width/P196_NonfullB_SuffixNumeric_Verified.tar.gz>) | 32 | 0 | 973,744 |
+| [research/checkpoints/serotine13-nonfull-b-20261224/physical_and_history/P196_NonfullB_PhysicalAndHistory_Checkpoint.tar.gz](<../research/checkpoints/serotine13-nonfull-b-20261224/physical_and_history/P196_NonfullB_PhysicalAndHistory_Checkpoint.tar.gz>) | 61 | 0 | 2,442,946 |
+| [research/checkpoints/serotine21-native22-batch-19528-19591/checkpoint.tar.gz](<../research/checkpoints/serotine21-native22-batch-19528-19591/checkpoint.tar.gz>) | 763 | 0 | 31,992,552 |
+| [research/checkpoints/serotine23-native22-19720-19847/checkpoint.tar.gz](<../research/checkpoints/serotine23-native22-19720-19847/checkpoint.tar.gz>) | 160 | 0 | 4,114,194 |
+| [research/checkpoints/serotine24-same-tail-20261224/new-target-objects.zip](<../research/checkpoints/serotine24-same-tail-20261224/new-target-objects.zip>) | 5 | 0 | 878,782 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |
 
 ## Reading the offline math package

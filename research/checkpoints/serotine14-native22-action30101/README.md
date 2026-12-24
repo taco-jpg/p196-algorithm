@@ -17,3 +17,7 @@ Independent review matched the old saved input against the original rebased LRAT
 Use official Lean4.19.0. `generate_direct.py` consumes `data/saved_samples.json` and regenerates the complete Lean source plus its finite propagation trace. `verify_direct.py` records the strict compiler command, exact input/dependency identities, actual output, return code, and elapsed time. `replay.py` records official checker and imported-axiom stages. The recorded local paths in these runners identify the runtime used by the original execution; update those installation paths on another machine without changing mathematical source bytes.
 
 No active canonical Lean source, registry, verifier, or toolchain is changed by this packet. P196 remains unresolved.
+
+## Archive packaging
+
+The three Lean source/audit snapshots under `lean/` use `.lean.txt` suffixes. Each archived file retains the exact original Git blob. Restore `.lean` suffixes in an isolated local worktree for reproduction. Historical logs 和 command records retain their executed filenames. Canonical module acceptance remains unchanged.

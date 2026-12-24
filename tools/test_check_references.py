@@ -197,6 +197,73 @@ class ReferenceTests(unittest.TestCase):
                              ['research/missing.txt'])
             self.assertEqual(report['active_failure_count'], 1)
 
+    def checkpoint_reference_fixture(self, root):
+        ledger = Path(references.__file__).resolve().parents[1] / 'docs/REFERENCE_DISPOSITIONS.json'
+        rows = [row for row in json.loads(ledger.read_text())['references']
+                if row['id'].startswith('REF-SEROTINE11-FIVE-README-')
+                or row['id'] == 'REF-SEROTINE10-NINE-RUN-PROFILES-RETAINED']
+        self.assertEqual(len(rows), 8)
+        expected = {'verification/checked-five-module-manifest.json'} | {
+            'P196/Direct196Nongrowth/' + name + '.lean.txt'
+            for name in ('Actual', 'FirstHitReduction', 'LastGrowthWindow',
+                         'GlobalFrontier', 'ProfiledFrontier', 'ActualFour')}
+        self.assertEqual({row['initial_reference'] for row in rows
+                          if row['id'].startswith('REF-SEROTINE11-')}, expected)
+        documents = {}
+        for row in rows:
+            target = root / row['resolved_path']
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('Retained reference fixture.\n')
+            literal = row['id'].startswith('REF-SEROTINE10-')
+            target_text = row['initial_reference']
+            documents.setdefault(row['source'], []).append(
+                '`' + target_text + '`\n' if literal else '[Original](' + target_text + ')\n')
+        for name, lines in documents.items():
+            source = root / name
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text(''.join(lines))
+        return rows, {name: (root / name).read_bytes() for name in documents}
+
+    def test_checkpoint_context_mappings_require_every_retained_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            rows, original_documents = self.checkpoint_reference_fixture(root)
+            self.assertEqual(references.check(root)['active_failure_count'], 8)
+            (root / 'docs').mkdir()
+            (root / 'docs/REFERENCE_DISPOSITIONS.json').write_text(json.dumps({'references': rows}))
+            report = references.check(root)
+            self.assertEqual(report['active_failure_count'], 0)
+            self.assertEqual(report['status_counts']['historical-path-mapped'], 8)
+            self.assertEqual({row['resolved'] for row in report['references']},
+                             {row['resolved_path'] for row in rows})
+            for row in rows:
+                with self.subTest(target=row['resolved_path']):
+                    target = root / row['resolved_path']
+                    original = target.read_bytes()
+                    try:
+                        target.unlink()
+                        self.assertEqual(references.check(root)['active_failure_count'], 1)
+                    finally:
+                        target.write_bytes(original)
+            self.assertEqual({name: (root / name).read_bytes() for name in original_documents},
+                             original_documents)
+
+    def test_checkpoint_context_mappings_do_not_exempt_other_documents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            rows, _ = self.checkpoint_reference_fixture(root)
+            (root / 'docs').mkdir()
+            (root / 'docs/REFERENCE_DISPOSITIONS.json').write_text(json.dumps({'references': rows}))
+            retained = next(row for row in rows if row['id'].startswith('REF-SEROTINE10-'))
+            (root / 'unrelated.md').write_text(
+                '[Unmapped](verification/checked-five-module-manifest.json)\n'
+                + '`' + retained['initial_reference'] + '`\n')
+            report = references.check(root)
+            self.assertEqual(report['status_counts']['historical-path-mapped'], 8)
+            self.assertEqual(report['active_failure_count'], 2)
+            self.assertEqual({row['source'] for row in report['errors']}, {'unrelated.md'})
+            self.assertEqual({row['source'] for row in report['unresolved_literal_paths']}, {'unrelated.md'})
+
     def test_later_html_redirect_does_not_certify_the_old_pdf(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

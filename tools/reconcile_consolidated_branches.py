@@ -85,6 +85,34 @@ def check_clean_main():
     return valid_sha(git("rev-parse", "HEAD").stdout.strip())
 
 
+def require_no_open_main_prs():
+    """Do not absorb review heads into ancestry before their trees are merged."""
+    output = command([
+        "gh", "api", "--hostname", "github.com", "--paginate",
+        f"repos/{retirement.REPOSITORY}/pulls?state=open&base=main&per_page=100",
+        "--jq", 'if type != "array" then error("Expected a pull request array") '
+        'else .[] | [.number, .state, .base.ref, .base.repo.full_name, .head.repo.full_name] | @json end',
+    ]).stdout
+    pending = []
+    for line in output.splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise Refusal("Unparseable open pull request response") from exc
+        if (not isinstance(row, list) or len(row) != 5
+                or not isinstance(row[0], int) or isinstance(row[0], bool) or row[0] <= 0
+                or not isinstance(row[1], str) or row[1] not in {"open", "closed"}
+                or row[2] != retirement.MAIN
+                or row[3] != retirement.REPOSITORY or not isinstance(row[4], str) or not row[4]):
+            raise Refusal("Unexpected open pull request response")
+        if row[1] == "open" and row[4] == retirement.REPOSITORY:
+            pending.append(row[0])
+    if pending:
+        numbers = ", ".join(f"#{number}" for number in sorted(set(pending)))
+        raise Refusal("Open same-repository pull requests target main: " + numbers
+                      + "; merge or resolve them before consolidating history")
+
+
 def snapshot_changes(receipt, heads, merged_head):
     if retirement.MAIN not in heads:
         raise Refusal("Remote main is missing")
@@ -225,6 +253,7 @@ def publish_candidate(base, candidate, result, output, hooks):
     if retirement.remote_heads().get(retirement.MAIN) != base:
         result.update(status="main_changed_before_push", safe_retry=True)
         return
+    require_no_open_main_prs()
     result.update(status="push_in_flight", publication_outcome="unknown", safe_retry=False)
     write_result(output, result)
     pushed = git("-c", f"core.hooksPath={hooks}", "push", "--porcelain", "origin",
@@ -248,6 +277,7 @@ def publish_candidate(base, candidate, result, output, hooks):
 
 def reconcile(*, apply, merged_pr, output, result):
     base = check_clean_main()
+    require_no_open_main_prs()
     old = json.loads(git("show", f"{base}:{RECEIPT}").stdout)
     previous = receipt_heads(old)
     merged = retirement.merged_pr_branch(merged_pr)
