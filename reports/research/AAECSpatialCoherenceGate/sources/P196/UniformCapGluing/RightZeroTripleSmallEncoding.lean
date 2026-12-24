@@ -26,7 +26,7 @@ theorem leEightCube_sound : ∀ x : Fin 19, ∀ k : Fin 2,
 
 private theorem disj_of_guards (g0 g1 g2 g3 out : Bool)
     (h : g0=true → g1=true → g2=true → g3=true → out=true) :
-    !g0 || !g1 || !g2 || !g3 || out=true := by
+    (!g0 || !g1 || !g2 || !g3 || out)=true := by
   cases g0 <;> cases g1 <;> cases g2 <;> cases g3 <;> simp_all
 
 private theorem zero_of_guard
