@@ -1,0 +1,67 @@
+name: Serotine21 existing836 fixed three-target gate
+
+on:
+  push:
+    branches:
+      - research/serotine21-native22-20104-20167-836-20261224
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: serotine21-native22-20104-20167-836-20261224
+  cancel-in-progress: false
+
+jobs:
+  verify-fixed-existing836:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 225
+    env:
+      P196_CI_CONTROL_DIR: research/checkpoints/serotine21-native22-20104-20167-hosted-20261224/controls
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Initialize isolated result paths
+        shell: bash
+        run: |
+          printf 'P196_CI_WORK=%s\n' "$RUNNER_TEMP/p196-r21-existing836-work" >> "$GITHUB_ENV"
+          printf 'P196_CI_RESULTS=%s\n' "$RUNNER_TEMP/p196-r21-existing836-results" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/p196-r21-existing836-results"
+      - name: Read the exact finite candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine21-native22-20104-20167-hosted-20261224/controls
+            .github/workflows
+      - name: Restore immutable accepted inputs and original runtime
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 "$P196_CI_CONTROL_DIR/restore_inputs.py" --work "$P196_CI_WORK" --results "$P196_CI_RESULTS" 2>&1 | tee "$P196_CI_RESULTS/restore.stdout.log"
+      - name: Three strict compilations with same-object replays and ordered836 audits
+        timeout-minutes: 190
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 "$P196_CI_CONTROL_DIR/launch_exact.py" 2>&1 | tee "$P196_CI_RESULTS/controller.stdout.log"
+      - name: Collect actual source logs receipts and three target objects
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          python3 "$P196_CI_CONTROL_DIR/collect_results.py"
+      - name: Preserve actual evidence even on failure
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine21-existing836-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.P196_CI_RESULTS }}
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+          include-hidden-files: true
