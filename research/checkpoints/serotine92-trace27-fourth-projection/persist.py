@@ -38,7 +38,10 @@ def main():
                  "accepted-residual-import-intake.json", "accepted-residual-official-checker-identity.json",
                  "accepted-scalar-native-module-results.json", "accepted-scalar-offline-verification.json",
                  "accepted-scalar-official-checker-identity.json", "accepted-scalar-import-intake.json",
-                 "accepted-scalar-poststate-verify.json"]:
+                 "accepted-scalar-poststate-verify.json",
+                 "accepted-physical-native-module-results.json", "accepted-physical-offline-verification.json",
+                 "accepted-physical-official-checker-identity.json", "accepted-physical-poststate-verify.json",
+                 "accepted-physical-import-intake.json"]:
         path = OUT / name
         if path.exists():
             shutil.copy2(path, DEST / name)
