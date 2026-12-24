@@ -1,0 +1,670 @@
+--- accepted-5ff840/strict_gate.py
++++ clock0100111000/strict_gate.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Finite prior11 gate: two accepted imports, two new modules, four endpoints."""
++"""Finite clock0100111000 gate: one accepted import, one new module, two endpoints."""
+ import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time
+ from pathlib import Path,PurePosixPath
+ SOURCE_COMMIT=os.environ["GITHUB_SHA"]
+@@ -10,7 +10,7 @@
+ POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+ AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
+ ALLOWED={"propext","Classical.choice","Quot.sound"}
+-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.PriorElevenFirstHitCounterexample","source":"research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/PriorElevenFirstHitCounterexample.lean.txt","sha256":"85c828eb35d16f5676bf7a698fdae385120281256e1f3415ca614035ff930007","bytes":5336,"audit":{"path":"audits/PriorElevenFirstHitCounterexample.lean","sha256":"c95eb5b6e9ea6ee53145036ca83bd59ab38af0e8b420f16e1d229e9d23558923","bytes":2689},"endpoints":["P196.Actual196NongrowthAdjacency.PriorElevenFirstHitCounterexample.counterexample","P196.Actual196NongrowthAdjacency.PriorElevenFirstHitCounterexample.not_universal_pullback"]},{"module":"P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample","source":"research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/PriorElevenDivisibleFirstHitCounterexample.lean.txt","sha256":"7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1","bytes":8437,"audit":{"path":"audits/PriorElevenDivisibleFirstHitCounterexample.lean","sha256":"9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e","bytes":3323},"endpoints":["P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample.counterexample","P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample.not_eleven_divisible_universal_pullback"]}]''')
++CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.Clock0100111000Control","source":"research/checkpoints/serotine5-clock0100111000/source-packet/P196/Actual196NongrowthAdjacency/Clock0100111000Control.lean.txt","sha256":"7bab7f1ffb52281c693267d21ab3cd60f671c8361846209b240f3a7481fadeda","bytes":9220,"audit":{"path":"audits/Clock0100111000Control.lean","sha256":"0d269683bddda9dc740fc6ba5c69994c0b7930bea479a95a804b5018ede65ae4","bytes":4985},"endpoints":["P196.Actual196NongrowthAdjacency.Clock0100111000Control.ordinary_control","P196.Actual196NongrowthAdjacency.Clock0100111000Control.row_one_third_coefficient_eq_fourteen"]}]''')
+ def need(ok,message):
+     if not ok: raise ValueError(message)
+ def sha(raw): return hashlib.sha256(raw).hexdigest()
+@@ -83,13 +83,10 @@
+             "status":"PASS" if p.returncode==0 and not timeout and gone else "FAIL"}
+ 
+ FOUNDATION="P196.Foundations.LychrelDigitSums"
+-CONTROL="P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-ORIGINAL_RECEIPT="d9b015e6b58fcb8f48b3b1677c2a6cbb1d71a4f7"
++ORIGINAL_RECEIPT="fe957dc781a172e73ced728f21e2f10a62d5a337"
+ EXPECTED_IMPORTS={
+  FOUNDATION:("ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+-             "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"),
+- CONTROL:("868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f",
+-          "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8")}
++             "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4")}
+ FOUNDATION_TRACE="9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+ FOUNDATION_KEY="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
+ 
+@@ -97,29 +94,21 @@
+     blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+     if blob!=ORIGINAL_RECEIPT:return False
+     doc=js(raw)
+-    need(doc["status"]=="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS",
+-         "Original acceptance status mismatch")
+-    need(doc["source_commit"]=="e3db666bf83aaca3e7da4b6cb17d04968a7b1229" and
+-         doc["native_proof_invocations"]==3 and doc["expected_endpoint_count"]==4 and
+-         doc["old_dependency_builds"]==0 and doc["old_dependency_replays"]==0 and
+-         doc["errors"]==[],"Original acceptance scope mismatch")
+-    bound=doc["imports"][FOUNDATION]
+-    need((bound["source_sha256"],bound["object_sha256"])==EXPECTED_IMPORTS[FOUNDATION] and
+-         bound["trace_sha256"]==FOUNDATION_TRACE and bound["accepted_key"]==FOUNDATION_KEY,
+-         "Original Foundation binding mismatch")
+-    records=doc["records"]
+-    need([r["stage"] for r in records]==["compile","replay","audit"],"Original stage order mismatch")
+-    for r in records:
+-        need(r["module"]==CONTROL and r["status"]=="PASS" and r["exit_code"]==0 and
+-             r["timed_out"] is False and r["parent_reaped"] is True and
+-             r["process_group_gone"] is True,"Original native result mismatch")
+-        need((r["source_sha256"],r["object_sha256"])==EXPECTED_IMPORTS[CONTROL] and
+-             r["object_bytes"]==178576,"Original Control object binding mismatch")
+-        if r["stage"]!="compile":
+-            need(r["input_object_sha256"]==r["object_sha256"],"Original same-object binding mismatch")
+-    expected={CONTROL+"."+x for x in ("trace","canonical_clock","first_hit","late_prefix_and_postgrowth_word")}
+-    need(set(doc["axioms"])==expected and
+-         all(set(v)<=ALLOWED for v in doc["axioms"].values()),"Original axiom evidence mismatch")
++    need(sha(raw)=="8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d",
++         "Original canonical report identity mismatch")
++    need(doc["status"]=="passed" and doc["errors"]==[] and doc["toolchain"]==TOOLCHAIN and
++         doc["source_commit"]=="92af573a93dc23479019fd189ca711318fb086a1",
++         "Original canonical report acceptance mismatch")
++    need(doc["verification_script_sha256"]=="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9" and
++         doc["verification_support_sha256"]["lean_source.py"]==POLICY_SHA,
++         "Original canonical verifier identity mismatch")
++    need(all(doc["phases"][stage]["status"]=="passed" for stage in ("rules","build","kernel_replay","axioms")) and
++         doc["phases"]["kernel_replay"]["incomplete_count"]==0,
++         "Original canonical phases incomplete")
++    need(set(doc["allowed_axioms"])==ALLOWED and
++         doc["source_modules_sha256"][FOUNDATION]==EXPECTED_IMPORTS[FOUNDATION][0] and
++         doc["phases"]["kernel_replay"]["accepted_module_keys"][FOUNDATION]==FOUNDATION_KEY,
++         "Original Foundation report binding mismatch")
+     return True
+ 
+ 
+@@ -138,10 +127,10 @@
+     need(not out.exists() and not out.is_symlink() and all(not p.is_symlink() for p in out.parents) and
+          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
+     out.mkdir(parents=True);frozen={};carriers={}
+-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":4,
++    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
+             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
+             "records":[],"axioms":{},"accepted_targets":{},"errors":[],
+-            "scope":"Two prior11 controls; six new native stages only. Accepted imports are never built or replayed. P196 remains undecided."}
++            "scope":"One clock0100111000 certificate; three new native stages only. Foundation is never built or replayed. P196 remains undecided."}
+     try:
+         def remember(path,raw):frozen[path]=sha(raw);return raw
+         def snapshot():
+@@ -213,14 +202,12 @@
+                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
+                 else:imported[module]={"source":source,"object":obj,"trace":trace,
+                                       "identity":identity,"accepted_key":row.get("accepted_key")}
+-        need(set(imported)==set(EXPECTED_IMPORTS),"Exactly the two accepted imports are required")
+-        need(original_receipt_seen,"Exact original Control receipt was not bound")
++        need(set(imported)==set(EXPECTED_IMPORTS),"Exactly the accepted Foundation import is required")
++        need(original_receipt_seen,"Exact original Foundation canonical report was not bound")
+         for module,expected in EXPECTED_IMPORTS.items():
+             need(imported[module]["identity"][:2]==expected,"Frozen accepted source/object changed")
+         need(imported[FOUNDATION]["identity"][2]==FOUNDATION_TRACE and
+              imported[FOUNDATION]["accepted_key"]==FOUNDATION_KEY,"Original Foundation trace/key changed")
+-        need(imported[CONTROL]["trace"] is None and imported[CONTROL]["accepted_key"] is None,
+-             "Unexpected synthetic Control cache record")
+         result["original_receipt_git_blob"]=ORIGINAL_RECEIPT
+         new={}
+         for row in CANDIDATES:
+@@ -314,7 +301,7 @@
+                         "object_bytes":rec["object_bytes"],"audit_source_sha256":row["audit"]["sha256"],
+                         "axioms":found,"status":"STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"}
+                 save(out/"result.json",result)
+-        snapshot();need(result["native_proof_invocations"]==6 and len(result["axioms"])==4 and
++        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==2 and
+                         set(result["accepted_targets"])=={r["module"] for r in CANDIDATES},"Incomplete gate scope")
+         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
+         save(out/"result.json",result);return 0
+--- accepted-5ff840/accepted_inputs.json
++++ clock0100111000/accepted_inputs.json
+@@ -1,370 +1,65 @@
+ {
+-  "schema": "r93-accepted-imports-v1",
+   "modules": [
+     {
+-      "module": "P196.Foundations.LychrelDigitSums",
+-      "source": {
+-        "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.lean",
+-        "bytes": 218799,
+-        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+-      },
+-      "object": {
+-        "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.olean",
+-        "bytes": 13922984,
+-        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+-      },
+-      "trace": {
+-        "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.trace",
+-        "bytes": 24198,
+-        "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+-      },
+       "accepted_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+       "evidence": [
+         {
++          "assertions": [
++            {
++              "equals": "passed",
++              "pointer": "/status"
++            },
++            {
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1",
++              "pointer": "/source_commit"
++            },
++            {
++              "equals": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.Foundations.LychrelDigitSums"
++            },
++            {
++              "equals": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
++              "pointer": "/source_modules_sha256/P196.Foundations.LychrelDigitSums"
++            }
++          ],
+           "file": {
++            "bytes": 4009636,
+             "carrier": "r93",
+             "member": "r93-evidence/gate/evidence/8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d.json",
+-            "bytes": 4009636,
+             "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
+-          },
+-          "assertions": [
+-            {
+-              "pointer": "/status",
+-              "equals": "passed"
+-            },
+-            {
+-              "pointer": "/source_commit",
+-              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
+-            },
+-            {
+-              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.Foundations.LychrelDigitSums",
+-              "equals": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
+-            },
+-            {
+-              "pointer": "/source_modules_sha256/P196.Foundations.LychrelDigitSums",
+-              "equals": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+-            }
+-          ]
++          }
+         }
+-      ]
+-    },
+-    {
+-      "module": "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl",
++      ],
++      "module": "P196.Foundations.LychrelDigitSums",
++      "object": {
++        "bytes": 13922984,
++        "carrier": "r93",
++        "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.olean",
++        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
++      },
+       "source": {
++        "bytes": 218799,
+         "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenFirstHitControl.lean",
+-        "bytes": 5207,
+-        "sha256": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f"
++        "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.lean",
++        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+       },
+-      "object": {
++      "trace": {
++        "bytes": 24198,
+         "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenFirstHitControl.olean",
+-        "bytes": 178576,
+-        "sha256": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-      },
+-      "evidence": [
+-        {
+-          "file": {
+-            "carrier": "r93",
+-            "member": "r93-evidence/gate/result.json",
+-            "bytes": 5920,
+-            "sha256": "60c88d5614c08b4a37d2339be5a3d1378c4783e5fe1653c9252e49a67f45199a"
+-          },
+-          "assertions": [
+-            {
+-              "pointer": "/status",
+-              "equals": "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
+-            },
+-            {
+-              "pointer": "/source_commit",
+-              "equals": "e3db666bf83aaca3e7da4b6cb17d04968a7b1229"
+-            },
+-            {
+-              "pointer": "/expected_endpoint_count",
+-              "equals": 4
+-            },
+-            {
+-              "pointer": "/native_proof_invocations",
+-              "equals": 3
+-            },
+-            {
+-              "pointer": "/old_dependency_builds",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/old_dependency_replays",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/errors",
+-              "equals": []
+-            },
+-            {
+-              "pointer": "/records/0/module",
+-              "equals": "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-            },
+-            {
+-              "pointer": "/records/0/stage",
+-              "equals": "compile"
+-            },
+-            {
+-              "pointer": "/records/0/source_sha256",
+-              "equals": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f"
+-            },
+-            {
+-              "pointer": "/records/0/object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/0/object_bytes",
+-              "equals": 178576
+-            },
+-            {
+-              "pointer": "/records/0/input_object_sha256",
+-              "equals": null
+-            },
+-            {
+-              "pointer": "/records/0/status",
+-              "equals": "PASS"
+-            },
+-            {
+-              "pointer": "/records/0/exit_code",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/records/0/timed_out",
+-              "equals": false
+-            },
+-            {
+-              "pointer": "/records/0/parent_reaped",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/0/process_group_gone",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/0/log_sha256",
+-              "equals": "68fa4e01c38e8f35f444ea93720b4226e0500c54bb14d51af8ea127a531588bd"
+-            },
+-            {
+-              "pointer": "/records/0/log_bytes",
+-              "equals": 477
+-            },
+-            {
+-              "pointer": "/records/0/memory_bytes",
+-              "equals": 8589934592
+-            },
+-            {
+-              "pointer": "/records/0/cpu_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/0/wall_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/0/command",
+-              "equals": [
+-                "/home/runner/work/_temp/serotine93-toolchain/lean-4.19.0-linux/bin/lean",
+-                "-DwarningAsError=true",
+-                "-DautoImplicit=false",
+-                "-DElab.async=false",
+-                "-j1",
+-                "-o",
+-                "/home/runner/work/_temp/r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenFirstHitControl.olean",
+-                "/home/runner/work/_temp/r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenFirstHitControl.lean"
+-              ]
+-            },
+-            {
+-              "pointer": "/records/1/module",
+-              "equals": "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-            },
+-            {
+-              "pointer": "/records/1/stage",
+-              "equals": "replay"
+-            },
+-            {
+-              "pointer": "/records/1/source_sha256",
+-              "equals": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f"
+-            },
+-            {
+-              "pointer": "/records/1/object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/1/object_bytes",
+-              "equals": 178576
+-            },
+-            {
+-              "pointer": "/records/1/input_object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/1/status",
+-              "equals": "PASS"
+-            },
+-            {
+-              "pointer": "/records/1/exit_code",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/records/1/timed_out",
+-              "equals": false
+-            },
+-            {
+-              "pointer": "/records/1/parent_reaped",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/1/process_group_gone",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/1/log_sha256",
+-              "equals": "a7515f367526a7d4d9036d12bc084352b2cb30d824fcc7b52305404c0c55b1b2"
+-            },
+-            {
+-              "pointer": "/records/1/log_bytes",
+-              "equals": 70
+-            },
+-            {
+-              "pointer": "/records/1/memory_bytes",
+-              "equals": 8589934592
+-            },
+-            {
+-              "pointer": "/records/1/cpu_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/1/wall_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/1/command",
+-              "equals": [
+-                "/home/runner/work/_temp/serotine93-official-checker/.lake/build/bin/lean4checker",
+-                "-v",
+-                "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-              ]
+-            },
+-            {
+-              "pointer": "/records/2/module",
+-              "equals": "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-            },
+-            {
+-              "pointer": "/records/2/stage",
+-              "equals": "audit"
+-            },
+-            {
+-              "pointer": "/records/2/source_sha256",
+-              "equals": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f"
+-            },
+-            {
+-              "pointer": "/records/2/object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/2/object_bytes",
+-              "equals": 178576
+-            },
+-            {
+-              "pointer": "/records/2/input_object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/2/status",
+-              "equals": "PASS"
+-            },
+-            {
+-              "pointer": "/records/2/exit_code",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/records/2/timed_out",
+-              "equals": false
+-            },
+-            {
+-              "pointer": "/records/2/parent_reaped",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/2/process_group_gone",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/2/log_sha256",
+-              "equals": "42e1acd3816d774046d45f6ecc9b0898cdb211109948f0474c806cf337443450"
+-            },
+-            {
+-              "pointer": "/records/2/log_bytes",
+-              "equals": 1312
+-            },
+-            {
+-              "pointer": "/records/2/memory_bytes",
+-              "equals": 8589934592
+-            },
+-            {
+-              "pointer": "/records/2/cpu_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/2/wall_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/2/command",
+-              "equals": [
+-                "/home/runner/work/_temp/serotine93-toolchain/lean-4.19.0-linux/bin/lean",
+-                "-DwarningAsError=true",
+-                "-DautoImplicit=false",
+-                "-DElab.async=false",
+-                "-j1",
+-                "/home/runner/work/_temp/r93-evidence/gate/audits/FirstHitControl.lean"
+-              ]
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.canonical_clock",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.first_hit",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.late_prefix_and_postgrowth_word",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.trace",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
+-            }
+-          ]
+-        }
+-      ]
++        "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.trace",
++        "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
++      }
+     }
+   ],
+   "provenance": {
+-    "original_control_source_commit": "e3db666bf83aaca3e7da4b6cb17d04968a7b1229",
+-    "original_control_evidence_commit": "bbf2b5fecc870a922eaf0a12e64f16d829fcf2d7",
+-    "original_control_run": 51665790594,
+     "accepted_dependency_builds_requested": 0,
+     "accepted_dependency_replays_requested": 0,
+-    "note": "Control uses original compile/replay/imported-audit receipts and has no Lake trace or accepted key; no synthetic trace or key is introduced."
+-  }
++    "note": "Only the authentic Foundation source/object/trace is selected from the unchanged original carrier; its historical report/key is preserved.",
++    "original_canonical_report_git_blob": "fe957dc781a172e73ced728f21e2f10a62d5a337",
++    "original_canonical_report_sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d",
++    "original_carrier_checkpoint": "f98bf49ee17b27b43eac1abc5da8835ca7191971",
++    "original_carrier_git_blob": "fabfc5d80648ca37d934cafa5739c5c0956d3c42",
++    "original_foundation_source_commit": "92af573a93dc23479019fd189ca711318fb086a1"
++  },
++  "schema": "r93-accepted-imports-v1"
+ }
+--- accepted-5ff840/inputs.json
++++ clock0100111000/inputs.json
+@@ -1,33 +1,33 @@
+ {
+-  "schema": "r93-archival-inputs-v1",
+   "branch": "research/serotine5-rank-certificate",
+-  "source_checkpoint": "2aeb36733579f5083e10da30d1530c1373af6785",
+   "carriers": {
+     "r93": {
++      "bytes": 11842707,
+       "path": "research/checkpoints/serotine5-prior11-firsthit/accepted/r93-original-control-evidence.tar.gz",
+-      "bytes": 11842707,
+       "sha256": "077fa01907d2756231b8b3b13c14178699da47ea00afb1e28e4423bb696fe518"
+     }
+   },
+-  "import_manifests": [
+-    {
+-      "path": "accepted_inputs.json",
+-      "bytes": 12728,
+-      "sha256": "9c0fa7770dd007bd5b9cc037013d64ea837b86646752492e5ec81dda76d137c1"
+-    }
+-  ],
+   "control_files": {
+-    "strict_gate.py": {
+-      "bytes": 23451,
+-      "sha256": "5a4275ffe3049de5fe3b3207f0be492997fd3ef4dc891f71f62e0fc2d30a87f4"
++    "lean_source.py": {
++      "bytes": 2359,
++      "sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+     },
+     "runtime_setup.sh": {
+       "bytes": 5230,
+       "sha256": "e138d7590a19995b5b93a4ada42a27082888e7138de51f2e011c598e63f70013"
+     },
+-    "lean_source.py": {
+-      "bytes": 2359,
+-      "sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
++    "strict_gate.py": {
++      "bytes": 21806,
++      "sha256": "14ec74ea3a8afb72315289264524de1124498ef07a738aa36cba7a238322ac29"
+     }
+-  }
++  },
++  "import_manifests": [
++    {
++      "bytes": 2719,
++      "path": "accepted_inputs.json",
++      "sha256": "fec581c662362426f7e44aaa36f007e6a278ddd990b1fd9bb2005a581412c11b"
++    }
++  ],
++  "schema": "r93-archival-inputs-v1",
++  "source_checkpoint": "f98bf49ee17b27b43eac1abc5da8835ca7191971"
+ }
+--- accepted-5ff840/workflow.yml
++++ clock0100111000/workflow.yml
+@@ -1,10 +1,10 @@
+-name: serotine5 prior11 first-hit controls
++name: serotine5 clock0100111000 certificate
+ on:
+   push:
+     branches: [research/serotine5-rank-certificate]
+     paths:
+-      - 'research/ci/serotine5_rank_certificate/prior11/**'
+-      - 'research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/PriorEleven*.lean.txt'
++      - 'research/ci/serotine5_rank_certificate/clock0100111000/**'
++      - 'research/checkpoints/serotine5-clock0100111000/source-packet/P196/Actual196NongrowthAdjacency/Clock0100111000Control.lean.txt'
+       - '.github/workflows/research-serotine5-rank-certificate.yml'
+ permissions:
+   contents: read
+@@ -14,12 +14,12 @@
+ jobs:
+   verify:
+     runs-on: ubuntu-latest
+-    timeout-minutes: 190
++    timeout-minutes: 140
+     env:
+       LEAN_NUM_THREADS: "1"
+       EXPECTED_BRANCH: research/serotine5-rank-certificate
+-      PACKET_REL: research/ci/serotine5_rank_certificate/prior11
+-      INPUTS_SHA256: 7f00e3d9026e35cdde1b2d9b15d7f415387d24270ebdb155b81e6e269f247347
++      PACKET_REL: research/ci/serotine5_rank_certificate/clock0100111000
++      INPUTS_SHA256: 794683ca1ad1787e5d0694f2e65f8577784f7f6121cc173b78207532ec0f1210
+     steps:
+       - uses: actions/checkout@v4
+         timeout-minutes: 3
+@@ -51,7 +51,7 @@
+               assert len(data)==pin['bytes'] and hashlib.sha256(data).hexdigest()==pin['sha256']
+           token=os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+           temp=Path(os.environ['RUNNER_TEMP'])
+-          evidence=temp/('serotine5-prior11-'+token)
++          evidence=temp/('serotine5-clock0100111000-'+token)
+           assert not evidence.exists()
+           evidence.mkdir()
+           values={'P196_EVIDENCE':str(evidence),
+@@ -61,7 +61,7 @@
+           with open(os.environ['GITHUB_ENV'],'a') as stream:
+               for name,value in values.items():stream.write(name+'='+value+'\n')
+           PY
+-      - name: Bind two accepted imports without proof execution
++      - name: Bind the accepted Foundation import without proof execution
+         id: preflight
+         timeout-minutes: 8
+         shell: bash
+@@ -82,9 +82,9 @@
+           P196_EVIDENCE="$P196_EVIDENCE/runtime" \
+             taskset -c "$P196_RUN_CPU" bash "$PACKET_REL/runtime_setup.sh" \
+               2>&1 | tee "$P196_EVIDENCE/runtime/setup.log"
+-      - name: Run exactly six new native stages
++      - name: Run exactly three new native stages
+         id: proof
+-        timeout-minutes: 125
++        timeout-minutes: 65
+         shell: bash
+         run: |
+           set -euo pipefail
+@@ -107,7 +107,7 @@
+           from pathlib import Path
+           import hashlib,json,os,shutil
+           token=os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+-          out=Path(os.environ['RUNNER_TEMP'])/('serotine5-prior11-'+token)
++          out=Path(os.environ['RUNNER_TEMP'])/('serotine5-clock0100111000-'+token)
+           out.mkdir(parents=True,exist_ok=True)
+           packet=Path(os.environ['GITHUB_WORKSPACE'])/os.environ['PACKET_REL']
+           controls=out/'checkout-controls'
+@@ -140,8 +140,8 @@
+         timeout-minutes: 8
+         uses: actions/upload-artifact@v4
+         with:
+-          name: serotine5-prior11-${{ github.run_id }}-${{ github.run_attempt }}
+-          path: ${{ runner.temp }}/serotine5-prior11-${{ github.run_id }}-${{ github.run_attempt }}/
++          name: serotine5-clock0100111000-${{ github.run_id }}-${{ github.run_attempt }}
++          path: ${{ runner.temp }}/serotine5-clock0100111000-${{ github.run_id }}-${{ github.run_attempt }}/
+           include-hidden-files: true
+           if-no-files-found: error
+           retention-days: 90
