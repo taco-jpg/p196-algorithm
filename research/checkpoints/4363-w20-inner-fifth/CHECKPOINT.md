@@ -1,6 +1,20 @@
-# W20/T240 next inner coefficient: exact source draft
+# W20/T240 next inner coefficient
 
-Status: COMPLETE PHYSICAL PROOF DRAFT / UNCOMPILED / NO CAP OR P196 VERDICT.
+Current status: PHYSICAL FOUNDATION LEAN-VERIFIED; finite Fifth tables remain computational; generic rank draft remains separately pending.
+
+The exact FifthRelation.lean 和 FifthPhysical.lean checkpoint bytes are now canonical on main9c8e9ba43ba456f990ae94fceb122184cba15e08. Sourcec1dc9645 passed run51551731582 on its first attempt:2 builds,2 FRESH official kernel replays,3 endpoint audits, errors[]. This author independently read the canonical receipt 和 matched both canonical files byte-for-byte to the checkpoint. No source change or repeated replay was made. CANONICAL_VERIFICATION.json preserves the exact source hashes, accepted module keys, endpoint axioms, 和 receipt binding.
+
+Established endpoints are W20ScalarT240.fifthStep_fourth, edge_fifth_of_scalar_tails, 和 caps_fifth_step. The actual full edge/caps premise, explicit width>=5, shared source prefix carry, fixed W20 boundary at width5, 和 true239->0 are retained. The former FifthEdgeObligation/FifthCapsObligation definitions describe the now-proved corresponding statements; no new axiom is introduced. Original draft comments remain byte-identical to the accepted sources.
+
+Independent semantic review is f1b51340f7268154bdf1ace290bf2536f82d9bcc/research/checkpoints/4363-reviews/FifthPhysical-3db8a858.json.
+
+## Finite audit 和 generic rank status
+
+FIFTH_GRAPH_REVIEW.json 和 fifth-saved-audit.cjs bind root's c1dc9645 graph. All18,350 already saved edges 和39,824 saved witnesses matched independent sequential normalization; radix projections, final edge restriction, counts, 和 stage monotonicity also matched. No new candidate enumeration or pruning run was executed by this reviewer. The computed10659->2067 Fifth-state pruning projects to469 Fourth states 和120 pairs; these finite tables still require their own canonical certificates and actual-cycle consumer.
+
+DeletionRank.lean extracts the old U5 three_columns_core rank argument to arbitrary next/prev with next(prev t)=t. It has no U5 imports or fixed124-phase assumption. Its compilation/replay 和 the new sparse certificate remain root-owned and pending; GENERIC_RANK.md records exact provenance. No cap witness or P196 verdict is supplied.
+
+## Historical design 和 source preparation
 
 This checkpoint follows issue481 comment8027282711. Ownership audit read current comments through8027239581 和 the canonical W20ScalarT240 directory. No existing W20/T240 fifth-from-inner owner or module appeared. The N228 LEFT, neutral-wire fixed-prefix, 和 W20 OUTER-profile lanes remain separate.
 
