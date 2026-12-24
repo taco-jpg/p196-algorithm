@@ -327,6 +327,21 @@ theorem actual_eleven_follower_width (t L m : Nat) (d : Nat → Nat)
     exact actual_tail59_next_boundary_impossible t m d ht hc hp' hn'
   omega
 
+/-- Public reuse of the existing complete symmetric-prefix value lemma. -/
+theorem symmetric_prefix_value
+    (q : Nat → Nat) (K k : Nat) (w p tail : List Nat)
+    (ha : Admissible K q) (hhalf : K ≤ 2 * k)
+    (hw : w.length = K) (hp : p.length = k)
+    (hr : w.reverse = w) (happend : w = p ++ tail)
+    (hprefix : wordPrefix q k = p) :
+    value q K = wordValue w :=
+  full_value_of_symmetric_prefix q K k w p tail ha hhalf hw hp hr happend hprefix
+
+/-- Public reuse of the existing modulus99-to11 power alternatives. -/
+theorem ten_power_mod11_alternatives (k : Nat) :
+    10 ^ k % 11 = 1 ∨ 10 ^ k % 11 = 10 :=
+  ten_power_mod11_cases k
+
 #print axioms tail514_boundary_mod11
 #print axioms actual_tail514_boundary_impossible
 #print axioms actual_zero_follower_widths
@@ -334,5 +349,8 @@ theorem actual_eleven_follower_width (t L m : Nat) (d : Nat → Nat)
 #print axioms tail59_center_eight_output
 #print axioms actual_tail59_next_boundary_impossible
 #print axioms actual_eleven_follower_width
+
+#print axioms symmetric_prefix_value
+#print axioms ten_power_mod11_alternatives
 
 end Direct196Overflow.AZeroTailMod11

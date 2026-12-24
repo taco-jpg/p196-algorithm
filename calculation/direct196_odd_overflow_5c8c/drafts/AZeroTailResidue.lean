@@ -228,11 +228,18 @@ theorem actual_eleven_follower_width (t L m : Nat) (d : Nat → Nat)
     exact actual_tail59_boundary_impossible t m d hc hrow'
   omega
 
+/-- Public reuse of the existing coefficient-mass congruence. -/
+theorem value_mod3_eq_wordSum (q : Nat → Nat) (L : Nat) :
+    value q L % 3 = wordSum q L % 3 :=
+  value_mod3_mass q L
+
 #print axioms tail55_full_mass
 #print axioms actual_tail55_boundary_impossible
 #print axioms actual_zero_follower_widths
 #print axioms tail59_full_mass
 #print axioms actual_tail59_boundary_impossible
 #print axioms actual_eleven_follower_width
+
+#print axioms value_mod3_eq_wordSum
 
 end Direct196Overflow.AZeroTailResidue
