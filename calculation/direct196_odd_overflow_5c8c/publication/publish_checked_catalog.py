@@ -14,7 +14,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[3]
 REPOSITORY = "taco-jpg/p196-algorithm"
-BRANCH = "research/direct196-a-publish-queue-5c8c105226cc"
+BRANCH = "research/direct196-a-publish-lease-5c8c105226cc"
 LEAN_TREE = "c5d160bead51a64715c8839c46f80cd4a821a5de"
 PROOF_SOURCE = "bc633b238527d1e581f5eb43c993ea895d99a79b"
 PROOF_SHA = "d21efa486f10258706d7c35e3519825d0658911729196d5fdf0df60cd3477ab1"
