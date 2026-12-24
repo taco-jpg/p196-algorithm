@@ -59,8 +59,12 @@ def generatedFirst (a : Nat) : List (List Nat) :=
 
 theorem generatedRoots_decompose :
     generatedRoots = (List.range 19).flatMap generatedFirst := by
-  simp only [generatedRoots, candidates, generatedFirst, generatedPair,
-    candidatePair, List.filter_flatMap]
+  change
+    ((List.range 19).flatMap fun a =>
+      (List.range 19).flatMap fun b => candidatePair a b).filter rootAllowed =
+    (List.range 19).flatMap fun a =>
+      (List.range 19).flatMap fun b => (candidatePair a b).filter rootAllowed
+  simp only [List.filter_flatMap]
 
 theorem range19_eq : List.range 19 = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18] := by rfl
 
