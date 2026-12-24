@@ -1,0 +1,258 @@
+import P196.PaperQuadraticParity.Gauge
+import P196.PaperQuadraticParity.Saved104.Data
+import P196.PaperSpatialWeightsMod198.Verified
+
+/-!
+SOURCE_ONLY_UNCOMPILED interface for the original quadratic covariance
+tests and the saved104 data. No finite data check is asserted without
+its explicit Boolean certificate premise. The existing accepted carry
+tables supply the physical recurrences; their census is not recomputed.
+
+The public predicate retains all original valid289-slot tags, width48,
+22 features, the original eight phases, both clock values, the literal
+multipliers11/2, and arbitrary actual source and target carries.
+-/
+
+namespace PaperQuadraticParity
+
+open MovingCorridorFlux PaperAffineRuns PaperBulkLinearCharges
+open PaperSpatialWeightsMod198
+
+/-- The original quadratic covariance on every valid literal physical test. -/
+def QuadraticActualCovariance (c : Nat → Int) : Prop :=
+  ∀ tag, validTag tag = true → ∀ a d : Nat → Int,
+    CyclicCarry true (input tag) a → CyclicCarry false (input tag) d →
+      ∀ A D : Nat → Int,
+        CyclicCarry true (actualStep (clock tag) (input tag) a d) A →
+        CyclicCarry false (actualStep (clock tag) (input tag) a d) D →
+        Cong 2
+          (quadraticCharge c (nextPhase tag)
+            (actualStep (clock tag) (input tag) a d) A D)
+          (multiplier tag * quadraticCharge c (phase tag) (input tag) a d)
+
+/-- Gauge normalization preserves the same universally quantified predicate. -/
+theorem normalized_quadratic_actual_covariance (c : Nat → Int)
+    (h : QuadraticActualCovariance c) :
+    QuadraticActualCovariance (normalizeCoeffs c) := by
+  intro tag hv a d ha hd A D hA hD
+  have hn := normalized_physical_charge c (nextPhase tag)
+    (actualStep (clock tag) (input tag) a d) A D hA hD
+  have hs := normalized_physical_charge c (phase tag) (input tag) a d ha hd
+  exact hn.trans ((h tag hv a d ha hd A D hA hD).trans
+    (hs.mul_left (multiplier tag)).symm)
+
+/-- Integer feature rows placed in the original22-coordinate phase block. -/
+def phaseTerms (t : Nat) (v : Nat → Int) : Terms :=
+  (List.range 22).flatMap (fun k => [(22 * t + k, v k)])
+
+theorem phaseTerms_evaluate (c : Nat → Int) (t : Nat) (v : Nat → Int) :
+    evaluate (phaseTerms t v) c = phaseDot c t v := by
+  rw [phaseTerms, evaluate_range]
+  apply sum_congr
+  intro k _
+  simp only [evaluate, Int.add_zero, Int.mul_comm]
+
+theorem phaseDot_congr_features (c : Nat → Int) (t : Nat) (v w : Nat → Int)
+    (h : ∀ k, k < 22 → Cong 2 (v k) (w k)) :
+    Cong 2 (phaseDot c t v) (phaseDot c t w) := by
+  apply Cong.sum 22
+  intro k hk
+  exact (h k hk).mul_left (c (22 * t + k))
+
+/-- Empty normalized difference proves congruence independently of term order. -/
+theorem sparse_difference_cong (ts us : Terms) (c : Nat → Int)
+    (h : normalizeMod 2 (ts ++ scale (-1) us) = []) :
+    Cong 2 (evaluate ts c) (evaluate us c) := by
+  have hn := evaluate_normalizeMod 2 (ts ++ scale (-1) us) c
+  rw [h] at hn
+  change Cong 2 0 (evaluate (ts ++ scale (-1) us) c) at hn
+  rw [evaluate_append, evaluate_scale] at hn
+  have hz := hn.symm
+  simpa only [Cong, Int.neg_one_mul, Int.sub_zero, Int.sub_eq_add_neg] using hz
+
+namespace Saved104
+
+def selectedTag (i : Nat) : Nat := tags.getD i 0
+def selectedWitness (i : Nat) : CarryWitness := witnesses.getD i emptyWitness
+def selectedSource (i : Nat) : Nat → Int := input (selectedTag i)
+def selectedTarget (i : Nat) : Nat → Int := output (selectedTag i) (selectedWitness i)
+def selectedAscending (i : Nat) : Nat → Int := bit (selectedWitness i).ascending
+def selectedDescending (i : Nat) : Nat → Int := bit (selectedWitness i).descending
+def selectedNextAscending (i : Nat) : Nat → Int := bit (selectedWitness i).nextAscending
+def selectedNextDescending (i : Nat) : Nat → Int := bit (selectedWitness i).nextDescending
+def selectedSourceFeatures (i : Nat) : Nat → Int :=
+  featureSum (selectedSource i) (selectedAscending i) (selectedDescending i)
+def selectedTargetFeatures (i : Nat) : Nat → Int :=
+  featureSum (selectedTarget i) (selectedNextAscending i) (selectedNextDescending i)
+def selectedSourceParity (i : Nat) : Nat → Int := bit (sourceParityRows.getD i 0)
+def selectedTargetParity (i : Nat) : Nat → Int := bit (targetParityRows.getD i 0)
+
+/-- A selected witness is literally the already accepted table entry. -/
+def selectedLookupOK (i : Nat) : Bool :=
+  validTag (selectedTag i) &&
+    decide (selectedWitness i = PaperSpatialWeightsMod198.witness (selectedTag i))
+
+/-- The new22-feature interpretation, distinct from the old carry proof. -/
+def selectedFeatureRowsOK (i : Nat) : Bool :=
+  (List.range 22).all (fun k => decide (
+    selectedSourceFeatures i k % 2 = selectedSourceParity i k ∧
+    selectedTargetFeatures i k % 2 = selectedTargetParity i k))
+
+def selectedSignature (c : Nat → Int) (i : Nat) : Int :=
+  quadraticCharge c (nextPhase (selectedTag i))
+    (selectedTarget i) (selectedNextAscending i) (selectedNextDescending i) -
+  multiplier (selectedTag i) * quadraticCharge c (phase (selectedTag i))
+    (selectedSource i) (selectedAscending i) (selectedDescending i)
+
+/-- The exact signed integer equation before reducing feature coefficients. -/
+def selectedSignedTerms (i : Nat) : Terms :=
+  phaseTerms (nextPhase (selectedTag i)) (selectedTargetFeatures i) ++
+  scale (-multiplier (selectedTag i))
+    (phaseTerms (phase (selectedTag i)) (selectedSourceFeatures i))
+
+theorem selectedSignedTerms_evaluate (c : Nat → Int) (i : Nat) :
+    evaluate (selectedSignedTerms i) c = selectedSignature c i := by
+  simp only [selectedSignedTerms, selectedSignature, quadraticCharge,
+    selectedSourceFeatures, selectedTargetFeatures,
+    evaluate_append, evaluate_scale, phaseTerms_evaluate,
+    Int.neg_mul, Int.sub_eq_add_neg]
+
+def selectedParityTerms (i : Nat) : Terms :=
+  phaseTerms (nextPhase (selectedTag i)) (selectedTargetParity i) ++
+  scale (-multiplier (selectedTag i))
+    (phaseTerms (phase (selectedTag i)) (selectedSourceParity i))
+
+def selectedParityValue (c : Nat → Int) (i : Nat) : Int :=
+  phaseDot c (nextPhase (selectedTag i)) (selectedTargetParity i) -
+  multiplier (selectedTag i) *
+    phaseDot c (phase (selectedTag i)) (selectedSourceParity i)
+
+theorem selectedParityTerms_evaluate (c : Nat → Int) (i : Nat) :
+    evaluate (selectedParityTerms i) c = selectedParityValue c i := by
+  simp only [selectedParityTerms, selectedParityValue,
+    evaluate_append, evaluate_scale, phaseTerms_evaluate,
+    Int.neg_mul, Int.sub_eq_add_neg]
+
+/-- The saved sparse row has exactly the signed parity equation modulo2. -/
+def selectedRowOK (i : Nat) : Bool :=
+  decide (normalizeMod 2 (selectedParityTerms i ++ scale (-1) (row i)) = [])
+
+/-- All new selected-row obligations, with the selected domain explicit. -/
+def selectedCheck (i : Nat) : Bool :=
+  decide (i < 104) &&
+    (selectedLookupOK i && (selectedFeatureRowsOK i && selectedRowOK i))
+
+def SelectedPhysicalDataVerified : Prop :=
+  ∀ i, i < 104 → selectedCheck i = true
+
+/-- Four-row leaves can discharge this predicate without a carry-census rerun. -/
+def selectedRangeOK (start count : Nat) : Bool :=
+  (List.range count).all (fun offset => selectedCheck (start + offset))
+
+theorem selectedRangeOK_sound (start count i : Nat)
+    (h : selectedRangeOK start count = true)
+    (hlo : start ≤ i) (hhi : i < start + count) : selectedCheck i = true := by
+  have hb : i - start < count := by omega
+  have he : start + (i - start) = i := by omega
+  have hh := (List.all_eq_true.mp h) (i - start) (List.mem_range.mpr hb)
+  simpa only [he] using hh
+
+theorem selected_verified_of_four_row_leaves
+    (h : ∀ part : Fin 26, selectedRangeOK (4 * part.val) 4 = true) :
+    SelectedPhysicalDataVerified := by
+  intro i hi
+  have hp : i / 4 < 26 := by omega
+  exact selectedRangeOK_sound (4 * (i / 4)) 4 i (h ⟨i / 4, hp⟩)
+    (by omega) (by omega)
+
+theorem selectedCheck_fields (i : Nat) (h : selectedCheck i = true) :
+    i < 104 ∧ selectedLookupOK i = true ∧
+      selectedFeatureRowsOK i = true ∧ selectedRowOK i = true := by
+  have h0 := Bool.and_eq_true_iff.mp h
+  have h1 := Bool.and_eq_true_iff.mp h0.2
+  have h2 := Bool.and_eq_true_iff.mp h1.2
+  exact ⟨of_decide_eq_true h0.1, h1.1, h2.1, h2.2⟩
+
+/-- Consume the accepted physical-carry theorem through exact data equality. -/
+theorem selected_carry_semantics (i : Nat) (h : selectedLookupOK i = true) :
+    validTag (selectedTag i) = true ∧
+    CyclicCarry true (selectedSource i) (selectedAscending i) ∧
+    CyclicCarry false (selectedSource i) (selectedDescending i) ∧
+    CyclicCarry true (selectedTarget i) (selectedNextAscending i) ∧
+    CyclicCarry false (selectedTarget i) (selectedNextDescending i) := by
+  have hh := Bool.and_eq_true_iff.mp h
+  have hw : PaperSpatialWeightsMod198.witness (selectedTag i) = selectedWitness i :=
+    (of_decide_eq_true hh.2).symm
+  refine ⟨hh.1, ?_⟩
+  have hs := actual_carry_semantics (selectedTag i) hh.1
+  simpa only [oldD, newD, newRow, hw,
+    selectedSource, selectedTarget, selectedAscending, selectedDescending,
+    selectedNextAscending, selectedNextDescending] using hs
+
+theorem selected_feature_rows_cong (i : Nat) (h : selectedFeatureRowsOK i = true)
+    (k : Nat) (hk : k < 22) :
+    Cong 2 (selectedSourceFeatures i k) (selectedSourceParity i k) ∧
+    Cong 2 (selectedTargetFeatures i k) (selectedTargetParity i k) := by
+  have hh := of_decide_eq_true
+    ((List.all_eq_true.mp h) k (List.mem_range.mpr hk))
+  have hs : selectedSourceParity i k % 2 = selectedSourceParity i k := by
+    rcases bit_binary (sourceParityRows.getD i 0) k with hb | hb <;>
+      simp only [selectedSourceParity, hb] <;> decide
+  have ht : selectedTargetParity i k % 2 = selectedTargetParity i k := by
+    rcases bit_binary (targetParityRows.getD i 0) k with hb | hb <;>
+      simp only [selectedTargetParity, hb] <;> decide
+  exact ⟨(cong_iff_emod 2 _ _).mpr (hh.1.trans hs.symm),
+    (cong_iff_emod 2 _ _).mpr (hh.2.trans ht.symm)⟩
+
+theorem selected_signature_parity_cong (c : Nat → Int) (i : Nat)
+    (h : selectedFeatureRowsOK i = true) :
+    Cong 2 (selectedSignature c i) (selectedParityValue c i) := by
+  have hs := phaseDot_congr_features c (phase (selectedTag i))
+    (selectedSourceFeatures i) (selectedSourceParity i)
+    (fun k hk => (selected_feature_rows_cong i h k hk).1)
+  have ht := phaseDot_congr_features c (nextPhase (selectedTag i))
+    (selectedTargetFeatures i) (selectedTargetParity i)
+    (fun k hk => (selected_feature_rows_cong i h k hk).2)
+  exact ht.sub (hs.mul_left (multiplier (selectedTag i)))
+
+/-- The literal saved sparse equation is the same physical quadratic equation. -/
+theorem selected_row_signature_cong (c : Nat → Int) (i : Nat)
+    (hfeatures : selectedFeatureRowsOK i = true) (hrow : selectedRowOK i = true) :
+    Cong 2 (selectedSignature c i) (evaluate (row i) c) := by
+  have hn := sparse_difference_cong (selectedParityTerms i) (row i) c
+    (of_decide_eq_true hrow)
+  rw [selectedParityTerms_evaluate] at hn
+  exact (selected_signature_parity_cong c i hfeatures).trans hn
+
+theorem actual_selected_signature_zero (c : Nat → Int)
+    (hcov : QuadraticActualCovariance c) (i : Nat)
+    (hlookup : selectedLookupOK i = true) :
+    Cong 2 (selectedSignature c i) 0 := by
+  obtain ⟨hv, ha, hd, hA, hD⟩ := selected_carry_semantics i hlookup
+  have hh := hcov (selectedTag i) hv (selectedAscending i) (selectedDescending i)
+    ha hd (selectedNextAscending i) (selectedNextDescending i) hA hD
+  simpa only [selectedSignature, Cong, Int.sub_zero, selectedTarget, selectedSource,
+    selectedAscending, selectedDescending, output] using hh
+
+/-- A checked selected row inherits the original physical covariance hypothesis. -/
+theorem actual_selected_row_zero (c : Nat → Int)
+    (hcov : QuadraticActualCovariance c) (i : Nat) (hcheck : selectedCheck i = true) :
+    Cong 2 (evaluate (row i) c) 0 := by
+  obtain ⟨_, hlookup, hfeatures, hrow⟩ := selectedCheck_fields i hcheck
+  exact (selected_row_signature_cong c i hfeatures hrow).symm.trans
+    (actual_selected_signature_zero c hcov i hlookup)
+
+/-- Direct input to the unit dual certificates after removing zero observables. -/
+theorem normalized_selected_row_zero (c : Nat → Int)
+    (hcov : QuadraticActualCovariance c) (i : Nat) (hcheck : selectedCheck i = true) :
+    Cong 2 (evaluate (row i) (normalizeCoeffs c)) 0 :=
+  actual_selected_row_zero (normalizeCoeffs c)
+    (normalized_quadratic_actual_covariance c hcov) i hcheck
+
+theorem normalized_selected_rows_zero (c : Nat → Int)
+    (hcov : QuadraticActualCovariance c) (hdata : SelectedPhysicalDataVerified) :
+    ∀ i, i < 104 → Cong 2 (evaluate (row i) (normalizeCoeffs c)) 0 :=
+  fun i hi => normalized_selected_row_zero c hcov i (hdata i hi)
+
+end Saved104
+end PaperQuadraticParity

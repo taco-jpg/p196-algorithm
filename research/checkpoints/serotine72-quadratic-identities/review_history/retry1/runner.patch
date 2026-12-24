@@ -1,0 +1,216 @@
+--- submitted/intake/programs/run_quadratic_ci.py
++++ retry/intake/programs/run_quadratic_ci.py
+@@ -1,8 +1,8 @@
+ #!/usr/bin/env python3
+ """Fixed, source-bound CarryRuns/Identities gate; no execution on import.
+ 
+-Reuses exactly four previously accepted imports. Reconstructs exactly three
+-missing original objects, then verifies two named new targets. This is not a
++Reuses exactly four previously accepted imports. Reconstructs three missing
++objects with one explicit proof-only Congruence repair, then verifies two named new targets. This is not a
+ generic dispatch interface and accepts no module names or commands as inputs.
+ """
+ from pathlib import Path, PurePosixPath
+@@ -53,6 +53,23 @@
+           'cpu_seconds_per_file': 1200, 'threads': 1, 'cpu_affinity_count': 1,
+           'stack_bytes': 64 * 1024**2}
+ ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
++CONGRUENCE_REPAIR = {
++    'module': 'P196.PaperBulkLinearCharges.Congruence',
++    'kind': 'PROOF_ONLY_STRICT_LINTER_COMPATIBILITY_REPAIR',
++    'original_sha256': 'c0bfd04ace6b8a812ff9be136e9e046ec8bd1365f059df20d758276c58c5bcf9',
++    'repaired_sha256': 'ffb46f74cb5c6bfdb0d516e914d96536ce3b2b43e5a6c073501b8d8b15b8fd6e',
++    'line': 20, 'before': '  simpa using Int.dvd_zero M\n', 'after': '  simp\n',
++    'reason': 'Strict warningAsError compilation rejected unnecessarySimpa; declarations, statements, and imports are unchanged.',
++    'failure_log_sha256': '2e3f8ea44cd7ba8834736c0398ef759026282baad82a734bf2781cb8c73d1353',
++}
++PERIODIC_PREDECESSOR = {
++    'artifact_id': 17797482291, 'workflow_run': 51659043364,
++    'source_commit': '9e020dc6ae3f802a764715f23a7fd8e852b322fc',
++    'sha256': 'b8a3f3acc5405a3b68c4880e70cb646e0f705071a3a2f0a61252eefaaddc0773',
++    'bytes': 49928517,
++}
++PREDECESSOR_RUNNER_PIN = 'd3b2493c3df85759f4c0676f7032f6f05fc071513454e489dda1db06a9c10040'
++PREDECESSOR_PERIODIC_RECEIPT_PIN = 'ed0ddab02561080ad07c4ea5a9dcb46eb9a175d91d430ef27962f282ded91d25'
+ AXIOM_RECORD = re.compile(
+     r"'([^']+)'(?: depends on axioms:\s*\[([^\]]*)\]| (does not depend on any axioms))"
+ )
+@@ -321,8 +338,28 @@
+             and original['source_commit'] == '92af573a93dc23479019fd189ca711318fb086a1',
+             'Original full acceptance identity differs')
+     for row in manifest['modules'][:7]:
+-        require(original['source_modules_sha256'][row['module']] == row['source']['sha256'],
+-                'An original dependency source was changed')
++        if row['module'] == CONGRUENCE_REPAIR['module']:
++            require(row.get('source_delta') == CONGRUENCE_REPAIR,
++                    'The sole Congruence repair must be explicitly identified')
++            baseline = check_record(ROOT, row['original_source']).read_bytes()
++            repaired = check_record(ROOT, row['source']).read_bytes()
++            require(row['original_source']['sha256'] == CONGRUENCE_REPAIR['original_sha256']
++                    and row['source']['sha256'] == CONGRUENCE_REPAIR['repaired_sha256'],
++                    'Congruence source delta hash mismatch')
++            lines = baseline.splitlines(keepends=True)
++            require(lines[CONGRUENCE_REPAIR['line'] - 1] == CONGRUENCE_REPAIR['before'].encode(),
++                    'Original Congruence proof line differs')
++            lines[CONGRUENCE_REPAIR['line'] - 1] = CONGRUENCE_REPAIR['after'].encode()
++            require(b''.join(lines) == repaired, 'Congruence repair exceeds the one reviewed proof line')
++            require(source_endpoints(baseline.decode()) == row['endpoints'],
++                    'Congruence public declaration inventory changed')
++            accepted_source = row['original_source']['sha256']
++        else:
++            require('source_delta' not in row and 'original_source' not in row,
++                    'No other original source repair is permitted')
++            accepted_source = row['source']['sha256']
++        require(original['source_modules_sha256'][row['module']] == accepted_source,
++                'Original source provenance was changed')
+         require(original['phases']['kernel_replay']['accepted_module_keys'][row['module']]
+                 == row['original_accepted_replay_key'], 'Original accepted key changed')
+     return manifest
+@@ -401,6 +438,108 @@
+     return result
+ 
+ 
++def verified_periodic_predecessor(previous, module, prior, raw, identity, checker_pin, endpoints):
++    """Reuse only the completely verified PeriodicCarries object from gate 1.
++
++    The changed runner only admits an explicit Congruence source delta. Its
++    proof-process commands are unchanged. Matching a runner hash alone cannot
++    authorize reuse: exact receipts, bytes, all three stages, tools, source,
++    dependency closure, endpoints, and limits are checked below.
++    """
++    if module != 'P196.PaperSpatialWeightsMod198.PeriodicCarries' or prior.get('runner_sha256') != PREDECESSOR_RUNNER_PIN:
++        return False
++    require(load_manifest()['reuse_artifact'] == PERIODIC_PREDECESSOR,
++            'Predecessor compatibility applies only to the one pinned artifact')
++    require(hashlib.sha256(raw).hexdigest() == PREDECESSOR_PERIODIC_RECEIPT_PIN,
++            'The exact first-gate PeriodicCarries receipt differs')
++    old_gate = json.loads((previous / 'receipt.json').read_bytes())
++    require(old_gate['schema'] == PROTOCOL and old_gate['status'] == 'FAILED'
++            and old_gate['source_commit'] == PERIODIC_PREDECESSOR['source_commit']
++            and old_gate['workflow_run_id'] == str(PERIODIC_PREDECESSOR['workflow_run'])
++            and old_gate['runner_sha256'] == PREDECESSOR_RUNNER_PIN
++            and old_gate['limits'] == LIMITS, 'First-gate run/source/runtime identity differs')
++    require(old_gate['modules'][module]['status'] == 'PASS'
++            and old_gate['modules'][module]['receipt_sha256'] == PREDECESSOR_PERIODIC_RECEIPT_PIN,
++            'First gate did not accept this exact module receipt')
++    old_root, old_dir = previous.parent, previous / 'modules' / module
++    require(sha(old_root / 'frozen-intake/programs/run_quadratic_ci.py') == PREDECESSOR_RUNNER_PIN,
++            'Preserved first-gate runner differs')
++    source = Path(str(module_stem(previous / 'lean_env', module)) + '.lean')
++    obj = source.with_suffix('.olean')
++    frozen_source = old_root / 'frozen-intake/sources' / (module.replace('.', '/') + '.lean.txt')
++    require(sha(source) == sha(frozen_source) == prior['source_sha256']
++            and source_endpoints(source.read_text()) == endpoints == prior['endpoints']
++            and len(endpoints) == 10 and prior['dependencies'] == {},
++            'First-gate PeriodicCarries source/endpoints/dependencies differ')
++    require(re.findall(r'^import\s+([A-Za-z0-9_.]+)\s*$', source_without_comments(source.read_text()), re.M) == ['Std'],
++            'First-gate PeriodicCarries has an unexpected dependency')
++    audit_bytes = ('import ' + module + '\n\n' + '\n'.join('#print axioms ' + ep for ep in endpoints) + '\n').encode()
++    require((old_dir / 'ImportedAudit.lean').read_bytes() == audit_bytes
++            and hashlib.sha256(audit_bytes).hexdigest() == prior['audit_sha256'], 'Prior imported audit source differs')
++    require(prior['status'] == 'PASS' and prior['limits'] == LIMITS
++            and sha(obj) == prior['compiled_object_sha256'] == prior['object_sha256']
++            == old_gate['accepted_object_sha256'][module], 'Prior accepted object continuity differs')
++    release = json.loads((old_root / 'release_receipt.json').read_bytes())
++    require(release['status'] == 'PASS' and release['tag'] == 'v4.19.0'
++            and release['compiler_sha256'] == LEAN_PIN
++            and release['archive_sha256'] == LEAN_ARCHIVE['sha256']
++            and release['archive_bytes'] == LEAN_ARCHIVE['bytes'], 'Prior compiler/release pins differ')
++    buildroot = old_root / 'checker-build'
++    build = json.loads((buildroot / 'build_receipt.json').read_bytes())
++    require(build['schema'] == 'p196-r72-official-checker-build-v1' and build['status'] == 'PASS'
++            and build['repository'] == CHECKER_REPOSITORY and build['commit'] == CHECKER_COMMIT
++            and build['tree_oid'] == CHECKER_TREE and build['limits'] == LIMITS
++            and build['lean_archive'] == LEAN_ARCHIVE and build['lean_binary_sha256'] == LEAN_PIN
++            and build['runner_sha256'] == PREDECESSOR_RUNNER_PIN
++            and build['output_absent_before_build'] is True, 'Prior checker source/build/runtime differs')
++    require(build['preparer_sha256'] == sha(old_root / 'frozen-intake/programs/prepare_ci_tools.py')
++            and build['build']['exit_code'] == 0 and build['build']['timeout'] is False
++            and sha(buildroot / 'build.log') == build['build']['log_sha256'], 'Prior checker build evidence differs')
++    official = read_pinned_manifest('provenance/official_checker_source_e11.json')
++    require(build['source_manifest_sha256'] == MANIFEST_PINS['provenance/official_checker_source_e11.json']
++            and build['tracked_files_before'] == build['tracked_files_after'] == official['files'],
++            'Prior checker source inventory differs')
++    for item in official['files']:
++        check_record(buildroot / 'official-source', item)
++    retained_checker = check_record(buildroot, build['retained_binary'])
++    require(sha(retained_checker) == build['binary']['sha256'] == checker_pin
++            == prior['checker_binary_sha256'] == ACCEPTED_CHECKER_PIN,
++            'Prior/current official checker binary continuity differs')
++    require(old_gate['checker_binding']['build_provenance_sha256'] == sha(buildroot / 'build_receipt.json')
++            and old_gate['checker_binding']['binary_sha256'] == checker_pin,
++            'Prior gate/checker binding differs')
++    stages = prior['stages']
++    require([x['stage'] for x in stages] == ['compile', 'replay', 'audit'], 'Prior stage order differs')
++    old_env = Path(stages[0]['cwd'])
++    lean = str(Path(release['lean_root']) / 'bin/lean')
++    commands = [[lean, '-j1', '-s65536', '-DwarningAsError=true', '-o',
++                 str(module_stem(old_env, module)) + '.olean', str(module_stem(old_env, module)) + '.lean'],
++                [build['binary']['path'], '--verbose', module],
++                [lean, '-j1', '-s65536', '-DwarningAsError=true',
++                 str(old_env.parent / 'modules' / module / 'ImportedAudit.lean')]]
++    for index, entry in enumerate(stages):
++        require(entry['status'] == 'PASS' and entry['exit_code'] == 0 and entry['timeout'] is False
++                and entry['command'] == commands[index] and entry['cwd'] == str(old_env)
++                and entry['source_unchanged'] and entry['dependencies_unchanged'] and entry['compiled_object_match']
++                and entry['object_after'] == prior['object_sha256']
++                and entry['object_before'] == (None if index == 0 else prior['object_sha256'])
++                and sha(old_dir / (entry['stage'] + '.log')) == entry['log_sha256'],
++                'Prior strict/replay/audit stage failed exact evidence validation')
++    require(prior['axioms'] == parse_axioms((old_dir / 'audit.log').read_text(), endpoints),
++            'Prior imported all-endpoint axiom inventory differs')
++    require(0 <= prior['total_elapsed_seconds'] <= 1200
++            and abs(sum(x['elapsed_seconds'] for x in stages) - prior['total_elapsed_seconds']) < 1e-8,
++            'Prior per-file elapsed budget differs')
++    inputs = {'protocol': PROTOCOL + '/module', 'runner_sha256': PREDECESSOR_RUNNER_PIN,
++        'module': module, 'source_sha256': prior['source_sha256'], 'endpoints': endpoints,
++        'audit_sha256': prior['audit_sha256'], 'dependencies': prior['dependencies'], 'lean_sha256': LEAN_PIN,
++        'checker_official_commit': CHECKER_COMMIT, 'limits': LIMITS}
++    require(canonical_hash(inputs) == prior['input_identity_sha256'], 'Prior input identity is inconsistent')
++    inputs['runner_sha256'] = sha(__file__)
++    require(canonical_hash(inputs) == identity, 'The current source/dependency/runtime/limit identity differs')
++    return True
++
++
+ def reusable_stages(previous, module, identity, checker_pin, endpoints):
+     path = previous / 'modules' / module / 'receipt.json'
+     if not path.is_file():
+@@ -408,7 +547,8 @@
+     raw = path.read_bytes()
+     prior = json.loads(raw)
+     if prior.get('input_identity_sha256') != identity:
+-        return None
++        if not verified_periodic_predecessor(previous, module, prior, raw, identity, checker_pin, endpoints):
++            return None
+     require(prior.get('schema') == PROTOCOL + '/module' and prior['module'] == module,
+             'Previous module receipt identity mismatch')
+     require(prior['limits'] == LIMITS, 'Previous module resource contract differs')
+@@ -495,7 +635,10 @@
+                 receipt['total_elapsed_seconds'] = float(prior['total_elapsed_seconds'])
+                 receipt['compiled_object_sha256'] = frozen
+                 receipt['reuse'] = {'previous_receipt_sha256': hashlib.sha256(raw).hexdigest(),
+-                                   'prefix': [x['stage'] for x in prefix]}
++                                   'prefix': [x['stage'] for x in prefix],
++                                   'previous_runner_sha256': prior['runner_sha256'],
++                                   'identity_binding': 'EXACT_CURRENT_RUNNER' if prior['input_identity_sha256'] == identity
++                                       else 'EXACT_REVIEWED_PERIODIC_PREDECESSOR_ALL_EVIDENCE_CHECKED'}
+         env = tool_environment(lean_root, envroot)
+         stages = [('compile', [str(lean_root / 'bin/lean'), '-j1', '-s65536', '-DwarningAsError=true',
+                                '-o', str(obj), str(target)]),
+@@ -610,6 +753,7 @@
+         for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+             signal.signal(signum, interrupted)
+         manifest = load_manifest()
++        receipt['proof_only_source_repairs'] = [row['source_delta'] for row in manifest['modules'] if 'source_delta' in row]
+         rows = {row['module']: row for row in manifest['modules']}
+         script_pin = sha(__file__)
+         package_pins = {str(p.relative_to(ROOT)): sha(p) for p in ROOT.rglob('*') if p.is_file()}
+@@ -652,7 +796,7 @@
+         ok = all(receipt['modules'][m]['status'] == 'PASS' for m in COMPILE_MODULES)
+         receipt.update({'status': 'PASS' if ok else 'FAILED', 'phase': 'complete', 'finished_at': utc_now(),
+                         'accepted_object_sha256': accepted,
+-                        'scope': 'Two named new targets and three exact original-object reconstructions; four original imports reused. No global P196 result or full repository verification is asserted.'})
++                        'scope': 'Two named new targets, two exact original-object reconstructions, and one explicit Congruence proof-only compatibility repair; four original imports reused. No global P196 result or full repository verification is asserted.'})
+         save()
+         print(json.dumps({'status': receipt['status'], 'receipt': str(run / 'receipt.json'),
+                           'module_results': receipt['modules']}), flush=True)
