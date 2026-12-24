@@ -14,8 +14,9 @@ assert os.environ["GITHUB_REF_NAME"]==M["branch"]
 assert git("rev-parse","HEAD^")==M["parent_commit"]
 assert git("rev-parse","HEAD")==os.environ["GITHUB_SHA"]
 subprocess.run(["git","merge-base","--is-ancestor",M["base_commit"],"HEAD"],cwd=R,check=True)
-changed=set(git("diff","--name-only","--no-renames",M["parent_commit"],"HEAD").splitlines())
+changed=set(git("diff","--name-only","--no-renames",M["scope_base_commit"],"HEAD").splitlines())
 assert changed==set(M["source_intake_files"])|set(M["gate_files"]),sorted(changed)
+assert M["source_files"]==M["source_intake_files"],"Audited source identity map must equal the exact frozen intake."
 assert not git("status","--porcelain","--untracked-files=all"),"Checkout must begin clean."
 for path,pin in M["protected_source_pins"].items(): assert digest(R/path)==pin,path
 for path,pin in M["protected_git_blobs"].items(): assert git("hash-object",path)==pin,path

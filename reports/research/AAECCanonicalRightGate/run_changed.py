@@ -7,7 +7,7 @@ CHECKER=R/'lean/.lake/lean4checker/.lake/build/bin/lean4checker'
 H=lambda p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 G.mkdir(parents=True,exist_ok=False)
 M=json.loads((R/'reports/research/AAECCanonicalRightGate/manifest.json').read_bytes())
-assert M['base_commit']==BASE and M['parent_commit']=='517da4bdaa257eed3ee12da26fdb48e134343073'
+assert M['base_commit']==BASE and M['parent_commit']=='6950944f5fa51c746c5f315047b53c9625d38ba9'
 assert subprocess.check_output(['git','rev-parse','HEAD^'],cwd=R,text=True).strip()==M['parent_commit']
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=R,text=True).strip()==os.environ['GITHUB_SHA']
 assert json.loads((G.parent/'METADATA_RECEIPT.json').read_bytes())['status']=='PASS'
