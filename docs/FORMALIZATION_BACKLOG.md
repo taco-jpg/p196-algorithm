@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,806 research/guide documents and 760 plain-text records; 2,409 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,807 research/guide documents and 760 plain-text records; 2,410 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 35,200 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -16,7 +16,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,409 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
+Each of the **2,410 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -27,13 +27,13 @@ Each of the **2,409 source records** appears in exactly one section below. These
 | [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 294 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 295 |
 | [Open problems](#coverage-open-problems) | 1 |
-| [Open or mixed research](#coverage-open-or-mixed-research) | 117 |
+| [Open or mixed research](#coverage-open-or-mixed-research) | 118 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 2 |
 | [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 305 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 2 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 760 |
-| **[Total](#source-queue)** | **2,409** |
+| **[Total](#source-queue)** | **2,410** |
 
 ## Status meanings
 
@@ -1352,7 +1352,7 @@ Each of the **2,409 source records** appears in exactly one section below. These
 
 ### Open or mixed research
 
-**Coverage status:** `open-or-mixed-research`. **Source documents:** 117.
+**Coverage status:** `open-or-mixed-research`. **Source documents:** 118.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -1443,6 +1443,7 @@ Each of the **2,409 source records** appears in exactly one section below. These
 | [research/checkpoints/e8-eight-head-recovery/README.md](<../research/checkpoints/e8-eight-head-recovery/README.md>) | open-or-mixed-research | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 | [research/checkpoints/e8-prefix-certificate-recovery/NATIVE1_SOURCE_FREEZE.md](<../research/checkpoints/e8-prefix-certificate-recovery/NATIVE1_SOURCE_FREEZE.md>) | open-or-mixed-research | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 | [research/ci/e8_eight_head_recovery/README.md](<../research/ci/e8_eight_head_recovery/README.md>) | open-or-mixed-research | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
+| [research/ci/e8_hosted_native7_wrapper_v1/README.md](<../research/ci/e8_hosted_native7_wrapper_v1/README.md>) | open-or-mixed-research | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 | [results/Agent10E2P24UniformCones.md](<../results/Agent10E2P24UniformCones.md>) | open-or-mixed-research | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 | [results/Agent15F2CappedFollowup.md](<../results/Agent15F2CappedFollowup.md>) | open-or-mixed-research | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 | [results/Agent15F2FamilyP1724.md](<../results/Agent15F2FamilyP1724.md>) | open-or-mixed-research | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
