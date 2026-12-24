@@ -1,6 +1,6 @@
 # Actual196 universal state constraint
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, one fresh official kernel replay, and both owned endpoint axiom audits passed. The source-bound receipt is verification.json; P196 remains unresolved.
 
 For an arbitrary number N of total pair-reading states, the original full-word closure, safety and accepted196-seed assumptions force at least one of these inequalities:
 
