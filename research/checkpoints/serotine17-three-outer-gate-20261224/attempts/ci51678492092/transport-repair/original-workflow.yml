@@ -1,0 +1,53 @@
+name: Serotine17 remaining OuterThree exact four
+on:
+  push:
+    branches: [research/serotine17-000-adjacency-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine17-three-outer-gate-20261224/**'
+      - '.github/workflows/research-r17-adjacency-verify.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine17-000-adjacency-verify
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            research/checkpoints/serotine17-three-outer-gate-20261224
+      - name: Bind frozen sources and six original accepted imports
+        run: |
+          python3 research/checkpoints/serotine17-three-outer-gate-20261224/prepare.py --packet research/checkpoints/serotine17-three-outer-gate-20261224 --output "$RUNNER_TEMP/r17-three-outer-run" --expected-control 03eaa05360cb0d88b5571f938408142e7a3997656e00d1200011be408c5e872c
+      - name: Restore exact original accepted runtime without proof commands
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip --output "$RUNNER_TEMP/r17-three-outer-runtime.zip"
+          test ! -e /workspace/scratch/ffba608bf883/native_runtime
+          sudo mkdir -p /workspace/scratch/ffba608bf883
+          sudo chown "$USER" /workspace/scratch/ffba608bf883
+          python3 research/checkpoints/serotine17-three-outer-gate-20261224/consumer_runtime_hydrate.py --artifact-zip "$RUNNER_TEMP/r17-three-outer-runtime.zip" --receipt "$RUNNER_TEMP/r17-three-outer-run/runtime-hydration.json"
+      - name: Strictly compile replay and audit only remaining OuterThree
+        run: |
+          python3 research/checkpoints/serotine17-three-outer-gate-20261224/run_gate.py --packet research/checkpoints/serotine17-three-outer-gate-20261224 --output "$RUNNER_TEMP/r17-three-outer-run" --expected-control 03eaa05360cb0d88b5571f938408142e7a3997656e00d1200011be408c5e872c
+      - name: Preserve every actual result and original input provenance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine17-three-outer-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            research/checkpoints/serotine17-three-outer-gate-20261224
+            !research/checkpoints/serotine17-three-outer-gate-20261224/attempts/**/original-artifact.zip*
+            ${{ runner.temp }}/r17-three-outer-run
+            /workspace/scratch/ffba608bf883/native_runtime/export_evidence/runtime_manifest.json
+            /workspace/scratch/ffba608bf883/native_runtime/export_evidence/export_receipt.json
+            /workspace/scratch/ffba608bf883/native_runtime/export_evidence/job_outcomes.json
+          if-no-files-found: warn
+          retention-days: 30
