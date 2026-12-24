@@ -1,6 +1,6 @@
 # Exact mixed-source grammar before a two-step palindrome
 
-**Status: canonical Lean compilation, official same-object kernel replay 和 all 59 endpoint axiom audits passed. P196 remains unresolved.**
+**Status: 25 modules 和59 endpoints accepted; two new source-context modules 和5 endpoints await verification. P196 remains unresolved.**
 
 Let S(n) be ordinary decimal reverse-and-add. For a positive canonical decimal word d of width L, let q(i)=d(i)+d(L−1−i). Define base(s)=s when s≤8, 和 base(s)=s−9 when 10≤s≤18. The value9 is treated by the separate neutral condition.
 
@@ -56,10 +56,22 @@ The new source reuses the accepted scalar decoder classification. Every actual9,
 
 Five additional sources retain the same complete original coefficient word. `OriginalNineHighEmission` specifies every physical output coefficient by original nonnine pairs and maximal nine-run emissions; its four endpoints prove exactness and the edge formulas. `NineHighPrefixOverflow` derives actual overflow from the original9/high prefix. `OriginalSourceGrammar` then gives an exact predicate on the original coefficients, containing neither `carry` nor `nextColumns` in its definition. Its universal emission conditions are instantiated by total witnesses in the reverse proof.
 
-`OriginalSourceCanonical.canonical_two_overflows_third_palindrome_iff_original` connects that predicate to two actual overflows followed by a palindromic third ordinary output. The corresponding actual196 theorem retains the same original integer at each clock. A third endpoint excludes the first two ordinary outputs. These sources do not assert that196 enters or avoids the source language.
+`Direct196Nongrowth.canonical_two_overflows_third_palindrome_iff_original` connects that predicate to two actual overflows followed by a palindromic third ordinary output. The corresponding actual196 theorem retains the same original integer at each clock. A third endpoint excludes the first two ordinary outputs. These sources do not assert that196 enters or avoids the source language.
 
 `SourceNineContacts` adds three necessary complete-word restrictions: opposite9-run flank classes have total at most18; two high flanks equal18 together; an internal run touching18 is a singleton with flank pair18/0,0/18,or18/18. The accepted earlier run bounds are reused.
 
-These five modules contribute12 endpoints. The accepted exact scope is25 modules and59 audited endpoints. Their full inactive originals remain at [source checkpoint aecc25c9](https://github.com/taco-jpg/p196-algorithm/commit/aecc25c957788bd8b0ee4fdf06f26e7b7aeb8341). All twelve new endpoints passed the recorded strict compile, official same-object replay and imported axiom audit. The separate low-double-nine exterior-context draft at [4ff5b858](https://github.com/taco-jpg/p196-algorithm/commit/4ff5b85814fd5436fbc08a847c1a0209bac2c959) is outside this gate.
+These five modules contribute12 endpoints. The accepted exact scope is25 modules and59 audited endpoints. Their full inactive originals remain at [source checkpoint aecc25c9](https://github.com/taco-jpg/p196-algorithm/commit/aecc25c957788bd8b0ee4fdf06f26e7b7aeb8341). All twelve new endpoints passed the recorded strict compile, official same-object replay and imported axiom audit. The original low-double-nine exterior-context draft is preserved at [4ff5b858](https://github.com/taco-jpg/p196-algorithm/commit/4ff5b85814fd5436fbc08a847c1a0209bac2c959); its verification status is recorded in the later context section below.
 
 The original20-module source/evidence and all repository reconciliation gates passed in [run51660302900](https://github.com/taco-jpg/p196-algorithm/actions/runs/51660302900); its final main push stopped when the main lease advanced. Verified reconciliation d5183a92c26ac2a2b1a1091c95db3766e5c60076 is handed to the canonical integration owner. Research publication and source verification are independent of that pending active-main integration.
+
+## Low-double-nine exterior context — pending native verification
+
+The same complete admissible original word, actual overflow, successor local grammar, 和 a maximal original9-run of length two with both flanks below9 force both flanks to zero. The new theorem additionally derives 2<a and b+2<L, 和 restricts the next exterior coefficients to9 or18. Thus the original context is [x,0,9,9,0,y], with x,y in{9,18}. It permits neighboring separate neutral runs and retains their actual carries; no extra width or internal-run premise is imposed.
+
+The source is LowNineDoubleContext.lean, endpoint Direct196Nongrowth.overflow_before_small_grammar_low_nine_double_context. This additional endpoint awaits strict compilation, official same-object replay and imported axiom audit. The prospective total is27 modules/64 endpoints; the earlier25/59 acceptance is preserved unchanged in accepted_gate_12. P196 remains unresolved.
+
+## High/low nine-contact exterior context — pending native verification
+
+For either orientation of an opposite-flank maximal original9-run, let p be the high flank and s the next original coefficient beyond that flank. If p>=15, the run is a singleton, s is not9, and the same original source satisfies p+base(s)>=19 and 2*p+base(s)<=37. The proof derives the physical exterior margin and excludes a neutral s using its actual carry before applying the accepted reset theorem.
+
+When p=18 and the opposite flank is0, these inequalities give s=1 or10. Both orientations are formalized in HighNineLowContext.lean. These four additional endpoints await the canonical gate. The low-double-nine result contributes one more new endpoint; together this batch adds two modules and five endpoints to accepted25/59.
