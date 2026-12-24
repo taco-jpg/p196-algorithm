@@ -1,0 +1,35 @@
+name: f86 read completed closing failure
+on:
+  push:
+    branches: [research/f86-closing-failure-readback-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-closing-failure-readback
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download the exact completed failed artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '17782896104'
+          run-id: '51619412144'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/original-failure
+      - name: Read original receipts and verify the retained source bundle
+        run: python3 -B research/checkpoints/f86-closing-failure-readback-20261224/recover.py "$RUNNER_TEMP/original-failure" "$RUNNER_TEMP/failed-readout"
+      - name: Preserve complete extracted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-failed-cap-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/failed-readout/
+          if-no-files-found: warn
+          retention-days: 30
