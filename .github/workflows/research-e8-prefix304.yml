@@ -1,0 +1,171 @@
+name: research-e8-prefix304
+on:
+  push:
+    branches: [research/e8-prefix304]
+    paths:
+      - 'research/ci/e8_prefix304/**'
+      - 'research/ci/e8_run2_artifact/intake.py'
+      - 'research/checkpoints/e8-prefix304/**'
+      - '.github/workflows/research-e8-prefix304.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-e8-prefix304
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/e8-prefix304
+      PINS_SHA256: 3e66a71dc49333e1e650ce3771f340c531c1d8ea782d2634c0ca0db554342504
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preserve inputs and check exact proposal before setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast, hashlib, json, os, shutil
+          out=Path(os.environ["RUNNER_TEMP"])/"e8-prefix304-evidence"
+          out.mkdir()
+          root=Path("research/ci/e8_prefix304")
+          pins=root/"source_pins.json"
+          p=json.loads(pins.read_text())
+          inputs=[pins,root/"gate.py",Path(p["intake_path"]),Path(p["utility_path"]),Path(".github/workflows/research-e8-prefix304.yml")]
+          inputs += [Path(p[k]["path"]) for k in ("interface","exporter","probe","interface_review","producer_review")]
+          for source in inputs:
+              dest=out/"source-inputs"/source
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(source,dest)
+          digest=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
+          assert os.environ["GITHUB_REF_NAME"]==os.environ["EXPECTED_BRANCH"]
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert digest(pins)==os.environ["PINS_SHA256"]
+          assert p["branch"]==os.environ["GITHUB_REF_NAME"]
+          assert digest(root/"gate.py")==p["runner_sha256"]
+          assert digest(Path(p["intake_path"]))==p["intake_sha256"]
+          assert digest(Path(p["utility_path"]))==p["utility_sha256"]
+          for k in ("interface","exporter","probe","interface_review","producer_review"):
+              assert digest(Path(p[k]["path"]))==p[k]["sha256"]
+          for source in inputs:
+              if source.suffix==".py": ast.parse(source.read_text())
+          (out/"preflight.json").write_text(json.dumps({"status":"passed","source_commit":os.environ["GITHUB_SHA"],"plan_sha256":digest(pins),"inputs":{str(s):digest(s) for s in inputs}},indent=2)+"\n")
+          PY
+      - name: Download exact accepted run2 artifact without running old gates
+        timeout-minutes: 10
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,subprocess,time,traceback
+          out=Path(os.environ["RUNNER_TEMP"])/"e8-prefix304-evidence"/"transport"
+          out.mkdir()
+          archive=out/"accepted-run2.zip"
+          record={"status":"started","artifact_id":17762454519,"expected_bytes":21776385,"expected_sha256":"79d78f3c2e27546aced201e6d599ddf23fc8a87900498cdab3069b831f0bf989","attempt":os.environ["GITHUB_RUN_ATTEMPT"]}
+          start=time.monotonic()
+          try:
+              assert record["attempt"]=="1"
+              with archive.open("xb") as target,(out/"gh.stderr.log").open("xb") as err:
+                  r=subprocess.run(["gh","api","repos/taco-jpg/p196-algorithm/actions/artifacts/17762454519/zip"],stdout=target,stderr=err,timeout=300)
+              record["exit_code"]=r.returncode
+              assert r.returncode==0
+              h=hashlib.sha256()
+              with archive.open("rb") as stream:
+                  for b in iter(lambda:stream.read(1048576),b""):h.update(b)
+              record.update(bytes=archive.stat().st_size,sha256=h.hexdigest())
+              assert record["bytes"]==record["expected_bytes"] and record["sha256"]==record["expected_sha256"]
+              record["status"]="passed"
+          except BaseException as error:
+              record.update(status="failed",error=repr(error),traceback=traceback.format_exc())
+              raise
+          finally:
+              record["seconds"]=time.monotonic()-start
+              (out/"download.json").write_text(json.dumps(record,indent=2)+"\n")
+          PY
+      - name: Install pinned Lean release
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker cache only
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake/lean4checker
+          key: e8-prefix304-checker-e11f65c6-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            e8-prefix304-checker-e11f65c6-${{ runner.os }}-
+      - name: Gate only the new interface and run the reserved computation once
+        id: graph
+        timeout-minutes: 120
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -c 0
+          set +e
+          timeout --signal=TERM --kill-after=20s 115m python3 -u research/ci/e8_prefix304/gate.py "$RUNNER_TEMP/e8-prefix304-evidence/transport/accepted-run2.zip" "$RUNNER_TEMP/e8-prefix304-evidence/gate" 2>&1 | tee "$RUNNER_TEMP/e8-prefix304-evidence/gate-driver.log"
+          code=${PIPESTATUS[0]}
+          python3 - "$code" <<'PY'
+          from pathlib import Path
+          import json,os,sys
+          p=Path(os.environ["RUNNER_TEMP"])/"e8-prefix304-evidence"/"driver-exit.json"
+          p.write_text(json.dumps({"exit_code":int(sys.argv[1]),"outer_wall_limit_minutes":115,"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"]},indent=2)+"\n")
+          PY
+          exit "$code"
+      - name: Preserve full inputs objects proof logs and graph evidence before report maintenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e8-prefix304-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/e8-prefix304-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+      - name: Preserve compact receipts on the isolated research branch
+        if: always()
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,shutil
+          root=Path(os.environ["RUNNER_TEMP"])/"e8-prefix304-evidence"
+          report=Path("reports/research/EightPrefix304")/(os.environ["GITHUB_RUN_ID"]+"_"+os.environ["GITHUB_RUN_ATTEMPT"])
+          assert not report.exists()
+          report.mkdir(parents=True)
+          for name in ("preflight.json","driver-exit.json"):
+              p=root/name
+              if p.is_file():shutil.copyfile(p,report/name)
+          for p in (root/"gate").glob("*"):
+              if p.is_file() and p.suffix in (".json",".log",".lean"):
+                  shutil.copyfile(p,report/p.name)
+          if (root/"gate/computation").is_dir():
+              shutil.copytree(root/"gate/computation",report/"computation")
+          for relative in ("transport/download.json",):
+              p=root/relative
+              if p.is_file():
+                  q=report/relative;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,q)
+          context={"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"artifact_name":"e8-prefix304-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],"query":"issue481/8032077470","scope":"Only the new interface gate may establish a theorem. Graph outcomes are computational; no P196 verdict."}
+          (report/"run-context.json").write_text(json.dumps(context,indent=2)+"\n")
+          manifest={p.relative_to(report).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in report.rglob("*") if p.is_file()}
+          (report/"report-files.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "reports/research/EightPrefix304/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          git commit -m "Preserve prefix304 interface and computational receipts"
+          git push origin "HEAD:refs/heads/$EXPECTED_BRANCH"
