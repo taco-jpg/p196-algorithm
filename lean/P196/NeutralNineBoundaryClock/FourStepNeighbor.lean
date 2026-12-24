@@ -1,5 +1,6 @@
 import P196.NeutralNineBoundaryClock.NonabsorbingNeighbor
 import P196.NeutralNineBoundaryClock.GainTwo
+import Lean
 
 /-! Four actual edges pin the coefficient before each selected even defect.
 The proof retains the same physical prefix carries and the original crop.
@@ -485,4 +486,14 @@ theorem left20_four_edge_predecessor (P : Nat → List Nat)
 
 #print axioms odd_pair_formula
 #print axioms left20_four_edge_predecessor
+/-! Read-only error summaries for the unchanged official gate's bounded log.
+This neither clears messages nor changes the environment or proof terms. -/
+run_cmd do
+  let st ← getThe Lean.Elab.Command.State
+  for msg in (st.messages.reported.toList ++ st.messages.unreported.toList) do
+    if msg.severity == Lean.MessageSeverity.error then
+      let rendered ← msg.data.toString
+      let head := String.intercalate "\n" ((rendered.splitOn "\n").take 4)
+      Lean.logInfo s!"FOURSTEP_DIAGNOSTIC {msg.pos.line}:{msg.pos.column}: {head}"
+
 end NeutralNineBoundaryClock.FourStepNeighbor
