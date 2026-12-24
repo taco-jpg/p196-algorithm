@@ -278,8 +278,10 @@ for name,record in profile_calls:
         applied.append((name,record))
 require(len(applied)==1,"selected project did not have exactly one observed serial build")
 build_requested=applied[0][1]["requested_argv"]
-require(set(build_requested[2:])==set(expected["source_modules_sha256"])
-        and len(build_requested[2:])==665,"observed serial build does not request every original module")
+# The pinned full-mode verifier invokes bare lake build; the unchanged
+# defaultTargets/P196.+ configuration supplies all modules. Its canonical
+# report and replay validator above already require the exact 665-module set.
+require(build_requested==["lake","build"],"observed serial build differs from pinned full-mode invocation")
 for name in sorted(needed-{"bin/lake","serial-profile/bin/lake"}):
     preserve("diagnostics/"+name,diagnostic[name])
 preserve("diagnostics/serial-build-invocation.json",diagnostic[applied[0][0]])
@@ -412,7 +414,9 @@ summary={"schema":1,"kind":"original-source-serial-archive-receipt-validation","
     "resource_summary":resource_summary,"progress_transport":restored,"transports":transports,
     "collector":{"head_sha":os.environ["GITHUB_SHA"],"run_id":int(os.environ["GITHUB_RUN_ID"]),
         "run_attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"performs_lean_compilation":False,
-        "performs_kernel_replay":False,"validated_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat()},
+        "performs_kernel_replay":False,"validated_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "prior_collector_attempt":{"run_id":51565341714,"job_id":159370447729,"status":"failed metadata assertion after canonical package acceptance",
+            "correction":"The pinned full-mode verifier invokes bare lake build using the exact defaultTargets/P196.+ config; explicit module arguments are used only in selected/changed mode."}},
     "scope":"This accepts one original archive package using the pinned canonical gates. All31-package acceptance remains incomplete; prior failure receipts remain historical evidence.",
     "preserved":dict(preserved)}
 preserve("validation.json",encode(summary))
