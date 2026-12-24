@@ -1,0 +1,102 @@
+name: P196 isolated three-target gate 004
+'on':
+  push:
+    branches:
+      - research/serotine11-short-bundle-002-hosted-20261224
+    paths:
+      - .github/workflows/research-serotine11-short-bundle-004.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r11-short-bundle-004-isolated
+  cancel-in-progress: false
+jobs:
+  three-targets-only:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      P196_HOSTED_PACKET: research/checkpoints/serotine11-entry-refinements-20261224/verification/hosted_gate_004_lean_environment
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+    steps:
+      - name: Check out the immutable carrier commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check the reviewed hosted configuration and bootstrap
+        id: controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-hosted-short-bundle-004/export"
+          python3 - <<'PYCONTROLS'
+          import hashlib, os, pathlib
+          packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+          expected = {
+              'hosted-config.json.txt': '343a6c9b4403285a438570cd32385751a4a376b71aa7b07a6e8584b45feb5c78',
+              'hosted_short_bundle_004.py': '9cce9ecdc12bacb49c46d03ad62735055eed0e32b84af44abd6e6a6446c9915e',
+          }
+          for name, want in expected.items():
+              got = hashlib.sha256((packet / name).read_bytes()).hexdigest()
+              if got != want:
+                  raise SystemExit('Pinned hosted control mismatch: ' + name)
+          print('HOSTED_CONTROLS_EXACT;NO_NATIVE_PROCESS_STARTED')
+          PYCONTROLS
+      - name: Restore accepted bytes and run the one sealed three-target gate
+        id: gate
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 "$P196_HOSTED_PACKET/hosted_short_bundle_004.py" \
+            --execute \
+            --attempt "github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --allocation "github-actions:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}" \
+            --config-sha256 343a6c9b4403285a438570cd32385751a4a376b71aa7b07a6e8584b45feb5c78
+      - name: Preserve actual workflow outcomes
+        if: always()
+        shell: bash
+        env:
+          CONTROLS_OUTCOME: ${{ steps.controls.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: |
+          python3 - <<'PYOUTCOMES'
+          import hashlib, json, os, pathlib, shutil
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-hosted-short-bundle-004/export'
+          out.mkdir(parents=True, exist_ok=True)
+          packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+          kept = out / 'workflow-controls'
+          kept.mkdir(exist_ok=False)
+          files = [packet / 'hosted-config.json.txt', packet / 'hosted_short_bundle_004.py',
+                   pathlib.Path('.github/workflows/research-serotine11-short-bundle-004.yml')]
+          controls = []
+          for source in files:
+              if source.is_file():
+                  dest = kept / (source.name + '.txt' if source.suffix == '.yml' else source.name)
+                  shutil.copyfile(source, dest)
+                  controls.append({'path': str(source), 'sha256': hashlib.sha256(source.read_bytes()).hexdigest()})
+          status = {'schema': 'p196-hosted-gate-outcomes-v1',
+                    'carrier_commit': os.environ['GITHUB_SHA'],
+                    'run_id': os.environ['GITHUB_RUN_ID'], 'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+                    'controls_outcome': os.environ['CONTROLS_OUTCOME'], 'gate_outcome': os.environ['GATE_OUTCOME'],
+                    'controls': controls,
+                    'acceptance_requires': 'PASSED_THREE_TARGETS_AND_EXACT_IMPORTED_AUDIT plus all original stage receipts',
+                    'dependency_rebuilds_permitted': False, 'automatic_native_retry_permitted': False}
+          with (out / 'workflow-outcomes.json').open('x') as stream:
+              json.dump(status, stream, indent=2)
+              stream.write('\n')
+          PYOUTCOMES
+      - name: Upload receipts, raw logs, exact sources and produced objects
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-r11-short-bundle-004-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-hosted-short-bundle-004/export
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90

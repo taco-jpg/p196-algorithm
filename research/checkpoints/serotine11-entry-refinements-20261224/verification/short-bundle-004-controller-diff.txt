@@ -1,0 +1,78 @@
+--- accepted-original/run_short_bundle_003.py
++++ prepared/run_short_bundle_004.py
+@@ -1,4 +1,4 @@
+-"""Execute only the sealed five-target bundle after explicit queue allocation.
++"""Execute only the sealed three-target bundle after explicit queue allocation.
+ No stage runs without --execute, a real allocation ID, and the pinned seal.
+ """
+ from pathlib import Path
+@@ -15,11 +15,11 @@
+ import time
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+-PLAN = ROOT / 'verification/short-bundle-003-manifest.json'
+-SEAL = ROOT / 'verification/short-bundle-003-seal.json'
++PLAN = ROOT / 'verification/short-bundle-004-manifest.json'
++SEAL = ROOT / 'verification/short-bundle-004-seal.json'
+ EXPECTED = ['P196.Direct196Nongrowth.' + n for n in [
+-    'FourEntryStrong', 'StrongEntryFrontier', 'IncomingFourPredecessorControl',
+-    'Original1000Mod11Control', 'Original1000PredecessorControl']]
++    'FourZero13DoubleGrowth', 'IncomingFourSecondZeroControl',
++    'IncomingFourSecondOneControl']]
+ CAP = 2 * 1024 ** 3
+ BUDGET = 60.0
+ 
+@@ -263,7 +263,7 @@
+             rel = module.replace('.', '/')
+             self.stage(f'{number:02d}-compile', [lean, *flags, '-o', rel + '.olean', rel + '.lean'], [module], 'compile')
+             self.stage(f'{number:02d}-replay', [checker, '-v', module], [module], 'replay')
+-        raw = self.stage('06-full-imported-audit', [lean, *flags, 'ImportedAudit.lean'], EXPECTED, 'audit')
++        raw = self.stage('04-full-imported-audit', [lean, *flags, 'ImportedAudit.lean'], EXPECTED, 'audit')
+         observed = {}
+         errors = []
+         for match in re.finditer(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", raw, re.DOTALL):
+@@ -281,13 +281,13 @@
+         allowed = set(self.plan['policy']['allowed_axioms'])
+         if any(not set(values).issubset(allowed) for values in observed.values()):
+             errors.append('Disallowed axiom in imported endpoint audit')
+-        audit_result = self.directory / '06-endpoint-inventory-validation.json'
++        audit_result = self.directory / '04-endpoint-inventory-validation.json'
+         save_new(audit_result, {
+             'status': 'PASSED' if not errors else 'FAILED_STOPPED',
+             'recorded_at_utc': now(), 'requested_endpoints': self.plan['endpoint_inventory'],
+             'observed_axioms': observed, 'allowed_axioms': sorted(allowed),
+             'errors': errors, 'manifest_sha256': digest(PLAN),
+-            'raw_log_sha256': digest(self.logs / '06-full-imported-audit.log'),
++            'raw_log_sha256': digest(self.logs / '04-full-imported-audit.log'),
+             'object_hashes': self.object_state(),
+         })
+         self.receipts.append({'path': str(audit_result), 'sha256': digest(audit_result),
+@@ -320,8 +320,8 @@
+     plan = json.loads(PLAN.read_text())
+     assert plan['checkpoint_root'] == str(ROOT)
+     assert [x['module'] for x in plan['targets']] == EXPECTED
+-    assert len(plan['endpoint_inventory']) == 28
+-    assert len(plan['dependencies']) == 184
++    assert len(plan['endpoint_inventory']) == 15
++    assert len(plan['dependencies']) == 153
+     assert plan['project_namespaces'] == ['P196.', 'P196Research13.']
+     assert plan['unbound_imports_permitted'] is False
+     assert plan['policy']['address_space_limit_bytes'] == CAP
+@@ -333,7 +333,7 @@
+     def interrupted(signum, frame):
+         raise InterruptedError('Bundle interrupted by signal ' + str(signum))
+     signal.signal(signal.SIGTERM, interrupted)
+-    directory = ROOT / 'verification' / ('short-bundle-003-attempt-' + args.attempt)
++    directory = ROOT / 'verification' / ('short-bundle-004-attempt-' + args.attempt)
+     directory.mkdir(exist_ok=False)
+     started = now()
+     save_new(directory / 'bundle-start.json', {
+@@ -362,7 +362,7 @@
+         'failure': failure, 'stage_receipts': bundle.receipts,
+         'produced_objects': bundle.produced, 'imported_endpoint_axioms': observed,
+         'promoted_to_checkpoint_root': False,
+-        'scope': 'Only these five targets; no historical reconstruction or extra controls executed.',
++        'scope': 'Only these three targets; no historical reconstruction or extra controls executed.',
+     }
+     output = directory / 'bundle-result.json'
+     save_new(output, result)

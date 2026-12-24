@@ -1,0 +1,142 @@
+import P196.Direct196Nongrowth.FourEntryPrevious
+import P196.Direct196Nongrowth.FourEntryPrefix
+
+/-!
+Conditional actual entry restriction for the selected four-step nongrowth run.
+All zero positions belong to its supplied starting word e,L. The predecessor
+h,U is the actual canonical source at t-5 obtained from accepted coverage;
+both complete column transports retain the supplied g,W and e,L witnesses.
+
+Source-only draft. No compilation, kernel replay, or endpoint audit is claimed.
+-/
+namespace Direct196Nongrowth.FourZero13DoubleGrowth
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth
+open Direct196Nongrowth.GlobalFrontier
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+/-- A nongrowth addition cannot emit the first four coefficients 10,9,0,0.
+The adjacent-zero theorem is applied to the actual normalized output pair,
+with its recursively computed carries. -/
+theorem nongrowth_ten_nine_zero_zero_impossible (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hL : 4 ≤ L) (hc : carry q L = 0)
+    (h0 : nextColumns q L 0 = 10) (h1 : nextColumns q L 1 = 9)
+    (h2 : nextColumns q L 2 = 0) (h3 : nextColumns q L 3 = 0) :
+    False := by
+  have hhead := FourEntryPrevious.nongrowth_to_outer_ten_source q L ha
+    (by omega) hc h0 (by omega)
+  have hlow : carry q 1 = 0 := by
+    change q 0 / 10 = 0
+    rw [hhead.1]
+  have hlow2 : carry q 2 = 0 := by
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hlow]
+    omega
+  have hinner := carry_bounded q L ha.2.2.1 (L - 2) (by omega)
+  have hindex : L - 1 - 1 = L - 2 := by omega
+  have he1 := next_column_no_overflow q L 1 (by omega) ha.2.2.2.1 hc
+  simp only [Nat.reduceAdd, hindex, hhead.2.1, hlow, hlow2, h1,
+    Nat.add_zero, Nat.mul_zero] at he1
+  have hsecond : q 1 = 4 ∧ carry q (L - 2) = 1 := by omega
+  have hz2 := DecimalZeroGap.next_zero_no_overflow q L 2 hc h2
+  have hz3 := DecimalZeroGap.next_zero_no_overflow q L 3 hc h3
+  have hpair := DecimalZeroGap.adjacent_zero_columns q L 2 ha
+    (by omega) hz2.1 hz2.2 hz3.1 hz3.2
+  have hq2 : q 2 = 0 := by
+    have he2 := column_equation q 2
+    rw [hz2.1, hlow2] at he2
+    have halt := hpair.2
+    omega
+  have hzero := DecimalZeroGap.zero_column_carries q L 2 ha
+    (by omega) hq2 hz2.1 hz2.2
+  have hbackzero : carry q (L - 2) = 0 := by
+    simpa only [DecimalZeroGap.backCarry] using hzero.2.2.1
+  omega
+
+/-- An overflowing addition emitting 10,9,0,0 has source prefix 9,9,10,9.
+The two zero classifications use the same source carry function. -/
+theorem overflow_ten_nine_zero_zero_source (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hL : 4 ≤ L) (hc : carry q L = 1)
+    (h0 : nextColumns q L 0 = 10) (h1 : nextColumns q L 1 = 9)
+    (h2 : nextColumns q L 2 = 0) (h3 : nextColumns q L 3 = 0) :
+    q 0 = 9 ∧ q 1 = 9 ∧ q 2 = 10 ∧ q 3 = 9 := by
+  have hhead := FourEntryPrevious.growth_to_outer_ten_source q L ha
+    (by omega) hc h0 (by omega)
+  have hlow : carry q 1 = 0 := by
+    change q 0 / 10 = 0
+    rw [hhead.1]
+  have he1 := RunAncestry.next_overflow_pos q L 1 ha hc
+    (by decide) (by omega)
+  simp only [Nat.reduceSub, hhead.1, hhead.2.1, hlow,
+    Nat.add_zero, Nat.reduceAdd, Nat.reduceMod] at he1
+  have hsecond : q 1 = 9 := by omega
+  have hlow2 : carry q 2 = 0 := by
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hsecond, hlow]
+  have hz2 := (RunBirths.Overflow.next_column_zero_iff q L 2 ha
+    (by decide) (by omega) hc).mp h2
+  simp only [Nat.reduceSub] at hz2
+  have hthird : q 2 = 10 := by omega
+  have hz3 := (RunBirths.Overflow.next_column_zero_iff q L 3 ha
+    (by decide) (by omega) hc).mp h3
+  simp only [Nat.reduceSub] at hz3
+  exact ⟨hhead.1, hsecond, hthird, by omega⟩
+
+/-- Zeros at indices 1 and 3 of this SAME actual four-run start force two
+consecutive growth steps before it. The earlier actual source at t-5 has
+prefix 9,9,10,9. Both full emitted-column equalities are retained, together
+with the two width increments. No occurrence of the two zeros is assumed
+outside the explicit premises, and no entire four-run branch is excluded. -/
+theorem actual196_four_run_zero13_double_growth (t L W : Nat)
+    (d e g : Nat → Nat) (ht : 110 ≤ t)
+    (hrun : NongrowthRun t L 4 d e)
+    (hg : Canonical (orbit 196 (t - 4)) g W)
+    (hov : carry (columnSum g W) W = 1)
+    (he1 : columnSum e L 1 = 0) (he3 : columnSum e L 3 = 0) :
+    ∃ (h : Nat → Nat) (U : Nat),
+      Canonical (orbit 196 (t - 5)) h U ∧
+      carry (columnSum h U) U = 1 ∧ U + 1 = W ∧ W + 1 = L ∧
+      (∀ i, i < W → nextColumns (columnSum h U) U i = columnSum g W i) ∧
+      (∀ i, i < L → nextColumns (columnSum g W) W i = columnSum e L i) ∧
+      columnSum h U 0 = 9 ∧ columnSum h U 1 = 9 ∧
+      columnSum h U 2 = 10 ∧ columnSum h U 3 = 9 := by
+  obtain ⟨hg0, hg1, hg2, hg3, _⟩ :=
+    FourEntryPrefix.actual196_four_run_zero_gap t L W d e g ht hrun
+      hg hov he1 he3
+  obtain ⟨h, U, hh, hwidth, hcolumns, hcases⟩ :=
+    FourEntryPrevious.actual196_four_run_previous_source t L W d e g
+      (by omega) hrun hg hov (by omega)
+  obtain ⟨f, K, hf, hlower, _⟩ := numeric196_width_bounds (t - 5)
+  have hKU := (SevenColumnKernel.PalindromeBridge.canonical_unique hf hh).1
+  have hU : 4 ≤ U := by omega
+  have ha := NormalizationBridge.canonical_admissible _ _ _ hh
+  have hstepwidth := PaperLowCenters.width_add_carry (columnSum h U) U ha
+  have hW : 4 ≤ W := by omega
+  have h0 : nextColumns (columnSum h U) U 0 = 10 :=
+    (hcolumns 0 (by omega)).trans hg0
+  have h1 : nextColumns (columnSum h U) U 1 = 9 :=
+    (hcolumns 1 (by omega)).trans hg1
+  have h2 : nextColumns (columnSum h U) U 2 = 0 :=
+    (hcolumns 2 (by omega)).trans hg2
+  have h3 : nextColumns (columnSum h U) U 3 = 0 :=
+    (hcolumns 3 (by omega)).trans hg3
+  have hcarry : carry (columnSum h U) U = 1 := by
+    rcases hcases with hzero | hone
+    · exact (nongrowth_ten_nine_zero_zero_impossible (columnSum h U) U
+        ha hU hzero.1 h0 h1 h2 h3).elim
+    · exact hone.1
+  have hprefix := overflow_ten_nine_zero_zero_source (columnSum h U) U
+    ha hU hcarry h0 h1 h2 h3
+  obtain ⟨hWL, _, hgcolumns⟩ :=
+    FourEntry.four_run_incoming_overflow_outer_ten t L W d e g hrun hg hov
+  exact ⟨h, U, hh, hcarry, by omega, hWL, hcolumns, hgcolumns, hprefix⟩
+
+#print axioms nongrowth_ten_nine_zero_zero_impossible
+#print axioms overflow_ten_nine_zero_zero_source
+#print axioms actual196_four_run_zero13_double_growth
+
+end Direct196Nongrowth.FourZero13DoubleGrowth

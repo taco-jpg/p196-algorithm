@@ -1,0 +1,56 @@
+--- successful003
++++ hosted004-corrected
+@@ -227,8 +227,8 @@
+     old_seal = json.loads(original["seal"].read_text())
+     if old_seal["manifest_sha256"] != frozen["manifest"]["sha256"] or old_seal["runner_sha256"] != frozen["runner"]["sha256"]:
+         raise RuntimeError("Original seal does not bind the original manifest/controller")
+-    if len(plan["targets"]) != 5 or len(plan["endpoint_inventory"]) != 28:
+-        raise RuntimeError("Five-target endpoint scope changed")
++    if len(plan["targets"]) != 3 or len(plan["endpoint_inventory"]) != 15:
++        raise RuntimeError("Three-target endpoint scope changed")
+     if plan["policy"]["historical_dependency_rebuilds"] is not False:
+         raise RuntimeError("Historical dependency rebuilding is prohibited")
+     if {item["module"] for item in plan["dependencies"]} != set(config["dependencies"]):
+@@ -353,7 +353,7 @@
+     if not token:
+         parser.error("Read-only repository/artifact authentication is required")
+     checkout = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+-    base = Path(os.environ["RUNNER_TEMP"]) / "p196-hosted-short-bundle-003"
++    base = Path(os.environ["RUNNER_TEMP"]) / "p196-hosted-short-bundle-004"
+     base.mkdir(exist_ok=True)
+     export = base / "export"
+     export.mkdir(exist_ok=True)
+@@ -371,7 +371,7 @@
+         root, runner, seal, plan = prepare(config, checkout, work, inputs, export)
+         save(export / "preflight-complete.json", {
+             "status": "ALL_PINNED_BYTES_MATERIALIZED_NO_NATIVE_EXECUTION_YET",
+-            "accepted_dependencies": len(plan["dependencies"]), "targets": 5, "endpoints": 28,
++            "accepted_dependencies": len(plan["dependencies"]), "targets": 3, "endpoints": 15,
+             "relocated_seal_sha256": digest(seal), "allocation_reference": args.allocation,
+             "native_commands_run": [], "downloads": inputs.records})
+         command = [sys.executable, str(runner), "--execute", "--attempt", args.attempt,
+@@ -387,13 +387,13 @@
+         receipt["controller_exit_code"] = process.returncode
+         if process.returncode != 0 or result is None or result["status"] != "PASSED_ALL_TARGETS":
+             raise RuntimeError("The one native attempt failed or is incomplete; no retry was made")
+-        if result["native_process_count"] != 11 or result["aggregate_native_wall_seconds"] > 60.0:
++        if result["native_process_count"] != 7 or result["aggregate_native_wall_seconds"] > 60.0:
+             raise RuntimeError("Native sequence or budget differs from the sealed plan")
+         if set(result["produced_objects"]) != set(config["targets"]):
+             raise RuntimeError("Native object inventory changed")
+         if set(result["imported_endpoint_axioms"]) != set(plan["endpoint_inventory"]):
+             raise RuntimeError("Imported endpoint inventory changed")
+-        receipt["status"] = "PASSED_FIVE_TARGETS_AND_EXACT_IMPORTED_AUDIT"
++        receipt["status"] = "PASSED_THREE_TARGETS_AND_EXACT_IMPORTED_AUDIT"
+         receipt["native_result"] = result
+     except Exception as exc:
+         receipt["status"] = "FAILED_OR_INCOMPLETE_NO_RETRY"
+@@ -409,7 +409,7 @@
+             str(path.relative_to(export)): {"sha256": digest(path), "bytes": path.stat().st_size}
+             for path in sorted(export.rglob("*")) if path.is_file()})
+     print(json.dumps({"status": receipt["status"], "receipt": str(export / "hosted-result.json")}), flush=True)
+-    return 0 if receipt["status"] == "PASSED_FIVE_TARGETS_AND_EXACT_IMPORTED_AUDIT" else 1
++    return 0 if receipt["status"] == "PASSED_THREE_TARGETS_AND_EXACT_IMPORTED_AUDIT" else 1
+ 
+ 
+ if __name__ == "__main__":
