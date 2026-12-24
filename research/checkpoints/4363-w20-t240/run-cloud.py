@@ -1,12 +1,15 @@
 """One native continuation, with complete snapshots and isolated Git publication."""
 from pathlib import Path
-import gzip,hashlib,importlib.util,json,os,re,resource,shutil,signal,subprocess,sys,threading,time
+import gzip,hashlib,importlib.util,json,os,re,resource,shutil,signal,subprocess,sys,tempfile,threading,time
 import pysat
 from pysat.solvers import Glucose4
 from cdcl_encoding import W20Encoding,load_model
 HERE=Path(__file__).resolve().parent
 MIB=1024**2
 GIB=1024**3
+
+class CaptureReserveError(RuntimeError):
+    pass
 
 def capture_reserve(raw_bytes,base_gzip_bytes):
     # Conservative new-gzip allowance plus five transport-copy allowances.
@@ -59,14 +62,27 @@ def main():
         'source_sha256':digest(__file__),'native_state_serialized':False,'new_cuts':False,
         'proof_scope':'Untrusted prefix relative to this exact augmented base; no Lean verdict.',
         'batches':0,'attempts':0,'checkpoints':[]}
-    startup_free=shutil.disk_usage(work).free
+    def git_path(*options):
+        value=subprocess.check_output(['git','-C',str(repo),'rev-parse','--path-format=absolute',*options],text=True).strip()
+        path=Path(value);return (path if path.is_absolute() else repo/path).resolve()
+    space_paths=[('work',work),('git_common',git_path('--git-common-dir')),
+        ('git_objects',git_path('--git-path','objects')),('publisher_and_native_temp',Path(tempfile.gettempdir()).resolve())]
+    def measure_space():
+        volumes=[{'kind':kind,'path':str(path),'device':path.stat().st_dev,
+            'free_bytes':shutil.disk_usage(path).free} for kind,path in space_paths]
+        return min(v['free_bytes'] for v in volumes),volumes
+    startup_free,startup_volumes=measure_space()
+    gc_auto=subprocess.check_output(['git','-C',str(repo),'config','--get','gc.auto'],text=True).strip()
+    assert gc_auto=='0','Expected checkout auto-GC suppression is absent.'
     raw_cap=min(2*GIB,(startup_free-4*GIB)//12)
     state['storage_policy']={'startup_free_bytes':startup_free,'raw_proof_cap_bytes':raw_cap,
         'cap_max_bytes':2*GIB,'cap_free_divisor':12,'startup_reserved_bytes':4*GIB,
         'fixed_checkpoint_margin_bytes':2*GIB,'next_slice_growth_allowance_bytes':128*MIB,
         'gzip_growth_allowance':'2*raw_bytes+64MiB; operational reservation, not a theorem',
         'existing_files_accounted_by':'actual free space at every check',
-        'native_memory_rlimit_bytes':4*GIB}
+        'native_memory_rlimit_bytes':4*GIB,'startup_volumes':startup_volumes,
+        'free_space_scope':'minimum across all probed allocation volumes',
+        'all_storage_devices_identical':len({v['device'] for v in startup_volumes})==1,'git_gc_auto':gc_auto}
     if raw_cap<100000000:
         state['status']='INSUFFICIENT_INITIAL_STORAGE';atomic(work/'state.json',state)
         raise RuntimeError('Insufficient measured storage for a retained-prefix continuation.')
@@ -77,9 +93,10 @@ def main():
         nonlocal expected_head,publish_number
         proof_gzip_bytes=(snapshots/state['proof_path']).stat().st_size if state.get('proof_path') else 0
         required=publication_reserve(base.stat().st_size,proof_gzip_bytes)
-        free=shutil.disk_usage(work).free
+        free,volumes=measure_space()
         state['publication_space_check']={'free_bytes':free,'required_bytes':required,
-            'base_gzip_bytes':base.stat().st_size,'proof_gzip_bytes':proof_gzip_bytes}
+            'base_gzip_bytes':base.stat().st_size,'proof_gzip_bytes':proof_gzip_bytes,'volumes':volumes}
+        atomic(work/'state.json',state)
         assert free>=required,'Publication copy reserve unavailable; complete local artifacts are retained.'
         publish_number+=1
         folder=work/('publication-%05d'%publish_number);folder.mkdir()
@@ -146,14 +163,34 @@ def main():
     start=time.monotonic();last_snapshot=last_publish=start;stop=False;last_saved_batch=-1
     maximum_seconds=int(os.environ.get('P196_SEARCH_SECONDS','2700'))
     with Glucose4(with_proof=True) as solver:
+        state['native_proof_device']=os.fstat(solver.prfile.fileno()).st_dev
+        atomic(work/'state.json',state)
+        assert state['native_proof_device'] in {v['device'] for v in startup_volumes}
         snapshot_id=0
         def capture():
             nonlocal snapshot_id
-            snapshot_id+=1;state['snapshot_id']=snapshot_id
+            runner.pysolvers.flushpr(solver.prfp)
+            raw_bytes=os.fstat(solver.prfile.fileno()).st_size
+            free,volumes=measure_space()
+            required=capture_reserve(raw_bytes,base.stat().st_size)
+            check={'free_bytes':free,'required_bytes':required,'raw_bytes':raw_bytes,
+                'new_gzip_allowance_bytes':2*raw_bytes+64*MIB,'volumes':volumes}
+            state['capture_space_check']=check
             state['stats']=solver.accum_stats();state['seconds']=time.monotonic()-start
+            if free<required:
+                state.setdefault('capture_refusals',[]).append(check)
+                state['using_older_proof_prefix']=True
+                state['unsaved_native_proof_bytes_observed']=raw_bytes
+                atomic(work/'state.json',state)
+                raise CaptureReserveError('Final capture reserve unavailable; latest complete prefixes preserved.')
+            snapshot_id+=1;state['snapshot_id']=snapshot_id
             prune_snapshots(snapshots)
             result=runner.snapshot(solver,snapshot_id)
             prune_snapshots(snapshots)
+            state['using_older_proof_prefix']=False
+            result['proof_saved_at']={'completed_batches':state['batches'],'attempts':state['attempts'],
+                'last_attempt_completed':state.get('last_attempt_completed'),'stats':state['stats'],
+                'seconds':state['seconds']}
             return result
         def stopping(_signum,_frame):
             nonlocal stop
@@ -175,10 +212,10 @@ def main():
             while not stop:
                 runner.pysolvers.flushpr(solver.prfp)
                 raw_before=os.fstat(solver.prfile.fileno()).st_size
-                free=shutil.disk_usage(work).free
+                free,volumes=measure_space()
                 required=capture_reserve(raw_before+128*MIB,base.stat().st_size)
                 state['pre_solve_space_check']={'free_bytes':free,'required_bytes':required,
-                    'raw_bytes':raw_before,'next_slice_growth_allowance_bytes':128*MIB}
+                    'raw_bytes':raw_before,'next_slice_growth_allowance_bytes':128*MIB,'volumes':volumes}
                 if free<required:
                     state['status']='PAUSED_STORAGE_GUARD';stop=True;break
                 solver.conf_budget(20000)
@@ -196,10 +233,10 @@ def main():
                 state['native_proof_bytes_observed']=os.fstat(solver.prfile.fileno()).st_size
                 growth=state['native_proof_bytes_observed']-raw_before
                 state['max_native_slice_proof_growth_bytes']=max(growth,state.get('max_native_slice_proof_growth_bytes',0))
-                free=shutil.disk_usage(work).free
+                free,volumes=measure_space()
                 required=capture_reserve(state['native_proof_bytes_observed']+128*MIB,base.stat().st_size)
                 state['post_solve_space_check']={'free_bytes':free,'required_bytes':required,
-                    'raw_bytes':state['native_proof_bytes_observed']}
+                    'raw_bytes':state['native_proof_bytes_observed'],'volumes':volumes}
                 if result is True:
                     assignment=solver.get_model()
                     atomic(work/'raw-sat.json',{'status':'SAT','assignment':assignment,'base_sha256':basehash,'validation':'PENDING'})
@@ -238,13 +275,19 @@ def main():
                         state.update(capture());last_saved_batch=state['batches']
                         atomic(work/'state.json',state)
                     publish();last_publish=time.monotonic()
+        except CaptureReserveError:
+            stop=True;state['status']='PAUSED_CAPTURE_RESERVE'
         except BaseException as error:
             state['status']='INTERRUPTED_OR_FAILED';state['error']=repr(error)
             raise
         finally:
-            state.update(capture());last_saved_batch=state['batches']
+            try:
+                state.update(capture());last_saved_batch=state['batches']
+            except CaptureReserveError:
+                state['status']='PAUSED_CAPTURE_RESERVE'
             if stop and state['status']=='RUNNING':state['status']='PAUSED_BY_SIGNAL'
-            state['native_process_state']='ENDING_AFTER_SAVED_CHECKPOINT'
+            state['native_process_state']=('ENDING_WITH_LAST_COMPLETE_PREFIX' if state.get('using_older_proof_prefix')
+                else 'ENDING_AFTER_SAVED_CHECKPOINT')
             atomic(work/'state.json',state)
             publish()
     state['native_process_state']='EXITED';atomic(work/'state.json',state)

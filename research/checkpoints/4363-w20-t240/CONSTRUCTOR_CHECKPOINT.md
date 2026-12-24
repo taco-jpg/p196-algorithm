@@ -1,6 +1,8 @@
-# Current state: cloud continuation paused normally; exact generation2 source prepared
+# Current state: exact recovered-prefix continuation prepared for one cloud gate
 
-No native solver is alive. The first cloud run51549716597 completed SUCCESS, with numerical status PAUSED_PROOF_GUARD/UNKNOWN after311291 conflicts. Complete final base/proof/receipts are remote6ed3f1b6 and included byte-exactly as receipts/cloud51549716597. The new prefix must pass recover-generation2.py before reuse. Actual larger-cap/source review is pending; the inert next-workflow draft is CLOUD_WORKFLOW_GENERATION2.yml.txt. Generation2 details and source hashes are in GENERATION2_RECOVERY.md. The original candidate predicate and all prior frontier exclusions remain unchanged; no optional cut is active.
+No native solver is alive. The prior cloud process paused normally at its100MB proof guard; the complete final checkpoint6ed3f1b6 is preserved under receipts/cloud51549716597. The new checker4342eac9 must validate all611864 records against raw base1fce0876 before any native search. Restoration/source input review749cfc8f passed. The final measured-volume/capture worker is a0697271; its source and operational allowance are documented in GENERATION2_RECOVERY.md. The original predicate, frontier and all proved constraints remain unchanged; no optional cut is active. Actual next gate result and runtime storage measurements remain pending.
+
+## Historical prior-source checkpoint
 
 # Current state: isolated cloud preflight pending
 
