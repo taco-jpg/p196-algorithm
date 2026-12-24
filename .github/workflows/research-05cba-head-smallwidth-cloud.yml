@@ -1,0 +1,109 @@
+name: research-05cba-head-smallwidth-cloud
+on:
+  push:
+    branches: [research/05cba-head-smallwidth-cloud]
+    paths:
+      - 'reports/research/UniformHeadZeroSmallWidthGate/**'
+      - '.github/workflows/research-05cba-head-smallwidth-cloud.yml'
+permissions:
+  contents: read
+concurrency:
+  group: research-05cba-head-smallwidth-cloud
+  cancel-in-progress: false
+jobs:
+  verify-target:
+    runs-on: ubuntu-latest
+    timeout-minutes: 190
+    env:
+      LEAN_NUM_THREADS: '1'
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.19.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check the exact new scope and immutable old inputs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,subprocess
+          from pathlib import Path
+          assert os.environ['GITHUB_REF_NAME']=='research/05cba-head-smallwidth-cloud'
+          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()=='a8f9894a50f12575a27910137a907fb9a202ff3f'
+          scope='reports/research/UniformHeadZeroSmallWidthGate/'
+          expected={scope+'SmallWidth.lean',scope+'UpperArithmetic.lean',scope+'prepare_inputs.py','.github/workflows/research-05cba-head-smallwidth-cloud.yml'}
+          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
+          assert changed==expected,changed
+          assert subprocess.check_output(['git','hash-object',scope+'prepare_inputs.py'],text=True).strip()=='62fff38e9e998b098b243fce7ac1b12fa5b8f728'
+          assert subprocess.check_output(['git','hash-object',scope+'SmallWidth.lean'],text=True).strip()=='688e6f699d00159c419bf00b89472c46ca75050d'
+          assert hashlib.sha256(Path(scope+'SmallWidth.lean').read_bytes()).hexdigest()=='eab0e03fe766962b76a13cef3c67901d47eead50b5769d227641e9250770fa06'
+          assert subprocess.check_output(['git','hash-object',scope+'UpperArithmetic.lean'],text=True).strip()=='da41a3ce96db9e5bdb70bad61a423d24ac4f3d52'
+          assert hashlib.sha256(Path(scope+'UpperArithmetic.lean').read_bytes()).hexdigest()=='48a8ae42995b6d24526da24a83fcb0d1f53055990323499021a0b88b40a9ea63'
+          assert hashlib.sha256(Path('reports/research/FixedTraceK4PhysicalGate/manifest.json').read_bytes()).hexdigest()=='6e7460c614dc449d21433c35005fcd88b52d328e210e7428afaa4bceec46ee4d'
+          assert hashlib.sha256(Path('reports/research/FixedTraceK4PhysicalGate/run_targets.py').read_bytes()).hexdigest()=='e7dd4ca9334b18ef81f1b823cd78ef054c7f05bdfe89af2cb4c8103cbe2a8f23'
+          print('Exact four-file cloud scope; original branch data and runner unchanged.')
+          PY
+      - name: Reconstruct two new targets over all exact old object pins
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 reports/research/UniformHeadZeroSmallWidthGate/prepare_inputs.py
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore the exact successful finite gate cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: k4-05cba-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-f78bd8ae70d9579dcddca52d45efedc165ea30a1-51532078761-1
+      - name: Locate the official checker at its pinned source commit
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          if [ ! -d lean/.lake/lean4checker ]; then
+            git clone --quiet --depth 1 --branch v4.19.0 https://github.com/leanprover/lean4checker lean/.lake/lean4checker
+          fi
+          test "$(git -C lean/.lake/lean4checker rev-parse HEAD)" = e11f65c651edd58d68ba260015d2bfde5102cd7f
+          test -z "$(git -C lean/.lake/lean4checker status --porcelain --untracked-files=no)"
+          if [ ! -f lean/.lake/lean4checker/.lake/build/bin/lean4checker ]; then
+            cd lean/.lake/lean4checker
+            timeout 1200 lake build Lean4Checker lean4checker
+          fi
+      - name: Compile and officially replay only SmallWidth and UpperArithmetic
+        timeout-minutes: 170
+        shell: bash
+        run: |
+          python3 reports/research/FixedTraceK4PhysicalGate/run_targets.py reports/research/UniformHeadZeroSmallWidthGate/generated-manifest.json --repository "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/head-smallwidth-evidence"
+      - name: Print the exact receipt report for cloud-only recovery
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'head-smallwidth-evidence/TARGET_GATE_REPORT.json'
+          print('P196_SMALLWIDTH_TARGET_REPORT_BEGIN')
+          if p.is_file():
+              print(p.read_text())
+              print('REPORT_SHA256='+hashlib.sha256(p.read_bytes()).hexdigest())
+          else:
+              print('NO_TARGET_REPORT: preparation or checker bootstrap failed before the target gate.')
+          print('P196_SMALLWIDTH_TARGET_REPORT_END')
+          PY
+      - name: Preserve generated inputs exact objects and original receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: head-smallwidth-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/head-smallwidth-evidence
+            !${{ runner.temp }}/head-smallwidth-evidence/input-overlay.tar.gz
+            reports/research/UniformHeadZeroSmallWidthGate
+            reports/research/FixedTraceK4PhysicalGate/run_targets.py
