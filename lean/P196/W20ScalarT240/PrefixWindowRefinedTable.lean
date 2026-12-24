@@ -100,8 +100,9 @@ theorem caps_all_refined_tablesB (rows : List (List Nat))
   intro t ht
   dsimp only
   split
-  next hs => exact caps_refined_tableB rows hc assignment ha hh t
-    (List.mem_range.mp ht) hs.1 hs.2
+  next hs =>
+    exact caps_refined_tableB rows hc assignment ha hh t
+      (List.mem_range.mp ht) hs.1 hs.2
   next hs => rfl
 
 #print axioms caps_refined_tableB
