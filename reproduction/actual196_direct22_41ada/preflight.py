@@ -37,7 +37,7 @@ def main():
         require(ast.dump(of[name],include_attributes=False)==ast.dump(nf[name],include_attributes=False),'Protected function changed: '+name)
     require(not any(isinstance(n,ast.Name) and n.id in ('four_case_adapter','four_gate') for n in ast.walk(new)),'A21-only adapter is active')
     calls=[n for n in ast.walk(new) if isinstance(n,ast.Call)]
-    for name in ('safety_counterexample','closure_counterexample','check','solve'):
+    for name in ('safety_counterexample','closure_counterexample','exact_check','solve'):
         require(sum(isinstance(n.func,ast.Attribute) and n.func.attr==name for n in calls)==1,'Checker/solve site count differs: '+name)
     require(1+22**3*(458+872+205)+22**2*46==m['full_closure_clauses']==16366945,'Closure count differs')
     from pysat.solvers import Solver
