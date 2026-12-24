@@ -16,10 +16,6 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 16000000
 
--- Ordinary pretty-printing only; proof and kernel options are unchanged.
-set_option pp.maxSteps 1
-set_option pp.showLetValues false
-
 def PredecessorPin (x w : Nat) : Prop :=
   (x=5 ∧ (w=8 ∨ w=17)) ∨
   (x=7 ∧ (w=2 ∨ w=11)) ∨
@@ -194,8 +190,7 @@ private theorem special_predecessor_nine (P : Nat → List Nat)
   have hprefix := (List.append_left_inj (List.replicate (tailNines (P t)) 9)).mp
     (hp.symm.trans hpz)
   have hxz : x=z := by
-    simpa only [List.append_assoc,List.cons_append,List.nil_append] using
-      congrArg List.getLast? hprefix
+    simpa using congrArg List.getLast? hprefix
   exact ⟨E,by simpa only [← hxz] using hpz⟩
 
 private def NextDefect (x y : Nat) : Prop :=
@@ -328,6 +323,79 @@ private theorem pin_scalar (w x a z b e c y v : Nat)
       change z=4+(w+1)%10 at hz
       omega
 
+
+/-- Only the preceding coefficient at the next even row is extracted here.
+All premises are those already established for that same physical row. -/
+private theorem next_neighbor (P : Nat → List Nat)
+    (hw : ∀ t, t<228 → (P t).length=20) (hL : LeftCaps228 P)
+    (hC : ∀ t, t<228 → t%2=1 →
+      leftCarry (P ((t+1)%228)) ((t+1)%228)=leftCarry (P t) t)
+    (t r r' x y : Nat) (he : t%2=0) (hr : r≤18)
+    (hR : r'+1=r+move t)
+    (hRNext : tailNines (P ((t+2)%228))=r'+move (t+1))
+    (B : List Nat)
+    (hout : P ((t+2)%228)=B++[y]++
+      List.replicate (tailNines (P ((t+2)%228))) 9)
+    (hnext : NextDefect x y) :
+    ∃ B2 v, P ((t+2)%228)=B2++[v,y]++
+      List.replicate (tailNines (P ((t+2)%228))) 9 ∧ NextNeighbor x v := by
+  let j := (t+2)%228
+  have hj : j<228 := Nat.mod_lt _ (by decide)
+  have hej : j%2=0 := by
+    dsimp [j]
+    rw [Nat.mod_mod_of_dvd (t+2) (by decide : 2∣228)]
+    omega
+  change P j=B++[y]++List.replicate (tailNines (P j)) 9 at hout
+  change ∃ B2 v, P j=B2++[v,y]++List.replicate (tailNines (P j)) 9 ∧
+    NextNeighbor x v
+  rcases hnext with ⟨hx5,hy11⟩ | ⟨hx7,hy14⟩ | ⟨hx11,hy4⟩ | ⟨hx13,hy7⟩
+  · have hroom := target_room P hw hL t r (r') he hr
+      hR hRNext B y (Or.inr hy11) hout
+    have hlen := congrArg List.length hout
+    simp only [hw j hj,List.length_append,List.length_cons,List.length_nil,
+      List.length_replicate] at hlen
+    obtain ⟨B2,v,hB⟩ : ∃ B2 v, B=B2++[v] := by
+      cases hrev : B.reverse with
+      | nil =>
+          have hn : B=[] := by simpa using congrArg List.reverse hrev
+          simp only [hn,List.length_nil] at hlen
+          omega
+      | cons v R =>
+          exact ⟨R.reverse,v,by simpa only [List.reverse_reverse,List.reverse_cons]
+            using congrArg List.reverse hrev⟩
+    have hpair2 : P j=B2++[v,y]++List.replicate (tailNines (P j)) 9 := by
+      simpa only [hB,List.append_assoc,List.cons_append,List.nil_append] using hout
+    have hrange := left20_nonabsorbing_predecessor P hw hL hC j hj hej B2 v y
+      (tailNines (P j)) hpair2 (by rw [hy11]; exact Or.inr (Or.inr (Or.inl rfl)))
+    exact ⟨B2,v,hpair2,Or.inl ⟨hx5,by simpa only [hy11] using hrange.2⟩⟩
+  · obtain ⟨B2,hpB⟩ := special_predecessor_nine P hw hL hC j hj hej B y
+      (Or.inr hy14) hout
+    exact ⟨B2,9,hpB,Or.inr (Or.inl ⟨hx7,rfl⟩)⟩
+  · obtain ⟨B2,hpB⟩ := special_predecessor_nine P hw hL hC j hj hej B y
+      (Or.inl hy4) hout
+    exact ⟨B2,9,hpB,Or.inr (Or.inr (Or.inl ⟨hx11,rfl⟩))⟩
+  · have hroom := target_room P hw hL t r (r') he hr
+      hR hRNext B y (Or.inl hy7) hout
+    have hlen := congrArg List.length hout
+    simp only [hw j hj,List.length_append,List.length_cons,List.length_nil,
+      List.length_replicate] at hlen
+    obtain ⟨B2,v,hB⟩ : ∃ B2 v, B=B2++[v] := by
+      cases hrev : B.reverse with
+      | nil =>
+          have hn : B=[] := by simpa using congrArg List.reverse hrev
+          simp only [hn,List.length_nil] at hlen
+          omega
+      | cons v R =>
+          exact ⟨R.reverse,v,by simpa only [List.reverse_reverse,List.reverse_cons]
+            using congrArg List.reverse hrev⟩
+    have hpair2 : P j=B2++[v,y]++List.replicate (tailNines (P j)) 9 := by
+      simpa only [hB,List.append_assoc,List.cons_append,List.nil_append] using hout
+    have hrange := left20_nonabsorbing_predecessor P hw hL hC j hj hej B2 v y
+      (tailNines (P j)) hpair2 (by rw [hy7]; exact Or.inr (Or.inl rfl))
+    exact ⟨B2,v,hpair2,Or.inr (Or.inr (Or.inr
+      ⟨hx13,by simpa only [hy7] using hrange.2⟩))⟩
+
+
 /-- Four actual edges pin the preceding coefficient. All228 rows remain
 independent; at226 the middle row is0 and the following odd edge is1. -/
 theorem left20_four_edge_predecessor (P : Nat → List Nat)
@@ -433,55 +501,8 @@ theorem left20_four_edge_predecessor (P : Nat → List Nat)
     have hflip : c=1-e := hFlip
     have hnext := selected_next w x a z b e c y hwB hx ha hu
       hformula.1 hflip rfl hband
-    obtain ⟨B2,v,hpair2,hneighbor⟩ :
-        ∃ B2 v, P j=B2++[v,y]++List.replicate (tailNines (P j)) 9 ∧
-          NextNeighbor x v := by
-      rcases hnext with ⟨hx5,hy11⟩ | ⟨hx7,hy14⟩ | ⟨hx11,hy4⟩ | ⟨hx13,hy7⟩
-      · have hroom := target_room P hw hL t r (tailNines (P (t+1))) he hr
-          hRun hRt B y (Or.inr hy11) hout
-        have hlen := congrArg List.length hout
-        simp only [hw j hj,List.length_append,List.length_cons,List.length_nil,
-          List.length_replicate] at hlen
-        obtain ⟨B2,v,hB⟩ : ∃ B2 v, B=B2++[v] := by
-          cases hrev : B.reverse with
-          | nil =>
-              have hn : B=[] := by simpa using congrArg List.reverse hrev
-              simp only [hn,List.length_nil] at hlen
-              omega
-          | cons v R =>
-              exact ⟨R.reverse,v,by simpa only [List.reverse_reverse,List.reverse_cons]
-                using congrArg List.reverse hrev⟩
-        have hpair2 : P j=B2++[v,y]++List.replicate (tailNines (P j)) 9 := by
-          simpa only [hB,List.append_assoc,List.cons_append,List.nil_append] using hout
-        have hrange := left20_nonabsorbing_predecessor P hw hL hC j hj hej B2 v y
-          (tailNines (P j)) hpair2 (by rw [hy11]; exact Or.inr (Or.inr (Or.inl rfl)))
-        exact ⟨B2,v,hpair2,Or.inl ⟨hx5,by simpa only [hy11] using hrange.2⟩⟩
-      · obtain ⟨B2,hpB⟩ := special_predecessor_nine P hw hL hC j hj hej B y
-          (Or.inr hy14) hout
-        exact ⟨B2,9,hpB,Or.inr (Or.inl ⟨hx7,rfl⟩)⟩
-      · obtain ⟨B2,hpB⟩ := special_predecessor_nine P hw hL hC j hj hej B y
-          (Or.inl hy4) hout
-        exact ⟨B2,9,hpB,Or.inr (Or.inr (Or.inl ⟨hx11,rfl⟩))⟩
-      · have hroom := target_room P hw hL t r (tailNines (P (t+1))) he hr
-          hRun hRt B y (Or.inl hy7) hout
-        have hlen := congrArg List.length hout
-        simp only [hw j hj,List.length_append,List.length_cons,List.length_nil,
-          List.length_replicate] at hlen
-        obtain ⟨B2,v,hB⟩ : ∃ B2 v, B=B2++[v] := by
-          cases hrev : B.reverse with
-          | nil =>
-              have hn : B=[] := by simpa using congrArg List.reverse hrev
-              simp only [hn,List.length_nil] at hlen
-              omega
-          | cons v R =>
-              exact ⟨R.reverse,v,by simpa only [List.reverse_reverse,List.reverse_cons]
-                using congrArg List.reverse hrev⟩
-        have hpair2 : P j=B2++[v,y]++List.replicate (tailNines (P j)) 9 := by
-          simpa only [hB,List.append_assoc,List.cons_append,List.nil_append] using hout
-        have hrange := left20_nonabsorbing_predecessor P hw hL hC j hj hej B2 v y
-          (tailNines (P j)) hpair2 (by rw [hy7]; exact Or.inr (Or.inl rfl))
-        exact ⟨B2,v,hpair2,Or.inr (Or.inr (Or.inr
-          ⟨hx13,by simpa only [hy7] using hrange.2⟩))⟩
+    obtain ⟨B2,v,hpair2,hneighbor⟩ := next_neighbor P hw hL hC t r
+      (tailNines (P (t+1))) x y he hr hRun hRt B hout hnext
     have hodd := odd_pair_formula (P (t+1)) (P j) D B2 z (oppositeBand x) v y
       (tailNines (P (t+1))) (tailNines (P j)) (t+1) hpair hpair2 ho hRt hsecond
     exact pin_scalar w x a z b e c y v hwB hx ha hb hzB hu
