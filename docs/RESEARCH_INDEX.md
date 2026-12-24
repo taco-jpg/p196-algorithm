@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-469 registered groups; 6,387 distinct active Lean modules; 10,671 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+470 registered groups; 6,390 distinct active Lean modules; 10,691 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2007,6 +2007,18 @@ An explicit total executable function of a cutoff and two finite lists reconstru
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 54. **Endpoint registrations:** 8.
 
 **Root modules:** [P196.OriginalStreamSuccessor.Controls](<../lean/P196/OriginalStreamSuccessor/Controls.lean>).
+
+## P8ReturnReachability
+
+**registered-result** — Exact rec0 return residues and necessary 240-step clock for intersection with 196
+
+Draft pending compilation, independent kernel replay and endpoint audit. Complete literal rec0 returns fix the ordinary seed modulo 9. Return times nonzero modulo 6 force divisibility by 3 and complete ordinary-orbit disjointness from 196. This applies to every 160-step return at arbitrary reserve and natural gain without coefficient bounds. Under bounded coefficients, the existing eight-phase format and conservative reserve or an actual RawShield, exact centre length forces T=80e. An intersection with 196 then forces 240 dividing T and 3 dividing e. Existing physical semantics, shields, mass and residue foundations are credited and reused. No returned centre, actual intersection, decimal Lychrel witness or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/P8ReturnReachability.json](<../lean/registry.d/P8ReturnReachability.json>). **Modules:** 3. **Endpoint registrations:** 20.
+
+**Root modules:** [P196.P8ReturnReachability.Bridge](<../lean/P196/P8ReturnReachability/Bridge.lean>).
+
+**Result documentation:** [reports/P8ReturnReachability.md](<../reports/P8ReturnReachability.md>).
 
 ## P8SharpShield
 
