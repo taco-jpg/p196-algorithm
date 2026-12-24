@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-575 registered groups; 6,912 distinct active Lean modules; 12,324 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+577 registered groups; 6,914 distinct active Lean modules; 12,332 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -113,6 +113,26 @@ Finite certificates use canonical base-10 reverse-and-add. Actual iterate105 sha
 **Endpoint registry:** [lean/registry.d/Actual196ObservationObstructions.json](<../lean/registry.d/Actual196ObservationObstructions.json>). **Modules:** 16. **Endpoint registrations:** 50.
 
 **Root modules:** [P196.Orbit196N228Separation.SeedPrefix](<../lean/P196/Orbit196N228Separation/SeedPrefix.lean>), [P196.Orbit196N228Separation.PrefixPalindromeObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeObstruction.lean>), [P196.Orbit196N228Separation.PrefixPalindromeMassObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeMassObstruction.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part155](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part155.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part205](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part205.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part255](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part255.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part305](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part305.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part355](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part355.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part405](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part405.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part455](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part455.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part505](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part505.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part555](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part555.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part602](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part602.lean>), [P196.Orbit196N228Separation.PrefixPredecessorObstruction](<../lean/P196/Orbit196N228Separation/PrefixPredecessorObstruction.lean>), [P196.Orbit196N228Separation.ClockedObservationObstruction](<../lean/P196/Orbit196N228Separation/ClockedObservationObstruction.lean>), [P196.Orbit196ParikhSeparation.Obstruction](<../lean/P196/Orbit196ParikhSeparation/Obstruction.lean>).
+
+## Actual196OuterElevenActualZeroControls
+
+**registered-result** — Two exact second-zero occurrences in the original 196 orbit
+
+Two exact original196 occurrences with U at times9 and422 retain eight literal orbit rows, canonical widths, clock0001000, Q head(11,0), four bounded final-source pair coefficients, a nonpalindromic next row, and every modulo3/modulo11 residue. No future whole-word palindrome or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196OuterElevenActualZeroControls.json](<../lean/registry.d/Actual196OuterElevenActualZeroControls.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.OuterElevenActualZeroControls](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenActualZeroControls.lean>).
+
+## Actual196OuterElevenEarlierControls
+
+**registered-result** — Six exact controls for either earlier carry and all residual second coefficients
+
+Six exact positive controls realize Q(1)=0,2,9 under each earlier carry value. Each retains ten literal orbit rows, canonical widths, clock010001000 or110001000, first palindrome at time9, complete U and Q pair words, and every modulo3/modulo11 residue. No original196 ancestry or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196OuterElevenEarlierControls.json](<../lean/registry.d/Actual196OuterElevenEarlierControls.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.OuterElevenEarlierControls](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenEarlierControls.lean>).
 
 ## Actual196OuterElevenResidualControls
 
