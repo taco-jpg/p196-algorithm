@@ -1,3 +1,41 @@
+# P196 T240 continuation — fourth Ports gate, 2026-12-24
+
+Latest recovery state supersedes older liveness. Exact peer proof-only repair now active, no new accepted theorem. Original failure evidence remains permanent. All older mathematical and native input bindings below remain intact.
+
+```json
+{
+  "p196": "UNDECIDED",
+  "main_observed": "f53d96cfc8711d27bf2c3088667bcd0af26a66ed",
+  "ports": {
+    "failed_run": 51603249606,
+    "failed_job": 159496982329,
+    "finite": "compiled; no official replay",
+    "actual": "three omega errors at 214/216/222",
+    "repair_source": "099380380100fb3d8b279f6f66fbf19eaef8a5be",
+    "actual_blob": "b6669be996625336cbc19895cd15823760ab403b",
+    "actual_sha256": "a06ba011a4ad95012b0e3cf271a2aad3c99cc69abe8235c8b5767493a7d27fab",
+    "inverse_delta": "PASS",
+    "repair_record": "07c50d4e835c9e166a3b7edc2d4905bdc5329f41",
+    "log_blob": "511d7cf6b465900c2ba235b65d2f8f6281dcec23",
+    "artifact": 17774439291,
+    "successor_run": 51612533937,
+    "status": "QUEUED at readback; no acceptance",
+    "branch": "research/4363-outer53-consequences",
+    "comment": 8032418724
+  },
+  "constructor": {
+    "observed_progress_head": "b02648ff2805f768054a3284ae4f054132826e53",
+    "run51581940236": "cancelled",
+    "owner": "constructive_research ONLY",
+    "status": "No new progress observed; exact e5c prefix validation required; no competing query"
+  },
+  "fourth53": "Complete103234e6 remains excluded pending Ports acceptance; no diagnostic repeated.",
+  "external494839": "Peer repair integrated; moving-nine/predecessor remain distinct. Separate 37-package mathematical PASS noted from comment8037098540; publication maintenance separate."
+}
+```
+
+---
+
 # LATEST RECOVERY — 2026-12-24, after second Ports repair
 
 These observed states override older liveness below. Read fresh issue481, refs and actual jobs before work. No new result claimed solely by source or partial receipt. Root owns sole Ports gate; constructor alone owns native recovery.
