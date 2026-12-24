@@ -1,5 +1,11 @@
 # Retained LEFT13: exact even-row path integration
 
+## Final finite computation
+
+Root subsequently completed the same retained query at run0005 with `EXHAUSTED_COMPUTATIONAL_ONLY`:6216168 retained decisions,5617568 conflicts, empty DFS stack. Exact final cursor SHA256 `3108f8306291f83cf15775b360423657b6275488001c5de63f2b94581e070333` is preserved as `final_cursor.json.gz`. `FINAL_COMPUTATIONAL_RESULT.json` binds its raw/compressed bytes, all five native batches, ordinary model, source hashes, 和 complete input/output chain. All native batches exited normally. The path stage added366282 production decisions, including the actual1000 comparison counted once.
+
+This is the exact fixed-width13/cut0 candidate-generator outcome. No new kernel-checked nonexistence certificate, all-width/all-cut theorem, one-sided nonexistence theorem, cap-pair exclusion, or P196 resolution is claimed. `Prefix17307` stayed inactive. Historical migration 和 actual1000 records below remain intact; their unfinished cursors must not restart this now-finished query. The broader symbolic SpatialFourRigidity proof remains separately pending.
+
 This immutable source/evidence checkpoint publishes the completed application of the existing `N228EvenRowSupport` theory to the retained spatial-four LEFT13/cut0 search. The source-era base is `f0226331937874c910faa84d6bf48c4f426e94a3`. It adds no Lean theorem, changes no main branch, 和 claims no cap witness or P196 resolution.
 
 ## Exact mathematical premise
@@ -58,7 +64,7 @@ resume SHA256 73d8aa81509e0d1d5331ac24c8cd5e5431bdae537cf623d2c91318a710b02fa4.
 
 Exact migration receipt, reconstruction report, actual comparison receipt, process receipts, gate bindings, 和 `HANDOFF.json` are included. This packet deliberately contains no mutable `ACTIVE.json`: root continued from the handoff afterward. This historical cursor must never replace a later completed cursor. Current execution authority remains the root coordinator's latest `ACTIVE.json` 和 durable Library checkpoint.
 
-The initial combined closure removed6436 domain values across1898 variables beyond headed initial GAC. At the actual retained top mark it removed6705 values across1930 variables, with the old failed child first undone to its mark. These are computation observations, not mathematical exclusions. The original broad query remains unfinished.
+The initial combined closure removed6436 domain values across1898 variables beyond headed initial GAC. At the actual retained top mark it removed6705 values across1930 variables, with the old failed child first undone to its mark. These are computation observations, not mathematical exclusions. P196 remains unresolved.
 
 ## Restoration limits
 
