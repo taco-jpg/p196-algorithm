@@ -1,0 +1,11 @@
+# Original71 accepted seven-object compatibility context
+
+Actual source `5ed6d1cd1f5301666c571dac19234bedafa77132`, run `51678517819`, job `159747960743`, artifact `17806625378`: both original consumers passed official SAME-object replay. `P196.Direct196Nongrowth.IncomingNineEighteen` exited0 in0.417890423s; `P196.Actual196NongrowthAdjacency.OneNineGrowthHead` exited0 in0.383056381s. Their original object hashes63bbc8a2/e07fcfc2 remain unchanged. All seven selected source/object pairs, original15 raw receipts, five traces, two original StrongEntry records, 和 full5145-record runtime plus six ordinary parent directories are bound by the actual independent intake.
+
+The accepted scope is exactly the seven-module source/object context recorded in `run.json`; this establishes compatibility of the two reused consumers with the retained StrongEntry `RunAncestry`172e717a 和 `OverflowBirths`af4493ef objects. It creates zero new theorem credit, compiles zero source files, 和 relabels zero original keys. The three new global modules remain unverified.
+
+Complete original archive1,350,923B/SHA256 `9743924d3baccffd09dfa6f2a198b964ed5e9b01daa6f742c9e1b44428f0825c`, raw run/jobs/artifact metadata, both empty checker logs, original job log, complete member inventory, final independent reviewb070d1f8, verifiere27f9e6c, expected bindings1ae6bd08 和 the earlier data-only verifier expectation failure/correction are preserved under `compatibility_accepted/run51678517819/`. Original failed native run51677002276 remains in parent a06bf69a. No failed run is overwritten or counted as accepted.
+
+The preserved disabled203 import packet remains an honest historical pre-acceptance assembly. It includes exactly191 previous records plus12 additional old Joint records; four Joint target objects are absent. Global activation still requires genuine owner79 Joint4/16 acceptance, final207 import bindings, a reviewed Global-only controller comparing this receipt's exact seven identities to restored imports, 和 the original unchanged three sources/nine full-type audits. The compatibility workflow is removed here to prevent accidental duplicate replays.
+
+Accepted standalone71 inventory stays19 endpoints. Original `Lychrel196.Decimal196Conjecture` remains UNRESOLVED. Formalization continues under the existing global3/9 claim; this checkpoint is not task completion.
