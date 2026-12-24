@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-568 registered groups; 6,894 distinct active Lean modules; 12,286 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+570 registered groups; 6,905 distinct active Lean modules; 12,300 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3718,6 +3718,18 @@ A modulo-11 alternating-charge recurrence for complete physical spatial-three LE
 
 **Result documentation:** [results/PeriodicCapSpatialThreeLeftCharge.md](<../results/PeriodicCapSpatialThreeLeftCharge.md>).
 
+## PeriodicCapSpatialThreeRight24
+
+**registered-result** — Exact original684 RIGHT width24 witness checker
+
+A true result of the existing complete rightRowsB684 checker plus all684 explicit width24 checks supplies the full original RightCaps sequence at cut2, exact row count and every row width. All original physical boundaries and the closing683-to0 edge are retained. No candidate rows, native solver conclusion, cap witness, exclusion, generic Lychrel seed or seed196 proof is asserted by this interface.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapSpatialThreeRight24.json](<../lean/registry.d/PeriodicCapSpatialThreeRight24.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.PeriodicCapReturn.SpatialThreeRight24](<../lean/P196/PeriodicCapReturn/SpatialThreeRight24.lean>).
+
+**Result documentation:** [results/PeriodicCapSpatialThreeRight24.md](<../results/PeriodicCapSpatialThreeRight24.md>).
+
 ## PeriodicCapWidth
 
 **registered-result** — Constant physical-cap width at arbitrary returns
@@ -3729,6 +3741,18 @@ LEAN-VERIFIED: resetting-tile physical frames satisfy the original Shape predica
 **Root modules:** [P196.PeriodicCapReturn.Width](<../lean/P196/PeriodicCapReturn/Width.lean>).
 
 **Result documentation:** [results/PeriodicCapWidth.md](<../results/PeriodicCapWidth.md>).
+
+## PeriodicLeftFiveExclusion
+
+**registered-result** — Complete physical period684 spatial-three LEFT width-five exclusion
+
+Candidate original-predicate width-five exclusion awaiting the complete canonical gate. All nine exact eager leaves from7471 are retained. S0H8 alone has actual isolated compilation, official same-object replay and allowed-axiom acceptance; the other eight leaves and repaired assembly remain uncompiled. The existing RootDomain closing-seam tail and first-four-head theorems are reused, with a compatibility wrapper explicitly identified as reuse. No shorter cap-row period, independent carry choice, cap witness or P196 verdict is assumed or asserted.
+
+**Endpoint registry:** [lean/registry.d/PeriodicLeftFiveExclusion.json](<../lean/registry.d/PeriodicLeftFiveExclusion.json>). **Modules:** 10. **Endpoint registrations:** 11.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftFive](<../lean/P196/PeriodicCapReturn/LeftFive.lean>).
+
+**Result documentation:** [results/PeriodicLeftFiveExclusion.md](<../results/PeriodicLeftFiveExclusion.md>).
 
 ## PeriodicResetTiles
 

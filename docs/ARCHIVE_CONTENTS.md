@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **106 compressed files** with **42,987 entries**, of which **42,875 are regular file members**, including **34,896 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **110 compressed files** with **43,085 entries**, of which **42,973 are regular file members**, including **34,896 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -75,6 +75,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [docs/audit/history/composed_active_df04021.tar.gz](<../docs/audit/history/composed_active_df04021.tar.gz>) | 3 | 0 | 707,781 |
 | [docs/audit/history/composed_active_e89197c.tar.gz](<../docs/audit/history/composed_active_e89197c.tar.gz>) | 3 | 0 | 699,280 |
 | [docs/audit/history/composed_active_ebecf62.tar.gz](<../docs/audit/history/composed_active_ebecf62.tar.gz>) | 3 | 0 | 1,575,129 |
+| [docs/audit/history/composed_active_f53d96c.tar.gz](<../docs/audit/history/composed_active_f53d96c.tar.gz>) | 3 | 0 | 1,853,295 |
 | [docs/audit/history/composed_active_fb4abfd.tar.gz](<../docs/audit/history/composed_active_fb4abfd.tar.gz>) | 3 | 0 | 1,493,441 |
 | [docs/audit/history/curation_source_history_dd106.tar.gz](<../docs/audit/history/curation_source_history_dd106.tar.gz>) | 13 | 0 | 394,335 |
 | [docs/audit/history/dfa_padding_5edea03_artifact.zip](<../docs/audit/history/dfa_padding_5edea03_artifact.zip>) | 7 | 1 | 948,581 |
@@ -85,9 +86,11 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [docs/audit/history/fourth_ce08abd_artifact.zip](<../docs/audit/history/fourth_ce08abd_artifact.zip>) | 18 | 0 | 993,679 |
 | [docs/audit/history/historical_archive_ci_f022_20261224.tar.gz](<../docs/audit/history/historical_archive_ci_f022_20261224.tar.gz>) | 162 | 0 | 10,577,641 |
 | [docs/audit/history/joint_ccd28a6_artifact.zip](<../docs/audit/history/joint_ccd28a6_artifact.zip>) | 28 | 4 | 4,718,452 |
+| [docs/audit/history/left_five_e879d8e_artifact.zip](<../docs/audit/history/left_five_e879d8e_artifact.zip>) | 18 | 0 | 8,676,428 |
 | [docs/audit/history/native_c3d4d4c_artifact.zip](<../docs/audit/history/native_c3d4d4c_artifact.zip>) | 2 | 0 | 862,223 |
 | [docs/audit/history/native_cnf_ce36d08_artifact.zip](<../docs/audit/history/native_cnf_ce36d08_artifact.zip>) | 10 | 2 | 4,787,891 |
 | [docs/audit/history/organization_9ff_complete_audit.zip](<../docs/audit/history/organization_9ff_complete_audit.zip>) | 47 | 0 | 19,421,995 |
+| [docs/audit/history/organization_f53_complete_audit.zip](<../docs/audit/history/organization_f53_complete_audit.zip>) | 44 | 0 | 19,546,820 |
 | [docs/audit/history/organization_local_recovery_20261224.tar.gz](<../docs/audit/history/organization_local_recovery_20261224.tar.gz>) | 2 | 0 | 1,363,525 |
 | [docs/audit/history/organization_merge_historical_sources.tar.gz](<../docs/audit/history/organization_merge_historical_sources.tar.gz>) | 18 | 0 | 61,430 |
 | [docs/audit/history/organization_merge_historical_sources_0db47cc29211c4f76e02a3b44b0fd1d08aee7f48c78302b26be2b8907a217ddb.tar.gz](<../docs/audit/history/organization_merge_historical_sources_0db47cc29211c4f76e02a3b44b0fd1d08aee7f48c78302b26be2b8907a217ddb.tar.gz>) | 4 | 0 | 13,666 |
@@ -99,6 +102,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [docs/audit/history/positive_592e142_artifact.zip](<../docs/audit/history/positive_592e142_artifact.zip>) | 3 | 0 | 878,281 |
 | [docs/audit/history/query_a23f5ff_artifact.zip](<../docs/audit/history/query_a23f5ff_artifact.zip>) | 2 | 0 | 794,459 |
 | [docs/audit/history/retained_4caf_workflow_records.tar.gz](<../docs/audit/history/retained_4caf_workflow_records.tar.gz>) | 5 | 0 | 511,541 |
+| [docs/audit/history/right24_279435e_artifact.zip](<../docs/audit/history/right24_279435e_artifact.zip>) | 33 | 0 | 23,704,908 |
 | [docs/audit/history/right_exterior_8f7276c_artifact.zip](<../docs/audit/history/right_exterior_8f7276c_artifact.zip>) | 10 | 0 | 2,919,040 |
 | [docs/audit/history/right_root_eight_9ff57c5_artifact.zip](<../docs/audit/history/right_root_eight_9ff57c5_artifact.zip>) | 10 | 0 | 5,043,557 |
 | [docs/audit/history/right_root_sixteen_2ee6b4d_artifact.zip](<../docs/audit/history/right_root_sixteen_2ee6b4d_artifact.zip>) | 18 | 0 | 8,070,879 |
