@@ -11,6 +11,47 @@ set_option maxRecDepth 100000
 
 /-- A coupled scalar consequence of three consecutive coefficients of the
 same actual even window. No prefix transition graph is evaluated here. -/
+private theorem source_fourth_scalar (c d q : Nat)
+    (hc : c=5 ∨ c=14) (hd : d≤18) (hq : q≤1)
+    (h : (d+c/10)%10+(c+(d+q)/10)%10=7) :
+    d=2 ∨ d=11 := by
+  have h5 : ∀ (x : Fin 19) (y : Fin 2),
+      (x.val+5/10)%10+(5+(x.val+y.val)/10)%10=7 →
+        x.val=2 ∨ x.val=11 := by decide +kernel
+  have h14 : ∀ (x : Fin 19) (y : Fin 2),
+      (x.val+14/10)%10+(14+(x.val+y.val)/10)%10=7 →
+        x.val=2 ∨ x.val=11 := by decide +kernel
+  rcases hc with rfl|rfl
+  · exact h5 ⟨d,by omega⟩ ⟨q,by omega⟩ h
+  · exact h14 ⟨d,by omega⟩ ⟨q,by omega⟩ h
+
+private theorem source_fifth_scalar (e p l : Nat)
+    (he : e≤18) (hp : p≤1) (hl : l≤1)
+    (h : (e+l)%10+(2+9*l+(e+p)/10)%10=2) :
+    e=0 ∨ (e=9 ∧ l=1 ∧ p=1) := by
+  have cert : ∀ (x : Fin 19) (y z : Fin 2),
+      (x.val+z.val)%10+(2+9*z.val+(x.val+y.val)/10)%10=2 →
+        x.val=0 ∨ (x.val=9 ∧ z.val=1 ∧ y.val=1) := by
+    decide +kernel
+  exact cert ⟨e,by omega⟩ ⟨p,by omega⟩ ⟨l,by omega⟩ h
+
+private theorem source_sixth_zero_scalar (f k : Nat)
+    (hf : f≤18) (hk : k≤1)
+    (h : f%10+((f+k)/10)%10=9) :
+    (f=9 ∧ k=0) ∨ f=18 := by
+  have cert : ∀ (x : Fin 19) (y : Fin 2),
+      x.val%10+((x.val+y.val)/10)%10=9 →
+        (x.val=9 ∧ y.val=0) ∨ x.val=18 := by decide +kernel
+  exact cert ⟨f,by omega⟩ ⟨k,by omega⟩ h
+
+private theorem source_sixth_nine_scalar (f k : Nat)
+    (hf : f≤18) (hk : k≤1) (hp : (f+k)/10=1)
+    (h : (f+1)%10=9) : f=18 := by
+  have cert : ∀ (x : Fin 19) (y : Fin 2),
+      (x.val+y.val)/10=1 → (x.val+1)%10=9 → x.val=18 := by
+    decide +kernel
+  exact cert ⟨f,by omega⟩ ⟨k,by omega⟩ hp h
+
 private theorem source_sixth (c d e f k : Nat)
     (hc : c=5 ∨ c=14) (hd : d≤18) (he : e≤18) (hf : f≤18) (hk : k≤1)
     (hu : (d+c/10)%10+(c+(d+(e+(f+k)/10)/10)/10)%10=7)
@@ -19,22 +60,23 @@ private theorem source_sixth (c d e f k : Nat)
     (f=9 ∧ k=0) ∨ f=18 := by
   have hp : (f+k)/10≤1 := by omega
   have hq : (e+(f+k)/10)/10≤1 := by omega
-  have hr : (d+(e+(f+k)/10)/10)/10≤1 := by omega
-  have hdcase : d=2 ∨ d=11 := by
-    rcases hc with rfl|rfl <;> omega
+  have hdcase := source_fourth_scalar c d ((e+(f+k)/10)/10) hc hd hq hu
   have hl : (d+c/10)/10≤1 := by
     rcases hc with rfl|rfl <;> omega
-  have hecase : e=0 ∨
-      (e=9 ∧ (d+c/10)/10=1 ∧ (f+k)/10=1) := by
-    rcases hc with rfl|rfl
-    all_goals rcases hdcase with rfl|rfl
-    all_goals omega
+  have hdform : d=2+9*((d+c/10)/10) := by
+    rcases hc with rfl|rfl <;> rcases hdcase with rfl|rfl <;> decide
+  have hecase := source_fifth_scalar e ((f+k)/10) ((d+c/10)/10)
+    he hp hl (by rw [← hdform]; exact hv)
   rcases hecase with he0|⟨he9,hl1,hp1⟩
   · have hecarry : (e+(d+c/10)/10)/10=0 := by omega
-    rw [hecarry,he0] at hw
-    omega
-  · rw [he9,hl1,hp1] at hw
-    omega
+    have hz : f%10+((f+k)/10)%10=9 := by
+      rw [hecarry,he0] at hw
+      simpa only [Nat.add_zero,Nat.zero_add] using hw
+    exact source_sixth_zero_scalar f k hf hk hz
+  · have hz : (f+1)%10=9 := by
+      rw [he9,hl1,hp1] at hw
+      simpa only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero] using hw
+    exact Or.inr (source_sixth_nine_scalar f k hf hk hp1 hz)
 
 private theorem six_prefix_formula (a b c d e f k : Nat) :
     (prefixFrame closingEven [a,b,c,d,e,f] k).drop 3 =
@@ -124,7 +166,6 @@ theorem phase74_prefix6812729_has_next (P T : List Nat)
           · simp [exitCarry] at hk0
           · rw [hf18] at hdrop
             simp [window,digits,exitCarry] at hdrop
-            omega
         | cons g G =>
           cases T with
           | nil => simp at hlen
