@@ -1,0 +1,52 @@
+name: Research60 first10 retained-object continuation
+on:
+  push:
+    branches: ['research/serotine60-native22-first10-20261224']
+    paths:
+      - '.github/workflows/research-r60-native22-first10.yml'
+      - 'research/checkpoints/serotine60-native22-19912-19975/hosted_first10/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research60-native22-first10
+  cancel-in-progress: false
+jobs:
+  first10:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      P196_GATE_PATH: research/checkpoints/serotine60-native22-19912-19975/hosted_first10
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            research/checkpoints/serotine60-native22-19912-19975/hosted_first10
+            .github/workflows/research-r60-native22-first10.yml
+          sparse-checkout-cone-mode: false
+      - name: Restore three accepted objects and verify seven remaining modules
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEWED_PINS_SHA256: 8496ad5d128f53ed8b845aec7ed4cc4fdb8204cb0d1b91983a68b11674153a37
+        run: |
+          set -euo pipefail
+          test "$REVIEWED_PINS_SHA256" != REVIEW_REQUIRED_FINAL_PINS_SHA256
+          python3 -B "$P196_GATE_PATH/runner.py" \
+            --pins "$P196_GATE_PATH/pins.json" \
+            --pins-sha256 "$REVIEWED_PINS_SHA256" \
+            --work "$RUNNER_TEMP/r60-native22-work" \
+            --output "$RUNNER_TEMP/r60-native22-result" \
+            --execute
+      - name: Preserve every completed stage and failed attempt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r60-native22-first10-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r60-native22-result
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6

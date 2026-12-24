@@ -1,43 +1,55 @@
-# Native22 first10 portable candidate
+# Retained-object continuation for the original first10 scope
 
-**Prepared source; no native proof verification performed during preparation.**
+This held candidate restores three exact objects from run `51656787785`, artifact `17797008510`, then permits native execution for only seven unfinished transport modules. All ten proof sources 和 all ten audit sources are byte-identical to the original executed profile.
 
-The explicit scope contains `SavedRupDirect19963`, `SavedRupDirect19950`, 和 eight transport modules covering saved actions `19912..19975`, with190 endpoint audits. Initial-clause bindings, global trace bindings, 和 `SavedCoreConsequences19912_19975` remain outside this gate.
+| Scope | Modules | Endpoints | New native stages permitted |
+| --- | ---: | ---: | ---: |
+| Original accepted dependencies | 5 | Existing dependency scope | 0 |
+| Two retained direct modules | 2 | 4 | 0 |
+| Retained transport `19912_19919` | 1 | 24 | 0 |
+| Remaining transports | 7 | 162 | 21 |
+| Original combined first10 scope | 10 | 190 | 21 |
 
-## Exclusive19963 mode
+The remaining endpoint counts are `24, 24, 24, 21, 24, 21, 24`. The candidate does not establish original global trace bindings or resolve P196. Initial/global/core-consumer modules 和 shared360 are outside its execution scope.
 
-The parent selected `compile_once`. Actual Serotine event1311 records the unclaimed local022 withdrawal; the finalized pins release the hold after independent static review. The reusable runner supports two exclusive modes:
+## Original evidence 和 recovery
 
-- `compile_once`:10 new modules. `local022_disposition` must become `WITHDRAWN_BEFORE_HOSTED_EXECUTION`; the parent records the actual withdrawal reference. `accepted19963` remains null.
-- `reuse_actual_local`:9 new modules. The actual local gate must already contain accepted compile, same-object official replay, 和 imported audit stages. `export_local19963.py` packages those existing receipts, logs, exact source/object, plan, controller, 和 import inventory. Archive SHA/bytes 和 manifest SHA populate `accepted19963`.
+`prior_hosted/artifact.zip` is the complete unchanged original artifact: SHA-256 `3b356de2be4ea0fbcdedffd56766b92a67650aa46ae72084ab3eb4ac6344a5cf`, 1,925,201 bytes. Its immutable original route is GitHub artifact `17797008510`, run `51656787785`, source commit `16d7872e5461ef00363086f5400b3e5aeba31be7`; the permanent checkpoint is commit `208a773f6c78371a08f2c5a7f7b162e1bbd7f5c2`.
 
-The modes cannot be combined. Execution requires the exact reviewed pins digest, actual coordination reference, 和 released preparation hold. These are parent coordination controls, without another user confirmation request.
+The original workflow concluded `failure`. Nine native processes nevertheless completed with exit code zero: compile, replay, 和 audit for each of three modules. The last audit receipt retains its original `FAILED` status because the old printed-header parser rejected a theorem with bound parameters. Its source, object, imports, runtime, executed audit, 和 before/after identities remained unchanged. The separate evidence-recovery receipt 和 independent review establish the narrow parser false negative; no native stage was repeated.
 
-## Accepted dependencies 和 runtime
+`prior_hosted/actual_audit_recovery.json` retains the complete recovered acceptance record, exact printed statements, original member hashes, 和 all original receipt references. `prior_hosted/recovery_independent_review.json` independently binds that record. `prior_hosted/member_manifest.json` accounts for every ZIP member. The original failed receipt is never replaced or rewritten.
 
-`first10-accepted-dependencies.tar.gz` contains exactly five previously accepted modules: `RupComposition`, `SignedRenaming`, `SavedRupDirect19853`, `SavedRupDirect19869`, 和 `SavedRupDirect19871`, with original source/object bytes, acceptance receipts, 和 raw logs. Archive:721659bytes, SHA256 `15cc6f21f1fc363fd49d874645f32856cb55b4eb110292505fe66d5aedcebc3e`. Their proof gates are never rerun.
+## Controller boundaries
 
-Runtime export: artifact `17787232837`, run `51633570641`, source commit `64b33f91b1209f786f9252980b3fabf8b201c6f8`; ZIP SHA `2f1439952fabfd420096a1392c1466d1e2dea76d3ee9e5858f9f94559d5041e0`. Compiler SHA `92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023`; official checker SHA `4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9`. `runtime_reuse.py` adapts the accepted r13 implementation with only idempotent metadata-directory creation; original/adapted hashes are preserved.
+`previous_runner.py` 和 `runtime_reuse.py` are exact copies of the executed controls. The new `runner.py` subclasses that runner, restores the three accepted objects, checks their original complete input contexts against the current restored runtime/import closure, 和 bypasses all their native stages.
 
-Restoration uses one real object root, regular-file hardlinks, 和 real namespace directories. There are no package-directory symlinks or split `P196` roots. `LEAN_SYSROOT` suppresses an extra prefix-discovery subprocess.
+`portable_common.py` differs from its retained original only by importing the independently reviewed `typed_header_parser.py` 和 replacing the old audit-header predicate. Proof sources, audit source text, axiom policy, compiler, checker, five accepted dependencies, strict flags, 和 resource bounds are unchanged.
 
-## Gate behavior
+Native commands are restricted twice to the seven remaining modules. A second native attempt for any stage is rejected. Completed stages can only be reused from unchanged accepted receipts. Workflow history must contain exactly the registered predecessors `51655127097` 和 `51656787785`; any unregistered run or `run_attempt > 1` blocks execution before runtime restoration. The original zero-native predecessor remains separately identified.
 
-Each new module executes strict Lean compilation, official replay of its identical object, then independent imported type/endpoint/axiom audit. Execution stops at the first failure. Attempts preserve actual source/audit snapshots, commands, logs, resource limits, source/import hashes, results, 和 output objects. Accepted stages are reusable under the identical input context; successful compilation is never repeated because replay or audit failed.
+Each permitted native process retains the original 3 GiB address-space bound, one CPU, 1,200-second CPU/wall bounds, serial execution, 和 strict Lean options. There are at most 21 new native processes. Original accepted dependencies 和 all nine prior completed stages have zero re-execution.
 
-Each native process uses at most3GiB address space, one CPU affinity, one Lean thread,1200CPU seconds, 和1200wall seconds. The runner has a75-minute bound; the workflow allows90minutes including artifact preservation. Only one native process starts at a time. Interrupt cleanup terminates the process group; parent-death handling prevents detached proof processes.
+## Local preparation 和 parent release
 
-The initial hosted workflow refuses automatic reruns or an earlier execution of the same scope. CI continuation must inspect the prior artifact 和 reuse accepted stages/objects in a reviewed continuation candidate. The workflow's always-run upload preserves results after failure.
+The default runner path validates only sources 和 retained evidence:
 
-## Preparation verification 和 deferred global inputs
+```bash
+python3 -B runner.py --pins pins.json
+```
 
-Python syntax 和 source/import/endpoint preflight were checked with native launch 和 network opening replaced by rejecting stubs. No compiler/checker invocation, download, ref update, or remote mutation occurred. Mathematical acceptance remains pending.
+Preparation uses local immutable inputs only:
 
-The full36-dependency recovery archive remains local, unchanged, 和 excluded from the first10 workflow payload. `full_dependency_archive_chunks.json` records4MiB byte ranges 和 hashes without creating duplicate chunks.
+```bash
+python3 -B prepare_continuation.py --bundle .
+```
 
-`original_large_artifact_locators.json` identifies original accepted artifacts for later global restoration:
+The profile remains `preparation_hold: true` until an independent review binds its exact digest. Only the parent may provide the actual coordination reference 和 release it:
 
-- CoreData: artifact `17776743590`, run `51608119836`,40968581-byte ZIP; SHA `13f0480b03318eb8d7f05a610f58875b03c71fe471dc9d01364f5bd4f18f8cf8`. The archived151085800-byte object was streamed 和 matched accepted SHA `fb7a6ff9b1b78667682a847bfff1cfbf3f8fd6625ca46ac71630d714e6315e5d`.
-- TraceData 和22parts: artifact `17775740504`, run `51601125356`,108135396-byte ZIP; SHA `34de52f1f29bcdde52681c9f9af3ad756170a71c919cdab794c41381e61f1335`.
+```bash
+python3 -B release_profile.py --pins pins.json \
+  --review /absolute/path/to/independent_review.json \
+  --coordination-reference 'actual parent release reference'
+```
 
-Remote artifact availability was not queried. Missing artifact identifiers or acceptance results were never guessed.
+The release tool preserves the held profile, pins the independent review, changes only release metadata, 和 emits the final workflow digest. It performs no native execution, network access, or publication. The parent owns publication 和 launch.

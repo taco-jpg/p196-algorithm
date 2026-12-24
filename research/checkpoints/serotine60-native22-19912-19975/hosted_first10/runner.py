@@ -1,352 +1,298 @@
 #!/usr/bin/env python3
-"""Bounded serial gate for the explicit two-direct/eight-transport source scope.
+"""Continue the unchanged first10 scope using three retained accepted objects.
 
-Default operation validates source pins only. Execution requires reviewed pins,
-an explicit frozen19963 mode, and a coordination reference. Initial/global proof
-modules and every accepted dependency are excluded from new native execution.
+The previous runner and runtime controller are copied byte-for-byte. This
+subclass removes every completed module from the native schedule, validates
+the exact two-run history, and restores the original accepted objects. Default
+operation performs only source/evidence checks; a held profile cannot execute.
 """
 import argparse
-import ctypes
-from datetime import datetime, timezone
 import fcntl
+import io
 import json
 import os
 from pathlib import Path
 import re
-import resource
-import signal
-import subprocess
-import time
-import urllib.request
-from portable_common import (ALLOWED_AXIOMS, LIMITS, PREFIX, PRIOR_MODULE, STRICT_FLAGS,
-    audit_text, canonical, digest, file_sha, imports, pin, require, restore_tar,
-    save_json, source_endpoints, stage_evidence, uncomment, verify)
-from runtime_reuse import ArtifactRuntime, SafeRedirect
+import zipfile
 
-STAGES = ('compile', 'replay', 'audit')
-MODULE_NAMES = ['SavedRupDirect19963', 'SavedRupDirect19950'] + [
-    f'SavedRupTransports{a}_{a+7}' for a in range(19912, 19976, 8)]
-MODULES = [PREFIX + n for n in MODULE_NAMES]
-DEPENDENCIES = [PREFIX + n for n in ['RupComposition', 'SignedRenaming',
-                                    'SavedRupDirect19853', 'SavedRupDirect19869', 'SavedRupDirect19871']]
+from portable_common import (ALLOWED_AXIOMS, LIMITS, STRICT_FLAGS, audit_text,
+    digest, file_sha, imports, pin, require, safe_member, save_json,
+    source_endpoints, uncomment, verify)
+from previous_runner import (Gate as OriginalGate, MODULES, DEPENDENCIES,
+    STAGES, child_identity, link, now)
 
-def now():
-    return datetime.now(timezone.utc).isoformat()
+REUSED_MODULES = MODULES[:3]
+REMAINING_MODULES = MODULES[3:]
+PREVIOUS_RUN_IDS = {51655127097, 51656787785}
+RECOVERY_STATUS = 'EXACT_ACTUAL_NATIVE_EVIDENCE_RECOVERED_NO_REEXECUTION'
+SCHEMA = 'p196-r60-portable-first10-continuation-v1'
 
-def link(original, target):
-    original, target = Path(original), Path(target)
-    require(original.is_file() and not original.is_symlink(), 'regular hardlink source')
-    target.parent.mkdir(parents=True, exist_ok=True)
-    require(not any(p.is_symlink() for p in [target, *target.parents]), 'real namespace directories')
-    if target.exists(): require(os.path.samefile(original, target), 'existing object inode differs')
+
+def bytes_pin(data):
+    return {'bytes': len(data), 'sha256': digest(data)}
+
+
+def write_exact(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    require(not any(p.is_symlink() for p in [path, *path.parents]),
+            'real retained-evidence directories')
+    if path.exists():
+        require(path.is_file() and path.read_bytes() == data, 'retained evidence changed')
     else:
-        require(original.stat().st_dev == target.parent.stat().st_dev, 'hardlink devices differ')
-        os.link(original, target)
+        with path.open('xb') as stream:
+            stream.write(data)
 
-def child_identity(pid):
-    try:
-        value = Path(f'/proc/{pid}/stat').read_text()
-        return value[value.rfind(')')+2:].split()[19]
-    except (FileNotFoundError, ProcessLookupError): return None
 
-def stop_child(process):
-    if process is None: return
-    if process.poll() is not None: return
-    try: os.killpg(process.pid, signal.SIGTERM)
-    except ProcessLookupError: pass
-    try: process.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        try: os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError: pass
-        process.wait(timeout=5)
-
-class Gate(ArtifactRuntime):
-    def __init__(self, args):
-        self.args = args
-        self.pins_path = Path(args.pins).resolve()
-        self.bundle = self.pins_path.parent
-        self.p = json.loads(self.pins_path.read_text())
-        self.pins_sha = file_sha(self.pins_path)
-        self.started = time.monotonic()
-        self.work, self.output = Path(args.work).resolve(), Path(args.output).resolve()
-        self.report = {'schema': 'p196-r60-portable-native22-gate-v1', 'status': 'PREPARING',
-                       'started_at': now(), 'pins_sha256': self.pins_sha,
-                       'native_processes_started': 0, 'artifacts': {}, 'modules': [],
-                       'global_refutation_claim': False, 'P196_resolved_claim': False}
-        self.known = {}
-        self.opener = urllib.request.build_opener(SafeRedirect())
-        self.base = 'https://api.github.com/repos/' + self.p['repository']
-        self.boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
-
-    def save(self):
-        save_json(self.output / 'run.json', self.report)
-
+class Gate(OriginalGate):
     def preflight(self):
-        require(self.p['schema'] == 'p196-r60-portable-first10-candidate-v1', 'candidate schema')
-        require([r['module'] for r in self.p['targets']] == MODULES, 'explicit ten-source scope')
-        require(self.p['accepted_modules'] == DEPENDENCIES, 'exact five-dependency scope')
+        require(self.p['schema'] == SCHEMA, 'continuation profile schema')
+        require([r['module'] for r in self.p['targets']] == MODULES,
+                'unchanged explicit ten-source scope')
+        require(self.p['accepted_modules'] == DEPENDENCIES, 'exact five original dependencies')
+        require(self.p['reused_modules'] == REUSED_MODULES and
+                self.p['remaining_modules'] == REMAINING_MODULES,
+                'three retained modules and seven new modules only')
+        counts = [len(row['endpoints']) for row in self.p['targets']]
+        require(counts == [2, 2, 24, 24, 24, 24, 21, 24, 21, 24] and
+                self.p['endpoint_counts'] == {'total': 190, 'reused': 28, 'remaining': 162},
+                'unchanged endpoint inventory')
         require(self.p['resource_limits'] == LIMITS and self.p['strict_flags'] == STRICT_FLAGS,
-                'reviewed strict/resource controls')
-        require(self.p['allowed_axioms'] == sorted(ALLOWED_AXIOMS), 'axiom policy')
-        for name, expected in self.p['prepared_files'].items(): verify(self.bundle / name, expected)
+                'unchanged resource limits and strict flags')
+        require(self.p['allowed_axioms'] == sorted(ALLOWED_AXIOMS), 'unchanged axiom policy')
+        require(self.p['maximum_new_native_processes'] == 21 and
+                self.p['prior_completed_native_processes'] == 9,
+                'exact serial native process budget')
+        for name, expected in self.p['prepared_files'].items():
+            safe_member(name)
+            verify(self.bundle / name, expected)
         verify(self.bundle / self.p['dependency_archive']['file'], self.p['dependency_archive'])
         for row in self.p['targets']:
-            source = self.bundle / row['source_file']; verify(source, row['source'])
-            text = source.read_text(); stripped = uncomment(text)
-            require(not re.search(r'\b(sorry|admit|axiom|unsafe|native_decide|run_tac)\b|#eval|skipKernelTC', stripped),
-                    'unchecked new source command')
+            source = self.bundle / row['source_file']
+            verify(source, row['source'])
+            text = source.read_text()
+            require(not re.search(r'\b(sorry|admit|axiom|unsafe|native_decide|run_tac)\b|#eval|skipKernelTC',
+                                  uncomment(text)), 'unchecked new source command')
             require(imports(text) == row['imports'] and source_endpoints(text) == row['endpoints'],
-                    'source import/endpoint contract')
-            require((self.bundle / row['audit_file']).read_text() == audit_text(row['module'], row['endpoints']),
-                    'imported endpoint audit text')
-        require(self.p['mode19963'] in {'PARENT_SELECTION_PENDING', 'compile_once', 'reuse_actual_local'}, 'known19963 mode')
+                    'frozen source imports and endpoints')
+            audit = self.bundle / row['audit_file']
+            verify(audit, row['audit'])
+            require(audit.read_text() == audit_text(row['module'], row['endpoints']),
+                    'unchanged imported endpoint audit source')
+        self.load_prior_acceptance()
         if self.args.execute:
-            require(self.args.pins_sha256 == self.pins_sha, 'explicit reviewed pins digest')
-            require(not self.p['preparation_hold'] and self.p['mode19963'] != 'PARENT_SELECTION_PENDING', 'held candidate')
-            require(bool(self.p['coordination_reference']), 'actual coordinated mode selection required')
-            if self.p['mode19963'] == 'compile_once':
-                require(self.p['local022_disposition'] == 'WITHDRAWN_BEFORE_HOSTED_EXECUTION',
-                        'pending local022 must be withdrawn before hosted19963 compilation')
-                require(self.p.get('accepted19963') is None, 'compile/reuse modes cannot be combined')
-            else:
-                require(self.p.get('accepted19963') is not None, 'actual accepted19963 export required in reuse mode')
-                verify(self.bundle / self.p['accepted19963']['file'], self.p['accepted19963'])
+            require(self.args.pins_sha256 == self.pins_sha, 'explicit reviewed profile digest')
+            require(not self.p['preparation_hold'], 'continuation held for independent review')
+            require(bool(self.p['coordination_reference']), 'parent release coordination required')
+            review_spec = self.p['independent_review']
+            require(review_spec['status'] == 'PASS_CONTINUATION_STATIC_REVIEW',
+                    'independent continuation review required')
+            review_path = self.bundle / review_spec['file']
+            verify(review_path, review_spec)
+            review = json.loads(review_path.read_text())
+            require(review['status'] == review_spec['status'] and
+                    review['reviewed_pins_sha256'] == self.p['held_profile_sha256'] and
+                    review['native_processes_started'] == 0 and review['network_requests'] == 0,
+                    'exact held-profile static review')
+            held_path = self.bundle / self.p['held_profile_file']
+            require(file_sha(held_path) == self.p['held_profile_sha256'], 'original held profile bytes')
+            held = json.loads(held_path.read_text())
+            allowed_release_changes = {'preparation_hold', 'coordination_reference',
+                                       'independent_review', 'held_profile_sha256', 'held_profile_file'}
+            require(set(held) == set(self.p) and held['preparation_hold'] is True and
+                    all(held[key] == self.p[key] for key in held if key not in allowed_release_changes),
+                    'release may not alter reviewed execution or source scope')
+
+    def load_prior_acceptance(self):
+        spec = self.p['prior_hosted']
+        require(spec['run_id'] == 51656787785 and spec['run_attempt'] == 1 and
+                spec['artifact_id'] == 17797008510 and
+                spec['source_commit'] == '16d7872e5461ef00363086f5400b3e5aeba31be7',
+                'registered actual prior run')
+        verify(self.bundle / spec['file'], spec)
+        for key in ['recovery_receipt', 'member_manifest', 'recovery_review']:
+            verify(self.bundle / spec[key]['file'], spec[key])
+        recovery = json.loads((self.bundle / spec['recovery_receipt']['file']).read_text())
+        require(recovery['status'] == RECOVERY_STATUS and
+                recovery['run_id'] == spec['run_id'] and recovery['artifact_id'] == spec['artifact_id'] and
+                recovery['run_attempt'] == 1 and recovery['source_commit'] == spec['source_commit'] and
+                recovery['native_processes_in_original_run'] == 9 and
+                recovery['native_processes_in_this_recovery'] == 0 and
+                recovery['network_requests'] == 0 and not recovery['old_receipts_or_sources_modified'] and
+                recovery['validated_module_count'] == 3 and recovery['validated_endpoint_count'] == 28,
+                'exact evidence-only acceptance of three modules')
+        require({k: recovery['actual_archive'][k] for k in ['bytes', 'sha256']} ==
+                {k: spec[k] for k in ['bytes', 'sha256']}, 'recovery binds original actual ZIP')
+        require(recovery['parser']['sha256'] == file_sha(self.bundle / 'typed_header_parser.py'),
+                'independently reviewed recovered parser')
+        independent = json.loads((self.bundle / spec['recovery_review']['file']).read_text())
+        require(independent['status'] == 'PASS_STATIC_AND_ACTUAL_RETAINED_EVIDENCE_REVIEW_NO_NATIVE' and
+                independent['recovery_receipt']['sha256'] == spec['recovery_receipt']['sha256'] and
+                independent['parser']['sha256'] == recovery['parser']['sha256'] and
+                independent['actual_archive']['sha256'] == spec['sha256'] and
+                independent['reviewed_endpoints'] == 28 and independent['reviewed_native_stage_count'] == 9 and
+                independent['new_native_processes'] == 0 and independent['network_calls'] == 0 and
+                not independent['original_receipts_modified'],
+                'independent review binds exact recovery receipt')
+        require([row['module'] for row in recovery['modules']] == REUSED_MODULES,
+                'exact prior accepted object list')
+        manifest = json.loads((self.bundle / spec['member_manifest']['file']).read_text())
+        wanted = {row['member']: row for row in manifest['members']}
+        require(len(wanted) == len(manifest['members']), 'unique original ZIP members')
+        with self.open_zip(self.bundle / spec['file']) as archive:
+            require(set(archive.namelist()) == set(wanted), 'exact original ZIP member inventory')
+            for name, expected in wanted.items():
+                safe_member(name)
+                require(not archive.getinfo(name).is_dir() and
+                        bytes_pin(archive.read(name)) == {k: expected[k] for k in ['bytes', 'sha256']},
+                        'original evidence member changed: ' + name)
+            original_raw = archive.read('pins.json')
+            require(digest(original_raw) == spec['pins_sha256'], 'actual executed profile')
+            original = json.loads(original_raw)
+            require(original_raw == (self.bundle / 'prior_hosted/origin-pins.json').read_bytes(),
+                    'retained prior profile identical')
+            outcome = json.loads(archive.read('run.json'))
+            require(outcome['native_processes_started'] == 9 and
+                    outcome['pins_sha256'] == spec['pins_sha256'] and
+                    outcome['status'] == 'STOPPED_FIRST_FAILURE_OR_BOUND' and
+                    [row['module'] for row in outcome['modules']] == REUSED_MODULES[:2],
+                    'unchanged original partial-run report')
+            zero = self.p['zero_native_predecessor']
+            require({key: value for key, value in zero.items() if key != 'zip_member'} ==
+                    original['zero_native_predecessor'], 'exact originally registered zero-native predecessor')
+            require(bytes_pin(archive.read(zero['zip_member'])) ==
+                    {k: zero[k] for k in ['bytes', 'sha256']}, 'original zero-native ZIP')
+            with zipfile.ZipFile(io.BytesIO(archive.read(zero['zip_member']))) as earlier:
+                require(set(earlier.namelist()) == {'pins.json', 'run.json', 'native.lock'},
+                        'zero-stage predecessor only')
+                require(digest(earlier.read('pins.json')) == zero['pins_sha256'], 'zero-native profile')
+                zero_outcome = json.loads(earlier.read('run.json'))
+                require(zero_outcome['native_processes_started'] == 0 and
+                        zero_outcome['modules'] == [] and zero_outcome['artifacts'] == {} and
+                        zero_outcome['phase'] == 'exact_runtime_restore' and
+                        zero_outcome['status'] == 'STOPPED_FIRST_FAILURE_OR_BOUND' and
+                        zero_outcome['error'] == "TimeoutError('The read operation timed out')",
+                        'actual zero-native predecessor')
+        for key in ['targets', 'accepted_modules', 'dependency_archive', 'runtime', 'strict_flags',
+                    'resource_limits', 'allowed_axioms', 'excluded_modules', 'repository', 'toolchain']:
+            require(self.p[key] == original[key], 'unchanged original proof scope: ' + key)
+        for name in ['runner.py', 'runtime_reuse.py']:
+            current_name = 'previous_runner.py' if name == 'runner.py' else name
+            require(pin(self.bundle / current_name) == original['prepared_files'][name],
+                    'byte-exact inherited execution controls')
+        for row, target in zip(recovery['modules'], self.p['targets'][:3]):
+            require(row['source'] == target['source'] and row['audit'] == target['audit'] and
+                    row['endpoints'] == target['endpoints'] and
+                    [entry['stage'] for entry in row['stages']] == list(STAGES),
+                    'reviewed prior acceptance matches current target')
+        self.prior_recovery = recovery
+        self.prior_manifest = manifest
+        self.original_pins = original
 
     def first_hosted_run_only(self):
-        require(os.environ.get('GITHUB_RUN_ATTEMPT') == '1', 'automatic repeated native attempts are excluded')
+        require(os.environ.get('GITHUB_RUN_ATTEMPT') == '1', 'workflow rerun attempts excluded')
         current = int(os.environ['GITHUB_RUN_ID'])
+        require(current not in PREVIOUS_RUN_IDS, 'continuation needs a fresh registered run')
         runs = self.api('/actions/workflows/' + self.p['workflow_file'] + '/runs?per_page=100')
-        previous = [r for r in runs['workflow_runs'] if r['id'] != current]
-        require(runs['total_count'] <= 100, 'complete bounded previous-run inventory')
-        old = self.p.get('zero_native_predecessor')
-        if old is None:
-            require(not previous, 'Earlier hosted scope exists; inspect and reuse its actual artifacts before a continuation candidate')
-            return
-        require({r['id'] for r in previous} == {old['run_id']}, 'only the exact documented predecessor')
-        run = self.api('/actions/runs/' + str(old['run_id']))
-        require(run['head_sha'] == old['source_commit'] and run['run_attempt'] == 1 and
-                run['status'] == 'completed' and run['conclusion'] == 'failure', 'actual failed predecessor')
-        metadata = self.api('/actions/artifacts/' + str(old['artifact_id']))
-        require(metadata['id'] == old['artifact_id'] and not metadata['expired'] and
-                metadata['digest'] == 'sha256:' + old['sha256'] and
-                metadata['size_in_bytes'] == old['bytes'] and
-                metadata['workflow_run']['id'] == old['run_id'] and
-                metadata['workflow_run']['head_sha'] == old['source_commit'], 'original failure artifact identity')
-        path = self.bundle / old['file']
-        verify(path, old)
-        with self.open_zip(path) as archive:
-            require(set(archive.namelist()) == {'pins.json', 'run.json', 'native.lock'},
-                    'zero-stage predecessor archive only')
-            old_pins_raw = archive.read('pins.json')
-            require(digest(old_pins_raw) == old['pins_sha256'], 'original reviewed predecessor profile')
-            old_pins = json.loads(old_pins_raw)
-            outcome = json.loads(archive.read('run.json'))
-        require(outcome['native_processes_started'] == 0 and outcome['modules'] == [] and
-                outcome['artifacts'] == {} and outcome['phase'] == 'exact_runtime_restore' and
-                outcome['status'] == 'STOPPED_FIRST_FAILURE_OR_BOUND' and
-                outcome['error'] == "TimeoutError('The read operation timed out')" and
-                outcome['pins_sha256'] == old['pins_sha256'], 'exact zero-native transport failure')
-        for key in ['targets', 'accepted_modules', 'dependency_archive', 'runtime',
-                    'strict_flags', 'resource_limits', 'allowed_axioms', 'excluded_modules',
-                    'mode19963', 'accepted19963', 'local022_disposition', 'repository', 'toolchain']:
-            require(self.p[key] == old_pins[key], 'unchanged failed-before-native proof scope: ' + key)
-        saved = self.output / 'prior_failure'
+        require(runs['total_count'] <= 100 and len(runs['workflow_runs']) == runs['total_count'],
+                'complete bounded workflow-run inventory')
+        previous = [row for row in runs['workflow_runs'] if row['id'] != current]
+        require({row['id'] for row in previous} == PREVIOUS_RUN_IDS and len(previous) == 2,
+                'unregistered prior run; inspect its artifacts before any native execution')
+        saved = self.output / 'predecessor_metadata'
         saved.mkdir(exist_ok=True)
-        (saved / 'artifact.zip').write_bytes(path.read_bytes())
-        save_json(saved / 'actual_run_metadata.json', run)
-        save_json(saved / 'actual_artifact_metadata.json', metadata)
-        self.report['zero_native_predecessor'] = {'run_id': old['run_id'], 'artifact_id': old['artifact_id'],
-            'zip_sha256': old['sha256'], 'native_processes_started': 0, 'new_accepted_proofs': 0}
+        for spec in [self.p['zero_native_predecessor'], self.p['prior_hosted']]:
+            run = self.api('/actions/runs/' + str(spec['run_id']))
+            require(run['id'] == spec['run_id'] and run['run_attempt'] == 1 and
+                    run['head_sha'] == spec['source_commit'] and run['status'] == 'completed' and
+                    run['conclusion'] == 'failure', 'registered failed original workflow')
+            metadata = self.api('/actions/artifacts/' + str(spec['artifact_id']))
+            require(metadata['id'] == spec['artifact_id'] and not metadata['expired'] and
+                    metadata['digest'] == 'sha256:' + spec['sha256'] and
+                    metadata['size_in_bytes'] == spec['bytes'] and
+                    metadata['workflow_run']['id'] == spec['run_id'] and
+                    metadata['workflow_run']['head_sha'] == spec['source_commit'],
+                    'original immutable artifact identity')
+            save_json(saved / (str(spec['run_id']) + '.run.json'), run)
+            save_json(saved / (str(spec['artifact_id']) + '.artifact.json'), metadata)
+        self.report['registered_prior_runs'] = sorted(PREVIOUS_RUN_IDS)
+        self.report['prior_native_processes'] = 9
+        self.report['prior_completed_stages_reexecuted'] = 0
         self.save()
 
-    def restore_dependencies(self):
-        p = self.p['dependency_archive']
-        destination = self.work / 'accepted_dependencies'
-        manifest = restore_tar(self.bundle / p['file'], destination, p, p['manifest_sha256'])
-        require([r['module'] for r in manifest['modules']] == DEPENDENCIES, 'exact accepted subset')
-        self.object_root = self.work / 'objects'; self.object_root.mkdir(parents=True, exist_ok=True)
-        for row in manifest['modules']:
-            stem = self.object_root / row['module'].replace('.', '/')
-            for suffix, field in [('.lean','source'),('.olean','object')]:
-                original = destination / row[field + '_member']
-                verify(original, row[field]); link(original, stem.with_suffix(suffix))
-            self.known[row['module']] = {'source': row['source'], 'object': row['object']}
-        save_json(self.output / 'original_dependency_manifest.json', manifest)
-        self.report['accepted_dependency_recompilations'] = 0
-        self.report['accepted_dependency_replays'] = 0
-        self.save()
-
-    def restore_or_reuse_runtime(self):
-        root = self.work / 'runtime'
-        if not root.exists():
-            self.restore_runtime()
-        else:
-            listing = root / 'runtime-files.json'
-            require(file_sha(listing) == self.p['runtime']['runtime_files_sha256'], 'retained runtime listing')
-            records = json.loads(listing.read_text())
-            self.runtime_root, self.sysroot, self.checker = root, root / records['prefix'], root / 'lean4checker'
-            for name, row in records['files'].items():
-                path = self.sysroot / name
-                if row['kind'] == 'symlink':
-                    require(path.is_symlink() and os.readlink(path) == row['target'], 'retained runtime symlink')
-                else: verify(path, row)
-            require(file_sha(self.sysroot / 'bin/lean') == self.p['runtime']['compiler_sha256'] and
-                    file_sha(self.checker) == self.p['runtime']['checker_sha256'], 'retained runtime binaries')
-            self.report['runtime_reuse'] = {'runtime_rebuilt': False, 'checker_rebuilt': False,
-                                           'retained_runtime_rehashed': True}
-        self.runtime_files = json.loads((self.runtime_root / 'runtime-files.json').read_text())['files']
+    def restore_prior_accepted(self):
+        spec = self.p['prior_hosted']
+        retained = self.output / 'prior_hosted'
+        retained.mkdir(parents=True, exist_ok=True)
+        for name in ['artifact.zip', 'origin-pins.json', 'actual_audit_recovery.json',
+                     'recovery_independent_review.json', 'member_manifest.json']:
+            write_exact(retained / name, (self.bundle / 'prior_hosted' / name).read_bytes())
+        write_exact(retained / 'typed_header_parser.py', (self.bundle / 'typed_header_parser.py').read_bytes())
+        extracted = self.work / 'prior_hosted_evidence'
+        with self.open_zip(self.bundle / spec['file']) as archive:
+            for row in self.prior_manifest['members']:
+                target = extracted / str(safe_member(row['member']))
+                write_exact(target, archive.read(row['member']))
+                verify(target, row)
+        for old, target in zip(self.prior_recovery['modules'], self.p['targets'][:3]):
+            module = target['module']
+            require(module not in self.known, 'prior object restored only once')
+            original_source = extracted / old['source_member']
+            verify(original_source, target['source'])
+            require(original_source.read_bytes() == (self.bundle / target['source_file']).read_bytes(),
+                    'original source snapshot identical')
+            original_object = extracted / old['object']['member']
+            verify(original_object, old['object'])
+            stem = self.object_root / module.replace('.', '/')
+            link(original_source, stem.with_suffix('.lean'))
+            current = self.context(target)
+            for step in old['stages']:
+                path = extracted / step['receipt']['member']
+                verify(path, step['receipt'])
+                original = json.loads(path.read_text())
+                require(original['input_pins'] == original['after_pins'] == current,
+                        'prior runtime/import/source identity differs from current restore')
+                require(original['module'] == module and original['stage'] == step['stage'] and
+                        original['returncode'] == 0 and step['new_native_processes'] == 0,
+                        'reviewed original native-stage identity')
+            link(original_object, stem.with_suffix('.olean'))
+            self.known[module] = {'source': old['source'],
+                                  'object': {key: old['object'][key] for key in ['bytes', 'sha256']}}
+            self.report['modules'].append({'module': module,
+                'status': 'REUSED_ACTUAL_PRIOR_ACCEPTANCE', 'source': old['source'],
+                'object': self.known[module]['object'], 'endpoints': old['endpoints'],
+                'new_native_processes': 0, 'prior_run_id': spec['run_id'],
+                'audit_false_negative_recovered': old['audit_recovery_required'],
+                'recovery_receipt': spec['recovery_receipt'],
+                'original_receipt_members': [row['receipt']['member'] for row in old['stages']]})
+            self.save()
 
     def command(self, stage, row, owned):
-        if stage == 'replay': return [str(self.checker), '--verbose', row['module']]
-        base = [str(self.sysroot / 'bin/lean'), *STRICT_FLAGS, '--root=' + str(self.object_root)]
-        if stage == 'compile':
-            source = self.object_root / Path(row['module'].replace('.', '/')).with_suffix('.lean')
-            return base + ['-o', str(owned), str(source)]
-        # Audit files are kept inside the same real namespace root.
-        audit = self.object_root / '_audits' / (row['module'].split('.')[-1] + '.lean')
-        audit.parent.mkdir(parents=True, exist_ok=True)
-        raw = (self.bundle / row['audit_file']).read_bytes()
-        if audit.exists(): require(audit.read_bytes() == raw, 'same audit source')
-        else: audit.write_bytes(raw)
-        return base + [str(audit)]
-
-    def check_owned_alias(self, row, owned):
-        target = self.object_root / Path(row['module'].replace('.', '/')).with_suffix('.olean')
-        require(target.is_file() and not target.is_symlink() and os.path.samefile(target, owned),
-                'LEAN_PATH target is not the retained owned object')
-        require(pin(target) == pin(owned), 'LEAN_PATH target hash differs')
-        return {'module': row['module'], **pin(target)}
+        require(row['module'] in REMAINING_MODULES and stage in STAGES,
+                'native command restricted to seven unfinished modules')
+        return super().command(stage, row, owned)
 
     def stage(self, row, stage, owned=None):
-        before = self.context(row)
-        require(before['compiler_sha256'] == self.p['runtime']['compiler_sha256'] and
-                before['checker_sha256'] == self.p['runtime']['checker_sha256'], 'exact native runtime')
+        require(row['module'] in REMAINING_MODULES and row['module'] not in REUSED_MODULES,
+                'completed original stage must never run again')
+        require(stage in STAGES, 'only compile, replay and audit')
         base = self.output / 'stages' / row['module'].split('.')[-1] / stage
-        accepted = []
-        for path in sorted(base.glob('attempt_*/receipt.json')):
-            receipt = json.loads(path.read_text())
-            if receipt.get('status') == 'PASSED': accepted.append((path, receipt))
-        require(len(accepted) <= 1, 'duplicate accepted stage')
-        if accepted:
-            path, receipt = accepted[0]
-            require(receipt['module'] == row['module'] and receipt['stage'] == stage and
-                    receipt['input_pins'] == before and receipt['after_pins'] == before and
-                    receipt['returncode'] == 0, 'accepted stage input identity')
-            log = self.output / receipt['log']['file']; verify(log, receipt['log'])
-            require(stage_evidence(stage, log.read_text(), row['module'], row['endpoints']) == receipt['evidence'],
-                    'accepted stage evidence identity')
-            retained = self.output / receipt['owned_object']['file']; verify(retained, receipt['owned_object'])
-            if owned is not None: require(pin(owned) == pin(retained), 'accepted same-object stage')
-            if stage != 'compile':
-                alias = self.check_owned_alias(row, retained)
-                require(receipt['target_alias_before'] == receipt['target_alias_after'] == alias,
-                        'accepted LEAN_PATH alias identity')
-            if stage == 'audit':
-                require(receipt['executed_audit_before'] == receipt['executed_audit_after'] == row['audit'],
-                        'accepted executed audit identity')
-            return retained, {'stage': stage, 'disposition': 'REUSED_ACCEPTED_STAGE',
-                              'receipt': str(path.relative_to(self.output)), 'new_native_processes': 0}
-        require(LIMITS['total_run_seconds'] - (time.monotonic() - self.started) >= LIMITS['wall_seconds'],
-                'bounded run budget exhausted before starting another stage; passed stages remain reusable')
-        index = 1
-        while (base / f'attempt_{index:04d}').exists(): index += 1
-        attempt = base / f'attempt_{index:04d}'; attempt.mkdir(parents=True)
-        if stage == 'compile': owned = attempt / 'owned.olean'
-        require(owned is not None and (stage == 'compile' or owned.is_file()), 'accepted predecessor object required')
-        previous_object = pin(owned) if owned.is_file() else None
-        if stage == 'compile': require(previous_object is None, 'never compile over a retained object')
-        source = self.bundle / row['source_file']
-        (attempt / 'source.lean.snapshot').write_bytes(source.read_bytes())
-        (attempt / 'audit.lean.snapshot').write_bytes((self.bundle / row['audit_file']).read_bytes())
-        command = self.command(stage, row, owned)
-        alias_before = self.check_owned_alias(row, owned) if stage != 'compile' else None
-        executed_audit = Path(command[-1]) if stage == 'audit' else None
-        if executed_audit is not None: verify(executed_audit, row['audit'])
-        if stage == 'replay':
-            target = self.object_root / Path(row['module'].replace('.', '/')).with_suffix('.olean')
-            require(target.is_file() and os.path.samefile(target, owned), 'same owned replay object')
-            descendant = self.object_root / row['module'].replace('.', '/')
-            require(not descendant.exists() or not list(descendant.rglob('*.olean')), 'one checker-prefix target')
-        environment = {'PATH': str(self.sysroot / 'bin') + ':/usr/bin:/bin',
-                       'LEAN_PATH': str(self.object_root), 'LEAN_SYSROOT': str(self.sysroot),
-                       'LEAN_NUM_THREADS': '1', 'KERNEL_REPLAY_JOBS': '1', 'KERNEL_REPLAY_BATCH_SIZE': '1',
-                       'LD_LIBRARY_PATH': str(self.sysroot / 'lib/lean') + ':' + str(self.sysroot / 'lib'),
-                       'OMP_NUM_THREADS': '1', 'OPENBLAS_NUM_THREADS': '1', 'LC_ALL': 'C.UTF-8', 'TZ': 'UTC'}
-        scratch = attempt / 'tmp'; scratch.mkdir(); environment['TMPDIR'] = str(scratch)
-        receipt = {'schema': 'p196-r60-portable-stage-v1', 'status': 'RUNNING', 'stage': stage,
-                   'module': row['module'], 'input_pins': before, 'command': command,
-                   'origin_pins_sha256': self.pins_sha,
-                   'environment': environment, 'started_at': now(), 'boot_id': self.boot,
-                   'resource_limits': LIMITS, 'object_before': previous_object}
-        if alias_before is not None: receipt['target_alias_before'] = alias_before
-        if executed_audit is not None:
-            receipt['executed_audit_path'] = str(executed_audit)
-            receipt['executed_audit_before'] = pin(executed_audit)
-        receipt_path = attempt / 'receipt.json'; save_json(receipt_path, receipt)
-        log = attempt / 'stage.log'; process = None; started = time.monotonic()
-        parent = os.getpid()
-        def set_limits():
-            resource.setrlimit(resource.RLIMIT_AS, (LIMITS['address_space_bytes'],) * 2)
-            resource.setrlimit(resource.RLIMIT_CPU, (LIMITS['cpu_seconds'],) * 2)
-            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-            os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
-            libc = ctypes.CDLL(None, use_errno=True)
-            if libc.prctl(1, signal.SIGKILL, 0, 0, 0) != 0: raise OSError('PR_SET_PDEATHSIG')
-            if os.getppid() != parent: os._exit(125)
-        def interrupt(_signal, _frame): raise KeyboardInterrupt
-        handlers = {s: signal.signal(s, interrupt) for s in [signal.SIGINT, signal.SIGTERM]}
-        try:
-            with log.open('xb') as stream:
-                process = subprocess.Popen(command, cwd=self.object_root, env=environment,
-                    stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
-                    start_new_session=True, preexec_fn=set_limits)
-                self.report['native_processes_started'] += 1
-                receipt['native_pid'], receipt['native_pid_start_ticks'] = process.pid, child_identity(process.pid)
-                save_json(receipt_path, receipt)
-                self.save()
-                heartbeat = time.monotonic()
-                while process.poll() is None:
-                    if time.monotonic() - started >= LIMITS['wall_seconds']:
-                        stop_child(process); raise TimeoutError('native stage wall timeout')
-                    if time.monotonic() - heartbeat >= 30:
-                        print(json.dumps({'event': 'RUNNING', 'module': row['module'], 'stage': stage,
-                                          'seconds': time.monotonic() - started}), flush=True)
-                        heartbeat = time.monotonic()
-                    time.sleep(0.2)
-                receipt['returncode'] = process.wait()
-            require(receipt['returncode'] == 0, 'native stage failed')
-            require(owned.is_file(), 'native stage object missing')
-            if previous_object is not None: require(pin(owned) == previous_object, 'same-object replay/audit')
-            receipt['evidence'] = stage_evidence(stage, log.read_text(), row['module'], row['endpoints'])
-            receipt['owned_object'] = {'file': str(owned.relative_to(self.output)), **pin(owned)}
-            receipt['status'] = 'PASSED'
-        except BaseException as error:
-            stop_child(process)
-            receipt['status'] = 'FAILED'; receipt['error'] = repr(error)
-            receipt['returncode'] = process.returncode if process else None
-            if owned.is_file(): receipt['preserved_unaccepted_or_previous_object'] = {'file': str(owned.relative_to(self.output)), **pin(owned)}
-        finally:
-            for signum, handler in handlers.items(): signal.signal(signum, handler)
-            receipt['finished_at'], receipt['seconds'] = now(), time.monotonic() - started
-            if log.is_file(): receipt['log'] = {'file': str(log.relative_to(self.output)), **pin(log)}
-            try:
-                receipt['after_pins'] = self.context(row)
-                require(receipt['after_pins'] == before, 'source/import/runtime mutation during native stage')
-                if stage != 'compile':
-                    receipt['target_alias_after'] = self.check_owned_alias(row, owned)
-                    require(receipt['target_alias_after'] == alias_before, 'executed target alias changed')
-                if executed_audit is not None:
-                    receipt['executed_audit_after'] = verify(executed_audit, row['audit'])
-            except Exception as error:
-                receipt['status'] = 'FAILED'; receipt['after_state_capture_error'] = repr(error)
-            save_json(receipt_path, receipt)
-        require(receipt['status'] == 'PASSED', 'stage stopped; complete evidence preserved: ' + str(receipt_path))
-        return owned, {'stage': stage, 'disposition': 'NEW_ACCEPTED_STAGE',
-                       'receipt': str(receipt_path.relative_to(self.output)), 'new_native_processes': 1}
+        attempts = list(base.glob('attempt_*'))
+        require(len(attempts) <= 1 and all(path.name == 'attempt_0001' for path in attempts),
+                'additional native stage attempts excluded')
+        if attempts:
+            receipt = attempts[0] / 'receipt.json'
+            require(receipt.is_file() and json.loads(receipt.read_text())['status'] == 'PASSED',
+                    'incomplete or failed stage retained; explicit future recovery required')
+        else:
+            require(self.report['native_processes_started'] < 21, 'exact continuation process bound')
+        return super().stage(row, stage, owned)
 
     def execute(self):
-        self.work.mkdir(parents=True, exist_ok=True); self.output.mkdir(parents=True, exist_ok=True)
-        require(self.work.stat().st_dev == self.output.stat().st_dev, 'work/output need one hardlink device')
+        self.work.mkdir(parents=True, exist_ok=True)
+        self.output.mkdir(parents=True, exist_ok=True)
+        require(self.work.stat().st_dev == self.output.stat().st_dev,
+                'work/output require the same hardlink device')
         with (self.output / 'native.lock').open('a+') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             for path in self.output.glob('stages/*/*/attempt_*/receipt.json'):
@@ -355,118 +301,68 @@ class Gate(ArtifactRuntime):
                     identity = child_identity(old['native_pid'])
                     require(identity is None or (old.get('native_pid_start_ticks') is not None and
                             identity != old['native_pid_start_ticks']), 'earlier native child still live')
+            self.report['schema'] = 'p196-r60-first10-continuation-result-v1'
+            self.report['endpoint_counts'] = self.p['endpoint_counts']
+            self.report['reused_module_count'] = 3
+            self.report['remaining_module_count'] = 7
             self.save()
             save_json(self.output / 'pins.json', self.p)
             self.first_hosted_run_only()
-            self.restore_or_reuse_runtime(); self.restore_dependencies()
-            if self.p['mode19963'] == 'reuse_actual_local': self.restore_prior()
-            for row in self.p['targets']:
-                if row['module'] == PRIOR_MODULE and self.p['mode19963'] == 'reuse_actual_local': continue
-                require(row['module'] not in self.known, 'accepted module must not be recompiled')
+            self.restore_or_reuse_runtime()
+            self.restore_dependencies()
+            self.restore_prior_accepted()
+            for row in self.p['targets'][3:]:
+                require(row['module'] in REMAINING_MODULES and row['module'] not in self.known,
+                        'accepted module must never be recompiled')
                 target = self.object_root / Path(row['module'].replace('.', '/')).with_suffix('.lean')
-                target.parent.mkdir(parents=True, exist_ok=True)
-                raw = (self.bundle / row['source_file']).read_bytes()
-                if target.exists(): require(target.read_bytes() == raw, 'same source snapshot')
-                else: target.write_bytes(raw)
+                write_exact(target, (self.bundle / row['source_file']).read_bytes())
                 owned, steps = None, []
                 for stage in STAGES:
-                    owned, step = self.stage(row, stage, owned); steps.append(step)
-                    if stage == 'compile': link(owned, target.with_suffix('.olean'))
+                    owned, step = self.stage(row, stage, owned)
+                    steps.append(step)
+                    if stage == 'compile':
+                        link(owned, target.with_suffix('.olean'))
                 self.known[row['module']] = {'source': row['source'], 'object': pin(owned)}
                 self.report['modules'].append({'module': row['module'], 'status': 'THREE_STAGES_PASSED',
-                                               'source': row['source'], 'object': pin(owned), 'stages': steps})
+                    'source': row['source'], 'object': pin(owned), 'endpoints': row['endpoints'],
+                    'stages': steps})
                 self.save()
-            self.report['status'] = 'PASS_EXPLICIT_FIRST10_SCOPE'
-            self.report['finished_at'] = now(); self.save()
+            require([row['module'] for row in self.report['modules']] == MODULES,
+                    'all ten original modules accounted for')
+            self.report['status'] = 'PASS_EXPLICIT_FIRST10_SCOPE_WITH_THREE_PRIOR_OBJECTS'
+            self.report['finished_at'] = now()
+            self.save()
 
-    def runtime_pin(self, path):
-        relative = str(Path(path).relative_to(self.sysroot))
-        row = self.runtime_files[relative]
-        require(row['kind'] != 'symlink', 'import source/object is a regular runtime file')
-        return verify(path, row)
-
-    def module_files(self, module):
-        rel = Path(module.replace('.', '/'))
-        if module.startswith('P196.'):
-            require(module in self.known, 'unaccepted imported custom module: ' + module)
-            source, obj = self.object_root / rel.with_suffix('.lean'), self.object_root / rel.with_suffix('.olean')
-            return source, obj, self.known[module]
-        source, obj = self.sysroot / 'src/lean' / rel.with_suffix('.lean'), self.sysroot / 'lib/lean' / rel.with_suffix('.olean')
-        return source, obj, {'source': self.runtime_pin(source), 'object': self.runtime_pin(obj)}
-
-    def context(self, row):
-        source = self.object_root / Path(row['module'].replace('.', '/')).with_suffix('.lean')
-        verify(source, row['source']); verify(self.bundle / row['audit_file'], row['audit'])
-        closure = {}
-        def visit(module):
-            if module in closure: return
-            src, obj, expected = self.module_files(module)
-            closure[module] = {'source': verify(src, expected['source']), 'object': verify(obj, expected['object'])}
-            for child in imports(src.read_text()): visit(child)
-        for module in row['imports']: visit(module)
-        return {'module': row['module'], 'source': row['source'], 'audit': row['audit'],
-                'imports': closure, 'compiler_sha256': file_sha(self.sysroot / 'bin/lean'),
-                'checker_sha256': file_sha(self.checker), 'strict_flags': STRICT_FLAGS,
-                'resource_limits': LIMITS, 'endpoints': row['endpoints']}
-
-    def restore_prior(self):
-        p = self.p['accepted19963']; destination = self.work / 'accepted19963'
-        manifest = restore_tar(self.bundle / p['file'], destination, p, p['manifest_sha256'])
-        target = self.p['targets'][0]
-        require(manifest['schema'] == 'p196-r60-accepted-local19963-export-v1' and
-                manifest['status'] == 'THREE_ACTUAL_ACCEPTED_STAGES' and
-                manifest['module'] == PRIOR_MODULE and manifest['source'] == target['source'] and
-                manifest['endpoints'] == target['endpoints'], 'actual matching19963 export')
-        plan = json.loads((destination / 'plan.json').read_text())
-        require(plan['compiler']['sha256'] == self.p['runtime']['compiler_sha256'] and
-                plan['checker']['sha256'] == self.p['runtime']['checker_sha256'], 'prior runtime identity')
-        for stage in STAGES:
-            receipt = json.loads((destination / ('receipts/' + stage + '.json')).read_text())
-            require(receipt['status'] == 'PASSED' and receipt['returncode'] == 0 and
-                    receipt['module'] == PRIOR_MODULE and receipt['source_and_imports_unchanged'], 'actual prior acceptance')
-            require(receipt['plan']['sha256'] == file_sha(destination / 'plan.json') and
-                    receipt['after']['source']['sha256'] == target['source']['sha256'] and
-                    receipt['after']['object']['sha256'] == manifest['object']['sha256'], 'prior source/object binding')
-            if stage != 'compile': require(receipt['before'] == receipt['after'], 'prior same-object replay/audit')
-            log = destination / ('logs/' + stage + '.log'); verify(log, receipt['log'])
-            stage_evidence(stage, log.read_text(), PRIOR_MODULE, target['endpoints'])
-        inventory = json.loads((destination / 'import_inventory.json').read_text())
-        for row in inventory['modules']:
-            _, _, actual = self.module_files(row['module'])
-            require(row['source']['sha256'] == actual['source']['sha256'] and
-                    row['object']['sha256'] == actual['object']['sha256'], 'prior exact imported bytes')
-        stem = self.object_root / PRIOR_MODULE.replace('.', '/')
-        link(destination / 'source.lean', stem.with_suffix('.lean'))
-        link(destination / 'module.olean', stem.with_suffix('.olean'))
-        self.known[PRIOR_MODULE] = {'source': manifest['source'], 'object': manifest['object']}
-        saved = self.output / 'reused19963'; saved.mkdir(parents=True, exist_ok=True)
-        for path in destination.rglob('*'):
-            if path.is_file(): link(path, saved / path.relative_to(destination))
-        self.report['modules'].append({'module': PRIOR_MODULE, 'disposition': 'REUSED_ACTUAL_ACCEPTANCE',
-                                       'object': manifest['object'], 'new_native_processes': 0})
-        self.save()
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pins', required=True)
-    parser.add_argument('--work', default='./native22-hosted-work')
-    parser.add_argument('--output', default='./native22-hosted-result')
+    parser.add_argument('--work', default='./native22-continuation-work')
+    parser.add_argument('--output', default='./native22-continuation-result')
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--pins-sha256')
-    args = parser.parse_args(); gate = Gate(args)
+    args = parser.parse_args()
+    gate = Gate(args)
     try:
         gate.preflight()
         if not args.execute:
-            print(json.dumps({'status': 'SOURCE_PREFLIGHT_ONLY_NO_NATIVE_OR_NETWORK',
-                              'pins_sha256': gate.pins_sha, 'mode19963': gate.p['mode19963'],
-                              'preparation_hold': gate.p['preparation_hold'], 'source_count': 10,
-                              'accepted_dependency_count': 5, 'new_native_processes': 0}, indent=2))
+            print(json.dumps({'status': 'SOURCE_EVIDENCE_PREFLIGHT_ONLY_NO_NATIVE_OR_NETWORK',
+                'pins_sha256': gate.pins_sha, 'preparation_hold': gate.p['preparation_hold'],
+                'source_count': 10, 'original_accepted_dependencies': 5,
+                'reused_modules': 3, 'reused_endpoints': 28,
+                'remaining_modules': 7, 'remaining_endpoints': 162,
+                'native_processes_started': 0, 'network_requests': 0}, indent=2))
             return
         gate.execute()
     except BaseException as error:
-        gate.report['status'] = 'STOPPED_FIRST_FAILURE_OR_BOUND'; gate.report['error'] = repr(error)
+        gate.report['status'] = 'STOPPED_FIRST_FAILURE_OR_BOUND'
+        gate.report['error'] = repr(error)
         gate.report['finished_at'] = now()
-        if args.execute: gate.save()
+        if args.execute:
+            gate.output.mkdir(parents=True, exist_ok=True)
+            gate.save()
         raise
 
-if __name__ == '__main__': main()
+
+if __name__ == '__main__':
+    main()

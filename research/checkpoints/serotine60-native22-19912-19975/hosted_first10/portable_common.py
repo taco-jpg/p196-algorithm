@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+from typed_header_parser import parse_checked_headers
 import tarfile
 
 PREFIX = 'P196.FoldedDFAMonitor.Native22Refutation.'
@@ -119,7 +120,7 @@ def stage_evidence(stage, text, module, endpoints):
         return {'replayed_modules': [module]}
     result = {'axioms': parse_axioms(text, endpoints)}
     if stage == 'audit':
-        require(all(re.search(re.escape(n) + r'\s*:', text) for n in endpoints), 'typed endpoint missing')
+        parse_checked_headers(text, endpoints)
         result['checked_endpoints'] = endpoints
     return result
 
