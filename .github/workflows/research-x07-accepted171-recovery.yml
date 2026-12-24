@@ -1,0 +1,64 @@
+name: Exact accepted171 durable recovery export
+on:
+  push:
+    branches: [research/x07-recovery-export-5c8c105226cc]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Authenticate helper and unchanged reader inputs
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          pins = {"calculation/x07_adaptive_collision/recovery/accepted171/export_accepted171.py":"e5f4a29542d27113a99a8f18b7c44238889636f1f49ca4e3a98fea6f5550d4d3","calculation/x07_adaptive_collision/recovery/accepted171/test_export_accepted171.py":"24587700cbab7a8ce06b9326115d4b2a849dfc75b428fb3d420c83845e3b5f2f","calculation/x07_adaptive_collision/recovery/accepted171/export_policy.json":"09d3f9e089229ab2e30fc6b824e7f1b22409fc38c34fa6fd9af382c1248cc4f3","calculation/x07_adaptive_collision/recovery/accepted171/intake_pins.json":"b4a5d7d8c7a3e0a0225090e8c0bdbcf719681682bebe40d5b2e91f46233f58cd","calculation/x07_finite_aggregate/intake_accepted.py":"f2131d8b494acd77f0212c571d0a7811c377de9fb6012624ee2f42fecaa62c1b","calculation/x07_adaptive_collision/recovery/accepted169/recovery_map.json":"2cd0fc49fbb8e912bb4e71a6b425deb2aa2a292b6c572ded9ffc91f197c41f37","calculation/x07_adaptive_collision/verification/CoupledRegularR304BeforePalindrome/exact_compiled_objects.zip":"99f9fd2042189a2f9efc92846b8f5532f4ca09a1f8cf52e3b38cb2f3d51df886","calculation/x07_finite_aggregate/download.py":"3f528a4ec2b4dd3c5d631024a45e3e72cf491d3638610df4f39e0d10f496839b","calculation/x07_finite_aggregate/intake.py":"a04e622a3d44c9aea2d11145308a3775cdb496735565bbc244dca128875f5ce9","calculation/x07_finite_aggregate/durability/bundle.py":"bf1ed6ff72c90dfcc18fbb631878a4f678c5afdef90040012742658b8e4b2555"}
+          for name, expected in pins.items():
+              h=hashlib.sha256()
+              with Path(name).open("rb") as source:
+                  for block in iter(lambda:source.read(1048576),b""):
+                      h.update(block)
+              if h.hexdigest()!=expected:
+                  raise SystemExit("Source/input hash mismatch: "+name)
+          output=Path(os.environ["RUNNER_TEMP"])/"x07-171-source-pins.json"
+          output.write_text(json.dumps(pins,indent=2,sort_keys=True)+"\n")
+          print(json.dumps(pins,sort_keys=True))
+          PY
+      - name: Run only the new Python integrity tests
+        run: |
+          set -o pipefail
+          python3 -B -m unittest discover -s calculation/x07_adaptive_collision/recovery/accepted171 -p 'test_export_accepted171.py' -v 2>&1 | tee "$RUNNER_TEMP/x07-171-tests.log"
+      - name: Authenticate the original accepted171 artifacts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/x07_finite_aggregate/intake_accepted.py --pins calculation/x07_adaptive_collision/recovery/accepted171/intake_pins.json --out "$RUNNER_TEMP/x07-171-intake" --cache "$RUNNER_TEMP/x07-171-original-cache"
+      - name: Export only the minimal durable delta and original evidence
+        run: |
+          set -o pipefail
+          python3 -B calculation/x07_adaptive_collision/recovery/accepted171/export_accepted171.py --policy calculation/x07_adaptive_collision/recovery/accepted171/export_policy.json --prior-map calculation/x07_adaptive_collision/recovery/accepted169/recovery_map.json --guarded-zip calculation/x07_adaptive_collision/verification/CoupledRegularR304BeforePalindrome/exact_compiled_objects.zip --intake "$RUNNER_TEMP/x07-171-intake" --cache "$RUNNER_TEMP/x07-171-original-cache" --out "$RUNNER_TEMP/x07-171-export" --emit-base64 2>&1 | tee "$RUNNER_TEMP/x07-171-export.log"
+      - name: Preserve exact recovery output and test receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-accepted171-durable-export-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/x07-171-export/accepted171_delta.zip
+            ${{ runner.temp }}/x07-171-export/accepted171_evidence.zip
+            ${{ runner.temp }}/x07-171-export/recovery_map.json
+            ${{ runner.temp }}/x07-171-export/verified_recovery_receipt.json
+            ${{ runner.temp }}/x07-171-export/export_inventory.json
+            ${{ runner.temp }}/x07-171-intake/receipt.json
+            ${{ runner.temp }}/x07-171-intake/original_pins.json
+            ${{ runner.temp }}/x07-171-source-pins.json
+            ${{ runner.temp }}/x07-171-tests.log
+            ${{ runner.temp }}/x07-171-export.log
+          if-no-files-found: error
+          retention-days: 30
