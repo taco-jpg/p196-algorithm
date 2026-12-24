@@ -1021,7 +1021,7 @@ class Pinned7b16ConfigurationTests(unittest.TestCase):
 class Pinned8fConfigurationTests(unittest.TestCase):
     def test_right_gate_is_one_new_complete_twenty_five_module_scope(self):
         self.assertGreaterEqual(len(checker.DEFAULT_EXTENSIONS), 13)
-        self.assertEqual(checker.DEFAULT_EXTENSIONS[12],
+        self.assertEqual(checker.RETAINED_8F_DEFAULT_EXTENSIONS[12],
                          "reports/research/PeriodicCapRightExterior/verification.json")
         pin=checker.PINNED_METADATA_REPORTS["8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7"]
         self.assertEqual(pin["report_base"], "0917dc08877b51075682104beba7dcd12ceeb643")
@@ -1045,6 +1045,26 @@ class Pinned8fConfigurationTests(unittest.TestCase):
                          {"lean/registry.d/PeriodicCapGluing.json"})
         self.assertEqual(binding["verification_script_sha256"],
                          "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9")
+
+
+class Pinned9ffConfigurationTests(unittest.TestCase):
+    def test_combined_original_gate_replaces_only_the_previous_same_base_scope(self):
+        retained=checker.RETAINED_8F_DEFAULT_EXTENSIONS
+        self.assertEqual(len(retained),13)
+        self.assertEqual(retained[-1],"reports/research/PeriodicCapRightExterior/verification.json")
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[:12],retained[:12])
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[12],
+                         "reports/research/PeriodicCapRightRootEight/verification.json")
+        self.assertIn("8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7",checker.PINNED_METADATA_REPORTS)
+
+    def test_repaired_gate_keeps_its_actual_changed0917_identity(self):
+        pin=checker.PINNED_METADATA_REPORTS["9ff57c54751da220f1d2b1bac9e7774ccca7d0e6"]
+        self.assertEqual(pin["report_base"],"0917dc08877b51075682104beba7dcd12ceeb643")
+        self.assertEqual(pin["report_sha256"],
+                         "674c8e03ae0a3ede6a00875e81141b6c23baeb92614e62768f4f9e9092f00549")
+        self.assertEqual(pin["patches"],["PeriodicCapGluing"])
+        self.assertNotEqual(pin["reported_inputs_fingerprint_sha256"],
+                            pin["current_scoped_inputs_fingerprint_sha256"])
 
 if __name__ == "__main__":
     unittest.main()
