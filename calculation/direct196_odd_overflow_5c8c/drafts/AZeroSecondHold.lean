@@ -113,6 +113,12 @@ theorem actual_8491414_impossible (t L : Nat) (d : Nat → Nat)
   let qe := columnSum e L
   let qf := columnSum f L
   let qg := columnSum g L
+  change DecimalDigits.carry qe L = 0 at hge
+  change DecimalDigits.carry qf L = 0 at hgf
+  change DecimalDigits.carry qg L = 0 at hgg
+  change ∀ i, i < L → nextColumns qe L i = columnSum d L i at hce
+  change ∀ i, i < L → nextColumns qf L i = qe i at hcf
+  change ∀ i, i < L → nextColumns qg L i = qf i at hcg
   have hae : Admissible L qe := NormalizationBridge.canonical_admissible _ _ _ he
   have haf : Admissible L qf := NormalizationBridge.canonical_admissible _ _ _ hf
   have hag : Admissible L qg := NormalizationBridge.canonical_admissible _ _ _ hg
