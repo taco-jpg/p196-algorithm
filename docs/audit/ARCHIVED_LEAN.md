@@ -6,7 +6,7 @@ not look inside ZIP files. The historical archive is preserved byte for byte.
 
 | Source | Lean source files | Status and scope |
 | --- | ---: | --- |
-| Active `lean/P196/` | 6,387 | The exact mathematical inputs match a successful full CI run; see [CI evidence](lean_ci_verification.json) and [input manifest](lean_input_manifest.json). |
+| Active `lean/P196/` | 6,458 | Full baseline: 6,387 modules. Thirteen unique changed-source extensions cover 71 additions; the earlier Tail revision retains its affected-closure receipt. The latest assembly/pairing run covers five additions and 43 endpoints with five accepted unchanged keys. See [current evidence](../VERIFICATION.md). The [original manifest](lean_input_manifest.json) remains historical. |
 | [`calculation/math_v7.zip`](../../calculation/math_v7.zip) | 34,867 | Historical width-7/8 prefix certificates, outside the active-project registry and build. Their archive README reports successful offline builds in October 2026. That historical claim is distinct from a fresh audit. |
 
 The archive contains 19 width-7 packages (5,711 modules) and 12 width-8 packages

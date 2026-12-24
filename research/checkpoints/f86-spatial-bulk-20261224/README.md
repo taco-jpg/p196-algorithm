@@ -1,5 +1,13 @@
 # Exact spatial 和 cap source intake
 
+## Current verification and preserved intake
+
+The completed canonical gate for source `cfa00c67e5e1b5a1f9fb4f27080346676916f114` passed all four phases: 57 selected modules, 167 endpoint audits, 54 fresh kernel replays and three accepted unchanged replay keys. The [exact retained report](../../../reports/research/F86SpatialBulk/verification.json) and [current source binding](../../../docs/audit/current_intake_binding.json) distinguish this completed union from the earlier receipts below. The current binding covers all 6,634 active modules and 532 registered groups; it does not assert a cap witness or a resolution of P196.
+
+The original intake text below is preserved as history. Its future-tense workflow description predates the completed gate. The original README and the other 54 declared payloads retain their byte identities at the pinned source commit in [intake.json](intake.json); this added status notice is outside that original README hash. The controller's generated-output allowlist now includes all 14 canonical catalog outputs, including the audit and endpoint ledgers.
+
+## Preserved intake
+
 P196 remains UNDECIDED. No accepted compatible cap pair, original First228 witness, decimal Lychrel witness, or seed196 proof is asserted.
 
 This intake preserves the reviewed28-source spatial-cap contribution from commit `11ebe0a704032335ad923a54fc8c1afb23370cd1`, the checked RootThird theorem with its seven missing published prerequisites, the checked three-lap root-domain lemma, 和 the remaining FrontFailure leaf from the original17-source packet. The other16 original196 sources already on main are reused unchanged.

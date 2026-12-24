@@ -1,3 +1,5 @@
+> Historical research checkpoint. Mathematical statements below retain their original scope and evidence. Agent assignments, issue-routing instructions, priorities, and statements of what was then missing are dated snapshots. Consult [current open problems](../OPEN_PROBLEMS.md), the [research overview](CURRENT_STATE.md), and the [checkpoint reconciliation](CHECKPOINTS.md) before resuming work.
+
 # T02: literature tools for the decimal repair interface
 
 **Scope, 2026-10-28.** This is a focused literature-to-tool transfer, not a claimed base-10 Lychrel number. Code is in calculation/new_structures/T02/port_contract.py and the scoped result is results/T02FullBandPortCriterion.md. Finite-horizon survival is deliberately not used as evidence of an infinite orbit.
@@ -54,8 +56,8 @@ The code independently reconstructs canonical decimal integers, applies actual a
 - [R1] Baranwal, Decision Algorithms for Ostrowski-Automatic Sequences (2020), https://uwspace.uwaterloo.ca/items/9b25240e-3e35-4074-8bcf-08a9d7e7c048
 - [R2] Walnut theorem prover, https://github.com/Walnut-Theorem-Prover/Walnut
 - [R3] Esparza, Raskin, Welzel-Mohr, Regular Model Checking Upside-Down, https://arxiv.org/abs/2205.03060
-- [R4] Habermehl and Vojnar, Regular Model Checking Using Inference of Regular Languages, https://doi.org/10.1016/j.entcs.2005.01.044
+- [R4] Habermehl and Vojnar, Regular Model Checking Using Inference of Regular Languages, https://doi.org/10.1016/j.entcs.2005.01.044; [publisher record](https://www.sciencedirect.com/science/article/pii/S1571066105051984)
 - [R5] Rogalewicz et al., Abstract Regular (Tree) Model Checking, https://www.fit.vut.cz/research/result/c91492/
 - [R6] Legay and Wolper, On (Omega-)Regular Model Checking, https://arxiv.org/abs/0809.2214
-- [R7] Glider collision analysis, https://doi.org/10.1142/S0129183111016348
+- [R7] Genaro J. Martínez, Andrew Adamatzky, Christopher R. Stephens and Alejandro F. Hoeflich, Cellular automaton supercolliders (2011), https://doi.org/10.1142/S0129183111016348; [author publication list](https://www.comunidad.escom.ipn.mx/genaro/Papers/Papers_on_CA.html)
 - [R8] Walton and Whittaker, Self-similarity and limit spaces of substitution tiling semigroups, https://doi.org/10.4171/ggd/807

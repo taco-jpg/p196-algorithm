@@ -54,8 +54,12 @@ jobs:
               raise SystemExit("Archive package plan is empty or contains duplicates")
           if any(re.fullmatch(r"K[78]C[0-9]{3}", p) is None for p in packages):
               raise SystemExit("Unexpected package identifier")
+          if "K8C010" not in packages:
+              raise SystemExit("Archive pilot is absent from the complete plan")
+          # The pilot owns K8C010 once; every other exact package is independent.
+          matrix_packages = [p for p in packages if p != "K8C010"]
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              print("packages=" + json.dumps(packages, separators=(",", ":")), file=output)
+              print("packages=" + json.dumps(matrix_packages, separators=(",", ":")), file=output)
           PY
       - uses: actions/upload-artifact@v4
         with:
@@ -80,12 +84,13 @@ jobs:
 
   packages:
     name: Verify ${{ matrix.package }}
-    needs: [plan, pilot]
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
       fail-fast: false
-      max-parallel: 4
+      # At most three matrix jobs plus the independent pilot.
+      max-parallel: 3
       matrix:
         package: ${{ fromJSON(needs.plan.outputs.packages) }}
     steps:
@@ -111,7 +116,8 @@ jobs:
         if: ${{ needs.packages.result != 'skipped' }}
         uses: actions/download-artifact@v4
         with:
-          pattern: archive-package-*
+          # Includes the pilot plus the other thirty package receipts.
+          pattern: archive-*-*
           path: ${{ runner.temp }}/archive-receipts
           merge-multiple: false
       - name: Check full build, kernel, axiom and source coverage
