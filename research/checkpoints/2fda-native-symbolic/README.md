@@ -10,7 +10,7 @@ The fourth-prefix zero exclusion proves that an original full root `P ++ [a,4+9*
 
 ## Frozen continuation
 
-[prepared13/INDEX.json](prepared13/INDEX.json) binds248 exact reusable source-object pairs,38 pending targets 和96 endpoint checks. It is reviewed 和 unlaunched at this checkpoint. The target order begins with the `[9,13,1,1,4]` exclusion, the crop5 middle continuation, its phase9 predecessor refinement, 和 the two-line SixteenTail repair. The other34 sources are byte-identical to the prior unattempted queue. No pending claim is counted as proved.
+[prepared13/INDEX.json](prepared13/INDEX.json) binds248 exact reusable source-object pairs,38 pending targets 和96 endpoint checks. Its sole invocation is now active; [NATIVE13_INVOCATION.json](NATIVE13_INVOCATION.json) records the exact dispatch. Do not relaunch it. The prepared index preserves the earlier unlaunched snapshot. The target order begins with the `[9,13,1,1,4]` exclusion, the crop5 middle continuation, its phase9 predecessor refinement, 和 the two-line SixteenTail repair. The other34 sources are byte-identical to the prior unattempted queue. No pending claim is counted as proved.
 
 The direct `[9,13,1,1,4]` argument uses a reflected auxiliary prefix edge 和 the existing carry-flip lemma. Both semantic reviews passed; strict verification remains pending. The predecessor2/11 branch agrees with the carry-flip rule, so this argument alone does not establish a global width decrease.
 
