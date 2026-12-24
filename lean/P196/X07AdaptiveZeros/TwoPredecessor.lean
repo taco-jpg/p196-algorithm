@@ -2,7 +2,7 @@ import P196.X07AdaptiveZeros.RegularPredecessor
 import P196.X07AdaptiveZeros.OuterTwoTerminal
 
 /-!
-UNVERIFIED RESEARCH DRAFT.  Quantitative information on the complete
+Quantitative information on the complete
 immediate predecessor settles the nonoverflow branch one step farther back.
 The overflow branch remains a separate full-row obligation.  No numerical
 return, complete two-step positivity claim, or new parameter bound is assumed.

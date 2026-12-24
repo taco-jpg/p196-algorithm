@@ -1,72 +1,73 @@
-# X07 live-gap width charge
+# X07 regular-family return constraints
 
-## Established result
+## Established theorem
 
-For N_r=11*10^r*(10^(r+2)-1), r>=20, m>=1 and s>=2, any actual ordinary reverse-and-add return T^m(N_r)=N_s requires **6*r+8<=5*s**. Therefore T^m(N_r) cannot equal N_(r+c) at ANY positive time whenever5*c<r+8. This does not resolve P196 or assert that196 reaches this regular family.
+Let N_r=11*10^r*(10^(r+2)-1), and let T be ordinary decimal reverse-and-add. For natural r>=20, m>=1 and s>=2,
 
-The exact17-module/72-endpoint package at f6f382c0497d44ebeab3347bf2b8ef4a07c678c0 passed the unchanged repository verifier, with17 source builds,17 fresh official kernel replays and72 endpoint audits. Run51523558215 attempt2, job159233537309; report/log artifact17742633567, exact dependency artifact17741649355. Only the permitted standard foundational axioms were reported; errors=[].
+    T^m(N_r)=N_s implies 6*r+13<=5*s.
 
-Scope is the complete selected X07 project changed against f0226331937874c910faa84d6bf48c4f426e94a3, not a whole-repository replay. Main integration remains with the canonical publisher f86. The branch-only workflow does not change tools/verify.py, its supporting source scanner, the pinned Lean4.19 toolchain, or the Lake definitions.
+Consequently no positive-time return to N_(r+c) is possible when5*c<r+13. Public endpoints are X07AdaptiveZeros.integer_return_predecessor_charge and alltime_fixed_shift_predecessor_charge in lean/P196/X07AdaptiveZeros/PredecessorCharge.lean.
 
-## Argument and reuse
+Larger targets remain possible. This is not unrestricted family nonreturn, palindrome avoidance, an existential closed decimal construction, or a result identifying an orbit of196.
 
-The existing phase16 table has width2r+10 and an actual zero pair-column interval[8,r). The adaptive interval follows actual computed boundary carries. RunAncestry.descendant and AncestryExtinction.track already supplied adaptive ancestry; this package's Local/Trajectory modules specialize that machinery to the ordinary zero case and are not claimed as a new ancestry mechanism.
+## Verification and exact intake
 
-For one outside coefficient p, the new finite potential is0 for p<=1,1 for2<=p<=3,2 for4<=p<=7, and3 for8<=p<=18. Its finite one-step certificate charges four units per nonoverflow boundary entry. Front.lean connects the table to the actual whole-word carries; the source span must contain at least two cells for that exact outside-neighbor identity.
+Source commit00886692c97c16b1e305ec40735a494a4a2ade2b passed https://github.com/taco-jpg/p196-algorithm/actions/runs/51530843678, job159256552820:28 source builds,28 fresh official lean4checker replays,142 registered endpoint audits and source rules. No replay-cache skip was counted as a fresh replay; errors=[].
 
-LivePotential handles the final singleton separately. Define ell=max(hi-lo,0), and use the sum S of the two outside potentials only when ell>0, otherwiseS=0. The checked total inequality is
+The repository verifier, source scanner, Lean4.19 toolchain and Lake inputs are unchanged from baselinef0226331937874c910faa84d6bf48c4f426e94a3. Permitted foundational axioms are propext, Classical.choice and Quot.sound. Scope is the selected X07 project, not a whole-repository replay. Main integration is separately owned by f86.
 
-    4*ell+S_next <= 4*ell_next+S+2+2*g,
+The full source-bound receipt is committed at calculation/x07_adaptive_collision/verification/github_51530843678.json. VERIFIED28_INTAKE.json records every selected source hash, kernel acceptance key and endpoint. Exact dependency artifact17745926981 has SHA25631ba09d7a24b2eca27981e592638f8c81aacc2d484bc8f3658acc1f9b2b1a295; verification artifact17744679328 has SHA2565e9cc21eefd3b15ba709a78dc620c2ee0efd1cf309777d804674b34ca0ef1a49.
 
-where g is the actual overflow. Empty intervals stay empty. A consumed singleton pays its actual length one, not a fictitious two-cell loss. A surviving singleton uses the two valid zero-entry emission formulas. The invalid double-entry singleton identity is never used.
+## Generic actual predecessor result
 
-Combining this with twice the EXISTING lower-width potential step produces U=S+2*lowerPotential and
+X07AdaptiveZeros.regular_predecessor_model_positive proves that every canonical positive n with T(n)=N_s, s>=2, has actual overflow1, predecessor width2s+3, outside paired coefficient10, and strictly positive paired coefficients at all in-range positions. It reuses Agent105DecoderTarget9df76b.canonical_predecessor_payload and payload_congr; canonical width and inverse normalization are not reproved.
+
+The zero units digit forces the positive bounded outer pair to equal10. Reflection forces overflow. Target digits at positions s through2s+1 are8or9; a zero old coefficient would emit only its binary incoming carry. Hence those predecessor coefficients are positive. Reflection covers the remaining internal indices, and admissibility covers the ends. The result concerns paired columns, not unique individual predecessor digits.
+
+## Total live-gap accounting
+
+The existing exact phase16 table has width L0=2r+10 and zero interval[8,r). Its adaptive descendant uses only actual complete-word carries. RunAncestry/AncestryExtinction already supply ancestry; Local/Trajectory specialize that framework to ordinary zero intervals.
+
+The outside potential F(p) is0 at0,1;1 at2,3;2 at4,...,7;3 at8,...,18. For clamped interval length ell, the live potential S is the sum of both outside potentials when ell>0 and zero otherwise. The checked total step law is
+
+    4*ell+S_next <= 4*ell_next+S+2+2*g.
+
+Singleton consumption pays length1. The invalid two-cell emission identity is never applied to a doubly consumed singleton. Empty intervals remain empty.
+
+A finite two-column outer potential P satisfies P(next)+1<=P+4*g. All684 finite edge inequalities are kernel-checked; actual_forwardPrefix and highDigits_segment identify the actual inner carry and both actual output columns. Its values are P(8,10)=7, P(1,0)=18 and P(10,9)=15.
+
+With U=S+2P, the exact total trajectory inequality is
 
     4*ell0+U_t+10*L0 <= 4*ell_t+U0+10*L_t.
 
-This holds at every actual time without a survival assumption. At phase16, ell0=r-8,U0=5,L0=2r+10. Any regular return has an empty tracked interval, outer pair value1 and width2s+4, hence U_t=8. The numeric inequality rounds to6r+8<=5s. The existing exact early phase table excludes the earlier positive times.
+Initially ell0=r-8 and U0=17.
 
-Public endpoints are X07AdaptiveZeros.live_gap_potential_step, live_gap_width_charge_trajectory, regular_model_return_data, integer_return_width_charge and alltime_fixed_shift_width_charge.
+## Terminal predecessor charge
 
-## Earlier verified time bound
+At a return after phase16, the immediate predecessor has no zero paired column. The existing canonical zero-gap representation therefore forces the tracked interval to be empty one step before the return.
 
-The boundary potential also proves that3h+38<=4r excludes EVERY natural target N_s at time16+h. ReservePotential retains the source-span guard through a strong-induction reserve argument. The earlier terminal-aware width combination gave7r+11<=6s; the new6/5 coefficient supersedes that weaker quantitative bound for this domain.
+The physical inverse of target prefix(1,0) forces predecessor prefix(10,9), inner carry0 and overflow1. Thus its width is2s+3 and U=30. Substitution gives
 
-Older zero-run reserves and width growth already imply weaker qualitative fixed-shift exclusions. The contribution is the stronger quantitative budget, not the first-ever observation that some fixed shifts are excluded.
+    4*(r-8)+30+10*(2*r+10) <= 17+10*(2*s+3),
+    24*r+51 <= 20*s,
+    6*r+13 <= 5*s.
 
-## Verified method limits
+The last line uses integrality. Times1,...,15 are excluded by the existing early phase table; time16 has its nonempty initial gap; every later time uses the actual predecessor. An independent source-hash-bound semantic review checks these cases and the fixed-shift corollary.
 
-JointCycle and JointCycleRepeat certify the3/4 time-rate obstruction for the independently driven outer/left/right relaxation. JointWidthCycle certifies a16-edge cycle with10 erasures and4 overflows. Consequently every universal potential inequality w*erosion+H(next)<=H(current)+A*overflow on that relaxation satisfies5*w<=2*A. This limits that state model. It supplies no ordinary decimal realization.
+## Other verified results and method limits
 
-ZeroFreeRow proves the exact N_20 iterate39 has61 strictly positive paired columns. Thus an all-time criterion requiring some zero pair column is false. ZeroFrontReview proves the concrete singleton regression19010→20101; dropping the source-span2 hypothesis would assert a false outside coefficient. These checked counterexamples clarify the mathematical scope, not P196 itself.
+The earlier reserve theorem3*h+38<=4*r excludes every natural regular target at time16+h. Intermediate quantitative bounds7*r+11<=6*s,6*r+8<=5*s,6*r+10<=5*s,6*r+11<=5*s and6*r+12<=5*s remain as verified source modules. The predecessor theorem supplies the strongest verified endpoint above.
 
-## New source checkpoint, verification pending
+JointCycle/JointCycleRepeat certify the3/4 time-rate obstruction in the independent-input scalar model. JointWidthCycle/JointWidthReachable give reachable relaxed traces with erasure12+10n and overflow6+4n, including reserve at every proper prefix. These are not ordinary trajectories.
 
-Five further complete sources are saved in this dedicated research commit and await its complete official gate:
+OuterThreeCycle retains the coherent cycle[1,5,10]→[2,11,1]→[5,2,3]→[10,4,6]→[1,5,10], with deeper carries1,0,0,0 and one overflow. Any signed inequality H(next)+w<=H+A*g on all admitted prefix edges must have4*w<=A. No coherent ordinary lift is asserted.
 
-- TargetWidthCharge uses a target-sensitive scalar potential, with candidate conclusion6r+10<=5s. A six-edge relaxed path bounds its optimal scalar endpoint gain.
-- InitialCarry records the actual phase16 second pair coefficient10, forcing the next outer value17.
-- InitialSlack combines that physical first edge with the total budget, proposing6r+11<=5s.
-- JointWidthReachable certifies proposed reachable repeated paths and reserve conditions for the width-sharp independent-input relaxation. Its main family is r=20+10n,s=26+12n, with abstract erasure12+10n and overflow6+4n; it is not an ordinary return.
-- OuterTwoPotential contains a342-state table and a21-edge endpoint optimality certificate. It proposes P(next)+1<=P(current)+4g with P(8,10)=7 and P(1,0)=18. The actual-model adapter is independently assigned and still pending. Combined with the live gap it would yield6r+12<=5s.
+ZeroFreeRow verifies61 positive paired columns in the actual N20 iterate39, excluding an all-time zero-column argument. ZeroFrontReview verifies19010→20101 as a counterexample to dropping the two-cell source-span guard in an outside-emission identity.
 
-The actual two-column projection will reuse SevenColumnProjection.actual_forwardPrefix and highDigits_segment from the existing Agent104P620Witness package, rather than rederive normalization. Existing unweighted prefix counterpaths do not settle this weighted inequality.
+## Continuing work and remaining obligations
 
-No pending source is represented as an established theorem here. All incomplete prior PrefixCounterpaths material remains outside the registered project in calculation/x07_adaptive_collision/pending. The previous17-module verified source and its exact gate identities are preserved by VERIFIED17_INTAKE.json.
+Four new source-complete modules are registered for a separate gate: exact folded predecessor shape via existing symmetric-value injectivity; the no-overflow branch of two-step predecessor positivity; reuse of existing width-three strong connectivity; and the actual phase16 three-column adapter. Their later verification status must be read independently of the verified28 package.
 
-## Remaining obligation
+The two-neighbor boundary investigation retains actual carry propagation between adjacent outside cells. Its initial finite calculation rejects the old scalar extremal trace; that alone does not prove a better universal rate. A computed zero-slack graph is now being converted into an independently checkable potential certificate.
 
-Larger target parameters are still allowed. Neither a general no-return theorem for every N_s nor a bridge from the ordinary196 orbit has been established. The next substantive distinction is between free prefix/carry paths and the additional constraints imposed by a single actual decimal trajectory.
-
-
-## Actual two-column application source
-
-OuterTwoActual.lean now binds the finite table to the existing actual prefix projection and exposes the target second pair column0. OuterTwoWidth.lean contains the full proposed trajectory argument with initial potential17 and terminal potential36, giving20s>=24r+47 and hence6r+12<=5s. Source is pending until the complete gate passes. The preceding22-module gate failed at two implementation errors; no added theorem is promoted from that failed gate. Failed-leaf diagnostics preserve exact errors without modifying the trusted verifier.
-
-## Completed predecessor refinement source, gate pending
-
-The generic actual predecessor theorem now supplies the missing physical condition. For any canonical positive n with T(n)=N_s(s>=2), every paired column of n is positive, its width is2s+3, and its outside column is10. This uses the existing exact numerical predecessor decoder. A zero coefficient could emit only an incoming bit0or1, while the normalized target's middle and upper digits are8or9; predecessor reflection covers all remaining internal indices.
-
-The existing regular_gap_representation therefore shows the tracked interval is already empty one step before any regular return. The physical two-column inverse additionally forces predecessor prefix(10,9), so the two-column potential is15 and the full live potential is30. Applying the established total trajectory inequality at the predecessor gives24r+51<=20s, and thus6r+13<=5s. X07AdaptiveZeros.integer_return_predecessor_charge is the intended all-time integer endpoint. It remains pending until the complete28-module/142-endpoint gate passes.
-
-A coherent third outer column does not improve the4-step/overflow coefficient of an unrestricted finite-prefix potential: OuterThreeCycle contains a four-step cycle with a single overflow, including consistent inner carries. Its inequality consequence is limited to that relaxed state model. No actual ordinary realization or resolution ofP196 follows.
+The source-level consumer audit found no further closure hypothesis discharged by the6/5 return bound alone. Actual entrance, compatible renewed guard, a parameter-uniform safe bridge and phasewise safety remain separate obligations. No such witness or P196 verdict is supplied here.

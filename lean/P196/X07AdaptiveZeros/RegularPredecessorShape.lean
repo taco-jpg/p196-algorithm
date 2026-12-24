@@ -2,8 +2,8 @@ import P196.X07AdaptiveZeros.RegularPredecessor
 import P196.PaperX07ShortReturns.Rows
 
 /-!
-UNVERIFIED RESEARCH DRAFT.  The complete immediate-predecessor folded word
-is unique once the existing decoder fixes its width.  The candidate word,
+The complete immediate-predecessor folded word is unique once the existing
+decoder fixes its width.  The candidate word,
 its normalization and its numerical value are already established in
 PaperX07ShortReturns.Rows.  Only list adapters and the existing fixed-width
 symmetric-value injectivity theorem are used here.
