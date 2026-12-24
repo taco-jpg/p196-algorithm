@@ -15,3 +15,9 @@ Attempt02 ef6feaf18d59588afa3379efa39cd27b3c47e21f failed its canonical build at
 The source now transports the phase75 and phase0 checker propositions explicitly to the selected physical-cut phase expressions, then composes the forced-tail equality with its closed value. Both oddNextPhase references are fully qualified. Compiler diagnostics are enabled only for this private helper. No heartbeat, recursion, external resource, checker, axiom, scope, registry or selected-module policy changes.
 
 The independently reviewed source repair remains unproved until the successor canonical build, official replay and endpoint audit succeed. No original construction query or finite probe is run by this repair.
+
+## Attempt04: declaration syntax and closed modulus proof
+
+Attempt03 11a019ba539b5930274de7b77ee082015c332aee failed with two exact compiler errors: declaration documentation before a scoped set_option, and rfl failing on the selected next-phase equality. No previous whnf timeout was observed in this attempt; no official replay or successful theorem is claimed. Full evidence is retained under attempt03.
+
+The scoped diagnostics option now precedes the declaration comment. The same hnext proposition is changed explicitly to (75+1)%76=0 and proved by decide +kernel. These are the only two source edits. All mathematical statements, original guards/words, selected phases, imports, checker, axioms, limits, and selected-module/audit scope remain unchanged. The successor canonical gate remains required.

@@ -8,8 +8,8 @@ open N76LiteralBridge N76MovingCutPorts
 set_option Elab.async false
 set_option maxHeartbeats 8000000
 
-/-- Transport the existing physical odd-cut theorem to each actual lap root. -/
 set_option diagnostics true in
+/-- Transport the existing physical odd-cut theorem to each actual lap root. -/
 private theorem actual_root_last_four (Q : Nat → List Nat)
     (h : N228Construction.First228 Q) (k : Fin 3)
     (P : List Nat) (a : Nat)
@@ -42,7 +42,9 @@ private theorem actual_root_last_four (Q : Nat → List Nat)
     (table_accept_iff_original 0 (by decide) (P++[a]) (Q (76*k.val+1))).mp ha0
   let i : Fin 6 := ⟨5,by decide⟩
   have hphase : (oddCuts i).phase=75 := rfl
-  have hnext : N76MovingCutPhysical.oddNextPhase i=0 := rfl
+  have hnext : N76MovingCutPhysical.oddNextPhase i=0 := by
+    change (75+1)%76=0
+    decide +kernel
   have htail : (oddCuts i).forcedTail=4 := rfl
   have hE : mwedgeOK 10 (localEdge (oddCuts i).phase (Q s) (P++[a]))=true :=
     Eq.mpr (congrArg
