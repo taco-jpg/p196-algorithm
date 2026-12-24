@@ -2,17 +2,21 @@
 
 Status: source ready, Lean verification pending.
 
-The packet contains5 Lean sources 和35 audited endpoints. The original condition is preserved for the same DFA 和 original native closure relation. Earlier input-first 和 output-first sources have independent source reviews; the new source-union equivalence, exact canonical collectors 和 finite table are awaiting source review 和 canonical verification.
+This packet contains five unchanged Lean sources and 35 owned endpoints. Its statements preserve the original DFA and native closure relation while sharing intermediate predicates. It contains no candidate DFA and no new native query; P196 remains unresolved.
 
 | Representation | Closure clauses |
 | --- | --- |
-| Original | `1+1535*N^3+46*N^2` |
-| Input-first | `1+968*N^3+975*N^2` |
-| Output-first | `1+572*N^3+1139*N^2` |
-| Shared source sets | `1+392*N^3+819*N^2` |
+| Original | `1 + 1535*N^3 + 46*N^2` |
+| Input first | `1 + 968*N^3 + 975*N^2` |
+| Output first | `1 + 572*N^3 + 1139*N^2` |
+| Shared source sets | `1 + 392*N^3 + 819*N^2` |
 
-The new finite structure has512 target/input/output triples,63 distinct source sets,312 source-set/output applications 和80 target/input groups.43 source sets 和4 routing groups are singletons. The proposed count at35 states is17,810,276 closure clauses. These are computed census values with explicit pending Lean count statements.
+The two source-set statements canonicalize both collectors. Their finite table links the exact source groups and routes to those predicates and justifies both singleton aliases. The computed counts have explicit `decide +kernel` obligations in the pending canonical gate.
 
-`SourceUnionNativeClosure.lean` proves the proposed existential equivalence 和 separately canonicalizes both collectors. `SourceUnionFactorTable.lean` links the finite lists to those predicates 和 supplies the two singleton identities. All source files remain uncompiled in this packet; no new state exclusion or P196 resolution is claimed.
+The earlier three-source gate, run 51617334263, stopped before Lean because its expected caches were absent. This gate consumes the independently prepared exact 20-module import prefix. The four existing accepted object keys and primary receipts are retained. Missing base imports are repaired once by the separate owner; this gate does not start another base build or request an old official replay.
 
-The prior3-source warm-cache attempt51617334263 stopped before Lean because every visible cache was absent. A single reusable exact import recovery bundle is being prepared. No new constructor query has run.
+The canonical verifier, per-file supervisor, axiom policy and toolchain remain unchanged. The scope is exactly five source modules, 35 endpoint audits and a complete fresh/accepted replay partition, with 1200 seconds and 8 GiB per Lean process. The imported accepted identities are checked before and after the new proof gate.
+
+Successful new outputs are exported with source, `.olean`, original `.trace`, genuine `.ilean` and generated `.c` files, plus any existing hash/LLVM auxiliaries. This preserves reusable build evidence independently of an evictable cache. The auxiliary inventory is separate from the unchanged accepted-object schema.
+
+Publication is restricted to the owned research branch. This workflow has no main publication step. The constructor still requires the actual complete Lean receipt and all original candidate checks before any query.
