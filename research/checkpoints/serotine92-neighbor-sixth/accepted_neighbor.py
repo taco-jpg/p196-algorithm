@@ -51,8 +51,11 @@ def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
     save("accepted-neighbor-carrier.json", {"carrier": carrier,
          "complete_original_archive_remotely_preserved": True,
          "new_packet_embeds_original_archive": False, "authentication_complete": False})
-    run("accepted-neighbor-copy", ["git", "show", locator], echo=False, timeout=180,
-        output_name=str(archive_path))
+    # Keep actual Git diagnostics in the published evidence even if download fails.
+    # Arguments stay separate; only the original archive stdout is external.
+    run("accepted-neighbor-copy", ["bash", "-c", 'exec 2>"$1"\nexec git show "$2"',
+        "accepted-neighbor-copy", str(OUT / "accepted-neighbor-copy.stderr.log"), locator],
+        echo=False, timeout=180, output_name=str(archive_path))
     checked(archive_path.read_bytes(), carrier, sha)
     with tarfile.open(archive_path, "r:gz") as archive:
         members = archive.getmembers()
