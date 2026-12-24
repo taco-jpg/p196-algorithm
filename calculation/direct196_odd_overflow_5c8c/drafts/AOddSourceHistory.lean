@@ -111,9 +111,18 @@ theorem forced_front (q : Nat → Nat) (L j : Nat)
     exact ⟨hg,(prefix_three q).trans hvalues⟩
   · have hone : DecimalDigits.carry q L = 1 := by omega
     obtain ⟨he0,he1,he2⟩ := one_emissions q L ha hL hone
+    have hout0 := DecimalDigits.column_equation q 0
+    have hout1 := DecimalDigits.column_equation q 1
+    have hout2 := DecimalDigits.column_equation q 2
+    have hout0bound := DecimalDigits.output_bounded q 0
+    simp only [Nat.reduceAdd, show DecimalDigits.carry q 0 = 0 by rfl,
+      Nat.add_zero] at hout0 hout1 hout2
     exfalso
-    rcases hcases with rfl | rfl | rfl | rfl <;>
-      simp [front] at hA hB hC <;> omega
+    have hfirstbit : DecimalDigits.carry q 1 = 0 ∨
+        DecimalDigits.carry q 1 = 1 := by omega
+    rcases hfirstbit with hfirstbit | hfirstbit <;>
+      rcases hcases with rfl | rfl | rfl | rfl <;>
+        simp [front] at hA hB hC <;> omega
 
 /-- The forced predecessor remains on the same ordinary196 trajectory. -/
 theorem previous_front (t L j : Nat) (d : Nat → Nat)
