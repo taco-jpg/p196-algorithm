@@ -1,0 +1,122 @@
+import P196.X07FiveReturnFullGauge.IncomingFourCore
+import P196.X07FiveReturnMinimality.Scalar
+
+/-!
+Small-multiplier uniqueness extends the guarded-factorization interface to
+the first endpoint outside a guard. The accepted Scalar arithmetic is reused.
+The T11 consumers keep the same ordinary starting integer and use guards
+only before the compared time. No later unguarded trajectory is identified.
+-/
+
+namespace X07FiveReturnFullGauge
+
+/-- A positive charge-two multiplier below nine times the old power can
+have a guarded representation only at the original exponent and quotient. -/
+theorem small_factorization_unique (h k F Q : Nat)
+    (hF0 : 0 < F) (hF : F < 9 * 10 ^ h) (hF9 : F % 9 = 2)
+    (hQ : X07GuardBridge.Guarded k Q)
+    (he : (10 ^ h - 1) * F = (10 ^ k - 1) * Q) :
+    h = k ∧ F = Q := by
+  have hk : 0 < k := by
+    obtain ⟨hm, hmk, _, _⟩ := X07GuardBridge.guarded_digit_bounds k Q hQ
+    omega
+  have hpositive : 0 < (10 ^ h - 1) * F := by
+    rw [he]
+    exact Nat.mul_pos (X07GuardBridge.repunit_pos k hk) hQ.1
+  have hh : 0 < h := by
+    by_cases hz : h = 0
+    · have hzero : (10 ^ h - 1) * F = 0 := by simp [hz]
+      omega
+    · omega
+  have hQbound : Q < 9 * 10 ^ k := by
+    have hu := hQ.2.1
+    omega
+  have hw : h = k := by
+    by_cases hlt : h < k
+    · exact False.elim
+        ((X07FiveReturnMinimality.no_larger_guard_for_small_multiplier
+          h k F Q hh hlt hF0 hF hF9 hQ.1 hQ.2.2) he)
+    · by_cases hgt : k < h
+      · exact False.elim
+          ((X07FiveReturnMinimality.no_larger_guard_for_small_multiplier
+            k h Q F hk hgt hQ.1 hQbound hQ.2.2 hF0 hF9) he.symm)
+      · omega
+  refine ⟨hw, ?_⟩
+  rw [← hw] at he
+  exact Nat.eq_of_mul_eq_mul_left (X07GuardBridge.repunit_pos h hh) he
+
+private theorem successorSmall (h q : Nat) (hg : X07GuardBridge.Guarded h q) :
+    X07GuardBridge.quotientStep q < 2 * 10 ^ h := by
+  obtain ⟨_, hmh, _, _⟩ := X07GuardBridge.guarded_digit_bounds h q hg
+  have hp := Nat.pow_le_pow_right (by decide : 0 < 10) hmh
+  have hr := X07GuardBridge.paddedReverse_lt
+    (DecimalQuantitativeMass.decimalLength q)
+    (10 ^ DecimalQuantitativeMass.decimalLength q - q)
+  have hq := hg.2.1
+  unfold X07GuardBridge.quotientStep
+  omega
+
+/-- No endpoint guard is assumed. The same next ordinary T11 state,
+including its first guard exit, cannot be any complete T5 source. -/
+theorem t11_next_state_no_full_five_source (h t k q : Nat)
+    (hg : ∀ j, j ≤ t → X07GuardBridge.Guarded (2*h)
+      (X07GuardBridge.quotientOrbit 17039 j))
+    (hs : FamilySource k q) :
+    Lychrel196.orbit ((10^(2*h)-1)*17039) (t+1) ≠ (10^k-1)*q := by
+  intro he
+  have hprevious : ∀ j, j < t+1 → X07GuardBridge.Guarded (2*h)
+      (X07GuardBridge.quotientOrbit 17039 j) := by
+    intro j hj
+    exact hg j (by omega)
+  have hFbound : X07GuardBridge.quotientOrbit 17039 (t+1) < 9 * 10^(2*h) := by
+    have hb := successorSmall (2*h) (X07GuardBridge.quotientOrbit 17039 t)
+      (hg t (Nat.le_refl t))
+    change X07GuardBridge.quotientOrbit 17039 (t+1) < 2 * 10^(2*h) at hb
+    omega
+  have hF := X07GuardBridge.quotientOrbit_mod9 17039 (t+1) (by decide) (by decide)
+  have hfactor := he
+  rw [X07GuardBridge.guarded_orbit_eq (2*h) 17039 (t+1) hprevious] at hfactor
+  have hk : 2*h = k :=
+    (small_factorization_unique (2*h) k
+      (X07GuardBridge.quotientOrbit 17039 (t+1)) q
+      hF.1 hFbound hF.2 hs.2.1 hfactor).1
+  subst k
+  exact t11_guarded_orbit_no_full_five_source h (t+1) q hprevious hs he
+
+/-- The same next ordinary T11 state cannot be either full original T4
+source, even when the next quotient has already left its old guard. -/
+theorem t11_next_state_no_four_family_source
+    (h t : Nat) (family : Bool) (m q : Nat)
+    (hg : ∀ j, j ≤ t → X07GuardBridge.Guarded (2*h)
+      (X07GuardBridge.quotientOrbit 17039 j))
+    (hs : FourFamilySource family m q) :
+    Lychrel196.orbit ((10^(2*h)-1)*17039) (t+1) ≠
+      (10^X07FourStep.originalWidth family m-1)*q := by
+  intro he
+  have hprevious : ∀ j, j < t+1 → X07GuardBridge.Guarded (2*h)
+      (X07GuardBridge.quotientOrbit 17039 j) := by
+    intro j hj
+    exact hg j (by omega)
+  have hFbound : X07GuardBridge.quotientOrbit 17039 (t+1) < 9 * 10^(2*h) := by
+    have hb := successorSmall (2*h) (X07GuardBridge.quotientOrbit 17039 t)
+      (hg t (Nat.le_refl t))
+    change X07GuardBridge.quotientOrbit 17039 (t+1) < 2 * 10^(2*h) at hb
+    omega
+  have hF := X07GuardBridge.quotientOrbit_mod9 17039 (t+1) (by decide) (by decide)
+  have htarget : X07GuardBridge.Guarded
+      (X07FourStep.originalWidth family m) q := by
+    obtain ⟨_, _, _, _, hguard⟩ := hs
+    exact hguard
+  have hfactor := he
+  rw [X07GuardBridge.guarded_orbit_eq (2*h) 17039 (t+1) hprevious] at hfactor
+  have hw : 2*h = X07FourStep.originalWidth family m :=
+    (small_factorization_unique (2*h) (X07FourStep.originalWidth family m)
+      (X07GuardBridge.quotientOrbit 17039 (t+1)) q
+      hF.1 hFbound hF.2 htarget hfactor).1
+  cases family <;> simp [X07FourStep.originalWidth] at hw <;> omega
+
+end X07FiveReturnFullGauge
+
+#print axioms X07FiveReturnFullGauge.small_factorization_unique
+#print axioms X07FiveReturnFullGauge.t11_next_state_no_full_five_source
+#print axioms X07FiveReturnFullGauge.t11_next_state_no_four_family_source

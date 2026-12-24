@@ -1,6 +1,30 @@
-# Complete signed-word T5 fibre: verified source, exit 和 scalar ancestry
+# Full X07 source fibres, physical exclusions, 和 scalar ancestry
 
-**Status: LEAN VERIFIED for12 modules /60 audited public endpoints. The newest2 modules /5 endpoints have standalone acceptance; canonical integration remains separate. P196 remains unresolved.**
+**Status: LEAN VERIFIED for14 modules /67 audited public endpoints. The newest2 modules /7 endpoints have standalone acceptance; canonical integration remains separate. P196 remains unresolved.**
+
+## Accepted full original T4 transport 和 first-exit boundary
+
+The complete original T4 predicate retains the actual bounded word, its entire signed differences, the complement quotient, the family/parameter, 和 the original guard. Put $w=9+10m$ for family A 和 $w=13+22m$ for B. Every such realization has the same first ordinary sum as the accepted canonical source, hence the same ordinary iterate at every positive time.
+
+The exact certificate is
+$$R^4((10^w-1)q)=(10^{w+1}-1)Q,$$
+with $Q=71\cdot10^{w-1}-6$ for A 和 $Q=221\cdot10^{w-2}-12$ for B. All actual times $0\le t\le4$ are nonpalindromic; their digit lengths are $2w+\lfloor(t+1)/2\rfloor$; 和 Q is guarded at $w+1$. Time-zero claims use the actual witness. Family A also inherits nonpalindromicity through time8 和 the accepted time8 positive-quotient exclusion for repunit exponents $k>10+10m$.
+
+The four endpoints in `FourGaugeTransport` are `fourFamilySource_first_sum`, `fourFamilySource_orbit_after_one`, `fourFamilySource_four_step_certificate`, 和 `fourFamilySource_familyA_continuation`.
+
+Module `GuardBoundaryIntake` establishes a weaker-hypothesis factorization interface:
+$$0<F<9\cdot10^h,\quad F\bmod9=2,\quad\operatorname{Guarded}(k,Q),\quad
+(10^h-1)F=(10^k-1)Q
+\quad\Longrightarrow\quad h=k\ \land\ F=Q.$$
+Endpoint `small_factorization_unique` does not assume an original guard on F.
+
+The actual T11 ordinary state at time $t+1$ therefore excludes every full T5 source at every exponent 和 every full original T4 source, assuming guards only for $j\le t$. The two endpoints `t11_next_state_no_full_five_source` 和 `t11_next_state_no_four_family_source` include the first guard-exit state as a possible compared endpoint. They do not prove that endpoint nonpalindromic.
+
+### Actual acceptance
+
+Source [72b496dd](https://github.com/taco-jpg/p196-algorithm/commit/72b496dd4b17179bc2abe3ea018d7ac61cd719e9), [run51675586978](https://github.com/taco-jpg/p196-algorithm/actions/runs/51675586978), job159738239945 passed two strict compilations, two official same-object replays 和 seven complete imported type/axiom audits. All55 old source/object pairs stayed unchanged, with zero old proof executions.
+
+Original artifact17804636388 contains18,130,174 bytes 和596 files, SHA256 `22f4cd030015fee8d7c7994fc52cf9936b541ca9f45739433cd610be31bf21aa`. Actual review8cfa8c67 和 derived review623b18a7 pass. New object hashes begin427efaff 和37041f56; their full source/object/runtime/audit bindings are preserved in accepted/72b496dd/. Only standard permitted axioms occur. The reusable context has57 pairs, distinct from the cumulative67 audited endpoints. Canonical integration remains separate.
 
 ## Accepted physical-factorization 和 guarded T11 continuation
 
@@ -16,7 +40,7 @@ For the ordinary T11 start $N=(10^{2h}-1)17039$, assume
 $$\forall j\le t,\quad\operatorname{Guarded}(2h,\operatorname{quotientOrbit}(17039,j)).$$
 The actual ordinary state $R^t(N)$ is unequal to every full T5 source at any exponent 和 to every full original T4 source. The endpoints are `t11_guarded_orbit_no_full_five_source_any_exponent` 和 `t11_guarded_orbit_no_four_family_source`. The former consumes the accepted fixed-exponent residue obstruction; the latter uses the odd original family widths after uniqueness fixes the target exponent to $2h$.
 
-The guard at the compared endpoint is a real hypothesis. The separate GuardBoundaryIntake candidate weakens the assumptions to guards only before a positive compared time; it remains source-only here.
+The guard at the compared endpoint is a real hypothesis. The subsequently accepted GuardBoundaryIntake above weakens the assumptions to guards only before a positive compared time.
 
 ### Actual standalone acceptance
 
@@ -210,7 +234,7 @@ The earlier Common1 candidate `8a4b8e51b7976ab96b720eb16feac1206ed3d11a`, run516
 
 IncomingFourCore 和 IncomingFourWidth have the actual standalone acceptance documented above. Their earlier source-only status is superseded by those exact receipts. Original19's standalone objects retain authentic provenance without invented canonical trace/key triples; equal-source/different-object variants remain distinct.
 
-Two separately reviewed source-only modules are preserved for the next narrow gate. FourGaugeTransport (sourcebfca01e5, four endpoints) extends the accepted original T4 trajectories to every complete bounded signed-word realization, including its actual source time zero. GuardBoundaryIntake (source2e18d55e, three endpoints) uses positive charge-two multipliers below nine times the old power 和 guards only before the compared positive time. It would include the first guard-exit state in the full T4/T5 target exclusions without proving nonpalindromicity there. Neither module is counted as accepted until its actual native stages pass.
+FourGaugeTransport 和 GuardBoundaryIntake are accepted exactly as documented above. Two further source-only modules remain outside that accepted gate: ResidueTimeAncestry (source4eb487f0, two endpoints) gives the proposed necessary initial-residue/time pairs 和 initial9/10 exclusion; FourReturnIntake (source98448ab1, four endpoints) composes returned-T4 residues with scalar 和 guarded physical source exclusions. Both have complete audits 和 independent static reviews. These six endpoints are not counted as accepted. Future execution must reuse original accepted Ancestry/Exit/FastAbsorption pairs, without rerunning old proofs.
 
 Older incomplete Nonrestart, Continuation, NonrestartOrbit, IncomingFour 和 Compatibility drafts remain excluded from the verified source tree. A saved draft is not an accepted theorem. Researcher71's accepted Main/Complete compositions retain authorship 和 their separate original evidence;19 retains historical-object recovery. Manager85 owns the separate fixed six-source/36-endpoint canonical integration. New standalone modules are not silently added to that integration.
 
