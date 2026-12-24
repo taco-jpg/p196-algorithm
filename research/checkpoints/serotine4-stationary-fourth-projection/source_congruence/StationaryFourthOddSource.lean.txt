@@ -1,0 +1,158 @@
+import P196.UniformSixRelaxationProbe.PredecessorPortCoverage
+import P196.UniformSixRelaxationProbe.StationaryFourthOddBlocks
+
+/-!
+Source replacement for the original two-edge odd blocks.
+
+The accepted PredecessorPortCoverage even/odd inversions are reused.
+The following even edge fixes the middle coefficient. Two different odd
+source coefficients with the same output can occur only at output nine,
+where the original odd guard is vacuous. The replacement retains a whole
+existing source port and the other block's whole middle/terminal ports.
+
+This source is a proof attempt pending strict compilation, same-object
+official replay, and imported endpoint audit. It asserts no periodization,
+physical converse, fifth-column trajectory, or conclusion about 196.
+-/
+
+namespace UniformSixRelaxationProbe.StationaryFourthOddSource
+
+open StationaryFourthProjection StationaryFourthFinite
+open StationaryFourthOddBlocks PredecessorPortCoverage
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 6000000
+
+private theorem odd_candidates
+    (y b h v k : Nat) (hv : v≤18) (hk : k≤1) (hh : h<2)
+    (hb : b=(v+k)/10)
+    (hy : y=(v+k)%10+(v+h)%10) :
+    (v=(y-h)/2+10*b ∧ k=(y-h)%2) ∨ (v=9 ∧ k=b) := by
+  obtain ⟨i,_,hi⟩ := odd_coverage y b h v k
+    (by omega) (by omega) hh hb hy
+  by_cases hi0 : i=0
+  · left
+    simpa only [oddPair,if_pos hi0,Prod.mk.injEq] using hi.symm
+  · right
+    simpa only [oddPair,if_neg hi0,Prod.mk.injEq] using hi.symm
+
+/-- A consumer of the already accepted two-candidate odd inversion.
+Only equality of the source coefficients is needed for the guard. -/
+theorem odd_sources_eq_or_middle_nine
+    (y b h v k w l : Nat)
+    (hv : v≤18) (hk : k≤1) (hw : w≤18) (hl : l≤1)
+    (hh : h<2) (hbv : b=(v+k)/10) (hbw : b=(w+l)/10)
+    (hyv : y=(v+k)%10+(v+h)%10)
+    (hyw : y=(w+l)%10+(w+h)%10) : v=w ∨ y=9 := by
+  have hb : b≤1 := by omega
+  have hc := odd_candidates y b h v k hv hk hh hbv hyv
+  have hd := odd_candidates y b h w l hw hl hh hbw hyw
+  rcases hc with ⟨hv',hk'⟩ | ⟨hv',hk'⟩
+  <;> rcases hd with ⟨hw',hl'⟩ | ⟨hw',hl'⟩
+  <;> omega
+
+private theorem high_bound (d : Observed) (t : Nat) (a c : Port)
+    (he : Edge d t a c) :
+    highFourth (d.u t) (d.w t) (d.z t) (d.x t)<2 := by
+  have ht := he.1.2.2.2.1
+  have hu : d.u t≤18 := ht.1
+  have hz : d.z t≤18 := ht.2.1
+  have hx : d.x t≤18 := ht.2.2.1
+  have hw : d.w t≤18 := ht.2.2.2.1
+  have hc : d.u t/10≤1 := by omega
+  have hxc : (d.x t+d.u t/10)/10≤1 := by omega
+  have hzc : (d.z t+(d.x t+d.u t/10)/10)/10≤1 := by omega
+  unfold highFourth
+  omega
+
+/-- The original even observed update fixes the source coefficient.
+The two target ports and source inlets are not assumed equal. -/
+theorem even_source_coefficient_unique
+    (d : Observed) (t : Nat) (a b c e : Port)
+    (ht : t%2=0)
+    (ha : PortOK (d.b t) a) (hb : PortOK (d.b t) b)
+    (hac : Edge d t a c) (hbe : Edge d t b e) : a.1=b.1 := by
+  have hm : decide (t%2=0)=true := by simp only [ht,decide_true]
+  have hh := high_bound d t a c hac
+  have hwa : d.w (t+1)=(d.w t+d.b t)%10+
+      (a.1+highFourth (d.u t) (d.w t) (d.z t) (d.x t))%10 := by
+    have hs := hac.1
+    rw [hm] at hs
+    have he := hs.2.2.2.2
+    change d.w (t+1)=(d.w t+(a.1+a.2)/10)%10+
+      (a.1+highFourth (d.u t) (d.w t) (d.z t) (d.x t))%10 at he
+    rw [←ha.2.2] at he
+    exact he
+  have hwb : d.w (t+1)=(d.w t+d.b t)%10+
+      (b.1+highFourth (d.u t) (d.w t) (d.z t) (d.x t))%10 := by
+    have hs := hbe.1
+    rw [hm] at hs
+    have he := hs.2.2.2.2
+    change d.w (t+1)=(d.w t+(b.1+b.2)/10)%10+
+      (b.1+highFourth (d.u t) (d.w t) (d.z t) (d.x t))%10 at he
+    rw [←hb.2.2] at he
+    exact he
+  have hca := (even_coverage (d.w t) (d.w (t+1)) (d.b t)
+    (highFourth (d.u t) (d.w t) (d.z t) (d.x t)) a.1 a.2
+    (by have h := ha.1; omega) (by have h := ha.2.1; omega)
+    hh ha.2.2 hwa).1
+  have hcb := (even_coverage (d.w t) (d.w (t+1)) (d.b t)
+    (highFourth (d.u t) (d.w t) (d.z t) (d.x t)) b.1 b.2
+    (by have h := hb.1; omega) (by have h := hb.2.1; omega)
+    hh hb.2.2 hwb).1
+  exact hca.trans hcb.symm
+
+private theorem odd_guard_of_middle_nine (t : Nat) (a c e : Port)
+    (hc : c.1=9) : OddGuard t a c e := by
+  unfold OddGuard
+  omega
+
+/-- Every admissible source of an odd two-edge block can replace the
+source of every other block at the same observed time. Both existing
+middle and terminal ports, including their inlets, remain unchanged. -/
+theorem blocks_source_replace
+    (d : Observed) (t : Nat) (r q : Triple)
+    (hodd : t%2=1)
+    (hr : r∈blocks d t) (hq : q∈blocks d t) :
+    (q.1,r.2.1,r.2.2)∈blocks d t := by
+  obtain ⟨hr0,hr1,hr2,hre0,hre1,hrguard⟩ := (mem_blocks d t r).mp hr
+  obtain ⟨hq0,hq1,_,hqe0,hqe1,_⟩ := (mem_blocks d t q).mp hq
+  have heven : (t+1)%2=0 := by omega
+  have hmiddle : r.2.1.1=q.2.1.1 :=
+    even_source_coefficient_unique d (t+1) r.2.1 q.2.1 r.2.2 q.2.2
+      heven hr1 hq1 hre1 hqe1
+  have hnot : ¬t%2=0 := by omega
+  have hm : decide (t%2=0)=false := by simp only [hnot,decide_false]
+  have hyr : r.2.1.1=(r.1.1+r.1.2)%10+
+      (r.1.1+highFourth (d.u t) (d.w t) (d.z t) (d.x t))%10 := by
+    have h := hre0.2.2
+    rw [hm] at h
+    exact h
+  have hyq : r.2.1.1=(q.1.1+q.1.2)%10+
+      (q.1.1+highFourth (d.u t) (d.w t) (d.z t) (d.x t))%10 := by
+    have h := hqe0.2.2
+    rw [hm] at h
+    change q.2.1.1=(q.1.1+q.1.2)%10+
+      (q.1.1+highFourth (d.u t) (d.w t) (d.z t) (d.x t))%10 at h
+    rw [←hmiddle] at h
+    exact h
+  have hsource := odd_sources_eq_or_middle_nine r.2.1.1 (d.b t)
+    (highFourth (d.u t) (d.w t) (d.z t) (d.x t))
+    r.1.1 r.1.2 q.1.1 q.1.2 hr0.1 hr0.2.1 hq0.1 hq0.2.1
+    (high_bound d t r.1 r.2.1 hre0) hr0.2.2 hq0.2.2 hyr hyq
+  have hfirst : Edge d t q.1 r.2.1 := by
+    simpa only [Edge,←hmiddle] using hqe0
+  have hguard : OddGuard t q.1 r.2.1 r.2.2 := by
+    rcases hsource with hv | hnine
+    · simpa only [OddGuard,←hv] using hrguard
+    · exact odd_guard_of_middle_nine t q.1 r.2.1 r.2.2 hnine
+  exact (mem_blocks d t (q.1,r.2.1,r.2.2)).mpr
+    ⟨hq0,hr1,hr2,hfirst,hre1,hguard⟩
+
+#print axioms odd_sources_eq_or_middle_nine
+#print axioms even_source_coefficient_unique
+#print axioms blocks_source_replace
+
+end UniformSixRelaxationProbe.StationaryFourthOddSource
