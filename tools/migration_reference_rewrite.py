@@ -113,6 +113,26 @@ def overlaps(start, end, spans):
     return any(start < right and left < end for left, right in spans)
 
 
+def reviewed_historical_spans(text, original, row):
+    """Protect only individually declared, unchanged and hash-bound text blocks."""
+    blocks = row.get("historical_reference_blocks", [])
+    if not isinstance(blocks, list):
+        raise ValueError("historical_reference_blocks must be a list")
+    spans = []
+    for block in blocks:
+        if not isinstance(block, dict):
+            raise ValueError("Invalid historical reference block")
+        value, expected, reason = block.get("text"), block.get("sha256"), block.get("reason")
+        if (not isinstance(value, str) or not value or not isinstance(reason, str) or not reason.strip()
+                or not isinstance(expected, str) or hashlib.sha256(value.encode("utf-8")).hexdigest() != expected):
+            raise ValueError("Historical reference block has an invalid exact identity or reason")
+        count = original.count(value)
+        if not count or text.count(value) != count:
+            raise ValueError("Historical reference block changed, disappeared, or was duplicated")
+        spans.extend(match.span() for match in re.finditer(re.escape(value), text))
+    return spans
+
+
 def historical_reference_blocks(text):
     """Bound explicit hash-linked historical prose without freezing live sections."""
     historical = re.compile(r"\b(?:historical|history|frozen|original|retained|snapshot|provenance)\b", re.I)
@@ -253,7 +273,7 @@ def rewrite_bytes(data, source_path, destination_path, moves, known_paths=(), *,
     known_input = known_paths if isinstance(known_paths, frozenset) else frozenset(known_paths)
     table.bind_known(known_input | table.rows.keys())
     known = table.reference_paths
-    guarded = protected_spans(text)
+    guarded = protected_spans(text) + reviewed_historical_spans(text, original, table.rows.get(source_path, {}))
     occupied, replacements = list(guarded), []
 
     def add(start, end, replacement, kind):

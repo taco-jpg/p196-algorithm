@@ -1,5 +1,6 @@
 """Reference migration must preserve provenance and use original coordinates."""
 import copy
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -28,6 +29,34 @@ class TextRewriteTests(unittest.TestCase):
         if edits:
             self.assertEqual(restore_edits(after, edits), data)
         return after.decode(), edits
+
+    def declared_block_moves(self, block):
+        return [{"old_path":old,"new_path":new} for old,new in self.moves.items()] + [{
+            "old_path":"README.md", "new_path":"README.md", "reference_policy":"live",
+            "historical_reference_blocks":[{"text":block,
+                "sha256":hashlib.sha256(block.encode()).hexdigest(),
+                "reason":"Preserve the exact previously recorded build output"}]}]
+
+    def test_declared_exact_output_block_preserves_only_its_original_text(self):
+        block="Built output:\nreports/Old.md\n"
+        source=block+"\nCurrent [result](reports/Old.md).\n"
+        after,_=self.rewrite(source,moves=self.declared_block_moves(block))
+        self.assertTrue(after.startswith(block))
+        self.assertTrue(after.endswith("Current [result](reports/bands/UniformNineBand.md).\n"))
+
+    def test_declared_block_requires_correct_digest(self):
+        block="Built output:\nreports/Old.md\n"
+        moves=self.declared_block_moves(block)
+        moves[-1]["historical_reference_blocks"][0]["sha256"]="0"*64
+        with self.assertRaisesRegex(ValueError,"exact identity"):
+            self.rewrite(block,moves=moves)
+
+    def test_declared_block_cannot_be_changed_missing_or_duplicated(self):
+        block="Built output:\nreports/Old.md\n"
+        for current in (block.replace("Built", "Rebuilt"), "Current text\n", block+block):
+            with self.subTest(current=current):
+                with self.assertRaisesRegex(ValueError,"changed, disappeared, or was duplicated"):
+                    self.rewrite(current,original=block,moves=self.declared_block_moves(block))
 
     def test_hash_bound_historical_section_preserves_its_original_paths(self):
         historical = "## Historical snapshot\n\nCommit `" + "a" * 40 + "`.\n\nOriginal source: `reports/Old.md`.\n\n"
