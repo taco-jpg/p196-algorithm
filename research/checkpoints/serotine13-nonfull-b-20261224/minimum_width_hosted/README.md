@@ -1,6 +1,6 @@
 # New minimum-width theorem gate
 
-Prepared source; no hosted or local native execution yet. Independent source review is in progress. `preparation_hold` is true. The workflow ref is deliberately unresolved while repository publication is frozen.
+Reviewed source; no hosted or local native execution yet. `preparation_hold` is false. The workflow is bound to the isolated CI ref `research/serotine13-nonfull-b-verify-20261224`; its activation is recorded separately from mathematical verification.
 
 Target: `P196Research13.BNonfullMinimumWidth`, source SHA256 `f25fa407da48103ab1a97f0543082c73f0c626fca0a870f55f9380601f30126f`. Four public endpoints are audited. The candidate remains `.lean.txt` outside the verified project catalog; only the isolated workspace receives a correct `.lean` module path.
 
