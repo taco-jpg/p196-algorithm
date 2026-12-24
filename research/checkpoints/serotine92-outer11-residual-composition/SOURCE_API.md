@@ -1,3 +1,12 @@
+# Current proof-body qualification
+
+The public API below remains unchanged. The current source qualifies nine private
+transport calls as DecimalDigits.output after the concrete shared-namespace
+compiler obstruction documented in OUTPUT_QUALIFICATION.md. The current source
+SHA256 is 977887b2a646fb0497e261b9c2d5fef43797ae4894b80d1a8c63d1dbd4b660f5 (10728 bytes).
+The audit remains byte-identical. The original source integrity block below is
+retained as the historical8c94 checkpoint record.
+
 # SAME-history residual compositions: source/API handoff
 
 Status: complete excluded proof source; native compilation, SAME-object official
