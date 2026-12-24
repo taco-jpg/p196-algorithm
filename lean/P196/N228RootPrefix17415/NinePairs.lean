@@ -18,16 +18,27 @@ No listed pair is asserted to be attainable. -/
 def closingCompatiblePairs : List (Nat × Nat) :=
   [(4,9),(4,18),(5,0),(5,1),(14,9),(14,10),(18,14),(18,15),(18,16)]
 
+/-- The finite cover is separated from the physical First228 hypotheses.
+Only19x19 scalar pairs are checked; no transition or orbit search is repeated. -/
+private theorem closing_pair_cover_checked : ∀ a b : Fin 19,
+    (a.val,b.val) ∈ allowedFifthPairs →
+    (a.val=13 → b.val≤9) →
+    (a.val=5 → b.val=0 ∨ b.val=1 ∨ b.val=9) →
+    (a.val=14 → 8<b.val) →
+    (a.val=18 → 12<b.val) →
+    (a.val,b.val) ∈ closingCompatiblePairs := by
+  decide +kernel
+
 theorem first228_fifth_pair_mem_nine (Q : Nat → List Nat)
     (h : N228Construction.First228 Q) (k : Fin 3)
     (a b : Nat) (T : List Nat)
     (hroot : Q (76*k.val)=[17,4,15,a,b]++T) :
     (a,b) ∈ closingCompatiblePairs := by
   have hm := first228_fifth_pair_mem Q h k a b T hroot
-  have hm' := hm
-  simp only [allowedFifthPairs,List.mem_cons,List.not_mem_nil,
-    or_false,Prod.mk.injEq] at hm'
-  have hb4 : b≠4 := by omega
+  have hb4 : b≠4 := by
+    intro hb
+    subst b
+    simp [allowedFifthPairs] at hm
   have h13 : a=13 → b≤9 := by
     intro ha
     have hx : Q (76*k.val)=[17,4,15,13]++(b::T) := by simpa [ha] using hroot
@@ -52,9 +63,14 @@ theorem first228_fifth_pair_mem_nine (Q : Nat → List Nat)
     have hb := first228_prefix17415_even_strict Q h k 9 b T
       (by decide) (by decide) hb4 hx
     omega
-  simp only [closingCompatiblePairs,List.mem_cons,List.not_mem_nil,
-    or_false,Prod.mk.injEq]
-  omega
+  have hedge := first228_edges45 Q h k 0 (by decide)
+  have ha18 : a≤18 := hedge.1 a (by
+    simpa only [Nat.add_zero,hroot] using
+      (show a ∈ [17,4,15,a,b]++T from by simp))
+  have hb18 : b≤18 := hedge.1 b (by
+    simpa only [Nat.add_zero,hroot] using
+      (show b ∈ [17,4,15,a,b]++T from by simp))
+  exact closing_pair_cover_checked ⟨a,by omega⟩ ⟨b,by omega⟩ hm h13 h5 h14 h18
 
 /-- Every finite actual root in this prefix family has two further cells,
 and their pair belongs to the nine remaining necessary cases. -/
@@ -100,13 +116,13 @@ theorem first228_prefix17415_six_cells (Q : Nat → List Nat)
     ∃ a b c U, T=a::b::c::U ∧ (a,b) ∈ closingCompatiblePairs ∧ c≤18 := by
   obtain ⟨a,b,V,rfl,hab⟩ := first228_prefix17415_nine_pairs Q h k T hroot
   have hb4 : b≠4 := by
-    simp only [closingCompatiblePairs,List.mem_cons,List.not_mem_nil,
-      or_false,Prod.mk.injEq] at hab
-    omega
+    intro hb
+    subst b
+    simp [closingCompatiblePairs] at hab
   have hb5 : b≠5 := by
-    simp only [closingCompatiblePairs,List.mem_cons,List.not_mem_nil,
-      or_false,Prod.mk.injEq] at hab
-    omega
+    intro hb
+    subst b
+    simp [closingCompatiblePairs] at hab
   have hr : Q (76*k.val)=[17,4,15,a,b]++V := by simpa using hroot
   obtain ⟨c,U,rfl⟩ := first228_fifth_not_terminal Q h k a b V hb4 hb5 hr
   have he := first228_edges45 Q h k 0 (by decide)
