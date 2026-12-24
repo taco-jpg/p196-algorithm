@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-545 registered groups; 6,793 distinct active Lean modules; 12,092 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+546 registered groups; 6,809 distinct active Lean modules; 12,123 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4565,6 +4565,18 @@ Translate the existing complete phase-charge necessity into E+198=O+11*k+q with 
 **Root modules:** [P196.W20ScalarT240.ChargeQuotient](<../lean/P196/W20ScalarT240/ChargeQuotient.lean>).
 
 **Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
+
+## W20ScalarT240FifthDomains
+
+**registered-result** — Checked full Fifth domains for original W20 T240 caps
+
+All original width>=5 cap rows have full fifth-from-tail codes in the2067-entry checked domain, with469 Fourth-state and120 pair projections. Actual240-time closure remains explicit; no cap realization or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FifthDomains.json](<../lean/registry.d/W20ScalarT240FifthDomains.json>). **Modules:** 16. **Endpoint registrations:** 31.
+
+**Root modules:** [P196.W20ScalarT240.FifthGraph](<../lean/P196/W20ScalarT240/FifthGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthDomains.md](<../reports/W20ScalarT240FifthDomains.md>).
 
 ## W20ScalarT240FifthPhysical
 
