@@ -131,11 +131,14 @@ def unpack_packet(archive_path, directory, spec):
     return load_packet(directory, spec)
 
 def cache_identity(name, binding, old_plan):
+    # Match the original controller: BP and BZ are fixed constants, not plan fields.
+    assert old_plan["base_pins_sha256"] == BASE_PINS_SHA
+    assert old_plan["utility_sha256"] == UTILITY_SHA
     return {
         "schema": 2, "module": name, "source": binding["source"], "object": binding["object"],
         "imports": binding["imports"], "source_sha256": binding["source_sha256"],
-        "endpoints": binding["endpoints"], "base_pins_sha256": old_plan["base_pins_sha256"],
-        "base_zip_sha256": old_plan["base_zip_sha256"], "utility_sha256": old_plan["utility_sha256"],
+        "endpoints": binding["endpoints"], "base_pins_sha256": BASE_PINS_SHA,
+        "base_zip_sha256": BASE_ZIP_SHA, "utility_sha256": old_plan["utility_sha256"],
     }
 
 def validate_cached_receipt(directory, name, binding, receipt, util, plan):
