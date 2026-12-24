@@ -1,3 +1,11 @@
+# Revision03: explicit bounded-existential decision proof
+
+Current generic source 是 9fed38c181f2cc98873eeacf3281ea1a4979f5cd43411bc69e15169663095681. Source02 run51618726799 still failed bounded-Nat Decidable synthesis, with strict exit1 和 no accepted target. Source03 removes the ineffective private instance 和 directly supplies all10 nested predicate deciders to the existing `@Nat.decidableExistsLT p d n` API. The final instance search is quantifier-free. The Supported predicate, public statements, imports, physical proof bodies 和 margins remain byte-identical to source02.
+
+Both exact failed hosted receipts 和 both unknown native outcomes remain preserved. The literal e2266467 target is unchanged 和 has not started a hosted proof action. The current successor retains every accepted dependency, transport, strict resource limit, official same-object replay 和 imported audit requirement. Source03 requires its own actual acceptance.
+
+## Historical source02 preparation
+
 # Revision02: observed Lean errors repaired
 
 Current generic source 是 85aac1f0d514dca1bb4670db49316bd5297b8ec5888abe3917dffbc53ac9fd2e. The earlier hosted run51616194803 completed with strict exit1: the bounded-natural Decidable instance was not synthesized 和 两 unnecessary simpa steps were rejected. Source02 adds a private adapter to the existing core Nat.decidableExistsLT API 和 replaces those 两 proof steps with simp. The Supported predicate, public statements, imports 和 physical assumptions remain unchanged. The literal e2266467 source has not yet started a hosted target action.

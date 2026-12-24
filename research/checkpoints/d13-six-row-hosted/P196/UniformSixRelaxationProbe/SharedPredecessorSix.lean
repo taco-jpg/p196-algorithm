@@ -35,15 +35,20 @@ def Supported (a0 a1 a2 a3 a4 a5 l0 l1 l2 l3 l4 h0 h1 h2 h3 h4 : Nat) : Prop :=
     (10≤v1 → v1≤14 → v2=2*(v1-10) → 2*(v1-10)+1≤v3) ∧
     (4≤v1 → v1≤8 → v2=2*v1+2 → v3≤2*v1+1)
 
-/-- Specialize the core DecidablePred instance to the bounded proposition. -/
-private instance boundedExistsDecidable (n : Nat) (p : Nat → Prop) [DecidablePred p] :
-    Decidable (∃ i : Nat, i<n ∧ p i) :=
-  Nat.decidableExistsLT (p := p) n
-
 instance supportedDecidable
     (a0 a1 a2 a3 a4 a5 l0 l1 l2 l3 l4 h0 h1 h2 h3 h4 : Nat) :
     Decidable (Supported a0 a1 a2 a3 a4 a5 l0 l1 l2 l3 l4 h0 h1 h2 h3 h4) := by
   unfold Supported
+  refine @Nat.decidableExistsLT _ (fun v0 => ?_) 19
+  refine @Nat.decidableExistsLT _ (fun k0 => ?_) 2
+  refine @Nat.decidableExistsLT _ (fun v1 => ?_) 19
+  refine @Nat.decidableExistsLT _ (fun k1 => ?_) 2
+  refine @Nat.decidableExistsLT _ (fun v2 => ?_) 19
+  refine @Nat.decidableExistsLT _ (fun k2 => ?_) 2
+  refine @Nat.decidableExistsLT _ (fun v3 => ?_) 19
+  refine @Nat.decidableExistsLT _ (fun k3 => ?_) 2
+  refine @Nat.decidableExistsLT _ (fun v4 => ?_) 19
+  refine @Nat.decidableExistsLT _ (fun k4 => ?_) 2
   infer_instance
 
 /-- The five witnesses are actual source states at c-2.
