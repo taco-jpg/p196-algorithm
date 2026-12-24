@@ -29,7 +29,7 @@ private theorem next_columns_congr (q q' : Nat → Nat) (L i : Nat)
     rw [output_congr_upto q q' L he i hil,
       output_congr_upto q q' L he (L-1-i) (by omega)]
   · have hg' : ¬carry q' L=0 := by omega
-    simp only [nextColumns,hg,hg',if_neg,columnSum,reflected,
+    simp only [nextColumns,hg,hg',if_neg,if_false,columnSum,reflected,
       extended_congr_upto q q' L he]
 
 def paddedModel (d h : Nat) : Nat × (Nat → Nat) :=

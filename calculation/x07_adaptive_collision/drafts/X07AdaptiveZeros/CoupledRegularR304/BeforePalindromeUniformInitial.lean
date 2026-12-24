@@ -13,6 +13,19 @@ set_option Elab.async false
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 10000
 
+private def phaseBoundaryIndex (t : Nat) : Nat :=
+  if t=1 ∨ t=2 ∨ t=3 ∨ t=4 ∨ t=10 then 1 else 0
+
+private theorem phase_boundary_checks : ∀ t : Fin 17,
+    let i := phaseBoundaryIndex t.val
+    i<2 ∧
+      i<(balancedRow t.val).low.length ∧
+      i<(balancedRow t.val).high.length ∧
+      digitAt (balancedRow t.val).low i ≠
+        digitAt (balancedRow t.val).high
+          ((balancedRow t.val).high.length-1-i) := by
+  decide +kernel
+
 private theorem phase_boundary_witness : ∀ t : Fin 17,
     ∃ i : Fin 2,
       i.val<(balancedRow t.val).low.length ∧
@@ -20,7 +33,9 @@ private theorem phase_boundary_witness : ∀ t : Fin 17,
       digitAt (balancedRow t.val).low i.val ≠
         digitAt (balancedRow t.val).high
           ((balancedRow t.val).high.length-1-i.val) := by
-  decide +kernel
+  intro t
+  obtain ⟨hi2,hil,hir,hne⟩ := phase_boundary_checks t
+  exact ⟨⟨phaseBoundaryIndex t.val,hi2⟩,hil,hir,hne⟩
 
 private theorem suffix_reflected_digit (A B : List Nat) (i : Nat)
     (hi : i<B.length) :
