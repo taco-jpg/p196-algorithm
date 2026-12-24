@@ -26,8 +26,10 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: v3-e764-${{ github.sha }}
-          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+          key: v3-e764-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            v3-e764-${{ hashFiles('lean/lean-toolchain') }}-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
       - name: Run unchanged repository verifier against frozen baseline
         timeout-minutes: 35
         run: |
@@ -49,7 +51,11 @@ jobs:
           resource.setrlimit(resource.RLIMIT_AS, (8*1024**3, 8*1024**3))
           resource.setrlimit(resource.RLIMIT_CPU, (1200, 1200))
           os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
-          roots = json.load(open("lean/registry.d/V3LateRefill.json"))["V3LateRefill"]["roots"]
+          roots = []
+          for name in ["V3LateRefill", "V3ProtectedFront"]:
+              path = "lean/registry.d/" + name + ".json"
+              if os.path.exists(path):
+                  roots.extend(json.load(open(path))[name]["roots"])
           p = subprocess.run(["lake", "build", *roots], cwd="lean")
           sys.exit(p.returncode)
           PY
@@ -61,3 +67,10 @@ jobs:
           path: ${{ runner.temp }}/v3-e764-verification.json
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Preserve source-bound build and official replay cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: v3-e764-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

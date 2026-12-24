@@ -1,3 +1,11 @@
+# Current checked result
+
+P196 remains UNDECIDED. Exact source20211e381882b815f0308418d87899f4f4a7cda0 passed29 changed module builds,29 fresh official lean4checker replays and149 registered endpoint audits; run51526547461/job159242550445. Resource caps, canonical verifier, toolchain and allowed axioms were unchanged. This is changed-only againstf022633, not a whole-repository/main gate. Receipt: reports/verification/V3LateRefill_20211e3.json.
+
+The all-width OriginalTerminal15, SourceGuardCollapse and OriginalBarrier results are now Lean-verified. In the bounded original source with at least two coefficients, s%6=0 and actual carriedBit1, the first actual remainder lowCarry1 forces all three later linked exits0,1,0 and final outside suffix15. This excludes terminal16 repair within that source class. OriginalBarrier retains the displayed afterThree operators and does not silently establish missing odd LEFT-port reachability or exclude arbitrary ordinary continuation. AbsorbingChannel also passed: its full mwNextJ equations retain actual finite boundary terms around nonnine constant bands.
+
+## Earlier development record
+
 # Actual V3 later refill — research checkpoint
 
 P196 remains undecided. Last fully verified source: commit6153eb995115ce3dd7adc21864a0d35d820f6ee9, treed987350cbeb05668b2595fa1a32e68e935caf883;23 compiled modules,23 fresh official lean4checker replays,117 audited endpoint entries. [Exact gate](https://github.com/taco-jpg/p196-algorithm/actions/runs/51522391577). The unchanged verifier ran changed-files-only against baselinef0226331937874c910faa84d6bf48c4f426e94a3. This is no full-repository/main certification.
