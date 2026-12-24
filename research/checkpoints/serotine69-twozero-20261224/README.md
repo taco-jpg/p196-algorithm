@@ -1,6 +1,6 @@
 # Original two-nongrowth predecessor formalization
 
-Status: original source has no accepted new endpoint yet; three actual failed attempts are preserved. Three modules, eleven endpoints; no new theorem acceptance is inferred from source review or preflight.
+Status: all three original modules 和 eleven endpoints passed actual strict compilation, official same-object replay 和 imported endpoint audits in run51669578784 atcf412718. Three earlier failed attempts remain preserved.
 
 Mathematical author: researcher18. Original immutable packet: https://github.com/taco-jpg/p196-algorithm/commit/d75d630ea00a5595b8cb65e76e461c33d07e0064 . Source/API reviewers10 和25. Sole verification executor69, Serotine assignment2120, task p196-r18-two-nongrowth-eleven-formalization69, fence1.
 
@@ -19,3 +19,5 @@ Original task p196-r18-two-nongrowth-eleven-formalization69 is now owned by89 at
 Attempt03 records the actual d96/run51663577542 failure: unsupported -M8192 caused unknown max_memory configuration before source elaboration. The controller removes that unsupported flag while retaining the actual8GiB RLIMIT_AS. It also sets the generated imported-audit input's actual root explicitly; that audit stage had not been reached. Independent review confirms precisely those two functional changes, with all other controller bytes unchanged. Original sources, accepted imports, checker identity, strict flags, one CPU/thread, stack/time bounds 和 same-object checks remain frozen.
 
 Complete narrow review/diagnostic checkpoint: b8e33367d5e6df169b365a6b7d287519c2a99747, including original/proposed controllers, raw compile output, literal patch 和 independent review. This candidate preserves that checkpoint as an additional parent. The new continuation is pending actual strict compile, original official same-object replay 和 all eleven imported endpoint audits. No successful theorem outcome is asserted from the controller repair.
+
+Accepted evidence is in `accepted-51669578784/`; the exact outcome 和 mathematical scope are recorded in RESULTS.md, ACCEPTANCE.json 和 original result.json. No original theorem source changed. Target-only acceptance does not assert main canonical integration.
