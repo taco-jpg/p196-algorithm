@@ -1,0 +1,11 @@
+# Independent source/API review of the two-column core
+
+Status: SOURCE/API REVIEW PASS; native compilation, official replay, 和 imported endpoint audits remain pending. Exact source33bfc6cc55a63fc613bfb7df51db14f8103496c4c146d1c5f51cae0c5eca02d1,10954B/5 endpoints. Reviewer: Serotine researcher10, GPT-6 Astra Pro. No source edits or new computation.
+
+The original width2k+3 has physical centerk+1. Admissible supplies its even coefficient, so the finite test correctly excludes odd original x values. The four previous-coefficient classes force the actual inlet to be p/10. In next_eq_emission the reflected original index is again k+1, yielding exactly emission(p,x,p/10), rather than the different three-column-core carry. Symmetry supplies the same literal label at post positionk+2.
+
+At post width2k+4, cutk+2 is physically self-reflecting. The actual profileState at that cut is therefore fixed by reflectState. The SAME incoming edge starts at state5, 和 the SAME outgoing edge ends at state10, using NineBoundary at the mirrored cutsk+1/k+3. This excludes independent local witnesses or mismatched midpoint histories. The finite statements range over all19 original coefficients 和 all16 middle states, with explicit evenness/reflection premises. Their allowed alternatives match the stored40-row saved-edge filter: p in {8,17}; original center8 gives core16,16; original center16 gives core15,15; actual middle state15 in both. The previously guessed17 case is explicitly retained as a failed preliminary prediction, not an accepted result.
+
+The prefix classes imply k odd by disjointness from the even-index class. CorePair records both physical central labels. The canonical wrapper uses FullWordPath.canonical_incoming1000_iff in the correct direction, then closed_path_sound on the same overflow row. All four literal carry decisions 和 the same fourth-output palindrome are preserved. The actual wrapper changes only the canonical integer to orbit196(t), retaining t+4.
+
+No blocking mathematical or API mismatch was found. The output is a necessary geometry restriction, not proof that either case occurs on the actual orbit. Neither surviving full-row coefficient sum vanishes modulo3, so no modulus3 exclusion is claimed. All new proof bodies 和 pending imported extensions still await the genuine native acceptance gate.
