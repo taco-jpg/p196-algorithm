@@ -20,7 +20,6 @@ private theorem original_center_parity (q : Nat → Nat) (k : Nat)
     have hc1 : carry q 1 = 1 := by
       change (q 0 + 0)/10 = 1
       rw [hq0]
-      decide
     rw [hq0, hc1] at h
     omega
   apply midpoint_sixteen_forces_odd q k ha hg houter ?_ hc

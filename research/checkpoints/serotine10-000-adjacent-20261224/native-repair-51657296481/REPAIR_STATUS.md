@@ -1,0 +1,7 @@
+# Downstream compiler repair checkpoint
+
+The actual frozen-source run 51657296481 / job 159677725031 at 3454e73ee099938a97ea723e5daa91a43b4cd8da successfully compiled the three previous repairs: FullWordPath ac30fd8f, Incoming1000Family d8a739e9, and Incoming1000NineBoundary 59742cfb. TripleSupport f788 retained its successful compile product. The exact original artifact, complete Lake output, official verifier report, invocation records, and original job log are retained in integration/ci51657296481.
+
+The aggregate build then reached two previously blocked consumers. Incoming1000NineParity reported only an extra tactic after the equality had already closed at line 23. Root10 removed that lone redundant decide. Incoming1000NineExclusion reported only that Nat.pow_mod was unavailable in the actual Lean 4.19 environment. Researcher25 replaced that reference with direct induction using Nat.pow_succ and Nat.mul_mod. The public theorem statements and import lists are preserved. Original source bytes, exact diagnostics, and owner patches are retained.
+
+The two repaired sources remain uncompiled at this checkpoint. The target remains exactly 21 modules and 135 endpoints; the canonical verifier, accepted dependencies, and all prior source bytes are unchanged. The next gate prioritizes run51657296481's exact cache so successful compilation is reused. Kernel replay and imported endpoint auditing have not completed for the new eight-module extension, and no new mathematical acceptance is claimed here. P196 remains unresolved.

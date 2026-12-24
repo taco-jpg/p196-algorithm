@@ -21,7 +21,12 @@ theorem value_mod3_wordSum (q : Nat → Nat) (L : Nat) :
   induction L with
   | zero => rfl
   | succ L ih =>
-    have hp : 10 ^ L % 3 = 1 := by simp [Nat.pow_mod]
+    have hp : 10 ^ L % 3 = 1 := by
+      induction L with
+      | zero => rfl
+      | succ m hm =>
+        rw [Nat.pow_succ, Nat.mul_mod, hm]
+        rfl
     simp only [value, wordSum, Nat.add_mod, Nat.mul_mod, hp,
       Nat.mul_one, Nat.mod_mod, ih]
 
