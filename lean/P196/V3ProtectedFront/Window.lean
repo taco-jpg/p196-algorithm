@@ -40,7 +40,12 @@ theorem prefix_length (p : Fin 8) (q : Nat) (r : Fin 20) :
 theorem prefix_lower (p : Fin 8) (q : Nat) (r : Fin 20) :
     (norm 10 (outerPrefix p q r) 0).2=lower p r := by
   have hf := (P8UniversalPump.finite_phase_identities p).2.2.2.1
-  rw [outerPrefix,norm_append,norm_append,norm_rp_fix hf] <;> rfl
+  have hcap : (norm 10 (P8UniversalPump.cap p) 0).2=
+      P8UniversalPump.lowCarry p := rfl
+  have hr : (norm 10 (rp (P8UniversalPump.tile p) q)
+      (P8UniversalPump.lowCarry p)).2=P8UniversalPump.lowCarry p := by
+    rw [norm_rp_fix hf]
+  simp only [outerPrefix,lower,norm_append,hcap,hr]
 
 private theorem previous_checked :
     (∀ p : Fin 8,
@@ -66,6 +71,7 @@ theorem prefix_previous (p : Fin 8) (q : Nat) (r : Fin 20) :
     have he : (outerPrefix p (q+1) r).getLast?=
         (P8UniversalPump.cap p++(P8UniversalPump.tile p).take r.val).getLast? := by
       simp only [outerPrefix,List.getLast?_append,hrep,hb]
+      cases ((P8UniversalPump.tile p).take r.val).getLast? <;> rfl
     have he' := congrArg (fun x : Option Nat => x.getD 0) he
     have heD : (outerPrefix p (q+1) r).getLastD 0=
         (P8UniversalPump.cap p++(P8UniversalPump.tile p).take r.val).getLastD 0 := by

@@ -80,3 +80,8 @@ The recovered PRO-R06-d-ac36.zip passes all11 manifest checks and its existing v
 ## Gate14 elaboration repair
 
 Source e9ffee4400680b4a65e9021c504dc4e67ebbb657 / run51525981755 / job159240716008 compiled AbsorbingChannel and the repaired SourceTerminalData with clean printed axiom sets. The remaining failure is an ambiguous oddTail identifier in SourceTerminalSemantics.source_guard. The repair qualifies the existing OriginalSuffix.oddTail in one simp list; all mathematical statements remain unchanged. Full29-module verification is still pending.
+
+
+## Protected-front gate16 repair
+
+At0a645800fdaf79716708bb93ee7acd485c3d5927, run51528027478/job159247363477 failed in Window.prefix_lower (cap-exit normalization before the repeated-tile rewrite) and prefix_previous (an Option.or identity). Repair2fda804bc2f607d517222bab8eddbe5e67e2df08 changes no statement. The successful original29-module source remains20211e3. Independent source semantic review44131db0bc7bd3656b05e6721d854b2b223e45c4 covers Window/PrefixLift/PrefixPreservation/SourceCapture. The pending Observation module binds actual original integers to phase5 state/potential23/front58+20*outer, actual clock, actual four-cell output and whole-prefix preservation. The literal ExceptionalHead diagnostic records that the external constructor's two head9 pairs are LOSS states in this model; this is never a physical exclusion. Canonical source-bound Lake cache was saved by the unchanged repository method; no validation ledger entry was fabricated.
