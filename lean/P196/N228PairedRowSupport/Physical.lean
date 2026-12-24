@@ -29,21 +29,17 @@ theorem actual_strip (P Z : List Nat) (l h p a b c z : Nat)
     StripWitness P Z l h p a b c z := by
   induction P generalizing Z l p a with
   | nil =>
-    have hn := congrArg List.length hw
-    have hzlen : Z.length=0 := by
-      simp [window,digits] at hn
-      omega
-    have hz : Z=[] := List.length_eq_zero.mp hzlen
+    have hz : Z=[] := by
+      simpa [window,digits] using (congrArg List.length hw).symm
     subst Z
     have hend : c+p=z := by simpa [window,digits] using hw
     refine ⟨[],p,rfl,rfl,rfl,?_,rfl,hend,hp⟩
     intro r hr
     simp at hr
   | cons q P ih =>
-    have hn := congrArg List.length hw
     have hlen : (q::P).length=Z.length := by
-      simp [window,List.length_zipWith,digits_length,Nat.add_comm] at hn
-      omega
+      simpa [window,List.length_zipWith,digits_length,Nat.add_comm] using
+        (congrArg List.length hw)
     cases Z with
     | nil => simp at hlen
     | cons r Z =>
