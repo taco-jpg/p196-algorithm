@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.FirstCellTransition
+#print axioms UniformSixRelaxationProbe.FirstCellTransition.raw_first_cell
+#print axioms UniformSixRelaxationProbe.FirstCellTransition.checked_first_cell
