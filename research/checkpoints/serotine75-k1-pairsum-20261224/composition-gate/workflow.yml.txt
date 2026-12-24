@@ -1,0 +1,87 @@
+name: P196 Serotine75 composition-only gate
+'on':
+  push:
+    branches: [research/serotine75-k1-pairsum-verify-20261224]
+    paths:
+      - .github/workflows/serotine75-k1-pairsum.yml
+      - research/checkpoints/serotine75-k1-pairsum-20261224/composition-gate/**
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r75-pairsum-isolated
+  cancel-in-progress: false
+jobs:
+  exact-one-composition-target:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      P196_R75_PACKET: research/checkpoints/serotine75-k1-pairsum-20261224/composition-gate
+    steps:
+      - name: Read only the immutable proof packet
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine75-k1-pairsum-20261224/composition-gate
+            research/checkpoints/serotine75-k1-pairsum-20261224/composition-dependencies
+          sparse-checkout-cone-mode: true
+      - name: Verify frozen source and controller identities
+        id: controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCONTROLS'
+          from pathlib import Path
+          import hashlib, json, os
+          p=Path(os.environ['P196_R75_PACKET'])
+          h=hashlib.sha256((p/'manifest.json').read_bytes()).hexdigest()
+          if h != 'f751b33c6918056cab8c23e4e11ba457a46467dc0bce36c5647cd1704a592964': raise SystemExit('Manifest hash mismatch')
+          c=json.loads((p/'manifest.json').read_text())
+          for name,want in c['controls'].items():
+              if hashlib.sha256((p/name).read_bytes()).hexdigest()!=want:
+                  raise SystemExit('Controller hash mismatch: '+name)
+          print('PINNED_CONTROLS_EXACT;NO_NATIVE_PROCESS_STARTED')
+          PYCONTROLS
+      - name: Actual strict compile, same-object replay and imported axiom audit
+        id: gate
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 "$P196_R75_PACKET/gate.py" --execute \
+            --manifest-sha256 f751b33c6918056cab8c23e4e11ba457a46467dc0bce36c5647cd1704a592964 \
+            --allocation "github-actions:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}"
+      - name: Preserve actual workflow outcomes
+        if: always()
+        shell: bash
+        env:
+          CONTROLS_OUTCOME: ${{ steps.controls.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: |
+          python3 - <<'PYOUTCOMES'
+          from pathlib import Path
+          import json, os, shutil
+          out=Path(os.environ['RUNNER_TEMP'])/('p196-r75-composition-'+os.environ['GITHUB_RUN_ID'])/'evidence'
+          out.mkdir(parents=True,exist_ok=True)
+          (out/'workflow-outcomes.json').write_text(json.dumps({
+              'carrier_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],
+              'controls':os.environ['CONTROLS_OUTCOME'],'gate':os.environ['GATE_OUTCOME'],
+              'acceptance_requires':'PASSED_COMPOSITION_AND_IMPORTED_AXIOMS plus actual stage receipts',
+              'canonical_integration':False},indent=2)+'\n')
+          workflow=Path('.github/workflows/serotine75-k1-pairsum.yml')
+          if workflow.is_file():shutil.copyfile(workflow,out/'workflow.yml.txt')
+          PYOUTCOMES
+      - name: Retain exact sources, produced objects and original raw diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-r75-composition-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r75-composition-${{ github.run_id }}/evidence
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90
