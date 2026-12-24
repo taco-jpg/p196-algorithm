@@ -1,0 +1,3 @@
+# Actual closing constraints after prefix17,4,15
+
+Four new reviewed Lean modules refine the same original First228 family. The even-fourth bound retains the short terminal exception w=4. StrictEven reuses the existing finite nine-latch proof. FourthFive restricts the fifth coefficient to0,1,9. ShortShape derives physical fourth and fifth cells from the actual closing border. No prefix exclusion or P196 resolution is claimed by this preparation. Run the unchanged canonical verifier once on the isolated branch. Preserve all actual outcomes. No original search query or lost discovery probe is part of this workflow.
