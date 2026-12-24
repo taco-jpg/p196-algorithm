@@ -1,0 +1,61 @@
+name: research-41ada-direct22-construct
+on:
+  push:
+    branches: [research/41ada-actual196-direct22]
+    paths: ['reproduction/actual196_direct22_41ada/dispatch.json', '.github/workflows/research-41ada-direct22-construct.yml']
+permissions:
+  contents: read
+concurrency:
+  group: research-41ada-direct22-construct
+  cancel-in-progress: false
+jobs:
+  construct:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      P196_WORKSPACE: /workspace/scratch/41adaf5a294f
+      P196_BASE_PACKAGE: reproduction/actual196_ice21_continuation_41ada
+      P196_DIRECT_PACKAGE: reproduction/actual196_direct_closure_41ada/packet
+      P196_NEW_PACKAGE: reproduction/actual196_direct22_41ada
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            reproduction/actual196_ice21_continuation_41ada
+            reproduction/actual196_direct_closure_41ada/packet
+            reproduction/actual196_direct22_41ada
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Materialize exact inherited sources
+        run: |
+          test ! -e "$P196_WORKSPACE"
+          sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" "$P196_WORKSPACE"
+          python "$P196_BASE_PACKAGE/materialize.py" --materialize --root "$P196_WORKSPACE"
+          python -m pip install --no-deps --only-binary=:all: --require-hashes --no-cache-dir --target "$P196_WORKSPACE/dfa196_search/runtime" -r "$P196_BASE_PACKAGE/requirements.txt"
+          python "$P196_BASE_PACKAGE/preflight.py" --root "$P196_WORKSPACE"
+          python "$P196_DIRECT_PACKAGE/materialize_overlay.py" --materialize --root "$P196_WORKSPACE"
+          python "$P196_DIRECT_PACKAGE/preflight.py" --root "$P196_WORKSPACE"
+      - name: Launch one reviewed22-state query
+        run: python "$P196_NEW_PACKAGE/launch.py" --root "$P196_WORKSPACE" --run-id "${{ github.run_id }}" --run-attempt "${{ github.run_attempt }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p196-direct22-construction-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /workspace/scratch/41adaf5a294f/dfa196_search/runs/
+            /workspace/scratch/41adaf5a294f/direct22_dispatch_receipt.json
+            /workspace/scratch/41adaf5a294f/actions_preflight.json
+            /workspace/scratch/41adaf5a294f/direct_actions_preflight.json
+            /workspace/scratch/41adaf5a294f/materialization_receipt.json
+            /workspace/scratch/41adaf5a294f/direct_overlay_receipt.json
+            reproduction/actual196_direct22_41ada/manifest.json
+            reproduction/actual196_direct22_41ada/dispatch.json
+            reproduction/actual196_direct22_41ada/preparation_pass.json
+            reproduction/actual196_direct22_41ada/source_review.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
