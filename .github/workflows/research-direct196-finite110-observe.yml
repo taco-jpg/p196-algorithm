@@ -1,0 +1,53 @@
+name: Direct196 existing Finite110 cache observation
+on:
+  push:
+    branches: [research/direct196-a-uniform2-5c8c105226cc]
+    paths:
+      - .github/workflows/research-direct196-finite110-observe.yml
+      - calculation/direct196_odd_overflow_5c8c/recovery/finite110_cache_observer/observe_finite110_cache.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-direct196-a-uniform-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check exact read-only observer
+        run: |
+          python3 -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          p=Path("calculation/direct196_odd_overflow_5c8c/recovery/finite110_cache_observer/observe_finite110_cache.py")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="e4b3478a8164f5ca74db19bcf05a4085cc41ad11fc5d9c5e63a99018a361ee39"
+          PY
+      - name: Restore only the preceding concrete run cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: research-x07-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-614f8647ae17176217b39e77d8bf352e30c2a010-51655072609
+      - name: Observe existing bytes without compilation or ledger writes
+        run: |
+          python3 -B calculation/direct196_odd_overflow_5c8c/recovery/finite110_cache_observer/observe_finite110_cache.py
+          python3 -B - <<'PY'
+          import os
+          from pathlib import Path
+          print("FINITE110_EXISTING_CACHE_RECEIPT_BEGIN")
+          print((Path(os.environ["RUNNER_TEMP"])/"finite110-cache-observation/receipt.json").read_text(),end="")
+          print("FINITE110_EXISTING_CACHE_RECEIPT_END")
+          PY
+      - name: Preserve observation and any existing bytes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-finite110-existing-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/finite110-cache-observation
+          if-no-files-found: error
+          retention-days: 30
