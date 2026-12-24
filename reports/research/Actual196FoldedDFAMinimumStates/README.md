@@ -30,7 +30,7 @@ The public packet changes exactly one source line: `FinitePrefixCertificate.Core
 
 At reviewed main commit `df040211b2bfb2d518ac6ef309928368ec0a9bc9`, the canonical DFA, transducer definitions, 和 full Foundation file are byte-identical to their saved originals. The entire extracted DFA definition 和 basic run-lemma segment occurs verbatim in that canonical DFA source. The independent candidate-110 import of `A120Base` also matches canonical main exactly.
 
-**Fresh verification of this canonical import port is still required.** The local receipts describe the original verified import closure, not a completed run against this staged import. The unchanged canonical gate must compile, officially replay, 和 audit the staged modules. No Foundation declarations, extracted DFA definitions, verifier changes, or toolchain changes are part of this packet.
+**The canonical import port passed the unchanged repository verification gate.** [The source-bound receipt](verification.json) records compilation, official kernel replay, 和 all 48 endpoint axiom audits for these 15 modules. This is changed-source verification, with its exact source commit recorded in the receipt; it is not a full-repository build claim. The local receipts preserve the original isolated verification universe. No Foundation declarations, extracted DFA definitions, verifier changes, or toolchain changes are part of this packet.
 
 ## Files 和 provenance
 
