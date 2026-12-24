@@ -117,6 +117,9 @@ expected_runtime = ['92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e
                     '44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098',
                     '7d1b069e43b77bf5963a5e32eb6c706ccf22c31693fe16d56c7d7b3ee65477e4']
 assert [sha(f.read_bytes()) for f in runtime_files] == expected_runtime
+checker_binary = args.checker/'.lake/build/bin/lean4checker'
+assert checker_binary.is_file()
+runtime_files.append(checker_binary)
 write_json(evidence/'runtime.json', {'version': version, 'checker_commit': checker_head,
            'files': {str(f): sha(f.read_bytes()) for f in runtime_files}})
 
@@ -187,9 +190,7 @@ for index, target in enumerate(plan['targets']):
         run(prefix+'-compile', [str(args.lean), '-j1', '-s65536', '-DwarningAsError=true',
                                '--root='+str(sources), '-o', str(obj), str(source)])
     object_sha = sha(obj.read_bytes())
-    replay_stdout = run(prefix+'-replay', [str(args.lean), '-j1', '-s65536',
-                          '--root='+str(args.checker), '--run',
-                          str(args.checker/'Main.lean'), '--', '--verbose', target['module']])
+    replay_stdout = run(prefix+'-replay', [str(checker_binary), '--verbose', target['module']])
     assert re.findall(r'^replaying (\S+)$', replay_stdout, re.M) == [target['module']]
     assert sha(obj.read_bytes()) == object_sha
     audit = sources/('Audit'+prefix+'.lean')

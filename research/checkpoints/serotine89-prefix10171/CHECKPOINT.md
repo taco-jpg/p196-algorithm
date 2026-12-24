@@ -39,3 +39,11 @@ Run51661282855/job159690860200 at1923466f failed its first strict compilation af
 ## Actual second attempt and checker invocation repair
 
 Run51661566823/job159691819620 at77d5145a compiled FixedControl successfully in0.316s. The checker command then exited1 before replay because Lean parsed --verbose as its own command-line option. The invocation now inserts the standard -- argument separator before checker arguments. No mathematical source changes are made. The exact previously compiled FixedControl object136240B/SHA9c2da63a is preserved as Git bloba56a1425 with its original strict compile receipt/source and reused; it will not be recompiled. The remaining2 uncompiled targets retain their first compilation. All original failed evidence is under attempts/02.
+
+## Actual third attempt and official binary checker
+
+Run51662213186/job159693968482 at ecc6fef8 restored the exact successful FixedControl object, invoked the official checker through lean --run, and exited by SIGSEGV after5.418s with no diagnostic. The failure is retained under attempts/03; no replay acceptance is inferred. The repair builds the official pinned lean4checker executable and invokes that executable directly with --verbose, preserving the same sources, objects, limits, imported audits and no dependency rebuild. The exact FixedControl object is reused again.
+
+## Distinct fourth-column branch obligation
+
+Serotine2402 and GitHub481/8045482985 claim only the fourth-column obstruction for the SAME clock10010 chain starting12,7,9. branch1279/Scalar.lean.txt contains3 proposed endpoints forcing fourth coefficients0,9,9,0,7 and then final third0. branch1279/PhysicalTransport.lean.txt contains source-only adapters to original physical carry equations, canonical ordinary steps, and orbit rows. These new sources are UNCOMPILED and outside the current31-endpoint gate. The complete physical/ordinary consumer is being constructed separately;94 retains inverse/temporal/three-column work.
