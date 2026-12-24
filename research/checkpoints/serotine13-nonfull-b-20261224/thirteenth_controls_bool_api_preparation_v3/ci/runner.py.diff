@@ -1,0 +1,125 @@
+--- actual_provenance_v2/runner.py
++++ bool_api_v3/runner.py
+@@ -102,7 +102,7 @@
+         return local
+ 
+     def preflight(self):
+-        require(self.p['schema'] == 'p196-r13-thirteenth-controls-provenance-v2', 'fixed thirteen-module source-reviewed schema')
++        require(self.p['schema'] == 'p196-r13-thirteenth-controls-bool-api-v3', 'fixed thirteen-module source-reviewed schema')
+         require([r['module'] for r in self.p['modules']] == MODULES and self.p['module_count'] == 13,
+                 'exact thirteen new modules in dependency order')
+         require(self.p['resource_limits'] == LIMITS, 'original 8GiB/1200s single-process caps')
+@@ -110,12 +110,13 @@
+                 'exact Lean toolchain')
+         require(self.p['allowed_axioms'] == ALLOWED and not any(self.p['claims'].values()),
+                 'only standard axioms and no premature wider acceptance claim')
+-        require(self.p['workflow_file'] == 'serotine13-thirteenth-controls-provenance.yml' and
++        require(self.p['workflow_file'] == 'serotine13-thirteenth-controls-bool-api.yml' and
+                 self.p['workflow_ref'] == 'refs/heads/research/serotine13-nonfull-b-verify-20261224',
+                 'same coordinated ref and distinct consumer workflow')
+         for relative, expected in self.p['prepared_files'].items():
+             require(file_sha(self.source_file(relative)) == expected, 'frozen packet input: ' + relative)
+         self.check_prior_restoration_failure()
++        self.check_prior_native_failure()
+         provenance = self.p['original_job_provenance_only_dependencies']
+         require([row['module'] for row in provenance] == [
+             'P196.Direct196Overflow.ZeroGapBValue', 'P196.Foundations.IncomingCarry'],
+@@ -220,13 +221,97 @@
+                 'original run accepted no new module and started no native process')
+         require(report['pins_sha256'] == digest(raw['pins.json']) and
+                 report['runner_sha256'] == digest(raw['runner.py']), 'original executed controller identity')
+-        for key in ['modules', 'dependencies', 'accepted_research_modules',
++        self.check_original_module_rows(original)
++        for key in ['dependencies', 'accepted_research_modules',
+                     'accepted_research_artifacts', 'accepted_phase_modules',
+                     'runtime', 'toolchain', 'resource_limits', 'allowed_axioms', 'scope']:
+             require(self.p[key] == original[key],
+                     'unchanged mathematical/native scope after provenance-only repair: ' + key)
+         self.report['prior_restoration_failure'] = pin
+         self.report['prior_restoration_failure_preserved'] = True
++
++    def check_original_module_rows(self, original):
++        repairs = self.p['proof_body_repairs']
++        require(set(repairs) == {'P196Research13.BTwelfthResidueSignature',
++                                'P196Research13.BThirteenthCenterSearchSpec'},
++                'only the two reviewed proof-local Bool API repairs')
++        require(len(original['modules']) == len(self.p['modules']) == 13,
++                'same thirteen original targets')
++        for current, prior in zip(self.p['modules'], original['modules']):
++            module = current['module']
++            if module not in repairs:
++                require(current == prior, 'unchanged other mathematical target: ' + module)
++                continue
++            fix = repairs[module]
++            old_source = self.source_file(fix['original_source_file']).read_bytes()
++            new_source = self.source_file(current['source_file']).read_bytes()
++            require(len(old_source) == fix['original_source_bytes'] == prior['source_bytes'] and
++                    digest(old_source) == fix['original_source_sha256'] == prior['source_sha256'],
++                    'exact original failed or unrun mathematical source')
++            require(len(new_source) == fix['repaired_source_bytes'] == current['source_bytes'] and
++                    digest(new_source) == fix['repaired_source_sha256'] == current['source_sha256'],
++                    'exact reviewed proof-local replacement source')
++            require(old_source.decode().count(fix['before']) == 1 and
++                    old_source.decode().replace(fix['before'], fix['after'], 1).encode() == new_source,
++                    'only the exact reviewed proof fragment changes')
++            restored = dict(current)
++            restored.update(source_sha256=fix['original_source_sha256'],
++                            source_bytes=fix['original_source_bytes'])
++            require(restored == prior and current['audit_sha256'] == fix['audit_sha256'],
++                    'unchanged imports, theorem inventory and full typed audit')
++        require(repairs['P196Research13.BTwelfthResidueSignature']['status'] ==
++                'OBSERVED_COMPILER_ERROR_REPAIR' and
++                repairs['P196Research13.BThirteenthCenterSearchSpec']['status'] ==
++                'PREVENTIVE_SAME_API_REPAIR_UNRUN',
++                'observed failure and predictive unrun repair remain distinct')
++
++    def check_prior_native_failure(self):
++        pin = self.p['latest_failed_native_execution']
++        raw = {}
++        for name, identity in pin['files'].items():
++            data = self.source_file(identity['path']).read_bytes()
++            require(len(data) == identity['bytes'] and digest(data) == identity['sha256'],
++                    'exact original one-process compiler failure input')
++            raw[name] = data
++        report, original = json.loads(raw['receipt.json']), json.loads(raw['pins.json'])
++        require(report['workflow_commit'] == pin['source_commit'] and
++                str(report['workflow_run']) == str(pin['run_id']) and
++                str(report['workflow_attempt']) == str(pin['run_attempt']),
++                'genuine original failed native run/source/attempt')
++        require(report['status'] == pin['aggregate_status'] == 'FAILED' and
++                report['phase'] == pin['failed_phase'] and report['error'] == pin['error'],
++                'preserve actual original compiler failure')
++        require(report['pins_sha256'] == digest(raw['pins.json']) and
++                report['runner_sha256'] == digest(raw['runner.py']), 'original executed controller')
++        require(report['native_processes_started'] == pin['original_native_processes'] == 1 and
++                len(report['steps']) == len(report['modules']) == 1 and pin['accepted_modules'] == [],
++                'one actual failed compilation and no accepted new module')
++        state, step = report['modules'][0], report['steps'][0]
++        require(state['module'] == pin['failed_module'] ==
++                'P196Research13.BTwelfthResidueSignature' and state['status'] == 'STARTING',
++                'only the first target started before failure')
++        require(step['label'] == pin['failed_phase'] and step['status'] == 'FAILED' and
++                step['exit'] == 1 and not step['wall_timeout'] and
++                step['limits'] == self.p['resource_limits'] and
++                step['log_sha256'] == digest(raw['compile.log']), 'genuine failed command/log/limits')
++        require(all(report[key] == 0 for key in ['proof_module_compilations',
++                'mathematical_module_replays', 'imported_audit_compilations']),
++                'no completed original module gate is repeated')
++        command = step['command']
++        require(Path(command[0]).name == 'lean' and '-j1' in command and
++                '-DwarningAsError=true' in command and '-o' in command and
++                command[-1].endswith('P196Research13/BTwelfthResidueSignature.lean'),
++                'original strict compilation of the exact failed target')
++        require("unknown constant 'Bool.and_eq_true.mpr'" in raw['compile.log'].decode(),
++                'observed API error remains original failed evidence')
++        self.check_original_module_rows(original)
++        for key in ['dependencies', 'accepted_research_modules', 'accepted_research_artifacts',
++                    'accepted_phase_modules', 'runtime', 'toolchain', 'resource_limits',
++                    'allowed_axioms', 'scope', 'original_job_provenance_only_dependencies',
++                    'original_job_provenance_compatibility', 'prior_restoration_failure']:
++            require(self.p[key] == original[key], 'unchanged accepted input/native control: ' + key)
++        self.report['latest_failed_native_execution'] = pin
++        self.report['latest_failed_native_execution_preserved'] = True
+ 
+     def restore_accepted_phase(self):
+         require(self.p['accepted_phase_modules'] == [], 'no phase object restoration outside the exact closure')
