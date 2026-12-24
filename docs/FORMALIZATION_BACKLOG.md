@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,822 research/guide documents and 757 plain-text records; 2,414 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,823 research/guide documents and 757 plain-text records; 2,415 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,867 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -16,7 +16,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,414 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
+Each of the **2,415 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -24,7 +24,7 @@ Each of the **2,414 source records** appears in exactly one section below. These
 | [Claims left unmatched or open by statement audits](#coverage-unformalized-or-unmatched) | 241 |
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 74 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 17 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 309 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 310 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 295 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 112 |
@@ -33,7 +33,7 @@ Each of the **2,414 source records** appears in exactly one section below. These
 | [Cross-reference notes](#coverage-source-cross-reference) | 2 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 757 |
-| **[Total](#source-queue)** | **2,414** |
+| **[Total](#source-queue)** | **2,415** |
 
 ## Status meanings
 
@@ -730,7 +730,7 @@ Each of the **2,414 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 309.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 310.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -963,6 +963,7 @@ Each of the **2,414 source records** appears in exactly one section below. These
 | [reports/W20ScalarGauge.md](<../reports/W20ScalarGauge.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [PaperCarryCentralizer](RESEARCH_INDEX.md#papercarrycentralizer), [W20ScalarGauge](RESEARCH_INDEX.md#w20scalargauge), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [reports/W20ScalarPairing.md](<../reports/W20ScalarPairing.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20Assembly](RESEARCH_INDEX.md#w20assembly), [W20ScalarPairing](RESEARCH_INDEX.md#w20scalarpairing) |
 | [reports/W20ScalarT240.md](<../reports/W20ScalarT240.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [reports/W20ScalarT240Acceptance.md](<../reports/W20ScalarT240Acceptance.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20ScalarT240Acceptance](RESEARCH_INDEX.md#w20scalart240acceptance) |
 | [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240ChargeQuotient](RESEARCH_INDEX.md#w20scalart240chargequotient) |
 | [reports/W20ScalarT240FifthPhysical.md](<../reports/W20ScalarT240FifthPhysical.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [U5Interface](RESEARCH_INDEX.md#u5interface), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240FifthPhysical](RESEARCH_INDEX.md#w20scalart240fifthphysical) |
 | [reports/W20ScalarT240FifthSupport.md](<../reports/W20ScalarT240FifthSupport.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [U5Interface](RESEARCH_INDEX.md#u5interface), [W20ScalarT240FifthSupport](RESEARCH_INDEX.md#w20scalart240fifthsupport) |
