@@ -39,6 +39,8 @@ private theorem nines_value (n : Nat) :
 private theorem ten_pow_mod11 (n : Nat) :
     10 ^ n % 11 = if n % 2 = 0 then 1 else 10 := by
   have h := congrArg (fun x => x % 11) (AstraModular.ten_pow_mod99 n)
+  change (10 ^ n % 99) % 11 =
+    (if n % 2 = 0 then 1 else 10) % 11 at h
   rw [Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] at h
   by_cases hn : n % 2 = 0 <;> simpa [hn] using h
 
@@ -65,8 +67,7 @@ private theorem centred_value_not_dvd11 (q : Nat → Nat) (j : Nat)
     · subst i
       have hj2 : j ≠ 2 := by omega
       have hjr : j ≠ 2 * j - 2 := by omega
-      simp only [if_pos rfl, if_neg hj2, if_neg hjr, Nat.add_zero]
-      omega
+      simp [hj2, hjr] <;> omega
     · by_cases hil : i < j
       · have hir : i ≠ 2 * j - 2 := by omega
         simp only [if_neg hij, if_neg hir, Nat.add_zero]
@@ -74,7 +75,7 @@ private theorem centred_value_not_dvd11 (q : Nat → Nat) (j : Nat)
         by_cases hi2 : i = 2 <;> simp [hi2]
       · let k := 2 * j - i
         have hkj : k < j := by dsimp [k]; omega
-        have hrev : 2 * j + 1 - 1 - i = k := by dsimp [k]; omega
+        have hrev : 2 * j + 1 - 1 - i = k := by dsimp [k]
         have hsym := hs i hi
         rw [hrev] at hsym
         have hi2 : i ≠ 2 := by omega
@@ -101,6 +102,9 @@ private theorem centred_value_not_dvd11 (q : Nat → Nat) (j : Nat)
     have hp := ten_pow_mod11 (2 * j + 1)
     have ho : (2 * j + 1) % 2 ≠ 0 := by omega
     simp only [if_neg ho] at hp
+    change (value (fun _ => 9) (2 * j + 1) + 1) % 11 =
+      10 ^ (2 * j + 1) % 11 at h
+    rw [hp] at h
     omega
   have hrp : 10 ^ (2 * j - 2) % 11 = 1 := by
     have h := ten_pow_mod11 (2 * j - 2)
@@ -132,12 +136,14 @@ theorem first_low_marker_before_centre
     (hvalue : 11 ∣ value q L) :
     2 * j + 2 ≤ L := by
   have hleft : 2 * j < L := by
-    by_contra hnot
-    have hk4 : 4 ≤ L - 1 - j := by omega
-    have hkj : L - 1 - j < j := by omega
-    have hsym := ha.2.2.2.1 j (by omega)
-    have h9 := hnines (L - 1 - j) hk4 hkj
-    omega
+    by_cases hnot : 2 * j < L
+    · exact hnot
+    · exfalso
+      have hk4 : 4 ≤ L - 1 - j := by omega
+      have hkj : L - 1 - j < j := by omega
+      have hsym := ha.2.2.2.1 j (by omega)
+      have h9 := hnines (L - 1 - j) hk4 hkj
+      omega
   have hne : L ≠ 2 * j + 1 := by
     intro he
     subst L
