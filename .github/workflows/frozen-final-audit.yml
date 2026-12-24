@@ -1,0 +1,79 @@
+name: frozen P196 organization audit
+on:
+  push:
+    branches:
+      - 'organize/p196-hosted-final-audit-7c962da3eee9'
+permissions:
+  contents: read
+concurrency:
+  group: p196-frozen-4caf-final-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUNBUFFERED: '1'
+    defaults:
+      run:
+        shell: bash
+        working-directory: candidate
+    steps:
+      - name: Checkout isolated audit controller
+        uses: actions/checkout@v4
+        with:
+          path: controller
+          persist-credentials: false
+      - name: Checkout exact frozen candidate
+        uses: actions/checkout@v4
+        with:
+          ref: 6d65a8afa21ba01341beec96df552d2ea03e02ef
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate instrumentation and pinned historical objects
+        run: |
+          set -euo pipefail
+          python3 -B -c 'import ast,pathlib; [ast.parse(p.read_bytes(),filename=str(p)) for p in pathlib.Path("../controller/audit").glob("*.py")]'
+          python3 -B ../controller/audit/prepare_pins.py "$PWD" | tee "$RUNNER_TEMP/pinned-inputs.json"
+          printf '%s  %s\n' '52de874bb032be171d425ccf5770e7d9b32bd4ed98a29b7290930a9e62eaf46a' '../controller/audit/independent_final_audit_36ab.json' | sha256sum --check
+          sha256sum ../controller/audit/*.py ../controller/audit/*.json | tee "$RUNNER_TEMP/controller-input-hashes.txt"
+      - name: Check complete canonical catalog
+        run: |
+          set -euo pipefail
+          python3 -B tools/research_catalog.py --check 2>&1 | tee "$RUNNER_TEMP/final-catalog-audit.log"
+      - name: Check all references
+        run: |
+          set -euo pipefail
+          python3 -B tools/check_references.py --check --json "$RUNNER_TEMP/final-reference-audit.json" 2>&1 | tee "$RUNNER_TEMP/final-reference-audit.log"
+          sha256sum "$RUNNER_TEMP/final-reference-audit.json" "$RUNNER_TEMP/final-reference-audit.log"
+      - name: Check all checkpoints
+        run: |
+          set -euo pipefail
+          python3 -B tools/audit_checkpoints.py --check 2>&1 | tee "$RUNNER_TEMP/final-checkpoint-audit.log"
+      - name: Check complete preservation
+        run: |
+          set -euo pipefail
+          python3 -B tools/audit_preservation.py --check 2>&1 | tee "$RUNNER_TEMP/final-preservation-audit.log"
+      - name: Independently audit the complete frozen tree
+        run: |
+          set -euo pipefail
+          python3 -B -u ../controller/audit/independent_final_4caf.py --root "$PWD" --output "$RUNNER_TEMP/independent-final-audit.json" --catalog-frozen --reuse-archive-audit ../controller/audit/independent_final_audit_36ab.json --reuse-archive-manifest ../controller/audit/immutable_36ab_tree_manifest.json 2>&1 | tee "$RUNNER_TEMP/independent-final-audit.log"
+      - name: Confirm immutable candidate and emit exact receipts
+        run: |
+          set -euo pipefail
+          python3 -B ../controller/audit/emit_receipts.py "$PWD" "$RUNNER_TEMP" | tee "$RUNNER_TEMP/final-receipt-markers.log"
+      - name: Retain receipts and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-frozen-4caf-final-audit
+          if-no-files-found: error
+          retention-days: 90
+          path: |
+            ${{ runner.temp }}/final-*.json
+            ${{ runner.temp }}/final-*.log
+            ${{ runner.temp }}/independent-final-audit*
+            ${{ runner.temp }}/pinned-inputs.json
+            ${{ runner.temp }}/controller-input-hashes.txt
