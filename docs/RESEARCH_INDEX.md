@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-475 registered groups; 6,422 distinct active Lean modules; 10,787 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+476 registered groups; 6,428 distinct active Lean modules; 10,814 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3862,13 +3862,25 @@ Eight explicit 240-edge traces satisfy only the coherent three-column projection
 
 The prior W20/scalar-start8 mask1000 capsB predicate remains byte-identical. All240 unknown rows are independent, including the genuine239-to0 edge. Existing4363 scalar-tail proofs are credited and reused through thin public normalization aliases. New actual first/second-column adapters retain both normalization exits and actual suffix carries, including width2. A finite240-phase head table plus a three-physical-edge contradiction excludes the phase25/26/27 defect branch independently in all three80-step laps. Every accepted width has the rooted lattice head except phases45/125/205, where4or9 remain possible. No cap deletion, shorter cap-word period, complete cap, unrestricted-centre classification, decimal witness or P196 verdict is supplied.
 
-**Endpoint registry:** [lean/registry.d/W20ScalarT240.json](<../lean/registry.d/W20ScalarT240.json>). **Modules:** 7. **Endpoint registrations:** 26.
+**Endpoint registry:** [lean/registry.d/W20ScalarT240.json](<../lean/registry.d/W20ScalarT240.json>). **Modules:** 7. **Endpoint registrations:** 29.
 
 **Root modules:** [P196.W20ScalarT240.ExceptionalHead](<../lean/P196/W20ScalarT240/ExceptionalHead.lean>).
 
 **Result documentation:** [reports/W20ScalarT240.md](<../reports/W20ScalarT240.md>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## W20ScalarT240InnerColumns
+
+**registered-result** — Coherent inner-column restrictions for actual W20 T240 cap cycles
+
+Necessary all-width restrictions on the original capsB predicate, with all240 independent cap rows, both actual normalization exits and true239-to0 closure. For width>=2, a physically coupled penultimate relation and four kernel-checked finite pruning rounds give twelve clock-indexed domains, phase9=10, phase10=2, no coefficient9 and independence of the outgoing carry from every binary inlet. Twelve is only the arithmetic clock; no period12 cap-word equality is assumed. For width>=3, the third/penultimate successor coordinates use the same actual source coefficients and carries, with actual W20 handling at width3. Existing scalar-tail and odd-tail carry theorems are reused. Checked nonscalar relaxed cycles prevent unconditional scalar peeling. No full spatial cap, complete ordinary return, arbitrary-centre exclusion, numerical solver equivalence or P196 decision is supplied.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240InnerColumns.json](<../lean/registry.d/W20ScalarT240InnerColumns.json>). **Modules:** 6. **Endpoint registrations:** 24.
+
+**Root modules:** [P196.W20ScalarT240.PenultGraph](<../lean/P196/W20ScalarT240/PenultGraph.lean>), [P196.W20ScalarT240.ThirdPhysical](<../lean/P196/W20ScalarT240/ThirdPhysical.lean>).
+
+**Result documentation:** [reports/W20ScalarT240InnerColumns.md](<../reports/W20ScalarT240InnerColumns.md>).
 
 ## X07FiveReturn
 
