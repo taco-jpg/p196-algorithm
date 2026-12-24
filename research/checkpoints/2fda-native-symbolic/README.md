@@ -137,3 +137,14 @@ This proves the additional correlated predecessor restrictions for root[z,a,16,9
 Closing769b failed because one private tail identity incorrectly returned3 cells from a2-cell even tail, 和 local-X rewrites needed explicit normalization. Repaired source22944 preserves the public theorem statement: the correct phase14 image ends6, contradicting the actual border5 immediately. The false private lemma 和 later path are removed; the original failed source/log remain under `pending/history/`. Source reviewdaaf094e confirms the repair; strict verification remains pending. The same observed X-normalization issue is repaired in pending SixTwelve066664 和 D11Physicala4d972 with reviewa02d4ad2.
 
 Accepted totals are **67 mathematical modules /167 audited symbols /230 exact reusable source/object pairs**. The successor09 packet is being prepared from these exact pairs. Width7 remains CLOSED UNKNOWN after its sole interrupted invocation; retry count0. Library16 remains intact; Library17 has not been saved. Native2315 remains UNOBSERVED 和 M8 remains CLOSED UNKNOWN/−9.
+
+
+## Hosted09 continuation
+
+The isolated hosted09 batch is activated at source `11ad56d5d314b184d170ea8de44881a3358089f7`, run `51634671985`. It reuses all230 accepted pairs 和 checks33 new or repaired modules with66 printed endpoint symbols. The controls, wrapper, full target sources 和 independent reviews are preserved under `prepared09/`. Actual acceptance still requires complete compiler, official same-object replay 和 imported axiom-audit receipts; the accepted total remains **67 modules /167 symbols** while this batch runs.
+
+The complete source chain now attempts to exclude a full root suffix `[0,1,1,4]` under the unchanged positive304*k return, with arbitrary prefix 和 cap width. D5, D7 和 the final composition are complete reviewed Lean drafts, with all dependencies included in09. This is a conditional cap statement; P196 remains unresolved.
+
+Outside the frozen batch, `EightBulkFourThirteenCorridor` is independently source-reviewed. It forces roots ending `[4,1,1,4]` or `[13,1,1,4]` through actual suffixes `[5,2,5]`, `[10,4,10]`, `[5,5]`, `[10,10]`, `[2]`, `[4]`, with their actual phase1/3/5 prefix exits equal to0. `EightBulkPhaseOneSevenTail` is a separate pending actual-entry obstruction that keeps the original returned family. Neither draft is counted as accepted.
+
+The previous2fda publication 和 hosted08 refs were observed absent; immutable commits 和 proof objects remain available. This continuation uses a fresh checkpoint branch with no new workflow. Library16 is unchanged; Library17 has not been saved because the native environment remains unavailable.
