@@ -1,0 +1,119 @@
+"""Read the one original35 artifact; never invoke a solver or proof checker."""
+import datetime, gzip, hashlib, json, os, pathlib, resource, sys, time, zipfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / 'audit_tools'))
+from direct_query_stream import scan_query
+from resume_protocol import enc
+from source_union_gate import check_run_gate
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def write(path, value):
+    raw = (json.dumps(value, indent=2, sort_keys=True) + '\n').encode()
+    with path.open('xb') as f:
+        f.write(raw); f.flush(); os.fsync(f.fileno())
+    return sha(raw)
+
+def main():
+    resource.setrlimit(resource.RLIMIT_AS, (1024**3,) * 2)
+    start = time.monotonic()
+    out = HERE / 'original_readback.json'
+    if out.exists():
+        raise RuntimeError('Completed original query readback already exists; do not repeat')
+    pins = {
+        'direct_query_stream.py': 'cd8705043569d198609f58cae9ca162191fb44b502f200a9da300ab1b1989df5',
+        'resume_protocol.py': 'f72945e8cd298b0e383ac71e4f06df1b42f09ea0c167e39d4db1c503f368baa6',
+        'source_union_gate.py': 'b47f8d2f9c165de9958e45b27947c5e4c1099198d254e5728e7c7e7577e33726',
+    }
+    for name, digest in pins.items():
+        assert sha((HERE / 'audit_tools' / name).read_bytes()) == digest
+    archive = HERE / 'P196_Direct35_Original_Run_51657295574.zip'
+    prefix = 'workspace/scratch/41adaf5a294f/dfa196_search/runs/direct35_actions_51657295574_1/'
+    records = HERE / 'records'; records.mkdir(exist_ok=True)
+    small = {}
+    with zipfile.ZipFile(archive) as z:
+        names = z.namelist(); assert len(names) == len(set(names)) == 29
+        run_names = [n[len(prefix):] for n in names if n.startswith(prefix)]
+        assert [n for n in run_names if n.startswith('queries/')] == ['queries/000000.json.gz']
+        assert [n for n in run_names if n.startswith('query_commits/')] == ['query_commits/000000.json']
+        assert not any(n.startswith(('candidates/', 'refinements/')) for n in run_names)
+        assert 'terminal.json' not in run_names and 'native_proof.json' not in run_names
+        for n in run_names:
+            if n.startswith('queries/'):
+                continue
+            raw = z.read(prefix+n)
+            dest = records / n; dest.parent.mkdir(parents=True, exist_ok=True)
+            if dest.exists(): assert dest.read_bytes() == raw
+            else: dest.write_bytes(raw)
+            small[n] = {'bytes': len(raw), 'sha256': sha(raw)}
+        cfg = json.loads(z.read(prefix+'config.json'))
+        run = json.loads(z.read(prefix+'run.json'))
+        checkpoint = json.loads(z.read(prefix+'checkpoint.json'))
+        commit = json.loads(z.read(prefix+'query_commits/000000.json'))
+        extension = json.loads(z.read(prefix+'encoding_extensions.json'))
+        storage = json.loads(z.read(prefix+'dataset_storage/000000.json'))
+        config_hash = sha(enc(cfg))
+        assert config_hash == 'fadabf4ebd56c9fe307fc523a820626601f9b87c02befa549513f1dc7f5cfa5d'
+        assert checkpoint == commit and storage == commit['dataset_storage']
+        compressed_data = z.read(prefix+storage['gzip_path'])
+        assert len(compressed_data) == storage['gzip_bytes'] == 255975
+        assert sha(compressed_data) == storage['gzip_sha256'] == 'c92bc27cc7c0c469f47dffae75ae2f8917793058ca175a270a69230b95d6224f'
+        data_raw = gzip.decompress(compressed_data)
+        assert len(data_raw) == storage['dataset_bytes'] == 982029
+        assert sha(data_raw) == storage['dataset_sha256'] == commit['dataset_sha256'] == 'aff55cc783afa69b27a648c30f3e1d74ce0358fbb6aec81ba35c0d421d7febbe'
+        data = json.loads(data_raw)
+        for k, v in {'base': 10, 'seed': 196, 'states': 35, 'cumulative_refinements': 0, 'variables': 734740, 'clauses': 26625581, 'config_sha256': config_hash, 'query_sha256': commit['query_sha256']}.items():
+            assert data.get(k) == v, k
+        assert cfg['states'] == 35 and cfg['base'] == 10 and cfg['seed'] == 196
+        assert cfg['retained_completed_refinements'] == run['retained_completed_refinements'] == 6805
+        assert cfg['full_original_closure'] is True and cfg['global_safety_monitor'] is True
+        assert cfg['four_case_constraints'] is False and cfg['native_proof_logging'] is True
+        assert sha(z.read(prefix+'samples.json')) == cfg['dataset_sha256']
+        for name, key in [('initial_probe_cache.json','probe_cache_sha256'),('prefix_certificate.json','prefix_certificate_sha256'),('prefix_exclusion_report.json','prefix_exclusion_report_sha256'),('prefix_exclusion_core_receipt.json','prefix_exclusion_core_receipt_sha256')]:
+            assert sha(z.read(prefix+name)) == cfg[key]
+        gate = check_run_gate(records, cfg['source_union_gate'])
+        assert gate == cfg['sources']['source_union_lean_gate']
+        assert extension['config_sha256'] == config_hash and extension['encoding_complete'] is True
+        closure = extension['full_closure']
+        assert closure['closure_clauses'] == 17810276 and closure['states'] == 35
+        assert closure['representation'] == 'shared-native-source-sets-before-output'
+        assert closure['original_closure_predicate_preserved'] is True and closure['partial'] is False
+        assert closure['canonical_rows_sha256'] == 'f4f8e86f83b5dbd830b4776f8aa30a6d3738b88662aa48f621dc272c29dda990'
+        assert closure['source_singleton_aliases'] == 43 and closure['route_singleton_aliases'] == 4 and closure['bfs_symmetry'] is False
+        assert extension['global_safety']['clauses'] == 92296 and extension['prefix_exclusions']['clauses'] == 213
+        assert extension['four_cases'] == {'applied':False,'reason':'21-state theorem is inapplicable at35'}
+        assert run['outcome'] == 'UNKNOWN' and run['phase'] == 'FINISHED' and run['exit_code'] == -9
+        assert run['stop_reason'] == 'total_wall_limit' and run['wall_seconds'] == 1800.818996224
+        assert run['peak_child_rss_kib'] == 5289112 and run['config_sha256'] == config_hash
+        assert run['memory_mib'] == 6144 and run['total_seconds'] == 1800 and run['single_solve_seconds'] == 1500
+        assert run['lean_theorem'] is False and run['mathematical_status'] == 'UNRESOLVED'
+        assert run['exact_native_resume_available'] is False and run['native_search_state_reused'] is False
+        assert run['native_learned_clauses_restored'] is False
+        assert sha(z.read(prefix+'worker.log')) == run['worker_log_sha256']
+        dispatch_raw = z.read('workspace/scratch/41adaf5a294f/direct35_dispatch_receipt.json')
+        dispatch = json.loads(dispatch_raw)
+        assert str(dispatch['run_id']) == '51657295574' and str(dispatch['run_attempt']) == '1'
+        assert dispatch['source_commit'] == '83a9f09b44732669a4998fbc30ef1dad5b590277'
+        assert dispatch['previous_queries_repeated'] is False and dispatch['controls_repeated'] is False
+        (records/'dispatch_receipt.json').write_bytes(dispatch_raw)
+        query_compressed_hash = hashlib.sha256(); query_compressed_size = 0
+        with z.open(prefix+'queries/000000.json.gz') as f:
+            for chunk in iter(lambda:f.read(8*1024*1024),b''):
+                query_compressed_hash.update(chunk); query_compressed_size += len(chunk)
+        print(json.dumps({'phase':'STREAMING_ORIGINAL_QUERY','compressed_bytes':query_compressed_size}), flush=True)
+        with z.open(prefix+'queries/000000.json.gz') as f:
+            query = scan_query(f)
+        for k in ['iteration','config_sha256','query_sha256','total_clauses','total_variables']:
+            assert query[k] == commit[k], k
+        assert query['iteration'] == 0 and query['parent_sha256'] is None
+        assert query['total_clauses'] == query['added_clause_count'] == 26625581
+        assert query['total_variables'] == 734740
+        assert query['query_sha256'] == '7e68308874166fe95010e11956f02cf4c50857a33e116da9e5767b6a6cf99a2f'
+    receipt = {'schema':'p196-direct35-original-unknown-readback-v1','status':'PASS_COMPLETE_QUERY_IDENTITY_UNKNOWN_OUTCOME','created_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'source_commit':dispatch['source_commit'],'run_id':51657295574,'artifact_id':17798779065,'artifact_bytes':104751570,'artifact_sha256':'e462f906eb8988b523f525eb4334ed7f2ecd83e8eec6df09571b04360c5a61e3','library_file_id':'libfile_8767487214fc819199e69d566ba202fc','library_version':0,'query':query,'query_compressed_bytes':query_compressed_size,'query_compressed_sha256':query_compressed_hash.hexdigest(),'dataset_storage':storage,'run':run,'closure_gate':gate,'original_record_hashes':small,'audit_source_sha256':sha(pathlib.Path(__file__).read_bytes()),'unchanged_audit_dependencies':pins,'solver_calls':0,'proof_checker_calls':0,'lean_calls':0,'candidate_count':0,'saved_native_proof':False,'p196_status':'UNRESOLVED','original_invariant_lower_bound':21,'duplicate_query_forbidden':True,'elapsed_seconds':time.monotonic()-start}
+    digest = write(out,receipt)
+    print(json.dumps({'status':receipt['status'],'receipt':str(out),'sha256':digest,'query':query,'seconds':receipt['elapsed_seconds']}),flush=True)
+
+if __name__ == '__main__':
+    main()
