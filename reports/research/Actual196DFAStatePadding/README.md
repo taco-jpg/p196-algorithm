@@ -1,6 +1,6 @@
 # Language-preserving DFA padding
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checking, and all ten owned endpoint axiom audits passed. The exact-size refutation premises remain explicit. P196 remains unresolved.
 
 The original folded DFA can be enlarged from N counted states to K counted states whenever N ≤ K. The initial state stays zero; each existing transition 和 final flag is retained. Every added state is a rejecting self-loop state. The accepted language is preserved for every full Word, including arbitrary Nat pair symbols 和 every optional center.
 
