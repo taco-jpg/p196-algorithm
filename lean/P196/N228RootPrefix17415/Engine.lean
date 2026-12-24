@@ -15,7 +15,7 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 100000
 
-def candidates (f : Frame) (P : List Nat) : List (List Nat) :=
+def candidates (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (P : List Nat) : List (List Nat) :=
   if f.targetLeft.length ≤ P.length then
     [0,1].filterMap (fun b =>
       if prefixOK f P b then
@@ -23,16 +23,16 @@ def candidates (f : Frame) (P : List Nat) : List (List Nat) :=
       else none)
   else [[]]
 
-def advance (f : Frame) (S : List (List Nat)) : List (List Nat) :=
+def advance (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (S : List (List Nat)) : List (List Nat) :=
   (S.flatMap (candidates f)).eraseDups
 
-theorem prefixFrame_length (f : Frame) (P : List Nat) (b : Nat) :
+theorem prefixFrame_length (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (P : List Nat) (b : Nat) :
     (prefixFrame f P b).length = P.length := by
   unfold prefixFrame
   simp only [List.length_zipWith,List.length_append,List.length_reverse,digits_length]
   omega
 
-private theorem actual_prefix_ok (f : Frame) (P T Z : List Nat)
+private theorem actual_prefix_ok (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (P T Z : List Nat)
     (h : Accept f (P++T) Z) (hl : f.targetLeft.length ≤ P.length) :
     prefixOK f P (exitCarry T.reverse f.highIn) = true := by
   have hg := h.2.1
@@ -47,8 +47,42 @@ private theorem actual_prefix_ok (f : Frame) (P T Z : List Nat)
   simp only [prefixOK,Bool.and_eq_true,decide_eq_true_eq]
   exact ⟨hg,he.symm⟩
 
+private theorem eraseDups_loop_preserves_mem
+    {α : Type} [BEq α] [LawfulBEq α] (x : α) (as : List α) :
+    ∀ bs : List α, x ∈ as ∨ x ∈ bs → x ∈ List.eraseDups.loop as bs := by
+  induction as with
+  | nil =>
+      intro bs h
+      have hb : x ∈ bs := by simpa only [List.not_mem_nil, false_or] using h
+      simpa only [List.eraseDups.loop, List.mem_reverse] using hb
+  | cons a as ih =>
+      intro bs h
+      cases e : bs.elem a with
+      | false =>
+          rw [List.eraseDups.loop, e]
+          apply ih
+          rcases h with h | h
+          · rcases List.mem_cons.mp h with h | h
+            · exact Or.inr (List.mem_cons.mpr (Or.inl h))
+            · exact Or.inl h
+          · exact Or.inr (List.mem_cons_of_mem a h)
+      | true =>
+          rw [List.eraseDups.loop, e]
+          apply ih
+          rcases h with h | h
+          · rcases List.mem_cons.mp h with h | h
+            · subst x
+              exact Or.inr (List.elem_iff.mp e)
+            · exact Or.inl h
+          · exact Or.inr h
+
+private theorem eraseDups_preserves_mem
+    {α : Type} [BEq α] [LawfulBEq α] {x : α} {as : List α}
+    (h : x ∈ as) : x ∈ as.eraseDups := by
+  exact eraseDups_loop_preserves_mem x as [] (Or.inl h)
+
 /-- The computation transports a prefix of the same actual target word. -/
-theorem advance_sound (f : Frame) (S : List (List Nat)) (Q Z : List Nat)
+theorem advance_sound (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (S : List (List Nat)) (Q Z : List Nat)
     (geom : Geometry f) (hi : f.highIn ≤ 1)
     (hp : HasPrefix S Q) (h : Accept f Q Z) :
     HasPrefix (advance f S) Z := by
@@ -65,7 +99,9 @@ theorem advance_sound (f : Frame) (S : List (List Nat)) (Q Z : List Nat)
       simp only [U,List.length_drop,prefixFrame_length]
       omega
     have hleft : (prefixFrame f P b).take f.targetLeft.length = f.targetLeft := by
-      exact of_decide_eq_true (Bool.and_eq_true.mp hok).2
+      have hparts := hok
+      simp only [prefixOK,Bool.and_eq_true,decide_eq_true_eq] at hparts
+      exact hparts.2
     have hcover : (prefixFrame f P b).take (f.targetLeft.length+U.length) =
         f.targetLeft++U := by
       rw [hsum,← prefixFrame_length f P b,List.take_length]
@@ -81,13 +117,15 @@ theorem advance_sound (f : Frame) (S : List (List Nat)) (Q Z : List Nat)
       apply List.mem_filterMap.mpr
       exact ⟨b,hbm,by simp [hok,U]⟩
     have hm : U ∈ advance f S := by
-      simp only [advance,List.mem_eraseDups]
+      change U ∈ (S.flatMap (candidates f)).eraseDups
+      apply eraseDups_preserves_mem
       exact List.mem_flatMap.mpr ⟨P,hP,hc⟩
     exact ⟨U,hm,V,hV⟩
   · have hc : ([] : List Nat) ∈ candidates f P := by
       simp [candidates,hn]
     have hm : ([] : List Nat) ∈ advance f S := by
-      simp only [advance,List.mem_eraseDups]
+      change ([] : List Nat) ∈ (S.flatMap (candidates f)).eraseDups
+      apply eraseDups_preserves_mem
       exact List.mem_flatMap.mpr ⟨P,hP,hc⟩
     exact ⟨[],hm,Z,rfl⟩
 
