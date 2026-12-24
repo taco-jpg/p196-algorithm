@@ -109,8 +109,9 @@ theorem liftLookup_vertex {depth k : Nat} (D : Domain depth)
   have hg : (liftVertex D kept i).cells.getD depth 0=
       fiberCell (bitFin D (kept (parentIndex i))) (fiberIndex i) := by
     change ((D.vertex (kept (parentIndex i))).cells++[_]).getD depth 0=_
-    rw [←hl]
-    exact append_getD _ _
+    simpa only [hl] using
+      (append_getD (D.vertex (kept (parentIndex i))).cells
+        (fiberCell (bitFin D (kept (parentIndex i))) (fiberIndex i)))
   simp only [liftLookup,erase_lift,D.inverse,keep_inverse]
   rw [hg]
   change (if he : 2*fiberCell (bitFin D (kept (parentIndex i))) (fiberIndex i)+
