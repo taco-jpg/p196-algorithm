@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-576 registered groups; 6,919 distinct active Lean modules; 12,335 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+577 registered groups; 6,921 distinct active Lean modules; 12,337 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -143,6 +143,16 @@ The same literal U→T→R→Q history retains three zero terminal carries, admi
 **Endpoint registry:** [lean/registry.d/Actual196OuterElevenSupport.json](<../lean/registry.d/Actual196OuterElevenSupport.json>). **Modules:** 4. **Endpoint registrations:** 11.
 
 **Root modules:** [P196.Actual196NongrowthAdjacency.OuterElevenConsequence](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenConsequence.lean>).
+
+## Actual196OuterElevenZeroThird
+
+**registered-result** — Same-history outer-eleven zero-branch third-column restriction
+
+The original scalar restriction and the same canonical 0001000 zero-second-coefficient history retain every carry and final-palindrome hypothesis. They force original coefficients U0=1,U1=7,U2 in {10,11} and Q2 in {4,5,6,7,10,11,13,14,15,16}. This does not exclude the zero branch or resolve P196.
+
+**Endpoint registry:** [lean/registry.d/Actual196OuterElevenZeroThird.json](<../lean/registry.d/Actual196OuterElevenZeroThird.json>). **Modules:** 2. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.OuterElevenZeroThirdProjection](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenZeroThirdProjection.lean>).
 
 ## Actual196PositiveSampleProvenance
 
