@@ -1,0 +1,50 @@
+name: Research13 new minimum-width theorem only
+on:
+  push:
+    branches: ['REVIEW_REQUIRED_EXISTING_CI_REF']
+    paths:
+      - '.github/workflows/research-r13-minimum-width.yml'
+      - 'research/checkpoints/serotine13-nonfull-b-20261224/minimum_width_hosted/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research13-minimum-width-new-module-only
+  cancel-in-progress: false
+jobs:
+  new-module-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            research/checkpoints/serotine13-nonfull-b-20261224/minimum_width_hosted
+            .github/workflows/research-r13-minimum-width.yml
+          sparse-checkout-cone-mode: false
+      - name: Compile replay and audit only the new theorem module
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          gate_path=research/checkpoints/serotine13-nonfull-b-20261224/minimum_width_hosted
+          python3 -B "$gate_path/runner.py" \
+            --pins "$gate_path/pins.json" \
+            --work "$RUNNER_TEMP/r13-minimum-width-work" \
+            --output "$RUNNER_TEMP/r13-minimum-width-result"
+      - name: Preserve actual logs objects and original acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r13-minimum-width-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r13-minimum-width-result
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
