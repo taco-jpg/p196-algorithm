@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "status": "SOURCE_CANDIDATE_UNEXECUTED",
+  "owner": "issue_frontier",
+  "baseline": {
+    "commit": "20e0cb35872ba24074577f4fdc81810820782273",
+    "tree": "1eb5959d8d899438a71bd26e3bd38294a06dee24",
+    "catalog_sha256": "9131ca55f91475c8f12ba96b7ed8c08e6082c18617d40abb50545a504566512b"
+  },
+  "source_pins": {
+    "tools/research_catalog.py": "5f43ee9bc044f6c111313bb5ceda768b5f2514da0cec85eb9c80eaeebc853796",
+    "tools/test_catalog_active_scope.py": "909fc724924a5792014ec8549c91098cf8e2ad5bba41df39dad5eb52c9b4a7a5"
+  },
+  "prior_reviewed_fix": {
+    "commit": "690f25887953e838edc39f3b64bdd1f1e0533354",
+    "catalog_sha256": "ba673f5824240c29fc9c86113b1eaac3cf279c7496650ec9c20d7146d116a9bd",
+    "tests_sha256": "1c7426fee5e8f78d39681b259b41e38cd5b06ca3d2411c1b122f60ba32506bdc",
+    "review_commit": "6e84741652d0a1f901e73f38f51042fb82cbc7bf",
+    "port_note": "Only active-root semantics and six regression fixtures are reused; the newer main catalog implementation is retained."
+  },
+  "scope": [
+    "Every tracked/nonignored file retains original byte-hash, symlink, archive, duplicate, assessment and fingerprint handling.",
+    "Only lean/ .lean files participate in strict active module equality and repository-import resolution. Unregistered active sources and missing registered modules remain fatal.",
+    "Excluded regular .lean files retain bytes, SHA-256 and parsed imports, have blank active ownership, and are labeled unverified-lean-source.",
+    "The newer evidence_status field uses the same active-root predicate. All unrelated classification remains unchanged.",
+    "Summary adds excluded_lean_sources and a scope note; generated file-index prose explains the distinction.",
+    "The existing 14-output OUTPUTS declaration, CLI, archive scanner, registry loader and source-status classifier remain unchanged. No old catalog driver or copied output list is added."
+  ],
+  "tests": {
+    "methods": 6,
+    "reused": true,
+    "delta": "The existing preservation fixture additionally checks newer evidence_status for active and excluded Lean sources.",
+    "executed": false
+  },
+  "static_comparisons": {
+    "output_declaration_identical": true,
+    "unchanged_functions": [
+      {
+        "function": "load_registry",
+        "identical": true,
+        "sha256": "3e54e1a5c6571b3e3fc2d64ded67d52a9a0f62670a9cacebec79e5d8da71c0b3"
+      },
+      {
+        "function": "kind",
+        "identical": true,
+        "sha256": "a0d273b8bfe617080c72a3fd53e7a180db25b245fb01b2ec562023860fae97cf"
+      },
+      {
+        "function": "scan_archives",
+        "identical": true,
+        "sha256": "94bc3314a4f3d27351cf1c3817d43a23b736d098b141ae490219dfa6f07ebf4b"
+      },
+      {
+        "function": "source_status",
+        "identical": true,
+        "sha256": "69fdbad4119b5621193de01e09a723c8b3322fab320f253faad407c13528e3cb"
+      },
+      {
+        "function": "main",
+        "identical": true,
+        "sha256": "4b9c77c93d64ed28bd5938915ec957e3546bef6a40e4576f2cb284421f9cb268"
+      },
+      {
+        "function": "module_path",
+        "identical": true,
+        "sha256": "588f6c52f30c903ad2598e004a52ecb96a57f6952e7bb76ebe2f66670ca0d2c3"
+      }
+    ]
+  },
+  "protected_changes": {
+    "lean_sources": false,
+    "lean_registry": false,
+    "verify_py": false,
+    "lean_source_py": false,
+    "source_coverage_py": false,
+    "AGENTS_md": false,
+    "toolchain": false,
+    "workflows": false,
+    "refs": false
+  },
+  "execution": {
+    "catalog_write": 0,
+    "catalog_check": 0,
+    "maintenance_tests": 0,
+    "lean": 0,
+    "mathematical_search": 0
+  },
+  "publication_requirements": [
+    "Review this exact port and reconcile concurrent main changes without replacing the newer catalog.",
+    "Root-owned CI must run the existing complete maintenance suite, then one canonical --write and one --check on the frozen publication tree.",
+    "Staging/conflict allowlists must import research_catalog.OUTPUTS at runtime; no copied output list is authoritative.",
+    "Source-import, reference, checkpoint, preservation and composed-evidence audits remain required. Catalog classification is not proof acceptance.",
+    "Historical accepted catalog56 is not rerun."
+  ],
+  "exact_replacements": [
+    {
+      "before": "def kind(path):",
+      "after": "def active_lean_source(path):\n    \"\"\"Only sources in the active Lean root require active module registration.\"\"\"\n    return path.startswith('lean/') and path.endswith('.lean')\n\n\ndef kind(path):"
+    },
+    {
+      "before": "    if path.endswith('.lean'): return 'registered-lean-source'",
+      "after": "    if path.endswith('.lean'):\n        return 'registered-lean-source' if active_lean_source(path) else 'unverified-lean-source'"
+    },
+    {
+      "before": "    active = {p for p in paths if p.endswith('.lean')}",
+      "after": "    active = {p for p in paths if active_lean_source(p)}\n    excluded_lean = {p for p in paths if p.endswith('.lean')} - active"
+    },
+    {
+      "before": "        row = {'path': path, 'kind': kind(path), 'entry_type': 'generated', 'bytes': '',",
+      "after": "        row = {'path': path,\n               'kind': 'unverified-lean-source' if path in excluded_lean else kind(path),\n               'entry_type': 'generated', 'bytes': '',"
+    },
+    {
+      "before": "            if path.endswith('.lean') and row['entry_type'] == 'file':\n                row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))\n                row['imports'] = ';'.join(lean_source.imports(raw.decode('utf-8')))",
+      "after": "            if path.endswith('.lean') and row['entry_type'] == 'file':\n                if path in active:\n                    row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))\n                row['imports'] = ';'.join(lean_source.imports(raw.decode('utf-8')))"
+    },
+    {
+      "before": "    imports = [(row['path'], module) for row in files for module in row['imports'].split(';') if module]",
+      "after": "    # Excluded drafts retain their parsed imports in files.csv. Only active\n    # sources participate in the active registry/import consistency gate.\n    imports = [(row['path'], module) for row in files if row['path'] in active\n               for module in row['imports'].split(';') if module]"
+    },
+    {
+      "before": "               'all_accounted_files': len(paths), 'active_lean_modules': len(active),",
+      "after": "               'all_accounted_files': len(paths), 'active_lean_modules': len(active),\n               'excluded_lean_sources': len(excluded_lean),\n               'lean_scope_note': 'Registry and project-import checks cover .lean sources under lean/. Other .lean files remain fingerprinted and import-indexed as unverified-lean-source; this is not a proof-verification claim.',"
+    },
+    {
+      "before": "             'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage,",
+      "after": "             'Lean sources outside `lean/` remain in this inventory as `unverified-lean-source`, with their bytes, hashes and parsed imports. They are excluded from active registry/import checks and active-module counts; catalog classification does not certify them.\\n',\n             'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage,"
+    }
+  ]
+}
