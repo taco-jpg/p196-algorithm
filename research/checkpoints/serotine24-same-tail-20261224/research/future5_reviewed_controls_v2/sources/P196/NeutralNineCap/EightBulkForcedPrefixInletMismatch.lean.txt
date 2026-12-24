@@ -1,0 +1,100 @@
+import P196.NeutralNineCap.EightBulkWidthTwoActualInletPathExclusion
+import P196.NeutralNineCap.EightBulkPrefixReturn
+
+/-! SOURCE ONLY. This consumer depends on the pending23-edge certificate.
+Every original304-edge lap of a two-cell prefix walk must have a source
+in its first23 edges whose inlet differs from the true exterior inlet.
+The physical consumer uses the already accepted SAME-row projection and
+the carry of its actual omitted tail. Arbitrary complete cap widths at
+least2 are retained; no independent tail witness or shorter return period
+is introduced. Native compilation and independent replay are pending.
+-/
+namespace NeutralNineCap.EightBulkForcedPrefixInletMismatch
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkPrefixLift
+open NeutralNineCap.EightBulkPrefixReturn
+open NeutralNineCap.EightBulkWidthTwoActualInletPathExclusion
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 20000
+
+/-- A two-cell walk cannot use the genuine exterior inlets throughout
+the first23 edges of any lap. All middle rows belong to the same P. -/
+theorem periodic_prefix_walk_lap_inlet_mismatch (j k : Nat)
+    (P : Nat → List Nat) (b : Nat → Nat)
+    (hwalk : PeriodicPrefixWalk 2 k P b) :
+    ∃ t : Fin 23,
+      b (304*j+t.val) ≠ (rightFrameAt (304*j+t.val)).highIn := by
+  classical
+  apply Classical.byContradiction
+  intro hnone
+  have heq (t : Fin 23) :
+      b (304*j+t.val) = (rightFrameAt (304*j+t.val)).highIn := by
+    apply Classical.byContradiction
+    intro hne
+    exact hnone ⟨t,hne⟩
+  let rows (t : Fin 24) : List Nat := P (304*j+t.val)
+  apply no_complete_width_two_row_path rows
+  · intro t
+    exact (hwalk.1 (304*j+t.val)).1
+  · intro t
+    exact (hwalk.1 (304*j+t.val)).2.1
+  · intro t
+    have hm : (304*j+t.val)%304 = t.val%304 := by omega
+    have hc : EightBulkTwoColumnGraph.clock (304*j+t.val) =
+        EightBulkTwoColumnGraph.clock t.val := by
+      apply Fin.ext
+      exact hm
+    have hf : rightFrameAt (304*j+t.val) = rightFrameAt t.val := by
+      calc
+        rightFrameAt (304*j+t.val) =
+            rightFrameAt ((304*j+t.val)%304) :=
+          (existingPrefixFrameClock (304*j+t.val)).symm
+        _ = rightFrameAt (t.val%304) := by rw [hm]
+        _ = rightFrameAt t.val := existingPrefixFrameClock t.val
+    have hs := hwalk.2.1 (304*j+t.val)
+    rw [heq t,hc,hf] at hs
+    change Step (EightBulkTwoColumnGraph.clock t.val)
+      (P (304*j+t.val)) (P (304*j+(t.val+1))) (rightFrameAt t.val).highIn
+    simpa only [Nat.add_assoc] using hs
+
+/-- A physical return of any width at least2 has a genuine omitted-tail
+carry mismatch in every original lap. The actual full period remains304*k. -/
+theorem returning_lap_omitted_inlet_mismatch (j k : Nat)
+    (R : Nat → List Nat) (hk : 0 < k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hwidth : 2 ≤ (R 0).length) :
+    ∃ t : Fin 23,
+      exitCarry ((R ((304*j+t.val)%(304*k))).drop 2).reverse
+          (rightFrameAt (304*j+t.val)).highIn ≠
+        (rightFrameAt (304*j+t.val)).highIn := by
+  have hw := returning_prefix_walk 2 k R hk h hwidth
+  obtain ⟨t,ht⟩ := periodic_prefix_walk_lap_inlet_mismatch j k
+    (prefixRow 2 (304*k) R) (omittedCarry 2 (304*k) R) hw
+  exact ⟨t,by simpa only [omittedCarry,periodicRow] using ht⟩
+
+/-- Within an original lap j<k the witnessed row is R(304*j+t), without
+periodic reindexing or replacement of its omitted-tail witness. -/
+theorem returning_original_lap_omitted_inlet_mismatch (j k : Nat)
+    (R : Nat → List Nat) (hk : 0 < k) (hj : j < k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hwidth : 2 ≤ (R 0).length) :
+    ∃ t : Fin 23,
+      exitCarry ((R (304*j+t.val)).drop 2).reverse
+          (rightFrameAt (304*j+t.val)).highIn ≠
+        (rightFrameAt (304*j+t.val)).highIn := by
+  obtain ⟨t,ht⟩ := returning_lap_omitted_inlet_mismatch j k R hk h hwidth
+  have hindex : 304*j+t.val < 304*k := by
+    have ht23 := t.isLt
+    omega
+  exact ⟨t,by simpa only [Nat.mod_eq_of_lt hindex] using ht⟩
+
+#print axioms periodic_prefix_walk_lap_inlet_mismatch
+#print axioms returning_lap_omitted_inlet_mismatch
+#print axioms returning_original_lap_omitted_inlet_mismatch
+
+end NeutralNineCap.EightBulkForcedPrefixInletMismatch
