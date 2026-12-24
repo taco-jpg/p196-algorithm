@@ -44,12 +44,23 @@ def fourPrefixB (b y z c0 c1 c2 c3 : Nat) : Bool :=
   decide (p3.take 2=[14,12]) &&
   decide (p4.getD 1 0=2 ∨ p4.getD 1 0=7 ∨ p4.getD 1 0=9)
 
+/-- Computable decision dictionaries for the named relations. Keeping these
+atoms folded in the six finite checks separates ordinary instance synthesis
+from the unchanged kernel calculation. No mathematical predicate changes. -/
+private instance decJointPair (y z : Nat) : Decidable (JointPair y z) := by
+  unfold JointPair
+  infer_instance
+
+private instance decCarryHistory (z u v w : Nat) :
+    Decidable (CarryHistory z u v w) := by
+  unfold CarryHistory
+  infer_instance
+
 private theorem checked10_53 :
     ∀ z : Fin 19, ∀ c0 c1 c2 c3 : Fin 2,
       JointPair 10 z.val →
       fourPrefixB 0 10 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
-  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked10_133 :
@@ -57,7 +68,6 @@ private theorem checked10_133 :
       JointPair 10 z.val →
       fourPrefixB 80 10 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
-  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked10_213 :
@@ -65,7 +75,6 @@ private theorem checked10_213 :
       JointPair 10 z.val →
       fourPrefixB 160 10 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
-  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked14_53 :
@@ -73,7 +82,6 @@ private theorem checked14_53 :
       JointPair 14 z.val →
       fourPrefixB 0 14 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
-  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked14_133 :
@@ -81,7 +89,6 @@ private theorem checked14_133 :
       JointPair 14 z.val →
       fourPrefixB 80 14 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
-  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked14_213 :
@@ -89,7 +96,6 @@ private theorem checked14_213 :
       JointPair 14 z.val →
       fourPrefixB 160 14 z.val c0.val c1.val c2.val c3.val=true →
       CarryHistory z.val c0.val c2.val c3.val := by
-  unfold JointPair CarryHistory
   decide +kernel
 
 private theorem checked10_all (k : Fin 3) (z : Fin 19)
