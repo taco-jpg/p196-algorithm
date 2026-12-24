@@ -1,0 +1,11 @@
+# W20 checkpoint18
+
+P196 remains unresolved. Parentb5cf20a740229418c8bb81ad5dde66426fd2516a preserves the B14⇒head9 candidate. New b14-earlier-window packet3f7d49698d7ade6e8e5e5ab8eaf29708f7410078 contains three complete reviewed Lean candidates: exact three45prefix/carry alternatives underB14; a complete ten-edge123..132 control composed from the prior nine-edge theorem; 和 an original42 obstruction excluding the displayed43prefix[11,12,10,0]. Actual source, full argument, registry preview, report 和 independent reviews are saved. No full B14 exclusion,240-row cap or P196 verdict follows. These4post18 modules remain UNCOMPILED/UNREPLAYED; frozen18 和23 source packets are unchanged.
+
+Accepted50 publication recovery now genuinely succeeded: run51644878189/job159636257262, source46e82fe58c9f861c968931ea83650a19a34cab18, childpublicationeb9eacc82540dba8743515d5a201f7d4bb8c37f7. Receipt059c815257730b675396e6a27d8318861eb18030 binds all50 original keys,133audits,6535-entry actual ledger 和 no new Lean invocation. Both maintenance passes 和147tests succeeded. Original51635424665 whole-job failure after mathematical acceptance remains unchanged. Frontier retains success evidence 和 reconciles main.
+
+Runtime now fills frozen23 final source-stage/config from genuine eb9 success. Handofffce03d8e35cdf0ec29590a80f57c21a231740808/reviewca27634d0d2834d5515495c9e0bcc584df69ef2f remain source-reviewed foundations. Root alone activates refs. Do not overwrite publication descriptor/document repairs with old checkpoint trees. Keep only exact excluded deltas 和 preserve ancestry.
+
+Semantic owns a restore-only CI proposal for genuine Fourth53 cache on original research/4363-outer-fourth53 scope. Original job saved46715032bytes under the exact key in CURRENT_STATE.json; present availability unknown. No Lean, proof replay, cache save, fabricated C or ledger. Original ref404 may be recreated temporarily solely for scoped-cache extraction, then exact ancestry is preserved in main 和 ref retired. Owner coordination481/8036157298.
+
+Read current issue481 comments, CURRENT_STATE.json 和 actual CI receipts before continuation. Checkpoint18 is separate from the active23 launch; add its exact excluded files during main reconciliation or the subsequent gate, not by replaying old source trees.
