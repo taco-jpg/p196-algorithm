@@ -1,0 +1,87 @@
+name: X07 research verification
+on:
+  push:
+    branches: [research/x07-adaptive-zeros-5c8c105226cc]
+permissions:
+  contents: read
+concurrency:
+  group: research-x07-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      P196_BASE_COMMIT: f0226331937874c910faa84d6bf48c4f426e94a3
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "20"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check trusted verification inputs
+        run: |
+          git diff --exit-code "$P196_BASE_COMMIT" -- tools/verify.py tools/lean_source.py lean/lean-toolchain lean/lakefile.toml lean/lakefile.lean lean/lake-manifest.json
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: research-x07-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            research-x07-${{ hashFiles('lean/lean-toolchain') }}-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Fresh research objects and replay
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          modules=json.loads(Path("lean/registry.d/X07AdaptiveZeros.json").read_text())["X07AdaptiveZeros"]["modules"]
+          for module in modules:
+              stem=Path("lean/.lake/build/lib/lean").joinpath(*module.split("."))
+              for suffix in (".olean",".ilean",".trace"):
+                  stem.with_suffix(suffix).unlink(missing_ok=True)
+          p=Path("lean/.lake/kernel-replay-ok.json")
+          if p.exists():
+              ledger=json.loads(p.read_text())
+              for module in modules: ledger.pop(module,None)
+              p.write_text(json.dumps(ledger,sort_keys=True)+"\n")
+          PY
+      - name: Official changed-source gate
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 tools/verify.py --changed "$P196_BASE_COMMIT" --report-json "$RUNNER_TEMP/x07.json" 2>&1 | tee "$RUNNER_TEMP/x07.log"
+      - name: Require nonempty proof scope
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ["RUNNER_TEMP"])/"x07.json").read_text())
+          assert r["status"]=="passed"
+          assert r["source_commit"]==os.environ["GITHUB_SHA"]
+          assert "P196.X07AdaptiveZeros.Local" in r["requested_build_modules"]
+          for p in ("rules","build","kernel_replay","axioms"):
+              assert r["phases"][p]["status"]=="passed",p
+          assert r["endpoint_audits"]["X07AdaptiveZeros"]["requested"]
+          print(json.dumps(r,indent=2,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: x07-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/x07.json
+            ${{ runner.temp }}/x07.log
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: lean/.lake
+          key: research-x07-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}
