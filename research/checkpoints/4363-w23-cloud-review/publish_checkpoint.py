@@ -144,7 +144,7 @@ def read_manifest(root: Path, path: str):
         absolute_path(source)
         relative_parts(destination)
         require(destination.startswith(prefix), "destination_outside_run")
-        require(not destination[len(prefix):].startswith("_publisher_manifests/"),
+        require(destination[len(prefix):].split("/")[0] != "_publisher_manifests",
                 "reserved_manifest_destination")
         require(destination not in seen, "duplicate_destination")
         seen.add(destination)
