@@ -27,7 +27,6 @@ theorem value_mod3_wordSum (q : Nat → Nat) (L : Nat) :
       | zero => rfl
       | succ m hm =>
         rw [Nat.pow_succ, Nat.mul_mod, hm]
-        rfl
     simp only [value, wordSum, Nat.add_mod, Nat.mul_mod, hp,
       Nat.mul_one, Nat.mod_mod, ih]
 
