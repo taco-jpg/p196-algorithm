@@ -1,0 +1,50 @@
+name: 13b neutral odd absorption strict recovery
+on:
+  push:
+    branches: [research/13b-neutral-odd-absorption-recovery-20261224]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: 13b-neutral-odd-absorption-recovery
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install the unchanged pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore authentic Lake build and kernel replay progress
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify exact inputs with unchanged official contribution gate
+        timeout-minutes: 330
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: python3 research/checkpoints/13b-neutral-odd-absorption-recovery/run_verification.py
+      - name: Preserve exact source, successful or incomplete gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-neutral-odd-absorption-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-neutral-odd-absorption/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve authentic build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
