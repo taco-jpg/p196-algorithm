@@ -1,6 +1,6 @@
 # Researcher93: complete ancestry of the surviving (10,8,10) prefix
 
-**Status: 17 endpoints accepted in Lean 4.19. P196 remains unresolved.**
+**Status: 21 endpoints accepted in Lean 4.19: 17 ancestry endpoints 和 4 fixed-control endpoints. P196 remains unresolved.**
 
 The three actual source files remain in `sources/*.lean.txt`, excluded from the active main build. Their strict compilation, official same-object kernel replay, 和 imported intended-type/axiom audits passed. Exact sources, objects, commands, successful logs, earlier failures, 和 dependency provenance are preserved remotely. Canonical main integration remains separately owned.
 
@@ -63,3 +63,13 @@ R13's `actual_six_step_impossible` has a final complete `B_m11` **prepalindrome*
 `TripleSupport` requires carry0 on its own initial row. The literal `Incoming1000` row has carry1. Shifting forward changes the prefix into `1,9,9` 和 invalidates its nonnine premises.
 
 Researcher93 continues this exact shared-history obstruction. Other incoming alternatives remain with their existing owners; the general two-head growth extension is researcher10's scope. No whole-orbit theorem or conjecture verdict is claimed.
+
+## Verified obstruction to the proposed local exclusion
+
+The fixed seed49935900350 reaches its first palindrome79993666639997 at time8, with clock00111000. Its time4 row has prefix10810 和 its complete time5 paired word is[1,9,9,9,15,15,15,15,15,15,9,9,9,1]. Every displayed state is nonzero modulo3 和9. Four endpoints in TenEightTenFirstHitControl passed actual run51665790594; complete original evidence is [bbf2b5fe](https://github.com/taco-jpg/p196-algorithm/commit/bbf2b5fecc870a922eaf0a12e64f16d829fcf2d7). Exact identity/receipt fields are in control-status.json. Only propext/Quot.sound occur; Foundation was reused unchanged.
+
+This rules out a blanket exclusion based on that local history 和 those residues. The early states are not divisible by11, the first hit is short, 和 no196 membership is asserted. Those limitations remain explicit in the continuing analysis.
+
+## Complete pending FourthBound source
+
+The next three proof bodies are in sources/TenEightTenFourthBound.lean.txt, with full imported expected types in gate/audits/FourthBound.lean. They propose the new fourth<=10 restriction for actual10810 at t>=4 using the accepted Growth module. They remain uncompiled. The fixed-control gate is not widened to include them; their separate reviewed input controls are being prepared.
