@@ -1,0 +1,14 @@
+import P196.X07AdaptiveZeros.RankRefinement
+#print axioms X07AdaptiveZeros.RankRefinement.binary_front_charge_bound
+#print axioms X07AdaptiveZeros.RankRefinement.component_rank_bounded
+#print axioms X07AdaptiveZeros.RankRefinement.component_rank_strict
+#print axioms X07AdaptiveZeros.RankRefinement.mixed_consuming_source_charge
+#print axioms X07AdaptiveZeros.RankRefinement.mixed_erosion_growth_refinement
+#print axioms X07AdaptiveZeros.RankRefinement.mixed_overflow_singleton_charge
+#print axioms X07AdaptiveZeros.RankRefinement.mixed_three_seven_rate_strict
+#print axioms X07AdaptiveZeros.RankRefinement.rank_121_mixed_budget
+#print axioms X07AdaptiveZeros.RankRefinement.rank_refinement_strict_step
+#print axioms X07AdaptiveZeros.RankRefinement.rank_scale_sufficient
+#print axioms X07AdaptiveZeros.RankRefinement.refined_potential_bounds
+#print axioms X07AdaptiveZeros.RankRefinement.three_seven_even_separation
+#print axioms X07AdaptiveZeros.RankRefinement.three_seven_mixed_rank_refinement

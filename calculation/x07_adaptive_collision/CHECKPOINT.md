@@ -30,3 +30,16 @@ Adding only outer2 to front3 leaves a12-edge tight cycle. Coupling outer2 AND fr
 New actual files:outer_two_triple_tight.js/.json,outer_two_four_tight.js/.json. This is computational evidence, not an accepted Lean certificate. The abstract bounded-rank refinement theorem is being formalized in RankRefinement.lean; root must still assemble a global condensation rank and a compact finite checker. The two local DAGs alone are not yet a complete global rank proof. Generic actual four-front/singleton adapters are also still required for an improved ordinary bound.
 
 This data checkpoint changes no Lean source. Hosted gate51547322472/job159310564093 remains the exact verification attempt for unchanged0dc8a5be source. Latest accepted boundary remains64b57db9 until that gate passes. Local root research files are synchronized after transport recovery.
+
+## Verified conditional refinement and finite inverse — checkpoint22
+Current registry76modules/394endpoints. Existing73gate0dc8a5be/run51547322472 is still pending. New checkpoint skips CI only to avoid interrupting that exact running gate.
+
+RankRefinement.lean SHA c34aeb65723f39d66af5db232cd6d1ee5f2ba92e48a9709a19f16c75035d6b35: fresh compile/replay/13audits PASS; receipt3baf579b1752a5fe6b5d8b0539136373e1297f76bec372f2a91b62930b57bc4b. rank_121_mixed_budget proves367E+2Pnext<=2Pold+853g,P=61H+R, under explicit old3/7 budget, strict tight-rank decrease, next rank<=121, binaryg,E+g<=2. Weighted component offsets and singleton charge734 are formal. No graph rank certificate or actual transition closure is assumed.
+
+ThirdPredecessorRouteFinite.lean SHA17a73a3f99e4582081121d6f35c37db731d4e3910237a67fee8e345e9ea150e5: fresh compile/replay/6audits PASS; receiptd5d6a8a92203f0ab0b14358de0fcf41d0869a4328d9e8574e225055c7a980ea8. Six inverse product states,eight transitions,positive consumed columns,centres4/9/18. Reuses historical route_alphabet. Exact sources/script/data/logs/receipts are saved.
+
+ThirdPredecessorRoute.lean SHA2d062c9ab5e6a53bfb46e8655980aebfff2bf8b875f78a5db6d21e4f2ccc5e4c remains UNVERIFIED. Intended actual claim:T^3(n)=N_s,s>=2,middle nongrowth implies positive source paired columns. A source zero forces all3overflows,width2s+1,outer18,9,10,1. Local attempt stopped before compiler at missing old dependency; noPASS claimed.
+
+global_rank_base.js/.json preserve all actual base/category entries and weighted condensation. Every tight crossingC→D satisfiesbase(C)>=base(D)+cap(D)+1. The two cyclic component bases are86 and9,local caps19 and51,global rank<=121. Both phase16 initial frontier triples have base1/category0. This is computational evidence only; finite Lean rank certificate and physical outer2/front4 adapters remain unfinished. Candidate ordinary2073r+3033<=1706s is NOT established.
+
+Root owns graph certificate; repo_survey owns actual four-front adapters; issue_frontier owns actual third-predecessor Route; lean_environment owns N35 one-preimage witness and Converse fixes. N35 computation blocks rescuing deeper positivity by simply requiring the zero-source to itself have an ordinary preimage. Existing accepted46boundary remains authoritative until the complete gate finishes. P196 remains unresolved.

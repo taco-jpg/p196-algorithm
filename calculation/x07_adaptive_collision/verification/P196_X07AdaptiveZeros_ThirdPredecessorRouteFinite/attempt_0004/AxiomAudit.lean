@@ -1,0 +1,7 @@
+import P196.X07AdaptiveZeros.ThirdPredecessorRouteFinite
+#print axioms X07AdaptiveZeros.RegularInverseLanguage.route_coefficient_ge_four
+#print axioms X07AdaptiveZeros.RegularInverseLanguage.route_cons_cases
+#print axioms X07AdaptiveZeros.RegularInverseLanguage.route_overflow_centre
+#print axioms X07AdaptiveZeros.RegularInverseLanguage.route_overflow_hold
+#print axioms X07AdaptiveZeros.RegularInverseLanguage.route_overflow_move
+#print axioms X07AdaptiveZeros.RegularInverseLanguage.route_overflow_start
