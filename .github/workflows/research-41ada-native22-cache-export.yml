@@ -41,11 +41,10 @@ jobs:
           block=(p/"proof_trigger_exclusion.yml").read_text()
           if current.count(block)!=1 or current.replace(block,"",1)!=old:
               raise SystemExit("Original proof gate changed beyond the reviewed trigger exclusion")
-          expected={"P196.FoldedDFAMonitor.Native22Refutation.CoreData",
-                    "P196.FoldedDFAMonitor.Native22CoreFacts.SelectedData"}
-          if set(plan["regeneration_modules"])!=expected or len(plan["regeneration_modules"])!=2:
+          expected={"P196.FoldedDFAMonitor.Native22Refutation.CoreData"}
+          if set(plan["regeneration_modules"])!=expected or len(plan["regeneration_modules"])!=1:
               raise SystemExit("Recovery scope changed")
-          print("Only two pinned accepted data sources may regenerate genuine auxiliaries.")
+          print("Only the pinned accepted CoreData source may regenerate genuine auxiliaries.")
           PY
       - name: Install the pinned official Lean toolchain
         shell: bash
@@ -53,14 +52,6 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
-      - name: Restore existing canonical imports without building them
-        id: imports
-        uses: actions/cache/restore@v4
-        with:
-          path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-aux-recovery-${{ github.sha }}
-          restore-keys: |
-            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-
       - name: Download original accepted objects and primary receipt
         uses: actions/download-artifact@v4
         with:
@@ -69,7 +60,7 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/native22-shared-data-import
           merge-multiple: true
-      - name: Restore the two accepted objects without replay or ledger writes
+      - name: Restore accepted CoreData without replay or ledger writes
         shell: bash
         run: |
           python3 reports/research/Native22SharedData/cache_export/accepted_object_transfer.py restore \
@@ -80,8 +71,6 @@ jobs:
             --receipt "$RUNNER_TEMP/aux-accepted-object-preflight.json"
       - name: Regenerate staged auxiliaries with exact accepted-object equality
         shell: bash
-        env:
-          RECOVERED_IMPORT_CACHE_KEY: ${{ steps.imports.outputs.cache-matched-key }}
         run: |
           python3 reports/research/Native22SharedData/cache_export/regenerate_lake_aux.py \
             --root "$GITHUB_WORKSPACE" \
@@ -120,7 +109,7 @@ jobs:
             ${{ runner.temp }}/native22-lake-auxiliary-supplement
             ${{ runner.temp }}/native22-lake-auxiliary-regeneration.log
             ${{ runner.temp }}/aux-accepted-object-restore.json
-            ${{ runner.temp }}/aux-accepted-object-restore.json.backups
+            ${{ runner.temp }}/aux-accepted-object-restore.prior
             ${{ runner.temp }}/aux-accepted-object-preflight.json
           include-hidden-files: true
           if-no-files-found: warn
