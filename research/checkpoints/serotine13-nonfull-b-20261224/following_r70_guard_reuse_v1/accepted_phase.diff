@@ -1,0 +1,181 @@
+--- accepted_phase.original.py
++++ accepted_phase.py
+@@ -2,6 +2,7 @@
+ import hashlib
+ import io
+ import json
++import re
+ from pathlib import Path
+ import zipfile
+ from runtime_reuse import digest, require
+@@ -185,3 +186,170 @@
+         self.report['accepted_phase_native_stages_repeated'] = 0
+         self.report['prior_compilations_reused'] += 7
+         self.save()
++
++
++    def check_original_sharp_guard(self, original):
++        """Read-only validation of the one genuinely accepted original R70 guard."""
++        pin = self.p['accepted_sharp_guard_artifact']
++        row = self.p['accepted_sharp_guard_module']
++        module = 'P196Research70.BSharpFrontierTime'
++        endpoint = module + '.actual196_sharp_frontier_time'
++        limits = dict(address_space_bytes=8589934592, cpu_seconds=600,
++                      kernel_processes=1, stack_bytes=67108864, wall_seconds=600)
++        require(row['module'] == module and row['audited_endpoints'] == [endpoint] and
++                int(pin['run_id']) == 51680131831 and int(pin['artifact_id']) == 17806925843,
++                'only the reviewed original R70 sharp-frontier guard')
++        raw = original('gate/receipt.json')
++        pins_raw = original('gate/pins.json')
++        runner = original('gate/frozen_packet/runner.py')
++        require(digest(raw) == pin['receipt_sha256'] and digest(pins_raw) == pin['pins_sha256'] and
++                digest(runner) == pin['runner_sha256'], 'exact original R70 guard evidence')
++        report, prior = json.loads(raw), json.loads(pins_raw)
++        require(report['status'] == pin['aggregate_status'] == 'R70_SHARP_FRONTIER_TIME_GATE_PASSED' and
++                report['workflow_commit'] == pin['source_commit'] and
++                str(report['workflow_run']) == str(pin['run_id']) and
++                str(report['workflow_attempt']) == str(pin['run_attempt']) and
++                report['pins_sha256'] == digest(pins_raw) and report['runner_sha256'] == digest(runner),
++                'genuine original R70 guard run, source, attempt and executed controller')
++        require(prior['resource_limits'] == pin['original_resource_limits'] == limits,
++                'retain exact original600-second and64MiB-stack limits')
++        require(prior['runtime'] == self.p['runtime'] and prior['toolchain'] == self.p['toolchain'] and
++                all(report['runtime_reuse'][k] == self.p['runtime'][k] for k in
++                    ['compiler_sha256', 'checker_sha256', 'checker_source_commit']),
++                'same original official compiler, checker and toolchain')
++        require(report['all_requested_module_gates_passed'] is True and
++                report['native_processes_started'] == 3 and
++                report['candidate_module_count'] == report['audited_declaration_count'] == 1 and
++                len(prior['modules']) == len(report['modules']) == 1 and len(report['steps']) == 3,
++                'exact original one-module three-stage scope')
++        require(all(report[k] == 0 for k in ['dependency_proof_compilations', 'dependency_replays',
++                    'original_dependency_compilations', 'original_dependency_replays',
++                    'accepted_research_dependency_compilations', 'accepted_research_dependency_replays']),
++                'original guard reused its accepted prerequisites without new native proof work')
++        dependencies = {r['module']: r for r in self.p['dependencies']}
++        require(len(dependencies) == len(self.p['dependencies']) and
++                all(dependencies.get(r['module']) == r for r in prior['dependencies']),
++                'original78 P196 dependency tuples remain exact current accepted imports')
++        expected_files = {}
++        for dependency in self.p['dependencies']:
++            for item in dependency['files']:
++                require(item['path'].startswith('lean/'), 'original P196 tuple path format')
++                expected_files[item['path'][5:]] = item['sha256']
++        for dependency in self.p['accepted_phase_modules']:
++            stem = dependency['module'].replace('.', '/')
++            expected_files[stem + '.lean'] = dependency['source_sha256']
++            expected_files[stem + '.olean'] = dependency['object_sha256']
++        temporal = self.p['accepted_phase_temporal_carrier']['members']['trace']
++        expected_files['P196/Agent119EightFamilies/TemporalResidues.trace'] = temporal['sha256']
++        snapshot = report['dependency_snapshot_before_native']
++        require(snapshot == report['dependency_snapshot_after_native'] and len(snapshot) == 249 and
++                all(expected_files.get(name) == identity for name, identity in snapshot.items()),
++                'unchanged original249 dependency source/object/trace identities match current accepted pins')
++        target, state = prior['modules'][0], report['modules'][0]
++        require(target['module'] == state['module'] == module and
++                target['imports'] == row['imports'] == ['P196Research70.BDeltaOneClockResidue'] and
++                target['audited_endpoints'] == row['audited_endpoints'],
++                'exact original guard specification and sole direct import')
++        source = original('gate/frozen_packet/' + target['source_file'])
++        obj = original('gate/candidate_objects/P196Research70/BSharpFrontierTime.olean')
++        require(source == self.source_file(row['source_file']).read_bytes() and
++                len(source) == row['source_bytes'] == target['source_bytes'] and
++                digest(source) == row['source_sha256'] == target['source_sha256'] == state['source_sha256'] and
++                self.p['prepared_files'].get(row['source_file']) == digest(source) and
++                len(obj) == row['object_bytes'] and digest(obj) == row['object_sha256'],
++                'exact originally accepted guard source/object and current frozen source')
++        require(state['status'] == 'COMPILE_REPLAY_IMPORTED_AUDIT_PASSED' and state['same_object'] is True and
++                all(state[k] == digest(obj) for k in ['object_sha256_before_replay',
++                    'object_sha256_after_replay', 'object_sha256_after_audit']),
++                'same original guard object across compilation, replay and audit')
++        audit = original('gate/frozen_packet/' + target['audit_file'])
++        require(state['imported_audit_artifact'] ==
++                    'generated_imported_audits/P196Research70_BSharpFrontierTimeImportedAudit.lean',
++                'exact original generated full-type audit path')
++        generated = original('gate/' + state['imported_audit_artifact'])
++        current = row['current_frozen_audit']
++        require(set(current) == {'file', 'bytes', 'sha256'} and
++                isinstance(current['file'], str) and current['file'] and not Path(current['file']).is_absolute() and
++                '..' not in Path(current['file']).parts and
++                Path(current['file']).parts[0] == 'accepted_sharp_guard_audits',
++                'explicit current audit reference without fabricated original target fields')
++        require(audit == generated == self.source_file(current['file']).read_bytes() and
++                len(audit) == current['bytes'] and
++                digest(audit) == current['sha256'] == target['audit_sha256'] ==
++                    state['imported_audit_input_sha256'] and
++                self.p['prepared_files'].get(current['file']) == digest(audit),
++                'byte-identical frozen, actually executed and current full-type guard audit')
++        text = audit.decode('utf-8')
++        require(re.findall(r'^import[ \t]+([^\r\n]+)', text, flags=re.M) == [module] and
++                len(re.findall(r'^example\b', text, flags=re.M)) == 1 and
++                re.findall(r'^#print axioms ([A-Za-z0-9_.]+)[ \t]*$', text, flags=re.M) == [endpoint],
++                'original full-type guard example and exact sole printed endpoint')
++        stages = {s['label']: s for s in report['steps']}
++        require(len(stages) == 3, 'unique original guard stages')
++        for phase in ['compile', 'replay', 'imported_audit']:
++            label = 'sharp_time_00_' + module + '_' + phase
++            stage = stages[label]
++            log = original('gate/logs/' + label + '.log')
++            require(stage['status'] == 'PASSED' and stage['exit'] == 0 and
++                    not stage['wall_timeout'] and stage['limits'] == limits and
++                    digest(log) == stage['log_sha256'], 'genuine passed original guard stage and original limits')
++            command = stage['command']
++            if phase == 'replay':
++                require(len(command) == 2 and Path(command[0]).name == 'lean4checker' and
++                        command[1] == module, 'original sole explicit guard replay target')
++            else:
++                require(Path(command[0]).name == 'lean' and '-j1' in command and
++                        '-DwarningAsError=true' in command, 'original strict Lean guard invocation')
++                if phase == 'compile':
++                    require('-o' in command and command[-1].endswith(module.replace('.', '/') + '.lean'),
++                            'original exact guard mathematical source compilation')
++                else:
++                    require('-o' not in command and
++                            command[-1].endswith('P196Research70_BSharpFrontierTimeImportedAudit.lean') and
++                            self.parse_axioms_text(log.decode()) == state['axioms'],
++                            'genuine original separate full-type imported audit stdout')
++            require(stage['cwd'] and stage['started_at_utc'] and stage['finished_at_utc'] and
++                    ':' not in stage['environment']['LEAN_PATH'] and stage['environment']['LEAN_SYSROOT'],
++                    'retain original process location, time and complete-root environment')
++        require(set(state['axioms']) == {endpoint} and
++                all(set(xs) <= {'propext', 'Classical.choice', 'Quot.sound'} for xs in state['axioms'].values()),
++                'original guard depends only on the accepted standard axioms')
++        return dict(source=source, obj=obj, snapshot=snapshot,
++                    original_status=report['status'], module_status=state['status'])
++
++    def restore_accepted_sharp_guard(self):
++        """Install only the unchanged original guard; no native process is started."""
++        self.report['phase'] = 'accepted_sharp_guard_original_identity'
++        self.save()
++        pin, row = self.p['accepted_sharp_guard_artifact'], self.p['accepted_sharp_guard_module']
++        evidence = {}
++        with self.open_zip(self.artifact_path('accepted_sharp_guard70', pin)) as z:
++            def original(name):
++                data = z.read(name)
++                evidence[name] = data
++                return data
++            checked = self.check_original_sharp_guard(original)
++        for relative, identity in checked['snapshot'].items():
++            path = Path(relative)
++            require(not path.is_absolute() and '..' not in path.parts and
++                    digest((self.object_root / path).read_bytes()) == identity,
++                    'each installed original guard prerequisite remains byte-identical')
++        stem = self.object_root / Path(*row['module'].split('.'))
++        require(not stem.with_suffix('.lean').exists() and not stem.with_suffix('.olean').exists(),
++                'no guard object overwrite or namespace shadow')
++        saved = self.output / 'original_sharp_guard_evidence'
++        for relative, data in evidence.items():
++            target = saved / relative
++            target.parent.mkdir(parents=True, exist_ok=True)
++            target.write_bytes(data)
++        stem.parent.mkdir(parents=True, exist_ok=True)
++        stem.with_suffix('.lean').write_bytes(checked['source'])
++        stem.with_suffix('.olean').write_bytes(checked['obj'])
++        self.report['accepted_sharp_guard_objects'] = [dict(module=row['module'],
++            source_sha256=digest(checked['source']), object_sha256=digest(checked['obj']),
++            original_run_id=pin['run_id'], original_aggregate_status=checked['original_status'],
++            original_module_status=checked['module_status'], original_dependency_files_bound=249,
++            current_native_stages=0)]
++        self.report['accepted_sharp_guard_native_stages_repeated'] = 0
++        self.report['prior_compilations_reused'] += 1
++        self.save()
