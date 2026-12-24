@@ -1,6 +1,6 @@
 # Exact mixed-source grammar before a two-step palindrome
 
-**Status: canonical Lean compilation, official same-object kernel replay 和 all 64 endpoint axiom audits passed. P196 remains unresolved.**
+**Status: 27 modules 和64 endpoints accepted; one actual-clock adapter module 和1 endpoint await verification. P196 remains unresolved.**
 
 Let S(n) be ordinary decimal reverse-and-add. For a positive canonical decimal word d of width L, let q(i)=d(i)+d(L−1−i). Define base(s)=s when s≤8, 和 base(s)=s−9 when 10≤s≤18. The value9 is treated by the separate neutral condition.
 
@@ -26,7 +26,7 @@ The proof imports existing PaperBandBudgets reset/run/boundary formulas, maximal
 
 ## Files 和 evidence
 
-The registry fragment contains20 modules 和47 endpoint mappings. The accepted19-module baseline has45 audited endpoints at source b4ecd24e4efed2aeeb13fe465fd86a732c3428d4, with original receipt b0eb9317bad27bc4736e7201840eb21cb7fd3e7d. Its seven fresh official replays 和12 accepted reuses passed; original evidence is retained in source_history/accepted_gate_08. The additional IncomingNineNine module 和2 endpoints passed this canonical gate. Earlier5,8 和12-module receipts remain in their original source_history directories. Exact sources, dependencies 和 endpoint mappings are pinned in the current manifests.
+The historical20-module stage contained47 endpoint mappings. The accepted19-module baseline has45 audited endpoints at source b4ecd24e4efed2aeeb13fe465fd86a732c3428d4, with original receipt b0eb9317bad27bc4736e7201840eb21cb7fd3e7d. Its seven fresh official replays 和12 accepted reuses passed; original evidence is retained in source_history/accepted_gate_08. The additional IncomingNineNine module 和2 endpoints passed this canonical gate. Earlier5,8 和12-module receipts remain in their original source_history directories. Exact sources, dependencies 和 endpoint mappings are pinned in the current manifests.
 
 Source checkpoint c6a5dac2adb59f1ceec62191ba5b5154dc247159 preserves the first four complete modules before compilation; later source variants 和 failed diagnostics will be retained. This source history is retained separately from the subsequent verification record.
 
@@ -75,3 +75,13 @@ The source is LowNineDoubleContext.lean, endpoint Direct196Nongrowth.overflow_be
 For either orientation of an opposite-flank maximal original9-run, let p be the high flank and s the next original coefficient beyond that flank. If p>=15, the run is a singleton, s is not9, and the same original source satisfies p+base(s)>=19 and 2*p+base(s)<=37. The proof derives the physical exterior margin and excludes a neutral s using its actual carry before applying the accepted reset theorem.
 
 When p=18 and the opposite flank is0, these inequalities give s=1 or10. Both orientations are formalized in HighNineLowContext.lean. These four additional endpoints passed the canonical gate. The low-double-nine result contributes one more new endpoint; together this batch adds two modules and five endpoints to accepted25/59.
+
+## Actual-clock original-source110 adapter — pending native verification
+
+OriginalFirstHit110 adds the single endpoint Direct196Nongrowth.one_entry_overflow_iff_original. For t>=2, its two canonical words represent the same ordinary196 orbit at t-2 和 t-1. Given an overflow from the later source 和 a palindrome at t+1, the earlier source overflows exactly when its own complete column word satisfies Original110Grammar. Canonical width/digit uniqueness transfers the complete actual successor word 和 its terminal carry.
+
+The theorem is applicable at a first-hit clock but does not require first-hit minimality. It does not assume the earlier overflow or eliminate the preceding-zero alternative. It supplies a conditional grammar equivalence, not an actual-orbit entry or all-time avoidance proof.
+
+The accepted27-module/64-endpoint gate is preserved at [receipt5329c2bd](https://github.com/taco-jpg/p196-algorithm/blob/5329c2bd49884103bd37a162702fc8ec24a751c2/reports/research/Direct196NongrowthOverflow/verification.json):27 source builds, two fresh replays,25 accepted reuses 和64 endpoint audits. This adapter imports only the already accepted OriginalSourceCanonical module.
+
+This one new endpoint awaits strict compilation, official same-object replay and imported axiom audit. The prospective total is28 modules/65 endpoints; the accepted27/64 receipt retains its original source identity in accepted_gate_13. P196 remains unresolved.
