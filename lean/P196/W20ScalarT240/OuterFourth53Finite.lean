@@ -27,9 +27,19 @@ def BoundaryBits (beta x a c : Nat) : Prop :=
   (beta=0 → x=16 → a=1 ∧ c=1) ∧
   (beta=1 → x=11 → a=1 ∧ c=1)
 
-private instance decSixFourth (beta x : Nat) : Decidable (SixFourth beta x) := by
-  unfold SixFourth
-  split <;> infer_instance
+private def sixFourthB (beta x : Nat) : Bool :=
+  if beta=0 then
+    decide (x=12) || decide (x=13) || decide (x=14) ||
+      decide (x=16) || decide (x=17) || decide (x=18)
+  else
+    decide (x=11) || decide (x=12) || decide (x=13) ||
+      decide (x=16) || decide (x=17) || decide (x=18)
+
+private theorem sixFourthB_sound (beta x : Nat)
+    (h : sixFourthB beta x=true) : SixFourth beta x := by
+  by_cases hb : beta=0
+  · simpa [sixFourthB,SixFourth,hb,or_assoc] using h
+  · simpa [sixFourthB,SixFourth,hb,or_assoc] using h
 
 /-- Boolean decision for the three boundary implications. Avoid the
 compiler's generated nested implication/conjunction decision dictionary. -/
@@ -59,14 +69,14 @@ private theorem checked_zero :
     ∀ x : Fin 19, ∀ a b c : Fin 2,
       (x.val+a.val)/10=1 →
       (next55 0 x.val a.val b.val+c.val)/10=1 →
-      SixFourth 0 x.val ∧ boundaryBitsB 0 x.val a.val c.val=true := by
+      sixFourthB 0 x.val=true ∧ boundaryBitsB 0 x.val a.val c.val=true := by
   decide +kernel
 
 private theorem checked_one :
     ∀ x : Fin 19, ∀ a b c : Fin 2,
       (x.val+a.val)/10=1 →
       (next55 1 x.val a.val b.val+c.val)/10=1 →
-      SixFourth 1 x.val ∧ boundaryBitsB 1 x.val a.val c.val=true := by
+      sixFourthB 1 x.val=true ∧ boundaryBitsB 1 x.val a.val c.val=true := by
   decide +kernel
 
 /-- Coherent fourth53→54→55 arithmetic with the SAME actual inlet bits. -/
@@ -80,10 +90,10 @@ theorem six_fourth_arithmetic (beta : Fin 2) (x a b c : Nat)
   rcases hcases with rfl | rfl
   · have hh := checked_zero ⟨x,by omega⟩ ⟨a,by omega⟩
       ⟨b,by omega⟩ ⟨c,by omega⟩ hu hv
-    exact ⟨hh.1, boundaryBitsB_sound 0 x a c hh.2⟩
+    exact ⟨sixFourthB_sound 0 x hh.1, boundaryBitsB_sound 0 x a c hh.2⟩
   · have hh := checked_one ⟨x,by omega⟩ ⟨a,by omega⟩
       ⟨b,by omega⟩ ⟨c,by omega⟩ hu hv
-    exact ⟨hh.1, boundaryBitsB_sound 1 x a c hh.2⟩
+    exact ⟨sixFourthB_sound 1 x hh.1, boundaryBitsB_sound 1 x a c hh.2⟩
 
 def twoPrefix (offset beta x a b : Nat) : List Nat :=
   prefixNext (54+offset)
