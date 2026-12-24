@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-568 registered groups; 6,895 distinct active Lean modules; 12,278 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+569 registered groups; 6,900 distinct active Lean modules; 12,313 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2235,6 +2235,16 @@ Every original Closed/Safe DFA, together with separately proved finite sample an
 **Endpoint registry:** [lean/registry.d/NativeCNFClauseCompleteness.json](<../lean/registry.d/NativeCNFClauseCompleteness.json>). **Modules:** 2. **Endpoint registrations:** 26.
 
 **Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean>).
+
+## NativeClosureFactoring
+
+**registered-result** — Exact native closure factoring and shared native source sets
+
+Exact original native closure is preserved for the identical DFA and rc. Source-set sharing reduces the proposed closure formula to1+392*N^3+819*N^2. Five sources/35 endpoints await canonical compilation; P196 unresolved.
+
+**Endpoint registry:** [lean/registry.d/NativeClosureFactoring.json](<../lean/registry.d/NativeClosureFactoring.json>). **Modules:** 5. **Endpoint registrations:** 35.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.FactoredNativeClosure](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FactoredNativeClosure.lean>), [P196.FoldedDFAMonitor.NativeEncodingCompleteness.OutputFirstNativeClosure](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/OutputFirstNativeClosure.lean>), [P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeClosureFactorTable](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeClosureFactorTable.lean>), [P196.FoldedDFAMonitor.NativeEncodingCompleteness.SourceUnionNativeClosure](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SourceUnionNativeClosure.lean>), [P196.FoldedDFAMonitor.NativeEncodingCompleteness.SourceUnionFactorTable](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SourceUnionFactorTable.lean>).
 
 ## NativeEncodingClosureCompleteness
 
