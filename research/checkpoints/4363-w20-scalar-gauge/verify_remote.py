@@ -1,0 +1,68 @@
+"""Isolated remote build/replay. Existing project verifier and main are untouched.
+All prerequisite source bytes are pinned. No solver or candidate search runs.
+"""
+from pathlib import Path
+import hashlib,json,os,re,resource,shutil,subprocess,sys,time
+root=Path(__file__).resolve().parent
+repo=root.parents[2]
+deps=root/'deps'
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+pins={
+ 'P196.PaperCarryCentralizer.Classification':'e67679e6c5b101bed52d54a7ff0c63a80796f227df38e3f7cbba1c9940bdb99c',
+ 'P196.Drafts.Agent120NeutralBandCalibration.A120Base':'48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a',
+ 'P196.PaperCarryCentralizer.Words':'74871f299d5be24065c763ed3094202999719303388104f0b016ec920a840e6a'}
+for module,expected in pins.items():
+ rel=Path(*module.split('.')).with_suffix('.lean');src=repo/'lean'/rel
+ assert sha(src)==expected,(module,'prerequisite source mismatch')
+ dst=deps/rel;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dst)
+spec=root.parent/'4363-w20-t240'/'T240Spec.lean'
+assert sha(spec)=='8887fc97c019bd6fcbe68ca5e8c27487746b3aff6dab4bb31246bacf83e040dd'
+shutil.copyfile(spec,root/'T240Spec.lean')
+env=os.environ.copy();env['LEAN_NUM_THREADS']='1';env['LEAN_PATH']=str(root)+':'+str(deps)
+version=subprocess.check_output(['lean','--version'],cwd=root,env=env,text=True)
+assert 'version 4.19.0' in version,version
+checker=Path(os.environ['P196_GAUGE_CHECKER']).resolve()
+def limit():
+ resource.setrlimit(resource.RLIMIT_AS,(8*1024**3,8*1024**3))
+ resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))
+ os.sched_setaffinity(0,{max(os.sched_getaffinity(0))})
+def run(module,action,args,cwd,source):
+ log=root/(module.replace('.','_')+'-'+action+'.log')
+ receipt=root/(module.replace('.','_')+'-'+action+'.json')
+ data={'module':module,'action':action,'status':'RUNNING','source_sha256':sha(source),'lean_version':version.strip(),'args':args,'limits':{'address_bytes':8*1024**3,'cpu_seconds':1200,'wall_seconds':1200,'lean_threads':1,'cpu_affinity_count':1}}
+ if action=='replay':data['checker_sha256']=sha(checker)
+ receipt.write_text(json.dumps(data,indent=2)+'\n');start=time.monotonic();result=None
+ try:
+  with log.open('w') as out:
+   result=subprocess.run(args,cwd=cwd,env=env,stdout=out,stderr=subprocess.STDOUT,preexec_fn=limit,timeout=1200)
+  data.update(exit_code=result.returncode,status='PASS' if result.returncode==0 else 'FAIL')
+  obj=source.with_suffix('.olean')
+  if result.returncode==0 and obj.exists():data['object_sha256']=sha(obj)
+ except Exception as error:
+  data.update(status='FAILED_EXCEPTION',error=repr(error))
+  raise
+ finally:
+  data.update(seconds=time.monotonic()-start,log_sha256=sha(log),source_unchanged=data['source_sha256']==sha(source))
+  receipt.write_text(json.dumps(data,indent=2)+'\n');print(json.dumps(data),flush=True);print(log.read_text(),flush=True)
+ if result.returncode:sys.exit(result.returncode)
+for module in pins:
+ rel=Path(*module.split('.')).with_suffix('.lean')
+ run(module,'compile',['lean','-o',str(rel.with_suffix('.olean')),str(rel)],deps,deps/rel)
+modules=['T240Spec','GaugeDraft','GaugeLists','GaugeFrame','GaugePhysical','GaugeCycle']
+for module in modules:
+ run(module,'compile',['lean','-o',module+'.olean',module+'.lean'],root,root/(module+'.lean'))
+axioms={}
+for module in ['GaugeFrame','GaugePhysical','GaugeCycle']:
+ text=(root/(module+'-compile.log')).read_text()
+ for name,names in re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text):
+  axioms[name]=[x.strip() for x in names.split(',') if x.strip()]
+expected={'W20ScalarGauge.'+n for n in ['frame_checked','scalar_checked','forward_physical','reverse_physical','cycle_transport_of_edge','forward_cycles','reverse_cycles','exists_rotation_zero_iff_one']}
+allowed={'propext','Classical.choice','Quot.sound'}
+audit={'expected':sorted(expected),'axioms':axioms,'status':'PASS' if expected<=axioms.keys() and all(set(a)<=allowed for a in axioms.values()) else 'FAIL'}
+(root/'REMOTE_AXIOM_AUDIT.json').write_text(json.dumps(audit,indent=2)+'\n')
+assert audit['status']=='PASS',audit
+for module in ['GaugeLists','GaugeFrame','GaugePhysical','GaugeCycle']:
+ run(module,'replay',[str(checker),module],root,root/(module+'.lean'))
+summary={'status':'PASS','scope':'Isolated new gauge modules; no full-repository main gate or cap witness','prerequisite_source_pins':pins,'modules':{m:{'source_sha256':sha(root/(m+'.lean')),'object_sha256':sha(root/(m+'.olean'))} for m in modules}}
+(root/'REMOTE_VERIFICATION.json').write_text(json.dumps(summary,indent=2)+'\n')
+print(json.dumps(summary),flush=True)

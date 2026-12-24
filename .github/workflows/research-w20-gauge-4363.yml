@@ -1,0 +1,38 @@
+name: W20 gauge isolated Lean verification
+on:
+  push:
+    branches: [research/4363-w20-scalar-gauge]
+permissions:
+  contents: read
+concurrency:
+  group: research-4363-w20-gauge-verification
+  cancel-in-progress: false
+jobs:
+  physical-gauge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the unchanged official checker
+        working-directory: research/checkpoints/4363-w20-scalar-gauge
+        run: |
+          git -c advice.detachedHead=false clone -q --depth 1 --branch v4.19.0 https://github.com/leanprover/lean4checker _checker
+          cd _checker
+          lake build lean4checker
+          echo "P196_GAUGE_CHECKER=$PWD/.lake/build/bin/lean4checker" >> "$GITHUB_ENV"
+      - name: Compile and replay the exact gauge sources
+        run: python3 research/checkpoints/4363-w20-scalar-gauge/verify_remote.py
+      - name: Preserve every successful or failed receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w20-gauge-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            research/checkpoints/4363-w20-scalar-gauge/*.log
+            research/checkpoints/4363-w20-scalar-gauge/*.json
+          retention-days: 30
+          if-no-files-found: warn
