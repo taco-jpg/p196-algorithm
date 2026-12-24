@@ -1,20 +1,25 @@
-# Prior11 control research: verified controls, P196 undecided
+# Eight accepted endpoints; variable-gap continuation
 
-Original source commit: 5ff8402188a34b0a00ea4d8a0f5868776bb6bab0
-Actual run: 51672522868; job: 159728127967; artifact: 17803007831.
+**P196 remains UNDECIDED.**
 
-Both candidate modules compiled in Lean4.19, passed official same-object replay, and passed all four fully expanded imported statement checks. All six native stages exited0. Each exported theorem depends only on propext and Quot.sound. The two accepted imports were copied unchanged; zero old proofs were rebuilt or replayed.
+## Accepted local controls
 
-The shifted original researcher93 control refutes the unrestricted local111000 first-hit pullback. The new fixed witness99582717599000099582717599 also refutes its11-divisible strengthening. This witness has first palindrome at relative time6 and the same time3 folded coefficient1=9. These are ordinary finite-orbit controls; neither theorem asserts membership in the orbit of196. No P196 verdict follows.
+Source5ff8402188a34b0a00ea4d8a0f5868776bb6bab0, run51672522868/job159728127967: two modules, four endpoints, six strict compile/same-object official replay/full literal imported-audit stages passed. Complete evidence remains in accepted/run51672522868/. The eleven-divisible witness99582717599000099582717599 refutes the strengthened local111000 pullback. Researcher93 retains original control discovery credit.
 
-Complete original archive, all six actual logs, exact source/audit snapshots, primary result, original runtime/provenance, intake program/receipt, and the copy-only accepted dependency carrier are preserved in accepted/run51672522868/. The original accepted gate and failure history are not rewritten.
+## Accepted transport and actual196 boundary
 
-Complete pending work is in downstream/: generic bounded reverse-product transport (three endpoints) and exclusion of this one fixed control from every actual196 index (one endpoint). All mathematical proofs and full literal imported audits are present and independently source-reviewed. These four downstream endpoints have NOT yet run natively. The exact caller-supplied reverse-product identities remain hypotheses; canonical widths/carries are not automatic consequences.
+Source4952393957165e1c882c190f874db55feed2acee, run51675628732/job159738376268/artifact17803644379: two modules, four endpoints, all six native stages passed. The complete61-member original archive, both actual objects, all six logs, exact sources/audits/runtime/controls, executed intake and primary result are in accepted/run51675628732/. Root read primary5c1357cb and both full audit logs. All four endpoints use only propext and Quot.sound. Three passive imports stayed exact; zero old dependency builds/replays.
 
-The owned finite branch was observed404 during publication. Its next reviewed2-module/4-endpoint candidate will reuse that same branch and three accepted imports. No accepted gate will be rerun merely to restore a branch.
+BoundedReverseProductTransport (sourceba74c9ad, object0749f56f) establishes orbit multiplication, palindrome equivalence and first-hit equivalence under the explicit SAME bounded reverse-product identities. Positive-factor cancellation remains explicit.
 
-Canonical255 remains separately pending: original255 builds and188 genuine replay keys are preserved,67 replays and endpoint audits remain. The requested same-source retry is queued; API run_attempt1/jobs0 and manager86's live UI Latest#2 observation are recorded separately.
+PriorElevenDivisibleActual196Boundary (source45d871f5, object9aca4184) excludes the fixed witness from EVERY actual196 index using its canonical width26, relative palindrome6, the old actual196 width bound and no_palindrome_through_100. It does not exclude arbitrary controls or resolve P196.
 
-## Reviewed finite continuation
+## Current research
 
-The next finite controller now selects exactly BoundedReverseProductTransport (three endpoints) and PriorElevenDivisibleActual196Boundary (one endpoint), with three passive original accepted imports and six fresh native stages. Independent source/API review00d654a9 and independent control-delta reviewb9ba0a9a passed. Controller34bcaa2e, input87a482bb, workflowf9cb7f18 retain original runtime, replay, limits, permissions and sole branch. Actual syntax check passed once. The complete original two-import manifest rows are unchanged; the third producer is joined to original primary receipt423951ed through84 actual assertions and the small original-byte carrier. No native result is claimed for these new four endpoints until actual completion.
+variable-gap/ contains complete CanonicalSeparatedCopyTransport source (two endpoints, da04c84a), expanded auditc835eeee, independent source/API reviewd700556f, exact inspected APIs, lookup receipt and handoff. The new endpoints remain UNCOMPILED. They compose existing Padded block reversal and canonical bounds with accepted bounded transport. No old decimal machinery or numerical controls are repeated. Original passed report8a128 at source92af supplies exact accepted Padded/LeadingWitness sources and genuine keys. Matching original object/trace transport is being located. Canonical carries/prefixes and actual196 embedding are not automatic consequences.
+
+## Execution continuity
+
+The completed finite push workflow is disabled for automatic repetition at this checkpoint. The SAME owned branch is retained for the next separately reviewed candidate. Research continues on variable-gap source and dependency transport; restoring a ref must not rerun accepted targets. Original successful workflow/source495239 remains immutable.
+
+Canonical255 is a separate queued continuation: original255 builds and188 genuine replay keys are preserved;67 replays and the endpoint audit remain. No further canonical native result is claimed.
