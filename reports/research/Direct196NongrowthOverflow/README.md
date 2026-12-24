@@ -1,6 +1,6 @@
 # Exact mixed-source grammar before a two-step palindrome
 
-**Status: 27 modules 和64 endpoints accepted; one actual-clock adapter module 和1 endpoint await verification. P196 remains unresolved.**
+**Status: canonical Lean compilation, official same-object kernel replay 和 all 65 endpoint axiom audits passed. P196 remains unresolved.**
 
 Let S(n) be ordinary decimal reverse-and-add. For a positive canonical decimal word d of width L, let q(i)=d(i)+d(L−1−i). Define base(s)=s when s≤8, 和 base(s)=s−9 when 10≤s≤18. The value9 is treated by the separate neutral condition.
 
@@ -76,7 +76,7 @@ For either orientation of an opposite-flank maximal original9-run, let p be the 
 
 When p=18 and the opposite flank is0, these inequalities give s=1 or10. Both orientations are formalized in HighNineLowContext.lean. These four additional endpoints passed the canonical gate. The low-double-nine result contributes one more new endpoint; together this batch adds two modules and five endpoints to accepted25/59.
 
-## Actual-clock original-source110 adapter — pending native verification
+## Actual-clock original-source110 adapter — canonical verification passed
 
 OriginalFirstHit110 adds the single endpoint Direct196Nongrowth.one_entry_overflow_iff_original. For t>=2, its two canonical words represent the same ordinary196 orbit at t-2 和 t-1. Given an overflow from the later source 和 a palindrome at t+1, the earlier source overflows exactly when its own complete column word satisfies Original110Grammar. Canonical width/digit uniqueness transfers the complete actual successor word 和 its terminal carry.
 
@@ -84,4 +84,4 @@ The theorem is applicable at a first-hit clock but does not require first-hit mi
 
 The accepted27-module/64-endpoint gate is preserved at [receipt5329c2bd](https://github.com/taco-jpg/p196-algorithm/blob/5329c2bd49884103bd37a162702fc8ec24a751c2/reports/research/Direct196NongrowthOverflow/verification.json):27 source builds, two fresh replays,25 accepted reuses 和64 endpoint audits. This adapter imports only the already accepted OriginalSourceCanonical module.
 
-This one new endpoint awaits strict compilation, official same-object replay and imported axiom audit. The prospective total is28 modules/65 endpoints; the accepted27/64 receipt retains its original source identity in accepted_gate_13. P196 remains unresolved.
+This one new endpoint passed strict compilation, official same-object replay and imported axiom audit. The accepted total is28 modules/65 endpoints; the accepted27/64 receipt retains its original source identity in accepted_gate_13. P196 remains unresolved.
