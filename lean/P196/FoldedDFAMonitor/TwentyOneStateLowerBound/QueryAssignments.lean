@@ -115,8 +115,9 @@ theorem four_numeric_assignments (a b c d : Nat)
     (a, b, c, d) = (20, 16, 17, 19) ∨
     (a, b, c, d) = (19, 20, 17, 16) ∨
     (a, b, c, d) = (19, 16, 20, 10) := by
-  simp only [Prod.mk.injEq]
-  omega
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
+    rcases hc with rfl | rfl <;> rcases hd with rfl | rfl | rfl | rfl <;>
+      simp_all
 
 def queryValues (M : DFA 21) : Nat × Nat × Nat × Nat :=
   ((M.run M.start [6, 13]).val, (M.run M.start [4, 11]).val,
