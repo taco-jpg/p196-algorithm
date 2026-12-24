@@ -134,7 +134,7 @@ theorem regular_three_predecessor_zero_columns
   intro i hi
   by_cases hic : i=s
   · rw [hic,hmid]
-    decide
+    omega
   · have hp := hprofile i hi hic
     omega
 

@@ -82,15 +82,25 @@ def main():
       '#print axioms front_triple_width_potential_bounded',
       '#print axioms front_triple_width_initial_values',
       'end X07AdaptiveZeros','']
-    files={OUT/'FrontTriplePotentialData.lean':'\n'.join(lines)}
+    files={OUT/'FrontTriplePotentialData.lean':'\n'.join(lines),
+           OUT/'FrontTripleChecks.lean':(OUT/'FrontTripleChecks.lean').read_text()}
     for chunk in range(6):
-      ls=['import P196.X07AdaptiveZeros.FrontTriplePotentialData','',
-          '/-! One bounded slice of the complete finite certificate. -/',
+      ls=['import P196.X07AdaptiveZeros.FrontTripleChecks','',
+          '/-! Complete slice assembled from small ordinary-kernel Boolean rows. -/',
           'namespace X07AdaptiveZeros','set_option maxRecDepth 100000',
           'set_option maxHeartbeats 20000000','']
       for a in range(3*chunk+1,3*chunk+4):
+        for p in range(19):
+          ls += [f'private theorem checked_row_{a}_{p} : frontTripleCheckRow {a} {p}=true := by',
+                 '  decide','']
         ls += [f'theorem front_triple_budget_at_{a} : FrontTripleBudgetAt {a} := by',
-               '  unfold FrontTripleBudgetAt', '  decide',
+               '  unfold FrontTripleBudgetAt','  intro p hp',
+               f'  have h : frontTripleCheckRow {a} p=true := by',
+               '    simp only [List.range_succ,List.range_zero,List.mem_append,',
+               '      List.mem_singleton,List.not_mem_nil,false_or,or_assoc] at hp',
+               '    rcases hp with '+' | '.join(['rfl']*19)]
+        ls += [f'    · exact checked_row_{a}_{p}' for p in range(19)]
+        ls += [f'  exact front_triple_check_row_sound {a} p h',
                f'#print axioms front_triple_budget_at_{a}','']
       ls+=['end X07AdaptiveZeros','']
       files[OUT/'FrontTripleCertificate'/f'Chunk{chunk}.lean']='\n'.join(ls)

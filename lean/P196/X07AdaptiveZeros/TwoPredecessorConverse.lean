@@ -29,7 +29,7 @@ private theorem word_reverse (U : List Nat) (e : Nat) :
 
 private theorem aligned_reverse (U : List Nat) (l h : Nat) :
     aligned U.reverse h l=(aligned U l h).reverse := by
-  unfold aligned
+  unfold N152CarrySeparation.NeutralRunInverse.aligned
   have he := zipWith_add_reverse_swap (N152CarrySeparation.digits U l)
     (N152CarrySeparation.digits U.reverse h).reverse
     (by simp [N152CarrySeparation.digits_length])
@@ -95,7 +95,9 @@ theorem route_word_step (U : List Nat) (e : Nat) (he : e≤1)
     rw [norm_eq_digits_exit,hd.1]
   have hlast : (N152CarrySeparation.digits (word U e) 0).getLast?≠some 0 := by
     rw [hd.2.1]
-    simp [List.getLast?_append]
+    simpa only [List.getLast?_append,List.getLast?_cons_cons,
+      List.getLast?_singleton,Option.some_or] using
+      (show (some 5 : Option Nat)≠some 0 by decide)
   have hc : Agent120.Neutral.digits 10 (val 10 (word U e))=
       N152CarrySeparation.digits (word U e) 0 := by
     simpa using LatticeBand.digits_of_norm 10 (by decide) (word U e)
@@ -103,7 +105,8 @@ theorem route_word_step (U : List Nat) (e : Nat) (he : e≤1)
   rw [PaperX07Predecessors.decimal_step_eq,step_eq_val_pairs 10 (by decide),hc]
   have hp : pairs (N152CarrySeparation.digits (word U e) 0)=
       regularPredecessorWord (U.length+2) := by
-    simpa only [pairs,aligned,word_reverse] using hd.2.2
+    simpa only [pairs,N152CarrySeparation.NeutralRunInverse.aligned,word_reverse]
+      using hd.2.2
   rw [hp]
   have hv := regular_predecessor_word_value (U.length+2) (by omega)
   rw [←Agent422DecimalCompatibility.value_eq,list_value] at hv
@@ -139,7 +142,7 @@ private theorem route_word_admissible (U : List Nat) (e : Nat)
     by_cases hxu : x∈U
     · exact hU x hxu
     · simp only [word,centre,List.mem_append,List.mem_cons,List.mem_nil_iff,
-        List.mem_reverse] at hx
+        List.mem_reverse,hxu,false_or,or_false] at hx
       omega
   refine ⟨by omega,?_,?_,?_,?_⟩
   · change 0<5
@@ -157,7 +160,7 @@ private theorem route_word_admissible (U : List Nat) (e : Nat)
     have hc : digitAt (word U e) i=8+10*e := by
       rw [hi']
       unfold word
-      rw [digitAt_append_right [5,4] _ (U.length+3) (by simp; omega)]
+      rw [digitAt_append_right [5,4] _ (U.length+3) (by simp)]
       simp only [List.length_cons,List.length_nil,Nat.reduceAdd]
       rw [digitAt_append_right U _ (U.length+3-2) (by omega)]
       rw [show U.length+3-2-U.length=1 by omega]
