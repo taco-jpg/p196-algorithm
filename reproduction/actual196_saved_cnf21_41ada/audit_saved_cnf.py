@@ -139,6 +139,14 @@ def main():
    need(n==item.file_size,'ZIP size differs');members.append(dict(path=item.filename,bytes=n,sha256=h.hexdigest(),crc=item.CRC))
  runs=list(extracted.rglob('terminal.json'));need(len(runs)==1,'Ambiguous terminal')
  rd=runs[0].parent;cfg=json.loads((rd/'config.json').read_text());run=json.loads((rd/'run.json').read_text())
+ restored_empty=[]
+ for dirname in ('queries','query_commits','datasets','candidates','refinements','validation','discovered_evidence'):
+  directory=rd/dirname
+  if not directory.exists():directory.mkdir();restored_empty.append(dirname)
+  need(directory.is_dir(),'A canonical run directory is not a directory')
+ put(out/'archive_directory_restoration.json',dict(status='RESTORED_ONLY_ARCHIVE_OMITTED_EMPTY_DIRECTORIES',directories=restored_empty,
+  reason='GitHub artifacts omit empty directories; exact original driver creates these seven directories before encoding.',
+  failed_readback_run=51583014944,query_scan_had_not_started=True,original_checker_unchanged=True))
  put(out/'zip_readback.json',dict(status='PASS_EXACT_ARTIFACT_BYTES_AND_ALL_MEMBER_CRC',artifact_sha256=ARTIFACT_SHA,bytes=70052729,members=members))
  for name in ['run.json','config.json','terminal.json','encoding_extensions.json','checkpoint.json','prefix_exclusion_witnesses.json','query_commits/000000.json']:
   dest=small/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(rd/name,dest)
