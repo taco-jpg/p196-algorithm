@@ -1,0 +1,86 @@
+name: Incoming profile exact two-module proof
+on:
+  push:
+    branches: [research/41ada-incoming-profile-hosted]
+    paths:
+      - .github/workflows/research-41ada-incoming-profile-hosted.yml
+      - reproduction/actual196_incoming_profile_41ada/dispatch.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-incoming-profile-hosted-proof
+  cancel-in-progress: false
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    env:
+      PYTHONUNBUFFERED: '1'
+      PACKET: reproduction/actual196_incoming_profile_41ada
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/research-41ada-incoming-profile-hosted.yml
+            /reproduction/actual196_incoming_profile_41ada/
+      - name: Validate reviewed exact source and one-attempt boundary
+        run: python3 -E "$PACKET/preflight.py"
+      - name: Download three exact existing artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -E "$PACKET/download_inputs.py"
+      - name: Restore original runtime and protected import objects
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /workspace/scratch
+          python3 -E "$PACKET/restore_inputs.py"
+      - name: First official replay and audit of the generic object
+        timeout-minutes: 45
+        run: python3 -E "$PACKET/run_phase.py" generic
+      - name: Preserve completed generic object and exact receipts
+        uses: actions/upload-artifact@v4
+        with:
+          name: incoming-profile-generic-${{ github.run_id }}-1
+          path: /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/exports/generic
+          if-no-files-found: error
+          retention-days: 30
+      - name: Compile replay and audit the finite table
+        timeout-minutes: 65
+        run: python3 -E "$PACKET/run_phase.py" finite_table
+      - name: Preserve both completed module gates
+        uses: actions/upload-artifact@v4
+        with:
+          name: incoming-profile-two-module-pass-${{ github.run_id }}-1
+          include-hidden-files: true
+          path: |
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/exports
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/two_module_verification.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve every completed and interrupted stage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: incoming-profile-evidence-${{ github.run_id }}-1
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/incoming_profile_preflight.json
+            ${{ runner.temp }}/incoming_profile_raw_artifacts/download_receipt.json
+            ${{ runner.temp }}/incoming_profile_runtime/NATIVE_RUNTIME_READY.json
+            ${{ runner.temp }}/incoming_profile_runtime/NATIVE_RUNTIME_FAILED.json
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/bootstrap_receipt.json
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/compile_history
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/compile_staging
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/official_verification
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/hosted_stages
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/exports
+            /workspace/scratch/41adaf5a294f/root_incoming_profile_quotient/two_module_verification.json
+            ${{ github.workspace }}/reproduction/actual196_incoming_profile_41ada/
+          if-no-files-found: error
+          retention-days: 30
