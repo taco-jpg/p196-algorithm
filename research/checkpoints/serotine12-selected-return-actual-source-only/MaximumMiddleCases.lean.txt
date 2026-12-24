@@ -1,0 +1,217 @@
+import P196.NeutralNineBoundaryClock.MaximumGainTwoArrival
+import P196.NeutralNineBoundaryClock.PredecessorTrace.MiddleDefectPhysical
+
+/-!
+Source-only symbolic continuation of the same physical middle transition.
+No trajectories are searched. The existing SixStep/TwelveStep relations
+are applied at consecutive actual even rows, including the 226-to-0 wrap.
+Pending mathematical imports remain uncompiled.
+-/
+namespace NeutralNineBoundaryClock.MaximalArrival
+
+open NeutralNineLeftCharge NeutralNineTailBudget
+open NeutralNineBoundaryClock.PredecessorTrace
+open NeutralNineBoundaryClock.PredecessorTrace.MiddleDefect
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private theorem six_dead_step (w y z : Nat) (h : SixStep w y z)
+    (hw : w=3 ∨ w=12) : y=12 ∧ z=9 := by
+  unfold SixStep at h
+  omega
+
+private theorem twelve_dead_step (w y z : Nat) (h : TwelveStep w y z)
+    (hw : w=6 ∨ w=15) : y=6 ∧ z=9 := by
+  unfold TwelveStep at h
+  omega
+
+private theorem six_nine_impossible (y z : Nat) : ¬SixStep 9 y z := by
+  intro h
+  unfold SixStep at h
+  omega
+
+private theorem twelve_nine_impossible (y z : Nat) : ¬TwelveStep 9 y z := by
+  intro h
+  unfold TwelveStep at h
+  omega
+
+/-- A genuine future pair removes the displayed dead predecessor values.
+The witness at the future row is the original N field, not a new choice. -/
+theorem actual_middle_excludes_dead_predecessors
+    (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (hC : ∀ u, u<228 → u%2=1 →
+      leftCarry (P ((u+1)%228)) ((u+1)%228)=leftCarry (P u) u)
+    (S : Fin 228 → BoundaryState) (N : Fin 228 → PredecessorState)
+    (hTrace : ∀ j : Fin 228,
+      RefinedGoodBoundary j.val (S j) ∧ RealizesBoundary P j.val (S j) ∧
+      RefinedBoundaryEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩) ∧
+      GoodPredecessor j.val (S j) (N j) ∧
+      PinnedPredecessor j.val (S j) (N j) ∧
+      RealizesPredecessor (P j.val) j.val (S j) (N j) ∧
+      PredecessorEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩)
+        (N j) (N ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩))
+    (t : Fin 228) (he : t.val%2=0) :
+    let w := (N t).previous.getD 0
+    ((S t).defect=6 → w≠3 ∧ w≠12) ∧
+    ((S t).defect=12 → w≠6 ∧ w≠15) := by
+  let w := (N t).previous.getD 0
+  change ((S t).defect=6 → w≠3 ∧ w≠12) ∧
+    ((S t).defect=12 → w≠6 ∧ w≠15)
+  have hS : ∀ i : Fin 228,
+      RefinedGoodBoundary i.val (S i) ∧ RealizesBoundary P i.val (S i) ∧
+      RefinedBoundaryEdge i.val (S i)
+        (S ⟨(i.val+1)%228,Nat.mod_lt _ (by decide)⟩) :=
+    fun i => ⟨(hTrace i).1,(hTrace i).2.1,(hTrace i).2.2.1⟩
+  have hN : ∀ i : Fin 228,
+      GoodPredecessor i.val (S i) (N i) ∧
+      RealizesPredecessor (P i.val) i.val (S i) (N i) :=
+    fun i => ⟨(hTrace i).2.2.2.1,(hTrace i).2.2.2.2.2.1⟩
+  let k : Fin 228 := ⟨(t.val+2)%228,Nat.mod_lt _ (by decide)⟩
+  have hek : k.val%2=0 := by
+    dsimp [k]
+    omega
+  constructor
+  · intro hx6
+    have hMid := middle_predecessor_rules_of_trace
+      P hw hL hC S N hS hN t he (Or.inl hx6)
+    have hStep : SixStep w (S k).defect ((N k).previous.getD 0) := by
+      rcases hMid.2.2.2.2 with h | h
+      · exact h.2
+      · have hx12 := h.1
+        omega
+    have hBad : ¬(w=3 ∨ w=12) := by
+      intro hDead
+      have hForced := six_dead_step w _ _ hStep hDead
+      have hMid2 := middle_predecessor_rules_of_trace
+        P hw hL hC S N hS hN k hek (Or.inr hForced.1)
+      rcases hMid2.2.2.2.2 with h | h
+      · have hx6' := h.1
+        have hx12 := hForced.1
+        omega
+      · have hNext := h.2
+        rw [hForced.2] at hNext
+        exact twelve_nine_impossible _ _ hNext
+    exact ⟨fun h => hBad (Or.inl h),fun h => hBad (Or.inr h)⟩
+  · intro hx12
+    have hMid := middle_predecessor_rules_of_trace
+      P hw hL hC S N hS hN t he (Or.inr hx12)
+    have hStep : TwelveStep w (S k).defect ((N k).previous.getD 0) := by
+      rcases hMid.2.2.2.2 with h | h
+      · have hx6 := h.1
+        omega
+      · exact h.2
+    have hBad : ¬(w=6 ∨ w=15) := by
+      intro hDead
+      have hForced := twelve_dead_step w _ _ hStep hDead
+      have hMid2 := middle_predecessor_rules_of_trace
+        P hw hL hC S N hS hN k hek (Or.inl hForced.1)
+      rcases hMid2.2.2.2.2 with h | h
+      · have hNext := h.2
+        rw [hForced.2] at hNext
+        exact six_nine_impossible _ _ hNext
+      · have hx12' := h.1
+        have hx6 := hForced.1
+        omega
+    exact ⟨fun h => hBad (Or.inl h),fun h => hBad (Or.inr h)⟩
+
+/-- Exact surviving predecessor values for an actual gain-two arrival
+at an even maximum. These are necessary cases, not physical witnesses. -/
+theorem actual_two_gain_maximum_remaining_cases
+    (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (hC : ∀ u, u<228 → u%2=1 →
+      leftCarry (P ((u+1)%228)) ((u+1)%228)=leftCarry (P u) u)
+    (S : Fin 228 → BoundaryState) (N : Fin 228 → PredecessorState)
+    (hTrace : ∀ j : Fin 228,
+      RefinedGoodBoundary j.val (S j) ∧ RealizesBoundary P j.val (S j) ∧
+      RefinedBoundaryEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩) ∧
+      GoodPredecessor j.val (S j) (N j) ∧
+      PinnedPredecessor j.val (S j) (N j) ∧
+      RealizesPredecessor (P j.val) j.val (S j) (N j) ∧
+      PredecessorEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩)
+        (N j) (N ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩))
+    (t : Fin 228) (ho : t.val%2=1)
+    (hGain : (S t).run+move t.val+2=
+      (S ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩).run)
+    (hBound : (S ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩).run≤18)
+    (hMax : ∀ k : Fin 228, k.val%2=0 →
+      (S k).run≤(S ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩).run) :
+    let j : Fin 228 := ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩
+    ∃ w, (N j).previous=some w ∧
+      ((S j).carry=0 ∧ (S j).defect=6 ∧
+        (w=8 ∨ w=10 ∨ w=11 ∨ w=13 ∨ w=17) ∨
+       (S j).carry=1 ∧ (S j).defect=12 ∧
+        (w=1 ∨ w=5 ∨ w=7 ∨ w=8 ∨ w=10)) := by
+  let j : Fin 228 := ⟨(t.val+1)%228,Nat.mod_lt _ (by decide)⟩
+  change (S t).run+move t.val+2=(S j).run at hGain
+  change (S j).run≤18 at hBound
+  change ∀ k : Fin 228, k.val%2=0 → (S k).run≤(S j).run at hMax
+  change ∃ w, (N j).previous=some w ∧
+    ((S j).carry=0 ∧ (S j).defect=6 ∧
+      (w=8 ∨ w=10 ∨ w=11 ∨ w=13 ∨ w=17) ∨
+     (S j).carry=1 ∧ (S j).defect=12 ∧
+      (w=1 ∨ w=5 ∨ w=7 ∨ w=8 ∨ w=10))
+  obtain ⟨w,hPrev,hCase⟩ := actual_two_gain_maximum_is_middle
+    P hw hL hC S N hTrace t ho hGain hBound hMax
+  have hGet : (N j).previous.getD 0=w := by
+    rw [hPrev]
+    rfl
+  have hej : j.val%2=0 := by
+    dsimp [j]
+    omega
+  have hDead := actual_middle_excludes_dead_predecessors P hw hL hC S N hTrace j hej
+  have hS : ∀ i : Fin 228,
+      RefinedGoodBoundary i.val (S i) ∧ RealizesBoundary P i.val (S i) ∧
+      RefinedBoundaryEdge i.val (S i)
+        (S ⟨(i.val+1)%228,Nat.mod_lt _ (by decide)⟩) :=
+    fun i => ⟨(hTrace i).1,(hTrace i).2.1,(hTrace i).2.2.1⟩
+  have hN : ∀ i : Fin 228,
+      GoodPredecessor i.val (S i) (N i) ∧
+      RealizesPredecessor (P i.val) i.val (S i) (N i) :=
+    fun i => ⟨(hTrace i).2.2.2.1,(hTrace i).2.2.2.2.2.1⟩
+  let k : Fin 228 := ⟨(j.val+2)%228,Nat.mod_lt _ (by decide)⟩
+  refine ⟨w,hPrev,?_⟩
+  rcases hCase with h6 | h12
+  · have hNot12 : w≠12 := by
+      simpa only [hGet] using (hDead.1 h6.2.1).2
+    have hMid := middle_predecessor_rules_of_trace
+      P hw hL hC S N hS hN j hej (Or.inl h6.2.1)
+    have hStep : SixStep w (S k).defect ((N k).previous.getD 0) := by
+      rcases hMid.2.2.2.2 with h | h
+      · simpa only [hGet] using h.2
+      · have hx6 := h6.2.1
+        have hx12 := h.1
+        omega
+    refine Or.inl ⟨h6.1,h6.2.1,?_⟩
+    have hLower := h6.2.2
+    rcases hStep with ⟨hw0,_,_⟩ | ⟨hw1 | hw10,_,_⟩ |
+      ⟨hw2 | hw11,_,_⟩ | ⟨hw3 | hw12,_,_⟩ |
+      ⟨hw4 | hw13,_,_⟩ | ⟨hw8 | hw17,_,_⟩ <;> omega
+  · have hNot6 : w≠6 := by
+      simpa only [hGet] using (hDead.2 h12.2.1).1
+    have hMid := middle_predecessor_rules_of_trace
+      P hw hL hC S N hS hN j hej (Or.inr h12.2.1)
+    have hStep : TwelveStep w (S k).defect ((N k).previous.getD 0) := by
+      rcases hMid.2.2.2.2 with h | h
+      · have hx12 := h12.2.1
+        have hx6 := h.1
+        omega
+      · simpa only [hGet] using h.2
+    refine Or.inr ⟨h12.1,h12.2.1,?_⟩
+    have hUpper := h12.2.2
+    rcases hStep with ⟨hw1 | hw10,_,_⟩ | ⟨hw5 | hw14,_,_⟩ |
+      ⟨hw6 | hw15,_,_⟩ | ⟨hw7 | hw16,_,_⟩ |
+      ⟨hw8 | hw17,_,_⟩ | ⟨hw18,_,_⟩ <;> omega
+
+#print axioms actual_middle_excludes_dead_predecessors
+#print axioms actual_two_gain_maximum_remaining_cases
+
+end NeutralNineBoundaryClock.MaximalArrival

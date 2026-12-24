@@ -1,0 +1,303 @@
+import P196.NeutralNineBoundaryClock.SelectedReturnPhysical
+import P196.NeutralNineBoundaryClock.MaximalReturn
+import P196.NeutralNineBoundaryClock.PredecessorTrace.PositiveTargetRetained
+import P196.NeutralNineBoundaryClock.NineteenLiteral.Exclusion
+
+/-!
+Source-only actual maximum-row consumer. Every row belongs to the SAME
+original independent 228-row cap. Reducing a phase label modulo 76 never
+identifies two cap rows. The original odd carry clock remains explicit.
+The imported new SelectedReturn/MaximalReturn/retained interfaces are pending
+compilation; this file asserts no verification or original P196 resolution.
+-/
+namespace NeutralNineBoundaryClock.MaximalArrival
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+open NeutralNineBoundaryClock.PredecessorTrace
+open NeutralNineBoundaryClock.PredecessorTrace.PositiveTarget
+open NeutralNineBoundaryClock.MaximalBoundary
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private def cyclicIndex (u : Nat) : Fin 228 :=
+  ⟨u%228,Nat.mod_lt _ (by decide)⟩
+
+private theorem cyclicIndex_next (u : Nat) :
+    (⟨((cyclicIndex u).val+1)%228,
+      Nat.mod_lt _ (by decide)⟩ : Fin 228)=cyclicIndex (u+1) := by
+  apply Fin.ext
+  simp only [cyclicIndex,Nat.mod_add_mod]
+
+private theorem frame_mod228 (u : Nat) : (u%228)%76=u%76 :=
+  Nat.mod_mod_of_dvd u (by decide : 76∣228)
+
+private theorem parity_mod228 (u : Nat) : (u%228)%2=u%2 := by
+  omega
+
+private theorem move_mod228 (u : Nat) : move (u%228)=move u := by
+  simp only [move,frame_mod228]
+
+private theorem good_at (S : Fin 228 → BoundaryState)
+    (hS : ∀ j : Fin 228, RefinedGoodBoundary j.val (S j))
+    (u : Nat) : RefinedGoodBoundary u (S (cyclicIndex u)) := by
+  have h := hS (cyclicIndex u)
+  simpa only [cyclicIndex,RefinedGoodBoundary,GoodBoundary,parity_mod228] using h
+
+private theorem edge_at (S : Fin 228 → BoundaryState)
+    (hS : ∀ j : Fin 228, RefinedBoundaryEdge j.val (S j)
+      (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩))
+    (u : Nat) :
+    RefinedBoundaryEdge u (S (cyclicIndex u)) (S (cyclicIndex (u+1))) := by
+  have h := hS (cyclicIndex u)
+  rw [cyclicIndex_next] at h
+  simpa only [cyclicIndex,RefinedBoundaryEdge,BoundaryEdge,
+    parity_mod228,move_mod228] using h
+
+/-- At an even maximum of an actual clocked cap, the supplied predecessor
+cannot be 2 beside defect7, or 16 beside defect11. The contradiction uses
+three original physical edges and the exact gain-two return on the fourth. -/
+theorem actual_maximum_excludes_selected_previous
+    (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (hC : ∀ u, u<228 → u%2=1 →
+      leftCarry (P ((u+1)%228)) ((u+1)%228)=leftCarry (P u) u)
+    (S : Fin 228 → BoundaryState) (N : Fin 228 → PredecessorState)
+    (hTrace : ∀ j : Fin 228,
+      RefinedGoodBoundary j.val (S j) ∧ RealizesBoundary P j.val (S j) ∧
+      RefinedBoundaryEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩) ∧
+      GoodPredecessor j.val (S j) (N j) ∧
+      PinnedPredecessor j.val (S j) (N j) ∧
+      RealizesPredecessor (P j.val) j.val (S j) (N j) ∧
+      PredecessorEdge j.val (S j)
+        (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩)
+        (N j) (N ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩))
+    (t : Fin 228) (he : t.val%2=0)
+    (hMax : ∀ j : Fin 228, j.val%2=0 → (S j).run≤(S t).run) :
+    ¬((S t).defect=7 ∧ (N t).previous=some 2 ∨
+      (S t).defect=11 ∧ (N t).previous=some 16) := by
+  intro hSelected
+  let u := t.val
+  let j1 := cyclicIndex (u+1)
+  let j2 := cyclicIndex (u+2)
+  let j3 := cyclicIndex (u+3)
+  let j4 := cyclicIndex (u+4)
+  let c := (S t).carry
+  let n := (S j3).run
+  have hi0 : cyclicIndex u=t := by
+    apply Fin.ext
+    exact Nat.mod_eq_of_lt t.isLt
+  have hs := hTrace t
+  have hz := hTrace j1
+  have hu := hTrace j2
+  have hv := hTrace j3
+  have hw' := hTrace j4
+  have hgood := good_at S (fun j => (hTrace j).1) (u+2)
+  change RefinedGoodBoundary (u+2) (S j2) at hgood
+  have h0 := edge_at S (fun j => (hTrace j).2.2.1) u
+  rw [hi0] at h0
+  change RefinedBoundaryEdge u (S t) (S j1) at h0
+  have h1 := edge_at S (fun j => (hTrace j).2.2.1) (u+1)
+  change RefinedBoundaryEdge (u+1) (S j1) (S j2) at h1
+  have h2 := edge_at S (fun j => (hTrace j).2.2.1) (u+2)
+  change RefinedBoundaryEdge (u+2) (S j2) (S j3) at h2
+  have h3 := edge_at S (fun j => (hTrace j).2.2.1) (u+3)
+  change RefinedBoundaryEdge (u+3) (S j3) (S j4) at h3
+  have he' : u%2=0 := he
+  have he4 : j4.val%2=0 := by
+    dsimp [j4,cyclicIndex]
+    omega
+  have htop := hMax j4 he4
+  have hx : (S t).defect=7 ∨ (S t).defect=11 := by
+    rcases hSelected with h | h
+    · exact Or.inl h.1
+    · exact Or.inr h.1
+  have hm := maximum_seven_eleven_requires_four_stationary_steps
+    u (S t) (S j1) (S j2) (S j3) (S j4)
+    he' hs.1 hgood h0.1 h1.1 h2.1 h3 hx htop
+  have hreturn := maximum_seven_eleven_returns_by_gain_two
+    u (S t) (S j1) (S j2) (S j3) (S j4)
+    he' hs.1 hgood h0.1 h1.1 h2.1 h3 hx htop
+  have hc : c≤1 := hs.1.1.2.2.2.1
+  have hBand := hs.1.2 he
+  have hCases :
+      (c=0 ∧ (S t).defect=7 ∧ (N t).previous=some 2) ∨
+      (c=1 ∧ (S t).defect=11 ∧ (N t).previous=some 16) := by
+    rcases hSelected with ⟨hx,hp⟩ | ⟨hx,hp⟩
+    · left
+      refine ⟨?_,hx,hp⟩
+      rcases hBand with h | h <;> dsimp [c] <;> omega
+    · right
+      refine ⟨?_,hx,hp⟩
+      rcases hBand with h | h <;> dsimp [c] <;> omega
+  have hDefect : (S t).defect=7+4*c := by
+    rcases hCases with h | h <;> omega
+  have hPrev : (N t).previous=some (2+14*c) := by
+    rcases hCases with h | h
+    · simpa only [h.1,Nat.mul_zero,Nat.add_zero] using h.2.2
+    · simpa only [h.1,Nat.mul_one] using h.2.2
+  have hRun0 : (S t).run=n+2 := by
+    have hR := hreturn.2.1
+    have hEq := hreturn.1
+    have hm3 := hm.2.2.2
+    dsimp [n]
+    omega
+  have h2base := h2.1
+  simp only [BoundaryEdge,if_pos (by omega : (u+2)%2=0)] at h2base
+  have hRun2 : (S j2).run=n+1 := by
+    have hR := h2base.2.1
+    have hm2 := hm.2.2.1
+    dsimp [n]
+    omega
+  have h3base := h3.1
+  simp only [BoundaryEdge,if_neg (by omega : ¬(u+3)%2=0)] at h3base
+  have hvCarry : (S j3).carry=c := by
+    have hW := hreturn.2.2
+    have hV := h3base.1
+    dsimp [c]
+    omega
+  obtain ⟨E,hP0,_⟩ := realizes_pair (P u) u (S t) (N t) (2+14*c)
+    hs.2.2.2.2.2.1 hPrev
+  have hP0' : P u=E++[2+14*c,7+4*c]++List.replicate (n+2) 9 := by
+    simpa only [hDefect,hRun0] using hP0
+  have hj12 : (j1.val+1)%228=j2.val := by
+    simp only [j1,j2,cyclicIndex,Nat.mod_add_mod,Nat.add_assoc]
+  have hj23 : (j2.val+1)%228=j3.val := by
+    simp only [j2,j3,cyclicIndex,Nat.mod_add_mod,Nat.add_assoc]
+  have hj34 : (j3.val+1)%228=j4.val := by
+    simp only [j3,j4,cyclicIndex,Nat.mod_add_mod,Nat.add_assoc]
+  have hj3next :
+      (⟨(j3.val+1)%228,Nat.mod_lt _ (by decide)⟩ : Fin 228)=j4 := by
+    apply Fin.ext
+    exact hj34
+  have hBase3 : RefinedBoundaryEdge j3.val (S j3) (S j4) := by
+    simpa only [hj3next] using hv.2.2.1
+  have hReal4 : RealizesBoundary P ((j3.val+1)%228) (S j4) := by
+    simpa only [hj34] using hw'.2.1
+  have hGood4 : GoodPredecessor ((j3.val+1)%228) (S j4) (N j4) := by
+    simpa only [hj34] using hw'.2.2.2.1
+  have hRealP4 :
+      RealizesPredecessor (P ((j3.val+1)%228)) ((j3.val+1)%228)
+        (S j4) (N j4) := by
+    simpa only [hj34] using hw'.2.2.2.2.2.1
+  have hTarget4 : RefinedGoodBoundary ((j3.val+1)%228) (S j4) := by
+    simpa only [hj34] using hw'.1
+  have ho3 : j3.val%2=1 := by
+    dsimp [j3,cyclicIndex]
+    omega
+  have hgain3 : (S j3).run+move j3.val+2=(S j4).run := by
+    simpa only [j3,cyclicIndex,move_mod228] using hreturn.2.1
+  have hBound4 : (S j4).run≤18 := by
+    rw [hw'.2.1.1]
+    exact NineteenLiteral.tail_at_most_eighteen P hw hL j4.val j4.isLt
+  obtain ⟨D,a,b,hP3,hRetained⟩ :=
+    actual_two_gain_retained_coefficient P hw hL j3.val j3.isLt
+      (S j3) (S j4) (N j3) (N j4)
+      hv.2.1 hReal4 hBase3 hv.2.2.2.1 hv.2.2.2.2.2.1
+      hGood4 hRealP4 hTarget4 ho3 hgain3 hBound4
+  have hP3' :
+      P j3.val=D++[a,b,4+10*c,4+10*c]++List.replicate n 9 := by
+    simpa only [hvCarry,List.append_assoc,List.cons_append,List.nil_append] using hP3
+  have hRetained' : (c=0 ∧ (b=12 ∨ b=13)) ∨
+      (c=1 ∧ (b=5 ∨ b=6)) := by
+    simpa only [hvCarry] using hRetained
+  have hc3 : leftCarry (P j3.val) j3.val=c := by
+    rw [← hv.2.1.2.1,hvCarry]
+  have hgainTail :
+      tailNines (P j3.val)+move j3.val+2≤
+        tailNines (P ((j3.val+1)%228)) := by
+    rw [← hv.2.1.1,← hReal4.1]
+    exact Nat.le_of_eq hgain3
+  obtain ⟨F,x,hx,hP2,hOpp,hFExit⟩ :=
+    GainTwo.left20_two_gain_previous_nine P hw hL j3.val j3.isLt ho3 hgainTail
+  have hjprev : j3.val-1=j2.val := by
+    have ht : u<228 := t.isLt
+    change (u+3)%228-1=(u+2)%228
+    omega
+  have hTail2 : tailNines (P j2.val)=n+1 :=
+    hu.2.1.1.symm.trans hRun2
+  rw [hc3] at hOpp
+  have hxValue : x=14-10*c := by
+    rcases hx with h4 | h14
+    · simp only [h4,oppositeBand,if_pos (by decide : 4<9)] at hOpp
+      omega
+    · simp only [h14,oppositeBand,if_neg (by decide : ¬14<9)] at hOpp
+      omega
+  have hP2' : P j2.val=F++[9,14-10*c]++List.replicate (n+1) 9 := by
+    simpa only [hjprev,hTail2,hxValue] using hP2
+  rw [hjprev,hc3] at hFExit
+  have hFExit' : exitCarry F (tableFrame ((u+2)%76)).lowIn=c := by
+    simpa only [j2,cyclicIndex,frame_mod228] using hFExit
+  have hCarry0 : leftCarry (P u) u=c := hs.2.1.2.1.symm
+  have h0base := h0.1
+  simp only [BoundaryEdge,he',if_pos rfl] at h0base
+  have hCarry1 : leftCarry (P j1.val) (u+1)=1-c := by
+    have hActual : leftCarry (P j1.val) (u+1)=(S j1).carry := by
+      simpa only [j1,cyclicIndex,leftCarry,frame_mod228] using hz.2.1.2.1.symm
+    exact hActual.trans h0base.1
+  have ho1 : j1.val%2=1 := by
+    dsimp [j1,cyclicIndex]
+    omega
+  have hclock := hC j1.val j1.isLt ho1
+  rw [hj12] at hclock
+  have hCarry2 : leftCarry (P j2.val) (u+2)=1-c := by
+    have hSame : leftCarry (P j2.val) (u+2)=leftCarry (P j1.val) (u+1) := by
+      simpa only [j1,j2,cyclicIndex,leftCarry,frame_mod228] using hclock
+    exact hSame.trans hCarry1
+  have hA0 : Accept (leftFrameAt u (leftCarry (P u) u))
+      (P u++[9,9]) (P j1.val++[9,9]) := hL u t.isLt
+  have hA1 : Accept (leftFrameAt (u+1) (leftCarry (P j1.val) (u+1)))
+      (P j1.val++[9,9]) (P j2.val++[9,9]) := by
+    have h := hL j1.val j1.isLt
+    rw [hj12] at h
+    simpa only [j1,cyclicIndex,leftFrameAt,leftCarry,frame_mod228] using h
+  have hA2 : Accept (leftFrameAt (u+2) (leftCarry (P j2.val) (u+2)))
+      (P j2.val++[9,9]) (P j3.val++[9,9]) := by
+    have h := hL j2.val j2.isLt
+    rw [hj23] at h
+    simpa only [j2,cyclicIndex,leftFrameAt,leftCarry,frame_mod228] using h
+  exact no_selected_stationary_retained_return
+    (P u) (P j1.val) (P j2.val) (P j3.val) E F D
+    u n a b c hc he' hm.1 hm.2.1 hm.2.2.1
+    hP0' hP2' hFExit' hP3' hRetained'
+    hCarry0 hCarry1 hCarry2 hA0 hA1 hA2
+
+/-- Reuse the accepted actual predecessor-trace constructor, preserving
+its original carry-clock hypothesis, and attach the new maximum-row
+restriction to the SAME supplied states and predecessors. -/
+theorem left20_trace_maximum_selected_restriction
+    (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (hC : ∀ u, u<228 → u%2=1 →
+      leftCarry (P ((u+1)%228)) ((u+1)%228)=leftCarry (P u) u) :
+    ∃ (S : Fin 228 → BoundaryState) (N : Fin 228 → PredecessorState),
+      (∀ j : Fin 228,
+        RefinedGoodBoundary j.val (S j) ∧ RealizesBoundary P j.val (S j) ∧
+        RefinedBoundaryEdge j.val (S j)
+          (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩) ∧
+        GoodPredecessor j.val (S j) (N j) ∧
+        PinnedPredecessor j.val (S j) (N j) ∧
+        RealizesPredecessor (P j.val) j.val (S j) (N j) ∧
+        PredecessorEdge j.val (S j)
+          (S ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩)
+          (N j) (N ⟨(j.val+1)%228,Nat.mod_lt _ (by decide)⟩)) ∧
+      ∀ t : Fin 228, t.val%2=0 →
+        (∀ j : Fin 228, j.val%2=0 → (S j).run≤(S t).run) →
+        ¬((S t).defect=7 ∧ (N t).previous=some 2 ∨
+          (S t).defect=11 ∧ (N t).previous=some 16) := by
+  obtain ⟨S,N,hTrace⟩ := left20_predecessor_trace P hw hL hC
+  refine ⟨S,N,hTrace,?_⟩
+  intro t he hMax
+  exact actual_maximum_excludes_selected_previous
+    P hw hL hC S N hTrace t he hMax
+
+#print axioms actual_maximum_excludes_selected_previous
+#print axioms left20_trace_maximum_selected_restriction
+
+end NeutralNineBoundaryClock.MaximalArrival
+
