@@ -28,7 +28,7 @@ theorem penultB_of_step (t x y : Nat) (h : PenultStep t x y) :
     · simpa only [ho,hm,↓reduceIte,decide_eq_true_eq] using h
     · simp only [ho,hm,↓reduceIte] at h ⊢
       rcases h with ⟨hs,z,b,hz,hb,he,hy⟩
-      apply Bool.and_eq_true.mpr
+      simp only [Bool.and_eq_true]
       refine ⟨by simpa only [decide_eq_true_eq] using hs,?_⟩
       apply List.any_eq_true.mpr
       refine ⟨z,List.mem_range.mpr (by omega),?_⟩
@@ -159,7 +159,7 @@ theorem penult_closed_domains (X : Nat → Nat)
     rw [penult_prune_checked ⟨k,hkm⟩ ⟨t%12,by omega⟩]
     apply List.mem_filter.mpr
     refine ⟨ih (by omega) t ht,?_⟩
-    apply Bool.and_eq_true.mpr
+    simp only [Bool.and_eq_true]
     constructor
     · apply List.any_eq_true.mpr
       refine ⟨X ((t+239)%240),?_,?_⟩
@@ -190,15 +190,41 @@ theorem caps_penult_phase_nine (width : Nat) (rows : List (List Nat))
     (hw : 2≤width) (h : capsB width rows=true) (t : Nat) (ht : t<240)
     (hp : t%12=9) : penultDigit width (rows.getD t [])=10 := by
   have hd := caps_penult_domains width rows hw h t ht
-  simpa only [hp,penultDomain,penultStages,List.getD_cons_zero,List.getD_cons_succ,
-    List.mem_singleton] using hd
+  rw [hp] at hd
+  change penultDigit width (rows.getD t [])∈[10] at hd
+  exact List.mem_singleton.mp hd
 
 theorem caps_penult_phase_ten (width : Nat) (rows : List (List Nat))
     (hw : 2≤width) (h : capsB width rows=true) (t : Nat) (ht : t<240)
     (hp : t%12=10) : penultDigit width (rows.getD t [])=2 := by
   have hd := caps_penult_domains width rows hw h t ht
-  simpa only [hp,penultDomain,penultStages,List.getD_cons_zero,List.getD_cons_succ,
-    List.mem_singleton] using hd
+  rw [hp] at hd
+  change penultDigit width (rows.getD t [])∈[2] at hd
+  exact List.mem_singleton.mp hd
+
+private theorem penult_no_nine_checked : ∀ p : Fin 12, 9∉penultDomain 4 p.val := by
+  decide +kernel
+
+/-- The penultimate column is nonneutral at every phase, so it cannot
+transmit an unknown incoming carry through a run of9s. -/
+theorem caps_penult_ne_nine (width : Nat) (rows : List (List Nat))
+    (hw : 2≤width) (h : capsB width rows=true) (t : Nat) (ht : t<240) :
+    penultDigit width (rows.getD t [])≠9 := by
+  intro he
+  have hd := caps_penult_domains width rows hw h t ht
+  rw [he] at hd
+  exact penult_no_nine_checked ⟨t%12,by omega⟩ hd
+
+/-- Every binary incoming carry has the same outgoing carry through the
+penultimate cell. The coefficient itself may still vary around the cycle. -/
+theorem caps_penult_carry_reset (width : Nat) (rows : List (List Nat))
+    (hw : 2≤width) (h : capsB width rows=true) (t c : Nat)
+    (ht : t<240) (hc : c≤1) :
+    (penultDigit width (rows.getD t [])+c)/10=
+      penultDigit width (rows.getD t []) / 10 := by
+  have hb := (caps_penult_step width rows hw h t ht).1
+  have hn := caps_penult_ne_nine width rows hw h t ht
+  omega
 
 /-- This relaxed cycle prevents interpreting the necessary projection as
 an all-phase scalar-tail peeling theorem. It is not a physical cap witness. -/
@@ -215,6 +241,8 @@ theorem penult_relaxed_cycle_not_scalar : penultRelaxedCycle.getD 0 0≠scalar 0
 #print axioms caps_penult_domains
 #print axioms caps_penult_phase_nine
 #print axioms caps_penult_phase_ten
+#print axioms caps_penult_ne_nine
+#print axioms caps_penult_carry_reset
 #print axioms penult_relaxed_cycle_checked
 end W20ScalarT240
 

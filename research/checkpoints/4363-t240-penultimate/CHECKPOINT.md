@@ -1,6 +1,6 @@
 # Coupled penultimate T240 projection — incomplete checkpoint
 
-Status at this commit: Lean proof draft under active compilation. No new established theorem, cap witness, exclusion, solver result, or P196 decision is claimed. The verified base is a351479a348b329da35aec31b55f87ca101a9594, including unchanged T240Spec.lean and Tail.lean. Source drafts contain no sorry, admit, or added axiom. They remain outside the verified source tree.
+Status at this commit: the full physical Penult module compiles successfully with permitted foundational axioms and independent source-bound semantic review. Official kernel replay is pending. The finite graph certificates checked successfully in an earlier module attempt; two Boolean-proof API errors were fixed and the complete graph recompilation is active. No cap witness, exclusion, solver result, or P196 decision is claimed. The verified base is a351479a348b329da35aec31b55f87ca101a9594, including unchanged T240Spec.lean and Tail.lean. Source drafts contain no sorry, admit, or added axiom. They remain outside the verified source tree.
 
 ## Actual mathematical mechanism
 
@@ -33,3 +33,9 @@ Next required gates: finish both compilations, resolve every error, replay both 
 Coordination: issue481 comment8022417583. route_audit owns this projection; constructive_research owns the distinct reduced W23 representation and its solver invocation. No new solver is launched here. Tail.lean remains owned by constructive_research; stable public helper aliases can be added at integration after the current pinned query.
 
 The separate retained T72 recovery audit is checkpoint1d8b451ae0e169674a20ce22ad2cbd2ee9fffeaf and issue481 comment8022591554. It supplies no authorization to duplicate an owner process whose liveness remains unconfirmed.
+
+## Current preserved verification state
+
+Physical source SHA256 eac39be6519bbb4e83d1564a363f8b302eaca5fabed38315176e321dd0394781, compilation exit0 in123.69954765299917seconds. The exact compile axiom output is penult-build.log. Independent review is PENULT_SEMANTIC_REVIEW.json. Tail source/object identities remain unchanged. The source now includes the corrected List.cons_append normalization; no helper proof was copied.
+
+The full graph now also derives all-phase exclusion of coefficient9 and binary-inlet carry reset at the penultimate cell. Its finite four-round certificate and nonscalar relaxed-cycle certificate reduced with zero axioms; two uses of a Boolean equality as an iff were repaired before the active complete-module rebuild. These graph endpoints must not yet be used as checked construction cuts. replay_penult.py is the saved exact-identity official replay runner to execute after graph compilation succeeds. It checks all original dependency source/object hashes and rejects errors/sorryAx in both build logs.

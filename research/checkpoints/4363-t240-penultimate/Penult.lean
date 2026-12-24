@@ -90,8 +90,8 @@ private theorem edge_penult_pair (U V : List Nat) (t x y : Nat)
       ((norm U.reverse ((x+scalarCarry t)/10)).1.reverse) ++
         [(x+scalarCarry t)%10,(scalar t+scalarCarry t)%10] := by
     simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,
-      List.singleton_append,norm,hs.2.2.1,List.reverse_cons]
-    rfl
+      List.singleton_append,List.cons_append,norm,hs.2.2.1,List.reverse_cons,
+      List.append_assoc]
   have lenL : (norm U (leftLow t (cut t))).1.length=U.length :=
     tail_norm_length U _
   have lenH : ((norm U.reverse ((x+scalarCarry t)/10)).1.reverse).length=U.length := by
@@ -165,7 +165,7 @@ private theorem edge_penult_pair (U V : List Nat) (t x y : Nat)
         · exact boundary.2.2.1
         · have hh : (x+scalarCarry t)/10=leftHigh t (cut t) := by
             simpa only [List.nil_append,List.reverse_cons,List.reverse_nil,
-              List.append_nil,List.singleton_append,norm,hs.2.2.1] using hhi
+              List.append_nil,List.singleton_append,List.cons_append,norm,hs.2.2.1] using hhi
           rw [hv,rawx,hg]
           simp only [Nat.one_ne_zero,↓reduceIte,List.length_nil]
           rw [boundary.2.2.2,hh]
@@ -184,7 +184,7 @@ private theorem edge_penult_pair (U V : List Nat) (t x y : Nat)
               ((P++[z]).length-1) 0 = (z+(x+scalarCarry t)/10)%10 := by
             rw [high]
             simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,
-              List.singleton_append,norm,List.reverse_cons]
+              List.singleton_append,List.cons_append,norm,List.reverse_cons]
             simp only [List.length_append,List.length_singleton,Nat.add_sub_cancel]
             simp [List.getElem?_append_right,tail_norm_length,List.length_reverse]
           rw [hv,rawx,hg]
