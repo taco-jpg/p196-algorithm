@@ -1,0 +1,212 @@
+import P196.Direct196History100.NineRunShape
+
+/-! Exact local second-successor condition for a maximal original nine run.
+    Exterior inlets belong to the same actual first successor. Constant-block
+    transfer reuses IncomingCarry. No whole-word sufficiency is asserted. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem constant_interval_transfer (r : Nat → Nat) (s m I : Nat)
+    (hconst : ∀ j, j < m → r (s + j) = I) :
+    carry r (s + m) = repeatCarry I m (carry r s) := by
+  have h := IncomingCarry.carryIn_congr (fun j => r (s + j)) (fun _ => I)
+    (carry r s) m hconst
+  rw [IncomingCarry.carryIn_actual_interval r s m] at h
+  exact h
+
+private theorem run_low_carry (r : Nat → Nat) (a b U I m : Nat)
+    (hleft : r a = U)
+    (hinterior : ∀ i, a < i → i < b → r i = I)
+    (hm : a + 1 + m ≤ b) :
+    carry r (a + 1 + m) = repeatCarry I m ((U + carry r a) / 10) := by
+  have h := constant_interval_transfer r (a + 1) m I
+    (fun j hj => hinterior (a + 1 + j) (by omega) (by omega))
+  have hstart : carry r (a + 1) = (U + carry r a) / 10 := by rw [carry, hleft]
+  rw [hstart] at h
+  exact h
+
+private theorem run_high_carry (r : Nat → Nat) (L a b V I m : Nat)
+    (hs : ∀ j, j < L + 1 → r j = r (L + 1 - 1 - j))
+    (hb : b < L) (hright : r b = V)
+    (hinterior : ∀ i, a < i → i < b → r i = I)
+    (hm : a + 1 + m ≤ b) :
+    carry r (L - b + 1 + m) =
+      repeatCarry I m ((V + carry r (L - b)) / 10) := by
+  have href : r (L - b) = r b := by
+    simpa only [Nat.add_sub_cancel] using (hs b (by omega)).symm
+  have hconst : ∀ j, j < m → r (L - b + 1 + j) = I := by
+    intro j hj
+    have hsym := hs (L - b + 1 + j) (by omega)
+    simp only [Nat.add_sub_cancel] at hsym
+    rw [hsym]
+    exact hinterior (L - (L - b + 1 + j)) (by omega) (by omega)
+  have h := constant_interval_transfer r (L - b + 1) m I hconst
+  have hstart : carry r (L - b + 1) = (V + carry r (L - b)) / 10 := by
+    rw [carry, href, hright]
+  rw [hstart] at h
+  exact h
+
+/-- Exact actual-interval correspondence for a symmetric nongrowth row.
+    The positive-interior scalar classification is applied separately. -/
+theorem nongrowth_run_small_values_iff (r : Nat → Nat) (L a b U V I n : Nat)
+    (hs : ∀ j, j < L + 1 → r j = r (L + 1 - 1 - j))
+    (hc : carry r (L + 1) = 0)
+    (hb : b < L) (hlen : a + 1 + n = b)
+    (hleft : r a = U) (hright : r b = V)
+    (hinterior : ∀ i, a < i → i < b → r i = I) :
+    (∀ i, a ≤ i → i ≤ b → nextColumns r (L + 1) i ≤ 9) ↔
+      LongRunSmallValues U V I (carry r a) (carry r (L - b)) n := by
+  have hImage : ∀ i, i < L + 1 →
+      nextColumns r (L + 1) i = image (r i) (carry r i) (carry r (L - i)) := by
+    intro i hi
+    simpa only [Nat.add_sub_cancel] using next_column_eq_image r (L + 1) i hi hs hc
+  have hlowN := run_low_carry r a b U I n hleft hinterior (by omega)
+  have hlowRight : carry r b = repeatCarry I n ((U + carry r a) / 10) := by
+    simpa only [hlen] using hlowN
+  have hhighN := run_high_carry r L a b V I n hs hb hright hinterior (by omega)
+  have hlastIndex : L - b + 1 + n = L - a := by omega
+  have hhighLeft : carry r (L - a) =
+      repeatCarry I n ((V + carry r (L - b)) / 10) := by
+    simpa only [hlastIndex] using hhighN
+  have hleftOutput : nextColumns r (L + 1) a =
+      image U (carry r a) (repeatCarry I n ((V + carry r (L - b)) / 10)) := by
+    rw [hImage a (by omega), hleft, hhighLeft]
+  have hrightOutput : nextColumns r (L + 1) b =
+      image V (repeatCarry I n ((U + carry r a) / 10)) (carry r (L - b)) := by
+    rw [hImage b (by omega), hright, hlowRight]
+  have hmiddleOutput : ∀ j, j < n → nextColumns r (L + 1) (a + 1 + j) =
+      image I (repeatCarry I j ((U + carry r a) / 10))
+        (repeatCarry I (n - 1 - j) ((V + carry r (L - b)) / 10)) := by
+    intro j hj
+    have hlow := run_low_carry r a b U I j hleft hinterior (by omega)
+    have hhigh := run_high_carry r L a b V I (n - 1 - j) hs hb hright
+      hinterior (by omega)
+    have he : L - b + 1 + (n - 1 - j) = L - (a + 1 + j) := by omega
+    have hhigh' : carry r (L - (a + 1 + j)) =
+        repeatCarry I (n - 1 - j) ((V + carry r (L - b)) / 10) := by
+      simpa only [he] using hhigh
+    rw [hImage (a + 1 + j) (by omega), hinterior (a + 1 + j) (by omega) (by omega),
+      hlow, hhigh']
+  constructor
+  · intro hsmall
+    refine ⟨?_, ?_, ?_⟩
+    · rw [← hleftOutput]
+      exact hsmall a (Nat.le_refl a) (by omega)
+    · rw [← hrightOutput]
+      exact hsmall b (by omega) (Nat.le_refl b)
+    · intro j hj
+      rw [← hmiddleOutput j hj]
+      exact hsmall (a + 1 + j) (by omega) (by omega)
+  · rintro ⟨hU, hV, hI⟩ i hai hib
+    by_cases hia : i = a
+    · subst i
+      rw [hleftOutput]
+      exact hU
+    · by_cases hib' : i = b
+      · subst i
+        rw [hrightOutput]
+        exact hV
+      · let j := i - a - 1
+        have hj : j < n := by dsimp [j]; omega
+        have he : a + 1 + j = i := by dsimp [j]; omega
+        have h := hI j hj
+        rw [← hmiddleOutput j hj, he] at h
+        exact h
+
+/-- Exact second-successor smallness on the closed output interval of a
+    maximal original nine run of length at least two. Both exterior inlets
+    are actual carries of the same first successor of q. -/
+theorem overflow_long_run_second_iff (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (hc1 : carry (nextColumns q L) (L + 1) = 0)
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    (∀ i, a ≤ i → i ≤ b → nextColumns (nextColumns q L) (L + 1) i ≤ 9) ↔
+      LongRunGuard (q (a - 1)) (q b)
+        (carry (nextColumns q L) a) (carry (nextColumns q L) (L - b)) := by
+  have hleft := overflow_nine_run_left_eq q L a b hbound hs hc0 ha0
+    (by omega) hb hrun hu9 hv9
+  have hright := overflow_nine_run_right_eq q L a b hbound hs hc0 ha0
+    (by omega) hb hrun hu9 hv9
+  have hinterior : ∀ i, a < i → i < b →
+      nextColumns q L i = runInterior (q (a - 1)) (q b) := by
+    intro i hai hib
+    exact overflow_nine_run_interior_eq q L a b i hbound hs hc0 ha0 hai hib hb
+      hrun hu9 hv9
+  have hphysical := nongrowth_run_small_values_iff (nextColumns q L) L a b
+    (runEndpoint (q (a - 1)) (q b)) (runEndpoint (q b) (q (a - 1)))
+    (runInterior (q (a - 1)) (q b)) (b - a - 1)
+    (overflow_symm q L hc0) hc1 hb (by omega) hleft hright hinterior
+  exact hphysical.trans (local_long_run_small_iff (q (a - 1)) (q b)
+    (carry (nextColumns q L) a) (carry (nextColumns q L) (L - b)) (b - a - 1)
+    (hbound (a - 1) (by omega)) (hbound b hb) hu9 hv9
+    (carry_bounded (nextColumns q L) (L + 1) (overflow_bound q L hc0) a (by omega))
+    (carry_bounded (nextColumns q L) (L + 1) (overflow_bound q L hc0) (L - b) (by omega))
+    (by omega))
+
+/-- Complete canonical 100 histories enforce the actual endpoint carry
+    conditions on every maximal original nine run of length at least two. -/
+theorem canonical_hundred_long_run_guard (n L a b : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hpal : Palindrome (orbit n 3))
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → columnSum d L j = 9)
+    (hu9 : columnSum d L (a - 1) ≠ 9) (hv9 : columnSum d L b ≠ 9) :
+    LongRunGuard (columnSum d L (a - 1)) (columnSum d L b)
+      (carry (nextColumns (columnSum d L) L) a)
+      (carry (nextColumns (columnSum d L) L) (L - b)) := by
+  have hsmall := (canonical_hundred_palindrome_iff_small n L d hcan hc0 hc1 hc2).mp hpal
+  exact (overflow_long_run_second_iff (columnSum d L) L a b
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L) hc0 hc1
+    ha0 hlen hb hrun hu9 hv9).mp (fun i _ hib => hsmall i (by omega))
+
+theorem actual196_hundred_long_run_guard (t L a b : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hpal : Palindrome (orbit 196 (t + 3)))
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → columnSum d L j = 9)
+    (hu9 : columnSum d L (a - 1) ≠ 9) (hv9 : columnSum d L b ≠ 9) :
+    LongRunGuard (columnSum d L (a - 1)) (columnSum d L b)
+      (carry (nextColumns (columnSum d L) L) a)
+      (carry (nextColumns (columnSum d L) L) (L - b)) := by
+  apply canonical_hundred_long_run_guard (orbit 196 t) L a b d hcan hc0 hc1 hc2
+    _ ha0 hlen hb hrun hu9 hv9
+  simpa only [← LychrelCertificates.orbit_add] using hpal
+
+/-- A failure of the same actual local guard excludes the third-step palindrome. -/
+theorem canonical_hundred_long_run_obstruction (n L a b : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → columnSum d L j = 9)
+    (hu9 : columnSum d L (a - 1) ≠ 9) (hv9 : columnSum d L b ≠ 9)
+    (hbad : ¬ LongRunGuard (columnSum d L (a - 1)) (columnSum d L b)
+      (carry (nextColumns (columnSum d L) L) a)
+      (carry (nextColumns (columnSum d L) L) (L - b))) :
+    ¬ Palindrome (orbit n 3) := by
+  intro hpal
+  exact hbad (canonical_hundred_long_run_guard n L a b d hcan hc0 hc1 hc2 hpal
+    ha0 hlen hb hrun hu9 hv9)
+
+#print axioms nongrowth_run_small_values_iff
+#print axioms overflow_long_run_second_iff
+#print axioms canonical_hundred_long_run_guard
+#print axioms actual196_hundred_long_run_guard
+#print axioms canonical_hundred_long_run_obstruction
+end Direct196History100

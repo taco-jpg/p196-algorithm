@@ -1,0 +1,889 @@
+import P196.Direct196History100.NineBoundary
+import P196.Direct196History100.NineRunProfile
+import P196.Direct196History100.NineRuns
+import P196.Direct196History100.Scalar
+import P196.Foundations.IncomingCarry
+import Std
+
+/-! Original100 coherent-run completion.
+Only new, previously uncompiled declaration bodies are grouped here.
+Completed scalar/physical/nine-run dependencies are imported unchanged.
+Acceptance status belongs to the exact source/object verification receipt. -/
+
+-- BEGIN COMPONENT NineRunExact
+
+/-! Exact local LowSource profile of an original maximal nine run.
+    The equivalence concerns only the successor positions from a through b,
+    inclusive, and assumes only the displayed original overflow. It is not
+    a sufficient condition for a complete 100 history or a palindrome.
+    All carry values are determined by the same original source. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Exact left boundary criterion, retaining the opposite original flank. -/
+theorem overflow_nine_run_left_iff (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    LowSource (nextColumns q L a) ↔
+      NineBoundaryGuard (q (a - 1)) (q b / 10) := by
+  rw [overflow_interior_eq_mix q L a ha0 (by omega) hs hc0,
+    hrun a (Nat.le_refl a) hab]
+  have hiff := nine_right_iff (q (a - 1)) (carry q (a - 1))
+    (carry q (L - 1 - a)) (hbound (a - 1) (by omega)) hu9
+    (carry_bounded q L hbound (a - 1) (by omega))
+    (carry_bounded q L hbound (L - 1 - a) (by omega))
+  have hRC := nine_run_right_carry q L a b (a + 1) hbound hs hb
+    (by omega) (by omega) hrun hv9
+  have he : L - 1 - a = L - (a + 1) := by omega
+  rw [he, hRC] at hiff
+  rw [he, hRC]
+  exact hiff
+
+/-- Exact right boundary criterion, retaining the opposite original flank. -/
+theorem overflow_nine_run_right_iff (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    LowSource (nextColumns q L b) ↔
+      NineBoundaryGuard (q b) (q (a - 1) / 10) := by
+  rw [overflow_interior_eq_mix q L b (by omega) hb hs hc0,
+    hrun (b - 1) (by omega) (by omega)]
+  have hiff := nine_left_iff (q b) (carry q (b - 1))
+    (carry q (L - 1 - b)) (hbound b hb) hv9
+    (carry_bounded q L hbound (b - 1) (by omega))
+    (carry_bounded q L hbound (L - 1 - b) (by omega))
+  have hLC := nine_run_left_carry q L a b (b - 1) hbound ha0 (by omega)
+    (by omega) (by omega) hrun hu9
+  rw [hLC] at hiff
+  rw [hLC]
+  exact hiff
+
+/-- Every strict interior output of a longer run has the same exact carry
+    condition: at least one original nonnine flank is high. -/
+theorem overflow_nine_run_interior_iff (q : Nat → Nat) (L a b i : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hai : a < i) (hib : i < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    LowSource (nextColumns q L i) ↔ (10 ≤ q (a - 1) ∨ 10 ≤ q b) := by
+  have hu := hbound (a - 1) (by omega)
+  have hv := hbound b hb
+  rw [overflow_interior_eq_mix q L i (by omega) (by omega) hs hc0,
+    hrun (i - 1) (by omega) (by omega), hrun i (by omega) hib]
+  have hLC := nine_run_left_carry q L a b (i - 1) hbound ha0 (by omega)
+    (by omega) (by omega) hrun hu9
+  have hRC := nine_run_right_carry q L a b (i + 1) hbound hs hb
+    (by omega) (by omega) hrun hv9
+  have he : L - 1 - i = L - (i + 1) := by omega
+  rw [hLC, he, hRC, nine_pair_carry_iff (q (a - 1) / 10) (q b / 10)
+    (by omega) (by omega)]
+  omega
+
+/-- Necessary and sufficient flank condition for the local successor
+    interval [a,b] to lie in LowSource. No other output position is covered. -/
+theorem overflow_nine_run_profile_iff (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    (∀ i, a ≤ i → i ≤ b → LowSource (nextColumns q L i)) ↔
+      SingletonNineFlanks (q (a - 1)) (q b) ∧
+        (a + 1 < b → LongNineFlanks (q (a - 1)) (q b)) := by
+  have hu := hbound (a - 1) (by omega)
+  have hv := hbound b hb
+  have hL := overflow_nine_run_left_iff q L a b hbound hs hc0 ha0 hab hb hrun hu9 hv9
+  have hR := overflow_nine_run_right_iff q L a b hbound hs hc0 ha0 hab hb hrun hu9 hv9
+  constructor
+  · intro hlow
+    have hguards : NineBoundaryGuard (q (a - 1)) (q b / 10) ∧
+        NineBoundaryGuard (q b) (q (a - 1) / 10) :=
+      ⟨hL.mp (hlow a (Nat.le_refl a) (by omega)),
+        hR.mp (hlow b (by omega) (Nat.le_refl b))⟩
+    refine ⟨(nine_flanks_iff _ _ hu hv hu9 hv9).mp hguards, ?_⟩
+    intro hlen
+    have hhigh := (overflow_nine_run_interior_iff q L a b (a + 1)
+      hbound hs hc0 ha0 (by omega) hlen hb hrun hu9 hv9).mp
+      (hlow (a + 1) (by omega) (by omega))
+    exact (long_nine_flanks_iff _ _ hu hv hu9 hv9).mp ⟨hguards, hhigh⟩
+  · rintro ⟨hshort, hlong⟩ i hai hib
+    have hguards := (nine_flanks_iff _ _ hu hv hu9 hv9).mpr hshort
+    by_cases hia : i = a
+    · subst i
+      exact hL.mpr hguards.1
+    · by_cases hib' : i = b
+      · subst i
+        exact hR.mpr hguards.2
+      · have hlen : a + 1 < b := by omega
+        have hhigh := ((long_nine_flanks_iff _ _ hu hv hu9 hv9).mpr (hlong hlen)).2
+        exact (overflow_nine_run_interior_iff q L a b i hbound hs hc0 ha0
+          (by omega) (by omega) hb hrun hu9 hv9).mpr hhigh
+
+#print axioms overflow_nine_run_left_iff
+#print axioms overflow_nine_run_right_iff
+#print axioms overflow_nine_run_interior_iff
+#print axioms overflow_nine_run_profile_iff
+end Direct196History100
+
+-- END COMPONENT NineRunExact
+
+-- BEGIN COMPONENT NineRunExistence
+
+/-! Finite interval existence for the original100 nine-run decomposition.
+    Component originally drafted separately; final gates bind this grouped source.
+    The statement uses no coefficient bound, symmetry, or carry hypothesis.
+    Both exterior coefficients differ from9, so any chosen nine lies in an
+    internal interval of nines with two actual nonnine flanks. -/
+
+namespace Direct196History100
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Extend a chosen nine to its left nonnine flank by finite induction. -/
+private theorem nine_run_left_boundary_exists (q : Nat → Nat) (j : Nat)
+    (hqj : q j = 9) (hfirst : q 0 ≠ 9) :
+    ∃ a, 0 < a ∧ a ≤ j ∧ q (a - 1) ≠ 9 ∧
+      (∀ k, a ≤ k → k ≤ j → q k = 9) := by
+  revert hqj
+  induction j with
+  | zero =>
+    intro hqzero
+    exact False.elim (hfirst hqzero)
+  | succ j ih =>
+    intro hqj
+    by_cases hprev : q j = 9
+    · obtain ⟨a, ha0, haj, haprev, hrun⟩ := ih hprev
+      refine ⟨a, ha0, by omega, haprev, ?_⟩
+      intro k hak hkj
+      by_cases hkj' : k ≤ j
+      · exact hrun k hak hkj'
+      · have hk : k = j + 1 := by omega
+        rw [hk]
+        exact hqj
+    · refine ⟨j + 1, by omega, by omega, ?_, ?_⟩
+      · simpa only [Nat.add_sub_cancel] using hprev
+      · intro k hak hkj
+        have hk : k = j + 1 := by omega
+        rw [hk]
+        exact hqj
+
+/-- Every nine in a finite row with nonnine endpoints lies in an internal
+    maximal half-open nine interval. Its flanks belong to the same row.
+    This gives the exact endpoint interface required by NineRunExact. -/
+theorem maximal_nine_run_exists (q : Nat → Nat) (L j : Nat)
+    (hj : j < L) (hqj : q j = 9)
+    (hfirst : q 0 ≠ 9) (hlast : q (L - 1) ≠ 9) :
+    ∃ a b, 0 < a ∧ a ≤ j ∧ j < b ∧ b < L ∧
+      (∀ k, a ≤ k → k < b → q k = 9) ∧
+      q (a - 1) ≠ 9 ∧ q b ≠ 9 := by
+  obtain ⟨a, ha0, haj, haprev, hleft⟩ :=
+    nine_run_left_boundary_exists q j hqj hfirst
+  let p : Nat → Nat := fun k => q (L - 1 - k)
+  let r : Nat := L - 1 - j
+  have hpfirst : p 0 ≠ 9 := by
+    simpa only [p, Nat.sub_zero] using hlast
+  have hpr : p r = 9 := by
+    have he : L - 1 - (L - 1 - j) = j := by omega
+    simpa only [p, r, he] using hqj
+  obtain ⟨c, hc0, hcr, hcprev, hright⟩ :=
+    nine_run_left_boundary_exists p r hpr hpfirst
+  have hcr' : c ≤ L - 1 - j := hcr
+  let b : Nat := L - c
+  have hjb : j < b := by
+    dsimp [b]
+    omega
+  have hbL : b < L := by
+    dsimp [b]
+    omega
+  have hqb : q b ≠ 9 := by
+    have he : L - 1 - (c - 1) = b := by
+      dsimp [b]
+      omega
+    simpa only [p, he] using hcprev
+  refine ⟨a, b, ha0, haj, hjb, hbL, ?_, haprev, hqb⟩
+  intro k hak hkb
+  by_cases hkj : k ≤ j
+  · exact hleft k hak hkj
+  · have hkL : k < L := by omega
+    have hck : c ≤ L - 1 - k := by
+      dsimp [b] at hkb
+      omega
+    have hkr : L - 1 - k ≤ r := by
+      dsimp [r]
+      omega
+    have hpk := hright (L - 1 - k) hck hkr
+    have he : L - 1 - (L - 1 - k) = k := by omega
+    simpa only [p, he] using hpk
+
+#print axioms maximal_nine_run_exists
+
+end Direct196History100
+
+-- END COMPONENT NineRunExistence
+
+-- BEGIN COMPONENT WholeProfile
+
+/-! Complete first-overflow LowSource profile by ordinary adjacencies and
+    maximal internal nine runs. This characterizes only the FIRST successor's
+    LowSource alphabet. It is not the complete 100 carry guard and is not a
+    sufficient palindrome or orbit condition. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Every adjacency whose two original coefficients differ from nine. -/
+def OrdinaryNeighborProfile (q : Nat → Nat) (L : Nat) : Prop :=
+  ∀ i, 0 < i → i < L → q (i - 1) ≠ 9 → q i ≠ 9 →
+    LowSource (digitWeight (q (i - 1)) + digitWeight (q i))
+
+/-- Exact local profile for every maximal internal original nine run. -/
+def MaximalNineRunProfile (q : Nat → Nat) (L : Nat) : Prop :=
+  ∀ a b, 0 < a → a < b → b < L →
+    (∀ j, a ≤ j → j < b → q j = 9) → q (a - 1) ≠ 9 → q b ≠ 9 →
+    SingletonNineFlanks (q (a - 1)) (q b) ∧
+      (a + 1 < b → LongNineFlanks (q (a - 1)) (q b))
+
+/-- The known original outer range produces two small exterior coefficients. -/
+theorem overflow_exterior_bounds (q : Nat → Nat) (L : Nat) (hL : 0 < L)
+    (houter : 10 ≤ q 0 ∧ q 0 ≤ 13) (hc0 : carry q L = 1) :
+    (1 ≤ nextColumns q L 0 ∧ nextColumns q L 0 ≤ 4) ∧
+      (1 ≤ nextColumns q L L ∧ nextColumns q L L ≤ 4) := by
+  have h := next_column_overflow_outer q L hL hc0
+  have hf : carry q 1 = q 0 / 10 := by simp only [carry, Nat.add_zero]
+  have hd : q 0 / 10 = 1 := by omega
+  rw [hf, hd] at h
+  have hzero : 1 ≤ nextColumns q L 0 ∧ nextColumns q L 0 ≤ 4 := by omega
+  have hsym := overflow_symm q L hc0 0 (by omega)
+  have hlast : nextColumns q L L = nextColumns q L 0 := by
+    simpa only [Nat.add_sub_cancel, Nat.sub_zero] using hsym.symm
+  exact ⟨hzero, by simpa only [hlast] using hzero⟩
+
+/-- The next terminal carry is zero under this original outer range,
+    without a full profile or palindrome hypothesis. -/
+theorem overflow_second_carry_zero_of_outer (q : Nat → Nat) (L : Nat) (hL : 0 < L)
+    (houter : 10 ≤ q 0 ∧ q 0 ≤ 13) (hc0 : carry q L = 1) :
+    carry (nextColumns q L) (L + 1) = 0 := by
+  have hb := overflow_exterior_bounds q L hL houter hc0
+  have hlast : nextColumns q L ((L + 1) - 1) ≤ 4 := by
+    simpa only [Nat.add_sub_cancel] using hb.2.2
+  have h := carry_after_non_nine (nextColumns q L) (L + 1) (L + 1)
+    (overflow_bound q L hc0) (by omega) (Nat.le_refl (L + 1)) (by omega)
+  omega
+
+/-- Every output position is covered by an exterior coefficient, an
+    ordinary adjacency, or a local maximal-nine-run interval. -/
+theorem overflow_whole_low_source_iff (q : Nat → Nat) (L : Nat) (hL : 0 < L)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (houter : 10 ≤ q 0 ∧ q 0 ≤ 13) (hc0 : carry q L = 1) :
+    (∀ i, i < L + 1 → LowSource (nextColumns q L i)) ↔
+      OrdinaryNeighborProfile q L ∧ MaximalNineRunProfile q L := by
+  have hfirst : q 0 ≠ 9 := by omega
+  have hsym0 : q (L - 1) = q 0 := by
+    simpa only [Nat.sub_zero] using (hs 0 hL).symm
+  have hlast : q (L - 1) ≠ 9 := by rw [hsym0]; exact hfirst
+  constructor
+  · intro hlow
+    constructor
+    · intro i hi0 hi hprev hcur
+      have hp := hlow i (by omega)
+      rw [overflow_interior_eq_mix q L i hi0 hi hs hc0,
+        mix_ordinary (q (i - 1)) (q i) (carry q (i - 1))
+          (carry q (L - 1 - i)) (hbound (i - 1) (by omega)) (hbound i hi)
+          (carry_bounded q L hbound (i - 1) (by omega))
+          (carry_bounded q L hbound (L - 1 - i) (by omega)) hprev hcur] at hp
+      exact hp
+    · intro a b ha0 hab hb hrun hu9 hv9
+      exact (overflow_nine_run_profile_iff q L a b hbound hs hc0 ha0 hab hb
+        hrun hu9 hv9).mp (fun i _ hib => hlow i (by omega))
+  · rintro ⟨hordinary, hnines⟩
+    have hAtNine : ∀ j, j < L → q j = 9 →
+        ∀ i, j ≤ i → i ≤ j + 1 → LowSource (nextColumns q L i) := by
+      intro j hj hj9 i hji hij
+      obtain ⟨a, b, ha0, haj, hjb, hb, hrun, hu9, hv9⟩ :=
+        maximal_nine_run_exists q L j hj hj9 hfirst hlast
+      have hab : a < b := by omega
+      have hp := hnines a b ha0 hab hb hrun hu9 hv9
+      exact (overflow_nine_run_profile_iff q L a b hbound hs hc0 ha0 hab hb
+        hrun hu9 hv9).mpr hp i (by omega) (by omega)
+    intro i hi
+    have hb := overflow_exterior_bounds q L hL houter hc0
+    by_cases hi0 : i = 0
+    · subst i
+      exact Or.inl hb.1.2
+    · by_cases hiL : i = L
+      · subst i
+        exact Or.inl hb.2.2
+      · have hi' : i < L := by omega
+        have hi0' : 0 < i := by omega
+        by_cases hcur : q i = 9
+        · exact hAtNine i hi' hcur i (Nat.le_refl i) (by omega)
+        · by_cases hprev : q (i - 1) = 9
+          · exact hAtNine (i - 1) (by omega) hprev i (by omega) (by omega)
+          · rw [overflow_interior_eq_mix q L i hi0' hi' hs hc0,
+              mix_ordinary (q (i - 1)) (q i) (carry q (i - 1))
+                (carry q (L - 1 - i)) (hbound (i - 1) (by omega)) (hbound i hi')
+                (carry_bounded q L hbound (i - 1) (by omega))
+                (carry_bounded q L hbound (L - 1 - i) (by omega)) hprev hcur]
+            exact hordinary i hi0' hi' hprev hcur
+
+#print axioms overflow_exterior_bounds
+#print axioms overflow_second_carry_zero_of_outer
+#print axioms overflow_whole_low_source_iff
+end Direct196History100
+
+-- END COMPONENT WholeProfile
+
+-- BEGIN COMPONENT LongRunSecondScalar
+
+/-! Scalar component of the original100 coherent-run completion.
+
+Second-successor smallness on a positive interior of one original nine run.
+Both external inlets are retained. The bounded scalar interval consists of
+its actual first-overflow endpoint values and a positive number of identical
+interior values. A separate physical adapter must bind these values and
+inlets to the same complete original word.
+-/
+namespace Direct196History100
+
+open Direct196Nongrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- First-overflow endpoint belonging to the original nonnine flank u;
+    the opposite flank v supplies the original incoming carry. -/
+def runEndpoint (u v : Nat) : Nat :=
+  if u ≤ 8 then 9 + u + v / 10 else u - 10 + v / 10
+
+/-- First-overflow value on the strict interior of the original nine run. -/
+def runInterior (u v : Nat) : Nat := 9 * (2 - u / 10 - v / 10)
+
+/-- Transfer of one fixed coefficient repeated n times, retaining its
+    initial incoming carry. -/
+abbrev repeatCarry (w n c : Nat) : Nat :=
+  IncomingCarry.carryIn (fun _ => w) c n
+
+/-- Exact two-sided smallness on endpoints U,V and n strict interior
+    coefficients I. The exterior inlets are alpha and beta. -/
+def LongRunSmallValues (U V I alpha beta n : Nat) : Prop :=
+  image U alpha (repeatCarry I n ((V + beta) / 10)) ≤ 9 ∧
+  image V (repeatCarry I n ((U + alpha) / 10)) beta ≤ 9 ∧
+  ∀ j, j < n →
+    image I (repeatCarry I j ((U + alpha) / 10))
+      (repeatCarry I (n - 1 - j) ((V + beta) / 10)) ≤ 9
+
+def LocalLongRunSmall (u v alpha beta n : Nat) : Prop :=
+  LongRunSmallValues (runEndpoint u v) (runEndpoint v u)
+    (runInterior u v) alpha beta n
+
+/-- Exact external-carry restriction for a positive strict interior.
+    Mixed flanks retain the high-fourteen zero-inlet exception; high-high
+    flanks retain the high-eighteen one-inlet exception at each endpoint. -/
+def LongRunGuard (u v alpha beta : Nat) : Prop :=
+  (u ≤ 4 ∧ 10 ≤ v ∧ (v ≤ 13 ∨ (v = 14 ∧ beta = 0))) ∨
+  (v ≤ 4 ∧ 10 ≤ u ∧ (u ≤ 13 ∨ (u = 14 ∧ alpha = 0))) ∨
+  (10 ≤ u ∧ 10 ≤ v ∧
+    (u ≤ 13 ∨ (u = 18 ∧ alpha = 1)) ∧
+    (v ≤ 13 ∨ (v = 18 ∧ beta = 1)))
+
+/-- Direct specialization of the accepted bounded interval transfer. -/
+theorem repeatCarry_bounded (w n c : Nat) (hw : w ≤ 18) (hc : c ≤ 1) :
+    repeatCarry w n c ≤ 1 := by
+  exact IncomingCarry.carryIn_bounded (fun _ => w) c n hc (fun _ _ => hw)
+
+/-- Direct specialization of the accepted neutral-nine interval transfer. -/
+theorem repeatCarry_nine (n c : Nat) (hc : c ≤ 1) :
+    repeatCarry 9 n c = c := by
+  exact IncomingCarry.carryIn_nines (fun _ => 9) c n hc (fun _ _ => rfl)
+
+theorem repeatCarry_zero_succ (n c : Nat) (hc : c ≤ 1) :
+    repeatCarry 0 (n + 1) c = 0 := by
+  have hb := repeatCarry_bounded 0 n c (by decide) hc
+  change (0 + repeatCarry 0 n c) / 10 = 0
+  omega
+
+theorem repeatCarry_zero_pos (n c : Nat) (hc : c ≤ 1) (hn : 0 < n) :
+    repeatCarry 0 n c = 0 := by
+  cases n with
+  | zero => omega
+  | succ n => exact repeatCarry_zero_succ n c hc
+
+private theorem nine_values_small_iff (U V alpha beta n : Nat)
+    (hU : U ≤ 18) (hV : V ≤ 18) (ha : alpha ≤ 1) (hb : beta ≤ 1)
+    (hn : 0 < n) :
+    LongRunSmallValues U V 9 alpha beta n ↔
+      (image U alpha ((V + beta) / 10) ≤ 9 ∧
+       image V ((U + alpha) / 10) beta ≤ 9 ∧
+       1 ≤ (U + alpha) / 10 + (V + beta) / 10) := by
+  have hp : (U + alpha) / 10 ≤ 1 := by omega
+  have hq : (V + beta) / 10 ≤ 1 := by omega
+  have hleft : ∀ j, repeatCarry 9 j ((U + alpha) / 10) = (U + alpha) / 10 :=
+    fun j => repeatCarry_nine j _ hp
+  have hright : ∀ j, repeatCarry 9 j ((V + beta) / 10) = (V + beta) / 10 :=
+    fun j => repeatCarry_nine j _ hq
+  have hcell : image 9 ((U + alpha) / 10) ((V + beta) / 10) ≤ 9 ↔
+      1 ≤ (U + alpha) / 10 + (V + beta) / 10 := by
+    rw [image_small_iff 9 _ _ (by decide) hp hq]
+    simp [LowGuard]
+  unfold LongRunSmallValues
+  simp only [hleft, hright]
+  constructor
+  · rintro ⟨h0, h1, hi⟩
+    exact ⟨h0, h1, hcell.mp (hi 0 hn)⟩
+  · rintro ⟨h0, h1, hi⟩
+    exact ⟨h0, h1, fun _ _ => hcell.mpr hi⟩
+
+private theorem zero_values_small_iff (U V alpha beta n : Nat)
+    (hU : U ≤ 18) (hV : V ≤ 18) (ha : alpha ≤ 1) (hb : beta ≤ 1)
+    (hn : 0 < n) :
+    LongRunSmallValues U V 0 alpha beta n ↔
+      (image U alpha 0 ≤ 9 ∧ image V 0 beta ≤ 9) := by
+  have hp : (U + alpha) / 10 ≤ 1 := by omega
+  have hq : (V + beta) / 10 ≤ 1 := by omega
+  unfold LongRunSmallValues
+  rw [repeatCarry_zero_pos n _ hq hn, repeatCarry_zero_pos n _ hp hn]
+  constructor
+  · rintro ⟨h0, h1, _⟩
+    exact ⟨h0, h1⟩
+  · rintro ⟨h0, h1⟩
+    refine ⟨h0, h1, ?_⟩
+    intro j _
+    have hl := repeatCarry_bounded 0 j ((U + alpha) / 10) (by decide) hp
+    have hr := repeatCarry_bounded 0 (n - 1 - j) ((V + beta) / 10) (by decide) hq
+    unfold image
+    omega
+
+private theorem eighteen_values_not_small (U V alpha beta n : Nat)
+    (hU : U ≤ 18) (hV : V ≤ 18) (ha : alpha ≤ 1) (hb : beta ≤ 1)
+    (hn : 0 < n) : ¬ LongRunSmallValues U V 18 alpha beta n := by
+  intro h
+  have hp : (U + alpha) / 10 ≤ 1 := by omega
+  have hq : (V + beta) / 10 ≤ 1 := by omega
+  have hright := repeatCarry_bounded 18 (n - 1 - 0) ((V + beta) / 10)
+    (by decide) hq
+  have hbad := h.2.2 0 hn
+  change image 18 ((U + alpha) / 10)
+    (repeatCarry 18 (n - 1 - 0) ((V + beta) / 10)) ≤ 9 at hbad
+  unfold image at hbad
+  omega
+
+/-- Exact scalar interval criterion, independent of the positive number
+    of strict interior cells. All four original-flank categories are retained. -/
+theorem local_long_run_small_iff (u v alpha beta n : Nat)
+    (hu : u ≤ 18) (hv : v ≤ 18) (hu9 : u ≠ 9) (hv9 : v ≠ 9)
+    (ha : alpha ≤ 1) (hb : beta ≤ 1) (hn : 0 < n) :
+    LocalLongRunSmall u v alpha beta n ↔ LongRunGuard u v alpha beta := by
+  by_cases hulo : u ≤ 8
+  · have huq : u / 10 = 0 := by omega
+    by_cases hvlo : v ≤ 8
+    · have hvq : v / 10 = 0 := by omega
+      have hU : runEndpoint u v = 9 + u := by simp [runEndpoint, hulo, hvq]
+      have hV : runEndpoint v u = 9 + v := by simp [runEndpoint, hvlo, huq]
+      have hI : runInterior u v = 18 := by simp [runInterior, huq, hvq]
+      unfold LocalLongRunSmall
+      rw [hU, hV, hI]
+      constructor
+      · intro h
+        exact False.elim (eighteen_values_not_small (9 + u) (9 + v) alpha beta n
+          (by omega) (by omega) ha hb hn h)
+      · intro h
+        unfold LongRunGuard at h
+        omega
+    · have hvhi : 10 ≤ v := by omega
+      have hvq : v / 10 = 1 := by omega
+      have hU : runEndpoint u v = 10 + u := by
+        simp only [runEndpoint, if_pos hulo, hvq]
+        omega
+      have hV : runEndpoint v u = v - 10 := by simp [runEndpoint, hvlo, huq]
+      have hI : runInterior u v = 9 := by simp [runInterior, huq, hvq]
+      unfold LocalLongRunSmall
+      rw [hU, hV, hI, nine_values_small_iff (10 + u) (v - 10) alpha beta n
+        (by omega) (by omega) ha hb hn]
+      unfold image LongRunGuard
+      omega
+  · have huhi : 10 ≤ u := by omega
+    have huq : u / 10 = 1 := by omega
+    by_cases hvlo : v ≤ 8
+    · have hvq : v / 10 = 0 := by omega
+      have hU : runEndpoint u v = u - 10 := by simp [runEndpoint, hulo, hvq]
+      have hV : runEndpoint v u = 10 + v := by
+        simp only [runEndpoint, if_pos hvlo, huq]
+        omega
+      have hI : runInterior u v = 9 := by simp [runInterior, huq, hvq]
+      unfold LocalLongRunSmall
+      rw [hU, hV, hI, nine_values_small_iff (u - 10) (10 + v) alpha beta n
+        (by omega) (by omega) ha hb hn]
+      unfold image LongRunGuard
+      omega
+    · have hvhi : 10 ≤ v := by omega
+      have hvq : v / 10 = 1 := by omega
+      have hU : runEndpoint u v = u - 9 := by
+        simp only [runEndpoint, if_neg hulo, hvq]
+        omega
+      have hV : runEndpoint v u = v - 9 := by
+        simp only [runEndpoint, if_neg hvlo, huq]
+        omega
+      have hI : runInterior u v = 0 := by simp [runInterior, huq, hvq]
+      unfold LocalLongRunSmall
+      rw [hU, hV, hI, zero_values_small_iff (u - 9) (v - 9) alpha beta n
+        (by omega) (by omega) ha hb hn]
+      unfold image LongRunGuard
+      omega
+
+#print axioms repeatCarry_bounded
+#print axioms repeatCarry_nine
+#print axioms repeatCarry_zero_succ
+#print axioms repeatCarry_zero_pos
+#print axioms local_long_run_small_iff
+
+end Direct196History100
+
+-- END COMPONENT LongRunSecondScalar
+
+-- BEGIN COMPONENT NineRunShape
+
+/-! Physical-shape component of the original100 coherent-run completion.
+
+Exact first-overflow coefficients on one maximal internal original nine
+run. All inlets are the actual carries of the same original row q.
+The two endpoints use the opposite original nonnine flank; each strict
+interior coefficient has the same value in {0,9,18}. No second-row
+smallness, external-carry selection, or palindrome converse is asserted.
+-/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Package the existing two nonnine boundary formulas in runEndpoint. -/
+private theorem mix_run_endpoint_eq (u v c : Nat)
+    (hu : u ≤ 18) (hv : v ≤ 18) (hu9 : u ≠ 9) (hc : c ≤ 1) :
+    mix 9 u (v / 10) c = runEndpoint u v := by
+  have hvq : v / 10 ≤ 1 := by omega
+  by_cases hulo : u ≤ 8
+  · rw [mix_nine_left_low u (v / 10) c hulo hvq hc]
+    simp only [runEndpoint, if_pos hulo]
+    omega
+  · rw [mix_nine_left_high u (v / 10) c (by omega) hu hvq hc]
+    simp only [runEndpoint, if_neg hulo]
+
+/-- The exact scalar value for the two actual quotient carries. -/
+private theorem mix_run_interior_eq (u v : Nat)
+    (hu : u ≤ 18) (hv : v ≤ 18) :
+    mix 9 9 (u / 10) (v / 10) = runInterior u v := by
+  have huq : u / 10 ≤ 1 := by omega
+  have hvq : v / 10 ≤ 1 := by omega
+  unfold mix runInterior
+  omega
+
+/-- The left endpoint of the actual first-overflow row depends on the
+    left nonnine flank 和 the actual original carry fixed by the right flank. -/
+theorem overflow_nine_run_left_eq (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    nextColumns q L a = runEndpoint (q (a - 1)) (q b) := by
+  rw [overflow_interior_eq_mix q L a ha0 (by omega) hs hc0,
+    hrun a (Nat.le_refl a) hab]
+  have hRC := nine_run_right_carry q L a b (a + 1) hbound hs hb
+    (by omega) (by omega) hrun hv9
+  have he : L - 1 - a = L - (a + 1) := by omega
+  rw [he, hRC, mix_swap (q (a - 1)) 9 (carry q (a - 1)) (q b / 10)]
+  exact mix_run_endpoint_eq (q (a - 1)) (q b) (carry q (a - 1))
+    (hbound (a - 1) (by omega)) (hbound b hb) hu9
+    (carry_bounded q L hbound (a - 1) (by omega))
+
+/-- The right endpoint retains the actual original carry fixed by the
+    left nonnine flank, with the two original flank roles reversed. -/
+theorem overflow_nine_run_right_eq (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    nextColumns q L b = runEndpoint (q b) (q (a - 1)) := by
+  rw [overflow_interior_eq_mix q L b (by omega) hb hs hc0,
+    hrun (b - 1) (by omega) (by omega)]
+  have hLC := nine_run_left_carry q L a b (b - 1) hbound ha0 (by omega)
+    (by omega) (by omega) hrun hu9
+  rw [hLC]
+  exact mix_run_endpoint_eq (q b) (q (a - 1)) (carry q (L - 1 - b))
+    (hbound b hb) (hbound (a - 1) (by omega)) hv9
+    (carry_bounded q L hbound (L - 1 - b) (by omega))
+
+/-- Every strict interior coefficient has the same exact value, obtained
+    from the same two original flanks through their actual quotient carries. -/
+theorem overflow_nine_run_interior_eq (q : Nat → Nat) (L a b i : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hai : a < i) (hib : i < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    nextColumns q L i = runInterior (q (a - 1)) (q b) := by
+  rw [overflow_interior_eq_mix q L i (by omega) (by omega) hs hc0,
+    hrun (i - 1) (by omega) (by omega), hrun i (by omega) hib]
+  have hLC := nine_run_left_carry q L a b (i - 1) hbound ha0 (by omega)
+    (by omega) (by omega) hrun hu9
+  have hRC := nine_run_right_carry q L a b (i + 1) hbound hs hb
+    (by omega) (by omega) hrun hv9
+  have he : L - 1 - i = L - (i + 1) := by omega
+  rw [hLC, he, hRC]
+  exact mix_run_interior_eq (q (a - 1)) (q b)
+    (hbound (a - 1) (by omega)) (hbound b hb)
+
+#print axioms overflow_nine_run_left_eq
+#print axioms overflow_nine_run_right_eq
+#print axioms overflow_nine_run_interior_eq
+
+end Direct196History100
+
+-- END COMPONENT NineRunShape
+
+-- BEGIN COMPONENT LongRunPhysical
+
+/-! Exact local second-successor condition for a maximal original nine run.
+    Exterior inlets belong to the same actual first successor. Constant-block
+    transfer reuses IncomingCarry. No whole-word sufficiency is asserted. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem constant_interval_transfer (r : Nat → Nat) (s m I : Nat)
+    (hconst : ∀ j, j < m → r (s + j) = I) :
+    carry r (s + m) = repeatCarry I m (carry r s) := by
+  have h := IncomingCarry.carryIn_congr (fun j => r (s + j)) (fun _ => I)
+    (carry r s) m hconst
+  rw [IncomingCarry.carryIn_actual_interval r s m] at h
+  exact h
+
+private theorem run_low_carry (r : Nat → Nat) (a b U I m : Nat)
+    (hleft : r a = U)
+    (hinterior : ∀ i, a < i → i < b → r i = I)
+    (hm : a + 1 + m ≤ b) :
+    carry r (a + 1 + m) = repeatCarry I m ((U + carry r a) / 10) := by
+  have h := constant_interval_transfer r (a + 1) m I
+    (fun j hj => hinterior (a + 1 + j) (by omega) (by omega))
+  have hstart : carry r (a + 1) = (U + carry r a) / 10 := by rw [carry, hleft]
+  rw [hstart] at h
+  exact h
+
+private theorem run_high_carry (r : Nat → Nat) (L a b V I m : Nat)
+    (hs : ∀ j, j < L + 1 → r j = r (L + 1 - 1 - j))
+    (hb : b < L) (hright : r b = V)
+    (hinterior : ∀ i, a < i → i < b → r i = I)
+    (hm : a + 1 + m ≤ b) :
+    carry r (L - b + 1 + m) =
+      repeatCarry I m ((V + carry r (L - b)) / 10) := by
+  have href : r (L - b) = r b := by
+    simpa only [Nat.add_sub_cancel] using (hs b (by omega)).symm
+  have hconst : ∀ j, j < m → r (L - b + 1 + j) = I := by
+    intro j hj
+    have hsym := hs (L - b + 1 + j) (by omega)
+    simp only [Nat.add_sub_cancel] at hsym
+    rw [hsym]
+    exact hinterior (L - (L - b + 1 + j)) (by omega) (by omega)
+  have h := constant_interval_transfer r (L - b + 1) m I hconst
+  have hstart : carry r (L - b + 1) = (V + carry r (L - b)) / 10 := by
+    rw [carry, href, hright]
+  rw [hstart] at h
+  exact h
+
+/-- Exact actual-interval correspondence for a symmetric nongrowth row.
+    The positive-interior scalar classification is applied separately. -/
+theorem nongrowth_run_small_values_iff (r : Nat → Nat) (L a b U V I n : Nat)
+    (hs : ∀ j, j < L + 1 → r j = r (L + 1 - 1 - j))
+    (hc : carry r (L + 1) = 0)
+    (hb : b < L) (hlen : a + 1 + n = b)
+    (hleft : r a = U) (hright : r b = V)
+    (hinterior : ∀ i, a < i → i < b → r i = I) :
+    (∀ i, a ≤ i → i ≤ b → nextColumns r (L + 1) i ≤ 9) ↔
+      LongRunSmallValues U V I (carry r a) (carry r (L - b)) n := by
+  have hImage : ∀ i, i < L + 1 →
+      nextColumns r (L + 1) i = image (r i) (carry r i) (carry r (L - i)) := by
+    intro i hi
+    simpa only [Nat.add_sub_cancel] using next_column_eq_image r (L + 1) i hi hs hc
+  have hlowN := run_low_carry r a b U I n hleft hinterior (by omega)
+  have hlowRight : carry r b = repeatCarry I n ((U + carry r a) / 10) := by
+    simpa only [hlen] using hlowN
+  have hhighN := run_high_carry r L a b V I n hs hb hright hinterior (by omega)
+  have hlastIndex : L - b + 1 + n = L - a := by omega
+  have hhighLeft : carry r (L - a) =
+      repeatCarry I n ((V + carry r (L - b)) / 10) := by
+    simpa only [hlastIndex] using hhighN
+  have hleftOutput : nextColumns r (L + 1) a =
+      image U (carry r a) (repeatCarry I n ((V + carry r (L - b)) / 10)) := by
+    rw [hImage a (by omega), hleft, hhighLeft]
+  have hrightOutput : nextColumns r (L + 1) b =
+      image V (repeatCarry I n ((U + carry r a) / 10)) (carry r (L - b)) := by
+    rw [hImage b (by omega), hright, hlowRight]
+  have hmiddleOutput : ∀ j, j < n → nextColumns r (L + 1) (a + 1 + j) =
+      image I (repeatCarry I j ((U + carry r a) / 10))
+        (repeatCarry I (n - 1 - j) ((V + carry r (L - b)) / 10)) := by
+    intro j hj
+    have hlow := run_low_carry r a b U I j hleft hinterior (by omega)
+    have hhigh := run_high_carry r L a b V I (n - 1 - j) hs hb hright
+      hinterior (by omega)
+    have he : L - b + 1 + (n - 1 - j) = L - (a + 1 + j) := by omega
+    have hhigh' : carry r (L - (a + 1 + j)) =
+        repeatCarry I (n - 1 - j) ((V + carry r (L - b)) / 10) := by
+      simpa only [he] using hhigh
+    rw [hImage (a + 1 + j) (by omega), hinterior (a + 1 + j) (by omega) (by omega),
+      hlow, hhigh']
+  constructor
+  · intro hsmall
+    refine ⟨?_, ?_, ?_⟩
+    · rw [← hleftOutput]
+      exact hsmall a (Nat.le_refl a) (by omega)
+    · rw [← hrightOutput]
+      exact hsmall b (by omega) (Nat.le_refl b)
+    · intro j hj
+      rw [← hmiddleOutput j hj]
+      exact hsmall (a + 1 + j) (by omega) (by omega)
+  · rintro ⟨hU, hV, hI⟩ i hai hib
+    by_cases hia : i = a
+    · subst i
+      rw [hleftOutput]
+      exact hU
+    · by_cases hib' : i = b
+      · subst i
+        rw [hrightOutput]
+        exact hV
+      · let j := i - a - 1
+        have hj : j < n := by dsimp [j]; omega
+        have he : a + 1 + j = i := by dsimp [j]; omega
+        have h := hI j hj
+        rw [← hmiddleOutput j hj, he] at h
+        exact h
+
+/-- Exact second-successor smallness on the closed output interval of a
+    maximal original nine run of length at least two. Both exterior inlets
+    are actual carries of the same first successor of q. -/
+theorem overflow_long_run_second_iff (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (hc1 : carry (nextColumns q L) (L + 1) = 0)
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    (∀ i, a ≤ i → i ≤ b → nextColumns (nextColumns q L) (L + 1) i ≤ 9) ↔
+      LongRunGuard (q (a - 1)) (q b)
+        (carry (nextColumns q L) a) (carry (nextColumns q L) (L - b)) := by
+  have hleft := overflow_nine_run_left_eq q L a b hbound hs hc0 ha0
+    (by omega) hb hrun hu9 hv9
+  have hright := overflow_nine_run_right_eq q L a b hbound hs hc0 ha0
+    (by omega) hb hrun hu9 hv9
+  have hinterior : ∀ i, a < i → i < b →
+      nextColumns q L i = runInterior (q (a - 1)) (q b) := by
+    intro i hai hib
+    exact overflow_nine_run_interior_eq q L a b i hbound hs hc0 ha0 hai hib hb
+      hrun hu9 hv9
+  have hphysical := nongrowth_run_small_values_iff (nextColumns q L) L a b
+    (runEndpoint (q (a - 1)) (q b)) (runEndpoint (q b) (q (a - 1)))
+    (runInterior (q (a - 1)) (q b)) (b - a - 1)
+    (overflow_symm q L hc0) hc1 hb (by omega) hleft hright hinterior
+  exact hphysical.trans (local_long_run_small_iff (q (a - 1)) (q b)
+    (carry (nextColumns q L) a) (carry (nextColumns q L) (L - b)) (b - a - 1)
+    (hbound (a - 1) (by omega)) (hbound b hb) hu9 hv9
+    (carry_bounded (nextColumns q L) (L + 1) (overflow_bound q L hc0) a (by omega))
+    (carry_bounded (nextColumns q L) (L + 1) (overflow_bound q L hc0) (L - b) (by omega))
+    (by omega))
+
+/-- Complete canonical 100 histories enforce the actual endpoint carry
+    conditions on every maximal original nine run of length at least two. -/
+theorem canonical_hundred_long_run_guard (n L a b : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hpal : Palindrome (orbit n 3))
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → columnSum d L j = 9)
+    (hu9 : columnSum d L (a - 1) ≠ 9) (hv9 : columnSum d L b ≠ 9) :
+    LongRunGuard (columnSum d L (a - 1)) (columnSum d L b)
+      (carry (nextColumns (columnSum d L) L) a)
+      (carry (nextColumns (columnSum d L) L) (L - b)) := by
+  have hsmall := (canonical_hundred_palindrome_iff_small n L d hcan hc0 hc1 hc2).mp hpal
+  exact (overflow_long_run_second_iff (columnSum d L) L a b
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L) hc0 hc1
+    ha0 hlen hb hrun hu9 hv9).mp (fun i _ hib => hsmall i (by omega))
+
+theorem actual196_hundred_long_run_guard (t L a b : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hpal : Palindrome (orbit 196 (t + 3)))
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → columnSum d L j = 9)
+    (hu9 : columnSum d L (a - 1) ≠ 9) (hv9 : columnSum d L b ≠ 9) :
+    LongRunGuard (columnSum d L (a - 1)) (columnSum d L b)
+      (carry (nextColumns (columnSum d L) L) a)
+      (carry (nextColumns (columnSum d L) L) (L - b)) := by
+  apply canonical_hundred_long_run_guard (orbit 196 t) L a b d hcan hc0 hc1 hc2
+    _ ha0 hlen hb hrun hu9 hv9
+  simpa only [← LychrelCertificates.orbit_add] using hpal
+
+/-- A failure of the same actual local guard excludes the third-step palindrome. -/
+theorem canonical_hundred_long_run_obstruction (n L a b : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → columnSum d L j = 9)
+    (hu9 : columnSum d L (a - 1) ≠ 9) (hv9 : columnSum d L b ≠ 9)
+    (hbad : ¬ LongRunGuard (columnSum d L (a - 1)) (columnSum d L b)
+      (carry (nextColumns (columnSum d L) L) a)
+      (carry (nextColumns (columnSum d L) L) (L - b))) :
+    ¬ Palindrome (orbit n 3) := by
+  intro hpal
+  exact hbad (canonical_hundred_long_run_guard n L a b d hcan hc0 hc1 hc2 hpal
+    ha0 hlen hb hrun hu9 hv9)
+
+#print axioms nongrowth_run_small_values_iff
+#print axioms overflow_long_run_second_iff
+#print axioms canonical_hundred_long_run_guard
+#print axioms actual196_hundred_long_run_guard
+#print axioms canonical_hundred_long_run_obstruction
+end Direct196History100
+
+-- END COMPONENT LongRunPhysical

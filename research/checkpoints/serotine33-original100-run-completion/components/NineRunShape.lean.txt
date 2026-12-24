@@ -1,0 +1,107 @@
+import P196.Direct196History100.NineRuns
+import P196.Direct196History100.NineBoundary
+import P196.Direct196History100.LongRunSecondScalar
+
+/-! UNVERIFIED SOURCE DRAFT: no native acceptance gate has run.
+
+Exact first-overflow coefficients on one maximal internal original nine
+run. All inlets are the actual carries of the same original row q.
+The two endpoints use the opposite original nonnine flank; each strict
+interior coefficient has the same value in {0,9,18}. No second-row
+smallness, external-carry selection, or palindrome converse is asserted.
+-/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Package the existing two nonnine boundary formulas in runEndpoint. -/
+private theorem mix_run_endpoint_eq (u v c : Nat)
+    (hu : u ≤ 18) (hv : v ≤ 18) (hu9 : u ≠ 9) (hc : c ≤ 1) :
+    mix 9 u (v / 10) c = runEndpoint u v := by
+  have hvq : v / 10 ≤ 1 := by omega
+  by_cases hulo : u ≤ 8
+  · rw [mix_nine_left_low u (v / 10) c hulo hvq hc]
+    simp only [runEndpoint, if_pos hulo]
+    omega
+  · rw [mix_nine_left_high u (v / 10) c (by omega) hu hvq hc]
+    simp only [runEndpoint, if_neg hulo]
+
+/-- The exact scalar value for the two actual quotient carries. -/
+private theorem mix_run_interior_eq (u v : Nat)
+    (hu : u ≤ 18) (hv : v ≤ 18) :
+    mix 9 9 (u / 10) (v / 10) = runInterior u v := by
+  have huq : u / 10 ≤ 1 := by omega
+  have hvq : v / 10 ≤ 1 := by omega
+  unfold mix runInterior
+  omega
+
+/-- The left endpoint of the actual first-overflow row depends on the
+    left nonnine flank 和 the actual original carry fixed by the right flank. -/
+theorem overflow_nine_run_left_eq (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    nextColumns q L a = runEndpoint (q (a - 1)) (q b) := by
+  rw [overflow_interior_eq_mix q L a ha0 (by omega) hs hc0,
+    hrun a (Nat.le_refl a) hab]
+  have hRC := nine_run_right_carry q L a b (a + 1) hbound hs hb
+    (by omega) (by omega) hrun hv9
+  have he : L - 1 - a = L - (a + 1) := by omega
+  rw [he, hRC, mix_swap (q (a - 1)) 9 (carry q (a - 1)) (q b / 10)]
+  exact mix_run_endpoint_eq (q (a - 1)) (q b) (carry q (a - 1))
+    (hbound (a - 1) (by omega)) (hbound b hb) hu9
+    (carry_bounded q L hbound (a - 1) (by omega))
+
+/-- The right endpoint retains the actual original carry fixed by the
+    left nonnine flank, with the two original flank roles reversed. -/
+theorem overflow_nine_run_right_eq (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    nextColumns q L b = runEndpoint (q b) (q (a - 1)) := by
+  rw [overflow_interior_eq_mix q L b (by omega) hb hs hc0,
+    hrun (b - 1) (by omega) (by omega)]
+  have hLC := nine_run_left_carry q L a b (b - 1) hbound ha0 (by omega)
+    (by omega) (by omega) hrun hu9
+  rw [hLC]
+  exact mix_run_endpoint_eq (q b) (q (a - 1)) (carry q (L - 1 - b))
+    (hbound b hb) (hbound (a - 1) (by omega)) hv9
+    (carry_bounded q L hbound (L - 1 - b) (by omega))
+
+/-- Every strict interior coefficient has the same exact value, obtained
+    from the same two original flanks through their actual quotient carries. -/
+theorem overflow_nine_run_interior_eq (q : Nat → Nat) (L a b i : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hai : a < i) (hib : i < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    nextColumns q L i = runInterior (q (a - 1)) (q b) := by
+  rw [overflow_interior_eq_mix q L i (by omega) (by omega) hs hc0,
+    hrun (i - 1) (by omega) (by omega), hrun i (by omega) hib]
+  have hLC := nine_run_left_carry q L a b (i - 1) hbound ha0 (by omega)
+    (by omega) (by omega) hrun hu9
+  have hRC := nine_run_right_carry q L a b (i + 1) hbound hs hb
+    (by omega) (by omega) hrun hv9
+  have he : L - 1 - i = L - (i + 1) := by omega
+  rw [hLC, he, hRC]
+  exact mix_run_interior_eq (q (a - 1)) (q b)
+    (hbound (a - 1) (by omega)) (hbound b hb)
+
+#print axioms overflow_nine_run_left_eq
+#print axioms overflow_nine_run_right_eq
+#print axioms overflow_nine_run_interior_eq
+
+end Direct196History100

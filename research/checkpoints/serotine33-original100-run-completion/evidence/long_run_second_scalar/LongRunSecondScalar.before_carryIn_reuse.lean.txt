@@ -1,0 +1,217 @@
+import P196.Direct196History100.Scalar
+
+/-! UNVERIFIED SOURCE DRAFT: no Lean or checker execution has been launched.
+
+Second-successor smallness on a positive interior of one original nine run.
+Both external inlets are retained. The bounded scalar interval consists of
+its actual first-overflow endpoint values and a positive number of identical
+interior values. A separate physical adapter must bind these values and
+inlets to the same complete original word.
+-/
+namespace Direct196History100
+
+open Direct196Nongrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- First-overflow endpoint belonging to the original nonnine flank u;
+    the opposite flank v supplies the original incoming carry. -/
+def runEndpoint (u v : Nat) : Nat :=
+  if u ≤ 8 then 9 + u + v / 10 else u - 10 + v / 10
+
+/-- First-overflow value on the strict interior of the original nine run. -/
+def runInterior (u v : Nat) : Nat := 9 * (2 - u / 10 - v / 10)
+
+/-- Transfer of one fixed coefficient repeated n times, retaining its
+    initial incoming carry. -/
+def repeatCarry (w : Nat) : Nat → Nat → Nat
+  | 0, c => c
+  | n + 1, c => (w + repeatCarry w n c) / 10
+
+/-- Exact two-sided smallness on endpoints U,V and n strict interior
+    coefficients I. The exterior inlets are alpha and beta. -/
+def LongRunSmallValues (U V I alpha beta n : Nat) : Prop :=
+  image U alpha (repeatCarry I n ((V + beta) / 10)) ≤ 9 ∧
+  image V (repeatCarry I n ((U + alpha) / 10)) beta ≤ 9 ∧
+  ∀ j, j < n →
+    image I (repeatCarry I j ((U + alpha) / 10))
+      (repeatCarry I (n - 1 - j) ((V + beta) / 10)) ≤ 9
+
+def LocalLongRunSmall (u v alpha beta n : Nat) : Prop :=
+  LongRunSmallValues (runEndpoint u v) (runEndpoint v u)
+    (runInterior u v) alpha beta n
+
+/-- Exact external-carry restriction for a positive strict interior.
+    Mixed flanks retain the high-fourteen zero-inlet exception; high-high
+    flanks retain the high-eighteen one-inlet exception at each endpoint. -/
+def LongRunGuard (u v alpha beta : Nat) : Prop :=
+  (u ≤ 4 ∧ 10 ≤ v ∧ (v ≤ 13 ∨ (v = 14 ∧ beta = 0))) ∨
+  (v ≤ 4 ∧ 10 ≤ u ∧ (u ≤ 13 ∨ (u = 14 ∧ alpha = 0))) ∨
+  (10 ≤ u ∧ 10 ≤ v ∧
+    (u ≤ 13 ∨ (u = 18 ∧ alpha = 1)) ∧
+    (v ≤ 13 ∨ (v = 18 ∧ beta = 1)))
+
+theorem repeatCarry_bounded (w n c : Nat) (hw : w ≤ 18) (hc : c ≤ 1) :
+    repeatCarry w n c ≤ 1 := by
+  induction n with
+  | zero => exact hc
+  | succ n ih =>
+      simp only [repeatCarry]
+      omega
+
+theorem repeatCarry_nine (n c : Nat) (hc : c ≤ 1) :
+    repeatCarry 9 n c = c := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      simp only [repeatCarry, ih]
+      omega
+
+theorem repeatCarry_zero_succ (n c : Nat) (hc : c ≤ 1) :
+    repeatCarry 0 (n + 1) c = 0 := by
+  induction n with
+  | zero =>
+      change (0 + c) / 10 = 0
+      omega
+  | succ n ih =>
+      change (0 + repeatCarry 0 (n + 1) c) / 10 = 0
+      rw [ih]
+      rfl
+
+theorem repeatCarry_zero_pos (n c : Nat) (hc : c ≤ 1) (hn : 0 < n) :
+    repeatCarry 0 n c = 0 := by
+  cases n with
+  | zero => omega
+  | succ n => exact repeatCarry_zero_succ n c hc
+
+private theorem nine_values_small_iff (U V alpha beta n : Nat)
+    (hU : U ≤ 18) (hV : V ≤ 18) (ha : alpha ≤ 1) (hb : beta ≤ 1)
+    (hn : 0 < n) :
+    LongRunSmallValues U V 9 alpha beta n ↔
+      (image U alpha ((V + beta) / 10) ≤ 9 ∧
+       image V ((U + alpha) / 10) beta ≤ 9 ∧
+       1 ≤ (U + alpha) / 10 + (V + beta) / 10) := by
+  have hp : (U + alpha) / 10 ≤ 1 := by omega
+  have hq : (V + beta) / 10 ≤ 1 := by omega
+  have hleft : ∀ j, repeatCarry 9 j ((U + alpha) / 10) = (U + alpha) / 10 :=
+    fun j => repeatCarry_nine j _ hp
+  have hright : ∀ j, repeatCarry 9 j ((V + beta) / 10) = (V + beta) / 10 :=
+    fun j => repeatCarry_nine j _ hq
+  have hcell : image 9 ((U + alpha) / 10) ((V + beta) / 10) ≤ 9 ↔
+      1 ≤ (U + alpha) / 10 + (V + beta) / 10 := by
+    rw [image_small_iff 9 _ _ (by decide) hp hq]
+    simp [LowGuard]
+  unfold LongRunSmallValues
+  simp only [hleft, hright]
+  constructor
+  · rintro ⟨h0, h1, hi⟩
+    exact ⟨h0, h1, hcell.mp (hi 0 hn)⟩
+  · rintro ⟨h0, h1, hi⟩
+    exact ⟨h0, h1, fun _ _ => hcell.mpr hi⟩
+
+private theorem zero_values_small_iff (U V alpha beta n : Nat)
+    (hU : U ≤ 18) (hV : V ≤ 18) (ha : alpha ≤ 1) (hb : beta ≤ 1)
+    (hn : 0 < n) :
+    LongRunSmallValues U V 0 alpha beta n ↔
+      (image U alpha 0 ≤ 9 ∧ image V 0 beta ≤ 9) := by
+  have hp : (U + alpha) / 10 ≤ 1 := by omega
+  have hq : (V + beta) / 10 ≤ 1 := by omega
+  unfold LongRunSmallValues
+  rw [repeatCarry_zero_pos n _ hq hn, repeatCarry_zero_pos n _ hp hn]
+  constructor
+  · rintro ⟨h0, h1, _⟩
+    exact ⟨h0, h1⟩
+  · rintro ⟨h0, h1⟩
+    refine ⟨h0, h1, ?_⟩
+    intro j _
+    have hl := repeatCarry_bounded 0 j ((U + alpha) / 10) (by decide) hp
+    have hr := repeatCarry_bounded 0 (n - 1 - j) ((V + beta) / 10) (by decide) hq
+    unfold image
+    omega
+
+private theorem eighteen_values_not_small (U V alpha beta n : Nat)
+    (hU : U ≤ 18) (hV : V ≤ 18) (ha : alpha ≤ 1) (hb : beta ≤ 1)
+    (hn : 0 < n) : ¬ LongRunSmallValues U V 18 alpha beta n := by
+  intro h
+  have hp : (U + alpha) / 10 ≤ 1 := by omega
+  have hq : (V + beta) / 10 ≤ 1 := by omega
+  have hright := repeatCarry_bounded 18 (n - 1 - 0) ((V + beta) / 10)
+    (by decide) hq
+  have hbad := h.2.2 0 hn
+  simp only [repeatCarry] at hbad
+  unfold image at hbad
+  omega
+
+/-- Exact scalar interval criterion, independent of the positive number
+    of strict interior cells. All four original-flank categories are retained. -/
+theorem local_long_run_small_iff (u v alpha beta n : Nat)
+    (hu : u ≤ 18) (hv : v ≤ 18) (hu9 : u ≠ 9) (hv9 : v ≠ 9)
+    (ha : alpha ≤ 1) (hb : beta ≤ 1) (hn : 0 < n) :
+    LocalLongRunSmall u v alpha beta n ↔ LongRunGuard u v alpha beta := by
+  by_cases hulo : u ≤ 8
+  · have huq : u / 10 = 0 := by omega
+    by_cases hvlo : v ≤ 8
+    · have hvq : v / 10 = 0 := by omega
+      have hU : runEndpoint u v = 9 + u := by simp [runEndpoint, hulo, hvq]
+      have hV : runEndpoint v u = 9 + v := by simp [runEndpoint, hvlo, huq]
+      have hI : runInterior u v = 18 := by simp [runInterior, huq, hvq]
+      unfold LocalLongRunSmall
+      rw [hU, hV, hI]
+      constructor
+      · intro h
+        exact False.elim (eighteen_values_not_small (9 + u) (9 + v) alpha beta n
+          (by omega) (by omega) ha hb hn h)
+      · intro h
+        unfold LongRunGuard at h
+        omega
+    · have hvhi : 10 ≤ v := by omega
+      have hvq : v / 10 = 1 := by omega
+      have hU : runEndpoint u v = 10 + u := by
+        simp only [runEndpoint, if_pos hulo, hvq]
+        omega
+      have hV : runEndpoint v u = v - 10 := by simp [runEndpoint, hvlo, huq]
+      have hI : runInterior u v = 9 := by simp [runInterior, huq, hvq]
+      unfold LocalLongRunSmall
+      rw [hU, hV, hI, nine_values_small_iff (10 + u) (v - 10) alpha beta n
+        (by omega) (by omega) ha hb hn]
+      unfold image LongRunGuard
+      omega
+  · have huhi : 10 ≤ u := by omega
+    have huq : u / 10 = 1 := by omega
+    by_cases hvlo : v ≤ 8
+    · have hvq : v / 10 = 0 := by omega
+      have hU : runEndpoint u v = u - 10 := by simp [runEndpoint, hulo, hvq]
+      have hV : runEndpoint v u = 10 + v := by
+        simp only [runEndpoint, if_pos hvlo, huq]
+        omega
+      have hI : runInterior u v = 9 := by simp [runInterior, huq, hvq]
+      unfold LocalLongRunSmall
+      rw [hU, hV, hI, nine_values_small_iff (u - 10) (10 + v) alpha beta n
+        (by omega) (by omega) ha hb hn]
+      unfold image LongRunGuard
+      omega
+    · have hvhi : 10 ≤ v := by omega
+      have hvq : v / 10 = 1 := by omega
+      have hU : runEndpoint u v = u - 9 := by
+        simp only [runEndpoint, if_neg hulo, hvq]
+        omega
+      have hV : runEndpoint v u = v - 9 := by
+        simp only [runEndpoint, if_neg hvlo, huq]
+        omega
+      have hI : runInterior u v = 0 := by simp [runInterior, huq, hvq]
+      unfold LocalLongRunSmall
+      rw [hU, hV, hI, zero_values_small_iff (u - 9) (v - 9) alpha beta n
+        (by omega) (by omega) ha hb hn]
+      unfold image LongRunGuard
+      omega
+
+#print axioms repeatCarry_bounded
+#print axioms repeatCarry_nine
+#print axioms repeatCarry_zero_succ
+#print axioms repeatCarry_zero_pos
+#print axioms local_long_run_small_iff
+
+end Direct196History100
