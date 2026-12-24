@@ -1,0 +1,106 @@
+name: P196 isolated RunCompletion native21
+'on':
+  push:
+    branches:
+      - 'research/serotine33-run-completion-native21-20261224'
+    paths:
+      - '.github/workflows/research-serotine33-run-completion-native21.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r33-run-completion-native21
+  cancel-in-progress: false
+jobs:
+  run-completion-only:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      P196_HOSTED_PACKET: 'research/checkpoints/serotine33-run-completion-native21'
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+    steps:
+      - name: Check out the immutable carrier and its parents
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate the reviewed controller and configuration
+        id: controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-r33-run-completion-direct/export"
+          python3 - <<'PYCONTROLS'
+          import hashlib, os, pathlib
+          packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+          expected = {
+              'hosted-config.json.txt': '9e7eba3ee2a78a58867782eb9ade9ff6d4053119c641b098b1b17448a5bd59ee',
+              'hosted_run_completion.py': '522069f13bec94b7551f44e5b2fe2326ed203bc10b8109b90b4b1eb6ccc9fcbb',
+          }
+          for name, want in expected.items():
+              actual = hashlib.sha256((packet / name).read_bytes()).hexdigest()
+              if actual != want:
+                  raise SystemExit('Reviewed control changed: ' + name)
+          print('CONTROLS_EXACT; NO_NATIVE_PROCESS_STARTED')
+          PYCONTROLS
+      - name: Restore exact inputs and execute the one target gate
+        id: gate
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 "$P196_HOSTED_PACKET/hosted_run_completion.py" \
+            --execute \
+            --attempt "github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --allocation "github-actions:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}" \
+            --config-sha256 '9e7eba3ee2a78a58867782eb9ade9ff6d4053119c641b098b1b17448a5bd59ee'
+      - name: Preserve actual outcomes and immutable controls
+        if: always()
+        shell: bash
+        env:
+          CONTROLS_OUTCOME: ${{ steps.controls.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: |
+          python3 - <<'PYOUTCOMES'
+          import hashlib, json, os, pathlib, shutil
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r33-run-completion-direct/export'
+          out.mkdir(parents=True, exist_ok=True)
+          packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+          kept = out / 'workflow-controls'
+          kept.mkdir(exist_ok=False)
+          files = [packet / 'hosted-config.json.txt', packet / 'hosted_run_completion.py',
+                   packet / 'input-manifest.json.txt', packet / 'README.md',
+                   pathlib.Path('.github/workflows/research-serotine33-run-completion-native21.yml')]
+          controls = []
+          for source in files:
+              if source.is_file():
+                  dest = kept / (source.name + '.txt' if source.suffix == '.yml' else source.name)
+                  shutil.copyfile(source, dest)
+                  controls.append({'path': str(source), 'sha256': hashlib.sha256(source.read_bytes()).hexdigest()})
+          archive = packet / 'sealed-inputs.zip'
+          if archive.is_file() and not (out / 'sealed-inputs.zip').exists():
+              shutil.copyfile(archive, out / 'sealed-inputs.zip')
+          status = {'schema': 'p196-r33-native21-workflow-outcomes-v1',
+                    'carrier_commit': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
+                    'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+                    'controls_outcome': os.environ['CONTROLS_OUTCOME'], 'gate_outcome': os.environ['GATE_OUTCOME'],
+                    'controls': controls,
+                    'acceptance_requires': 'passed hosted receipt, passed native summary, all three stage receipts, exact source/object/log bindings and 21 imported endpoint audits',
+                    'dependency_rebuilds_permitted': False, 'automatic_native_retry_permitted': False}
+          with (out / 'workflow-outcomes.json').open('x') as stream:
+              json.dump(status, stream, indent=2)
+              stream.write('\n')
+          PYOUTCOMES
+      - name: Upload exact inputs, raw failures, receipts and produced object
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-r33-run-completion-native21-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r33-run-completion-direct/export
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90
