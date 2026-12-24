@@ -1,0 +1,121 @@
+name: serotine71-x07-five-return-minimality-complete
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine71-radix-carry
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEAN_NUM_THREADS: "1"
+      P196_R71_PACKET: research/checkpoints/serotine71-x07-five-return-minimality-20261224/complete_hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: research/checkpoints/serotine71-x07-five-return-minimality-20261224
+      - name: Retain exact bootstrap inputs
+        shell: bash
+        run: |
+          echo "P196_R71_IMPORT_ROOT=$RUNNER_TEMP/r71-imports" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/r71-bootstrap"
+          cp "$P196_R71_PACKET/gate_pins.json" "$P196_R71_PACKET/Complete.lean.txt" "$P196_R71_PACKET/ExplicitTypes.lean.txt" "$P196_R71_PACKET/run_gate.py" "$P196_R71_PACKET/restore_imports.py" "$P196_R71_PACKET/accepted_imports.json" "$P196_R71_PACKET/accepted_imports38.json" "$P196_R71_PACKET/accepted_import_receipts.json" "$P196_R71_PACKET/FullGauge_six_exact_bindings.json" "$P196_R71_PACKET/FullGauge_six_original_receipts.json" "$RUNNER_TEMP/r71-bootstrap/"
+          python3 "$P196_R71_PACKET/restore_imports.py" --preflight "$P196_R71_PACKET"
+      - name: Download the exact accepted import artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17795473441/zip > "$RUNNER_TEMP/r71-donor38.zip"
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17798605579/zip > "$RUNNER_TEMP/r71-fullgauge.zip"
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17798678748/zip > "$RUNNER_TEMP/r71-scalar.zip"
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17800041792/zip > "$RUNNER_TEMP/r71-phases.zip"
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17800629072/zip > "$RUNNER_TEMP/r71-main.zip"
+          python3 - <<'PYCODE'
+          import hashlib, json, os
+          from pathlib import Path
+          manifest = json.loads((Path(os.environ["P196_R71_PACKET"]) / "accepted_imports.json").read_text())
+          for key in ("donor38", "fullgauge5", "scalar", "phases", "main"):
+              spec = manifest[key]
+              path = Path(os.environ["RUNNER_TEMP"]) / spec["archive_filename"]
+              if path.stat().st_size != spec["archive_bytes"] or hashlib.sha256(path.read_bytes()).hexdigest() != spec["archive_sha256"]:
+                  raise SystemExit("Exact accepted artifact identity mismatch: " + key)
+          PYCODE
+      - name: Restore pinned official Lean 4.19.0
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 --max-time 600 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output "$RUNNER_TEMP/lean-4.19.0-linux.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean-4.19.0-linux.tar.zst" -C "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "lean-4.19.0-linux"
+          pins = {
+              "bin/lean": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+              "lib/lean/libleanshared.so": "2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d",
+          }
+          for name, expected in pins.items():
+              actual = hashlib.sha256((root / name).read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit("Pinned official runtime mismatch: " + name)
+          PY
+          echo "LEAN_SYSROOT=$RUNNER_TEMP/lean-4.19.0-linux" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Build the pinned official checker
+        shell: bash
+        run: |
+          git init "$RUNNER_TEMP/lean4checker"
+          git -C "$RUNNER_TEMP/lean4checker" remote add origin https://github.com/leanprover/lean4checker.git
+          git -C "$RUNNER_TEMP/lean4checker" fetch --depth 1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+          git -C "$RUNNER_TEMP/lean4checker" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/lean4checker"
+          lake build lean4checker 2>&1 | tee "$RUNNER_TEMP/checker-build.log"
+          echo "P196_R71_CHECKER_ROOT=$RUNNER_TEMP/lean4checker" >> "$GITHUB_ENV"
+          echo "P196_R71_CHECKER=$RUNNER_TEMP/lean4checker/.lake/build/bin/lean4checker" >> "$GITHUB_ENV"
+      - name: Exact strict compilation, same-object replay, imported audit
+        shell: bash
+        run: python3 "$P196_R71_PACKET/run_gate.py" "$P196_R71_PACKET" "$RUNNER_TEMP/r71-proof"
+      - name: Export exact evidence bytes for permanent repository retention
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, os, zipfile
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          paths = []
+          for name in ("r71-bootstrap", "r71-proof"):
+              p = root / name
+              if p.exists():
+                  paths.extend(q for q in p.rglob("*") if q.is_file() and not q.is_symlink())
+          for name in ("checker-build.log",):
+              p = root / name
+              if p.is_file() and not p.is_symlink():
+                  paths.append(p)
+          buffer = io.BytesIO()
+          with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+              for p in sorted(paths):
+                  archive.write(p, p.relative_to(root).as_posix())
+          raw = buffer.getvalue()
+          (root / "r71-permanent-evidence.zip").write_bytes(raw)
+          print("R71_EVIDENCE_ZIP_SHA256=" + hashlib.sha256(raw).hexdigest())
+          print("R71_EVIDENCE_ZIP_BYTES=" + str(len(raw)))
+          if len(raw) > 2 * 1024 * 1024:
+              raise SystemExit("Evidence exceeds bounded text transport; original ZIP retained for artifact upload")
+          print("R71_EVIDENCE_ZIP_BASE64=" + base64.b64encode(raw).decode())
+          PY
+      - name: Preserve every actual source, object, diagnostic, and receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine71-x07-five-return-minimality-complete-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r71-permanent-evidence.zip
+          if-no-files-found: error
+          retention-days: 30
