@@ -93,7 +93,8 @@ theorem rawR_window (r width t : Nat) (src : List Nat)
         (by simp only [List.length_cons,hH];omega)]
       by_cases hiw : i<width
       · by_cases hi0 : i=0 <;>
-          simp [rawR,hg,List.getElem?_append_left,hiw,U,H,hU,hH,List.getElem?_cons,hi0]
+          simp [rawR,hg,List.getElem?_append_left,List.getElem_append_left,
+            hiw,U,H,hU,hH,List.getElem?_cons,hi0,hw,norm_length,hlen]
       · have hie : i=width := by omega
         subst i
         cases width with
