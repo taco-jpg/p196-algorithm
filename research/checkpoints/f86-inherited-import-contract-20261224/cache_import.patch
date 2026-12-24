@@ -1,0 +1,112 @@
+--- ac20/cache_import.py
++++ proposal/runtime/cache_import.py
+@@ -56,6 +56,83 @@
+         need(list(value)==[path.stem] and path.stem not in reg["projects"],"Registry collision: "+relative)
+         reg["projects"].update(value)
+     return reg
++
++def check_inherited_prerequisites(profile,manifest,report,own,accepted,modules,ledger,
++                                  files,restored,comparison):
++    """Metadata-only guard, called only after restore authenticates all input bytes."""
++    inherited=profile["required_prior_inherited_accepted_modules"]
++    selected=profile.get("required_prior_selected_modules",{})
++    need(profile.get("inherited_prerequisite_contract")==
++         "p196-authenticated-inherited-import-v1","Unknown inherited prerequisite contract.")
++    need(isinstance(inherited,dict) and inherited and isinstance(selected,dict) and selected,
++         "Inherited requirements need explicit nonempty inherited and selected inventories.")
++    for module,pin in list(inherited.items())+list(selected.items()):
++        need(isinstance(module,str) and isinstance(pin,str) and len(pin)==64 and
++             all(c in "0123456789abcdef" for c in pin),"Invalid prerequisite source pin.")
++    need(not (set(inherited)&(set(selected)|set(profile["source_modules"]))),
++         "Inherited requirements overlap selected or new modules.")
++    need(manifest["schema_version"]==2 and
++         manifest["receipt_kind"]=="incremental_official_only",
++         "Inherited requirements need a genuine schema2 incremental export.")
++    need(set(own)==set(accepted)==set(selected) and
++         all(own[m]==pin for m,pin in selected.items()),
++         "Immediate upstream selection is not the required exact pilot inventory.")
++    need(restored["status"]=="EXACT_AUTHENTIC_OLD_IMPORTS_RESTORED" and
++         all(restored[k] is False for k in
++             ("new_build","new_replay","original_export_modified","ledger_entries_created_or_modified")),
++         "Original import restoration did not preserve unchanged accepted evidence.")
++    parent=manifest["parent_import_manifest_sha256"]
++    need(isinstance(parent,str) and len(parent)==64 and
++         all(c in "0123456789abcdef" for c in parent) and
++         restored["original_manifest_sha256"]==parent,
++         "Inherited parent manifest binding mismatch.")
++    preserved=restored["preserved_modules"]
++    need(len(preserved)==len(set(preserved)) and
++         set(preserved)==set(restored["keys"])==set(restored["module_replay_scopes"]) and
++         len(manifest["original_import_modules_preserved"])==len(preserved) and
++         set(manifest["original_import_modules_preserved"])==set(preserved),
++         "Inherited preserved-module inventory mismatch.")
++    need(comparison["status"]=="OLD_IMPORT_BYTES_MODES_AND_KEYS_UNCHANGED" and
++         comparison["after_official_verification"] is True and
++         comparison["old_import_modules"]==len(preserved) and
++         comparison["old_ledger_entries"]==len(restored["ledger"]),
++         "Original post-verification import comparison did not pass.")
++    additions=set(ledger)-set(restored["ledger"])
++    need(all(ledger.get(m)==key for m,key in restored["ledger"].items()) and
++         additions==set(selected)==set(comparison["new_ledger_modules"]) and
++         len(comparison["new_ledger_modules"])==len(additions),
++         "Original ledger was changed or gained modules outside the selected pilot.")
++    old_files={row["path"]:row for row in restored["files"]}
++    need(len(old_files)==len(restored["files"]),"Duplicate original restored file records.")
++    evidence={}
++    for module,pin in sorted(inherited.items()):
++        need(module in preserved and module in modules and
++             module not in own and module not in accepted,
++             "Required inherited module was not preserved outside the selected report: "+module)
++        row=modules[module]
++        need(row["source_sha256"]==report["source_modules_sha256"].get(module)==pin,
++             "Required inherited source pin mismatch: "+module)
++        key=row["official_replay_key"]
++        need(isinstance(key,str) and len(key)==64 and all(c in "0123456789abcdef" for c in key) and
++             ledger.get(module)==restored["ledger"].get(module)==restored["keys"].get(module)==key,
++             "Required inherited module lacks its original matching replay key: "+module)
++        need(row["replay_scope"]=="EXACT_ORIGINAL_LEDGER_MATCH_NOT_SELECTED_IN_THIS_REPORT" and
++             restored["module_replay_scopes"][module] in
++             ("EXACT_SELECTED_REPORT_AND_ORIGINAL_LEDGER_MATCH",
++              "EXACT_ORIGINAL_LEDGER_MATCH_NOT_SELECTED_IN_THIS_REPORT"),
++             "Import-only evidence cannot satisfy an inherited accepted prerequisite: "+module)
++        for relative in [row["olean"],*row["associated_files"]]:
++            need(relative in old_files and relative in files and
++                 all(old_files[relative][k]==files[relative][k] for k in ("sha256","bytes","mode")),
++                 "Inherited object or associated artifact changed since original restoration: "+relative)
++        evidence[module]={"source_sha256":pin,"official_replay_key":key,
++            "replay_scope":row["replay_scope"],
++            "original_restore_scope":restored["module_replay_scopes"][module],
++            "parent_import_manifest_sha256":parent}
++    return {"contract":profile["inherited_prerequisite_contract"],
++            "immediately_selected_modules":dict(selected),
++            "inherited_accepted_modules":evidence,
++            "actual_original_import_and_postcompare_receipts_required":True}
+ 
+ def restore(repo,export,upstream,profile,policy,source_imports,receipt_dir):
+     need(upstream["ready"] is True,"No authenticated accepted export has been activated.")
+@@ -192,6 +269,16 @@
+         else:
+             need(scope=="IMPORT_DEPENDENCY_OBJECT_NO_SELECTED_REPLAY_CLAIM" and
+                  module not in accepted and ledger.get(module)!=key,"Import-only scope mismatch: "+module)
++    inherited_evidence=None
++    if ("required_prior_inherited_accepted_modules" in profile or
++            "inherited_prerequisite_contract" in profile):
++        receipts={}
++        for relative in ("receipts/IMPORT_RESTORE.json","receipts/IMPORT_COMPARE_AFTER.json"):
++            need(relative in files,"Missing authenticated inherited-prerequisite receipt: "+relative)
++            receipts[relative]=json.loads(checked(export,files[relative]).read_bytes())
++        inherited_evidence=check_inherited_prerequisites(
++            profile,manifest,report,own,accepted,modules,ledger,files,
++            receipts["receipts/IMPORT_RESTORE.json"],receipts["receipts/IMPORT_COMPARE_AFTER.json"])
+     required=set();visited=set();pending=list(new)
+     while pending:
+         module=pending.pop()
+@@ -242,6 +329,8 @@
+            "original_source_fingerprint":report["source_tree_sha256"],
+            "original_manifest_sha256":upstream["manifest"]["sha256"],
+            "module_replay_scopes":{m:modules[m]["replay_scope"] for m in sorted(modules)}}
++    if inherited_evidence is not None:
++        state["inherited_prerequisite_evidence"]=inherited_evidence
+     write_json(receipt_dir/"IMPORT_RESTORE.json",dict(state,
+         status="EXACT_AUTHENTIC_OLD_IMPORTS_RESTORED",new_build=False,new_replay=False,
+         original_export_modified=False,ledger_entries_created_or_modified=False,
