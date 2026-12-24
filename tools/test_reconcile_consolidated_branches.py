@@ -112,6 +112,7 @@ class HistoryDagTests(unittest.TestCase):
 
     def test_dry_run_does_not_fetch_create_worktree_run_gates_or_push(self):
         with mock.patch.object(reconcile, "check_clean_main", return_value=self.base), \
+                mock.patch.object(reconcile, "require_no_open_main_prs"), \
                 mock.patch.object(reconcile.retirement, "merged_pr_branch", return_value={"head": self.base}), \
                 mock.patch.object(reconcile.retirement, "remote_heads", return_value={"main": self.base, "research/reduced": self.newer}), \
                 mock.patch.object(reconcile, "receipt_heads", return_value={self.base, self.older}), \
@@ -161,6 +162,7 @@ class PublicationRaceTests(unittest.TestCase):
     def publish(self, advertisements, pushed, reachable=()):
         result = {}
         with mock.patch.object(reconcile.retirement, "remote_heads", side_effect=[{"main": head} for head in advertisements]), \
+                mock.patch.object(reconcile, "require_no_open_main_prs"), \
                 mock.patch.object(reconcile, "git", return_value=pushed) as git, \
                 mock.patch.object(reconcile, "reachable", return_value=set(reachable)):
             reconcile.publish_candidate(self.base, self.candidate, result, self.output, Path("/tmp/owned-hooks"))
@@ -196,6 +198,56 @@ class PublicationRaceTests(unittest.TestCase):
                                  reachable={self.base, self.candidate, self.other})
         self.assertEqual(result["status"], "published")
         self.assertEqual(result["observed_main"], self.other)
+
+
+class PullRequestGuardTests(unittest.TestCase):
+    def response(self, number=489, state="open", head_repository=None):
+        repository = reconcile.retirement.REPOSITORY
+        return json.dumps([number, state, "main", repository, head_repository or repository]) + "\n"
+
+    def test_open_same_repository_pr_stops_before_history_preparation(self):
+        response = subprocess.CompletedProcess([], 0, self.response(), "")
+        with mock.patch.object(reconcile, "check_clean_main", return_value="a" * 40), \
+                mock.patch.object(reconcile, "command", return_value=response) as api, \
+                mock.patch.object(reconcile, "git") as git:
+            with self.assertRaisesRegex(reconcile.Refusal, "#489"):
+                reconcile.reconcile(apply=True, merged_pr=488, output=Path("/tmp/unused.json"), result={})
+        git.assert_not_called()
+        self.assertIn("--paginate", api.call_args.args[0])
+
+    def test_pr_opened_during_preparation_stops_the_final_push(self):
+        empty = subprocess.CompletedProcess([], 0, "", "")
+        # A later page contains the newly opened same-repository PR.
+        late = subprocess.CompletedProcess([], 0,
+            self.response(487, head_repository="another/repository") + self.response(), "")
+        result = {"safe_retry": False}
+        with mock.patch.object(reconcile, "command", side_effect=[empty, late]), \
+                mock.patch.object(reconcile.retirement, "remote_heads", return_value={"main": "a" * 40}), \
+                mock.patch.object(reconcile, "git") as git, \
+                mock.patch.object(reconcile, "write_result") as write:
+            reconcile.require_no_open_main_prs()
+            with self.assertRaisesRegex(reconcile.Refusal, "#489"):
+                reconcile.publish_candidate("a" * 40, "b" * 40, result,
+                                             Path("/tmp/unused.json"), Path("/tmp/unused-hooks"))
+        git.assert_not_called()
+        write.assert_not_called()
+        self.assertFalse(result["safe_retry"])
+
+    def test_closed_and_fork_pull_requests_do_not_block(self):
+        response = subprocess.CompletedProcess([], 0,
+            self.response(state="closed") + self.response(490, head_repository="another/repository"), "")
+        with mock.patch.object(reconcile, "command", return_value=response):
+            reconcile.require_no_open_main_prs()
+
+    def test_unknown_api_result_refuses_instead_of_assuming_no_open_pr(self):
+        for value in ("not JSON", "null", '[489, [], "main", "taco-jpg/p196-algorithm", "taco-jpg/p196-algorithm"]'):
+            with self.subTest(value=value), mock.patch.object(reconcile, "command",
+                    return_value=subprocess.CompletedProcess([], 0, value, "")):
+                with self.assertRaises(reconcile.Refusal):
+                    reconcile.require_no_open_main_prs()
+        with mock.patch.object(reconcile, "command", side_effect=reconcile.Refusal("gh operation failed")):
+            with self.assertRaises(reconcile.Refusal):
+                reconcile.require_no_open_main_prs()
 
 
 if __name__ == "__main__":
