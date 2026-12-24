@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve actual sharpness, local-model, and carry-control outcomes on one isolated branch."""
+"""Preserve remaining local-model and carry-control outcomes plus untouched historical Sharpness evidence."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -16,7 +16,6 @@ sys.dont_write_bytecode = True
 BRANCH = "research/serotine91-five-prefix-controls-verify-20261224"
 ROOT = "research/checkpoints/serotine91-five-prefix-controls-verification-20261224"
 MODULES = [
-    "P196.Direct196Nongrowth.OuterOne1715NeighborFifthSharpness",
     "P196.Direct196Nongrowth.NeighborFivePortCycles",
     "P196.Direct196Nongrowth.FivePrefixCarryCouplingControl"
 ]
@@ -67,7 +66,7 @@ def validate_module(actual, prep, directory, spec, index, result, source_commit,
             and result["source_commit"] == source_commit and str(result["workflow_run"]) == workflow_run,
             "Accepted module source/run differs")
     require(result["endpoints"] == row["endpoints"]
-            and len(result["endpoints"]) == [3, 3, 1][index]
+            and len(result["endpoints"]) == [3, 1][index]
             and result["explicit_type_examples"] == row["type_examples"]
             and result["full_type_examples"] == len(row["endpoints"]),
             "Exact intended endpoint types differ")
@@ -203,14 +202,42 @@ def main():
         except Exception as error:
             validation_errors.append({"module": name, "error": repr(error)})
             blocked = True
-    if status == "THREE_MODULES_SEVEN_ENDPOINTS_PASS":
+    if status == "TWO_MODULES_FOUR_ENDPOINTS_PASS":
         try:
-            require(len(accepted) == 3 and sum(len(row["endpoints"]) for row in accepted) == 7
-                    and result["native_processes"] == 9
+            require(len(accepted) == 2 and sum(len(row["endpoints"]) for row in accepted) == 4
+                    and result["native_processes"] == 6
                     and result["dependency_compilations"] == result["dependency_replays"] == 0,
                     "Complete acceptance count differs")
         except Exception as error:
             validation_errors.append({"module": "complete-run", "error": repr(error)})
+    historical = None
+    prepared_path = prep / "packet/control.json"
+    if prepared_path.is_file():
+        try:
+            prepared = json.loads(prepared_path.read_text())
+            historical = prepared["retained_sharpness"]
+            historical_pin = spec["retained_sharpness"]
+            require(historical["status"] ==
+                        "HISTORICAL_ACCEPTANCE_RETAINED_VERBATIM_NO_NEW_PROOF_EXECUTION"
+                    and historical["carrier_commit"] == historical_pin["carrier_commit"] ==
+                        "c031fe109a2429fcc40bea11b415445049eb6b93"
+                    and historical["module"] == historical_pin["module"]
+                    and historical["module"] not in MODULES
+                    and historical["current_native_calls"] == 0
+                    and historical["working_import"] is False,
+                    "Original Sharpness must remain separate from current target acceptance")
+            for relative, pin in historical_pin["files"].items():
+                retained = target / "import-provenance/accepted-sharpness" / relative
+                require(retained.is_file() and retained.stat().st_size == pin["bytes"]
+                        and sha(retained) == pin["sha256"]
+                        and historical["retained_files"][relative] ==
+                            {"bytes": pin["bytes"], "sha256": pin["sha256"]},
+                        "A historical Sharpness source/object/receipt was not retained verbatim")
+            if result:
+                require(result["retained_prior_acceptance"] == historical,
+                        "Current outcome changed the historical acceptance summary")
+        except Exception as error:
+            validation_errors.append({"module": "historical-sharpness-retention", "error": repr(error)})
     if validation_errors:
         status = "PUBLICATION_VALIDATION_FAILED"
     publication = {
@@ -220,14 +247,15 @@ def main():
         "branch": BRANCH, "module_statuses": statuses, "accepted_modules": accepted,
         "accepted_endpoints": [name for row in accepted for name in row["endpoints"]],
         "accepted_endpoint_groups": {
-            "ordinary_sharpness_controls": [name for row in accepted if row["module"] == MODULES[0]
-                                           for name in row["endpoints"]],
-            "finite_local_model_obstructions": [name for row in accepted if row["module"] == MODULES[1]
+            "finite_local_model_obstructions": [name for row in accepted if row["module"] == MODULES[0]
                                                  for name in row["endpoints"]],
-            "ordinary_carry_coupling_control": [name for row in accepted if row["module"] == MODULES[2]
+            "ordinary_carry_coupling_control": [name for row in accepted if row["module"] == MODULES[1]
                                                 for name in row["endpoints"]],
         },
-        "scope": "Ordinary sharpness and carry controls plus a finite local inverse-model obstruction; no P196 verdict.",
+        "retained_prior_acceptance": historical,
+        "new_native_processes": result.get("native_processes", 0),
+        "historical_sharpness_native_calls": 0,
+        "scope": "Current finite local model and ordinary carry control; historical Sharpness is retained separately without rerun; no P196 verdict.",
         "files": {str(path.relative_to(target)): {"bytes": path.stat().st_size, "sha256": sha(path)}
                   for path in sorted(target.rglob("*")) if path.is_file()},
     }
@@ -235,7 +263,7 @@ def main():
     git(repo, "config", "user.name", "github-actions[bot]")
     git(repo, "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
     git(repo, "add", "--sparse", "--", str(target.relative_to(repo)))
-    git(repo, "commit", "-m", "Preserve actual seven-endpoint model and control verification evidence")
+    git(repo, "commit", "-m", "Preserve actual four-endpoint continuation and prior Sharpness evidence")
     published = git(repo, "rev-parse", "HEAD")
     git(repo, "push", "origin", "HEAD:refs/heads/" + BRANCH)
     print(json.dumps({"status": status, "commit": published, "path": str(target.relative_to(repo)),

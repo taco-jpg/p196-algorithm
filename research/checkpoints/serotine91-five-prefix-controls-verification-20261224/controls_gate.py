@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify seven frozen model/control endpoints using three accepted imports."""
+"""Verify the four unfinished endpoints; retain prior Sharpness without executing it."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -12,21 +12,18 @@ import sys
 
 sys.dont_write_bytecode = True
 MODULES = [
-    "P196.Direct196Nongrowth.OuterOne1715NeighborFifthSharpness",
     "P196.Direct196Nongrowth.NeighborFivePortCycles",
     "P196.Direct196Nongrowth.FivePrefixCarryCouplingControl"
 ]
-COUNTS = [3, 3, 1]
+COUNTS = [3, 1]
 GENERIC = [
     "P196.Agent104P620Witness.PrefixInverse",
     "P196.Agent104P620Witness.PrefixCertificate"
 ]
 FOUNDATION = "P196.Foundations.LychrelDigitSums"
 BRANCH = "research/serotine91-five-prefix-controls-verify-20261224"
-GROUPS = ["ordinary_sharpness_controls", "finite_local_model_obstructions",
-          "ordinary_carry_coupling_control"]
+GROUPS = ["finite_local_model_obstructions", "ordinary_carry_coupling_control"]
 SCOPES = [
-    "Three ordinary canonical source-to-successor sharpness controls; no actual196 occurrence claim",
     "Finite local prefix-inverse cycle, entry paths, and strict-rank obstruction; no physical infinite orbit claim",
     "Two ordinary two-step trajectories with the same five-prefix history and distinct high carries",
 ]
@@ -74,9 +71,9 @@ def main():
     h = load("r91_ancestry_existing_stage_helper", packet / "successor_gate.py")
     policy = load("r91_ancestry_canonical_policy", packet / "lean_source.py")
     rows = control["modules"]
-    h.require([r["module"] for r in rows] == MODULES, "Exact sharpness3 then model3 then carry-control1 target order required")
+    h.require([r["module"] for r in rows] == MODULES, "Exact remaining model3 then carry-control1 target order required")
     h.require([row.get("audit_layout", "batched") for row in rows] ==
-              ["batched", "batched", "batched"], "Exact frozen audit layouts required")
+              ["batched", "batched"], "Exact frozen audit layouts required")
     h.require("PENDING" not in repr(control), "All frozen sources and imports are required")
     h.require(set(control["dependencies"]) == {FOUNDATION} | set(GENERIC),
               "Exactly three copied original accepted imports required")
@@ -84,9 +81,16 @@ def main():
                   for pin in control["dependencies"].values()),
               "Original accepted source/object/trace triples and canonical keys required")
     endpoints = [name for row in rows for name in row["endpoints"]]
-    h.require(len(endpoints) == len(set(endpoints)) == 7, "Exactly seven distinct endpoints required")
+    h.require(len(endpoints) == len(set(endpoints)) == 4, "Exactly four distinct endpoints required")
     h.require(control["dependency_compilations"] == control["dependency_replays"] == 0,
               "Old dependencies must not execute")
+    historical = control["retained_sharpness"]
+    h.require(historical["status"] == "HISTORICAL_ACCEPTANCE_RETAINED_VERBATIM_NO_NEW_PROOF_EXECUTION"
+              and historical["carrier_commit"] == "c031fe109a2429fcc40bea11b415445049eb6b93"
+              and historical["current_native_calls"] == 0 and historical["working_import"] is False
+              and historical["module"] not in MODULES
+              and historical["module"] not in control["dependencies"],
+              "Historical Sharpness must remain retained outside all current proof execution")
     sources, audits = {}, {}
     available = set(control["dependencies"])
     for row, count in zip(rows, COUNTS):
@@ -129,7 +133,7 @@ def main():
         h.require(name in sources, "Missing project import: " + name)
         closure.add(name)
         todo.extend(m for m in policy.imports(sources[name].decode()) if m.startswith("P196."))
-    h.require(closure == set(sources) and len(closure) == 6, "Exact three-new/three-old closure differs")
+    h.require(closure == set(sources) and len(closure) == 5, "Exact two-new/three-old closure differs")
     output = args.output.absolute()
     h.require(not output.exists(), "Each attempt needs a fresh output directory")
     output.mkdir(parents=True, mode=0o700)
@@ -158,7 +162,7 @@ def main():
         if args.prepare_only:
             h.save(output / "result.json", {
                 "status": "PREPARED_ONLY", "modules": MODULES, "endpoints": endpoints,
-                "native_processes": 0, "accepted_modules": [],
+                "native_processes": 0, "accepted_modules": [], "retained_prior_acceptance": historical,
             })
             return 0
         h.require(os.environ.get("GITHUB_ACTIONS") == "true"
@@ -244,17 +248,18 @@ def main():
             })
             current = None
             module_output = None
-        h.require(h.NATIVE_PROCESSES == 9, "Exactly nine new native proof stages required")
+        h.require(h.NATIVE_PROCESSES == 6, "Exactly six new native proof stages required")
         h.save(output / "result.json", {
-            "status": "THREE_MODULES_SEVEN_ENDPOINTS_PASS",
+            "status": "TWO_MODULES_FOUR_ENDPOINTS_PASS",
             "source_commit": os.environ.get("GITHUB_SHA"),
             "workflow_run": os.environ.get("GITHUB_RUN_ID"),
             "accepted_modules": accepted, "endpoints": endpoints,
             "native_processes": h.NATIVE_PROCESSES, "dependency_compilations": 0, "dependency_replays": 0,
             "endpoint_groups": {group: row["endpoints"] for group, row in zip(GROUPS, rows)},
-            "scope": "Ordinary sharpness and carry controls plus a finite local model obstruction; no P196 verdict",
+            "retained_prior_acceptance": historical,
+            "scope": "Finite local model obstruction and ordinary carry control; earlier Sharpness retained separately; no P196 verdict",
         })
-        print(json.dumps({"status": "THREE_MODULES_SEVEN_ENDPOINTS_PASS", "native_processes": 9}))
+        print(json.dumps({"status": "TWO_MODULES_FOUR_ENDPOINTS_PASS", "native_processes": 6}))
         return 0
     except Exception as error:
         if module_output is not None:
@@ -269,7 +274,8 @@ def main():
             "accepted_modules": accepted, "native_processes": h.NATIVE_PROCESSES,
             "source_commit": os.environ.get("GITHUB_SHA"),
             "workflow_run": os.environ.get("GITHUB_RUN_ID"),
-            "scope": "Only separately completed module results retain acceptance",
+            "retained_prior_acceptance": historical,
+            "scope": "Only separately completed current modules retain new acceptance; earlier Sharpness remains historical",
         })
         raise
 

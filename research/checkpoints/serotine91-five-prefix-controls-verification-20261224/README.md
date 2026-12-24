@@ -1,49 +1,37 @@
-# Seven model/control endpoints: isolated native verification packet
+# Remaining Cycle3 and CarryCoupling1 verification
 
-Status: inactive immutable candidate. The three mathematical sources 和 seven full imported-type examples have static reviews. None of these seven endpoints is claimed accepted by this checkpoint; acceptance requires actual strict compilation, official replay of the same emitted object, 和 the imported type/axiom audit.
+This inactive continuation runs exactly two new targets with four public endpoints and six native proof stages. Root retains branch activation authority. It is a continuation of the actual failed run 51686104763, not a rerun of its accepted Sharpness3 target.
 
-## Frozen mathematical scope
+## Actual prior outcome
 
-| Target | Endpoints | Meaning |
-| --- | ---: | --- |
-| OuterOne1715NeighborFifthSharpness | 3 | Three genuine positive canonical width-11 sources have width-12 successors with fourth coefficients 10, 11, 14 和 fifth coefficients 11, 12, 15. These attain the incoming fifth upper bound. |
-| NeighborFivePortCycles | 3 | A finite 21-edge local prefix-inverse cycle, paths into it from nine remaining roots, 和 impossibility of storing those roots in a strict checked-rank tree for the complete local predecessor relation. |
-| FivePrefixCarryCouplingControl | 1 | Two genuine two-step positive ordinary trajectories share all three five-column prefixes but have different high-carry traces. One trajectory also has unequal adjacent high carries at the displayed common index. |
+Carrier: `c031fe109a2429fcc40bea11b415445049eb6b93`.
+Report: `reports/research/Serotine91FivePrefixControls/51686104763_1`.
 
-The local cycle certificates concern the finite prefix model. They do not assert an infinite ordinary orbit, a physically realized cycle, or a counterexample to P196. The ordinary literal controls do not assert membership in the orbit of 196. The only source change is the recorded preventive proof repair: exactly 69 local-cycle membership premises explicitly unfold Edge before ordinary decide. All statements, literal data, imported types, other proof terms, 和 saved computations remain unchanged. The source-only repair is not a native acceptance.
+Sharpness3 passed strict compilation, replay of the same emitted object, and all three full-type/axiom examples. Its original result is retained verbatim: 8021 bytes, SHA256 `ec42a4fcf88f362313ba417eae99868b7fcef19eefb7800fc7a097aeac2a4381`. Its object is 86624 bytes, SHA256 `a7481b7d60fdf8e73154f3c56fb4553ef5bac1293e0b65d769d3c0720b0382a2`. The global prior publication correctly remains FAILED because the next target failed.
 
-The exact executed source commits are 7cce331ffcfd4f1734b250c431bc7764de1461fa, 74ae2ed133036dc02ee2642ef4f8ec5bc906a073, 和 a20ff05fcff2ff4d47eacab825522d18c3077499. The unchanged original cycle source at eea53ce488b9568f7c1c1db82cde9e3e37325d8a 和 the actual analogous rank failure are retained in the proof-repair metadata and commit ancestry. Every original source 和 audit path, byte count, digest, endpoint, 和 complete intended-type example appears in input.json.
+The new preparer copies fifteen exact historical files, including the accepted source/object, original three receipts/logs, full audit, original control, runtime receipt and failed overall publication. They are retained under `packet/provenance/accepted-sharpness`, outside `packet/work`. The historical result keeps its original three native processes and original source/run identity; this continuation executes zero Sharpness processes and imports no Sharpness object.
 
-## Original accepted imports
+## Exact observed repair
 
-The working import closure has exactly six project modules: three new targets 和 these three accepted imports:
+The Cycle compiler reported the final ninth case as `p = [1,7,15,11,8] ∨ p ∈ []`. Source-only checkpoint `67fa58634502b7bd05b6e6f0f315a4dc6b338216` adds only `List.not_mem_nil, or_false` to the existing membership simplification before the unchanged nine-way case split. Independent source review matched this unique replacement and the actual 716-byte log plus 1082-byte receipt. Public statements, graph data, all 69 prior explicit Edge unfolds and the three-type audit remain unchanged. The repaired source is 12604 bytes, SHA256 `5fccf80f16d14cb8d6b81e4e16a36335cf59c6bacce39a4fed9f120ee92e8e46`; it still requires native verification.
 
-- P196.Foundations.LychrelDigitSums
-- P196.Agent104P620Witness.PrefixInverse
-- P196.Agent104P620Witness.PrefixCertificate
+The CarryCoupling1 source at `a20ff05fcff2ff4d47eacab825522d18c3077499` and its expanded audit are unchanged. It was not started in the failed run.
 
-Foundation is copied from the existing original73 archive. Its actual source/object/trace identities 和 canonical accepted key are checked against the original full92af report. The original full report, original73 control, 和 original73 manifest are retained verbatim; the new selection receipt records only the current copy operation.
+## Current target order and mathematical scope
 
-PrefixInverse 和 PrefixCertificate are selected from original A6 artifact 17788453198. The shared restore_a6_selected function is copied byte-for-byte from c7e244058f7cdde9e182d6f87e2cd481e48df49a: 8,846 bytes, SHA-256 f4f76c374085bbc39186117fadcf645fa2e814d3193dc0743ffd3bc9c9682396. It preserves original metadata 和 receipts, verifies each selected source/object/trace triple, 和 recomputes the original accepted keys. ActualPrefix is not selected.
+1. `P196.Direct196Nongrowth.NeighborFivePortCycles`: `cycle_path`, `checked_remaining_paths`, `no_checked_rank_on_remaining`. These are finite local inverse-model statements, not physical infinite-orbit witnesses.
+2. `P196.Direct196Nongrowth.FivePrefixCarryCouplingControl`: `same_prefix_history_distinct_high_carries`. This closed control binds two ordinary two-step numeric trajectories with equal projected five-prefix histories and distinct high carries. It makes no actual196 occurrence claim.
 
-No accepted dependency is compiled or replayed. No new or reconstructed old acceptance ledger is introduced.
+The four intended types are explicit examples in the frozen imported audits. Each target runs strict Lean compilation, official replay of that same emitted object, and the full type/axiom audit. Cycle acceptance, if obtained, is saved before attempting CarryCoupling. Later failure cannot erase a completed earlier result.
 
-## Actual verification protocol
+## Original imports and runtime
 
-Each target receives exactly three new native stages in order: strict compilation with warningAsError, official same-object replay, then all its explicit imported full-type examples 和 axiom prints. The target object is snapshotted immediately after compilation. Runtime identities, source identities, accepted import identities, earlier completed new objects, receipts, 和 logs remain bound throughout.
+Only the original accepted Foundation, PrefixInverse and PrefixCertificate source/object/trace triples enter the working closure. The full92af keys, original Foundation73 transport and byte-identical shared `restore_a6_selected` helper are preserved. The A6 subset contains exactly two modules, not ActualPrefix. The work closure therefore contains two new and three old modules. Old compilation and replay counts are zero.
 
-The existing stage helper, official runtime artifact 17786433755, checker, 8 GiB memory limit, 1200-second stage limit, 和 one-thread setting are unchanged. The complete packet has nine new proof processes 和 zero old proof processes.
+The original official Lean 4.19.0 runtime, checker, stage helper and limits remain unchanged: one thread, 8 GiB memory, 1200 seconds per stage. This direct native acceptance does not require fabricated Lake companions.
 
-Completed module results are saved before the next target begins. The per-target record list is reset before setup, so a later setup failure cannot inherit an earlier module's completed records. Publication preserves all actual sources, objects, logs, receipts, failed outcomes, 和 earlier separately accepted modules. Publication revalidates completed stages without invoking the compiler or checker.
+## Isolation and retention
 
-## Isolated activation 和 evidence
+The same finite branch remains `research/serotine91-five-prefix-controls-verify-20261224`, with workflow `.github/workflows/serotine91-five-prefix-controls.yml`. The workflow is branch- and path-scoped; no other workflow is edited. All actual sources, objects, controls, imports, receipts and logs are published on this isolated branch on success or failure. Historical Sharpness is reported separately from the four current endpoints. No ref mutation or native launch was performed while constructing this packet.
 
-Only research/serotine91-five-prefix-controls-verify-20261224 matches the added workflow. No ref or workflow is activated by this checkpoint. The parent researcher owns review 和 activation. Earlier mathematical source commits 和 the shared controller candidate remain in the commit ancestry.
-
-The added workflow is .github/workflows/serotine91-five-prefix-controls.yml. Inherited workflows are not modified; this packet does not claim a blanket review of all inherited trigger bodies.
-
-Actual outcomes, once run, are published under reports/research/Serotine91FivePrefixControls/<run>_<attempt>. The source-only checkpoint is not a substitute for those future actual records.
-
-## Preventive membership-proof repair
-
-The actual separate rank run 51684310637 failed to synthesize Decidable for the regular proposition definition CheckedRows. The cycle source similarly used ordinary decide at 69 premises whose goal is the regular definition Edge. The exact repair is `(by decide) tail_` → `(by unfold Edge; decide) tail_` at those 69 membership terms. Nine numeric bound decisions are untouched. The preparation guard reconstructs the repaired source from the frozen original and checks the actual sibling log/receipt bytes. There has been no native attempt for this cycle module. The original driver, publisher, audits, runtime, and dependency restoration functions are unchanged.
+`controller_delta.json` contains exact ordered replacements against the prior frozen controllers. The native stage block and shared acceptance transports are retained. Local Python execution was unavailable; independent static controller review and root activation precede the actual attempt. No P196 verdict is claimed.

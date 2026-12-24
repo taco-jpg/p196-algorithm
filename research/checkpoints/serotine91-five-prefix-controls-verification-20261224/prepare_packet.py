@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Prepare three frozen model/control targets with three copied accepted imports."""
+"""Prepare the two unfinished targets and preserve prior Sharpness acceptance without rerunning it."""
 from __future__ import annotations
 import argparse
 import base64
 import hashlib
 import io
+import importlib.util
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -21,7 +22,6 @@ sys.dont_write_bytecode = True
 ROOT = "research/checkpoints/serotine91-five-prefix-controls-verification-20261224"
 BRANCH = "research/serotine91-five-prefix-controls-verify-20261224"
 MODULES = [
-    "P196.Direct196Nongrowth.OuterOne1715NeighborFifthSharpness",
     "P196.Direct196Nongrowth.NeighborFivePortCycles",
     "P196.Direct196Nongrowth.FivePrefixCarryCouplingControl"
 ]
@@ -255,6 +255,146 @@ def restore_a6_selected(repo, spec, packet, report, archive_path):
     })
     return restored
 
+def retain_accepted_sharpness(repo, spec, packet, directory, dependencies):
+    """Retain the historical accepted target verbatim, outside the current work closure."""
+    pin = spec["retained_sharpness"]
+    name = "P196.Direct196Nongrowth.OuterOne1715NeighborFifthSharpness"
+    folder = "modules/00-OuterOne1715NeighborFifthSharpness"
+    source_rel = "actual-files/P196/Direct196Nongrowth/OuterOne1715NeighborFifthSharpness.lean"
+    object_rel = source_rel[:-5] + ".olean"
+    carrier = "c031fe109a2429fcc40bea11b415445049eb6b93"
+    root = "reports/research/Serotine91FivePrefixControls/51686104763_1"
+    require(pin["carrier_commit"] == carrier and pin["publication_root"] == root
+            and pin["module"] == name and pin["folder"] == folder
+            and pin["source_commit"] == "62196794417bbcc821b15b5faa16d9489264697f"
+            and pin["workflow_run"] == "51686104763"
+            and pin["current_native_calls"] == 0 and pin["current_work_import"] is False,
+            "Exact historical Sharpness acceptance required")
+    expected = {"publication-manifest.json", "prepared-control.json", "runtime-receipt.json",
+                folder + "/result.json", folder + "/ImportedAudit.lean", source_rel, object_rel}
+    expected |= {folder + "/evidence/" + leaf for leaf in
+                 ["control.json", "dependency-reuse.json", "compile.json", "compile.log",
+                  "replay.json", "replay.log", "audit.json", "audit.log"]}
+    require(set(pin["files"]) == expected and len(expected) == 15,
+            "Exactly fifteen historical acceptance files required")
+    output = packet / "provenance/accepted-sharpness"
+    material = {}
+    for relative, descriptor_pin in pin["files"].items():
+        require(descriptor_pin["commit"] == carrier
+                and descriptor_pin["path"] == root + "/" + relative
+                and descriptor_pin["encoding"] == "raw", "Historical origin differs")
+        raw = descriptor(repo, descriptor_pin)
+        dest = output / safe_path(relative)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with dest.open("xb") as handle:
+            handle.write(raw)
+        material[relative] = raw
+    publication = json.loads(material["publication-manifest.json"])
+    require(publication["status"] == publication["gate_status"] == "FAILED"
+            and publication["validation_errors"] == []
+            and publication["source_commit"] == pin["source_commit"]
+            and str(publication["workflow_run"]) == pin["workflow_run"]
+            and len(publication["accepted_modules"]) == 1,
+            "Historical overall failure and sole accepted target must remain distinct")
+    for relative, raw in material.items():
+        if relative != "publication-manifest.json":
+            require(publication["files"][relative] ==
+                    {"bytes": len(raw), "sha256": digest(raw)},
+                    "Historical publication member differs")
+    result = json.loads(material[folder + "/result.json"])
+    control = json.loads(material["prepared-control.json"])
+    row = json.loads(material[folder + "/evidence/control.json"])
+    entry = publication["accepted_modules"][0]
+    require(result["status"] == "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPE_AXIOM_AUDIT_PASS"
+            and result["module"] == entry["module"] == row["module"] == name
+            and result["source_commit"] == pin["source_commit"]
+            and str(result["workflow_run"]) == pin["workflow_run"]
+            and result["original_source_commit"] == row["original_source_commit"] ==
+                "7cce331ffcfd4f1734b250c431bc7764de1461fa"
+            and result["native_processes"] == 3
+            and result["dependency_compilations"] == result["dependency_replays"] == 0,
+            "Original accepted result identity differs")
+    require(entry["result_path"] == folder + "/result.json"
+            and entry["result_sha256"] == digest(material[folder + "/result.json"])
+            and entry["endpoints"] == result["endpoints"] == row["endpoints"] == pin["expected_endpoints"]
+            and len(result["endpoints"]) == result["full_type_examples"] == 3
+            and entry["explicit_type_examples"] == result["explicit_type_examples"] == row["type_examples"],
+            "Historical endpoint/full-type acceptance differs")
+    require(control["modules"][0] == row and control["dependencies"] == dependencies
+            and control["dependency_compilations"] == control["dependency_replays"] == 0
+            and all(control[key] == spec[key] for key in ["toolchain", "checker_commit", "runtime"])
+            and digest(material["prepared-control.json"]) == result["control_sha256"]
+            and control["files"]["controls_gate.py"]["sha256"] == result["driver_sha256"],
+            "Historical control, runtime or copied imports differ")
+    require(len(material[source_rel]) == row["source_bytes"] == 3710
+            and digest(material[source_rel]) == row["source_sha256"] == result["source_sha256"] ==
+                entry["source_sha256"] ==
+                "53cb5b8b14a91d197a90737a303e8c85049e760f8c6c5a330100e21c3fbb1b98"
+            and len(material[object_rel]) == result["object_bytes"] == 86624
+            and digest(material[object_rel]) == result["object_sha256"] == entry["object_sha256"] ==
+                "a7481b7d60fdf8e73154f3c56fb4553ef5bac1293e0b65d769d3c0720b0382a2",
+            "Historical source or emitted object differs")
+    audit = material[folder + "/ImportedAudit.lean"]
+    expected_audit = (row["audit_header"] + "\n".join(row["type_examples"]) + "\n" +
+                      "".join("#print axioms " + endpoint + "\n" for endpoint in row["endpoints"]))
+    require(row.get("audit_layout", "batched") == "batched"
+            and audit.decode() == expected_audit and len(audit) == row["audit_bytes"] == 2684
+            and digest(audit) == row["audit_sha256"] == result["audit_sha256"] ==
+                "4e86c44000925d2566e20e34b259129a218c8785d59f385be83c744e36e2c546",
+            "Original three explicit type examples and axiom audit differ")
+    reuse_raw = material[folder + "/evidence/dependency-reuse.json"]
+    reuse = json.loads(reuse_raw)
+    require(reuse["original_dependencies"] == dependencies and reuse["accepted_prior_targets"] == []
+            and reuse["dependency_compilations"] == reuse["dependency_replays"] == 0,
+            "Historical import provenance differs")
+    helper_spec = importlib.util.spec_from_file_location("r129_historical_receipt_parser",
+                                                       directory / "successor_gate.py")
+    helper = importlib.util.module_from_spec(helper_spec)
+    helper_spec.loader.exec_module(helper)
+    compiler = "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/bin/lean"
+    checker = "/workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker"
+    old_root = "/home/runner/work/_temp/r91-five-controls-run"
+    old_work = old_root + "/work"
+    old_source = old_work + "/" + name.replace(".", "/") + ".lean"
+    old_object = old_source[:-5] + ".olean"
+    commands = [[compiler, "-DwarningAsError=true", "-j1", "-o", old_object, old_source],
+                [checker, "-v", name],
+                [compiler, "-DwarningAsError=true", "-j1", old_root + "/" + folder + "/ImportedAudit.lean"]]
+    require(len(result["records"]) == 3, "Three historical actual records required")
+    for stage, command, record in zip(["compile", "replay", "audit"], commands, result["records"]):
+        require(json.loads(material[folder + "/evidence/" + stage + ".json"]) == record
+                and record["stage"] == stage and record["status"] == "PASS"
+                and record["exit_code"] == 0 and record["command"] == command
+                and record["cwd"] == record["LEAN_PATH"] == old_work
+                and record["LEAN_NUM_THREADS"] == "1" and record["limits"] == helper.LIMITS,
+                "Historical actual stage command/limits differ")
+        require(record["source_sha256"] == result["source_sha256"]
+                and record["object_sha256"] == result["object_sha256"]
+                and record["object_bytes"] == result["object_bytes"]
+                and record["audit_source_sha256"] == result["audit_sha256"]
+                and record["dependency_reuse_sha256"] == digest(reuse_raw)
+                and record["log_sha256"] == digest(material[folder + "/evidence/" + stage + ".log"]),
+                "Historical actual stage bindings differ")
+        if stage in {"replay", "audit"}:
+            require(record["input_object_sha256"] == result["object_sha256"],
+                    "Historical replay/audit must bind the same emitted object")
+    axioms = helper.parse_axioms(material[folder + "/evidence/audit.log"].decode(), result["endpoints"])
+    require(axioms == result["axioms"] and helper.NATIVE_PROCESSES == 0,
+            "Historical imported axioms differ or a forbidden proof process occurred")
+    for suffix in [".lean", ".olean", ".trace"]:
+        require(not (packet / "work" / (name.replace(".", "/") + suffix)).exists(),
+                "Historical Sharpness must remain outside the work closure")
+    return {"status": "HISTORICAL_ACCEPTANCE_RETAINED_VERBATIM_NO_NEW_PROOF_EXECUTION",
+            "carrier_commit": carrier, "publication_root": root, "module": name,
+            "source_commit": result["source_commit"], "workflow_run": result["workflow_run"],
+            "source_sha256": result["source_sha256"], "object_sha256": result["object_sha256"],
+            "result_sha256": digest(material[folder + "/result.json"]),
+            "endpoints": result["endpoints"], "explicit_type_examples": result["explicit_type_examples"],
+            "original_native_processes": result["native_processes"],
+            "current_native_calls": 0, "working_import": False,
+            "retained_files": {relative: {"bytes": len(raw), "sha256": digest(raw)}
+                               for relative, raw in material.items()}}
+
 def prepare(args):
     require(not args.output.exists(), "Every preparation requires a fresh output")
     args.output.mkdir(parents=True, mode=0o700)
@@ -271,20 +411,18 @@ def prepare(args):
             "Preparation controller differs")
     spec = json.loads(file_bytes(directory / "input.json"))
     require(spec["branch"] == BRANCH and [r["module"] for r in spec["modules"]] == MODULES,
-            "Exact sharpness3, model3, carry-control1 target order required")
+            "Exact remaining model3 then carry-control1 target order required")
     endpoints = [name for row in spec["modules"] for name in row["endpoints"]]
-    require(len(endpoints) == len(set(endpoints)) == 7, "Seven distinct endpoints required")
-    require([len(r["endpoints"]) for r in spec["modules"]] == [3, 3, 1],
+    require(len(endpoints) == len(set(endpoints)) == 4, "Four distinct endpoints required")
+    require([len(r["endpoints"]) for r in spec["modules"]] == [3, 1],
             "Original per-module endpoint counts differ")
     require("PENDING" not in repr(spec), "Frozen source, full-type audit and independent review are required")
     require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
-            [("7cce331ffcfd4f1734b250c431bc7764de1461fa",
-              "53cb5b8b14a91d197a90737a303e8c85049e760f8c6c5a330100e21c3fbb1b98"),
-             ("74ae2ed133036dc02ee2642ef4f8ec5bc906a073",
-              "c103ed71dfc459b500eda9b38e1af682d1094e6042d9f0feeb1c3cf94e41b2a4"),
+            [("67fa58634502b7bd05b6e6f0f315a4dc6b338216",
+              "5fccf80f16d14cb8d6b81e4e16a36335cf59c6bacce39a4fed9f120ee92e8e46"),
              ("a20ff05fcff2ff4d47eacab825522d18c3077499",
               "5c9bb09780aba4fcc0cab87fe97509f152a02636f00df94f08406b0cda75a68c")],
-            "All three independently frozen sources must remain unchanged")
+            "Only the frozen one-line Cycle repair and unchanged carry-control source are permitted")
     require(set(spec["dependencies"]) == {FOUNDATION}, "Exactly the original Foundation import required")
     require(spec["dependency_compilations"] == spec["dependency_replays"] == 0, "No old import execution")
     require(all(row["status"] == "READY_ORIGINAL" for row in spec["dependencies"].values()),
@@ -306,43 +444,46 @@ def prepare(args):
         owner_audit = git_file(args.repo, row["audit"]["original_commit"], row["audit"]["original_path"])
         require(audit == owner_audit, "Original full-type audit byte correspondence failed")
         sources[row["module"]] = source
-    repair = json.loads(file_bytes(directory / "repairs/NeighborFivePortCycles.r1.json"))
-    require(repair["status"] == "PREVENTIVE_SOURCE_ONLY_UNCOMPILED"
-            and repair["module"] == MODULES[1] and repair["native_attempts_for_this_module"] == 0,
-            "Exact preventive Edge proof repair required")
+    repair = json.loads(file_bytes(directory / "repairs/NeighborFivePortCycles.r2.json"))
+    require(repair["status"] == "SOURCE_REPAIR_UNCOMPILED_AFTER_ACTUAL_FAILURE"
+            and repair["module"] == MODULES[0], "Exact actual-error Cycle repair required")
     original = repair["original"]
-    require(original["commit"] == "eea53ce488b9568f7c1c1db82cde9e3e37325d8a"
-            and original["sha256"] == "e1caa3c0a776bf5b562c500dc2d984f27e25e791b330825c3c29778e97c5a543"
-            and original["bytes"] == 11679,
-            "Original unmodified local-cycle source identity differs")
+    require(original["commit"] == "c031fe109a2429fcc40bea11b415445049eb6b93"
+            and original["path"] ==
+                "reports/research/Serotine91FivePrefixControls/51686104763_1/frozen-input/sources/NeighborFivePortCycles.lean.txt"
+            and original["sha256"] == "c103ed71dfc459b500eda9b38e1af682d1094e6042d9f0feeb1c3cf94e41b2a4"
+            and original["bytes"] == 12576, "Actual failed source identity differs")
     old_source = git_file(args.repo, original["commit"], original["path"])
     require(len(old_source) == original["bytes"] and digest(old_source) == original["sha256"],
-            "Original source retention differs")
+            "Actual failed source retention differs")
     replacement = repair["exact_replacement"]
-    require(replacement["before"] == "(by decide) tail_"
-            and replacement["after"] == "(by unfold Edge; decide) tail_"
-            and replacement["occurrences"] == 69
-            and old_source.count(replacement["before"].encode()) == 69,
-            "Only the exact 69 Edge membership proof sites may change")
+    require(replacement["before"] ==
+                "  simp only [remainingRoots, List.mem_cons, List.mem_singleton] at hp"
+            and replacement["after"] ==
+                "  simp only [remainingRoots, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp"
+            and replacement["occurrences"] == 1
+            and old_source.count(replacement["before"].encode()) == 1,
+            "Only the unique empty-membership simplification may change")
     require(old_source.replace(replacement["before"].encode(), replacement["after"].encode()) ==
-            sources[MODULES[1]], "Statements, data, and other proof terms must remain unchanged")
-    sibling = repair["analogous_actual_failure"]
-    require(sibling["carrier"] == "ff8831f7eb564c5ff6b8131f873979b639cf0548"
-            and sibling["workflow_run"] == 51684310637
-            and sibling["status"] == "FAILED_NO_ACCEPTED_ENDPOINTS",
-            "The actual sibling failure must remain a failure")
-    log = file_bytes(directory / "repairs/SiblingRankCompile.log")
-    receipt_raw = file_bytes(directory / "repairs/SiblingRankCompile.json")
+            sources[MODULES[0]], "Statements, data, Edge proofs and other source bytes must stay unchanged")
+    failure = repair["actual_failure"]
+    require(failure["carrier"] == "c031fe109a2429fcc40bea11b415445049eb6b93"
+            and failure["source_commit"] == "62196794417bbcc821b15b5faa16d9489264697f"
+            and failure["workflow_run"] == 51686104763 and failure["module_status"] == "FAILED",
+            "Actual failed Cycle attempt must remain a failure")
+    log = file_bytes(directory / "repairs/CycleR1Compile.log")
+    receipt_raw = file_bytes(directory / "repairs/CycleR1Compile.json")
     receipt = json.loads(receipt_raw)
-    require(len(log) == sibling["log"]["bytes"] == 690
-            and digest(log) == sibling["log"]["sha256"] ==
-                "871e8b582cc41a2ca53e00284d0ed62cd19e2ab4e0288427db2d8f75371e7fc0"
-            and len(receipt_raw) == sibling["receipt"]["bytes"] == 1062
-            and digest(receipt_raw) == sibling["receipt"]["sha256"] ==
-                "7a6bc1272cc9a4409550c0eaa888dfa4e308001249512bf6b75ceee36dbe5338"
+    require(len(log) == failure["log"]["bytes"] == 716
+            and digest(log) == failure["log"]["sha256"] ==
+                "a362beccbcb761f9bf122307ce50d6f3184ad612638332c7904e0c573445fc18"
+            and len(receipt_raw) == failure["receipt"]["bytes"] == 1082
+            and digest(receipt_raw) == failure["receipt"]["sha256"] ==
+                "1e5eb551dd989864952545c19c182d5af90d79f8184f5785cd57076797c282c7"
             and receipt["status"] == "FAIL" and receipt["exit_code"] == 1
-            and receipt["log_sha256"] == digest(log),
-            "Actual analogous rank diagnostic/receipt retention differs")
+            and receipt["source_sha256"] == original["sha256"]
+            and receipt["audit_source_sha256"] == spec["modules"][0]["audit"]["sha256"]
+            and receipt["log_sha256"] == digest(log), "Actual Cycle error evidence differs")
     report_pin = spec["original_report"]
     report_raw = git_file(args.repo, report_pin["commit"], report_pin["path"])
     require(len(report_raw) == report_pin["bytes"] and digest(report_raw) == report_pin["sha256"],
@@ -420,9 +561,11 @@ def prepare(args):
     })
     dependencies.update(restore_a6_selected(args.repo, spec, packet, report, args.a6_archive))
     require(set(dependencies) == {FOUNDATION} | set(GENERIC), "Exact three-old import closure differs")
+    retained_sharpness = retain_accepted_sharpness(args.repo, spec, packet, directory, dependencies)
     control = {"schema": "p196-r91-five-prefix-controls-control-v1", "modules": modules,
                "dependencies": dependencies, "toolchain": spec["toolchain"],
                "checker_commit": spec["checker_commit"], "runtime": spec["runtime"],
+               "retained_sharpness": retained_sharpness,
                "dependency_compilations": 0, "dependency_replays": 0, "files": {}}
     for file in sorted(packet.rglob("*")):
         if file.is_file():
@@ -432,8 +575,8 @@ def prepare(args):
     control_hash = digest(file_bytes(packet / "control.json"))
     result = {"status": "EXACT_FIVE_PREFIX_CONTROLS_PACKET_PREPARED_NO_NATIVE_EXECUTION", "modules": MODULES,
               "control_sha256": control_hash, "payload_manifest_sha256": args.expected_manifest,
-              "dependencies": dependencies, "native_processes": 0,
-              "source_commit": os.environ.get("GITHUB_SHA")}
+              "dependencies": dependencies, "retained_sharpness": retained_sharpness,
+              "native_processes": 0, "source_commit": os.environ.get("GITHUB_SHA")}
     save(args.output / "preparation.json", result)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
