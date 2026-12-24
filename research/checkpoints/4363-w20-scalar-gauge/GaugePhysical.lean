@@ -97,6 +97,11 @@ theorem edge_transport_from_facts (shift delta : Nat) (hshift : shift%4=2)
   have hP : ∀x∈src,x≤18 := by simpa only [List.all_eq_true,decide_eq_true_eq] using hb
   rcases hf with ⟨hlo,hhi,hwc,hwnc,hports,hcase0,hcase3,hcase2⟩
   rcases hsc with ⟨hscb,hscnb,hc,hz,hstable,hsnext,hdouble⟩
+  change carryR R t=1-carryR r.val u at hc
+  change digitR R t=9-digitR r.val u at hz
+  change (scalarR R t+carryR R t)/10=carryR R t at hstable
+  change scalarR R ((t+1)%240)=18-scalarR r.val ((u+1)%240) at hsnext
+  change scalarR R nt=2*digitR R t at hdouble
   have hco : carryR r.val u≤1 := by unfold carryR;split <;> omega
   have hu2 : u%2=t%2 := by dsimp [u];omega
   have hclock : clock u=clock t := by simp only [clock,hu2]
@@ -117,6 +122,7 @@ theorem edge_transport_from_facts (shift delta : Nat) (hshift : shift%4=2)
   by_cases hp : leftPad t=true
   · simp only [hp,↓reduceIte] at hports
     rcases hports with ⟨hql,hqh,hh⟩
+    change (clock t≠0 → prefixHigh shift t=9-leftHighDigit u (cut u+19)) at hh
     have hnorm := prefix_normalization src (leftLow u (cut u)) (leftHigh u (cut u))
       (carryR r.val u) (leftLow t (cut t)) (leftHigh t (cut t)) (carryR R t)
       (leftCell t) hP hlo hco hL hH hc hql hqh
@@ -132,7 +138,7 @@ theorem edge_transport_from_facts (shift delta : Nat) (hshift : shift%4=2)
           complement (rawR r.val width u src) := by
       rw [rawR_window R (width+1) t _ (by omega) hslen,hnL,hnH]
       simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,
-        List.singleton_append,digitComplement,List.reverse_map]
+        List.singleton_append,digitComplement,←List.map_reverse]
       change window (clock t) _ (digitR R t) (prefixLow t::digitComplement U)
         (prefixHigh shift t::digitComplement H)=_
       rw [hz,window_prefix _ _ _ _ _ _ U H hUb hHb hy hzold hh,←holdwin]
@@ -147,7 +153,7 @@ theorem edge_transport_from_facts (shift delta : Nat) (hshift : shift%4=2)
       have hpn : leftPad nt=false := by
         simp [leftPad,show nt%4=1 by dsimp [nt];omega]
       rw [hrawnew,holdraw]
-      simp only [hg,Nat.one_ne_zero,↓reduceIte,hcase0 h0,ha,hau,gaugeRow,hpn,
+      simp only [hg,Nat.one_ne_zero,Nat.zero_ne_one,↓reduceIte,hcase0 h0,ha,hau,gaugeRow,hpn,
         Bool.false_eq_true,↓reduceIte,complement,List.map_append,List.map_cons,List.map_nil,
         hsnext,nt,borderCell]
     · have hg : clock t=0 := by simp [clock,show t%2≠0 by omega]
@@ -162,6 +168,7 @@ theorem edge_transport_from_facts (shift delta : Nat) (hshift : shift%4=2)
   · have hpf : leftPad t=false := Bool.eq_false_iff.mpr hp
     simp only [hpf,Bool.false_eq_true,↓reduceIte] at hports
     rcases hports with ⟨hlp,hhp,hyp⟩
+    change leftHighDigit t (cut t+19)=9-leftHighDigit u (cut u+19) at hyp
     have hnorm := suffix_normalization src (leftLow u (cut u)) (leftHigh u (cut u))
       (carryR r.val u) (leftLow t (cut t)) (leftHigh t (cut t)) (carryR R t)
       (scalarR R t) hP hlo hco hL hH hc hlp hhp hstable
@@ -175,7 +182,7 @@ theorem edge_transport_from_facts (shift delta : Nat) (hshift : shift%4=2)
     have hrawnew : rawR R (width+1) t (gaugeRow R t src)=
         complement (rawR r.val width u src)++[scalarR R nt] := by
       rw [rawR_window R (width+1) t _ (by omega) hslen,hnL,hnH]
-      simp only [List.reverse_cons,digitComplement,List.reverse_map]
+      simp only [List.reverse_cons,digitComplement,←List.map_reverse]
       change window (clock t) _ (digitR R t) (digitComplement U++[digitR R t])
         (digitComplement H++[digitR R t])=_
       rw [hyp,hz,window_suffix _ _ _ U H hLen hUb hHb hy hzold,←holdwin]

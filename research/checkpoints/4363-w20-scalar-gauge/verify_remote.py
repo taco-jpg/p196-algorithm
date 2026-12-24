@@ -48,21 +48,31 @@ def run(module,action,args,cwd,source):
 for module in pins:
  rel=Path(*module.split('.')).with_suffix('.lean')
  run(module,'compile',['lean','-o',str(rel.with_suffix('.olean')),str(rel)],deps,deps/rel)
-modules=['T240Spec','GaugeDraft','GaugeLists','GaugeFrame','GaugePhysical','GaugeCycle']
+modules=['T240Spec','GaugeDraft','GaugeLists','GaugeListsAudit','GaugeFrame','GaugePhysical','GaugeCycle']
+audit_endpoints={
+ 'GaugeListsAudit':['norm_eq_repository','norm_append','norm_complement','rawR_window','window_prefix','window_suffix','edge_raw_eq'],
+ 'GaugeFrame':['frame_checked','scalar_checked'],
+ 'GaugePhysical':['forward_physical','reverse_physical'],
+ 'GaugeCycle':['cycle_transport_of_edge','forward_cycles','reverse_cycles','exists_rotation_zero_iff_one']}
+axioms={};allowed={'propext','Classical.choice','Quot.sound'}
 for module in modules:
  run(module,'compile',['lean','-o',module+'.olean',module+'.lean'],root,root/(module+'.lean'))
-axioms={}
-for module in ['GaugeFrame','GaugePhysical','GaugeCycle']:
+ if module not in audit_endpoints:continue
  text=(root/(module+'-compile.log')).read_text()
+ current={}
  for name,names in re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text):
-  axioms[name]=[x.strip() for x in names.split(',') if x.strip()]
+  current[name]=[x.strip() for x in names.split(',') if x.strip()]
+ required={'W20ScalarGauge.'+n for n in audit_endpoints[module]}
+ audit={'expected':sorted(required),'axioms':current,'status':'PASS' if required<=current.keys() and all(set(a)<=allowed for a in current.values()) else 'FAIL'}
+ (root/(module+'-axiom-audit.json')).write_text(json.dumps(audit,indent=2)+'\n')
+ assert audit['status']=='PASS',audit
+ axioms.update(current)
+ target='GaugeLists' if module=='GaugeListsAudit' else module
+ run(target,'replay',[str(checker),target],root,root/(target+'.lean'))
 expected={'W20ScalarGauge.'+n for n in ['frame_checked','scalar_checked','forward_physical','reverse_physical','cycle_transport_of_edge','forward_cycles','reverse_cycles','exists_rotation_zero_iff_one']}
-allowed={'propext','Classical.choice','Quot.sound'}
 audit={'expected':sorted(expected),'axioms':axioms,'status':'PASS' if expected<=axioms.keys() and all(set(a)<=allowed for a in axioms.values()) else 'FAIL'}
 (root/'REMOTE_AXIOM_AUDIT.json').write_text(json.dumps(audit,indent=2)+'\n')
 assert audit['status']=='PASS',audit
-for module in ['GaugeLists','GaugeFrame','GaugePhysical','GaugeCycle']:
- run(module,'replay',[str(checker),module],root,root/(module+'.lean'))
 summary={'status':'PASS','scope':'Isolated new gauge modules; no full-repository main gate or cap witness','prerequisite_source_pins':pins,'modules':{m:{'source_sha256':sha(root/(m+'.lean')),'object_sha256':sha(root/(m+'.olean'))} for m in modules}}
 (root/'REMOTE_VERIFICATION.json').write_text(json.dumps(summary,indent=2)+'\n')
 print(json.dumps(summary),flush=True)
