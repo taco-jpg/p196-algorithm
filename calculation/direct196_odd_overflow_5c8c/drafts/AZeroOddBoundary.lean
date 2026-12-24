@@ -56,8 +56,7 @@ private theorem odd_word_centres (m a b c : Nat)
     (a = 5 ∧ b = 14 ∧ c = 18) ∨
     (a = 14 ∧ b = 5 ∧ c = 4) := by
   have hcap : wordValue [14,14] = 154 := rfl
-  change wordValue (14 :: 14 :: (List.replicate (m + 1) 0 ++
-    (a :: b :: c :: b :: a :: (List.replicate (m + 1) 0 ++ [14,14])))) % 11 = 0 at hz
+  simp only [oddTailWord,List.append_assoc,List.cons_append,List.nil_append] at hz
   rw [wordValue_cons,wordValue_cons,zero_prefix,wordValue_cons,wordValue_cons,
     wordValue_cons,wordValue_cons,wordValue_cons,zero_prefix,hcap] at hz
   rcases hab with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
