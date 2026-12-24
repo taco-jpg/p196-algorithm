@@ -51,3 +51,13 @@ The carry consumer uses the actual `lowCarry t row 3 = (norm (row.take 3) (leftL
 These are finite valuations, not theorem counts or a complete five-cell census. The whole publication group is **10 modules / 40 endpoints**. Boolean consumers retain their assignment contracts; they do not certify CNF serialization, exporter correctness, or GAC. No cap witness or P196 decision follows.
 
 Full arguments 和 source provenance remain in the [f549 checkpoint](https://github.com/taco-jpg/p196-algorithm/tree/f5491f159cfafe07bedd44e046d52f7e4b4c6383/research/checkpoints/494839-w20-temporal-cuts), especially its `fifth`, `three`, `special`, `phase53`, `values`, 和 `carry` packages.
+
+<!-- w20-window-reconciliation:start -->
+
+## Canonical reconciliation
+
+Verification: LEAN-VERIFIED for the registered endpoints of this group. The accepted source cohort is `206313a85d4767fc65b4a8ffddc606aaa9f228fc`; its receipt and source manifest remain unchanged. Canonical reconciliation source `2769d8645037f2d0a459ef804a2adb72b68ef66d` against main `679f0fd3b83168d6055bae55d3933a1ebafd38e7` passed 21 selected builds, 78 endpoint audits, and official replay or exact accepted-key reuse for all 21 modules. This is a selected-module reconciliation; P196 remains unresolved.
+
+[Canonical receipt](research/W20WindowReconciliation/verification.json) · [Source manifest](research/W20WindowReconciliation/source_manifest.json) · [Accepted cohorts](research/W20WindowReconciliation/cohorts.json) · [Cache binding](research/W20WindowReconciliation/cache-binding.json)
+
+<!-- w20-window-reconciliation:end -->

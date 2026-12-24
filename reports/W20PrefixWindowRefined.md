@@ -36,3 +36,13 @@ This group adds no finite transition classification. Its six endpoints compose t
 The disposable A/B application compares the same final6c6 snapshots, containing 193930 和 182826 values. One arm applies the 15 coefficient-value pairs; the other filters complete source/carry/target tuples by the seven exclusions. Both preserve the existing physical 和 table propagators. This report asserts no A/B pruning count; measurements belong to their exact source-bound execution receipt.
 
 The formal Boolean target is semantic satisfaction under explicit assignment contracts. It is not a proof of CNF serialization, propagation completeness, or implementation correctness. The construction remains a necessary restriction on accepted caps; it supplies no cap witness or P196 decision. Full arguments 和 provenance are in the [f549 refined README](https://github.com/taco-jpg/p196-algorithm/blob/f5491f159cfafe07bedd44e046d52f7e4b4c6383/research/checkpoints/494839-w20-temporal-cuts/refined/README.md).
+
+<!-- w20-window-reconciliation:start -->
+
+## Canonical reconciliation
+
+Verification: LEAN-VERIFIED for the registered endpoints of this group. The accepted source cohort is `206313a85d4767fc65b4a8ffddc606aaa9f228fc`; its receipt and source manifest remain unchanged. Canonical reconciliation source `2769d8645037f2d0a459ef804a2adb72b68ef66d` against main `679f0fd3b83168d6055bae55d3933a1ebafd38e7` passed 21 selected builds, 78 endpoint audits, and official replay or exact accepted-key reuse for all 21 modules. This is a selected-module reconciliation; P196 remains unresolved.
+
+[Canonical receipt](research/W20WindowReconciliation/verification.json) · [Source manifest](research/W20WindowReconciliation/source_manifest.json) · [Accepted cohorts](research/W20WindowReconciliation/cohorts.json) · [Cache binding](research/W20WindowReconciliation/cache-binding.json)
+
+<!-- w20-window-reconciliation:end -->

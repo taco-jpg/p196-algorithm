@@ -53,3 +53,13 @@ Actual source snapshots, primitive replay, original data 和 independent review:
 research/checkpoints/494839-w20-prefix-forward.
 No cap witness, original196 reachability, complete construction exclusion,
 SAT/UNSAT result, or P196 decision is supplied.
+
+<!-- w20-window-reconciliation:start -->
+
+## Canonical reconciliation
+
+Verification: LEAN-VERIFIED for the registered endpoints of this group. The accepted source cohort is `e3daa7fa3883510d57441a65b93c2f9e4057f73a`; its receipt and source manifest remain unchanged. Canonical reconciliation source `2769d8645037f2d0a459ef804a2adb72b68ef66d` against main `679f0fd3b83168d6055bae55d3933a1ebafd38e7` passed 21 selected builds, 78 endpoint audits, and official replay or exact accepted-key reuse for all 21 modules. This is a selected-module reconciliation; P196 remains unresolved.
+
+[Canonical receipt](research/W20WindowReconciliation/verification.json) · [Source manifest](research/W20WindowReconciliation/source_manifest.json) · [Accepted cohorts](research/W20WindowReconciliation/cohorts.json) · [Cache binding](research/W20WindowReconciliation/cache-binding.json)
+
+<!-- w20-window-reconciliation:end -->
