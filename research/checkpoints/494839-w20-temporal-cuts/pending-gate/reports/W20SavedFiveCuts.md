@@ -96,3 +96,15 @@ This delivery does not require their resolution or claim them as proved.
 The only repeated source fragments are tiny Boolean-checker extraction
 and the existing private Std take-succ convenience helper. The existing
 normalization and actual-cap projection proofs are imported unchanged.
+
+## Completed additional source packages
+
+SavedFiveThreeCuts7a037d1a excludes[13,8,13],[13,17,1],[13,17,5] at actual phase52 with actual fourth bounds12/10/11 and546 pending kernel valuations. The actual suffix identity c4=(Q48[4]+c5)/10 is proved from norm_append_eq.
+
+SavedFiveSpecial52e0a669ca excludes[13,8,9] using only width4 and actual49..52 four-prefixes. The same phase50 fourth coefficient would be both<=17 and18. Its252 finite obligations are explicit.
+
+SavedFivePhase536a1eff37 excludes[12,18] at actual phase53 by the76-case inverse fromoriginaldomain52 and the Special52 theorem.
+
+SavedFiveValuesb5501529 composes all required tuple exclusions with107 literal Forward-table projection checks. For each b=0,80,160 it excludes Q[b+49][2]=10,Q[b+50][2]=1,Q[b+52][2]=1/5,Q[b+53][1]=18. There are15 excluded value pairs on12 distinct coefficient IDs. Its width23 Boolean consumer needs only the original AssignmentAgrees premise, retains23*t+j and checks all240 actual row IDs. It supplies no CNF-unit-clause or serializer assertion.
+
+All new source-only semantic/API reviews passed. The complete group has5 modules/26 endpoints; together with temporalrelations there are7 modules/31 endpoints. Full compilation, official kernel replay and endpoint audits remain pending. All original sources andfailed preliminary 9-wrap reasoning are preserved in the source READMEs. This is not a full5-cell graph formalization or a P196 verdict.
