@@ -10,16 +10,20 @@ small deterministic three-cell witness checker (it writes no generated files).
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 from collections import Counter
 import csv
+import gzip
 import hashlib
 import io
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import tarfile
 import zipfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs/audit"
@@ -928,6 +932,1130 @@ def inspect_positive_sample_manifest(name, value, check):
             "errors": [] if valid else ["Positive sample source, dependency, registry, endpoint or retained repair history differs"]}
 
 
+def inspect_serotine4_uncompiled_sources(name, value, check):
+    """Bind the explicitly uncompiled fourth-projection text snapshots."""
+    if name != "research/checkpoints/serotine4-stationary-fourth-projection/SOURCE_MANIFEST.json":
+        return None
+    prefix = "P196.UniformSixRelaxationProbe."
+    expected = {prefix + suffix for suffix in (
+        "StationaryFourthScalar", "StationaryFourthProjection", "StationaryFourthStream")}
+    modules = value.get("modules") if isinstance(value, dict) else None
+    valid = (isinstance(value, dict)
+             and set(value) == {"status", "modules", "prior_compiler_runs", "prior_replay_runs",
+                                "p196", "original_relation", "accepted_dependency_receipt_commit", "issue_comment"}
+             and value.get("status") == "SOURCE_COMPLETE_UNCOMPILED"
+             and value.get("p196") == "UNRESOLVED"
+             and type(value.get("prior_compiler_runs")) is int and value["prior_compiler_runs"] == 0
+             and type(value.get("prior_replay_runs")) is int and value["prior_replay_runs"] == 0
+             and value.get("original_relation") == "N76UniformLeftTemporal.FourTailStep H false"
+             and _digest(value.get("accepted_dependency_receipt_commit"), 40)
+             and type(value.get("issue_comment")) is int and value["issue_comment"] > 0
+             and isinstance(modules, dict) and set(modules) == expected
+             and all(isinstance(row, dict) and set(row) == {"path", "source_sha256", "bytes"}
+                     and row.get("path") == module.rsplit(".", 1)[1] + ".lean.txt"
+                     and _safe_relative(row["path"]) and _digest(row.get("source_sha256"), 64)
+                     and type(row.get("bytes")) is int and row["bytes"] > 0
+                     for module, row in modules.items()))
+    if valid:
+        for row in modules.values():
+            check(name, row["path"], row["source_sha256"], row["bytes"], role="archived-uncompiled-source")
+    return {"path": name, "schema": "uncompiled fourth-projection source snapshots",
+            "status": "inspected" if valid else "needs-schema-review",
+            "errors": [] if valid else ["Malformed source identities or changed uncompiled scope"],
+            "compiler_acceptance_claimed": False, "canonical_acceptance_claimed": False}
+
+
+def inspect_serotine4_object_archive(name, value, check, records):
+    """Check retained source, encoded transport and decoded object identities."""
+    if name != "research/checkpoints/serotine4-stationary-pathlift/publication/objects/manifest.json":
+        return None
+    expected = {"StationaryTripleCycle", "StationaryTripleProjection",
+                "StationaryTriplePathLift", "StationaryTripleFiniteLift"}
+    new_modules = {"StationaryTriplePathLift", "StationaryTripleFiniteLift"}
+    fields = {"module", "source_path", "source_sha256", "object_path", "object_sha256",
+              "object_bytes", "encoding_sha256", "encoding_bytes", "new_result"}
+    valid = (isinstance(value, dict) and set(value) == expected
+             and all(isinstance(row, dict) and set(row) == fields
+                     and row.get("module") == "P196.UniformSixRelaxationProbe." + short
+                     and row.get("source_path") == "sources/" + row["module"].replace(".", "/") + ".lean.txt"
+                     and row.get("object_path") == "objects/" + short + ".olean.gz.b64"
+                     and _safe_relative(row["source_path"]) and _safe_relative(row["object_path"])
+                     and all(_digest(row.get(field), 64) for field in
+                             ("source_sha256", "object_sha256", "encoding_sha256"))
+                     and all(type(row.get(field)) is int and row[field] > 0
+                             for field in ("object_bytes", "encoding_bytes"))
+                     and row["object_bytes"] <= 64 * 1024 ** 2
+                     and type(row.get("new_result")) is bool
+                     and row["new_result"] == (short in new_modules)
+                     for short, row in value.items()))
+    if not valid:
+        return {"path": name, "schema": "retained encoded stationary-pathlift objects",
+                "status": "needs-schema-review", "errors": ["Malformed or mismatched module/source/object identities"],
+                "compiler_acceptance_claimed": False, "canonical_acceptance_claimed": False}
+    package = Path(name).parent.parent
+    for short, item in value.items():
+        source = (package / item["source_path"]).as_posix()
+        encoded = (package / item["object_path"]).as_posix()
+        check(name, source, item["source_sha256"], historical=item["source_path"], role="transported-file")
+        check(name, encoded, item["encoding_sha256"], item["encoding_bytes"],
+              historical=item["object_path"], role="transported-file")
+        if records[-1]["status"] != "verified-historical-map":
+            continue
+        row = {"manifest": name, "declared_path": item["object_path"], "resolved_path": encoded,
+               "role": "decoded-archived-object", "module": item["module"],
+               "expected_sha256": item["object_sha256"], "expected_bytes": item["object_bytes"],
+               "compiler_acceptance_claimed": False}
+        try:
+            compressed = base64.b64decode(b"".join((ROOT / encoded).read_bytes().split()), validate=True)
+            with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
+                payload = stream.read(item["object_bytes"] + 1)
+            row.update(bytes=len(payload), actual_sha256=hashlib.sha256(payload).hexdigest())
+            if len(payload) != item["object_bytes"]:
+                row.update(status="size-mismatch", detail="Decoded object byte count differs from its original manifest.")
+            elif row["actual_sha256"] != item["object_sha256"]:
+                row.update(status="digest-mismatch", detail="Decoded object digest differs from its original manifest.")
+            else:
+                row.update(status="verified-decoded-object",
+                           detail="Exact decoded archive bytes checked; no compiler or replay was invoked.")
+        except (OSError, EOFError, ValueError, binascii.Error, zlib.error):
+            row.update(status="digest-mismatch", detail="Retained object encoding is not valid gzip/base64.")
+        records.append(row)
+    return {"path": name, "schema": "retained source, encoded transport and decoded object identities",
+            "status": "inspected", "module_count": len(value),
+            "compiler_acceptance_claimed": False, "canonical_acceptance_claimed": False}
+
+
+SEROTINE_ARCHIVE_MANIFEST_BLOBS = {
+    "research/checkpoints/serotine10-000-adjacent-20261224/neutral_run_manifest.json":
+        "6fdf4fe62c4f6e36343acfd3bdf233d5d1d451b4",
+    "research/checkpoints/serotine5-stationary-core/finite/publication-manifest.json":
+        "b739341ad7546699c01e60a82fa71735fc36fa39",
+    "research/checkpoints/serotine5-stationary-core/finite-consumer/publication-manifest.json":
+        "0c2987448986f8d5c09ce07d77a32cd02f6e3e84",
+}
+
+
+def inspect_serotine5_and10_archival_manifests(name, value, check):
+    """Validate these immutable original manifests against explicit archive paths."""
+    if name not in SEROTINE_ARCHIVE_MANIFEST_BLOBS:
+        return None
+    import base64
+    import gzip
+
+    result = {"path": name, "schema": "pinned archival sources, payloads and original receipt correspondence",
+              "status": "needs-schema-review", "compiler_acceptance_claimed": False,
+              "proofs_rerun_by_this_review": False, "errors": []}
+    folder = Path(name).parent
+
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    def body(path):
+        source = ROOT / path
+        require(source.is_file() and not source.is_symlink(), "Missing retained regular file: " + str(path))
+        return source.read_bytes()
+
+    def read_json(path):
+        parsed = json.loads(body(path))
+        require(isinstance(parsed, dict), "Expected a retained JSON object: " + str(path))
+        return parsed
+
+    def keep(path, *, original=None, sha256=None, blob=None, characters=None):
+        path = Path(path).as_posix()
+        require(_safe_relative(path), "Unsafe retained archive path")
+        require(sha256 is None or _digest(sha256, 64), "Malformed source SHA-256")
+        require(blob is None or _digest(blob, 40), "Malformed Git-blob identity")
+        raw = body(path)
+        if characters is not None:
+            require(_nonnegative_integer(characters) and len(raw.decode("utf-8")) == characters,
+                    "Declared UTF-8 character count differs: " + path)
+        # When only a Git blob was declared, its independent blob check binds
+        # the bytes; this SHA-256 is the report fingerprint required by the
+        # existing historical-path TSV writer, not an extra acceptance claim.
+        fingerprint = sha256 or (hashlib.sha256(raw).hexdigest() if blob else None)
+        check(name, path, fingerprint, historical=original, expected_git_blob=blob,
+              role="transported-file")
+        return raw
+
+    def declared_payloads(mapping, expected_names, destination, aliases=None):
+        require(isinstance(mapping, dict) and set(mapping) == set(expected_names),
+                "Declared archived file set differs")
+        aliases = aliases or {}
+        for original, row in mapping.items():
+            require(_safe_relative(original) and isinstance(row, dict) and _digest(row.get("blob"), 40),
+                    "Malformed archived file declaration")
+            require("exact_readback" not in row or row["exact_readback"] is True,
+                    "Unsupported archived readback declaration")
+            retained = aliases.get(original, original + ".txt" if original.endswith(".lean") else original)
+            keep(destination / retained, original=original, blob=row["blob"],
+                 characters=row.get("characters"))
+
+    def encoded_object(encoded, metadata, expected):
+        meta = read_json(metadata)
+        require(meta.get("encoding") == "base64 of gzip(mtime=0)"
+                and _nonnegative_integer(meta.get("object_bytes"))
+                and 0 < meta["object_bytes"] <= 64 * 1024 ** 2
+                and _nonnegative_integer(meta.get("gzip_bytes"))
+                and _digest(meta.get("object_sha256"), 64)
+                and _digest(meta.get("gzip_sha256"), 64), "Malformed encoded-object metadata")
+        packed = base64.b64decode(b"".join(body(encoded).split()), validate=True)
+        require(len(packed) == meta["gzip_bytes"]
+                and hashlib.sha256(packed).hexdigest() == meta["gzip_sha256"],
+                "Encoded gzip bytes differ")
+        with gzip.GzipFile(fileobj=io.BytesIO(packed)) as archive:
+            decoded = archive.read(meta["object_bytes"] + 1)
+        require(len(decoded) == meta["object_bytes"]
+                and hashlib.sha256(decoded).hexdigest() == meta["object_sha256"]
+                and expected.get("bytes") == meta["object_bytes"]
+                and expected.get("sha256") == meta["object_sha256"],
+                "Decoded object differs from its retained original receipt")
+
+    def receipt_streams(receipt, destination, prefix=""):
+        stages = receipt.get("stages")
+        require(isinstance(stages, list) and len(stages) == 3
+                and all(isinstance(stage, dict) for stage in stages)
+                and {stage.get("name") for stage in stages} == {"compile", "replay", "audit"},
+                "Malformed original stage receipt")
+        for stage in stages:
+            for stream in ("stdout", "stderr"):
+                identity = stage.get(stream)
+                require(isinstance(identity, dict) and _digest(identity.get("sha256"), 64)
+                        and _nonnegative_integer(identity.get("bytes")), "Malformed original stream identity")
+                path = destination / (prefix + stage["name"] + "." + stream + ".log")
+                raw = body(path)
+                require(len(raw) == identity["bytes"]
+                        and hashlib.sha256(raw).hexdigest() == identity["sha256"],
+                        "Original command-output identity differs: " + path.as_posix())
+
+    try:
+        raw = body(name)
+        manifest_blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        require(isinstance(value, dict) and json.loads(raw) == value
+                and manifest_blob == SEROTINE_ARCHIVE_MANIFEST_BLOBS[name],
+                "Original archived manifest bytes changed")
+        result["original_manifest_git_blob_sha1"] = manifest_blob
+
+        if name.endswith("/neutral_run_manifest.json"):
+            modules = value.get("modules")
+            expected_receipts = {
+                "NineRuns": ("nine-runs-build-04.json", "nine-runs-official-replay-02.json"),
+                "NineRunProfiles": ("nine-run-profiles-build-01.json", "nine-run-profiles-official-replay.json"),
+            }
+            require(isinstance(modules, dict) and set(modules) == set(expected_receipts),
+                    "Neutral-run module set differs")
+            endpoints = []
+            for label, filenames in expected_receipts.items():
+                row = modules[label]
+                require(isinstance(row, dict)
+                        and row.get("source_path") == "lean/P196/Actual196NongrowthAdjacency/" + label + ".lean"
+                        and _digest(row.get("source_sha256"), 64) and _digest(row.get("object_sha256"), 64)
+                        and isinstance(row.get("endpoints"), list) and bool(row["endpoints"])
+                        and all(isinstance(endpoint, str) and re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+", endpoint)
+                                for endpoint in row["endpoints"])
+                        and len(set(row["endpoints"])) == len(row["endpoints"]),
+                        "Malformed neutral-run source or endpoint identity")
+                keep(folder / "sources" / (label + ".lean.txt"), original=row["source_path"],
+                     sha256=row["source_sha256"])
+                endpoints.extend(row["endpoints"])
+                for field, filename in zip(("build_receipt", "official_replay_receipt"), filenames):
+                    require(row.get(field) == filename, "Original receipt path differs")
+                    keep(folder / filename)
+                    receipt = read_json(folder / filename)
+                    require(type(receipt.get("exit_code")) is int and receipt["exit_code"] == 0
+                            and receipt.get("source_sha256") == row["source_sha256"],
+                            "Original receipt does not bind the declared source")
+                    fields = ("object_sha256",) if field == "build_receipt" else ("object_sha256_before", "object_sha256_after")
+                    require(all(receipt.get(key) == row["object_sha256"] for key in fields),
+                            "Original receipt object identity differs")
+                    log = filename.removesuffix(".json") + ".log"
+                    require(isinstance(receipt.get("log"), str) and Path(receipt["log"]).name == log,
+                            "Original receipt log path differs")
+                    keep(folder / log)
+            require(len(endpoints) == len(set(endpoints)) and value.get("imported_audit") == "nine-imported-audit.json",
+                    "Duplicate endpoints or changed imported-audit path")
+            keep(folder / value["imported_audit"])
+            audit = read_json(folder / value["imported_audit"])
+            inventories = audit.get("inventories")
+            require(isinstance(inventories, list) and all(isinstance(entry, dict) for entry in inventories)
+                    and len(inventories) == len(endpoints) == audit.get("inventory_count")
+                    and {entry.get("name") for entry in inventories} == set(endpoints),
+                    "Original endpoint inventory does not match the declared endpoints")
+            require(all(audit.get("sources", {}).get(label) == row["source_sha256"]
+                        and audit.get("objects", {}).get(label) == row["object_sha256"]
+                        for label, row in modules.items()), "Imported audit source/object correspondence differs")
+            keep(folder / "NineImportedAudit.lean.txt", original="NineImportedAudit.lean",
+                 sha256=audit.get("audit_source_sha256"))
+            keep(folder / "nine-imported-audit.log")
+            failed = value.get("failed_attempts_preserved")
+            require(failed == ["nine-runs-build-01.json", "nine-runs-build-02.json",
+                               "nine-runs-build-03.json", "nine-runs-official-replay.json"],
+                    "Original failed-attempt list differs")
+            for filename in failed:
+                keep(folder / filename)
+                keep(folder / (filename.removesuffix(".json") + ".log"))
+            require(value.get("computed_data") == "neutral_run_flanks.json", "Original data path differs")
+            keep(folder / value["computed_data"])
+        elif "/finite/" in name:
+            require(value.get("schema") == "p196-finite-rank-publication-manifest-1"
+                    and value.get("repository") == "taco-jpg/p196-algorithm"
+                    and _digest(value.get("original_source_blob"), 40)
+                    and _digest(value.get("original_observation_blob"), 40), "Finite archive schema differs")
+            restoration = {"reconstruction-receipt.json", "compile.stdout.log", "compile.stderr.log",
+                           "replay.stdout.log", "replay.stderr.log", "audit.stdout.log", "audit.stderr.log",
+                           "Audit.lean", "reconstruct.py", "DeletionRankFinite.olean.gz.b64", "object-encoding.json"}
+            directional = {"P196/DeletionRankFiniteDirectional.lean", "directional-receipt.json",
+                           "directional-compile.stdout.log", "directional-compile.stderr.log",
+                           "directional-replay.stdout.log", "directional-replay.stderr.log",
+                           "directional-audit.stdout.log", "directional-audit.stderr.log", "AuditDirectional.lean",
+                           "DeletionRankFiniteDirectional.olean.gz.b64", "directional-object-encoding.json"}
+            declared_payloads(value.get("restoration_files"), restoration, folder,
+                              {"DeletionRankFinite.olean.gz.b64": "reconstructed-object.olean.gz.b64"})
+            other = folder.parent / "directional"
+            declared_payloads(value.get("new_directional_files"), directional, other)
+            keep(folder / "P196/DeletionRankFinite.lean.txt", original="P196/DeletionRankFinite.lean",
+                 blob=value.get("original_source_blob"))
+            keep(folder / "original-observations.json", blob=value.get("original_observation_blob"))
+            for destination, receipt_name, source, encoded, metadata, prefix in (
+                    (folder, "reconstruction-receipt.json", "P196/DeletionRankFinite.lean.txt",
+                     "reconstructed-object.olean.gz.b64", "object-encoding.json", ""),
+                    (other, "directional-receipt.json", "P196/DeletionRankFiniteDirectional.lean.txt",
+                     "DeletionRankFiniteDirectional.olean.gz.b64", "directional-object-encoding.json", "directional-")):
+                receipt = read_json(destination / receipt_name)
+                source_identity = receipt.get("source", {})
+                source_raw = body(destination / source)
+                require(source_identity.get("bytes") == len(source_raw)
+                        and source_identity.get("sha256") == hashlib.sha256(source_raw).hexdigest(),
+                        "Original finite receipt source correspondence differs")
+                receipt_streams(receipt, destination, prefix)
+                encoded_object(destination / encoded, destination / metadata, receipt.get("object", {}))
+        else:
+            require(value.get("schema") == "p196-finite-rank-consumer-publication-1"
+                    and _digest(value.get("source_sha256"), 64) and _digest(value.get("object_sha256"), 64),
+                    "Finite consumer archive schema differs")
+            names = {"consumer-receipt.json", "consumer-compile.stdout.log", "consumer-compile.stderr.log",
+                     "consumer-replay.stdout.log", "consumer-replay.stderr.log", "consumer-audit.stdout.log",
+                     "consumer-audit.stderr.log", "AuditFiniteConsumer.lean", "P196/FiniteRankCertificateFinite.lean",
+                     "FiniteRankCertificateFinite.olean.gz.b64", "consumer-object-encoding.json"}
+            declared_payloads(value.get("files"), names, folder)
+            keep(folder / "P196/FiniteRankCertificateFinite.lean.txt", sha256=value["source_sha256"])
+            receipt = read_json(folder / "consumer-receipt.json")
+            require(receipt.get("source", {}).get("sha256") == value["source_sha256"]
+                    and receipt.get("object", {}).get("sha256") == value["object_sha256"],
+                    "Consumer receipt source/object correspondence differs")
+            receipt_streams(receipt, folder, "consumer-")
+            encoded_object(folder / "FiniteRankCertificateFinite.olean.gz.b64",
+                           folder / "consumer-object-encoding.json", receipt.get("object", {}))
+            imports = value.get("imports")
+            require(isinstance(imports, list) and len(imports) == 2
+                    and all(isinstance(row, dict) and _digest(row.get("source_sha256"), 64)
+                            and _digest(row.get("object_sha256"), 64) and row.get("reused_without_build_or_replay") is True
+                            for row in imports)
+                    and {row.get("module") for row in imports} == {"P196.FiniteRankCertificate", "P196.DeletionRankFiniteDirectional"},
+                    "Original imported dependency identity schema differs")
+            directional = next(row for row in imports if row["module"] == "P196.DeletionRankFiniteDirectional")
+            require(directional.get("publication_manifest_blob") == SEROTINE_ARCHIVE_MANIFEST_BLOBS[
+                    (folder.parent / "finite/publication-manifest.json").as_posix()],
+                    "Original directional publication identity differs")
+        result["status"] = "inspected-archive-metadata"
+    except (KeyError, TypeError, ValueError, OSError, UnicodeError, EOFError, zlib.error) as error:
+        result["errors"].append(str(error))
+    return result
+
+
+SEROTINE13_MINIMUM_WIDTH_MANIFEST = "research/checkpoints/serotine13-nonfull-b-20261224/minimum_width/manifest.json"
+SEROTINE13_MINIMUM_WIDTH_MANIFEST_BLOB = "78a40e958c80e2cc4d27e499ce35b7a36a9669e0"
+
+
+def inspect_serotine13_minimum_width_archive(name, value, check, records):
+    """Validate original transport/source/object bytes without proof execution."""
+    if name != SEROTINE13_MINIMUM_WIDTH_MANIFEST:
+        return None
+    import zlib
+
+    result = {"path": name, "schema": "pinned minimum-width archival transport and source/object identities",
+              "status": "needs-schema-review", "errors": [], "compiler_acceptance_claimed": False,
+              "canonical_acceptance_claimed": False, "proofs_rerun_by_this_review": False}
+
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    try:
+        manifest = ROOT / name
+        require(manifest.is_file() and not manifest.is_symlink(), "Original manifest is not a retained regular file")
+        raw = manifest.read_bytes()
+        blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        require(isinstance(value, dict) and json.loads(raw) == value
+                and blob == SEROTINE13_MINIMUM_WIDTH_MANIFEST_BLOB,
+                "Original minimum-width manifest bytes changed")
+        fields = {"p196_status", "numeric_theorem", "numeric_status", "source_sha256", "object_sha256",
+                  "allowed_axioms_used", "archive", "actual196_minimum_width_status", "generic_probe_status",
+                  "dependency_source_commit"}
+        require(set(value) == fields and value["p196_status"] == "unresolved"
+                and value["numeric_theorem"] == "P196Research13.BNonfullSuffixNumeric.profile_no_suffix"
+                and value["numeric_status"] == "strict compile, official same-object replay, imported endpoint audit passed"
+                and value["actual196_minimum_width_status"] == "source checkpoint only; unconditional consumer gate pending"
+                and value["generic_probe_status"] == "compiled only, suffix obstruction retained as explicit theorem parameter"
+                and value["allowed_axioms_used"] == ["propext", "Quot.sound"]
+                and _digest(value["source_sha256"], 64) and _digest(value["object_sha256"], 64)
+                and _digest(value["dependency_source_commit"], 40),
+                "Original source/object identities or scoped statuses differ")
+        entry = value["archive"]
+        basename = "P196_NonfullB_SuffixNumeric_Verified.tar.gz"
+        historical = "/workspace/scratch/4b38b451f007/p196_nonfull_b/publication/" + basename
+        require(isinstance(entry, dict) and set(entry) == {"path", "size", "sha256"}
+                and entry["path"] == historical and _digest(entry["sha256"], 64)
+                and type(entry["size"]) is int and 0 < entry["size"] <= 16 * 1024 ** 2,
+                "Malformed original archive transport identity")
+        folder = Path(name).parent
+        retained = folder / basename
+        archive_path = ROOT / retained
+        check(name, retained.as_posix(), entry["sha256"], entry["size"],
+              historical=historical, role="transported-file")
+        require(archive_path.is_file() and not archive_path.is_symlink(), "Retained archive is missing or is not a regular file")
+        require(archive_path.stat().st_size == entry["size"], "Retained archive byte count differs")
+        require(hashlib.sha256(archive_path.read_bytes()).hexdigest() == entry["sha256"], "Retained archive digest differs")
+        source_name = "lean/P196Research13/BNonfullSuffixNumeric.lean.txt"
+        object_name = "lean/P196Research13/BNonfullSuffixNumeric.olean"
+        pending_name = "lean/P196Research13/BNonfullMinimumWidth.lean.txt"
+        probe_name = "research/notes/BNonfullMinimumWidth_generic_probe.lean.txt"
+        seen = set()
+        expanded = 0
+        with tarfile.open(archive_path, "r:gz") as archive:
+            for member in archive:
+                require(len(seen) < 512 and _safe_relative(member.name)
+                        and member.name not in seen and member.isfile()
+                        and 0 <= member.size <= 64 * 1024 ** 2,
+                        "Unsafe, duplicate, nonregular or oversized archive member")
+                seen.add(member.name)
+                expanded += member.size
+                require(expanded <= 128 * 1024 ** 2, "Expanded archive exceeds its audit bound")
+                stream = archive.extractfile(member)
+                require(stream is not None, "Declared archive member cannot be read")
+                with stream:
+                    payload = stream.read(member.size + 1)
+                require(len(payload) == member.size, "Archive member byte count differs")
+                digest = hashlib.sha256(payload).hexdigest()
+                if member.name == object_name:
+                    require(digest == value["object_sha256"], "Archived object differs from the original declared identity")
+                    records.append({"manifest": name, "declared_path": object_name,
+                        "resolved_path": retained.as_posix() + "!" + object_name,
+                        "role": "archived-object-byte-identity", "bytes": len(payload),
+                        "expected_sha256": value["object_sha256"], "actual_sha256": digest,
+                        "status": "verified-archived-object", "compiler_acceptance_claimed": False})
+                    continue
+                require(not member.name.endswith(".olean"), "Unexpected additional compiled object")
+                if member.name == source_name:
+                    require(digest == value["source_sha256"], "Archived source differs from the original declared identity")
+                target = folder / member.name
+                require(not (ROOT / target).is_symlink(), "Retained member path is a symlink")
+                check(name, target.as_posix(), digest, len(payload), historical=member.name, role="transported-file")
+        require({source_name, object_name, pending_name, probe_name} <= seen,
+                "Archive omits a declared source/object or scoped pending-source checkpoint")
+        result.update(status="inspected-archive-metadata", original_manifest_git_blob_sha1=blob,
+                      archive_member_count=len(seen), expanded_archive_bytes=expanded,
+                      pending_sources_remain_unverified=True)
+    except (KeyError, TypeError, ValueError, OSError, EOFError, tarfile.TarError, zlib.error) as error:
+        result["errors"].append(str(error))
+    return result
+
+
+def _sx_need(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def _sx_digest(value, width=64):
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{%d}" % width, value) is not None
+
+
+def _sx_safe(value):
+    return (isinstance(value, str) and value not in {"", "."} and "\\" not in value
+            and "\0" not in value and not PurePosixPath(value).is_absolute()
+            and ".." not in PurePosixPath(value).parts and PurePosixPath(value).as_posix() == value)
+
+
+def _sx_integer(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _sx_unique(values):
+    return isinstance(values, list) and all(isinstance(x, str) and x for x in values) and len(set(values)) == len(values)
+
+
+class _SXPacket:
+    def __init__(self, root, name, records, inventory):
+        self.root, self.name, self.records, self.inventory = Path(root), name, records, inventory
+        self.prefix = "/".join(name.split("/")[:3])
+
+    def read(self, relative, digest=None, size=None, *, historical=None):
+        _sx_need(_sx_safe(relative), "Unsafe packet path")
+        _sx_need(digest is None or _sx_digest(digest), "Invalid declared SHA-256")
+        _sx_need(size is None or _sx_integer(size), "Invalid declared byte count")
+        path = self.root / self.prefix / relative
+        _sx_need(path.resolve().is_relative_to((self.root / self.prefix).resolve())
+                 and not path.is_symlink(), "Packet path escapes its retained checkpoint")
+        row = {"manifest": self.name, "declared_path": historical or relative,
+               "resolved_path": path.relative_to(self.root).as_posix(), "role": "retained-checkpoint-file"}
+        try:
+            raw = path.read_bytes()
+        except OSError:
+            row["status"] = "missing"
+            self.records.append(row)
+            raise ValueError("Missing retained packet file: " + relative)
+        actual = hashlib.sha256(raw).hexdigest()
+        row.update(bytes=len(raw), actual_sha256=actual,
+                   status="verified" if digest is not None else "present")
+        if digest is not None:
+            row["expected_sha256"] = digest
+        if size is not None:
+            row["expected_bytes"] = size
+        if digest is not None and actual != digest:
+            row["status"] = "digest-mismatch"
+        elif size is not None and len(raw) != size:
+            row["status"] = "size-mismatch"
+        self.records.append(row)
+        _sx_need(row["status"] in {"present", "verified"}, "Retained packet identity mismatch: " + relative)
+        return raw
+
+    def identity_map(self, mapping, *, aliases=None):
+        _sx_need(isinstance(mapping, dict) and mapping, "Empty or malformed packet identity map")
+        aliases = aliases or {}
+        for name, pin in mapping.items():
+            _sx_need(isinstance(pin, dict) and _sx_digest(pin.get("sha256"))
+                     and _sx_integer(pin.get("bytes")), "Malformed packet file identity")
+            retained = aliases.get(name, name)
+            self.read(retained, pin["sha256"], pin["bytes"],
+                      historical=name if retained != name else None)
+
+
+_SX_FIVE_README_ARCHIVE = "verification/README-five-module-2c33f4722b2321cb60a11c9736c17dddbe0c92586068e879d6b996b5502ca8a8.md"
+_SX_FIVE_README_PIN = {"sha256": "2c33f4722b2321cb60a11c9736c17dddbe0c92586068e879d6b996b5502ca8a8", "bytes": 7178}
+_SX_THIRTEEN_MODULES = frozenset("P196.Direct196Nongrowth." + name for name in (
+    "Actual", "FirstHitReduction", "LastGrowthWindow", "GlobalFrontier", "ProfiledFrontier",
+    "ActualTwo", "FourEntry", "OverflowEntryPrefix", "FourEntryPrefix", "IncomingFourControl",
+    "TripleProfiles", "ActualFour", "FullProfiledFrontier"))
+
+
+def _sx_checked_five(packet, value):
+    _sx_need(value.get("schema_version") == 1 and value.get("status") ==
+             "FIVE_CHECKED_MODULES_DEPENDENCY_BINDINGS_RESOLVED", "Unexpected five-module checkpoint")
+    _sx_need(_sx_digest(value.get("base_commit"), 40), "Invalid checkpoint base")
+    files, modules, drafts = value.get("files"), value.get("modules"), value.get("drafts")
+    aliases = {}
+    if (packet.root / packet.prefix / _SX_FIVE_README_ARCHIVE).exists():
+        _sx_need(isinstance(files, dict) and files.get("README.md") == _SX_FIVE_README_PIN,
+                 "Historical five-module README identity differs")
+        aliases["README.md"] = _SX_FIVE_README_ARCHIVE
+    packet.identity_map(files, aliases=aliases)
+    _sx_need(isinstance(modules, list) and len(modules) == value.get("checked_module_count") == 5,
+             "Checked module count differs")
+    _sx_need(_sx_unique([row.get("module") for row in modules]), "Duplicate or invalid checked module")
+    allowed = value.get("allowed_axioms")
+    _sx_need(_sx_unique(allowed) and set(allowed) == {"propext", "Classical.choice", "Quot.sound"}, "Invalid axiom metadata")
+    endpoints = []
+    for row in modules:
+        _sx_need(row.get("status") == "COMPILED_OFFICIAL_SAME_OBJECT_KERNEL_REPLAY_AND_IMPORTED_ENDPOINT_AUDIT_PASSED",
+                 "Checked module status differs")
+        source = row.get("source")
+        _sx_need(_sx_safe(source) and source in files and source.endswith(".lean.txt")
+                 and row.get("original_compilation_source") == source[:-4]
+                 and files[source]["sha256"] == row.get("source_sha256")
+                 and files[source]["bytes"] == row.get("source_bytes")
+                 and _sx_digest(row.get("object_sha256")) and _sx_integer(row.get("object_bytes")),
+                 "Checked module source/object metadata differs")
+        audit = row.get("endpoint_axioms")
+        _sx_need(isinstance(audit, dict) and audit, "Missing endpoint metadata")
+        for endpoint, axioms in audit.items():
+            _sx_need(isinstance(endpoint, str) and endpoint and _sx_unique(axioms)
+                     and set(axioms) <= set(allowed), "Invalid endpoint axiom metadata")
+            endpoints.append(endpoint)
+        evidence = row.get("evidence")
+        _sx_need(isinstance(evidence, list) and len(evidence) == 3, "Missing historical stage receipts")
+        for item in evidence:
+            _sx_need(item.get("path") in files and item.get("sha256") == files[item["path"]]["sha256"],
+                     "Stage receipt binding differs")
+    _sx_need(len(endpoints) == len(set(endpoints)) == value.get("checked_public_endpoint_count") == 19,
+             "Checked endpoint count differs")
+    _sx_need(isinstance(drafts, list) and len(drafts) == 1, "Draft scope differs")
+    for draft in drafts:
+        _sx_need(draft.get("included_in_checked_count") is False and draft.get("source") in files
+                 and files[draft["source"]]["sha256"] == draft.get("source_sha256")
+                 and draft.get("module") not in {row["module"] for row in modules}, "Draft was promoted into checked scope")
+    historical = value.get("historical_actual_status", {})
+    _sx_need(historical.get("receipt") in files and historical.get("unchanged_receipt_sha256") ==
+             files[historical["receipt"]]["sha256"], "Original pending receipt was not preserved")
+
+
+def _sx_checked_thirteen(packet, value):
+    """Bind the original v2 inventory without fresh proof acceptance."""
+    _sx_need(value.get("schema_version") == 2 and value.get("status") ==
+             "THIRTEEN_CHECKED_TARGET_MODULES_DEPENDENCY_BINDINGS_RESOLVED"
+             and _sx_digest(value.get("base_commit"), 40), "Unexpected thirteen-target checkpoint")
+    _sx_need(value.get("metadata_assembly") == {"native_stages_rerun": False,
+             "source_object_and_receipt_identities_checked": True}
+             and value.get("pending_targets") == [], "Changed metadata-only checkpoint scope")
+    allowed, modules = value.get("allowed_axioms"), value.get("modules")
+    _sx_need(_sx_unique(allowed) and set(allowed) == {"propext", "Classical.choice", "Quot.sound"},
+             "Invalid historical axiom metadata")
+    _sx_need(isinstance(modules, list) and len(modules) == value.get("checked_module_count") == 13
+             and all(isinstance(row, dict) for row in modules), "Thirteen-target count differs")
+    by_module = {row.get("module"): row for row in modules}
+    _sx_need(len(by_module) == len(modules) and set(by_module) == _SX_THIRTEEN_MODULES,
+             "Thirteen-target module identity differs")
+    endpoints, retained_sources = [], {}
+    for module, row in by_module.items():
+        original = module.replace(".", "/") + ".lean"
+        source = original + ".txt"
+        _sx_need(row.get("source") == source and row.get("original_compilation_source") == original
+                 and _sx_digest(row.get("source_sha256")) and _sx_integer(row.get("source_bytes"))
+                 and row["source_bytes"] > 0 and _sx_digest(row.get("object_sha256"))
+                 and row.get("status") == "COMPILED_OFFICIAL_SAME_OBJECT_KERNEL_REPLAY_AND_IMPORTED_ENDPOINT_AUDIT_PASSED",
+                 "Thirteen-target source/object metadata differs")
+        _sx_need(("object_bytes" not in row and module == "P196.Direct196Nongrowth.OverflowEntryPrefix")
+                 or (_sx_integer(row.get("object_bytes")) and 0 < row["object_bytes"] <= 64 * 1024 ** 2),
+                 "Unexpected absent or invalid object byte count")
+        packet.read(source, row["source_sha256"], row["source_bytes"], historical=original)
+        retained_sources[original] = source
+        mapping = row.get("endpoint_axioms")
+        _sx_need(isinstance(mapping, dict) and mapping
+                 and all(isinstance(name, str) and name and _sx_unique(axioms)
+                         and set(axioms) <= set(allowed) for name, axioms in mapping.items()),
+                 "Malformed target endpoint metadata")
+        endpoints.extend(mapping)
+        evidence = row.get("evidence")
+        _sx_need(isinstance(evidence, list) and len(evidence) == 3
+                 and all(isinstance(item, dict) and _sx_safe(item.get("path"))
+                         and _sx_digest(item.get("sha256")) for item in evidence)
+                 and len({item["path"] for item in evidence}) == 3
+                 and isinstance(row.get("per_target_verification"), dict), "Malformed original receipt bindings")
+    _sx_need(len(endpoints) == len(set(endpoints)) == value.get("checked_public_endpoint_count") == 43
+             and value.get("retained_source_copies") == retained_sources, "Endpoint/source coverage differs")
+
+    seen_pins = {}
+    def bind_declared(node):
+        if isinstance(node, dict):
+            if "path" in node and "sha256" in node:
+                name, digest = node["path"], node["sha256"]
+                _sx_need(_sx_safe(name) and _sx_digest(digest), "Unsafe retained receipt identity")
+                _sx_need(name not in seen_pins or seen_pins[name] == digest, "Conflicting receipt identities")
+                if name not in seen_pins:
+                    packet.read(name, digest, node.get("bytes"))
+                    seen_pins[name] = digest
+            for child in node.values():
+                bind_declared(child)
+        elif isinstance(node, list):
+            for child in node:
+                bind_declared(child)
+    bind_declared(value)
+    supersedes = value.get("supersedes")
+    _sx_need(isinstance(supersedes, dict)
+             and supersedes.get("manifest", {}).get("path") == "verification/checked-five-module-manifest.json"
+             and supersedes.get("contemporaneous_readme_copy") == {
+                 "path": _SX_FIVE_README_ARCHIVE, "sha256": _SX_FIVE_README_PIN["sha256"]},
+             "Historical manifest/README correspondence differs")
+    old = json.loads(packet.read(supersedes["manifest"]["path"], supersedes["manifest"]["sha256"]))
+    _sx_need(value.get("foundation_acceptance") == old.get("foundation_acceptance")
+             and value.get("historical_actual_status") == old.get("historical_actual_status"),
+             "Original foundation or pending receipt metadata changed")
+    packet.read(_SX_FIVE_README_ARCHIVE, _SX_FIVE_README_PIN["sha256"], _SX_FIVE_README_PIN["bytes"],
+                historical="README.md")
+    historical = value["historical_actual_status"]
+    packet.read(historical["receipt"], historical["unchanged_receipt_sha256"])
+    packet.read(historical["independent_review"], historical["independent_review_sha256"])
+    _sx_thirteen_upstream(packet, value)
+    _sx_thirteen_objects(packet, value, by_module)
+
+
+def _sx_thirteen_upstream(packet, value):
+    upstream = value.get("upstream_reused_triple")
+    _sx_need(isinstance(upstream, dict) and upstream.get("included_in_new_target_count") is False
+             and upstream.get("module") == "P196.Direct196Nongrowth.Triple"
+             and _sx_digest(upstream.get("source_commit"), 40)
+             and _sx_digest(upstream.get("source_sha256")) and _sx_digest(upstream.get("object_sha256")),
+             "Upstream dependency changed or entered the new target count")
+    acceptance = upstream["acceptance_record"]
+    saved = json.loads(packet.read(acceptance["path"], acceptance["sha256"]))
+    _sx_need(saved == {key: item for key, item in upstream.items()
+                      if key not in {"acceptance_record", "included_in_new_target_count"}},
+             "Upstream retained receipt differs from original embedded metadata")
+    files = upstream.get("files")
+    _sx_need(isinstance(files, dict) and set(files) == {
+        "triple_official_replay.json", "triple_official_replay.log", "triple_imported_audit.json",
+        "triple_imported_audit.log", "TripleAudit.lean.txt"}, "Upstream retained-file coverage differs")
+    retained = _SXPacket(packet.root, packet.name, packet.records, packet.inventory)
+    retained.prefix = "research/checkpoints/serotine1-nongrowth"
+    retained.identity_map(files)
+
+
+def _sx_thirteen_objects(packet, value, by_module):
+    recovery = value.get("object_recovery")
+    _sx_need(isinstance(recovery, dict) and recovery.get("checked_target_objects") == 13
+             and _sx_integer(recovery.get("bytes")) and 0 < recovery["bytes"] <= 16 * 1024 ** 2
+             and _sx_digest(recovery.get("git_blob"), 40), "Malformed object recovery identity")
+    index_pin, archive_pin = recovery["manifest"], recovery["archive"]
+    _sx_need(index_pin["path"] == "verification/checked-objects-archive.json"
+             and archive_pin["path"] == "checked_objects_20261224.zip", "Unexpected object recovery paths")
+    index = json.loads(packet.read(index_pin["path"], index_pin["sha256"]))
+    _sx_need(isinstance(index, dict) and set(index) == {"path", "sha256", "bytes", "objects"}
+             and index["path"] == archive_pin["path"] and index["sha256"] == archive_pin["sha256"]
+             and index["bytes"] == recovery["bytes"] and isinstance(index["objects"], list)
+             and len(index["objects"]) == 13, "Object-index transport correspondence differs")
+    objects = {}
+    for entry in index["objects"]:
+        _sx_need(isinstance(entry, dict) and entry.get("module") in by_module, "Unknown retained object module")
+        module = entry["module"]
+        row = by_module[module]
+        _sx_need(module not in objects and entry.get("object") == module.replace(".", "/") + ".olean"
+                 and entry.get("source") == row["source"] and entry.get("source_sha256") == row["source_sha256"]
+                 and entry.get("object_sha256") == row["object_sha256"]
+                 and _sx_integer(entry.get("object_bytes")) and 0 < entry["object_bytes"] <= 64 * 1024 ** 2
+                 and ("object_bytes" not in row or row["object_bytes"] == entry["object_bytes"]),
+                 "Object-index module/source/object correspondence differs")
+        objects[module] = entry
+    raw = packet.read(archive_pin["path"], archive_pin["sha256"], recovery["bytes"])
+    _sx_need(hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == recovery["git_blob"],
+             "Retained ZIP Git-blob identity differs")
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        entries = archive.infolist()
+        names = {item.filename for item in entries}
+        _sx_need(len(entries) == len(names) == 14
+                 and names == {entry["object"] for entry in objects.values()} | {"MANIFEST.json"}
+                 and all(_sx_safe(item.filename) and not item.is_dir()
+                         and ((item.external_attr >> 16) & 0o170000) != 0o120000 for item in entries)
+                 and sum(item.file_size for item in entries) <= 64 * 1024 ** 2,
+                 "Unsafe, duplicate or incomplete retained object ZIP")
+        embedded = json.loads(archive.read("MANIFEST.json"))
+        _sx_need(isinstance(embedded, dict) and set(embedded) == {"objects", "scope"}
+                 and embedded["objects"] == index["objects"]
+                 and embedded["scope"] == "Exact13 newly checked objects; previous imported dependencies are separately bound in verification manifests.",
+                 "Embedded object inventory differs from retained index")
+        for entry in objects.values():
+            payload = archive.read(entry["object"])
+            digest = hashlib.sha256(payload).hexdigest()
+            _sx_need(len(payload) == entry["object_bytes"] and digest == entry["object_sha256"],
+                     "Archived object bytes differ from their original declared identity")
+            packet.records.append({"manifest": packet.name, "declared_path": entry["object"],
+                "resolved_path": packet.prefix + "/" + archive_pin["path"] + "!" + entry["object"],
+                "role": "archived-object-byte-identity", "status": "verified-archived-object",
+                "expected_sha256": entry["object_sha256"], "actual_sha256": digest,
+                "expected_bytes": entry["object_bytes"], "bytes": len(payload),
+                "compiler_acceptance_claimed": False})
+
+
+def _sx_dependency_recovery(packet, value):
+    records = value.get("records")
+    _sx_need(_sx_digest(value.get("base_commit"), 40) and isinstance(records, list) and len(records) == 7,
+             "Malformed dependency recovery")
+    names = [row.get("module") for row in records]
+    _sx_need(_sx_unique(names) and names == value.get("order")
+             and _sx_unique(value.get("requested_roots")) and set(value["requested_roots"]) <= set(names),
+             "Dependency recovery order/root correspondence differs")
+    for row in records:
+        _sx_need(row.get("source_matches_base") is True and row.get("status") ==
+                 "RECONSTRUCTED_ACCEPTED_SOURCE_COMPILED_AND_REPLAYED"
+                 and _sx_digest(row.get("source_sha256")) and _sx_digest(row.get("object_sha256"))
+                 and _sx_integer(row.get("object_bytes")), "Malformed recovered dependency metadata")
+        source = row.get("source")
+        _sx_need(_sx_safe(source) and source.startswith("verification/lastgrowth-dependency-recovery/sources/")
+                 and source.endswith(".lean"), "Unexpected historical recovery source path")
+        packet.read(source + ".txt", row["source_sha256"], historical=source)
+        compile_record, replay = row.get("compile"), row.get("replay")
+        _sx_need(isinstance(compile_record, dict) and isinstance(replay, dict)
+                 and type(compile_record.get("exit_code")) is int and compile_record["exit_code"] == 0
+                 and type(replay.get("exit_code")) is int and replay["exit_code"] == 0
+                 and replay.get("object_sha256_before") == replay.get("object_sha256_after") == row["object_sha256"],
+                 "Final dependency replay identity/outcome differs")
+        attempts = row.get("replay_attempts", [])
+        _sx_need(isinstance(attempts, list), "Malformed failed-attempt history")
+        for phase in [compile_record, replay, *attempts]:
+            _sx_need(isinstance(phase, dict) and type(phase.get("exit_code")) is int
+                     and _sx_digest(phase.get("log_sha256")), "Malformed historical command receipt")
+            packet.read(phase.get("log"), phase["log_sha256"])
+
+
+def _sx_factorization(packet, value):
+    _sx_need(value.get("status") == "STRICT_COMPILE_SAME_OBJECT_OFFICIAL_REPLAY_IMPORTED_AUDIT_PASSED"
+             and all(_sx_digest(value.get(key)) for key in
+                     ("source_sha256", "object_sha256", "audit_source_sha256")), "Malformed factorization checkpoint")
+    audit_source = packet.read("factorization/NineFactorizationImportedAudit.lean.txt", value["audit_source_sha256"])
+    endpoints = value.get("endpoints")
+    _sx_need(isinstance(endpoints, dict) and len(endpoints) == 3
+             and all(isinstance(name, str) and _sx_unique(axioms)
+                     and set(axioms) <= {"propext", "Classical.choice", "Quot.sound"}
+                     for name, axioms in endpoints.items()), "Malformed factorization endpoint metadata")
+    printed = re.findall(r"^#print axioms\s+(\S+)\s*$", audit_source.decode(), re.M)
+    _sx_need(len(printed) == len(set(printed)) and set(printed) == set(endpoints), "Audit source endpoint binding differs")
+    for key in ("strict", "replay", "imported_audit"):
+        phase = value.get(key)
+        _sx_need(isinstance(phase, dict) and type(phase.get("exit_code")) is int and phase["exit_code"] == 0
+                 and phase.get("source_sha256") == value["source_sha256"]
+                 and phase.get("object_after") == value["object_sha256"], "Selected factorization stage differs")
+        packet.read(phase.get("source_snapshot"), value["source_sha256"])
+        log = phase.get("log")
+        _sx_need(_sx_safe(log) and log.startswith("factorization/") and log.endswith(".log"), "Unsafe factorization log")
+        raw_log = packet.read(log)
+        _sx_need(json.loads(packet.read(log[:-4] + ".json")) == phase, "Retained stage receipt differs from manifest")
+        if key != "strict":
+            _sx_need(phase.get("object_before") == value["object_sha256"], "Factorization object changed between stages")
+        if key == "replay":
+            _sx_need(phase.get("same_object") is True, "Replay lacks same-object binding")
+        if key == "imported_audit":
+            matches = re.findall(r"^'(.+)' depends on axioms:\s*\[([^\]]*)\]", raw_log.decode().replace("\n ", " "), re.M)
+            actual = {name: {a.strip() for a in axioms.split(",") if a.strip()} for name, axioms in matches}
+            _sx_need(len(matches) == len(actual) and actual == {name: set(a) for name, a in endpoints.items()},
+                     "Imported audit log endpoint/axiom binding differs")
+    archive = value.get("object_archive", {})
+    _sx_need(_sx_digest(archive.get("sha256")) and _sx_integer(archive.get("bytes")), "Malformed object archive identity")
+    raw = packet.read(archive.get("path"), archive["sha256"], archive["bytes"])
+    with zipfile.ZipFile(io.BytesIO(raw)) as zipped:
+        entries = zipped.infolist()
+        _sx_need(len({x.filename for x in entries}) == len(entries)
+                 and all(_sx_safe(x.filename) and not x.is_dir()
+                         and ((x.external_attr >> 16) & 0o170000) != 0o120000 for x in entries)
+                 and sum(x.file_size for x in entries) <= 64 * 1024 * 1024, "Unsafe or duplicate object archive member")
+        objects = [x for x in entries if x.filename.endswith(".olean")]
+        _sx_need(len(objects) == 1 and hashlib.sha256(zipped.read(objects[0])).hexdigest() == value["object_sha256"],
+                 "Retained object archive does not bind the recorded object")
+    _sx_need(_sx_unique(value.get("failed_attempts")), "Malformed failed factorization history")
+    for prior in value["failed_attempts"]:
+        packet.read(prior)
+    dependencies = value.get("dependencies")
+    _sx_need(isinstance(dependencies, dict) and dependencies
+             and all(isinstance(pin, dict) and _sx_digest(pin.get("source")) and _sx_digest(pin.get("object"))
+                     for pin in dependencies.values()), "Malformed historical dependency identities")
+
+
+def _sx_frozen_candidate(packet, value):
+    _sx_need(value.get("status") == "FROZEN_STANDALONE_ACCEPTED_SOURCE_REGISTRY_CANDIDATE"
+             and value.get("canonical_changed_source_gate") == "pending"
+             and _sx_digest(value.get("source_checkpoint_commit"), 40), "Frozen candidate status/base differs")
+    target = value.get("registry_target")
+    _sx_need(target == "lean/registry.d/Actual196NongrowthAdjacency.json"
+             and _sx_digest(value.get("registry_sha256")), "Frozen registry identity differs")
+    fragment = json.loads(packet.read("integration/" + PurePosixPath(target).name, value["registry_sha256"]))
+    _sx_need(isinstance(fragment, dict) and set(fragment) == {"Actual196NongrowthAdjacency"}, "Unexpected candidate registry")
+    project = fragment["Actual196NongrowthAdjacency"]
+    modules = value.get("modules")
+    _sx_need(isinstance(modules, dict) and len(modules) == value.get("module_count") == 8
+             and _sx_unique(project.get("modules")) and set(project["modules"]) == set(modules)
+             and _sx_unique(project.get("roots")) and set(project["roots"]) <= set(modules), "Candidate module correspondence differs")
+    endpoints, owners = project.get("endpoints"), project.get("endpoint_modules")
+    _sx_need(_sx_unique(endpoints) and len(endpoints) == value.get("endpoint_count") == 37
+             and isinstance(owners, dict) and set(owners) == set(endpoints)
+             and all(owner in modules for owner in owners.values()), "Candidate endpoint ownership differs")
+    for module, row in modules.items():
+        snapshot = row.get("snapshot")
+        _sx_need(isinstance(module, str) and row.get("source_path") == "lean/" + module.replace(".", "/") + ".lean"
+                 and _sx_safe(snapshot) and snapshot.startswith(packet.prefix + "/sources/")
+                 and snapshot.endswith(".lean.txt") and _sx_digest(row.get("source_sha256"))
+                 and _sx_digest(row.get("object_sha256")), "Invalid frozen candidate source identity")
+        packet.read(snapshot[len(packet.prefix) + 1:], row["source_sha256"], historical=row["source_path"])
+    _sx_need(_sx_unique(value.get("pending_outside_candidate")), "Missing separate pending scope")
+
+
+def _sx_native_rup_archive(packet, value):
+    _sx_need(value.get("schema") == "p196-local-rup-checkpoint-v1"
+             and value.get("status") == "PARTIAL_CHECKPOINT"
+             and value.get("selection") == [19720, 19847], "Unexpected retained native checkpoint")
+    outer = packet.read("MANIFEST.json")
+    _sx_need(json.loads(outer) == value, "Outer manifest changed during inspection")
+    packed = packet.read("checkpoint.tar.gz")
+    members = {}
+    with tarfile.open(fileobj=io.BytesIO(packed), mode="r:gz") as archive:
+        total = 0
+        for item in archive:
+            _sx_need(_sx_safe(item.name) and item.isfile() and item.name not in members,
+                     "Unsafe or duplicate checkpoint archive member")
+            total += item.size
+            _sx_need(total <= 64 * 1024 * 1024, "Checkpoint archive exceeds inspection bound")
+            members[item.name] = archive.extractfile(item).read()
+    payload = value.get("payload_files")
+    _sx_need(isinstance(payload, list) and payload, "Missing packed payload identities")
+    paths = [pin.get("path") for pin in payload]
+    _sx_need(_sx_unique(paths) and set(members) == set(paths) | {"MANIFEST.json"}
+             and members["MANIFEST.json"] == outer, "Packed manifest/member coverage differs")
+    pins = {}
+    for pin in payload:
+        name = pin["path"]
+        _sx_need(_sx_safe(name) and _sx_digest(pin.get("sha256")) and _sx_integer(pin.get("bytes")),
+                 "Malformed packed payload identity")
+        raw = members[name]
+        actual = hashlib.sha256(raw).hexdigest()
+        _sx_need(actual == pin["sha256"] and len(raw) == pin["bytes"], "Packed payload digest/size mismatch")
+        pins[name] = pin
+        packet.records.append({"manifest": packet.name, "declared_path": name,
+                               "resolved_path": packet.prefix + "/checkpoint.tar.gz!" + name,
+                               "role": "retained-archive-member", "status": "verified",
+                               "expected_sha256": pin["sha256"], "actual_sha256": actual,
+                               "expected_bytes": pin["bytes"], "bytes": len(raw)})
+    sources, modules = value.get("sources"), value.get("modules")
+    _sx_need(isinstance(sources, list) and isinstance(modules, list)
+             and len(sources) == len(modules) == value.get("source_count") == 128,
+             "Native source/module counts differ")
+    source_map = {row["saved_id"]: row for row in sources}
+    module_map = {row["saved_id"]: row for row in modules}
+    expected_ids = set(range(19720, 19848))
+    _sx_need(len(source_map) == len(sources) and len(module_map) == len(modules)
+             and set(source_map) == set(module_map) == expected_ids, "Native source/module ID coverage differs")
+    accepted, pending = value.get("accepted_saved_ids"), value.get("pending_saved_ids")
+    _sx_need(isinstance(accepted, list) and isinstance(pending, list)
+             and all(type(x) is int for x in accepted + pending)
+             and len(set(accepted)) == len(accepted) == value.get("accepted_count")
+             and len(set(pending)) == len(pending) == value.get("pending_count")
+             and not set(accepted) & set(pending) and set(accepted) | set(pending) == expected_ids,
+             "Native retained acceptance/pending partition differs")
+    stages = ("compile", "replay", "audit")
+    counts = {stage: Counter() for stage in stages}
+    accepted_receipts = {}
+    for saved_id, row in module_map.items():
+        source = source_map[saved_id]
+        path, original = source.get("path"), source.get("original_path")
+        _sx_need(_sx_safe(path) and path.startswith("sources/") and path.endswith(".lean.txt")
+                 and original == "lean/" + path[len("sources/"):-4]
+                 and path in pins and pins[path]["sha256"] == source.get("sha256") == row.get("source_sha256")
+                 and pins[path]["bytes"] == source.get("bytes"), "Native source identity mapping differs")
+        selected = row.get("stages")
+        _sx_need(isinstance(selected, dict) and set(selected) == set(stages), "Native stage coverage differs")
+        is_accepted = saved_id in accepted
+        _sx_need(row.get("object_preserved") is is_accepted
+                 and row.get("status") == ("LEAN_KERNEL_CHECKED_LOCAL_IMPLICATION" if is_accepted else "PENDING_ACCEPTANCE"),
+                 "Native pending/retained status changed")
+        logged = any(phase.get("status") != "NOT_STARTED" for phase in selected.values())
+        embedded = {}
+        if logged:
+            bundle = json.loads(members[f"logs/{saved_id}.json"])
+            _sx_need(bundle.get("schema") == "byte-preserving-utf8-files-v1"
+                     and bundle.get("saved_id") == saved_id and bundle.get("status") == row["status"]
+                     and isinstance(bundle.get("files"), list), "Malformed packed receipt bundle")
+            for entry in bundle["files"]:
+                name = entry.get("path")
+                _sx_need(_sx_safe(name) and name not in embedded
+                         and isinstance(entry.get("content_utf8"), str), "Unsafe or duplicate embedded receipt")
+                raw = entry["content_utf8"].encode("utf-8")
+                _sx_need(_sx_digest(entry.get("sha256")) and _sx_integer(entry.get("bytes"))
+                         and hashlib.sha256(raw).hexdigest() == entry["sha256"] and len(raw) == entry["bytes"],
+                         "Embedded receipt/log identity differs")
+                embedded[name] = raw
+        for stage, phase in selected.items():
+            status = phase.get("status")
+            _sx_need(status in {"NOT_STARTED", "RUNNING", "PASSED"}
+                     and phase.get("pending") is (status != "PASSED"), "Native stage status/pending binding differs")
+            counts[stage][status] += 1
+            if status == "NOT_STARTED":
+                _sx_need(not is_accepted, "Retained accepted module has an unstarted stage")
+                continue
+            receipt_raw, log_raw = embedded[stage + ".json"], embedded[stage + ".log"]
+            _sx_need(_sx_digest(phase.get("receipt_sha256"))
+                     and hashlib.sha256(receipt_raw).hexdigest() == phase["receipt_sha256"]
+                     and hashlib.sha256(log_raw).hexdigest() == phase.get("log_snapshot_sha256")
+                     and len(log_raw) == phase.get("log_snapshot_bytes")
+                     and phase.get("log_partial") is (status == "RUNNING"), "Native stage receipt/log binding differs")
+            receipt = json.loads(receipt_raw)
+            _sx_need(receipt.get("stage") == stage and receipt.get("saved_id") == saved_id
+                     and receipt.get("status") == status and receipt.get("source_sha256") == source["sha256"],
+                     "Native receipt stage/source binding differs")
+            if status == "PASSED":
+                _sx_need(type(receipt.get("returncode")) is int and receipt["returncode"] == 0
+                         and receipt.get("log_sha256") == phase["log_snapshot_sha256"]
+                         and _sx_digest(receipt.get("object_sha256")) and _sx_integer(receipt.get("object_bytes")),
+                         "Native selected successful receipt differs")
+            else:
+                _sx_need(not is_accepted and "returncode" not in receipt, "Running native stage was promoted")
+        if is_accepted:
+            accepted_receipt = json.loads(embedded["ACCEPTED.json"])
+            _sx_need(all(phase.get("status") == "PASSED" for phase in selected.values())
+                     and accepted_receipt.get("saved_id") == saved_id
+                     and accepted_receipt.get("status") == "LEAN_KERNEL_CHECKED"
+                     and accepted_receipt.get("source_sha256") == source["sha256"]
+                     and _sx_digest(accepted_receipt.get("object_sha256"))
+                     and _sx_integer(accepted_receipt.get("object_bytes"))
+                     and accepted_receipt.get("stage_receipts") == {stage: phase["receipt_sha256"] for stage, phase in selected.items()},
+                     "Native retained acceptance receipt binding differs")
+            for stage in stages:
+                receipt = json.loads(embedded[stage + ".json"])
+                _sx_need(receipt["object_sha256"] == accepted_receipt["object_sha256"]
+                         and receipt["object_bytes"] == accepted_receipt["object_bytes"], "Native stage object identity differs")
+            accepted_receipts[saved_id] = accepted_receipt
+        else:
+            _sx_need("ACCEPTED.json" not in embedded, "Pending native module contains an acceptance receipt")
+    _sx_need({stage: dict(count) for stage, count in counts.items()} == value.get("stage_counts"),
+             "Native stage counters differ")
+    parts = value.get("object_parts")
+    _sx_need(isinstance(parts, list) and len(parts) == len(accepted)
+             and {part["saved_id"] for part in parts} == set(accepted), "Native retained object coverage differs")
+    for part in parts:
+        _sx_need(part.get("part") == 0 and part.get("parts") == 1 and part.get("path") in pins,
+                 "Unsupported or missing retained object part")
+        obj = json.loads(members[part["path"]])
+        saved_id = part["saved_id"]
+        receipt = accepted_receipts[saved_id]
+        _sx_need(obj.get("schema") == "p196-accepted-object-part-v1" and obj.get("encoding") == "gzip-base64"
+                 and obj.get("saved_id") == saved_id and obj.get("part") == 0 and obj.get("parts") == 1
+                 and obj.get("source_sha256") == source_map[saved_id]["sha256"]
+                 and obj.get("object_sha256") == receipt["object_sha256"]
+                 and obj.get("object_bytes") == receipt["object_bytes"]
+                 and _sx_digest(obj.get("compressed_sha256")) and _sx_integer(obj.get("compressed_bytes")),
+                 "Native retained object envelope binding differs")
+        compressed = base64.b64decode(obj["payload"], validate=True)
+        _sx_need(len(compressed) == obj["compressed_bytes"]
+                 and hashlib.sha256(compressed).hexdigest() == obj["compressed_sha256"]
+                 and receipt["object_bytes"] <= 64 * 1024 * 1024, "Native compressed object identity differs")
+        with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as decoded:
+            object_raw = decoded.read(receipt["object_bytes"] + 1)
+        _sx_need(len(object_raw) == receipt["object_bytes"]
+                 and hashlib.sha256(object_raw).hexdigest() == receipt["object_sha256"], "Native retained object bytes differ")
+
+
+_SX_HANDLERS = {
+    "research/checkpoints/serotine11-first-hit/verification/checked-five-module-manifest.json": _sx_checked_five,
+    "research/checkpoints/serotine11-first-hit/verification/checked-current-manifest.json": _sx_checked_thirteen,
+    "research/checkpoints/serotine11-first-hit/verification/checked-thirteen-module-manifest-1f0a52642d9c.json": _sx_checked_thirteen,
+    "research/checkpoints/serotine11-first-hit/verification/lastgrowth-dependency-recovery/manifest.json": _sx_dependency_recovery,
+    "research/checkpoints/serotine10-000-adjacent-20261224/factorization/manifest.json": _sx_factorization,
+    "research/checkpoints/serotine10-000-adjacent-20261224/integration/frozen-activation-manifest.json": _sx_frozen_candidate,
+    "research/checkpoints/serotine23-native22-19720-19847/MANIFEST.json": _sx_native_rup_archive,
+}
+
+_SX_MANIFEST_BLOBS = {
+    "research/checkpoints/serotine11-first-hit/verification/checked-five-module-manifest.json": "f07c870d7a7e0e873536300839716024702c1dbc",
+    "research/checkpoints/serotine11-first-hit/verification/checked-current-manifest.json": "1e9de46ddeffb94cf8fb320b220d2b4e0a231ae6",
+    "research/checkpoints/serotine11-first-hit/verification/checked-thirteen-module-manifest-1f0a52642d9c.json": "1e9de46ddeffb94cf8fb320b220d2b4e0a231ae6",
+    "research/checkpoints/serotine11-first-hit/verification/lastgrowth-dependency-recovery/manifest.json": "9b17f958c83b08db566925c4c0e9a9f28c79485d",
+    "research/checkpoints/serotine10-000-adjacent-20261224/factorization/manifest.json": "a994147582d4c19f0b000805cb4835d07bfc2255",
+    "research/checkpoints/serotine10-000-adjacent-20261224/integration/frozen-activation-manifest.json": "8b9f51d5bfe088d08f744ba96d0e9462bbfe8032",
+    "research/checkpoints/serotine23-native22-19720-19847/MANIFEST.json": "7c672a3da6d522992a24110ba4c7ba991943fe12",
+}
+
+
+def inspect_serotine_extra(name, value, inventory, records, *, root):
+    handler = _SX_HANDLERS.get(name)
+    if handler is None:
+        return None
+    report = {"path": name, "schema": "retained-serotine-evidence-v1", "status": "inspected-archive-metadata",
+              "compiler_acceptance_claimed": False, "canonical_acceptance_claimed": False,
+              "recorded_status": value.get("status") if isinstance(value, dict) else None,
+              "notes": "Retained bytes and historical metadata only; no proof execution or active-source acceptance."}
+    try:
+        _sx_need(isinstance(value, dict), "Manifest must be a JSON object")
+        packet = _SXPacket(root, name, records, inventory)
+        relative = name[len(packet.prefix) + 1:]
+        raw = packet.read(relative)
+        blob = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+        _sx_need(blob == _SX_MANIFEST_BLOBS[name] and json.loads(raw) == value,
+                 "Original supported historical manifest bytes changed")
+        handler(packet, value)
+    except (ValueError, TypeError, KeyError, AttributeError, IndexError, OSError, UnicodeError,
+            tarfile.TarError, zipfile.BadZipFile, zlib.error, EOFError) as error:
+        report.update(status="needs-schema-review", error=str(error))
+    return report
+
+
+SEROTINE13_PHYSICAL_HISTORY_MANIFEST = "research/checkpoints/serotine13-nonfull-b-20261224/physical_and_history/manifest.json"
+SEROTINE13_PHYSICAL_HISTORY_MANIFEST_BLOB = "58ae816fe10962d0f62ec6f0e3551a13f87edc4e"
+SEROTINE13_PHYSICAL_HISTORY_ARCHIVED_OBJECTS = frozenset({
+    "lean/P196Research13/BNonfullSuffix.olean",
+    "research/notes/BNonfullMinimumWidth_actual_probe.olean",
+    "research/notes/bfourth_repair/lean/P196/Direct196Overflow/BFourthActual.olean",
+})
+
+
+def inspect_serotine13_physical_history_archive(name, value, check, records):
+    """Bind the original archive, retained history, and three archived objects."""
+    if name != SEROTINE13_PHYSICAL_HISTORY_MANIFEST:
+        return None
+    result = {"path": name, "schema": "pinned physical-and-history archive member identities",
+              "status": "needs-schema-review", "errors": [], "compiler_acceptance_claimed": False,
+              "canonical_acceptance_claimed": False, "proofs_rerun_by_this_review": False}
+
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    try:
+        manifest = ROOT / name
+        require(manifest.is_file() and not manifest.is_symlink(), "Original manifest is not a retained regular file")
+        raw = manifest.read_bytes()
+        blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        require(isinstance(value, dict) and json.loads(raw) == value
+                and blob == SEROTINE13_PHYSICAL_HISTORY_MANIFEST_BLOB,
+                "Original physical-and-history manifest bytes changed")
+        basename = "P196_NonfullB_PhysicalAndHistory_Checkpoint.tar.gz"
+        historical = "/workspace/scratch/4b38b451f007/p196_nonfull_b/publication/" + basename
+        require(set(value) == {"path", "size", "sha256", "files"}
+                and value["path"] == historical and _digest(value["sha256"], 64)
+                and type(value["size"]) is int and 0 < value["size"] <= 16 * 1024 ** 2
+                and isinstance(value["files"], list) and len(value["files"]) == 61,
+                "Malformed original archive transport or member inventory")
+        pins = {}
+        for entry in value["files"]:
+            require(isinstance(entry, dict) and set(entry) == {"path", "bytes", "sha256"}
+                    and _safe_relative(entry["path"]) and entry["path"] not in pins
+                    and _digest(entry["sha256"], 64) and type(entry["bytes"]) is int
+                    and 0 <= entry["bytes"] <= 64 * 1024 ** 2,
+                    "Malformed or duplicate original archive member identity")
+            pins[entry["path"]] = entry
+        objects = SEROTINE13_PHYSICAL_HISTORY_ARCHIVED_OBJECTS
+        require({path for path in pins if path.endswith(".olean")} == objects
+                and all(path[:-6] + ".lean.txt" in pins for path in objects),
+                "Original archived-object/source coverage differs")
+        folder = Path(name).parent
+        retained = folder / basename
+        archive_path = ROOT / retained
+        check(name, retained.as_posix(), value["sha256"], value["size"],
+              historical=historical, role="transported-file")
+        require(archive_path.is_file() and not archive_path.is_symlink()
+                and archive_path.resolve().is_relative_to((ROOT / folder).resolve()),
+                "Retained archive is missing or is not a safe regular file")
+        require(archive_path.stat().st_size == value["size"], "Retained archive byte count differs")
+        require(hashlib.sha256(archive_path.read_bytes()).hexdigest() == value["sha256"],
+                "Retained archive digest differs")
+        seen = set()
+        expanded = 0
+        with tarfile.open(archive_path, "r:gz") as archive:
+            for member in archive:
+                require(len(seen) < len(pins) and _safe_relative(member.name)
+                        and member.name not in seen and member.name in pins and member.isfile()
+                        and 0 <= member.size <= 64 * 1024 ** 2,
+                        "Unsafe, duplicate, undeclared or nonregular archive member")
+                pin = pins[member.name]
+                require(member.size == pin["bytes"], "Archive member declared byte count differs")
+                expanded += member.size
+                require(expanded <= 128 * 1024 ** 2, "Expanded archive exceeds its audit bound")
+                stream = archive.extractfile(member)
+                require(stream is not None, "Declared archive member cannot be read")
+                with stream:
+                    payload = stream.read(member.size + 1)
+                digest = hashlib.sha256(payload).hexdigest()
+                require(len(payload) == pin["bytes"] and digest == pin["sha256"],
+                        "Archive member differs from the original declared identity")
+                seen.add(member.name)
+                if member.name in objects:
+                    records.append({"manifest": name, "declared_path": member.name,
+                        "resolved_path": retained.as_posix() + "!" + member.name,
+                        "role": "archived-object-byte-identity", "bytes": len(payload),
+                        "expected_bytes": pin["bytes"], "expected_sha256": pin["sha256"],
+                        "actual_sha256": digest, "status": "verified-archived-object",
+                        "compiler_acceptance_claimed": False})
+                    continue
+                target = ROOT / folder / member.name
+                require(not target.is_symlink()
+                        and target.resolve().is_relative_to((ROOT / folder).resolve()),
+                        "Retained member path is a symlink or escapes its archive directory")
+                check(name, (folder / member.name).as_posix(), pin["sha256"], pin["bytes"],
+                      historical=member.name, role="transported-file")
+                require(records[-1]["status"] == "verified-historical-map",
+                        "Retained history or source differs from its original archive member")
+        require(seen == set(pins), "Archive omits a declared original member")
+        result.update(status="inspected-archive-metadata", original_manifest_git_blob_sha1=blob,
+                      archive_member_count=len(seen), archived_object_count=len(objects),
+                      expanded_archive_bytes=expanded, recorded_history_bytes_preserved=True)
+    except (KeyError, TypeError, ValueError, OSError, EOFError, tarfile.TarError, zlib.error) as error:
+        result["errors"].append(str(error))
+    return result
+
+
 def run(verify_generated=False):
     raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
     deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
@@ -1033,7 +2161,13 @@ def run(verify_generated=False):
                 continue
             for target, row in mapping.items():
                 check(name, target, row["sha256"], row["bytes"], role="additive-compatibility-map")
-        extra = (inspect_pinned_historical_transport(name, value, rows)
+        extra = (inspect_serotine4_uncompiled_sources(name, value, check)
+                 or inspect_serotine4_object_archive(name, value, check, rows)
+                 or inspect_serotine5_and10_archival_manifests(name, value, check)
+                 or inspect_serotine13_minimum_width_archive(name, value, check, rows)
+                 or inspect_serotine13_physical_history_archive(name, value, check, rows)
+                 or inspect_serotine_extra(name, value, inventory, rows, root=ROOT)
+                 or inspect_pinned_historical_transport(name, value, rows)
                  or inspect_historical_checkpoint_documents(name, value, check)
                  or inspect_historical_lean_manifest(name, value)
                  or inspect_progress_manifest(name, value)

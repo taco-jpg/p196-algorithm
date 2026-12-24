@@ -1,5 +1,7 @@
 """Exercise checkpoint source-identity validation without running research."""
 
+import base64
+import gzip
 import hashlib
 import io
 import json
@@ -1608,6 +1610,150 @@ class HistoricalCheckpointDocumentTests(unittest.TestCase):
             self.assertEqual(row["resolved_path"],
                              "git:" + self.commit + ":" + self.folder + row["declared_path"])
             self.assertEqual(row["sha256"], self.value["files"][row["declared_path"]]["sha256"])
+
+class Serotine4ArchiveManifestTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        for attribute, value in (("ROOT", self.root), ("DATA", self.root / "docs/audit")):
+            mocked = patch.object(audit_checkpoints, attribute, value)
+            mocked.start()
+            self.addCleanup(mocked.stop)
+
+    def put(self, name, value):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        raw = value if isinstance(value, bytes) else (json.dumps(value) + "\n").encode()
+        path.write_bytes(raw)
+        return {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+
+    def sources(self):
+        folder = "research/checkpoints/serotine4-stationary-fourth-projection/"
+        modules = {}
+        for short in ("StationaryFourthScalar", "StationaryFourthProjection", "StationaryFourthStream"):
+            path = short + ".lean.txt"
+            identity = self.put(folder + path, ("-- uncompiled snapshot " + short + "\n").encode())
+            modules["P196.UniformSixRelaxationProbe." + short] = {
+                "path": path, "source_sha256": identity["sha256"], "bytes": identity["bytes"]}
+        value = {"status": "SOURCE_COMPLETE_UNCOMPILED", "modules": modules,
+                 "prior_compiler_runs": 0, "prior_replay_runs": 0, "p196": "UNRESOLVED",
+                 "original_relation": "N76UniformLeftTemporal.FourTailStep H false",
+                 "accepted_dependency_receipt_commit": "a" * 40, "issue_comment": 17}
+        name = folder + "SOURCE_MANIFEST.json"
+        self.put(name, value)
+        return name, value
+
+    def objects(self):
+        package = "research/checkpoints/serotine4-stationary-pathlift/publication/"
+        value = {}
+        for short in ("StationaryTripleCycle", "StationaryTripleProjection",
+                      "StationaryTriplePathLift", "StationaryTripleFiniteLift"):
+            module = "P196.UniformSixRelaxationProbe." + short
+            source_path = "sources/" + module.replace(".", "/") + ".lean.txt"
+            source = self.put(package + source_path, ("-- exact archived " + short + "\n").encode())
+            payload = ("opaque retained object " + short).encode()
+            encoded = base64.b64encode(gzip.compress(payload, mtime=0)) + b"\n"
+            object_path = "objects/" + short + ".olean.gz.b64"
+            encoding = self.put(package + object_path, encoded)
+            value[short] = {"module": module, "source_path": source_path,
+                "source_sha256": source["sha256"], "object_path": object_path,
+                "object_sha256": hashlib.sha256(payload).hexdigest(), "object_bytes": len(payload),
+                "encoding_sha256": encoding["sha256"], "encoding_bytes": encoding["bytes"],
+                "new_result": short in {"StationaryTriplePathLift", "StationaryTripleFiniteLift"}}
+        name = package + "objects/manifest.json"
+        self.put(name, value)
+        return name, value, package
+
+    def test_uncompiled_sources_bind_all_bytes_without_acceptance_or_manifest_changes(self):
+        name, value = self.sources()
+        original = (self.root / name).read_bytes()
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(len(result["records"]), 3)
+        self.assertFalse(result["manifests"][0]["compiler_acceptance_claimed"])
+        self.assertEqual((self.root / name).read_bytes(), original)
+        row = next(iter(value["modules"].values()))
+        self.put(str(Path(name).parent / row["path"]), b"-- changed candidate\n")
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_uncompiled_source_schema_rejects_optimism_unsafe_paths_and_compatibility_bypass(self):
+        name, original = self.sources()
+        variants = []
+        for field, value in (("status", "passed"), ("prior_compiler_runs", True),
+                             ("prior_replay_runs", 1), ("files", {})):
+            item = json.loads(json.dumps(original))
+            item[field] = value
+            variants.append(item)
+        for field, value in (("path", "../outside.lean.txt"), ("path", "WrongModule.lean.txt"), ("bytes", True)):
+            item = json.loads(json.dumps(original))
+            next(iter(item["modules"].values()))[field] = value
+            variants.append(item)
+        for value in variants:
+            with self.subTest(value=value):
+                self.put(name, value)
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_encoded_objects_bind_source_transport_and_decoded_bytes_without_acceptance(self):
+        name, _, _ = self.objects()
+        original = (self.root / name).read_bytes()
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["status_counts"]["verified-decoded-object"], 4)
+        self.assertEqual(len(result["records"]), 12)
+        self.assertFalse(result["manifests"][0]["canonical_acceptance_claimed"])
+        self.assertEqual((self.root / name).read_bytes(), original)
+
+    def test_encoded_objects_reject_each_digest_and_length_independently(self):
+        name, original, _ = self.objects()
+        for field in ("source_sha256", "encoding_sha256", "object_sha256", "encoding_bytes", "object_bytes"):
+            with self.subTest(field=field):
+                value = json.loads(json.dumps(original))
+                row = value["StationaryTriplePathLift"]
+                row[field] = "0" * 64 if field.endswith("sha256") else row[field] + 1
+                self.put(name, value)
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_encoded_objects_reject_aliases_and_changed_original_result_flags(self):
+        name, original, _ = self.objects()
+        for field, replacement in (("module", "P196.Other"), ("source_path", "../outside.lean.txt"),
+                                   ("object_path", "objects/other.olean.gz.b64"),
+                                   ("new_result", True), ("object_bytes", True),
+                                   ("object_bytes", 64 * 1024 ** 2 + 1)):
+            with self.subTest(field=field):
+                value = json.loads(json.dumps(original))
+                value["StationaryTripleCycle"][field] = replacement
+                self.put(name, value)
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+        value = json.loads(json.dumps(original))
+        value["files"] = {}
+        self.put(name, value)
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_bad_encoding_fails_even_when_its_outer_digest_and_length_are_updated(self):
+        name, original, package = self.objects()
+        for payload in (b"not base64!\n", base64.b64encode(b"not a gzip stream") + b"\n"):
+            with self.subTest(payload=payload):
+                value = json.loads(json.dumps(original))
+                row = value["StationaryTriplePathLift"]
+                identity = self.put(package + row["object_path"], payload)
+                row.update(encoding_sha256=identity["sha256"], encoding_bytes=identity["bytes"])
+                self.put(name, value)
+                result = audit_checkpoints.run()
+                self.assertGreater(result["failure_count"], 0)
+                self.assertTrue(any(r["role"] == "decoded-archived-object" and r["status"] == "digest-mismatch"
+                                    for r in result["records"]))
+
+    def test_missing_archived_source_or_encoding_never_uses_a_historical_fallback(self):
+        for field in ("source_path", "object_path"):
+            with self.subTest(field=field):
+                _, value, package = self.objects()
+                (self.root / (package + value["StationaryTriplePathLift"][field])).unlink()
+                result = audit_checkpoints.run()
+                self.assertGreater(result["failure_count"], 0)
+                self.assertTrue(any(r["status"] == "missing" for r in result["records"]))
+
 
 if __name__ == "__main__":
     unittest.main()

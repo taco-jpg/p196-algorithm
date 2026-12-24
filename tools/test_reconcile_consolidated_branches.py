@@ -248,6 +248,32 @@ class PullRequestGuardTests(unittest.TestCase):
         with mock.patch.object(reconcile, "command", side_effect=reconcile.Refusal("gh operation failed")):
             with self.assertRaises(reconcile.Refusal):
                 reconcile.require_no_open_main_prs()
+        # Execute the real per-page filter: an empty object must not be erased
+        # into the same empty output as the valid empty pull-request array.
+        with mock.patch.object(reconcile, "command",
+                return_value=subprocess.CompletedProcess([], 0, "", "")) as api:
+            reconcile.require_no_open_main_prs()
+        args = api.call_args.args[0]
+        query = args[args.index("--jq") + 1]
+        for page in ({}, None, "unexpected", 0, False):
+            with self.subTest(api_page=page):
+                filtered = subprocess.run(["jq", "-r", query], input=json.dumps(page),
+                                          capture_output=True, text=True, shell=False)
+                self.assertNotEqual(filtered.returncode, 0)
+        empty = subprocess.run(["jq", "-r", query], input="[]",
+                               capture_output=True, text=True, shell=False)
+        self.assertEqual(empty.returncode, 0)
+        self.assertEqual(empty.stdout, "")
+        repository = reconcile.retirement.REPOSITORY
+        page = [{"number": 489, "state": "open",
+                 "base": {"ref": "main", "repo": {"full_name": repository}},
+                 "head": {"repo": {"full_name": repository}}}]
+        filtered = subprocess.run(["jq", "-r", query], input=json.dumps(page),
+                                  capture_output=True, text=True, shell=False)
+        self.assertEqual(filtered.returncode, 0)
+        with mock.patch.object(reconcile, "command", return_value=filtered):
+            with self.assertRaisesRegex(reconcile.Refusal, "#489"):
+                reconcile.require_no_open_main_prs()
 
 
 if __name__ == "__main__":

@@ -90,7 +90,8 @@ def require_no_open_main_prs():
     output = command([
         "gh", "api", "--hostname", "github.com", "--paginate",
         f"repos/{retirement.REPOSITORY}/pulls?state=open&base=main&per_page=100",
-        "--jq", ".[] | [.number, .state, .base.ref, .base.repo.full_name, .head.repo.full_name] | @json",
+        "--jq", 'if type != "array" then error("Expected a pull request array") '
+        'else .[] | [.number, .state, .base.ref, .base.repo.full_name, .head.repo.full_name] | @json end',
     ]).stdout
     pending = []
     for line in output.splitlines():
