@@ -1,0 +1,161 @@
+name: Direct196 uniform A width continuation verification
+on:
+  push:
+    branches: [research/direct196-b-gate2-5c8c105226cc]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-direct196-a-uniform-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      P196_BASE_COMMIT: e794929d6bfd425df30c48d9747e5775ff7c562d
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "20"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check trusted verification inputs
+        run: |
+          git diff --exit-code f0226331937874c910faa84d6bf48c4f426e94a3 -- tools/verify.py tools/lean_source.py lean/lean-toolchain lean/lakefile.toml lean/lakefile.lean lean/lake-manifest.json
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: lean/.lake
+          key: research-x07-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            research-x07-${{ hashFiles('lean/lean-toolchain') }}-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Check bounded restoration source and policy tests
+        run: |
+          python3 -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          files = {
+            "calculation/direct196_odd_overflow_5c8c/recovery/a10_alias_rebuilds/restore_a10_alias_rebuilds.py": "b2bdd98fd67b563109a47fe92b1e830e5aee44a3913b517f70c5e802b7afc347",
+            "calculation/direct196_odd_overflow_5c8c/recovery/a10_alias_rebuilds/test_a10_alias_rebuilds.py": "3cc130c9373e6f9411121bed4007df0825b1d1f04bbff07dbb15414f42f308ce",
+          }
+          for name, expected in files.items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest() == expected, name
+          PY
+          python3 -B calculation/direct196_odd_overflow_5c8c/recovery/a10_alias_rebuilds/test_a10_alias_rebuilds.py
+      - name: Restore accepted A context with two declared source rebuilds
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/direct196_odd_overflow_5c8c/recovery/a10_alias_rebuilds/restore_a10_alias_rebuilds.py --pins calculation/direct196_odd_overflow_5c8c/accepted_AZero3_uniform_restore.json --output "$RUNNER_TEMP/x07-accepted-restore.json"
+      - name: Official changed-source gate
+        id: official_gate
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 tools/verify.py --changed "$P196_BASE_COMMIT" --report-json "$RUNNER_TEMP/x07.json" 2>&1 | tee "$RUNNER_TEMP/x07.log"
+      - name: Require nonempty proof scope
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ["RUNNER_TEMP"])/"x07.json").read_text())
+          assert r["status"]=="passed"
+          assert r["source_commit"]==os.environ["GITHUB_SHA"]
+          p=json.loads(Path("lean/registry.d/Direct196AUniformWidth.json").read_text())["Direct196AUniformWidth"]
+          assert set(r["requested_build_modules"]) == set(p["modules"])
+          for phase in ("rules","build","kernel_replay","axioms"):
+              assert r["phases"][phase]["status"]=="passed",phase
+          assert set(r["endpoint_audits"]["Direct196AUniformWidth"]["requested"]) == set(p["endpoints"])
+          previous=json.loads(Path("lean/registry.d/Direct196AZeroContinuation.json").read_text())["Direct196AZeroContinuation"]
+          assert set(r["endpoint_audits"]["Direct196AZeroContinuation"]["requested"]) == set(previous["endpoints"])
+          assert set(r["requested_audit_projects"]) == {"Direct196AZeroContinuation","Direct196AUniformWidth"}
+          print((Path(os.environ["RUNNER_TEMP"])/"x07.json").read_text(),end="")
+          PY
+      - name: Preserve failed-leaf compiler diagnostics
+        if: failure() && steps.official_gate.outcome == 'failure'
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 - <<'PY'
+          import json,os,subprocess,time
+          from pathlib import Path
+          modules=json.loads(Path("lean/registry.d/Direct196AUniformWidth.json").read_text())["Direct196AUniformWidth"]["modules"]
+          deadline=time.monotonic()+180
+          for module in modules:
+              obj=Path("lean/.lake/build/lib/lean").joinpath(*module.split(".")).with_suffix(".olean")
+              if obj.exists(): continue
+              remaining=deadline-time.monotonic()
+              if remaining<=0:
+                  print(json.dumps({"diagnostic_budget_exhausted":True,"unexamined_module":module}),flush=True)
+                  break
+              source=Path(*module.split(".")).with_suffix(".lean")
+              try:
+                  result=subprocess.run(["lake","env","lean","-j1","-D","Elab.async=false",str(source)],cwd="lean",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=min(45,remaining))
+                  output=result.stdout
+                  code=result.returncode
+              except subprocess.TimeoutExpired as exc:
+                  captured=exc.stdout or b""
+                  output=captured.decode(errors="replace") if isinstance(captured,bytes) else captured
+                  output+="\nDIAGNOSTIC_ONLY_TIMEOUT; original gate result is unchanged.\n"
+                  code="timeout"
+              log=Path(os.environ["RUNNER_TEMP"])/("x07-compile-"+module+".log")
+              log.write_text(output)
+              print(json.dumps({"diagnostic_only":module,"returncode":code,"log":str(log)}),flush=True)
+              print(output,flush=True)
+          PY
+      - name: Export exact available dependency closure
+        if: always()
+        run: |
+          python3 -B calculation/x07_adaptive_collision/package_dependency_artifact.py --project Direct196AUniformWidth --report "$RUNNER_TEMP/x07.json" --output "$RUNNER_TEMP/x07-dependency-closure"
+      - name: Preserve the exact official replay ledger
+        if: success()
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,shutil
+          from pathlib import Path
+          output=Path(os.environ["RUNNER_TEMP"])/"x07-dependency-closure"
+          report=json.loads((Path(os.environ["RUNNER_TEMP"])/"x07.json").read_text())
+          source=Path("lean/.lake/kernel-replay-ok.json")
+          ledger=json.loads(source.read_text())
+          accepted=report["phases"]["kernel_replay"]["accepted_module_keys"]
+          assert report["status"]=="passed"
+          assert accepted and all(ledger.get(m)==k for m,k in accepted.items())
+          target=output/"kernel-replay-ok.json"
+          shutil.copyfile(source,target)
+          binding={"status":"EXACT_OFFICIAL_LEDGER_COPY","source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"ledger_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"report_sha256":hashlib.sha256((output/"verification.json").read_bytes()).hexdigest(),"accepted_selected_modules":len(accepted),"entries_created_or_modified":False}
+          (output/"native_replay_ledger_binding.json").write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n")
+          PY
+      - name: Upload exact dependency recovery material
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-a-uniform-dependency-closure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/x07-dependency-closure
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct196-a-uniform-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/x07.json
+            ${{ runner.temp }}/x07.log
+            ${{ runner.temp }}/x07-accepted-restore.json
+            ${{ runner.temp }}/x07-compile-*.log
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: lean/.lake
+          key: research-x07-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}
