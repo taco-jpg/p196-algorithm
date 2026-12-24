@@ -100,3 +100,14 @@ predecessor-prefix-dependency-intake.json.
 
 The original source remains preserved. sources/Inverse.lean.txt exports the first5 endpoints with the accepted PrefixObstruction import. sources/Sharpness.lean.txt likewise needs no pending f9. sources/Consumer.lean.txt exports the remaining4 endpoints and imports Inverse plus original f9. sources/IndependentAudit.lean.txt repeats all9 independent intended types as imported examples, then prints actual axioms.
 All source remains UNCOMPILED at this checkpoint. No gate has launched.
+
+
+## Full gate continuation: accepted shared inputs
+
+The two-lemma Growth-only candidate e7931330 was never activated. Shared f9 passed in researcher92's actual run51660194844 before activation, so the current candidate groups five new modules and sixteen endpoints into one exact gate. The original monolithic source remains archival only. Active modules: Growth(2), Inverse(3), Consumer(4), Sharpness(4), Orbit(3). Every active file matches its corresponding source checkpoint. FullAudit.lean.txt states and applies all16 intended types explicitly.
+
+The dependency baseline is a9eba9c6e1face62e803fca1fd334d48f8d68748. It contains the unchanged accepted f9 source/registry; the original acceptance ancestry is retained. Three exact dependencies are restored only from the original92 archive, with all21 cache companions and all three source comparisons, source/object/trace identities, original target-only ledger, and original receipts. No old proof is reconstructed or credited. Prefix's older object was regenerated once by researcher92 and separately accepted; this gate reuses that object.
+
+Verification status: ALL16 NEW ENDPOINTS ARE UNCOMPILED. Independent static source/API and intended-type review passed; no native theorem acceptance is claimed. The hosted canonical gate is tools/verify.py --changed a9eba9c6e1face62e803fca1fd334d48f8d68748, unchanged; the audit additionally uses warningAsError. Mathematical source repairs must preserve statements, publish original failures, and be checked by actual compiler, official checker and imported audit. Permanent evidence collection includes exact new objects, traces, all companions, raw native output, original reports, actual ledger, explicit type audit and dependency receipts. Actual tar bytes are emitted in the raw log for durable publication despite the offline local executor.
+
+The universal theorem is sharp: after four iterations no positive decimal orbit has outer pair prefix (10,17,10). The actual196 all-time endpoint removes the finite boundary using exactly196,887,1675,7436. The ordinary seed1735000 has target prefix after three steps at5951585, preventing a false stronger time3 theorem. P196 itself remains UNRESOLVED.
