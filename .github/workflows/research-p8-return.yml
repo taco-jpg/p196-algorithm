@@ -36,6 +36,50 @@ jobs:
           KERNEL_REPLAY_BUDGET_MIN: "80"
         run: |
           python3 tools/verify.py --changed f0226331937874c910faa84d6bf48c4f426e94a3 --report-json "$RUNNER_TEMP/p8-return-verification.json"
+      - name: Stage successful receipt and verified report
+        run: |
+          mkdir -p reports/research/P8ReturnReachability
+          cp "$RUNNER_TEMP/p8-return-verification.json" reports/research/P8ReturnReachability/verification.json
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          p = Path('reports/P8ReturnReachability.md')
+          text = p.read_text()
+          status = 'Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source ' + os.environ['GITHUB_SHA'] + '. P196 remains unresolved.'
+          text = re.sub(r'^Status: .*
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Save successful source-bound receipt and catalog on research branch
+        env:
+          EXPECTED_RESEARCH_BRANCH: research/494839-p8-return-reachability
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_RESEARCH_BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs reports/P8ReturnReachability.md reports/research/P8ReturnReachability/verification.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record P8 return verification and regenerated research catalog'
+            git push origin HEAD:refs/heads/research/494839-p8-return-reachability
+          fi
+      - name: Save verification artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p8-return-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p8-return-verification.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save branch-specific build progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: p8-reachability-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+, status, text, count=1, flags=re.MULTILINE)
+          p.write_text(text)
+          PY
       - name: Regenerate and check research catalog
         run: |
           python3 tools/research_catalog.py --write
