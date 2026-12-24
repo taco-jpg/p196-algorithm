@@ -1,6 +1,6 @@
 # X07 zero-neighbor potential: scope, mechanism, intake
 
-**Verification checkpoint:** complete registered-project verification **PENDING**. Local component receipts 和 the earlier hosted Local/Trajectory replay provide narrower evidence; they do not certify the final combined source tree. Repository-wide verification remains the responsibility of canonical publisher **f86**. `ReturnGrowth.lean` currently contains a completed proof draft with compilation pending. This document records exact source claims for final reconciliation.
+**Verified frozen source:** commit [`88dd5fc0146302409619782e7b1bbd383686fc8c`](https://github.com/taco-jpg/p196-algorithm/commit/88dd5fc0146302409619782e7b1bbd383686fc8c) passed the complete selected X07AdaptiveZeros project gate: **14 module builds, 14 fresh official kernel replays, 59 registered endpoint axiom audits, 和 source rules**. [Run51521569175](https://github.com/taco-jpg/p196-algorithm/actions/runs/51521569175), job159226377927, produced report artifact17742151846 和 source/object artifact17742151842. The pinned report is `evidence/github_51521569175_receipt.json` in the intake bundle. All14 proof sources, including `ReturnGrowth.lean` 和 `ZeroFrontReview.lean`, match its SHA256 entries. The intake changes only registry scope metadata 和 this report. Canonical integration 和 repository-wide verification remain separate; neither is claimed by this project receipt.
 
 ## Result 和 scope
 
@@ -95,26 +95,26 @@ Thus \(4\cdot8+3h+4+2\le4r\) becomes exactly \(3h+38\le4r\).
 
 `regular_no_return_of_gap` (`Application.lean`) turns the surviving zero into a target contradiction. Any canonical target \(N_s\) has width \(2s+4\); current width at least \(2r+10\) forces \(s\ge r+3\). The established `W_zero_positions` permits zero pair-columns only at \(i=1\) or \(i=2s+2\). A tracked index in \([8,r)\) is neither. Canonical uniqueness 和 `PaperX07Predecessors.decimal_orbit_eq` transfer this contradiction to the ordinary integer orbit, including small target parameters automatically excluded by width.
 
-## Prior work 和 pending quantitative corollary
+## Prior work 和 verified quantitative corollary
 
 The phase table, canonical correspondence, `W_value`, `W_length`, `W_zero_positions`, `early_no_return`, 和 both width potentials are inherited results. `late_no_return_sharper` in `PaperRegularNoReturn/Main.lean` already excludes \(2h+9\le r\). `ordinary_fast_reserve` in `PaperSharpReserves/Ordinary.lean`, specialized in `integer_no_return_fast_reserve` (`Reserves.lean`), supplies the stronger baseline \(\lceil3h/2\rceil+9\le r\). Those foundations are reused, not claimed as discoveries here.
 
-**Pending compilation:** `regular_return_width` (`ReturnGrowth.lean`) obtains
+`width_lower_terminal_potential` (`ReturnGrowth.lean`) retains the terminal term of the existing lower-width induction, using its established one-step law. `regular_target_outer` identifies target coefficient1, whose lower potential is4. Consequently, `regular_return_width` obtains
 \[
-h+8r+23\le8s
+h+8r+27\le8s
 \]
 for a late return. Combining it with the new time bound yields `integer_return_parameter_growth`:
 \[
 r\ge20,\ m\ge1,\ s\ge2,\ T^m(N_r)=N_s
-\Longrightarrow 7r+8\le6s.
+\Longrightarrow 7r+11\le6s.
 \]
-`alltime_fixed_shift_exclusion` consequently excludes every positive return to \(N_{r+c}\) whenever \(6c<r+8\). `no_unbounded_variable_time_fixed_shift` allows the proposed return time to vary with \(r\).
+`alltime_fixed_shift_exclusion` consequently excludes every positive return to \(N_{r+c}\) whenever \(6c<r+11\). `no_unbounded_variable_time_fixed_shift` allows the proposed return time to vary with \(r\).
 
-Qualitative exclusion of unbounded fixed shifts already follows from combining the older paired reserve with the older width bound: \(13r+26\le12s\). The proposed improvement is quantitative: the new bound is \(14r+16\le12s\), strictly stronger throughout \(r\ge20\). Larger target parameters remain possible under these necessary conditions.
+Qualitative exclusion of unbounded fixed shifts already follows from combining the older paired reserve with the older width bound: \(13r+26\le12s\). The verified improvement is quantitative: the new bound is \(14r+22\le12s\), strictly stronger throughout \(r\ge20\). Larger target parameters remain possible under these necessary conditions.
 
 ## Collision boundary 和 limitations
 
-The supplementary draft `ZeroFrontReview.singleton_front_counterexample` uses canonical19010, whose next value is20101; its final verification status remains pending. Its singleton zero pair-column has overlapping reflected carries; the predicted next neighbor is1 while the actual column is2. This refutes extension of the neighbor identity to span one. It does not refute `zero_gap_step`.
+`ZeroFrontReview.singleton_front_counterexample` uses canonical19010, whose next value is20101. This regression is included in the successful14-module gate. Its singleton zero pair-column has overlapping reflected carries; the predicted next neighbor is1 while the actual column is2. This refutes extension of the neighbor identity to span one. It does not refute `zero_gap_step`.
 
 `JointCycle` studies independent carry inputs at the outer column 和 two fronts. `cycle_certificate` gives an eight-edge cycle with erosion6; `initial_reaches_cycle` connects phase data \((8,3,5)\) to it in six edges with erosion3. `joint_potential_rate_lower_bound` proves that any signed joint-state potential satisfying every relaxed edge inequality must obey \(3w\le4A\), where \(w\) weights erosion 和 \(A\) is the per-step allowance. For positive \(w\), this relaxation cannot certify a rate below \(3/4\). `JointCycle.phase16_prefix_reserve` (`JointCycleRepeat.lean`) keeps every source span at least two over \(n\) repetitions when \(r\ge6n+13\). Actual common-word carry compatibility remains unproved; these abstract cycles are not presented as decimal trajectories.
 
@@ -131,9 +131,16 @@ All new modules below use namespace `X07AdaptiveZeros` unless noted. Prefix: `le
 | `Local.lean`, `Trajectory.lean`, `Application.lean` | Actual gap transport, canonical bridge, target exclusion |
 | `Potential.lean`, `Front.lean`, `TemporalPotential.lean` | 76-case certificate, physical neighbors, telescoping |
 | `PhasePotential.lean`, `ReservePotential.lean`, `Reserves.lean` | Initial values, span bootstrap, reserve comparison |
-| `ReturnGrowth.lean` | Pending quantitative target-growth corollaries |
-| Supplementary `research/drafts/X07AdaptiveZeros/ZeroFrontReview.lean` | Pending singleton audit; subnamespace `ZeroFrontReview`; outside the current verified source directory |
+| `ReturnGrowth.lean` | Verified terminal-aware target-growth corollaries |
+| `ZeroFrontReview.lean` | Verified singleton audit; subnamespace `ZeroFrontReview` |
 | `JointCycle.lean`, `JointCycleRepeat.lean` | Relaxation obstruction; subnamespace `JointCycle` |
 | `ZeroFreeRow.lean` | Actual time39 zero-column limitation |
 
-Prior source locations: `lean/P196/PaperRegularNoReturn/{Main,Values}.lean`, `lean/P196/PaperRegularFamily/`, `lean/P196/PaperSharpReserves/Ordinary.lean`, 和 `lean/P196/Foundations/LychrelDigitSums.lean`. Final intake must attach commit-pinned source hashes 和 fresh complete gate evidence.
+Prior source locations: `lean/P196/PaperRegularNoReturn/{Main,Values}.lean`, `lean/P196/PaperRegularFamily/`, `lean/P196/PaperSharpReserves/Ordinary.lean`, 和 `lean/P196/Foundations/LychrelDigitSums.lean`. The intake manifest pins every proof source to the successful project receipt. Its metadata/report correction does not claim a later canonical or repository-wide gate.
+
+
+## Subsequent direct-width research checkpoint
+
+The14-module verification above remains pinned to88dd5fc0. New LivePotential/WidthCharge sources are preserved on the dedicated branch, outside that successful gate. LivePotential compiled and passed official replay locally; full disk interrupted its final axiom audit. WidthCharge is a complete draft pending compiler/replay gates. Its candidate conclusion is6*r+8<=5*s. TargetWidthCharge is separately excluded under pending/, with a candidate target-specific constant improvement to6*r+10<=5*s. Neither candidate is claimed established here.
+
+JointWidthCycle.lean passed local compilation, official replay and four axiom audits, with unchanged dependency hashes. Its16-edge independent-input relaxation cycle has10 erasures and4 overflows; any universal potential inequality weight*erosion+H(next)<=H(current)+allowance*overflow requires5*weight<=2*allowance. No ordinary decimal realization is asserted.
