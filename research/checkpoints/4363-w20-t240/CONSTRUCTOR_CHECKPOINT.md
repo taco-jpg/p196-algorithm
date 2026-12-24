@@ -1,3 +1,13 @@
+# Current state: completed generation3 preserved; exact generation4 preparation
+
+Run 51567716016 has COMPLETED / SUCCESS. Its sole native worker ended at 2026-12-24 11:46:41 UTC with PAUSED_PROOF_GUARD / UNKNOWN after 179 completed attempts, 3,703,947 conflicts and 7,641,496 decisions. No native instance remains alive. The complete final checkpoint is 332ab0c357c683cb2cd480a22edbf884f54d33d5 / checkpoint-00004, copied byte-for-byte by Git subtree identity into receipts/cloud51567716016. This supersedes the earlier activation text below.
+
+The final prefix contains 7,465,780 records / 2,174,108,523 raw bytes, SHA256 8e6ac83f149f2a5c1733d5f0863e7b1df024f0f1a4de0be3b6a08218b57373da. It is relative to EXACT raw base 163a1cb51855b5fe02dd7426e98cfa9107737f83a77b1959518549daec022afb, with 6,839,555 clauses. That base includes 5,657,295 previously checked additions and 1,240 separately Lean-justified Fourth clauses. The new prefix has NOT yet been validated. recover-generation4.py is a source-only binding specialization of the unchanged Boolean RUP checker, SHA256 5dec8d63c4ef7f7979ffc1163cd539bff2663088d0c1164b28663bc6dc376515; no replay or new solve has started.
+
+Owner /root/constructive_research is preparing ONE continuation of the same original-ID frontier. After complete RUP validation, the only proposed additional necessary information is the reviewed Fifth360 plus the separately reviewed Outer49 three-clause packet. The old Fourth1240 stays in the retained base and is not appended twice. Input/worker review and actual preflight controls remain gates. Resource limits and proof policy remain unchanged. receipts/cloud51567716016-completed.json records exact bytes, counters and scope. No cap witness, checked UNSAT result or P196 verdict exists.
+
+## Historical source activation records
+
 # Current state: generation3 source reviews passed; one cloud preflight activation
 
 The prior run51554029790 has exited, with its complete final prefix bf19ab69 preserved. Exact source3a96d8b1 passed input review078752f3, composed reviewab83242a, Python AST/hash checks 和 YAML/prerequisite-order checks. One successor workflow is being activated. Native controls 和 complete generation3 RUP replay remain required before any native search. The only appended necessary information is the accepted Fourth1,240-clause payload. No candidate or P196 verdict exists. GENERATION3_SOURCE_VERIFICATION.json 和 EPOCH3_PREPARATION.md contain the exact bindings. The local host recovered for syntax checks only; no local constructor was restarted.
