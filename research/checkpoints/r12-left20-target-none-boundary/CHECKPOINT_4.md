@@ -1,0 +1,9 @@
+# Checkpoint 4: actual forward compile failure 和 explicit source repair
+
+P196 remains unresolved. The checked scalar module is unchanged. The first actual full-forward compilation (attempt02; attempt01 was only a source snapshot) exited1 after915.2465570939994 seconds. Original source438c0d92, complete native log53acb1a4, 和 receipt1601935b are preserved under verification/SaturatedTarget/attempt02/. No official replay or imported audit ran. No .olean was produced. The failed adapter's printed sorryAx is part of the FAILED compiler output, never accepted evidence.
+
+Lean reached the target width argument in actual_saturated_target 和 rejected its omega step at line139. The actual row decomposition still named P((t+1)%228), while the supplied width simplification named the local abbreviation P j. The proposed source repair adds exactly `change P j=A++[z.defect]++List.replicate z.run 9 at hA` before the length congruence. Source06a178db preserves the mathematical statement 和 all hypotheses. It remains uncompiled until the next actual gate; this checkpoint does not claim that the repair passed.
+
+The local temporary native slot was finished with the genuine failed result (Serotine419), 和 no competing local retry was started. Six distinct new modules are being assembled into one isolated CI packet using the existing exact Lean4.19 distribution, the original unchanged tools/verify.py, exact accepted dependency identities, strict compilation, official same-object replay, imported endpoint audits, 和 the original8GiB/1200s per-file limits. The already checked scalar 和 accepted Leaving theorem are excluded from new work. The finite run19 decision remains unstarted; its premise has not been proved.
+
+Prior immutable checkpoint6542bd7f641a8bdcc537adf778f6289edde8c09e remains the exact original recovery state. Current main integration is separate; all sources here remain .lean.txt snapshots outside the active main build.
