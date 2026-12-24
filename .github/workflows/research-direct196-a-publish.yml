@@ -1,0 +1,86 @@
+name: Publish checked Direct196 A85 source and catalog
+on:
+  push:
+    branches: [research/direct196-a-publish-5c8c105226cc]
+    paths: [calculation/direct196_odd_overflow_5c8c/publication/lease_publication_plan.json]
+permissions:
+  contents: write
+concurrency:
+  # Share the existing main-history writer mutex; do not race its catalog update.
+  group: p196-branch-retirement
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Record bounded maintenance deadline
+        run: |
+          python3 - <<'PY'
+          import os, time
+          with open(os.environ["GITHUB_ENV"], "a") as stream:
+              stream.write("P196_MAINT_DEADLINE=" + str(int(time.time()) + 18 * 60) + "\n")
+          PY
+      - name: Checkout exact candidate without publication credentials
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recover pinned checkpoint source snapshots
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          commits = {
+              "4d4dd7f7a6b7310187c28fd19a79ecd81b584b27",
+              "ac6c154bdc8d5c9a4dafc08ffba9e34579f28476",
+          }
+          for path in Path(".").rglob("source_manifest.json"):
+              record = json.loads(path.read_text())
+              source = record.get("verified_source_commit") or record.get("source_commit")
+              if source is None:
+                  continue
+              if not isinstance(source, str) or not re.fullmatch(r"[0-9a-f]{40}", source):
+                  raise SystemExit(f"Invalid pinned source commit in {path}")
+              commits.add(source)
+          for source in sorted(commits):
+              present = subprocess.run(
+                  ["git", "cat-file", "-e", source + "^{commit}"],
+                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+              if present.returncode:
+                  subprocess.run(
+                      ["git", "fetch", "--no-tags", "--depth=1", "origin", source],
+                      check=True)
+          PY
+      - name: Refuse stale main before running maintenance
+        run: |
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/publish_checked_catalog.py --preflight --plan calculation/direct196_odd_overflow_5c8c/publication/lease_publication_plan.json --out "$RUNNER_TEMP/direct196-publication/preflight.json"
+      - name: Run original maintenance suite and canonical write/check once
+        run: python3 -B calculation/direct196_odd_overflow_5c8c/maintenance/catalog_gate.py
+      - name: Preserve exact original outputs and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-maintenance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/direct196-maintenance
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish only the exact checked fast-forward tree
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          timeout 60s python3 -B calculation/direct196_odd_overflow_5c8c/publication/publish_checked_catalog.py --plan calculation/direct196_odd_overflow_5c8c/publication/lease_publication_plan.json --out "$RUNNER_TEMP/direct196-publication/result.json"
+      - name: Preserve exact main lease and original push result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-main-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/direct196-publication
+          if-no-files-found: warn
+          retention-days: 30
