@@ -1,5 +1,5 @@
-name: P196 R70 finite clock gate
-run-name: P196 R70 clock residue gate
+name: P196 R70 finite padded gate
+run-name: P196 R70 padded middle gate
 
 on:
   push:
@@ -18,50 +18,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  clock-residue:
+  padded-middle:
     if: github.ref == 'refs/heads/research/serotine70-middle-consumers-20261224'
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 90
     env:
-      GATE_PACKET: research/checkpoints/serotine70-middle-formalization/consumer_gate/held_consumers
+      GATE_PACKET: research/checkpoints/serotine70-middle-formalization/consumer_gate/padded_only
     steps:
       - name: Check out the exact coordinated revision
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check exact clock scope and reviewed prior execution before restoring anything
+      - name: Check exact padded scope and completed prior workflow history
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-r70-padded-evidence
         run: |
-          python3 "$GATE_PACKET/consumer_runner.py" \
-            --pins "$GATE_PACKET/pins-clock.json" \
-            --work "${{ runner.temp }}/p196-r70-clock-release-check" \
-            --output "$RUNNER_TEMP/p196-r70-clock-evidence/release_check" --release-check
-      - name: Restore only the exact original accepted full92af cache
-        id: legacy_cache
-        uses: actions/cache/restore@v4
-        with:
-          path: lean/.lake
-          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1
-          fail-on-cache-miss: false
-      - name: Verify the unchanged clock theorem using actual accepted components
+          python3 "$GATE_PACKET/padded_runner.py" \
+            --pins "$GATE_PACKET/pins-padded.json" \
+            --work "$RUNNER_TEMP/p196-r70-padded-release-check" \
+            --output "$GATE_EVIDENCE/release_check" --release-check
+      - name: Verify the unchanged padded theorem using accepted components
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          LEGACY_CACHE_ACTION_OUTCOME: ${{ steps.legacy_cache.outcome }}
-          LEGACY_CACHE_HIT: ${{ steps.legacy_cache.outputs.cache-hit }}
-          LEGACY_CACHE_PRIMARY_KEY: ${{ steps.legacy_cache.outputs.cache-primary-key }}
-          LEGACY_CACHE_MATCHED_KEY: ${{ steps.legacy_cache.outputs.cache-matched-key }}
-          LEGACY_CACHE_REQUESTED_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-r70-padded-evidence
         run: |
-          python3 "$GATE_PACKET/consumer_runner.py" \
-            --pins "$GATE_PACKET/pins-clock.json" \
-            --work "${{ runner.temp }}/p196-r70-clock-work" \
-            --output "$RUNNER_TEMP/p196-r70-clock-evidence/gate"
-      - name: Preserve all actual evidence and objects even after failure
+          python3 "$GATE_PACKET/padded_runner.py" \
+            --pins "$GATE_PACKET/pins-padded.json" \
+            --work "$RUNNER_TEMP/p196-r70-padded-work" \
+            --output "$GATE_EVIDENCE/gate"
+      - name: Preserve all actual evidence and partial objects after any outcome
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: p196-serotine70-clock-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/p196-r70-clock-evidence
+          name: p196-serotine70-padded-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r70-padded-evidence
           if-no-files-found: error
           retention-days: 30
