@@ -5,9 +5,9 @@ root=pathlib.Path(sys.argv[1]).resolve();controller=pathlib.Path(sys.argv[2]).re
 def need(v,m):
  if not v:raise AssertionError(m)
 def blob(raw):return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
-raw=(root/'docs/audit/end_head_intake_binding.json').read_bytes();binding=json.loads(raw)
-need(binding['status']=='passed' and binding['current_upstream_commit']=='1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86' and binding['organization_parent_commit']=='06cb407aabc0d84d11b574b14bdc66c34f7188d5','new source binding incomplete')
-need(tuple(binding['current_scope'][k] for k in ['active_lean_modules','registered_projects','endpoint_registrations','unique_endpoint_names'])==(6815,549,12138,11541),'bound scope differs')
+raw=(root/'docs/audit/head_reconciliation_binding.json').read_bytes();binding=json.loads(raw)
+need(binding['status']=='passed' and binding['current_upstream_commit']=='6cc00339b64099331f0b67f751a08ff6ade0cad3' and binding['organization_parent_commit']=='f26b4c10f33562375ef8c8a4deafb2e797785c8b','new source binding incomplete')
+need(tuple(binding['current_scope'][k] for k in ['active_lean_modules','registered_projects','endpoint_registrations','unique_endpoint_names'])==(6817,550,12147,11550),'bound scope differs')
 o=json.loads((controller/'audit/overlay.json').read_text());need(o['research_parent']==binding['current_upstream_commit'] and o['organization_parent']==binding['organization_parent_commit'],'overlay tuple differs')
 need(set(o['approved_paths'])=={e['path'] for e in o['entries']},'unreviewed overlay path')
 applied=[]

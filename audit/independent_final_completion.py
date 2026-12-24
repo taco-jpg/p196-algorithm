@@ -44,24 +44,8 @@ def _independent_lean_imports(raw):
 
 
 def reuse_archive_crosscheck(root,paths,table,blobs,receipt_path,manifest_path):
-    """Reuse the published37-container audit strictly and stream only the new object archive."""
-    import collections,csv,gzip
-    additions={'reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz':'72cee796f38589ee3bcc2a2502d7128852b1d2f1'}
-    def need(v,m):
-        if not v:raise AssertionError(m)
-    archive_paths={p for p in paths if p.endswith(('.zip','.tar','.tar.gz','.tgz','.gz')) and table[p]['kind']!='generated-index'}
-    need(set(additions)<=archive_paths and len(archive_paths)==38,'unexpected final archive universe')
-    with gzip.open(root/'docs/catalog/archives.csv.gz','rt',newline='') as f:
-        all_member_rows=list(csv.DictReader(f))
-    need({r['archive'] for r in all_member_rows}==archive_paths,'unexpected archive rows outside the checked universe')
-    need(all(blobs[p]==h for p,h in additions.items()),'new object archive is not the exact1ee8 upstream payload')
-    previous=_reuse_archive_37_crosscheck(root,paths-set(additions),table,blobs,receipt_path,manifest_path)
-    fresh=check_archives(root,paths,table,restrict_archives=set(additions))
-    need(fresh['archives']==1,'new object archive coverage differs')
-    need(len(all_member_rows)==previous['members_including_directories']+fresh['members_including_directories'],'archive member coverage has a gap')
-    types=collections.Counter(previous['entry_types']);types.update(fresh['entry_types'])
-    return {'validation':'Exact identity reuse of the published37-container passed payload audit plus independently streamed hashes for the single new object archive; all current-file associations independently recomputed. No archive compilation claimed.','archives':38,'members_including_directories':previous['members_including_directories']+fresh['members_including_directories'],'entry_types':dict(types),'duplicate_name_occurrences':previous['duplicate_name_occurrences']+fresh['duplicate_name_occurrences'],'lean_members':previous['lean_members']+fresh['lean_members'],'payload_bytes_previously_hashed':previous['payload_bytes_previously_hashed'],'payload_bytes_hashed_this_run':fresh['payload_bytes_hashed'],'container_bytes_rehashed_by_current_file_audit':sum(int(table[p]['bytes']) for p in archive_paths),'member_ledger_git_blob':blobs['docs/catalog/archives.csv.gz'],'prior_audit_sha256':previous['prior_audit_sha256'],'prior_audited_tree':previous['prior_audited_tree'],'prior_37_container_check':previous,'new_object_archive_check':fresh,'new_container_git_blobs':additions,'immutable_prior_member_fields_identical':True}
-
+    """Reuse all38 published container payload audits under exact current identities."""
+    return _reuse_archive_38_crosscheck(root,paths,table,blobs,receipt_path,manifest_path)
 
 
 def check_archives(root, paths, table, restrict_archives=None):
@@ -144,13 +128,13 @@ def check_archives(root, paths, table, restrict_archives=None):
 
 
 
-def _reuse_archive_37_crosscheck(root,paths,table,blobs,receipt_path,manifest_path):
+def _reuse_archive_38_crosscheck(root,paths,table,blobs,receipt_path,manifest_path):
     """Reuse the actual prior payload audit only after exact input identity checks."""
     import collections,csv,gzip,hashlib,io,json,subprocess
     def need(value,message):
         if not value:raise AssertionError(message)
     raw=receipt_path.read_bytes();receipt_sha=hashlib.sha256(raw).hexdigest()
-    need(receipt_sha=='7ca6538d5afb93dc5c6645790ba99a4d5f8e48093d4fa40bda8e50ce3a3a2c30','prior independent archive audit is not the known passed receipt')
+    need(receipt_sha=='76636eb027bee136c2e44214bd469a7e0c3d30e13b9a790c27a3377f7edc74d1','prior independent archive audit is not the known passed receipt')
     receipt=json.loads(raw);manifest=json.loads(manifest_path.read_text())
     need(receipt['status']=='passed' and not receipt['errors'],'prior independent audit did not pass')
     need(manifest['expected_tree_sha']==receipt['counts']['expected_git_tree'],'prior audit/tree-manifest mismatch')
@@ -178,7 +162,7 @@ def _reuse_archive_37_crosscheck(root,paths,table,blobs,receipt_path,manifest_pa
     suffixes=('.zip','.tar','.tar.gz','.tgz','.gz')
     old_archives={p for p in old if p.endswith(suffixes) and p!=ledger}
     current_archives={p for p in paths if p.endswith(suffixes) and table[p]['kind']!='generated-index'}
-    need(old_archives==current_archives and len(current_archives)==37,'archive universe changed; prior audit cannot be reused')
+    need(old_archives==current_archives and len(current_archives)==38,'archive universe changed; prior audit cannot be reused')
     for p in current_archives:need(blobs[p]==old[p][1],'archive bytes changed; prior audit cannot be reused: '+p)
     prior_ledger=subprocess.check_output(['git','-C',str(root),'cat-file','blob',old[ledger][1]])
     need(hashlib.sha1(b'blob '+str(len(prior_ledger)).encode()+b'\0'+prior_ledger).hexdigest()==old[ledger][1],'prior member ledger Git identity differs')
@@ -192,7 +176,7 @@ def _reuse_archive_37_crosscheck(root,paths,table,blobs,receipt_path,manifest_pa
     types=collections.Counter();seen=set();lean=0;payload=0;duplicate_names=0;changed_associations=0
     with gzip.open(root/ledger,'rt',newline='') as f:
         for row in csv.DictReader(f):
-            if row['archive'] not in current_archives:continue
+            need(row['archive'] in current_archives,'archive ledger names a container outside the exact current universe')
             key=tuple(json.loads(row['member_id']));need(key not in seen,'duplicate archive ordinal');seen.add(key)
             need(key in prior_rows,'archive member identity was added or changed')
             old_row=prior_rows.pop(key)
@@ -244,7 +228,7 @@ def expected_git_tree(root,paths,blobs):
 
 
 def check_active_evidence(root,paths,blobs,registry,full_report_path,ci_metadata_path,published_commit=None):
-    """Reuse the published6812 audit under exact identities and independently check three added modules."""
+    """Reuse the published6815 audit under exact identities and independently check two added modules."""
     import hashlib,json,re,subprocess,os,zipfile
     from pathlib import Path
     def need(v,m):
@@ -259,34 +243,34 @@ def check_active_evidence(root,paths,blobs,registry,full_report_path,ci_metadata
                 meta,p=row.split(b'\t',1);mode,kind,h=meta.decode().split()
                 need(kind=='blob','nonblob source snapshot');result[p.decode()]=h
         return result
-    parent='06cb407aabc0d84d11b574b14bdc66c34f7188d5';upstream='1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86';baseline_source='94b921834d08a668fdba67f352c8781d37457b70'
+    parent='f26b4c10f33562375ef8c8a4deafb2e797785c8b';upstream='6cc00339b64099331f0b67f751a08ff6ade0cad3';baseline_source='1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86'
     old={p:h for p,h in snapshot(baseline_source).items() if mathematical(p)}
     current={p:blobs[p] for p in paths if mathematical(p)}
-    need(set(old)<=set(current) and all(current[p]==h for p,h in old.items()),'published6812 mathematical source changed')
+    need(set(old)<=set(current) and all(current[p]==h for p,h in old.items()),'published6815 mathematical source changed')
     added=set(current)-set(old);lean_added={p for p in added if p.endswith('.lean')}
-    groups={'Actual196NativeSuffixCore','W20ScalarT240OuterJoint53To61'}
-    need(len(lean_added)==3 and added-lean_added=={'lean/registry.d/'+p+'.json' for p in groups},'unexpected final mathematical intake')
+    groups={'Actual196AnchorNormalForm'}
+    need(len(lean_added)==2 and added-lean_added=={'lean/registry.d/'+p+'.json' for p in groups},'unexpected final mathematical intake')
     parent_tree=snapshot(parent)
     need({p:h for p,h in parent_tree.items() if mathematical(p)}==old,'published baseline mathematical inputs differ')
-    need(git('rev-parse',parent+'^{tree}').decode().strip()=='9e52ef6e913ac39600890ee7059b619460076139','published baseline tree differs')
-    need(git('rev-list','--parents','-n','1',parent).decode().split()[1:]==[baseline_source,'723de060d971a5dc65649eeb9c4253952b74794a'],'published baseline parents differ')
-    prior_audit_raw=Path(__file__).with_name('independent_final_audit_06cb.json').read_bytes()
-    need(digest(prior_audit_raw)=='7ca6538d5afb93dc5c6645790ba99a4d5f8e48093d4fa40bda8e50ce3a3a2c30','published baseline audit receipt differs')
+    need(git('rev-parse',parent+'^{tree}').decode().strip()=='17be9ef8df981cd86a6e1a0b826c5566a6cbd13c','published baseline tree differs')
+    need(git('rev-list','--parents','-n','1',parent).decode().split()[1:]==[baseline_source,'06cb407aabc0d84d11b574b14bdc66c34f7188d5'],'published baseline parents differ')
+    prior_audit_raw=Path(__file__).with_name('independent_final_audit_f26.json').read_bytes()
+    need(digest(prior_audit_raw)=='76636eb027bee136c2e44214bd469a7e0c3d30e13b9a790c27a3377f7edc74d1','published baseline audit receipt differs')
     prior_audit=json.loads(prior_audit_raw)
-    need(prior_audit['status']=='passed' and not prior_audit['errors'] and prior_audit['expected_tree']=='9e52ef6e913ac39600890ee7059b619460076139' and prior_audit['hosted_run_id']==51585764406,'published baseline audit identity or status differs')
+    need(prior_audit['status']=='passed' and not prior_audit['errors'] and prior_audit['expected_tree']=='17be9ef8df981cd86a6e1a0b826c5566a6cbd13c' and prior_audit['hosted_run_id']==51589577971,'published baseline audit identity or status differs')
     previous=prior_audit['counts']['active_evidence_binding']
-    need((previous['covered_current_modules'],previous['covered_current_groups'],previous['covered_endpoint_registrations'],previous['pending_current_modules'])==(6812,547,12132,0),'published baseline proof coverage differs')
+    need((previous['covered_current_modules'],previous['covered_current_groups'],previous['covered_endpoint_registrations'],previous['pending_current_modules'])==(6815,549,12138,0),'published baseline proof coverage differs')
     mutable_receipts={'docs/audit/preservation_changes.json','docs/audit/reference_audit.json','docs/audit/external_links.tsv','docs/audit/checkpoint_inventory.tsv','docs/audit/checkpoint_audit.json','docs/audit/frozen_source_map.tsv'}
     for p,h in parent_tree.items():
         if p.startswith('tools/') or (p.startswith('docs/audit/') and p not in mutable_receipts):
             need(blobs.get(p)==h,'published verification tooling or historical evidence changed: '+p)
-    prior_raw=(root/'docs/audit/final_concurrent_intake_binding.json').read_bytes();prior=json.loads(prior_raw)
-    need(digest(prior_raw)=='4fb4ba4ae59b343c57da53ac83c268434f95efc9307fbb7ef420563c551b38f9' and blobs['docs/audit/final_concurrent_intake_binding.json']=='0d62b29735314a5b7be67646858b7e72b0e10fbc','published completed baseline receipt changed')
+    prior_raw=(root/'docs/audit/end_head_intake_binding.json').read_bytes();prior=json.loads(prior_raw)
+    need(digest(prior_raw)=='8300cd418e88a5f88e58641c35f708364419ce21955c7d04b4e2133024d5e433' and blobs['docs/audit/end_head_intake_binding.json']=='b085116bc61ad61a00db594d650475ffa36b754c','published completed baseline receipt changed')
     need(previous['composition_receipt_sha256']==digest(prior_raw),'published audit/binding association differs')
-    raw=(root/'docs/audit/end_head_intake_binding.json').read_bytes();binding=json.loads(raw)
+    raw=(root/'docs/audit/head_reconciliation_binding.json').read_bytes();binding=json.loads(raw)
     need(binding['status']=='passed' and not binding['pending_modules'] and not binding['pending_endpoint_registrations'] and binding['no_new_compilation_claimed'] is True,'final source binding incomplete')
     need(binding['current_upstream_commit']==upstream and binding['organization_parent_commit']==parent,'frozen final parents differ')
-    need(binding['verified_baseline']=={'binding_path':'docs/audit/final_concurrent_intake_binding.json','binding_sha256':digest(prior_raw),'binding_git_blob':'0d62b29735314a5b7be67646858b7e72b0e10fbc','source_commit':baseline_source,'published_commit':parent,'last_published_organization_commit':parent,'scope':prior['current_scope']},'baseline pointer differs')
+    need(binding['verified_baseline']=={'binding_path':'docs/audit/end_head_intake_binding.json','binding_sha256':digest(prior_raw),'binding_git_blob':'b085116bc61ad61a00db594d650475ffa36b754c','source_commit':baseline_source,'published_commit':parent,'last_published_organization_commit':parent,'scope':prior['current_scope']},'baseline pointer differs')
     need(binding['metadata_only_exception'] is None and binding['historical_metadata_only_exception']==prior['historical_metadata_only_exception'],'historical metadata exception changed')
     pinned={p:h for p,h in snapshot(upstream).items() if mathematical(p)}
     need(pinned==current,'current proofs/configuration/registries differ from frozen upstream')
@@ -298,16 +282,16 @@ def check_active_evidence(root,paths,blobs,registry,full_report_path,ci_metadata
     fingerprint=digest(json.dumps({'modules':sources,'registry':registry_sha,'toolchain':toolchain},sort_keys=True).encode())
     need((registry_sha,fingerprint,toolchain)==(binding['current_registry_sha256'],binding['current_source_tree_sha256'],binding['toolchain']),'current final registry/source fingerprint differs')
     actual=(len(sources),len(registry),sum(len(p['endpoints']) for p in registry.values()),len({e for p in registry.values() for e in p['endpoints']}))
-    need(actual==(6815,549,12138,11541)==tuple(binding['current_scope'][k] for k in ['active_lean_modules','registered_projects','endpoint_registrations','unique_endpoint_names']),'current final scope differs')
+    need(actual==(6817,550,12147,11550)==tuple(binding['current_scope'][k] for k in ['active_lean_modules','registered_projects','endpoint_registrations','unique_endpoint_names']),'current final scope differs')
     need(binding['current_scope']['missing_modules']==binding['current_scope']['missing_project_contracts']==[],'missing scope entries')
-    need((binding['added_module_count'],binding['added_endpoint_registrations'])==(3,6),'new scope counts differ')
+    need((binding['added_module_count'],binding['added_endpoint_registrations'])==(2,9),'new scope counts differ')
     need(binding['added_registry_contracts']=={p:registry[p] for p in sorted(groups)},'new registry contracts differ')
     declared={r['path']:r for r in binding['added_sources']}
     need(set(declared)==lean_added and all(declared[p]['git_blob']==blobs[p] and declared[p]['sha256']==digest((root/p).read_bytes()) for p in lean_added),'new source identity ledger differs')
     graph={m:_independent_lean_imports((root/('lean/'+m.replace('.','/')+'.lean')).read_bytes()) for m in sources}
     policy={'Classical.choice','Quot.sound','propext'}
-    gates=binding['completed_current_gates'];need(len(gates)==3,'final gate count differs')
-    expected=json.loads(r'''[{"project":"Actual196NativeSuffixCore","role":"current","report_path":"reports/research/Actual196NativeSuffixCore/verification.json","report_git_blob":"54723f04c05607c5df2d6c7f990eeb16cfa04767","source_commit":"49e7e0d2da148c234d6db2b7d519724c59205193","controller_commit":"945d2ff2eca9cb3384ee533d5ad141f89d153bb4","run_id":51583547085,"job_id":159431259848,"artifact_id":17767606674,"artifact_zip_sha256":"22b6e881e1f25bb7f155d16debdfef86a09de215919d29322d4b49cf392a57f6","modules":1,"endpoints":3,"fresh_replays":1,"accepted_keys":0,"expected_workflow_conclusion":"success"},{"project":"W20ScalarT240OuterJoint53To61","role":"fresh-replay","report_path":"reports/research/W20ScalarT240OuterJoint53To61/verification.json","report_git_blob":"f926a5ce37b9cd0e1670c803d652edeb2c08a21f","source_commit":"eae1efdeedf824aa795c7ab8eff11713138589dc","controller_commit":"eae1efdeedf824aa795c7ab8eff11713138589dc","run_id":51581376289,"job_id":159423986038,"artifact_id":17766122494,"artifact_zip_sha256":"974422ae3ac03398a0d64e4fe609d8148be33866110660ee61b9300a369d6234","modules":2,"endpoints":3,"fresh_replays":2,"accepted_keys":0,"expected_workflow_conclusion":"failure","expected_failed_step":"Regenerate catalogs and check current repository obligations"},{"project":"W20ScalarT240OuterJoint53To61","role":"current","report_path":"reports/research/W20ScalarT240OuterJoint53To61/integration-verification.json","report_git_blob":"462184929ec2f3baafd2ccb7b8f7649beecba7a7","source_commit":"ccd28a633061c7025e2440ad6ce7cc52ffdc84c0","controller_commit":"ccd28a633061c7025e2440ad6ce7cc52ffdc84c0","run_id":51582456331,"job_id":159427627523,"artifact_id":17766622112,"artifact_zip_sha256":"e5c85494d14693e3bfc5d43a4a4bd1c8ab10680dc67e68ecfce8c0b90ff57173","modules":2,"endpoints":3,"fresh_replays":0,"accepted_keys":2,"expected_workflow_conclusion":"success"}]''')
+    gates=binding['completed_current_gates'];need(len(gates)==1,'final gate count differs')
+    expected=json.loads(r'''[{"project":"Actual196AnchorNormalForm","role":"current","report_path":"reports/research/Actual196AnchorNormalForm/verification.json","report_git_blob":"12e4c9b7c38c63bfce3ca32b1b81dd5e11d1ba84","source_commit":"524d9a5e8aad6e0833e4af99c6529ac6e4119397","controller_commit":"3be05e13d0d9d598f280fc0322caf976154a897b","run_id":51588214357,"job_id":159446795624,"artifact_id":17768497853,"artifact_zip_sha256":"af9a041b4a64bc2c99216c582547c651dc964b0118f300880c9034e74189cd6e","modules":2,"endpoints":9,"fresh_replays":2,"accepted_keys":0,"expected_workflow_conclusion":"success"}]''')
     evidence_dir=Path(os.environ['RUNNER_TEMP'])/'proof-receipts'
     replay_keys={};covered=set();runs=[]
     def at(tree,p):
@@ -379,23 +363,14 @@ def check_active_evidence(root,paths,blobs,registry,full_report_path,ci_metadata
         need(matches==gate['artifact_report_members'] and matches,'artifact does not contain exact declared report bytes')
         if role=='current':covered.update(selected)
         runs.append(run)
-    need(replay_keys[('W20ScalarT240OuterJoint53To61','current')]==replay_keys[('W20ScalarT240OuterJoint53To61','fresh-replay')],'accepted Joint keys are not bound to original fresh replay')
-    native_current=next(g for g in gates if g['project']=='Actual196NativeSuffixCore' and g['role']=='current')
-    need(native_current['fresh_replays']==native_current['modules']==1 and native_current['accepted_keys']==0,'Native current coverage must stand on its own completed fresh replay')
-
-    need(covered=={p[5:-5].replace('/','.') for p in lean_added},'new modules omitted by current gates')
-    need(binding['dependency_review']=={'all_existing_sources_and_contracts_unchanged':True,'selected_dependency_closures_current':True,'previous_binding_remains_immutable':True,'new_group_accepted_keys_match_fresh_replay':True,'native_current_gate_independently_fresh':True,'unavailable_native_primary_not_used_for_acceptance':True},'dependency summary differs')
-    historical_expected=json.loads(r'''{"project":"Actual196NativeSuffixCore","role":"historical-nonparticipating","report_path":"reports/research/Actual196NativeSuffixCore/primary_verification.json","report_git_blob":"544d9013c5e8abda4de1196c21943fa5535aeae9","source_commit":"bac0dcde8b0f2c68aa36daf6b6fc43fe2c70438e","controller_commit":"53195b0630830dc45a311cfe93030e9bdb2abdf9","run_id":51576870513,"job_id":159408935647,"artifact_id":17764951477,"artifact_zip_sha256":"52dbe87e3614924ec03355d197b08d6043528dfbc5a9aa89beaf750aca148c52","modules":1,"endpoints":3,"fresh_replays":1,"accepted_keys":0,"expected_workflow_conclusion":"failure","expected_failed_step":"Preserve successful source-bound receipt","participates_in_completed_coverage":false,"source_git_reconstruction_status":"unavailable-not-reconstructed","status":"retained-history-only","source_unavailability_observation":{"run_id":51588159335,"job_id":159446606471,"git_failure":"upload-pack: not our ref","independent_api_status":404},"acceptance_reason":"The current Native source49e7e0d2 has an independent completed one-module fresh replay and three endpoint audits. The unavailable bac0dcde source and its duplicate historical report contribute no accepted module, endpoint or fresh-replay coverage.","raw_files":[{"path":"reports/research/Actual196NativeSuffixCore/primary_verification.json","git_blob":"544d9013c5e8abda4de1196c21943fa5535aeae9"},{"path":"reports/research/Actual196NativeSuffixCore/object_loss_incident.json","git_blob":"91fd0c305ddc2e354f9afe7d0705aaaa1880589d"},{"path":"reports/research/Actual196NativeSuffixCore/object_recovery_execution.json","git_blob":"cb225de7c672e06752a0bdd6716d0d664932a626"},{"path":"reports/research/Actual196NativeSuffixCore/primary_cache_repair.json","git_blob":"fb65793b7d1ba571571e31861aa4d76ec7f1a62a"}]}''')
-    for item in historical_expected['raw_files']:
-        data=(root/item['path']).read_bytes()
-        need(blobs[item['path']]==item['git_blob'],'nonparticipating historical bytes changed')
-        item.update(sha256=digest(data),bytes=len(data))
-    need(binding['nonparticipating_historical_evidence']==[historical_expected],'unavailable historical source boundary differs')
-    need(historical_expected['source_commit'] not in {g['source_commit'] for g in gates},'unavailable historical source participated in current proof coverage')
+    current_gate=gates[0]
+    need(current_gate['project']=='Actual196AnchorNormalForm' and current_gate['role']=='current' and current_gate['fresh_replays']==current_gate['modules']==2 and current_gate['accepted_keys']==0,'current Anchor gate must independently replay both modules')
+    need(covered=={p[5:-5].replace('/','.') for p in lean_added},'new modules omitted by current gate')
+    need(binding['dependency_review']=={'all_existing_sources_and_contracts_unchanged':True,'selected_dependency_closures_current':True,'previous_binding_remains_immutable':True,'new_group_accepted_keys_match_fresh_replay':True,'current_gate_independently_fresh':True},'dependency summary differs')
     if published_commit:
         need(git('rev-parse','HEAD').decode().strip()==published_commit,'frozen checkout differs')
         need(git('rev-list','--parents','-n','1',published_commit).decode().split()[1:]==[upstream,parent],'final integration parents differ')
-    return {'validation':'The published6812-module proof union and passed independent audit are reused only under exact source, contract, verifier and historical-receipt identity. Three new modules are independently bound to actual completed artifacts: Native has its own fresh current replay, and both Joint cached keys match its available original fresh gate. The unavailable historical Native source and later packaging failures remain separate history.','proof_coverage_status':'passed','composition_receipt_sha256':digest(raw),'mathematical_inputs':len(current),'source_tree_sha256':fingerprint,'registry_sha256':registry_sha,'published_baseline_modules':6812,'published_baseline_commit':parent,'published_baseline_audit_sha256':digest(prior_audit_raw),'full_baseline_modules':6458,'current_modules':actual[0],'current_groups':actual[1],'covered_current_modules':actual[0],'covered_current_groups':actual[1],'covered_endpoint_registrations':actual[2],'pending_current_modules':0,'pending_current_groups':0,'pending_endpoint_registrations':0,'ci_runs':previous['ci_runs']+runs,'corroborating_full_verifier':previous['corroborating_full_verifier'],'modified_widthfour_reverse_importers':268,'nonparticipating_historical_source_commits':[historical_expected['source_commit']],'no_new_compilation_claimed':True}
+    return {'validation':'The published6815-module proof union and passed independent audit are reused only under exact source, contract, verifier and historical-receipt identity. Both new AnchorNormalForm modules are independently bound to their available current canonical artifact, two fresh kernel replays and nine endpoint audits. Prior unavailable historical sources remain nonparticipating history.','proof_coverage_status':'passed','composition_receipt_sha256':digest(raw),'mathematical_inputs':len(current),'source_tree_sha256':fingerprint,'registry_sha256':registry_sha,'published_baseline_modules':6815,'published_baseline_commit':parent,'published_baseline_audit_sha256':digest(prior_audit_raw),'full_baseline_modules':6458,'current_modules':actual[0],'current_groups':actual[1],'covered_current_modules':actual[0],'covered_current_groups':actual[1],'covered_endpoint_registrations':actual[2],'pending_current_modules':0,'pending_current_groups':0,'pending_endpoint_registrations':0,'ci_runs':previous['ci_runs']+runs,'corroborating_full_verifier':previous['corroborating_full_verifier'],'modified_widthfour_reverse_importers':268,'nonparticipating_historical_source_commits':previous.get('nonparticipating_historical_source_commits',[]),'no_new_compilation_claimed':True}
 
 def audit(root,full_report_path,ci_metadata_path,archive_receipt_path=None,archive_manifest_path=None,published_commit=None):
     from pathlib import Path
@@ -466,7 +441,7 @@ def audit(root,full_report_path,ci_metadata_path,archive_receipt_path=None,archi
      expected={registry[name]['endpoint_modules'][e] for name in names if e in registry[name].get('endpoint_modules',{})}
      must(set(filter(None,r['declared_definition_modules'].split(';')))==expected,f'endpoint definition modules {e}')
      must(set(r['registries'].split(';'))=={origins[name] for name in names},f'endpoint registries {e}')
-    current_counts=readj('docs/audit/end_head_intake_binding.json')['current_scope']
+    current_counts=readj('docs/audit/head_reconciliation_binding.json')['current_scope']
     must((len(active),len(registry),sum(len(p['endpoints']) for p in registry.values()),len(endpoints))==tuple(current_counts[k] for k in ['active_lean_modules','registered_projects','endpoint_registrations','unique_endpoint_names']),'active registry counts differ from source-bound current CI evidence')
     print(f'PASS all {len(registry)} registry groups, {len(active)} Lean files, {len(endpoints)} unique endpoints; exact roots/modules/scopes/owners preserved',flush=True)
     sources=readj('docs/catalog/sources.json'); src={r['path']:r for r in sources}

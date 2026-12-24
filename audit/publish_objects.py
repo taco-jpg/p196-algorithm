@@ -19,15 +19,15 @@ need(git('rev-parse','HEAD^{tree}').decode().strip()==freeze['expected_tree']==a
 need(not git('status','--porcelain'),'candidate changed after independent audit')
 need(audit['counts']['source_tree_fingerprint']==freeze['source_tree_fingerprint'],'frozen source fingerprint differs')
 need(audit['published_commit'] is None and audit['frozen_local_commit']==freeze['local_snapshot_commit'],'local snapshot incorrectly labelled published')
-counts=audit['counts'];need((counts['lean'],counts['groups'],counts['endpoint_registrations'],counts['unique_endpoints'])==(6815,549,12138,11541),'proof scope differs')
+counts=audit['counts'];need((counts['lean'],counts['groups'],counts['endpoint_registrations'],counts['unique_endpoints'])==(6817,550,12147,11550),'proof scope differs')
 refraw=(out/'final-reference-audit.json').read_bytes();ref=json.loads(refraw);need(not ref['errors'] and not ref['unresolved_literal_paths'],'reference gate incomplete')
 ref_summary={key:ref[key] for key in ['document_count','archived_document_count','reference_count','status_counts']}
 ref_summary.update(errors=0,unresolved_literal_paths=0,report_sha256=sha(refraw),report_bytes=len(refraw),log_sha256=sha((out/'final-reference-audit.log').read_bytes()))
 rulesraw=(out/'source-rules.json').read_bytes();rules=json.loads(rulesraw)
 need(rules['status']=='passed' and rules['mode']=='rules-only' and rules['phases']['rules']['status']=='passed','source gate incomplete')
 compact=dict(audit);compact.update(expected_tree=freeze['expected_tree'],intended_final_parents=freeze['parents'],full_report_sha256=sha(raw),full_report_bytes=len(raw),reference_gate=ref_summary,hosted_run_id=int(os.environ['GITHUB_RUN_ID']),hosted_controller_commit=os.environ['GITHUB_SHA'],organization_review_scope_commit=freeze['organization_review_scope_commit'],proof_coverage_status='passed',source_rules_report_sha256=sha(rulesraw),tooling_log_sha256=sha((out/'tooling.log').read_bytes()))
-prior_audit_raw=(controller/'audit/independent_final_audit_06cb.json').read_bytes()
-need(sha(prior_audit_raw)=='7ca6538d5afb93dc5c6645790ba99a4d5f8e48093d4fa40bda8e50ce3a3a2c30','prior compact audit changed')
+prior_audit_raw=(controller/'audit/independent_final_audit_f26.json').read_bytes()
+need(sha(prior_audit_raw)=='76636eb027bee136c2e44214bd469a7e0c3d30e13b9a790c27a3377f7edc74d1','prior compact audit changed')
 normalizations=json.loads(prior_audit_raw)['archive_helper_eof_normalizations']
 need(len(normalizations)==3 and all(n['ast_equivalent'] and n['removed_bytes']==1 and sha((root/n['path']).read_bytes())==n['after_sha256'] for n in normalizations),'EOF normalization evidence differs')
 compact['archive_helper_eof_normalizations']=normalizations
@@ -66,7 +66,7 @@ try:
  compact_object=post('git/blobs',{'encoding':'base64','content':base64.b64encode(compact_raw).decode()})
  for rawdata,value in [(manifest_raw,manifest_object),(compact_raw,compact_object)]:
   need(value['sha']==hashlib.sha1(b'blob '+str(len(rawdata)).encode()+b'\0'+rawdata).hexdigest(),'receipt Git blob identity differs')
- result={'status':'audited-publication-ready','organization_review_scope_commit':freeze['organization_review_scope_commit'],'tree':freeze['expected_tree'],'parents':parents,'changed_paths':len(changes),'uploaded_blobs':uploaded,'manifest_git_blob':manifest_object['sha'],'compact_receipt_git_blob':compact_object['sha'],'independent_compact_sha256':sha(compact_raw),'full_report_sha256':sha((out/'independent-final-audit.json').read_bytes()),'reference_report_sha256':sha(refraw),'proof_coverage_status':'passed','completed_lean_modules':6815,'pending_lean_modules':0,'refs_modified':False}
+ result={'status':'audited-publication-ready','organization_review_scope_commit':freeze['organization_review_scope_commit'],'tree':freeze['expected_tree'],'parents':parents,'changed_paths':len(changes),'uploaded_blobs':uploaded,'manifest_git_blob':manifest_object['sha'],'compact_receipt_git_blob':compact_object['sha'],'independent_compact_sha256':sha(compact_raw),'full_report_sha256':sha((out/'independent-final-audit.json').read_bytes()),'reference_report_sha256':sha(refraw),'proof_coverage_status':'passed','completed_lean_modules':6817,'pending_lean_modules':0,'refs_modified':False}
  (out/'publication-result.json').write_text(json.dumps(result,indent=2)+'\n')
  print('P196_PUBLICATION_RESULT_JSON_BEGIN');print(json.dumps(result,sort_keys=True));print('P196_PUBLICATION_RESULT_JSON_END')
 except Exception as error:
