@@ -1,4 +1,4 @@
-name: f86 main cache metadata only
+name: f86 observed main cache recovery
 
 on:
   push:
@@ -12,35 +12,115 @@ concurrency:
   group: f86-main-cache-metadata
   cancel-in-progress: false
 
+env:
+  GH_TOKEN: ${{ github.token }}
+  HOST_ROOT: research/checkpoints/f86-main-cache-1b4-host-20261224
+  HOST_MANIFEST_SHA256: 268f9572b222e3b92916607501ab9691045ed60d195a8776e4baa287357dc48f
+  HOST_ACTIVATION_SHA256: 1b63faab75a4f6715233e23de432aa587e806b0c8b4d90b69f09a20d4580fcff
+
 jobs:
-  inventory:
-    name: f86-main-cache-metadata-only
+  restore:
+    name: f86-1b4-restore-unaccepted
     if: github.event_name == 'push' && github.run_attempt == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    env:
-      GH_TOKEN: ${{ github.token }}
-      PACKET: research/checkpoints/f86-main-cache-metadata-20261224
+    timeout-minutes: 25
     steps:
-      - name: Check out exact metadata-only source
+      - name: Check out exact host source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           fetch-depth: 1
           filter: blob:none
-          sparse-checkout: research/checkpoints/f86-main-cache-metadata-20261224
-      - name: Record one bounded main-cache metadata page
-        timeout-minutes: 4
+          sparse-checkout: research/checkpoints/f86-main-cache-1b4-host-20261224
+      - name: Authenticate host and original report
+        id: prepare
+        timeout-minutes: 10
         run: |
-          python3 "$PACKET/inventory.py" \
-            --manifest-sha256 cd1cfb5b90e20d7c7685cd20643b82360ac2fb9b79b56ceaa93cac4de1d38c4b \
-            --activation-sha256 a206c05b8a34666880a6a22223b44eea31300a66d0d6e0c7f4da5e0c2e4c8c53
-      - name: Preserve exact source, response, process receipt and failures
+          python3 "$HOST_ROOT/host.py" prepare \
+            --manifest-sha256 "$HOST_MANIFEST_SHA256" \
+            --activation-sha256 "$HOST_ACTIVATION_SHA256"
+      - name: Check out unchanged original full55 source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 55bc77544ec2d0e22f327e8c07747779175149b5
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          clean: true
+          sparse-checkout: |
+            lean
+            tools
+      - name: Restore exact observed main cache
+        id: original_cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        timeout-minutes: 10
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-1b4a63f677e337c971b27157ae89c0320ceaf654-51633055325-1
+          fail-on-cache-miss: true
+          lookup-only: false
+          enableCrossOsArchive: false
+      - name: Preserve unaccepted exact closure and real restore outputs
+        if: always() && steps.prepare.outcome == 'success'
+        timeout-minutes: 11
+        env:
+          CACHE_ACTION_OUTCOME: ${{ steps.original_cache.outcome }}
+          CACHE_HIT: ${{ steps.original_cache.outputs.cache-hit }}
+          CACHE_PRIMARY_KEY: ${{ steps.original_cache.outputs.cache-primary-key }}
+          CACHE_MATCHED_KEY: ${{ steps.original_cache.outputs.cache-matched-key }}
+        run: python3 "$RUNNER_TEMP/f86_main_cache_1b4_readonly/bundle/host.py" capture
+      - name: Preserve all raw restore diagnostics and unaccepted candidate
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: f86-main-cache-metadata-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/f86_main_cache_metadata_51685360533_followup/out
+          name: f86-1b4-unaccepted-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86_main_cache_1b4_readonly/out
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
+
+  authenticate:
+    name: f86-1b4-authenticate-completed-restore
+    needs: restore
+    if: always() && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out exact host source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: research/checkpoints/f86-main-cache-1b4-host-20261224
+      - name: Authenticate inactive-or-authorized source and prepare fresh host
+        id: prepare
+        timeout-minutes: 10
+        run: |
+          python3 "$HOST_ROOT/host.py" prepare \
+            --manifest-sha256 "$HOST_MANIFEST_SHA256" \
+            --activation-sha256 "$HOST_ACTIVATION_SHA256"
+      - name: Check out unchanged original full55 source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 55bc77544ec2d0e22f327e8c07747779175149b5
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          clean: true
+          sparse-checkout: |
+            lean
+            tools
+      - name: Authenticate completed restore job and collect original carrier
+        if: always() && steps.prepare.outcome == 'success'
+        timeout-minutes: 11
+        run: python3 "$RUNNER_TEMP/f86_main_cache_1b4_readonly/bundle/host.py" authenticate
+      - name: Preserve all authentication diagnostics and original provenance carrier
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f86-1b4-original-carrier-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86_main_cache_1b4_readonly/out
           if-no-files-found: error
           include-hidden-files: true
           compression-level: 6
