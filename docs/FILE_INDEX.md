@@ -2,7 +2,7 @@
 
 # Complete file inventory
 
-Every current source file is listed in [files.csv](catalog/files.csv): **16,894 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
+Every current source file is listed in [files.csv](catalog/files.csv): **17,085 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
 
 Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).
 
@@ -10,22 +10,23 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 
 | Material | Files |
 | --- | ---: |
-| archive | 131 |
+| archive | 134 |
 | checkpoint-or-ledger | 19 |
-| computation-source | 2,825 |
-| data-or-support | 3,371 |
+| computation-source | 2,835 |
+| data-or-support | 3,521 |
 | endpoint-registry | 273 |
 | engine-or-web-document | 1 |
 | figure-export | 2 |
 | generated-index | 14 |
+| historical-lean-evidence | 11 |
 | lean-source | 6,914 |
 | lean-source-template | 2 |
 | paper-export | 1 |
-| plain-text-record | 1,259 |
-| project-configuration | 86 |
-| project-guide | 137 |
+| plain-text-record | 1,267 |
+| project-configuration | 87 |
+| project-guide | 139 |
 | report | 568 |
-| research-document | 542 |
+| research-document | 548 |
 | result-note | 695 |
 | verification-tool | 68 |
 
@@ -33,7 +34,7 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 
 Evidence roles distinguish registered Lean inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.
 
-The nongenerated source-tree fingerprint is 0899d1adf5c6f7e1b2fe7539815b4cd52924aa08ac68a88cb8293a360e13c4ed. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
+The nongenerated source-tree fingerprint is 78be9b018155ed49eef02aba754207926dc0b4cf6b29e7e2c7b82d3255773920. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
 
 
 ## Directory responsibilities
@@ -51,9 +52,9 @@ The nongenerated source-tree fingerprint is 0899d1adf5c6f7e1b2fe7539815b4cd52924
 
 ## Exact duplicates and shared results
 
-[duplicates.json](catalog/duplicates.json) groups 1088 sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.
+[duplicates.json](catalog/duplicates.json) groups 1282 sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.
 
-Among current files alone there are 355 duplicate groups and 581 extra exact copies. 1 groups contain multiple current Markdown, RST, TeX or PDF copies. These are byte-identity counts, separate from the archive-inclusive grouping and the reviewed claim clusters.
+Among current files alone there are 380 duplicate groups and 623 extra exact copies. 1 groups contain multiple current Markdown, RST, TeX or PDF copies. These are byte-identity counts, separate from the archive-inclusive grouping and the reviewed claim clusters.
 
 ## Maintenance
 
