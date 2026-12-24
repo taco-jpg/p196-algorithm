@@ -47,7 +47,7 @@ theorem regular_model_return_two_predecessor_prefix (r h s : Nat) (hr : 20≤r)
   let q := regularColumns r
   let L := (phaseWord 16 r).length
   have hlen : L=2*r+10 := phase16_length r (by omega)
-  have ha := iterPairs_admissible q L h (regular_admissible r)
+  have ha := CarryHistory.iterPairs_admissible q L h (regular_admissible r)
   have hmono := PaperBandBudgets.iter_width q L h (regular_admissible r)
   have hL : 2≤(iterPairs q L h).1 := by omega
   have h0' : nextColumns (iterPairs q L h).2 (iterPairs q L h).1 0=10 := h0
