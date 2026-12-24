@@ -1,0 +1,118 @@
+name: research-05cba-prefix-finite-verification
+on:
+  push:
+    branches: [research/05cba-prefix-finite-verification]
+    paths:
+      - 'lean/P196/UniformCapPrefixGraph/**'
+      - 'lean/registry.d/UniformCapPrefixFinite.json'
+      - 'reports/research/UniformCapPrefixFinite/source_manifest.json'
+      - '.github/workflows/research-05cba-prefix-finite.yml'
+permissions:
+  contents: read
+concurrency:
+  group: research-05cba-prefix-finite-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      KERNEL_REPLAY_BUDGET_MIN: '270'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+      - name: Check frozen source 和 unchanged verification inputs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          m = json.loads(Path('reports/research/UniformCapPrefixFinite/source_manifest.json').read_text())
+          assert os.environ['GITHUB_REF_NAME'] == m['branch']
+          assert Path('lean/lean-toolchain').read_text().strip() == m['required_toolchain']
+          for path, expected in m['protected_baseline_git_blobs'].items():
+              actual = subprocess.check_output(['git', 'hash-object', path], text=True).strip()
+              assert actual == expected, (path, actual, expected)
+          expected_paths = {x['path'] for x in m['source_modules']}
+          actual_paths = {str(p) for p in Path('lean/P196/UniformCapPrefixGraph').glob('*.lean')}
+          assert actual_paths == expected_paths, (actual_paths - expected_paths, expected_paths - actual_paths)
+          for x in m['source_modules']:
+              assert hashlib.sha256(Path(x['path']).read_bytes()).hexdigest() == x['source_sha256'], x['path']
+          changed = set(subprocess.check_output(['git', 'diff', '--name-only', '--no-renames', m['base_commit'], '--'], text=True).splitlines())
+          changed_lean = {p for p in changed if p.startswith('lean/P196/') and p.endswith('.lean')}
+          assert changed_lean == expected_paths, (changed_lean - expected_paths, expected_paths - changed_lean)
+          print('Frozen41-module source scope 和 protected baseline inputs match.')
+          PY
+      - name: Run existing repository tooling tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore this branch's verification progress
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: prefix-finite-05cba-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: prefix-finite-05cba-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run unchanged canonical verifier on the frozen family
+        timeout-minutes: 330
+        shell: bash
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 tools/verify.py --changed e47c3180505ac0ad3ed3631dd84dff006c4610b7 --report-json "$RUNNER_TEMP/prefix-finite-verification.json" 2>&1 | tee "$RUNNER_TEMP/prefix-finite-verification.log"
+      - name: Confirm complete source-bound scope receipt
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          m = json.loads(Path('reports/research/UniformCapPrefixFinite/source_manifest.json').read_text())
+          p = Path(os.environ['RUNNER_TEMP'])
+          r = json.loads((p/'prefix-finite-verification.json').read_text())
+          assert r['status'] == 'passed'
+          assert r['mode'] == 'changed' and r['base'] == m['base_commit']
+          assert set(r['requested_build_modules']) == set(m['expected_modules'])
+          assert r['requested_audit_projects'] == ['UniformCapPrefixFinite']
+          assert all(r['phases'][k]['status'] == 'passed' for k in ['rules','build','kernel_replay','axioms'])
+          for x in m['source_modules']:
+              assert r['source_modules_sha256'][x['module']] == x['source_sha256']
+          (p/'prefix-finite-scope.json').write_text(json.dumps({'status':'PASSED_CHANGED_SOURCE_SCOPE','source_commit':r['source_commit'],'base':m['base_commit'],'module_count':len(m['expected_modules']),'physical_dependencies':False,'p196_decided':False},indent=2)+'\n')
+          print('The complete41-module changed-source gate passed; no P196 verdict is asserted.')
+          PY
+      - name: Regenerate 和 check the research catalog
+        if: always()
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Retain source-bound verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prefix-finite-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/prefix-finite-verification.json
+            ${{ runner.temp }}/prefix-finite-verification.log
+            ${{ runner.temp }}/prefix-finite-scope.json
+            reports/research/UniformCapPrefixFinite
+            docs/catalog
+            docs/RESEARCH_INDEX.md
+            docs/FORMALIZATION_BACKLOG.md
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve this branch's verified build progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: prefix-finite-05cba-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
