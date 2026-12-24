@@ -1,0 +1,130 @@
+name: aaec isolated spatial coherence verification
+on:
+  push:
+    branches: [research/aaec-spatial-coherence-recovery-20261224]
+    paths:
+      - 'reports/research/AAECSpatialCoherenceGate/**'
+      - '.github/workflows/research-aaec-spatial-coherence.yml'
+permissions:
+  contents: read
+concurrency:
+  group: research-aaec-spatial-coherence-recovery-20261224
+  cancel-in-progress: false
+jobs:
+  verify-targets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      LEAN_NUM_THREADS: '1'
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.19.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check frozen isolated scope and unchanged canonical inputs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          prefix='reports/research/AAECSpatialCoherenceGate/'
+          manifest=Path(prefix+'manifest.json')
+          assert hashlib.sha256(manifest.read_bytes()).hexdigest()=='d44e1244f7657d7fe982bb7fa18b2c8471188ce4b72c7eabc8785315ab8f057f'
+          m=json.loads(manifest.read_bytes())
+          assert os.environ['GITHUB_REF_NAME']==m['branch']
+          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==m['parent_commit']
+          changed=subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines()
+          assert changed
+          assert all(p.startswith(prefix) or p=='.github/workflows/research-aaec-spatial-coherence.yml' for p in changed),changed
+          for p,expected in m['protected_git_blobs'].items():
+              assert subprocess.check_output(['git','hash-object',p],text=True).strip()==expected,p
+          for p,expected in m['protected_source_pins'].items():
+              assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==expected,p
+          assert hashlib.sha256(Path(prefix+'run_targets.py').read_bytes()).hexdigest()==m['runner_sha256']
+          assert hashlib.sha256(Path(prefix+'prepare_checked_cache.py').read_bytes()).hexdigest()==m['cache_preparer_sha256']
+          for review in m['semantic_reviews']:
+              assert hashlib.sha256(Path(review['path']).read_bytes()).hexdigest()==review['sha256']
+          parent=Path('reports/research/FixedTraceK4PhysicalGate/run_targets.py').read_text()
+          derivation=json.loads(Path(prefix+'RUNNER_DERIVATION.json').read_bytes())
+          assert hashlib.sha256(parent.encode()).hexdigest()==derivation['parent_sha256']
+          for edit in derivation['exact_replacements']:
+              assert parent.count(edit['before'])==1
+              parent=parent.replace(edit['before'],edit['after'])
+          assert parent==Path(prefix+'run_targets.py').read_text()
+          assert hashlib.sha256(parent.encode()).hexdigest()==derivation['new_sha256']
+          assert m['resource_limits']=={'one_cpu':True,'lean_threads':1,'address_space_bytes':8589934592,'cpu_seconds_per_command':1200,'wall_seconds_per_command':1200}
+          print('Exact isolated target scope and original gate delta verified.')
+          PY
+      - name: Install pinned Lean 4.19
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Attempt exact existing checker cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: k4-05cba-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-f78bd8ae70d9579dcddca52d45efedc165ea30a1-51532078761-1
+      - name: Recover unchanged official checker tool if needed
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          if [ ! -d lean/.lake/lean4checker ]; then
+            git clone --quiet --depth 1 --branch v4.19.0 https://github.com/leanprover/lean4checker lean/.lake/lean4checker
+          fi
+          test "$(git -C lean/.lake/lean4checker rev-parse HEAD)" = e11f65c651edd58d68ba260015d2bfde5102cd7f
+          test -z "$(git -C lean/.lake/lean4checker status --porcelain --untracked-files=no)"
+          if [ ! -f lean/.lake/lean4checker/.lake/build/bin/lean4checker ]; then
+            AAEC_CPU=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
+            cd lean/.lake/lean4checker
+            timeout 1200 taskset -c "$AAEC_CPU" lake build Lean4Checker lean4checker
+          fi
+      - name: Strict recovery builds and new target verification only
+        shell: bash
+        timeout-minutes: 270
+        run: |
+          python3 reports/research/AAECSpatialCoherenceGate/run_targets.py reports/research/AAECSpatialCoherenceGate/manifest.json --repository "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/aaec-spatial-target-evidence"
+      - name: Always expose exact machine-readable gate report
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          path=Path(os.environ['RUNNER_TEMP'])/'aaec-spatial-target-evidence/TARGET_GATE_REPORT.json'
+          print('AAEC_TARGET_GATE_REPORT_BEGIN',flush=True)
+          if path.is_file():
+              report=json.loads(path.read_bytes())
+              print(json.dumps(report,sort_keys=True),flush=True)
+          else:
+              print(json.dumps({'status':'NO_TARGET_GATE_REPORT_CREATED','target_gate_success_observed':False}),flush=True)
+          print('AAEC_TARGET_GATE_REPORT_END',flush=True)
+          PY
+      - name: Retain only actual accepted target source and object pairs
+        if: always()
+        shell: bash
+        run: python3 reports/research/AAECSpatialCoherenceGate/prepare_checked_cache.py
+      - name: Save exact per-run accepted target cache and all gate receipts
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/aaec-spatial-checked-target-cache
+          key: aaec-spatial-checked-targets-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Preserve exact sources objects receipts and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-spatial-targets-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+          path: |
+            ${{ runner.temp }}/aaec-spatial-target-evidence
+            !${{ runner.temp }}/aaec-spatial-target-evidence/input-overlay.tar.gz
+            reports/research/AAECSpatialCoherenceGate
+            ${{ runner.temp }}/aaec-spatial-checked-target-cache/CACHE_CONTENTS.json
