@@ -1,0 +1,64 @@
+name: research-41ada-native-vendor-diagnostics
+on:
+  push:
+    branches: [research/41ada-native-vendor-diagnostics]
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/41ada-native-vendor-diagnostics
+      - name: Install the repository pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: vendor-diagnostic-never-save-${{ github.run_id }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Elaborate only the failed immutable source and retain complete diagnostics
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,resource,subprocess,time
+          from pathlib import Path
+          source=Path("lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.lean")
+          expected="110535032d69354c0be3d0a0528b3768777eab10b307153401429ddf0737566c"
+          if hashlib.sha256(source.read_bytes()).hexdigest()!=expected:
+              raise SystemExit("The failed source pin changed")
+          manifest=json.loads(Path("reports/research/NativeVendorClosureCompleteness/source_manifest.json").read_text())
+          for module,pin in manifest["direct_dependency_source_pin"].items():
+              dependency=Path("lean")/(module.replace(".","/")+".lean")
+              if hashlib.sha256(dependency.read_bytes()).hexdigest()!=pin:
+                  raise SystemExit("Canonical dependency source changed: "+module)
+          output=Path(os.environ["RUNNER_TEMP"])/"native-vendor-rows-diagnostics"
+          output.mkdir()
+          command=["lake","env","lean","P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.lean"]
+          def limits():
+              resource.setrlimit(resource.RLIMIT_AS,(8*1024**3,8*1024**3))
+          start=time.monotonic()
+          result=subprocess.run(command,cwd="lean",capture_output=True,text=True,timeout=1200,preexec_fn=limits)
+          (output/"stdout.log").write_text(result.stdout)
+          (output/"stderr.log").write_text(result.stderr)
+          report={"status":"DIAGNOSTIC_ONLY","returncode":result.returncode,"seconds":time.monotonic()-start,
+              "source_sha256":expected,"command":command,"official_replay_performed":False,
+              "gate_pass_claimed":False,"solver_calls":0}
+          (output/"receipt.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(result.stdout,flush=True)
+          print(result.stderr,flush=True)
+          print(json.dumps(report),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-vendor-rows-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/native-vendor-rows-diagnostics
+          if-no-files-found: error
+          retention-days: 30
