@@ -82,7 +82,8 @@ theorem product_edge {N : Nat} (M : DFA N)
     rw [hin, ha, hqnext]
   · change M.run M.start (List.ofFn (fun i : Fin (k + 1) =>
       emit (p' i.val) (q' i.val) (p' (i.val + 1)).high)) = _
-    rw [M.run_ofFn_succ]
+    rw [M.run_ofFn_succ M.start
+      (fun i => emit (p' i) (q' i) (p' (i + 1)).high) k]
     change M.step (M.run M.start (outputPairs k q' p'))
       (emit (p' k) (q' k) (p' (k + 1)).high) = _
     rw [hout, hb, hlast]
@@ -104,7 +105,7 @@ theorem prefix_terminal_accepted {N : Nat} (M : DFA N) (hc : Closed M)
     cases c with
     | none =>
       have he : L % 2 = 0 := by simp only [L, Option.toList_none, List.length_nil]; omega
-      simp only [inputCenter, he, if_pos rfl]
+      simp [inputCenter, he]
     | some v =>
       have he : L % 2 ≠ 0 := by
         simp only [L, Option.toList_some, List.length_cons, List.length_nil]
@@ -130,14 +131,15 @@ theorem prefix_terminal_accepted {N : Nat} (M : DFA N) (hc : Closed M)
     funext i
     rw [hqi i.val i.isLt]
   have hfold : foldPrefix L q' = ⟨inputPairs k q, c⟩ := by
-    simp only [foldPrefix, hhalf, hcenter]
-    exact congrArg (fun xs => Word.mk xs c) hin
+    change Word.mk (inputPairs (L / 2) q') (inputCenter L q') = _
+    rw [hhalf, hcenter, hin]
   have houtput : pathOutput L q' p =
       ⟨outputPairs k q p ++ (terminalExtra (p k) c).toList,
         terminalCenter (p k) c⟩ := by
-    simp only [pathOutput, hhalf, hcenter]
-    exact congrArg (fun xs => Word.mk
-      (xs ++ (terminalExtra (p k) c).toList) (terminalCenter (p k) c)) hout
+    change Word.mk
+      (outputPairs (L / 2) q' p ++ (terminalExtra (p (L / 2)) (inputCenter L q')).toList)
+      (terminalCenter (p (L / 2)) (inputCenter L q')) = _
+    rw [hhalf, hcenter, hout]
   have hain : M.accepts (foldPrefix L q') := by
     rw [hfold]
     exact ha
