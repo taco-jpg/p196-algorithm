@@ -72,7 +72,7 @@ theorem checkB_forces_head (C : Certificate) (s : Nat)
     exact ⟨hn.1,hr,hc⟩
   have hz : lab 0=l0 := by
     change (C.label 0 (q 0)).getD default=l0
-    rw [hl0]
+    rw [hl0,Option.getD_some]
   have hclass : C.period (lab 0).rank=0 ∨ ¬C.period (lab 0).rank∣684 := by
     simpa only [hz] using hroot
   have hforce := force_of_rank_color 684
