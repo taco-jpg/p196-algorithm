@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Account for every pre-organization file, rename, and reviewed content edit.
+
+This is a provenance gate, separate from the current-file research catalog.
+The immutable baseline records Git blob identities at the original audit commit.
+Changed research remains recoverable at that commit; every edited payload needs
+an exact current hash and an explanation in the reviewed preservation receipt.
+"""
+
+from pathlib import Path, PurePosixPath
+import argparse
+import csv
+import hashlib
+import json
+import stat
+
+ROOT = Path(__file__).resolve().parents[1]
+BASELINE = ROOT / "docs/audit/original-tree.tsv"
+RECEIPT = ROOT / "docs/audit/preservation_changes.json"
+
+
+def git_blob(data):
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+def safe_path(name):
+    path = PurePosixPath(name)
+    if path.is_absolute() or ".." in path.parts or not path.parts:
+        raise ValueError("Unsafe repository path: " + name)
+    return ROOT / name
+
+
+def audit(baseline, receipt):
+    errors = []
+    unchanged = moved = 0
+    changed = set()
+    destinations = set()
+    approved = {row["path"]: row for row in receipt["changes"]}
+    if len(approved) != len(receipt["changes"]):
+        errors.append("Duplicate reviewed-change paths")
+    mappings = receipt.get("path_mappings", [])
+    for row in baseline:
+        original = row["original_path"]
+        current = original
+        matches = [m for m in mappings if original.startswith(m["original_prefix"])]
+        if len(matches) > 1:
+            errors.append("Ambiguous path mapping: " + original)
+            continue
+        if matches:
+            mapping = matches[0]
+            current = mapping["current_prefix"] + original[len(mapping["original_prefix"]):]
+            moved += 1
+            if not mapping.get("reason"):
+                errors.append("Missing rename reason: " + original)
+            if safe_path(original).exists():
+                errors.append("Moved source also remains at its old path: " + original)
+        if current in destinations:
+            errors.append("Multiple originals mapped to one file: " + current)
+        destinations.add(current)
+        path = safe_path(current)
+        if not path.is_file() or path.is_symlink():
+            errors.append("Original research file missing or replaced by a link: " + current)
+            continue
+        mode = "100755" if path.stat().st_mode & stat.S_IXUSR else "100644"
+        if mode != row["git_mode"]:
+            errors.append("Unreviewed file-mode change: " + current)
+        data = path.read_bytes()
+        if git_blob(data) == row["git_blob_sha1"]:
+            unchanged += 1
+            continue
+        changed.add(original)
+        entry = approved.get(original)
+        if not entry:
+            errors.append("Undocumented content edit: " + original)
+            continue
+        if entry.get("current_path", original) != current:
+            errors.append("Wrong current-path receipt: " + original)
+        if not entry.get("reason"):
+            errors.append("Missing edit reason: " + original)
+        if entry.get("original_git_blob") != row["git_blob_sha1"]:
+            errors.append("Wrong original identity: " + original)
+        if entry.get("current_sha256") != hashlib.sha256(data).hexdigest():
+            errors.append("Unreviewed later bytes: " + current)
+    for original in approved.keys() - changed:
+        errors.append("Stale reviewed-change record: " + original)
+    for item in receipt.get("canonicalized_duplicates", []):
+        path = safe_path(item["canonical"])
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != item["original_sha256"]:
+            errors.append("Canonical research payload no longer preserves original bytes: " + item["canonical"])
+        alias = safe_path(item["redirect"])
+        if not alias.is_file():
+            errors.append("Canonical redirect is missing: " + item["redirect"])
+    originals = {row["original_path"]: row["git_blob_sha1"] for row in baseline}
+    for item in receipt.get("preserved_originals", []):
+        expected = originals.get(item["original_path"])
+        path = safe_path(item["preserved_at"])
+        if not expected or expected != item["original_git_blob"]:
+            errors.append("Wrong preserved-source provenance: " + item["original_path"])
+        if not path.is_file() or path.is_symlink() or git_blob(path.read_bytes()) != expected:
+            errors.append("Preserved original bytes are missing or changed: " + item["preserved_at"])
+    return errors, {"baseline_files": len(baseline), "byte_identical": unchanged,
+                    "mapped_moves": moved, "reviewed_edits": len(changed)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", required=True)
+    parser.parse_args()
+    receipt = json.loads(RECEIPT.read_text())
+    if hashlib.sha256(BASELINE.read_bytes()).hexdigest() != receipt["baseline_manifest_sha256"]:
+        print("FAIL: immutable original-tree manifest changed")
+        return 1
+    with BASELINE.open(newline="") as stream:
+        baseline = list(csv.DictReader(stream, delimiter="\t"))
+    errors, counts = audit(baseline, receipt)
+    if errors:
+        print("\n".join(errors))
+        return 1
+    print("PASS: " + json.dumps(counts, sort_keys=True) + "; every original accounted for; canonical research payloads preserved")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

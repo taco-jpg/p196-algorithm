@@ -43,5 +43,5 @@ def run():
         assert row['step']==expect,(row,expect)
         print(json.dumps(row,separators=(',',':')))
     assert found['AB']['step']-found['BA']['step']==39
-    print('ORDERED_SCATTER_PASS nine pairs, AB delay over BA = 39 steps')
+    print(json.dumps({'record_type':'summary','message':'ORDERED_SCATTER_PASS nine pairs, AB delay over BA = 39 steps'},separators=(',',':')))
 if __name__=='__main__':run()

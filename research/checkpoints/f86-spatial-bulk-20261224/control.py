@@ -15,7 +15,8 @@ GENERATED = {"docs/FILE_INDEX.md", "docs/FORMALIZATION_BACKLOG.md", "docs/RESEAR
              "docs/catalog/files.csv", "docs/catalog/projects.json", "docs/catalog/sources.json",
              "docs/catalog/summary.json", "docs/catalog/duplicates.json",
              "docs/catalog/archives.csv.gz", "docs/DRAFT_INDEX.md",
-             "docs/ARCHIVE_CONTENTS.md", "docs/COMPUTATION_INDEX.md"}
+             "docs/ARCHIVE_CONTENTS.md", "docs/COMPUTATION_INDEX.md",
+             "docs/catalog/audits.json", "docs/catalog/endpoints.csv"}
 TOOLS = {"tools/verify.py": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
          "tools/lean_source.py": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"}
 OUT = Path(os.environ["RUNNER_TEMP"]) / "f86-spatial-bulk"

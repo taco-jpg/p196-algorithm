@@ -4,11 +4,13 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-542 registered groups; 6,784 distinct active Lean modules; 12,031 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+540 registered groups; 6,780 distinct active Lean modules; 12,012 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
 The [draft groups](DRAFT_INDEX.md) have their own page. The linked registry and [projects.json](catalog/projects.json) contain every exact endpoint without repeating thousands of declaration names here.
+
+The [unique endpoint lookup](catalog/endpoints.csv) lists each declaration once, with all registered owners, explicitly declared definition modules and root entry modules. Missing definition assignments are left empty. Use python3 tools/research_catalog.py --query NAME to search existing source, endpoint, scope and correction records without rescanning archives.
 
 ## AbsorbingBand
 
@@ -19,6 +21,8 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 12.
 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
+
+**Sources recorded in registry origin metadata:** [reports/REPORT_ABSORBING_BAND.md](<../reports/REPORT_ABSORBING_BAND.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## Actual196BooleanCertificate
 
@@ -69,16 +73,6 @@ Original Closed/Safe/actual196-seed hypotheses; no invariant existence or P196 r
 **Endpoint registry:** [lean/registry.d/Actual196TwentyOneStateLowerBound.json](<../lean/registry.d/Actual196TwentyOneStateLowerBound.json>). **Modules:** 8. **Endpoint registrations:** 24.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.MinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/MinimumStates.lean>).
-
-## Actual196UniversalStateConstraint
-
-**registered-result** — A necessary state disjunction for every actual196 folded invariant
-
-For every finite state count N, original full-word Closed/Safe and accepted actual196 seed imply run([13]) differs from run([9,16]) or run([6,10,4,4,6]) differs from run([18,7]). Neither disjunct alone, invariant existence, optimality, nor P196 is resolved. The proof reuses the verified time19 transfer and finite negative from the21-state lower bound.
-
-**Endpoint registry:** [lean/registry.d/Actual196UniversalStateConstraint.json](<../lean/registry.d/Actual196UniversalStateConstraint.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.UniversalConstraint](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/UniversalConstraint.lean>).
 
 ## AdaptiveCarryDecoding
 
@@ -1330,6 +1324,8 @@ LEAN-VERIFIED statements about the first-coordinate NFA filter of EXTERIOR.md 2.
 
 **Sources named by the registry scope:** [OPEN_PROBLEMS.md](<../OPEN_PROBLEMS.md>), [calculation/decimal_frontier/exterior_census/EXTERIOR.md](<../calculation/decimal_frontier/exterior_census/EXTERIOR.md>). The scope still determines the covered subset.
 
+**Sources recorded in registry origin metadata:** [results/Agent9F1AllPeriodRecurrence.md](<../results/Agent9F1AllPeriodRecurrence.md>), [results/Agent9F1MinimalDFA.md](<../results/Agent9F1MinimalDFA.md>), [results/Agent9F1PowerClosure.md](<../results/Agent9F1PowerClosure.md>). This is a scoped correspondence, not full-paper coverage.
+
 ## FibonacciRateCriterion
 
 **registered-result** — Finite tests for exact rational Fibonacci growth criteria
@@ -1406,6 +1402,8 @@ LEAN-VERIFIED finite statements about the K1 results of Agents 2, 3, 5 and 14, e
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>), [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/audit_2026-10-28/FORMALIZATION_K1.md](<../reports/audit_2026-10-28/FORMALIZATION_K1.md>). The scope still determines the covered subset.
 
+**Sources recorded in registry origin metadata:** [reports/audit_2026-10-28/AUDIT_K1.md](<../reports/audit_2026-10-28/AUDIT_K1.md>). This is a scoped correspondence, not full-paper coverage.
+
 ## LatticeBand
 
 **registered-result** — Periodic-lattice absorbing-band certificates and a base-9 Lychrel number
@@ -1417,6 +1415,8 @@ A third certificate format, proved sound for every base: templates B ++ band(W, 
 **Root modules:** [P196.LatticeBand.Base9](<../lean/P196/LatticeBand/Base9.lean>), [P196.LatticeBand.Base9b](<../lean/P196/LatticeBand/Base9b.lean>).
 
 **Result documentation:** [results/LatticeBand.md](<../results/LatticeBand.md>).
+
+**Sources recorded in registry origin metadata:** [reports/REPORT_LATTICE_BAND.md](<../reports/REPORT_LATTICE_BAND.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## LayeredDomainCompleteness
 
@@ -1493,6 +1493,8 @@ Defines a unified two-band moving-wall template mwtm B U J V C a k (outer exteri
 **Endpoint registry:** [lean/registry.d/MovingWall.json](<../lean/registry.d/MovingWall.json>). **Modules:** 8. **Endpoint registrations:** 18.
 
 **Root modules:** [P196.MovingWall.Base9Control](<../lean/P196/MovingWall/Base9Control.lean>), [P196.MovingWall.Base13Control](<../lean/P196/MovingWall/Base13Control.lean>), [P196.MovingWall.P11WireNoGo](<../lean/P196/MovingWall/P11WireNoGo.lean>), [P196.MovingWall.P12WireNoGo](<../lean/P196/MovingWall/P12WireNoGo.lean>).
+
+**Sources recorded in registry origin metadata:** [reports/MovingWallFormatAndWireNoGo.md](<../reports/MovingWallFormatAndWireNoGo.md>), [results/MovingWallFormatAndWireNoGo.md](<../results/MovingWallFormatAndWireNoGo.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## MovingWallLeftPort
 
@@ -3488,18 +3490,6 @@ Exact previously published prerequisite sources reused for the spatial-three res
 
 **Root modules:** [P196.PeriodicCapGluing.Core](<../lean/P196/PeriodicCapGluing/Core.lean>), [P196.PeriodicCapGluing.Boundary](<../lean/P196/PeriodicCapGluing/Boundary.lean>), [P196.PeriodicCapGluing.Rotation](<../lean/P196/PeriodicCapGluing/Rotation.lean>), [P196.PeriodicCapGluing.FrameMass](<../lean/P196/PeriodicCapGluing/FrameMass.lean>), [P196.PeriodicCapGluing.RightPeel](<../lean/P196/PeriodicCapGluing/RightPeel.lean>).
 
-## PeriodicCapReturn
-
-**registered-result** — Longer physical cap returns and spatial-three lap constraints
-
-LEAN-VERIFIED open 456-step fixture blocks transport their actual final seams. Every positive finite literal return period divisible by76 gives the original ordinary all-time Lychrel conclusion. Existing resetting-tile collar gluing extends to these periods with every closing edge retained. The published spatial-three mass certificates imply exact lap residues r+3*j modulo9 and require3 to divide the number of228-step laps, at all cap widths and each of the three canonical spatial cuts. Complete684-row cap certificates have a checked ordinary all-time handoff. No actual cap, Lychrel instance, new primitive bulk, or P196 verdict is supplied.
-
-**Endpoint registry:** [lean/registry.d/PeriodicCapReturn.json](<../lean/registry.d/PeriodicCapReturn.json>). **Modules:** 3. **Endpoint registrations:** 17.
-
-**Root modules:** [P196.PeriodicCapReturn.SpatialThree](<../lean/P196/PeriodicCapReturn/SpatialThree.lean>).
-
-**Result documentation:** [results/PeriodicCapReturn.md](<../results/PeriodicCapReturn.md>).
-
 ## PeriodicResetTiles
 
 **registered-result** — Finite reset-tile cap assembly
@@ -4486,13 +4476,15 @@ Complete physical transports for all positive actual cap widths and six scalar r
 
 **registered-result** — Exact scalar-stock pairing for the W20 complete-return assembly
 
-Direct list identities reuse pairs_frame for clock-zero stock and clock-one one/two-cell stock. Independent normalized side blocks and the original physical window are retained. This is a dependency of the unfinished global assembly, not a cap or return witness.
+Direct list identities reuse pairs_frame for clock-zero stock and clock-one one/two-cell stock. Independent normalized side blocks and the original physical window are retained. These six identities support the completed conditional W20Assembly bridge: an accepted capsB cycle gives a240-step raw return and ordinary all-time safety at every reserve q>=1. This package itself supplies list identities, not an accepted cap or concrete return witness.
 
 **Endpoint registry:** [lean/registry.d/W20ScalarPairing.json](<../lean/registry.d/W20ScalarPairing.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
 **Root modules:** [P196.W20ScalarT240.ScalarPairing](<../lean/P196/W20ScalarT240/ScalarPairing.lean>).
 
 **Result documentation:** [reports/W20ScalarPairing.md](<../reports/W20ScalarPairing.md>).
+
+**Sources named by the registry scope:** [reports/W20Assembly.md](<../reports/W20Assembly.md>). The scope still determines the covered subset.
 
 ## W20ScalarT240
 

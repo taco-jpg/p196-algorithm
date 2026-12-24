@@ -1,5 +1,13 @@
 # Actual196 observation obstructions: canonical intake
 
+## Current verification and source map
+
+The [canonical gate](verification.json) now passed at `64ae54a78acabf5f8303ffe3d33436095240034c`: sixteen selected modules, sixteen accepted unchanged replay keys, and fifty endpoint audits. The [source manifest](source_manifest.json) binds each source's original Git blob, its exact endpoint list, and its public source comment. The canonical sources are in [Orbit196N228Separation](../../../lean/P196/Orbit196N228Separation/) and [Orbit196ParikhSeparation](../../../lean/P196/Orbit196ParikhSeparation/); the shared [registry](../../../lean/registry.d/Actual196ObservationObstructions.json) preserves the observation and bounded-seed scopes.
+
+The separate [maintenance receipt](maintenance_verification.json) selected zero modules and audited zero endpoints. It records a later maintenance gate, not another compilation of the sixteen-module contribution. The intake and local-replay history below remains unchanged, including the deferred FrontFailure source and external Library packet.
+
+## Preserved intake checkpoint
+
 P196 remains unresolved. This contribution contains16 exact Lean sources with50 audited endpoints. The local staging directory name publication15 predates the exact import audit, which also cleared SeedPrefix.
 
 The actual196 observation contribution contains15 modules/46 endpoints. Concrete collisions at iterates105,602,10 exclude the specified globally sound classifiers or globally closed safety invariants. Ten checkpoint modules support the single actual602 certificate. Comparison integers are not asserted to be actual196 orbit members. Clocked results require safety for every integer at every time.

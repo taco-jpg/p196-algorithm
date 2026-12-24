@@ -13,6 +13,7 @@ ROOT = "research/checkpoints/f86-root-pair-two-20261224"
 BOOTSTRAP = {".github/workflows/research-f86-root-pair-two.yml", ROOT + "/control.py", ROOT + "/intake.json"}
 GENERATED = {"docs/FILE_INDEX.md", "docs/FORMALIZATION_BACKLOG.md", "docs/RESEARCH_INDEX.md",
              "docs/catalog/files.csv", "docs/catalog/projects.json", "docs/catalog/sources.json",
+             "docs/catalog/audits.json", "docs/catalog/endpoints.csv",
              "docs/catalog/summary.json", "docs/catalog/duplicates.json",
              "docs/catalog/archives.csv.gz", "docs/DRAFT_INDEX.md",
              "docs/ARCHIVE_CONTENTS.md", "docs/COMPUTATION_INDEX.md"}

@@ -1,3 +1,5 @@
+> Historical organization checkpoint for published commit `c63dd067a6698c343d3526dec378ae9a2616ccd0`, including its publication-CI observation added in `2de0a982ec56a503789a2a48948ef2e91a6e9d01` and the continuation published in `f0226331937874c910faa84d6bf48c4f426e94a3`. The outcomes below retain their original run scope. Later integration, recovered evidence and checkpoint reconciliations are recorded in [current state](../CURRENT_STATE.md), [checkpoints](../CHECKPOINTS.md) and [reference audit](../REFERENCE_AUDIT.md).
+
 # Organization, integration and independent audit — 2026-12-23
 
 Initial audited revision: `83dc1c40f76e8377d287d416f95efc83adcfbbb8`.
@@ -109,3 +111,13 @@ Both tracked Lean templates reproduce their registered outputs byte for byte. Th
 Before the additional 2de0a982 integration, the merged maintenance suite passed 75 regression tests. That snapshot's static reference pass checked 8,962 local links across 1,756 Markdown documents and one HTML document with no broken navigation links. Literal historical paths and remote-site availability remain explicitly scoped evidence. The verifier now forces the full gate when its implementation, import parser, toolchain, Lake configuration or global axiom policy changes; surviving importers of deleted or renamed modules are checked.
 
 Archive preparation has one implementation, with a compatibility CLI for older commands. A separate resumable workflow checks all 34,867 archived modules and their 16 active dependencies, while the ordinary full gate checks all 6,387 active modules. The workflows retain phase reports and exact outcomes. Prepared sources, running jobs and incomplete replay caches are never reported as successful full verification.
+
+## Independently audited publication 和 final integration
+
+The complete recovered snapshot [36ab4607](https://github.com/taco-jpg/p196-algorithm/commit/36ab46071a80eff056a92aa3fb3cec9ebf8b6cb5) passed an independent whole-tree audit. Its [exact receipt](independent_organization_36ab.json) accounts for every file, registered group, endpoint, source record, original-file disposition 和 archive payload, then independently reconstructs the published Git tree. It does not import the repository's catalog/checker implementation or claim new Lean execution.
+
+The final integration preserves later research through `80eef64a4418b9874959b45245dcb8f0c3b42cc1`, including the finite-cap contribution, actual-196 observation obstructions 和 complete paired-end support. Source scope is 6,596 Lean modules, 520 groups 和 11,543 endpoint registrations. The original width-four certificate repair is separately reviewed in the preservation receipt. All 130 maintenance tests passed; the full source-rule scan passed with compilation/replay explicitly excluded from that scan.
+
+Contribution workflows now stage both newer generated outputs, `docs/catalog/audits.json` 和 `docs/catalog/endpoints.csv`, alongside the established twelve outputs. The conflict allowlist includes those same generated paths. This preserves one complete catalog after later research publications. Current scope, conditional hypotheses, incomplete computations 和 failed attempts remain separate in the guide, backlog 和 verification record.
+
+The archive workflow now checks the thirty independent packages without waiting for the high-memory pilot to succeed. The pilot owns `K8C010` exactly once; three matrix jobs plus the pilot preserve the previous four-job concurrency bound. Aggregation still requires every package, every archived module 和 all 62 final endpoints to pass. This fixes the observed skipped-matrix bottleneck while retaining the failed pilot outcome 和 unchanged verification criteria.

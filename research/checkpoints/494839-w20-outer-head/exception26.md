@@ -1,5 +1,7 @@
 # Phase-26 defect: short physical contradiction
 
+> **Formalization update (2026-12-23): the argument below is a historical preverification draft.** Its coupled phase-26 obstruction, including width 2 and the three independent laps, is now covered by the [W20ScalarT240 report](../../../reports/W20ScalarT240.md), [registered endpoints](../../../lean/registry.d/W20ScalarT240.json), and [ExceptionalHead.lean](../../../lean/P196/W20ScalarT240/ExceptionalHead.lean). The original pending-build wording remains below as history. The eight-profile relaxation and its example remain COMPUTED evidence; no accepted cap or ordinary returning centre is supplied. See the [current source map](README.md#current-source-and-evidence-map) for exact original and canonical file locations.
+
 Status: analytic argument plus uncompiled Lean arithmetic draft. The complete
 actual-edge adapter is being formalized separately; this is not yet an
 established cap exclusion. The one-head finite checker is also awaiting Lean
