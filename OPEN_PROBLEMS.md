@@ -10,7 +10,9 @@ Labels: LEAN-VERIFIED / COMPUTED / PAPER PROOF / UNDECIDED. Every item below is 
 
 - Neutral-band format (`Agent120.Neutral.cycleOK`): the exterior B evolves alone and sends two bit streams (carry, overflow)
   to the centre C. Decimal single-band exteriors exist only for periods 11 and 12 (up to period 24, COMPUTED); no centre
-  exists for p11 with 1 or 2 laps or p12 with 2 laps, at any length (COMPUTED, `cauto_fast`). See
+  exists for p11 with 1 or 2 laps or p12 with 2 laps, at any length (COMPUTED, `cauto_fast`). All laps and widths on
+  these exteriors (p11, p12, p22) are closed as well (`results/NeutralBandNoCapAllPeriods.md`; total all-orbit no-go in
+  `results/MultiCounterJunction.md`), so no more p11/p12 centre searches are needed. See
   `calculation/neutral_band/README.md`. Further unreviewed claims about this route (centre width, overflow count) sit in
   128 closed pull requests, kept as tags `archive/2026-10-28/*`; treat them as unverified.
 - Absorbing / lattice format (`lean/P196/AbsorbingBand`, `lean/P196/LatticeBand`, `reports/REPORT_LATTICE_BAND.md`): needs no
