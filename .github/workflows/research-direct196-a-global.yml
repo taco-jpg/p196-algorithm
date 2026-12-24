@@ -1,6 +1,7 @@
 name: Direct196 arbitrary-width A tail verification
 on:
-  workflow_dispatch:
+  push:
+    branches: [research/direct196-a-global1-5c8c105226cc]
 permissions:
   contents: read
   actions: read
@@ -29,14 +30,11 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - uses: actions/cache/restore@v4
-        continue-on-error: true
+        id: exact_previous_cache
         with:
           path: lean/.lake
-          key: research-x07-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}
-          restore-keys: |
-            research-x07-${{ hashFiles('lean/lean-toolchain') }}-614f8647ae17176217b39e77d8bf352e30c2a010-51655072609
-            research-x07-${{ hashFiles('lean/lean-toolchain') }}-
-            lake-${{ hashFiles('lean/lean-toolchain') }}-
+          key: research-x07-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-6d11ef00afa11c1c6de7157f5c8698ca7a07948b-51666013426
+          fail-on-cache-miss: true
       - name: Check exact new source and existing restoration identities
         run: |
           python3 -B - <<'PY'
@@ -46,11 +44,14 @@ jobs:
             "lean/P196/Direct196Overflow/AZeroEarlierMiddle.lean": "149f3aa26c866f2a8ffbddf646cc79eee96fda6668f56b8f1b85e557a92305ce",
             "lean/P196/Direct196Overflow/AZeroEarlierSeven.lean": "b00198101655e952ec7d4564310dc857d7944ebab299043fa1f122e6cd455422",
             "lean/P196/Direct196Overflow/AZeroSurvivingMiddle.lean": "b8baaea967a52da36ffe2f43288873462d169d1e6d3797f94cd909902fb410fb",
-            "lean/P196/Direct196Overflow/AZeroFollowerZero.lean": "6b0a4210f45cb40f796ab6bf0560319bad94f981940c94d64bf902add77840bc",
+            "lean/P196/Direct196Overflow/AZeroFollowerZero.lean": "14c0ff7042541962e83f18055ac600c8024b7795d05a5345da844ddbbca78e83",
             "lean/P196/Direct196Overflow/AZeroFollowerEleven.lean": "65e8677eafe3ca18b45980f4d0f05ae51dfd5452b78f385505abedf0aa5a26bb",
-            "lean/P196/Direct196Overflow/AZeroTailHistory.lean": "ed3637f76f7b9fada920b1758f335e019c66f866049690d4f5c9945d1849d7e4",
+            "lean/P196/Direct196Overflow/AZeroTailHistory.lean": "b34ec906ea06200de979206c658b95623aa931cc788413cc74cc3bf3a0d69615",
             "lean/P196/Direct196Overflow/FirstHitTwoTailFrontier.lean": "9bf016a1590dff6352175e7fd129a5834d89a8c47fa3c03167443a439cc407c3",
             "calculation/x07_adaptive_collision/restore_accepted_objects.py": "b273c59a22028db0eb28eea855e3b1abfd294a002f6d4cd94a1aef0daba8a11b",
+            "calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/export_existing_ancillaries.py": "11dab3c1847e559ed4bfc3a85988860fa383bb8b7151e87666a61779c625d4f2",
+            "calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/proof_cache_policy.json": "2c8c1b51cd7f0349ff3ca8f3536b22768e32b053eaa90da10ce2ca6a886fb7a2",
+            "calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/export_successful_gate_ancillaries.py": "daf9aa5d97d42fea355be81dde7d2287ca29919e4243753c5410954ec12cbea1",
           }
           for name, expected in files.items():
               assert hashlib.sha256(Path(name).read_bytes()).hexdigest() == expected, name
@@ -60,6 +61,15 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 -B calculation/x07_adaptive_collision/restore_accepted_objects.py --pins calculation/direct196_odd_overflow_5c8c/accepted_Uniform2_global_restore.json --output "$RUNNER_TEMP/x07-accepted-restore.json"
+      - name: Validate exact old closure and required existing Lake auxiliaries
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CACHE_HIT: ${{ steps.exact_previous_cache.outputs.cache-hit }}
+          CACHE_MATCHED_KEY: ${{ steps.exact_previous_cache.outputs.cache-matched-key }}
+        run: |
+          ulimit -v 2097152
+          ulimit -t 300
+          python3 -B calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/export_existing_ancillaries.py --policy calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/proof_cache_policy.json --output-dir "$RUNNER_TEMP/global1-proof-cache"
       - name: Official changed-source gate
         id: official_gate
         run: |
@@ -76,17 +86,17 @@ jobs:
           assert r["status"]=="passed"
           assert r["source_commit"]==os.environ["GITHUB_SHA"]
           p=json.loads(Path("lean/registry.d/Direct196AGlobalTails.json").read_text())["Direct196AGlobalTails"]
-          assert set(r["requested_build_modules"]) == set(p["modules"])
+          expected_new=set(p["endpoint_modules"].values())
+          assert len(expected_new)==7
+          assert set(r["requested_build_modules"]) == expected_new
           for phase in ("rules","build","kernel_replay","axioms"):
               assert r["phases"][phase]["status"]=="passed",phase
           assert set(r["endpoint_audits"]["Direct196AGlobalTails"]["requested"]) == set(p["endpoints"])
-          previous=json.loads(Path("lean/registry.d/Direct196AZeroContinuation.json").read_text())["Direct196AZeroContinuation"]
-          assert set(r["endpoint_audits"]["Direct196AZeroContinuation"]["requested"]) == set(previous["endpoints"])
-          uniform=json.loads(Path("lean/registry.d/Direct196AUniformWidth.json").read_text())["Direct196AUniformWidth"]
-          assert set(r["endpoint_audits"]["Direct196AUniformWidth"]["requested"]) == set(uniform["endpoints"])
-          assert set(r["requested_audit_projects"]) == {"Direct196AZeroContinuation","Direct196AUniformWidth","Direct196AGlobalTails"}
-          assert len(r["requested_build_modules"]) == 20
-          assert sum(len(x["requested"]) for x in r["endpoint_audits"].values()) == 59
+          assert set(r["requested_audit_projects"]) == {"Direct196AGlobalTails"}
+          assert len(r["requested_build_modules"]) == 7
+          assert sum(len(x["requested"]) for x in r["endpoint_audits"].values()) == 13
+          assert r["phases"]["kernel_replay"]["requested_replay_count"] == 7
+          assert r["phases"]["kernel_replay"]["accepted_unchanged_count"] == 0
           assert "P196.Direct196Overflow.Finite110" not in r["requested_build_modules"]
           print((Path(os.environ["RUNNER_TEMP"])/"x07.json").read_text(),end="")
           PY
@@ -144,6 +154,12 @@ jobs:
           binding={"status":"EXACT_OFFICIAL_LEDGER_COPY","source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"ledger_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"report_sha256":hashlib.sha256((output/"verification.json").read_bytes()).hexdigest(),"accepted_selected_modules":len(accepted),"entries_created_or_modified":False}
           (output/"native_replay_ledger_binding.json").write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n")
           PY
+      - name: Preserve genuine existing Lake auxiliary bytes
+        if: success()
+        run: |
+          ulimit -v 2097152
+          ulimit -t 300
+          python3 -B calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/export_successful_gate_ancillaries.py --closure-dir "$RUNNER_TEMP/x07-dependency-closure" --cache-export-dir "$RUNNER_TEMP/global1-proof-cache"
       - name: Upload exact dependency recovery material
         if: always()
         uses: actions/upload-artifact@v4
@@ -161,6 +177,8 @@ jobs:
             ${{ runner.temp }}/x07.json
             ${{ runner.temp }}/x07.log
             ${{ runner.temp }}/x07-accepted-restore.json
+            ${{ runner.temp }}/global1-proof-cache/receipt.json
+            ${{ runner.temp }}/global1-proof-cache/original_metadata/required_import_closure.json
             ${{ runner.temp }}/x07-compile-*.log
           if-no-files-found: warn
           retention-days: 30
