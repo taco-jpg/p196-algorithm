@@ -1,0 +1,58 @@
+name: research-w20-accepted37-publication-only
+'on':
+  push:
+    branches:
+      - research/494839-w20-downstream
+    paths:
+      - .github/workflows/research-w20-publication.yml
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: w20-494839-publication-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  GATE_ROOT: research/checkpoints/494839-w20-publication
+  INPUTS_SHA256: cd087a536d1722e8e611b2a71a910c36306e2fae304a1741eb46ab89e71fcacc
+jobs:
+  publication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Authenticate immutable accepted37 evidence and unchanged mathematical tree
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 "$GATE_ROOT/publication.py" prepare
+      - name: Run repository maintenance without any Lean invocation
+        run: |
+          python3 "$GATE_ROOT/publication.py" maintenance-first
+      - name: Record original mathematics and successful maintenance separately
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 "$GATE_ROOT/publication.py" finalize
+      - name: Validate final published reports and generated catalogs
+        run: |
+          python3 "$GATE_ROOT/publication.py" maintenance-final
+      - name: Publish original receipts and the separate recovery record
+        run: |
+          python3 "$GATE_ROOT/publication.py" publish
+      - name: Preserve publication evidence and maintenance diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w20-publication-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/research/W20DownstreamIntegration/
+            reports/research/W20DownstreamPublication/
+            ${{ runner.temp }}/w20-publication-maintenance-first.log
+            ${{ runner.temp }}/w20-publication-maintenance-first.json
+            ${{ runner.temp }}/w20-publication-maintenance-final.log
+            ${{ runner.temp }}/w20-publication-maintenance-final.json
+          if-no-files-found: error
+          retention-days: 30
