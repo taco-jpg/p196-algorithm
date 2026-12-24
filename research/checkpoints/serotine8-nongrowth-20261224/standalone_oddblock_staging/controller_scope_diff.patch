@@ -1,0 +1,272 @@
+--- accepted_original1110/packet/gate.py
++++ prepared_oddblock/packet/gate.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Frozen4/6 standalone gate; prepare-only launches no native proof tools."""
++"""Frozen3/4 standalone gate; prepare-only launches no native proof tools."""
+ import argparse,hashlib,importlib.util,io,json,os,re,sys,tarfile
+ from pathlib import Path,PurePosixPath
+ sys.dont_write_bytecode=True
+@@ -56,8 +56,8 @@
+     require(not control_path.is_symlink(),"Control symlink")
+     require(digest(control_path)==a.expected_control,"Control hash")
+     c=json.loads(control_path.read_text())
+-    require(c["schema"]=="p196-original1110-frozen-standalone-gate-v1","Control schema")
+-    require(c["new_module_count"]==len(c["targets"])==4 and c["new_endpoint_count"]==6,"Scope4/6")
++    require(c["schema"]=="p196-oddblock-frozen-standalone-gate-v1","Control schema")
++    require(c["new_module_count"]==len(c["targets"])==3 and c["new_endpoint_count"]==4,"Scope3/4")
+     require(c["old_compilations_allowed"] is False and c["old_replays_allowed"] is False,"No old native work")
+     require(not any(x.is_symlink() for x in packet.rglob("*")),"No packet symlinks")
+     actual={x.relative_to(packet).as_posix() for x in packet.rglob("*") if x.is_file()}
+@@ -65,12 +65,12 @@
+     snapshots={str(control_path):a.expected_control}
+     for path,pin in c["packet_files"].items():snapshots[str(packet/path)]=identity(exact(packet/path,pin))["sha256"]
+     require(digest(__file__)==c["packet_files"]["gate.py"]["sha256"],"Driver identity")
+-    h=load("p196_original1110_accepted_helper",packet/"helpers/successor_gate.py")
+-    policy=load("p196_original1110_source_policy",packet/"helpers/lean_source.py")
++    h=load("p196_oddblock_accepted_helper",packet/"helpers/successor_gate.py")
++    policy=load("p196_oddblock_source_policy",packet/"helpers/lean_source.py")
+     require(h.MEMORY==8*1024**3 and h.SECONDS==1200 and h.ALLOWED=={"propext","Classical.choice","Quot.sound"},"Unchanged resources/axioms")
+     dm=json.loads((packet/"dependency_manifest.json").read_text())
+     rows=dm["module_bindings"];old={r["module"]:r for r in rows}
+-    require(len(old)==len(rows)==c["original_module_count"]==82,"Original pool82")
++    require(len(old)==len(rows)==c["original_module_count"]==86,"Original pool86")
+     require(dm["old_compilations_allowed"] is False and dm["old_replays_allowed"] is False,"Immutable original pool")
+     available=set(old);all_endpoints=[]
+     for target in c["targets"]:
+@@ -80,10 +80,10 @@
+         available.add(target["module"]);all_endpoints.extend(target["endpoints"])
+     audit_bytes=exact(packet/c["audit"]["path"],c["audit"])
+     h.validate_source(audit_bytes,policy,[t["module"] for t in c["targets"]])
+-    require(len(all_endpoints)==len(set(all_endpoints))==6,"Exactly six distinct endpoints")
++    require(len(all_endpoints)==len(set(all_endpoints))==4,"Exactly four distinct endpoints")
+     clean=policy.strip(audit_bytes.decode())
+     require(re.findall(r"(?m)^#print axioms ([A-Za-z0-9_.]+)\s*$",clean)==all_endpoints==c["audit"]["endpoints"],"Exact audit endpoint list")
+-    require(len(re.findall(r"(?m)^example\b",clean))==6,"Six expanded intended-type applications")
++    require(len(re.findall(r"(?m)^example\b",clean))==4,"Four expanded intended-type applications")
+     out=a.output.absolute()
+     require(not out.exists() and not any(p.is_symlink() for p in [out,*out.parents]),"Fresh ordinary output")
+     out.mkdir(parents=True);restores=[]
+@@ -111,7 +111,7 @@
+             require(key==row["computed_original_object_trace_key"],"Original object/trace key")
+             if row.get("original_official_accepted_key"):
+                 require(key==row["original_official_accepted_key"],"Original accepted-key identity")
+-    require(source_object_count==164,"All82 source/object pairs")
++    require(source_object_count==172,"All86 source/object pairs")
+     work=out/"work/new_sources";lib=out/"work/new_lib";work.mkdir(parents=True);lib.mkdir()
+     # Lean resolves a shared top-level namespace through one object root.
+     # Copy exact accepted objects; never rebuild or manufacture Lake metadata.
+@@ -124,11 +124,11 @@
+         path=work/(target["module"].replace(".","/")+".lean")
+         install(path,(packet/target["source_path"]).read_bytes());snapshots[str(path)]=target["sha256"]
+     audit=out/"ImportedExpandedAudit.lean";install(audit,audit_bytes);snapshots[str(audit)]=c["audit"]["sha256"]
+-    reuse={"schema":"original1110-original-object-reuse-v1","module_count":82,
+-           "source_object_count":164,"old_dependency_compiler_invocations":0,"old_dependency_replays":0,
++    reuse={"schema":"oddblock-original-object-reuse-v1","module_count":86,
++           "source_object_count":172,"old_dependency_compiler_invocations":0,"old_dependency_replays":0,
+            "archives":restores,"original_credit_retained":True,
+            "dependency_manifest_sha256":digest(packet/"dependency_manifest.json"),
+-           "source_object_pairs":rows,"new_module_count":4,"new_endpoint_count":6}
++           "source_object_pairs":rows,"new_module_count":3,"new_endpoint_count":4}
+     save(out/"evidence/dependency-reuse.json",reuse)
+     snapshots[str(out/"evidence/dependency-reuse.json")]=digest(out/"evidence/dependency-reuse.json")
+     install(out/"evidence/control.json",control_path.read_bytes())
+@@ -136,8 +136,8 @@
+     snapshots[str(out/"evidence/control.json")]=a.expected_control
+     snapshots[str(out/"evidence/dependency_manifest.json")]=digest(packet/"dependency_manifest.json")
+     h.check_snapshots(snapshots)
+-    prepared={"status":"PREPARED_ONLY_NO_NATIVE","original_module_count":82,"source_object_count":164,
+-              "new_module_count":4,"new_endpoint_count":6,"snapshot_file_count":len(snapshots),
++    prepared={"status":"PREPARED_ONLY_NO_NATIVE","original_module_count":86,"source_object_count":172,
++              "new_module_count":3,"new_endpoint_count":4,"snapshot_file_count":len(snapshots),
+               "native_processes":0,"old_compiles":0,"old_replays":0,"control_sha256":a.expected_control}
+     save(out/"evidence/preparation.json",prepared)
+     if a.prepare_only:
+@@ -186,22 +186,22 @@
+               work,args,env,source,obj,audit,snapshots)
+         records.append(audit_record)
+         axioms=h.parse_axioms((stage_out/"evidence/audit.log").read_text(),all_endpoints)
+-        require(h.NATIVE_PROCESSES==9,"Exactly four compile, four replay, one expanded audit processes")
++        require(h.NATIVE_PROCESSES==7,"Exactly three compile, three replay, one expanded audit processes")
+         h.check_snapshots(snapshots);h.validate_runtime(runtime,c)
+         for row in completed:row["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_EXPANDED_IMPORTED_AUDIT_PASS"
+-        result={"status":"FOUR_SOURCE_SIX_ENDPOINT_STRICT_STANDALONE_PASS",
++        result={"status":"THREE_SOURCE_FOUR_ENDPOINT_STRICT_STANDALONE_PASS",
+                 "source_commit":os.environ.get("GITHUB_SHA"),"run_id":os.environ.get("GITHUB_RUN_ID"),
+                 "run_attempt":os.environ.get("GITHUB_RUN_ATTEMPT"),"control_sha256":a.expected_control,
+                 "toolchain":c["toolchain"],"checker_commit":c["checker_commit"],
+-                "runtime":c["runtime"],"original_module_count":82,"old_compiles":0,"old_replays":0,
+-                "new_module_count":4,"new_endpoint_count":6,"native_processes":h.NATIVE_PROCESSES,
++                "runtime":c["runtime"],"original_module_count":86,"old_compiles":0,"old_replays":0,
++                "new_module_count":3,"new_endpoint_count":4,"native_processes":h.NATIVE_PROCESSES,
+                 "cpu_affinity":sorted(os.sched_getaffinity(0)),"limits":h.LIMITS,
+                 "targets":completed,"audit_source_sha256":digest(audit),"axioms":axioms,
+                 "records":records,"snapshot_file_count":len(snapshots),
+                 "all_original_bytes_unchanged":True,"all_new_object_bytes_unchanged_after_replay":True,
+                 "canonical_verifier_or_policy_changes":False}
+         save(out/"evidence/snapshots.json",snapshots);save(result_path,result)
+-        print(json.dumps({"status":result["status"],"modules":4,"endpoints":6,"native_processes":h.NATIVE_PROCESSES}))
++        print(json.dumps({"status":result["status"],"modules":3,"endpoints":4,"native_processes":h.NATIVE_PROCESSES}))
+     except Exception as error:
+         save(out/"evidence/snapshots.json",snapshots)
+         save(result_path,{"status":"FAILED_NO_COHORT_ACCEPTANCE","error":repr(error),
+--- accepted_original1110/packet/publish_receipt.py
++++ prepared_oddblock/packet/publish_receipt.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Preserve a completed frozen4/6 gate; no native proof calls."""
++"""Preserve a completed frozen3/4 gate; no native proof calls."""
+ import argparse,gzip,hashlib,io,json,os,tarfile
+ from pathlib import Path
+ def require(v,msg):
+@@ -23,23 +23,23 @@
+     for name,pin in control["packet_files"].items():
+         require(ident(read(a.packet/name))=={k:pin[k] for k in ("sha256","bytes")},"Packet identity")
+     result_raw=read(a.run/"evidence/result.json");result=json.loads(result_raw)
+-    require(result["status"]=="FOUR_SOURCE_SIX_ENDPOINT_STRICT_STANDALONE_PASS","Cohort acceptance required")
++    require(result["status"]=="THREE_SOURCE_FOUR_ENDPOINT_STRICT_STANDALONE_PASS","Cohort acceptance required")
+     require(result["source_commit"]==os.environ["GITHUB_SHA"] and result["control_sha256"]==a.expected_control,"Source/run binding")
+-    require(result["new_module_count"]==4 and result["new_endpoint_count"]==6 and result["native_processes"]==9,"Exact scope")
+-    require(result["original_module_count"]==82 and result["old_compiles"]==result["old_replays"]==0,"Original proof reuse")
++    require(result["new_module_count"]==3 and result["new_endpoint_count"]==4 and result["native_processes"]==7,"Exact scope")
++    require(result["original_module_count"]==86 and result["old_compiles"]==result["old_replays"]==0,"Original proof reuse")
+     require(result["all_original_bytes_unchanged"] and result["all_new_object_bytes_unchanged_after_replay"],"Full byte preservation")
+     require(result["limits"]=={"memory_bytes":8589934592,"cpu_seconds":1200,"wall_seconds":1200} and len(result["cpu_affinity"])==1,"Resources")
+     require(result["toolchain"]==control["toolchain"] and result["checker_commit"]==control["checker_commit"] and result["runtime"]==control["runtime"],"Runtime pins")
+     for filename,sha in json.loads(read(a.run/"evidence/snapshots.json")).items():
+         require(ident(read(Path(filename)))["sha256"]==sha,"Final immutable snapshot")
+-    require([r["stage"] for r in result["records"]]==["compile","replay"]*4+["audit"],"Exact stages")
++    require([r["stage"] for r in result["records"]]==["compile","replay"]*3+["audit"],"Exact stages")
+     require(all(r["status"]=="PASS" and r["exit_code"]==0 for r in result["records"]),"Every phase passed")
+     eps=[ep for t in control["targets"] for ep in t["endpoints"]]
+-    require(set(result["axioms"])==set(eps) and len(result["axioms"])==6,"Six endpoints")
++    require(set(result["axioms"])==set(eps) and len(result["axioms"])==4,"Four endpoints")
+     require(all(set(v)<={"propext","Classical.choice","Quot.sound"} for v in result["axioms"].values()),"Allowed axioms")
+     entries={"ImportedExpandedAudit.lean":read(a.run/"ImportedExpandedAudit.lean"),
+              "evidence/control.json":raw,"evidence/result.json":result_raw}
+-    require(len(result["targets"])==4,"Four target results")
++    require(len(result["targets"])==3,"Three target results")
+     for target,accepted in zip(control["targets"],result["targets"]):
+         module=target["module"];rel=module.replace(".","/")
+         source=read(a.run/"work/new_sources"/(rel+".lean"));obj=read(a.run/"work/new_lib"/(rel+".olean"))
+@@ -65,13 +65,13 @@
+         row=tarfile.TarInfo(name);row.size=len(data);row.mtime=row.uid=row.gid=0;row.uname=row.gname="";row.mode=0o644;row.type=tarfile.REGTYPE
+         tar.addfile(row,io.BytesIO(data))
+     payload=archive.getvalue();require(len(payload)<80*1024**2,"Bounded durable archive")
+-    dest=a.repository/"reports/research/Direct196Original1110/cohorts"/result["source_commit"]
++    dest=a.repository/"reports/research/Direct196OddBlock/cohorts"/result["source_commit"]
+     save(dest/"verification.json",result_raw);save(dest/"accepted_new_module_cache.tar.gz",payload)
+-    manifest={"schema":"original1110-four-module-six-endpoint-accepted-cache-v1",
++    manifest={"schema":"oddblock-three-module-four-endpoint-accepted-cache-v1",
+       "status":result["status"],"source_commit":result["source_commit"],"run_id":result["run_id"],
+-      "control_sha256":a.expected_control,"module_count":4,"audited_endpoint_count":6,"targets":result["targets"],
+-      "original_dependency_count":82,"old_compiles":0,"old_replays":0,"native_processes":9,
+-      "source_status":"Four standalone Lean4.19.0 strict compiles, same-object official replays, expanded imported audits. P196 remains unresolved.",
++      "control_sha256":a.expected_control,"module_count":3,"audited_endpoint_count":4,"targets":result["targets"],
++      "original_dependency_count":86,"old_compiles":0,"old_replays":0,"native_processes":7,
++      "source_status":"Three standalone Lean4.19.0 strict compiles, same-object official replays, expanded imported audits. P196 remains unresolved.",
+       "files":{"accepted_new_module_cache.tar.gz":ident(payload),"verification.json":ident(result_raw)},
+       "archive_members":[{"path":n,**ident(b)} for n,b in sorted(entries.items())],"publish_to_main":False,
+       "no_synthetic_lake_traces":True,"original_dependency_manifest_sha256":ident(read(a.packet/"dependency_manifest.json"))["sha256"]}
+--- accepted_original1110/workflow.yml
++++ prepared_oddblock/workflow.yml
+@@ -1,9 +1,9 @@
+-name: research-serotine8-original1110
++name: research-serotine8-oddblock
+ on:
+   push:
+     branches: [research/serotine8-nongrowth-verify]
+     paths:
+-      - 'research/checkpoints/serotine8-nongrowth-20261224/standalone_original1110_staging/packet/**'
++      - 'research/checkpoints/serotine8-nongrowth-20261224/standalone_oddblock_staging/packet/**'
+       - '.github/workflows/research-serotine8-nongrowth-overflow.yml'
+ permissions:
+   contents: write
+@@ -17,17 +17,17 @@
+     timeout-minutes: 240
+     env:
+       LEAN_NUM_THREADS: "1"
+-      P196_PACKET: research/checkpoints/serotine8-nongrowth-20261224/standalone_original1110_staging/packet
+-      P196_EXPECTED_CONTROL: 4b24d52daeb849b13b9f59b2b01487db27add128ee627d0eb6b38d683a98034f
+-      P196_REQUIRED_SOURCE_BASE: f317a3b923687cdd387ce9b8178ea5de933eaf86
++      P196_PACKET: research/checkpoints/serotine8-nongrowth-20261224/standalone_oddblock_staging/packet
++      P196_EXPECTED_CONTROL: 9dd3387de570bf51da302ec6beeaf97bb93b61f3177868dd52f4595e8b703bef
++      P196_REQUIRED_SOURCE_BASE: 6d7a34dc97ec7081c01abb2371893c2331b66d21
+     steps:
+       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+         with:
+           ref: ${{ github.sha }}
+           fetch-depth: 32
+           sparse-checkout: |
+-            research/checkpoints/serotine8-nongrowth-20261224/standalone_original1110_staging/packet
+-            reports/research/Direct196Original1110
++            research/checkpoints/serotine8-nongrowth-20261224/standalone_oddblock_staging/packet
++            reports/research/Direct196OddBlock
+       - name: Require frozen reviewed scope and original checkpoint ancestry
+         shell: bash
+         run: |
+@@ -42,7 +42,7 @@
+           c=json.loads(raw)
+           assert c["root_review"]["approved"] is True
+           assert c["required_source_ancestor"]==os.environ["P196_REQUIRED_SOURCE_BASE"]
+-          assert c["new_module_count"]==4 and c["new_endpoint_count"]==6 and c["original_module_count"]==82
++          assert c["new_module_count"]==3 and c["new_endpoint_count"]==4 and c["original_module_count"]==86
+           assert c["publish_to_main"] is False and c["old_compilations_allowed"] is False and c["old_replays_allowed"] is False
+           PY
+       - name: Restore the exact original accepted32 cache container
+@@ -52,7 +52,7 @@
+         run: |
+           set -euo pipefail
+           curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw+json" https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/e2b70802f6bb6ea54308fd4029a942734fcff08e --output "$RUNNER_TEMP/r8-original32.tar.gz"
+-          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-original1110-preflight" --prepare-only
++          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-oddblock-preflight" --prepare-only
+       - name: Restore the original accepted Lean4.19 checker runtime
+         env:
+           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+@@ -63,16 +63,16 @@
+           sudo mkdir -p /workspace/scratch/ffba608bf883
+           sudo chown "$USER" /workspace/scratch/ffba608bf883
+           python3 "$P196_PACKET/helpers/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r8-runtime.zip" --receipt "$RUNNER_TEMP/r8-runtime-hydration.json"
+-      - name: Four strict builds and same-object replays with six expanded endpoint audits
++      - name: Three strict builds and same-object replays with four expanded endpoint audits
+         shell: bash
+         run: |
+           set -euo pipefail
+-          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-original1110-run" --execute
++          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-oddblock-run" --execute
+       - name: Prepare actual source-bound proof receipts
+         shell: bash
+         run: |
+           set -euo pipefail
+-          python3 "$P196_PACKET/publish_receipt.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --run "$RUNNER_TEMP/r8-original1110-run" --repository "$GITHUB_WORKSPACE"
++          python3 "$P196_PACKET/publish_receipt.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --run "$RUNNER_TEMP/r8-oddblock-run" --repository "$GITHUB_WORKSPACE"
+       - name: Preserve accepted receipts on the same isolated source branch
+         shell: bash
+         run: |
+@@ -81,20 +81,20 @@
+           git diff --exit-code -- "$P196_PACKET" .github
+           git config user.name 'github-actions[bot]'
+           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+-          git add -- reports/research/Direct196Original1110
++          git add -- reports/research/Direct196OddBlock
+           if ! git diff --cached --quiet; then
+-            git commit -m 'Preserve original1110 four-source six-endpoint standalone proof receipt'
++            git commit -m 'Preserve oddblock three-source four-endpoint standalone proof receipt'
+           fi
+           git push origin HEAD:refs/heads/research/serotine8-nongrowth-verify
+       - name: Preserve all actual receipts and genuine source objects
+         if: always()
+         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+         with:
+-          name: serotine8-original1110-${{ github.run_id }}-${{ github.run_attempt }}
++          name: serotine8-oddblock-${{ github.run_id }}-${{ github.run_attempt }}
+           path: |
+-            ${{ runner.temp }}/r8-original1110-run
+-            ${{ runner.temp }}/r8-original1110-preflight/evidence/preparation.json
++            ${{ runner.temp }}/r8-oddblock-run
++            ${{ runner.temp }}/r8-oddblock-preflight/evidence/preparation.json
+             ${{ runner.temp }}/r8-runtime-hydration.json
+-            reports/research/Direct196Original1110
++            reports/research/Direct196OddBlock
+           if-no-files-found: warn
+           retention-days: 90
