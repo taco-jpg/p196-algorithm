@@ -30,3 +30,9 @@ The scalar diagnostic failed initially on an unsupported CLI memory option and m
 ## Remaining obligations
 
 Exclude SourceGuard on all actual196 histories, or otherwise discharge the global first-hit branches. The present necessary restrictions, exact conditional iff and control example supply no all-time196 certificate and no P196 decision. Further work will address coherent original nine-run constraints and longer last-growth branches without treating the220-pair projection as sufficient.
+
+## Historical dependency receipt scope
+
+`dependencies/accepted47acf2bd/verification_manifest.json.txt` preserves the exact original dependency receipt bytes from commit47acf2bdf443d84f8ba7bb4960ad210441a4765a. Its41-entry file map describes that original larger dependency package; this checkpoint retains selected receipt evidence from it. The `.json.txt` suffix distinguishes the historical receipt from the current local `manifest.json`. All selected dependency receipt bytes remain unchanged. The original complete package remains identified by its immutable commit.
+
+`metadata_precheck/` records the schema repair from candidate2e4f0f4a8d9daa0e0cf882a40a6020dbf8f74fec. The unchanged canonical checkpoint auditor is exercised only against this isolated prefix, preserving its actual repository-relative path. This precheck supplies no full repository, registry, catalog, active-source, or new Lean acceptance. Its final generated audit report is excluded from the input file map to avoid a self-referential digest; publication commit identity binds that report.
