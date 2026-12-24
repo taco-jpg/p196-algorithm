@@ -14,6 +14,8 @@ on:
       - tools/test_archive_k7c003_diagnostic.py
       - tools/archive_progress.py
       - tools/test_archive_progress.py
+      - tools/archive_attempt_processes.py
+      - tools/test_archive_attempt_processes.py
       - tools/archive_serial_profile.py
       - tools/test_archive_serial_profile.py
   workflow_dispatch:
@@ -56,7 +58,7 @@ jobs:
         working-directory: tools
         run: |
           python3 -B -m py_compile archive_continuation.py archive_continuation_plan.py archive_serial_continuation.py
-          python3 -B -m unittest -q test_archive_k7c003_diagnostic.py test_archive_serial_profile.py test_archive_progress.py test_archive_continuation.py test_archive_continuation_plan.py test_archive_serial_continuation.py
+          python3 -B -m unittest -q test_archive_k7c003_diagnostic.py test_archive_serial_profile.py test_archive_progress.py test_archive_continuation.py test_archive_continuation_plan.py test_archive_serial_continuation.py test_archive_attempt_processes.py
       - name: Reuse accepted receipts and select only the requested uncovered scope
         id: plan
         env:
@@ -197,7 +199,7 @@ jobs:
           python3 -B tools/archive_k7c003_diagnostic.py --phase resume \
             --contract-root "$GITHUB_WORKSPACE/archive-contract" --work-dir "$WORK" \
             --diagnostics-dir "$DIAGNOSTICS" --package-profile "$PROFILE" --profile-sha256 "$PROFILE_SHA256" \
-            --serial-elaboration "${transport[@]}"
+            --serial-elaboration --track-attempt-processes "${transport[@]}"
       - name: Preserve exact current-attempt progress after any executed gate outcome
         id: progress
         if: always() && steps.prepare.outcome == 'success' && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure' || steps.verify.outcome == 'cancelled')
@@ -205,12 +207,15 @@ jobs:
           WORK: ${{ steps.prepare.outputs.work-dir }}
           PACKAGE: ${{ matrix.package }}
           SELECTION_SHA256: ${{ steps.guard.outputs.selection-sha256 }}
+          DIAGNOSTICS: ${{ steps.prepare.outputs.diagnostics-dir }}
+          ATTEMPT_OUTCOME: ${{ steps.verify.outcome }}
         run: |
           python3 -B tools/archive_continuation.py preserve \
             --contract-root "$GITHUB_WORKSPACE/archive-contract" --work "$WORK" \
             --selection-dir "$RUNNER_TEMP/$PACKAGE-before-prepare" \
             --selection-sha256 "$SELECTION_SHA256" --package "$PACKAGE" \
-            --output "$RUNNER_TEMP/p196-$PACKAGE-retained-progress"
+            --output "$RUNNER_TEMP/p196-$PACKAGE-retained-progress" \
+            --diagnostics-dir "$DIAGNOSTICS" --attempt-outcome "$ATTEMPT_OUTCOME"
       - name: Retain progress independently of cache eviction
         if: always() && steps.progress.outcome != 'skipped'
         uses: actions/upload-artifact@v4
@@ -253,8 +258,8 @@ jobs:
             ${{ runner.temp }}/${{ matrix.package }}-before-compiler*
           if-no-files-found: warn
           retention-days: 30
-      - name: Save progress under a new immutable same-input cache key
-        if: always() && steps.prepare.outcome == 'success' && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure' || steps.verify.outcome == 'cancelled')
+      - name: Save quiescent progress under a new immutable same-input cache key
+        if: always() && steps.progress.outputs.cache-safe == 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake

@@ -420,6 +420,8 @@ def main():
     parser.add_argument("--cache-matched-key")
     parser.add_argument("--allow-cold-start", action="store_true")
     parser.add_argument("--serial-elaboration", action="store_true")
+    parser.add_argument("--track-attempt-processes", action="store_true",
+                        help="Record and supervise this attempt for safe cancellation preservation.")
     parser.add_argument("--package-profile", type=Path,
                         help="Reviewed package/cache selection; omit for the original K7C003 diagnostic.")
     parser.add_argument("--profile-sha256", help="Exact reviewed package-profile SHA-256.")
@@ -532,7 +534,11 @@ def main():
                "command": command, "canonical_acceptance_unchanged": True,
                "execution_profile": execution_profile}
     write_json(diagnostics / "recovery-outcome.json", outcome)
-    completed = subprocess.run(command, cwd=root, env=env)
+    if args.track_attempt_processes:
+        from archive_attempt_processes import supervise
+        completed = supervise(command, root, env, work, diagnostics, package, fingerprint)
+    else:
+        completed = subprocess.run(command, cwd=root, env=env)
     outcome.update(status="canonical-run-completed", return_code=completed.returncode,
                    finished_at_utc=utc())
     write_json(diagnostics / "recovery-outcome.json", outcome)
