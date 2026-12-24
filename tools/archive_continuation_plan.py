@@ -105,6 +105,18 @@ def occupied_packages(run, jobs):
     return (planned - seen) | active
 
 
+SERIAL_GATE_STEP = "Run unchanged canonical gates with serial elaboration and a 16 GiB per-process limit"
+
+def explicit_no_build_success(job):
+    """A skipped known gate is not a successful compiler awaiting a receipt."""
+    if (not re.fullmatch(r"Retry original K[78]C[0-9]{3}",job.get("name",""))
+            or job.get("status")!="completed" or job.get("conclusion")!="success"):
+        return False
+    matching=[step for step in job.get("steps",[]) if step.get("name")==SERIAL_GATE_STEP]
+    return (len(matching)==1 and matching[0].get("status")=="completed"
+            and matching[0].get("conclusion")=="skipped")
+
+
 def make_plan(failure_jobs, runs, jobs_by_run, ignore_run_id=None, accepted=None, requested=None):
     # Legacy read-only callers retain their original nine-pass/pilot exclusions.
     # Execution callers supply the freshly canonically validated accepted set.
@@ -122,7 +134,7 @@ def make_plan(failure_jobs, runs, jobs_by_run, ignore_run_id=None, accepted=None
                 and job.get("conclusion") in {"failure", "timed_out"}):
             completed_failures.add(match[1])
         if (match and match[1] in PACKAGES and job.get("status") == "completed"
-                and job.get("conclusion") == "success"):
+                and job.get("conclusion") == "success" and not explicit_no_build_success(job)):
             awaiting.add(match[1])
     candidates = (completed_failures - excluded - awaiting) & scope
     blocked, observations = set(), []

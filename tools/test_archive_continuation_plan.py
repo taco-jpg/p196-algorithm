@@ -140,6 +140,30 @@ class SchedulingTests(unittest.TestCase):
         self.assertEqual(initial["eligible_packages"],["K8C004"])
         self.assertEqual(refreshed["eligible_packages"],[])
 
+    def test_successful_no_build_job_does_not_wait_for_nonexistent_receipt(self):
+        skipped=job("K8C004",conclusion="success")
+        skipped.update(name="Retry original K8C004",steps=[{
+            "name":planner.SERIAL_GATE_STEP,"status":"completed","conclusion":"skipped"}])
+        result=planner.make_plan([job("K8C004"),skipped],[],{},accepted=set())
+        self.assertEqual(result["eligible_packages"],["K8C004"])
+        self.assertEqual(result["deferred_success_awaiting_receipt"],[])
+
+    def test_executed_successful_gate_still_waits_for_canonical_receipt(self):
+        passed=job("K8C004",conclusion="success")
+        passed.update(name="Retry original K8C004",steps=[{
+            "name":planner.SERIAL_GATE_STEP,"status":"completed","conclusion":"success"}])
+        result=planner.make_plan([job("K8C004"),passed],[],{},accepted=set())
+        self.assertEqual(result["eligible_packages"],[])
+        self.assertEqual(result["deferred_success_awaiting_receipt"],["K8C004"])
+
+    def test_missing_or_ambiguous_gate_steps_remain_conservative(self):
+        for steps in ([],[{"name":planner.SERIAL_GATE_STEP,"status":"completed","conclusion":"skipped"}]*2):
+            row=job("K8C004",conclusion="success")
+            row.update(name="Retry original K8C004",steps=steps)
+            result=planner.make_plan([job("K8C004"),row],[],{},accepted=set())
+            self.assertEqual(result["eligible_packages"],[])
+            self.assertEqual(result["deferred_success_awaiting_receipt"],["K8C004"])
+
 
 if __name__ == "__main__":
     unittest.main()
