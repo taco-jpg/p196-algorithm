@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **36 compressed files** with **42,183 entries**, of which **42,071 are regular file members**, including **34,867 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **83 compressed files** with **42,777 entries**, of which **42,665 are regular file members**, including **34,882 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -44,7 +44,54 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [calculation/math_v6.zip](<../calculation/math_v6.zip>) | 6 | 0 | 7,908 |
 | [calculation/math_v7.zip](<../calculation/math_v7.zip>) | 34,887 | 34,867 | 240,950,194 |
 | [calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz](<../calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz>) | 1 | 0 | 2,476,099 |
+| [docs/audit/history/acceptance_92b132f_artifact.zip](<../docs/audit/history/acceptance_92b132f_artifact.zip>) | 2 | 0 | 773,353 |
+| [docs/audit/history/active_ci_55bc775.tar.gz](<../docs/audit/history/active_ci_55bc775.tar.gz>) | 3 | 0 | 4,398,016 |
+| [docs/audit/history/active_ci_5eb00f0.tar.gz](<../docs/audit/history/active_ci_5eb00f0.tar.gz>) | 3 | 0 | 4,343,198 |
+| [docs/audit/history/active_ci_7550153.tar.gz](<../docs/audit/history/active_ci_7550153.tar.gz>) | 3 | 0 | 4,539,844 |
+| [docs/audit/history/active_ci_7550153_artifact.zip](<../docs/audit/history/active_ci_7550153_artifact.zip>) | 3 | 0 | 5,302,891 |
+| [docs/audit/history/active_ci_7da82f8.tar.gz](<../docs/audit/history/active_ci_7da82f8.tar.gz>) | 3 | 0 | 4,369,549 |
+| [docs/audit/history/active_ci_a91e7be.tar.gz](<../docs/audit/history/active_ci_a91e7be.tar.gz>) | 3 | 0 | 4,331,722 |
+| [docs/audit/history/active_ci_f022633.tar.gz](<../docs/audit/history/active_ci_f022633.tar.gz>) | 3 | 0 | 4,317,142 |
+| [docs/audit/history/boolean_41df885_artifact.zip](<../docs/audit/history/boolean_41df885_artifact.zip>) | 2 | 0 | 781,322 |
+| [docs/audit/history/composed_active_1102350.tar.gz](<../docs/audit/history/composed_active_1102350.tar.gz>) | 3 | 0 | 746,393 |
+| [docs/audit/history/composed_active_485abd0.tar.gz](<../docs/audit/history/composed_active_485abd0.tar.gz>) | 3 | 0 | 1,536,114 |
+| [docs/audit/history/composed_active_4caf3a4.tar.gz](<../docs/audit/history/composed_active_4caf3a4.tar.gz>) | 3 | 0 | 775,025 |
+| [docs/audit/history/composed_active_56820e9.tar.gz](<../docs/audit/history/composed_active_56820e9.tar.gz>) | 3 | 0 | 746,976 |
+| [docs/audit/history/composed_active_8acd235.tar.gz](<../docs/audit/history/composed_active_8acd235.tar.gz>) | 3 | 0 | 709,496 |
+| [docs/audit/history/composed_active_becb524.tar.gz](<../docs/audit/history/composed_active_becb524.tar.gz>) | 3 | 0 | 720,755 |
+| [docs/audit/history/composed_active_c326b93.tar.gz](<../docs/audit/history/composed_active_c326b93.tar.gz>) | 3 | 0 | 1,619,884 |
+| [docs/audit/history/composed_active_cfa00c6.tar.gz](<../docs/audit/history/composed_active_cfa00c6.tar.gz>) | 3 | 0 | 744,390 |
+| [docs/audit/history/composed_active_dd106cd.tar.gz](<../docs/audit/history/composed_active_dd106cd.tar.gz>) | 3 | 0 | 1,580,790 |
+| [docs/audit/history/composed_active_df04021.tar.gz](<../docs/audit/history/composed_active_df04021.tar.gz>) | 3 | 0 | 707,781 |
+| [docs/audit/history/composed_active_e89197c.tar.gz](<../docs/audit/history/composed_active_e89197c.tar.gz>) | 3 | 0 | 699,280 |
+| [docs/audit/history/composed_active_ebecf62.tar.gz](<../docs/audit/history/composed_active_ebecf62.tar.gz>) | 3 | 0 | 1,575,129 |
+| [docs/audit/history/composed_active_fb4abfd.tar.gz](<../docs/audit/history/composed_active_fb4abfd.tar.gz>) | 3 | 0 | 1,493,441 |
+| [docs/audit/history/curation_source_history_dd106.tar.gz](<../docs/audit/history/curation_source_history_dd106.tar.gz>) | 13 | 0 | 394,335 |
+| [docs/audit/history/extension_56820e9_artifact.zip](<../docs/audit/history/extension_56820e9_artifact.zip>) | 3 | 0 | 2,297,282 |
+| [docs/audit/history/extension_cfa00c6_artifact.zip](<../docs/audit/history/extension_cfa00c6_artifact.zip>) | 3 | 0 | 2,292,013 |
+| [docs/audit/history/fb4_recovery_validation_artifact.zip](<../docs/audit/history/fb4_recovery_validation_artifact.zip>) | 2 | 0 | 734,849 |
+| [docs/audit/history/fifth_631bb87_artifact.zip](<../docs/audit/history/fifth_631bb87_artifact.zip>) | 143 | 0 | 14,917,114 |
+| [docs/audit/history/fourth_ce08abd_artifact.zip](<../docs/audit/history/fourth_ce08abd_artifact.zip>) | 18 | 0 | 993,679 |
+| [docs/audit/history/historical_archive_ci_f022_20261224.tar.gz](<../docs/audit/history/historical_archive_ci_f022_20261224.tar.gz>) | 162 | 0 | 10,577,641 |
+| [docs/audit/history/joint_ccd28a6_artifact.zip](<../docs/audit/history/joint_ccd28a6_artifact.zip>) | 28 | 4 | 4,718,452 |
+| [docs/audit/history/native_c3d4d4c_artifact.zip](<../docs/audit/history/native_c3d4d4c_artifact.zip>) | 2 | 0 | 862,223 |
+| [docs/audit/history/organization_local_recovery_20261224.tar.gz](<../docs/audit/history/organization_local_recovery_20261224.tar.gz>) | 2 | 0 | 1,363,525 |
+| [docs/audit/history/organization_merge_historical_sources.tar.gz](<../docs/audit/history/organization_merge_historical_sources.tar.gz>) | 18 | 0 | 61,430 |
+| [docs/audit/history/organization_recovery_e891.tar.gz](<../docs/audit/history/organization_recovery_e891.tar.gz>) | 13 | 0 | 2,831,970 |
+| [docs/audit/history/outer49_2973ccb_artifact.zip](<../docs/audit/history/outer49_2973ccb_artifact.zip>) | 15 | 2 | 3,171,092 |
+| [docs/audit/history/outer_721f187_artifact.zip](<../docs/audit/history/outer_721f187_artifact.zip>) | 2 | 0 | 790,180 |
+| [docs/audit/history/paired_end_1113e2b_artifact.zip](<../docs/audit/history/paired_end_1113e2b_artifact.zip>) | 3 | 0 | 2,217,205 |
+| [docs/audit/history/periodic_return_485abd0_artifact.zip](<../docs/audit/history/periodic_return_485abd0_artifact.zip>) | 20 | 0 | 5,986,814 |
+| [docs/audit/history/positive_592e142_artifact.zip](<../docs/audit/history/positive_592e142_artifact.zip>) | 3 | 0 | 878,281 |
+| [docs/audit/history/query_a23f5ff_artifact.zip](<../docs/audit/history/query_a23f5ff_artifact.zip>) | 2 | 0 | 794,459 |
+| [docs/audit/history/retained_4caf_workflow_records.tar.gz](<../docs/audit/history/retained_4caf_workflow_records.tar.gz>) | 5 | 0 | 511,541 |
+| [docs/audit/history/root_pair_two_3ba5c2c_artifact.zip](<../docs/audit/history/root_pair_two_3ba5c2c_artifact.zip>) | 8 | 0 | 1,247,309 |
+| [docs/audit/history/scope_binder_original_artifacts.tar.gz](<../docs/audit/history/scope_binder_original_artifacts.tar.gz>) | 13 | 0 | 9,445,587 |
+| [docs/audit/history/second_a87e5ff_artifact.zip](<../docs/audit/history/second_a87e5ff_artifact.zip>) | 22 | 3 | 3,425,960 |
+| [docs/audit/history/suffix_49e7e0d_artifact.zip](<../docs/audit/history/suffix_49e7e0d_artifact.zip>) | 8 | 1 | 844,097 |
 | [reports/research/W20ScalarT240FifthDomains/accepted-objects.zip](<../reports/research/W20ScalarT240FifthDomains/accepted-objects.zip>) | 117 | 0 | 10,925,152 |
+| [reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz>) | 9 | 2 | 883,821 |
+| [reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterSecondDomains/accepted-objects.tar.gz>) | 13 | 3 | 1,379,052 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |
 
 ## Reading the offline math package
