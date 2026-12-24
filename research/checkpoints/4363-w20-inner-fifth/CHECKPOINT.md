@@ -1,6 +1,6 @@
 # W20/T240 next inner coefficient: exact source draft
 
-Status: UNCOMPILED / NO ENUMERATION / NO CAP OR P196 VERDICT.
+Status: COMPLETE PHYSICAL PROOF DRAFT / UNCOMPILED / NO CAP OR P196 VERDICT.
 
 This checkpoint follows issue481 comment8027282711. Ownership audit read current comments through8027239581 和 the canonical W20ScalarT240 directory. No existing W20/T240 fifth-from-inner owner or module appeared. The N228 LEFT, neutral-wire fixed-prefix, 和 W20 OUTER-profile lanes remain separate.
 
@@ -28,3 +28,9 @@ FifthCapsObligation retains original capsB and actual row((t+1)%240), including2
 If the current computed561-state Fourth graph passes its separate gate, its product with w in0..18 supplies10659 candidate phase-states. Odd and moving successors need only2 possible inlet bits. Stationary successors can be generated from the38 bounded (v,d) pairs, with b determined; no target-state enumeration is necessary. Root's separately owned bounded-normalization witness lemma could reduce this to2 inlets times10 high digits after that lemma is accepted. No such enumeration or simplification proof was run here.
 
 The extra shared coordinate is a structural refinement. Strict extra pruning, graph nonemptiness, and physical realizability remain unknown. Clock reduction modulo12 never identifies cap words12 times apart. The current Fourth finite gate, single cloud constructor, and all optional producer cuts remain unchanged.
+
+## Complete physical draft added
+
+FifthPhysical.lean now contains the full edge_fifth_quint proof term, edge_fifth_of_scalar_tails, and caps_fifth_step. It adds one bounded suffix position to the already accepted FourthPhysical extraction pattern while reusing tail_norm_append, tail_norm_length, tail_norm_carry_le, tail_raw_at, scalar-tail facts, and penult_width_two_boundary. Every original edge guard remains in the input; actual low b is norm U's exit. The width5 empty-prefix branch uses the real W20 predecessor and original high-exit equality; the nonempty branch uses U's last actual coefficient and its preceding actual carry.
+
+The source has no sorry, admit, custom axiom, finite oracle, or reused unverified object. It has NOT been compiled or officially replayed. Root owns the single coordinated gate and the separate projected finite diagnostic. No independent compiler, graph enumeration, or solver was launched by this author. The earlier exact FifthRelation source is unchanged. Any compiler errors must be fixed before canonical publication or producer use.
