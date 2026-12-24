@@ -1,0 +1,238 @@
+name: research-ffba-further-tail-arithmetic
+permissions:
+  contents: read
+concurrency:
+  group: research-ffba-further-tail-arithmetic
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      KERNEL_REPLAY_BUDGET_MIN: '18'
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Check isolated validation scope
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = "research/ffba-further-tail-arithmetic-20261224"
+        python3 - <<'PY'
+        import hashlib,json,pathlib,subprocess,sys
+        sys.path.insert(0,"tools")
+        from lean_source import imports
+        base="c326b93216cd8674fe71f18b1da9e65af77b9a14"
+        subprocess.run(["git","merge-base","--is-ancestor",base,"HEAD"],check=True)
+        changed=set(subprocess.check_output(["git","diff","--name-only","--no-renames",base,"HEAD"],text=True).splitlines())
+        allowed=set(["lean/P196/UniformCapLeftTailDynamics/OpeningCommonSixthArithmetic.lean","lean/P196/UniformCapLeftTailDynamics/OpeningElevenFifthArithmetic.lean","lean/P196/UniformCapLeftTailDynamics/RootEightOpeningArithmetic.lean","lean/P196/UniformCapLeftTailDynamics/RootFifteenBackwardArithmetic.lean","lean/registry.d/UniformCapFurtherTailArithmetic.json",".github/workflows/research-ffba-further-tail-arithmetic.yml","reports/UniformCapFurtherTailArithmetic.md"])
+        assert changed==allowed,sorted(changed)
+        source_paths=["lean/P196/UniformCapLeftTailDynamics/OpeningCommonSixthArithmetic.lean","lean/P196/UniformCapLeftTailDynamics/OpeningElevenFifthArithmetic.lean","lean/P196/UniformCapLeftTailDynamics/RootEightOpeningArithmetic.lean","lean/P196/UniformCapLeftTailDynamics/RootFifteenBackwardArithmetic.lean"]
+        for path,digest in {"lean/P196/UniformCapLeftTailDynamics/OpeningCommonSixthArithmetic.lean":"1f836156e6153e97b458113d84e6d538ded62951830c73ad13612c07355a774f","lean/P196/UniformCapLeftTailDynamics/OpeningElevenFifthArithmetic.lean":"26bcdd0cdab5bb5fb45ea82c8da397f73435392cbab6567f0b65b3b6aec70c16","lean/P196/UniformCapLeftTailDynamics/RootEightOpeningArithmetic.lean":"924eae07e48bc83df55e0336b4821c934a9a2cae4dc2301f113beb5202e7894a","lean/P196/UniformCapLeftTailDynamics/RootFifteenBackwardArithmetic.lean":"6b6c89decfdb9aa148776720b5169a664b66d0ed6289679129b0164e816c2beb","lean/registry.d/UniformCapFurtherTailArithmetic.json":"e1165808b88e7502961d7c66d744425140288a57ed102ffa9470ab7f03c8c08f"}.items():
+         assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()==digest,path
+        for path in source_paths:
+         assert list(imports(pathlib.Path(path).read_text()))==["Init"],path
+        assert pathlib.Path("lean/lean-toolchain").read_text().strip()=="leanprover/lean4:v4.19.0"
+        print("EXACT_FOUR_INIT_LEAF_SCOPE_OK")
+        PY
+    - name: Fetch existing pinned checkpoint source snapshots
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PY'
+        import json,re,subprocess
+        from pathlib import Path
+        commits={"4d4dd7f7a6b7310187c28fd19a79ecd81b584b27"}
+        for path in Path(".").rglob("source_manifest.json"):
+         m=json.loads(path.read_text())
+         source=m.get("verified_source_commit") or m.get("source_commit")
+         if source is None:continue
+         assert isinstance(source,str) and re.fullmatch(r"[0-9a-f]{40}",source),str(path)
+         commits.add(source)
+        for source in sorted(commits):
+         subprocess.run(["git","fetch","--no-tags","--depth=1","origin",source],check=True)
+        PY
+    - name: Install pinned Lean toolchain manager
+      shell: bash
+      run: |
+        curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+    - name: Restore source-bound verification cache
+      uses: actions/cache/restore@v4
+      with:
+        path: lean/.lake
+        key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+    - name: Run unchanged repository tooling tests
+      run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+    - name: Run unchanged exact source verification gate
+      timeout-minutes: 20
+      shell: bash
+      run: |
+        set -euo pipefail
+        ulimit -v 8388608
+        python3 tools/verify.py --changed c326b93216cd8674fe71f18b1da9e65af77b9a14 --report-json "$RUNNER_TEMP/ffba-further-tail-arithmetic-verification.json" 2>&1 | tee "$RUNNER_TEMP/ffba-further-tail-arithmetic-verification.log"
+    - name: Assert exact changed-consumer receipt scope
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - "$RUNNER_TEMP/ffba-further-tail-arithmetic-verification.json" <<'PY'
+        import hashlib,json,pathlib,subprocess,sys
+        r=json.loads(pathlib.Path(sys.argv[1]).read_text())
+        modules,project,endpoints=["P196.UniformCapLeftTailDynamics.OpeningCommonSixthArithmetic","P196.UniformCapLeftTailDynamics.OpeningElevenFifthArithmetic","P196.UniformCapLeftTailDynamics.RootEightOpeningArithmetic","P196.UniformCapLeftTailDynamics.RootFifteenBackwardArithmetic"],"UniformCapFurtherTailArithmetic",["UniformCapLeftTailDynamics.OpeningCommonSixthArithmetic.twelve_branch","UniformCapLeftTailDynamics.OpeningCommonSixthArithmetic.seventeen_branch","UniformCapLeftTailDynamics.OpeningElevenFifthArithmetic.third_inlet_one","UniformCapLeftTailDynamics.OpeningElevenFifthArithmetic.late_fourth_nine","UniformCapLeftTailDynamics.OpeningElevenFifthArithmetic.previous_fourth_values","UniformCapLeftTailDynamics.OpeningElevenFifthArithmetic.fifth_values","UniformCapLeftTailDynamics.RootEightOpeningArithmetic.opening_fourth_pair","UniformCapLeftTailDynamics.RootEightOpeningArithmetic.opening_fifth_domain","UniformCapLeftTailDynamics.RootFifteenBackwardArithmetic.predecessor_columns"]
+        assert r["status"]=="passed" and r["mode"]=="changed" and r["errors"]==[]
+        assert r["base"]=='c326b93216cd8674fe71f18b1da9e65af77b9a14'
+        assert r["source_commit"]==subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+        assert set(r["requested_build_modules"])==set(modules)
+        assert r["requested_audit_projects"]==[project]
+        assert set(r["endpoint_audits"])=={project}
+        audit=r["endpoint_audits"][project]
+        assert set(audit["requested"])==set(endpoints)
+        assert set(audit["observed_axioms"])==set(endpoints)
+        assert all(set(a)<= {"propext","Classical.choice","Quot.sound"} for a in audit["observed_axioms"].values())
+        for phase in ["rules","build","kernel_replay","axioms"]:
+         assert r["phases"][phase]["status"]=="passed"
+        kr=r["phases"]["kernel_replay"]
+        assert kr["incomplete_count"]==0 and kr["module_count"]==len(modules)
+        assert kr["requested_replay_count"]+kr["accepted_unchanged_count"]==len(modules)
+        assert r["phases"]["build"]["selected_module_count"]==len(modules)
+        assert r["phases"]["axioms"]["endpoint_entries_checked"]==len(endpoints)
+        assert set(kr["accepted_module_keys"])==set(modules)
+        for m in modules:
+         p=pathlib.Path("lean")/(m.replace(".","/")+".lean")
+         assert hashlib.sha256(p.read_bytes()).hexdigest()==r["source_modules_sha256"][m]
+        print("EXACT_CONSUMER_RECEIPT_SCOPE_OK")
+        print("Exactly four Init-only leaves; fresh and exact-reuse counts remain explicit in the canonical receipt.")
+        PY
+    - name: Regenerate catalogs and check references without publishing
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 tools/research_catalog.py --write
+        python3 tools/research_catalog.py --check
+        python3 tools/check_references.py --check
+        python3 tools/audit_checkpoints.py --check
+        python3 tools/audit_preservation.py --check
+        git diff --binary > "$RUNNER_TEMP/ffba-generated-catalogs.patch"
+    - name: Print complete receipt and exact source identity
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        sha256sum lean/P196/UniformCapLeftTailDynamics/OpeningCommonSixthArithmetic.lean lean/P196/UniformCapLeftTailDynamics/OpeningElevenFifthArithmetic.lean lean/P196/UniformCapLeftTailDynamics/RootEightOpeningArithmetic.lean lean/P196/UniformCapLeftTailDynamics/RootFifteenBackwardArithmetic.lean
+        python3 - "$RUNNER_TEMP" <<'PY'
+        import hashlib,json,pathlib,shutil,subprocess,sys
+        sys.path.insert(0,"tools")
+        from lean_source import imports
+        tmp=pathlib.Path(sys.argv[1])
+        modules=["P196.UniformCapLeftTailDynamics.OpeningCommonSixthArithmetic","P196.UniformCapLeftTailDynamics.OpeningElevenFifthArithmetic","P196.UniformCapLeftTailDynamics.RootEightOpeningArithmetic","P196.UniformCapLeftTailDynamics.RootFifteenBackwardArithmetic"]
+        rp=tmp/'ffba-further-tail-arithmetic-verification.json'
+        receipt=None
+        if rp.is_file():
+         raw=rp.read_bytes()
+         receipt=json.loads(raw)
+         print("FFBA_VERIFICATION_SUMMARY")
+         print(json.dumps({k:receipt.get(k) for k in ["status","mode","base","source_commit","requested_build_modules","requested_audit_projects","phases","endpoint_audits","errors"]},sort_keys=True))
+         print("BEGIN_FULL_VERIFICATION_JSON")
+         print(raw.decode(),end="")
+         if not raw.endswith(b"\n"):print()
+         print("END_FULL_VERIFICATION_JSON")
+        else:
+         print("NO_VERIFICATION_RECEIPT: no durable gate result.")
+        for m in modules:
+         stem=m.rsplit(".",1)[1]
+         matches=sorted(p for p in pathlib.Path("lean").rglob(stem+".olean") if p.is_file())
+         if len(matches)>1:raise SystemExit("Ambiguous target objects: "+repr(matches))
+         if matches:
+          src=matches[0];dst=tmp/("ffba-"+stem+".olean")
+          before=hashlib.sha256(src.read_bytes()).hexdigest()
+          shutil.copyfile(src,dst)
+          assert hashlib.sha256(dst.read_bytes()).hexdigest()==before
+          assert hashlib.sha256(src.read_bytes()).hexdigest()==before
+          print("TARGET_OBJECT_SHA256 "+before+" "+str(dst))
+         else:print("NO_TARGET_OBJECT: "+m)
+        print("OBJECT_EXISTENCE_IS_NOT_PASS: use the complete verification receipt.")
+        out=tmp/'ffba-further-tail-arithmetic-closure'
+        out.mkdir(parents=True,exist_ok=True)
+        todo=list(modules);seen=set();rows=[];captured=[]
+        def copy_exact(src,rel):
+         before=hashlib.sha256(src.read_bytes()).hexdigest()
+         dst=out/rel;dst.parent.mkdir(parents=True,exist_ok=True)
+         shutil.copyfile(src,dst)
+         assert hashlib.sha256(dst.read_bytes()).hexdigest()==before
+         assert hashlib.sha256(src.read_bytes()).hexdigest()==before
+         captured.append((src,before))
+         return {"path":rel,"sha256":before,"bytes":dst.stat().st_size}
+        while todo:
+         m=todo.pop()
+         if m in seen or not m.startswith("P196."):continue
+         seen.add(m)
+         rel=m.replace(".","/")
+         src=pathlib.Path("lean")/(rel+".lean")
+         if not src.is_file():raise SystemExit("Missing closure source: "+m)
+         deps=list(imports(src.read_text()))
+         todo.extend(deps)
+         row={"module":m,"source":copy_exact(src,"sources/"+rel+".lean"),
+              "imports":deps,"role":"SELECTED_NEW_CONSUMER" if m in modules else "UNCHANGED_DEPENDENCY_NO_NEW_REPLAY_CREDIT"}
+         for ext in [".olean",".trace"]:
+          obj=pathlib.Path("lean/.lake/build/lib/lean")/(rel+ext)
+          row[ext[1:]]=copy_exact(obj,"objects/"+rel+ext) if obj.is_file() else None
+         rows.append(row)
+        for p,digest in captured:
+         assert hashlib.sha256(p.read_bytes()).hexdigest()==digest,"Closure changed during export: "+str(p)
+        manifest={"status":"SOURCE_BOUND_EXPORT_NOT_AN_ADDITIONAL_PROOF_RECEIPT",
+         "source_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+         "dependency_base":'c326b93216cd8674fe71f18b1da9e65af77b9a14',
+         "toolchain":pathlib.Path("lean/lean-toolchain").read_text().strip(),
+         "target_modules":modules,
+         "receipt_sha256":hashlib.sha256(rp.read_bytes()).hexdigest() if rp.is_file() else None,
+         "receipt_status":receipt.get("status") if receipt else None,
+         "records":sorted(rows,key=lambda x:x["module"]),
+         "scope":"Exact closure source/object/trace bytes after the consumer gate. Only the unchanged canonical receipt determines target acceptance; missing objects or incomplete receipt remain explicit. Dependencies receive no new official replay claim."}
+        (out/"manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n")
+        print("CLOSURE_EXPORT_MODULES "+str(len(rows)))
+        PY
+    - name: Retain exact verification and generated catalog evidence
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ffba-further-tail-arithmetic-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/ffba-further-tail-arithmetic-verification.json
+          ${{ runner.temp }}/ffba-further-tail-arithmetic-verification.log
+          ${{ runner.temp }}/ffba-OpeningCommonSixthArithmetic.olean
+          ${{ runner.temp }}/ffba-OpeningElevenFifthArithmetic.olean
+          ${{ runner.temp }}/ffba-RootEightOpeningArithmetic.olean
+          ${{ runner.temp }}/ffba-RootFifteenBackwardArithmetic.olean
+          ${{ runner.temp }}/ffba-further-tail-arithmetic-closure/
+          ${{ runner.temp }}/ffba-generated-catalogs.patch
+          lean/P196/UniformCapLeftTailDynamics/OpeningCommonSixthArithmetic.lean
+          lean/P196/UniformCapLeftTailDynamics/OpeningElevenFifthArithmetic.lean
+          lean/P196/UniformCapLeftTailDynamics/RootEightOpeningArithmetic.lean
+          lean/P196/UniformCapLeftTailDynamics/RootFifteenBackwardArithmetic.lean
+          lean/registry.d/UniformCapFurtherTailArithmetic.json
+          reports/UniformCapFurtherTailArithmetic.md
+          docs/catalog/
+          docs/RESEARCH_INDEX.md
+          docs/DRAFT_INDEX.md
+          docs/FORMALIZATION_BACKLOG.md
+          docs/FILE_INDEX.md
+          docs/ARCHIVE_CONTENTS.md
+          docs/COMPUTATION_INDEX.md
+        if-no-files-found: warn
+        retention-days: 30
+    - name: Preserve verified dependency cache
+      if: always()
+      uses: actions/cache/save@v4
+      with:
+        path: lean/.lake
+        key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+'on':
+  push:
+    branches:
+    - research/ffba-further-tail-arithmetic-20261224
