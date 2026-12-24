@@ -27,7 +27,7 @@ private theorem selected_next_columns
     (hf : Canonical (orbit 196 (t - 2)) f (L - 1)) :
     ∀ i, i < L →
       nextColumns (columnSum f (L - 1)) (L - 1) i = columnSum e L i := by
-  obtain ⟨g,hg,hrep⟩ := NormalizationBridge.representation_next
+  obtain ⟨g,hg,hrep⟩ := FoldedDecimal.representation_next
     (orbit 196 (t - 2)) f (columnSum f (L - 1)) (L - 1)
       hf (fun _ _ => rfl)
   change Canonical (orbit 196 ((t - 2) + 1)) g
