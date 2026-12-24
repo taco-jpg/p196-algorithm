@@ -1,0 +1,84 @@
+name: Direct196 odd Gate3 original-byte intake only
+
+on:
+  push:
+    branches:
+      - research/direct196-odd-intake-5c8c105226cc
+    paths:
+      - calculation/direct196_odd_overflow_5c8c/accepted-gate3-pins.json
+      - .github/workflows/research-direct196-odd-intake.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: direct196-odd-intake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  original_artifact_intake:
+    if: github.ref == 'refs/heads/research/direct196-odd-intake-5c8c105226cc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate unchanged original-byte reader and support files
+        run: |
+          python3 -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          pins = {
+              "calculation/x07_finite_aggregate/intake_accepted.py": "f2131d8b494acd77f0212c571d0a7811c377de9fb6012624ee2f42fecaa62c1b",
+              "calculation/x07_finite_aggregate/download.py": "3f528a4ec2b4dd3c5d631024a45e3e72cf491d3638610df4f39e0d10f496839b",
+              "calculation/x07_finite_aggregate/intake.py": "a04e622a3d44c9aea2d11145308a3775cdb496735565bbc244dca128875f5ce9",
+              "calculation/x07_finite_aggregate/durability/bundle.py": "bf1ed6ff72c90dfcc18fbb631878a4f678c5afdef90040012742658b8e4b2555",
+          }
+          for name, expected in pins.items():
+              actual = hashlib.sha256(Path(name).read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit("Original reader/support hash mismatch: " + name)
+              print(name + " " + actual, flush=True)
+          PY
+      - name: Read the two pinned original Gate3 archives without proof execution
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/x07_finite_aggregate/intake_accepted.py --pins calculation/direct196_odd_overflow_5c8c/accepted-gate3-pins.json --out "$RUNNER_TEMP/direct196-odd-intake" --cache "$RUNNER_TEMP/direct196-odd-intake-original-zips"
+      - name: Print bounded original metadata identities
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          out = Path(os.environ["RUNNER_TEMP"]) / "direct196-odd-intake"
+          receipt = json.loads((out / "receipt.json").read_text())
+          assert receipt["status"] == "passed"
+          assert receipt["lean_invocations"] == 0 and receipt["new_ledger_entries"] == 0
+          names = ["manifest.json","verification.json","kernel-replay-ok.json","native_replay_ledger_binding.json","project.registry.json","lean/lean-toolchain"]
+          rows = []
+          for name in names:
+              path = out / "original" / name
+              h = hashlib.sha256()
+              with path.open("rb") as stream:
+                  while block := stream.read(1048576):
+                      h.update(block)
+              rows.append({"path":name,"bytes":path.stat().st_size,"sha256":h.hexdigest()})
+          print("DIRECT196_ODD_ORIGINAL_METADATA " + json.dumps(rows,sort_keys=True),flush=True)
+          print("DIRECT196_ODD_INTAKE_RECEIPT " + json.dumps(receipt,sort_keys=True),flush=True)
+          PY
+      - name: Preserve exact original native bytes and integrity receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-odd-intake-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/direct196-odd-intake
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
