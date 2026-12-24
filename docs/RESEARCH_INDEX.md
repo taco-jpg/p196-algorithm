@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-568 registered groups; 6,895 distinct active Lean modules; 12,278 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+569 registered groups; 6,975 distinct active Lean modules; 12,437 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2215,6 +2215,16 @@ For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of nat
 **Result documentation:** [reports/N76WidthFourExclusion.md](<../reports/N76WidthFourExclusion.md>), [results/N76WidthFourExclusion.md](<../results/N76WidthFourExclusion.md>).
 
 **Sources named by the registry scope:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>). The scope still determines the covered subset.
+
+## Native22ClauseBinding
+
+**registered-result** — Exact selected22 CNF clause interpretation
+
+Exact interpretation of all19462 selected native22 clauses under original zero-based DIMACS IDs. All77 blocks prove complete literal relabel equality and executable rule checks. Original Closed/Safe plus the explicit selected FactsSound premise imply satisfiability. This packet does not prove FactsSound, run a native solver, assert UNSAT, or resolve P196.
+
+**Endpoint registry:** [lean/registry.d/Native22ClauseBinding.json](<../lean/registry.d/Native22ClauseBinding.json>). **Modules:** 80. **Endpoint registrations:** 159.
+
+**Root modules:** [P196.FoldedDFAMonitor.Native22ClauseBinding.Composition](<../lean/P196/FoldedDFAMonitor/Native22ClauseBinding/Composition.lean>).
 
 ## Native22SharedData
 
