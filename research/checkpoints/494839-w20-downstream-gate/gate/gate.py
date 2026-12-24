@@ -130,9 +130,9 @@ def settings():
     require(set(cfg["registry_files"]) == {"lean/registry.d/" + n + ".json" for n in projects}, "Registry coverage differs.")
     require(set(cfg["allowed_axioms"]) == {"Classical.choice", "Quot.sound", "propext"}, "Allowed-axiom policy differs.")
     require(set(cfg["support_files"]) == {
-        "gate/gate.py.txt", "gate/historical_cache.py.txt", "gate/w20_accepted_cache.py.txt",
-        "gate/resource_monitor.py.txt", "gate/bundle.py.txt"}, "Reviewed helper coverage differs.")
-    require(cfg["support_files"]["gate/w20_accepted_cache.py.txt"]["sha256"]
+        "gate/gate.py", "gate/historical_cache.py", "gate/w20_accepted_cache.py",
+        "gate/resource_monitor.py", "gate/bundle.py"}, "Reviewed helper coverage differs.")
+    require(cfg["support_files"]["gate/w20_accepted_cache.py"]["sha256"]
             == "684e51cb4ca20e8c48f8aa9ceb04396e8a1997e1e9031ade20a593e1b3c41084",
             "Historical intake helper must remain byte-identical.")
     for name, pin in cfg["support_files"].items():
@@ -157,7 +157,7 @@ def foundation_modules(cfg):
 
 
 def helper(root):
-    return runpy.run_path(str(root / "gate/w20_accepted_cache.py.txt"))
+    return runpy.run_path(str(root / "gate/w20_accepted_cache.py"))
 
 
 def baseline_guard(cfg):
@@ -312,7 +312,7 @@ def cache_guard():
     old = cfg["accepted21"]
     identity = {**{k: old[k] for k in ("receipt_commit", "source_commit", "run_id", "run_attempt",
                                     "artifact_id", "archive_sha256")},
-                "helper_sha256": sha(root / "gate/w20_accepted_cache.py.txt")}
+                "helper_sha256": sha(root / "gate/w20_accepted_cache.py")}
     require(intake["identity"] == identity and intake["current_source_commit"] == os.environ["GITHUB_SHA"],
             "Historical bootstrap belongs to different evidence or run source.")
     require(intake["status"] == "historical-artifact-bootstrap-verified"
@@ -391,7 +391,7 @@ def report():
     require(all(isinstance(seconds, (int, float)) and 0 <= seconds <= 1200
                 for seconds in resources["module_totals_seconds"].values()),
             "A module exceeded cumulative compilation plus replay wall time.")
-    require(resources["monitor_sha256"] == sha(root / "gate/resource_monitor.py.txt")
+    require(resources["monitor_sha256"] == sha(root / "gate/resource_monitor.py")
             and resources["canonical_verifier_sha256"] == sha("tools/verify.py"),
             "Resource receipt code binding differs.")
     require(resources["worker_environment"] == {
@@ -400,7 +400,7 @@ def report():
         "Resource worker contract differs.")
     require(resources["replay_ledger_modified_by_monitor"] is False,
             "Resource monitor may not alter replay acceptance.")
-    bound["resource_monitor_sha256"] = sha(root / "gate/resource_monitor.py.txt")
+    bound["resource_monitor_sha256"] = sha(root / "gate/resource_monitor.py")
     bound["resource_receipt_sha256"] = sha(resources_path)
     require(build["selected_module_count"] == cfg["counts"]["total"]["modules"] and build["returncode"] == 0, "Canonical build coverage differs.")
     require(replay["module_count"] == cfg["counts"]["total"]["modules"] and replay["incomplete_count"] == 0 and replay["accepted_unchanged_count"] + replay["requested_replay_count"] == cfg["counts"]["total"]["modules"], "Canonical replay coverage differs.")
@@ -482,5 +482,5 @@ def artifact_record():
 
 if __name__ == "__main__":
     commands = {"bootstrap": bootstrap, "sources": source_guard, "cache": cache_guard, "report": report, "artifact-record": artifact_record}
-    require(len(sys.argv) == 2 and sys.argv[1] in commands, "usage: gate.py.txt bootstrap|sources|cache|report|artifact-record")
+    require(len(sys.argv) == 2 and sys.argv[1] in commands, "usage: gate.py bootstrap|sources|cache|report|artifact-record")
     commands[sys.argv[1]]()

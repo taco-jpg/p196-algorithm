@@ -1,3 +1,9 @@
+# Historical gate and completed mathematical acceptance
+
+The original activated source and launcher remain immutable at [ccbf3ecfc80499ac180441c4b80ec8a8f921669d](https://github.com/taco-jpg/p196-algorithm/tree/ccbf3ecfc80499ac180441c4b80ec8a8f921669d/research/checkpoints/494839-w20-downstream-gate). Run51600787017 passed37 builds,35 fresh official replays,2 exact-key reuses,105 endpoint audits and the per-file resource checks. Its later repository-reference maintenance failed; the whole original run remains recorded as failure. Raw receipts, exact build archive and actual saved ledger are retained at [ea894c51](https://github.com/taco-jpg/p196-algorithm/tree/ea894c51dddef0d651339c0dc5fbcb84a637d9d3/research/checkpoints/494839-w20-temporal-cuts/accepted37).
+
+The working historical launcher is now inactive (ready=false). The only executable changes below remove the artificial .txt suffix from Python/YAML filenames and adjust their literal filename references and hashes. Mathematical sources, registry fragments, canonical tools, original receipts and accepted objects are unchanged. A separate publication-only workflow performs maintenance and publishes the original evidence without invoking Lean. The remaining preparation notes are preserved as historical context.
+
 # W20 split and downstream source gate
 
 This excluded package binds the exact37-source/13-project/105-endpoint tree in SOURCE_IDENTITY.json. The current source stage is a0b5965ffd8626a907a05f701396f058d85868a4, based on main94b921834d08a668fdba67f352c8781d37457b70. No workflow, compiler, replay, cache extraction or gate has been launched by this package preparation.
@@ -10,7 +16,7 @@ The current union is historical21 plus six split support modules plus ten pendin
 
 ## Historical cache transfer
 
-The reviewed helper gate/w20_accepted_cache.py.txt remains byte-identical to SHA684e51cb4ca20e8c48f8aa9ceb04396e8a1997e1e9031ade20a593e1b3c41084. The adapter creates a detached worktree at205219b2, validates its exact source, registry and evidence files, and temporarily renames the actual .lake directory into that checkout. The unchanged helper's original source-match guard therefore applies literally.
+The reviewed helper gate/w20_accepted_cache.py remains byte-identical to SHA684e51cb4ca20e8c48f8aa9ceb04396e8a1997e1e9031ade20a593e1b3c41084. The adapter creates a detached worktree at205219b2, validates its exact source, registry and evidence files, and temporarily renames the actual .lake directory into that checkout. The unchanged helper's original source-match guard therefore applies literally.
 
 A first intake validates all21 historical object, trace and actual saved-ledger keys. The adapter returns the same directory to the current checkout using a same-filesystem rename. Normal Python exceptions run the restoration finally block; an uncatchable runner termination cannot be promised recovery.
 

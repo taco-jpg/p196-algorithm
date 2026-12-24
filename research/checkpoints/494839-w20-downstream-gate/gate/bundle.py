@@ -86,9 +86,9 @@ def _w20_partial_bundle():
          and cfg["branch"] == os.environ["GITHUB_REF_NAME"], "repository/branch differs")
     need(os.environ["GITHUB_WORKFLOW_REF"].split("@", 1)[0].endswith("/" + cfg["workflow"]),
          "workflow identity differs")
-    own_pin = cfg["support_files"]["gate/bundle.py.txt"]
+    own_pin = cfg["support_files"]["gate/bundle.py"]
     own_raw = inside(Path(__file__), repo).read_bytes()
-    need(Path(__file__).resolve() == (repo / gate_root / "gate/bundle.py.txt").resolve()
+    need(Path(__file__).resolve() == (repo / gate_root / "gate/bundle.py").resolve()
          and digest(own_raw) == own_pin["sha256"] and len(own_raw) == own_pin["bytes"],
          "packager bytes differ from the authenticated configuration")
     binding_path = temp / "w20-downstream-input-binding.json"
@@ -164,7 +164,7 @@ def _w20_partial_bundle():
 
     preserve("evidence/INPUTS.json", cfg_raw)
     preserve("evidence/w20-downstream-input-binding.json", binding_raw)
-    preserve("evidence/bundle.py.txt", own_raw)
+    preserve("evidence/bundle.py", own_raw)
     for relative, data in sources.items():
         preserve("sources/" + relative, data)
     evidence = [
@@ -275,7 +275,7 @@ def _w20_partial_bundle():
 import sys as _w20_bundle_sys
 if _w20_bundle_sys.argv[1:]:
     if _w20_bundle_sys.argv[1:] != ["--partial"]:
-        raise SystemExit("Usage: bundle.py.txt [--partial]")
+        raise SystemExit("Usage: bundle.py [--partial]")
     _w20_partial_bundle()
     raise SystemExit(0)
 

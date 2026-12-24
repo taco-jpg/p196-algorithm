@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 if len(sys.argv) != 4:
-    raise SystemExit("usage: render_workflow.py INPUTS.json workflow.yml.template.txt OUTPUT.yml")
+    raise SystemExit("usage: render_workflow.py INPUTS.json workflow.template.yml OUTPUT.yml")
 inputs, template, output = map(Path, sys.argv[1:])
 raw = inputs.read_bytes()
 cfg = json.loads(raw)

@@ -11,7 +11,7 @@ import sys
 
 ROOT = Path.cwd().resolve()
 GATE = (ROOT / os.environ["GATE_ROOT"]).resolve()
-API = runpy.run_path(str(GATE / "gate/gate.py.txt"))
+API = runpy.run_path(str(GATE / "gate/gate.py"))
 require, read_json, write_json, sha = (API[n] for n in ("require", "read_json", "write_json", "sha"))
 cfg, _ = API["settings"]()
 OLD = cfg["accepted21"]
@@ -20,7 +20,7 @@ STAGE = TEMP / ("w20-historical-" + OLD["receipt_commit"])
 PLAN = TEMP / "w20-historical-plan.json"
 RESULT = TEMP / "w20-historical-intake.json"
 MARKER = ROOT / "lean/.lake/w20-historical-bootstrap.json"
-HELPER = GATE / "gate/w20_accepted_cache.py.txt"
+HELPER = GATE / "gate/w20_accepted_cache.py"
 
 def identity():
     return {**{k: OLD[k] for k in ("receipt_commit", "source_commit", "run_id", "run_attempt",
@@ -218,4 +218,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 3 and sys.argv[1] == "install":
         install(sys.argv[2])
     else:
-        raise SystemExit("usage: historical_cache.py.txt plan | install DIRECTORY")
+        raise SystemExit("usage: historical_cache.py plan | install DIRECTORY")
