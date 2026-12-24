@@ -3,7 +3,6 @@
 import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time
 from pathlib import Path,PurePosixPath
 SOURCE_COMMIT=os.environ["GITHUB_SHA"]
-RESUME_FILES=json.loads(r'''{"r93-evidence/gate/result.json":{"bytes":8375,"sha256":"e36359f781b33d40161b7f38960df6a89e1a6513d6b55d28e4cf19b2a795e562"},"r93-evidence/gate/TenEightTenAncestry-compile.log":{"bytes":1035,"sha256":"5f37d1ac488a6bc5d29e24484863f56926b2ef9d6deaf6c407d39ebcc5948dcf"},"r93-evidence/gate/TenEightTenAncestry-replay.log":{"bytes":63,"sha256":"eac557aa5aa6a71b16d3cdfe8c49af7809eaf1b30a04556468c41d8d27277368"},"r93-evidence/gate/TenEightTenAncestry-audit.log":{"bytes":6684,"sha256":"d784e2bc985efa077f18b19166e0546bef9f2074e5fef0b79e10b42df9d6e5da"},"r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenAncestry.lean":{"bytes":12665,"sha256":"879d22869cf113f8a4cce403b429af35d529d4c3cebcdb585f5b1bdb8d49646a"},"r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenAncestry.olean":{"bytes":836728,"sha256":"35d976399cf96052ae9bc86308921428b644da37f7053ad7f4b90fd0994d14e2"},"r93-evidence/gate/controls/runtime-receipt.json":{"bytes":1152,"sha256":"35e6bae6955d224c565cf07bc48723e35440d6c26c3386de1db3ddfde90ee4b3"},"r93-evidence/source-binding.json":{"bytes":319,"sha256":"78eca02f1e593ce994b90b41b6c68b1d41577b70c3af7156750cced157121ea2"},"r93-evidence/gate/controls/strict_gate.py":{"bytes":18770,"sha256":"5c58d007787c9dde725dc8c1142092853291245d32269c0e286a14ee32e2afac"}}''')
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 LEAN_SHA="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
 ARCHIVE_SHA="6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe"
@@ -11,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenAncestry","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenAncestry.lean.txt","sha256":"879d22869cf113f8a4cce403b429af35d529d4c3cebcdb585f5b1bdb8d49646a","bytes":12665,"audit":{"path":"audits/Ancestry.lean","sha256":"d56a97f954b3a6771511426ba5db62b94d6fe273d532f20188d176d5f7c4cc86","bytes":3147},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenAncestry.ten_eight_ten_nongrowth_inverse","P196.Actual196NongrowthAdjacency.TenEightTenAncestry.five_four_five_inverse","P196.Actual196NongrowthAdjacency.TenEightTenAncestry.two_twelve_two_inverse","P196.Actual196NongrowthAdjacency.TenEightTenAncestry.no_nongrowth_fourth_step","P196.Actual196NongrowthAdjacency.TenEightTenAncestry.numeric_fourth_step_nongrowth_no_prefix","P196.Actual196NongrowthAdjacency.TenEightTenAncestry.numeric_after_four_nongrowth_no_prefix","P196.Actual196NongrowthAdjacency.TenEightTenAncestry.actual196_after_four_nongrowth_no_prefix"]},{"module":"P196.Actual196NongrowthAdjacency.TenEightTenGrowth","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenGrowth.lean.txt","sha256":"dea0b8a83a0e4fda9a4aafda2344bf11b1da3a614f3b4fbcbce22016090a0352","bytes":8741,"audit":{"path":"audits/Growth.lean","sha256":"2e9fcc7efd0b67c5977f9878cec4c9fc66ed2eb97b228743def1321c6d61663c","bytes":3229},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenGrowth.growth_inverse","P196.Actual196NongrowthAdjacency.TenEightTenGrowth.previous_growth","P196.Actual196NongrowthAdjacency.TenEightTenGrowth.canonical_two_step_growth","P196.Actual196NongrowthAdjacency.TenEightTenGrowth.numeric_after_four_two_growth","P196.Actual196NongrowthAdjacency.TenEightTenGrowth.actual196_after_four_two_growth"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenGrowth","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenGrowth.lean.txt","bytes":9771,"sha256":"05c8a56a740657c104c8ace7132a5db90ea5304f51f5947a17c8e00d0d0b9d25","audit":{"path":"audits/Growth.lean","bytes":3229,"sha256":"2e9fcc7efd0b67c5977f9878cec4c9fc66ed2eb97b228743def1321c6d61663c"},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenGrowth.growth_inverse","P196.Actual196NongrowthAdjacency.TenEightTenGrowth.previous_growth","P196.Actual196NongrowthAdjacency.TenEightTenGrowth.canonical_two_step_growth","P196.Actual196NongrowthAdjacency.TenEightTenGrowth.numeric_after_four_two_growth","P196.Actual196NongrowthAdjacency.TenEightTenGrowth.actual196_after_four_two_growth"]},{"module":"P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenThirdAncestry.lean.txt","sha256":"625fb637899d5ceed6df3c997b82941bd7822b930283cb908d9f30c1571aed75","bytes":12727,"audit":{"path":"audits/ThirdAncestry.lean","sha256":"7fc70a1c808092a2997927e995e20e3b30ee54b9bcdd57fd800cc55d09693fea","bytes":5222},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.third_inverse","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.three_step_ancestry","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.canonical_three_step_ancestry","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.numeric_after_four_three_step","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.actual196_after_four_three_step"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -94,10 +93,10 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":12,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":10,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival two-module verification; no active-tree, canonical-ledger, or P196 verdict."}
+            "scope":"Archival Growth and third-ancestry verification; no active-tree, canonical-ledger, or P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -161,7 +160,7 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        need(len(imported)==7,"Exactly seven accepted imports required")
+        need(len(imported)==10,"Exactly ten accepted imports required")
         incoming="P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix"
         need(imported[incoming]["identity"][0]=="f9e2424ee00c27179d752c52c7d8f779f3f9c9f6d95cbd2a34060d2eb49693f6",
              "Frozen incoming-prefix source changed")
@@ -192,78 +191,6 @@ def main():
             path=out/safe(row["audit"]["path"]);write(path,new[row["module"]]["audit"]);remember(path,new[row["module"]]["audit"])
         result["imports"]={n:{"source_sha256":r["identity"][0],"object_sha256":r["identity"][1],
                               "trace_sha256":r["identity"][2],"accepted_key":r["accepted_key"]} for n,r in sorted(imported.items())}
-        resumed=False
-        if "resume" in control:
-            resume=control["resume"]
-            need(resume["schema"]=="r93-core-compile-replay-continuation-v1","Wrong continuation schema")
-            carrier=resume["carrier"];carrier_row=control["carriers"][carrier]
-            need(carrier_row["bytes"]==20260998 and
-                 carrier_row["sha256"]=="a91eec31989a482799ffd557313e2ffff978eb42a222013443cf01ff5e099158",
-                 "Wrong original run2 evidence carrier")
-            prior={}
-            for name,expected in RESUME_FILES.items():
-                prior[name]=input_file(dict(expected,carrier=carrier,member=name))
-                destination=out/"continuation"/safe(name)
-                write(destination,prior[name]);remember(destination,prior[name])
-            prefix="r93-evidence/gate/"
-            original=js(prior[prefix+"result.json"])
-            old_runtime=js(prior[prefix+"controls/runtime-receipt.json"])
-            binding=js(prior["r93-evidence/source-binding.json"])
-            origin="51c5ea61abce656d8f482b7d5901791e05076706"
-            need(original["status"]=="FAILED" and original["source_commit"]==origin
-                 and original["native_proof_invocations"]==3 and len(original["records"])==3,
-                 "Original result is not the exact failed-audit continuation point")
-            need(original["imports"]==result["imports"],"Original/current dependency identities differ")
-            need(original["old_dependency_builds"]==original["old_dependency_replays"]==0,
-                 "Unexpected original dependency execution")
-            need(binding["workflow_commit"]==origin and str(binding["workflow_run_id"])=="51662153501"
-                 and binding["inputs_sha256"]==original["inputs_sha256"],"Original workflow binding mismatch")
-            need(old_runtime["workflow_commit"]==origin and str(old_runtime["workflow_run_id"])=="51662153501"
-                 and old_runtime["lean_binary"]["sha256"]==LEAN_SHA
-                 and old_runtime["checker_source_commit"]==CHECKER_COMMIT
-                 and old_runtime["install_provenance"]["archive_sha256"]==ARCHIVE_SHA,
-                 "Original runtime provenance mismatch")
-            need(sha(prior[prefix+"controls/runtime-receipt.json"])==original["runtime_receipt_sha256"]
-                 and sha(prior[prefix+"controls/strict_gate.py"])==original["controller_sha256"],
-                 "Original controls differ from recorded identities")
-            core=CANDIDATES[0];module=core["module"];stem=module.replace(".","/")
-            old_source=prior[prefix+"work/"+stem+".lean"]
-            old_object=prior[prefix+"work/"+stem+".olean"]
-            need(old_source==new[module]["source"] and sha(old_source)==core["sha256"],"Core source changed")
-            need(sha(old_object)=="35d976399cf96052ae9bc86308921428b644da37f7053ad7f4b90fd0994d14e2"
-                 and len(old_object)==836728,"Core object identity mismatch")
-            for index,stage in enumerate(("compile","replay","audit")):
-                rec=original["records"][index]
-                need(rec["module"]==module and rec["stage"]==stage and rec["source_sha256"]==core["sha256"]
-                     and rec["object_sha256"]==sha(old_object) and rec["object_bytes"]==len(old_object),
-                     "Original stage/source/object mismatch")
-                need(rec["timed_out"] is False and rec["parent_reaped"] is True and rec["process_group_gone"] is True,
-                     "Original stage did not finish cleanly")
-                need(rec["status"]==("FAIL" if stage=="audit" else "PASS")
-                     and rec["exit_code"]==(1 if stage=="audit" else 0),"Original stage outcome mismatch")
-                need(rec["input_object_sha256"]==(None if stage=="compile" else sha(old_object)),
-                     "Original replay/audit object differs")
-                need(rec["log"]=="TenEightTenAncestry-"+stage+".log","Original log filename mismatch")
-                raw_log=prior[prefix+rec["log"]]
-                need(sha(raw_log)==rec["log_sha256"] and len(raw_log)==rec["log_bytes"],"Original raw log mismatch")
-                need(rec["LEAN_NUM_THREADS"]=="1" and rec["LEAN_PATH"]==rec["cwd"],"Original Lean environment mismatch")
-            compiled,replayed,failed=original["records"]
-            old_work=Path(compiled["cwd"]);old_obj=old_work/(stem+".olean");old_src=old_work/(stem+".lean")
-            need(compiled["command"]==[old_runtime["lean_binary"]["path"],"-DwarningAsError=true",
-                 "-DautoImplicit=false","-DElab.async=false","-j1","-o",str(old_obj),str(old_src)],
-                 "Original compile was not the strict bound command")
-            need(replayed["command"]==[old_runtime["checker_binary"]["path"],"-v",module]
-                 and replayed["cwd"]==compiled["cwd"],"Original replay command mismatch")
-            replay_text=prior[prefix+"TenEightTenAncestry-replay.log"].decode("utf-8")
-            need(re.findall(r"(?m)^replaying\s+(\S+)\s*$",replay_text)==[module],"Original official replay marker mismatch")
-            destination=work/(stem+".olean");write(destination,old_object);remember(destination,old_object)
-            result["resume"]={"status":"CORE_COMPILE_REPLAY_BOUND_AUDIT_PENDING","origin_run_id":"51662153501",
-                              "origin_source_commit":origin,"origin_evidence_commit":"b16ee511e60dc25279dbf98ef7a023dbfb436089",
-                              "original_result_sha256":sha(prior[prefix+"result.json"]),
-                              "reused_records":original["records"][:2],"prior_failed_audit":failed,
-                              "reused_native_stage_count":2}
-            resumed=True
-        result["expected_new_native_proof_invocations"]=4 if resumed else 6
         result["status"]="PREFLIGHT_INPUTS_BOUND";save(out/"result.json",result)
         if a.prepare_only:snapshot();return 0
 
@@ -285,7 +212,7 @@ def main():
         for row in CANDIDATES:
             module=row["module"];src=work/(module.replace(".","/")+".lean");obj=src.with_suffix(".olean")
             audit=out/safe(row["audit"]["path"])
-            for stage in (("audit",) if resumed and module==CANDIDATES[0]["module"] else ("compile","replay","audit")):
+            for stage in ("compile","replay","audit"):
                 snapshot();need(stage!="compile" or not obj.exists(),"Candidate object must be fresh")
                 command=([str(a.lean),"-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1","-o",str(obj),str(src)] if stage=="compile" else
                          [str(a.checker),"-v",module] if stage=="replay" else
@@ -315,15 +242,8 @@ def main():
                     need(set(found)==set(row["endpoints"]),"Missing or extra imported axiom result")
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
-                    if resumed and module==CANDIDATES[0]["module"]:
-                        result["resume"]["status"]="CORE_TYPED_AUDIT_PASS_AFTER_REUSED_COMPILE_REPLAY"
                 save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==result["expected_new_native_proof_invocations"]
-                        and len(result["axioms"])==12,"Incomplete gate scope")
-        expected_stages=[(r["module"],s) for r in CANDIDATES for s in
-                         (("audit",) if resumed and r["module"]==CANDIDATES[0]["module"] else ("compile","replay","audit"))]
-        need([(r["module"],r["stage"]) for r in result["records"]]==expected_stages
-             and all(r["status"]=="PASS" for r in result["records"]),"Unexpected continuation stage sequence")
+        snapshot();need(result["native_proof_invocations"]==6 and len(result["axioms"])==10,"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:

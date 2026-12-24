@@ -8,6 +8,31 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
+private theorem scalar_growth_third
+    (a b e : Nat) (ha : a ≤ 18) (hb : b ≤ 1)
+    (he : e = (a + b) / 10)
+    (hout : (a + 1) % 10 + (18 + e) % 10 = 10) :
+    a = 1 ∨ a = 10 := by
+  have heBound : e ≤ 1 := by omega
+  have hhigh : (18 + e) % 10 = 8 + e := by omega
+  rw [hhigh] at hout
+  by_cases hsmall : a < 9
+  · have hsum : a + b < 10 := by omega
+    have heZero : e = 0 := by
+      rw [Nat.div_eq_of_lt hsum] at he
+      exact he
+    have hlow : (a + 1) % 10 = a + 1 :=
+      Nat.mod_eq_of_lt (by omega)
+    rw [hlow, heZero] at hout
+    exact Or.inl (by omega)
+  · have hnine : 9 ≤ a := by omega
+    have hlow : (a + 1) % 10 = a - 9 := by omega
+    rw [hlow] at hout
+    have hten : 10 ≤ a := by omega
+    have hquot : (a + b) / 10 = 1 := by omega
+    have heOne : e = 1 := he.trans hquot
+    exact Or.inr (by omega)
+
 theorem growth_inverse (q : Nat → Nat) (L : Nat)
     (ha : Admissible L q) (hg : carry q L = 1)
     (hp : Prefix (nextColumns q L) (nextWidth q L) 10 8 10) :
@@ -47,7 +72,9 @@ theorem growth_inverse (q : Nat → Nat) (L : Nat)
   rw [hc2, hd1, hq1] at he2
   have hback2 := (folded_carry_transition q L 2 (by omega) ha.2.2.2.1).2
   rw [show L-1-2 = L-3 by omega] at hback2
-  have hq2 : q 2 = 1 ∨ q 2 = 10 := by have := hp.2.2.2; omega
+  have hq2 : q 2 = 1 ∨ q 2 = 10 :=
+    scalar_growth_third (q 2) (carry q (L-3)) (carry q (L-2))
+      hb2 hhigh3 hback2 (he2.symm.trans hp.2.2.2)
   have hL5 := prefix_width_ge_five q L 9 18 (q 2) ha
     ⟨hL3, hq0, hq1, rfl⟩ (by omega) (by omega)
   exact ⟨hL5, hq0, hq1, hq2⟩
@@ -79,7 +106,9 @@ theorem previous_growth (r : Nat → Nat) (L : Nat)
   have hthirdTen : nextColumns r L 2 = 10 := by omega
   have hback2 := (folded_carry_transition r L 2 (by omega) ha.2.2.2.1).2
   rw [show L-1-2 = L-3 by omega] at hback2
-  have hr2 : r 2 = 1 ∨ r 2 = 10 := by omega
+  have hr2 : r 2 = 1 ∨ r 2 = 10 :=
+    scalar_growth_third (r 2) (carry r (L-3)) (carry r (L-2))
+      hb2 hcHigh3 hback2 (he2.symm.trans hthirdTen)
   have hL5 := prefix_width_ge_five r L 18 18 (r 2) ha
     ⟨by omega, hr0, hr1, rfl⟩ (by omega) (by omega)
   exact ⟨hL5, hover, hr0, hr1, hthirdTen, hr2⟩
