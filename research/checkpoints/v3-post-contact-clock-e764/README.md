@@ -1,45 +1,25 @@
-# Post-contact research checkpoint
+# Verified V3 continuation — 80 modules
 
-P196 remains UNRESOLVED.
+P196 remains **UNRESOLVED**. This checkpoint preserves the complete accepted continuation at source `48aaf16d3595e5cc262c6d53e906f4fd78814932`.
 
-## Established boundary
+## Verification
 
-Source e3f41d787a8c4aa1ff236c7262cb512a60bd0bfc passed66 module builds,1 fresh official replay plus65 unchanged accepted modules, and346 endpoint audits in run51542608251/job159294936410. Original artifact 和 concise receipt are reports/verification/V3PostContactOneCell_e3f41d7_full.zip 和 .json. This is changed-only against f022633, not full-main.
+Run51547965956/job159312687505 passed80 selected modules 和384 endpoint axiom audits:15 fresh official `lean4checker` replays 和65 unchanged accepted modules. The only observed axioms are Classical.choice, Quot.sound, propext. The original artifact is `reports/verification/V3PostContact_48aaf16_full.zip`; its concise receipt is `reports/verification/V3PostContact_48aaf16.json`. This is the changed-file research gate against f022633, not a repository-wide gate.
 
-The accepted one-cell theorem excludes the prescribed24-row cyclic sequence within14 ordinary steps, or4 at its named entry. Its physical proof retains the same actual coefficient37 和 the complete actual centre. No coefficient period or selected actual inlet sequence is assumed. The earlier exact contact, finite safety, original-family return identity, 和 conditional head8/zero-carry clock criterion remain established.
+The same PostContactOneCell helper bodies are now public, so that changed source was freshly replayed along with14 new modules. The original report retains all80 accepted keys. It does not include .olean/.trace bytes; the preservation audit does not claim independent binary-key recomputation.
 
-The frozen62-module intake, with complete regenerated catalog, stays at research/v3-verified-62-e764, commit a23f43ceea2e8829d5357a18f27b9d5611628698.
+## Mathematical results
 
-## New complete sources awaiting the shared gate
+The original family remains nonpalindromic through88a+87, with exact contact time88a+79. The precontact return identity t+88b=88a excludes a240-step return for a>=2 和 any uniform fixed positive nondecreasing pump.
 
-PostContactUnion admits every saved-row target, including19 row1-to-row10 edges omitted by the prescribed order. The same456states/912branches give646 retained union edges 和 rank at most13; entry rank is5. Its ordinary theorem excludes staying anywhere in the24-row family for14steps, or6from entry. The two unchanged OneCell helper bodies are only exported publicly for reuse.
+The prescribed24-row one-cell cycle fails within14 ordinary steps, or4 from its designated entry. The stronger Union theorem allows every saved-row transition, including19 previously omitted row1-to-row10 edges. Its456 states,912 branches 和646 retained edges admit rank at most13; the full24-row family cannot persist14 steps, or6 from row0. The same actual coefficient37 和 complete actual centre are retained.
 
-RootClockPrefix derives an actual zero leading inward carry from any positive ordinary pairword beginning8, then any finite run of9s, then a coefficient at most8. It consumes the accepted clock criterion. The suffix is unrestricted; no extra width or centre premise is assumed. Exact wrappers take2=[8,8] 和 take3=[8,9,0] feed the source checks.
+An actual pairword beginning8, followed by any finite run of9s 和 then x<=8, has zero leading inward carry. The accepted criterion then forces failure of an alternating decimal-length clock at an index<=8: nine indexed transitions0..8.
 
-OriginalClockDigits binds efficient list normalization to the same ordinary orbit 和 normalizes the exact raw originalValue word. OriginalClockReach has8 closed kernel prefix checks. It uses only the stock triples(0,1,0),(9,1,2),(0,2,0),(9,3,2), for each suffix. Reach times are442,442,530,618 for c0 and460,460,548,636 for c1.
+Exactly8 original sources are formally connected to this criterion: both suffix choices 和(q,a,k)=(0,1,0),(9,1,2),(0,2,0),(9,3,2). The c0 sources reach prefix[8,9,0] at88a+79+275; c1 sources reach[8,8] at88a+79+293. Their mismatch occurs in the inclusive next8-step window. This is not an earliest-failure claim or an all-parameter result. The reach proof uses1036 certificate blocks of at most4 ordinary steps with verified original seeds, not an assumed saved intermediate state.
 
-OriginalClockLoss concludes a clock-mismatch transition T between reachTime 和 reachTime+8, with the complete originalValue expression 和 absolute T%2. This covers nine indexed transitions. It does not assert earliest failure or arbitrary source parameters.
+## Scope 和 continuation
 
-Independent semantic reviews passed. The new shared gate selects71modules/375endpoints; until it passes, these new source versions remain pending. The prior66-module receipt does not certify them.
+There is no verified actual196 membership or intersection with this constructed family. The exact target remains `forall t, not Palindrome(orbit 196 t)`. The direct196 overflow-predecessor branch proceeds separately.
 
-## Preserved actual computation
-
-The same8 saved states were resumed from contact+127 without recomputing earlier steps. All c0 samples first show head8/inward0 at contact+275, prefix[8,9,0], 和 clock mismatch at+282. All c1 samples do so at+293, prefix[8,8], 和 mismatch at+300. These first-event statements are computational only.
-
-literal_clock_continuation.json.gz retains every new observation, actual leading carry, front minima, complete final ordinary digits, 和 resume times. The code is calculation/v3_late_refill/continue_literal_clock.py. It accepts the preceding literal_cycle_controls.json.gz as --saved 和 a complete project as --repo. All exact hashes are in CHECKPOINT.json.
-
-## Remaining mathematical scope
-
-A new proof is needed to force a suitable short prefix throughout the original parameterized family. Eight selected reaches do not establish a uniform formula. There is no all-time continuation or actual196 ancestry theorem.
-
-W20 assembly is independently complete conditional on original capsB, but applying these V3 exclusions needs both correctly aligned source 和 returned-target integer equalities. reports/W20V3SourceConsumerAudit.md states that missing interface.
-
-FiveStepEscapeDraft.lean is an explicitly unfinished research artifact excluded from the verified tree; its paper observation preserves the narrower branch that the stronger Union work superseded.
-
-The local runtime went offline after the actual sources, data, 和 reviews were uploaded. This checkpoint 和 its hosted verification preserve the work remotely; no local files are needed to recover the source.
-
-## Gate28 repair checkpoint
-
-Gate28 at0173c70 failed. Its complete log is preserved in reports/verification/V3PostContact_0173c70_failed.log. No new replay acceptance is inferred from the partial build. RootClockPrefix's reflexive inequality 和 Union's private computable decision synthesis are repaired. OriginalClockReach is replaced by1036 kernel-checked certificate blocks, each at most4 ordinary steps, in8 modules. Every initial state is checked against the original seedDigits; explicit digitRun_add composition reaches the same8 original targets. No saved-state premise, new sample, changed finite domain, relaxed memory cap, or native decision axiom is introduced. Exact files are listed in BOUNDED_REPAIR.json. Gate29 is pending80 selected modules/384 endpoints.
-
-The exact P196 target is the orbit of196. No verified connection from that orbit to the constructed V3 originalValue families is known here. Direct research is shifting to the existing equivalent palindrome-predecessor condition; the pending V3 proof repairs remain part of this checkpoint.
+All original data, incomplete excluded drafts, repaired sources, failed gate28 log 和 bounded repair manifest remain in history 和 the tree. `CHECKPOINT.json` records exact source assets 和 acceptance. The existing complete frozen62 catalog remains separately published; this80-module intake does not claim a regenerated80-module catalog. Main integration must preserve concurrent work 和 regenerate catalogs on the actual integrated source.
