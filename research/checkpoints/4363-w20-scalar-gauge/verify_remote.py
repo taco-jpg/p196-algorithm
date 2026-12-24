@@ -45,6 +45,31 @@ def run(module,action,args,cwd,source):
   data.update(seconds=time.monotonic()-start,log_sha256=sha(log),source_unchanged=data['source_sha256']==sha(source))
   receipt.write_text(json.dumps(data,indent=2)+'\n');print(json.dumps(data),flush=True);print(log.read_text(),flush=True)
  if result.returncode:sys.exit(result.returncode)
+def export_verified(module,audit_module):
+ out=root/'verified';out.mkdir(exist_ok=True)
+ chosen=[('T240Spec',root),('GaugeDraft',root),(module,root)]+[(m,deps) for m in pins]
+ for name,base in chosen:
+  rel=Path(*name.split('.'))
+  for suffix in ['.lean','.olean']:
+   src=base/rel.with_suffix(suffix)
+   dest=out/('deps' if base==deps else '')/rel.with_suffix(suffix)
+   dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dest)
+  for suffix in ['compile.json','compile.log','replay.json','replay.log']:
+   src=root/(name.replace('.','_')+'-'+suffix)
+   if src.exists():
+    dest=out/'receipts'/src.name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dest)
+ for suffix in ['compile.json','compile.log','axiom-audit.json']:
+  src=root/(audit_module+'-'+suffix)
+  if src.exists():shutil.copyfile(src,out/'receipts'/src.name)
+ manifest=out/'MANIFEST.json'
+ old=json.loads(manifest.read_text()) if manifest.exists() else {'verified_modules':[]}
+ verified=sorted(set(old['verified_modules']+[module]))
+ data={'status':'ONLY_SUCCESSFULLY_REPLAYED_NEW_MODULES','verified_modules':verified,
+  'commit':os.environ.get('GITHUB_SHA'),'run_id':os.environ.get('GITHUB_RUN_ID'),
+  'lean_version':version.strip(),'checker_sha256':sha(checker),
+  'dependency_scope':'Pinned existing Spec, Draft and three published normalization dependencies, compiled with identical objects; new modules have their own successful official replay and axiom audit.',
+  'files':{str(p.relative_to(out)):sha(p) for p in out.rglob('*') if p.is_file() and p!=manifest}}
+ manifest.write_text(json.dumps(data,indent=2)+'\n')
 for module in pins:
  rel=Path(*module.split('.')).with_suffix('.lean')
  run(module,'compile',['lean','-o',str(rel.with_suffix('.olean')),str(rel)],deps,deps/rel)
@@ -69,6 +94,7 @@ for module in modules:
  axioms.update(current)
  target='GaugeLists' if module=='GaugeListsAudit' else module
  run(target,'replay',[str(checker),target],root,root/(target+'.lean'))
+ export_verified(target,module)
 expected={'W20ScalarGauge.'+n for n in ['frame_checked','scalar_checked','forward_physical','reverse_physical','cycle_transport_of_edge','forward_cycles','reverse_cycles','exists_rotation_zero_iff_one']}
 audit={'expected':sorted(expected),'axioms':axioms,'status':'PASS' if expected<=axioms.keys() and all(set(a)<=allowed for a in axioms.values()) else 'FAIL'}
 (root/'REMOTE_AXIOM_AUDIT.json').write_text(json.dumps(audit,indent=2)+'\n')

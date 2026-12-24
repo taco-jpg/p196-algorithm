@@ -43,10 +43,12 @@ theorem exists_rotation_zero_iff_one :
   constructor
   · rintro ⟨width,rows,h⟩
     refine ⟨width+1,gaugeRows 1 142 rows,?_⟩
-    exact forward_cycles ⟨0,by decide⟩ width rows h
+    simpa only [Nat.reduceAdd, Nat.reduceMod] using
+      (forward_cycles ⟨0,by decide⟩ width rows h)
   · rintro ⟨width,rows,h⟩
     refine ⟨width+1,gaugeRows 0 62 rows,?_⟩
-    exact reverse_cycles ⟨1,by decide⟩ width rows h
+    simpa only [Nat.reduceAdd, Nat.reduceMod] using
+      (reverse_cycles ⟨1,by decide⟩ width rows h)
 
 #print axioms cycle_transport_of_edge
 #print axioms forward_cycles
