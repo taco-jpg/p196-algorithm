@@ -1,0 +1,55 @@
+name: Recover retained full684 graphs and extract cut2 SCC certificate
+on:
+  push:
+    branches: [research/f86-quad-scc-extraction-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-quad-scc-extraction-20261224
+  cancel-in-progress: false
+jobs:
+  retained_data:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cut: 0
+            artifact: 17794265801
+            run: 51648296506
+          - cut: 1
+            artifact: 17793331854
+            run: 51648296506
+          - cut: 2
+            artifact: 17792357826
+            run: 51645363185
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Download the exact existing native artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: taco-jpg/p196-algorithm
+          artifact-ids: ${{ matrix.artifact }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/f86-quad-scc/cut${{ matrix.cut }}/original
+      - name: Recover exact bytes and perform authorized retained-only extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B research/checkpoints/f86-quad-scc-extraction-20261224/run.py "${{ matrix.cut }}" "$RUNNER_TEMP/f86-quad-scc/cut${{ matrix.cut }}/original" "$RUNNER_TEMP/f86-quad-scc/cut${{ matrix.cut }}" 2>&1 | tee "$RUNNER_TEMP/f86-quad-scc/cut${{ matrix.cut }}/job.log"
+      - name: Preserve complete retained graph and actual receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-quad-scc-cut${{ matrix.cut }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/f86-quad-scc/cut${{ matrix.cut }}/
+          if-no-files-found: warn
+          retention-days: 30
