@@ -44,7 +44,7 @@ def source_parser():
     return module
 def active_tree_unchanged():
     base=MANIFEST["base_commit"]
-    assert base==os.environ["BASE_COMMIT"]=="56a23588f7dcdcf0344f1d6f821c019628a2cf63"
+    assert base==os.environ["BASE_COMMIT"]=="08aa809e2084471866e5d3f88a56c4b1829b7daa"
     changed=subprocess.check_output(["git","diff","--name-only","--no-renames",base,"--","lean"],cwd=ROOT,text=True)
     assert not changed.strip(),"TARGET_ONLY gate cannot change the active Lean tree"
     assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","--","lean"],cwd=ROOT,text=True).strip()
