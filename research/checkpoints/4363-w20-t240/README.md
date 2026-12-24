@@ -208,8 +208,8 @@ by next indices. Git blob pins bind row-support.js 和 unchanged csp.js.
 Restoration reconstructs saved domains directly, preserving the explored
 tree. A terminal empty stack is never reinterpreted as a fresh root.
 
-The first saved frontier has103 charged decisions,71 contradictions,
-depth19, statusUNKNOWN. No candidate. Branching prefers the actual initial
+The latest saved frontier has8963 charged decisions,7819 contradictions,
+depth21, statusUNKNOWN. No candidate. Branching prefers the actual initial
 row, then has a fallback over every original variable. Every full assignment
 must satisfy all16800 original tables before export, then pass the original
 integer/rooted validators 和 a compiled complete Lean raw-return proof.
@@ -228,3 +228,10 @@ for4237bytes. Removing only the extra EOF newline gives the exact committed
 SHA2565acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424.
 The committed version separately passed the clean db493 workflow build/replay.
 No definition or theorem differs. Dependent gates must pin the correct bytes.
+
+
+The exact mod9 physical adapter is now a complete UNVERIFIED proof draft in Mass.lean;
+see MASS_CHECKPOINT.md for actual derivation, unchanged dependencies and pending gates.
+It is excluded from the verified build and from the live constructor. The later
+penultimate domains/no9/reset certificate passed its owner's gate and confirms
+restrictions already derived by the current whole-row propagator; no new cut was added.
