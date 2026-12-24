@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-549 registered groups; 6,815 distinct active Lean modules; 12,138 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+560 registered groups; 6,858 distinct active Lean modules; 12,213 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -23,6 +23,26 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
 
 **Sources recorded in registry origin metadata:** [reports/REPORT_ABSORBING_BAND.md](<../reports/REPORT_ABSORBING_BAND.md>). This is a scoped correspondence, not full-paper coverage.
+
+## Actual196AnchorNormalForm
+
+**registered-result** — Actual196 anchor normal form for the original21-state DFA
+
+An original closed/safe DFA21 accepting the actual196 folded seed has a language-equivalent representative satisfying NativeAnchorLabels and one of the four existing constructor cases. Full-word acceptance is preserved; existing prefix distinctions and assignments are reused. The final22-state transfer retains an explicit labelled-refutation premise and does not establish it or any P196 resolution.
+
+**Endpoint registry:** [lean/registry.d/Actual196AnchorNormalForm.json](<../lean/registry.d/Actual196AnchorNormalForm.json>). **Modules:** 2. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.NativeAnchorNormalForm](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/NativeAnchorNormalForm.lean>).
+
+## Actual196AnchorNormalFormN
+
+**registered-result** — Actual196 arbitrary-state anchor normal form
+
+For every original closed/safe folded DFA accepting the actual196 seed, a start-preserving state permutation gives exactly the same full-word accepted language and the twenty fixed constructor anchor labels. The existing twenty-prefix distinctions are reused. This includes22 states and imposes no21-state four-case restriction. No CNF completeness, refutation, invariant existence or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196AnchorNormalFormN.json](<../lean/registry.d/Actual196AnchorNormalFormN.json>). **Modules:** 2. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.NativeAnchorNormalFormN](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/NativeAnchorNormalFormN.lean>).
 
 ## Actual196BooleanCertificate
 
@@ -1035,6 +1055,16 @@ An explicit total executable decoder takes arbitrary low and high input lists an
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 52. **Endpoint registrations:** 7.
 
 **Root modules:** [P196.BoundedStreamCandidates.Sharpness](<../lean/P196/BoundedStreamCandidates/Sharpness.lean>).
+
+## CanonicalBooleanCertificateCompleteness
+
+**registered-result** — Completeness of the original canonical Boolean certificate interface
+
+At the same state count, existence of an original Closed/Safe DFA accepting the actual196 folded seed is equivalent to existence of a witness accepted by the unchanged canonical checkBooleanCertificate196. Boolean extraction preserves the valid folded language, and existing soundness supplies the reverse implication. The native vendor/DIMACS mapping and SAT refutation remain separate; neither an invariant nor P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/CanonicalBooleanCertificateCompleteness.json](<../lean/registry.d/CanonicalBooleanCertificateCompleteness.json>). **Modules:** 1. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/CanonicalCertificate.lean>).
 
 ## CarryCountDecoding
 
@@ -2185,6 +2215,28 @@ For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of nat
 **Result documentation:** [reports/N76WidthFourExclusion.md](<../reports/N76WidthFourExclusion.md>), [results/N76WidthFourExclusion.md](<../results/N76WidthFourExclusion.md>).
 
 **Sources named by the registry scope:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>). The scope still determines the covered subset.
+
+## NativeEncodingClosureCompleteness
+
+**registered-result** — Completeness of original folded Horn witnesses for Closed DFAs
+
+Every original Closed DFA has a canonical reachable-product Horn witness, and conversely. The proof reuses the existing accepting-input reconstruction and exact output theorem. This does not yet identify the separate native vendor state space, native CNF identifiers, global safety witnesses, or establish any state-count impossibility or P196 resolution.
+
+**Endpoint registry:** [lean/registry.d/NativeEncodingClosureCompleteness.json](<../lean/registry.d/NativeEncodingClosureCompleteness.json>). **Modules:** 2. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean>).
+
+## NativeEncodingSafetyCompleteness
+
+**registered-result** — Semantic Boolean and four-state safety witness completeness
+
+Every original DFA has an exact semantic assignment to the canonical19-symbol/11-center Boolean arrays and sample-prefix variables. Every original Safe DFA has a witness for all four-state safety rows, with every allowed complete prefix represented by an original admissible symmetric word. The separate native vendor closure table/CNF identifier mapping and native UNSAT proof are not asserted.
+
+**Endpoint registry:** [lean/registry.d/NativeEncodingSafetyCompleteness.json](<../lean/registry.d/NativeEncodingSafetyCompleteness.json>). **Modules:** 3. **Endpoint registrations:** 14.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.lean>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## NestedBand
 
@@ -3520,6 +3572,18 @@ Formalizes the unbounded theorem and sharpness in reports/Agent16F2ZeroPartnerRe
 
 **Sources named by the registry scope:** [reports/Agent16F2ZeroPartnerReset.md](<../reports/Agent16F2ZeroPartnerReset.md>), [results/Agent16F2ZeroPartnerReset.md](<../results/Agent16F2ZeroPartnerReset.md>). The scope still determines the covered subset.
 
+## PeriodicCapDynamics
+
+**registered-result** — Exact deterministic physical-cap execution
+
+LEAN-VERIFIED executable cap step equals the complete original Accept predicate. Actual returning cap streams execute from their initial word to that same word after every specified period, including684. This justifies the independent-root construction formulation without imposing114/228/456 row equality. No numerical exhaustion certificate, cap witness, or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapDynamics.json](<../lean/registry.d/PeriodicCapDynamics.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.PeriodicCapReturn.Dynamics](<../lean/P196/PeriodicCapReturn/Dynamics.lean>).
+
+**Result documentation:** [results/PeriodicCapDynamics.md](<../results/PeriodicCapDynamics.md>).
+
 ## PeriodicCapGluing
 
 **registered-result** — Reused canonical prerequisite subset: Exact nonconstant cap separation and spatial-cut alignment
@@ -3529,6 +3593,18 @@ Exact previously published prerequisite sources reused for the spatial-three res
 **Endpoint registry:** [lean/registry.d/PeriodicCapGluing.json](<../lean/registry.d/PeriodicCapGluing.json>). **Modules:** 5. **Endpoint registrations:** 3.
 
 **Root modules:** [P196.PeriodicCapGluing.Core](<../lean/P196/PeriodicCapGluing/Core.lean>), [P196.PeriodicCapGluing.Boundary](<../lean/P196/PeriodicCapGluing/Boundary.lean>), [P196.PeriodicCapGluing.Rotation](<../lean/P196/PeriodicCapGluing/Rotation.lean>), [P196.PeriodicCapGluing.FrameMass](<../lean/P196/PeriodicCapGluing/FrameMass.lean>), [P196.PeriodicCapGluing.RightPeel](<../lean/P196/PeriodicCapGluing/RightPeel.lean>).
+
+## PeriodicCapLeftFiveHeadArithmetic
+
+**registered-result** — Necessary first-head arithmetic
+
+Four supplied physical-head equations with binary inlets imply initial head8,17,18. The physical adapter is registered separately. No numerical exclusion, returning cap or P196 verdict is asserted.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapLeftFiveHeadArithmetic.json](<../lean/registry.d/PeriodicCapLeftFiveHeadArithmetic.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftFiveHeadArithmetic](<../lean/P196/PeriodicCapReturn/LeftFiveHeadArithmetic.lean>).
+
+**Result documentation:** [results/PeriodicCapLeftFiveHeadArithmetic.md](<../results/PeriodicCapLeftFiveHeadArithmetic.md>).
 
 ## PeriodicCapReturn
 
@@ -3541,6 +3617,28 @@ LEAN-VERIFIED open 456-step fixture blocks transport their actual final seams. E
 **Root modules:** [P196.PeriodicCapReturn.SpatialThree](<../lean/P196/PeriodicCapReturn/SpatialThree.lean>).
 
 **Result documentation:** [results/PeriodicCapReturn.md](<../results/PeriodicCapReturn.md>).
+
+## PeriodicCapRootRestrictions
+
+**registered-result** — Physical cap root domains and equivalent finite evaluation
+
+Necessary boundary domains for actual 684-row LEFT and RIGHT caps. LEFT roots retain the first-head, closing-seam tail and bounded-middle restrictions. Positive-width RIGHT roots retain the cut-dependent first-head domain, the actual predecessor head, and the actual reverse-tail carry. All cap rows are independent and the physical 683-to-zero closing edge is preserved. The eager finite evaluator remains equivalent to the unchanged complete acceptance predicate. No numerical exclusion, cap witness, shorter row period, decimal Lychrel witness or P196 conclusion is asserted. Compilation and official replay are required.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapRootRestrictions.json](<../lean/registry.d/PeriodicCapRootRestrictions.json>). **Modules:** 5. **Endpoint registrations:** 14.
+
+**Root modules:** [P196.PeriodicCapReturn.LeftFiveHead](<../lean/P196/PeriodicCapReturn/LeftFiveHead.lean>), [P196.PeriodicCapReturn.LeftFiveCheck](<../lean/P196/PeriodicCapReturn/LeftFiveCheck.lean>), [P196.PeriodicCapReturn.RootDomain](<../lean/P196/PeriodicCapReturn/RootDomain.lean>), [P196.PeriodicCapReturn.LeftFiveEval](<../lean/P196/PeriodicCapReturn/LeftFiveEval.lean>), [P196.PeriodicCapReturn.RightRootDomain](<../lean/P196/PeriodicCapReturn/RightRootDomain.lean>).
+
+## PeriodicCapWidth
+
+**registered-result** — Constant physical-cap width at arbitrary returns
+
+LEAN-VERIFIED: resetting-tile physical frames satisfy the original Shape predicate; accepted steps preserve cap width when consecutive bulk words have equal length. Actual LeftCaps and RightCaps at any specified period therefore have the initial cap width at every row below that period. No shorter cap-row period or cap witness is assumed. Reuses the existing accepted_shape_width theorem.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapWidth.json](<../lean/registry.d/PeriodicCapWidth.json>). **Modules:** 1. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.PeriodicCapReturn.Width](<../lean/P196/PeriodicCapReturn/Width.lean>).
+
+**Result documentation:** [results/PeriodicCapWidth.md](<../results/PeriodicCapWidth.md>).
 
 ## PeriodicResetTiles
 
@@ -4031,6 +4129,30 @@ Every actual returning LEFT cap with root width at least3 satisfies the stated p
 **Endpoint registry:** [lean/registry.d/UniformLeftRootDomains.json](<../lean/registry.d/UniformLeftRootDomains.json>). **Modules:** 2. **Endpoint registrations:** 3.
 
 **Root modules:** [P196.UniformLeftTemporal.PhysicalDomains](<../lean/P196/UniformLeftTemporal/PhysicalDomains.lean>).
+
+## UniformLeftRootPairElevenPhaseThree
+
+**registered-result** — Necessary eight-value third-cell domain in the pair-eleven LEFT branch
+
+For an original rotation-zero ReturningLeftCap of width at least three and actual root penultimate coefficient eleven, the third coefficient belongs to [0,2,4,6,9,11,13,15]. The real three opening edges, their actual prefix carries, the existing checked phase-three last-cell domain and the unchanged full row checker are retained. Supporting domain files are exact previously checked ffba sources. No cap existence, numerical exhaustion, equality of lap rows or P196 verdict is asserted. This correction retains the actual incoming carry in (w+1)%10; the prior uncompiled alphabet was invalid for the generic three-edge statement. Corrected leaf compilation and official replay are pending. The explicit three-edge TwoTailStep counterexample refutes the earlier uncompiled generic alphabet; it does not assert a complete physical cap.
+
+**Endpoint registry:** [lean/registry.d/UniformLeftRootPairElevenPhaseThree.json](<../lean/registry.d/UniformLeftRootPairElevenPhaseThree.json>). **Modules:** 2. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.UniformLeftRootThird.RootPairElevenPhaseThree](<../lean/P196/UniformLeftRootThird/RootPairElevenPhaseThree.lean>), [P196.UniformLeftRootThird.RootPairElevenPhaseThreeCounterexample](<../lean/P196/UniformLeftRootThird/RootPairElevenPhaseThreeCounterexample.lean>).
+
+**Result documentation:** [results/UniformLeftRootPairElevenPhaseThree.md](<../results/UniformLeftRootPairElevenPhaseThree.md>).
+
+## UniformLeftRootPairPhaseThree
+
+**registered-result** — Actual seven-value root-third restriction in the pair-two LEFT branch
+
+For an original rotation-zero ReturningLeftCap of width at least three and actual root penultimate coefficient two, the third coefficient belongs to [0,2,4,6,11,13,15]. The real three opening edges, their actual prefix carries, the existing checked phase-three last-cell domain and the unchanged full row checker are retained. Supporting domain files are exact previously checked ffba sources. No cap existence, numerical exhaustion, equality of lap rows or P196 verdict is asserted. The original leaf failed in the quotient/remainder case split; its proof repair is awaiting fresh compilation and official replay.
+
+**Endpoint registry:** [lean/registry.d/UniformLeftRootPairPhaseThree.json](<../lean/registry.d/UniformLeftRootPairPhaseThree.json>). **Modules:** 23. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.UniformLeftRootThird.RootPairTwoPhaseThree](<../lean/P196/UniformLeftRootThird/RootPairTwoPhaseThree.lean>).
+
+**Result documentation:** [results/UniformLeftRootPairPhaseThree.md](<../results/UniformLeftRootPairPhaseThree.md>).
 
 ## UniformLeftRootPairTwo
 
