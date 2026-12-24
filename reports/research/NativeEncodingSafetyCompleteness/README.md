@@ -1,6 +1,6 @@
 # Semantic Boolean and four-state safety completeness
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checks, and all fourteen owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved.
 
 The finite Boolean arrays use the original deterministic transition function and exact11 terminal slots. Slot0 is no center; slot v+1 is coefficient2v. The extracted Boolean DFA agrees on every valid original folded word, and the sample-prefix and acceptance clauses have their actual-run interpretations.
 
