@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-540 registered groups; 6,780 distinct active Lean modules; 12,012 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+541 registered groups; 6,782 distinct active Lean modules; 12,014 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4583,6 +4583,18 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240OuterThird49
+
+**registered-result** — Original cap phase49 three-cell obstruction through eight physical edges
+
+Original capsB width>=3 excludes the actual outer prefix [10,6,2] at49/129/209. Eight shared physical prefix edges, actual omitted-suffix carries and known heads remain. No cap witness or global third2 projection.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240OuterThird49.json](<../lean/registry.d/W20ScalarT240OuterThird49.json>). **Modules:** 2. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.OuterThird49](<../lean/P196/W20ScalarT240/OuterThird49.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterThird49.md](<../reports/W20ScalarT240OuterThird49.md>).
 
 ## W20ScalarT240OuterThird51
 

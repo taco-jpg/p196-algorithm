@@ -1,6 +1,6 @@
 # W20 actual phase49 prefix obstruction
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 The finite endpoint no_third_two_eight_edges excludes a shared eight-edge prefix chain beginning[10,6,2], at each49/129/209. Original partialEdgeB, outward high exits, consumed exterior cells 和 every next headDomain guard remain.
 
