@@ -77,18 +77,31 @@ jobs:
           ulimit -v 8388608
           ulimit -t 1200
           python3 - <<'PY'
-          import json,os,subprocess
+          import json,os,subprocess,time
           from pathlib import Path
           modules=json.loads(Path("lean/registry.d/X07AdaptiveZeros.json").read_text())["X07AdaptiveZeros"]["modules"]
+          deadline=time.monotonic()+180
           for module in modules:
               obj=Path("lean/.lake/build/lib/lean").joinpath(*module.split(".")).with_suffix(".olean")
-              if obj.exists():
-                  continue
-              result=subprocess.run(["lake","build",module],cwd="lean",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=1200)
+              if obj.exists(): continue
+              remaining=deadline-time.monotonic()
+              if remaining<=0:
+                  print(json.dumps({"diagnostic_budget_exhausted":True,"unexamined_module":module}),flush=True)
+                  break
+              source=Path(*module.split(".")).with_suffix(".lean")
+              try:
+                  result=subprocess.run(["lake","env","lean","-j1","-D","Elab.async=false",str(source)],cwd="lean",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=min(45,remaining))
+                  output=result.stdout
+                  code=result.returncode
+              except subprocess.TimeoutExpired as exc:
+                  captured=exc.stdout or b""
+                  output=captured.decode(errors="replace") if isinstance(captured,bytes) else captured
+                  output+="\nDIAGNOSTIC_ONLY_TIMEOUT; original gate result is unchanged.\n"
+                  code="timeout"
               log=Path(os.environ["RUNNER_TEMP"])/("x07-compile-"+module+".log")
-              log.write_text(result.stdout)
-              print(json.dumps({"diagnostic_only":module,"returncode":result.returncode,"log":str(log)}),flush=True)
-              print(result.stdout,flush=True)
+              log.write_text(output)
+              print(json.dumps({"diagnostic_only":module,"returncode":code,"log":str(log)}),flush=True)
+              print(output,flush=True)
           PY
       - name: Export exact available dependency closure
         if: always()

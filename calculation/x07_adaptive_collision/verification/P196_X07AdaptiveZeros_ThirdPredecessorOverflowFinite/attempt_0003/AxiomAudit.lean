@@ -1,0 +1,6 @@
+import P196.X07AdaptiveZeros.ThirdPredecessorOverflowFinite
+#print axioms X07AdaptiveZeros.RegularOverflowInverse.regular_nine_centre
+#print axioms X07AdaptiveZeros.RegularOverflowInverse.regular_nine_parity_step
+#print axioms X07AdaptiveZeros.RegularOverflowInverse.regular_nine_start
+#print axioms X07AdaptiveZeros.RegularOverflowInverse.regular_nine_state_columns
+#print axioms X07AdaptiveZeros.RegularOverflowInverse.regular_nine_step

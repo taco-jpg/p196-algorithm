@@ -1,0 +1,11 @@
+import P196.X07AdaptiveZeros.BackwardImageZeroWitness
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.all_four_antecedents
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.before_canonical
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.four_steps
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.image_antecedents
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.image_canonical
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.image_three_steps
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.not_image_backward_positive
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.paired_rows
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.step_chain
+#print axioms X07AdaptiveZeros.BackwardImageZeroWitness.zeros_before_and_after

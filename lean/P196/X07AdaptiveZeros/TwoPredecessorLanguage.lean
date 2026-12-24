@@ -45,7 +45,6 @@ theorem actual_neutral_interval_route (q : Nat → Nat) (L lo n : Nat)
         hem.symm.trans (hnext lo (Nat.le_refl _) (by omega))
       have hc := (neutral_cell (q lo) (carry q lo) (carry q (L-1-lo))
         hb hl hh).mp he
-      dsimp only at hc
       rw [←ht.1,←ht.2,show L-1-lo=L-(lo+1) by omega] at hc
       have hr := ih (lo+1) (by omega) (by
         intro i hlo hhi
@@ -78,7 +77,6 @@ theorem regular_no_overflow_boundary (q : Nat → Nat) (L s : Nat)
   · refine ⟨h.1,h.2.1,?_,h.2.2.1⟩
     change (q 1+(q 0+0)/10)/10=0
     rw [h.1,h.2.1]
-    rfl
   · have hh : carry q L=1 := ht.2.symm.trans h.2.2.2
     omega
 
@@ -92,7 +90,7 @@ theorem regular_no_overflow_centre (q : Nat → Nat) (L s : Nat)
     (carry q s=1 ∧ carry q (L-s)=1 ∧ q s=13 ∧ q (s+1)=18) := by
   have hm := next_column_no_overflow q L (s+1) (by omega)
     ha.2.2.2.1 hg
-  rw [hmid,show L-(s+1)=s+2 by omega,
+  rw [hmid,show s+1+1=s+2 by omega,show L-(s+1)=s+2 by omega,
     show L-1-(s+1)=s+1 by omega] at hm
   have hpar := ha.2.2.2.2 (s+1) (by omega) (by omega)
   have hb1 := carry_bounded q L ha.2.2.1 (s+1) (by omega)

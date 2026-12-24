@@ -1,3 +1,4 @@
+import P196.X07AdaptiveZeros.FrontFourModel
 import P196.X07AdaptiveZeros.FrontTripleOptimal
 import P196.X07AdaptiveZeros.Front
 
@@ -9,35 +10,6 @@ A separate actual normalization lemma proves the same forced17 directly
 from a complete admissible source, without a free carry assumption. -/
 namespace X07AdaptiveZeros.FrontFourCycle
 open DecimalDigits FoldedDecimal PaperBandBudgets RunAncestry
-
-def frontFourthStep (g p f t v u : Nat) : Nat :=
-  let e := (v+u)/10
-  let c := (t+e)/10
-  let b := (p+(f+c)/10)/10
-  let rightT := (f+p/10)/10
-  let rightV := (t+rightT)/10
-  if g=0 then
-    if b=1 then (t+e)%10+(t+rightT)%10
-    else (v+u)%10+(v+rightV)%10
-  else (t+e)%10+(v+rightV)%10
-
-def frontFourStep (g p f t v u : Nat) : Nat × Nat × Nat × Nat :=
-  let vNext := frontTripleStep g p f t ((v+u)/10)
-  (vNext.1,vNext.2.1,vNext.2.2,frontFourthStep g p f t v u)
-
-theorem front_four_projection (g p f t v u : Nat) :
-    ((frontFourStep g p f t v u).1,
-      (frontFourStep g p f t v u).2.1,
-      (frontFourStep g p f t v u).2.2.1)=
-        frontTripleStep g p f t ((v+u)/10) := by rfl
-
-theorem front_fourth_bounded (g p f t v u : Nat) :
-    frontFourthStep g p f t v u≤18 := by
-  unfold frontFourthStep
-  dsimp only
-  split
-  · split <;> omega
-  · omega
 
 theorem critical_fourth_reset (v u : Nat) (he : (v+u)/10=0) :
     frontFourthStep 0 9 18 18 v u=17 := by

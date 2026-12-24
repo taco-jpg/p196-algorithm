@@ -113,7 +113,6 @@ theorem regular_route_overflow_boundary (q : Nat → Nat) (L : Nat)
   refine ⟨h0,h1,?_,he⟩
   change (q 1+(q 0+0)/10)/10=1
   rw [h0,h1]
-  rfl
 
 /-- Reflection completes the interval lower bound for every nongrowth
 regular inverse word.  This is a thin use of the established Route alphabet. -/
@@ -278,9 +277,10 @@ theorem regular_three_predecessor_zero_forces_overflow
   rw [houterNext,hcOne] at houterEq
   have hbound := ha.2.2.1 0 ha.1
   have hlarge : 9≤q 0 := by
-    by_contra hn
-    have hh := NormalizationBridge.outer_small_no_overflow q L ha (by omega)
-    omega
+    by_cases hn : 9≤q 0
+    · exact hn
+    · have hh := NormalizationBridge.outer_small_no_overflow q L ha (by omega)
+      omega
   have houter : q 0=18 := by omega
   obtain ⟨f,hcTwice,hrepTwice⟩ := representation_next (Lychrel196.step n)
     e (nextColumns q L) (nextWidth q L) hcNext hrepNext
