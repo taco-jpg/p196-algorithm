@@ -1,0 +1,388 @@
+--- retry_v3/runner.py
++++ remaining3_v4/runner.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Verify four independent exact-value and padded-middle Lean modules.
++"""Resume three exact-value and padded-middle targets after accepted FullWord.
+ 
+ All P196 imports are restored from exact original acceptance evidence.
+ No research dependency or pending six/eight-row theorem is imported. Each new
+@@ -24,8 +24,9 @@
+ from runtime_reuse import ArtifactRuntime, SafeRedirect, digest, file_sha, require, save_json
+ 
+ 
++FULLWORD = 'P196Research13.BDeltaOneFullWord'
+ MODULES = ['P196Research13.' + name for name in [
+-    'BDeltaOneFullWord', 'BDeltaOneExactValue', 'BMiddleProjection', 'BMiddleActual']]
++    'BDeltaOneExactValue', 'BMiddleProjection', 'BMiddleActual']]
+ NAMESPACES = {module: module for module in MODULES}
+ ALLOWED = ['propext', 'Classical.choice', 'Quot.sound']
+ LIMITS = {'address_space_bytes': 8589934592, 'cpu_seconds': 1200,
+@@ -99,9 +100,9 @@
+         return local
+ 
+     def preflight(self):
+-        require(self.p['schema'] == 'p196-r13-middle-value-independent-v1', 'fixed independent schema')
++        require(self.p['schema'] == 'p196-r13-middle-value-resume-v4', 'fixed three-target continuation schema')
+         require([row['module'] for row in self.p['modules']] == MODULES and
+-                self.p['module_count'] == 4, 'exact four new targets in dependency order')
++                self.p['module_count'] == 3, 'exact three remaining targets in dependency order')
+         require(self.p['resource_limits'] == LIMITS, '8GiB/1200s single-process native caps')
+         require(self.p['toolchain'] == self.p['runtime']['toolchain'] ==
+                 'leanprover/lean4:v4.19.0', 'exact Lean toolchain')
+@@ -131,7 +132,7 @@
+                      re.findall(r'^theorem\s+([^\s:(]+)', source, re.M)]
+             require(names == row['audited_endpoints'] and names and
+                     not audited.intersection(names), 'every new public theorem audited once')
+-            require(row['compile_mode'] == 'fresh_compile', 'all four targets are new')
++            require(row['compile_mode'] == 'fresh_compile', 'only three remaining targets receive compilation')
+             expected_audit = 'import ' + module + '\n' + ''.join(
+                 '#print axioms ' + name + '\n' for name in names)
+             require(self.source_file(row['audit_file']).read_text() == expected_audit,
+@@ -140,7 +141,14 @@
+             earlier.add(module)
+             audited.update(names)
+             endpoint_count += len(names)
+-        require(endpoint_count == 19, 'exactly 19 new theorem audits')
++        require(endpoint_count == 10, 'exactly 10 remaining public theorem audits')
++        accepted = self.p['accepted_fullword']
++        require(accepted['module'] == FULLWORD and len(accepted['audited_endpoints']) == 9,
++                'only the already accepted FullWord dependency')
++        source = self.source_file(accepted['source_file']).read_bytes()
++        require(len(source) == accepted['source_bytes'] and digest(source) == accepted['source_sha256'],
++                'exact accepted FullWord source')
++        self.accepted_source = source.decode()
+         dependencies = self.p['dependencies']
+         require(len(dependencies) == self.p['dependency_count'] == 78 and
+                 len({row['module'] for row in dependencies}) == 78,
+@@ -157,13 +165,15 @@
+             target = self.output / 'frozen_packet' / relative
+             target.parent.mkdir(parents=True, exist_ok=True)
+             shutil.copyfile(self.source_file(relative), target)
+-        self.report.update(candidate_module_count=4, audited_declaration_count=endpoint_count,
++        self.report.update(candidate_module_count=3, audited_declaration_count=endpoint_count,
++                           original_plan_module_count=4, original_plan_audited_declarations=19,
++                           accepted_dependency_audited_declarations=9,
+                            preparation_hold=self.p['preparation_hold'])
+         self.save()
+ 
+     def check_closure(self, use_restored):
+         dependencies = {row['module']: row for row in self.p['dependencies']}
+-        remaining, external, internal = list(MODULES), set(), set()
++        remaining, external, internal, accepted = list(MODULES), set(), set(), set()
+         while remaining:
+             module = remaining.pop()
+             if module in self.sources:
+@@ -171,6 +181,11 @@
+                     continue
+                 internal.add(module)
+                 remaining.extend(imports(self.sources[module]))
++            elif module == FULLWORD:
++                if module in accepted:
++                    continue
++                accepted.add(module)
++                remaining.extend(imports(self.accepted_source))
+             elif module.startswith('P196.'):
+                 if module in external:
+                     continue
+@@ -187,9 +202,9 @@
+             else:
+                 require(module in ['Std', 'Lean', 'Init'] or
+                         module.startswith(('Std.', 'Lean.', 'Init.')), 'no unknown proof dependency')
+-        require(internal == set(MODULES) and external == set(dependencies),
+-                'exact complete closure: four new modules and 78 accepted P196 imports')
+-        self.report['exact_transitive_dependency_count'] = len(external)
++        require(internal == set(MODULES) and external == set(dependencies) and accepted == {FULLWORD},
++                'exact closure: three remaining targets, accepted FullWord, and 78 P196 imports')
++        self.report['exact_transitive_dependency_count'] = len(external) + len(accepted)
+ 
+     def check_math_scope(self):
+         scope = self.p['scope']
+@@ -211,97 +226,179 @@
+ 
+     def check_prior_failure(self):
+         pin = self.p['prior_failed_gate']
+-        require(pin['run_id'] == 51656374315 and pin['artifact_id'] == 17796644031 and
+-                pin['source_commit'] == '60538690d0c052b5c61020a3c26cb74229bbe687' and
++        require(pin['run_id'] == 51658255092 and pin['artifact_id'] == 17797825844 and
++                pin['source_commit'] == '18757325f6d48fb351a5b88f90d81775c3ea4960' and
+                 pin['expected_conclusion'] == 'failure' and pin['run_attempt'] == 1,
+-                'only the exact observed first-compile failure permits this continuation')
+-        require(self.p['prior_source_checkpoint'] == pin['source_commit'],
+-                'continuation retains the failed release ancestry')
++                'exact observed partial-pass execution')
++        require(self.p['prior_source_checkpoint'] == pin['source_commit'], 'retain failed release ancestry')
+         evidence = {}
+         for name, row in pin['files'].items():
+             data = self.source_file(row['packet_file']).read_bytes()
+             require(len(data) == row['bytes'] and digest(data) == row['sha256'],
+-                    'exact preserved failure evidence: ' + name)
++                    'exact original partial-pass evidence: ' + name)
+             evidence[name] = data
+         receipt, old_pins = json.loads(evidence['receipt']), json.loads(evidence['pins'])
+-        require(receipt['status'] == 'FAILED' and
+-                receipt['workflow_run'] == str(pin['run_id']) and
+-                receipt['workflow_commit'] == pin['source_commit'] and
+-                receipt['workflow_attempt'] == '1' and
+-                receipt['pins_sha256'] == digest(evidence['pins']),
+-                'original failed receipt has the exact run, source, attempt, and pins')
+-        require(receipt['native_processes_started'] == 1 and
+-                all(receipt[key] == 0 for key in ['proof_module_compilations',
+-                    'mathematical_module_replays', 'imported_audit_compilations',
+-                    'prior_compilations_reused']) and
+-                receipt['all_requested_module_gates_passed'] is False,
+-                'no successful prior target stage may be repeated')
+-        require(receipt['phase'] == '00_P196Research13.BDeltaOneFullWord_compile' and
+-                len(receipt['steps']) == 1 and len(receipt['modules']) == 1,
+-                'original execution stopped at its first compiler process')
+-        step, module = receipt['steps'][0], receipt['modules'][0]
+-        require(step['label'] == receipt['phase'] and step['status'] == 'FAILED' and
+-                step['exit'] == 1 and step['wall_timeout'] is False and
+-                step['log_sha256'] == digest(evidence['compile_log']) and
+-                module['module'] == MODULES[0] and module['status'] == 'STARTING' and
+-                module['source_sha256'] == digest(evidence['source']),
+-                'genuine first-compile failure, with no accepted object')
+-        require(old_pins['prepared_files']['runner.py'] == receipt['runner_sha256'],
+-                'original compiler receipt retains its frozen controller identity')
+-        for key in ['runtime', 'dependencies', 'accepted_A6', 'accepted_Gate12',
+-                    'accepted_Gate5', 'resource_limits', 'allowed_axioms', 'scope',
+-                    'claims', 'workflow_file', 'workflow_ref']:
++        require(receipt['status'] == 'FAILED' and receipt['workflow_run'] == str(pin['run_id']) and
++                receipt['workflow_commit'] == pin['source_commit'] and receipt['workflow_attempt'] == '1' and
++                receipt['pins_sha256'] == digest(evidence['pins']) and
++                receipt['runner_sha256'] == digest(evidence['runner']), 'genuine executed original inputs')
++        require(receipt['native_processes_started'] == 4 and
++                all(receipt[k] == 1 for k in ['proof_module_compilations',
++                    'mathematical_module_replays', 'imported_audit_compilations']) and
++                receipt['prior_compilations_reused'] == 0 and
++                receipt['all_requested_module_gates_passed'] is False and
++                receipt['phase'] == '01_P196Research13.BDeltaOneExactValue_compile' and
++                len(receipt['steps']) == 4 and len(receipt['modules']) == 2,
++                'one fully accepted predecessor followed by the failed next compile')
++        accepted, failed = receipt['modules']
++        row = self.p['accepted_fullword']
++        require(accepted['module'] == FULLWORD and accepted['status'] ==
++                'COMPILE_REPLAY_IMPORTED_AUDIT_PASSED' and accepted['same_object'] is True and
++                accepted['source_sha256'] == row['source_sha256'] and
++                all(accepted[k] == row['object_sha256'] for k in ['object_sha256_before_replay',
++                    'object_sha256_after_replay', 'object_sha256_after_audit']),
++                'same accepted FullWord object through all three original gates')
++        require(evidence['accepted_source'].decode() == self.accepted_source,
++                'unchanged accepted FullWord source')
++        expected_audit = 'import ' + FULLWORD + '\n' + ''.join(
++            '#print axioms ' + name + '\n' for name in row['audited_endpoints'])
++        require(evidence['accepted_audit'].decode() == expected_audit and
++                set(accepted['axioms']) == set(row['audited_endpoints']) and
++                all(set(xs) <= set(ALLOWED) for xs in accepted['axioms'].values()),
++                'all nine original FullWord imported endpoints use standard axioms')
++        for index, phase in enumerate(['compile', 'replay', 'imported_audit']):
++            step = receipt['steps'][index]
++            require(step['label'] == '00_' + FULLWORD + '_' + phase and
++                    step['status'] == 'PASSED' and step['exit'] == 0 and not step['wall_timeout'] and
++                    step['limits'] == LIMITS and
++                    step['log_sha256'] == digest(evidence['accepted_' + phase + '_log']),
++                    'genuine original FullWord stage: ' + phase)
++            command = step['command']
++            if phase == 'replay':
++                require(len(command) == 2 and Path(command[0]).name == 'lean4checker' and
++                        command[1] == FULLWORD, 'original explicit same-object official replay')
++            else:
++                require(Path(command[0]).name == 'lean' and '-j1' in command and
++                        '-DwarningAsError=true' in command, 'original strict Lean invocation')
++                if phase == 'compile':
++                    require('-o' in command and command[-1].endswith(
++                        'P196Research13/BDeltaOneFullWord.lean'), 'original mathematical source compile')
++                else:
++                    require('-o' not in command and parse_axioms(
++                        evidence['accepted_imported_audit_log'].decode()) == accepted['axioms'],
++                        'original separate imported audit stdout')
++        last = receipt['steps'][-1]
++        require(failed['module'] == MODULES[0] and failed['status'] == 'STARTING' and
++                failed.get('compile_status') is None and
++                failed['source_sha256'] == digest(evidence['failed_source']) and
++                last['label'] == receipt['phase'] and last['status'] == 'FAILED' and
++                last['exit'] == 1 and not last['wall_timeout'] and
++                last['log_sha256'] == digest(evidence['failed_compile_log']),
++                'failed ExactValue proof is never treated as accepted')
++        for key in ['runtime', 'dependencies', 'accepted_A6', 'accepted_Gate12', 'accepted_Gate5',
++                    'resource_limits', 'allowed_axioms', 'scope', 'claims', 'workflow_file', 'workflow_ref']:
+             require(self.p[key] == old_pins[key], 'unchanged original contract: ' + key)
+-        require(len(old_pins['modules']) == 4, 'original four-module scope')
+-        for index, row in enumerate(self.p['modules']):
+-            original = dict(old_pins['modules'][index])
++        require([r['module'] for r in old_pins['modules']] == [FULLWORD] + MODULES,
++                'retain exact original four-module plan')
++        for key, value in old_pins['modules'][0].items():
++            if key != 'compile_mode':
++                require(row[key] == value, 'unchanged accepted dependency contract: ' + key)
++        require(row['compile_mode'] == 'reuse_completed_gates', 'never recompile accepted FullWord')
++        for index, target in enumerate(self.p['modules']):
++            original = dict(old_pins['modules'][index + 1])
+             if index == 0:
+-                require(original['source_sha256'] == digest(evidence['source']),
+-                        'the repaired source is exactly the source that failed')
+-                original.update(source_sha256=row['source_sha256'], source_bytes=row['source_bytes'])
+-            require(row == original, 'unchanged statements, imports, audits, and other sources')
+-        lines = evidence['source'].decode().splitlines(keepends=True)
+-        require(lines[34] == lines[39] == '  omega\n', 'two observed redundant proof commands')
+-        repaired = ''.join(line for number, line in enumerate(lines, 1) if number not in [35, 40])
+-        require(self.sources[MODULES[0]] == repaired,
+-                'only remove the two commands rejected after already-closed goals')
+-        errors = [line for line in evidence['compile_log'].decode().splitlines() if ': error:' in line]
+-        require(len(errors) == 2 and
+-                errors[0].endswith('BDeltaOneFullWord.lean:35:2: error: no goals to be solved') and
+-                errors[1].endswith('BDeltaOneFullWord.lean:40:2: error: no goals to be solved'),
+-                'the source edit addresses exactly the two actual compiler errors')
+-        self.report['prior_failure_binding'] = {
+-            'run_id': pin['run_id'], 'source_commit': pin['source_commit'],
+-            'artifact_id': pin['artifact_id'], 'zip_sha256': pin['zip_sha256'],
+-            'receipt_sha256': digest(evidence['receipt']),
+-            'compile_log_sha256': digest(evidence['compile_log']),
+-            'accepted_target_stages': 0, 'successful_native_stages_repeated': 0,
+-            'source_edit': 'Remove original FullWord lines 35 and 40, both redundant omega commands',
+-            'original_failure_preserved': True, 'artifact_download_verified': False}
++                require(original['source_sha256'] == digest(evidence['failed_source']),
++                        'repair the exact source that failed')
++                original.update(source_sha256=target['source_sha256'], source_bytes=target['source_bytes'])
++            require(target == original, 'unchanged public statements, imports, audits, and other sources')
++        before = '  rw [List.append_assoc,wordValue_append,wordValue_cons,Nat.zero_add]\n'
++        after = ('  rw [List.append_assoc,wordValue_append,List.cons_append,List.nil_append,\n'
++                 '    wordValue_cons,Nat.zero_add]\n')
++        original = evidence['failed_source'].decode()
++        require(original.count(before) == 1 and self.sources[MODULES[0]] == original.replace(before, after),
++                'only normalize the singleton append before the existing value rewrite')
++        errors = [line for line in evidence['failed_compile_log'].decode().splitlines() if ': error:' in line]
++        require(len(errors) == 1 and 'BDeltaOneExactValue.lean:37:41: error:' in errors[0] and
++                "tactic 'rewrite' failed" in errors[0], 'exact observed rewrite diagnostic')
++        earlier = self.p['earlier_failed_gate']
++        require(earlier['run_id'] == 51656374315 and earlier['source_commit'] ==
++                '60538690d0c052b5c61020a3c26cb74229bbe687' and earlier['run_attempt'] == 1 and
++                receipt['prior_failure_binding']['run_id'] == earlier['run_id'] and
++                receipt['prior_failure_binding']['artifact_download_verified'] is True,
++                'original first failure remains preserved and attributed')
++        self.original_partial_receipt = receipt
++        self.report['prior_failure_binding'] = {'run_id': pin['run_id'],
++            'source_commit': pin['source_commit'], 'artifact_id': pin['artifact_id'],
++            'zip_sha256': pin['zip_sha256'], 'receipt_sha256': digest(evidence['receipt']),
++            'original_aggregate_status': 'FAILED', 'accepted_target_modules': 1,
++            'accepted_native_stages': 3, 'successful_native_stages_repeated': 0,
++            'failed_target': MODULES[0], 'original_failure_preserved': True,
++            'artifact_download_verified': False}
+ 
+     def dedup(self):
+         if self.p['preparation_hold']:
+-            raise Hold('Frozen independent packet held for coordinated review and release')
++            raise Hold('Frozen continuation held for coordinated review and release')
+         require(os.environ.get('GITHUB_REF') == self.p['workflow_ref'], 'exact coordinated existing ref')
+         require(os.environ.get('GITHUB_RUN_ATTEMPT') == '1', 'no automatic repeated workflow attempts')
+         current = int(os.environ['GITHUB_RUN_ID'])
+         runs = self.api('/actions/workflows/' + self.p['workflow_file'] + '/runs?per_page=100')
+         previous = [run for run in runs['workflow_runs'] if run['id'] != current]
++        known = {p['run_id']: p for p in [self.p['prior_failed_gate'], self.p['earlier_failed_gate']]}
++        if len(previous) != 2 or {r['id'] for r in previous} != set(known):
++            raise Hold('An additional or unknown execution requires a reviewed stage-preserving continuation')
++        for run in previous:
++            pin = known[run['id']]
++            require(run['status'] == 'completed' and run['conclusion'] == 'failure' and
++                    run['head_sha'] == pin['source_commit'] and run['run_attempt'] == 1,
++                    'only the two exact completed failures are superseded')
+         pin = self.p['prior_failed_gate']
+-        if len(previous) != 1 or previous[0]['id'] != pin['run_id']:
+-            raise Hold('An additional or unknown execution requires a new reviewed continuation')
+-        run = previous[0]
+-        require(run['status'] == 'completed' and run['conclusion'] == 'failure' and
+-                run['head_sha'] == pin['source_commit'] and run['run_attempt'] == 1,
+-                'only the exact completed failure is superseded')
+-        with self.open_zip(self.download('prior_failed_gate', pin)) as archive:
+-            require(not any(name.startswith('candidate_objects/') for name in archive.namelist()),
+-                    'the original artifact contains no accepted candidate object')
++        self.prior_archive_path = self.download('prior_failed_gate', pin)
++        with self.open_zip(self.prior_archive_path) as archive:
+             for name, row in pin['files'].items():
+-                require(archive.read(row['artifact_path']) ==
+-                        self.source_file(row['packet_file']).read_bytes(),
++                require(archive.read(row['artifact_path']) == self.source_file(row['packet_file']).read_bytes(),
+                         'preserved evidence equals original GitHub artifact bytes: ' + name)
+         self.report['prior_failure_binding']['artifact_download_verified'] = True
++        self.save()
++
++    def restore_accepted_fullword(self):
++        self.report['phase'] = 'accepted_fullword_identity_only'
++        self.save()
++        pin, row = self.p['prior_failed_gate'], self.p['accepted_fullword']
++        path = self.prior_archive_path if not self.identity_only else self.artifact_path('prior_failed_gate', pin)
++        with self.open_zip(path) as archive:
++            require(sorted(n for n in archive.namelist() if n.startswith('candidate_objects/') and
++                    n.endswith('.olean')) == [row['object_file_in_artifact']],
++                    'only the accepted FullWord candidate object is restored')
++            obj = archive.read(row['object_file_in_artifact'])
++            require(len(obj) == row['object_bytes'] and digest(obj) == row['object_sha256'],
++                    'exact accepted FullWord object bytes')
++            for name, identity in pin['files'].items():
++                require(archive.read(identity['artifact_path']) ==
++                        self.source_file(identity['packet_file']).read_bytes(), 'original evidence: ' + name)
++        destination = self.object_root / Path(*FULLWORD.split('.'))
++        destination.parent.mkdir(parents=True, exist_ok=True)
++        require(not destination.with_suffix('.lean').exists() and
++                not destination.with_suffix('.olean').exists(), 'no accepted research namespace shadow')
++        destination.with_suffix('.lean').write_text(self.accepted_source)
++        destination.with_suffix('.olean').write_bytes(obj)
++        saved = self.output / 'candidate_objects' / Path(*FULLWORD.split('.'))
++        saved.parent.mkdir(parents=True, exist_ok=True)
++        saved.with_suffix('.olean').write_bytes(obj)
++        original = self.output / 'original_candidate_evidence'
++        original.mkdir()
++        for identity in pin['files'].values():
++            target = original / identity['artifact_path']
++            target.parent.mkdir(parents=True, exist_ok=True)
++            target.write_bytes(self.source_file(identity['packet_file']).read_bytes())
++        self.report['accepted_fullword'] = {'status': 'PRIOR_COMPILE_REPLAY_IMPORTED_AUDIT_REUSED',
++            'module': FULLWORD, 'source_sha256': row['source_sha256'],
++            'object_sha256': row['object_sha256'], 'original_run_id': pin['run_id'],
++            'original_source_commit': pin['source_commit'], 'original_artifact_id': pin['artifact_id'],
++            'original_aggregate_status': 'FAILED', 'original_aggregate_failure_preserved': True,
++            'original_module_state': self.original_partial_receipt['modules'][0],
++            'original_steps': self.original_partial_receipt['steps'][:3], 'new_native_stages': 0}
++        self.report['prior_compilations_reused'] = 1
++        self.report['accepted_fullword_native_stages_repeated'] = 0
+         self.save()
+ 
+     def artifact_path(self, label, pin):
+@@ -378,7 +475,7 @@
+         audits = self.work / 'imported_audits'
+         audits.mkdir()
+         saved = self.output / 'candidate_objects'
+-        saved.mkdir()
++        saved.mkdir(exist_ok=True)
+         env = os.environ.copy()
+         env.pop('GITHUB_TOKEN', None)
+         env.update(LEAN_PATH=str(self.object_root), LEAN_SYSROOT=str(self.sysroot),
+@@ -433,10 +530,16 @@
+             state.update(status='COMPILE_REPLAY_IMPORTED_AUDIT_PASSED',
+                          object_sha256_after_audit=object_hash, axioms=findings, same_object=True)
+             self.save()
+-        require(self.report['proof_module_compilations'] == 4 and
+-                self.report['mathematical_module_replays'] == 4 and
+-                self.report['imported_audit_compilations'] == 4 and
+-                self.report['native_processes_started'] == 12, 'all 12 requested native stages completed')
++        require(self.report['proof_module_compilations'] == 3 and
++                self.report['mathematical_module_replays'] == 3 and
++                self.report['imported_audit_compilations'] == 3 and
++                self.report['native_processes_started'] == 9 and
++                self.report['prior_compilations_reused'] == 1, 'nine new stages and one accepted dependency reused')
++        accepted = self.p['accepted_fullword']
++        accepted_path = self.object_root / Path(*FULLWORD.split('.'))
++        require(file_sha(accepted_path.with_suffix('.lean')) == accepted['source_sha256'] and
++                file_sha(accepted_path.with_suffix('.olean')) == accepted['object_sha256'],
++                'accepted FullWord remains byte-identical through the three new targets')
+         require(file_sha(self.checker) == self.p['runtime']['checker_sha256'] and
+                 file_sha(self.sysroot / 'bin/lean') == self.p['runtime']['compiler_sha256'],
+                 'unchanged official compiler and checker')
+@@ -466,6 +569,7 @@
+             if not args.identity_only:
+                 gate.dedup()
+             gate.restore_p196()
++            gate.restore_accepted_fullword()
+             gate.check_closure(use_restored=True)
+             if args.identity_only:
+                 gate.report.update(status='LOCAL_BYTE_IDENTITY_ONLY_NO_NATIVE', phase='complete')
