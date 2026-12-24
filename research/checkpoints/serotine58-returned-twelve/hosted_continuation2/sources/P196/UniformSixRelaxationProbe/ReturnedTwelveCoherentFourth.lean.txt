@@ -1,0 +1,159 @@
+import P196.UniformSixRelaxationProbe.CoherentFourthStream
+
+/-!
+An explicit coherent fourth lift of the returned observed twelve-cycle.
+
+The observed data and the hidden coefficient/inlet data are literal lists.
+Every stream uses the same absolute clock modulo twelve. The finite
+certificate checks the ORIGINAL FourTailStep relation and BOTH original
+odd guards. In particular, it includes the edge 11 -> 0 and the odd
+three-row guard 11 -> 0 -> 1.
+
+The fifth source and its inlet are explicit witnesses for each edge.
+No temporal evolution equation for that fifth source is asserted. The
+endpoint is the original CoherentFourthUpTo for every finite horizon;
+it is an abstract compatibility witness, not a physical cap or a decimal
+reverse-and-add return certificate.
+
+Data provenance: the returned NEW cycle and the root4 coherence question
+in issue481 comments8043534767 and8042809248. This certificate was claimed
+by researcher58 in comment8043649386. The original CoherentFourthStream
+definition and its accepted dependency closure are reused unchanged.
+-/
+
+namespace UniformSixRelaxationProbe.ReturnedTwelveCoherentFourth
+
+open N76UniformLeftTemporal N76UniformLeftTailTemporal
+open UniformCapLeftTailTriples N76UniformCapGluing
+open CoherentFourthStream
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 6000000
+
+/-- All literal streams have one shared twelve-step clock. -/
+def cycle (xs : List Nat) (t : Nat) : Nat := xs.getD (t%12) 0
+
+def u : Nat → Nat := cycle [2,4,8,16,14,10,2,4,8,16,14,10]
+def w : Nat → Nat := cycle [11,4,8,16,14,9,0,0,0,7,15,5]
+def z : Nat → Nat := cycle [11,4,8,16,14,10,2,2,4,4,9,5]
+def x : Nat → Nat := cycle [11,4,8,16,14,10,2,4,8,12,5,15]
+def b : Nat → Nat := cycle [0,0,1,1,0,1,0,0,0,1,0,1]
+
+/-- These two functions are shared globally, rather than reselected at
+each edge or at each horizon. -/
+def v : Nat → Nat := cycle [2,8,17,11,4,9,0,3,7,9,9,11]
+def k : Nat → Nat := cycle [0,1,0,1,0,1,0,1,0,1,0,0]
+
+/-- Edge-local fifth-source witness. Its preceding inlet is always zero.
+Periodicity of this displayed witness does not assert physical dynamics. -/
+def fifth : Nat → Nat := cycle [6,10,3,10,5,10,3,10,2,10,1,0]
+
+/-- One exact original row, including its complete odd three-row guard.
+There is no unbounded existential in this finite certificate. -/
+def RowCertificate (t : Nat) : Prop :=
+  (v t≤18 ∧ k t≤1 ∧ b t=(v t+k t)/10) ∧
+  (fifth t≤18 ∧ 0≤1 ∧ k t=(fifth t+0)/10 ∧
+    FourTailStep (decide (t%2=0)) false
+      (u t) (fifth t) (v t) (w t) (z t) (x t) 0
+      (v (t+1)) (w (t+1)) (z (t+1)) (x (t+1))) ∧
+  (t%2=1 →
+    (10≤v t → v t≤14 → v (t+1)=2*(v t-10) →
+      2*(v t-10)+1≤v (t+2)) ∧
+    (4≤v t → v t≤8 → v (t+1)=2*v t+2 →
+      v (t+2)≤2*v t+1))
+
+set_option synthInstance.maxSize 4096 in
+/-- The twelve literal rows include the real closing edge and closing
+odd guard. Kernel reduction checks the unchanged original relations. -/
+theorem literal_twelve : ∀ i : Fin 12, RowCertificate i.val := by
+  intro ⟨i, hi⟩
+  change RowCertificate i
+  have cases : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨
+      i=6 ∨ i=7 ∨ i=8 ∨ i=9 ∨ i=10 ∨ i=11 := by omega
+  rcases cases with h | h | h | h | h | h | h | h | h | h | h | h
+  all_goals subst i
+  all_goals unfold RowCertificate FourTailStep ThreeTailStep TwoTailStep
+  all_goals decide +kernel
+
+private theorem cycle_mod (xs : List Nat) (t : Nat) :
+    cycle xs (t%12)=cycle xs t := by
+  simp only [cycle,Nat.mod_mod]
+
+private theorem cycle_mod_add (xs : List Nat) (t j : Nat) :
+    cycle xs (t%12+j)=cycle xs (t+j) := by
+  simp only [cycle,Nat.mod_add_mod]
+
+/-- Reduction to the literal certificate preserves the original absolute
+parity clock and both successor indices, including wraparound. -/
+theorem rowCertificate_all (t : Nat) : RowCertificate t := by
+  have h := literal_twelve ⟨t%12,Nat.mod_lt t (by decide)⟩
+  have hp : (t%12)%2=t%2 :=
+    Nat.mod_mod_of_dvd t (by decide : 2∣12)
+  change RowCertificate (t%12) at h
+  simpa only [RowCertificate,u,w,z,x,b,v,k,fifth,
+    cycle_mod,cycle_mod_add,hp] using h
+
+/-- The closing edge is the unchanged FourTailStep relation, with its
+explicit fifth source and inlet, from row eleven to row zero. -/
+theorem closing_edge :
+    FourTailStep false false 10 0 11 5 5 15 0 2 11 11 11 := by
+  simpa [u,w,z,x,v,k,fifth,cycle] using
+    (literal_twelve ⟨11,by decide⟩).2.1.2.2.2
+
+/-- Both original odd guards hold across the closing seam 11 -> 0 -> 1.
+For the active high guard, the actual values are 11,2,8. -/
+theorem closing_odd_guard :
+    (10≤v 11 → v 11≤14 → v 12=2*(v 11-10) →
+      2*(v 11-10)+1≤v 13) ∧
+    (4≤v 11 → v 11≤8 → v 12=2*v 11+2 →
+      v 13≤2*v 11+1) :=
+  (literal_twelve ⟨11,by decide⟩).2.2 (by decide)
+
+/-- The complete hidden pair, including its preceding carry, returns. -/
+theorem same_port_period_twelve (t : Nat) :
+    (v (t+12),k (t+12))=(v t,k t) := by
+  simp only [v,k,cycle,Nat.add_mod_right]
+
+/-- The original finite coherent predicate holds at every horizon, using
+the SAME explicit v and k functions for every row and every odd guard. -/
+theorem coherent_every_horizon (T : Nat) :
+    CoherentFourthUpTo T u w z x b := by
+  refine ⟨v,k,?_,?_,?_⟩
+  · intro t _
+    exact (rowCertificate_all t).1
+  · intro t _
+    exact ⟨fifth t,0,(rowCertificate_all t).2.1⟩
+  · intro t _ hodd
+    exact (rowCertificate_all t).2.2 hodd
+
+private theorem bulk_data : ∀ i : Fin 12, u i.val=sixValue 0 i.val := by
+  decide +kernel
+
+/-- Literal correspondence with the already established uniform six
+bulk. This does not reprove its classification or physical realization. -/
+theorem bulk_eq_sixValue (t : Nat) : u t=sixValue 0 t := by
+  have h := bulk_data ⟨t%12,Nat.mod_lt t (by decide)⟩
+  have hm : (t%12)%6=t%6 :=
+    Nat.mod_mod_of_dvd t (by decide : 6∣12)
+  change u (t%12)=sixValue 0 (t%12) at h
+  simpa only [u,cycle_mod,sixValue,Nat.add_zero,hm] using h
+
+/-- The direct original-bulk interface retains all four observed streams
+and the same finite coherent predicate. -/
+theorem coherent_every_horizon_sixValue (T : Nat) :
+    CoherentFourthUpTo T (sixValue 0) w z x b := by
+  have hu : u=sixValue 0 := funext bulk_eq_sixValue
+  simpa only [hu] using coherent_every_horizon T
+
+#print axioms literal_twelve
+#print axioms rowCertificate_all
+#print axioms closing_edge
+#print axioms closing_odd_guard
+#print axioms same_port_period_twelve
+#print axioms coherent_every_horizon
+#print axioms bulk_eq_sixValue
+#print axioms coherent_every_horizon_sixValue
+
+end UniformSixRelaxationProbe.ReturnedTwelveCoherentFourth
