@@ -4,7 +4,7 @@ import P196.Agent101DigitSplit.Agent101NumericFibers
 /-! Exact numerical endpoint formulation of the existing T72/J24 target.
 The original finite-return soundness and fixed-width symmetric injectivity
 are reused. No returning junction is supplied.
-Research checkpoint: compilation and official replay are pending. -/
+Compiled and replayed by the official checker in run 51515491455. -/
 namespace V3NumericalReturn
 open Agent120.Neutral LatticeBand MovingWall P8UniversalPump P8SharpShield
 open V3FiniteReturnBridge V3JunctionClosure Agent101
