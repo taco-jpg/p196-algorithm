@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-574 registered groups; 6,914 distinct active Lean modules; 12,328 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+576 registered groups; 6,919 distinct active Lean modules; 12,335 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -23,6 +23,16 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
 
 **Sources recorded in registry origin metadata:** [reports/REPORT_ABSORBING_BAND.md](<../reports/REPORT_ABSORBING_BAND.md>). This is a scoped correspondence, not full-paper coverage.
+
+## AcceptedIncoming1000Dependencies
+
+**registered-result** — Original accepted incoming1000 dependency sources
+
+Byte-identical Basic, Profiles and Incoming1000Prefix sources already accepted at8d37e71a344f085c09770bc018fa99dcd9c512d5 and preserved by original carrier086c8d23e7f50b3c56b9db10c253b7dd2f2ce171. This dependency-only registry claims no new mathematical endpoint; original object/replay/axiom evidence remains authoritative.
+
+**Endpoint registry:** [lean/registry.d/AcceptedIncoming1000Dependencies.json](<../lean/registry.d/AcceptedIncoming1000Dependencies.json>). **Modules:** 3. **Endpoint registrations:** 0.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.Incoming1000Prefix](<../lean/P196/Actual196NongrowthAdjacency/Incoming1000Prefix.lean>).
 
 ## Actual196AnchorNormalForm
 
@@ -113,6 +123,16 @@ Finite certificates use canonical base-10 reverse-and-add. Actual iterate105 sha
 **Endpoint registry:** [lean/registry.d/Actual196ObservationObstructions.json](<../lean/registry.d/Actual196ObservationObstructions.json>). **Modules:** 16. **Endpoint registrations:** 50.
 
 **Root modules:** [P196.Orbit196N228Separation.SeedPrefix](<../lean/P196/Orbit196N228Separation/SeedPrefix.lean>), [P196.Orbit196N228Separation.PrefixPalindromeObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeObstruction.lean>), [P196.Orbit196N228Separation.PrefixPalindromeMassObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeMassObstruction.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part155](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part155.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part205](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part205.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part255](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part255.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part305](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part305.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part355](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part355.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part405](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part405.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part455](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part455.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part505](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part505.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part555](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part555.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part602](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part602.lean>), [P196.Orbit196N228Separation.PrefixPredecessorObstruction](<../lean/P196/Orbit196N228Separation/PrefixPredecessorObstruction.lean>), [P196.Orbit196N228Separation.ClockedObservationObstruction](<../lean/P196/Orbit196N228Separation/ClockedObservationObstruction.lean>), [P196.Orbit196ParikhSeparation.Obstruction](<../lean/P196/Orbit196ParikhSeparation/Obstruction.lean>).
+
+## Actual196OuterElevenHistoryForward
+
+**registered-result** — Same-history outer-eleven canonical history and shared forward prefix
+
+Same canonical 0001000 history supplies the original outer-eleven Allowed set. The shared forward1000 path restricts Q1=2 or11 to Q2=7 or16 and retains exact original backward third-state data. Hypotheses remain explicit; no all-time196 or complete-word realizability claim. P196 unresolved.
+
+**Endpoint registry:** [lean/registry.d/Actual196OuterElevenHistoryForward.json](<../lean/registry.d/Actual196OuterElevenHistoryForward.json>). **Modules:** 2. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.OuterElevenHistory](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenHistory.lean>), [P196.Actual196NongrowthAdjacency.OuterElevenForwardPrefix](<../lean/P196/Actual196NongrowthAdjacency/OuterElevenForwardPrefix.lean>).
 
 ## Actual196OuterElevenSupport
 
