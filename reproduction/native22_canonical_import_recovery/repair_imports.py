@@ -89,10 +89,11 @@ def group_lean_sources(group_id, lean_root):
             continue
     return observed
 
-def build_one(root, module, lake, regen, output, record, receipt):
+def build_one(root, module, lake, regen, output, record, receipt, overlay):
     label = "build_" + module.replace(".", "_")
     outpath, errpath = output / (label + ".stdout.log"), output / (label + ".stderr.log")
-    row = {"module": module, "command": [str(lake), "-v", "build", module],
+    row = {"module": module, "command": [str(lake), "-f", os.path.relpath(overlay, root / "lean"), "-v", "build", module],
+           "lean_worker_threads": 1, "scheduling_overlay_sha256": sha(overlay),
            "status": "STARTED", "wall_limit_seconds": 1200,
            "address_space_limit_max_bytes": 8 * 1024 ** 3, "observed_compiler_modules": []}
     record["attempts"].append(row)
@@ -131,6 +132,92 @@ def build_one(root, module, lake, regen, output, record, receipt):
     need("declaration uses 'sorry'" not in outpath.read_text() + errpath.read_text(),
          "Canonical compiler reported an admitted declaration")
     return row
+
+def restore_completed_prefix(root, output, plan, inventory, modules, helper, originals, record, download_root):
+    pin = plan["resume_from"]
+    previous = helper.confined(download_root, pin["artifact_subdirectory"])
+    raw = (previous / "repair_receipt.json").read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == pin["receipt_sha256"], "Previous incomplete receipt differs")
+    prior = json.loads(raw)
+    need(prior["status"] == "FAILED_OR_INCOMPLETE" and
+         prior["producer_sha256"] == pin["producer_sha256"] and
+         prior["plan_sha256"] == pin["plan_sha256"] and
+         prior["source_base"] == inventory["source_base"] and
+         prior["inventory_sha256"] == plan["inventory_sha256"] and
+         prior["official_kernel_replays"] == prior["ledger_writes"] == 0 and
+         prior["new_proof_acceptance"] is False, "Unexpected previous repair boundary")
+    previous_modules = [row["module"] for row in prior["completed"]]
+    need(previous_modules == pin["completed_modules"] ==
+         plan["recovery_order"][:len(previous_modules)], "Previous complete prefix changed")
+    need(prior["active_module"] == pin["failed_module"] ==
+         plan["recovery_order"][len(previous_modules)], "Previous failure moved")
+    history = output / "history" / str(pin["run_id"])
+    shutil.copytree(previous, history)
+    recovered = []
+    for original_row in prior["completed"]:
+        row = json.loads(json.dumps(original_row))
+        module = row["module"]
+        need(row["source_sha256"] == modules[module]["source_sha256"] and
+             row["git_blob"] == modules[module]["git_blob"] and
+             row["imports"] == modules[module]["imports"], "Recovered source identity differs")
+        mandatory, optional = paths_for(module, prior["llvm_backend"])
+        files = {file["cache_path"]: file for file in row["files"]}
+        need(len(files) == len(row["files"]) and
+             set(mandatory) <= set(files) <= set(mandatory + optional), "Incomplete recovered products")
+        for cache_path, file in files.items():
+            need(file["artifact_member"] == "files/" + cache_path, "Recovered payload mapping differs")
+            incoming = helper.confined(previous, file["artifact_member"])
+            need(incoming.is_file() and incoming.stat().st_size == file["bytes"] and
+                 sha(incoming) == file["sha256"], "Recovered payload bytes differ")
+        old = originals.get(module)
+        old_binding = row["prior_acceptance"]
+        if old is None:
+            need(old_binding is None, "Previous cache products invented acceptance")
+        else:
+            need(old_binding is not None and
+                 old_binding["accepted_key"] == old["expected"]["accepted_key"] and
+                 old_binding["primary_report_sha256"] == old["report_sha256"],
+                 "Previous official acceptance binding differs")
+            for suffix, name in ((".olean", "module.olean"), (".trace", "module.trace")):
+                path = "lean/.lake/build/lib/lean/" + module.replace(".", "/") + suffix
+                need(files[path]["sha256"] == old["identities"][name]["sha256"],
+                     "Recovered accepted bytes differ from original")
+        for cache_path, file in files.items():
+            incoming = helper.confined(previous, file["artifact_member"])
+            target = helper.confined(root, cache_path)
+            if target.exists() and sha(target) != file["sha256"]:
+                helper.backup_existing(target, output / "resume_prior", module, target.name[len(module.split(".")[-1]):])
+            helper.install_file(incoming, target, file)
+            exported = helper.confined(output, file["artifact_member"])
+            helper.install_file(incoming, exported, file)
+        check_files(root, row["files"])
+        row["previous_repair_mode"] = row["mode"]
+        row["mode"] = "REUSE_COMPLETE_PREVIOUS_REPAIR_PRODUCTS"
+        recovered.append(row)
+    record["completed"] = recovered
+    record["restored_cache_prefix"] = {
+        "original_run": pin["run_id"], "original_artifact": pin["artifact_id"],
+        "receipt_sha256": pin["receipt_sha256"], "completed_modules": previous_modules,
+        "failed_module_reused": False, "prior_attempts_preserved": str(history.relative_to(output))}
+    for field in ("compiler_version", "compiler_sha256", "lake_sha256", "llvm_backend",
+                  "toolchain", "toolchain_sha256", "runtime_probe_sha256"):
+        record[field] = prior[field]
+
+def scheduling_overlay(root, output):
+    import tomllib
+    original = (root / "lean/lakefile.toml").read_bytes()
+    parsed = tomllib.loads(original.decode())
+    need("weakLeanArgs" not in parsed, "Canonical weak argument configuration unexpectedly changed")
+    content = b'weakLeanArgs = ["-j1"]\n' + original
+    generated = tomllib.loads(content.decode())
+    need(generated.pop("weakLeanArgs") == ["-j1"] and generated == parsed,
+         "Scheduling overlay changed package meaning")
+    path = output / "single_worker_lakefile.toml"
+    if path.exists():
+        need(path.read_bytes() == content, "Existing scheduling overlay changed")
+    else:
+        path.write_bytes(content)
+    return path
 
 def main():
     parser = argparse.ArgumentParser()
@@ -192,13 +279,16 @@ def main():
              record["plan_sha256"] == sha(plan_path) and record["producer_sha256"] == sha(Path(__file__)),
              "Resume boundary or producer identity changed")
         record["status"] = "CONTINUING_REMAINING_CLOSURE"
+    if args.phase == "factoring" and "resume_from" in plan:
+        restore_completed_prefix(root, output, plan, inventory, modules, helper, originals,
+                                 record, args.download_root.resolve())
     save(receipt, record)
 
     compiler = Path(subprocess.check_output(["elan", "which", "lean"], cwd=root / "lean", text=True).strip()).resolve()
     lake = Path(subprocess.check_output(["elan", "which", "lake"], cwd=root / "lean", text=True).strip()).resolve()
     version = subprocess.check_output([str(compiler), "--version"], text=True).strip()
     need(all(version == report["compiler_version"] for _, report, _ in groups), "Official compiler differs")
-    if args.phase == "factoring":
+    if args.phase == "factoring" and record["compiler_version"] is None:
         probe = output / "RuntimeBackendProbe.lean"
         probe.write_text('import Lean\n#eval IO.println (if Lean.Internal.hasLLVMBackend () then "LLVM_TRUE" else "LLVM_FALSE")\n')
         result = subprocess.run([str(compiler), str(probe)], cwd=root / "lean", text=True,
@@ -214,6 +304,9 @@ def main():
                        "runtime_probe_sha256": sha(probe)})
     need(record["compiler_version"] == version and record["compiler_sha256"] == sha(compiler) and
          record["lake_sha256"] == sha(lake), "Runtime changed between phases")
+    overlay = scheduling_overlay(root, output)
+    record["scheduling_overlay_sha256"] = sha(overlay)
+    record["scheduling_policy"] = "Official Lake weakLeanArgs=[-j1]; canonical package and proof sources unchanged"
     llvm = record["llvm_backend"]
     ledger = root / "lean/.lake/kernel-replay-ok.json"
     ledger_before = sha(ledger) if ledger.exists() else None
@@ -261,7 +354,7 @@ def main():
                     need(sha(root / file["cache_path"]) == file["sha256"], "Precompleted auxiliary bytes differ")
             else:
                 mode = "NECESSARY_COLD_CACHE_COMPILATION"
-                build_one(root, module, lake, regen, output, record, receipt)
+                build_one(root, module, lake, regen, output, record, receipt, overlay)
             need(sha(source) == info["source_sha256"], "Target source changed during repair")
             for imported in imports:
                 check_files(root, completed[imported]["files"])
@@ -317,6 +410,8 @@ def main():
                    "solver_calls", "ledger_writes", "source_base", "inventory_sha256", "plan_sha256",
                    "producer_sha256", "producer_commit", "compiler_version", "compiler_sha256",
                    "lake_sha256", "llvm_backend", "toolchain", "toolchain_sha256")}
+        bundle["scheduling_policy"] = record["scheduling_policy"]
+        bundle["scheduling_overlay_sha256"] = record["scheduling_overlay_sha256"]
         bundle["modules"] = [completed[m] for m in order if m in completed]
         bundle["prior_receipts"] = []
 

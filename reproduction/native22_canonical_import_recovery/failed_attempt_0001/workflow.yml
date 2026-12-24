@@ -1,0 +1,265 @@
+name: research-41ada-native22-canonical-import-recovery
+on:
+  push:
+    branches: [research/41ada-native22-canonical-import-recovery]
+    paths:
+      - .github/workflows/research-41ada-native22-canonical-import-recovery.yml
+      - reproduction/native22_canonical_import_recovery/dispatch.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-41ada-native22-canonical-import-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate frozen closure and recovery scripts
+        shell: bash
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          import ast, hashlib, json, subprocess
+          from pathlib import Path
+          base=Path("reproduction/native22_canonical_import_recovery")
+          plan=json.loads((base/"plan.json").read_text())
+          subprocess.run(["git","diff","--exit-code",plan["accepted_source_base"],"--","lean","tools"],check=True)
+          for name,digest in plan["script_sha256"].items():
+              raw=(base/name).read_bytes()
+              if hashlib.sha256(raw).hexdigest()!=digest:
+                  raise SystemExit("Recovery helper changed: "+name)
+              ast.parse(raw,filename=name)
+          inventory=json.loads((base/"inventory.json").read_text())
+          if len(inventory["modules"])!=163 or len(plan["factoring_prefix"])!=20:
+              raise SystemExit("Unexpected recovery scope")
+          if hashlib.sha256((base/"inventory.json").read_bytes()).hexdigest()!=plan["inventory_sha256"]:
+              raise SystemExit("Closure inventory changed")
+          print("Frozen 163-module source closure; 20-module factoring prefix first; no official replay.")
+          PY
+      - name: Install pinned official Lean toolchain
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Download retained artifact 17769846950
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17769846950"
+          run-id: "51589997540"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/accepted-gate-17769846950-import
+          merge-multiple: true
+      - name: Download retained artifact 17771001049
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17771001049"
+          run-id: "51592325706"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/accepted-gate-17771001049-import
+          merge-multiple: true
+      - name: Download retained artifact 17771219174
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17771219174"
+          run-id: "51595437661"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/accepted-gate-17771219174-import
+          merge-multiple: true
+      - name: Download retained artifact 17772223386
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17772223386"
+          run-id: "51596903195"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/accepted-gate-17772223386-import
+          merge-multiple: true
+      - name: Download retained artifact 17768059808
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17768059808"
+          run-id: "51589751852"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/normalizer0-import
+          merge-multiple: true
+      - name: Download retained artifact 17768497853
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17768497853"
+          run-id: "51588214357"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/normalizer1-import
+          merge-multiple: true
+      - name: Download retained artifact 17776743590
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17776743590"
+          run-id: "51608119836"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/native22-shared-data-import
+          merge-multiple: true
+      - name: Download retained artifact 17767606674
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17767606674"
+          run-id: "51583547085"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/suffix-original-import
+          merge-multiple: true
+      - name: Download retained artifact 17782476454
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17782476454"
+          run-id: "51618824126"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/native22-coredata-auxiliary-import
+          merge-multiple: true
+      - name: Restore source-bound accepted objects and genuine CoreData auxiliaries
+        shell: bash
+        run: |
+          python3 reproduction/native22_canonical_import_recovery/project_suffix_export.py \
+            --root "$GITHUB_WORKSPACE" --download-root "$RUNNER_TEMP" \
+            --plan reproduction/native22_canonical_import_recovery/plan.json
+          python3 reproduction/native22_canonical_import_recovery/accepted_object_transfer.py restore \
+            --manifest reproduction/native22_canonical_import_recovery/plan.json \
+            --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/common-accepted-restore.json"
+          python3 reproduction/native22_canonical_import_recovery/restore_lake_aux.py restore \
+            --manifest reproduction/native22_canonical_import_recovery/core_only.json \
+            --supplements-plan reproduction/native22_canonical_import_recovery/core_aux_plan.json \
+            --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/common-core-aux-restore.json"
+      - name: Recover only the twenty-module factoring prefix
+        shell: bash
+        run: |
+          python3 reproduction/native22_canonical_import_recovery/repair_imports.py \
+            --root "$GITHUB_WORKSPACE" --download-root "$RUNNER_TEMP" \
+            --plan reproduction/native22_canonical_import_recovery/plan.json \
+            --output "$RUNNER_TEMP/common-import-recovery" --phase factoring \
+            2>&1 | tee "$RUNNER_TEMP/common-factoring.log"
+      - name: Read back the completed genuine prefix without Lean
+        shell: bash
+        run: |
+          P196_PREFIX_SHA=$(sha256sum "$RUNNER_TEMP/common-import-recovery/factoring_prefix_bundle.json" | cut -d' ' -f1)
+          python3 reproduction/native22_canonical_import_recovery/restore_import_cache.py check \
+            --root "$GITHUB_WORKSPACE" --bundle-root "$RUNNER_TEMP/common-import-recovery" \
+            --bundle-json factoring_prefix_bundle.json --bundle-sha256 "$P196_PREFIX_SHA" \
+            --required-root P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths \
+            --required-root P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness \
+            --required-root P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorRows \
+            --required-root P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness \
+            --receipt "$RUNNER_TEMP/common-prefix-readback.json"
+      - name: Publish the exact prefix receipt to the isolated recovery branch
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "research/41ada-native22-canonical-import-recovery"
+          python3 - <<'PY'
+          import os,shutil
+          from pathlib import Path
+          output=Path("reproduction/native22_canonical_import_recovery/results")/os.environ["GITHUB_RUN_ID"]
+          output.mkdir(parents=True,exist_ok=True)
+          source=Path(os.environ["RUNNER_TEMP"])
+          shutil.copyfile(source/"common-import-recovery/factoring_prefix_bundle.json",output/"factoring_prefix_bundle.json")
+          shutil.copyfile(source/"common-prefix-readback.json",output/"prefix_readback.json")
+          PY
+          git diff --exit-code -- lean tools
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- reproduction/native22_canonical_import_recovery/results
+          git commit -m 'Preserve completed twenty-module genuine cache prefix without new proof credit'
+          git push origin HEAD:refs/heads/research/41ada-native22-canonical-import-recovery
+      - name: Export the usable factoring prefix immediately
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-canonical-import-prefix-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/common-import-recovery
+            ${{ runner.temp }}/common-prefix-readback.json
+            ${{ runner.temp }}/common-factoring.log
+            ${{ runner.temp }}/common-accepted-restore.json
+            ${{ runner.temp }}/common-core-aux-restore.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Complete the remaining frozen imports without repeating the prefix
+        shell: bash
+        run: |
+          python3 reproduction/native22_canonical_import_recovery/repair_imports.py \
+            --root "$GITHUB_WORKSPACE" --download-root "$RUNNER_TEMP" \
+            --plan reproduction/native22_canonical_import_recovery/plan.json \
+            --output "$RUNNER_TEMP/common-import-recovery" --phase remaining \
+            2>&1 | tee "$RUNNER_TEMP/common-remaining.log"
+      - name: Read back the complete closure without Lean
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          base=Path("reproduction/native22_canonical_import_recovery")
+          inventory=json.loads((base/"inventory.json").read_text())
+          bundle=Path(os.environ["RUNNER_TEMP"])/"common-import-recovery"
+          digest=hashlib.sha256((bundle/"full_import_bundle.json").read_bytes()).hexdigest()
+          command=["python3",str(base/"restore_import_cache.py"),"check",
+              "--root",str(root),"--bundle-root",str(bundle),
+              "--bundle-json","full_import_bundle.json","--bundle-sha256",digest,
+              "--receipt",str(Path(os.environ["RUNNER_TEMP"])/"common-full-readback.json")]
+          for module in inventory["external_roots"]:
+              command.extend(["--required-root",module])
+          subprocess.run(command,check=True)
+          PY
+      - name: Preserve completed or incomplete recovery metadata on the owned branch
+        if: always()
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "research/41ada-native22-canonical-import-recovery"
+          python3 - <<'PY'
+          import os,shutil
+          from pathlib import Path
+          output=Path("reproduction/native22_canonical_import_recovery/results")/os.environ["GITHUB_RUN_ID"]
+          output.mkdir(parents=True,exist_ok=True)
+          source=Path(os.environ["RUNNER_TEMP"])
+          shutil.copytree(Path("reproduction/native22_canonical_import_recovery"),
+              source/"common-source-snapshot",ignore=shutil.ignore_patterns("results"))
+          for name in ["repair_receipt.json","factoring_prefix_bundle.json","full_import_bundle.json"]:
+              item=source/"common-import-recovery"/name
+              if item.is_file():
+                  shutil.copyfile(item,output/name)
+          for name in ["common-prefix-readback.json","common-full-readback.json",
+                       "common-accepted-restore.json","common-core-aux-restore.json"]:
+              item=source/name
+              if item.is_file():
+                  shutil.copyfile(item,output/name)
+          PY
+          git diff --exit-code -- lean tools
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- reproduction/native22_canonical_import_recovery/results
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve exact canonical import recovery outcome without new proof credit'
+            git push origin HEAD:refs/heads/research/41ada-native22-canonical-import-recovery
+          fi
+      - name: Retain genuine cache files, receipts and failed attempts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-canonical-import-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/common-import-recovery
+            ${{ runner.temp }}/common-factoring.log
+            ${{ runner.temp }}/common-remaining.log
+            ${{ runner.temp }}/common-prefix-readback.json
+            ${{ runner.temp }}/common-full-readback.json
+            ${{ runner.temp }}/common-accepted-restore.json
+            ${{ runner.temp }}/common-accepted-restore.prior
+            ${{ runner.temp }}/common-core-aux-restore.json
+            ${{ runner.temp }}/common-core-aux-restore.prior
+            ${{ runner.temp }}/common-source-snapshot
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
