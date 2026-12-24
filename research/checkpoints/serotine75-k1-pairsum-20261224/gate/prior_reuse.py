@@ -3,7 +3,7 @@ The caller first downloads the pinned archive through runtime_inputs.Inputs.
 Every reused object retains its original strict compile, replay and imported audit.
 """
 from pathlib import Path, PurePosixPath
-import hashlib, json, re, shutil, stat, zipfile
+import hashlib, io, json, re, shutil, stat, zipfile
 
 ALLOWED = {'propext', 'Classical.choice', 'Quot.sound'}
 FLAGS = ['-j1','-s65536','-DautoImplicit=false','-DElab.async=false','-DwarningAsError=true']
@@ -30,17 +30,24 @@ def axioms(raw):
     return observed
 
 
-def inspect_prior(archive_path, expected, current):
+def inspect_prior(archive_path, expected, current, _depth=0):
     """Validate only the explicitly requested, contiguous original target prefix.
 
     expected binds artifact_sha256/artifact_bytes, carrier_commit, run_id,
     manifest_sha256, modules and object_hashes. An overall failed run is allowed
     only because each selected module has its own genuine accepted receipt.
     """
-    archive_path=Path(archive_path)
-    if archive_path.stat().st_size!=expected['artifact_bytes'] or digest_file(archive_path)!=expected['artifact_sha256']:
-        raise RuntimeError('Prior artifact size or hash mismatch')
-    with zipfile.ZipFile(archive_path) as archive:
+    if _depth>8:raise RuntimeError('Prior acceptance chain exceeds finite depth limit')
+    if isinstance(archive_path,bytes):
+        if len(archive_path)!=expected['artifact_bytes'] or digest_bytes(archive_path)!=expected['artifact_sha256']:
+            raise RuntimeError('Nested prior artifact size or hash mismatch')
+        carrier=io.BytesIO(archive_path)
+    else:
+        archive_path=Path(archive_path)
+        if archive_path.stat().st_size!=expected['artifact_bytes'] or digest_file(archive_path)!=expected['artifact_sha256']:
+            raise RuntimeError('Prior artifact size or hash mismatch')
+        carrier=archive_path
+    with zipfile.ZipFile(carrier) as archive:
         infos=archive.infolist(); names=[x.filename for x in infos]
         if len(names)!=len(set(names)):raise RuntimeError('Duplicate prior artifact member')
         for info in infos:
@@ -97,7 +104,7 @@ def inspect_prior(archive_path, expected, current):
         source_hashes={m:t['sha256'] for m,t in old_targets.items()}
         for m,t in old_targets.items():
             read('sources/'+m.replace('.','/')+'.lean.txt',t['sha256'])
-        accepted=[]; objects={}
+        accepted=[]; objects={}; inherited_evidence={}; nested_report=None
         for index,m in enumerate(requested,1):
             t,n=old_targets[m],new_targets[m]
             for key in ['sha256','bytes','imports','endpoints']:
@@ -108,6 +115,25 @@ def inspect_prior(archive_path, expected, current):
             object_sha=digest_bytes(read(member))
             if object_sha!=expected['object_hashes'][m] or result['target_objects'].get(m)!=object_sha:
                 raise RuntimeError('Original object pin mismatch: '+m)
+            if m in result.get('reused_targets',{}):
+                origin=old.get('reuse')
+                if (not isinstance(origin,dict) or m not in origin['modules']
+                    or int(origin['run_id'])>=int(expected['run_id'])):
+                    raise RuntimeError('Invalid inherited acceptance origin')
+                nested_member='prior/'+str(origin['run_id'])+'/original-artifact.zip'
+                if nested_report is None:
+                    nested_report=inspect_prior(read(nested_member),origin,old,_depth+1)
+                    if obj('prior-reuse.json')!=nested_report:
+                        raise RuntimeError('Original recursive acceptance report differs')
+                inherited=next((x for x in nested_report['modules'] if x['module']==m),None)
+                if (inherited is None or result['reused_targets'][m]!=inherited
+                    or inherited['source_sha256']!=t['sha256'] or inherited['object_sha256']!=object_sha):
+                    raise RuntimeError('Inherited source/object/acceptance mismatch')
+                objects[m]=object_sha
+                accepted.append(inherited)
+                inherited_evidence[m]={'origin':origin,'original_artifact_member':nested_member,
+                    'nested_evidence':nested_report.get('inherited_evidence',{})}
+                continue
             record=obj(f'{index:02d}-module-acceptance.json')
             if (record['status']!='FULLY_ACCEPTED_MODULE' or record['module']!=m
                 or record['source_sha256']!=t['sha256'] or record['object_sha256']!=object_sha
@@ -161,8 +187,10 @@ def inspect_prior(archive_path, expected, current):
                 'source_sha256':t['sha256'],'object_sha256':object_sha,'object_member':member,
                 'original_acceptance':record,'original_acceptance_member':f'{index:02d}-module-acceptance.json',
                 'endpoints':t['endpoints'],'observed_axioms':audit_axioms})
-        return {'status':'ORIGINAL_ACCEPTED_PREFIX_VALIDATED_NO_NATIVE','prior':expected,
+        report={'status':'ORIGINAL_ACCEPTED_PREFIX_VALIDATED_NO_NATIVE','prior':expected,
                 'original_result_status':result['status'],'modules':accepted}
+        if inherited_evidence:report['inherited_evidence']=inherited_evidence
+        return report
 
 
 def load_prior(archive_path, expected, current, work, out):
