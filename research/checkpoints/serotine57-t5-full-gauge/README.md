@@ -1,4 +1,13 @@
-# Serotine57 full T5 gauge continuation — checkpoint7
+# Serotine57 full T5 gauge continuation — checkpoint8
+
+## Checkpoint8 — actual third failure repaired; shared compatibility row saved
+
+Candidate9bbbd46b reached Main with the Width repair accepted by the compiler. Only Main42 power positivity failed. The exact ordered fourth retry supplies the explicit Nat.pow_pos/transitivity proof; all theorem statements and the four-module scope are unchanged. Old38 intake and postcheck passed again, with no old rebuild/replay. Actual third failure logs and artifact identity are retained below.
+
+Complete new source-only compatibility work is saved in extensions/: the shared T3/T5 next-exit quotient excludes both exact original T4 signed-word fibres, the complete T5 signed-word family, and the accepted fullT11 grammar; the existing larger guarded T3 exclusion is transported to the same original orbit. The T5 row uses original times9/10/12, while the classified T3 row uses7/8/10. The common theorem covers every h>=3, using a strengthened Nonrestart premise with unchanged proof body. These are stated-family compatibility exclusions, not a classification of all possible returns or an infinite-orbit certificate. Exact original source parameters, widths and same-orbit hypotheses remain explicit. All these later files remain UNCOMPILED; they are excluded from the current initial four-module gate.
+
+A shared disk-full condition briefly prevented small local checkpoint writes. Only a redundant already-verified downloaded ZIP was removed from this workspace; sources, extracted accepted objects and evidence remain, with immutable remote artifacts available. No other agent's data was modified.
+
 
 ## Checkpoint7 — actual second failure repaired
 

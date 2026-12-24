@@ -39,7 +39,8 @@ theorem realization_even_mod11 (n : Nat) (A : List Nat)
   have hb := realization_quotient_bounds n A hA
   have hpred : n+5-1 = n+4 := by omega
   apply even_source_mod11_of_same_step (n+5) (gaugeQuotient n A)
-    (by omega) (by omega) (realization_quotient_length n A hA) heven
+    (by omega) (Nat.lt_trans (Nat.pow_pos (by decide)) hb.1)
+    (realization_quotient_length n A hA) heven
   simpa only [hpred] using realization_scalar_step n A hA
 
 /-- The complete report-level T5 entrance, with the actual guarded quotient.
