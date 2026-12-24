@@ -1,0 +1,59 @@
+import P196.Direct196Nongrowth.ZeroOneZeroPairs.Basic
+
+/-! Arithmetic presentation of the same finite pair relation.
+No whole-word or orbit196 realization is asserted. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def sourceHigh (x : Nat) : Nat := if 10 ≤ x then 1 else 0
+
+/-- Minimum reset value for a nonnine source with the opposite inlet fixed.
+Residue four is exceptional because emitted nine is excluded. -/
+def minimumReset (x k : Nat) : Nat :=
+  let d := x % 10
+  if d = 4 then (if k = 0 then 8 else 1)
+  else if d < 5 then 2 * d + k else 2 * d + k - 9
+
+def ArithmeticAllowed (x w : Nat) : Prop :=
+  x < 19 ∧ w < 19 ∧
+    if x = 9 then w = 0 ∨ 9 ≤ w
+    else if w = 9 then x = 0 ∨ 9 ≤ x
+    else minimumReset x (sourceHigh w) + minimumReset w (sourceHigh x) ≤ 9
+
+instance (x w : Nat) : Decidable (ArithmeticAllowed x w) := by
+  unfold ArithmeticAllowed
+  infer_instance
+
+private theorem finite_arithmetic : ∀ (x w : Fin 19),
+    Allowed x.val w.val ↔ ArithmeticAllowed x.val w.val := by
+  decide +kernel
+
+/-- Exact arithmetic form, retaining both original source bounds. -/
+theorem allowed_iff_arithmetic (x w : Nat) :
+    Allowed x w ↔ ArithmeticAllowed x w := by
+  by_cases hx : x < 19
+  · by_cases hw : w < 19
+    · exact finite_arithmetic ⟨x, hx⟩ ⟨w, hw⟩
+    · simp only [Allowed, ArithmeticAllowed, hw, false_and, and_false]
+  · simp only [Allowed, ArithmeticAllowed, hx, false_and]
+
+theorem realizes_iff_arithmetic (x w : Nat) :
+    RealizesPair x w ↔ ArithmeticAllowed x w :=
+  (allowed_iff_realizes x w).symm.trans (allowed_iff_arithmetic x w)
+
+theorem nonnine_allowed_iff (x w : Nat)
+    (hx : x < 19) (hw : w < 19) (hx9 : x ≠ 9) (hw9 : w ≠ 9) :
+    Allowed x w ↔
+      minimumReset x (sourceHigh w) + minimumReset w (sourceHigh x) ≤ 9 := by
+  rw [allowed_iff_arithmetic]
+  simp only [ArithmeticAllowed, hx, hw, hx9, hw9, if_false, true_and]
+
+#print axioms allowed_iff_arithmetic
+#print axioms realizes_iff_arithmetic
+#print axioms nonnine_allowed_iff
+
+end Direct196Nongrowth.ZeroOneZeroPairs

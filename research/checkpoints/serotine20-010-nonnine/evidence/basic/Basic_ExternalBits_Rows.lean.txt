@@ -1,0 +1,542 @@
+import P196.Drafts.Agent3TwoHistory.InverseFibers
+
+/-! Exact two-column nonnine projection for the 010 carry-history branch.
+The original Local relations share the SAME middle carry state. The literal
+rows describe finite pair realizability only; no whole-word or actual196
+sufficiency is asserted. Both emitted coefficients differ from nine. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs
+
+open P196.Agent9.InverseFibers
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+
+/-- Transparent reset value, definitionally matching the original base. -/
+def reduced (s : Nat) : Nat := s - 9 * (if 10 ≤ s then 1 else 0)
+
+/-- The original remainder digits, without independently choosing an output. -/
+def emit (x : Symbol) (p q : State) : Nat :=
+  (x.val + low p) % 10 + (x.val + high q) % 10
+
+theorem emit_lt (x : Symbol) (p q : State) : emit x p q < 19 := by
+  have ha := Nat.mod_lt (x.val + low p) (by decide : 0 < 10)
+  have hb := Nat.mod_lt (x.val + high q) (by decide : 0 < 10)
+  unfold emit
+  omega
+
+def emitted (x : Symbol) (p q : State) : Symbol := ⟨emit x p q, emit_lt x p q⟩
+
+/-- Original quotient guards. Symbol supplies the source bound. -/
+def edgeB (x : Symbol) (p q : State) : Bool :=
+  decide ((x.val + low p) / 10 = low q ∧
+    (x.val + high q) / 10 = high p)
+
+theorem edgeB_of_local (x y : Symbol) (p q : State)
+    (h : Local y p q x.val) : edgeB x p q = true := by
+  simp only [edgeB, decide_eq_true_eq]
+  exact ⟨h.2.1, h.2.2.1⟩
+
+theorem emitted_local (x : Symbol) (p q : State)
+    (h : edgeB x p q = true) : Local (emitted x p q) p q x.val := by
+  have hg : (x.val + low p) / 10 = low q ∧
+      (x.val + high q) / 10 = high p := by
+    simpa only [edgeB, decide_eq_true_eq] using h
+  exact ⟨x.isLt, hg.1, hg.2, rfl⟩
+
+/-- The same q belongs to both original edges. -/
+def pairB (x w : Symbol) (p q r : State) : Bool :=
+  decide (edgeB x p q = true ∧ edgeB w q r = true ∧
+    emit x p q ≠ 9 ∧ emit w q r ≠ 9 ∧
+    reduced (emit x p q) + reduced (emit w q r) ≤ 9)
+
+/-- Literal rows from the single saved nonnine-pair projection. -/
+def allowedRows : Array (List Nat) := #[
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17],
+  [0, 1, 2, 5, 6, 7, 10, 11, 12, 15, 16],
+  [0, 1, 5, 6, 10, 11, 15],
+  [0, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18],
+  [0, 1, 2, 3, 5, 6, 7, 10, 11, 12, 15, 16, 17],
+  [0, 1, 2, 5, 6, 10, 11, 15, 16],
+  [0, 1, 5, 10, 15],
+  [0, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17],
+  [0, 1, 2, 4, 5, 6, 9, 10, 11, 14, 15, 16],
+  [0, 1, 4, 5, 9, 10, 14, 15],
+  [0, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+  [0, 1, 2, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16],
+  [0, 1, 4, 5, 6, 9, 10, 11, 14, 15],
+  [0, 4, 5, 9, 10, 14]
+]
+
+def allowedB (x w : Nat) : Bool := (allowedRows.getD x []).contains w
+
+def Allowed (x w : Nat) : Prop := x < 19 ∧ w < 19 ∧ allowedB x w = true
+
+instance (x w : Nat) : Decidable (Allowed x w) := by
+  unfold Allowed
+  infer_instance
+
+/-- Original finite witness predicate, with emitted symbols retained. -/
+def RealizesPair (x w : Nat) : Prop :=
+  ∃ (p q r : State) (y z : Symbol),
+    Local y p q x ∧ Local z q r w ∧ y.val ≠ 9 ∧ z.val ≠ 9 ∧
+      reduced y.val + reduced z.val ≤ 9
+
+theorem pairB_of_local (x w y z : Symbol) (p q r : State)
+    (hx : Local y p q x.val) (hw : Local z q r w.val)
+    (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hsum : reduced y.val + reduced z.val ≤ 9) : pairB x w p q r = true := by
+  have hey : emit x p q = y.val := hx.2.2.2
+  have hez : emit w q r = z.val := hw.2.2.2
+  simp only [pairB, hey, hez, decide_eq_true_eq]
+  exact ⟨edgeB_of_local x y p q hx, edgeB_of_local w z q r hw, hy, hz, hsum⟩
+
+theorem pairB_realizes (x w : Symbol) (p q r : State)
+    (h : pairB x w p q r = true) : RealizesPair x.val w.val := by
+  have hg : edgeB x p q = true ∧ edgeB w q r = true ∧
+      emit x p q ≠ 9 ∧ emit w q r ≠ 9 ∧
+      reduced (emit x p q) + reduced (emit w q r) ≤ 9 := by
+    simpa only [pairB, decide_eq_true_eq] using h
+  exact ⟨p, q, r, emitted x p q, emitted w q r,
+    emitted_local x p q hg.1, emitted_local w q r hg.2.1,
+    hg.2.2.1, hg.2.2.2.1, hg.2.2.2.2⟩
+
+/-- The two shared-state quotient guards determine its two bits from
+only the external incoming bits; this formula also covers source nine. -/
+private def outerFirst (x w : Symbol) (a b : Fin 2) : Nat :=
+  (x.val + a.val) % 10 + (x.val + (w.val + b.val) / 10) % 10
+
+private def outerSecond (x w : Symbol) (a b : Fin 2) : Nat :=
+  (w.val + (x.val + a.val) / 10) % 10 + (w.val + b.val) % 10
+
+-- Nineteen literal source rows cover the same 19*19*2*2 domain.
+-- Each soundness leaf retains all 19*2*2=76 remaining assignments.
+
+private theorem finite_reduced_sound_row00 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 0 w a b ≠ 9 → outerSecond 0 w a b ≠ 9 →
+    reduced (outerFirst 0 w a b) + reduced (outerSecond 0 w a b) ≤ 9 →
+    allowedB 0 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row01 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 1 w a b ≠ 9 → outerSecond 1 w a b ≠ 9 →
+    reduced (outerFirst 1 w a b) + reduced (outerSecond 1 w a b) ≤ 9 →
+    allowedB 1 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row02 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 2 w a b ≠ 9 → outerSecond 2 w a b ≠ 9 →
+    reduced (outerFirst 2 w a b) + reduced (outerSecond 2 w a b) ≤ 9 →
+    allowedB 2 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row03 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 3 w a b ≠ 9 → outerSecond 3 w a b ≠ 9 →
+    reduced (outerFirst 3 w a b) + reduced (outerSecond 3 w a b) ≤ 9 →
+    allowedB 3 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row04 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 4 w a b ≠ 9 → outerSecond 4 w a b ≠ 9 →
+    reduced (outerFirst 4 w a b) + reduced (outerSecond 4 w a b) ≤ 9 →
+    allowedB 4 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row05 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 5 w a b ≠ 9 → outerSecond 5 w a b ≠ 9 →
+    reduced (outerFirst 5 w a b) + reduced (outerSecond 5 w a b) ≤ 9 →
+    allowedB 5 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row06 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 6 w a b ≠ 9 → outerSecond 6 w a b ≠ 9 →
+    reduced (outerFirst 6 w a b) + reduced (outerSecond 6 w a b) ≤ 9 →
+    allowedB 6 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row07 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 7 w a b ≠ 9 → outerSecond 7 w a b ≠ 9 →
+    reduced (outerFirst 7 w a b) + reduced (outerSecond 7 w a b) ≤ 9 →
+    allowedB 7 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row08 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 8 w a b ≠ 9 → outerSecond 8 w a b ≠ 9 →
+    reduced (outerFirst 8 w a b) + reduced (outerSecond 8 w a b) ≤ 9 →
+    allowedB 8 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row09 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 9 w a b ≠ 9 → outerSecond 9 w a b ≠ 9 →
+    reduced (outerFirst 9 w a b) + reduced (outerSecond 9 w a b) ≤ 9 →
+    allowedB 9 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row10 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 10 w a b ≠ 9 → outerSecond 10 w a b ≠ 9 →
+    reduced (outerFirst 10 w a b) + reduced (outerSecond 10 w a b) ≤ 9 →
+    allowedB 10 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row11 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 11 w a b ≠ 9 → outerSecond 11 w a b ≠ 9 →
+    reduced (outerFirst 11 w a b) + reduced (outerSecond 11 w a b) ≤ 9 →
+    allowedB 11 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row12 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 12 w a b ≠ 9 → outerSecond 12 w a b ≠ 9 →
+    reduced (outerFirst 12 w a b) + reduced (outerSecond 12 w a b) ≤ 9 →
+    allowedB 12 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row13 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 13 w a b ≠ 9 → outerSecond 13 w a b ≠ 9 →
+    reduced (outerFirst 13 w a b) + reduced (outerSecond 13 w a b) ≤ 9 →
+    allowedB 13 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row14 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 14 w a b ≠ 9 → outerSecond 14 w a b ≠ 9 →
+    reduced (outerFirst 14 w a b) + reduced (outerSecond 14 w a b) ≤ 9 →
+    allowedB 14 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row15 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 15 w a b ≠ 9 → outerSecond 15 w a b ≠ 9 →
+    reduced (outerFirst 15 w a b) + reduced (outerSecond 15 w a b) ≤ 9 →
+    allowedB 15 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row16 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 16 w a b ≠ 9 → outerSecond 16 w a b ≠ 9 →
+    reduced (outerFirst 16 w a b) + reduced (outerSecond 16 w a b) ≤ 9 →
+    allowedB 16 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row17 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 17 w a b ≠ 9 → outerSecond 17 w a b ≠ 9 →
+    reduced (outerFirst 17 w a b) + reduced (outerSecond 17 w a b) ≤ 9 →
+    allowedB 17 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound_row18 : ∀ (w : Symbol) (a b : Fin 2),
+    outerFirst 18 w a b ≠ 9 → outerSecond 18 w a b ≠ 9 →
+    reduced (outerFirst 18 w a b) + reduced (outerSecond 18 w a b) ≤ 9 →
+    allowedB 18 w.val = true := by
+  decide +kernel
+
+private theorem finite_reduced_sound : ∀ (x w : Symbol) (a b : Fin 2),
+    outerFirst x w a b ≠ 9 → outerSecond x w a b ≠ 9 →
+    reduced (outerFirst x w a b) + reduced (outerSecond x w a b) ≤ 9 →
+    allowedB x.val w.val = true := by
+  intro x w a b
+
+  refine Fin.cases (finite_reduced_sound_row00 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row01 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row02 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row03 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row04 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row05 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row06 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row07 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row08 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row09 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row10 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row11 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row12 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row13 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row14 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row15 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row16 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row17 w a b) ?_ x
+  intro x
+
+  refine Fin.cases (finite_reduced_sound_row18 w a b) ?_ x
+  intro x
+
+  exact Fin.elim0 x
+
+private theorem finite_sound (x w : Symbol) (p q r : State)
+    (h : pairB x w p q r = true) : allowedB x.val w.val = true := by
+  have hg : ((x.val + low p) / 10 = low q ∧
+      (x.val + high q) / 10 = high p) ∧
+      ((w.val + low q) / 10 = low r ∧
+      (w.val + high r) / 10 = high q) ∧
+      emit x p q ≠ 9 ∧ emit w q r ≠ 9 ∧
+      reduced (emit x p q) + reduced (emit w q r) ≤ 9 := by
+    simpa only [pairB, edgeB, decide_eq_true_eq] using h
+  have ha : low p < 2 := by unfold low; have := p.isLt; omega
+  have hb : high r < 2 := Nat.mod_lt _ (by decide)
+  let a : Fin 2 := ⟨low p, ha⟩
+  let b : Fin 2 := ⟨high r, hb⟩
+  have hey : outerFirst x w a b = emit x p q := by
+    change (x.val + low p) % 10 + (x.val + (w.val + high r) / 10) % 10 = _
+    rw [hg.2.1.2]
+    rfl
+  have hez : outerSecond x w a b = emit w q r := by
+    change (w.val + (x.val + low p) / 10) % 10 + (w.val + high r) % 10 = _
+    rw [hg.1.1]
+    rfl
+  apply finite_reduced_sound x w a b
+  · simpa only [hey] using hg.2.2.1
+  · simpa only [hez] using hg.2.2.2.1
+  · simpa only [hey, hez] using hg.2.2.2.2
+
+/-- One saved witness per allowed pair, encoded p+4*q+16*r.
+Values at disallowed pairs are irrelevant. -/
+def witnessCodes : Array (Fin 64) := #[
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 36, 36, 36, 36, 36, 36,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 36, 0, 36, 36, 36, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 0, 0, 36, 36, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 0, 0, 0, 36, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 38, 38, 38, 38, 38, 38, 38, 38, 38,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 36, 0, 36, 36, 36, 36,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 0, 0, 36, 36, 36, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 0, 0, 0, 36, 36, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 36, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 63, 47, 47, 47, 47, 63, 47, 47, 47, 47,
+  9, 9, 9, 9, 25, 9, 9, 9, 9, 61, 45, 45, 45, 45, 61, 45, 45, 45, 45,
+  9, 9, 9, 9, 25, 9, 9, 9, 0, 61, 45, 45, 45, 0, 61, 45, 45, 45, 0,
+  9, 9, 9, 0, 25, 9, 9, 0, 0, 61, 45, 45, 0, 0, 61, 45, 45, 0, 0,
+  9, 9, 0, 0, 25, 9, 0, 0, 0, 61, 45, 0, 0, 0, 61, 45, 0, 0, 0,
+  9, 0, 0, 0, 25, 0, 0, 0, 0, 63, 47, 47, 47, 47, 63, 47, 47, 47, 47,
+  9, 9, 9, 9, 25, 9, 9, 9, 9, 61, 45, 45, 45, 45, 61, 45, 45, 45, 0,
+  9, 9, 9, 0, 25, 9, 9, 9, 0, 61, 45, 45, 45, 0, 61, 45, 45, 0, 0,
+  9, 9, 0, 0, 25, 9, 9, 0, 0, 61, 45, 45, 0, 0, 61, 45, 0, 0, 0,
+  9, 0, 0, 0, 25, 9, 0, 0, 0, 61, 45, 0, 0, 0, 61, 0, 0, 0, 0
+]
+
+def witnessCode (x w : Symbol) : Fin 64 := witnessCodes.getD (19 * x.val + w.val) 0
+
+def witnessP (x w : Symbol) : State :=
+  ⟨(witnessCode x w).val % 4, Nat.mod_lt _ (by decide)⟩
+def witnessQ (x w : Symbol) : State :=
+  ⟨((witnessCode x w).val / 4) % 4, Nat.mod_lt _ (by decide)⟩
+def witnessR (x w : Symbol) : State :=
+  ⟨(witnessCode x w).val / 16, by have := (witnessCode x w).isLt; omega⟩
+
+-- Same selected completeness witnesses, split into nineteen literal rows.
+-- Each leaf checks the remaining nineteen target coefficients.
+
+private theorem finite_complete_row00 : ∀ (w : Symbol), allowedB 0 w.val = true →
+    pairB 0 w (witnessP 0 w) (witnessQ 0 w) (witnessR 0 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row01 : ∀ (w : Symbol), allowedB 1 w.val = true →
+    pairB 1 w (witnessP 1 w) (witnessQ 1 w) (witnessR 1 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row02 : ∀ (w : Symbol), allowedB 2 w.val = true →
+    pairB 2 w (witnessP 2 w) (witnessQ 2 w) (witnessR 2 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row03 : ∀ (w : Symbol), allowedB 3 w.val = true →
+    pairB 3 w (witnessP 3 w) (witnessQ 3 w) (witnessR 3 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row04 : ∀ (w : Symbol), allowedB 4 w.val = true →
+    pairB 4 w (witnessP 4 w) (witnessQ 4 w) (witnessR 4 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row05 : ∀ (w : Symbol), allowedB 5 w.val = true →
+    pairB 5 w (witnessP 5 w) (witnessQ 5 w) (witnessR 5 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row06 : ∀ (w : Symbol), allowedB 6 w.val = true →
+    pairB 6 w (witnessP 6 w) (witnessQ 6 w) (witnessR 6 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row07 : ∀ (w : Symbol), allowedB 7 w.val = true →
+    pairB 7 w (witnessP 7 w) (witnessQ 7 w) (witnessR 7 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row08 : ∀ (w : Symbol), allowedB 8 w.val = true →
+    pairB 8 w (witnessP 8 w) (witnessQ 8 w) (witnessR 8 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row09 : ∀ (w : Symbol), allowedB 9 w.val = true →
+    pairB 9 w (witnessP 9 w) (witnessQ 9 w) (witnessR 9 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row10 : ∀ (w : Symbol), allowedB 10 w.val = true →
+    pairB 10 w (witnessP 10 w) (witnessQ 10 w) (witnessR 10 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row11 : ∀ (w : Symbol), allowedB 11 w.val = true →
+    pairB 11 w (witnessP 11 w) (witnessQ 11 w) (witnessR 11 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row12 : ∀ (w : Symbol), allowedB 12 w.val = true →
+    pairB 12 w (witnessP 12 w) (witnessQ 12 w) (witnessR 12 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row13 : ∀ (w : Symbol), allowedB 13 w.val = true →
+    pairB 13 w (witnessP 13 w) (witnessQ 13 w) (witnessR 13 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row14 : ∀ (w : Symbol), allowedB 14 w.val = true →
+    pairB 14 w (witnessP 14 w) (witnessQ 14 w) (witnessR 14 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row15 : ∀ (w : Symbol), allowedB 15 w.val = true →
+    pairB 15 w (witnessP 15 w) (witnessQ 15 w) (witnessR 15 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row16 : ∀ (w : Symbol), allowedB 16 w.val = true →
+    pairB 16 w (witnessP 16 w) (witnessQ 16 w) (witnessR 16 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row17 : ∀ (w : Symbol), allowedB 17 w.val = true →
+    pairB 17 w (witnessP 17 w) (witnessQ 17 w) (witnessR 17 w) = true := by
+  decide +kernel
+
+private theorem finite_complete_row18 : ∀ (w : Symbol), allowedB 18 w.val = true →
+    pairB 18 w (witnessP 18 w) (witnessQ 18 w) (witnessR 18 w) = true := by
+  decide +kernel
+
+private theorem finite_complete : ∀ (x w : Symbol), allowedB x.val w.val = true →
+    pairB x w (witnessP x w) (witnessQ x w) (witnessR x w) = true := by
+  intro x w
+
+  refine Fin.cases (finite_complete_row00 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row01 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row02 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row03 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row04 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row05 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row06 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row07 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row08 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row09 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row10 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row11 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row12 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row13 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row14 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row15 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row16 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row17 w) ?_ x
+  intro x
+
+  refine Fin.cases (finite_complete_row18 w) ?_ x
+  intro x
+
+  exact Fin.elim0 x
+
+theorem adjacent_local_allowed {x w : Nat} {y z : Symbol} {p q r : State}
+    (hx : Local y p q x) (hw : Local z q r w)
+    (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hsum : reduced y.val + reduced z.val ≤ 9) : Allowed x w := by
+  let xx : Symbol := ⟨x, hx.1⟩
+  let ww : Symbol := ⟨w, hw.1⟩
+  exact ⟨hx.1, hw.1, finite_sound xx ww p q r
+    (pairB_of_local xx ww y z p q r hx hw hy hz hsum)⟩
+
+/-- Exact finite pair equivalence, without a global lifting conclusion. -/
+theorem allowed_iff_realizes (x w : Nat) : Allowed x w ↔ RealizesPair x w := by
+  constructor
+  · rintro ⟨hx, hw, ha⟩
+    let xx : Symbol := ⟨x, hx⟩
+    let ww : Symbol := ⟨w, hw⟩
+    exact pairB_realizes xx ww (witnessP xx ww) (witnessQ xx ww) (witnessR xx ww)
+      (finite_complete xx ww ha)
+  · rintro ⟨p, q, r, y, z, hx, hw, hy, hz, hsum⟩
+    exact adjacent_local_allowed hx hw hy hz hsum
+
+def allowedPairs : List (Nat × Nat) :=
+  (List.range 19).flatMap (fun x =>
+    ((List.range 19).filter (fun w => allowedB x w)).map (fun w => (x, w)))
+
+def excludedPairs : List (Nat × Nat) :=
+  (List.range 19).flatMap (fun x =>
+    ((List.range 19).filter (fun w => !(allowedB x w))).map (fun w => (x, w)))
+
+theorem allowed_pair_count : allowedPairs.length = 233 := by decide +kernel
+theorem excluded_pair_count : excludedPairs.length = 128 := by decide +kernel
+theorem not_allowed_eight_eight : ¬ Allowed 8 8 := by decide +kernel
+
+#print axioms emitted_local
+#print axioms pairB_of_local
+#print axioms pairB_realizes
+#print axioms adjacent_local_allowed
+#print axioms allowed_iff_realizes
+#print axioms allowed_pair_count
+#print axioms excluded_pair_count
+#print axioms not_allowed_eight_eight
+
+end Direct196Nongrowth.ZeroOneZeroPairs
