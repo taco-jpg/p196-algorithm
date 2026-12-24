@@ -1,0 +1,189 @@
+import P196.UniformSixRelaxationProbe.CoherentFourthStream
+import P196.UniformSixRelaxationProbe.StationaryTripleTailBridge
+import P196.UniformSixRelaxationProbe.StationaryTripleCore
+
+/-!
+A horizon-12 consumer through the accepted original stationary triple relation.
+
+The finite fourth witness supplies one original ThreeTailStep at each of the
+twelve observed phases. Its fourth source value and inlet are retained together.
+The infinite Row stream repeats these source ports modulo twelve; its visible
+w,z,x observations are the supplied functions. Source validity at the next time
+supplies the target validity required by the original Step relation.
+
+The conclusion is triple coherence and saved-core membership. No repeated
+fourth-coefficient update or original odd guard is asserted for the new Row
+stream. Only accepted dependency APIs are imported. These five new endpoints
+remain source-only until their own compilation, replay and imported audit.
+-/
+namespace UniformSixRelaxationProbe.PeriodicObservedCore
+
+open N76UniformCapGluing
+open UniformCapLeftTailTriples (ThreeTailStep)
+open CoherentFourthStream
+open StationaryTripleCycle StationaryTripleProjection StationaryGraphCertificate
+open StationaryTripleRankData StationaryTripleTailBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+private theorem periodic_mod
+    (f : Nat → Nat) (hf : ∀ s, f (s % 12) = f s)
+    (s t : Nat) (h : s % 12 = t % 12) : f s = f t := by
+  calc
+    f s = f (s % 12) := (hf s).symm
+    _ = f (t % 12) := congrArg f h
+    _ = f t := hf t
+
+/-- Twelve original fourth edges give a periodic original triple path
+with exactly the supplied observed vertex at every time. The target
+hidden ports at the seam are the next repeated source ports; no equality
+between the finite hidden ports at times twelve and zero is required.
+The observation clauses are exactly the tail of Observations12. -/
+theorem coherent_twelve_periodic_triple
+    (w z x b : Nat → Nat)
+    (hobs :
+      (∀ s, w (s % 12) = w s) ∧
+      (∀ s, z (s % 12) = z s) ∧
+      (∀ s, x (s % 12) = x s) ∧
+      (∀ s, b (s % 12) = b s))
+    (hc : CoherentFourthUpTo 12 (sixValue 0) w z x b) :
+    ∃ a : Nat → Row,
+      (∀ t, a (t + 12) = a t) ∧
+      (∀ t, Step (phase t) (a t) (a (t + 1))) ∧
+      (∀ t, project (a t) = (⟨w t, z t, x t, b t⟩ : Vertex)) := by
+  rcases hobs with ⟨hw, hz, hx, hb⟩
+  rcases hc with ⟨v, k, hbounds, hedges, _hguards⟩
+  let a (t : Nat) : Row := ⟨w t, z t, x t, v (t % 12), k (t % 12)⟩
+  have hthree : ∀ t, ThreeTailStep (decide (t % 2 = 0)) false
+      (uniform t) (a t).v (a t).w (a t).z (a t).x (a t).inlet
+      (a (t + 1)).w (a (t + 1)).z (a (t + 1)).x := by
+    intro t
+    obtain ⟨n, j, _hn, _hj, hk, hfour⟩ :=
+      hedges (t % 12) (Nat.mod_lt t (by decide))
+    have hthree_q : ThreeTailStep (decide ((t % 12) % 2 = 0)) false
+        (sixValue 0 (t % 12)) (v (t % 12))
+        (w (t % 12)) (z (t % 12)) (x (t % 12)) (k (t % 12))
+        (w (t % 12 + 1)) (z (t % 12 + 1)) (x (t % 12 + 1)) := by
+      rw [hk]
+      exact hfour.2.2.2.1
+    have hparity : (t % 12) % 2 = t % 2 :=
+      Nat.mod_mod_of_dvd t (by decide : 2 ∣ 12)
+    have hclock : sixValue 0 (t % 12) = uniform t := by
+      simp only [sixValue, sixCycle, uniform, Nat.add_zero]
+      rw [Nat.mod_mod_of_dvd t (by decide : 6 ∣ 12)]
+    have hnext : (t % 12 + 1) % 12 = (t + 1) % 12 := by omega
+    have hwNext := periodic_mod w hw (t % 12 + 1) (t + 1) hnext
+    have hzNext := periodic_mod z hz (t % 12 + 1) (t + 1) hnext
+    have hxNext := periodic_mod x hx (t % 12 + 1) (t + 1) hnext
+    change ThreeTailStep (decide (t % 2 = 0)) false
+      (uniform t) (v (t % 12)) (w t) (z t) (x t) (k (t % 12))
+      (w (t + 1)) (z (t + 1)) (x (t + 1))
+    simpa only [hparity, hclock, hw t, hz t, hx t, hwNext, hzNext, hxNext]
+      using hthree_q
+  refine ⟨a, ?_, ?_, ?_⟩
+  · intro t
+    have hmod : (t + 12) % 12 = t % 12 := by omega
+    change Row.mk (w (t + 12)) (z (t + 12)) (x (t + 12))
+        (v ((t + 12) % 12)) (k ((t + 12) % 12)) =
+      Row.mk (w t) (z t) (x t) (v (t % 12)) (k (t % 12))
+    rw [periodic_mod w hw (t + 12) t hmod,
+      periodic_mod z hz (t + 12) t hmod,
+      periodic_mod x hx (t + 12) t hmod, hmod]
+  · intro t
+    apply reference_step_of_three_tail_step t (a t) (a (t + 1)) (hthree t)
+    exact (reference_valid_and_updates_of_three_tail_step (t + 1)
+      (a (t + 1)) (a (t + 1 + 1)) (hthree (t + 1))).1
+  · intro t
+    have hquot := (hbounds (t % 12)
+      (Nat.le_of_lt (Nat.mod_lt t (by decide)))).2.2
+    change Vertex.mk (w t) (z t) (x t) ((v (t % 12) + k (t % 12)) / 10) =
+      Vertex.mk (w t) (z t) (x t) (b t)
+    rw [← hquot, hb t]
+
+/-- The accepted infinite original-Step consumer supplies membership at
+time t+12. Full Row periodicity and the six-phase clock transport that
+membership to every time t, including the first two observed rows. -/
+theorem coherent_twelve_in_saved_core
+    (w z x b : Nat → Nat)
+    (hobs :
+      (∀ s, w (s % 12) = w s) ∧
+      (∀ s, z (s % 12) = z s) ∧
+      (∀ s, x (s % 12) = x s) ∧
+      (∀ s, b (s % 12) = b s))
+    (hc : CoherentFourthUpTo 12 (sixValue 0) w z x b) :
+    ∀ t : Nat, ∃ j : Fin coreCount,
+      coreId j = encode (phase t) (⟨w t, z t, x t, b t⟩ : Vertex) := by
+  obtain ⟨a, hperiod, hstep, hproject⟩ :=
+    coherent_twelve_periodic_triple w z x b hobs hc
+  intro t
+  obtain ⟨j, hj⟩ := StationaryTripleCore.infinite_path_eventually_in_saved_core
+    phase reference_phase_successor a hstep (t + 12) (by omega)
+  have hphase : phase (t + 12) = phase t := by
+    apply Fin.eq_of_val_eq
+    change (t + 12) % 6 = t % 6
+    omega
+  exact ⟨j, by simpa only [hphase, hperiod t, hproject t] using hj⟩
+
+/-- Every finite coherent horizon of at least twelve supplies the same
+observed-membership conclusion. Restriction preserves the original finite
+witness functions, quotient equalities, edges and guards. -/
+theorem coherent_ge_twelve_in_saved_core
+    (T : Nat) (w z x b : Nat → Nat)
+    (hobs :
+      (∀ s, w (s % 12) = w s) ∧
+      (∀ s, z (s % 12) = z s) ∧
+      (∀ s, x (s % 12) = x s) ∧
+      (∀ s, b (s % 12) = b s))
+    (hT : 12 ≤ T)
+    (hc : CoherentFourthUpTo T (sixValue 0) w z x b) :
+    ∀ t : Nat, ∃ j : Fin coreCount,
+      coreId j = encode (phase t) (⟨w t, z t, x t, b t⟩ : Vertex) := by
+  have h12 : CoherentFourthUpTo 12 (sixValue 0) w z x b := by
+    rcases hc with ⟨v, k, hbounds, hedges, hguards⟩
+    refine ⟨v, k, ?_, ?_, ?_⟩
+    · intro t ht
+      exact hbounds t (by omega)
+    · intro t ht
+      exact hedges t (by omega)
+    · intro t ht ho
+      exact hguards t (by omega) ho
+  exact coherent_twelve_in_saved_core w z x b hobs h12
+
+/-- Compatibility endpoint for the previous horizon-twenty consumer,
+now obtained from the stronger horizon-twelve theorem. -/
+theorem coherent_twenty_in_saved_core
+    (w z x b : Nat → Nat)
+    (hobs :
+      (∀ s, w (s % 12) = w s) ∧
+      (∀ s, z (s % 12) = z s) ∧
+      (∀ s, x (s % 12) = x s) ∧
+      (∀ s, b (s % 12) = b s))
+    (hc : CoherentFourthUpTo 20 (sixValue 0) w z x b) :
+    ∀ t : Nat, ∃ j : Fin coreCount,
+      coreId j = encode (phase t) (⟨w t, z t, x t, b t⟩ : Vertex) := by
+  exact coherent_ge_twelve_in_saved_core 20 w z x b hobs (by decide) hc
+
+/-- Every-horizon coherence is consumed only at horizon twelve. The
+chosen finite fourth witness is not asserted to extend as a fourth path. -/
+theorem coherent_every_horizon_in_saved_core
+    (w z x b : Nat → Nat)
+    (hobs :
+      (∀ s, w (s % 12) = w s) ∧
+      (∀ s, z (s % 12) = z s) ∧
+      (∀ s, x (s % 12) = x s) ∧
+      (∀ s, b (s % 12) = b s))
+    (hc : ∀ T : Nat, CoherentFourthUpTo T (sixValue 0) w z x b) :
+    ∀ t : Nat, ∃ j : Fin coreCount,
+      coreId j = encode (phase t) (⟨w t, z t, x t, b t⟩ : Vertex) := by
+  exact coherent_twelve_in_saved_core w z x b hobs (hc 12)
+
+#print axioms coherent_twelve_periodic_triple
+#print axioms coherent_twelve_in_saved_core
+#print axioms coherent_ge_twelve_in_saved_core
+#print axioms coherent_twenty_in_saved_core
+#print axioms coherent_every_horizon_in_saved_core
+
+end UniformSixRelaxationProbe.PeriodicObservedCore
