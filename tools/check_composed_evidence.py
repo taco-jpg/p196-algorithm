@@ -25,11 +25,7 @@ import tarfile
 DEFAULT_BASELINE = "docs/audit/history/active_ci_7550153.tar.gz"
 DEFAULT_EXTENSIONS = (
     "docs/audit/history/extension_56820e9_report.json",
-    "reports/research/W20ScalarT240FourthDomains/verification.json",
-    "reports/research/Actual196BooleanCertificate/verification.json",
-    "reports/research/W20ScalarT240Acceptance/verification.json",
-    "reports/research/Actual196NativeSamples/verification.json",
-    "reports/research/W20ScalarT240OuterThird51/verification.json",
+    "reports/research/PeriodicCapReturn/verification.json",
 )
 
 # These complete GitHub comparisons were independently read before recording
@@ -710,6 +706,18 @@ CONTEXT_BINDINGS.update({('92b132fd24e822fe66b126212211f4af77851e6e', 'fb4abfdf4
                                                                                             'total_commits': 1,
                                                                                             'verification_script_sha256': '825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9',
                                                                                             'verification_support_sha256': {'lean_source.py': '95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764'}}})
+
+
+# Original145-module scope covers every addition after the exact56820 source boundary.
+PINNED_METADATA_REPORTS.update({'485abd0364fe5188b996da7f0bf326c3b5fc8a7c': {'current_scoped_inputs_fingerprint_sha256': '828979170705dc179c370f6724ccee032fd01f0c7e03f8edf4e0a610eee949c0',
+                                              'current_scoped_registry_sha256': 'a0b1d80d544ca1c2302da3e987401577b3d82aea192282089814d4998d64f264',
+                                              'lean_tree': '744ffce3e82a076dfbb3f799c5661adc397b8ae1',
+                                              'patches': ['PeriodicCapGluing', 'W20ScalarPairing'],
+                                              'report_base': '56820e91df06aeb21b2b03c57011c094828f2862',
+                                              'report_sha256': '0a3304decd35170fb42732080e9314397fb3001fcdd0333b8466403b2554c16e',
+                                              'reported_inputs_fingerprint_sha256': '3774dca2333ffbce42859e137aee08dd0e88fe5326063c56e3caf58335daa4e1',
+                                              'reported_registry_sha256': 'ac4e334f4728e885833678c1a4aa4372ce6c16ab0d8a90a119a8a6d4a4359da4',
+                                              'reported_source_tree_sha256': 'e6ba4285299144a9da378fa688a36e16be5c4003c86cb51823edf1476bb1bf95'}})
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
