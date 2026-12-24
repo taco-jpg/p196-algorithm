@@ -1,0 +1,79 @@
+name: 13b neutral LEFT root recognizer strict recovery
+on:
+  push:
+    branches: [research/13b-neutral-left-recognizer-recovery-20261224]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: 13b-neutral-left-recognizer-recovery
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install the unchanged pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore authentic Lake build and kernel replay progress
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify exact inputs with unchanged official contribution gate
+        timeout-minutes: 330
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: python3 research/checkpoints/13b-neutral-left-recognizer-recovery/run_verification.py
+      - name: Fetch pinned checkpoint source snapshots
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          # The isolated PhaseMass manifest binds members of this historical archive.
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is None:
+                  continue
+              if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                  raise SystemExit(f'Invalid pinned source commit in {path}')
+              commits.add(source)
+          for source in sorted(commits):
+              subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', source], check=True)
+          PY
+      - name: Run repository tooling regression tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Run unchanged repository maintenance checks
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+      - name: Preserve exact source, successful or incomplete gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 13b-neutral-left-recognizer-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-neutral-left-recognizer/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve authentic build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
