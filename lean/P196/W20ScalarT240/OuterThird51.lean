@@ -86,7 +86,6 @@ theorem caps_outer_third_ne_nine (width : Nat) (rows : List (List Nat))
                   exact of_decide_eq_true
                     ((List.all_eq_true.mp hh) b (by simp))
                 refine ⟨b,hb,?_⟩
-                rw [hrow]
                 simp [ha,hc]
   let p1 : List Nat := (rows.getD (52+80*k.val) []).take 3
   let p2 : List Nat := (rows.getD (53+80*k.val) []).take 2
