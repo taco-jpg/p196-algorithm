@@ -94,6 +94,25 @@ try:
         assert {m.name for m in archive.getmembers()} == set(CONFIG['archive_files'])
     del data, parts
     OVERLAY = OUT / 'overlay'
+    assert ROOT == Path(os.environ['GITHUB_WORKSPACE']).resolve()
+    assert OUT == Path(os.environ['RUNNER_TEMP']).resolve() / 'aaec-spatial-target-evidence'
+    cache_entries = CONFIG['accepted_cache_intakes']
+    assert len(cache_entries) == 1
+    cache_modules = set(cache_entries[0]['modules'])
+    assert cache_modules == {'P196.UniformCapGluing.RightInteriorCoherence'}
+    assert not cache_modules.intersection(CONFIG['pending_modules'])
+    assert not cache_modules.intersection(x['module'] for x in CONFIG['added_sources'])
+    intake_helper = ROOT / 'reports/research/AAECSpatialCoherenceGate/intake_checked_cache.py'
+    assert sha(intake_helper) == CONFIG['cache_intake_sha256']
+    subprocess.run([sys.executable, str(intake_helper), '--cache-index', '0'],
+                   cwd=ROOT, check=True, preexec_fn=limits, timeout=1200)
+    intake_path = OUT / 'CACHE_INTAKE_0.json'
+    intake_receipt = read(intake_path)
+    assert intake_receipt['passed'] is True
+    assert {x['module'] for x in intake_receipt['copied']} == cache_modules
+    assert intake_receipt['recompiled_or_replayed'] == []
+    REPORT['accepted_cache_intakes'] = [{'receipt': str(intake_path.relative_to(OUT)),
+        'receipt_sha256': sha(intake_path), 'details': intake_receipt}]
     for added in CONFIG['added_sources']:
         module = added['module']
         assert module == 'InteriorEncodingReflection' or re.fullmatch(r'P196(?:\.[A-Za-z_][A-Za-z_0-9]*)+', module)
@@ -107,6 +126,8 @@ try:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(source_path.read_bytes())
     assert {x['module'] for x in CONFIG['added_sources']} == set(CONFIG['pending_modules'])
+    assert cache_modules | set(CONFIG['pending_modules']) == set(CONFIG['non_archive_modules'])
+    assert set(CONFIG['modules']) - set(CONFIG['protected_baseline_modules']) == set(CONFIG['non_archive_modules'])
     sys.path.insert(0, str(ROOT / 'tools'))
     from lean_source import banned_matches, imports as source_imports, meta_matches, strip
     modules = CONFIG['modules']
@@ -134,7 +155,7 @@ try:
         assert all(x in known for x in modules[module]['imports'] if x.startswith('P196.') or x == 'InteriorEncodingReflection')
         known.add(module)
     assert known == set(modules)
-    REPORT['validated_input_files'] = len(CONFIG['archive_files']) + len(CONFIG['added_sources'])
+    REPORT['validated_input_files'] = len(CONFIG['archive_files']) + len(CONFIG['added_sources']) + 2 * len(cache_modules)
     REPORT['validated_previous_dependency_objects'] = len(ready)
     REPORT['validated_pending_targets'] = len(pending)
     REPORT['rules'] = 'passed_using_unchanged_canonical_lean_source_functions'
