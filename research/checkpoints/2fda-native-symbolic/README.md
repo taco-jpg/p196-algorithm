@@ -14,7 +14,7 @@ The original native11 master still records zero completed targets. Its raw bytes
 
 ## Continuing mathematical work
 
-The new arithmetic theorem restricts the5/14 predecessor branch. Its physical lemmas, e0 fourth-prefix arithmetic/physical pair 和 two-token D11 repair remain strict-pending. Forty original11 targets were never attempted. Native12 is preparing from238 pairs; native11 will not be relaunched.
+The new arithmetic theorem restricts the5/14 predecessor branch. Its physical lemmas, e0 fourth-prefix arithmetic/physical pair 和 two-token D11 repair remain strict-pending. Forty original11 targets were never attempted. Native12 is frozen with44 targets/103 endpoints from238 pairs; independent controls review is pending. Native11 will not be relaunched.
 
 [pending/outside11/INDEX.json](pending/outside11/INDEX.json) preserves further sources: the actual first-crop5 extension, a three-module e0 chain excluding the phase5 `[1,2]` alternative 和 zero predecessor, 和 an actual phase10 Middle adapter. These retain the original full rows, prefix carries 和 clock. **They remain source-only until strict verification completes.**
 
@@ -22,6 +22,6 @@ The new arithmetic theorem restricts the5/14 predecessor branch. Its physical le
 
 [REMOTE_CONTINUATION_AFTER_LIBRARY16.json](REMOTE_CONTINUATION_AFTER_LIBRARY16.json) records the ten-layer chain 和 separate completion supplement. [PENDING_SYMBOLIC_SOURCES.json](PENDING_SYMBOLIC_SOURCES.json) distinguishes accepted, failed, blocked 和 source-only work. [NATIVE11_INVOCATION.json](NATIVE11_INVOCATION.json) preserves the terminal original attempt 和 separate recovery.
 
-Library16 was recovered byte-exact. **Library17 is being sealed but is not yet saved**, preserving all2045 previous payload members. Use persistent evidence paths 和 storage headroom; avoid whole-repository partial-clone hydration.
+Library16 was recovered byte-exact. **Library17 is saved** under the original Library ID, with2653 payload members preserving all2045 previous payload files. [Save receipt](LIBRARY17_SAVED.json). Use persistent evidence paths 和 storage headroom; avoid whole-repository partial-clone hydration.
 
 The scalar-projection record contains one completed19456-tuple necessary-constraint exploration. Width7 remains **CLOSED UNKNOWN**, invocation1/retry0; native2315 remains UNOBSERVED; M8 remains CLOSED UNKNOWN/−9. Canonical main is unchanged by this lane. Earlier narratives remain in [history/](history/).
