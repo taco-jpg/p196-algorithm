@@ -40,7 +40,7 @@ BRIDGE_SOURCE_SHA = '2aacc33c4b58b73e09e89ae6a2ecbdce8c8550dcf192ccb18df210e3c6e
 BRIDGE_OBJECT_SHA = 'f523aa7ad9f381808520762f3986bde9cf8f92954837f2307139474269fec227'
 BRIDGE_ENDPOINTS = ['NeutralNineCap.EightBulkCompleteWidthBridge.' + name for name in
                     ['frame_window_length', 'accept_iff_prefix_terminal', 'complete_width_accept_iff_step']]
-BRIDGE_DIRS = [ROOT / 'evidence/final_gate', ROOT / 'evidence/new_gate',
+BRIDGE_DIRS = [ROOT / 'evidence/final_gate', ROOT / 'evidence/new_gate', ROOT / 'evidence/short_gate',
                Path('/tmp/p196-r24-gate-prep-a2x57y0o/final_gate'),
                ROOT / 'evidence/runtime_recovery/final_gate']
 ALLOWED = {'propext', 'Classical.choice', 'Quot.sound'}

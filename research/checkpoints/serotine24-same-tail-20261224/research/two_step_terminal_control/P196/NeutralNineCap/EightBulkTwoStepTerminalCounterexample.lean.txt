@@ -1,0 +1,155 @@
+import P196.NeutralNineCap.EightBulkPrefixLift
+
+/-! SOURCE ONLY: not compiled or replayed.
+
+Two consecutive original complete-width Steps do not recover the first
+omitted terminal coefficient. Both edges use their actual frame highIn,
+both genuine Boolean guards, and the SAME complete middle row.
+The universal predicate retains an arbitrary common width. Its proposed
+implication is refuted at width1 on the finite clock path0-to1-to2.
+This is not a304*k closed walk, a physical Accept path, or a P196 verdict.
+-/
+namespace NeutralNineCap.EightBulkTwoStepTerminalCounterexample
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open NeutralNineCap.EightBulkRotation
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 20000
+
+def GenuineGuards (t : Fin 304) (P : List Nat) : Prop :=
+  let f := rightFrameAt t.val
+  let X := word t.val++P
+  (if exitCarry X.reverse f.highIn=0 then f.prefix0 else f.prefix1)=true ∧
+  (if exitCarry X f.lowIn=0 then f.suffix0 else f.suffix1)=true
+
+def CompleteGuardedStep (width : Nat) (t : Fin 304) (P Q : List Nat) : Prop :=
+  P.length=width ∧ Q.length=width ∧ bounded (word t.val++P) ∧
+    GenuineGuards t P ∧
+    EightBulkPrefixLift.Step t P Q (rightFrameAt t.val).highIn
+
+def TerminalEquation (t : Fin 304) (P Q : List Nat) : Prop :=
+  (frameWindow (rightFrameAt t.val) (word t.val++P)).getLastD 0=
+    ((rightFrameAt t.val).targetLeft++
+      (word (EightBulkRotation.next t.val)++Q)++
+        (rightFrameAt t.val).targetRight).getLastD 0
+
+/-- The same Q is the complete target free row and the next source free row. -/
+def TwoStepTerminalForcing : Prop :=
+  ∀ (width : Nat) (t : Fin 304) (P Q R : List Nat),
+    CompleteGuardedStep width t P Q →
+    CompleteGuardedStep width (EightBulkTwoColumnGraph.clock (t.val+1)) Q R →
+    TerminalEquation t P Q
+
+def firstPhase : Fin 304 := ⟨0,by decide⟩
+def secondPhase : Fin 304 := EightBulkTwoColumnGraph.clock (firstPhase.val+1)
+def firstFree : List Nat := [0]
+def middleFree : List Nat := [10]
+def lastFree : List Nat := [0]
+
+theorem actual_high_inlets :
+    (rightFrameAt firstPhase.val).highIn=1 ∧
+      (rightFrameAt secondPhase.val).highIn=0 := by
+  decide
+
+theorem exact_complete_rows :
+    word firstPhase.val++firstFree=[0,16,5,8,3,11,14,9,0] ∧
+    word secondPhase.val++middleFree=[10,7,12,13,11,5,7,4,10] ∧
+    word 2++lastFree=[0,16,5,8,3,11,14,9,0] := by
+  exact ⟨rfl,rfl,rfl⟩
+
+theorem all_complete_rows_bounded :
+    bounded (word firstPhase.val++firstFree) ∧
+    bounded (word secondPhase.val++middleFree) ∧
+    bounded (word 2++lastFree) := by
+  change bounded [0,16,5,8,3,11,14,9,0] ∧
+    bounded [10,7,12,13,11,5,7,4,10] ∧
+    bounded [0,16,5,8,3,11,14,9,0]
+  simp [bounded]
+
+theorem both_edges_genuine_guards :
+    GenuineGuards firstPhase firstFree ∧
+      GenuineGuards secondPhase middleFree := by
+  decide
+
+theorem first_original_step :
+    EightBulkPrefixLift.Step firstPhase firstFree middleFree
+      (rightFrameAt firstPhase.val).highIn := by
+  decide
+
+theorem second_original_step :
+    EightBulkPrefixLift.Step secondPhase middleFree lastFree
+      (rightFrameAt secondPhase.val).highIn := by
+  decide
+
+theorem same_actual_middle_row :
+    word (EightBulkRotation.next firstPhase.val)++middleFree=
+      word secondPhase.val++middleFree := by
+  rfl
+
+theorem two_complete_guarded_steps :
+    CompleteGuardedStep 1 firstPhase firstFree middleFree ∧
+      CompleteGuardedStep 1 secondPhase middleFree lastFree := by
+  exact ⟨⟨rfl,rfl,all_complete_rows_bounded.1,
+      both_edges_genuine_guards.1,first_original_step⟩,
+    ⟨rfl,rfl,all_complete_rows_bounded.2.1,
+      both_edges_genuine_guards.2,second_original_step⟩⟩
+
+theorem first_complete_window :
+    frameWindow (rightFrameAt firstPhase.val) (word firstPhase.val++firstFree)=
+      (word secondPhase.val++middleFree)++[1] := by
+  rfl
+
+theorem second_complete_window :
+    frameWindow (rightFrameAt secondPhase.val) (word secondPhase.val++middleFree)=
+      (word 2++lastFree)++[11] := by
+  rfl
+
+theorem first_terminal_equality_fails :
+    ¬TerminalEquation firstPhase firstFree middleFree := by
+  change (1:Nat)≠5
+  decide
+
+/-- The raw terminal1 contradicts the original fixed border5 for every Z. -/
+theorem first_source_has_no_accepted_target (Z : List Nat) :
+    ¬Accept (rightFrameAt firstPhase.val) (word firstPhase.val++firstFree) Z := by
+  intro h
+  have hw := h.2.2.1
+  change frameWindow (rightFrameAt firstPhase.val) (word firstPhase.val++firstFree)=
+    []++Z++[5] at hw
+  rw [first_complete_window] at hw
+  have hlast := congrArg (fun W : List Nat => W.getLastD 0) hw
+  have hbad : (1:Nat)=5 := by
+    simpa only [List.nil_append,List.getLastD_concat] using hlast
+  exact (by decide : (1:Nat)≠5) hbad
+
+theorem not_two_step_terminal_forcing : ¬TwoStepTerminalForcing := by
+  intro h
+  exact first_terminal_equality_fails
+    (h 1 firstPhase firstFree middleFree lastFree
+      two_complete_guarded_steps.1 two_complete_guarded_steps.2)
+
+/-- Repetition of the coefficient list does not close the original clock. -/
+theorem finite_path_clock_is_not_closed :
+    firstPhase≠EightBulkTwoColumnGraph.clock (firstPhase.val+2) := by
+  decide
+
+#print axioms actual_high_inlets
+#print axioms exact_complete_rows
+#print axioms all_complete_rows_bounded
+#print axioms both_edges_genuine_guards
+#print axioms first_original_step
+#print axioms second_original_step
+#print axioms same_actual_middle_row
+#print axioms two_complete_guarded_steps
+#print axioms first_complete_window
+#print axioms second_complete_window
+#print axioms first_terminal_equality_fails
+#print axioms first_source_has_no_accepted_target
+#print axioms not_two_step_terminal_forcing
+#print axioms finite_path_clock_is_not_closed
+
+end NeutralNineCap.EightBulkTwoStepTerminalCounterexample
