@@ -1,4 +1,4 @@
-"""Require exact old RightAlignedParity bytes before accepting the new leaf.
+"""Require exact old RightAlignedParityEncoding bytes before accepting the new physical and Boolean leaves.
 
 This reads the already completed strict gate. It launches no subprocess and
 does not change proof sources, imported objects, or the gate report.
@@ -19,12 +19,14 @@ parser.add_argument("--manifest", type=Path, required=True)
 parser.add_argument("--repository", type=Path, required=True)
 parser.add_argument("--output", type=Path, required=True)
 args = parser.parse_args()
-RESTORED = "P196.UniformCapGluing.RightAlignedParity"
-NEW = "P196.UniformCapGluing.RightLowNineExact"
-SOURCE = "3e5c3dcc391040b5b60ed8ea8269307264fc66d2c7254fc066dd013b934c66a3"
-OBJECT = "e9e598c6bad5ed7683b5069f72c80ab5f343877f0b5a81e9521e014919562332"
-NEW_SOURCE = "9e5f07a2f131eff5a83174ca8b7e13963fe6991ad84d7f5f6a8ca23d21dbb217"
-PRIOR_RECEIPT = "fa831d26cc54357bebadff5fdb3ea2e64ae954ef6f447802a087fa30df23a583"
+RESTORED = "P196.UniformCapGluing.RightAlignedParityEncoding"
+NEW = "P196.UniformCapGluing.RightLowNineOneSidedEncoding"
+PHYSICAL = "P196.UniformCapGluing.RightLowNineOneSided"
+SOURCE = "b65874d7cce864af7a58da9a66ac473c3bb197f65cd56d2ade1373e4f8e36874"
+OBJECT = "c6f755bfa250c984a57f6d17a48a6b74a0d38013cea0a0aaf22095cdf9658f78"
+NEW_SOURCE = "582f3cb96bab058ba62c58810152c799830b84417fd3f8a245d34b04be9b2e9d"
+PHYSICAL_SOURCE = "ec6c74d38eb61c8178b62a4635604cbbe0f512ddce866463b66978d3761a8b61"
+PRIOR_RECEIPT = "13d76b17688c7ffc1617caba439d9c2280f11ec71d9bbb55ba1b031afbfd2cc1"
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
 def data(path, limit):
@@ -49,12 +51,14 @@ spec = manifest["exact_object_restoration"]
 assert spec["module"] == RESTORED and spec["source_sha256"] == SOURCE
 assert spec["required_object_sha256"] == OBJECT
 assert spec["prior_receipt_sha256"] == PRIOR_RECEIPT
-assert manifest["pending_modules"] == [RESTORED, NEW]
-assert len(manifest["modules"]) == 101
+assert manifest["pending_modules"] == [RESTORED, PHYSICAL, NEW]
+assert len(manifest["modules"]) == 109
 assert manifest["modules"][RESTORED]["recovery_of_previously_verified_object"] is True
 assert manifest["modules"][RESTORED]["prior_object_sha256"] == OBJECT
 assert manifest["modules"][NEW]["recovery_of_previously_verified_object"] is False
 assert manifest["modules"][NEW]["source_sha256"] == NEW_SOURCE
+assert manifest["modules"][PHYSICAL]["source_sha256"] == PHYSICAL_SOURCE
+assert manifest["modules"][PHYSICAL]["recovery_of_previously_verified_object"] is False
 assert manifest["resource_limits"] == {
     "one_cpu": True, "lean_threads": 1, "address_space_bytes": 8589934592,
     "cpu_seconds_per_command": 1200, "wall_seconds_per_command": 1200}
@@ -70,7 +74,7 @@ assert prior["contract_unchanged"] is True and prior["object_unchanged_during_re
 assert prior["dependency_rebuilds"] == 0
 assert [s["name"] for s in prior["steps"]] == ["compile", "kernel_replay"]
 assert all(s["exit"] == s["native_returncode"] == 0 for s in prior["steps"])
-assert len(prior["dependencies"]) == 98
+assert len(prior["dependencies"]) == 104
 seen = set()
 for dep in prior["dependencies"]:
     module = dep["module"]
@@ -92,16 +96,16 @@ assert report["official_checker_binary_sha256"] == manifest["expected_checker_bi
 assert report["official_checker_commit"] == manifest["official_checker_commit"]
 assert report["dependency_rebuilds"] == 1 and report["protected_baseline_dependency_rebuilds"] == 0
 assert report["previous_dependencies_unchanged"] is True
-assert report["validated_previous_dependency_objects"] == 99
-assert report["validated_pending_targets"] == 2
-assert report["requested_modules"] == [RESTORED, NEW]
-assert set(report["targets"]) == {RESTORED, NEW}
+assert report["validated_previous_dependency_objects"] == 106
+assert report["validated_pending_targets"] == 3
+assert report["requested_modules"] == [RESTORED, PHYSICAL, NEW]
+assert set(report["targets"]) == {RESTORED, PHYSICAL, NEW}
 if os.environ.get("GITHUB_SHA"):
     assert report["source_commit"] == os.environ["GITHUB_SHA"]
 if os.environ.get("GITHUB_RUN_ID"):
     assert str(report["run_id"]) == os.environ["GITHUB_RUN_ID"]
 validated = []
-for module in (RESTORED, NEW):
+for module in (RESTORED, PHYSICAL, NEW):
     row = report["targets"][module]
     current = manifest["modules"][module]
     assert row["module"] == module and row["passed"] is True
@@ -144,7 +148,7 @@ assert restored["object_provenance"] == "fresh_recovery_compile_exact_prior_byte
 assert restored["olean_sha256"] == OBJECT
 assert restored["axioms"] == prior["axioms"]
 result = {
-    "schema": "p196.low9_exact.restoration_postcheck.v1", "status": "passed",
+    "schema": "p196.low9_one_sided.restoration_postcheck.v1", "status": "passed",
     "helper_sha256": digest(Path(__file__).read_bytes()),
     "input_manifest_sha256": digest(manifest_raw),
     "gate_report_sha256": digest(report_raw), "source_commit": report["source_commit"],

@@ -1,0 +1,84 @@
+{
+  "baseline": {
+    "bytes": 44237,
+    "git_blob": "704eafeca6a744091a0eb88f411ee633d0ec8597",
+    "sha256": "f509dc9f4ddc18e5f8cfc021ba3a6536966cdd40981edeffcfd90dd4556a1ff1"
+  },
+  "baseline_derivation": {
+    "bytes": 24622,
+    "git_blob": "93d64b48a72537e8a1dfe6fe2ad5d08cea0b705f",
+    "sha256": "2b3a78a3ce7f102fefcdd411a5bd4775ff2ae98de3b687ada0b5c64cca7bd288"
+  },
+  "draft01_status": "unexecuted source assembly contained an indentation error; preserved in session store and corrected before publication",
+  "inverse_reproduces_baseline": true,
+  "native_execution": false,
+  "new_gate_sources_pending_root_freeze": true,
+  "ordered_edits": [
+    {
+      "count": 1,
+      "label": "import count description",
+      "new": "Recover twelve accepted imports from two exact successful artifacts.",
+      "old": "Recover thirteen accepted imports from two exact successful artifacts."
+    },
+    {
+      "count": 1,
+      "label": "sibling provenance description",
+      "new": "e897 artifact supplies restored3e with its mandatory exact-restoration postcheck.\nIts accepted9e5 theorem is retained as a sibling outside the selected imports.",
+      "old": "e897 artifact supplies the restored3e object and new9e5 theorem with its mandatory\nexact-restoration postcheck."
+    },
+    {
+      "count": 1,
+      "label": "one selected exact artifact import",
+      "new": "EXACT_MODULES = [row[0] for row in EXACT_PAIRS]\nEXACT_IMPORTED_MODULES = [EXACT_MODULES[0]]",
+      "old": "EXACT_MODULES = [row[0] for row in EXACT_PAIRS]"
+    },
+    {
+      "count": 1,
+      "label": "exact source acceptance and import roles",
+      "new": "assert exact_entry[\"modules\"] == EXACT_IMPORTED_MODULES\nassert exact_entry[\"receipt_modules\"] == EXACT_MODULES",
+      "old": "assert exact_entry[\"modules\"] == EXACT_MODULES"
+    },
+    {
+      "count": 1,
+      "label": "ready-set selection",
+      "new": "assert set(CONFIG[\"modules\"]) - set(CONFIG[\"pending_modules\"]) == baseline | set(selected) | {LOW_MODULE, ENCODING_MODULE} | set(EXACT_IMPORTED_MODULES)",
+      "old": "assert set(CONFIG[\"modules\"]) - set(CONFIG[\"pending_modules\"]) == baseline | set(selected) | {LOW_MODULE, ENCODING_MODULE} | set(EXACT_MODULES)"
+    },
+    {
+      "count": 1,
+      "label": "new three pending leaves",
+      "new": "assert len(CONFIG[\"modules\"]) == 109 and len(CONFIG[\"pending_modules\"]) == 3",
+      "old": "assert len(CONFIG[\"modules\"]) == 109 and len(CONFIG[\"pending_modules\"]) == 2"
+    },
+    {
+      "count": 1,
+      "label": "retain accepted9e sibling without importing it",
+      "new": "for module, source_sha, object_sha in EXACT_PAIRS:\n    previous = exact_manifest[\"modules\"][module]\n    current = CONFIG[\"modules\"].get(module)\n    if module in EXACT_IMPORTED_MODULES:\n        assert current is not None and current[\"status\"] == \"previously_verified\"\n        assert current[\"source_sha256\"] == previous[\"source_sha256\"] == source_sha\n        assert current[\"imports\"] == previous[\"imports\"]\n        assert current[\"expected_endpoints\"] == previous[\"expected_endpoints\"]\n        assert current[\"olean_sha256\"] == object_sha\n    else:\n        assert module == EXACT_MODULES[1] and current is None\n    row = exact_report[\"targets\"][module]\n    assert module not in CONFIG[\"pending_modules\"] and module not in added\n    assert row[\"passed\"] is True and row[\"source_unchanged\"] is True\n    assert row[\"module\"] == module and row[\"source_commit\"] == EXACT_COMMIT\n    assert str(row[\"run_id\"]) == EXACT_RUN\n    assert row[\"source_sha256\"] == previous[\"source_sha256\"] == source_sha\n    assert row[\"olean_sha256\"] == row[\"compiled_olean_sha256\"] == row[\"post_replay_olean_sha256\"] == object_sha\n    assert row[\"official_checker_commit\"] == CONFIG[\"official_checker_commit\"]\n    assert row[\"official_checker_binary_sha256\"] == CONFIG[\"expected_checker_binary_sha256\"]\n    assert [step[\"step\"] for step in row[\"steps\"]] == [\"compile\", \"kernel_replay\"]\n    assert all(step[\"exit\"] == step[\"native_returncode\"] == 0 for step in row[\"steps\"])\n    assert set(row[\"axioms\"]) == set(previous[\"expected_endpoints\"])\n    assert all(set(v) <= ALLOWED_AXIOMS for v in row[\"axioms\"].values())\n    direct = {m for m in previous[\"imports\"] if m.startswith(\"P196.\") or m == \"InteriorEncodingReflection\"}\n    assert set(row[\"dependency_source_object_hashes\"]) == direct\n    for dependency, pins in row[\"dependency_source_object_hashes\"].items():\n        dep = CONFIG[\"modules\"][dependency]\n        assert dependency in baseline | set(selected) | {LOW_MODULE, ENCODING_MODULE} | set(EXACT_MODULES)\n        assert pins[\"source_sha256\"] == dep[\"source_sha256\"]\n        assert pins[\"olean_sha256\"] == dep[\"olean_sha256\"]\n    \n    rel = module.replace(\".\", \"/\")\n    source_name = \"overlay/\" + rel + \".lean\"\n    object_name = \"overlay/\" + rel + \".olean\"\n    assert source_name not in CONFIG[\"archive_files\"] and object_name not in CONFIG[\"archive_files\"]\n    source = read_member(exact_prefix + source_name, 1024**2, exact_archive)\n    obj = read_member(exact_prefix + object_name, 8 * 1024**2, exact_archive)\n    assert sha(source) == source_sha and sha(obj) == object_sha\n    compile_log = None\n    for step in row[\"steps\"]:\n        relative(step[\"log\"])\n        assert step[\"log\"].startswith(\"verification/\")\n        log = read_member(exact_prefix + step[\"log\"], 128 * 1024, exact_archive)\n        assert sha(log) == step[\"log_sha256\"]\n        exact_history[step[\"log\"]] = log\n        if step[\"step\"] == \"compile\":\n            compile_log = log.decode(\"utf-8\")\n    axioms = {name: [x.strip() for x in values.split(\",\") if x.strip()]\n              for name, values in re.findall(r\"'([^']+)' depends on axioms: \\[([^]]*)\\]\", compile_log)}\n    for name in re.findall(r\"'([^']+)' does not depend on any axioms\", compile_log):\n        axioms[name] = []\n    assert axioms == row[\"axioms\"]\n    record_name = row[\"steps\"][0][\"log\"][:-len(\".compile.log\")] + \".json\"\n    record_raw = read_member(exact_prefix + record_name, 256 * 1024, exact_archive)\n    assert json.loads(record_raw) == row\n    exact_history[record_name] = record_raw\n    if module in EXACT_IMPORTED_MODULES:\n        validated.append((module, source_name, source, object_name, obj))\n    else:\n        exact_history[\"accepted_sibling_sources/\" + rel + \".lean\"] = source\n        exact_history[\"accepted_sibling_objects/\" + rel + \".olean\"] = obj\nassert len(validated) == len({module for module, *_ in validated}) == 12\n\n",
+      "old": "for module, source_sha, object_sha in EXACT_PAIRS:\n    current = CONFIG[\"modules\"][module]\n    previous = exact_manifest[\"modules\"][module]\n    row = exact_report[\"targets\"][module]\n    assert current[\"status\"] == \"previously_verified\"\n    assert module not in CONFIG[\"pending_modules\"] and module not in added\n    assert row[\"passed\"] is True and row[\"source_unchanged\"] is True\n    assert row[\"module\"] == module and row[\"source_commit\"] == EXACT_COMMIT\n    assert str(row[\"run_id\"]) == EXACT_RUN\n    assert row[\"source_sha256\"] == current[\"source_sha256\"] == previous[\"source_sha256\"] == source_sha\n    assert current[\"imports\"] == previous[\"imports\"]\n    assert row[\"olean_sha256\"] == row[\"compiled_olean_sha256\"] == row[\"post_replay_olean_sha256\"] == current[\"olean_sha256\"] == object_sha\n    assert row[\"official_checker_commit\"] == CONFIG[\"official_checker_commit\"]\n    assert row[\"official_checker_binary_sha256\"] == CONFIG[\"expected_checker_binary_sha256\"]\n    assert [step[\"step\"] for step in row[\"steps\"]] == [\"compile\", \"kernel_replay\"]\n    assert all(step[\"exit\"] == step[\"native_returncode\"] == 0 for step in row[\"steps\"])\n    assert set(row[\"axioms\"]) == set(current[\"expected_endpoints\"]) == set(previous[\"expected_endpoints\"])\n    assert all(set(v) <= ALLOWED_AXIOMS for v in row[\"axioms\"].values())\n    direct = {m for m in current[\"imports\"] if m.startswith(\"P196.\") or m == \"InteriorEncodingReflection\"}\n    assert set(row[\"dependency_source_object_hashes\"]) == direct\n    for dependency, pins in row[\"dependency_source_object_hashes\"].items():\n        dep = CONFIG[\"modules\"][dependency]\n        assert dependency in baseline | set(selected) | {LOW_MODULE, ENCODING_MODULE} | set(EXACT_MODULES)\n        assert pins[\"source_sha256\"] == dep[\"source_sha256\"]\n        assert pins[\"olean_sha256\"] == dep[\"olean_sha256\"]\n    \n    rel = module.replace(\".\", \"/\")\n    source_name = \"overlay/\" + rel + \".lean\"\n    object_name = \"overlay/\" + rel + \".olean\"\n    assert source_name not in CONFIG[\"archive_files\"] and object_name not in CONFIG[\"archive_files\"]\n    source = read_member(exact_prefix + source_name, 1024**2, exact_archive)\n    obj = read_member(exact_prefix + object_name, 8 * 1024**2, exact_archive)\n    assert sha(source) == source_sha and sha(obj) == object_sha\n    compile_log = None\n    for step in row[\"steps\"]:\n        relative(step[\"log\"])\n        assert step[\"log\"].startswith(\"verification/\")\n        log = read_member(exact_prefix + step[\"log\"], 128 * 1024, exact_archive)\n        assert sha(log) == step[\"log_sha256\"]\n        exact_history[step[\"log\"]] = log\n        if step[\"step\"] == \"compile\":\n            compile_log = log.decode(\"utf-8\")\n    axioms = {name: [x.strip() for x in values.split(\",\") if x.strip()]\n              for name, values in re.findall(r\"'([^']+)' depends on axioms: \\[([^]]*)\\]\", compile_log)}\n    for name in re.findall(r\"'([^']+)' does not depend on any axioms\", compile_log):\n        axioms[name] = []\n    assert axioms == row[\"axioms\"]\n    record_name = row[\"steps\"][0][\"log\"][:-len(\".compile.log\")] + \".json\"\n    record_raw = read_member(exact_prefix + record_name, 256 * 1024, exact_archive)\n    assert json.loads(record_raw) == row\n    exact_history[record_name] = record_raw\n    validated.append((module, source_name, source, object_name, obj))\nassert len(validated) == len({module for module, *_ in validated}) == 13\n\n"
+    },
+    {
+      "count": 1,
+      "label": "receipt makes imported and retained roles explicit",
+      "new": "        \"modules\": EXACT_MODULES, \"imported_modules\": EXACT_IMPORTED_MODULES,\n        \"retained_accepted_siblings\": [EXACT_MODULES[1]]},",
+      "old": "        \"modules\": EXACT_MODULES},"
+    }
+  ],
+  "output": {
+    "bytes": 44980,
+    "git_blob": "7e876a69d519692e23d10ac827c192177a966a41",
+    "sha256": "d8149da1d2067c3d9ab73479b83920d52634a99b18f4159b55f83f828806e04f"
+  },
+  "pending_modules": 3,
+  "retained_sibling_not_imported": "P196.UniformCapGluing.RightLowNineExact",
+  "schema": "p196.low9_one_sided.intake_derivation.v1",
+  "selected_artifact_pairs": 12,
+  "selected_ready_modules": 106,
+  "selected_total_modules": 109,
+  "unchanged_native_acceptances": [
+    "nine e06",
+    "e7",
+    "784",
+    "restored3e",
+    "accepted9e sibling"
+  ]
+}
