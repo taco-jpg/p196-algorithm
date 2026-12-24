@@ -1,5 +1,7 @@
 # Coherent three-column projection of the original W20 T240 cap predicate
 
+Archive packaging: Lean source copies in this directory use the suffix `.lean.txt` so the repository catalog does not classify them as additional active modules. Their contents are unchanged. Restore the `.lean` suffix only in an isolated scratch build; current registered sources live under `lean/P196/W20ScalarT240`. Frozen commit d96e2ecd retains the original checkpoint filenames and hashes.
+
 This checkpoint investigates the remaining outer-head defect at time residues
 45 modulo 80. It does not contain a complete cap witness or resolve P196.
 
