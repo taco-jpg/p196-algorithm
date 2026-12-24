@@ -723,7 +723,7 @@ theorem abstract_cycle : Cycle684 2 candidate := by
     have hc := checked_rows ⟨t,ht⟩
     exact ⟨hc.2.1,hc.2.2.1⟩
   · intro t ht
-    have hs := checked_rows ⟨t,ht⟩
+    have hs : Check t := checked_rows ⟨t,ht⟩
     have hc := hs.2.2.2.1
     have he := hs.2.2.2.2.1
     refine ⟨⟨(row t).getD 2 0,by omega⟩,⟨(row t).getD 3 0,by omega⟩,?_⟩
