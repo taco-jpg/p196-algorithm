@@ -16,7 +16,7 @@ for name,want in EXPECTED.items():assert sha(ROOT/name)==want,name
 before={m+'.lean':sha(ROOT/(m+'.lean')) for m in MODS}
 report={'status':'IN_PROGRESS','toolchain':'leanprover/lean4:v4.19.0','sources':before,'builds':[],'replays':[],
 'scope':'Isolated source-bound gate; no repository-wide gate, solver, cap or P196 decision.',
-'third_source_commit':'ed92a826bc44b4a55be7d641e90d1f99044a38d2'}
+'third_source_commit':'f3b1fa1159bd9f4f79a9c7f49c3a7d7236e87ae7'}
 def save():(ROOT/'verification.json').write_text(json.dumps(report,indent=2)+'\n')
 def run(args,label):
  t=time.monotonic();log=ROOT/(label+'.log')
@@ -30,7 +30,7 @@ def run(args,label):
  return row,log.read_text()
 save();built=[]
 for m in MODS:
- row,log=run(['lake','build',m],m+'-build')
+ row,log=run(['lake','build',m],'gate-'+m+'-build')
  row['module']=m;row['axiom_audit']=[]
  for line in log.splitlines():
   if 'depends on axioms:' in line:
@@ -46,7 +46,7 @@ checker=ROOT/'_checker/.lake/build/bin/lean4checker'
 assert checker.is_file()
 replayed=[]
 for m in built:
- row,_=run(['lake','env',str(checker),m],m+'-replay')
+ row,_=run(['lake','env',str(checker),m],'gate-'+m+'-replay')
  row['module']=m;report['replays'].append(row);save()
  if row['exit_code']==0:
   replayed.append(m)
