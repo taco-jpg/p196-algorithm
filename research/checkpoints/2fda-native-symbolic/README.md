@@ -1,27 +1,25 @@
 # Eight-cell right-cap continuation
 
-**P196 remains unresolved.** This lane studies candidate eight-cell periodic-band right caps under the original positive `304*k` return. No decimal196 entry theorem or complete decimal certificate is supplied.
+**P196 remains unresolved.** This lane studies original eight-cell periodic-band right caps under positive `304*k` returns. No decimal196 entry theorem, complete decimal certificate, or arbitrary-cap exclusion is supplied.
 
-## Verified progress
+## Accepted results
 
-[native12/INDEX.json](native12/INDEX.json) accepts nine additional modules with17 endpoints. All27 strict compilation, identical-object official replay 和 imported-axiom audit stages exited0. Both independent bindings passed. The continuation now contains **84 mathematical modules /199 audited endpoints /247 exact reusable source-object pairs**.
+[native12/INDEX.json](native12/INDEX.json) records nine additional modules with17 audited endpoints. All27 strict compilation, identical-object official replay 和 imported-axiom audit stages exited0, with two independent final bindings. The continuation contains **84 post-v13 mathematical modules /199 audited endpoints**.
 
-The new fourth-prefix theorem removes the zero predecessor. For an original returning family with `word 0 ++ R 0 = P ++ [a,4+9*j,1,1,4]` 和 `j <= 1`, it proves `a != 0` 和 the necessary alternatives `a in {1,2,3,10,11,12}`, with `a=9` additionally permitted only when `j=1`. The actual phase5 alternatives are `(w,carry)=(0,1),(5,0),(6,0)`. The excluded `[1,2]` branch would require a predecessor12/16 although its preceding physical row bounds that coefficient by10. [Exact Lean source](native12/sources/P196/NeutralNineCap/EightBulkFourThirteenNonzero.lean).
+The fourth-prefix zero exclusion proves that an original full root `P ++ [a,4+9*j,1,1,4]`, with `j <= 1`, has `a != 0` 和 `a in {1,2,3,10,11,12}`, with `a=9` permitted only when `j=1`. Its phase5 alternatives are `(w,carry)=(0,1),(5,0),(6,0)`. The discarded `[1,2]` route requires a predecessor12/16 although the preceding actual row bounds it by10. [Exact Lean source](native12/sources/P196/NeutralNineCap/EightBulkFourThirteenNonzero.lean).
 
-The5/14 physical predecessor theorem, actual first-crop5 continuation, repaired ElevenPredecessors 和 revised TenPhaseTwo also passed. Their sources, receipts 和 exact objects are preserved by the326-member increment. Readable sources 和 receipts accompany the index.
+## Frozen continuation
 
-## Separate histories
+[prepared13/INDEX.json](prepared13/INDEX.json) binds248 exact reusable source-object pairs,38 pending targets 和96 endpoint checks. It is reviewed 和 unlaunched at this checkpoint. The target order begins with the `[9,13,1,1,4]` exclusion, the crop5 middle continuation, its phase9 predecessor refinement, 和 the two-line SixteenTail repair. The other34 sources are byte-identical to the prior unattempted queue. No pending claim is counted as proved.
 
-The ten earlier increment layers 和 three original supplements are unchanged. [native11_completion/INDEX.json](native11_completion/INDEX.json) preserves one separately completed original object; the original native11 master stays incomplete. Restore that pair before validating native12. Neither original attempt may be relaunched.
+The direct `[9,13,1,1,4]` argument uses a reflected auxiliary prefix edge 和 the existing carry-flip lemma. Both semantic reviews passed; strict verification remains pending. The predecessor2/11 branch agrees with the carry-flip rule, so this argument alone does not establish a global width decrease.
 
-Native12 stopped at SixteenTail after nine completed modules. Two simp-only steps left `True ∧ True`. The failed source/log/receipt remain preserved; reviewed repaird42 adds `and_self` only to those two lists. It is strict-pending, with34 other original12 targets unattempted. Native13 is being prepared.
+## Historical dependency 和 recovery
 
-The direct `[9,13,1,1,4]` exclusion is source-only. Its two semantic reviews are complete; the exact historical Moving dependency still needs separate restoration before use. Middle 和 phase9 predecessor sources are reviewed but uncompiled.
+[historical_moving/INDEX.json](historical_moving/INDEX.json) restores the original Moving source/object pair from Library17. Its original successful compile 和 official replay, five printed axiom maps 和95 exact transitive dependency objects are independently bound. The old compile retained an unnecessary-simpa warning 和 did not include a separate imported audit. No old proof was rebuilt. This restoration increases reusable inputs from247 to248; it adds no new mathematical result or post-v13 endpoint.
 
-## Recovery
+The ten old increment layers 和 three original supplements remain unchanged. [native11_completion/INDEX.json](native11_completion/INDEX.json) is a separate completion of the original object; restore it before native12. Original native11 和 native12 are terminal 和 must never be relaunched. Native12 preserves the failed SixteenTail source/log alongside its reviewed two-line repair.
 
-[REMOTE_CONTINUATION_AFTER_LIBRARY16.json](REMOTE_CONTINUATION_AFTER_LIBRARY16.json) gives the restoration order. [PENDING_SYMBOLIC_SOURCES.json](PENDING_SYMBOLIC_SOURCES.json) separates accepted, failed, blocked 和 source-only work. [NATIVE12_INVOCATION.json](NATIVE12_INVOCATION.json) records the sole terminal invocation.
+[REMOTE_CONTINUATION_AFTER_LIBRARY16.json](REMOTE_CONTINUATION_AFTER_LIBRARY16.json) records the exact restoration order. [PENDING_SYMBOLIC_SOURCES.json](PENDING_SYMBOLIC_SOURCES.json) separates pending work from accepted results. Library17 is saved as `P196_Neutral9_Continuation_2026-12-23.zip` at75/182/238; the subsequent results 和 controls are preserved in this Git checkpoint. The native12 raw increment also has six exact readback shards for transport-safe recovery.
 
-**Library17 is saved**, preserving all2045 previous payload files in2653 payload members. Its snapshot contains75 modules/182 endpoints/238 pairs; native12 additions are durable in this Git checkpoint. [Library receipt](LIBRARY17_SAVED.json).
-
-Accepted pairs 和 proof outputs remain on persistent workspace storage. Byte-verified public caches were relocated to address shared storage pressure. The19456-tuple scalar exploration ran once. Width7 remains **CLOSED UNKNOWN**, invocation1/retry0;2315 remains UNOBSERVED; M8 remains CLOSED UNKNOWN/−9. Canonical main is unchanged by this lane. Earlier narratives remain in [history/](history/).
+Width7 is CLOSED UNKNOWN, invocation1/retry0; native2315 is UNOBSERVED; M8 is CLOSED UNKNOWN/−9. Those searches remain closed. Main is unchanged. The former checkpoint10 ref returned404; its accessible exact commit is the parent of the fresh checkpoint13 branch.
