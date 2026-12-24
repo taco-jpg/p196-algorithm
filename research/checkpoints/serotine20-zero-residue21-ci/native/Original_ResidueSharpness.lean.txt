@@ -1,0 +1,114 @@
+import P196.Direct196Nongrowth.ZeroOneZeroPairs.WideWordFacts
+import P196.Direct196Nongrowth.ZeroOneZeroPairs.ResetPathCanonical
+
+/-! SOURCE ONLY. Exact canonical sharpness at every prescribed residue
+modulo nine. The same original local pair is retained in both full physical
+words; all carries and the first palindrome time are explicit. These freely
+constructed integers are not asserted to be reachable from196. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs.ResidueSharpness
+
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Agent9.InverseFibers
+open ResidueSpacers ResetPathCanonical
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+theorem wide_canonical_witness {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w)
+    (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hguard : reduced y.val + reduced z.val ≤ 9) (k : Nat) :
+    Nonempty (Witness (wideInputs k p r x w) (wideOutputs k p r y z)) := by
+  apply canonical_reset_path
+  · exact wide_path hx hw k
+  · exact (wide_source_markers k p r x w).2.1
+  · rw [(wide_target_head k p r y z).1]
+    rfl
+  · exact wide_reset hx hw hy hz hguard k
+  · exact wide_target_last k p r y z
+
+/-- Prescribed original source and emitted pairs survive at the SAME
+shifted position, while the resulting integer has the requested residue. -/
+theorem local_pair_residue_first_hit {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w)
+    (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hguard : reduced y.val + reduced z.val ≤ 9)
+    (s : Nat) (hs : s < 9) :
+    ∃ (k n L : Nat) (d : Nat → Nat),
+      k < 9 ∧ 0 < n ∧ L = (mirror (wideInputs k p r x w)).length ∧
+      L % 2 = 0 ∧ L ≤ 110 ∧ Canonical n d L ∧ n % 9 = s ∧
+      widePairIndex p k + 1 < L ∧
+      columnSum d L (widePairIndex p k) = x ∧
+      columnSum d L (widePairIndex p k + 1) = w ∧
+      nextColumns (columnSum d L) L (widePairIndex p k) = y.val ∧
+      nextColumns (columnSum d L) L (widePairIndex p k + 1) = z.val ∧
+      (∀ i, i < L → nextColumns (columnSum d L) L i ≠ 9) ∧
+      CanonicalPadding.FirstHitThree010 n d L := by
+  obtain ⟨k, hk, hres, _⟩ := every_half_mass_residue p r x w s hs
+  obtain ⟨C⟩ := wide_canonical_witness hx hw hy hz hguard k
+  let X := wideInputs k p r x w
+  let S := wideOutputs k p r y z
+  let L := (mirror X).length
+  let j := widePairIndex p k
+  have hwidth := wide_full_width k p r x w hk
+  change 0 < L ∧ L % 2 = 0 ∧ L ≤ 110 at hwidth
+  have hxpair := wide_source_pair k p r x w
+  change j + 1 < X.length ∧ j + 1 < L ∧
+    (mirror X).getD j 0 = x ∧ (mirror X).getD (j + 1) 0 = w at hxpair
+  have hypair := wide_target_pair k p r y z
+  change j + 1 < S.length ∧ j + 1 < (mirror (S.map Fin.val)).length ∧
+    (mirror (S.map Fin.val)).getD j 0 = y.val ∧
+    (mirror (S.map Fin.val)).getD (j + 1) 0 = z.val at hypair
+  have hj : j < L := by omega
+  have hj1 : j + 1 < L := hxpair.2.1
+  have hnum : C.number % 9 = s := (reset_path_mod9 X S C).trans hres
+  have hsource0 : columnSum C.digits L j = x :=
+    (C.source_word j hj).trans (by
+      simpa only [column, List.getD_eq_getElem?_getD] using hxpair.2.2.1)
+  have hsource1 : columnSum C.digits L (j + 1) = w :=
+    (C.source_word (j + 1) hj1).trans (by
+      simpa only [column, List.getD_eq_getElem?_getD] using hxpair.2.2.2)
+  have htarget0 : nextColumns (columnSum C.digits L) L j = y.val :=
+    (C.target_word j hj).trans (by
+      simpa only [column, List.getD_eq_getElem?_getD] using hypair.2.2.1)
+  have htarget1 : nextColumns (columnSum C.digits L) L (j + 1) = z.val :=
+    (C.target_word (j + 1) hj1).trans (by
+      simpa only [column, List.getD_eq_getElem?_getD] using hypair.2.2.2)
+  have hmarkers := wide_source_markers k p r x w
+  have hX : X.headD 0 = 9 := hmarkers.2.1
+  have hS : (S.headD 0).val = 18 := by
+    rw [(wide_target_head k p r y z).1]
+    rfl
+  have hhigh : ∃ i, i < X.length ∧ 10 ≤ column X i := by
+    refine ⟨3 + 5 * k, hmarkers.2.2.1, ?_⟩
+    have he : column X (3 + 5 * k) = 10 := by
+      simpa only [column, List.getD_eq_getElem?_getD] using hmarkers.2.2.2.1
+    omega
+  have hhit := reset_path_first_hit X S C hX hS hhigh
+  exact ⟨k, C.number, L, C.digits, hk, C.positive, rfl,
+    hwidth.2.1, hwidth.2.2, C.canonical, hnum, hj1,
+    hsource0, hsource1, htarget0, htarget1, C.next_nonnine, hhit⟩
+
+/-- No extra exclusion of an Allowed pair follows from a prescribed
+modulo-nine class alone, even with the full canonical first-hit condition. -/
+theorem allowed_pair_residue_first_hit (x w s : Nat)
+    (h : Allowed x w) (hs : s < 9) :
+    ∃ (n L j : Nat) (d : Nat → Nat),
+      0 < n ∧ L % 2 = 0 ∧ L ≤ 110 ∧ Canonical n d L ∧ n % 9 = s ∧
+      j + 1 < L ∧ columnSum d L j = x ∧ columnSum d L (j + 1) = w ∧
+      (∀ i, i < L → nextColumns (columnSum d L) L i ≠ 9) ∧
+      CanonicalPadding.FirstHitThree010 n d L := by
+  obtain ⟨p, q, r, y, z, hx, hw, hy, hz, hg⟩ := (allowed_iff_realizes x w).mp h
+  obtain ⟨k, n, L, d, _, hn, _, heven, hwidth, hcan, hmod,
+    hj, hxv, hwv, _, _, hnon, hhit⟩ :=
+      local_pair_residue_first_hit hx hw hy hz hg s hs
+  exact ⟨n, L, widePairIndex p k, d, hn, heven, hwidth,
+    hcan, hmod, hj, hxv, hwv, hnon, hhit⟩
+
+end Direct196Nongrowth.ZeroOneZeroPairs.ResidueSharpness
+
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSharpness.wide_canonical_witness
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSharpness.local_pair_residue_first_hit
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSharpness.allowed_pair_residue_first_hit

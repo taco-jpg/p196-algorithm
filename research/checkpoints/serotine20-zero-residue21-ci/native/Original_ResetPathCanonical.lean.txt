@@ -1,0 +1,193 @@
+import P196.Direct196Nongrowth.ZeroOneZeroPairs.CanonicalConsumers
+import P196.Agent1PeriodicZeroCycle.Agent1PeriodicZeroMass
+
+/-! SOURCE ONLY. General canonical transport for the original complete
+reset paths used by the mod9 spacer construction. The accepted ordinary
+normalizer, finite-word realization, first-hit criterion, and mass theorem
+are consumed directly. No actual orbit196 occurrence is asserted. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs.ResetPathCanonical
+
+open DecimalDigits FoldedDecimal NormalizationBridge Lychrel196
+open P196.Agent9.InverseFibers
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+abbrev column (xs : List Nat) (i : Nat) : Nat := (xs[i]?).getD 0
+
+structure Witness (X : List Nat) (S : List Symbol) where
+  number : Nat
+  digits : Nat → Nat
+  positive : 0 < number
+  length_eq : X.length = S.length
+  canonical : Canonical number digits (mirror X).length
+  source_word : ∀ i, i < (mirror X).length →
+    columnSum digits (mirror X).length i = column (mirror X) i
+  target_word : ∀ i, i < (mirror X).length →
+    nextColumns (columnSum digits (mirror X).length) (mirror X).length i =
+      column (mirror (S.map Fin.val)) i
+  first_carry_zero : carry (columnSum digits (mirror X).length) (mirror X).length = 0
+  next_nonnine : ∀ i, i < (mirror X).length →
+    nextColumns (columnSum digits (mirror X).length) (mirror X).length i ≠ 9
+  next_grammar : LocalSmallGrammar
+    (nextColumns (columnSum digits (mirror X).length) (mirror X).length)
+    (mirror X).length
+
+private theorem mirror_head (xs : List Nat) :
+    column (mirror xs) 0 = xs.headD 0 := by cases xs <;> rfl
+
+private theorem map_head (ss : List Symbol) :
+    (ss.map Fin.val).headD 0 = (ss.headD 0).val := by cases ss <;> rfl
+
+/-- This generalizes fixed padding to any original complete path with the
+same exterior and safe mirrored center. The full physical words survive. -/
+theorem canonical_reset_path (X : List Nat) (S : List Symbol)
+    (hp : Path S 0 X) (hX : X.headD 0 = 9)
+    (hS : (S.headD 0).val = 18) (hr : ResetChain S)
+    (hz : S.getD (S.length - 1) 0 = 0) : Nonempty (Witness X S) := by
+  let W := mirror X
+  let V := mirror (S.map Fin.val)
+  let Q := column W
+  let L := W.length
+  have hf : ActualFiber S X := realizes_actual S X (path_realizes S 0 X hp)
+  have hXpos : 0 < X.length := by
+    cases X with
+    | nil => simp at hX
+    | cons a xs => simp
+  have hL : L = 2 * X.length := by simp [L, W, mirror, Nat.two_mul]
+  have hLpos : 0 < L := by omega
+  have hVL : V.length = L := by
+    simp only [V, L, W, mirror, List.length_append, List.length_reverse,
+      List.length_map, hf.1]
+  have hstep : Agent8.stepWord W = V := hf.2.2.2
+  have hwidth : L = nextWidth Q L := by
+    have hh := Agent1.Periodic.stepWord_length_nextWidth W
+    change (Agent8.stepWord W).length = nextWidth Q L at hh
+    rwa [hstep, hVL] at hh
+  have hcQ : carry Q L = 0 := by
+    by_cases hc : carry Q L = 0
+    · exact hc
+    · simp only [nextWidth, hc, if_false] at hwidth
+      omega
+  have hbound (i : Nat) (hi : i < L) : Q i ≤ 18 := by
+    have hiW : i < W.length := hi
+    have hm : W[i] ∈ W := List.getElem_mem hiW
+    have hmX : W[i] ∈ X := by
+      simpa only [W, mirror, List.mem_append, List.mem_reverse, or_self] using hm
+    have hh := hf.2.1 (W[i]) hmX
+    change (W[i]?).getD 0 ≤ 18
+    rw [List.getElem?_eq_getElem hiW]
+    change W[i] ≤ 18
+    omega
+  have hreverse : W.reverse = W := by simp [W, mirror, List.reverse_append]
+  have hsym (i : Nat) (hi : i < L) : Q i = Q (L - 1 - i) := by
+    have hh := List.getElem?_reverse (l := W) hi
+    rw [hreverse] at hh
+    exact congrArg (fun a : Option Nat => a.getD 0) hh
+  have hcenter (i : Nat) (hi : i < L) (he : i = L - 1 - i) : Q i % 2 = 0 := by
+    omega
+  have houter : Q 0 = 9 := (mirror_head X).trans hX
+  obtain ⟨n, d, hn, hcan, hrep⟩ := valid_word_realizable Q L hLpos
+    (by rw [houter]; decide) hbound hsym hcenter
+  have hc : carry (columnSum d L) L = 0 :=
+    (carry_congr_upto (columnSum d L) Q L hrep L (Nat.le_refl L)).trans hcQ
+  have hnext (i : Nat) (hi : i < L) :
+      nextColumns (columnSum d L) L i = column V i := by
+    have hsi : i < (Agent8.stepWord W).length := by rwa [hstep, hVL]
+    have ht := Agent1.Periodic.stepWord_getD_nextColumns W i hsi
+    rw [hstep] at ht
+    have he : nextColumns (columnSum d L) L i = nextColumns Q L i := by
+      simp only [nextColumns, hc, hcQ, if_true, columnSum, reflected]
+      rw [output_congr_upto (columnSum d L) Q L hrep i hi,
+        output_congr_upto (columnSum d L) Q L hrep (L - 1 - i) (by omega)]
+    exact he.trans ht.symm
+  have hg := CanonicalPadding.mirrored_reset_grammar S hr (by rw [hS]; decide) hz
+  change (∀ i, i < V.length → column V i ≠ 9) ∧
+    LocalSmallGrammar (column V) V.length at hg
+  have hnon (i : Nat) (hi : i < L) : nextColumns (columnSum d L) L i ≠ 9 := by
+    rw [hnext i hi]
+    exact hg.1 i (by rwa [hVL])
+  have hgrammar : LocalSmallGrammar (nextColumns (columnSum d L) L) L := by
+    refine ⟨?_, ?_, ?_⟩
+    · rw [hnext 0 hLpos]
+      exact hg.2.1
+    · intro i hip hi _ _
+      have hprev : i - 1 < L := by omega
+      rw [hnext (i - 1) hprev, hnext i hi]
+      exact hg.2.2.1 i hip (by rwa [hVL])
+        (hg.1 (i - 1) (by rwa [hVL])) (hg.1 i (by rwa [hVL]))
+    · intro i _ hi h9
+      exact False.elim (hnon i (by omega) h9)
+  exact ⟨⟨n, d, hn, hf.1, hcan, hrep, hnext, hc, hnon, hgrammar⟩⟩
+
+theorem reset_path_first_hit (X : List Nat) (S : List Symbol) (C : Witness X S)
+    (hX : X.headD 0 = 9) (hS : (S.headD 0).val = 18)
+    (hhigh : ∃ i, i < X.length ∧ 10 ≤ column X i) :
+    CanonicalPadding.FirstHitThree010 C.number C.digits (mirror X).length := by
+  let L := (mirror X).length
+  let q0 := columnSum C.digits L
+  let q1 := nextColumns q0 L
+  have hL : L = 2 * X.length := by simp [L, mirror, Nat.two_mul]
+  have hLpos : 0 < L := C.canonical.1
+  have houter : q0 0 = 9 :=
+    (C.source_word 0 hLpos).trans ((mirror_head X).trans hX)
+  have hten : ∃ i, i < L ∧ 10 ≤ q0 i := by
+    obtain ⟨i, hi, hh⟩ := hhigh
+    have hiL : i < L := by omega
+    refine ⟨i, hiL, ?_⟩
+    rw [C.source_word i hiL]
+    have hm : column (mirror X) i = column X i := by
+      unfold column mirror
+      rw [List.getElem?_append_left hi]
+    rw [hm]
+    exact hh
+  have hnext : q1 0 = 18 :=
+    (C.target_word 0 hLpos).trans
+      ((mirror_head (S.map Fin.val)).trans ((map_head S).trans hS))
+  have ha0 : Admissible L q0 := canonical_admissible C.number C.digits L C.canonical
+  have hc0 : carry q0 L = 0 := C.first_carry_zero
+  have ha1 : Admissible L q1 := by
+    simpa only [nextWidth, hc0, if_true] using admissible_next q0 L ha0
+  have hc1 : carry q1 L = 1 :=
+    OverflowNormalizationNine.outer_large_overflow q1 L ha1 (by omega)
+  have hsmall : ∀ i, i < L + 1 → nextColumns q1 L i ≤ 9 :=
+    (overflow_small_iff_local q1 L ha1 hc1).mpr C.next_grammar
+  exact canonical_010_first_hit C.number C.digits L C.canonical
+    houter hc0 hten hnext hsmall
+
+/-- The existing zero-period mass theorem includes exponent zero, so its
+canonical specialization gives the half-mass without a new mass proof. -/
+theorem reset_path_digit_sum (X : List Nat) (S : List Symbol) (C : Witness X S) :
+    DecimalMass.digitSum C.number = X.sum := by
+  have hw : Agent1.Periodic.periodicWord X [] [0,0,0,0] 0 = mirror X := by
+    simp [Agent1.Periodic.periodicWord, Agent1.RepeatedBlock.pow, mirror]
+  have hm := Agent1.Periodic.zero_period_digitSum X [] 0 C.number C.digits
+    (by simpa only [hw] using C.canonical)
+    (by simpa only [hw] using C.source_word)
+  simp only [List.sum_nil, Nat.add_zero] at hm
+  omega
+
+private theorem digit_sum_mod9 (n : Nat) : DecimalMass.digitSum n % 9 = n % 9 := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    by_cases hn : n = 0
+    · subst n
+      rw [DecimalMass.digitSum_zero]
+    · have hdiv : n / 10 < n := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide)
+      have ht := ih (n / 10) hdiv
+      rw [DecimalMass.digitSum_mod_div, Nat.add_mod, ht]
+      have hd := Nat.mod_add_div n 10
+      omega
+
+theorem reset_path_mod9 (X : List Nat) (S : List Symbol) (C : Witness X S) :
+    C.number % 9 = X.sum % 9 := by
+  rw [← digit_sum_mod9 C.number, reset_path_digit_sum X S C]
+
+end Direct196Nongrowth.ZeroOneZeroPairs.ResetPathCanonical
+
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResetPathCanonical.canonical_reset_path
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResetPathCanonical.reset_path_first_hit
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResetPathCanonical.reset_path_digit_sum
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResetPathCanonical.reset_path_mod9

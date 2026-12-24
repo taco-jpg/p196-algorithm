@@ -1,0 +1,107 @@
+name: P196 Serotine20 ZeroMass3 and Residue21 exact continuation
+'on':
+  push:
+    branches: [research/serotine20-canonical-consumers-64287e59-ci]
+    paths:
+      - 'research/checkpoints/serotine20-zero-residue21-ci/**'
+      - '.github/workflows/serotine20-zero-residue21-ci.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine20-fixed-zero-residue21
+  cancel-in-progress: false
+jobs:
+  exact-zero-residue-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_PACKET_PATH: research/checkpoints/serotine20-zero-residue21-ci
+      P196_CI_CONTROL_SHA256: f5f3cc6769f7cb49795411500247037eebb76319cb471c80deba669e11c6e902
+      P196_NATIVE_CONTROL_SHA256: 9642495ba6daefa1e392ac498b9e62ef2b688107de4b88305f5e9c014e09c285
+      P196_NATIVE_REVIEW_SHA256: c8e1d9fb34a49afaea87c3baee4191c3d93b0ed6fdea659c4cb843edaaaf915c
+      P196_TRANSPORT: /tmp/p196-r20-zero-residue-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+      P196_DONOR: /tmp/p196-r20-canonical10-intake-${{ github.run_id }}-${{ github.run_attempt }}
+      P196_NATIVE_OUTPUT: /tmp/p196-r20-zero-residue-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine20-zero-residue21-ci/
+            /.github/workflows/serotine20-zero-residue21-ci.yml
+      - name: Verify exact sources and reconstruct accepted input archives
+        id: inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/serotine20-zero-residue-receipts"
+          python3 -B "$P196_PACKET_PATH/zero_residue_ci.py" --packet "$P196_PACKET_PATH" --expected-control "$P196_CI_CONTROL_SHA256" --mode inputs --transport "$P196_TRANSPORT" --receipt "$RUNNER_TEMP/serotine20-zero-residue-receipts/inputs.json" 2>&1 | tee "$RUNNER_TEMP/serotine20-zero-residue-receipts/inputs.log"
+      - name: Verify fixed parents and exact additions only
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/zero_residue_ci.py" --packet "$P196_PACKET_PATH" --expected-control "$P196_CI_CONTROL_SHA256" --mode scope --receipt "$RUNNER_TEMP/serotine20-zero-residue-receipts/scope.json" 2>&1 | tee "$RUNNER_TEMP/serotine20-zero-residue-receipts/scope.log"
+      - name: Restore67 accepted imports and actual Canonical10 artifact
+        id: data
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /workspace/scratch
+          python3 -B "$P196_PACKET_PATH/zero_residue_ci.py" --packet "$P196_PACKET_PATH" --expected-control "$P196_CI_CONTROL_SHA256" --mode hydrate --transport "$P196_TRANSPORT" --canonical-intake "$P196_DONOR" --receipt "$RUNNER_TEMP/serotine20-zero-residue-receipts/data.json" 2>&1 | tee "$RUNNER_TEMP/serotine20-zero-residue-receipts/data.log"
+      - name: Download exact already exported official runtime
+        id: download
+        timeout-minutes: 15
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --location --retry 3 --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' 'https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip' --output "$RUNNER_TEMP/serotine20-exact-runtime-artifact.zip"
+      - name: Hydrate original runtime without native execution
+        id: runtime
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/legacy/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/serotine20-exact-runtime-artifact.zip" --receipt "$RUNNER_TEMP/serotine20-zero-residue-receipts/runtime.json" 2>&1 | tee "$RUNNER_TEMP/serotine20-zero-residue-receipts/runtime.log"
+      - name: Recover unchanged ZeroMass then verify only new Residue21
+        id: gate
+        timeout-minutes: 125
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/native/two_target_gate.py" --control "$P196_PACKET_PATH/native/two_target_control.json" --expected-control "$P196_NATIVE_CONTROL_SHA256" --output "$P196_NATIVE_OUTPUT" --canonical-intake "$P196_DONOR" --review "$P196_PACKET_PATH/native-source-review.json" --expected-review "$P196_NATIVE_REVIEW_SHA256" --allocation-reference "isolated-ci:$GITHUB_REPOSITORY:$GITHUB_SHA:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" --execute 2>&1 | tee "$RUNNER_TEMP/serotine20-zero-residue-receipts/gate.log"
+      - name: Preserve both new targets and every observed failure
+        if: always()
+        shell: bash
+        env:
+          INPUTS_OUTCOME: ${{ steps.inputs.outcome }}
+          SCOPE_OUTCOME: ${{ steps.scope.outcome }}
+          DATA_OUTCOME: ${{ steps.data.outcome }}
+          DOWNLOAD_OUTCOME: ${{ steps.download.outcome }}
+          RUNTIME_OUTCOME: ${{ steps.runtime.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/zero_residue_ci.py" --packet "$P196_PACKET_PATH" --mode collect --output "$P196_NATIVE_OUTPUT" --receipts "$RUNNER_TEMP/serotine20-zero-residue-receipts" --destination "$RUNNER_TEMP/serotine20-zero-residue-retained"
+      - name: Upload actual complete target evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-serotine20-zero-residue21-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine20-zero-residue-retained
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90
+      - name: Preserve setup or native failure in job conclusion
+        if: always()
+        shell: bash
+        run: |
+          test "${{ steps.gate.outcome }}" = success

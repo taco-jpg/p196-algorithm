@@ -1,0 +1,267 @@
+import P196.Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers
+
+/-! SOURCE ONLY. Exact positions and boundaries of the unchanged wide
+half-words. The public pair positions are also exported in the complete
+mirrored physical words. This module supplies no canonical number or
+numeric residue assertion; the Path and reset proofs remain ResidueSpacers.
+-/
+
+namespace Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers
+
+open P196.Agent9.InverseFibers
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- Definitionally the original pairIndex p plus the five-column shifts. -/
+def widePairIndex (p : State) (k : Nat) : Nat :=
+  6 + (prefixInputs p).length + 5 * k
+
+private theorem input_loops_column (k : Nat) (xs : List Nat) (i : Nat) :
+    (inputLoops k xs).getD (5 * k + i) 0 = xs.getD i 0 := by
+  induction k with
+  | zero => simp [inputLoops]
+  | succ k ih =>
+    rw [show 5 * (k + 1) + i = 5 * k + i + 5 by omega]
+    simpa only [inputLoops, List.getD_cons_succ] using ih
+
+private theorem output_loops_column (k : Nat) (ss : List Symbol) (i : Nat) :
+    (outputLoops k ss).getD (5 * k + i) 0 = ss.getD i 0 := by
+  induction k with
+  | zero => simp [outputLoops]
+  | succ k ih =>
+    rw [show 5 * (k + 1) + i = 5 * k + i + 5 by omega]
+    simpa only [outputLoops, List.getD_cons_succ] using ih
+
+private theorem output_loops_length (k : Nat) (ss : List Symbol) :
+    (outputLoops k ss).length = 5 * k + ss.length := by
+  induction k with
+  | zero => simp [outputLoops]
+  | succ k ih => simp only [outputLoops, List.length_cons, ih]; omega
+
+private theorem output_loops_append (k : Nat) (ss tt : List Symbol) :
+    outputLoops k (ss ++ tt) = outputLoops k ss ++ tt := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp only [outputLoops, List.cons_append, ih]
+
+private theorem append_head_column {α : Type} (A B : List α) (a fallback : α) :
+    (A ++ a :: B).getD A.length fallback = a := by
+  rw [List.getD_eq_getElem?_getD,
+    List.getElem?_append_right (Nat.le_refl A.length)]
+  simp
+
+private theorem append_second_column {α : Type} (A B : List α)
+    (a b fallback : α) :
+    (A ++ a :: b :: B).getD (A.length + 1) fallback = b := by
+  rw [List.getD_eq_getElem?_getD]
+  have he : (A ++ a :: b :: B)[A.length + 1]? =
+      (a :: b :: B)[A.length + 1 - A.length]? :=
+    List.getElem?_append_right (by omega : A.length ≤ A.length + 1)
+  have hi : A.length + 1 - A.length = 1 := by omega
+  exact congrArg (fun v : Option α => v.getD fallback)
+    (he.trans (congrArg (fun i : Nat => (a :: b :: B)[i]?) hi))
+
+private theorem last_append_single {α : Type} (A : List α) (a fallback : α) :
+    (A ++ [a]).getD ((A ++ [a]).length - 1) fallback = a := by
+  simpa only [List.length_append, List.length_cons, List.length_nil,
+    Nat.zero_add, Nat.add_sub_cancel] using append_head_column A [] a fallback
+
+private theorem mirror_column_left (xs : List Nat) (i : Nat)
+    (hi : i < xs.length) :
+    (mirror xs).getD i 0 = xs.getD i 0 := by
+  simp only [mirror, List.getD_eq_getElem?_getD,
+    List.getElem?_append_left hi]
+
+private theorem mirror_column_head (xs : List Nat) :
+    (mirror xs).getD 0 0 = xs.headD 0 := by
+  cases xs <;> rfl
+
+private theorem mirror_symbol_left (ss : List Symbol) (i : Nat)
+    (hi : i < ss.length) :
+    (mirror (ss.map Fin.val)).getD i 0 = (ss.getD i 0).val := by
+  rw [mirror_column_left _ _ (by simpa only [List.length_map] using hi)]
+  simp [List.getD_eq_getElem?_getD, hi]
+
+private theorem map_val_head (ss : List Symbol) :
+    (ss.map Fin.val).headD 0 = (ss.headD 0).val := by
+  cases ss <;> rfl
+
+private theorem prefix_lengths (p : State) :
+    (prefixOutputs p).length = (prefixInputs p).length := by
+  rcases p with ⟨p, hp⟩
+  have hs : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 := by omega
+  rcases hs with rfl | rfl | rfl | rfl <;> rfl
+
+private theorem wide_inputs_shape (k : Nat) (p r : State) (x w : Nat) :
+    wideInputs k p r x w =
+      9 :: inputLoops k
+        (([0,0,10,0,0] ++ prefixInputs p) ++ x :: w :: suffixInputs r) := by
+  simp [wideInputs, paddedInputs, List.append_assoc]
+
+private theorem wide_outputs_shape (k : Nat) (p r : State) (y z : Symbol) :
+    wideOutputs k p r y z =
+      18 :: outputLoops k
+        (([0,1,0,1,0] ++ prefixOutputs p) ++ y :: z :: suffixOutputs r) := by
+  simp [wideOutputs, paddedOutputs, List.append_assoc]
+
+/-- Both specified source values retain their exact positions in the
+complete mirrored coefficient word, not just in an abstract pair table. -/
+theorem wide_source_pair (k : Nat) (p r : State) (x w : Nat) :
+    let X := wideInputs k p r x w
+    let j := widePairIndex p k
+    j + 1 < X.length ∧ j + 1 < (mirror X).length ∧
+      (mirror X).getD j 0 = x ∧ (mirror X).getD (j + 1) 0 = w := by
+  let X := wideInputs k p r x w
+  let j := widePairIndex p k
+  let B : List Nat := [0,0,10,0,0] ++ prefixInputs p
+  have hB : B.length = 5 + (prefixInputs p).length := by
+    simp only [B, List.length_append, List.length_cons, List.length_nil] <;> omega
+  have hj : j = 5 * k + B.length + 1 := by
+    dsimp only [j, widePairIndex]
+    omega
+  have hj' : j + 1 = 5 * k + (B.length + 1) + 1 := by omega
+  have hPL : (paddedInputs p r x w).length =
+      8 + (prefixInputs p).length + (suffixInputs r).length := by
+    simp only [paddedInputs, List.length_append, List.length_cons, List.length_nil]
+    omega
+  have hXL := wide_source_length k p r x w
+  change X.length = 5 * k + (paddedInputs p r x w).length at hXL
+  have hi : j + 1 < X.length := by omega
+  have hML : (mirror X).length = 2 * X.length := by
+    simp [mirror, Nat.two_mul]
+  have hx : X.getD j 0 = x := by
+    dsimp only [X]
+    rw [wide_inputs_shape]
+    change (9 :: inputLoops k (B ++ x :: w :: suffixInputs r)).getD j 0 = x
+    rw [hj, List.getD_cons_succ, input_loops_column]
+    exact append_head_column B (w :: suffixInputs r) x 0
+  have hw : X.getD (j + 1) 0 = w := by
+    dsimp only [X]
+    rw [wide_inputs_shape]
+    change (9 :: inputLoops k (B ++ x :: w :: suffixInputs r)).getD (j + 1) 0 = w
+    rw [hj', List.getD_cons_succ, input_loops_column]
+    exact append_second_column B (suffixInputs r) x w 0
+  exact ⟨hi, by omega,
+    (mirror_column_left X j (by omega)).trans hx,
+    (mirror_column_left X (j + 1) hi).trans hw⟩
+
+/-- The emitted pair is retained at the same two physical positions. -/
+theorem wide_target_pair (k : Nat) (p r : State) (y z : Symbol) :
+    let S := wideOutputs k p r y z
+    let j := widePairIndex p k
+    j + 1 < S.length ∧ j + 1 < (mirror (S.map Fin.val)).length ∧
+      (mirror (S.map Fin.val)).getD j 0 = y.val ∧
+      (mirror (S.map Fin.val)).getD (j + 1) 0 = z.val := by
+  let S := wideOutputs k p r y z
+  let j := widePairIndex p k
+  let B : List Symbol := [0,1,0,1,0] ++ prefixOutputs p
+  have hB : B.length = 5 + (prefixInputs p).length := by
+    simp only [B, List.length_append, List.length_cons, List.length_nil,
+      prefix_lengths] <;> omega
+  have hj : j = 5 * k + B.length + 1 := by
+    dsimp only [j, widePairIndex]
+    omega
+  have hj' : j + 1 = 5 * k + (B.length + 1) + 1 := by omega
+  have hshape : S = 18 :: outputLoops k (B ++ y :: z :: suffixOutputs r) :=
+    wide_outputs_shape k p r y z
+  have hSL : S.length = 5 * k + B.length + 2 + (suffixOutputs r).length + 1 := by
+    rw [hshape]
+    simp only [List.length_cons, output_loops_length, List.length_append]
+    omega
+  have hi : j + 1 < S.length := by omega
+  have hML : (mirror (S.map Fin.val)).length = 2 * S.length := by
+    simp [mirror, Nat.two_mul]
+  have hy : S.getD j 0 = y := by
+    rw [hshape, hj, List.getD_cons_succ, output_loops_column]
+    exact append_head_column B (z :: suffixOutputs r) y 0
+  have hz : S.getD (j + 1) 0 = z := by
+    rw [hshape, hj', List.getD_cons_succ, output_loops_column]
+    exact append_second_column B (suffixOutputs r) y z 0
+  exact ⟨hi, by omega,
+    (mirror_symbol_left S j (by omega)).trans (congrArg Fin.val hy),
+    (mirror_symbol_left S (j + 1) hi).trans (congrArg Fin.val hz)⟩
+
+/-- The forced source9 remains outside every inserted loop; the original
+internal10 shifts from position3 to position3+5*k. -/
+theorem wide_source_markers (k : Nat) (p r : State) (x w : Nat) :
+    let X := wideInputs k p r x w
+    8 + 5 * k ≤ X.length ∧ X.headD 0 = 9 ∧
+      3 + 5 * k < X.length ∧ X.getD (3 + 5 * k) 0 = 10 ∧
+      (mirror X).getD 0 0 = 9 ∧ (mirror X).getD (3 + 5 * k) 0 = 10 := by
+  let X := wideInputs k p r x w
+  have hbase : 8 ≤ (paddedInputs p r x w).length := by
+    simp only [paddedInputs, List.length_append, List.length_cons, List.length_nil]
+    omega
+  have hlen := wide_source_length k p r x w
+  change X.length = 5 * k + (paddedInputs p r x w).length at hlen
+  have hmin : 8 + 5 * k ≤ X.length := by omega
+  have hi : 3 + 5 * k < X.length := by omega
+  have hh : X.headD 0 = 9 := rfl
+  have ht : X.getD (3 + 5 * k) 0 = 10 := by
+    dsimp only [X, wideInputs]
+    rw [show 3 + 5 * k = (5 * k + 2) + 1 by omega,
+      List.getD_cons_succ, input_loops_column]
+    rfl
+  exact ⟨hmin, hh, hi, ht, (mirror_column_head X).trans hh,
+    (mirror_column_left X (3 + 5 * k) hi).trans ht⟩
+
+theorem wide_target_head (k : Nat) (p r : State) (y z : Symbol) :
+    let S := wideOutputs k p r y z
+    S.headD 0 = 18 ∧ (mirror (S.map Fin.val)).getD 0 0 = 18 := by
+  let S := wideOutputs k p r y z
+  have hh : S.headD 0 = 18 := rfl
+  refine ⟨hh, ?_⟩
+  rw [mirror_column_head, map_val_head, hh]
+  rfl
+
+private theorem suffix_outputs_split_zero (r : State) :
+    ∃ tail : List Symbol, suffixOutputs r = tail ++ [0] := by
+  rcases r with ⟨r, hr⟩
+  have hs : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
+  rcases hs with rfl | rfl | rfl | rfl
+  · exact ⟨[], rfl⟩
+  · exact ⟨[0,1], rfl⟩
+  · exact ⟨[1], rfl⟩
+  · exact ⟨[0,1,1], rfl⟩
+
+/-- Insertions never change the final0 used by the mirrored reset seam. -/
+theorem wide_target_last (k : Nat) (p r : State) (y z : Symbol) :
+    let S := wideOutputs k p r y z
+    S.getD (S.length - 1) 0 = 0 := by
+  obtain ⟨tail, htail⟩ := suffix_outputs_split_zero r
+  let B : List Symbol := [0,1,0,1,0] ++ prefixOutputs p ++ [y,z] ++ tail
+  have ht : (paddedOutputs p r y z).tail = B ++ [0] := by
+    simp [paddedOutputs, htail, B, List.append_assoc]
+  have hshape : wideOutputs k p r y z = (18 :: outputLoops k B) ++ [0] := by
+    simp only [wideOutputs, ht, output_loops_append, List.cons_append]
+  change (wideOutputs k p r y z).getD ((wideOutputs k p r y z).length - 1) 0 = 0
+  rw [hshape]
+  exact last_append_single (18 :: outputLoops k B) 0 0
+
+/-- k<9 gives a complete even physical width at most110. -/
+theorem wide_full_width (k : Nat) (p r : State) (x w : Nat) (hk : k < 9) :
+    let L := (mirror (wideInputs k p r x w)).length
+    0 < L ∧ L % 2 = 0 ∧ L ≤ 110 := by
+  let X := wideInputs k p r x w
+  have hmin := (wide_source_markers k p r x w).1
+  change 8 + 5 * k ≤ X.length at hmin
+  have hlen := wide_source_length k p r x w
+  change X.length = 5 * k + (paddedInputs p r x w).length at hlen
+  have hbase := padded_half_length_le p r x w
+  have hfull : (mirror X).length = 2 * X.length := by
+    simp [mirror, Nat.two_mul]
+  change 0 < (mirror X).length ∧ (mirror X).length % 2 = 0 ∧
+    (mirror X).length ≤ 110
+  omega
+
+end Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers
+
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_source_pair
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_target_pair
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_source_markers
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_target_head
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_target_last
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_full_width
