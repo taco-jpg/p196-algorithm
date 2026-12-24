@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **124 compressed files** with **44,175 entries**, of which **44,063 are regular file members**, including **34,905 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **128 compressed files** with **44,688 entries**, of which **44,576 are regular file members**, including **35,045 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -27,6 +27,10 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [calculation/decimal_frontier/round14/r14a_lattices/logs/job_logs.tar.gz](<../calculation/decimal_frontier/round14/r14a_lattices/logs/job_logs.tar.gz>) | 519 | 0 | 1,390,854 |
 | [calculation/decimal_frontier/round14/r14c_towers/logs/progress_err.tar.gz](<../calculation/decimal_frontier/round14/r14c_towers/logs/progress_err.tar.gz>) | 64 | 0 | 587,650 |
 | [calculation/decimal_frontier/uniform_bands/data/sweep_T1-24_nonempty.jsonl.gz](<../calculation/decimal_frontier/uniform_bands/data/sweep_T1-24_nonempty.jsonl.gz>) | 1 | 0 | 2,137,846 |
+| [calculation/direct196_odd_overflow_5c8c/verification/publication_A85/maintenance1/original_workflow_artifact.zip](<../calculation/direct196_odd_overflow_5c8c/verification/publication_A85/maintenance1/original_workflow_artifact.zip>) | 28 | 0 | 51,484,734 |
+| [calculation/direct196_odd_overflow_5c8c/verification/publication_A85/maintenance2/original_workflow_artifact.zip](<../calculation/direct196_odd_overflow_5c8c/verification/publication_A85/maintenance2/original_workflow_artifact.zip>) | 28 | 0 | 69,661,136 |
+| [calculation/direct196_odd_overflow_5c8c/verification/publication_A85/original/Gate12.original.zip](<../calculation/direct196_odd_overflow_5c8c/verification/publication_A85/original/Gate12.original.zip>) | 1 | 0 | 799,821 |
+| [calculation/direct196_odd_overflow_5c8c/verification/publication_A85/original_workflow_artifact.zip](<../calculation/direct196_odd_overflow_5c8c/verification/publication_A85/original_workflow_artifact.zip>) | 456 | 140 | 100,484,855 |
 | [calculation/lychrel196_v10.zip](<../calculation/lychrel196_v10.zip>) | 52 | 0 | 2,403,621 |
 | [calculation/lychrel196_v3_cuda_metal_codex.zip](<../calculation/lychrel196_v3_cuda_metal_codex.zip>) | 9 | 0 | 2,082,150 |
 | [calculation/lychrel196_v4_bits.zip](<../calculation/lychrel196_v4_bits.zip>) | 20 | 0 | 2,109,474 |
