@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-475 registered groups; 6,422 distinct active Lean modules; 10,787 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+476 registered groups; 6,424 distinct active Lean modules; 10,797 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3843,6 +3843,18 @@ A symbolic phase4 producer reaches an a=5 full-fibre refund source through actua
 **Root modules:** [P196.V3SourceConnection.Ordinary](<../lean/P196/V3SourceConnection/Ordinary.lean>), [P196.V3SourceConnection.LeftPort](<../lean/P196/V3SourceConnection/LeftPort.lean>), [P196.V3SourceConnection.Stock](<../lean/P196/V3SourceConnection/Stock.lean>).
 
 **Result documentation:** [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>), [results/V3SourceConnection.md](<../results/V3SourceConnection.md>).
+
+## W20Charge
+
+**registered-result** — Full-row alternating charge for the original W20 T240 cap
+
+Thin actual-edge adapter reuses established modular normalization and word algebra. Both physical exits and complete moving/fixed crops are retained. Each of the original240 independent cap rows has a width-parity-sensitive charge modulo11, obtained from its preceding one or two actual edges, including238-to239-to0. All480 finite phase/parity values are checked. Root residues are9 for even width and6 for odd width; these are compatible necessary filters, not a cap witness or a contradiction. Existing mod9 law, generic-period reset and scalar-gauge transport are not reproved.
+
+**Endpoint registry:** [lean/registry.d/W20Charge.json](<../lean/registry.d/W20Charge.json>). **Modules:** 2. **Endpoint registrations:** 10.
+
+**Root modules:** [P196.W20ScalarT240.PhaseCharge](<../lean/P196/W20ScalarT240/PhaseCharge.lean>).
+
+**Result documentation:** [reports/W20Charge.md](<../reports/W20Charge.md>).
 
 ## W20OuterTriple
 

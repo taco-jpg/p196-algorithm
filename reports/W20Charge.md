@@ -1,6 +1,6 @@
 # Full-row alternating charge for the original W20 T240 cap
 
-Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 0891ce89ade510e3fe17f900c01afeeba18c3bb8. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source a455045283b9dd1159d2a7bd1a821defe52b1531. P196 remains unresolved.
 
 ## Original physical edge
 
