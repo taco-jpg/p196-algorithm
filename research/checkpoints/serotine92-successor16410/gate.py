@@ -55,13 +55,25 @@ def key(module):
         h.update(p.with_suffix(".trace").read_bytes())
     return h.hexdigest()
 
-def run(name, command, cwd=ROOT, timeout=1200):
+def run(name, command, cwd=ROOT, timeout=1200, echo=True, check=True):
     rec = {"command": command, "cwd": str(cwd), "started_at": time.time()}
     save(name + ".started.json", rec)
     log = OUT / (name + ".log")
     start = time.monotonic()
     timed = False
+    publication = {"publication-source-head", "publication-stage", "publication-commit",
+                   "publication-committed-head", "publication-remote-head", "publication-push"}
+    phase = "publication" if name in publication else (
+        "metadata" if name.startswith(("publication-", "poststate-")) or name == "canonical-snapshot-fetch" else "native")
+    limits = {"native": 30 * 60, "metadata": 40 * 60, "publication": 45 * 60}
+    began = float(os.environ.get("R92_JOB_STARTED_AT", rec["started_at"]))
+    remaining = began + limits[phase] - time.time()
+    timeout = min(timeout, max(0.01, remaining))
+    rec.update(deadline_phase=phase, effective_timeout_seconds=timeout)
     try:
+        if remaining <= 0:
+            log.write_bytes(b"Shared execution deadline reached; cleanup time reserved.\n")
+            raise RuntimeError(phase + " deadline reached; preserve available evidence")
         with log.open("wb") as stream:
             process = subprocess.Popen(command, cwd=cwd, stdout=stream,
                                        stderr=subprocess.STDOUT, start_new_session=True)
@@ -76,9 +88,10 @@ def run(name, command, cwd=ROOT, timeout=1200):
                    elapsed_seconds=time.monotonic() - start, log_sha256=sha(output),
                    cumulative_child_maxrss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
         save(name + ".json", rec)
-        print(output.decode(errors="replace"), flush=True)
+        if echo:
+            print(output.decode(errors="replace"), flush=True)
         print(json.dumps({"stage": name, **rec}), flush=True)
-        if code != 0 or timed:
+        if check and (code != 0 or timed):
             raise RuntimeError(name + " failed; original output preserved")
         return output.decode(errors="replace")
     except BaseException as error:
@@ -87,6 +100,19 @@ def run(name, command, cwd=ROOT, timeout=1200):
                        log_sha256=sha(log.read_bytes()) if log.exists() else None)
             save(name + ".json", rec)
         raise
+
+def capture(name, command, cwd=ROOT, timeout=60, check=True):
+    run(name, command, cwd=cwd, timeout=timeout, echo=False, check=check)
+    return (OUT / (name + ".log")).read_bytes()
+
+def fetch_base():
+    run("comparison-base-fetch", ["git", "fetch", "--no-tags", "--depth=1", "origin",
+                                  os.environ["BASE_COMMIT"]], timeout=180)
+
+def install():
+    run("install-toolchain-manager", ["bash", "-e", "-o", "pipefail", "-c",
+        'curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none\n'
+        'echo "$HOME/.elan/bin" >> "$GITHUB_PATH"'], timeout=300)
 
 def sources_unchanged():
     for module, expected in DEPS.items():
@@ -114,8 +140,8 @@ def preflight():
     run("original-source-fetch", ["git", "fetch", "--no-tags", "--depth=1", "origin",
                                  c["original_source_commit"]], timeout=180)
     locator = c["original_source_commit"] + ":" + c["original_source_path"]
-    original = subprocess.check_output(["git", "show", locator], cwd=ROOT)
-    blob = subprocess.check_output(["git", "rev-parse", locator], cwd=ROOT, text=True).strip()
+    original = capture("original-source-show", ["git", "show", locator])
+    blob = capture("original-source-blob", ["git", "rev-parse", locator]).decode().strip()
     assert source == original and blob == c["original_source_blob"]
     audit = (HERE / c["imported_audit_path"]).resolve()
     assert HERE in audit.parents and sha(audit.read_bytes()) == c["imported_audit_sha256"]
@@ -132,15 +158,15 @@ def preflight():
                  ".github/workflows/verify.yml",
                  "research/checkpoints/serotine92-incoming-predecessor-prefix/fetch_snapshot_refs.py"]
     for path in protected:
-        old = subprocess.run(["git", "show", c["base_commit"] + ":" + path],
-                             cwd=ROOT, capture_output=True)
-        if old.returncode == 0:
-            assert (ROOT / path).read_bytes() == old.stdout, path
+        name = "protected-" + path.replace("/", "_")
+        original = capture(name, ["git", "show", c["base_commit"] + ":" + path], check=False)
+        record = json.loads((OUT / (name + ".json")).read_text())
+        if record["returncode"] == 0:
+            assert (ROOT / path).read_bytes() == original, path
         else:
             assert not (ROOT / path).exists(), path
-    changed = subprocess.check_output(
-        ["git", "diff", "--name-only", c["base_commit"], "HEAD", "--", "lean/"],
-        cwd=ROOT, text=True).splitlines()
+    changed = capture("lean-change-scope",
+        ["git", "diff", "--name-only", c["base_commit"], "HEAD", "--", "lean/"]).decode().splitlines()
     assert set(changed) == {str(source_path(c["module"]).relative_to(ROOT)), registry_path}, changed
     assert (LEAN / "lean-toolchain").read_text().strip() == "leanprover/lean4:v4.19.0"
     assert "LEAN4CHECKER" not in os.environ
@@ -214,8 +240,8 @@ def restore():
 
 def checker_clean(stage):
     directory = LEAN / ".lake/lean4checker"
-    actual = subprocess.check_output(["git", "rev-parse", "HEAD"],
-                                     cwd=directory, text=True).strip()
+    actual = capture("official-checker-head-" + stage, ["git", "rev-parse", "HEAD"],
+                     cwd=directory).decode().strip()
     assert actual == CHECKER_COMMIT
     run("official-checker-clean-" + stage, ["git", "diff", "--exit-code", "HEAD", "--"],
         cwd=directory, timeout=60)
@@ -271,7 +297,7 @@ def verify():
     imports_unchanged()
     assert key(target) == target_before
     report = json.loads((OUT / "verification.json").read_text())
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    head = capture("verified-source-head", ["git", "rev-parse", "HEAD"]).decode().strip()
     assert report["status"] == "passed" and not report["errors"] and report["mode"] == "changed"
     assert report["base"] == c["base_commit"] and report["source_commit"] == head
     assert report["source_modules_sha256"][target] == c["source_sha256"]
@@ -310,6 +336,48 @@ def verify():
          "mathematical_author": c["mathematical_author"], "source_api_reviewer": c["source_api_reviewer"],
          "native_executor": c["native_executor"], "p196": "UNRESOLVED"})
 
+def poststate(stage):
+    observations = {}
+    failures = []
+    for module, expected in DEPS.items():
+        observed = {"key": key(module),
+                    "source_sha256": sha(source_path(module).read_bytes()) if source_path(module).exists() else None}
+        observations[module] = observed
+        if observed != expected:
+            failures.append(module)
+    intake_path = OUT / "import-intake.json"
+    companions = {}
+    if intake_path.exists():
+        intake = json.loads(intake_path.read_text())
+        for name, expected in intake["restored_files"].items():
+            path = ROOT / name
+            actual = {"bytes": path.stat().st_size, "sha256": sha(path.read_bytes())} if path.exists() else None
+            companions[name] = actual
+            if actual != expected:
+                failures.append(name)
+    else:
+        failures.append("Import intake did not complete")
+    checker = LEAN / ".lake/lean4checker"
+    checker_state = {"present": checker.exists()}
+    if checker.exists():
+        try:
+            checker_state["head"] = capture("poststate-" + stage + "-checker-head",
+                ["git", "rev-parse", "HEAD"], cwd=checker).decode().strip()
+            capture("poststate-" + stage + "-checker-clean",
+                    ["git", "diff", "--exit-code", "HEAD", "--"], cwd=checker)
+            checker_state["tracked_tree_clean"] = True
+            if checker_state["head"] != CHECKER_COMMIT:
+                failures.append("Checker commit mismatch")
+        except BaseException as error:
+            checker_state["error"] = repr(error)
+            failures.append("Checker poststate incomplete")
+    save("poststate-" + stage + ".json", {"status": "passed" if not failures else "mismatch-or-incomplete",
+         "dependencies": observations, "companions": companions, "checker": checker_state,
+         "failures": failures, "original_command_failure_preserved": True})
+    if failures and (OUT / "acceptance.json").exists():
+        shutil.move(OUT / "acceptance.json", OUT / "rejected-provisional-acceptance.json")
+    return not failures
+
 def fetch_snapshots():
     run("canonical-snapshot-fetch", ["python3", "research/checkpoints/serotine92-incoming-predecessor-prefix/fetch_snapshot_refs.py"], timeout=900)
 
@@ -346,12 +414,28 @@ def collect():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["preflight", "restore", "official_checker", "verify", "fetch_snapshots", "collect"])
+    parser.add_argument("stage", choices=["fetch_base", "install", "preflight", "restore", "official_checker", "verify", "fetch_snapshots", "collect"])
     arguments = parser.parse_args()
+    stage_succeeded = False
     try:
         globals()[arguments.stage]()
+        stage_succeeded = True
     except BaseException as error:
         (OUT / ("failure-" + arguments.stage + ".log")).write_text(traceback.format_exc())
         save("failure-" + arguments.stage + ".json", {"stage": arguments.stage,
              "exception": repr(error), "status": "failed", "p196": "UNRESOLVED"})
         raise
+    finally:
+        if arguments.stage in {"restore", "official_checker", "verify"}:
+            post_ok = False
+            try:
+                post_ok = poststate(arguments.stage)
+            except BaseException as error:
+                save("poststate-" + arguments.stage + ".json",
+                     {"status": "incomplete", "exception": repr(error), "original_command_failure_preserved": True})
+            if stage_succeeded and not post_ok:
+                if (OUT / "acceptance.json").exists():
+                    shutil.move(OUT / "acceptance.json", OUT / "rejected-provisional-acceptance.json")
+                save("failure-" + arguments.stage + "-poststate.json",
+                     {"status": "failed", "reason": "Poststate mismatch or incomplete comparison"})
+                raise RuntimeError("Poststate comparison failed; actual evidence preserved")

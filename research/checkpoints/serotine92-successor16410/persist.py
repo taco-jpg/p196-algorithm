@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Retain actual native evidence even when proof or metadata checks fail."""
 import json, os, pathlib, shutil, subprocess, sys, tarfile, traceback
-from gate import ROOT, HERE, OUT, collect, run, save, sha
+from gate import ROOT, HERE, OUT, collect, run, save, sha, capture
 
 BRANCH = "research/serotine92-successor16410-verify-20261224"
 DEST = HERE / "evidence" / ("run-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"])
@@ -18,7 +18,7 @@ def execute(name, command, timeout=900):
 
 def main():
     assert os.environ["GITHUB_REF_NAME"] == BRANCH, "Evidence publication is restricted to the finite CI branch"
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    head = capture("publication-source-head", ["git", "rev-parse", "HEAD"]).decode().strip()
     assert head == os.environ["GITHUB_SHA"], "Unexpected source checkout"
     collect()
     DEST.mkdir(parents=True, exist_ok=True)
@@ -79,9 +79,8 @@ def main():
     run("publication-commit", ["git", "-c", "user.name=github-actions[bot]",
         "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
         "commit", "-m", "Preserve actual R92 successor16410 verification evidence [skip ci]"], timeout=120)
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    observed = subprocess.check_output(["git", "ls-remote", "--heads", "origin", "refs/heads/" + BRANCH],
-                                       cwd=ROOT, text=True).strip()
+    commit = capture("publication-committed-head", ["git", "rev-parse", "HEAD"]).decode().strip()
+    observed = capture("publication-remote-head", ["git", "ls-remote", "--heads", "origin", "refs/heads/" + BRANCH], timeout=30).decode().strip()
     assert observed and observed.split()[0] == os.environ["GITHUB_SHA"], "Finite ref advanced; preserve artifact without overwriting its head"
     run("publication-push", ["git", "push", "origin", "HEAD:refs/heads/" + BRANCH], timeout=180)
     save("publication-result.json", {"permanent_evidence_commit": commit,
