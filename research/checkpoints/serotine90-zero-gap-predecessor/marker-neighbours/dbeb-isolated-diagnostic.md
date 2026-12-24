@@ -1,0 +1,5 @@
+# Exact dbeb isolated diagnostic
+
+Original115505a5/run51686244744/job159773417914 failed only two finite Decidable-synthesis obligations at47:4 and54:4. Fin.cases itself elaborated. The four remaining finite universals still exceeded synthesis capacity; no mathematical counterexample or failure elsewhere is inferred. Actual stdout12000B/SHA99d026f49515717493c6bc5b85d7b9d7b7ada76b05bf0399c51da616c400351d and stderr164B/SHAf8ffef4498c3096a4428ee3d38d86e9a2a4324638587e57a0ae351a32855d438 are retained in original artifact17808129280/57934B/SHAa9b6d3b8377fc6b77da95d16449ff92c64b259d99018de0619ab3e07fc9302f6. The complete rawjob and public timestamp-stripped stdout transcript are adjacent; the latter is not asserted byte-identical to rawstdout. All183 original importfiles stayedunchanged. Noofficialreplay/audit/acceptance.
+
+Allthree unfinished active Lean targets and their registry are removed here; their fullsources remain in the checkpoint. Completeddiagnosticworkflow retired. Original accepted count25. Root continues the exact scalarrepair and separately preserved State21/two-history control formalizations. Original196 unresolved.
