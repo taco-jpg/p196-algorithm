@@ -1,0 +1,109 @@
+import P196.UniformCapLeftTailDynamics.RootEightFifthOneLowPrefix
+import P196.UniformCapLeftTailDynamics.RootEightFifthOneLowPrefixLaterEdges
+import P196.UniformCapLeftTailDynamics.ShiftedPrefixCarryLifts
+
+/-! The actual fifth-one low arm through phase six.
+The phase-four carry selects the complete shifted prefix; the same
+phase-five word supplies its bound and its reverse guard. -/
+namespace UniformCapLeftTailDynamics
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76UniformCapAccounting N76LiteralBridge
+open N76UniformLeftTemporal N76UniformLeftTailTemporal
+open UniformCapLeftTailTriples OpeningSixthInternal OpeningThirdInternal
+open FifthOneLowPrefix
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+namespace FifthOneLowPrefix
+
+def LowLaterTrace (Q : Nat → List Nat) : Prop :=
+  let C := prefix5 (Q 4)
+  let c := exitCarry C 0
+  let V := phaseFourPrefix C
+  let b := exitCarry V 1
+  c≤1 ∧ b≤1 ∧
+  Q 5=V++[14+c,9,9,10] ∧
+  Q 6=N152CarrySeparation.NeutralRunInverse.aligned V 1 1++
+    [9+2*c+b,0,0,2] ∧
+  bounded V ∧ exitCarry V.reverse 1=0 ∧
+  (c=1 → V=ShiftedZeroPrefix.word C (1+exitCarry C.reverse 0) ∧ b=0)
+
+end FifthOneLowPrefix
+
+theorem returning_left_root_eight_fifth_one_low_later_prefix
+    (Q : Nat → List Nat) (h : ReturningLeftCap 0 Q)
+    (P : List Nat) (p : Nat)
+    (hroot : Q 0=P++[p,17,1,0,8,6,2])
+    (hlow4 : tail3 (Q 4)=5) :
+    (p=2 ∨ p=11) ∧ LowPrefixTrace Q ∧ LowLaterTrace Q := by
+  obtain ⟨hp,htrace⟩ :=
+    returning_left_root_eight_fifth_one_low_prefix Q h P p hroot hlow4
+  refine ⟨hp,htrace,?_⟩
+  let C := prefix5 (Q 4)
+  let c := exitCarry C 0
+  let V := phaseFourPrefix C
+  let b := exitCarry V 1
+  have hrow4 : Q 4=C++[9,5,4,14,14] := by
+    have ht := htrace
+    dsimp only [LowPrefixTrace] at ht
+    exact ht.2.2.1
+  have h4 := h 4 (by decide)
+  change Accept (leftFrame (tableFrame 4) 1 5 10)
+    (Q 4++[14,14]) (Q 5++[10,10]) at h4
+  rw [hrow4] at h4
+  have hC : bounded C := by
+    intro x hx
+    exact h4.1 x (List.mem_append_left _ (List.mem_append_left _ hx))
+  have hc : c≤1 := exit_bound C 0 (by decide) hC
+  have hCrev : exitCarry C.reverse 0≤1 :=
+    exit_bound C.reverse 0 (by decide) (by simpa [bounded] using hC)
+  have hrow5 : Q 5=V++[14+c,9,9,10] :=
+    phase4_low_whole_prefix C (Q 5)
+      (by simpa only [List.append_assoc,List.cons_append,List.nil_append] using h4)
+  have h5 := h 5 (by decide)
+  change Accept (leftFrame (tableFrame 5) 1 1 2)
+    (Q 5++[10,10]) (Q 6++[2,2]) at h5
+  rw [hrow5] at h5
+  have hV : bounded V := by
+    intro x hx
+    exact h5.1 x (List.mem_append_left _ (List.mem_append_left _ hx))
+  have hb : b≤1 := exit_bound V 1 (by decide) hV
+  have hraw5 := phase5_low_whole_prefix V (Q 6) c hc
+    (by simpa only [List.append_assoc,List.cons_append,List.nil_append] using h5)
+  have hzero : c=1 →
+      V=ShiftedZeroPrefix.word C (1+exitCarry C.reverse 0) ∧ b=0 := by
+    intro hc1
+    have heC : exitCarry C 0=1 := hc1
+    have hword : V=ShiftedZeroPrefix.word C (1+exitCarry C.reverse 0) := by
+      change phaseFourPrefix C=ShiftedZeroPrefix.word C (1+exitCarry C.reverse 0)
+      simp [phaseFourPrefix,ShiftedZeroPrefix.word,heC]
+    have htarget : ∀ x∈ShiftedZeroPrefix.word C (1+exitCarry C.reverse 0), x≤18 := by
+      rw [←hword]
+      exact hV
+    have hpad : 1+exitCarry C.reverse 0≤8 :=
+      Nat.le_trans (Nat.add_le_add_left hCrev 1) (by decide)
+    have hz : b=0 := by
+      change exitCarry V 1=0
+      rw [hword]
+      exact ShiftedZeroPrefix.source_one_target_bit C
+        (1+exitCarry C.reverse 0) 1 hC heC htarget hpad (by decide)
+    exact ⟨hword,hz⟩
+  dsimp only [LowLaterTrace]
+  exact ⟨hc,hb,hrow5,hraw5.1,hV,hraw5.2,hzero⟩
+
+theorem checked_left_root_eight_fifth_one_low_later_prefix
+    (rows : List (List Nat)) (h : leftRowsB 0 rows=true)
+    (P : List Nat) (p : Nat)
+    (hroot : rowFn rows 0=P++[p,17,1,0,8,6,2])
+    (hlow4 : tail3 (rowFn rows 4)=5) :
+    (p=2 ∨ p=11) ∧ LowPrefixTrace (rowFn rows) ∧ LowLaterTrace (rowFn rows) :=
+  returning_left_root_eight_fifth_one_low_later_prefix (rowFn rows)
+    (returning_left_of_checked 0 rows h) P p hroot hlow4
+
+#print axioms returning_left_root_eight_fifth_one_low_later_prefix
+#print axioms checked_left_root_eight_fifth_one_low_later_prefix
+end UniformCapLeftTailDynamics
