@@ -1,6 +1,6 @@
 # Temporal tuples filtered by the seven prefix exclusions
 
-Status: PENDING CANONICAL VERIFICATION.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 206313a85d4767fc65b4a8ffddc606aaa9f228fc. P196 remains unresolved.
 
 ## Formal scope
 

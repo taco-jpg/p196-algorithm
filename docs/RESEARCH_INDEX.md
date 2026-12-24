@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-521 registered groups; 6,590 distinct active Lean modules; 11,530 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+524 registered groups; 6,600 distinct active Lean modules; 11,570 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4258,6 +4258,18 @@ Every original accepted cap has width at least5. At actual times45..53,125..133,
 
 **Result documentation:** [reports/W20PrefixWindow45.md](<../reports/W20PrefixWindow45.md>), [research/checkpoints/494839-w20-prefix-profile/pending-gate/W20PrefixWindow45.md](<../research/checkpoints/494839-w20-prefix-profile/pending-gate/W20PrefixWindow45.md>).
 
+## W20PrefixWindowEdges
+
+**registered-result** — Necessary actual temporal prefix tuples
+
+Every original accepted cap at width>=4 supplies one retained source/carry/target tuple at each of24 independently indexed actual edges. Same actual highCarry retained, correct moving crop, width23 Boolean consumers require source and high-carry AssignmentAgrees. No serializer/GAC equivalence, unconditional snapshot cuts, cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixWindowEdges.json](<../lean/registry.d/W20PrefixWindowEdges.json>). **Modules:** 2. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.W20ScalarT240.PrefixWindowEdgeTable](<../lean/P196/W20ScalarT240/PrefixWindowEdgeTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindowEdges.md](<../reports/W20PrefixWindowEdges.md>), [research/checkpoints/494839-w20-temporal-cuts/pending-gate/reports/W20PrefixWindowEdges.md](<../research/checkpoints/494839-w20-temporal-cuts/pending-gate/reports/W20PrefixWindowEdges.md>).
+
 ## W20PrefixWindowForward
 
 **registered-result** — Actual cap necessity of retained forward prefix domains
@@ -4269,6 +4281,18 @@ Reuses saved4/3/2-cell forward domains at27 independently indexed actual rows. E
 **Root modules:** [P196.W20ScalarT240.PrefixWindowForward](<../lean/P196/W20ScalarT240/PrefixWindowForward.lean>), [P196.W20ScalarT240.PrefixWindowForwardTable](<../lean/P196/W20ScalarT240/PrefixWindowForwardTable.lean>).
 
 **Result documentation:** [reports/W20PrefixWindowForward.md](<../reports/W20PrefixWindowForward.md>).
+
+## W20PrefixWindowRefined
+
+**registered-result** — Actual temporal tuples after seven proven prefix exclusions
+
+Necessary source/carry/target relations filtered at both actual endpoints by the seven prefix exclusions. All24 original edges, correct moving crop, actual high carry 和 both X/H assignment premises remain. No new census, serialized encoder theorem, cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixWindowRefined.json](<../lean/registry.d/W20PrefixWindowRefined.json>). **Modules:** 2. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.PrefixWindowRefinedTable](<../lean/P196/W20ScalarT240/PrefixWindowRefinedTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindowRefined.md](<../reports/W20PrefixWindowRefined.md>), [research/checkpoints/494839-w20-temporal-cuts/pending-gate/reports/W20PrefixWindowRefined.md](<../research/checkpoints/494839-w20-temporal-cuts/pending-gate/reports/W20PrefixWindowRefined.md>).
 
 ## W20Row239Certificate
 
@@ -4293,6 +4317,18 @@ For an actual capsB23 collection satisfying the exact frozen row239 DomainsFit p
 **Root modules:** [P196.W20ScalarT240.Row239Downstream](<../lean/P196/W20ScalarT240/Row239Downstream.lean>).
 
 **Result documentation:** [reports/W20Row239Downstream.md](<../reports/W20Row239Downstream.md>).
+
+## W20SavedFiveCuts
+
+**registered-result** — Seven actual prefix exclusions, coefficient cuts 和 low carries
+
+Seven retained projected tuples at49,50,52,53 are impossible for original capsB at all three independent offsets. Actual fourth/fifth coefficients, shared intermediate rows and actual suffix carries are retained. Fifteen value exclusions on twelve actual coefficient IDs follow from existing Forward domains. The width23 Boolean consumer retains AssignmentAgrees. No full saved5 graph certificate, serializer proof, head9 exclusion, cap witness or P196 decision. The actual low carry after the third phase49 coefficient is zero at all three offsets, independently of snapshot masks; its Boolean wrapper retains LowAssignmentAgrees.
+
+**Endpoint registry:** [lean/registry.d/W20SavedFiveCuts.json](<../lean/registry.d/W20SavedFiveCuts.json>). **Modules:** 6. **Endpoint registrations:** 29.
+
+**Root modules:** [P196.W20ScalarT240.SavedFiveValues](<../lean/P196/W20ScalarT240/SavedFiveValues.lean>), [P196.W20ScalarT240.SavedFiveCarry](<../lean/P196/W20ScalarT240/SavedFiveCarry.lean>).
+
+**Result documentation:** [reports/W20SavedFiveCuts.md](<../reports/W20SavedFiveCuts.md>), [research/checkpoints/494839-w20-temporal-cuts/pending-gate/reports/W20SavedFiveCuts.md](<../research/checkpoints/494839-w20-temporal-cuts/pending-gate/reports/W20SavedFiveCuts.md>).
 
 ## W20SavedPrefixCap
 
