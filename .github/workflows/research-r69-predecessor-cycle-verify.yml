@@ -1,0 +1,78 @@
+name: Verify original Serotine18 predecessor cycle
+on:
+  push:
+    branches: [research/serotine69-predecessor-cycle-verify-20261224]
+permissions:
+  contents: read
+concurrency:
+  group: p196-r69-original-predecessor-cycle
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      BASE_COMMIT: 7abbbb61a2afcc33b14ced01b13dc34b64afb82a
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Validate exact base and original source packet
+        run: |
+          git cat-file -e "$BASE_COMMIT^{commit}"
+          python3 research/checkpoints/serotine69-predecessor-cycle/prepare_gate.py preflight
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore canonical module cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-af487802282936794c71f98f3f6205f9e442ba4d-51656861380-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Bind accepted original imports
+        run: python3 research/checkpoints/serotine69-predecessor-cycle/prepare_gate.py restore
+      - name: Run unchanged canonical changed-source verification
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          P196_GATE_CPU="$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          taskset -c "$P196_GATE_CPU" timeout 1200 python3 research/checkpoints/serotine69-predecessor-cycle/capture_verifier.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r69-cycle-verification.json" 2>&1 | tee "$RUNNER_TEMP/r69-cycle-verification.log"
+      - name: Match actual consumed imports and emitted replayed object
+        run: python3 research/checkpoints/serotine69-predecessor-cycle/prepare_gate.py post
+      - name: Regenerate and check canonical research catalogs
+        run: |
+          set -o pipefail
+          {
+            python3 tools/research_catalog.py --write
+            python3 tools/research_catalog.py --check
+            python3 tools/check_references.py --check
+            python3 tools/audit_checkpoints.py --check
+            python3 tools/audit_preservation.py --check
+          } 2>&1 | tee "$RUNNER_TEMP/r69-maintenance.log"
+      - name: Preserve actual sources objects traces and logs
+        if: always()
+        run: python3 research/checkpoints/serotine69-predecessor-cycle/prepare_gate.py collect
+      - name: Upload original verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r69-original-cycle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r69-cycle-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve canonical cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
