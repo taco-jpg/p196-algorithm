@@ -40,6 +40,8 @@ def main():
     require(info["ref"]==REF and re.fullmatch(r"[0-9a-f]{40}",tip),"owned ref identity")
     subprocess.run(["git","merge-base","--is-ancestor",tip,head],check=True)
     runs=json.loads(reader.get(base+"/actions/runs?branch="+BRANCH+"&per_page=100"))
+    require(runs["total_count"]==len(runs["workflow_runs"]),
+            "incomplete publishing-run page; retirement fails closed")
     require(all(r["status"]=="completed" for r in runs["workflow_runs"]
                 if r["head_branch"]==BRANCH),"owned publication jobs still running")
     again=json.loads(reader.get(base+"/git/ref/heads/"+BRANCH))
