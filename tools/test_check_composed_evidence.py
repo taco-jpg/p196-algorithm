@@ -838,8 +838,8 @@ class Pinned1eeConfigurationTests(unittest.TestCase):
 
 class Pinned865ConfigurationTests(unittest.TestCase):
     def test_three_pins_append_to_the_preserved_ten_execution_union(self):
-        self.assertGreaterEqual(len(checker.DEFAULT_EXTENSIONS), 12)
-        self.assertEqual(checker.DEFAULT_EXTENSIONS[9:12], (
+        self.assertGreaterEqual(len(checker.HISTORICAL_EXTENSION_DEFAULTS['1f25df2be667bbc9b971016fb356514ea62d5dd8']), 12)
+        self.assertEqual(checker.HISTORICAL_EXTENSION_DEFAULTS['1f25df2be667bbc9b971016fb356514ea62d5dd8'][9:12], (
             "reports/research/Actual196AnchorNormalForm/verification.json",
             "reports/research/Actual196AnchorNormalFormN/verification.json",
             "reports/research/NativeEncodingClosureCompleteness/verification.json"))
@@ -884,8 +884,8 @@ class Pinned865ConfigurationTests(unittest.TestCase):
 
 class Pinned1f25ConfigurationTests(unittest.TestCase):
     def test_safety_pin_appends_to_the_preserved_thirteen_execution_union(self):
-        self.assertGreaterEqual(len(checker.DEFAULT_EXTENSIONS), 13)
-        self.assertEqual(checker.DEFAULT_EXTENSIONS[12],
+        self.assertGreaterEqual(len(checker.HISTORICAL_EXTENSION_DEFAULTS['1f25df2be667bbc9b971016fb356514ea62d5dd8']), 13)
+        self.assertEqual(checker.HISTORICAL_EXTENSION_DEFAULTS['1f25df2be667bbc9b971016fb356514ea62d5dd8'][12],
                          "reports/research/NativeEncodingSafetyCompleteness/verification.json")
         pin = checker.PINNED_METADATA_REPORTS["538962eb6e23b6047853d3ecf7e68890fbbbc71a"]
         self.assertEqual(pin["report_base"], "8653bd568362d4fd2a7a24b14aee5a7453086685")
@@ -922,6 +922,57 @@ class Pinned1f25ConfigurationTests(unittest.TestCase):
     def test_safety_context_rejects_a_wrong_report_fingerprint(self):
         source, base, binding, previous = self.context_fixture()
         previous["source_tree_sha256"] = "0" * 64
+        with self.assertRaisesRegex(checker.EvidenceError, "context fingerprint mismatch"):
+            checker.context_binding(previous, base)
+
+
+class Pinned8deConfigurationTests(unittest.TestCase):
+    def test_combined_scope_keeps_the_exact_1ee_prefix_and_prior_defaults(self):
+        old = checker.HISTORICAL_EXTENSION_DEFAULTS["1f25df2be667bbc9b971016fb356514ea62d5dd8"]
+        self.assertEqual(len(old), 13)
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[:9], old[:9])
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[9:], (
+            "docs/audit/history/structural_cap_696a4dd_report.json",
+            "reports/research/NativeVendorClosureCompleteness/verification.json"))
+
+    def test_combined_gate_keeps_its_actual_older_base(self):
+        pin = checker.PINNED_METADATA_REPORTS["696a4dd23f2105cf35316b542ea4966293a0efa6"]
+        self.assertEqual(pin["report_base"], "1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86")
+        self.assertEqual(pin["report_sha256"],
+                         "3b00e5a5a4131ffa4e32f2ea1fc6dc1c558b5041699ec2099754d2ca0989102b")
+        self.assertEqual(pin["patches"], ["PeriodicCapGluing"])
+
+    def test_combined_gate_cannot_be_appended_after_the_1f25_source(self):
+        with self.assertRaisesRegex(checker.EvidenceError, "exact checked-source context"):
+            checker.context_binding({"source_commit": "538962eb6e23b6047853d3ecf7e68890fbbbc71a"},
+                                    "1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86")
+
+    def vendor_context(self):
+        source = "94fdb0bb7d964404f78698f1a36d32187fbef5c6"
+        base = "8de09b79c55f3ea0921f434b46855cb6280c5e1d"
+        binding = copy.deepcopy(checker.CONTEXT_BINDINGS[(source, base)])
+        previous = {"source_commit": source} | {key: binding[key] for key in (
+            "source_tree_sha256", "registry_sha256", "verification_script_sha256",
+            "verification_support_sha256")}
+        return source, base, binding, previous
+
+    def test_vendor_publication_retains_exact_source_identity(self):
+        source, base, binding, previous = self.vendor_context()
+        result = checker.context_binding(previous, base)
+        self.assertEqual(result["kind"], "pinned-git-comparison")
+        self.assertEqual(checker.PINNED_METADATA_REPORTS[source]["report_base"],
+                         "696a4dd23f2105cf35316b542ea4966293a0efa6")
+
+    def test_vendor_publication_cannot_hide_a_source_change(self):
+        source, base, binding, previous = self.vendor_context()
+        binding["complete_changed_paths"].append("lean/P196/Old.lean")
+        with patch.dict(checker.CONTEXT_BINDINGS, {(source, base): binding}):
+            with self.assertRaisesRegex(checker.EvidenceError, "mathematical or verification input"):
+                checker.context_binding(previous, base)
+
+    def test_vendor_publication_rejects_wrong_report_fingerprint(self):
+        source, base, binding, previous = self.vendor_context()
+        previous["registry_sha256"] = "0" * 64
         with self.assertRaisesRegex(checker.EvidenceError, "context fingerprint mismatch"):
             checker.context_binding(previous, base)
 
