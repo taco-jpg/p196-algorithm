@@ -131,7 +131,7 @@ theorem initial_rank_values (b v : Nat) :
     globalRank 8 3 8 11 b v=1 ∧ globalRank 8 5 13 13 b v=1 := by
   have h : rankBase 8 3 8 11=1 ∧ rankIndex 8 3 8 11=0 ∧
       rankBase 8 5 13 13=1 ∧ rankIndex 8 5 13 13=0 := by decide
-  simp only [globalRank,h.1,h.2.1,h.2.2.1,h.2.2.2,local_rank_zero,Nat.add_zero]
+  simp only [globalRank,h.1,h.2.1,h.2.2.1,h.2.2.2,local_rank_zero,Nat.add_zero,and_self]
 
 #print axioms local_rank_zero
 #print axioms local_rank_coarse_bound
