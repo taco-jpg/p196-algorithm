@@ -15,3 +15,5 @@ Accepted prerequisite main40851a9c3ef23e775739a109646ff48a26d58b90 includes Oute
 The actual caps_second_trace endpoint exposes the joint same-row relation: inward carry at55 is0; the pair(second53,inward53) is(10,0) or(14,1); prefixes55 and56 are[7,6] and[14,12]. It leaves inward54 and inward56 unrestricted. The original domain theorem is a direct projection of this stronger actual statement. Frozen-model applicability was checked without propagation: all these unary domains already occur in the saved original root, so this is unconditional proof provenance, not new unary pruning.
 
 The isolated workflow explicitly bounds each serial new-module build with timeout1200 and8GiB before the unchanged canonical verifier. Fresh replay and endpoint checks remain required; resource policy is not weakened.
+
+The unchanged full verification command is additionally bounded to1200seconds total after those prebuilds, a conservative cap that also bounds every official replay without editing the verifier. This total bound is stricter than the per-module policy, not an acceptance shortcut.
