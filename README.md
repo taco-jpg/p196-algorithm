@@ -25,6 +25,7 @@ Current counts come from the [generated catalog summary](docs/catalog/summary.js
 
 | Research family | Established contribution | What it does not yet supply |
 | --- | --- | --- |
+| W20/scalar T240 outer head | Every accepted cap width has the bulk head except at phases45,125,205, where{4,9}remain. The phase25–27 defect is excluded using shared physical carries. [Verified report](reports/W20ScalarT240.md). | An accepted cap, inward-carry matching for column deletion, or a complete returned centre. |
 | Actual orbit of 196 | Prefix exclusions, finite initial nonpalindromicity, residue obstructions and digit-sum growth. [Details](docs/RESEARCH_GUIDE.md#1-results-directly-about-196). | Palindrome avoidance at every time for every remaining prefix. |
 | Return-certificate frameworks | Exact implications from accepted physical template cycles to all-time ordinary reverse-and-add orbits. [Details](docs/RESEARCH_GUIDE.md#2-sound-certificate-formats). | An accepted decimal instance of those implications. |
 | Neutral-wire and fixed-template obstructions | Scoped impossibility results that rule out particular previously searched families. [Details](docs/RESEARCH_GUIDE.md#3-neutral-wire-and-fixed-template-obstructions). | A global impossibility theorem for decimal Lychrel numbers. |
