@@ -13,3 +13,23 @@ Only propext, Classical.choice, and Quot.sound occur; all 102 dependency source/
 The first failed omega automation attempt is retained; explicit quotient cases repair it.
 This is a necessary constraint, with no cap witness, exhaustion claim, or P196 verdict.
 No native constructor model or frontier was changed.
+
+
+## Checked middle-lap third coefficient
+
+Module: `lean/P196/UniformLeftRootThird/MiddleLap.lean`.
+For original `ReturningLeftCap 0 Q` with root width at least3,
+`tail2 (Q 76)` belongs to `[4,9]` or `[13,18]`.
+The proof uses the actual76-to77-to78-to79 edges 和 their actual prefix carries.
+The lap-root pair theorem retains the complete original227-to0 closure.
+No equality between the three independent lap-root rows is assumed.
+The complete finite-row checker inherits the same consequence.
+Three additional public endpoints are registered in the existing same project.
+Standalone Lean4.19 compilation 和 official replay both passed.
+The four printed axiom lists use only propext, Classical.choice 和 Quot.sound.
+All114 dependency source/object pairs were reused unchanged.
+At the285-child boundary,65 READY rotation0 states still allowed2,3,12:195 excluded occurrences.
+This was a read-only count; no model activation or search exhaustion is inferred.
+[Full checked source 和 evidence](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8028077655).
+The new workflow's report determines current-main union verification.
+P196 remains undecided; no accepted cap or decimal witness has been obtained.
