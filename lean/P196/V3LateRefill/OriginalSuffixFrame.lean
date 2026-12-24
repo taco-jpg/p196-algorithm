@@ -18,7 +18,7 @@ def evenTail (S : List Nat) (w c : Nat) : List Nat :=
     ((norm 10 S c).1.tail++[(w+(norm 10 S c).2)%10])
     (norm 10 S.reverse (w/10)).1.reverse
 
-private theorem odd_factor (t : Nat) (A S : List Nat) :
+theorem odd_factor (t : Nat) (A S : List Nat) :
     leftOdd t (A++S) 1=
       leftOdd t A (norm 10 S.reverse 1).2++oddTail S (lowCarry t A) := by
   have hz := List.zipWith_append (f:=fun a b : Nat => a+b)
@@ -28,7 +28,7 @@ private theorem odd_factor (t : Nat) (A S : List Nat) :
     (l₂':=(norm 10 S.reverse 1).1.reverse) (by simp [norm_length])
   simpa only [leftOdd,oddTail,lowCarry,norm_append,List.reverse_append] using hz
 
-private theorem even_factor (t w : Nat) (A S : List Nat) (hne : S≠[]) :
+theorem even_factor (t w : Nat) (A S : List Nat) (hne : S≠[]) :
     ∃ M : List Nat, Recharge.leftPrefix t (A++S) w=M++evenTail S w (lowCarry t A) := by
   cases S with
   | nil => exact False.elim (hne rfl)

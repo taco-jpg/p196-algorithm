@@ -1,39 +1,45 @@
-# Actual V3 later refill — checkpoint
+# Actual V3 later refill — research checkpoint
 
-P196 is undecided. Commit0eed552a5a3b9f569c9767de615f447466556d32 passed six builds, six fresh official kernel replays 和31 endpoint audits. Scope: unchanged verifier, changed-files-only against f0226331937874c910faa84d6bf48c4f426e94a3. [Verification](https://github.com/taco-jpg/p196-algorithm/actions/runs/51516410142).
+P196 remains undecided. Last fully verified source: commit99940da0154580bc40627f4d25bf65eb4456d120, tree3e8784b1cef5c32b946c6a949d35ad1287a20147;20 compiled modules,20 fresh official lean4checker replays,102 audited endpoint entries. [Exact gate](https://github.com/taco-jpg/p196-algorithm/actions/runs/51520695500). The unchanged verifier ran changed-files-only against baselinef0226331937874c910faa84d6bf48c4f426e94a3. This is no full-repository/main certification.
 
-## Verified advance
+## Verified constructive result
 
-The attained parameter4 phase9 cap [4,5,7,15,9,2,2,5,5] produces a leading9 和 two V tiles. Both complementary copies refund two neutral cells. The reduced cap is [10,15,10,9,5].
+`V3LateRefill.OriginalEleven.ordinary_eleven_from_original_suffix`: for s%6=0, bounded finite A, P=A++[16,4,7], U(s) prefixP, outer count≥2, 和 natural q,n, there are11 ordinary decimal reverse-add steps from phases s+4 through s+14 on the same integer trajectory. All11 source integers are nonpalindromic. Every physical carry, LEFT-port, 和 intermediate-counter guard follows from those original hypotheses.
 
-`OriginalRefund.complete_refund` proves the whole original accepted edge; `ordinary_refund` proves its ordinary decimal step. `LeftPort.reached_remainder_exit` derives the actual physical LEFT carry from the same original source assumptions: s%6=0, bounded P, 和 U(s) a prefix of P.
+Outer count stays constant; inner n+3→n+2; neutral q+4→q. This finite block has no proved recurrent source.
 
-`SourceRefund.six_original_edges` joins the existing five edges to this refill. `ordinary_six_block` gives six ordinary steps on one integer trajectory, with all six sources nonpalindromic under explicit counter guards. Trims: [1,1,0,1,1,2]. `inner_counter_return`: k6=k0+(if s%12=0 then1else0). Neutral stock changes q+3→q+2. This block alone cannot be iterated as a sustainable return.
+`OriginalSupply.original_supply` obtains carriedBit1, actual remainder K=M++[16,9,9] with bounded M, 和 every `PacketFourteen.LinkedCarries` guard. `OriginalSuffixFrame` propagates complete prefixes through kernel-checked suffix tables. Their0/1 cases are actual normalization exits.
 
-`Absorption.attained_absorption` verifies the following phase10 absorption: non-V port [9,5,2], complete cap [0,7,7,0,15,9,5,2], trim0, one neutral cell consumed. The attained terminal14 prefix supplies the actual linked low carry.
+The existing five edges reach cap[4,5,7,15,9,2,2,5,5]. Phase9 has a leading9 和 two V tiles; reducing the complementary pair refunds two neutral cells, giving cap[10,15,10,9,5]. Phase10 absorbs non-V port[9,5,2] into cap[0,7,7,0,15,9,5,2]. `AfterRefundPort` 和 `LaterPort` derive later odd LEFT ports; `Continuation`, `SourceContinuation`, 和 `CounterLedger` join the first ten edges. `PhaseFourteenJoin` 和 `OriginalEleven` supply the eleventh.
 
-## Current source status
+All20 modules through InternalRelocation are verified. Sources: `lean/P196/V3LateRefill/`; registered endpoints: `lean/registry.d/V3LateRefill.json`. Allowed axioms: propext, Classical.choice, Quot.sound. No sorry/admit/custom axioms were accepted.
 
-Verified at0eed552: LeftPacket, RightRefund, LeftPort, OriginalRefund, SourceRefund, Absorption. Pending in this checkpoint: AfterRefundPort, LaterPort, RightRun, Continuation. All actual code is under `lean/P196/V3LateRefill/`; endpoint names are in `lean/registry.d/V3LateRefill.json`.
+## Verified obstructions
 
-AfterRefundPort 和 LaterPort derive phase11/13 LEFT ports from the original finite U reserve. RightRun records physical RIGHT phases12–14. Continuation contains the three complete phase11–13 edges, retaining the two physical LEFT-port premises until the source adapter joins them. RightRefund exports four existing modulo-six helpers through a visibility-only change.
+`SourceReentry.no_six_block_reentry` excludes immediate six-step reuse as ANY original phase4 source, including arbitrary new outside prefix/stocks/source parameter 和 whole V recuts. It uses a complete-word terminal invariant.
 
-Phase14 still needs a complete linked-carry absorption for port [4,5,5]. No source-renewal theorem, all-time certificate, or Lychrel witness is established.
+`SuffixSupply.source_final_terminal` proves K=M++[r,9,9],10≤r≤18, has final outside prefix ending15; `source_final_exit` gives actual exit1. `source_no_fourteen_suffix` excludes literal ...14,14 restoration only. `OriginalSupply.short_suffix_failure` refutes the blanket original suffix[7].
 
-## Computation and recovery
+`InternalRelocation`: if R=W++dual(S)++9^j++S, the same whole word can be reframed with outside(P++dual R)++9^q++W, capS, neutralj. Exact reserve F=2|R|+q+6k+|C(t)| decreases by2|W|+2|S|+j+q. If S≠[] 和 j≥1, cost≥3. `Regular` reuses the established complete-factorization conservation theorem. `chain_budget` gives F_n+3*count_n≤F_0; `relocation_count_bound` gives count_n≤F_0/3. This excludes infinitely many such reserve-spending relocations alone. It does not exclude a later relocation-free cycle, inverse/outside-to-cap reframes, or unrestricted representations.
 
-`calculation/v3_late_refill/right_map.mjs` preserves both RIGHT normalizations 和 six known control transitions. Reproduction: `node calculation/v3_late_refill/right_map.mjs --max-steps=1000 --max-width=180`. Parameters a=0,...,7; limits1000 steps 和 width180. RIGHT-only exploration omits LEFT acceptance. A limit outcome means UNKNOWN, with no global exclusion.
+## Pending phase18 diagnosis
 
-The first hosted attempt exposed a LEFT-port rewrite error, repaired by retaining the actual head-carry equality before simplification. Commit04ac041 passed four modules/20 endpoints; commit0eed552 passed six modules/31 endpoints. Receipt: `reports/verification/V3LateRefill_0eed552.json`. The workflow preserves the detailed verifier artifact.
+EighteenBarrier 和 TerminalRoute are UNCOMPILED pending a later source-specific receipt. Proposed exact route15→[11,12]→[10,11]→[1,4] uses actual full-prefix normalization exits. Phase18 cap[1,16,9,11,1,13,17,6,9,5] has non-V port[6,2,5], whose dual ends12. A terminal x∈[1,4] has even outside image ending x+4∈[5,8]. Canonical zero-trim absorption therefore fails the complete original mwNextJ equation.
 
-Branch `research/v3-late-refill-e764` retains actual sources 和 pending research without altering the main build or shared N228 gate. Existing V3PostRefillContinuation results are reused. Issue476 coordination:8021310731,8021630797,8021682940,8021822184.
+`guarded_source_barrier` covers every bounded M in K=M++[r,9,9],10≤r≤18, at the exact displayed three outside operators. Original odd LEFT compatibility at15/17 remains a separate reachability bridge. The obstruction does not exclude arbitrary recuts or every actual continuation. Independent semantic review passed; compilation is pending.
 
-The remaining mathematical requirement is a recurrent fully accepted source family with sustainable neutral, inner, outer, 和 prefix resources. Finite survival 和 RIGHT-only cycles do not establish that.
+Constructive repair under investigation: an actual original P with finalStem ending16 和 the required later actual inward carries. The tempting terminal pattern16→14→13→8→12 is preliminary, not a proved source.
 
-## Added pending source adapters
+## Computation 和 recovery
 
-SourceContinuation now joins phases4–13 from the same original bounded P 和 U-source premise. Draft trims [1,1,0,1,1,2,0,1,1,1], proposed k10=k0, neutral q+3→q. PacketFourteen retains four actual linked stem carries for the complete phase14 absorption, with a concrete original P=U(0)++[7] witness. These two modules are pending the hosted compile/replay gate. Catalog regeneration is running in a frozen source-only checkout; pending checkpoint publication does not assert catalog completion.
+`calculation/v3_late_refill/right_map.mjs` preserves actual RIGHT normalizations 和 six controls. Reproduce with `node calculation/v3_late_refill/right_map.mjs --max-steps=1000 --max-width=180`. Parameters0..7 hit the width limit; RIGHT-only exploration omits LEFT acceptance. Outcome UNKNOWN.
 
-## Current uniform-source draft
+`full_correlated_trace.py` 和 saved JSON preserve the complete-prefix experiment with exact five-edge gauges[1,1,0,1,1]. It asserts phase9 cap/trim2, full mwNextJ, exact recut, 和 ordinary decimal equality. Five sampled original sources pass phases4..17 before canonical absorption first fails18. This is finite computational evidence, not a uniform Lean theorem. Exact samples/source pins are saved.
 
-The draft OriginalEleven adapter joins all11 ordinary steps for P=A++[16,4,7], s%6=0, boundedA, U(s) prefixP, outer count at least2, 和 initial inner n+3. It concludes inner n+2 和 neutral q+4→q. OriginalSuffixFrame tracks actual complete prefixes through kernel-checked suffix transitions; OriginalSupply derives all later linked carries. SuffixSupply proves the final outside prefix ends15, so the literal earlier ...14,14 frame is not restored. SourceReentry excludes immediate reuse of the six-step source even with arbitrary replacement prefixes 和 V-tile recuts. These additions remain pending complete hosted verification. Run51518630812 exposed two elaboration issues (redundant omega and terminal-tile simp orientation); both are corrected in this checkpoint. No mathematical assumption was weakened.
+Branch `research/v3-late-refill-e764` retains actual sources 和 incomplete work apart from main. Receipt `reports/verification/V3LateRefill_99940da.json` records20/102. The gate enforces one CPU,8GiB address space,1200 CPU seconds/process, Lean4.19.0. Failed elaborations were repaired without weaker assumptions. Current expanded catalog regeneration/check is pending; old generated indices must not be presented as current.
+
+## Coordination 和 unresolved objective
+
+Issue476 reached its2500-comment limit. Current discussion: [issue481](https://github.com/taco-jpg/p196-algorithm/issues/481), verified publication8022458230, pending obstruction8022512418. Do not duplicate the room. Root owns verification/integration/resource accounting; cap_return owns physical source adapters/review; runtime_audit owns the phase18 barrier/bridge; frontier_audit owns constructive original-prefix repair. The shared main publication checkout belongs to another agent 和 is read-only for this lane.
+
+Still required: an all-time fully accepted recurrent source with sustainable neutral, inner, outer, 和 prefix resources. Finite survival, RIGHT-only structure, 和 restricted obstructions do not settle P196.
