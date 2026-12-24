@@ -1,0 +1,62 @@
+name: adb transparent converter offline controls
+on:
+  push:
+    branches: [research/adb-transparent-offline-20261224]
+    paths:
+      - 'reports/research/ADBTransparentOffline/run_offline_controls.py'
+      - 'reports/research/ADBTransparentOffline/neutral_band_boundary_work/sat36_width12/converter_cnf.py'
+      - 'reports/research/ADBTransparentOffline/neutral_band_boundary_work/sat36_width12/converter12_model.py'
+      - 'reports/research/ADBTransparentOffline/neutral_band_boundary_work/sat36_width12/check_converter_cnf_independent.py'
+      - 'reports/research/ADBTransparentOffline/neutral_band_boundary_work/sat36_width12/MODEL_DERIVATION.json'
+      - 'reports/research/ADBTransparentOffline/neutral_band_boundary_work/probe36/width5_charge/width5_model.py'
+      - '.github/workflows/research-adb-transparent-controls.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: adb-transparent-offline-controls-20261224
+  cancel-in-progress: false
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Execute preserved independent controls only
+        run: python3 -B reports/research/ADBTransparentOffline/run_offline_controls.py
+      - name: Recover existing checked dependency artifact without new proof gates
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          name: strict456-k4-targets-51549606476-1
+          run-id: 51549606476
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/adb-existing-k4-artifact
+      - name: Inventory existing artifact for exact dependency reuse
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          base=Path(os.environ['RUNNER_TEMP'])/'adb-existing-k4-artifact'
+          out=Path(os.environ['RUNNER_TEMP'])/'adb-transparent-controls'
+          out.mkdir(exist_ok=True)
+          rows=[]
+          for p in sorted(base.rglob('*')):
+              if p.is_file():
+                  rows.append({'path':str(p.relative_to(base)),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
+          record={'source_run':51549606476,'source_artifact':17752512281,'archive_digest':'e5bb124bd1749e42b38817ed81a3a8aa15ac5ce56151427951f5c0391e612afe','files':rows,'new_compile_or_replay_runs':0}
+          (out/'existing_artifact_inventory.json').write_text(json.dumps(record,indent=2)+'\n')
+          selected=[r for r in rows if 'Neutral' in r['path'] or 'NineWire' in r['path'] or r['path'].endswith('manifest.json')]
+          print(json.dumps({'file_count':len(rows),'selected':selected},indent=2))
+          PY
+      - name: Preserve exact control and recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adb-transparent-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/adb-transparent-controls
+          if-no-files-found: warn
+          retention-days: 30
