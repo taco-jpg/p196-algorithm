@@ -58,35 +58,710 @@ private theorem edge_output (t : Nat) (Q Z : List Nat) (c : Nat)
   · simp only [if_neg ha, decide_eq_true_eq] at hout ⊢
     exact hout
 
+private theorem checked45_4_a00 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,0,b.val,d.val] (observedNext 45 [4,0,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,0,b.val,d.val] c.val ∈ domain46 →
+      [4,0,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a01 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,1,b.val,d.val] (observedNext 45 [4,1,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,1,b.val,d.val] c.val ∈ domain46 →
+      [4,1,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a02 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,2,b.val,d.val] (observedNext 45 [4,2,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,2,b.val,d.val] c.val ∈ domain46 →
+      [4,2,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a03 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,3,b.val,d.val] (observedNext 45 [4,3,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,3,b.val,d.val] c.val ∈ domain46 →
+      [4,3,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a04 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,4,b.val,d.val] (observedNext 45 [4,4,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,4,b.val,d.val] c.val ∈ domain46 →
+      [4,4,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a05 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,5,b.val,d.val] (observedNext 45 [4,5,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,5,b.val,d.val] c.val ∈ domain46 →
+      [4,5,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a06 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,6,b.val,d.val] (observedNext 45 [4,6,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,6,b.val,d.val] c.val ∈ domain46 →
+      [4,6,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a07 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,7,b.val,d.val] (observedNext 45 [4,7,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,7,b.val,d.val] c.val ∈ domain46 →
+      [4,7,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a08 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,8,b.val,d.val] (observedNext 45 [4,8,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,8,b.val,d.val] c.val ∈ domain46 →
+      [4,8,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a09 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,9,b.val,d.val] (observedNext 45 [4,9,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,9,b.val,d.val] c.val ∈ domain46 →
+      [4,9,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a10 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,10,b.val,d.val] (observedNext 45 [4,10,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,10,b.val,d.val] c.val ∈ domain46 →
+      [4,10,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a11 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,11,b.val,d.val] (observedNext 45 [4,11,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,11,b.val,d.val] c.val ∈ domain46 →
+      [4,11,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a12 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,12,b.val,d.val] (observedNext 45 [4,12,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,12,b.val,d.val] c.val ∈ domain46 →
+      [4,12,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a13 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,13,b.val,d.val] (observedNext 45 [4,13,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,13,b.val,d.val] c.val ∈ domain46 →
+      [4,13,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a14 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,14,b.val,d.val] (observedNext 45 [4,14,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,14,b.val,d.val] c.val ∈ domain46 →
+      [4,14,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a15 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,15,b.val,d.val] (observedNext 45 [4,15,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,15,b.val,d.val] c.val ∈ domain46 →
+      [4,15,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a16 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,16,b.val,d.val] (observedNext 45 [4,16,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,16,b.val,d.val] c.val ∈ domain46 →
+      [4,16,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a17 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,17,b.val,d.val] (observedNext 45 [4,17,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,17,b.val,d.val] c.val ∈ domain46 →
+      [4,17,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_4_a18 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [4,18,b.val,d.val] (observedNext 45 [4,18,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [4,18,b.val,d.val] c.val ∈ domain46 →
+      [4,18,b.val,d.val] ∈ domain45 := by decide +kernel
+
 private theorem checked45_4 :
     ∀ a b d : Fin 19, ∀ c : Fin 2,
       partialEdgeB 45 [4,a.val,b.val,d.val] (observedNext 45 [4,a.val,b.val,d.val] c.val) c.val = true →
       observedNext 45 [4,a.val,b.val,d.val] c.val ∈ domain46 →
-      [4,a.val,b.val,d.val] ∈ domain45 := by decide +kernel
+      [4,a.val,b.val,d.val] ∈ domain45 := by
+  refine Fin.cases checked45_4_a00 ?_
+  refine Fin.cases checked45_4_a01 ?_
+  refine Fin.cases checked45_4_a02 ?_
+  refine Fin.cases checked45_4_a03 ?_
+  refine Fin.cases checked45_4_a04 ?_
+  refine Fin.cases checked45_4_a05 ?_
+  refine Fin.cases checked45_4_a06 ?_
+  refine Fin.cases checked45_4_a07 ?_
+  refine Fin.cases checked45_4_a08 ?_
+  refine Fin.cases checked45_4_a09 ?_
+  refine Fin.cases checked45_4_a10 ?_
+  refine Fin.cases checked45_4_a11 ?_
+  refine Fin.cases checked45_4_a12 ?_
+  refine Fin.cases checked45_4_a13 ?_
+  refine Fin.cases checked45_4_a14 ?_
+  refine Fin.cases checked45_4_a15 ?_
+  refine Fin.cases checked45_4_a16 ?_
+  refine Fin.cases checked45_4_a17 ?_
+  refine Fin.cases checked45_4_a18 ?_
+  intro a
+  exact Fin.elim0 a
+
+private theorem checked45_9_a00 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,0,b.val,d.val] (observedNext 45 [9,0,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,0,b.val,d.val] c.val ∈ domain46 →
+      [9,0,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a01 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,1,b.val,d.val] (observedNext 45 [9,1,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,1,b.val,d.val] c.val ∈ domain46 →
+      [9,1,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a02 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,2,b.val,d.val] (observedNext 45 [9,2,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,2,b.val,d.val] c.val ∈ domain46 →
+      [9,2,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a03 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,3,b.val,d.val] (observedNext 45 [9,3,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,3,b.val,d.val] c.val ∈ domain46 →
+      [9,3,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a04 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,4,b.val,d.val] (observedNext 45 [9,4,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,4,b.val,d.val] c.val ∈ domain46 →
+      [9,4,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a05 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,5,b.val,d.val] (observedNext 45 [9,5,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,5,b.val,d.val] c.val ∈ domain46 →
+      [9,5,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a06 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,6,b.val,d.val] (observedNext 45 [9,6,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,6,b.val,d.val] c.val ∈ domain46 →
+      [9,6,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a07 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,7,b.val,d.val] (observedNext 45 [9,7,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,7,b.val,d.val] c.val ∈ domain46 →
+      [9,7,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a08 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,8,b.val,d.val] (observedNext 45 [9,8,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,8,b.val,d.val] c.val ∈ domain46 →
+      [9,8,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a09 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,9,b.val,d.val] (observedNext 45 [9,9,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,9,b.val,d.val] c.val ∈ domain46 →
+      [9,9,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a10 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,10,b.val,d.val] (observedNext 45 [9,10,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,10,b.val,d.val] c.val ∈ domain46 →
+      [9,10,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a11 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,11,b.val,d.val] (observedNext 45 [9,11,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,11,b.val,d.val] c.val ∈ domain46 →
+      [9,11,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a12 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,12,b.val,d.val] (observedNext 45 [9,12,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,12,b.val,d.val] c.val ∈ domain46 →
+      [9,12,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a13 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,13,b.val,d.val] (observedNext 45 [9,13,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,13,b.val,d.val] c.val ∈ domain46 →
+      [9,13,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a14 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,14,b.val,d.val] (observedNext 45 [9,14,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,14,b.val,d.val] c.val ∈ domain46 →
+      [9,14,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a15 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,15,b.val,d.val] (observedNext 45 [9,15,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,15,b.val,d.val] c.val ∈ domain46 →
+      [9,15,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a16 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,16,b.val,d.val] (observedNext 45 [9,16,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,16,b.val,d.val] c.val ∈ domain46 →
+      [9,16,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a17 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,17,b.val,d.val] (observedNext 45 [9,17,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,17,b.val,d.val] c.val ∈ domain46 →
+      [9,17,b.val,d.val] ∈ domain45 := by decide +kernel
+
+private theorem checked45_9_a18 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 45 [9,18,b.val,d.val] (observedNext 45 [9,18,b.val,d.val] c.val) c.val = true →
+      observedNext 45 [9,18,b.val,d.val] c.val ∈ domain46 →
+      [9,18,b.val,d.val] ∈ domain45 := by decide +kernel
 
 private theorem checked45_9 :
     ∀ a b d : Fin 19, ∀ c : Fin 2,
       partialEdgeB 45 [9,a.val,b.val,d.val] (observedNext 45 [9,a.val,b.val,d.val] c.val) c.val = true →
       observedNext 45 [9,a.val,b.val,d.val] c.val ∈ domain46 →
-      [9,a.val,b.val,d.val] ∈ domain45 := by decide +kernel
+      [9,a.val,b.val,d.val] ∈ domain45 := by
+  refine Fin.cases checked45_9_a00 ?_
+  refine Fin.cases checked45_9_a01 ?_
+  refine Fin.cases checked45_9_a02 ?_
+  refine Fin.cases checked45_9_a03 ?_
+  refine Fin.cases checked45_9_a04 ?_
+  refine Fin.cases checked45_9_a05 ?_
+  refine Fin.cases checked45_9_a06 ?_
+  refine Fin.cases checked45_9_a07 ?_
+  refine Fin.cases checked45_9_a08 ?_
+  refine Fin.cases checked45_9_a09 ?_
+  refine Fin.cases checked45_9_a10 ?_
+  refine Fin.cases checked45_9_a11 ?_
+  refine Fin.cases checked45_9_a12 ?_
+  refine Fin.cases checked45_9_a13 ?_
+  refine Fin.cases checked45_9_a14 ?_
+  refine Fin.cases checked45_9_a15 ?_
+  refine Fin.cases checked45_9_a16 ?_
+  refine Fin.cases checked45_9_a17 ?_
+  refine Fin.cases checked45_9_a18 ?_
+  intro a
+  exact Fin.elim0 a
+
+private theorem checked46_9_a00 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,0,b.val,d.val] (observedNext 46 [9,0,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,0,b.val,d.val] c.val ∈ domain47 →
+      [9,0,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a01 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,1,b.val,d.val] (observedNext 46 [9,1,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,1,b.val,d.val] c.val ∈ domain47 →
+      [9,1,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a02 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,2,b.val,d.val] (observedNext 46 [9,2,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,2,b.val,d.val] c.val ∈ domain47 →
+      [9,2,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a03 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,3,b.val,d.val] (observedNext 46 [9,3,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,3,b.val,d.val] c.val ∈ domain47 →
+      [9,3,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a04 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,4,b.val,d.val] (observedNext 46 [9,4,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,4,b.val,d.val] c.val ∈ domain47 →
+      [9,4,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a05 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,5,b.val,d.val] (observedNext 46 [9,5,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,5,b.val,d.val] c.val ∈ domain47 →
+      [9,5,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a06 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,6,b.val,d.val] (observedNext 46 [9,6,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,6,b.val,d.val] c.val ∈ domain47 →
+      [9,6,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a07 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,7,b.val,d.val] (observedNext 46 [9,7,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,7,b.val,d.val] c.val ∈ domain47 →
+      [9,7,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a08 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,8,b.val,d.val] (observedNext 46 [9,8,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,8,b.val,d.val] c.val ∈ domain47 →
+      [9,8,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a09 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,9,b.val,d.val] (observedNext 46 [9,9,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,9,b.val,d.val] c.val ∈ domain47 →
+      [9,9,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a10 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,10,b.val,d.val] (observedNext 46 [9,10,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,10,b.val,d.val] c.val ∈ domain47 →
+      [9,10,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a11 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,11,b.val,d.val] (observedNext 46 [9,11,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,11,b.val,d.val] c.val ∈ domain47 →
+      [9,11,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a12 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,12,b.val,d.val] (observedNext 46 [9,12,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,12,b.val,d.val] c.val ∈ domain47 →
+      [9,12,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a13 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,13,b.val,d.val] (observedNext 46 [9,13,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,13,b.val,d.val] c.val ∈ domain47 →
+      [9,13,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a14 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,14,b.val,d.val] (observedNext 46 [9,14,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,14,b.val,d.val] c.val ∈ domain47 →
+      [9,14,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a15 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,15,b.val,d.val] (observedNext 46 [9,15,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,15,b.val,d.val] c.val ∈ domain47 →
+      [9,15,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a16 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,16,b.val,d.val] (observedNext 46 [9,16,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,16,b.val,d.val] c.val ∈ domain47 →
+      [9,16,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a17 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,17,b.val,d.val] (observedNext 46 [9,17,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,17,b.val,d.val] c.val ∈ domain47 →
+      [9,17,b.val,d.val] ∈ domain46 := by decide +kernel
+
+private theorem checked46_9_a18 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 46 [9,18,b.val,d.val] (observedNext 46 [9,18,b.val,d.val] c.val) c.val = true →
+      observedNext 46 [9,18,b.val,d.val] c.val ∈ domain47 →
+      [9,18,b.val,d.val] ∈ domain46 := by decide +kernel
 
 private theorem checked46_9 :
     ∀ a b d : Fin 19, ∀ c : Fin 2,
       partialEdgeB 46 [9,a.val,b.val,d.val] (observedNext 46 [9,a.val,b.val,d.val] c.val) c.val = true →
       observedNext 46 [9,a.val,b.val,d.val] c.val ∈ domain47 →
-      [9,a.val,b.val,d.val] ∈ domain46 := by decide +kernel
+      [9,a.val,b.val,d.val] ∈ domain46 := by
+  refine Fin.cases checked46_9_a00 ?_
+  refine Fin.cases checked46_9_a01 ?_
+  refine Fin.cases checked46_9_a02 ?_
+  refine Fin.cases checked46_9_a03 ?_
+  refine Fin.cases checked46_9_a04 ?_
+  refine Fin.cases checked46_9_a05 ?_
+  refine Fin.cases checked46_9_a06 ?_
+  refine Fin.cases checked46_9_a07 ?_
+  refine Fin.cases checked46_9_a08 ?_
+  refine Fin.cases checked46_9_a09 ?_
+  refine Fin.cases checked46_9_a10 ?_
+  refine Fin.cases checked46_9_a11 ?_
+  refine Fin.cases checked46_9_a12 ?_
+  refine Fin.cases checked46_9_a13 ?_
+  refine Fin.cases checked46_9_a14 ?_
+  refine Fin.cases checked46_9_a15 ?_
+  refine Fin.cases checked46_9_a16 ?_
+  refine Fin.cases checked46_9_a17 ?_
+  refine Fin.cases checked46_9_a18 ?_
+  intro a
+  exact Fin.elim0 a
+
+private theorem checked47_13_a00 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,0,b.val,d.val] (observedNext 47 [13,0,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,0,b.val,d.val] c.val ∈ domain48 →
+      [13,0,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a01 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,1,b.val,d.val] (observedNext 47 [13,1,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,1,b.val,d.val] c.val ∈ domain48 →
+      [13,1,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a02 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,2,b.val,d.val] (observedNext 47 [13,2,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,2,b.val,d.val] c.val ∈ domain48 →
+      [13,2,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a03 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,3,b.val,d.val] (observedNext 47 [13,3,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,3,b.val,d.val] c.val ∈ domain48 →
+      [13,3,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a04 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,4,b.val,d.val] (observedNext 47 [13,4,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,4,b.val,d.val] c.val ∈ domain48 →
+      [13,4,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a05 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,5,b.val,d.val] (observedNext 47 [13,5,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,5,b.val,d.val] c.val ∈ domain48 →
+      [13,5,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a06 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,6,b.val,d.val] (observedNext 47 [13,6,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,6,b.val,d.val] c.val ∈ domain48 →
+      [13,6,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a07 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,7,b.val,d.val] (observedNext 47 [13,7,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,7,b.val,d.val] c.val ∈ domain48 →
+      [13,7,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a08 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,8,b.val,d.val] (observedNext 47 [13,8,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,8,b.val,d.val] c.val ∈ domain48 →
+      [13,8,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a09 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,9,b.val,d.val] (observedNext 47 [13,9,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,9,b.val,d.val] c.val ∈ domain48 →
+      [13,9,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a10 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,10,b.val,d.val] (observedNext 47 [13,10,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,10,b.val,d.val] c.val ∈ domain48 →
+      [13,10,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a11 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,11,b.val,d.val] (observedNext 47 [13,11,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,11,b.val,d.val] c.val ∈ domain48 →
+      [13,11,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a12 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,12,b.val,d.val] (observedNext 47 [13,12,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,12,b.val,d.val] c.val ∈ domain48 →
+      [13,12,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a13 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,13,b.val,d.val] (observedNext 47 [13,13,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,13,b.val,d.val] c.val ∈ domain48 →
+      [13,13,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a14 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,14,b.val,d.val] (observedNext 47 [13,14,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,14,b.val,d.val] c.val ∈ domain48 →
+      [13,14,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a15 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,15,b.val,d.val] (observedNext 47 [13,15,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,15,b.val,d.val] c.val ∈ domain48 →
+      [13,15,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a16 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,16,b.val,d.val] (observedNext 47 [13,16,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,16,b.val,d.val] c.val ∈ domain48 →
+      [13,16,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a17 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,17,b.val,d.val] (observedNext 47 [13,17,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,17,b.val,d.val] c.val ∈ domain48 →
+      [13,17,b.val,d.val] ∈ domain47 := by decide +kernel
+
+private theorem checked47_13_a18 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 47 [13,18,b.val,d.val] (observedNext 47 [13,18,b.val,d.val] c.val) c.val = true →
+      observedNext 47 [13,18,b.val,d.val] c.val ∈ domain48 →
+      [13,18,b.val,d.val] ∈ domain47 := by decide +kernel
 
 private theorem checked47_13 :
     ∀ a b d : Fin 19, ∀ c : Fin 2,
       partialEdgeB 47 [13,a.val,b.val,d.val] (observedNext 47 [13,a.val,b.val,d.val] c.val) c.val = true →
       observedNext 47 [13,a.val,b.val,d.val] c.val ∈ domain48 →
-      [13,a.val,b.val,d.val] ∈ domain47 := by decide +kernel
+      [13,a.val,b.val,d.val] ∈ domain47 := by
+  refine Fin.cases checked47_13_a00 ?_
+  refine Fin.cases checked47_13_a01 ?_
+  refine Fin.cases checked47_13_a02 ?_
+  refine Fin.cases checked47_13_a03 ?_
+  refine Fin.cases checked47_13_a04 ?_
+  refine Fin.cases checked47_13_a05 ?_
+  refine Fin.cases checked47_13_a06 ?_
+  refine Fin.cases checked47_13_a07 ?_
+  refine Fin.cases checked47_13_a08 ?_
+  refine Fin.cases checked47_13_a09 ?_
+  refine Fin.cases checked47_13_a10 ?_
+  refine Fin.cases checked47_13_a11 ?_
+  refine Fin.cases checked47_13_a12 ?_
+  refine Fin.cases checked47_13_a13 ?_
+  refine Fin.cases checked47_13_a14 ?_
+  refine Fin.cases checked47_13_a15 ?_
+  refine Fin.cases checked47_13_a16 ?_
+  refine Fin.cases checked47_13_a17 ?_
+  refine Fin.cases checked47_13_a18 ?_
+  intro a
+  exact Fin.elim0 a
+
+private theorem checked48_7_a00 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,0,b.val,d.val] (observedNext 48 [7,0,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,0,b.val,d.val] c.val ∈ domain49 →
+      [7,0,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a01 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,1,b.val,d.val] (observedNext 48 [7,1,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,1,b.val,d.val] c.val ∈ domain49 →
+      [7,1,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a02 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,2,b.val,d.val] (observedNext 48 [7,2,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,2,b.val,d.val] c.val ∈ domain49 →
+      [7,2,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a03 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,3,b.val,d.val] (observedNext 48 [7,3,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,3,b.val,d.val] c.val ∈ domain49 →
+      [7,3,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a04 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,4,b.val,d.val] (observedNext 48 [7,4,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,4,b.val,d.val] c.val ∈ domain49 →
+      [7,4,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a05 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,5,b.val,d.val] (observedNext 48 [7,5,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,5,b.val,d.val] c.val ∈ domain49 →
+      [7,5,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a06 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,6,b.val,d.val] (observedNext 48 [7,6,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,6,b.val,d.val] c.val ∈ domain49 →
+      [7,6,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a07 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,7,b.val,d.val] (observedNext 48 [7,7,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,7,b.val,d.val] c.val ∈ domain49 →
+      [7,7,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a08 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,8,b.val,d.val] (observedNext 48 [7,8,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,8,b.val,d.val] c.val ∈ domain49 →
+      [7,8,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a09 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,9,b.val,d.val] (observedNext 48 [7,9,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,9,b.val,d.val] c.val ∈ domain49 →
+      [7,9,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a10 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,10,b.val,d.val] (observedNext 48 [7,10,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,10,b.val,d.val] c.val ∈ domain49 →
+      [7,10,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a11 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,11,b.val,d.val] (observedNext 48 [7,11,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,11,b.val,d.val] c.val ∈ domain49 →
+      [7,11,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a12 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,12,b.val,d.val] (observedNext 48 [7,12,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,12,b.val,d.val] c.val ∈ domain49 →
+      [7,12,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a13 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,13,b.val,d.val] (observedNext 48 [7,13,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,13,b.val,d.val] c.val ∈ domain49 →
+      [7,13,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a14 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,14,b.val,d.val] (observedNext 48 [7,14,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,14,b.val,d.val] c.val ∈ domain49 →
+      [7,14,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a15 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,15,b.val,d.val] (observedNext 48 [7,15,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,15,b.val,d.val] c.val ∈ domain49 →
+      [7,15,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a16 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,16,b.val,d.val] (observedNext 48 [7,16,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,16,b.val,d.val] c.val ∈ domain49 →
+      [7,16,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a17 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,17,b.val,d.val] (observedNext 48 [7,17,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,17,b.val,d.val] c.val ∈ domain49 →
+      [7,17,b.val,d.val] ∈ domain48 := by decide +kernel
+
+private theorem checked48_7_a18 :
+    ∀ b d : Fin 19, ∀ c : Fin 2,
+      partialEdgeB 48 [7,18,b.val,d.val] (observedNext 48 [7,18,b.val,d.val] c.val) c.val = true →
+      observedNext 48 [7,18,b.val,d.val] c.val ∈ domain49 →
+      [7,18,b.val,d.val] ∈ domain48 := by decide +kernel
 
 private theorem checked48_7 :
     ∀ a b d : Fin 19, ∀ c : Fin 2,
       partialEdgeB 48 [7,a.val,b.val,d.val] (observedNext 48 [7,a.val,b.val,d.val] c.val) c.val = true →
       observedNext 48 [7,a.val,b.val,d.val] c.val ∈ domain49 →
-      [7,a.val,b.val,d.val] ∈ domain48 := by decide +kernel
+      [7,a.val,b.val,d.val] ∈ domain48 := by
+  refine Fin.cases checked48_7_a00 ?_
+  refine Fin.cases checked48_7_a01 ?_
+  refine Fin.cases checked48_7_a02 ?_
+  refine Fin.cases checked48_7_a03 ?_
+  refine Fin.cases checked48_7_a04 ?_
+  refine Fin.cases checked48_7_a05 ?_
+  refine Fin.cases checked48_7_a06 ?_
+  refine Fin.cases checked48_7_a07 ?_
+  refine Fin.cases checked48_7_a08 ?_
+  refine Fin.cases checked48_7_a09 ?_
+  refine Fin.cases checked48_7_a10 ?_
+  refine Fin.cases checked48_7_a11 ?_
+  refine Fin.cases checked48_7_a12 ?_
+  refine Fin.cases checked48_7_a13 ?_
+  refine Fin.cases checked48_7_a14 ?_
+  refine Fin.cases checked48_7_a15 ?_
+  refine Fin.cases checked48_7_a16 ?_
+  refine Fin.cases checked48_7_a17 ?_
+  refine Fin.cases checked48_7_a18 ?_
+  intro a
+  exact Fin.elim0 a
 
 private theorem checked49_10 :
     ∀ a b : Fin 19, ∀ c : Fin 2,
