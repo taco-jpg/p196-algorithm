@@ -101,7 +101,7 @@ inlet. The proof does not substitute an arbitrary value for it.
 
 Motivating saved five-cell graphs were already published at
 994dc301e1c169a916224a01116efea0992e0e09 under
-`research/checkpoints/494839-w20-window45_and_assembly/window45/`.
+[the saved window45 directory](https://github.com/taco-jpg/p196-algorithm/tree/994dc301e1c169a916224a01116efea0992e0e09/research/checkpoints/494839-w20-window45_and_assembly/window45/).
 The existing backward-four edges were inspected by filtering their saved
 records against the existing Forward domains. This selection did not
 evaluate a transition or enumerate a new state space.

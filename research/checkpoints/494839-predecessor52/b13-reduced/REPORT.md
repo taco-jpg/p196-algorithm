@@ -20,7 +20,7 @@ This is a thin API composition: it adds no enumeration, solver call, cap witness
 
 ## Files 和 endpoints
 
-Canonical source: `lean/P196/W20ScalarT240/Terminal53B13Reduced.lean`.
+Checkpoint source: [Terminal53B13Reduced.lean.txt](Terminal53B13Reduced.lean.txt).
 
 - `W20ScalarT240.Terminal53B13Reduced.caps_phase52_b13_reduced`
 - `W20ScalarT240.Terminal53B13Reduced.caps_phase53_six_lower_reduced`

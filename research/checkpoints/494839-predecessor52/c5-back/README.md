@@ -2,9 +2,9 @@
 
 Status: SOURCE COMPLETE; CANONICAL VERIFICATION PENDING
 
-Canonical candidates:
-- `lean/P196/W20ScalarT240/Terminal48C5BackFinite.lean`
-- `lean/P196/W20ScalarT240/Terminal48C5Back.lean`
+Checkpoint candidates:
+- [Terminal48C5BackFinite.lean.txt](Terminal48C5BackFinite.lean.txt)
+- [Terminal48C5Back.lean.txt](Terminal48C5Back.lean.txt)
 
 Group `W20Terminal48C5Back`: 2 modules, 1 project, 6 endpoints.
 The actual theorem assumes original capsB 和 actual48.take5=[7,3,14,10,5]. Its final classification additionally assumes actual49 fifth5/7. It yields only two shared sixth-column alternatives; it does not eliminate the C5 branch.

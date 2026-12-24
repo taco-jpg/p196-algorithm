@@ -81,7 +81,7 @@ scalar inlets are identified across laps.
 
 The motivating files were retrieved at exact commit
 `994dc301e1c169a916224a01116efea0992e0e09` from
-`research/checkpoints/494839-w20-window45_and_assembly/window45/`.
+[the saved window45 directory](https://github.com/taco-jpg/p196-algorithm/tree/994dc301e1c169a916224a01116efea0992e0e09/research/checkpoints/494839-w20-window45_and_assembly/window45/).
 The two saved viable graphs retain 483 and445 initial five-prefixes for
 heads4 and9 respectively. They were only decompressed and inspected.
 
