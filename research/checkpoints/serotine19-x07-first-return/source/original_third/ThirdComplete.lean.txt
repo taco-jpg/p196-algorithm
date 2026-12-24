@@ -1,0 +1,503 @@
+import P196.X07FourStep.Complete
+import LeadingResidue
+
+/-! SOURCE ONLY: mechanical grouping of five uncompiled proof bodies. -/
+
+/- Component: ThirdWords -/
+/-! SOURCE ONLY. Exact single-band words for the original third ordinary sum. -/
+
+namespace X07OriginalThird
+
+open Agent120.Neutral LatticeBand MultiCounterJunction X07FourStep
+
+def thirdPrefix (family : Bool) : List Nat :=
+  if family then [11,9,0,18,0,18] else [15,13,5,13]
+
+def thirdPivot (family : Bool) : List Nat := if family then [0] else [5]
+
+def thirdBody (family : Bool) : List Nat :=
+  if family then [18,0,18,0,18,0,18,0,18,0,18,0,18,0,18,0,18,0,18,0,18]
+  else [13,5,13,5,4,14,13,5,13]
+
+def thirdBand (family : Bool) : List Nat := thirdBody family ++ thirdPivot family
+
+def thirdTail (family : Bool) : List Nat :=
+  if family then [18,0,18,0,17,18] else [13,5,13,4]
+
+def thirdHalf (family : Bool) (m : Nat) : List Nat :=
+  (thirdPrefix family ++ thirdPivot family) ++
+    (rp (thirdBand family) m ++ thirdTail family)
+
+def thirdWord (family : Bool) (m : Nat) : List Nat :=
+  thirdHalf family m ++ ([if family then 16 else 8] ++ (thirdHalf family m).reverse)
+
+private theorem rp_bridge (A B : List Nat) (n : Nat) :
+    rp (A++B) n ++ A = A ++ rp (B++A) n := by
+  have h := rp_rot A B n
+  rw [rp_succ'] at h
+  have he : (rp (A++B) n ++ A) ++ B = (A ++ rp (B++A) n) ++ B := by
+    simpa only [List.append_assoc] using h
+  exact List.append_cancel_right he
+
+private theorem two_band_merge (P A B T : List Nat) (n e : Nat) :
+    P ++ (rp (A++B) n ++ (rp (A++B) e ++ (A ++ (rp (B++A) n ++ T)))) =
+      (P++A) ++ (rp (B++A) (2*n+e) ++ T) := by
+  calc
+    _ = P ++ ((rp (A++B) (n+e) ++ A) ++ (rp (B++A) n ++ T)) := by
+      rw [rp_add]
+      simp only [List.append_assoc]
+    _ = P ++ ((A ++ rp (B++A) (n+e)) ++ (rp (B++A) n ++ T)) := by
+      rw [rp_bridge]
+    _ = (P++A) ++ (rp (B++A) (n+e+n) ++ T) := by
+      rw [rp_add]
+      simp only [List.append_assoc]
+    _ = _ := by rw [show n+e+n = 2*n+e by omega]
+
+theorem row_two_half (family odd : Bool) (n : Nat) :
+    evalHalf (X07FourStep.row family odd 2) [n,n] =
+      thirdHalf family (2*n + if odd then 1 else 0) := by
+  have h := two_band_merge (thirdPrefix family) (thirdPivot family)
+    (thirdBody family) (thirdTail family) n (if odd then 1 else 0)
+  cases family <;> cases odd <;>
+    simpa [thirdPrefix, thirdPivot, thirdBody, thirdTail, thirdBand, thirdHalf,
+      X07FourStep.row, a0, a1, b0, b1, evalHalf, evalSegs,
+      rp_zero, rp_succ, List.append_assoc] using h
+
+theorem row_two_word (family odd : Bool) (n : Nat) :
+    evalTmpl (X07FourStep.row family odd 2) [n,n] =
+      thirdWord family (2*n + if odd then 1 else 0) := by
+  simp only [evalTmpl, row_two_half]
+  cases family <;> cases odd <;> rfl
+
+theorem seed_three_additions (family odd : Bool) (n : Nat) :
+    orbit 10 (seed family odd n) 3 = phase family odd 2 n := by
+  rw [show 3 = 1+2 by rfl, orbit_add]
+  change orbit 10 (step 10 (seed family odd n)) 2 = _
+  rw [seed_first_sum, phase_orbit family odd 2 n (by decide)]
+
+/-- Same source as Renewal.original_four_additions; no replacement gauge. -/
+theorem original_third_value (family : Bool) (m : Nat) :
+    orbit 10 (originalSource family m) 3 = val 10 (thirdWord family m) := by
+  rw [original_source]
+  obtain ⟨n, rfl | rfl⟩ := parity_cases m
+  · rw [original_even]
+    change orbit 10 (seed family false n) 3 = _
+    rw [seed_three_additions]
+    unfold phase
+    rw [row_two_word]
+    rfl
+  · rw [original_odd]
+    change orbit 10 (seed family true n) 3 = _
+    rw [seed_three_additions]
+    unfold phase
+    rw [row_two_word]
+    rfl
+
+end X07OriginalThird
+
+#print axioms X07OriginalThird.row_two_half
+#print axioms X07OriginalThird.row_two_word
+#print axioms X07OriginalThird.original_third_value
+
+/- Component: ThirdPolynomial -/
+/-! SOURCE ONLY. Denominators are retained in every ordinary-orbit identity. -/
+
+namespace X07OriginalThird
+
+open Agent120.Neutral LatticeBand MultiCounterJunction X07FourStep
+
+private theorem periodic_value_balance (W : List Nat) (L D C : Nat)
+    (hlen : W.length = L) (hbase : D * val 10 W + C = C * 10^L) (m : Nat) :
+    D * val 10 (rp W m) + C = C * 10^(L*m) := by
+  induction m with
+  | zero => simp [rp]
+  | succ m ih =>
+      rw [rp_succ, val_append, hlen,
+        show L*(m+1) = L+L*m by omega, Nat.pow_add]
+      have hi := congrArg (fun z : Nat => 10^L*z) ih
+      simp only [Nat.mul_add, Nat.add_mul] at hi ⊢
+      simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at hi hbase ⊢
+      omega
+
+def bandDenominator (family : Bool) : Nat := if family then 11 else 101010101
+def bandPeriod (family : Bool) : Nat := if family then 22 else 10
+def bandNumerator (family reversed : Bool) : Nat :=
+  if family then (if reversed then 20 else 2)
+  else (if reversed then 137732865 else 64287337)
+def orientedBand (family reversed : Bool) : List Nat :=
+  if reversed then (thirdBand family).reverse else thirdBand family
+
+theorem band_value_balance (family reversed : Bool) (m : Nat) :
+    bandDenominator family * val 10 (rp (orientedBand family reversed) m) +
+        bandNumerator family reversed =
+      bandNumerator family reversed * 10^(bandPeriod family*m) := by
+  apply periodic_value_balance
+  · cases family <;> cases reversed <;> decide +kernel
+  · cases family <;> cases reversed <;> decide +kernel
+
+theorem third_half_length (family : Bool) (m : Nat) :
+    (thirdHalf family m).length = originalWidth family m := by
+  cases family <;>
+    simp only [thirdHalf, thirdPrefix, thirdPivot, thirdBand, thirdBody, thirdTail,
+      originalWidth, Bool.false_eq_true, if_false, if_true, List.length_append,
+      List.length_cons, List.length_nil, length_rp] <;> omega
+
+theorem third_word_value (family : Bool) (m : Nat) :
+    val 10 (thirdWord family m) = val 10 (thirdHalf family m) +
+      10^(originalWidth family m) *
+        ((if family then 16 else 8) + 10 * val 10 (thirdHalf family m).reverse) := by
+  unfold thirdWord
+  rw [val_append, third_half_length]
+  rfl
+
+theorem a_half_balances (m : Nat) :
+    101010101 * val 10 (thirdHalf false m) =
+        54178145900000000 * 10^(10*m) + 54178145 ∧
+      101010101 * val 10 (thirdHalf false m).reverse + 156932966 =
+        165289256100000000 * 10^(10*m) := by
+  have hf := band_value_balance false false m
+  have hr := band_value_balance false true m
+  simp only [bandDenominator, bandNumerator, bandPeriod, orientedBand,
+    Bool.false_eq_true, if_false, if_true] at hf hr
+  constructor
+  · simp only [thirdHalf, val_append, length_rp]
+    change 101010101 * (63645 + 100000 *
+      (val 10 (rp (thirdBand false) m) + 10^(10*m)*5363)) = _
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc] at *
+    omega
+  · simp only [thirdHalf, List.reverse_append, reverse_rp, List.append_assoc]
+    simp only [val_append, length_rp, List.length_reverse]
+    change 101010101 * (13634 + 10000 *
+      (val 10 (rp (thirdBand false).reverse m) + 10^(10*m)*163635)) + 156932966 = _
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc] at *
+    omega
+
+theorem b_half_balances (m : Nat) :
+    11 * val 10 (thirdHalf true m) + 889 = 216900000000000 * 10^(22*m) ∧
+      11 * val 10 (thirdHalf true m).reverse = 131100000000000 * 10^(22*m) + 68 := by
+  have hf := band_value_balance true false m
+  have hr := band_value_balance true true m
+  simp only [bandDenominator, bandNumerator, bandPeriod, orientedBand,
+    Bool.false_eq_true, if_false, if_true] at hf hr
+  constructor
+  · simp only [thirdHalf, val_append, length_rp]
+    change 11 * (1818101 + 10000000 *
+      (val 10 (rp (thirdBand true) m) + 10^(22*m)*1971818)) + 889 = _
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc] at *
+    omega
+  · simp only [thirdHalf, List.reverse_append, reverse_rp, List.append_assoc]
+    simp only [val_append, length_rp, List.length_reverse]
+    change 11 * (1818188 + 1000000 *
+      (val 10 (rp (thirdBand true).reverse m) + 10^(22*m)*11918180)) = _
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc] at *
+    omega
+
+theorem a_third_word_polynomial (m : Nat) :
+    1010101010 * val 10 (thirdWord false m) + 7070707061 * 10^(9+10*m) =
+      16528925610 * 10^(9+10*m) * 10^(9+10*m) + 541781450 := by
+  obtain ⟨hl, hr⟩ := a_half_balances m
+  have hscaled := congrArg (fun z : Nat => 10^(10*m)*z) hr
+  rw [third_word_value]
+  simp only [originalWidth, Bool.false_eq_true, if_false, Nat.pow_add, Nat.reducePow]
+  simp only [Nat.mul_add, Nat.add_mul] at hscaled ⊢
+  simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at hl hscaled ⊢
+  omega
+
+theorem b_third_word_polynomial (m : Nat) :
+    1100 * val 10 (thirdWord true m) + 88900 =
+      13110 * 10^(13+22*m) * 10^(13+22*m) + 87769 * 10^(13+22*m) := by
+  obtain ⟨hl, hr⟩ := b_half_balances m
+  have hscaled := congrArg (fun z : Nat => 10^(22*m)*z) hr
+  rw [third_word_value]
+  simp only [originalWidth, if_true, Nat.pow_add, Nat.reducePow]
+  simp only [Nat.mul_add, Nat.add_mul] at hscaled ⊢
+  simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at hl hscaled ⊢
+  omega
+
+/-- Exact denominator-preserving identity for the SAME original A source. -/
+theorem original_a_third_polynomial (m : Nat) :
+    1010101010 * orbit 10 (originalSource false m) 3 + 7070707061 * 10^(9+10*m) =
+      16528925610 * 10^(9+10*m) * 10^(9+10*m) + 541781450 := by
+  rw [original_third_value]
+  exact a_third_word_polynomial m
+
+/-- Exact denominator-preserving identity for the SAME original B source. -/
+theorem original_b_third_polynomial (m : Nat) :
+    1100 * orbit 10 (originalSource true m) 3 + 88900 =
+      13110 * 10^(13+22*m) * 10^(13+22*m) + 87769 * 10^(13+22*m) := by
+  rw [original_third_value]
+  exact b_third_word_polynomial m
+
+end X07OriginalThird
+
+#print axioms X07OriginalThird.original_a_third_polynomial
+#print axioms X07OriginalThird.original_b_third_polynomial
+
+/- Component: ThirdArithmetic -/
+/-! SOURCE ONLY. Unrestricted numerical-factor exclusions with exact denominators. -/
+
+namespace X07OriginalThird
+
+open X07EndpointFactorRigidity
+
+private theorem power_mono_from (r s : Nat) (hs : s ≤ r) :
+    (10 : Int)^s ≤ (10 : Int)^r := by
+  have hpos : 1 ≤ (10 : Int)^(r-s) := by
+    have hp := Int.pow_pos (by decide : (0 : Int) < 10) (m := r-s)
+    omega
+  have hnonneg : (0 : Int) ≤ (10 : Int)^s := by
+    have hp := Int.pow_pos (by decide : (0 : Int) < 10) (m := s)
+    omega
+  have h := Int.mul_le_mul_of_nonneg_left hpos hnonneg
+  rw [Int.mul_one, ← X07EndpointFactorRigidity.pow_add,
+    show s+(r-s) = r by omega] at h
+  exact h
+
+private theorem a_rigidity_size (m : Nat) (hm : 2 ≤ m) :
+    (64 : Int) * (16528925610 * 16528925610) < (10 : Int)^(9+10*m) := by
+  have hp := power_mono_from (9+10*m) 23 (by omega)
+  have hc : (64 : Int) * (16528925610 * 16528925610) < 10^23 := by decide +kernel
+  omega
+
+private theorem b_rigidity_size (m : Nat) :
+    (64 : Int) * (88900 * 88900) < (10 : Int)^(13+22*m) := by
+  have hp := power_mono_from (13+22*m) 12 (by omega)
+  have hc : (64 : Int) * (88900 * 88900) < 10^12 := by decide +kernel
+  omega
+
+theorem a_power_mod41 (m : Nat) : (10 : Int)^(9+10*m) % 41 = 37 := by
+  induction m with
+  | zero => decide +kernel
+  | succ m ih =>
+      rw [show 9+10*(m+1) = (9+10*m)+10 by omega,
+        X07EndpointFactorRigidity.pow_add, Int.mul_emod, ih]
+      decide +kernel
+
+/-- The affine numerator never admits cancellation of the saved denominator. -/
+theorem a_affine_numerator_mod41 (m : Nat) :
+    (1652892561 * (10 : Int)^(9+10*m) - 541781450) % 41 = 19 := by
+  rw [Int.sub_emod, Int.mul_emod, a_power_mod41]
+  decide +kernel
+
+theorem a_large_denominator_factor_exclusion (m k : Nat) (q : Int)
+    (hm : 2 ≤ m) (hk : 9+10*m < k) (hq : 0 < q) :
+    16528925610 * (10 : Int)^(9+10*m) * (10 : Int)^(9+10*m) -
+        7070707061 * (10 : Int)^(9+10*m) + 541781450 ≠
+      ((10 : Int)^k-1) * (1010101010*q) := by
+  intro he
+  have hsize := a_rigidity_size m hm
+  have hqD : 0 < 1010101010*q := Int.mul_pos (by decide) hq
+  have hkle : k ≤ (9+10*m)+1 := by
+    by_cases hnot : k ≤ (9+10*m)+1
+    · exact hnot
+    · apply False.elim
+      exact no_larger_factor_of_leading_residue 16528925610
+        16528925610 (-7070707061) 541781450 (9+10*m) 1
+        (by decide) hsize (by decide) (by decide) (by decide) (by decide)
+        (by decide) k (1010101010*q) (by omega) hqD (by
+          simpa only [Int.neg_mul, Int.sub_eq_add_neg] using he)
+  have hkexact : k = (9+10*m)+1 := by omega
+  rw [hkexact, X07EndpointFactorRigidity.pow_add] at he
+  have hfactor :
+      16528925610 * (10 : Int)^(9+10*m) * (10 : Int)^(9+10*m) +
+          (-7070707061) * (10 : Int)^(9+10*m) + 541781450 =
+        ((10 : Int)^1 * (10 : Int)^(9+10*m)-1) * (1010101010*q) := by
+    simpa only [Int.neg_mul, Int.sub_eq_add_neg, Int.mul_comm] using he
+  rcases numerical_factor_rigidity 16528925610 16528925610 (-7070707061)
+    541781450 (1010101010*q) (9+10*m) 1 (by decide) hsize
+    (by decide) (by decide) (by decide) hqD hfactor with haff | hquad
+  · obtain ⟨t, ht, hat, hbt, hqt⟩ := haff
+    have htvalue : t = 1652892561 := by
+      change 16528925610 = 10*t at hat
+      omega
+    rw [htvalue] at hqt
+    have hleft : (1010101010*q) % 41 = 0 := by
+      simp only [Int.mul_emod, show (1010101010 : Int) % 41 = 0 by decide,
+        Int.zero_mul, Int.zero_emod]
+    have hm := congrArg (fun z : Int => z % 41) hqt
+    rw [hleft, a_affine_numerator_mod41] at hm
+    omega
+  · have hb := hquad.1
+    omega
+
+theorem b_denominator_factor_exclusion (m k : Nat) (q : Int)
+    (hk : 13+22*m < k) (hq : 0 < q) :
+    13110 * (10 : Int)^(13+22*m) * (10 : Int)^(13+22*m) +
+        87769 * (10 : Int)^(13+22*m) - 88900 ≠
+      ((10 : Int)^k-1) * (1100*q) := by
+  intro he
+  have hsize := b_rigidity_size m
+  have hqD : 0 < 1100*q := Int.mul_pos (by decide) hq
+  have hkle : k ≤ (13+22*m)+1 := by
+    by_cases hnot : k ≤ (13+22*m)+1
+    · exact hnot
+    · apply False.elim
+      exact no_larger_factor_of_leading_residue 88900 13110 87769 (-88900)
+        (13+22*m) 1 (by decide) hsize (by decide) (by decide) (by decide)
+        (by decide) (by decide) k (1100*q) (by omega) hqD (by
+          simpa only [Int.sub_eq_add_neg] using he)
+  have hkexact : k = (13+22*m)+1 := by omega
+  rw [hkexact, X07EndpointFactorRigidity.pow_add] at he
+  have hfactor :
+      13110 * (10 : Int)^(13+22*m) * (10 : Int)^(13+22*m) +
+          87769 * (10 : Int)^(13+22*m) + (-88900) =
+        ((10 : Int)^1 * (10 : Int)^(13+22*m)-1) * (1100*q) := by
+    simpa only [Int.sub_eq_add_neg, Int.mul_comm] using he
+  rcases numerical_factor_rigidity 88900 13110 87769 (-88900) (1100*q)
+    (13+22*m) 1 (by decide) hsize (by decide) (by decide) (by decide)
+    hqD hfactor with haff | hquad
+  · obtain ⟨t, ht, hat, hbt, hqt⟩ := haff
+    change 13110 = 10*t at hat
+    change 87769 = -(10*(-88900)+t) at hbt
+    omega
+  · have hb := hquad.1
+    omega
+
+end X07OriginalThird
+
+#print axioms X07OriginalThird.a_power_mod41
+#print axioms X07OriginalThird.a_affine_numerator_mod41
+#print axioms X07OriginalThird.a_large_denominator_factor_exclusion
+#print axioms X07OriginalThird.b_denominator_factor_exclusion
+
+/- Component: ThirdSmallA -/
+/-! SOURCE ONLY. The two exact A leaves below the numerical-rigidity threshold. -/
+
+namespace X07OriginalThird
+
+open Agent120.Neutral X07FourStep
+
+theorem original_a_zero_third_value :
+    orbit 10 (originalSource false 0) 3 = 16363636348536363645 := by
+  have h := original_a_third_polynomial 0
+  have hv : 16528925610 * 10^(9+10*0) * 10^(9+10*0) + 541781450 =
+      1010101010 * 16363636348536363645 + 7070707061 * 10^(9+10*0) := by
+    decide +kernel
+  exact Nat.mul_left_cancel (by decide : 0 < 1010101010)
+    (Nat.add_right_cancel (h.trans hv))
+
+theorem original_a_one_third_value :
+    orbit 10 (originalSource false 1) 3 = 1636363635553636363485363636444636363645 := by
+  have h := original_a_third_polynomial 1
+  have hv : 16528925610 * 10^(9+10*1) * 10^(9+10*1) + 541781450 =
+      1010101010 * 1636363635553636363485363636444636363645 +
+        7070707061 * 10^(9+10*1) := by
+    decide +kernel
+  exact Nat.mul_left_cancel (by decide : 0 < 1010101010)
+    (Nat.add_right_cancel (h.trans hv))
+
+theorem original_a_zero_third_no_larger_repunit (k q : Nat)
+    (hk : 9 < k) (hq : 0 < q) :
+    orbit 10 (originalSource false 0) 3 ≠ (10^k-1)*q := by
+  rw [original_a_zero_third_value]
+  intro he
+  by_cases hs : k < 20
+  · have hcheck : ∀ i : Fin 10,
+        16363636348536363645 % (10^(i.val+10)-1) ≠ 0 := by decide +kernel
+    have hz := hcheck ⟨k-10, by omega⟩
+    simp only [show k-10+10 = k by omega] at hz
+    apply hz
+    rw [he]
+    simp
+  · have hp : (10 : Nat)^20 ≤ 10^k := Nat.pow_le_pow_right (by decide) (by omega)
+    have hn : 16363636348536363645 < 10^20-1 := by decide +kernel
+    have hmul := Nat.mul_le_mul_left (10^k-1) (show 1 ≤ q by omega)
+    simp only [Nat.mul_one] at hmul
+    omega
+
+theorem original_a_one_third_no_larger_repunit (k q : Nat)
+    (hk : 19 < k) (hq : 0 < q) :
+    orbit 10 (originalSource false 1) 3 ≠ (10^k-1)*q := by
+  rw [original_a_one_third_value]
+  intro he
+  by_cases hs : k < 40
+  · have hcheck : ∀ i : Fin 20,
+        1636363635553636363485363636444636363645 % (10^(i.val+20)-1) ≠ 0 := by
+      decide +kernel
+    have hz := hcheck ⟨k-20, by omega⟩
+    simp only [show k-20+20 = k by omega] at hz
+    apply hz
+    rw [he]
+    simp
+  · have hp : (10 : Nat)^40 ≤ 10^k := Nat.pow_le_pow_right (by decide) (by omega)
+    have hn : 1636363635553636363485363636444636363645 < 10^40-1 := by decide +kernel
+    have hmul := Nat.mul_le_mul_left (10^k-1) (show 1 ≤ q by omega)
+    simp only [Nat.mul_one] at hmul
+    omega
+
+end X07OriginalThird
+
+#print axioms X07OriginalThird.original_a_zero_third_value
+#print axioms X07OriginalThird.original_a_one_third_value
+#print axioms X07OriginalThird.original_a_zero_third_no_larger_repunit
+#print axioms X07OriginalThird.original_a_one_third_no_larger_repunit
+
+/- Component: ThirdNoReturn -/
+/-! SOURCE ONLY. Actual third-iterate exclusions with unrestricted positive multipliers. -/
+
+namespace X07OriginalThird
+
+open Agent120.Neutral X07FourStep
+
+theorem original_a_large_third_no_larger_repunit (m k q : Nat)
+    (hm : 2 ≤ m) (hk : 9+10*m < k) (hq : 0 < q) :
+    orbit 10 (originalSource false m) 3 ≠ (10^k-1)*q := by
+  intro he
+  have hp := original_a_third_polynomial m
+  rw [he] at hp
+  have hc := congrArg (fun z : Nat => (z : Int)) hp
+  have hpow : 1 ≤ (10 : Nat)^k := by
+    have h := Nat.pow_pos (by decide : 0 < (10 : Nat)) (n := k)
+    omega
+  simp only [Int.natCast_add, Int.natCast_mul, Int.ofNat_add, Int.ofNat_mul,
+    Int.ofNat_sub hpow, Int.natCast_pow, Int.cast_ofNat_Int] at hc
+  apply a_large_denominator_factor_exclusion m k (q : Int) hm hk (by omega)
+  calc
+    _ = (16528925610 * (10 : Int)^(9+10*m) * (10 : Int)^(9+10*m) + 541781450) -
+        7070707061 * (10 : Int)^(9+10*m) := by omega
+    _ = _ := by
+      rw [← hc, Int.add_sub_cancel]
+      ac_rfl
+
+theorem original_a_third_no_larger_repunit (m k q : Nat)
+    (hk : 9+10*m < k) (hq : 0 < q) :
+    orbit 10 (originalSource false m) 3 ≠ (10^k-1)*q := by
+  by_cases h0 : m = 0
+  · subst m
+    exact original_a_zero_third_no_larger_repunit k q (by simpa using hk) hq
+  by_cases h1 : m = 1
+  · subst m
+    exact original_a_one_third_no_larger_repunit k q (by simpa using hk) hq
+  exact original_a_large_third_no_larger_repunit m k q (by omega) hk hq
+
+theorem original_b_third_no_larger_repunit (m k q : Nat)
+    (hk : 13+22*m < k) (hq : 0 < q) :
+    orbit 10 (originalSource true m) 3 ≠ (10^k-1)*q := by
+  intro he
+  have hp := original_b_third_polynomial m
+  rw [he] at hp
+  have hc := congrArg (fun z : Nat => (z : Int)) hp
+  have hpow : 1 ≤ (10 : Nat)^k := by
+    have h := Nat.pow_pos (by decide : 0 < (10 : Nat)) (n := k)
+    omega
+  simp only [Int.natCast_add, Int.natCast_mul, Int.ofNat_add, Int.ofNat_mul,
+    Int.ofNat_sub hpow, Int.natCast_pow, Int.cast_ofNat_Int] at hc
+  apply b_denominator_factor_exclusion m k (q : Int) hk (by omega)
+  rw [← hc, Int.add_sub_cancel]
+  ac_rfl
+
+/-- Every original third iterate lacks every larger repunit factor.
+The quotient has only positivity as a hypothesis: no guard, charge, or size. -/
+theorem original_third_no_larger_repunit (family : Bool) (m k q : Nat)
+    (hk : originalWidth family m < k) (hq : 0 < q) :
+    orbit 10 (originalSource family m) 3 ≠ (10^k-1)*q := by
+  cases family
+  · exact original_a_third_no_larger_repunit m k q hk hq
+  · exact original_b_third_no_larger_repunit m k q hk hq
+
+end X07OriginalThird
+
+#print axioms X07OriginalThird.original_a_third_no_larger_repunit
+#print axioms X07OriginalThird.original_b_third_no_larger_repunit
+#print axioms X07OriginalThird.original_third_no_larger_repunit
+

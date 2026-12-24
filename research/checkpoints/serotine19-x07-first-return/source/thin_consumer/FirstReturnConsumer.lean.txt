@@ -1,0 +1,204 @@
+import P196.X07FourStep.OriginalThird
+import P196.X07FourStep.Complete
+import P196.PaperX07Predecessors.DecimalBridge
+import P196.PaperX07SecondDivisors.Main
+
+/-! SOURCE ONLY: later first-return consumer; OriginalThird remains an external prerequisite. -/
+
+/- BEGIN PENDING COMPONENT: FirstTwo -/
+
+/-!
+SOURCE ONLY: this consumer has not been compiled, replayed, or axiom-audited.
+
+The accepted row-zero normalization has carry one and coefficient length 2*h.
+Its value identity forces the first actual sum to reach 10^(2*h), hence the exit
+inequality. Accepted unrestricted first- and second-factor classifications
+then exclude all larger exponents. No classification or normalization theorem
+is reproved here.
+-/
+
+namespace X07OriginalFirstTwo
+
+open Agent120.Neutral X07FourStep X07GuardBridge MultiCounterJunction
+
+private theorem original_width_ge_nine (family : Bool) (m : Nat) :
+    9 ≤ originalWidth family m := by
+  cases family <;> simp only [originalWidth, Bool.false_eq_true, if_false, if_true] <;>
+    omega
+
+private theorem phase_first_power_bound (family odd : Bool) (n : Nat) :
+    10 ^ (2 * X07FourStepSource.width (quadrant family odd n)) ≤
+      phase family odd 0 n := by
+  have hlen : (evalTmpl (row family odd 0) [n,n]).length =
+      2 * X07FourStepSource.width (quadrant family odd n) := by
+    rw [← quadrant_pairword]
+    simp only [X07FourStepSource.pairword, List.length_append,
+      List.length_reverse, X07FourStepSource.half_length]
+    omega
+  have hcarry : (norm 10 (evalTmpl (row family odd 0) [n,n]) 0).2 = 1 :=
+    phase_normalization_carry family odd 0 n (by decide)
+  have hv := norm_val 10 (evalTmpl (row family odd 0) [n,n]) 0
+  rw [hcarry, hlen, Nat.mul_one, Nat.add_zero] at hv
+  unfold phase
+  omega
+
+private theorem seed_first_power_bound (family odd : Bool) (n : Nat) :
+    10 ^ (2 * X07FourStepSource.width (quadrant family odd n)) ≤
+      orbit 10 (seed family odd n) 1 := by
+  change 10 ^ (2 * X07FourStepSource.width (quadrant family odd n)) ≤
+    step 10 (seed family odd n)
+  rw [seed_first_sum]
+  exact phase_first_power_bound family odd n
+
+/-- Same statement as the original first-power-bound consumer. -/
+theorem original_first_power_bound (family : Bool) (m : Nat) :
+    10 ^ (2 * originalWidth family m) ≤
+      orbit 10 (originalSource family m) 1 := by
+  rw [← original_width family m, original_source]
+  obtain ⟨n, rfl | rfl⟩ := parity_cases m
+  · rw [original_even]
+    exact seed_first_power_bound family false n
+  · rw [original_odd]
+    exact seed_first_power_bound family true n
+
+/-- The existing scalar identity is attached to the same original source. -/
+theorem original_first_scalar (family : Bool) (m : Nat) :
+    Lychrel196.orbit (originalSource family m) 1 =
+      (10 ^ originalWidth family m - 1) * quotientStep (originalQuotient family m) := by
+  change Lychrel196.step ((10 ^ originalWidth family m - 1) *
+    originalQuotient family m) = _
+  exact guarded_step _ _ (original_guard family m)
+
+/-- The original first step really is an exit; this is a conclusion, not a
+premise added to the source family. -/
+theorem original_first_is_exit (family : Bool) (m : Nat) :
+    10 ^ originalWidth family m ≤ quotientStep (originalQuotient family m) := by
+  have hb := original_first_power_bound family m
+  rw [← PaperX07Predecessors.decimal_orbit_eq, original_first_scalar] at hb
+  rw [show 2 * originalWidth family m =
+    originalWidth family m + originalWidth family m by omega, Nat.pow_add] at hb
+  by_cases he : 10 ^ originalWidth family m ≤ quotientStep (originalQuotient family m)
+  · exact he
+  · have hlt : quotientStep (originalQuotient family m) <
+        10 ^ originalWidth family m := by omega
+    have hp : 0 < (10 : Nat) ^ originalWidth family m := Nat.pow_pos (by decide)
+    have hm : (10 ^ originalWidth family m - 1) *
+        quotientStep (originalQuotient family m) <
+        10 ^ originalWidth family m * 10 ^ originalWidth family m := by
+      calc
+        _ ≤ 10 ^ originalWidth family m * quotientStep (originalQuotient family m) :=
+          Nat.mul_le_mul_right _ (Nat.sub_le _ _)
+        _ < _ := Nat.mul_lt_mul_of_pos_left hlt hp
+    omega
+
+/-- The ordinary numeric palindrome predicate is excluded using the existing
+all-nines exit theorem and the same first-sum lower bound. -/
+theorem original_first_nonpal_decimal (family : Bool) (m : Nat) :
+    ¬ Lychrel196.Palindrome (Lychrel196.step (originalSource family m)) := by
+  intro hpal
+  have hg : Guarded (originalWidth family m) (originalQuotient family m) :=
+    original_guard family m
+  have hm := PaperX07Rigidity.exit_full_width _ _ hg (original_first_is_exit family m)
+  have hd := guarded_digit_bounds _ _ hg
+  have hlo : 10 ^ (originalWidth family m - 1) < originalQuotient family m := by
+    simpa only [hm] using hd.2.2.1
+  have hh := original_width_ge_nine family m
+  have he := palindrome_exit_value (originalWidth family m) (originalQuotient family m)
+    (by omega) hlo hg.2.1 hpal
+  change Lychrel196.step (originalSource family m) =
+    10 ^ (2 * originalWidth family m) - 1 at he
+  have hb := original_first_power_bound family m
+  rw [← PaperX07Predecessors.decimal_orbit_eq] at hb
+  change 10 ^ (2 * originalWidth family m) ≤
+    Lychrel196.step (originalSource family m) at hb
+  rw [he] at hb
+  have hp : 0 < (10 : Nat) ^ (2 * originalWidth family m) := Nat.pow_pos (by decide)
+  omega
+
+/-- No target guard, residue, size, or positivity assumption is needed at the
+first iterate: even an arbitrary natural multiplier is excluded. -/
+theorem original_first_no_larger_repunit (family : Bool) (m k q : Nat)
+    (hk : originalWidth family m < k) :
+    orbit 10 (originalSource family m) 1 ≠ (10 ^ k - 1) * q := by
+  intro he
+  rw [← PaperX07Predecessors.decimal_orbit_eq] at he
+  change Lychrel196.step ((10 ^ originalWidth family m - 1) *
+    originalQuotient family m) = (10 ^ k - 1) * q at he
+  have hc := PaperX07SecondDivisors.first_factor_classification
+    (originalWidth family m) (originalQuotient family m) k q
+    (original_guard family m) (original_first_is_exit family m) hk he
+  exact original_first_nonpal_decimal family m hc.2.2.1
+
+/-- The accepted unrestricted second-factor theorem forces source width three,
+whereas every original four-addition source has width at least nine. -/
+theorem original_second_no_larger_repunit (family : Bool) (m k q : Nat)
+    (hk : originalWidth family m < k) :
+    orbit 10 (originalSource family m) 2 ≠ (10 ^ k - 1) * q := by
+  intro he
+  rw [← PaperX07Predecessors.decimal_orbit_eq] at he
+  change Lychrel196.step (Lychrel196.step ((10 ^ originalWidth family m - 1) *
+    originalQuotient family m)) = (10 ^ k - 1) * q at he
+  have hc := PaperX07SecondDivisors.second_factor_classification
+    (originalWidth family m) (originalQuotient family m) k q
+    (original_guard family m) (original_first_is_exit family m)
+    (original_first_nonpal_decimal family m) hk he
+  have hh := original_width_ge_nine family m
+  have heq := hc.1
+  omega
+
+end X07OriginalFirstTwo
+
+#print axioms X07OriginalFirstTwo.original_first_power_bound
+#print axioms X07OriginalFirstTwo.original_first_scalar
+#print axioms X07OriginalFirstTwo.original_first_is_exit
+#print axioms X07OriginalFirstTwo.original_first_nonpal_decimal
+#print axioms X07OriginalFirstTwo.original_first_no_larger_repunit
+#print axioms X07OriginalFirstTwo.original_second_no_larger_repunit
+
+/- END PENDING COMPONENT: FirstTwo -/
+
+/- BEGIN PENDING COMPONENT: FirstFour -/
+
+/-!
+SOURCE ONLY: the two source consumers and their pending prerequisites have not
+all been compiled/replayed. This combines statements; it adds no new arithmetic.
+The first-return assertion concerns positive ordinary iteration times.
+-/
+
+namespace X07OriginalFirstTwo
+
+open Agent120.Neutral X07FourStep
+
+def LargerRepunitReturn (family : Bool) (m t : Nat) : Prop :=
+  ∃ k q : Nat, originalWidth family m < k ∧ 0 < q ∧
+    orbit 10 (originalSource family m) t = (10 ^ k - 1) * q
+
+theorem original_no_larger_return_before_four (family : Bool) (m t : Nat)
+    (ht : 0 < t) (hfour : t < 4) : ¬ LargerRepunitReturn family m t := by
+  rintro ⟨k, q, hk, hq, he⟩
+  have hcases : t = 1 ∨ t = 2 ∨ t = 3 := by omega
+  rcases hcases with rfl | rfl | rfl
+  · exact original_first_no_larger_repunit family m k q hk he
+  · exact original_second_no_larger_repunit family m k q hk he
+  · exact X07OriginalThird.original_third_no_larger_repunit family m k q hk hq he
+
+/-- The exact four-addition identity is the FIRST positive-time return to any
+larger repunit divisor, with completely unrestricted positive target multiplier. -/
+theorem original_first_larger_return_four (family : Bool) (m : Nat) :
+    LargerRepunitReturn family m 4 ∧
+      ∀ t : Nat, 0 < t → t < 4 → ¬ LargerRepunitReturn family m t := by
+  constructor
+  · refine ⟨originalWidth family m + 1,
+      returnedQuotient family (originalWidth family m), by omega, ?_,
+      original_four_additions family m⟩
+    have hg := (original_endpoint_guard family m).1
+    have hp : 0 < (10 : Nat) ^ originalWidth family m := Nat.pow_pos (by decide)
+    omega
+  · exact original_no_larger_return_before_four family m
+
+end X07OriginalFirstTwo
+
+#print axioms X07OriginalFirstTwo.original_no_larger_return_before_four
+#print axioms X07OriginalFirstTwo.original_first_larger_return_four
+
+/- END PENDING COMPONENT: FirstFour -/
