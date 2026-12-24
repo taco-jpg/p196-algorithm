@@ -1,6 +1,6 @@
 # Exact scalar-stock pairing for the W20 complete-return assembly
 
-Status: PENDING canonical compilation, official replay and axiom audit. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source c479ac69d22ef7313c70b64769ce94ab1021c59f. P196 remains unresolved.
 
 Direct list identities reuse pairs_frame for clock-zero stock and clock-one one/two-cell stock. Independent normalized side blocks and the original physical window are retained. This is a dependency of the unfinished global assembly, not a cap or return witness.
 

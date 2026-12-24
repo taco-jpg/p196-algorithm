@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-492 registered groups; 6,452 distinct active Lean modules; 10,930 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+495 registered groups; 6,458 distinct active Lean modules; 10,954 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3964,6 +3964,30 @@ The observed prefix uses the carry computed from the actual omitted reversed suf
 
 **Result documentation:** [reports/W20PrefixPhysical.md](<../reports/W20PrefixPhysical.md>).
 
+## W20PrefixTransport
+
+**registered-result** — Exterior-port transport of the partial W20 checker
+
+Only the known exterior ports repeat after80/160. The source, target and supplied inward carry remain arbitrary; no actual-row or scalar-inlet periodicity is assumed.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixTransport.json](<../lean/registry.d/W20PrefixTransport.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.PrefixTransport](<../lean/P196/W20ScalarT240/PrefixTransport.lean>).
+
+**Result documentation:** [reports/W20PrefixTransport.md](<../reports/W20PrefixTransport.md>).
+
+## W20PrefixWindow45
+
+**registered-result** — Twenty-one necessary exceptional W20 triples from four shared coefficients
+
+Every original accepted capsB has width≥4; at any accepted width, each exceptional time45,125,205 has take4 in the106-entry domain and take3 in the21-entry list. Backward checks retain actual high ports and consumed moving heads; the physical consumer uses actual omitted-suffix carries. No converse cap realization, entire head9 exclusion or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixWindow45.json](<../lean/registry.d/W20PrefixWindow45.json>). **Modules:** 4. **Endpoint registrations:** 15.
+
+**Root modules:** [P196.W20ScalarT240.PrefixWindow45](<../lean/P196/W20ScalarT240/PrefixWindow45.lean>), [P196.W20ScalarT240.PrefixWindowCaps](<../lean/P196/W20ScalarT240/PrefixWindowCaps.lean>), [P196.W20ScalarT240.PrefixWindowNoWidth](<../lean/P196/W20ScalarT240/PrefixWindowNoWidth.lean>).
+
+**Result documentation:** [reports/W20PrefixWindow45.md](<../reports/W20PrefixWindow45.md>).
+
 ## W20Row239Certificate
 
 **registered-result** — Frozen row239 joint44 certificate and physical application
@@ -4013,6 +4037,18 @@ Complete physical transports for all positive actual cap widths and six scalar r
 **Result documentation:** [reports/W20ScalarGauge.md](<../reports/W20ScalarGauge.md>).
 
 **Sources named by the registry scope:** [reports/Agent14ParityFlip.md](<../reports/Agent14ParityFlip.md>), [results/Agent14ParityFlip.md](<../results/Agent14ParityFlip.md>), [results/PaperCarryCentralizer.md](<../results/PaperCarryCentralizer.md>). The scope still determines the covered subset.
+
+## W20ScalarPairing
+
+**registered-result** — Exact scalar-stock pairing for the W20 complete-return assembly
+
+Direct list identities reuse pairs_frame for clock-zero stock and clock-one one/two-cell stock. Independent normalized side blocks and the original physical window are retained. This is a dependency of the unfinished global assembly, not a cap or return witness.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarPairing.json](<../lean/registry.d/W20ScalarPairing.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.ScalarPairing](<../lean/P196/W20ScalarT240/ScalarPairing.lean>).
+
+**Result documentation:** [reports/W20ScalarPairing.md](<../reports/W20ScalarPairing.md>).
 
 ## W20ScalarT240
 

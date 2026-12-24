@@ -1,6 +1,6 @@
 # Universal exceptional W20 prefixes
 
-Status: SOURCE COMPLETE; canonical compilation, official kernel replay 和 endpoint axiom audit pending.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source c479ac69d22ef7313c70b64769ce94ab1021c59f. P196 remains unresolved.
 
 For every original accepted `capsB width rows = true`, the actual rows45,125,205 have their first4 coefficients in the106-entry `domain45` 和 first3 in the21-entry `triples45`. The no-width-premise consumers derive width>=4 by direct reuse of the checked head 和 inner-domain theorems: at width3, actual row1 would have third-from-inner coefficient11, excluded by the existing nine-code domain. The old explicit-width classifier remains unchanged.
 

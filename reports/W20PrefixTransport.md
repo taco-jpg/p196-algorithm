@@ -1,6 +1,6 @@
 # Exterior-port transport of the partial W20 checker
 
-Status: PENDING canonical compilation, official replay and axiom audit. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source c479ac69d22ef7313c70b64769ce94ab1021c59f. P196 remains unresolved.
 
 Only the known exterior ports repeat after80/160. The source, target and supplied inward carry remain arbitrary; no actual-row or scalar-inlet periodicity is assumed.
 
