@@ -20,78 +20,119 @@ jobs:
           ref: f0226331937874c910faa84d6bf48c4f426e94a3
           path: archive-contract
           persist-credentials: false
-      - name: Verify exact retained artifact bytes and create durable evidence blobs
+      - name: Independently validate retained package receipts and preserve exact diagnostic history
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import base64, hashlib, json, os, pathlib, tempfile, urllib.request, sys
+          import base64, hashlib, io, json, os, pathlib, tempfile, urllib.request, sys, zipfile
           sys.path.insert(0, "tools")
           import archive_queue_reconcile as queue
           from archive_serial_continuation import original_contract, select_receipts
           from archive_continuation_plan import get_json
-          REPO="taco-jpg/p196-algorithm"
-          RUN=51581371003
-          HEAD="b86c0c2737c46cefaa199441c86334ce2cf6bae6"
-          ARTIFACT=17765452594
-          EXPECTED="21d43e04956eba44b1e9820dcde32a8606b19cb5e50586ec27f701d87e5f6941"
-          meta=get_json("/actions/artifacts/"+str(ARTIFACT))
-          assert meta["workflow_run"]["id"]==RUN and meta["workflow_run"]["head_sha"]==HEAD
-          assert meta["digest"]=="sha256:"+EXPECTED and meta["size_in_bytes"]==3154340 and not meta["expired"]
-          files=queue.members(queue.artifact_bytes(meta))
-          required={"decision.json","consumed-input-comparisons.json","all-live-archive-plan.json","queue-observations.jsonl"}
-          assert required <= files.keys()
-          assert all(name in required or name.startswith("retained-artifacts/") and name.endswith(".zip") for name in files)
-          decision=json.loads(files["decision.json"])
-          assert decision["mode"]=="dry-run" and decision["proofs_launched"] is False
-          assert all(row["state"]=="would-cancel" and "response" not in row for row in decision["actions"])
+          REPO = "taco-jpg/p196-algorithm"
+          PINS = json.loads("{\"aggregate\":{\"id\":17767653907,\"name\":\"archive-continuation-aggregate-51571092675-1\",\"sha256\":\"9c1a56dadd00c0b9ee598d0e29117d93e3b56f969cd0d716864987af2797a948\",\"bytes\":981946,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"prior_action\":{\"id\":17767597581,\"name\":\"archive-queue-reconciliation-51583674438-1\",\"sha256\":\"26a84fdaebd8dd9f1f889d5481f10356841b9e7bc81c69c17407c80b3de8aff6\",\"bytes\":7428781,\"run\":51583674438,\"head\":\"026104fced2c31d7cea5dd1a90cfafa59a4bc144\"},\"failed_K8C004\":{\"id\":17767981996,\"name\":\"archive-package-K8C004\",\"sha256\":\"314a2509ac8cb02241d59b2f465c0023e6cab6e05eaab40db1e0ec6a702a47a1\",\"bytes\":223935,\"run\":51531667591,\"head\":\"8f74b0faa15016e999e880152963ba12d4020610\"},\"new_packages\":{\"K7C005\":{\"canonical\":{\"id\":17766436560,\"name\":\"archive-package-K7C005-continuation-51571092675-1\",\"sha256\":\"7cc7a312c03203656b91677c739b886b63c98be69aa83e7774d9faa43b5187d9\",\"bytes\":332310,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"diagnostic\":{\"id\":17765618190,\"name\":\"archive-K7C005-complete-diagnostics-51571092675-1\",\"sha256\":\"e73732ac1b9731bb03846ade251777819a259bab059ed29ef78f77d83ca08abd\",\"bytes\":2576165,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"progress\":{\"id\":17765604669,\"name\":\"archive-K7C005-source-bound-progress-51571092675-1\",\"sha256\":\"dc42e40c68b155317b9723700710132d2da3db0969f4444b1787d301a8a0d360\",\"bytes\":112649699,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"}},\"K7C006\":{\"canonical\":{\"id\":17764190724,\"name\":\"archive-package-K7C006-continuation-51571092675-1\",\"sha256\":\"f47ec0e0b5c3b75ef9dbb65b77d731e46fb846b12f6803e38a069f7e0c0fb100\",\"bytes\":179001,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"diagnostic\":{\"id\":17762574046,\"name\":\"archive-K7C006-complete-diagnostics-51571092675-1\",\"sha256\":\"299edb40b76d625227e935c6f387982e7693f09c070e1a49d8d0b9f59ff7e24b\",\"bytes\":1322981,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"progress\":{\"id\":17762399555,\"name\":\"archive-K7C006-source-bound-progress-51571092675-1\",\"sha256\":\"ffc55429969264688cd7d89ceff4b839f53c39f35a0a8bb0362534010b224ccf\",\"bytes\":85993406,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"}},\"K7C009\":{\"canonical\":{\"id\":17764511107,\"name\":\"archive-package-K7C009-continuation-51571092675-1\",\"sha256\":\"109618afa4ceb7e82a7999c3a88e284e652b90f3728c1e5ef6120b98532c9715\",\"bytes\":179107,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"diagnostic\":{\"id\":17763757508,\"name\":\"archive-K7C009-complete-diagnostics-51571092675-1\",\"sha256\":\"b7200ef651ea97c903a9b3a9389943397e3ea2791422adbeac98fec3a7560e8c\",\"bytes\":1359898,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"progress\":{\"id\":17762944151,\"name\":\"archive-K7C009-source-bound-progress-51571092675-1\",\"sha256\":\"07097dd65979688a331fa1c6ba9222446ce5136c261f51e30cea5aea155de573\",\"bytes\":90197820,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"}},\"K7C010\":{\"canonical\":{\"id\":17766917112,\"name\":\"archive-package-K7C010-continuation-51571092675-1\",\"sha256\":\"941f3ccd9ce92ff2bfdc51e37f21689f6bd6021e9ec05afc19e6469fa7f18b17\",\"bytes\":179126,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"diagnostic\":{\"id\":17766389162,\"name\":\"archive-K7C010-complete-diagnostics-51571092675-1\",\"sha256\":\"0535377b311bf4ba3a9043b3f4c09065a97cb9f36607484e228f6acd6da08290\",\"bytes\":1406344,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"progress\":{\"id\":17766492200,\"name\":\"archive-K7C010-source-bound-progress-51571092675-1\",\"sha256\":\"4ae94903ee200073ed2e10a3b6a0532f967fdd184bf5fbff2e334670a99e0511\",\"bytes\":94842836,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"}},\"K7C011\":{\"canonical\":{\"id\":17767957183,\"name\":\"archive-package-K7C011-continuation-51571092675-1\",\"sha256\":\"3e83c64453e7009585faa91d6e3b6dd9dc2140279d24a3902750cfc5eab253d2\",\"bytes\":332070,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"diagnostic\":{\"id\":17767957195,\"name\":\"archive-K7C011-complete-diagnostics-51571092675-1\",\"sha256\":\"f269857949c8526cf2e6dd14940a790b0418dd68d3e7078a7bd4cbb0738058d8\",\"bytes\":2524233,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"progress\":{\"id\":17766589619,\"name\":\"archive-K7C011-source-bound-progress-51571092675-1\",\"sha256\":\"c7c3543c28c00fc5c33d966e3db8de7375d7af793bc4b77f57e1c7c998c6eca6\",\"bytes\":110715829,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"}},\"K7C012\":{\"canonical\":{\"id\":17767492014,\"name\":\"archive-package-K7C012-continuation-51571092675-1\",\"sha256\":\"b5f5d9c343f8ff805e51bf5a71291dfac60947043f5b7c246aae297d431d4f89\",\"bytes\":179220,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"diagnostic\":{\"id\":17767356415,\"name\":\"archive-K7C012-complete-diagnostics-51571092675-1\",\"sha256\":\"970fdeaf2eeb1ce162a60d3acc153367883ae5ee4228f1d8241682aad1b9471f\",\"bytes\":1391432,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"progress\":{\"id\":17767381193,\"name\":\"archive-K7C012-source-bound-progress-51571092675-1\",\"sha256\":\"6a698493a29a3cde5bcca6216af857972224560599680278f686e21004abe648\",\"bytes\":99692336,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"}},\"K7C014\":{\"canonical\":{\"id\":17768152257,\"name\":\"archive-package-K7C014-continuation-51571092675-1\",\"sha256\":\"83ca6ca59553098c6fa0138da1fc0f3a18a994a507be59e95c7dc27be70530f7\",\"bytes\":179215,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"diagnostic\":{\"id\":17768109443,\"name\":\"archive-K7C014-complete-diagnostics-51571092675-1\",\"sha256\":\"cb0b579eb4f0423d89010a220de09ab4ecc185b93cbf740489d41bb199aa793a\",\"bytes\":1330839,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"},\"progress\":{\"id\":17768099404,\"name\":\"archive-K7C014-source-bound-progress-51571092675-1\",\"sha256\":\"0fe3c8f19a330d54e55cdce26eeebacda4aed4e18eaeb5e8ae7fc5e080b00b5c\",\"bytes\":86527089,\"run\":51571092675,\"head\":\"74ac573d607430e20d18a0db9ac50564783fc06b\"}}}}")
+          EXPECTED_PACKAGES = json.loads("[\"K7C000\",\"K7C001\",\"K7C002\",\"K7C003\",\"K7C004\",\"K7C005\",\"K7C006\",\"K7C007\",\"K7C008\",\"K7C009\",\"K7C010\",\"K7C011\",\"K7C012\",\"K7C013\",\"K7C014\",\"K7C016\",\"K7C018\"]")
           def put(raw):
-           payload=json.dumps({"content":base64.b64encode(raw).decode(),"encoding":"base64"}).encode()
-           request=urllib.request.Request("https://api.github.com/repos/"+REPO+"/git/blobs",data=payload,method="POST",headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","Content-Type":"application/json"})
-           with urllib.request.urlopen(request,timeout=60) as response:
-            value=json.load(response)
-           return {"git_blob_sha1":value["sha"],"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
-          manifest={"schema":1,"source_run_id":RUN,"source_head_sha":HEAD,"source_artifact_id":ARTIFACT,"source_artifact_sha256":EXPECTED,"transport_validated":True,"proofs_launched":False,"decision_files":{},"canonical_package_files":{},"retained_original_zips":{}}
-          for name in sorted(required):
-           manifest["decision_files"][name]=put(files[name])
-          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"queue-evidence-canonical"
-          history=work/"history";history.mkdir(parents=True)
-          for artifact_id,record in decision["retained_artifacts"].items():
-           name="retained-artifacts/"+artifact_id+".zip"
-           if name not in files:continue
-           raw=files[name]
-           assert "sha256:"+hashlib.sha256(raw).hexdigest()==record["digest"] and len(raw)==record["size_in_bytes"]
-           manifest["retained_original_zips"][artifact_id]={**put(raw),"name":record["name"],"workflow_run":record["workflow_run"]}
-           nested=queue.members(raw)
-           if queue.CORE <= nested.keys():
-            receipt=json.loads(nested["receipt.json"]);packages=receipt.get("selected_packages",[])
-            assert len(packages)==1
-            package=packages[0]
-            folder=history/str(artifact_id);folder.mkdir()
-            for name in queue.CORE:(folder/name).write_bytes(nested[name])
-            manifest["canonical_package_files"][package]={name:put(data) for name,data in nested.items()}
-           elif "recovery-outcome.json" in nested:
-            outcome=json.loads(nested["recovery-outcome.json"])
-            selected=outcome.get("execution_profile",{}).get("selected_packages",[])
-            if len(selected)==1:
-             package=selected[0]
-             manifest.setdefault("diagnostic_package_files",{})[package]={name:put(nested[name]) for name in ("recovery-outcome.json","recovery-contract.json","package-profile.json","cache-availability.json") if name in nested}
+              payload=json.dumps({"content":base64.b64encode(raw).decode(),"encoding":"base64"}).encode()
+              request=urllib.request.Request("https://api.github.com/repos/"+REPO+"/git/blobs",data=payload,method="POST",
+                  headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","Content-Type":"application/json"})
+              with urllib.request.urlopen(request,timeout=60) as response:
+                  value=json.load(response)
+              return {"git_blob_sha1":value["sha"],"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
+          def download(pin):
+              meta=get_json("/actions/artifacts/"+str(pin["id"]))
+              assert meta["workflow_run"]["id"]==pin["run"] and meta["workflow_run"]["head_sha"]==pin["head"]
+              assert meta["name"]==pin["name"] and meta["digest"]=="sha256:"+pin["sha256"]
+              assert meta["size_in_bytes"]==pin["bytes"] and not meta["expired"]
+              raw=queue.artifact_bytes(meta)
+              return meta,raw,queue.members(raw)
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"archive-additive-evidence"
+          work.mkdir()
+          aggregate_meta,aggregate_raw,aggregate_files=download(PINS["aggregate"])
+          selection=json.loads(aggregate_files["selection.json"])
+          assert selection["accepted_prior_receipts"]==EXPECTED_PACKAGES
+          assert selection["compiler_invoked"] is False
+          assert selection["source_run_id"]==PINS["aggregate"]["run"]
+          assert selection["source_head_sha"]==PINS["aggregate"]["head"]
+          assert selection["accepted_receipt_audit_sha256"]==hashlib.sha256(aggregate_files["accepted-receipt-audit.json"]).hexdigest()
+          history=work/"history";history.mkdir()
+          canonical={}
+          for package in EXPECTED_PACKAGES:
+              folder=history/package;folder.mkdir()
+              canonical[package]={}
+              for name in sorted(queue.CORE):
+                  raw=aggregate_files["accepted/"+package+"/"+name]
+                  (folder/name).write_bytes(raw)
+                  canonical[package][name]=put(raw)
           root,archive,runner=original_contract(pathlib.Path("archive-contract"))
-          report=work/"validation"/"aggregate.json";report.parent.mkdir(parents=True)
+          report=work/"validation"/"aggregate.json";report.parent.mkdir()
           code=select_receipts(runner,archive,history,work/"selected",report)
-          aggregate=json.loads(report.read_bytes())
-          assert aggregate["verified_packages"]==["K7C004","K7C006","K7C009"]
-          assert aggregate["verified_archive_modules"]==987 and aggregate["verified_final_theorems"]==6
-          assert code==1 and len(aggregate["errors"])==2
-          manifest["canonical_validation"]={"status":"three exact package receipts accepted; complete archive remains incomplete","accepted_packages":aggregate["verified_packages"],"archived_modules":987,"final_theorems":6,"aggregate":put(report.read_bytes()),"receipt_selection":put(report.with_name("receipt-selection.json").read_bytes()),"canonical_contract_commit":queue.scheduling.CONTRACT,"original_failures_preserved":True,"proofs_launched":False}
-          comparisons=json.loads(files["consumed-input-comparisons.json"])
-          manifest["source_equivalence"]={key:bool(queue.source_equivalent(value)) for key,value in comparisons.items()}
-          manifest["dry_run_candidates"]=[row["run_id"] for row in decision["actions"]]
-          manifest_identity=put((json.dumps(manifest,indent=2,sort_keys=True)+"\n").encode())
-          print(json.dumps({"manifest":manifest_identity,"accepted_packages":aggregate["verified_packages"],"source_equivalence":manifest["source_equivalence"],"dry_run_candidates":manifest["dry_run_candidates"]},sort_keys=True))
+          actual=json.loads(report.read_bytes())
+          assert actual["verified_packages"]==EXPECTED_PACKAGES
+          assert actual["verified_archive_modules"]==5053 and actual["verified_final_theorems"]==34
+          assert code==1 and len(actual["errors"])==2
+          assert actual["errors"][0].startswith("missing or unverified packages: ")
+          assert actual["errors"][1]=="verified source union does not equal every Lean member of the ZIP"
+          manifest={"schema":1,"source_contract_commit":queue.scheduling.CONTRACT,"proofs_launched":False,
+              "frozen_publication_accepted_count":10,"accepted_packages":EXPECTED_PACKAGES,"verified_archive_modules":5053,
+              "verified_final_theorems":34,"full_archive_accepted":False,"aggregate_artifact":PINS["aggregate"],
+              "canonical_package_files":canonical,"aggregate_validation":put(report.read_bytes()),
+              "receipt_selection":put(report.with_name("receipt-selection.json").read_bytes()),
+              "source_selection":put(aggregate_files["selection.json"]),"source_observed_jobs":put(aggregate_files["observed-jobs.json"]),
+              "additive_packages":{}}
+          for package,pins in PINS["new_packages"].items():
+              meta,raw,files=download(pins["canonical"])
+              for name in queue.CORE:
+                  assert hashlib.sha256(files[name]).hexdigest()==canonical[package][name]["sha256"]
+              dm,dr,df=download(pins["diagnostic"])
+              outcome=json.loads(df["recovery-outcome.json"])
+              assert outcome["execution_profile"]["selected_packages"]==[package]
+              receipt=json.loads(files["receipt.json"])
+              assert outcome["execution_profile"]["input_fingerprint"]==receipt["input_fingerprint"]
+              assert outcome["execution_profile"]["profile"]=={"weakLeanArgs":["-DElab.async=false"]}
+              assert outcome["execution_profile"]["original_lean_sources_edited"] is False
+              assert outcome["execution_profile"]["kernel_checking_disabled"] is False
+              assert outcome["execution_profile"]["canonical_acceptance_unchanged"] is True
+              pm=get_json("/actions/artifacts/"+str(pins["progress"]["id"]))
+              assert pm["digest"]=="sha256:"+pins["progress"]["sha256"] and pm["name"]==pins["progress"]["name"]
+              assert pm["workflow_run"]["id"]==pins["progress"]["run"] and pm["workflow_run"]["head_sha"]==pins["progress"]["head"]
+              assert pm["size_in_bytes"]==pins["progress"]["bytes"] and not pm["expired"]
+              progress=json.loads(files["progress-manifest.json"])
+              preserved=json.loads(files["progress-preservation.json"])
+              assert progress["binding"]["input_fingerprint"]==receipt["input_fingerprint"]
+              assert preserved["status"]=="source-bound-progress-preserved"
+              assert preserved["manifest_sha256"]==hashlib.sha256(files["progress-manifest.json"]).hexdigest()
+              manifest["additive_packages"][package]={"canonical_artifact":pins["canonical"],"diagnostic_artifact":pins["diagnostic"],
+                  "progress_artifact":pins["progress"],"progress_payload_independently_downloaded":False,
+                  "canonical_files":{name:put(data) for name,data in files.items()},
+                  "diagnostic_summary_files":{name:put(df[name]) for name in ("recovery-outcome.json","recovery-contract.json","package-profile.json","cache-availability.json") if name in df},
+                  "independent_full_diagnostic_artifact":put(dr),"source_input_fingerprint":receipt["input_fingerprint"]}
+          qm,qr,qf=download(PINS["prior_action"])
+          decision=json.loads(qf["decision.json"])
+          assert decision["mode"]=="execute" and decision["proofs_launched"] is False
+          executed=[row for row in decision["actions"] if row.get("response",{}).get("http_status")==202]
+          assert [row["run_id"] for row in executed]==[51580032019]
+          manifest["preserved_prior_queue_action"]={"artifact":PINS["prior_action"],
+              "files":{name:put(qf[name]) for name in ("decision.json","consumed-input-comparisons.json","all-live-archive-plan.json","queue-observations.jsonl")},
+              "cancelled_run_id":51580032019,"original_monitor_later_failed_closed":True}
+          fm,fr,ff=download(PINS["failed_K8C004"])
+          failed=json.loads(ff["receipt.json"])
+          assert failed["selected_packages"]==["K8C004"] and failed["status"]=="failed"
+          assert failed["input_fingerprint"]=="12fab8db8081470d0fd759791840d77accfa87c32f77c4cb3f16bbe954a26a89"
+          manifest["failed_K8C004"]={"artifact":PINS["failed_K8C004"],"files":{name:put(raw) for name,raw in ff.items()},
+              "status":"failed; no acceptance inferred"}
+          with zipfile.ZipFile(archive) as z:
+              candidates=[n for n in z.namelist() if n.endswith("/K8C004Branch.lean")]
+              assert len(candidates)==1
+              branch=z.read(candidates[0])
+              manifest["failed_K8C004"]["original_branch_source"]={"member":candidates[0],**put(branch)}
+          manifest_id=put((json.dumps(manifest,indent=2,sort_keys=True)+"\n").encode())
           out=pathlib.Path(os.environ["RUNNER_TEMP"])/"queue-collector-manifest.json"
-          out.write_text(json.dumps({"manifest_identity":manifest_identity,"manifest":manifest},indent=2,sort_keys=True)+"\n")
+          out.write_text(json.dumps({"manifest_identity":manifest_id,"manifest":manifest},indent=2,sort_keys=True)+"\n")
+          print(json.dumps({"manifest":manifest_id,"accepted_packages":EXPECTED_PACKAGES,"verified_archive_modules":5053,
+              "verified_final_theorems":34,"full_archive_accepted":False,"proofs_launched":False},sort_keys=True))
           PY
       - name: Preserve the extraction and canonical receipt-validation manifest
         if: always()
