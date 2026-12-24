@@ -1,0 +1,50 @@
+import P196.UniformSixRelaxationProbe.StationaryGraphCertificateCore
+
+/-! Source-only successor to the interrupted array-indexed pilot.
+This checker traverses the supplied rows once in source order. -/
+namespace UniformSixRelaxationProbe.StationaryGraphCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def checkRows : Nat → List RowData → Bool
+  | _, [] => true
+  | start, row::rows =>
+      decide (strip row=computedRow start) && checkRows (start+1) rows
+
+theorem checkRows_getD (start : Nat) (rows : List RowData)
+    (h : checkRows start rows=true) (i : Nat) (hi : i<rows.length) :
+    strip (rows.getD i none)=computedRow (start+i) := by
+  induction rows generalizing start i with
+  | nil => simp at hi
+  | cons row rows ih =>
+    have hs : decide (strip row=computedRow start)=true ∧
+        checkRows (start+1) rows=true := by
+      simpa only [checkRows,Bool.and_eq_true] using h
+    cases i with
+    | zero =>
+      simpa only [List.getD_cons_zero,Nat.add_zero] using of_decide_eq_true hs.1
+    | succ i =>
+      have hi' : i<rows.length := by
+        simpa only [List.length_cons,Nat.succ_lt_succ_iff] using hi
+      have ht := ih (start+1) hs.2 i hi'
+      simpa only [List.getD_cons_succ,Nat.add_assoc,Nat.add_comm,
+        Nat.add_left_comm] using ht
+
+def LinearBlockCheck (start span : Nat) (rows : List RowData) : Prop :=
+  rows.length=span ∧ checkRows start rows=true
+
+instance (start span : Nat) (rows : List RowData) :
+    Decidable (LinearBlockCheck start span rows) := by
+  unfold LinearBlockCheck
+  infer_instance
+
+theorem linearBlock_getD (start span : Nat) (rows : List RowData)
+    (h : LinearBlockCheck start span rows) (i : Nat) (hi : i<span) :
+    strip (rows.getD i none)=computedRow (start+i) :=
+  checkRows_getD start rows h.2 i (by rw [h.1]; exact hi)
+
+#print axioms checkRows_getD
+#print axioms linearBlock_getD
+end UniformSixRelaxationProbe.StationaryGraphCertificate

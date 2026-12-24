@@ -90,6 +90,38 @@ theorem rawEdge_target_bound (u v : Nat) (h : RawEdge u v) : v<82308 := by
   rw [hv]
   exact (original_step_encoded_bounds p a b hstep).2
 
+/-- Targets of stored arrows are valid stored vertices, including at
+an endpoint where no subsequent edge is assumed. -/
+theorem rawEdge_target_valid (u v : Nat) (h : RawEdge u v) :
+    savedValid v=true := by
+  obtain ⟨p,a,b,hstep,_,hv⟩ := rawEdge_original_lift u v h
+  rw [hv]
+  exact encoded_savedValid (next p) (project b) (valid_project (next p) b hstep.2.1)
+
+/-- Decoding an arrow recovers the next phase and the exact projected Edge. -/
+theorem rawEdge_decoded (u v : Nat) (h : RawEdge u v) :
+    phaseOf v=next (phaseOf u) ∧
+      Edge (phaseOf u) (vertexOf u) (vertexOf v) := by
+  obtain ⟨p,a,b,hstep,hu,hv⟩ := rawEdge_original_lift u v h
+  have hs := valid_bounded p (project a) (valid_project p a hstep.1)
+  have ht := valid_bounded (next p) (project b) (valid_project (next p) b hstep.2.1)
+  rw [hu,hv,phaseOf_encode p (project a) hs,
+    phaseOf_encode (next p) (project b) ht,
+    vertexOf_encode p (project a) hs,vertexOf_encode (next p) (project b) ht]
+  exact ⟨rfl,step_project p a b hstep⟩
+
+/-- Finite identifier bounds prevent aliasing by the modular decoder. -/
+theorem rawEdge_iff_decoded (u v : Nat) :
+    RawEdge u v ↔ u<82308 ∧ v<82308 ∧ phaseOf v=next (phaseOf u) ∧
+      Edge (phaseOf u) (vertexOf u) (vertexOf v) := by
+  constructor
+  · intro h
+    exact ⟨savedValid_bound u h.1,rawEdge_target_bound u v h,rawEdge_decoded u v h⟩
+  · rintro ⟨hu,hv,hphase,he⟩
+    have h := edge_rawEdge (phaseOf u) (vertexOf u) (vertexOf v) he
+    rw [←hphase,encode_decode u hu,encode_decode v hv] at h
+    exact h
+
 #print axioms encoded_savedValid
 #print axioms encoded_savedSucc
 #print axioms edge_rawEdge
@@ -98,5 +130,8 @@ theorem rawEdge_target_bound (u v : Nat) (h : RawEdge u v) : v<82308 := by
 #print axioms rawEdge_original_lift
 #print axioms rawEdge_iff_original
 #print axioms rawEdge_target_bound
+#print axioms rawEdge_target_valid
+#print axioms rawEdge_decoded
+#print axioms rawEdge_iff_decoded
 
 end UniformSixRelaxationProbe.StationaryGraphCertificate
