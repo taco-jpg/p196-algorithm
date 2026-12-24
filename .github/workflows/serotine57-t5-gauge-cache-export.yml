@@ -1,0 +1,182 @@
+name: Recover accepted T5 gauge imports
+'on':
+  push:
+    branches: [ci/serotine57-t5-gauge]
+    paths:
+      - research/ci/serotine57_t5_gauge/**
+      - .github/workflows/serotine57-t5-gauge-cache-export.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine57-t5-gauge-cache-export
+  cancel-in-progress: false
+jobs:
+  export-accepted-imports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_PACKET_PATH: research/ci/serotine57_t5_gauge
+      P196_MANIFEST_SHA256: 7e789e96a3ef3f37fa883a9961b61617e8b6ccef71b724d2b79ca7f818a36df1
+      P196_CONTROL_DIR: ${{ runner.temp }}/serotine57-t5-controls
+      P196_EXPORT_OUTPUT: ${{ runner.temp }}/serotine57-t5-cache-export
+      P196_ORIGINAL_CACHE_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1
+    steps:
+      - name: Read immutable export controls
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/ci/serotine57_t5_gauge/
+            /.github/workflows/serotine57-t5-gauge-cache-export.yml
+      - name: Authenticate and preserve controls before changing checkout
+        id: stage_controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          def require(value,message):
+              if not value:raise ValueError(message)
+          def sha(raw):return hashlib.sha256(raw).hexdigest()
+          require(os.environ['GITHUB_REPOSITORY']=='taco-jpg/p196-algorithm','Repository mismatch')
+          require(os.environ['GITHUB_REF']=='refs/heads/ci/serotine57-t5-gauge','Branch mismatch')
+          require(os.environ['GITHUB_EVENT_NAME']=='push','Event mismatch')
+          require(subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA'],'Control commit mismatch')
+          packet=pathlib.Path(os.environ['P196_PACKET_PATH'])
+          expected=os.environ['P196_MANIFEST_SHA256']
+          manifest_raw=(packet/'input-manifest.json').read_bytes()
+          require(sha(manifest_raw)==expected,'Manifest hash mismatch')
+          manifest=json.loads(manifest_raw)
+          exporter=(packet/'export_cache.py').read_bytes()
+          require(sha(exporter)==manifest['exporter_sha256'],'Exporter hash mismatch')
+          workflow_path=pathlib.Path('.github/workflows/serotine57-t5-gauge-cache-export.yml')
+          workflow=workflow_path.read_bytes()
+          require(workflow.count(expected.encode())==1,'Workflow manifest binding is not unique')
+          normalized=workflow.replace(expected.encode(),b'__MANIFEST_'+b'SHA256__')
+          require(sha(normalized)==manifest['workflow_template_sha256'],'Workflow template hash mismatch')
+          controls=pathlib.Path(os.environ['P196_CONTROL_DIR'])
+          out=pathlib.Path(os.environ['P196_EXPORT_OUTPUT'])
+          temporary=pathlib.Path(os.environ['RUNNER_TEMP']).resolve()
+          for destination in [controls,out]:
+              require(not destination.is_symlink() and destination.resolve().is_relative_to(temporary),'Unsafe output directory')
+              destination.mkdir(parents=True,exist_ok=False)
+          for name,raw in [('input-manifest.json',manifest_raw),('export_cache.py',exporter),('workflow.yml.txt',workflow)]:
+              with (controls/name).open('xb') as handle:handle.write(raw)
+          staging={'status':'EXACT_CONTROLS_STAGED','workflow_commit':os.environ['GITHUB_SHA'],'manifest_sha256':expected,'exporter_sha256':sha(exporter),'workflow_sha256':sha(workflow),'compiler_checker_verifier_invocations':[]}
+          (out/'control-staging.json').write_text(json.dumps(staging,indent=2,sort_keys=True)+'\n')
+          print('Pinned export controls retained outside the source checkout.')
+          PY
+      - name: Check out immutable accepted source
+        uses: actions/checkout@v4
+        with:
+          ref: 92af573a93dc23479019fd189ca711318fb086a1
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lean/lean-toolchain
+            /lean/P196/Agent2SaturatedProfile/ExteriorCharge.lean
+            /lean/P196/Drafts/Agent108ModularAutonomy/AutonomyDefs.lean
+            /lean/P196/Drafts/Agent108ModularAutonomy/LeadingWitness.lean
+            /lean/P196/Drafts/Agent120NeutralBandCalibration/A120Base.lean
+            /lean/P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean
+            /lean/P196/Drafts/Agent120NeutralBandCalibration/A120Template.lean
+            /lean/P196/Drafts/Agent1CeilhalfVerification/PalindromeDigits.lean
+            /lean/P196/Drafts/D20261015Agent2ComplementarySearchAlternatingCharge/AlternatingCharge.lean
+            /lean/P196/Drafts/D20261015SafeHighReturnSafeHighFamily/SafeHighFamily.lean
+            /lean/P196/Drafts/D20261015SafeHighReturnSafeHighWitness/SafeHighWitness.lean
+            /lean/P196/Foundations/LychrelDigitSums.lean
+            /lean/P196/LatticeBand/Band.lean
+            /lean/P196/LatticeBand/Digits.lean
+            /lean/P196/MultiCounterJunction/Cert.lean
+            /lean/P196/MultiCounterJunction/Defs.lean
+            /lean/P196/MultiCounterJunction/Step.lean
+            /lean/P196/MultiCounterJunction/Transducer.lean
+            /lean/P196/PaperLength/ReturnGates.lean
+            /lean/P196/PaperMod11/Gates.lean
+            /lean/P196/PaperMod11/Rooted.lean
+            /lean/P196/PaperMod11/Words.lean
+            /lean/P196/PaperX07PalindromicSources/Grammar.lean
+            /lean/P196/PaperX07PalindromicSources/Pairing.lean
+            /lean/P196/PaperX07PalindromicSources/Signed.lean
+            /lean/P196/PaperX07PalindromicSources/Source.lean
+            /lean/P196/PaperX07Predecessors/DecimalBridge.lean
+            /lean/P196/PaperX07Renewal/Grammar.lean
+            /lean/P196/PaperX07Renewal/Pump.lean
+            /lean/P196/PaperX07Renewal/Source.lean
+            /lean/P196/PaperX07Renewal/Table.lean
+            /lean/P196/PaperX07Renewal/Terminal.lean
+            /lean/P196/X07FiveReturn/Basic.lean
+            /lean/P196/X07GuardBridge/Basic.lean
+            /lean/P196/X07GuardBridge/Digits.lean
+            /lean/P196/X07GuardBridge/Guard.lean
+            /lean/P196/X07GuardBridge/Padding.lean
+            /lean/P196/X07QuotientAbsorption/Basic.lean
+            /lean/P196/X07QuotientMod11/Basic.lean
+      - name: Authenticate original proof receipt and cache-saving job
+        id: bind
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 -I "$P196_CONTROL_DIR/export_cache.py" bind --manifest "$P196_CONTROL_DIR/input-manifest.json" --expected-manifest "$P196_MANIFEST_SHA256" --workspace "$GITHUB_WORKSPACE" --output "$P196_EXPORT_OUTPUT"
+      - name: Restore only the exact accepted main cache
+        id: accepted_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: ${{ env.P196_ORIGINAL_CACHE_KEY }}
+          fail-on-cache-miss: false
+      - name: Preserve cache outcome and export only authenticated existing pairs
+        id: export
+        if: always() && steps.stage_controls.outcome == 'success'
+        shell: bash
+        env:
+          P196_CACHE_HIT: ${{ steps.accepted_cache.outputs.cache-hit }}
+          P196_CACHE_PRIMARY_KEY: ${{ steps.accepted_cache.outputs.cache-primary-key }}
+          P196_CACHE_MATCHED_KEY: ${{ steps.accepted_cache.outputs.cache-matched-key }}
+          P196_BINDING_OUTCOME: ${{ steps.bind.outcome }}
+          P196_RESTORE_OUTCOME: ${{ steps.accepted_cache.outcome }}
+        run: |
+          set -euo pipefail
+          python3 -I "$P196_CONTROL_DIR/export_cache.py" package --manifest "$P196_CONTROL_DIR/input-manifest.json" --expected-manifest "$P196_MANIFEST_SHA256" --workspace "$GITHUB_WORKSPACE" --output "$P196_EXPORT_OUTPUT" --cache-hit "$P196_CACHE_HIT" --cache-primary-key "$P196_CACHE_PRIMARY_KEY" --cache-matched-key "$P196_CACHE_MATCHED_KEY" --binding-outcome "$P196_BINDING_OUTCOME" --restore-outcome "$P196_RESTORE_OUTCOME"
+      - name: Preserve exact controls and actual stage outcomes
+        if: always()
+        shell: bash
+        env:
+          P196_STAGE_OUTCOME: ${{ steps.stage_controls.outcome }}
+          P196_BIND_OUTCOME: ${{ steps.bind.outcome }}
+          P196_CACHE_OUTCOME: ${{ steps.accepted_cache.outcome }}
+          P196_EXPORT_OUTCOME: ${{ steps.export.outcome }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import json,os,pathlib,shutil
+          out=pathlib.Path(os.environ['P196_EXPORT_OUTPUT'])
+          out.mkdir(parents=True,exist_ok=True)
+          controls=pathlib.Path(os.environ['P196_CONTROL_DIR'])
+          if controls.is_dir():shutil.copytree(controls,out/'controls')
+          outcome={'workflow_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'source_commit':'92af573a93dc23479019fd189ca711318fb086a1','outcomes':{name:os.environ[name] for name in ['P196_STAGE_OUTCOME','P196_BIND_OUTCOME','P196_CACHE_OUTCOME','P196_EXPORT_OUTCOME']},'scope':'Existing accepted imports only; no compilation, replay, verifier, ledger mutation, or new acceptance','compiler_checker_verifier_invocations':[]}
+          with (out/'workflow-outcomes.json').open('x') as handle:json.dump(outcome,handle,indent=2,sort_keys=True);handle.write('\n')
+          PY
+      - name: Upload source object trace bindings and every failure receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine57-t5-accepted-imports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine57-t5-cache-export/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Preserve unsuccessful export in workflow conclusion
+        if: always()
+        shell: bash
+        run: |
+          test "${{ steps.export.outcome }}" = success
