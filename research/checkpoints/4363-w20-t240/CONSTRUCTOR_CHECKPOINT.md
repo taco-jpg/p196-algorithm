@@ -8,13 +8,13 @@ recover-rup.py SHA9e07388921187ce702ab81ff35ed9089188777be3b70991f3375c3faf706a3
 
 Exact retained additions:28866828 bytes,SHA25624c3a316a5ce80d908f11e5883f3af64308fb2c032196ea883e79ed745f11efc.
 Gzip6548160 bytes,SHA25651e728a92ee932361cc60e7657cb98b40ed8590325c56f6059dd58c6f235ccf4.
-The complete raw/deletion-bearing input prefix is already remote in four parts. The filtered gzip is being transferred separately; until then it is exactly reproducible from the published full prefix and recover-rup.py, with the accepted output hash in receipts/rup-recovery.json. Its actual local file is recovered-rup-additions.cnf.
+The complete raw/deletion-bearing input prefix is already remote in four parts. The complete filtered gzip is now committed in two receipts/recovered-rup-additions.cnf.gz.part00..01 files. receipts/learning-parts.json binds their hashes and receipts/restore-learning.py restores the exact output plus its successful replay receipt. Its actual local file is recovered-rup-additions.cnf.
 
 ## Single continuation contract
 
 Final reviewed run-recovered.py SHA104cad2fa53d7b6297c201d9c076e66d8cbe192b2e659f0d8d1439e9fc9ceb7d requires the successful source-bound replay receipt. It composes the exact original1181020 clauses plus246607 checked additions into a gzip base, hashing the decoded CNF separately. The new native proof is relative to this explicit1427627-clause augmented base; old deleted trace concatenation is not assumed valid. Variable IDs remain1..306606.
 
-Snapshots stream1MiB chunks, preserve full emitted prefixes in immutable batch filenames, write an atomic receipt after the proof is complete, and retain the latest two complete versions. A100MB raw-proof or80MB free-disk guard pauses only after a saved checkpoint. Two tiny2-variable stream/append controls and a literal gzip-base composition control passed; they do not search P196. No continuation has launched at this source checkpoint.
+Snapshots stream1MiB chunks, preserve full emitted prefixes in immutable batch filenames, write an atomic receipt after the proof is complete, and retain the latest two complete versions. A100MB raw-proof or80MB free-disk guard pauses only after a saved checkpoint. Two tiny2-variable stream/append controls and a literal gzip-base composition control passed; they do not search P196. A SINGLE continuation was launched from this reviewed source as tool session45279. The saved launch receipt records its owned native temporary directory and preflight. The initial saved continuation receipt is LOADING, with the exact augmented-CNF hash; it is not a claim of current liveness.
 
 The query remains the exact W23/T240 region: original240 independent rows/239→0 equations, verified142-pair restrictions, global paired root domains, all20 original DFS frames and34 completed-prefix blockers. The original cursor records52425 nodes/47464 contradictions. No mass, mod11, frozen Row239, or minimum-defect cut is active. Original CNF SHA0c0bd25b053d6a1c235525b49f2e7aaf4c1a1f2df73e5fafbc9307c9304b05ad; input bundle receipts/cdcl-input52425.zip SHA f4d92dd9ed906bb01b78034dbcce610d0cbd3cb67893d6aba0cc5db97c499777.
 
