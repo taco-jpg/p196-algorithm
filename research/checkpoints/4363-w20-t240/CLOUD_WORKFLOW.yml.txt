@@ -10,7 +10,7 @@ concurrency:
 jobs:
   recovered-construction:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       PYTHONUNBUFFERED: '1'
       P196_SEARCH_SECONDS: '2700'
@@ -34,13 +34,20 @@ jobs:
           source=root/rel
           pins={
             'run-recovered.py':'104cad2fa53d7b6297c201d9c076e66d8cbe192b2e659f0d8d1439e9fc9ceb7d',
-            'recover-generation2.py':'4342eac9d907b43e087997eab6a766ed3820cbe42fc637862aba636dfa2b53ef',
+            'recover-generation3.py':'443dc490a9c7f57c6bb017e13147cd71572e51ff842e52240b1e5880ed34a31d',
+            'epoch_inputs.py':'11552cb5fd5b551d27e125e3a28c84a7cf8b96e6a0bf75c35350ff0780ac0a53',
+            'epoch-input-controls.py':'f5502dae85667c8eded64d71f19615cb3abe705ba11037d534fe319d091d19a6',
+            'fourth-unary-pairs-extra.cnf':'79dae1c8c995cccbfb1a27b18471dc7f25268f27d9575816037560d0550891ef',
+            'emit-caps-candidate.py':'bfd4621450c96cd8fa3001ec6d3c78a28935f6ede10c269905465c39c47e34ed',
             'recovery-api-controls.py':'26c3a00e1c8f1063e1a7037a706873b37790cb4160aa4939a361d674dbc1f6ee'
           }
           for name,h in pins.items():assert hashlib.sha256((source/name).read_bytes()).hexdigest()==h,name
-          blobs={'publish_checkpoint.py':'a84bcb833b847b61d24d7410f2dd84678635265c','publisher_controls.py':'6887564c9e49a844e3225ed020045c5da83750e5'}
+          blobs={'publish_checkpoint.py':'a84bcb833b847b61d24d7410f2dd84678635265c','publisher_controls.py':'6887564c9e49a844e3225ed020045c5da83750e5',
+            'run-cloud.py':'45838f39a36234bfb44589340e51caa88f8e362a',
+            'prepare-generation3.py':'d80fd6ffe0b9e34464f1b41244ca4916952b52b1',
+            'fourth-necessary-binding.json':'476db343f7ffcdf08b2f301f3d18505a354b7250'}
           for name,h in blobs.items():assert subprocess.check_output(['git','hash-object',str(source/name)],text=True).strip()==h,name
-          for name in ['prepare-generation2.py','recover-generation2.py','run-cloud.py','publish_checkpoint.py','publisher_controls.py','emit-caps-candidate.py']:
+          for name in ['prepare-generation3.py','recover-generation3.py','run-cloud.py','publish_checkpoint.py','publisher_controls.py','emit-caps-candidate.py','epoch_inputs.py','epoch-input-controls.py']:
             ast.parse((source/name).read_text(),filename=name)
           assert pysat.__version__=='1.9.dev27'
           target=pathlib.Path(os.environ['RUNNER_TEMP'])/'p196-runtime'/rel
@@ -50,9 +57,12 @@ jobs:
       - name: Verify isolated publisher on local bare remotes
         working-directory: ${{ env.P196_RUNTIME_DIR }}
         run: python3 publisher_controls.py --output publisher-controls.json
+      - name: Verify composed input and zero-search native loading controls
+        working-directory: ${{ env.P196_RUNTIME_DIR }}
+        run: python3 epoch-input-controls.py --output epoch-input-controls.json
       - name: Restore exact original and recovered inputs
         working-directory: ${{ env.P196_RUNTIME_DIR }}
-        run: python3 prepare-generation2.py
+        run: python3 prepare-generation3.py
       - name: Verify installed propagation and streaming contracts
         working-directory: ${{ env.P196_RUNTIME_DIR }}
         run: |
@@ -62,7 +72,7 @@ jobs:
         working-directory: ${{ env.P196_RUNTIME_DIR }}
         run: |
           set -o pipefail
-          python3 recover-generation2.py | tee generation2-rup.log
+          python3 recover-generation3.py | tee generation3-rup.log
       - name: Continue one native instance with durable checkpoints while alive
         working-directory: ${{ env.P196_RUNTIME_DIR }}
         run: |
@@ -86,13 +96,17 @@ jobs:
             ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/transport.json
             ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/snapshots/*.drup.gz
             ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/base-inputs/recovered-base.cnf.gz
+            ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/base-composition.json
             ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/raw-sat.json
             ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/candidate.json
             ${{ env.P196_RUNTIME_DIR }}/cloud-work/**/candidate-lean/**
-            ${{ env.P196_RUNTIME_DIR }}/generation2-rup-additions.cnf
-            ${{ env.P196_RUNTIME_DIR }}/generation2-rup-recovery.json
+            ${{ env.P196_RUNTIME_DIR }}/generation3-rup-additions.cnf
+            ${{ env.P196_RUNTIME_DIR }}/generation3-rup-recovery.json
             ${{ env.P196_RUNTIME_DIR }}/recovery-api-controls.json
             ${{ env.P196_RUNTIME_DIR }}/recovery-stream-controls.json
             ${{ env.P196_RUNTIME_DIR }}/publisher-controls.json
+            ${{ env.P196_RUNTIME_DIR }}/epoch-input-controls.json
+            ${{ env.P196_RUNTIME_DIR }}/fourth-necessary-binding.json
+            ${{ env.P196_RUNTIME_DIR }}/fourth-unary-pairs-extra.cnf
             ${{ env.P196_RUNTIME_DIR }}/cloud-preparation.json
             ${{ env.P196_RUNTIME_DIR }}/*.log

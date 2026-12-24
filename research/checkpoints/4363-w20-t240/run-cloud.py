@@ -3,6 +3,7 @@ from pathlib import Path
 import gzip,hashlib,importlib.util,json,os,re,resource,shutil,signal,subprocess,sys,tempfile,threading,time
 import pysat
 from pysat.solvers import Glucose4
+import epoch_inputs as epoch
 from cdcl_encoding import W20Encoding,load_model
 HERE=Path(__file__).resolve().parent
 MIB=1024**2
@@ -36,12 +37,22 @@ def main():
     runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
     digest,atomic=runner.digest,runner.atomic
     assert digest(HERE/'run-recovered.py')=='104cad2fa53d7b6297c201d9c076e66d8cbe192b2e659f0d8d1439e9fc9ceb7d'
-    recovery=json.loads((HERE/'generation2-rup-recovery.json').read_text())
+    recovery=json.loads((HERE/'generation3-rup-recovery.json').read_text())
     assert recovery['status']=='RUP_PREFIX_VALIDATED' and recovery['solve_calls']==0
-    assert recovery['source_sha256']==digest(HERE/'recover-generation2.py')
-    assert recovery['base_sha256']=='1fce08764696e837ff232fecd7dfd9b40f2c9d6cccf326a226da0b6ecd505a35'
-    assert recovery['additions_sha256']==digest(HERE/'generation2-rup-additions.cnf')
+    assert recovery['source_sha256']==digest(HERE/'recover-generation3.py')
+    assert recovery['base_sha256']=='f19e4d38f7c1174b31cbb8e1adf0c4b6e310e952910e85adb330cb9a6af92bfe'
+    assert recovery['additions_sha256']==digest(HERE/'generation3-rup-additions.cnf')
+    input_controls=json.loads((HERE/'epoch-input-controls.json').read_text())
+    assert input_controls['status']=='ALL_CONTROLS_PASSED'
+    assert input_controls['native_backend_controls']=='PASSED' and input_controls['solve_calls']==0
+    assert input_controls['adapter_sha256']==digest(HERE/'epoch_inputs.py')
+    assert input_controls['control_sha256']==digest(HERE/'epoch-input-controls.py')
+    basis=json.loads((HERE/'fourth-necessary-binding.json').read_text())
+    assert basis['payload_sha256']=='79dae1c8c995cccbfb1a27b18471dc7f25268f27d9575816037560d0550891ef'
+    assert basis['clauses']==1240 and basis['variables']==306606 and basis['new_variables']==0
     encoding=json.loads((HERE/'encoding-receipt.json').read_text())
+    for key,basis_key in [('model_sha256','model_sha256'),('mapping_sha256','mapping_sha256'),('cnf_sha256','original_cnf_sha256')]:
+        assert encoding[key]==basis[basis_key]
     for name,key in [('cdcl-model.json','model_sha256'),('sat-mapping.json','mapping_sha256')]:
         assert digest(HERE/name)==encoding[key]
     model=load_model();mapping=json.loads((HERE/'sat-mapping.json').read_text())
@@ -50,18 +61,38 @@ def main():
     with gzip.open(HERE/'recovered-base.cnf.gz','rb') as src,(base_inputs/'remaining.cnf').open('xb') as out:
         shutil.copyfileobj(src,out,1048576)
     assert digest(base_inputs/'remaining.cnf')==recovery['base_sha256']
-    shutil.copyfile(HERE/'generation2-rup-additions.cnf',base_inputs/'recovered-rup-additions.cnf')
+    composition_started=time.monotonic()
+    components=epoch.stage_additions(
+        HERE/'generation3-rup-additions.cnf',recovery['additions_sha256'],recovery['additions'],
+        HERE/'fourth-unary-pairs-extra.cnf',basis['payload_sha256'],basis['clauses'],
+        base_inputs/'recovered-rup-additions.cnf',306606,runner.parse)
+    components['necessary_basis']=basis
+    components['prior_augmented_cnf_sha256']=recovery['base_sha256']
     runner.HERE=base_inputs
-    base,basehash,count,basebytes,basegziphash=runner.compose_base(recovery,{'variables':306606,'clauses':1458423})
+    base,basehash,count,basebytes,basegziphash=runner.compose_base(
+        {'additions':components['combined_additions']},{'variables':306606,'clauses':1771009})
+    components.update({'augmented_cnf_sha256':basehash,'augmented_cnf_gzip_sha256':basegziphash,
+        'augmented_clauses':count,'augmented_raw_bytes':basebytes})
+    atomic(work/'base-composition.json',components)
+    composition_seconds=time.monotonic()-composition_started
     snapshots=work/'snapshots';snapshots.mkdir();runner.HERE=snapshots
     state={'status':'LOADING','run_id':run_id,'source_commit':source_commit,
         'original_cnf_sha256':encoding['cnf_sha256'],'prior_augmented_cnf_sha256':recovery['base_sha256'],
         'augmented_cnf_sha256':basehash,'augmented_cnf_gzip_sha256':basegziphash,
         'augmented_clauses':count,'augmented_raw_bytes':basebytes,'sat_variables':306606,
-        'new_rup_additions':recovery['additions'],'recovery_receipt_sha256':digest(HERE/'generation2-rup-recovery.json'),
-        'source_sha256':digest(__file__),'native_state_serialized':False,'new_cuts':False,
+        'new_rup_additions':recovery['additions'],'recovery_receipt_sha256':digest(HERE/'generation3-rup-recovery.json'),
+        'source_sha256':digest(__file__),'native_state_serialized':False,'new_cuts':True,
+        'necessary_basis':basis,'base_composition_sha256':digest(work/'base-composition.json'),
+        'timings':{'composition_seconds':composition_seconds,'load_seconds':0.0,'native_solve_seconds':0.0,
+            'capture_seconds':0.0,'publication_seconds':0.0},
+        'timing_scope':'Completed calls; an immutable publication excludes its own current copy duration.',
+        'cadence':{'capture_seconds':300,'publication_seconds':900},
         'proof_scope':'Untrusted prefix relative to this exact augmented base; no Lean verdict.',
         'batches':0,'attempts':0,'checkpoints':[]}
+    def measured(key,operation):
+        began=time.monotonic()
+        try:return operation()
+        finally:state['timings'][key]+=time.monotonic()-began
     def git_path(*options):
         value=subprocess.check_output(['git','-C',str(repo),'rev-parse','--path-format=absolute',*options],text=True).strip()
         path=Path(value);return (path if path.is_absolute() else repo/path).resolve()
@@ -87,9 +118,9 @@ def main():
         state['status']='INSUFFICIENT_INITIAL_STORAGE';atomic(work/'state.json',state)
         raise RuntimeError('Insufficient measured storage for a retained-prefix continuation.')
     atomic(work/'state.json',state)
-    expected_head='6ed3f1b6a586e9608ae83df4ed0b19fc6d1bb5c5';publish_number=0
+    expected_head='bf19ab69c8a73463b94289b2e70c0fe5f292a5ca';publish_number=0
     destination='research/checkpoints/4363-w20-cloud-progress/runs/'+run_id+'/'
-    def publish():
+    def _publish():
         nonlocal expected_head,publish_number
         proof_gzip_bytes=(snapshots/state['proof_path']).stat().st_size if state.get('proof_path') else 0
         required=publication_reserve(base.stat().st_size,proof_gzip_bytes)
@@ -122,9 +153,9 @@ def main():
         frozen=folder/'state.json';frozen.write_text(json.dumps(state,indent=2)+'\n')
         add_file(frozen,'state.json')
         tr=folder/'transport.json';tr.write_text(json.dumps(transport,indent=2)+'\n');add_file(tr,'transport.json')
-        for name in ['generation2-rup-recovery.json','recovery-api-controls.json','recovery-stream-controls.json','publisher-controls.json','cloud-preparation.json']:
+        for name in ['generation3-rup-recovery.json','recovery-api-controls.json','recovery-stream-controls.json','publisher-controls.json','cloud-preparation.json','epoch-input-controls.json','fourth-necessary-binding.json','fourth-unary-pairs-extra.cnf']:
             copy=folder/name;shutil.copyfile(HERE/name,copy);add_file(copy,'receipts/'+name)
-        for name in ['raw-sat.json','candidate.json']:
+        for name in ['base-composition.json','raw-sat.json','candidate.json']:
             path=work/name
             if path.exists():
                 copy=folder/name;shutil.copyfile(path,copy);add_file(copy,name)
@@ -159,6 +190,9 @@ def main():
         print(json.dumps({'publication':publish_number,'head':expected_head,'status':state['status'],'batches':state['batches']}),flush=True)
         for old in sorted(work.glob('publication-*'))[:-2]:shutil.rmtree(old)
         prune_snapshots(snapshots)
+    def publish():
+        try:return measured('publication_seconds',_publish)
+        finally:atomic(work/'state.json',state)
     resource.setrlimit(resource.RLIMIT_AS,(4*1024**3,4*1024**3))
     start=time.monotonic();last_snapshot=last_publish=start;stop=False;last_saved_batch=-1
     maximum_seconds=int(os.environ.get('P196_SEARCH_SECONDS','2700'))
@@ -167,7 +201,7 @@ def main():
         atomic(work/'state.json',state)
         assert state['native_proof_device'] in {v['device'] for v in startup_volumes}
         snapshot_id=0
-        def capture():
+        def _capture():
             nonlocal snapshot_id
             runner.pysolvers.flushpr(solver.prfp)
             raw_bytes=os.fstat(solver.prfile.fileno()).st_size
@@ -197,23 +231,29 @@ def main():
                 'last_attempt_completed':state.get('last_attempt_completed'),'stats':state['stats'],
                 'seconds':state['seconds']}
             return result
+        def capture():
+            return measured('capture_seconds',_capture)
         def stopping(_signum,_frame):
             nonlocal stop
             stop=True;solver.interrupt()
         signal.signal(signal.SIGTERM,stopping);signal.signal(signal.SIGINT,stopping)
-        loaded=0
-        with gzip.open(base,'rb') as inp:
-            for line in inp:
-                if not line.strip() or line[:1] in (b'c',b'p'):continue
-                assert solver.add_clause(runner.parse(line,306606),no_return=False) is True
-                loaded+=1
-        assert loaded==count and solver.nof_vars()==306606
-        state['status']='LOADED_BEFORE_SEARCH';state['seconds']=time.monotonic()-start
-        state.update(capture());last_saved_batch=0
-        atomic(work/'state.json',state)
-        publish()  # Claims the dedicated branch before the first search call.
-        last_publish=time.monotonic()
         try:
+            assert digest(base)==basegziphash,'Composed base bytes changed before loading.'
+            loading=measured('load_seconds',lambda:epoch.load_base(solver,base,count,306606,runner.parse))
+            loading['base_raw_sha256']=basehash
+            loading['base_gzip_sha256']=basegziphash
+            state['loading_receipt']=loading
+            if loading['root_conflict']:
+                state['status']='UNSAT_ON_LOADING_COMPUTATIONAL_ONLY'
+                state['last_solver_answer']='UNSAT'
+                state['answer_source']='add_clause_boolean_root_conflict'
+                stop=True
+            else:state['status']='LOADED_BEFORE_SEARCH'
+            state['seconds']=time.monotonic()-start
+            state.update(capture());last_saved_batch=0
+            atomic(work/'state.json',state)
+            publish()  # Claims the dedicated branch before the first search call.
+            last_publish=time.monotonic()
             while not stop:
                 runner.pysolvers.flushpr(solver.prfp)
                 raw_before=os.fstat(solver.prfile.fileno()).st_size
@@ -226,9 +266,11 @@ def main():
                 solver.conf_budget(20000)
                 state['attempts']+=1;state['last_attempt_completed']=False
                 timer=threading.Timer(30,solver.interrupt);timer.daemon=True;timer.start()
+                solve_started=time.monotonic()
                 try:result=solver.solve_limited(expect_interrupt=True)
                 finally:
                     timer.cancel();timer.join()
+                    state['timings']['native_solve_seconds']+=time.monotonic()-solve_started
                 solver.clear_interrupt()
                 state['batches']+=1;state['last_attempt_completed']=True;state['stats']=solver.accum_stats()
                 state['last_solver_answer']='SAT' if result is True else ('UNSAT' if result is False else 'UNKNOWN')
@@ -257,7 +299,7 @@ def main():
                             'physical_and_lean':'PENDING'}
                         atomic(work/'candidate.json',candidate)
                         subprocess.run([sys.executable,str(HERE/'emit-caps-candidate.py'),
-                            str(work/'candidate.json'),str(work/'candidate-lean')],check=True)
+                            str(work/'candidate.json'),str(work/'candidate-lean'),'--block-certificates'],check=True)
                         state['status']='SAT_ORIGINAL_TABLES_PASS_LEAN_PENDING'
                     except Exception as error:
                         state['status']='SAT_DECODE_OR_EMISSION_FAILED';state['error']=repr(error)
@@ -270,13 +312,13 @@ def main():
                     state['status']='PAUSED_WALL_BUDGET';stop=True
                 elif free<required:
                     state['status']='PAUSED_STORAGE_GUARD';stop=True
-                if stop or state['batches']==1 or time.monotonic()-last_snapshot>=60:
+                if stop or state['batches']==1 or time.monotonic()-last_snapshot>=300:
                     state.update(capture());last_saved_batch=state['batches']
                     last_snapshot=time.monotonic()
                     state['checkpoints'].append({k:state[k] for k in ['batches','stats','seconds','proof_raw_bytes','proof_raw_sha256']})
                     atomic(work/'state.json',state)
                     print(json.dumps({k:state[k] for k in ['status','batches','stats','seconds','proof_raw_bytes']}),flush=True)
-                if stop or time.monotonic()-last_publish>=120:
+                if stop or time.monotonic()-last_publish>=900:
                     if last_saved_batch!=state['batches']:
                         state.update(capture());last_saved_batch=state['batches']
                         atomic(work/'state.json',state)
