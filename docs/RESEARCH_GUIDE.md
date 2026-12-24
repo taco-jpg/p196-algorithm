@@ -14,7 +14,7 @@ The preceding structural-cap results retain their precise accepted scope. In par
 
 The [full active report](audit/active_full_92af_verification.json) covers the earlier 6,784-module tree; the 78 later modules have separately reconciled completed evidence. No new single full build of the expanded tree is claimed. The [latest intake ledger](audit/publication_current_sources.json) accounts for all 27 added upstream paths 和 eight generated revisions in the nine-commit delta. The original preparation manifests, failed sources, logs 和 all earlier bindings/ledgers remain preserved. The two publishers now take generated paths from canonical OUTPUTS; their proof gates, policies 和 explicit report paths are unchanged.
 
-**P196 remains unresolved.** Retained historical `math_v7` verification remains **9 of 31 packages**, **1,781 of 34,867 archived Lean modules** 和 **18 of 62 final endpoints**. The remaining packages retain their actual unfinished status; see the [archive verification record](ARCHIVE_VERIFICATION.md).
+**P196 remains unresolved.** The [latest validated historical `math_v7` collection](audit/archive_collection_17.json) covers **17 of 31 packages**, **5,053 of 34,867 archived Lean modules** 和 **34 of 62 final endpoints**. Complete aggregation still fails because 14 packages remain missing or unverified. The earlier nine-package collection is preserved as history in the [archive verification record](ARCHIVE_VERIFICATION.md).
 
 ## Latest completed result scopes
 
