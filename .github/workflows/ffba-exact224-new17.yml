@@ -1,0 +1,175 @@
+name: P196 exact224 restoration and new17
+'on':
+  push:
+    branches:
+      - research/ffba-exact224-new17-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-exact224-new17
+  cancel-in-progress: false
+jobs:
+  restore-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/accepted224-restoration-new17-20261224
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/ffba-left-tail-verified52/accepted222-source-recovery-20261224
+            research/checkpoints/ffba-left-tail-verified52/new-targets17-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted224-restoration-new17-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224
+      - name: Validate frozen controller and input manifests
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          def check(path,want):
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==want,str(path)
+          check(packet/"control_manifest.json","6a9d7931d521b73b4757c531144ec2793495af9b142a1195dff7673e7946e2fa")
+          control=json.loads((packet/"control_manifest.json").read_text())
+          for name,want in [
+              ("runner.py",control["runner_sha256"]),
+              ("build.py",control["helper_pins"]["build_py"]),
+              ("lean_source.py",control["helper_pins"]["lean_source_py"]),
+              ("inventory_binding.json",control["completed_inventory_binding_sha256"])]:
+              check(packet/name,want)
+              if name.endswith(".py"): ast.parse((packet/name).read_text())
+          for key in ["accepted_package","target_package"]:
+              item=control[key];root=pathlib.Path(item["path"])
+              check(root/"manifest.json",item["manifest_sha256"])
+              if key=="target_package": check(root/"registry.json",item["registry_sha256"])
+          print("FROZEN_CONTROLLER_AND_SOURCE_MANIFESTS_PASS")
+          PY
+      - name: Download the two exact available artifacts
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,importlib.util,json,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          helper=packet.parent/"accepted222-artifact-inventory-preparation-20261224/inventory.py"
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()=="904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"
+          spec=importlib.util.spec_from_file_location("pinned_downloader",helper)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          binding=json.loads((packet/"inventory_binding.json").read_text())
+          artifacts=[
+              {"id":binding["artifact_id"],"size_in_bytes":binding["zip_bytes"],"sha256":binding["zip_sha256"]},
+              {"id":17779893923,"size_in_bytes":32948035,"sha256":"3621e368c919b248a85e20f873bc1123ab70e5d5153b12e740b658b65df01c84"}]
+          directory=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_new17_inputs"
+          directory.mkdir()
+          for item in artifacts:
+              status=module.download_artifact("taco-jpg/p196-algorithm",item,
+                  directory/(str(item["id"])+".zip"),os.environ["P196_GITHUB_TOKEN"])
+              print(item["id"],status,flush=True)
+          PY
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build only the official pinned checker tool
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          git init "$RUNNER_TEMP/ffba-new17-official-checker"
+          git -C "$RUNNER_TEMP/ffba-new17-official-checker" remote add origin https://github.com/leanprover/lean4checker
+          git -C "$RUNNER_TEMP/ffba-new17-official-checker" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+          git -C "$RUNNER_TEMP/ffba-new17-official-checker" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ffba-new17-official-checker" rev-parse HEAD)" = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+          cd "$RUNNER_TEMP/ffba-new17-official-checker"
+          lake build Lean4Checker lean4checker 2>&1 | tee "$RUNNER_TEMP/p196_new17_inputs/checker-build.log"
+      - name: Prepare one isolated exact224 closure without compiling proofs
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          checker=temp/"ffba-new17-official-checker"
+          lean=subprocess.check_output([str(pathlib.Path.home()/".elan/bin/elan"),"which","lean"],
+              cwd=checker,text=True).strip()
+          subprocess.run([sys.executable,str(packet/"runner.py"),"prepare",
+              "--binding",str(packet/"inventory_binding.json"),
+              "--binding-sha256","868ab677e1b68a1c6d76b7e11ea26f46cd32c1ae194b182fe1cd072c7e3e7a92",
+              "--accepted-package",str(packet.parent/"accepted222-source-recovery-20261224"),
+              "--target-package",str(packet.parent/"new-targets17-20261224"),
+              "--inventory-zip",str(temp/"p196_new17_inputs/17781489107.zip"),
+              "--support-zip",str(temp/"p196_new17_inputs/17779893923.zip"),
+              "--work",str(temp/"p196_exact224_new17"),
+              "--lean",lean,"--checker",str(checker/".lake/build/bin/lean4checker")],check=True)
+          PY
+      - name: Restore only the85 absent original accepted object hashes
+        timeout-minutes: 100
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_exact224_new17"
+          prepared=json.loads((work/"prepare_status.json").read_text())
+          assert prepared["status"]=="PREPARED_NO_PROOF_EXECUTION"
+          subprocess.run([sys.executable,str(packet/"runner.py"),"restore",
+              "--work",str(work),"--plan-sha256",prepared["plan_sha256"]],check=True)
+          PY
+      - name: Compile and replay the17 new modules and audit33 endpoints
+        timeout-minutes: 70
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_exact224_new17"
+          prepared=json.loads((work/"prepare_status.json").read_text())
+          assert prepared["status"]=="PREPARED_NO_PROOF_EXECUTION"
+          subprocess.run([sys.executable,str(packet/"runner.py"),"targets",
+              "--work",str(work),"--plan-sha256",prepared["plan_sha256"]],check=True)
+          PY
+      - name: Preserve exact receipts and source controls after every outcome
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,shutil
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          work=temp/"p196_exact224_new17"
+          work.mkdir(exist_ok=True)
+          controls=work/"published_controls"
+          controls.mkdir(exist_ok=True)
+          for name in ["runner.py","build.py","lean_source.py","control_manifest.json","inventory_binding.json"]:
+              source=packet/name
+              if source.is_file(): shutil.copyfile(source,controls/name)
+          workflow=pathlib.Path(".github/workflows/ffba-exact224-new17.yml")
+          if workflow.is_file(): shutil.copyfile(workflow,controls/"workflow.yml.txt")
+          log=temp/"p196_new17_inputs/checker-build.log"
+          if log.is_file(): shutil.copyfile(log,work/"checker-build.log")
+          paths=[work/"prepare_status.json",work/"restoration/receipt.json",work/"new_target_gate/receipt.json"]
+          paths+=sorted((work/"lean/verification").glob("*/*/receipt.json"))
+          for path in paths:
+              if not path.is_file(): continue
+              raw=path.read_bytes();relative=str(path.relative_to(work))
+              print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+relative)
+              print("BEGIN_FULL_RECEIPT "+relative)
+              print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+              print("END_FULL_RECEIPT "+relative)
+          print("OBJECT_EXISTENCE_IS_NOT_ACCEPTANCE;P196_UNDECIDED")
+          PY
+      - name: Save closure objects and all observed proof and failure records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-exact224-new17-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_exact224_new17
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
