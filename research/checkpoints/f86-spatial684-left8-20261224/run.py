@@ -50,7 +50,7 @@ for cut in range(3):
     reference=run('check_reference_'+str(cut),['node','--max-old-space-size=96',str(HERE/'reference.mjs'),str(HERE/'frames.json'),str(HERE/'phase_words.json'),str(job),str(ref)])
     actual=json.loads((native/'stdout.log').read_bytes());expected=json.loads(ref.read_bytes())
     assert len(actual)==len(expected)==1832 and actual==expected
-    write(OUT/('differential_'+str(cut)+'.json'),{'status':'PASS_ALL_NEW_WIDTH7_STEP_CASES','cut':cut,'cases':len(cases),'native_output_sha256':sha(native/'stdout.log'),'reference_output_sha256':sha(ref),'binary_sha256':sha(binary),'source_sha256':sha(HERE/'literal_enum.cpp'),'reference_source_sha256':sha(HERE/'reference.mjs')})
+    write(OUT/('differential_'+str(cut)+'.json'),{'status':'PASS_ALL_NEW_WIDTH8_STEP_CASES','cut':cut,'cases':len(cases),'native_output_sha256':sha(native/'stdout.log'),'reference_output_sha256':sha(ref),'binary_sha256':sha(binary),'source_sha256':sha(HERE/'literal_enum.cpp'),'reference_source_sha256':sha(HERE/'reference.mjs')})
 state={'status':'SEARCHING_CONSTRUCTION_DOMAIN_NO_LEAN_EXCLUSION','claim':8032943089,'period':684,'source_pins_sha256':sha(HERE/'inputs.json'),'binary_sha256':sha(binary),'runs':[],'domains':{str(c):{'next_index':0,'root_universe':3*19**6,'reject_at':[0]*684,'complete_684_trajectories':0,'nonreturn_684':0,'best_surviving_edges':-1,'best_root':None} for c in range(3)},'P196_resolved':False,'Lean_witness':False}
 save_state(state)
 
