@@ -84,12 +84,12 @@ theorem returns228_of_cap (P : Nat → List Nat)
     (hw : ∀ t, t<228 → (P t).length=20) (hL : LeftCaps228 P) :
     returns228 (P 0)=true := by
   unfold returns228
-  apply Bool.and_eq_true.mpr
-  constructor
-  · simpa only [Nat.zero_mod] using follows_of_cap P hw hL 228 0
-  · apply decide_eq_true
-    simpa only [Nat.zero_mod,Nat.zero_add,Nat.mod_self] using
-      advance_of_cap P hw hL 228 0
+  have hf : follows 228 0 (P 0)=true := by
+    simpa only [Nat.zero_mod] using follows_of_cap P hw hL 228 0
+  rw [hf,Bool.true_and]
+  apply decide_eq_true
+  simpa only [Nat.zero_mod,Nat.zero_add,Nat.mod_self] using
+    advance_of_cap P hw hL 228 0
 
 #print axioms nextFree_of_accept
 #print axioms cap_edge_at
