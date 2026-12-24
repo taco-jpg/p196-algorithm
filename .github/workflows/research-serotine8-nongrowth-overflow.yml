@@ -32,67 +32,30 @@ jobs:
           path: lean/.lake
           key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
-      - name: Reconcile current main without changing verified source bytes
+      - name: Validate the frozen proof comparison
         shell: bash
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git fetch origin main
-          P196_MAIN_BASE=$(git rev-parse origin/main)
-          echo "P196_MAIN_BASE=$P196_MAIN_BASE" >> "$GITHUB_ENV"
-          if git merge --no-ff --no-commit "$P196_MAIN_BASE"; then
-            :
-          else
-            python3 - <<'PY'
-          import json, subprocess
-          from pathlib import Path
-          import sys
-          sys.path.insert(0, "tools")
-          from research_catalog import OUTPUTS
-          allowed = set(OUTPUTS)
-          conflicts = subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=U", "-z"]).decode().split("\0")
-          conflicts = [p for p in conflicts if p]
-          if not conflicts:
-              raise SystemExit("Merge failed without generated-file conflicts; stop for review")
-          if set(conflicts) - allowed:
-              raise SystemExit("Non-generated merge conflicts require review: " + repr(sorted(set(conflicts) - allowed)))
-          for path in conflicts:
-              subprocess.run(["git", "checkout", "--theirs", "--", path], check=True)
-              subprocess.run(["git", "add", "--", path], check=True)
-          PY
-          fi
-          python3 - <<'PY'
-          import json, subprocess
+          P196_PROOF_BASE=7249f86813d9ea1822f204f1fc1152342335431a
+          git merge-base --is-ancestor "$P196_PROOF_BASE" HEAD
+          echo "P196_MAIN_BASE=$P196_PROOF_BASE" >> "$GITHUB_ENV"
+          python3 - <<'PYFROZEN'
+          import hashlib, json, subprocess
           from pathlib import Path
           manifest = json.loads(Path("reports/research/Direct196NongrowthOverflow/publication_manifest.json").read_text())
-          if manifest["source_count"] != 5 or manifest["audited_endpoint_count"] != 11:
-              raise SystemExit("Unexpected intake scope")
           for row in manifest["modules"]:
-              path = "lean/" + row["module"].replace(".", "/") + ".lean"
-              actual = subprocess.check_output(["git", "hash-object", path], text=True).strip()
-              if actual != row["git_blob"]:
-                  raise SystemExit("Exact source changed: " + path)
-          PY
-          python3 - <<'PYDEPS'
-          import hashlib, json
-          from pathlib import Path
-          manifest = json.loads(Path("reports/research/Direct196NongrowthOverflow/source_manifest.json").read_text())
-          for module, expected in manifest["direct_dependency_source_pin"].items():
+              raw = Path(row["path"]).read_bytes()
+              if hashlib.sha256(raw).hexdigest() != row["source_sha256"]:
+                  raise SystemExit("Frozen source digest changed")
+              if subprocess.check_output(["git", "hash-object", row["path"]], text=True).strip() != row["git_blob"]:
+                  raise SystemExit("Frozen source blob changed")
+          for module, digest in manifest["direct_dependency_source_pin"].items():
               path = Path("lean") / (module.replace(".", "/") + ".lean")
-              if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
-                  raise SystemExit("Canonical dependency source changed: " + str(path))
-          PYDEPS
-          python3 tools/research_catalog.py --write
-          python3 tools/research_catalog.py --check
-          python3 tools/check_references.py --check
-          python3 tools/audit_checkpoints.py --check
-          python3 tools/audit_preservation.py --check
-          python3 -c 'import subprocess, sys; sys.path.insert(0, "tools"); from research_catalog import OUTPUTS; subprocess.run(["git", "add", "--", *OUTPUTS], check=True)'
-          if test -f "$(git rev-parse --git-path MERGE_HEAD)"; then
-            git commit -m 'Reconcile current main before mixed-source nongrowth publication'
-          elif ! git diff --cached --quiet; then
-            git commit -m 'Refresh mixed-source nongrowth catalog before canonical gate'
-          fi
+              if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                  raise SystemExit("Frozen dependency changed: " + module)
+          for filename, digest in manifest["verification_tool_pins"].items():
+              if hashlib.sha256(Path(filename).read_bytes()).hexdigest() != digest:
+                  raise SystemExit("Canonical verification input changed: " + filename)
+          PYFROZEN
       - name: Run repository tooling regression tests
         run: python3 -B -m unittest discover -s tools -p 'test_*.py'
       - name: Run unchanged source verification gate
@@ -206,6 +169,99 @@ jobs:
               }
               (output / "accepted_objects.json").write_text(json.dumps(record, indent=2) + "\n")
           PYREPORT
+      - name: Preserve proof receipt on the isolated source branch
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = research/serotine8-nongrowth-verify
+          git diff --exit-code -- lean tools .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- reports/research/Direct196NongrowthOverflow
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve frozen mixed-grammar proof receipt before current-main maintenance'
+          fi
+          git push origin HEAD:refs/heads/research/serotine8-nongrowth-verify
+      - name: Reconcile current main without changing verified source bytes
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          P196_MAIN_BASE=$(git rev-parse origin/main)
+          echo "P196_MAIN_BASE=$P196_MAIN_BASE" >> "$GITHUB_ENV"
+          if git merge --no-ff --no-commit "$P196_MAIN_BASE"; then
+            :
+          else
+            python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, "tools")
+          from research_catalog import OUTPUTS
+          allowed = set(OUTPUTS)
+          conflicts = subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=U", "-z"]).decode().split("\0")
+          conflicts = [p for p in conflicts if p]
+          if not conflicts:
+              raise SystemExit("Merge failed without generated-file conflicts; stop for review")
+          if set(conflicts) - allowed:
+              raise SystemExit("Non-generated merge conflicts require review: " + repr(sorted(set(conflicts) - allowed)))
+          for path in conflicts:
+              subprocess.run(["git", "checkout", "--theirs", "--", path], check=True)
+              subprocess.run(["git", "add", "--", path], check=True)
+          PY
+          fi
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          manifest = json.loads(Path("reports/research/Direct196NongrowthOverflow/publication_manifest.json").read_text())
+          if manifest["source_count"] != 5 or manifest["audited_endpoint_count"] != 11:
+              raise SystemExit("Unexpected intake scope")
+          for row in manifest["modules"]:
+              path = "lean/" + row["module"].replace(".", "/") + ".lean"
+              actual = subprocess.check_output(["git", "hash-object", path], text=True).strip()
+              if actual != row["git_blob"]:
+                  raise SystemExit("Exact source changed: " + path)
+          PY
+          python3 - <<'PYDEPS'
+          import hashlib, json
+          from pathlib import Path
+          manifest = json.loads(Path("reports/research/Direct196NongrowthOverflow/source_manifest.json").read_text())
+          for module, expected in manifest["direct_dependency_source_pin"].items():
+              path = Path("lean") / (module.replace(".", "/") + ".lean")
+              if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                  raise SystemExit("Canonical dependency source changed: " + str(path))
+          for filename, digest in manifest["verification_tool_pins"].items():
+              if hashlib.sha256(Path(filename).read_bytes()).hexdigest() != digest:
+                  raise SystemExit("Canonical verification input changed: " + filename)
+          PYDEPS
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          python3 -c 'import subprocess, sys; sys.path.insert(0, "tools"); from research_catalog import OUTPUTS; subprocess.run(["git", "add", "--", *OUTPUTS], check=True)'
+          if test -f "$(git rev-parse --git-path MERGE_HEAD)"; then
+            git commit -m 'Reconcile current main before mixed-source nongrowth publication'
+          elif ! git diff --cached --quiet; then
+            git commit -m 'Refresh mixed-source nongrowth catalog before canonical gate'
+          fi
+      - name: Test reconciled repository tooling
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Run unchanged verification after current-main reconciliation
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed "$P196_MAIN_BASE" --report-json "$RUNNER_TEMP/serotine8-nongrowth-overflow-reconciliation.json" 2>&1 | tee "$RUNNER_TEMP/serotine8-nongrowth-overflow-reconciliation.log"
+          python3 - <<'PYRECONCILE'
+          import json, os, shutil
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "serotine8-nongrowth-overflow-reconciliation.json"
+          report = json.loads(path.read_text())
+          if report.get("status") != "passed" or report.get("errors"):
+              raise SystemExit("Current-main verification did not pass")
+          shutil.copyfile(path, "reports/research/Direct196NongrowthOverflow/maintenance_verification.json")
+          PYRECONCILE
       - name: Regenerate catalogs and check local references
         shell: bash
         run: |
@@ -264,6 +320,8 @@ jobs:
           path: |
             ${{ runner.temp }}/serotine8-nongrowth-overflow-verification.json
             ${{ runner.temp }}/serotine8-nongrowth-overflow-verification.log
+            ${{ runner.temp }}/serotine8-nongrowth-overflow-reconciliation.json
+            ${{ runner.temp }}/serotine8-nongrowth-overflow-reconciliation.log
             ${{ runner.temp }}/accepted-nongrowth-overflow-objects
           if-no-files-found: warn
           retention-days: 30
