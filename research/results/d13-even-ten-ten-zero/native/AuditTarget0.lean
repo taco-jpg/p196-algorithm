@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.EvenTenTenZeroTurn
+#print axioms UniformSixRelaxationProbe.EvenTenTenZeroTurn.supported_ten_ten_zero
+#print axioms UniformSixRelaxationProbe.EvenTenTenZeroTurn.even_ten_ten_zero_bounds
+#print axioms UniformSixRelaxationProbe.EvenTenTenZeroTurn.first228_even_ten_ten_zero_bounds
