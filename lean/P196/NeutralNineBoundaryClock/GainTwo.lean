@@ -131,6 +131,37 @@ private theorem even_predecessor_value (P P' E D : List Nat)
   change z=z0
   simpa using (congrArg List.getLast? hpre).symm
 
+/-- The existing neutral-cell arithmetic at the two specified actual ports. -/
+private theorem second_ports_scalar (z a c : Nat) (hz : z≤18)
+    (ha : a≤1) (hc : c≤1) (hlow : (z+a)/10=c)
+    (hy : (z+a)%10+(z+c)%10=9) :
+    z=4+10*c ∧ a=1-c := by
+  have hc01 : c=0 ∨ c=1 := by omega
+  rcases hc01 with rfl | rfl <;> omega
+
+/-- The original preceding coefficient is retained in both digit terms. -/
+private theorem preceding_scalar (w x a e c : Nat) (hw : w≤18)
+    (hx : x=4 ∨ x=14) (ha : a≤1) (he : e≤1) (hc : c≤1)
+    (hflip : c=1-e) (hspecial : oppositeBand x=4+10*c)
+    (hval : 4+10*c=(x+(w+a)/10)%10+(w+e)%10) :
+    w=9 ∧ a=c := by
+  have hd : (w+a)/10≤1 := by omega
+  rcases hx with rfl | rfl
+  · have hc1 : c=1 := by
+      simp only [oppositeBand,if_pos (by decide : 4<9)] at hspecial
+      omega
+    have he0 : e=0 := by omega
+    subst c
+    subst e
+    omega
+  · have hc0 : c=0 := by
+      simp only [oppositeBand,if_neg (by decide : ¬14<9)] at hspecial
+      omega
+    have he1 : e=1 := by omega
+    subst c
+    subst e
+    omega
+
 /-- A second absorbed cell has its two actual carry ports specified.
 The permitted9 holds elsewhere in the existing inverse Route are not
 deleted or forbidden. -/
@@ -193,7 +224,7 @@ private theorem second_absorbed (P P' D : List Nat) (z r t : Nat)
       omega
   change z=4+10*c ∧ a=1-c
   change (z+a)%10+(z+c)%10=9 at hy
-  omega
+  exact second_ports_scalar z a c hz ha hc hlow hy
 
 /-- Every actual odd absorption of at least two cells forces a genuine9
 immediately before the previous even row's last non-nine. Its actual
@@ -296,9 +327,8 @@ theorem left20_two_gain_previous_nine (P : Nat → List Nat)
   have hd : (w+a)/10≤1 := by omega
   change z=(x+(w+a)/10)%10+(w+e)%10 at hval
   have hneed : w=9 ∧ a=c := by
-    have hz := habs.1
-    unfold oppositeBand at hspecial
-    split at hspecial <;> omega
+    apply preceding_scalar w x a e c hw0 hx ha hec hc hflip hspecial
+    exact habs.1.symm.trans hval
   refine ⟨E,x,hx,?_,hspecial,?_⟩
   · simpa only [hneed.1] using hpw
   · exact hneed.2
