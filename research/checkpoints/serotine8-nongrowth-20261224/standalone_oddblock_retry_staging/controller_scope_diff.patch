@@ -1,0 +1,368 @@
+--- original_oddblock/packet/gate.py
++++ inactive_selective_retry/packet/gate.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Frozen3/4 standalone gate; prepare-only launches no native proof tools."""
++"""Selective3/4 retry: reuse two original strict/replayed objects; three fresh proof processes."""
+ import argparse,hashlib,importlib.util,io,json,os,re,sys,tarfile
+ from pathlib import Path,PurePosixPath
+ sys.dont_write_bytecode=True
+@@ -45,6 +45,52 @@
+             install(dest/rel,data);seen.add(name)
+     require(seen==set(expected),"Incomplete archive")
+     return {"sha256":pin["sha256"],"members":len(seen),"bytes":total}
++def validate_partial(c,manifest,dest,h):
++    reuse=c["partial_target_reuse"]
++    require(manifest["status"]=="PARTIAL_STRICT_COMPILE_OFFICIAL_REPLAY_PASS_EXPANDED_AUDIT_PENDING","Partial evidence is not prior cohort acceptance")
++    require(manifest["module_count"]==2 and manifest["pending_endpoint_count"]==3 and manifest["expanded_audit_passed"] is False and manifest["cohort_accepted"] is False,"Original partial scope")
++    for k in ("original_run","original_job","original_artifact_id","original_source_commit","original_artifact_sha256","original_control_sha256"):
++        require(manifest[k]==reuse[k],"Original partial provenance: "+k)
++    original_control=json.loads((dest/"original_receipts/evidence/control.json").read_text())
++    require(digest(dest/"original_receipts/evidence/control.json")==reuse["original_control_sha256"],"Original partial controller")
++    for k in ("toolchain","checker_commit","runtime","runtime_hydration","limits"):
++        require(original_control[k]==c[k],"Original partial runtime and resource identity")
++    require(original_control["audit"]["sha256"]==c["audit"]["sha256"]==manifest["full_unchanged_audit_sha256"],"Unchanged complete four-type audit")
++    original_result=json.loads((dest/"original_receipts/evidence/result.json").read_text())
++    require(original_result["status"]=="FAILED_NO_COHORT_ACCEPTANCE" and original_result["native_processes"]==5,"Preserve original timeout outcome")
++    require(len(original_result["completed"])==2 and len(original_result["records"])==4,"Original partial records")
++    require(original_result["old_compiles"]==original_result["old_replays"]==0,"Original dependency credit")
++    rows=manifest["bindings"];require(len(rows)==2,"Exactly two reused targets")
++    completed=[];records=[]
++    for index,(row,target) in enumerate(zip(rows,c["targets"][:2])):
++        require(row["module"]==target["module"]==original_result["completed"][index]["module"],"Reused module order")
++        require(row["endpoints"]==target["endpoints"] and row["imports"]==target["imports"],"Reused intended endpoints and imports")
++        require(row["source_sha256"]==target["sha256"] and row["source_bytes"]==target["bytes"],"Reused source identity")
++        require(row["object_sha256"]==original_result["completed"][index]["object_sha256"],"Original completed object binding")
++        require(row["status"]=="STRICT_COMPILE_OFFICIAL_REPLAY_PASS_EXPANDED_AUDIT_PENDING" and row["trace_path"] is None,"Partial status and absent trace")
++        exact(dest/row["source_path"],{"sha256":row["source_sha256"],"bytes":row["source_bytes"]})
++        exact(dest/row["object_path"],{"sha256":row["object_sha256"],"bytes":row["object_bytes"]})
++        for name in ("compile","replay"):
++            stage=row["stages"][name]
++            raw=exact(dest/stage["receipt_path"],stage);record=json.loads(raw)
++            log=(dest/stage["log_path"]).read_bytes()
++            require(identity(log)["sha256"]==stage["log_sha256"]==record["log_sha256"],"Original raw log identity")
++            require(record["stage"]==name and record["status"]=="PASS" and record["exit_code"]==0,"Original successful stage only")
++            require(record["source_sha256"]==row["source_sha256"] and record["object_sha256"]==row["object_sha256"] and record["object_bytes"]==row["object_bytes"],"Original stage source/object binding")
++            require(record["audit_source_sha256"]==c["audit"]["sha256"] and record["limits"]==h.LIMITS and record["LEAN_NUM_THREADS"]=="1","Original strict stage controls")
++            require(record["dependency_reuse_sha256"]==digest(dest/"original_receipts/evidence/dependency-reuse.json"),"Original dependencies receipt")
++            command=record["command"]
++            if name=="compile":
++                require(command[0]=="/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/bin/lean" and command[1:4]==["-DwarningAsError=true","-j1","-o"] and len(command)==6,"Original strict compiler invocation")
++                h.parse_axioms(log.decode(),row["endpoints"])
++            else:
++                require(command==["/workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker","-v",row["module"]],"Original official checker invocation")
++                require(record["input_object_sha256"]==row["object_sha256"],"Original same-object official replay")
++            require({"module":row["module"],**record}==original_result["records"][2*index+(name=="replay")],"Original result record identity")
++            records.append({"module":row["module"],**record})
++        completed.append({"module":row["module"],"source_sha256":row["source_sha256"],"object_sha256":row["object_sha256"],"object_bytes":row["object_bytes"],"endpoints":row["endpoints"],"execution_origin":"REUSED_ORIGINAL_STRICT_COMPILE_AND_OFFICIAL_REPLAY","original_source_commit":reuse["original_source_commit"],"original_run":reuse["original_run"],"status":"ORIGINAL_STRICT_REPLAY_PASS_EXPANDED_AUDIT_PENDING"})
++    return completed,records
++
+ def main():
+     p=argparse.ArgumentParser(description=__doc__)
+     for flag in ("packet","original32-archive","output"):p.add_argument("--"+flag,type=Path,required=True)
+@@ -56,8 +102,10 @@
+     require(not control_path.is_symlink(),"Control symlink")
+     require(digest(control_path)==a.expected_control,"Control hash")
+     c=json.loads(control_path.read_text())
+-    require(c["schema"]=="p196-oddblock-frozen-standalone-gate-v1","Control schema")
++    require(c["schema"]=="p196-oddblock-selective-retry-standalone-gate-v1","Control schema")
+     require(c["new_module_count"]==len(c["targets"])==3 and c["new_endpoint_count"]==4,"Scope3/4")
++    require(c["fresh_module_count"]==1 and c["partial_reused_module_count"]==2 and c["planned_native_processes"]==3,"Selective one-build/one-replay/one-audit scope")
++    require([t["execution_mode"] for t in c["targets"]]==["REUSE_ORIGINAL_PARTIAL","REUSE_ORIGINAL_PARTIAL","FRESH_COMPILE_REPLAY"],"Fixed original partial reuse order")
+     require(c["old_compilations_allowed"] is False and c["old_replays_allowed"] is False,"No old native work")
+     require(not any(x.is_symlink() for x in packet.rglob("*")),"No packet symlinks")
+     actual={x.relative_to(packet).as_posix() for x in packet.rglob("*") if x.is_file()}
+@@ -65,8 +113,8 @@
+     snapshots={str(control_path):a.expected_control}
+     for path,pin in c["packet_files"].items():snapshots[str(packet/path)]=identity(exact(packet/path,pin))["sha256"]
+     require(digest(__file__)==c["packet_files"]["gate.py"]["sha256"],"Driver identity")
+-    h=load("p196_oddblock_accepted_helper",packet/"helpers/successor_gate.py")
+-    policy=load("p196_oddblock_source_policy",packet/"helpers/lean_source.py")
++    h=load("p196_oddblock_retry_accepted_helper",packet/"helpers/successor_gate.py")
++    policy=load("p196_oddblock_retry_source_policy",packet/"helpers/lean_source.py")
+     require(h.MEMORY==8*1024**3 and h.SECONDS==1200 and h.ALLOWED=={"propext","Classical.choice","Quot.sound"},"Unchanged resources/axioms")
+     dm=json.loads((packet/"dependency_manifest.json").read_text())
+     rows=dm["module_bindings"];old={r["module"]:r for r in rows}
+@@ -95,6 +143,14 @@
+         snapshots[str(archive.absolute())]=arch["pin"]["sha256"]
+         for member in manifest["archive_members"]:
+             snapshots[str(dest/member["path"])]=member["sha256"]
++    pr=c["partial_target_reuse"]
++    partial_manifest=json.loads((packet/pr["manifest_path"]).read_text())
++    partial_root=out/"partial_reuse"
++    partial_restore=unpack(packet/pr["archive_path"],pr["pin"],partial_manifest["archive_members"],partial_root)
++    snapshots[str((packet/pr["archive_path"]).absolute())]=pr["pin"]["sha256"]
++    for member in partial_manifest["archive_members"]:
++        snapshots[str(partial_root/member["path"])]=member["sha256"]
++    partial_completed,partial_records=validate_partial(c,partial_manifest,partial_root,h)
+     source_object_count=0
+     for module,row in old.items():
+         for kind in ("source","object"):
+@@ -120,6 +176,11 @@
+         install(path,(out/row["object_path"]).read_bytes())
+         require(digest(path)==row["object_sha256"],"Unified original object identity")
+         snapshots[str(path)]=row["object_sha256"]
++    for row in partial_manifest["bindings"]:
++        path=lib/(row["module"].replace(".","/")+".olean")
++        install(path,(partial_root/row["object_path"]).read_bytes())
++        require(digest(path)==row["object_sha256"],"Original partial object copied byte-exact")
++        snapshots[str(path)]=row["object_sha256"]
+     for target in c["targets"]:
+         path=work/(target["module"].replace(".","/")+".lean")
+         install(path,(packet/target["source_path"]).read_bytes());snapshots[str(path)]=target["sha256"]
+@@ -128,7 +189,10 @@
+            "source_object_count":172,"old_dependency_compiler_invocations":0,"old_dependency_replays":0,
+            "archives":restores,"original_credit_retained":True,
+            "dependency_manifest_sha256":digest(packet/"dependency_manifest.json"),
+-           "source_object_pairs":rows,"new_module_count":3,"new_endpoint_count":4}
++           "source_object_pairs":rows,"new_module_count":3,"new_endpoint_count":4,
++           "partial_target_reuse":pr,"partial_module_count":2,"fresh_module_count":1,
++           "original_partial_restore":partial_restore,"original_partial_records":partial_records,
++           "original_partial_status":"FULL_EXPANDED_AUDIT_PENDING","partial_replays_repeated":False}
+     save(out/"evidence/dependency-reuse.json",reuse)
+     snapshots[str(out/"evidence/dependency-reuse.json")]=digest(out/"evidence/dependency-reuse.json")
+     install(out/"evidence/control.json",control_path.read_bytes())
+@@ -138,11 +202,12 @@
+     h.check_snapshots(snapshots)
+     prepared={"status":"PREPARED_ONLY_NO_NATIVE","original_module_count":86,"source_object_count":172,
+               "new_module_count":3,"new_endpoint_count":4,"snapshot_file_count":len(snapshots),
+-              "native_processes":0,"old_compiles":0,"old_replays":0,"control_sha256":a.expected_control}
++              "native_processes":0,"old_compiles":0,"old_replays":0,"control_sha256":a.expected_control,
++              "partial_reused_module_count":2,"fresh_module_count":1,"planned_native_processes":3}
+     save(out/"evidence/preparation.json",prepared)
+     if a.prepare_only:
+         print(json.dumps(prepared));return
+-    records=[];completed=[];result_path=out/"evidence/result.json"
++    records=[];completed=list(partial_completed);result_path=out/"evidence/result.json"
+     try:
+         require(c["root_review"]["approved"] is True,"Root review must approve this exact packet before native launch")
+         require(os.environ.get("GITHUB_ACTIONS")=="true","This packet is prepared for isolated hosted execution only")
+@@ -161,7 +226,7 @@
+         env["LEAN_PATH"]=str(lib)
+         require(lib.is_dir(),"Unified exact original and new object root")
+         compiler=str(runtime.compiler);checker=str(runtime.checker)
+-        for target in c["targets"]:
++        for target in c["targets"][2:]:
+             module=target["module"];source=work/(module.replace(".","/")+".lean")
+             obj=lib/(module.replace(".","/")+".olean");require(not obj.exists(),"Fresh target object")
+             obj.parent.mkdir(parents=True,exist_ok=True)
+@@ -176,6 +241,7 @@
+             records.append({"module":module,**replay})
+             completed.append({"module":module,"source_sha256":digest(source),"object_sha256":digest(obj),
+                               "object_bytes":obj.stat().st_size,"endpoints":target["endpoints"],
++                              "execution_origin":"FRESH_STRICT_COMPILE_AND_OFFICIAL_REPLAY",
+                               "status":"COMPILED_AND_OFFICIALLY_REPLAYED_EXPANDED_AUDIT_PENDING"})
+             save(out/"evidence/progress.json",{"status":"COHORT_IN_PROGRESS","completed":completed,
+                  "records":records,"native_processes":h.NATIVE_PROCESSES,"old_compiles":0,"old_replays":0})
+@@ -186,15 +252,17 @@
+               work,args,env,source,obj,audit,snapshots)
+         records.append(audit_record)
+         axioms=h.parse_axioms((stage_out/"evidence/audit.log").read_text(),all_endpoints)
+-        require(h.NATIVE_PROCESSES==7,"Exactly three compile, three replay, one expanded audit processes")
++        require(h.NATIVE_PROCESSES==3,"Exactly one fresh compile, one same-object replay, one unchanged expanded audit")
+         h.check_snapshots(snapshots);h.validate_runtime(runtime,c)
+         for row in completed:row["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_EXPANDED_IMPORTED_AUDIT_PASS"
+-        result={"status":"THREE_SOURCE_FOUR_ENDPOINT_STRICT_STANDALONE_PASS",
++        result={"status":"THREE_SOURCE_FOUR_ENDPOINT_STRICT_STANDALONE_PASS_WITH_ORIGINAL_PARTIAL_REUSE",
+                 "source_commit":os.environ.get("GITHUB_SHA"),"run_id":os.environ.get("GITHUB_RUN_ID"),
+                 "run_attempt":os.environ.get("GITHUB_RUN_ATTEMPT"),"control_sha256":a.expected_control,
+                 "toolchain":c["toolchain"],"checker_commit":c["checker_commit"],
+                 "runtime":c["runtime"],"original_module_count":86,"old_compiles":0,"old_replays":0,
+                 "new_module_count":3,"new_endpoint_count":4,"native_processes":h.NATIVE_PROCESSES,
++                "fresh_module_count":1,"partial_reused_module_count":2,"original_partial_records":partial_records,
++                "partial_target_reuse":pr,"partial_replays_repeated":False,"partial_bytes_unchanged":True,
+                 "cpu_affinity":sorted(os.sched_getaffinity(0)),"limits":h.LIMITS,
+                 "targets":completed,"audit_source_sha256":digest(audit),"axioms":axioms,
+                 "records":records,"snapshot_file_count":len(snapshots),
+@@ -206,6 +274,8 @@
+         save(out/"evidence/snapshots.json",snapshots)
+         save(result_path,{"status":"FAILED_NO_COHORT_ACCEPTANCE","error":repr(error),
+              "control_sha256":a.expected_control,"completed":completed,"records":records,
+-             "native_processes":h.NATIVE_PROCESSES,"old_compiles":0,"old_replays":0})
++             "native_processes":h.NATIVE_PROCESSES,"old_compiles":0,"old_replays":0,
++             "original_partial_records":partial_records,"partial_target_reuse":pr,"partial_replays_repeated":False})
+         raise
+ if __name__=="__main__":main()
++
+--- original_oddblock/packet/publish_receipt.py
++++ inactive_selective_retry/packet/publish_receipt.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Preserve a completed frozen3/4 gate; no native proof calls."""
++"""Preserve selective3/4 completion with original partial proof provenance; no native calls."""
+ import argparse,gzip,hashlib,io,json,os,tarfile
+ from pathlib import Path
+ def require(v,msg):
+@@ -23,24 +23,27 @@
+     for name,pin in control["packet_files"].items():
+         require(ident(read(a.packet/name))=={k:pin[k] for k in ("sha256","bytes")},"Packet identity")
+     result_raw=read(a.run/"evidence/result.json");result=json.loads(result_raw)
+-    require(result["status"]=="THREE_SOURCE_FOUR_ENDPOINT_STRICT_STANDALONE_PASS","Cohort acceptance required")
++    require(result["status"]=="THREE_SOURCE_FOUR_ENDPOINT_STRICT_STANDALONE_PASS_WITH_ORIGINAL_PARTIAL_REUSE","Cohort acceptance required")
+     require(result["source_commit"]==os.environ["GITHUB_SHA"] and result["control_sha256"]==a.expected_control,"Source/run binding")
+-    require(result["new_module_count"]==3 and result["new_endpoint_count"]==4 and result["native_processes"]==7,"Exact scope")
++    require(result["new_module_count"]==3 and result["new_endpoint_count"]==4 and result["native_processes"]==3,"Exact scope")
++    require(result["fresh_module_count"]==1 and result["partial_reused_module_count"]==2 and result["partial_replays_repeated"] is False and result["partial_bytes_unchanged"] is True,"Fixed partial reuse")
++    require(result["partial_target_reuse"]==control["partial_target_reuse"],"Original partial provenance")
+     require(result["original_module_count"]==86 and result["old_compiles"]==result["old_replays"]==0,"Original proof reuse")
+     require(result["all_original_bytes_unchanged"] and result["all_new_object_bytes_unchanged_after_replay"],"Full byte preservation")
+     require(result["limits"]=={"memory_bytes":8589934592,"cpu_seconds":1200,"wall_seconds":1200} and len(result["cpu_affinity"])==1,"Resources")
+     require(result["toolchain"]==control["toolchain"] and result["checker_commit"]==control["checker_commit"] and result["runtime"]==control["runtime"],"Runtime pins")
+     for filename,sha in json.loads(read(a.run/"evidence/snapshots.json")).items():
+         require(ident(read(Path(filename)))["sha256"]==sha,"Final immutable snapshot")
+-    require([r["stage"] for r in result["records"]]==["compile","replay"]*3+["audit"],"Exact stages")
++    require([r["stage"] for r in result["records"]]==["compile","replay","audit"],"Exact stages")
+     require(all(r["status"]=="PASS" and r["exit_code"]==0 for r in result["records"]),"Every phase passed")
++    require([r["stage"] for r in result["original_partial_records"]]==["compile","replay"]*2 and all(r["status"]=="PASS" and r["exit_code"]==0 for r in result["original_partial_records"]),"Four original successful stages retained")
+     eps=[ep for t in control["targets"] for ep in t["endpoints"]]
+     require(set(result["axioms"])==set(eps) and len(result["axioms"])==4,"Four endpoints")
+     require(all(set(v)<={"propext","Classical.choice","Quot.sound"} for v in result["axioms"].values()),"Allowed axioms")
+     entries={"ImportedExpandedAudit.lean":read(a.run/"ImportedExpandedAudit.lean"),
+              "evidence/control.json":raw,"evidence/result.json":result_raw}
+     require(len(result["targets"])==3,"Three target results")
+-    for target,accepted in zip(control["targets"],result["targets"]):
++    for index,(target,accepted) in enumerate(zip(control["targets"],result["targets"])):
+         module=target["module"];rel=module.replace(".","/")
+         source=read(a.run/"work/new_sources"/(rel+".lean"));obj=read(a.run/"work/new_lib"/(rel+".olean"))
+         require(accepted["module"]==module and accepted["source_sha256"]==target["sha256"]==ident(source)["sha256"],"Source binding")
+@@ -48,16 +51,25 @@
+         require(accepted["endpoints"]==target["endpoints"],"Endpoint binding")
+         require(accepted["status"]=="STRICT_COMPILE_SAME_OBJECT_REPLAY_EXPANDED_IMPORTED_AUDIT_PASS","Target acceptance")
+         entries["sources/"+rel+".lean"]=source;entries["lib/"+rel+".olean"]=obj
++        origin=a.run/"partial_reuse/original_receipts" if index<2 else a.run
++        archive_prefix="original_partial_stages/" if index<2 else ""
++        expected_origin="REUSED_ORIGINAL_STRICT_COMPILE_AND_OFFICIAL_REPLAY" if index<2 else "FRESH_STRICT_COMPILE_AND_OFFICIAL_REPLAY"
++        require(accepted["execution_origin"]==expected_origin,"Accurate execution provenance")
+         for stage in ("compile","replay"):
++            stem="targets/"+module+"/evidence/"+stage
+             for suffix in ("json","log"):
+-                n="targets/"+module+"/evidence/"+stage+"."+suffix;entries[n]=read(a.run/n)
+-            rr=json.loads(entries["targets/"+module+"/evidence/"+stage+".json"])
+-            require(rr["log_sha256"]==ident(entries["targets/"+module+"/evidence/"+stage+".log"])["sha256"],"Log binding")
++                n=stem+"."+suffix;entries[archive_prefix+n]=read(origin/n)
++            rr=json.loads(entries[archive_prefix+stem+".json"])
++            require(rr["log_sha256"]==ident(entries[archive_prefix+stem+".log"])["sha256"],"Log binding")
+             require(rr["object_sha256"]==ident(obj)["sha256"],"Stage object identity")
+     for name in ["evidence/dependency-reuse.json","evidence/dependency_manifest.json","evidence/snapshots.json",
+                  "cohort_audit/evidence/audit.json","cohort_audit/evidence/audit.log"]:
+         entries[name]=read(a.run/name)
+     require(ident(entries["ImportedExpandedAudit.lean"])["sha256"]==control["audit"]["sha256"]==result["audit_source_sha256"],"Expanded audit binding")
++    partial=control["partial_target_reuse"]
++    entries["original_partial_proofs/original_partial_two_module_cache.tar.gz"]=read(a.packet/partial["archive_path"])
++    entries["original_partial_proofs/manifest.json"]=read(a.packet/partial["manifest_path"])
++    require(ident(entries["original_partial_proofs/original_partial_two_module_cache.tar.gz"])=={k:partial["pin"][k] for k in ("sha256","bytes")},"Exact original partial portable archive")
+     archive=io.BytesIO()
+     with gzip.GzipFile(filename="",mode="wb",compresslevel=9,mtime=0,fileobj=archive) as gz:
+       with tarfile.open(fileobj=gz,mode="w|",format=tarfile.USTAR_FORMAT) as tar:
+@@ -67,14 +79,16 @@
+     payload=archive.getvalue();require(len(payload)<80*1024**2,"Bounded durable archive")
+     dest=a.repository/"reports/research/Direct196OddBlock/cohorts"/result["source_commit"]
+     save(dest/"verification.json",result_raw);save(dest/"accepted_new_module_cache.tar.gz",payload)
+-    manifest={"schema":"oddblock-three-module-four-endpoint-accepted-cache-v1",
++    manifest={"schema":"oddblock-three-module-four-endpoint-selective-retry-accepted-cache-v1",
+       "status":result["status"],"source_commit":result["source_commit"],"run_id":result["run_id"],
+       "control_sha256":a.expected_control,"module_count":3,"audited_endpoint_count":4,"targets":result["targets"],
+-      "original_dependency_count":86,"old_compiles":0,"old_replays":0,"native_processes":7,
+-      "source_status":"Three standalone Lean4.19.0 strict compiles, same-object official replays, expanded imported audits. P196 remains unresolved.",
++      "original_dependency_count":86,"old_compiles":0,"old_replays":0,"native_processes":3,
++      "fresh_module_count":1,"partial_reused_module_count":2,"partial_replays_repeated":False,"partial_target_reuse":partial,
++      "source_status":"One fresh Lean4.19.0 strict compile and official same-object replay; two original strict/replayed objects reused; unchanged four-type imported audit passed. P196 remains unresolved.",
+       "files":{"accepted_new_module_cache.tar.gz":ident(payload),"verification.json":ident(result_raw)},
+       "archive_members":[{"path":n,**ident(b)} for n,b in sorted(entries.items())],"publish_to_main":False,
+       "no_synthetic_lake_traces":True,"original_dependency_manifest_sha256":ident(read(a.packet/"dependency_manifest.json"))["sha256"]}
+     save(dest/"accepted_new_module_cache_manifest.json",(json.dumps(manifest,sort_keys=True,indent=2)+"\n").encode())
+     print(json.dumps({"status":"DURABLE_RECEIPTS_PREPARED_FOR_OWNED_BRANCH","directory":str(dest),"archive":ident(payload)}))
+ if __name__=="__main__":main()
++
+--- original_oddblock/workflow.yml
++++ inactive_selective_retry/workflow.yml
+@@ -1,9 +1,9 @@
+-name: research-serotine8-oddblock
++name: research-serotine8-oddblock-selective-retry
+ on:
+   push:
+     branches: [research/serotine8-nongrowth-verify]
+     paths:
+-      - 'research/checkpoints/serotine8-nongrowth-20261224/standalone_oddblock_staging/packet/**'
++      - 'research/checkpoints/serotine8-nongrowth-20261224/standalone_oddblock_retry_staging/packet/**'
+       - '.github/workflows/research-serotine8-nongrowth-overflow.yml'
+ permissions:
+   contents: write
+@@ -17,16 +17,16 @@
+     timeout-minutes: 240
+     env:
+       LEAN_NUM_THREADS: "1"
+-      P196_PACKET: research/checkpoints/serotine8-nongrowth-20261224/standalone_oddblock_staging/packet
+-      P196_EXPECTED_CONTROL: 10edc14dc76a3aa7816979b5b7b2cf620d73bdfb81b732f89820ef8351b6a7a0
+-      P196_REQUIRED_SOURCE_BASE: 6d7a34dc97ec7081c01abb2371893c2331b66d21
++      P196_PACKET: research/checkpoints/serotine8-nongrowth-20261224/standalone_oddblock_retry_staging/packet
++      P196_EXPECTED_CONTROL: 23d7cd7e426ad0a6d5f80034af7e24d7debe3a3a5e0eb7eb7b7fd2533b408d1f
++      P196_REQUIRED_SOURCE_BASE: 5269c31e0929274c237943d59f5572deca43859f
+     steps:
+       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+         with:
+           ref: ${{ github.sha }}
+           fetch-depth: 32
+           sparse-checkout: |
+-            research/checkpoints/serotine8-nongrowth-20261224/standalone_oddblock_staging/packet
++            research/checkpoints/serotine8-nongrowth-20261224/standalone_oddblock_retry_staging/packet
+             reports/research/Direct196OddBlock
+       - name: Require frozen reviewed scope and original checkpoint ancestry
+         shell: bash
+@@ -43,6 +43,7 @@
+           assert c["root_review"]["approved"] is True
+           assert c["required_source_ancestor"]==os.environ["P196_REQUIRED_SOURCE_BASE"]
+           assert c["new_module_count"]==3 and c["new_endpoint_count"]==4 and c["original_module_count"]==86
++          assert c["fresh_module_count"]==1 and c["partial_reused_module_count"]==2 and c["planned_native_processes"]==3
+           assert c["publish_to_main"] is False and c["old_compilations_allowed"] is False and c["old_replays_allowed"] is False
+           PY
+       - name: Restore the exact original accepted32 cache container
+@@ -52,7 +53,7 @@
+         run: |
+           set -euo pipefail
+           curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw+json" https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/e2b70802f6bb6ea54308fd4029a942734fcff08e --output "$RUNNER_TEMP/r8-original32.tar.gz"
+-          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-oddblock-preflight" --prepare-only
++          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-oddblock-retry-preflight" --prepare-only
+       - name: Restore the original accepted Lean4.19 checker runtime
+         env:
+           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+@@ -63,16 +64,16 @@
+           sudo mkdir -p /workspace/scratch/ffba608bf883
+           sudo chown "$USER" /workspace/scratch/ffba608bf883
+           python3 "$P196_PACKET/helpers/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r8-runtime.zip" --receipt "$RUNNER_TEMP/r8-runtime-hydration.json"
+-      - name: Three strict builds and same-object replays with four expanded endpoint audits
++      - name: One repaired witness build and same-object replay with unchanged four-type audit
+         shell: bash
+         run: |
+           set -euo pipefail
+-          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-oddblock-run" --execute
++          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-oddblock-retry-run" --execute
+       - name: Prepare actual source-bound proof receipts
+         shell: bash
+         run: |
+           set -euo pipefail
+-          python3 "$P196_PACKET/publish_receipt.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --run "$RUNNER_TEMP/r8-oddblock-run" --repository "$GITHUB_WORKSPACE"
++          python3 "$P196_PACKET/publish_receipt.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --run "$RUNNER_TEMP/r8-oddblock-retry-run" --repository "$GITHUB_WORKSPACE"
+       - name: Preserve accepted receipts on the same isolated source branch
+         shell: bash
+         run: |
+@@ -83,7 +84,7 @@
+           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+           git add -- reports/research/Direct196OddBlock
+           if ! git diff --cached --quiet; then
+-            git commit -m 'Preserve oddblock three-source four-endpoint standalone proof receipt'
++            git commit -m 'Preserve oddblock selective completion using two original replayed objects'
+           fi
+           git push origin HEAD:refs/heads/research/serotine8-nongrowth-verify
+       - name: Preserve all actual receipts and genuine source objects
+@@ -92,8 +93,8 @@
+         with:
+           name: serotine8-oddblock-${{ github.run_id }}-${{ github.run_attempt }}
+           path: |
+-            ${{ runner.temp }}/r8-oddblock-run
+-            ${{ runner.temp }}/r8-oddblock-preflight/evidence/preparation.json
++            ${{ runner.temp }}/r8-oddblock-retry-run
++            ${{ runner.temp }}/r8-oddblock-retry-preflight/evidence/preparation.json
+             ${{ runner.temp }}/r8-runtime-hydration.json
+             reports/research/Direct196OddBlock
+           if-no-files-found: warn
