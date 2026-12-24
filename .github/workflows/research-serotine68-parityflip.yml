@@ -1,0 +1,44 @@
+name: Serotine68 exact K1 dependency recovery
+on:
+  push:
+    branches: [research/serotine68-parityflip-verify-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine68-parityflip
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            lean/P196/K1Finite/K1Twist.lean
+            lean/lean-toolchain
+            docs/audit/active_full_92af_verification.json
+            research/checkpoints/serotine68-k1-parityflip
+          sparse-checkout-cone-mode: false
+      - name: Restore exact original accepted cache
+        id: accepted
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1
+          fail-on-cache-miss: true
+      - name: Require exact hit
+        env:
+          CACHE_HIT: ${{ steps.accepted.outputs.cache-hit }}
+        run: test "$CACHE_HIT" = true
+      - name: Bind original accepted bytes
+        run: python3 research/checkpoints/serotine68-k1-parityflip/export_k1twist_cache.py --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/k1twist-accepted"
+      - name: Save exact accepted dependency
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine68-k1-accepted-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/k1twist-accepted
+          if-no-files-found: warn
+          retention-days: 30
