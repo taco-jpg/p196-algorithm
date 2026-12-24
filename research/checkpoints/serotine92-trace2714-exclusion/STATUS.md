@@ -1,57 +1,59 @@
-# Trace2714 canonical exclusion: held verification packet
+# Trace2714 canonical exclusion: exact one-endpoint verification candidate
 
-Status: CONTROLLER_READY_PENDING_ORIGINAL_INCOMING_ACCEPTANCE.
-The exact excluded consumer and full-type audit are unchanged from
+Status: READY_FOR_ROOT_REVIEW. No finite ref is activated by this checkpoint.
+The original excluded consumer and complete imported audit are unchanged:
 https://github.com/taco-jpg/p196-algorithm/commit/999b005b46b7de418a1775178094cbfb00f499c5
-The independent canonical same-predecessor review is retained from
+Independent canonical same-predecessor review:
 https://github.com/taco-jpg/p196-algorithm/commit/f4fc0e7c1aba0904162b4cfc2c7e48f9aa1a885e
 
-The controller is disabled by ready=false in both configuration files. No
-branch is activated and no proof process has been launched by this checkpoint.
-The finite workflow is restricted to the exact branch declared in its source.
-
-## Exact new proof scope
+## Exact new scope
 
 One new module, OuterElevenTrace2714Exclusion, and one public endpoint,
-canonical_successor_two_fourth_ne_fourteen. Strict direct Lean4.19 compilation,
-fresh official same-object replay, and the complete original imported type
-and axiom audit are required. The original full eighth-output palindrome,
-0001000 carry history, and Q1=2 hypotheses remain unchanged.
+canonical_successor_two_fourth_ne_fourteen. The gate requires one strict
+direct Lean4.19 compilation, one fresh official same-object replay, and
+one full original imported-type/axiom audit. The original complete eighth-
+output palindrome, literal0001000 clock, and Q1=2 assumptions remain intact.
 
-This is an offline archive route. The active Lean source tree, registry,
-canonical verifier, toolchain and original ledger remain unchanged.
-Canonical --changed verification therefore has zero active mathematical
-targets. Main integration is a separate maintainer action.
+This is offline verification. Active Lean sources, the registry, verifier,
+toolchain, Lake configuration and original ledger remain unchanged.
+The unchanged canonical --changed gate has zero active proof targets.
+Main installation remains a separate maintainer action.
 
-## Authentic dependency union
+## Genuine accepted imports
 
-The accepted Trace27 source/object/receipt capsule is retained at
+Trace27 complete Physical acceptance and original Scalar receipt:
 https://github.com/taco-jpg/p196-algorithm/commit/e5c76cd0899fcf83427101fa0a9c1e90bcdfea79
-The accepted three-module/four-endpoint fifth-upper packet is retained at
+Original fifth-upper three-module/four-endpoint acceptance:
 https://github.com/taco-jpg/p196-algorithm/commit/e2795d9594c0ca6ff1058a044e4bd1b212ebad51
+Original incoming neighbor fifth-bound one-module/four-endpoint acceptance:
+https://github.com/taco-jpg/p196-algorithm/commit/2f402971356d9424b434a575d1e7cc8346254d50
 
-Both whole original capsules are authenticated against their immutable Git
-objects and every original manifest row. The incoming-bound carrier will be
-intaken only after its owner publishes genuine complete acceptance. The
-expected union is14 authentic Lake imports plus15 bare imports,113 generated
-files. No accepted dependency compilation, replay, or audit is scheduled.
-No generated companion or ledger entry is synthesized.
-
-The current incoming4 failure is preserved at
+The incoming actual run51683064213 succeeded with source candidate83006629,
+one strict compile, one same-object official replay and four full-type
+audits. All four public types match the original source, and the complete
+audit remains byte-identical at SHA2567d669778cce591c626aa1b116f72f9742e36575078733bca8a7f166f314d2d67.
+Its original failed source run is retained:
 https://github.com/taco-jpg/p196-algorithm/commit/205ae4c9b1ac4a1f797408fb0e13cf20fda892b9
-Its remaining private width-helper tactic failure is owned by researcher91.
-All4 intended incoming public types are pinned in accepted-imports.json;
-the complete final source/object/receipt locator remains explicitly missing.
-No acceptance is inferred from this failed run.
 
-## Lifecycle and resumption
+The authentic union contains14 Lake modules and15 bare modules,113
+generated files. The loader authenticates both entire original capsules
+against273 and438 manifest records, and the immutable incoming publication
+tree against all163 original records. It binds actual source/object bytes,
+all four incoming types, original strict/replay/audit commands and raw logs,
+and unchanged shared dependencies. The original636-byte ledger is copied
+unchanged. No accepted dependency build, replay, audit, generated companion,
+or ledger entry is synthesized.
 
-The controller preserves actual output for every stage, enforces memory and
-wall limits, checks unchanged imports before and after proof work, and
-publishes failures through the original always-run evidence lifecycle.
-The publisher reuses canonical metadata tools and research_catalog.OUTPUTS.
-Repository maintenance tests are included in the actual hosted gate.
+## Lifecycle
 
-Only the missing incoming acceptance pins, their authenticated bare object,
-and the ready flags remain before root review and activation. No mathematical
-source change is authorized or needed here. P196 remains unresolved.
+The finite workflow, inherited native strictness, pinned official checker
+with clean tracked sources, per-file limits, before/after import comparisons,
+whole-output collection, and always-run failure publication are retained.
+Repository maintenance tests and canonical catalog/reference/checkpoint/
+preservation gates run in the actual hosted verification. The publisher
+uses research_catalog.OUTPUTS and checks the exact finite-ref source head.
+
+Source2388B/SHA256c6c39ebb1423dd6a9daac905c95cd0819a8f3b0a062f2cce89a3e487ddb237ec.
+Audit1385B/SHA25627c862d6e1ecac104b37db2892ae4c4b20781f6898cb44d66f7d250c0c91205d.
+Readiness means the original inputs are available, not that this new
+endpoint has been compiled. P196 remains unresolved.

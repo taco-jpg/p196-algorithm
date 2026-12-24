@@ -105,6 +105,11 @@ def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
     row_raw = data[folder + "/result.json"]
     row = json.loads(row_raw)
     accepted_row(row, module, pin)
+    aggregate = json.loads(data["result.json"])
+    assert aggregate["status"] == "ONE_MODULE_FOUR_ENDPOINTS_PASS"
+    assert aggregate["source_commit"] == incoming["source_commit"] and int(aggregate["workflow_run"]) == incoming["run_id"]
+    assert aggregate["native_processes"] == 3 and aggregate["dependency_compilations"] == aggregate["dependency_replays"] == 0
+    assert aggregate["endpoints"] == incoming["endpoints"] and len(aggregate["accepted_modules"]) == 1
     assert row["source_commit"] == incoming["source_commit"] and int(row["workflow_run"]) == incoming["run_id"]
     assert row["explicit_type_examples"] == incoming["type_examples"] and row["full_type_examples"] == 4
     assert row["native_processes"] == 3 and row["dependency_compilations"] == row["dependency_replays"] == 0
@@ -123,6 +128,8 @@ def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
     assert len(control["modules"]) == 1
     target = control["modules"][0]
     assert target["module"] == module and target["source_sha256"] == pin["source_sha256"]
+    assert target["source_bytes"] == pin["source_bytes"] and target["imports"] == incoming["imports"]
+    assert target["audit_sha256"] == incoming["audit_sha256"] and target["audit_bytes"] == incoming["audit_bytes"]
     assert target["endpoints"] == incoming["endpoints"] and target["type_examples"] == incoming["type_examples"]
     assert json.loads(data[folder + "/evidence/control.json"]) == target
     reuse_raw = data[folder + "/evidence/dependency-reuse.json"]
@@ -144,6 +151,7 @@ def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
         assert record["stage"] == stage and record["status"] == "PASS" and record["exit_code"] == 0
         assert record["command"] == command and record["cwd"] == record["LEAN_PATH"] == work
         assert record["LEAN_NUM_THREADS"] == "1"
+        assert record["limits"] == {"memory_bytes": 8589934592, "cpu_seconds": 1200, "wall_seconds": 1200}
         assert record["source_sha256"] == pin["source_sha256"] and record["object_sha256"] == pin["object_sha256"]
         assert record["audit_source_sha256"] == incoming["audit_sha256"]
         assert record["dependency_reuse_sha256"] == sha(reuse_raw)
