@@ -1,13 +1,16 @@
 # Frozen zero-third finite gate
 
-Status: READY_FOR_ROOT_REVIEW; no native run is claimed for this candidate.
+Status: READY_FOR_ROOT_REVIEW; the first actual native failure is preserved. This repaired candidate has no native acceptance yet.
 
 The only new proof modules are `OuterElevenZeroThird` and
 `OuterElevenZeroThirdProjection`. The first is the original researcher77
 scalar restriction at `cf60f8e5d809758af7b77ae0d7acd2072129ac19`;
 the second is the original researcher92 canonical projection at
 `0a7c44938be5f2ec7b898e08efe5c4ff300a9ce5`.
-Both source files and both original imported audits are copied byte for byte.
+Both original imported audits and the scalar source remain byte-identical. The
+projection adds only its previously missing explicit OuterElevenSupport import,
+checkpointed at 225aa9b6610877407f3f9f0c891524a307099095. Every original
+statement and proof body after that import remains byte-identical.
 The original scalar audit has `example (x ...)`; the controller counts
 `^example\b` and retains that exact full type.
 
@@ -50,17 +53,19 @@ new import closure.
 
 ## Finite verification and evidence
 
-The intended root-owned branch is
-`research/serotine92-outer11-zero-third-verify-20261224`.
+The finite root-owned branch is
+[the zero-third verification branch](https://github.com/taco-jpg/p196-algorithm/tree/research/serotine92-outer11-zero-third-verify-20261224).
 Only the two new source paths and one exact two-endpoint registry may
 change under `lean/`. The official verifier, source policy, toolchain,
 existing registry entries, and checkpoint history-fetch helper remain unchanged.
 The checker is a fresh clean clone of
 `e11f65c651edd58d68ba260015d2bfde5102cd7f`.
 
-The finite contract is two direct new-module builds, two fresh canonical
-kernel replays, two canonical axiom audits, and the two unchanged imported
-type examples with two original axiom queries. Accepted dependencies receive
+The retry performs one direct build of the repaired projection, two first
+fresh canonical kernel replays, two canonical axiom audits, and the two
+unchanged imported type examples with two original axiom queries. The
+successfully compiled scalar source and seven products are restored from
+the original failure capsule; that scalar is not rebuilt. Accepted dependencies receive
 zero builds and zero kernel replays. The only permitted axioms are
 `propext`, `Classical.choice`, and `Quot.sound`.
 
@@ -71,3 +76,23 @@ failure logs are captured on every exit. Evidence publication uses a
 nonforced push only if the exact finite branch still has the executing head.
 Canonical metadata failures never discard native evidence. Root alone may
 activate this unreferenced candidate. Native acceptance is pending.
+
+## Actual failure and compiled progress
+
+Original run 51675677000, job 159738535826, preserved its failed projection
+diagnostic at commit 798a2e9852d266b41ac66bdbe05f513efd691fcd.
+The original capsule is 8,458,387 bytes, SHA256
+`53f9f3506cc140886c30e360fdffa3ebbfcbf4dbe3b602fd25be5f67f6bd73a0`,
+with 264 authenticated payload records. The retry checks the original
+successful scalar build receipt, all seven scalar companion hashes, the
+same source bytes, the original 13-module poststate, and the unchanged
+888-byte ledger. It restores no failed projection product.
+
+Restored scalar compilation is not acceptance. The scalar remains pending
+its first canonical kernel replay and its original imported full-type audit.
+Neither target key is inserted manually. The canonical verifier must produce
+exactly two fresh accepted target keys before an acceptance receipt exists.
+
+The sole original metadata error misread the documentation's bare branch
+name as a repository path. The active scope note now uses the exact GitHub
+tree URL. The original failed capsule and archived hashes remain unchanged.

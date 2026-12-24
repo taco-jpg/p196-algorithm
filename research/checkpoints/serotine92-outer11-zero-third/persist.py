@@ -29,7 +29,8 @@ def main():
                 stream.add(path, arcname=str(path.relative_to(OUT)), recursive=False)
     assert archive.stat().st_size < 95000000
     for name in ["acceptance.json", "verification.json", "import-intake.json", "preflight.json",
-                 "SHA256SUMS.json", "official-checker-identity.json", "original-kernel-replay-ok.json"]:
+                 "SHA256SUMS.json", "official-checker-identity.json", "original-kernel-replay-ok.json",
+                 "prebuilt-progress.json"]:
         path = OUT / name
         if path.exists():
             shutil.copy2(path, DEST / name)
