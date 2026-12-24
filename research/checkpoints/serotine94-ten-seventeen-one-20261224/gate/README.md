@@ -1,38 +1,43 @@
-# 10176 selective four-module retry
+# 10176 seven-module / fifteen-endpoint gate
 
-Status: prepared controller packet; new native acceptance remains pending. P196 remains unresolved.
+Prepared TARGET_ONLY packet on base `f1ac287c8afbd43c46e87d21a511e4aa3dc6cda1`. P196 remains unresolved.
 
-Base 和 parent: `46265e2dd4591ff4e47181b759cda527dac5ea21`, actual evidence from run51677243586/source4fc6e977d37efdda1496f099dacf75c2ed1aff5b.
+## Fresh targets
 
-## Actual preceding outcome
-
-TenSeventeenSixInverse completed strict compilation, official same-object replay, 和 two explicit imported intended-type/axiom examples. Its accepted object is1,035,024 bytes, SHA256 `e71af2d7379e522664c8a7774afeff205ba5247ee30ebde4c86296c235b46c79`; acceptance `25a655a38f07fc39bef30829a54ed0257855b480`.
-
-The following AncestralInverse compilation failed because three concrete Prefix goals lacked synthesized Decidable instances. The original publication remains incomplete_or_failed with global acceptance null. Failed source, diagnostics, partial acceptance, 和 the complete original archive remain preserved.
-
-Repaired Ancestral source `5735c05942e3d6e793dd161ff0ebd46f4e5b31a0` is9,947 bytes, SHA256 `0e6966482f1ff4ef13257313ee397c4e2ba76f5388d0bfb512bdf5afe44ba7c4`. Exactly three proof fragments unfold Prefix before decide. Public statements, imports, witness, 和 the four-example audit remain unchanged. Independent source-delta review passed.
-
-## Fresh scope
-
-| Module suffix | Explicit imported examples |
+| Module suffix | Exact imported examples |
 |---|---:|
-| TenSeventeenSixAncestralInverse | 4 |
-| TenSeventeenSixHistory | 1 |
-| TenSeventeenSixCanonicalHistory | 2 |
-| TenSeventeenSixAncestralExtension | 3 |
+| TenSeventeenSixFullClock | 1 |
+| TenSeventeenSixFullClockCanonical | 2 |
+| TenSeventeenSixSevenOneNineFourth | 2 |
+| TenSeventeenSixSevenOneNineEarlierGrowth | 2 |
+| TenSeventeenSixSevenOneNineFifth | 4 |
+| TenSeventeenSixSevenOneNineHistory | 2 |
+| TenSeventeenSixSevenOneNineControl | 2 |
 
-The accepted Inverse object is restored as an import. The exact existing closure contains ten modules: the original nine plus Inverse. Five original canonical modules, two original raw accepted modules, 和 three original compiled-cache modules retain their original identities. The compiled-cache modules retain null individually accepted replay keys.
+EarlierFourth 和 later composition drafts are excluded. Literal controls 和 conditional histories are not a disproof of P196.
 
-Normalized Inverse intake `6384d828f13bc218c12d4e814b25d8b9ff61fd35` binds actual source/object/audit bytes, all three stage records 和 logs, runtime, passed unchanged-import postcheck, 124-member inventory, 和 the exact three-part archive. The existing partial94 validator preserves the failed parent's null global acceptance 和 empty successful nonverbose replay log.
+## Actual original imports
 
-The original nine rows, compiled-cache provenance checks, archive reader, raw-receipt validators, runtime, official checker, native stage wrapper, 和 publisher are unchanged. Controller changes are limited to description, finite base, selected target list, 和 corresponding counts. Independent narrow control review passed.
+The exact closure contains17 modules:8 original canonical,6 original raw same-object, 和3 original compiled-cache modules. The cache modules retain their original computed byte identities separately; individual accepted replay keys remain null.
 
-## Acceptance 和 preservation
+Original OneInverse/OneAncestralInverse/OneAncestralExtension come from the7892 carrier. PhysicalTransport comes from original89. The accepted Inverse2 object from51677243586 is retained with that parent's actual later failure/global-null status.
 
-Every fresh module must strictly compile, pass the official checker against the same object, 和 compile exact imported intended-type examples with only propext, Classical.choice, 和 Quot.sound permitted. Each completed target immediately receives its own receipt; later failure preserves it.
+Three additional objects come from successful run51678632202/sourcee983ee04:
 
-Source-only registry 和 target sources remain excluded from the active Lean tree. Canonical active integration remains BLOCKED_SEPARATE_GATE_REQUIRED. Per-stage runtime limits remain one CPU,8GiB address space,64MiB stack, 和1,200 seconds.
+| Module suffix | Object bytes | Object SHA256 |
+|---|---:|---|
+| TenSeventeenSixAncestralInverse | 944456 | 53ef42d44fea14465ae1b7ebd6eb440e0756eefa8e0aa6cdfdb0d1e9ad830496 |
+| TenSeventeenSixHistory | 84728 | 23377e1e4c0d02b1d6bc1f8b70cc139528b4a9fc10ac351d0488b8ce20eb0e49 |
+| TenSeventeenSixAncestralExtension | 1409496 | 02e1efb30c8bad802d5edf88a0117028234610c15452bc5715803f63f5e0aa0a |
 
-The unchanged publisher `56a7a6f0bf78024c5631e3cc29e629c888c52428` preserves actual source/object/log/receipt bytes on the same finite branch, using exact chunks 和 readable records, rejecting a changed branch tip. Preparation performs zero native proof processes 和 zero ref mutations.
+Complete normalized intake: `36380955551d9e2def1e238dbbcfae3815cf8c4b`. All25 selected original receipt/log/runtime files matched publication/inventory hashes;107 binding/source/command/axiom checks passed. The selected3 modules contain8 endpoints, while the preserved actual global receipt contains4 modules/10 endpoints. The accepted CanonicalHistory object is unreachable 和 excluded.
 
-Later FullClock/719/Fifth drafts remain outside this retry. The complete paused four/seven preparation is separately preserved as `8f2774cd3b44fa680781a8959b943c5fd417f734`, without activating further targets.
+## Verification 和 preservation
+
+Original source/object/trace/receipt bytes are validated before native proof stages. Strict compilation precedes official same-object replay 和 exact imported intended-type/axiom audit. Allowed axioms remain propext, Classical.choice, 和 Quot.sound. Old imports 和 earlier completed targets are checked unchanged between stages.
+
+The source policy, original cache validator, raw-receipt handlers, direct-object method, official runtime/checker pins, 和 finite publisher are unchanged. Job/gate limits remain355/305 minutes; per-stage caps remain1,200 seconds,8GiB address space,64MiB stack, 和 one CPU. Every completed module immediately receives an acceptance receipt for selective continuation.
+
+Publisher `56a7a6f0bf78024c5631e3cc29e629c888c52428` preserves all actual mathematical source/object/log/receipt bytes with exact archive chunks 和 readable records, rejecting a changed branch tip. Active Lean source/registry/verifier/toolchain/Lake configuration remain unchanged. Canonical integration remains BLOCKED_SEPARATE_GATE_REQUIRED.
+
+Preparation executed zero proof processes 和 zero ref mutations. Fresh15 native acceptance remains pending.
