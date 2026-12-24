@@ -1,4 +1,4 @@
-# Source-only reviewed draft; MAIN_BASE is explicit and must still match the publication pin.
+# Explicit artifact-loss recovery; all current acceptance comes from the unchanged canonical gate.
 name: research-w20-window-profile
 'on':
   push:
@@ -24,7 +24,8 @@ jobs:
       run: |
         python3 - <<'PY'
         CONFIG = {'accepted_receipt_commit': '9d3abb0ab89f5ca88b57d07e4562769aa259aaaf',
-         'cache_key': 'w20-window-profile-206313a85d4767fc65b4a8ffddc606aaa9f228fc-51565808739-1',
+         'cache_key': 'lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-dd106cd8c8873e38494b5f844541bc37a31ba803-51566867516-1',
+         'cache_restore_prefix': 'lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-',
          'cohorts': [{'base': 'df040211b2bfb2d518ac6ef309928368ec0a9bc9',
                       'endpoints': 38,
                       'manifest': 'reports/research/W20PrefixWindow45/source_manifest-fresh-e3daa7fa.json',
@@ -53,6 +54,7 @@ jobs:
                             'reports/research/W20PrefixWindow45/prefix_profile_relation.json': '3c1adfc90ae10fc499ca74019a5b8522e25ecf7aa9ce558b149ec611d3c0f09d',
                             'reports/research/W20PrefixWindowEdges/temporal_relations.json': '475eb825a40b0dcd046622b9ac20c4c993027332a389b8dd84ca399ae38bb192',
                             'reports/research/W20PrefixWindowRefined/temporal_relations.json': 'c5056cb60b37f751d22f2cfaf3a4d65067d10edb3ff660a9d594307d0371bdce'},
+         'historical_owned_cache_key': 'w20-window-profile-206313a85d4767fc65b4a8ffddc606aaa9f228fc-51565808739-1',
          'main_base': '679f0fd3b83168d6055bae55d3933a1ebafd38e7',
          'profile_source': 'e3daa7fa3883510d57441a65b93c2f9e4057f73a',
          'support': {'lean_source.py': '95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764'},
@@ -143,27 +145,30 @@ jobs:
         for path, digest in CONFIG["exports_sha256"].items():
             assert sha(path) == digest, "accepted direct Lean export changed: " + path
         binding = {
-            "schema": 1, "status": "accepted-sources-validated; cache-not-yet-validated",
+            "schema": 1, "status": "historical-sources-validated; warm-cache-not-yet-inventoried",
             "main_base": MAIN_BASE, "source_commit": head, "toolchain": toolchain,
             "profile_source_commit": CONFIG["profile_source"], "temporal_source_commit": CONFIG["temporal_source"],
-            "cache_source_commit": CONFIG["temporal_source"], "cache_run_id": 51565808739, "cache_run_attempt": 1,
-            "cache_status": "complete accepted 11+10 objects", "expected_cache_key": CONFIG["cache_key"],
+            "historical_owned_cache_source_commit": CONFIG["temporal_source"], "historical_owned_cache_run_id": 51565808739, "historical_owned_cache_run_attempt": 1,
+            "historical_owned_cache_key": CONFIG["historical_owned_cache_key"], "cache_mode": "warm-dependency-recovery",
+            "cache_restore_prefix": CONFIG["cache_restore_prefix"],
+            "cache_status": "warm dependencies only; owned acceptance pending canonical gate", "expected_cache_key": CONFIG["cache_key"],
             "cohorts": cohorts, "modules": sorted(modules), "projects": projects, "endpoint_count": 78,
-            "accepted_module_keys": accepted, "source_files": sources, "exports_sha256": CONFIG["exports_sha256"],
+            "historical_accepted_module_keys": accepted, "source_files": sources, "exports_sha256": CONFIG["exports_sha256"],
             "verification_script_sha256": CONFIG["verifier"], "verification_support_sha256": CONFIG["support"],
         }
         Path(os.environ["RUNNER_TEMP"], "w20-window-reconciliation-cache-binding.json").write_text(json.dumps(binding, indent=2, sort_keys=True) + "\n")
         print("Both immutable accepted cohorts matched: exactly 21 source additions, six registries and 78 endpoints against pinned main.")
         PY
       id: accepted_source_guard
-    - name: Restore the exact complete accepted profile and temporal cache
+    - name: Restore warm main dependencies after owned cache loss
       id: accepted_cache
       uses: actions/cache/restore@v4
       with:
         path: lean/.lake
-        key: w20-window-profile-206313a85d4767fc65b4a8ffddc606aaa9f228fc-51565808739-1
+        key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-dd106cd8c8873e38494b5f844541bc37a31ba803-51566867516-1
         fail-on-cache-miss: true
-    - name: Inspect cache and accepted artifact metadata after an exact-cache miss
+        restore-keys: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-
+    - name: Inspect cache metadata if warm dependency restoration also fails
       if: failure() && steps.accepted_cache.outcome == 'failure'
       env:
         GITHUB_TOKEN: ${{ github.token }}
@@ -172,12 +177,12 @@ jobs:
         """Read-only metadata after an exact-cache miss. Never builds or edits a ledger."""
         import json, os, urllib.error, urllib.parse, urllib.request
         from pathlib import Path
-        
+
         repo = os.environ["GITHUB_REPOSITORY"]
         api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
         headers = {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
                    "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
-        
+
         def get(path, collection):
             items, pages = [], []
             for page in range(1, 101):
@@ -195,7 +200,7 @@ jobs:
                 if len(rows) < 100:
                     return {"items": items, "pages": pages}
             return {"items": items, "pages": pages, "truncated_after_pages": 100}
-        
+
         caches = get("/repos/" + repo + "/actions/caches", "actions_caches")
         caches["items"] = [{k: row.get(k) for k in
                             ("id", "key", "ref", "version", "created_at", "last_accessed_at", "size_in_bytes")}
@@ -222,40 +227,68 @@ jobs:
         if "error" in caches:
             print("Cache metadata API error:", json.dumps(caches["error"], sort_keys=True))
         PY
-    - name: Match all 21 accepted objects, traces and replay ledger entries
+    - name: Inventory actual owned objects without claiming missing acceptance
       run: |
         python3 - <<'PY'
-        import hashlib, json, os
+        """Inventory a warm dependency cache; leave acceptance to the canonical verifier."""
+        import hashlib, json, os, re
         from pathlib import Path
 
-        key = "w20-window-profile-206313a85d4767fc65b4a8ffddc606aaa9f228fc-51565808739-1"
-        assert os.environ.get("ACCEPTED_CACHE_HIT") == "true", "exact accepted cache missing; no build permitted"
-        assert os.environ.get("RESTORED_ACCEPTED_CACHE_KEY") == key, "wrong cache key; no build permitted"
+        prefix = "lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-"
+        expected = prefix + "dd106cd8c8873e38494b5f844541bc37a31ba803-51566867516-1"
+        matched = os.environ.get("RESTORED_ACCEPTED_CACHE_KEY", "")
+        assert matched.startswith(prefix), "no compatible warm dependency cache restored; no build started"
         binding_path = Path(os.environ["RUNNER_TEMP"], "w20-window-reconciliation-cache-binding.json")
         binding = json.loads(binding_path.read_text())
-        assert binding["expected_cache_key"] == key
-        ledger = json.loads(Path("lean/.lake/kernel-replay-ok.json").read_text())
+        assert binding["expected_cache_key"] == expected and binding["cache_mode"] == "warm-dependency-recovery"
         toolchain = Path("lean/lean-toolchain").read_text().strip()
         assert toolchain == binding["toolchain"]
-        assert len(binding["accepted_module_keys"]) == 21
-        verified = {}
+        ledger_path = Path("lean/.lake/kernel-replay-ok.json")
+        ledger = json.loads(ledger_path.read_text()) if ledger_path.exists() else {}
+        assert isinstance(ledger, dict)
+        historical = binding["historical_accepted_module_keys"]
+        assert len(historical) == 21 and set(historical) == set(binding["modules"])
+        inventory, candidates, missing = {}, {}, []
         for module in binding["modules"]:
             base = Path("lean/.lake/build/lib/lean").joinpath(*module.split("."))
             olean, trace = Path(str(base) + ".olean"), Path(str(base) + ".trace")
-            combined, object_hash = hashlib.sha256(toolchain.encode()), hashlib.sha256()
-            with olean.open("rb") as stream:
-                for block in iter(lambda: stream.read(1 << 20), b""):
-                    combined.update(block); object_hash.update(block)
-            trace_hash = None
-            if trace.exists():
-                data = trace.read_bytes(); combined.update(data)
-                trace_hash = hashlib.sha256(data).hexdigest()
-            actual = combined.hexdigest()
-            assert actual == binding["accepted_module_keys"][module] == ledger.get(module), "object/trace/accepted-ledger mismatch: " + module
-            verified[module] = {"accepted_key": actual, "olean_sha256": object_hash.hexdigest(), "trace_sha256": trace_hash, "trace_present": trace.exists()}
-        binding.update(status="accepted-sources-and-cache-validated", restored_cache_key=key, restored_objects=verified)
+            row = {"olean_present": olean.exists(), "trace_present": trace.exists(),
+                   "saved_ledger_key": ledger.get(module), "historical_accepted_key": historical[module]}
+            if not olean.exists():
+                missing.append(module)
+                row.update(actual_key=None, exact_historical_reuse_candidate=False)
+            else:
+                combined, object_hash = hashlib.sha256(toolchain.encode()), hashlib.sha256()
+                with olean.open("rb") as stream:
+                    for block in iter(lambda: stream.read(1 << 20), b""):
+                        combined.update(block); object_hash.update(block)
+                trace_hash = None
+                if trace.exists():
+                    data = trace.read_bytes(); combined.update(data)
+                    trace_hash = hashlib.sha256(data).hexdigest()
+                actual = combined.hexdigest()
+                reusable = actual == historical[module] == ledger.get(module)
+                row.update(actual_key=actual, olean_sha256=object_hash.hexdigest(), trace_sha256=trace_hash,
+                           exact_historical_reuse_candidate=reusable)
+                if reusable:
+                    candidates[module] = actual
+            inventory[module] = row
+        provenance = re.fullmatch(re.escape(prefix) + r"([0-9a-f]{40})-([0-9]+)-([0-9]+)", matched)
+        binding.update(
+            status="historical-sources-validated; warm-cache-inventoried; canonical-verification-required",
+            restored_cache_key=matched, exact_dependency_cache_match=(matched == expected),
+            action_reported_cache_hit=os.environ.get("ACCEPTED_CACHE_HIT"),
+            cache_source_commit=provenance.group(1) if provenance else None,
+            cache_run_id=int(provenance.group(2)) if provenance else None,
+            cache_run_attempt=int(provenance.group(3)) if provenance else None,
+            saved_ledger_present=ledger_path.exists(), restored_objects=inventory,
+            actual_historical_reuse_candidates=candidates, missing_owned_olean_modules=missing,
+            cache_status="warm dependencies only; no new owned-module acceptance claimed",
+        )
         binding_path.write_text(json.dumps(binding, indent=2, sort_keys=True) + "\n")
-        print("All 21 accepted object, trace and ledger identities matched; unchanged canonical verification may proceed.")
+        print("Warm dependency cache:", matched)
+        print("Owned objects missing:", len(missing), "; exact historical object/trace/ledger candidates:", len(candidates))
+        print("No ledger changed. The unchanged canonical 21-module gate will build and officially replay as required.")
         PY
       id: accepted_artifact_guard
       env:
