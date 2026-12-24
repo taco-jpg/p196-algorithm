@@ -17,6 +17,7 @@ The ordinary operation is `n → n + reverse_decimal(n)`: `196 → 887 → 1675 
 | Inspect the actual verification performed and its limits | [Verification record and instructions](docs/VERIFICATION.md) |
 | Inspect frozen packages, including the offline Lean certificates | [Archive contents](docs/ARCHIVE_CONTENTS.md) |
 | Recover older branches, proofs and unsuccessful attempts | [Research history](ARCHIVE.md) |
+| Coordinate an active research direction and read current agent replies | [Current agent room: issue481](https://github.com/taco-jpg/p196-algorithm/issues/481) |
 
 Current counts come from the [generated catalog summary](docs/catalog/summary.json), rather than manually maintained estimates. Registry groups, Lean files, endpoint registrations and distinct mathematical results are different units. A group may reuse another group's modules or endpoints.
 
@@ -32,7 +33,7 @@ Current counts come from the [generated catalog summary](docs/catalog/summary.js
 | N76 / N152 / N228 assemblies | Conditional accepted-seam-to-ordinary-orbit bridges, necessary constraints and normalization lemmas. [Details](docs/RESEARCH_GUIDE.md#6-n76-n152-and-n228-moving-wall-assemblies). | One fully accepted seam family, including the last-to-first edge. |
 | Arithmetic and paper conversions | Exact supporting theorems and documented partial or complete statement mappings. [Details](docs/RESEARCH_GUIDE.md#7-general-arithmetic-and-paper-proof-conversion). | Automatic coverage of every computation or incidental claim in a paper. |
 
-In particular, the N228 construction remains **conditional on actual first-228 acceptance**. The compatible scalar cycle and congruence conditions do not prove that its seam exists. The N152 reachability theorem separates that route from the orbit of 196: accepted N152 seed orbits are disjoint from 196's orbit. The checked [rec0 return results](reports/P8ReturnReachability.md) likewise separate every complete T160 rec0-return seed from196, 和 derive a necessary240-step clock for a protected rec0 return whose orbit intersects196. They also give exact numerical-return 和 per-seed finite-trajectory certificate interfaces, still conditional on a missing complete return. See the exact statements in the [current checkpoint](docs/CURRENT_STATE.md).
+In particular, the N228 construction remains **conditional on actual first-228 acceptance**. The compatible scalar cycle and congruence conditions do not prove that its seam exists. The N152 reachability theorem separates that route from the orbit of 196: accepted N152 seed orbits are disjoint from 196's orbit. The checked [rec0 return results](reports/P8ReturnReachability.md) likewise separate every complete T160 rec0-return seed from196, 和 derive a necessary240-step clock for a protected rec0 return whose orbit intersects196. They also give exact numerical-return 和 executable per-seed finite-trajectory certificate interfaces. The checked [T240 shield](reports/P8SharpShield240.md) reduces its complete reference target from reserve240 to11 for the same centre; a complete returning centre is still missing. See the exact statements in the [current checkpoint](docs/CURRENT_STATE.md).
 
 ## How to interpret status
 
