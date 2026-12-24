@@ -41,7 +41,7 @@ theorem stepCheck_append_checked (f : Frame) (A B D : List (List Nat))
     stepCheck f (A ++ B) D = true := by
   unfold stepCheck
   rw [List.all_append]
-  exact Bool.and_eq_true.mpr ⟨ha,hb⟩
+  exact Bool.and_eq_true_iff.mpr ⟨ha,hb⟩
 
 #print axioms stepCheck_append_checked
 ''', role='symbolic_composition')
