@@ -1,0 +1,337 @@
+name: research-41ada-native22-binding-publication-recovery
+on:
+  push:
+    branches: [research/41ada-native22-clause-binding]
+    paths:
+      - .github/workflows/research-41ada-native22-binding-publication-recovery.yml
+      - reports/research/Native22ClauseBinding/recovery/dispatch.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-41ada-native22-binding-publication-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - name: Verify exact metadata-only recovery inputs
+        shell: bash
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PYINPUTS'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          directory=Path("reports/research/Native22ClauseBinding/recovery")
+          dispatch=json.loads((directory/"dispatch.json").read_text())
+          raw=(directory/"manifest.json").read_bytes()
+          if hashlib.sha256(raw).hexdigest()!=dispatch["manifest_sha256"]: raise SystemExit("Recovery manifest changed")
+          manifest=json.loads(raw)
+          parents=subprocess.check_output(["git","rev-list","--parents","-n","1","HEAD"],text=True).split()
+          if parents!=[os.environ["GITHUB_SHA"],dispatch["expected_parent_commit"]]: raise SystemExit("Unexpected recovery ancestry")
+          if dispatch["expected_parent_commit"]!="a92c73d7dc2e22ddcfe2d2324a1a93283c28473e": raise SystemExit("Primary source changed")
+          for name,row in manifest["files"].items():
+              path=directory/name
+              raw=path.read_bytes()
+              if len(raw)!=row["bytes"] or hashlib.sha256(raw).hexdigest()!=row["sha256"]: raise SystemExit("Recovery input changed: "+name)
+          subprocess.run(["git","diff","--exit-code",dispatch["expected_parent_commit"],"--","lean","tools"],check=True)
+          PYINPUTS
+      - name: Use the original Lean419 bootstrap
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download immutable primary proof evidence
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17791807445"
+          run-id: "51640241323"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/binding-primary
+          merge-multiple: true
+      - name: Download the completed genuine import bundle
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17789011542"
+          run-id: "51635801647"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/native22-common-imports
+          merge-multiple: true
+      - name: Restore the unchanged genuine import state
+        shell: bash
+        run: |
+          python3 reports/research/Native22ClauseBinding/recovery/restore_import_cache.py restore \
+            --root "$GITHUB_WORKSPACE" --bundle-root "$RUNNER_TEMP/native22-common-imports/common-import-recovery" \
+            --bundle-json full_import_bundle.json --bundle-sha256 9888504514086269e9bc9acd783583e9390dde1856f9e4f04b0d5b909689c956 \
+            --required-root P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules \
+            --required-root P196.FoldedDFAMonitor.FinitePrefixCertificate.Core \
+            --required-root P196.FoldedDFAMonitor.Native22CoreFacts.SelectedData \
+            --required-root P196.FoldedDFAMonitor.Native22Refutation.CoreData \
+            --receipt "$RUNNER_TEMP/binding-recovery-import-restore.json"
+      - name: Recover exact eighty accepted product identities
+        shell: bash
+        run: |
+          python3 reports/research/Native22ClauseBinding/recovery/recover_primary_gate.py \
+            --root "$GITHUB_WORKSPACE" --primary-root "$RUNNER_TEMP/binding-primary" \
+            --bundle-root "$RUNNER_TEMP/native22-common-imports/common-import-recovery" \
+            --receipt "$RUNNER_TEMP/binding-primary-products-recovery.json"
+      - name: Complete the source-bound import readback
+        shell: bash
+        run: |
+          python3 reports/research/Native22ClauseBinding/recovery/restore_import_cache.py check \
+            --root "$GITHUB_WORKSPACE" --bundle-root "$RUNNER_TEMP/native22-common-imports/common-import-recovery" \
+            --bundle-json full_import_bundle.json --bundle-sha256 9888504514086269e9bc9acd783583e9390dde1856f9e4f04b0d5b909689c956 \
+            --required-root P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules \
+            --required-root P196.FoldedDFAMonitor.FinitePrefixCertificate.Core \
+            --required-root P196.FoldedDFAMonitor.Native22CoreFacts.SelectedData \
+            --required-root P196.FoldedDFAMonitor.Native22Refutation.CoreData \
+            --receipt "$RUNNER_TEMP/binding-recovery-import-readback.json"
+      - name: Preserve successful source-bound receipt
+        id: preserve_receipt
+        shell: bash
+        run: |
+          mkdir -p reports/research/Native22ClauseBinding
+          python3 - <<'PYREPORT'
+          import hashlib, json, os, shutil
+          from pathlib import Path
+          destination = Path("reports/research/Native22ClauseBinding")
+          source = Path(os.environ["RUNNER_TEMP"]) / "native22-clause-binding-verification.json"
+          report = json.loads(source.read_text())
+          manifest = json.loads((destination / "publication_manifest.json").read_text())
+          if report.get("status") != "passed" or report.get("errors"):
+              raise SystemExit("Canonical verification did not pass")
+          audited = "Native22ClauseBinding" in report.get("requested_audit_projects", [])
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output_status:
+              output_status.write("audited=" + str(audited).lower() + "\n")
+          name = "verification.json" if audited else "maintenance_verification.json"
+          def require_proof_receipt(proof):
+              if proof.get("status") != "passed" or proof.get("errors"):
+                  raise SystemExit("The source-bound proof receipt did not pass")
+              if "Native22ClauseBinding" not in proof.get("requested_audit_projects", []):
+                  raise SystemExit("The source-bound proof receipt omitted the project")
+              for row in manifest["modules"]:
+                  if proof["source_modules_sha256"].get(row["module"]) != row["source_sha256"]:
+                      raise SystemExit("Report source pin mismatch: " + row["module"])
+              phases = proof["phases"]
+              replay = phases["kernel_replay"]
+              if phases["build"]["selected_module_count"] != 80 or replay["module_count"] != 80:
+                  raise SystemExit("Exactly 80 complete source builds and kernel-checked modules required")
+              if replay["requested_replay_count"] + replay["accepted_unchanged_count"] != 80:
+                  raise SystemExit("Incomplete fresh or accepted-unchanged replay partition")
+              if set(replay["accepted_module_keys"]) != {row["module"] for row in manifest["modules"]}:
+                  raise SystemExit("Accepted module keys do not cover the exact 80 sources")
+              if phases["axioms"]["status"] != "passed" or phases["axioms"]["endpoint_entries_checked"] != 159:
+                  raise SystemExit("Unexpected endpoint audit scope")
+              if phases["build"]["status"] != "passed":
+                  raise SystemExit("Canonical source build incomplete")
+              if phases["kernel_replay"]["status"] != "passed" or phases["kernel_replay"]["incomplete_count"] != 0:
+                  raise SystemExit("Official kernel replay incomplete")
+          if audited:
+              require_proof_receipt(report)
+              phases = report["phases"]
+              summary = {
+                  "status": "passed", "mode": report["mode"],
+                  "source_commit": report["source_commit"],
+                  "workflow_run_id": "51640241323",
+                  "publication_recovery_run_id": os.environ["GITHUB_RUN_ID"],
+                  "new_proof_runs_in_recovery": 0,
+                  "source_count": 80, "audited_endpoint_count": 159,
+                  "phases": phases,
+                  "scope": "Changed-source verification only. P196 remains unresolved."
+              }
+              (destination / "canonical_publication_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+              readme = destination / "README.md"
+              paragraph = "Status: source ready, Lean verification pending."
+              replacement = "Status: canonical compilation, complete source-bound kernel checks, and all159 owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved."
+              text = readme.read_text()
+              if paragraph not in text and replacement not in text:
+                  raise SystemExit("Unexpected README verification paragraph")
+              readme.write_text(text.replace(paragraph, replacement))
+          else:
+              prior_path = destination / "verification.json"
+              if not prior_path.is_file():
+                  raise SystemExit("A maintenance-only run cannot establish initial proof verification")
+              require_proof_receipt(json.loads(prior_path.read_text()))
+          shutil.copyfile(source, destination / name)
+          if audited:
+              output = Path(os.environ["RUNNER_TEMP"]) / "accepted-clause-binding-objects"
+              output.mkdir()
+              toolchain = Path("lean/lean-toolchain").read_bytes()
+              (output / "lean-toolchain").write_bytes(toolchain)
+              bindings = []
+              for row in manifest["modules"]:
+                  module = row["module"]
+                  base = Path("lean/.lake/build/lib/lean") / module.replace(".", "/")
+                  target = output / module.replace(".", "/")
+                  target.mkdir(parents=True)
+                  files = {
+                      "source.lean": Path(row["path"]),
+                      "module.olean": Path(str(base) + ".olean")
+                  }
+                  trace = Path(str(base) + ".trace")
+                  if trace.exists():
+                      files["module.trace"] = trace
+                  identities = {}
+                  for label, original in files.items():
+                      raw = original.read_bytes()
+                      (target / label).write_bytes(raw)
+                      identities[label] = {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+                  if identities["source.lean"]["sha256"] != row["source_sha256"]:
+                      raise SystemExit("Accepted-object source differs from the input pin")
+                  digest = hashlib.sha256(toolchain.decode().strip().encode())
+                  digest.update(files["module.olean"].read_bytes())
+                  if trace.exists():
+                      digest.update(trace.read_bytes())
+                  accepted = report["phases"]["kernel_replay"]["accepted_module_keys"][module]
+                  if digest.hexdigest() != accepted:
+                      raise SystemExit("Exported object does not match its official accepted key")
+                  bindings.append({"module": module, "accepted_key": accepted, "files": identities})
+              record = {
+                  "schema": "p196-native22-clause-binding-accepted-objects-v1",
+                  "source_commit": report["source_commit"],
+                  "report_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+                  "toolchain_sha256": hashlib.sha256(toolchain).hexdigest(),
+                  "modules": bindings,
+                  "scope": "Exact accepted compiled objects retained separately from an evictable cache."
+              }
+              (output / "accepted_objects.json").write_text(json.dumps(record, indent=2) + "\n")
+          PYREPORT
+      - name: Export genuine Lake auxiliaries from accepted gate outputs
+        if: steps.preserve_receipt.outputs.audited == 'true'
+        env:
+          LIVE_OUTPUT_ID: recovered-native22-clause-binding-51640241323
+        shell: bash
+        run: |
+          python3 - <<'PYAUXPLAN'
+          import hashlib, json, os
+          from pathlib import Path
+          directory = Path("reports/research/Native22ClauseBinding")
+          report_path = directory / "verification.json"
+          raw_report = report_path.read_bytes()
+          report = json.loads(raw_report)
+          publication = json.loads((directory / "publication_manifest.json").read_text())
+          rows = {row["module"]: row for row in publication["modules"]}
+          accepted = report["phases"]["kernel_replay"]["accepted_module_keys"]
+          if set(accepted) != set(report["requested_build_modules"]) or not set(accepted) <= set(rows):
+              raise SystemExit("Auxiliary export requires the complete selected accepted set")
+          plan = {
+              "helper_sha256": "70af44bf223aef377d65a04277f4379218e14b21b8d04099b3d172bd9c62f060",
+              "required_cache_key": os.environ["LIVE_OUTPUT_ID"],
+              "accepted_source_base": report["source_commit"],
+              "provenance": "Genuine outputs retained from canonical run51640241323; no compilation or replay in this publication recovery. The identity label is not a cache-hit claim.",
+              "groups": [{
+                  "id": "complete-selected-clause-binding-outputs", "required": True,
+                  "report_path": report_path.as_posix(),
+                  "report_sha256": hashlib.sha256(raw_report).hexdigest(),
+                  "source_commit": report["source_commit"],
+                  "required_modules": [
+                      {"module": module, "source_sha256": rows[module]["source_sha256"],
+                       "accepted_key": accepted[module]} for module in report["requested_build_modules"]
+                  ]
+              }]
+          }
+          target = Path(os.environ["RUNNER_TEMP"]) / "native22-clause-binding-auxiliary-export-plan.json"
+          if target.exists():
+              raise SystemExit("Refusing to overwrite an auxiliary export plan")
+          target.write_text(json.dumps(plan, indent=2) + "\n")
+          PYAUXPLAN
+          python3 reports/research/Native22ClauseBinding/export_accepted_auxiliaries.py --plan "$RUNNER_TEMP/native22-clause-binding-auxiliary-export-plan.json" --output "$RUNNER_TEMP/accepted-clause-binding-auxiliaries"
+      - name: Run unchanged metadata-only verification
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed a92c73d7dc2e22ddcfe2d2324a1a93283c28473e --report-json "$RUNNER_TEMP/binding-recovery-maintenance.json" 2>&1 | tee "$RUNNER_TEMP/binding-recovery-maintenance.log"
+          python3 - <<'PYEMPTY'
+          import json,os,shutil
+          from pathlib import Path
+          source=Path(os.environ["RUNNER_TEMP"])/"binding-recovery-maintenance.json"
+          r=json.loads(source.read_text())
+          if r["status"]!="passed" or r["errors"] or r["requested_build_modules"] or r["requested_audit_projects"]: raise SystemExit("Recovery must execute zero old proof targets")
+          if r["phases"]["kernel_replay"]["module_count"]!=0: raise SystemExit("Unexpected proof replay")
+          shutil.copyfile(source,Path("reports/research/Native22ClauseBinding/recovery/maintenance_verification.json"))
+          PYEMPTY
+      - name: Check import identities after metadata verification
+        shell: bash
+        run: |
+          python3 reports/research/Native22ClauseBinding/recovery/restore_import_cache.py check \
+            --root "$GITHUB_WORKSPACE" --bundle-root "$RUNNER_TEMP/native22-common-imports/common-import-recovery" \
+            --bundle-json full_import_bundle.json --bundle-sha256 9888504514086269e9bc9acd783583e9390dde1856f9e4f04b0d5b909689c956 \
+            --required-root P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules \
+            --required-root P196.FoldedDFAMonitor.FinitePrefixCertificate.Core \
+            --required-root P196.FoldedDFAMonitor.Native22CoreFacts.SelectedData \
+            --required-root P196.FoldedDFAMonitor.Native22Refutation.CoreData \
+            --receipt "$RUNNER_TEMP/binding-recovery-import-post-maintenance.json"
+      - name: Preserve exact recovery provenance
+        shell: bash
+        run: |
+          python3 - <<'PYPROVENANCE'
+          import hashlib,json,os,shutil
+          from pathlib import Path
+          directory=Path("reports/research/Native22ClauseBinding/recovery")
+          temporary=Path(os.environ["RUNNER_TEMP"])
+          names=["binding-primary-products-recovery.json","binding-recovery-import-restore.json","binding-recovery-import-readback.json","binding-recovery-import-post-maintenance.json"]
+          for name in names: shutil.copyfile(temporary/name,directory/name)
+          report=Path("reports/research/Native22ClauseBinding/verification.json").read_bytes()
+          if hashlib.sha256(report).hexdigest()!="75ff5d3f2e6900aad470a55c726c94e3f4c12387b614e90c31cb0de6e2590aad": raise SystemExit("Primary receipt was altered")
+          note="\nThe original canonical run51640241323 passed80 fresh kernel replays and159 audits, then its extra import readback rejected a newly generated optional CoreData hash sidecar. The exact failed readback is retained under recovery. The original sidecar bytes were not exported and remain unknown. This publication recovery validates all original accepted object keys and genuine import identities without compiling or replaying those proofs.\n"
+          readme=Path("reports/research/Native22ClauseBinding/README.md")
+          readme.write_text(readme.read_text()+note)
+          PYPROVENANCE
+      - name: Regenerate and verify all maintenance records
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+      - name: Publish the preserved proof receipt on its isolated branch
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "research/41ada-native22-clause-binding"
+          test "$(git ls-remote origin refs/heads/research/41ada-native22-clause-binding | cut -f1)" = "$GITHUB_SHA"
+          git diff --exit-code a92c73d7dc2e22ddcfe2d2324a1a93283c28473e -- lean tools
+          git diff --exit-code -- .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 - <<'PYSTAGE'
+          import subprocess,sys
+          sys.path.insert(0,"tools")
+          from research_catalog import OUTPUTS
+          subprocess.run(["git","add","--",*OUTPUTS,"reports/research/Native22ClauseBinding"],check=True)
+          PYSTAGE
+          git commit -m 'Preserve80 accepted native22 bindings after source-bound auxiliary recovery'
+          python3 - <<'PYFINAL'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          directory=Path("reports/research/Native22ClauseBinding")
+          m=json.loads((directory/"publication_manifest.json").read_text())
+          for row in m["modules"]:
+              actual=subprocess.check_output(["git","rev-parse","HEAD:"+row["path"]],text=True).strip()
+              if actual!=row["git_blob"]: raise SystemExit("Final mathematical source changed")
+          if hashlib.sha256((directory/"verification.json").read_bytes()).hexdigest()!="75ff5d3f2e6900aad470a55c726c94e3f4c12387b614e90c31cb0de6e2590aad": raise SystemExit("Primary proof receipt changed")
+          PYFINAL
+          git push origin HEAD:refs/heads/research/41ada-native22-clause-binding
+      - name: Preserve every original and recovered proof product
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native22-binding-publication-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/binding-primary
+            ${{ runner.temp }}/accepted-clause-binding-objects
+            ${{ runner.temp }}/accepted-clause-binding-auxiliaries
+            ${{ runner.temp }}/binding-*.json
+            ${{ runner.temp }}/binding-*.log
+            ${{ runner.temp }}/binding-recovery-import-restore.prior
+            reports/research/Native22ClauseBinding
