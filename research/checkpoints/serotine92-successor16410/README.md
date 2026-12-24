@@ -22,7 +22,7 @@ A fresh official `lean4checker` clone must identify commit `e11f65c651edd58d68ba
 
 ## Evidence lifecycle
 
-The finite workflow branch is `research/serotine92-successor16410-verify-20261224`. Preparing an unreferenced commit does not activate it. The parent controller owns activation.
+The finite workflow source 和 actual evidence are preserved at [0283c3b6](https://github.com/taco-jpg/p196-algorithm/commit/0283c3b6ba2d1cdf9d734097660cc3eaef14851d). Preparing an unreferenced commit does not activate it. The parent controller owns activation.
 
 Commands retain raw output bytes, start/final receipts, timeouts, 和 outer exception tracebacks. Snapshot fetching, evidence collection, metadata checks, evidence publication, 和 final artifact upload use unconditional workflow steps. Corrected canonical historical fetching is reused from the preceding checkpoint. Publication stages the actual evidence directory 和 `research_catalog.OUTPUTS`; metadata failures still preserve the native evidence commit, then fail the job. The final artifact includes publication failures. The workflow never updates `main`, overwrites an advanced branch, or reports a changed-only gate as a full build.
 
