@@ -1,0 +1,129 @@
+import P196.X07FiveReturnFullGauge.Main
+import P196.PaperX07NextExit.Main
+
+/-!
+Continuation of the same arbitrary-gauge T5 source after its actual fifth
+addition. The finite quotient chain is the already established next-exit
+theorem. Only its occurrence on the original source orbit is transported.
+
+SOURCE ONLY: excluded from the first four-module verification packet.
+No compilation, official replay, or imported axiom audit has run for this file.
+-/
+
+namespace X07FiveReturnFullGauge
+
+open Agent120.Neutral
+
+private theorem same_orbit_from_fifth_return (h q j : Nat)
+    (hs : FamilySource h q) :
+    Lychrel196.orbit ((10^h-1)*q) (5+j) =
+      Lychrel196.orbit ((10^(h+1)-1)*(11*10^(h-1))) j := by
+  have hfive : Lychrel196.orbit ((10^h-1)*q) 5 =
+      (10^(h+1)-1)*(11*10^(h-1)) := by
+    rw [PaperX07Predecessors.decimal_orbit_eq]
+    exact familySource_five_additions h q hs
+  rw [LychrelCertificates.orbit_add, hfive]
+
+private theorem final_guard_quotient_value (h : Nat) (hh : 3 ≤ h) :
+    11*8*(10^(h-1)-1)+110 = 88*10^(h-1)+22 := by
+  have he := PaperX07NextExit.last_quotient_value (h-3)
+  simpa only [PaperX07NextExit.param, PaperX07NextExit.scale,
+    show h-3+2=h-1 by omega] using he
+
+/-- Original times five through nine belong to the same fixed-exponent
+guarded chain, whose scalar starts at the actual fifth-return quotient. -/
+theorem familySource_guarded_after_five (h q j : Nat) (hs : FamilySource h q)
+    (hj : j ≤ 4) :
+    X07GuardBridge.Guarded (h+1)
+        (X07GuardBridge.quotientOrbit (11*10^(h-1)) j) ∧
+      Lychrel196.orbit ((10^h-1)*q) (5+j) =
+        (10^(h+1)-1)*X07GuardBridge.quotientOrbit (11*10^(h-1)) j := by
+  have hn := PaperX07NextExit.next_exit_at_every_width h (by have := hs.1; omega)
+  dsimp only at hn
+  have hg := hn.2.1
+  refine ⟨hg j hj, ?_⟩
+  rw [same_orbit_from_fifth_return h q j hs]
+  apply X07GuardBridge.guarded_orbit_eq
+  intro i hi
+  exact hg i (by omega)
+
+/-- The last guarded input before the next exit occurs at original time nine.
+The exponent and quotient are the actual ones on the given source orbit. -/
+theorem familySource_ninth_state (h q : Nat) (hs : FamilySource h q) :
+    X07GuardBridge.Guarded (h+1) (88*10^(h-1)+22) ∧
+      Lychrel196.orbit ((10^h-1)*q) 9 =
+        (10^(h+1)-1)*(88*10^(h-1)+22) := by
+  have hh : 3 ≤ h := by have := hs.1; omega
+  have hn := PaperX07NextExit.next_exit_at_every_width h hh
+  dsimp only at hn
+  rcases hn with ⟨_, hg, hfour, _, _, hfourOrd, _, _, _⟩
+  have hp := final_guard_quotient_value h hh
+  have hguard := hg 4 (by decide)
+  rw [hfour, hp] at hguard
+  refine ⟨hguard, ?_⟩
+  rw [show 9=5+4 by rfl, same_orbit_from_fifth_return h q 4 hs]
+  simpa only [hp] using hfourOrd
+
+/-- The next guard exit is the tenth addition on the original full-gauge
+orbit, with its exact ordinary value and its strict scalar threshold crossing. -/
+theorem familySource_next_exit_at_ten (h q : Nat) (hs : FamilySource h q) :
+    Lychrel196.orbit ((10^h-1)*q) 10 =
+        (10^(h+1)-1)*(176*10^(h-1)-66) ∧
+      10^(h+1) < 176*10^(h-1)-66 ∧
+      ¬ X07GuardBridge.Guarded (h+1) (176*10^(h-1)-66) := by
+  have hn := PaperX07NextExit.next_exit_at_every_width h (by have := hs.1; omega)
+  dsimp only at hn
+  rcases hn with ⟨_, _, _, hfive, hexit, _, hfiveOrd, _, _⟩
+  rw [hfive] at hexit
+  refine ⟨?_, hexit, ?_⟩
+  · rw [show 10=5+5 by rfl, same_orbit_from_fifth_return h q 5 hs]
+    exact hfiveOrd
+  · intro hg
+    have hupper := hg.2.1
+    omega
+
+/-- Both finite bridge segments concern the same source. This uses the
+original canonical-digit palindrome predicate through original time ten. -/
+theorem familySource_nonpal_through_ten (h q t : Nat) (hs : FamilySource h q)
+    (ht : t ≤ 10) : ¬ IsPal 10 (orbit 10 ((10^h-1)*q) t) := by
+  by_cases hfirst : t ≤ 5
+  · exact familySource_all_nonpal h q t hs hfirst
+  · have hn := PaperX07NextExit.next_exit_at_every_width h (by have := hs.1; omega)
+    dsimp only at hn
+    rcases hn with ⟨_, _, _, _, _, _, _, hnonpal, _⟩
+    intro hp
+    have hpdec : Lychrel196.Palindrome (orbit 10 ((10^h-1)*q) t) := by
+      unfold Lychrel196.Palindrome
+      rw [PaperX07Predecessors.decimal_reverse_eq]
+      unfold revNat
+      unfold IsPal at hp
+      rw [← hp]
+      exact val_digits 10 (by decide) _
+    apply hnonpal (t-5) (by omega)
+    have htime : t = 5+(t-5) := by omega
+    rw [← same_orbit_from_fifth_return h q (t-5) hs,
+      ← htime, PaperX07Predecessors.decimal_orbit_eq]
+    exact hpdec
+
+/-- The actual time-nine input cannot make a three-addition return to any
+larger guarded exponent. Its hypothetical endpoint is original time twelve. -/
+theorem familySource_no_three_return_after_nine (h q k R : Nat)
+    (hs : FamilySource h q) (hk : h+1 < k) (hR : X07GuardBridge.Guarded k R) :
+    Lychrel196.orbit ((10^h-1)*q) 12 ≠ (10^k-1)*R := by
+  have hh : 3 ≤ h := by have := hs.1; omega
+  have hn := PaperX07NextExit.next_exit_at_every_width h hh
+  dsimp only at hn
+  rcases hn with ⟨_, _, _, _, _, _, _, _, hno⟩
+  have hbad := hno k R hk hR
+  rw [final_guard_quotient_value h hh] at hbad
+  have hnine := (familySource_ninth_state h q hs).2
+  rw [← hnine, ← LychrelCertificates.orbit_add] at hbad
+  exact hbad
+
+end X07FiveReturnFullGauge
+
+#print axioms X07FiveReturnFullGauge.familySource_guarded_after_five
+#print axioms X07FiveReturnFullGauge.familySource_ninth_state
+#print axioms X07FiveReturnFullGauge.familySource_next_exit_at_ten
+#print axioms X07FiveReturnFullGauge.familySource_nonpal_through_ten
+#print axioms X07FiveReturnFullGauge.familySource_no_three_return_after_nine

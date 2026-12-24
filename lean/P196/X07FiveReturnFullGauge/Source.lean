@@ -34,6 +34,9 @@ theorem reference_signed (n : Nat) : signedDifferences (reference n) = pattern n
   unfold signedDifferences reference
   simp only [List.reverse_append, List.reverse_cons, List.reverse_nil,
     List.nil_append, List.reverse_replicate, List.append_assoc]
+  change List.zipWith (fun a b : Nat => (a : Int) - (b : Int))
+    ([2, 5] ++ (List.replicate (n + 1) 0 ++ [0, 1]))
+    ([1, 0] ++ (List.replicate (n + 1) 0 ++ [5, 2])) = pattern n
   rw [List.zipWith_append (by decide : ([2, 5] : List Nat).length = [1, 0].length)]
   rw [List.zipWith_append (by rfl : (List.replicate (n+1) (0 : Nat)).length =
     (List.replicate (n+1) (0 : Nat)).length)]

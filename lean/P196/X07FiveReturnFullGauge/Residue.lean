@@ -23,7 +23,7 @@ theorem canonical_source_length (h : Nat) (hh : 5 ≤ h) :
   have hp : 10000 ≤ 10 ^ (h - 1) := by
     exact Nat.pow_le_pow_right (by decide : 0 < 10) (by omega : 4 ≤ h - 1)
   have hpower : 10 ^ h = 10 ^ (h - 1) * 10 := by
-    have he : h - 1 + 1 = h := by omega
+    have he : Nat.succ (h - 1) = h := by omega
     simpa only [he] using Nat.pow_succ 10 (h - 1)
   have hpos : 0 < 9 * 10 ^ (h - 1) - 52 := by omega
   have hlo : 10 ^ (h - 1) < 9 * 10 ^ (h - 1) - 52 := by omega
