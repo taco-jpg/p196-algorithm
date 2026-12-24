@@ -51,9 +51,11 @@ def StockFacts (t : Nat) : Prop :=
    (clock t = 1 ∧ advance t = 1 ∧ stockLength t = 2 ∧ stockLength (t + 1) = 1))
 
 theorem exterior_facts_checked : ∀ t : Fin 240, ExteriorFacts t.val := by
+  unfold ExteriorFacts
   decide +kernel
 
 theorem stock_facts_checked : ∀ t : Fin 240, StockFacts t.val := by
+  unfold StockFacts
   decide +kernel
 
 theorem exterior_facts (t : Nat) (ht : t < 240) : ExteriorFacts t :=

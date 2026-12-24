@@ -54,7 +54,7 @@ theorem pairs_clock_one_stock_one (U V : List Nat) (d y : Nat)
   have hp := pairs_frame (U ++ [d]) [] (V ++ [y]) hl
   simpa only [List.append_nil, List.append_assoc, List.reverse_append,
     List.reverse_cons, List.reverse_nil, List.nil_append, List.singleton_append,
-    pairs, List.zipWith_nil_left, window, Nat.one_ne_zero, ite_false] using hp
+    List.cons_append, pairs, List.zipWith_nil_left, window, Nat.one_ne_zero, ite_false] using hp
 
 /-- Two scalar digits leave one doubled digit between the clock-one
 window and its reflection. -/
