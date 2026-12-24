@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.EvenEightTwelveHidden
+#print axioms UniformSixRelaxationProbe.EvenEightTwelveHidden.no_even_eight_twelve_successor_trace
+#print axioms UniformSixRelaxationProbe.EvenEightTwelveHidden.first228_no_even_eight_twelve_successor_trace
