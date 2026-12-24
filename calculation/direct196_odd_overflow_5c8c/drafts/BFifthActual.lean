@@ -15,6 +15,40 @@ set_option Elab.async false
 open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth CarryHistory
 open SevenColumnProjection
 
+/-- Separate the second overflow column from unrelated nested carry aliases. -/
+private theorem overflow_second_column (a b : Nat)
+    (ha : a ≤ 18) (hb : b ≤ 1)
+    (hh : (a + b) / 10 = 1)
+    (he : 7 + 10 * (a / 10 + 1) = a + 10) : a = 17 := by
+  have hd : a / 10 = 0 ∨ a / 10 = 1 := by omega
+  rcases hd with hzero | hone
+  · rw [hzero] at he
+    omega
+  · rw [hone] at he
+    omega
+
+/-- The next scalar column keeps its actual inward carry equation. -/
+private theorem overflow_third_column (a b c : Nat)
+    (ha : a ≤ 18) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hh : b = (a + c) / 10)
+    (he : 9 + 10 * ((a + 1) / 10 + 1) = a + 18 + b) :
+    a = 1 ∨ a = 10 := by
+  have hd : (a + 1) / 10 = 0 ∨ (a + 1) / 10 = 1 := by omega
+  have hbit : b = 0 ∨ b = 1 := by omega
+  rcases hbit with rfl | rfl
+  · rcases hd with hzero | hone
+    · left
+      rw [hzero] at he
+      omega
+    · rw [hone] at he
+      omega
+  · rcases hd with hzero | hone
+    · rw [hzero] at he
+      omega
+    · right
+      rw [hone] at he
+      omega
+
 /-- Exact three-column alternatives, before applying any forward guard. -/
 theorem actual_predecessor_choices
     (q : Nat → Nat) (L : Nat) (ha : Admissible L q) (hL : 3 ≤ L)
@@ -107,13 +141,32 @@ theorem actual_predecessor_choices
       rw [hl1,hv0]
     have hl2n : DecimalDigits.carry q 2 = q 1 / 10 := by
       simpa only [hlv1,Nat.add_zero] using hl2
-    have hl3n : DecimalDigits.carry q 3 = (q 2 + q 1 / 10) / 10 := by
-      simpa only [hl2n] using hl3
-    simp only [hv0,hlv1,hl2n,hl3n,Nat.reduceAdd,Nat.reduceDiv,
-      Nat.add_zero,Nat.zero_add] at he0 he1 he2 hb2 hb3 hf0
-    have hv1 : q 1 = 17 := by omega
-    simp only [hv1,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,Nat.zero_add] at he1 he2 hb3 hf1
-    have hv2 : q 2 = 1 ∨ q 2 = 10 := by omega
+    have hhv1 : DecimalDigits.carry q (L - 1) = 1 := by
+      have he := hf0
+      rw [hg1,hv0] at he
+      omega
+    have hcolumn1 : 7 + 10 * (q 1 / 10 + 1) = q 1 + 10 := by
+      have he := he1
+      rw [hl2n,hv0,hlv1,hhv1] at he
+      simpa only [Nat.add_zero,Nat.add_assoc,Nat.reduceAdd] using he
+    have hhigh1 : (q 1 + DecimalDigits.carry q (L - 2)) / 10 = 1 := by
+      have he := hf1
+      rw [hhv1] at he
+      exact he.symm
+    have hv1 : q 1 = 17 := overflow_second_column (q 1)
+      (DecimalDigits.carry q (L - 2)) hq1 hh2 hhigh1 hcolumn1
+    have hlv2 : DecimalDigits.carry q 2 = 1 := by
+      rw [hl2n,hv1]
+    have hl3actual : DecimalDigits.carry q 3 = (q 2 + 1) / 10 := by
+      simpa only [hlv2] using hl3
+    have hcolumn2 : 9 + 10 * ((q 2 + 1) / 10 + 1) =
+        q 2 + 18 + DecimalDigits.carry q (L - 2) := by
+      have he := he2
+      rw [hl3actual,hhv1,hv1,hlv2] at he
+      simpa only [Nat.add_assoc,Nat.reduceAdd] using he
+    have hv2 : q 2 = 1 ∨ q 2 = 10 :=
+      overflow_third_column (q 2) (DecimalDigits.carry q (L - 2))
+        (DecimalDigits.carry q (L - 3)) hq2 hh2 hh3 hf2 hcolumn2
     rcases hv2 with hvone | hvten
     · right
       right
