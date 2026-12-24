@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **52 compressed files** with **42,513 entries**, of which **42,401 are regular file members**, including **34,919 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **53 compressed files** with **42,528 entries**, of which **42,416 are regular file members**, including **34,923 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -59,6 +59,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/EightPrefixLift/51595276499_1/computation/graph/pruning_certificate.bin.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/pruning_certificate.bin.gz>) | 1 | 0 | 394,820 |
 | [reports/research/EightPrefixLift/51595276499_1/computation/graph/scc_components.bin.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/scc_components.bin.gz>) | 1 | 0 | 315,856 |
 | [reports/research/EightPrefixLift/51595276499_1/computation/graph/vertices.json.gz](<../reports/research/EightPrefixLift/51595276499_1/computation/graph/vertices.json.gz>) | 1 | 0 | 1,182,333 |
+| [research/checkpoints/e8-prefix-certificate-recovery/retained-tree-transformation/retained_tree_transformation_v1_exact.zip](<../research/checkpoints/e8-prefix-certificate-recovery/retained-tree-transformation/retained_tree_transformation_v1_exact.zip>) | 15 | 4 | 4,386,507 |
 | [research/ci/d13_spatial4_local_replay/payload.zip](<../research/ci/d13_spatial4_local_replay/payload.zip>) | 133 | 19 | 7,214,608 |
 | [research/ci/d13_spatial4_periodfree/delta.zip](<../research/ci/d13_spatial4_periodfree/delta.zip>) | 68 | 16 | 6,450,850 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |
