@@ -7,77 +7,112 @@ on:
       - reports/research/Actual196Native22TraceData/cache_export/dispatch.json
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: research-41ada-native22-trace-cache-export
   cancel-in-progress: false
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Check unchanged mathematical inputs and helper syntax
+      - name: Check unchanged sources and the exact recovery allowlist
         shell: bash
         run: |
           python3 - <<'PY'
           import ast, hashlib, json, subprocess
           from pathlib import Path
           p=Path("reports/research/Actual196Native22TraceData/cache_export")
-          plan=json.loads((p/"plan.json").read_text())
+          plan=json.loads((p/"regeneration_plan.json").read_text())
           subprocess.run(["git","diff","--exit-code",plan["accepted_source_base"],"--","lean","tools"],check=True)
-          for name in ["accepted_object_transfer.py","export_lake_aux.py"]:
+          for name in ["accepted_object_transfer.py","regenerate_lake_aux.py"]:
               ast.parse((p/name).read_text(),filename=name)
           if hashlib.sha256((p/"accepted_object_transfer.py").read_bytes()).hexdigest()!=plan["helper_sha256"]:
               raise SystemExit("Accepted transfer helper changed")
+          if hashlib.sha256((p/"regenerate_lake_aux.py").read_bytes()).hexdigest()!=plan["regeneration_helper_sha256"]:
+              raise SystemExit("Regeneration helper changed")
           old=subprocess.check_output(["git","show",plan["accepted_source_base"]+":.github/workflows/research-41ada-actual196-native22-trace-data.yml"],text=True)
           current=Path(".github/workflows/research-41ada-actual196-native22-trace-data.yml").read_text()
           block=(p/"proof_trigger_exclusion.yml").read_text()
           if current.count(block)!=1 or current.replace(block,"",1)!=old:
-              raise SystemExit("The previous proof gate changed beyond its exact auxiliary-only trigger exclusion")
-          print("No Lean source, verifier, toolchain or proof gate body changed.")
+              raise SystemExit("Original proof gate changed beyond the reviewed trigger exclusion")
+          expected={"P196.FoldedDFAMonitor.Native22Refutation.TraceParts.Part"+str(i).zfill(3) for i in range(22)}
+          expected.add("P196.FoldedDFAMonitor.Native22Refutation.TraceData")
+          if set(plan["regeneration_modules"])!=expected or len(plan["regeneration_modules"])!=23:
+              raise SystemExit("Recovery scope changed")
+          print("Only23 pinned accepted trace sources may regenerate genuine auxiliaries.")
           PY
-      - name: Restore exact accepted owner cache
-        id: cache
-        uses: actions/cache/restore@v4
-        with:
-          path: lean/.lake
-          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-14b0d1bf5d34027d1c163e6912c1ed3eb0189136-51607989767-1
-      - name: Require exact owner cache and export actual auxiliaries
+      - name: Install the pinned official Lean toolchain
         shell: bash
-        env:
-          RESTORED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Download original accepted objects and primary receipt
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17775740504"
+          run-id: "51601125356"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/native22-trace-data-import
+          merge-multiple: true
+      - name: Restore the23 accepted objects without replay or ledger writes
+        shell: bash
+        run: |
+          python3 reports/research/Actual196Native22TraceData/cache_export/accepted_object_transfer.py restore \
+            --manifest reports/research/Actual196Native22TraceData/cache_export/regeneration_plan.json \
+            --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/aux-accepted-object-restore.json"
+          python3 reports/research/Actual196Native22TraceData/cache_export/accepted_object_transfer.py check \
+            --manifest reports/research/Actual196Native22TraceData/cache_export/regeneration_plan.json \
+            --receipt "$RUNNER_TEMP/aux-accepted-object-preflight.json"
+      - name: Regenerate staged auxiliaries with exact accepted-object equality
+        timeout-minutes: 330
+        shell: bash
+        run: |
+          python3 reports/research/Actual196Native22TraceData/cache_export/regenerate_lake_aux.py \
+            --root "$GITHUB_WORKSPACE" \
+            --manifest reports/research/Actual196Native22TraceData/cache_export/regeneration_plan.json \
+            --output "$RUNNER_TEMP/native22-lake-auxiliary-supplement" \
+            2>&1 | tee "$RUNNER_TEMP/native22-lake-auxiliary-regeneration.log"
+      - name: Preserve exact recovery status on the owner branch
+        if: always()
+        shell: bash
         run: |
           python3 - <<'PY'
-          import json,os
+          import os, shutil
           from pathlib import Path
-          plan=json.loads(Path("reports/research/Actual196Native22TraceData/cache_export/plan.json").read_text())
-          if os.environ["RESTORED_KEY"]!=plan["required_cache_key"]:
-              raise SystemExit("Exact owner cache unavailable; no Lean or replay is permitted.")
+          base=Path("reports/research/Actual196Native22TraceData/cache_export/results")/("regeneration_"+os.environ["GITHUB_RUN_ID"])
+          source=Path(os.environ["RUNNER_TEMP"])/"native22-lake-auxiliary-supplement/supplement_manifest.json"
+          if source.is_file():
+              base.mkdir(parents=True,exist_ok=False)
+              shutil.copyfile(source,base/"supplement_manifest.json")
           PY
-          python3 reports/research/Actual196Native22TraceData/cache_export/export_lake_aux.py --plan reports/research/Actual196Native22TraceData/cache_export/plan.json --output "$RUNNER_TEMP/native22-lake-auxiliary-supplement" 2>&1 | tee "$RUNNER_TEMP/native22-lake-auxiliary-export.log"
-      - name: Preserve source-bound auxiliary manifest on the owner branch
-        shell: bash
-        run: |
-          mkdir -p reports/research/Actual196Native22TraceData/cache_export/results
-          cp "$RUNNER_TEMP/native22-lake-auxiliary-supplement/supplement_manifest.json" reports/research/Actual196Native22TraceData/cache_export/results/supplement_manifest.json
           git diff --exit-code -- lean tools
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- reports/research/Actual196Native22TraceData/cache_export/results/supplement_manifest.json
-          if ! git diff --cached --quiet; then
-            git commit -m 'Retain genuine accepted Lake auxiliary manifest without proof execution'
+          if test -d reports/research/Actual196Native22TraceData/cache_export/results; then
+            git add -- reports/research/Actual196Native22TraceData/cache_export/results
+            if ! git diff --cached --quiet; then
+              git commit -m 'Preserve exact genuine-auxiliary recovery result without proof replay'
+              git push origin HEAD:refs/heads/research/41ada-actual196-native22-trace-data
+            fi
           fi
-          git push origin HEAD:refs/heads/research/41ada-actual196-native22-trace-data
-      - name: Retain genuine auxiliary payload and exact export log
+      - name: Retain genuine auxiliaries and all recovery receipts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: native22-trace-lake-auxiliary-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/native22-lake-auxiliary-supplement
-            ${{ runner.temp }}/native22-lake-auxiliary-export.log
+            ${{ runner.temp }}/native22-lake-auxiliary-regeneration.log
+            ${{ runner.temp }}/aux-accepted-object-restore.json
+            ${{ runner.temp }}/aux-accepted-object-restore.json.backups
+            ${{ runner.temp }}/aux-accepted-object-preflight.json
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
