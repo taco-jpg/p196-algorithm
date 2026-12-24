@@ -4,7 +4,7 @@ import hashlib, json, os, shutil
 
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
-MANIFEST_SHA='3c499ac96be971c31f400f74dd06cac7805bbfec80c79d284155503500b159e1'
+MANIFEST_SHA='68c991c15697ab93d3a94983b233c407a31368469aef66d572bbd1cbb86e9c73'
 m=json.loads((HERE/'manifest.json').read_text())
 out=Path(os.environ['RUNNER_TEMP'])/'d64b-173-combined-gates'
 out.mkdir(parents=True,exist_ok=True)

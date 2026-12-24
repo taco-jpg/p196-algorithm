@@ -29,7 +29,13 @@ theorem classify_nine_checked : ∀ c d : Fin 19,
     (c.val=10 → d.val=0) →
     ¬(c.val=1 ∧ d.val=17) →
     (c.val,d.val) ∈ ninePairs := by
-  decide +kernel
+  intro c d hp hc h1 h5 h7 h10 hn
+  simp only [N228RootPrefix173Third.allowedPairs, List.mem_cons,
+    List.not_mem_nil, or_false, Prod.mk.injEq] at hp
+  rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp
+  all_goals
+    rcases hp with ⟨hc',hd'⟩
+    simp_all [ninePairs]
 
 /-- Remove the old width premise using the same two actual incoming edges. -/
 theorem first228_no_prefix173117 (Q : Nat → List Nat)

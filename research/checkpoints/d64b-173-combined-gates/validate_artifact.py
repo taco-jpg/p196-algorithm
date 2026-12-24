@@ -4,7 +4,7 @@ from pathlib import Path, PurePosixPath
 import argparse, hashlib, json, stat, zipfile
 HERE=Path(__file__).resolve().parent
 PAYLOAD=HERE.parents[2]
-MANIFEST_SHA='3c499ac96be971c31f400f74dd06cac7805bbfec80c79d284155503500b159e1'
+MANIFEST_SHA='68c991c15697ab93d3a94983b233c407a31368469aef66d572bbd1cbb86e9c73'
 BASE='f78e8ab86a178bc5154a707976943789d24e4e0a'
 BRANCH='research/d64b-173-combined-gates'
 ALLOWED={'propext','Classical.choice','Quot.sound'}
