@@ -1,13 +1,17 @@
-# Actual196 overflow-predecessor checkpoint
+# Actual196 overflow research
 
 P196 remains UNRESOLVED.
 
-Gate3 at06ebf9c3 passed5modules,14endpoints 和5fresh official lean4checker replays. Its original artifact 和 receipt are preserved in reports/verification/Direct196Overflow_06ebf9c3_*.
+## Accepted through Gate4
 
-The accepted actual196 overflowing-palindrome condition is q4=[11,0,11,0] or[11,0,11,11] or[11,11,0,0], using existing FwdW3 和 a complete16-row ancestry<=7 certificate. The shared width4 inverse cycle is an abstraction obstruction. The firstpal4 control18973900 refutes a uniform first-overflow bound3.
+Source de08810b passed8modules/24endpoint audits:4fresh official lean4checker replays 和4unchanged accepted modules. Original artifact 和 exact source/replay receipt are reports/verification/Direct196Overflow_de08810b_*. Its necessary actual overflowing-palindrome digit alternatives are1111 or1210; the actual carry 和 full canonical palindrome premises remain explicit.
 
-Gate4 adds the128-row short-complete rank8 certificate for both[11,0,11,11,0/11], the two-pattern actual196 consumer, 和 full canonical palindrome reflection to leading digits1111/1210. The four remaining q5 patterns enter one saved48-cycle in the abstraction. Independent semantic reviews passed for all four new/strengthened modules; compilation 和 official replay remain pending.8modules/24endpoints, unchanged verifier 和 resource limits.
+## Gate5 complete sources, acceptance pending
 
-CHECKPOINT.json pins actual sources,data,reviews,accepted evidence,failed gates 和 unaccepted local import reconstruction. All short crossings are retained. The sharpness1000→...→605605 permits earlier palindromes. No actual orbit is inferred from inverse cycles; no nonoverflow-final exclusion or full P196 conclusion is claimed.
+Five new width6 exclusions tighten the proposed necessary output prefixes to111100,111101, or121000. The root certificate contains1424rows=1419long+5short,1649long edges, all3969short inputs 和5short crossings. Targets101010/101011(bits×11) have ordinary ancestry<=27. The separate94-row certificate gives bounds7/0/3 for110001/110010/110011, with no ranked short images. All finite100 exclusions refer to actual196 time. The public digit-normalization helper has exactly its accepted proof body; only visibility changed.
 
-The active continuation checks only the saved inverse walks against existing FwdW3 membership at every ancestor. Prior width3/4/5 closures are not regenerated. V3's accepted80-module continuation is separately preserved at4c11ae5c84be359cc9ebf97ae93919eec5d7fc38; its actual196 bridge remains unproved.
+The root source is serialized with existing CodeCert semantics:32leaf checks of43–44rows 和31branch checks, preserving one exact1424-key tree. Complete inverse coverage is checked by Lean, not assumed from the supplied edge list. Semantic audits of the root long rows,short completion 和 emitted source passed. Gate5 selects18modules/43endpoints under unchanged verifier/resource limits.
+
+The old FwdW3 guard admits every supplied width4/5 inverse entry/cycle row (759occurrences,272distinctq3); the saved membership module formalizes this negative method result. No filtered search was repeated. Remaining width6 targets have saved42/42/94cycles in the prefix abstraction; a finite walk formalization is in progress. Such cycles do not imply a coherent ordinary orbit.
+
+CHECKPOINT.json pins source/data/evidence 和 incomplete dependencies. The nonoverflow-final branch 和 the full196 conjecture remain unresolved. The separately accepted V3 continuation has no verified actual196 bridge.

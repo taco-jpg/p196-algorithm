@@ -12,7 +12,7 @@ open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth
 open SevenColumnProjection SevenColumnKernel.PalindromeBridge
 open Agent124.PrefixK Agent124.PrefixL
 
-private theorem pal_starts_of_low_output (n : Nat) (d : Nat → Nat)
+theorem pal_starts_of_low_output (n : Nat) (d : Nat → Nat)
     (L : Nat) (pre : List Nat)
     (hcan : Canonical n d L)
     (hc : carry (columnSum d L) L = 1)
@@ -73,6 +73,7 @@ theorem remaining_two_digit_prefixes (t L : Nat) (d : Nat → Nat)
     exact Or.inr (pal_starts_of_low_output (orbit 196 t) d L [1,2,1,0]
       hcan hc hpal (by simpa using hL) hout)
 
+#print axioms pal_starts_of_low_output
 #print axioms remaining_two_digit_prefixes
 
 end Direct196Overflow.DigitBoundary
