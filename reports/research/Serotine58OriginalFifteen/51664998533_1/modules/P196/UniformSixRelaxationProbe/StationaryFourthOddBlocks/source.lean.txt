@@ -1,0 +1,265 @@
+import P196.N228OddRowSupport.Paths
+import P196.UniformSixRelaxationProbe.StationaryFourthFinite
+
+/-!
+Exact finite odd-cut compatibility, using one complete port at each cut.
+
+Each two-edge macro row is the same triple already enumerated by
+StationaryFourthFinite.rows, filtered by its additional first original
+edge. Its middle port is shared by both original edges and its odd guard.
+Consecutive macro rows share the complete endpoint pair (v,k).
+
+All times remain absolute: block i begins at start+2*i. No periodicity,
+pigeonhole conclusion, terminal self-loop, or physical converse is added.
+-/
+
+namespace UniformSixRelaxationProbe.StationaryFourthOddBlocks
+
+open N228OddRowSupport
+open StationaryFourthFinite
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 6000000
+
+/-- Reuse the complete nineteen-choice triple fibre and its second edge
+and odd guard, adding the first edge on the same middle port. -/
+def blocks (d : Observed) (t : Nat) : List Triple :=
+  (StationaryFourthFinite.rows d t).filter fun r =>
+    decide (Edge d t r.1 r.2.1)
+
+theorem mem_blocks (d : Observed) (t : Nat) (r : Triple) :
+    r∈blocks d t ↔
+      PortOK (d.b t) r.1 ∧ PortOK (d.b (t+1)) r.2.1 ∧
+      PortOK (d.b (t+2)) r.2.2 ∧
+      Edge d t r.1 r.2.1 ∧ Edge d (t+1) r.2.1 r.2.2 ∧
+      OddGuard t r.1 r.2.1 r.2.2 := by
+  rw [blocks,List.mem_filter,decide_eq_true_eq,
+    StationaryFourthFinite.mem_rows]
+  constructor
+  · rintro ⟨⟨ha,he,hc,hnext,hguard⟩,hfirst⟩
+    exact ⟨ha,he,hc,hfirst,hnext,hguard⟩
+  · rintro ⟨ha,he,hc,hfirst,hnext,hguard⟩
+    exact ⟨⟨ha,he,hc,hnext,hguard⟩,hfirst⟩
+
+def source (r : Triple) : Port := r.1
+def target (r : Triple) : Port := r.2.2
+
+/-- The layer index counts original pairs of transitions, not rows. -/
+def allowed (d : Observed) (start : Nat) (i : Nat) : List Triple :=
+  blocks d (start+2*i)
+
+def layers (d : Observed) (start n : Nat) : List (List Triple) :=
+  chainLayers (allowed d start) 0 n
+
+/-- At zero blocks the only requirement is the original source fibre. -/
+def reachable (d : Observed) (start n : Nat) : List Port :=
+  forward source target (layers d start n) (ports (d.b start))
+
+def check (d : Observed) (start n : Nat) : Bool :=
+  !(reachable d start n).isEmpty
+
+/-- Reconstruct one port function from the selected macro rows. The
+auxiliary first index belongs to the block clock; the Segment time is
+the unchanged absolute start+2*first. -/
+theorem rowPath_to_segment (d : Observed) (start : Nat)
+    (hodd : start%2=1) (n first : Nat) (a c : Port)
+    (ha : PortOK (d.b (start+2*first)) a)
+    (hp : RowPath source target
+      (chainLayers (allowed d start) first n) a c) :
+    ∃ p : Nat → Port,
+      p 0=a ∧ p (2*n)=c ∧ Segment d (start+2*first) (2*n) p := by
+  induction n generalizing first a c with
+  | zero =>
+    change a=c at hp
+    let p : Nat → Port := fun _ => a
+    refine ⟨p,rfl,?_,?_,?_,?_⟩
+    · exact hp
+    · intro i hi
+      have hi0 : i=0 := by omega
+      subst i
+      simpa only [p,Nat.add_zero] using ha
+    · intro i hi
+      omega
+    · intro i hi
+      omega
+  | succ n ih =>
+    change ∃ r, r∈allowed d start first ∧ source r=a ∧
+      RowPath source target (chainLayers (allowed d start) (first+1) n)
+        (target r) c at hp
+    obtain ⟨r,hr,he,hrest⟩ := hp
+    have hr' : r∈blocks d (start+2*first) := hr
+    obtain ⟨h0,h1,h2,hfirst,hsecond,hguard⟩ :=
+      (mem_blocks d (start+2*first) r).mp hr'
+    have hnext : PortOK (d.b (start+2*(first+1))) (target r) := by
+      have htime : start+2*(first+1)=(start+2*first)+2 := by omega
+      rw [htime]
+      exact h2
+    obtain ⟨q,hq0,hqend,hqbounds,hqedges,hqguards⟩ :=
+      ih (first+1) (target r) c hnext hrest
+    change r.1=a at he
+    change q 0=r.2.2 at hq0
+    let p : Nat → Port := fun
+      | 0 => r.1
+      | 1 => r.2.1
+      | i+2 => q i
+    refine ⟨p,?_,?_,?_,?_,?_⟩
+    · exact he
+    · have hlen : 2*(n+1)=2*n+2 := by omega
+      rw [hlen]
+      change q (2*n)=c
+      exact hqend
+    · intro i hi
+      cases i with
+      | zero => simpa only [p,Nat.add_zero] using h0
+      | succ i =>
+        cases i with
+        | zero => simpa only [p] using h1
+        | succ i =>
+          have hqi := hqbounds i (by omega)
+          change PortOK (d.b ((start+2*first)+(i+2))) (q i)
+          have htime :
+              (start+2*first)+(i+2)=(start+2*(first+1))+i := by omega
+          rw [htime]
+          exact hqi
+    · intro i hi
+      cases i with
+      | zero => simpa only [p,Nat.add_zero] using hfirst
+      | succ i =>
+        cases i with
+        | zero => simpa only [p,hq0] using hsecond
+        | succ i =>
+          have hqi := hqedges i (by omega)
+          change Edge d ((start+2*first)+(i+2)) (q i) (q (i+1))
+          have htime :
+              (start+2*first)+(i+2)=(start+2*(first+1))+i := by omega
+          rw [htime]
+          exact hqi
+    · intro i hi
+      cases i with
+      | zero => simpa only [p,Nat.add_zero,hq0] using hguard
+      | succ i =>
+        cases i with
+        | zero =>
+          change OddGuard ((start+2*first)+1) r.2.1 (q 0) (q 1)
+          unfold OddGuard
+          intro hparity
+          omega
+        | succ i =>
+          have hqi := hqguards i (by omega)
+          change OddGuard ((start+2*first)+(i+2))
+            (q i) (q (i+1)) (q (i+2))
+          have htime :
+              (start+2*first)+(i+2)=(start+2*(first+1))+i := by omega
+          rw [htime]
+          exact hqi
+
+/-- Every original finite stream supplies the same macro rows and shared
+endpoints. This direction does not need an odd starting time. -/
+theorem segment_to_rowPath (d : Observed) (start n : Nat)
+    (p : Nat → Port) (h : Segment d start (2*n) p) :
+    RowPath source target (layers d start n) (p 0) (p (2*n)) := by
+  rcases h with ⟨hbounds,hedges,hguards⟩
+  have hp := actual_chain_path source target (allowed d start)
+    (fun i => (p (2*i),p (2*i+1),p (2*i+2)))
+    (fun i => p (2*i)) 0 n
+    (by
+      intro i hi
+      simp only [Nat.zero_add]
+      apply (mem_blocks d (start+2*i) _).mpr
+      refine ⟨?_,?_,?_,?_,?_,?_⟩
+      · exact hbounds (2*i) (by omega)
+      · simpa only [Nat.add_assoc] using hbounds (2*i+1) (by omega)
+      · simpa only [Nat.add_assoc] using hbounds (2*i+2) (by omega)
+      · exact hedges (2*i) (by omega)
+      · simpa only [Nat.add_assoc] using hedges (2*i+1) (by omega)
+      · exact hguards (2*i) (by omega))
+    (by intro i hi; rfl)
+    (by
+      intro i hi
+      change p (2*(0+i)+2)=p (2*(0+i+1))
+      apply congrArg p
+      omega)
+  simpa only [layers,Nat.zero_add,Nat.mul_zero] using hp
+
+/-- Exact fixed-endpoint compatibility. The source fibre is explicit so
+the zero-block case has the same port bound as the original Segment. -/
+theorem rowPath_iff_segment (d : Observed) (start n : Nat)
+    (a c : Port) (hodd : start%2=1) :
+    (PortOK (d.b start) a ∧
+      RowPath source target (layers d start n) a c) ↔
+    ∃ p : Nat → Port,
+      p 0=a ∧ p (2*n)=c ∧ Segment d start (2*n) p := by
+  constructor
+  · rintro ⟨ha,hp⟩
+    have ha0 : PortOK (d.b (start+2*0)) a := by
+      simpa only [Nat.mul_zero,Nat.add_zero] using ha
+    have h := rowPath_to_segment d start hodd n 0 a c ha0 hp
+    simpa only [Nat.mul_zero,Nat.add_zero] using h
+  · rintro ⟨p,h0,hend,hsegment⟩
+    constructor
+    · have ha := hsegment.1 0 (by omega)
+      simpa only [Nat.add_zero,h0] using ha
+    · have hp := segment_to_rowPath d start n p hsegment
+      rw [h0,hend] at hp
+      exact hp
+
+/-- Forward membership retains one actual port function through the
+whole requested horizon, with its exact terminal pair. -/
+theorem reachable_iff_segment (d : Observed) (start n : Nat)
+    (c : Port) (hodd : start%2=1) :
+    c∈reachable d start n ↔
+    ∃ p : Nat → Port, Segment d start (2*n) p ∧ p (2*n)=c := by
+  constructor
+  · intro hc
+    obtain ⟨a,ha,hp⟩ :=
+      (mem_forward source target (layers d start n) (ports (d.b start)) c).mp hc
+    obtain ⟨p,_,hend,hsegment⟩ :=
+      (rowPath_iff_segment d start n a c hodd).mp
+        ⟨(mem_ports (d.b start) a).mp ha,hp⟩
+    exact ⟨p,hsegment,hend⟩
+  · rintro ⟨p,hsegment,hend⟩
+    have hp := (rowPath_iff_segment d start n (p 0) c hodd).mpr
+      ⟨p,rfl,hend,hsegment⟩
+    apply (mem_forward source target (layers d start n) (ports (d.b start)) c).mpr
+    exact ⟨p 0,(mem_ports (d.b start) (p 0)).mpr hp.1,hp.2⟩
+
+/-- The Boolean checker is exact for 2*n original transitions beginning
+at the given absolute odd time. No relation after the endpoint is tested. -/
+theorem check_iff_segment (d : Observed) (start n : Nat)
+    (hodd : start%2=1) :
+    check d start n=true ↔ ∃ p : Nat → Port, Segment d start (2*n) p := by
+  rw [check,Bool.not_eq_true',List.isEmpty_eq_false_iff_exists_mem]
+  constructor
+  · rintro ⟨c,hc⟩
+    obtain ⟨p,hsegment,_⟩ := (reachable_iff_segment d start n c hodd).mp hc
+    exact ⟨p,hsegment⟩
+  · rintro ⟨p,hsegment⟩
+    exact ⟨p (2*n),
+      (reachable_iff_segment d start n (p (2*n)) hodd).mpr ⟨p,hsegment,rfl⟩⟩
+
+theorem reachable_zero (d : Observed) (start : Nat) :
+    reachable d start 0=ports (d.b start) := rfl
+
+/-- The empty horizon requests exactly one bounded port, for either
+starting parity. It introduces no edge or three-row guard. -/
+theorem check_zero_iff (d : Observed) (start : Nat) :
+    check d start 0=true ↔ ∃ a : Port, PortOK (d.b start) a := by
+  rw [check,reachable_zero,Bool.not_eq_true',List.isEmpty_eq_false_iff_exists_mem]
+  constructor
+  · rintro ⟨a,ha⟩
+    exact ⟨a,(mem_ports (d.b start) a).mp ha⟩
+  · rintro ⟨a,ha⟩
+    exact ⟨a,(mem_ports (d.b start) a).mpr ha⟩
+
+#print axioms mem_blocks
+#print axioms rowPath_to_segment
+#print axioms segment_to_rowPath
+#print axioms rowPath_iff_segment
+#print axioms reachable_iff_segment
+#print axioms check_iff_segment
+#print axioms reachable_zero
+#print axioms check_zero_iff
+
+end UniformSixRelaxationProbe.StationaryFourthOddBlocks
