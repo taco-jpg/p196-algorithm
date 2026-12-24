@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,754 research/guide documents and 732 plain-text records; 2,337 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,755 research/guide documents and 732 plain-text records; 2,338 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,867 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -16,7 +16,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,337 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
+Each of the **2,338 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -24,7 +24,7 @@ Each of the **2,337 source records** appears in exactly one section below. These
 | [Claims left unmatched or open by statement audits](#coverage-unformalized-or-unmatched) | 241 |
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 74 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 15 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 262 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 263 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 294 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 112 |
@@ -33,7 +33,7 @@ Each of the **2,337 source records** appears in exactly one section below. These
 | [Cross-reference notes](#coverage-source-cross-reference) | 2 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 732 |
-| **[Total](#source-queue)** | **2,337** |
+| **[Total](#source-queue)** | **2,338** |
 
 ## Status meanings
 
@@ -728,7 +728,7 @@ Each of the **2,337 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 262.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 263.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -833,8 +833,9 @@ Each of the **2,337 source records** appears in exactly one section below. These
 | [reports/N76TerminalFourChain.md](<../reports/N76TerminalFourChain.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [N76ForwardSeventeen](RESEARCH_INDEX.md#n76forwardseventeen), [N76PhaseFourEntry](RESEARCH_INDEX.md#n76phasefourentry), [N76TerminalFourChain](RESEARCH_INDEX.md#n76terminalfourchain) |
 | [reports/N76WidthFourExclusion.md](<../reports/N76WidthFourExclusion.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift), [N76DeterministicSuccessor](RESEARCH_INDEX.md#n76deterministicsuccessor), [N76WidthFourExclusion](RESEARCH_INDEX.md#n76widthfourexclusion), [V3JunctionTail](RESEARCH_INDEX.md#v3junctiontail) |
 | [reports/OpenProblemsSync20261223.md](<../reports/OpenProblemsSync20261223.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [Base6HughesNeutralCycle](RESEARCH_INDEX.md#base6hughesneutralcycle) |
-| [reports/P8ReturnReachability.md](<../reports/P8ReturnReachability.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [P8ReturnReachability](RESEARCH_INDEX.md#p8returnreachability), [P8SharpShield](RESEARCH_INDEX.md#p8sharpshield), [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump), [PaperLength](RESEARCH_INDEX.md#paperlength), [V3NumericalReturn](RESEARCH_INDEX.md#v3numericalreturn) |
+| [reports/P8ReturnReachability.md](<../reports/P8ReturnReachability.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [P8ReturnReachability](RESEARCH_INDEX.md#p8returnreachability), [P8SharpShield](RESEARCH_INDEX.md#p8sharpshield), [P8SharpShield240](RESEARCH_INDEX.md#p8sharpshield240), [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump), [PaperLength](RESEARCH_INDEX.md#paperlength), [V3NumericalReturn](RESEARCH_INDEX.md#v3numericalreturn) |
 | [reports/P8SharpShield.md](<../reports/P8SharpShield.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [P8SharpShield](RESEARCH_INDEX.md#p8sharpshield), [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump) |
+| [reports/P8SharpShield240.md](<../reports/P8SharpShield240.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [P8ReturnReachability](RESEARCH_INDEX.md#p8returnreachability), [P8SharpShield](RESEARCH_INDEX.md#p8sharpshield), [P8SharpShield240](RESEARCH_INDEX.md#p8sharpshield240), [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump) |
 | [reports/P8UniversalPump.md](<../reports/P8UniversalPump.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [LatticeBand](RESEARCH_INDEX.md#latticeband), [MovingWall](RESEARCH_INDEX.md#movingwall), [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [P8SharpShield](RESEARCH_INDEX.md#p8sharpshield), [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump) |
 | [reports/PaperAdjacentCountsCoverage.md](<../reports/PaperAdjacentCountsCoverage.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [MultiCounterJunction](RESEARCH_INDEX.md#multicounterjunction), [PaperAdjacentCounts](RESEARCH_INDEX.md#paperadjacentcounts), [PaperAdjacentOnes](RESEARCH_INDEX.md#paperadjacentones) |
 | [reports/PaperAdjacentModuli.md](<../reports/PaperAdjacentModuli.md>) | linked-lean-coverage-needs-review | 3 \| 22 | [PaperAdjacentModuli](RESEARCH_INDEX.md#paperadjacentmoduli), [PaperMultiBand](RESEARCH_INDEX.md#papermultiband) |

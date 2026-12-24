@@ -1,6 +1,6 @@
 # rec0 return certificates and reachability from 196
 
-Status: PARTIALLY VERIFIED CHECKPOINT. The eight-module package is verified and published on main e47c3180505ac0ad3ed3631dd84dff006c4610b7. Check.lean is a complete source draft awaiting its canonical gate. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 4b1a58ca797b59fb66e2bc66ac3f5b360a9666b7. P196 remains unresolved.
 
 ## Exact mathematical argument
 
