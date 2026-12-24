@@ -1,0 +1,188 @@
+import P196.PaperQuadraticParity.CarryRuns
+
+/-!
+The nine universal identity masks from `Agent3QuadraticParityNoGo.md`.
+
+The 22-feature order and literal masks agree with the original `model.py`:
+the constant, six variables x,y,a,d,A,D, and the fifteen distinct pair
+products in lexicographic order. Feature sums and mask evaluation are
+integer lifts; the final result takes the residue modulo two.
+
+Only the mask-correspondence lemmas expand the 22-entry coefficient sum.
+The 48-cell sums stay abstract and reuse the existing cyclic reindexing
+theorems. No finite rank certificate or full covariance classification is
+asserted here.
+-/
+
+namespace PaperQuadraticParity
+
+open MovingCorridorFlux PaperAffineRuns PaperBulkLinearCharges
+open PaperSpatialWeightsMod198
+
+/-- The exact local feature order used by the original quadratic model. -/
+def featureRow (P a d : Nat → Int) (i : Nat) : List Int :=
+  let x := P i % 2
+  let y := P (next 48 i) % 2
+  let aa := a i
+  let dd := d i
+  let A := a (next 48 i)
+  let D := d (next 48 i)
+  [1, x, y, aa, dd, A, D,
+    x*y, x*aa, x*dd, x*A, x*D,
+    y*aa, y*dd, y*A, y*D,
+    aa*dd, aa*A, aa*D, dd*A, dd*D, A*D]
+
+theorem featureRow_length (P a d : Nat → Int) (i : Nat) :
+    (featureRow P a d i).length = 22 := rfl
+
+/-- The value of one feature at one physical cell; unused indices are zero. -/
+def featureAt (P a d : Nat → Int) (i k : Nat) : Int :=
+  (featureRow P a d i).getD k 0
+
+/-- The integer lift of each feature's cyclic GF(2) sum. -/
+def featureSum (P a d : Nat → Int) (k : Nat) : Int :=
+  prefixSum (fun i => featureAt P a d i k) 48
+
+/-- Dot product with exactly the low 22 bits of the original coefficient mask. -/
+def maskDot (mask : Nat) (v : Nat → Int) : Int :=
+  prefixSum (fun k => if mask.testBit k then v k else 0) 22
+
+/-- The original nine masks, in the original order. -/
+def identityMasks : List Nat :=
+  [1, 6, 40, 80, 16640, 33280, 2162688, 9240, 1179672]
+
+theorem maskDot_1 (v : Nat → Int) :
+    maskDot 1 v = v 0 := by
+  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
+
+theorem maskDot_6 (v : Nat → Int) :
+    maskDot 6 v = v 1 + v 2 := by
+  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
+
+theorem maskDot_40 (v : Nat → Int) :
+    maskDot 40 v = v 3 + v 5 := by
+  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
+
+theorem maskDot_80 (v : Nat → Int) :
+    maskDot 80 v = v 4 + v 6 := by
+  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
+
+theorem maskDot_16640 (v : Nat → Int) :
+    maskDot 16640 v = v 8 + v 14 := by
+  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
+
+theorem maskDot_33280 (v : Nat → Int) :
+    maskDot 33280 v = v 9 + v 15 := by
+  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
+
+theorem maskDot_2162688 (v : Nat → Int) :
+    maskDot 2162688 v = v 16 + v 21 := by
+  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
+
+theorem maskDot_9240 (v : Nat → Int) :
+    maskDot 9240 v = v 3 + v 4 + v 10 + v 13 := by
+  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
+
+theorem maskDot_1179672 (v : Nat → Int) :
+    maskDot 1179672 v = v 3 + v 4 + v 17 + v 20 := by
+  simp [maskDot, prefixSum, Nat.testBit_to_div_mod]
+
+private theorem shifted_pair_even (f : Nat → Int) :
+    (prefixSum f 48 + prefixSum (fun i => f (next 48 i)) 48) % 2 = 0 := by
+  rw [sum_next f 48 (by decide)]
+  omega
+
+/-- Constant feature: the physical cycle has even length 48. -/
+theorem identity_mask_1 (P a d : Nat → Int) :
+    maskDot 1 (featureSum P a d) % 2 = 0 := by
+  rw [maskDot_1]
+  change prefixSum (fun _ => (1 : Int)) 48 % 2 = 0
+  rw [sum_const]
+  decide
+
+/-- Cyclic shift of coefficient parity. -/
+theorem identity_mask_6 (P a d : Nat → Int) :
+    maskDot 6 (featureSum P a d) % 2 = 0 := by
+  rw [maskDot_6]
+  change (prefixSum (fun i => P i % 2) 48 +
+    prefixSum (fun i => P (next 48 i) % 2) 48) % 2 = 0
+  exact shifted_pair_even (fun i => P i % 2)
+
+/-- Cyclic shift of ascending carry. -/
+theorem identity_mask_40 (P a d : Nat → Int) :
+    maskDot 40 (featureSum P a d) % 2 = 0 := by
+  rw [maskDot_40]
+  change (prefixSum a 48 + prefixSum (fun i => a (next 48 i)) 48) % 2 = 0
+  exact shifted_pair_even a
+
+/-- Cyclic shift of descending carry. -/
+theorem identity_mask_80 (P a d : Nat → Int) :
+    maskDot 80 (featureSum P a d) % 2 = 0 := by
+  rw [maskDot_80]
+  change (prefixSum d 48 + prefixSum (fun i => d (next 48 i)) 48) % 2 = 0
+  exact shifted_pair_even d
+
+/-- Cyclic shift of the parity/ascending-carry product. -/
+theorem identity_mask_16640 (P a d : Nat → Int) :
+    maskDot 16640 (featureSum P a d) % 2 = 0 := by
+  rw [maskDot_16640]
+  change (prefixSum (fun i => P i % 2 * a i) 48 +
+    prefixSum (fun i => P (next 48 i) % 2 * a (next 48 i)) 48) % 2 = 0
+  exact shifted_pair_even (fun i => P i % 2 * a i)
+
+/-- Cyclic shift of the parity/descending-carry product. -/
+theorem identity_mask_33280 (P a d : Nat → Int) :
+    maskDot 33280 (featureSum P a d) % 2 = 0 := by
+  rw [maskDot_33280]
+  change (prefixSum (fun i => P i % 2 * d i) 48 +
+    prefixSum (fun i => P (next 48 i) % 2 * d (next 48 i)) 48) % 2 = 0
+  exact shifted_pair_even (fun i => P i % 2 * d i)
+
+/-- Cyclic shift of the product of the two physical carries. -/
+theorem identity_mask_2162688 (P a d : Nat → Int) :
+    maskDot 2162688 (featureSum P a d) % 2 = 0 := by
+  rw [maskDot_2162688]
+  change (prefixSum (fun i => a i * d i) 48 +
+    prefixSum (fun i => a (next 48 i) * d (next 48 i)) 48) % 2 = 0
+  exact shifted_pair_even (fun i => a i * d i)
+
+/-- At even coefficients the two exiting carries agree. -/
+theorem identity_mask_9240 (P a d : Nat → Int)
+    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
+    maskDot 9240 (featureSum P a d) % 2 = 0 := by
+  rw [maskDot_9240]
+  change (prefixSum a 48 + prefixSum d 48 +
+    prefixSum (fun i => P i % 2 * a (next 48 i)) 48 +
+    prefixSum (fun i => P (next 48 i) % 2 * d i) 48) % 2 = 0
+  have h := parity_carry_products P a d ha hd
+  omega
+
+/-- The two cyclic carry sequences have the same number of 1-to-0 runs. -/
+theorem identity_mask_1179672 (P a d : Nat → Int)
+    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
+    maskDot 1179672 (featureSum P a d) % 2 = 0 := by
+  rw [maskDot_1179672]
+  change (prefixSum a 48 + prefixSum d 48 +
+    prefixSum (fun i => a i * a (next 48 i)) 48 +
+    prefixSum (fun i => d i * d (next 48 i)) 48) % 2 = 0
+  have h := carry_run_products P a d ha hd
+  omega
+
+/-- Every original identity mask vanishes on the original physical carry pair. -/
+theorem universal_identity_mask (P a d : Nat → Int)
+    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d)
+    (mask : Nat) (hmask : mask ∈ identityMasks) :
+    maskDot mask (featureSum P a d) % 2 = 0 := by
+  simp only [identityMasks, List.mem_cons, List.not_mem_nil, or_false] at hmask
+  rcases hmask with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact identity_mask_1 P a d
+  · exact identity_mask_6 P a d
+  · exact identity_mask_40 P a d
+  · exact identity_mask_80 P a d
+  · exact identity_mask_16640 P a d
+  · exact identity_mask_33280 P a d
+  · exact identity_mask_2162688 P a d
+  · exact identity_mask_9240 P a d ha hd
+  · exact identity_mask_1179672 P a d ha hd
+
+end PaperQuadraticParity
