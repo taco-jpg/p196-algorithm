@@ -30,7 +30,8 @@ theorem of_edges (t : Nat) (s z u : BoundaryState) (he : t%2=0)
   · by_cases hb : s.defect≤7
     · exact Or.inl ⟨h0,hlo,hb⟩
     · have hx8 : s.defect=8 := by omega
-      have hzc : z.carry=1 := by omega
+      have hzc : z.carry=1 := by
+        simpa only [h0,Nat.sub_zero] using hE.1
       have hzx : z.defect=18 := by
         simpa only [hx8,oppositeBand,if_pos (by decide : 8<9)] using hE.2.2
       rcases hO.2 with hGain | ⟨hNot,hRun,a,ha,hy⟩
@@ -40,7 +41,8 @@ theorem of_edges (t : Nat) (s z u : BoundaryState) (he : t%2=0)
   · by_cases hb : 11≤s.defect
     · exact Or.inr ⟨h1,hb,hhi⟩
     · have hx10 : s.defect=10 := by omega
-      have hzc : z.carry=0 := by omega
+      have hzc : z.carry=0 := by
+        simpa only [h1,Nat.sub_self] using hE.1
       have hzx : z.defect=0 := by
         simpa only [hx10,oppositeBand,if_neg (by decide : ¬10<9)] using hE.2.2
       rcases hO.2 with hGain | ⟨hNot,hRun,a,ha,hy⟩
