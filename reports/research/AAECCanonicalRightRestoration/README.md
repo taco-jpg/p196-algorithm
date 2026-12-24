@@ -1,0 +1,23 @@
+# Accepted right-cap source restoration
+
+This candidate restores exact, already accepted Lean sources onto the current main tree. Commit ancestry retained their evidence while the active main source tree remained the pre-intake tree. It preserves the current owner tools, archival corrections, research tree and all unrelated files.
+
+## Accepted proof evidence
+
+The original changed-closure gate at `3f9c7b11fd03445bef34094afc33fdd6512778e1` completed 51 requested module replays and 124 endpoint audits. The additional four-module gate at `bda1a0c169131c1970327fdbf53c553123af75a8` completed four requested official replays and 15 endpoint audits in [run 51654400414](https://github.com/taco-jpg/p196-algorithm/actions/runs/51654400414). Its genuine Lake cache was initially absent; 107 source compiler processes were observed for targets and necessary imports. All four resulting object hashes match their previously accepted standalone objects.
+
+Raw reports, native receipts, object inventories, independent reviews and retention records are pinned under [evidence](evidence). These are changed-closure successes, not a whole-repository proof build or a resolution of P196. The complete accepted four-module artifact is retained as Library `libfile_a2860f96d520819182b37c3cff687aa5`, version 0, exact ZIP SHA-256 `813dc80849f889859882782b7497eb22abf99a7bc1b7bece657ff69d0b268b82`.
+
+## Current-main restoration and checks
+
+[FRESH_MAIN_BINDING.json](FRESH_MAIN_BINDING.json) records the exact preimages and restored tree. The post-restoration full Lean subtree must equal `474263adf52c3fde990a5e3e54cc3b36012416dc`, with the same 6,952 source hashes and registry as the accepted four-module gate. Only the owned `research_intake_aaec_right_constraints` preservation key is merged; all other current metadata fields remain intact. The two already accepted maintenance fixes in Dynamics and SparseRoot are restored byte-for-byte.
+
+The bounded helper fetches fresh main, rejects unknown conflicts, preserves its complete tree, and restores only explicitly pinned owned paths. It retains all current tools unchanged. It runs the current full maintenance unit tests, catalog generation and checking, reference/checkpoint/preservation audits, the existing U44 test, and unchanged `tools/verify.py --changed bda1a0c169131c1970327fdbf53c553123af75a8`. That changed gate must select zero builds, replays and endpoint audits because the accepted Lean tree is unchanged. No Lean toolchain or proof cache is fabricated or rebuilt for this metadata job.
+
+Generated files are taken directly from unchanged `research_catalog.OUTPUTS`, not a copied output list. All output bytes and logs are retained by the workflow. The only permitted ref write is an ordinary fast-forward to the new temporary publication branch, protected by an exact observed-head pre-push hook. Main is never written by this helper; publication to main requires a separate fresh-head reconciliation and root review.
+
+The earlier metadata publication failure is retained under [history/publication_attempt02](history/publication_attempt02). Its 493 tests passed, but catalog discovery rejected three foreign raw checkpoint Lean paths before any proof gate. The owning lane's later archival/reference repair is preserved without activating those unaccepted targets or weakening discovery.
+
+## Status
+
+This source and configuration packet is prepared for independent review. Its new metadata workflow has not yet run. The actual old and four-module proof acceptances above remain independently valid.
