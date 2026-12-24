@@ -1,0 +1,262 @@
+import P196.K1WindowRetention.LoadedTables
+import Init.Data.Nat.Dvd
+
+/-!
+SOURCE-ONLY PROOF ATTEMPT. No compiler, replay, or imported audit has run.
+The SAME loaded tables and clock are used with two initial natural lengths.
+Residue modulo 2m determines every length-dependent mask control and lookup.
+The result concerns the full Nat feasible decision, not full decimal orbits.
+-/
+namespace P196.K1WindowRetention.LengthTransport
+open P196.K1WindowRetention.LoadedTables
+set_option autoImplicit false
+set_option Elab.async false
+
+def programAtLength (L : LoadedLattice) (A : SearchArgs L) (N : Nat) : Program :=
+  { loadedProgram L A with initialLength := N }
+
+theorem constructor_offset_residue (L : LoadedLattice) (A : SearchArgs L) :
+    constructorLength L A.w A.offset % (2 * L.m) = A.offset := by
+  apply Int.ofNat_inj.mp
+  change (constructorLength L A.w A.offset : Int) % ((2 * L.m : Nat) : Int) =
+    (A.offset : Int)
+  have he : (constructorLength L A.w A.offset : Int) =
+      constructorInteger L A.w A.offset := constructorLength_spec L A.w A.offset
+  rw [he]
+  change
+    (constructorDenominator L *
+      Int.tdiv (constructorThreshold L A.w + constructorDenominator L - 1)
+        (constructorDenominator L) + (A.offset : Int)) %
+      constructorDenominator L = (A.offset : Int)
+  rw [Int.add_comm _ (A.offset : Int), Int.add_mul_emod_self_left]
+  apply Int.emod_eq_of_lt
+  · exact Int.ofNat_zero_le A.offset
+  · have ho := A.offsetUpper
+    unfold constructorDenominator
+    omega
+
+private theorem lengthAt_residue
+    (L : LoadedLattice) (A : SearchArgs L) (N M : Nat)
+    (hres : N % (2 * L.m) = M % (2 * L.m)) (t : Nat) :
+    lengthAt (programAtLength L A N) t % (2 * L.m) =
+      lengthAt (programAtLength L A M) t % (2 * L.m) := by
+  induction t with
+  | zero => exact hres
+  | succ t ih =>
+      change
+        (lengthAt (programAtLength L A N) t + loadedGrowth L t) % (2 * L.m) =
+          (lengthAt (programAtLength L A M) t + loadedGrowth L t) % (2 * L.m)
+      rw [Nat.add_mod (lengthAt (programAtLength L A N) t)
+          (loadedGrowth L t) (2 * L.m),
+        Nat.add_mod (lengthAt (programAtLength L A M) t)
+          (loadedGrowth L t) (2 * L.m), ih]
+
+private theorem parity_of_residue {u v m : Nat}
+    (hres : u % (2 * m) = v % (2 * m)) : u % 2 = v % 2 := by
+  have hd : 2 ∣ 2 * m := ⟨m, rfl⟩
+  calc
+    u % 2 = (u % (2 * m)) % 2 := (Nat.mod_mod_of_dvd u hd).symm
+    _ = (v % (2 * m)) % 2 := congrArg (fun r : Nat => r % 2) hres
+    _ = v % 2 := Nat.mod_mod_of_dvd v hd
+
+private theorem halfLength_mod_reduction (n m : Nat) :
+    halfLength n % m = halfLength (n % (2 * m)) % m := by
+  have hdecomp :
+      2 * (m * (n / (2 * m))) + n % (2 * m) = n := by
+    simpa only [Nat.mul_assoc] using Nat.div_add_mod n (2 * m)
+  have hnum : n + 1 =
+      (n % (2 * m) + 1) + 2 * (m * (n / (2 * m))) := by
+    omega
+  unfold halfLength
+  rw [hnum, Nat.add_mul_div_left (y := 2) _ _ (by decide),
+    Nat.add_mul_mod_self_left]
+
+private theorem halfLength_residue {u v m : Nat}
+    (hres : u % (2 * m) = v % (2 * m)) :
+    halfLength u % m = halfLength v % m := by
+  calc
+    halfLength u % m = halfLength (u % (2 * m)) % m :=
+      halfLength_mod_reduction u m
+    _ = halfLength (v % (2 * m)) % m :=
+      congrArg (fun r : Nat => halfLength r % m) hres
+    _ = halfLength v % m := (halfLength_mod_reduction v m).symm
+
+private theorem spatialIndex_of_residue (L : LoadedLattice) (x y : Int)
+    (hres : x % (L.m : Int) = y % (L.m : Int)) :
+    spatialIndex L x = spatialIndex L y := by
+  apply Fin.ext
+  apply Int.ofNat_inj.mp
+  rw [spatialIndex_spec L x, spatialIndex_spec L y]
+  exact (Int.emod_sub_cancel_right L.nB).2 hres
+
+/-- Same-clock geometry, including the actual table lookups at every relative
+integer coordinate. No lookup equality is assumed in the hypotheses. -/
+theorem same_clock_geometry
+    (L : LoadedLattice) (A : SearchArgs L) (N M : Nat)
+    (hres : N % (2 * L.m) = M % (2 * L.m)) (t : Nat) :
+    lengthAt (programAtLength L A N) t % (2 * L.m) =
+        lengthAt (programAtLength L A M) t % (2 * L.m) ∧
+      lengthAt (programAtLength L A N) t % 2 =
+        lengthAt (programAtLength L A M) t % 2 ∧
+      anchor (programAtLength L A N) t % (L.m : Int) =
+        anchor (programAtLength L A M) t % (L.m : Int) ∧
+      ∀ z : Int,
+        loadedCell L t (anchor (programAtLength L A N) t + z) =
+            loadedCell L t (anchor (programAtLength L A M) t + z) ∧
+          loadedCarry L t (anchor (programAtLength L A N) t + z) =
+            loadedCarry L t (anchor (programAtLength L A M) t + z) := by
+  have hlen := lengthAt_residue L A N M hres t
+  have hparity := parity_of_residue (m := L.m) hlen
+  have hhalf := halfLength_residue (m := L.m) hlen
+  have hhalfInt :
+      (halfLength (lengthAt (programAtLength L A N) t) : Int) % (L.m : Int) =
+        (halfLength (lengthAt (programAtLength L A M) t) : Int) % (L.m : Int) :=
+    congrArg Int.ofNat hhalf
+  have hanchor :
+      anchor (programAtLength L A N) t % (L.m : Int) =
+        anchor (programAtLength L A M) t % (L.m : Int) := by
+    change
+      ((halfLength (lengthAt (programAtLength L A N) t) : Int) -
+        ((A.w + 10 : Nat) : Int)) % (L.m : Int) =
+      ((halfLength (lengthAt (programAtLength L A M) t) : Int) -
+        ((A.w + 10 : Nat) : Int)) % (L.m : Int)
+    exact (Int.emod_sub_cancel_right ((A.w + 10 : Nat) : Int)).2 hhalfInt
+  refine ⟨hlen, hparity, hanchor, ?_⟩
+  intro z
+  have hi := spatialIndex_of_residue L
+    (anchor (programAtLength L A N) t + z)
+    (anchor (programAtLength L A M) t + z)
+    (Int.add_emod_eq_add_emod_right z hanchor)
+  exact ⟨congrArg (L.W (timeIndex L t)) hi, congrArg (L.cu (timeIndex L t)) hi⟩
+
+private theorem halfShift_eq_of_parity {u v g : Nat}
+    (hp : u % 2 = v % 2) (hg : g ≤ 1) : halfShift u g = halfShift v g := by
+  by_cases hg0 : g = 0
+  · subst g
+    rw [halfShift_zero, halfShift_zero]
+  · have hg1 : g = 1 := by omega
+    subst g
+    by_cases hu : u % 2 = 1
+    · have hv : v % 2 = 1 := hp.symm.trans hu
+      rw [halfShift_odd_growth hu, halfShift_odd_growth hv]
+    · have hu0 : u % 2 = 0 := by omega
+      have hv0 : v % 2 = 0 := hp.symm.trans hu0
+      rw [halfShift_even_growth hu0, halfShift_even_growth hv0]
+
+/-- Definitional congruence of the complete existing oneStep. Both unconditional
+inserts, the intersection test, both scan selectors and final parity guard
+remain in the definition; no new transition algorithm is substituted. -/
+private theorem oneStep_eq_of_parity
+    (b K u v g c : Nat) (R S : Row)
+    (hp : u % 2 = v % 2) (hg : g ≤ 1) :
+    oneStep ⟨b, K, u, g, c, R⟩ S = oneStep ⟨b, K, v, g, c, R⟩ S := by
+  have ho : isOdd u = isOdd v := by simp only [isOdd, hp]
+  have ht : isOdd (u + g) = isOdd (v + g) := by
+    unfold isOdd
+    rw [Nat.add_mod u g 2, Nat.add_mod v g 2, hp]
+  have hs := halfShift_eq_of_parity hp hg
+  simp only [oneStep, latticePass, nextMask, rawNextMask, possible,
+    leftSource, rightSource, maskUp, maskDown, ho, ht, hs]
+
+private theorem same_clock_oneStep
+    (L : LoadedLattice) (A : SearchArgs L) (N M : Nat)
+    (hres : N % (2 * L.m) = M % (2 * L.m)) (t : Nat) (S : Row) :
+    oneStep (frame (programAtLength L A N) t) S =
+      oneStep (frame (programAtLength L A M) t) S := by
+  have hgeometry := same_clock_geometry L A N M hres t
+  have hcarry :
+      loadedCarry L t (anchor (programAtLength L A N) t) =
+        loadedCarry L t (anchor (programAtLength L A M) t) := by
+    simpa only [Int.add_zero] using (hgeometry.2.2.2 0).2
+  have hrequired :
+      currentCell (programAtLength L A N) (t + 1) =
+        currentCell (programAtLength L A M) (t + 1) := by
+    funext j
+    exact ((same_clock_geometry L A N M hres (t + 1)).2.2.2 (j : Int)).1
+  change
+    oneStep ⟨L.base, A.w + 10, lengthAt (programAtLength L A N) t,
+      loadedGrowth L t, loadedCarry L t (anchor (programAtLength L A N) t),
+      currentCell (programAtLength L A N) (t + 1)⟩ S =
+    oneStep ⟨L.base, A.w + 10, lengthAt (programAtLength L A M) t,
+      loadedGrowth L t, loadedCarry L t (anchor (programAtLength L A M) t),
+      currentCell (programAtLength L A M) (t + 1)⟩ S
+  rw [hcarry, hrequired]
+  exact oneStep_eq_of_parity L.base (A.w + 10)
+    (lengthAt (programAtLength L A N) t) (lengthAt (programAtLength L A M) t)
+    (loadedGrowth L t) (loadedCarry L t (anchor (programAtLength L A M) t))
+    (currentCell (programAtLength L A M) (t + 1)) S
+    hgeometry.2.1 (L.gamBit (timeIndex L t))
+
+private theorem same_clock_initialMask
+    (L : LoadedLattice) (A : SearchArgs L) (N M : Nat)
+    (hres : N % (2 * L.m) = M % (2 * L.m))
+    (assigned : Nat) (digits : Row) :
+    initialMask (programAtLength L A N) assigned digits =
+      initialMask (programAtLength L A M) assigned digits := by
+  have hcell : currentCell (programAtLength L A N) 0 =
+      currentCell (programAtLength L A M) 0 := by
+    funext j
+    exact ((same_clock_geometry L A N M hres 0).2.2.2 (j : Int)).1
+  have hp := parity_of_residue (m := L.m) hres
+  have ho : isOdd (programAtLength L A N).initialLength =
+      isOdd (programAtLength L A M).initialLength := by
+    change isOdd N = isOdd M
+    simp only [isOdd, hp]
+  have hw : window (programAtLength L A N) = window (programAtLength L A M) := rfl
+  have hraw : initialRaw (programAtLength L A N) assigned digits =
+      initialRaw (programAtLength L A M) assigned digits := by
+    funext j
+    simp only [initialRaw, hcell]
+  funext j
+  simp only [initialMask, ho, hw, hraw]
+
+private theorem same_clock_run
+    (L : LoadedLattice) (A : SearchArgs L) (N M : Nat)
+    (hres : N % (2 * L.m) = M % (2 * L.m)) (t H : Nat) (S : Row) :
+    run (programAtLength L A N) t H S = run (programAtLength L A M) t H S := by
+  induction H generalizing t S with
+  | zero => rfl
+  | succ H ih =>
+      simp only [run]
+      rw [same_clock_oneStep L A N M hres t S]
+      cases _hQ : oneStep (frame (programAtLength L A M) t) S with
+      | none => rfl
+      | some Q => exact ih (t + 1) Q
+
+/-- Equality of the complete initial parity guard and H-step feasibility test.
+The original decision, not an assumed transition relation, is transported. -/
+theorem feasible_eq_of_length_residue
+    (L : LoadedLattice) (A : SearchArgs L) (N M assigned H : Nat) (digits : Row)
+    (hres : N % (2 * L.m) = M % (2 * L.m)) :
+    feasible (programAtLength L A N) assigned H digits =
+      feasible (programAtLength L A M) assigned H digits := by
+  have hmask := same_clock_initialMask L A N M hres assigned digits
+  have hp := parity_of_residue (m := L.m) hres
+  have ho : isOdd (programAtLength L A N).initialLength =
+      isOdd (programAtLength L A M).initialLength := by
+    change isOdd N = isOdd M
+    simp only [isOdd, hp]
+  have hw : window (programAtLength L A N) = window (programAtLength L A M) := rfl
+  have hrun := same_clock_run L A N M hres 0 H
+    (initialMask (programAtLength L A M) assigned digits)
+  simp only [feasible, hmask, ho, hw, hrun]
+
+/-- Any natural initial length in the selected offset class has the SAME
+finite-window feasible decision as the literal constructor representative.
+This is not an equality of complete ordinary decimal trajectories. -/
+theorem feasible_eq_constructor_representative
+    (L : LoadedLattice) (A : SearchArgs L) (N assigned H : Nat) (digits : Row)
+    (hres : N % (2 * L.m) = A.offset) :
+    feasible (programAtLength L A N) assigned H digits =
+      feasible (loadedProgram L A) assigned H digits := by
+  exact feasible_eq_of_length_residue
+    (L := L) (A := A) (N := N) (M := constructorLength L A.w A.offset)
+    (assigned := assigned) (H := H) (digits := digits)
+    (hres := hres.trans (constructor_offset_residue L A).symm)
+
+#print axioms constructor_offset_residue
+#print axioms same_clock_geometry
+#print axioms feasible_eq_of_length_residue
+#print axioms feasible_eq_constructor_representative
+
+end P196.K1WindowRetention.LengthTransport
