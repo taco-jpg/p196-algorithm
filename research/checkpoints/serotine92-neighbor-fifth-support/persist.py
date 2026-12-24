@@ -34,6 +34,8 @@ def main():
                  "native-module-results.json", "import-intake.json", "preflight.json",
                  "SHA256SUMS.json", "official-checker-identity.json", "original-kernel-replay-ok.json",
                  "accepted91-result.json", "accepted-incoming-result.json",
+                 "retained-future-intake.json", "accepted-future-original-native-module-results.json",
+                 "accepted-future-original-offline-verification.json",
                  "accepted-outer11-acceptance.json", "accepted-outer11-verification.json",
                  "accepted-outer11-dependency-acceptance.json", "accepted-outer11-incoming-acceptance.json"]:
         path = OUT / name
