@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-537 registered groups; 6,769 distinct active Lean modules; 11,983 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+540 registered groups; 6,780 distinct active Lean modules; 12,012 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -59,6 +59,16 @@ Finite certificates use canonical base-10 reverse-and-add. Actual iterate105 sha
 **Endpoint registry:** [lean/registry.d/Actual196ObservationObstructions.json](<../lean/registry.d/Actual196ObservationObstructions.json>). **Modules:** 16. **Endpoint registrations:** 50.
 
 **Root modules:** [P196.Orbit196N228Separation.SeedPrefix](<../lean/P196/Orbit196N228Separation/SeedPrefix.lean>), [P196.Orbit196N228Separation.PrefixPalindromeObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeObstruction.lean>), [P196.Orbit196N228Separation.PrefixPalindromeMassObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeMassObstruction.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part155](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part155.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part205](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part205.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part255](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part255.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part305](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part305.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part355](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part355.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part405](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part405.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part455](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part455.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part505](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part505.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part555](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part555.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part602](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part602.lean>), [P196.Orbit196N228Separation.PrefixPredecessorObstruction](<../lean/P196/Orbit196N228Separation/PrefixPredecessorObstruction.lean>), [P196.Orbit196N228Separation.ClockedObservationObstruction](<../lean/P196/Orbit196N228Separation/ClockedObservationObstruction.lean>), [P196.Orbit196ParikhSeparation.Obstruction](<../lean/P196/Orbit196ParikhSeparation/Obstruction.lean>).
+
+## Actual196TwentyOneStateLowerBound
+
+**registered-result** — At least21 total states for an actual196 folded invariant
+
+Original Closed/Safe/actual196-seed hypotheses; no invariant existence or P196 resolution.
+
+**Endpoint registry:** [lean/registry.d/Actual196TwentyOneStateLowerBound.json](<../lean/registry.d/Actual196TwentyOneStateLowerBound.json>). **Modules:** 8. **Endpoint registrations:** 24.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.MinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/MinimumStates.lean>).
 
 ## AdaptiveCarryDecoding
 
@@ -3958,6 +3968,18 @@ Every actual returning LEFT cap with root width at least3 satisfies the stated p
 
 **Root modules:** [P196.UniformLeftTemporal.PhysicalDomains](<../lean/P196/UniformLeftTemporal/PhysicalDomains.lean>).
 
+## UniformLeftRootPairTwo
+
+**registered-result** — Actual root-third restriction in the pair-two LEFT branch
+
+Necessary restriction for an original rotation-zero returning LEFT cap of width at least three, conditioned on tail1(Q0)=2. The actual third coefficient belongs to [0,7] or [10,16]. The three original physical opening edges and unchanged full row checker are retained. No cap existence, numerical exhaustion, shorter row period, or P196 verdict is asserted.
+
+**Endpoint registry:** [lean/registry.d/UniformLeftRootPairTwo.json](<../lean/registry.d/UniformLeftRootPairTwo.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.UniformLeftRootThird.RootPairTwo](<../lean/P196/UniformLeftRootThird/RootPairTwo.lean>).
+
+**Result documentation:** [results/UniformLeftRootPairTwo.md](<../results/UniformLeftRootPairTwo.md>).
+
 ## UniformLeftRootThird
 
 **registered-result** — Actual LEFT root third coefficients at independent lap roots
@@ -4561,6 +4583,18 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240OuterThird51
+
+**registered-result** — Original cap outer-third-nine exclusion from five physical edges
+
+OriginalcapsB width>=3 excludes outercoefficient2=9 atactual51/131/211; originalpartialedges, actualsuffixcarries andheadconstraints retained.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240OuterThird51.json](<../lean/registry.d/W20ScalarT240OuterThird51.json>). **Modules:** 2. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.OuterThird51](<../lean/P196/W20ScalarT240/OuterThird51.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterThird51.md](<../reports/W20ScalarT240OuterThird51.md>).
 
 ## W20ScalarT240PairedDomains
 
