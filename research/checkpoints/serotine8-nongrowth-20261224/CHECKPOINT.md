@@ -1,17 +1,13 @@
-# Mixed-source nongrowth checkpoint
+# Mixed-source nongrowth interruption recovery
 
-UNCOMPILED SOURCE ONLY. P196 unresolved. The saved complete Lean sources propose an exact arbitrary-width overflowing-to-small equivalence, including mixed low/high coefficients 和 neutral nine-runs. A maximal nine-run has both flanks at least ten, or is a singleton between zeroes. LocalGrammar gives the equivalent three-column condition. Existing reset-only 和 all-high results are reused.
+P196 is unresolved. All five original modules and all three new extension drafts remain UNCOMPILED; no new theorem acceptance is claimed.
 
-`lean/P196/Direct196Nongrowth/LocalGrammar.lean` SHA256 1f9bd7630d87f2d7550c917816cf6ca18ea5fda49d9c60d24e723d607a9e3940 (3646 bytes)
+The complete original five-module/eleven-endpoint source packet is frozen at88a0e62522f6a9fe0e39e92acdfc887151e3a096. Its exact mixed grammar states that actual first overflow and a palindromic second ordinary output are equivalent to the high-exterior, nonnine-adjacency and neutral-triple conditions. No first-hit or actual196 entry statement is implied.
 
-`lean/P196/Direct196Nongrowth/MixedGrammar.lean` SHA256 bb2840e5d6edcbbf17595c29f3e20e4f201c83c6212aa95cfb92bad8c76e90e4 (4719 bytes)
+This checkpoint adds the complete actual sources for TwoOverflowPrefix, ThreeStepCanonical and ThirdCoefficient as inactive .lean.txt snapshots. They derive the110 source prefix9,>=10, the same ordinary three-step consumer, and the additional third-coefficient guard. The first two passed independent source review; all remain pending strict Lean4.19 compilation, official same-object replay and imported endpoint audit. Exact original hashes are preserved in recovery_source_identities.json.
 
-`lean/P196/Direct196Nongrowth/NineRunNecessary.lean` SHA256 291ee6a4f21335e412476bed6992c40cde5fd329498b90b9eb969a75358f1975 (2174 bytes)
+The host reset erased /dev/shm/p196_serotine8 after fifteen of37 existing dependencies had been reconstructed or restored. No new module had compiled. Normalize had completed in822.357s within1200s; the next module PaperRunRewrite.Local was paused before launch under the shared-host native queue. The lost cache is not claimed available. These three draft texts were recovered from their complete prior tool outputs and matched the original SHA256 and byte counts before publication. The old five-module packet needs no reconstruction from memory: its Git source is already immutable.
 
-`lean/P196/Direct196Nongrowth/NineRunSufficient.lean` SHA256 b0e8cb302251445a94710c82f986a96a4f50da35ba085900ecf67bdc949d59b4 (2056 bytes)
+Remote run51641393197/job159624690559 failed before Lean on unrelated fresh-main checkpoint registration errors. The frozen-source verification workflow reorder and metadata map repairs were reviewed but not yet published when the host reset. Resume from the actual branch source, retain the failed history, reconstruct only missing runtime inputs, and use isolated CI for the new source gate. Main publication must still pass every canonical maintenance check and unchanged verifier on fresh main. Never treat source reviews or this interruption recovery as proof acceptance.
 
-Canonical.lean is still being written. Intended ordinary endpoint: after actual first overflow, Palindrome(orbit n 2) iff LocalSmallGrammar q L. This is a second-output statement; no first-hit premise is implied. Original step_palindrome_iff excludes a second overflowing palindrome because its required outer11 exceeds the intermediate outer bound10.
-
-No new source has compiled or replayed. Root owns strict Lean4.19 compilation, official same-object replay, imported audits 和 canonical maintenance. Exact accepted dependency source/object/trace/ledger reuse is in progress; missing dependencies need compilation. Complete failed diagnostics will be preserved. No search or census was repeated.
-
-Issue481/8041657541; Serotine researcher8. Researcher1 owns preceding nongrowth; researcher8 preceding overflow; researcher11 the exhaustive actual196 bridge. Original local baseline8328866c16ef48410394aebc579206c9d05c7f36. This additive checkpoint uses current main7249f86813d9ea1822f204f1fc1152342335431a. Temporary branch is for the concrete pending CI gate; main unchanged.
+Original mathematical claims and coordination are issue481/8041657541,8042192314,8042243322; Serotine researcher8 owns incoming overflow and110 prefix refinements,26 owns010,11 the global first-hit frontier. This source-only checkpoint deliberately does not activate its drafts in the main build.
