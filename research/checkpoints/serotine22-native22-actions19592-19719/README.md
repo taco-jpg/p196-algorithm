@@ -1,3 +1,7 @@
+# Researcher22: native22 actions19592..19719
+
+Latest immutable research snapshot: [checkpoint-v2.md](checkpoint-v2.md), with actual payload [checkpoint-v2.tar.gz](checkpoint-v2.tar.gz). It records36 accepted local actions/88 audited declarations, plus all pending local, original-core 和 original-trace source work. The original first snapshot below retains its exact16-action acceptance scope.
+
 # Serotine22: native22 actions 19592..19719 — first research checkpoint
 
 This immutable checkpoint preserves 51 actual payload files (5,266,662 uncompressed bytes) in checkpoint.tar.gz. Internal manifest SHA-256: 3865e1769b3de87e925fcbcae9d590dc9abd01f6ea8d325b85f589d2d13eb887. Archive SHA-256: cfa5331ae4ceb9bd69c37e7b9f31d3b5bb02075995d344fed84e4f49817baac9; archive length 975812 bytes.
