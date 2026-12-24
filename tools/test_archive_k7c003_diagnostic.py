@@ -229,13 +229,13 @@ class CacheProvenanceTests(unittest.TestCase):
     def test_selected_partial_cache_has_exact_source_provenance(self):
         observation = self.observe(self.present())
         self.assertEqual(diagnostic.CACHE_KEY, "archive-v1-K7C003-" +
-                         diagnostic.FINGERPRINT + "-51540242775-1-diagnostic")
+                         diagnostic.FINGERPRINT + "-51546968715-1-diagnostic")
         self.assertEqual(observation["cache_source"], diagnostic.CACHE_SOURCE)
         self.assertEqual(observation["cache_source"]["input_fingerprint"], diagnostic.FINGERPRINT)
         self.assertEqual(observation["cache_source"]["contract_commit"], diagnostic.CONTRACT_COMMIT)
-        self.assertEqual(observation["cache_source"]["run_id"], 51540242775)
-        self.assertEqual(observation["cache_source"]["artifact_id"], 17750503601)
-        self.assertEqual(diagnostic.MEMORY_GIB, 32)
+        self.assertEqual(observation["cache_source"]["run_id"], 51546968715)
+        self.assertEqual(observation["cache_source"]["artifact_id"], 17753337554)
+        self.assertEqual(diagnostic.MEMORY_GIB, 16)
         self.assertEqual(diagnostic.BASELINE_MEMORY_GIB, 16)
         self.assertEqual(diagnostic.select_cache_mode(
             observation, "true", diagnostic.CACHE_KEY, False), "restored-matching-input-cache")
@@ -254,3 +254,4 @@ class CacheProvenanceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+

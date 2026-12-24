@@ -98,7 +98,7 @@ def validate_stage(args):
 def validate_provenance(value, args):
     if value.get("schema") != 1:
         raise ValueError("unsupported provenance schema")
-    origin, capture, hit = (value[k] for k in ("origin", "capture", "cache_restore"))
+    origin, capture = (value[k] for k in ("origin", "capture"))
     for row in (origin, capture):
         if type(row.get("run_id")) is not int or row["run_id"] <= 0 or not COMMIT.fullmatch(row.get("head_sha", "")):
             raise ValueError("invalid provenance run/head")
@@ -111,9 +111,28 @@ def validate_provenance(value, args):
     key = origin.get("cache_key", "")
     if not key.startswith(prefix) or not re.fullmatch(r"\d+(?:-diagnostic)?", key[len(prefix):]):
         raise ValueError("cache key does not bind package/fingerprint/origin run")
-    if hit.get("exact_hit") is not True or hit.get("matched_key") != key:
-        raise ValueError("only an observed exact cache hit can be promoted")
-    relative(hit.get("metadata_observation_path"))
+    kind = value.get("source_kind", "exact-restored-cache")
+    if kind == "exact-restored-cache":
+        hit = value["cache_restore"]
+        if hit.get("exact_hit") is not True or hit.get("matched_key") != key:
+            raise ValueError("only an observed exact cache hit can be promoted")
+        relative(hit.get("metadata_observation_path"))
+    elif kind == "current-canonical-attempt":
+        if any(origin[k] != capture[k] for k in ("run_id", "head_sha")) or origin["cache_ref"] != capture["ref"]:
+            raise ValueError("live progress must originate in the current workflow attempt")
+        if not getattr(args, "attempt_receipt", None):
+            raise ValueError("live progress requires a retained canonical attempt receipt")
+        data = Path(args.attempt_receipt).read_bytes()
+        receipt = json.loads(data)
+        if receipt.get("input_fingerprint") != args.fingerprint or receipt.get("status") not in ("passed", "failed", "incomplete"):
+            raise ValueError("canonical attempt receipt belongs to different inputs or has unknown status")
+        value = dict(value, canonical_attempt={
+            "receipt_sha256": digest(data), "status": receipt["status"],
+            "return_code": receipt.get("return_code"),
+            "verification_report_sha256": receipt.get("verification_report_sha256"),
+            "note": "Producer attempt identity only; this progress bundle does not assert acceptance."})
+    else:
+        raise ValueError("unknown partial-progress origin")
     for env, field in (("GITHUB_RUN_ID", "run_id"), ("GITHUB_RUN_ATTEMPT", "run_attempt"),
                        ("GITHUB_SHA", "head_sha"), ("GITHUB_REPOSITORY", "repository"),
                        ("GITHUB_REF", "ref")):
@@ -165,6 +184,11 @@ class HashReader:
 def pack(args):
     prep, binding = validate_stage(args)
     provenance = validate_provenance(json.loads(Path(args.provenance_json).read_text()), args)
+    attempt_bytes = None
+    if provenance.get("source_kind") == "current-canonical-attempt":
+        attempt_bytes = Path(args.attempt_receipt).read_bytes()
+        if digest(attempt_bytes) != provenance["canonical_attempt"]["receipt_sha256"]:
+            raise ValueError("canonical attempt receipt changed")
     cache = Path(args.work).resolve() / "lean/.lake"
     output = Path(args.output).resolve()
     if output.exists() or output.is_symlink() or output.is_relative_to(cache):
@@ -196,6 +220,10 @@ def pack(args):
         if validate_stage(args) != (prep, binding):
             raise ValueError("canonical inputs changed during snapshot")
         (temp / "archive-preparation.json").write_bytes(prep)
+        if attempt_bytes is not None:
+            if Path(args.attempt_receipt).read_bytes() != attempt_bytes:
+                raise ValueError("canonical attempt receipt changed during snapshot")
+            (temp / "origin-attempt-receipt.json").write_bytes(attempt_bytes)
         manifest = {
             "schema": 1, "role": "partial-build-progress; not a theorem or verification receipt",
             "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -228,6 +256,11 @@ def restore(args):
         raise ValueError("progress binds different canonical inputs")
     if (bundle / "archive-preparation.json").read_bytes() != prep:
         raise ValueError("preparation differs byte-for-byte")
+    provenance = m.get("provenance", {})
+    if provenance.get("source_kind") == "current-canonical-attempt":
+        expected_receipt = provenance["canonical_attempt"]["receipt_sha256"]
+        if hash_file(bundle / "origin-attempt-receipt.json") != expected_receipt:
+            raise ValueError("retained producer attempt receipt differs")
     info = m["payload"]
     if info.get("path") != "lake-progress.tar.gz":
         raise ValueError("unexpected payload name")
@@ -302,6 +335,7 @@ def main():
         if name == "pack":
             p.add_argument("--provenance-json", required=True)
             p.add_argument("--output", required=True)
+            p.add_argument("--attempt-receipt", help="Exact canonical receipt for progress produced by this workflow attempt.")
         else:
             p.add_argument("--bundle", required=True)
             p.add_argument("--expected-manifest-sha256", required=True,

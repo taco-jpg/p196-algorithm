@@ -91,5 +91,32 @@ class Test(unittest.TestCase):
  def test_duplicate_manifest(self):
   self.packed(); self.mutate(lambda m:m["cache_files"].append(m["cache_files"][0].copy()))
   with self.assertRaisesRegex(ValueError,"duplicate"): p.restore(self.a)
+ def live_attempt(self):
+  self.a.attempt_receipt=str(self.r/"receipt.json")
+  Path(self.a.attempt_receipt).write_text(json.dumps({"input_fingerprint":self.fp,"status":"failed","return_code":1}))
+  self.v["source_kind"]="current-canonical-attempt"
+  self.v["origin"].update(run_id=900,head_sha="b"*40,cache_key=f"archive-v1-K7C003-{self.fp}-900-1-diagnostic")
+  Path(self.a.provenance_json).write_bytes(p.encode(self.v))
+ def test_current_failed_attempt_progress_is_preserved_without_acceptance(self):
+  self.live_attempt(); r=self.packed()
+  self.assertFalse(r["verification_claimed"])
+  m=json.loads((Path(self.a.bundle)/"progress-manifest.json").read_text())
+  self.assertEqual(m["provenance"]["canonical_attempt"]["status"],"failed")
+  self.assertEqual((Path(self.a.bundle)/"origin-attempt-receipt.json").read_bytes(),Path(self.a.attempt_receipt).read_bytes())
+  p.restore(self.a); self.assertEqual(self.f.read_bytes(),self.data)
+ def test_current_attempt_cannot_claim_foreign_run(self):
+  self.live_attempt(); self.v["origin"]["head_sha"]="f"*40
+  with self.assertRaisesRegex(ValueError,"current workflow"):
+   p.validate_provenance(self.v,self.a)
+ def test_current_attempt_receipt_must_match_source(self):
+  self.live_attempt(); Path(self.a.attempt_receipt).write_text(json.dumps({"input_fingerprint":"b"*64,"status":"failed"}))
+  with self.assertRaisesRegex(ValueError,"different inputs"):
+   p.pack(self.a)
+ def test_retained_attempt_receipt_cannot_change(self):
+  self.live_attempt(); self.packed()
+  (Path(self.a.bundle)/"origin-attempt-receipt.json").write_bytes(b"changed")
+  with self.assertRaisesRegex(ValueError,"producer attempt"):
+   p.restore(self.a)
+
 if __name__=="__main__": unittest.main(verbosity=2)
 

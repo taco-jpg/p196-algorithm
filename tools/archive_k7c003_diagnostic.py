@@ -26,16 +26,16 @@ CONTRACT_COMMIT = "f0226331937874c910faa84d6bf48c4f426e94a3"
 FINGERPRINT = "5985c356565e26ad6e3b02c70bfeaed1e27127d3932de1d9ffe48e0678d99e32"
 ARCHIVE_SHA256 = "2518bcfca41540e9280a62b4f01328d1831fb13582f13c2e8569d2cd658aaa50"
 ORIGINAL_CACHE_KEY = "archive-v1-K7C003-" + FINGERPRINT + "-51531667591-1"
-CACHE_KEY = "archive-v1-K7C003-" + FINGERPRINT + "-51540242775-1-diagnostic"
-MEMORY_GIB = 32
+CACHE_KEY = "archive-v1-K7C003-" + FINGERPRINT + "-51546968715-1-diagnostic"
+MEMORY_GIB = 16
 BASELINE_MEMORY_GIB = 16
 CACHE_SOURCE = {
     "repository": "taco-jpg/p196-algorithm",
     "ref": "refs/heads/maintenance/archive-parallel-20261223",
     "contract_commit": CONTRACT_COMMIT, "input_fingerprint": FINGERPRINT,
-    "run_id": 51540242775, "job_id": 159287157039, "artifact_id": 17750503601,
-    "receipt_sha256": "cdc8fb29cbc01939c3c1e595882fec2e0226384a3ede4aa9c060b8a7af6f966f",
-    "verification_report_sha256": "57f45768d303fa336b03afe5ecde48130bbbc718ed50bcb387cb8143c281d8d1",
+    "run_id": 51546968715, "job_id": 159309395679, "artifact_id": 17753337554,
+    "receipt_sha256": "ae147cce72f90a6ff0f673aa4a1bce7629d6f6ff3abbb8aa98d99f6babacd8dd",
+    "verification_report_sha256": "98ee6c16907e7f6be17f7725d4d139c4c31307c6413add651d87f3f2c29fc25e",
     "status": "failed build; exact original inputs; saved partial build progress",
 }
 RUNNER_SHA256 = "194a375611e84d2c74c396a2475b3efab50c917fb889288e530cb9501e7faaa3"
@@ -107,7 +107,9 @@ def resource_snapshot(pid):
         seen.add(current)
         proc = Path("/proc") / str(current)
         try:
-            values = {}
+            raw_cmdline = (proc / "cmdline").read_bytes()
+            values = {"cmdline": [x.decode("utf-8", errors="backslashreplace") for x in raw_cmdline.split(b"\0") if x],
+                      "cmdline_sha256": hashlib.sha256(raw_cmdline).hexdigest()}
             for line in (proc / "status").read_text().splitlines():
                 key, _, value = line.partition(":")
                 if key in {"Name", "VmSize", "VmRSS", "VmPeak", "VmHWM", "Threads"}:
@@ -340,6 +342,7 @@ def main():
     parser.add_argument("--cache-hit")
     parser.add_argument("--cache-matched-key")
     parser.add_argument("--allow-cold-start", action="store_true")
+    parser.add_argument("--serial-elaboration", action="store_true")
     args = parser.parse_args()
     root, work, diagnostics = (p.resolve() for p in
                                (args.contract_root, args.work_dir, args.diagnostics_dir))
@@ -373,7 +376,8 @@ def main():
             "resource_choice_is_outside_proof_input_fingerprint": True,
             "original_run_id": 51531667591, "original_job_id": 159259478440,
             "original_artifact_id": 17745739627, "controller_sha256": digest(__file__),
-            "instrumentation_only": True, "prepared_at_utc": utc(),
+            "instrumentation_only": not args.serial_elaboration,
+            "serial_elaboration_requested": args.serial_elaboration, "prepared_at_utc": utc(),
             "counts": {key: manifest[key] for key in
                        ("archive_lean_members", "active_dependency_modules", "archive_final_theorems")}})
         if os.environ.get("GITHUB_OUTPUT"):
@@ -399,6 +403,10 @@ def main():
     original = dict(os.environ)
     original.update(LEAN_NUM_THREADS="1", KERNEL_REPLAY_JOBS="1",
                     KERNEL_REPLAY_BATCH_SIZE="1", KERNEL_REPLAY_BUDGET_MIN="270")
+    execution_profile = None
+    if args.serial_elaboration:
+        from archive_serial_profile import prepare_serial_profile
+        original, execution_profile = prepare_serial_profile(work, diagnostics, original)
     env = observer_environment(diagnostics, original)
     command = [*runner, "--resume", "--memory-gib", str(MEMORY_GIB), "--threads", "1",
                "--timeout-seconds", "19200", "--report-json", str(work / "verification.json"),
@@ -410,7 +418,8 @@ def main():
                "baseline_address_space_limit_gib_per_process": BASELINE_MEMORY_GIB,
                "resource_choice_is_outside_proof_input_fingerprint": True,
                "cache_observation_sha256": digest(observation_path),
-               "command": command, "canonical_acceptance_unchanged": True}
+               "command": command, "canonical_acceptance_unchanged": True,
+               "execution_profile": execution_profile}
     write_json(diagnostics / "recovery-outcome.json", outcome)
     completed = subprocess.run(command, cwd=root, env=env)
     outcome.update(status="canonical-run-completed", return_code=completed.returncode,
@@ -426,3 +435,4 @@ if __name__ == "__main__":
         print("Lake diagnostic instrumentation failed: " + str(error), file=sys.stderr)
         code = 125
     sys.exit(code)
+

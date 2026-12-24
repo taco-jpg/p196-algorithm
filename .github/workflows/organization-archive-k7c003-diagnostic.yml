@@ -1,4 +1,4 @@
-name: K7C003 same-input comparison with 32 GiB address-space limit
+name: K7C003 serial elaboration with the unchanged canonical gates at 16 GiB
 on:
   push:
     branches: [maintenance/archive-parallel-20261223]
@@ -6,6 +6,10 @@ on:
       - .github/workflows/organization-archive-k7c003-diagnostic.yml
       - tools/archive_k7c003_diagnostic.py
       - tools/test_archive_k7c003_diagnostic.py
+      - tools/archive_serial_profile.py
+      - tools/test_archive_serial_profile.py
+      - tools/archive_progress.py
+      - tools/test_archive_progress.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,8 +32,9 @@ jobs:
           ref: f0226331937874c910faa84d6bf48c4f426e94a3
           path: archive-contract
           persist-credentials: false
-      - name: Check byte-preserving observer with synthetic subprocesses
-        run: python3 tools/test_archive_k7c003_diagnostic.py
+      - name: Check observer, serial profile and progress binding with 42 synthetic tests
+        working-directory: tools
+        run: python3 -B -m unittest -q test_archive_k7c003_diagnostic.py test_archive_serial_profile.py test_archive_progress.py
       - name: Install pinned Lean launcher
         shell: bash
         run: |
@@ -42,7 +47,8 @@ jobs:
           python3 tools/archive_k7c003_diagnostic.py --phase prepare \
             --contract-root "$GITHUB_WORKSPACE/archive-contract" \
             --work-dir "$RUNNER_TEMP/p196-archive-K7C003" \
-            --diagnostics-dir "$RUNNER_TEMP/p196-K7C003-complete-diagnostics"
+            --diagnostics-dir "$RUNNER_TEMP/p196-K7C003-complete-diagnostics" \
+            --serial-elaboration
       - name: Record newest exact matching partial cache availability
         id: inspect-cache
         shell: bash
@@ -53,7 +59,7 @@ jobs:
             --contract-root "$GITHUB_WORKSPACE/archive-contract" \
             --work-dir "${{ steps.prepare.outputs.work-dir }}" \
             --diagnostics-dir "${{ steps.prepare.outputs.diagnostics-dir }}"
-      - name: Restore exact K7C003 partial cache from run 51540242775
+      - name: Restore only the exact recorded K7C003 partial cache if still available
         id: restore
         if: steps.inspect-cache.outputs.cache-available == 'true'
         uses: actions/cache/restore@v4
@@ -61,7 +67,7 @@ jobs:
           path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake
           key: ${{ steps.prepare.outputs.cache-key }}
           fail-on-cache-miss: true
-      - name: Verify K7C003 with 32 GiB cap and complete diagnostics
+      - name: Verify K7C003 with 16 GiB cap and recorded serial elaboration
         id: verify
         timeout-minutes: 330
         shell: bash
@@ -74,7 +80,7 @@ jobs:
             --work-dir "${{ steps.prepare.outputs.work-dir }}" \
             --diagnostics-dir "${{ steps.prepare.outputs.diagnostics-dir }}" \
             --cache-hit "$CACHE_HIT" --cache-matched-key "$CACHE_MATCHED_KEY" \
-            --allow-cold-start
+            --serial-elaboration --allow-cold-start
       - name: Preserve the canonical package receipt
         if: always() && steps.prepare.outcome == 'success'
         uses: actions/upload-artifact@v4
@@ -96,6 +102,83 @@ jobs:
           path: ${{ steps.prepare.outputs.diagnostics-dir }}
           if-no-files-found: error
           retention-days: 14
+      - name: Bind current canonical attempt progress provenance
+        id: progress-provenance
+        if: always() && steps.prepare.outcome == 'success' && steps.verify.outcome != 'skipped'
+        shell: bash
+        env:
+          WORK_DIR: ${{ steps.prepare.outputs.work-dir }}
+          DIAGNOSTICS_DIR: ${{ steps.prepare.outputs.diagnostics-dir }}
+          PLANNED_CACHE_PREFIX: ${{ steps.prepare.outputs.cache-prefix }}
+          CANONICAL_STEP_OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'p196-K7C003-retained-progress'
+          root.mkdir(parents=True,exist_ok=True)
+          receipt=pathlib.Path(os.environ['WORK_DIR'])/'receipt.json'
+          diagnostics=pathlib.Path(os.environ['DIAGNOSTICS_DIR'])
+          actual=json.loads((diagnostics/'recovery-outcome.json').read_text()) if (diagnostics/'recovery-outcome.json').is_file() else None
+          capture={'run_id':int(os.environ['GITHUB_RUN_ID']),'run_attempt':int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'head_sha':os.environ['GITHUB_SHA'],'repository':os.environ['GITHUB_REPOSITORY'],'ref':os.environ['GITHUB_REF']}
+          origin={'run_id':capture['run_id'],'head_sha':capture['head_sha'],'cache_ref':capture['ref'],
+              'cache_key':os.environ['PLANNED_CACHE_PREFIX']+str(capture['run_id'])+'-'+str(capture['run_attempt'])+'-diagnostic'}
+          provenance={'schema':1,'source_kind':'current-canonical-attempt','origin':origin,'capture':capture,
+              'cold_start_authorized':True,'prior_capture':{'run_id':51554922701,'artifact_id':17754343738,
+              'status':'metadata-only-no-progress-preserved'},
+              'canonical_step_outcome':os.environ['CANONICAL_STEP_OUTCOME'],'observed_attempt_outcome':actual,
+              'serial_elaboration_requested':True,'requested_address_space_limit_gib_per_process':16,
+              'progress_bundle_claims_acceptance':False}
+          (root/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+          state={'schema':1,'canonical_receipt_available':receipt.is_file(),
+              'status':'attempt-receipt-present-packing-pending' if receipt.is_file() else 'metadata-only-no-attempt-receipt',
+              'proof_success_claimed':False}
+          (root/'preparation-outcome.json').write_text(json.dumps(state,indent=2,sort_keys=True)+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('ready='+str(receipt.is_file()).lower()+'\n')
+          PY
+      - name: Preserve source-bound local progress from this exact attempt
+        id: progress-pack
+        if: always() && steps.progress-provenance.outputs.ready == 'true'
+        shell: bash
+        run: |
+          python3 tools/archive_progress.py pack \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --archive "$GITHUB_WORKSPACE/archive-contract/calculation/math_v7.zip" \
+            --work "${{ steps.prepare.outputs.work-dir }}" --package K7C003 \
+            --fingerprint 5985c356565e26ad6e3b02c70bfeaed1e27127d3932de1d9ffe48e0678d99e32 \
+            --provenance-json "$RUNNER_TEMP/p196-K7C003-retained-progress/provenance.json" \
+            --attempt-receipt "${{ steps.prepare.outputs.work-dir }}/receipt.json" \
+            --output "$RUNNER_TEMP/p196-K7C003-retained-progress/progress"
+      - name: Record final source-bound progress preservation outcome
+        if: always() && steps.prepare.outcome == 'success' && steps.verify.outcome != 'skipped'
+        shell: bash
+        env:
+          PACK_OUTCOME: ${{ steps.progress-pack.outcome }}
+          PROVENANCE_OUTCOME: ${{ steps.progress-provenance.outcome }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'p196-K7C003-retained-progress'
+          root.mkdir(parents=True,exist_ok=True)
+          manifest=root/'progress/progress-manifest.json'
+          packed=os.environ['PACK_OUTCOME']=='success' and manifest.is_file()
+          data={'schema':1,'status':'source-bound-partial-progress-preserved' if packed else 'metadata-only-no-progress-preserved',
+              'pack_step_outcome':os.environ['PACK_OUTCOME'],'provenance_step_outcome':os.environ['PROVENANCE_OUTCOME'],
+              'bundle_manifest_present':manifest.is_file(),'bundle_manifest_sha256':hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.is_file() else None,
+              'archive_verification_success_claimed':False,
+              'note':'This status concerns retained local progress only; the original canonical receipt records verification success, failure or incompleteness.'}
+          (root/'preservation-outcome.json').write_text(json.dumps(data,indent=2,sort_keys=True)+'\n')
+          print(json.dumps(data))
+          PY
+      - name: Retain attempt progress artifact independently of cache eviction
+        if: always() && steps.prepare.outcome == 'success' && steps.verify.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-K7C003-source-bound-progress-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-K7C003-retained-progress
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
       - name: Preserve updated progress under a new immutable cache key
         if: always() && steps.inspect-cache.outcome == 'success' && steps.verify.outcome != 'skipped'
         uses: actions/cache/save@v4
