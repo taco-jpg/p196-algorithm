@@ -1,0 +1,19 @@
+# Continuation5: canonical consumers and residue-loop source
+
+P196 remains UNDECIDED. Accepted parent f0604f86364ce2ddff4eb70cbeeea0c20c508dc2 contains CompleteCore source b2fcb180 / object fe0ccc19:21 endpoints passed strict compilation, official same-object replay, 和 imported axiom audits. Native010 was completed through the actual service; no new launch is permitted on that completed task.
+
+## Ten complete consumer proofs, pending execution
+
+CanonicalConsumers source64287e5911b8da86cfdda05105aee7852a62f2aa93771b5ee5a2c53afede87f8 groups only the full FunctionalFirstHit12e5, Actualfcd36, 和 CanonicalPadding143a bodies. Leading import lines move; the accepted CompleteCore remains an imported object. Proposed endpoints retain conditional actual196010 necessities 和 construct a positive canonical integer for every one of the233 allowed nonnine pairs, with even width at most30, globally nonnine first-successor columns, actual carries0/1/0, 和 first palindrome exactly at step3. These free integers are not asserted to occur in the196 orbit.
+
+Independent source/API/grouping review found no concrete blocker. Corrected runner2b5b12ba freezes the compiler-produced object digest 和 requires every replay/audit input/output to match it. Current control91187280/dependency manifest a0a2145f only relocate exact accepted file bytes; independent delta reviewb8b46820 checked all197 source/object/original-trace files in the67-module closure. Earlier f98a/45f3 reviews are retained. No old object is rebuilt or replayed; no Lake trace is fabricated for Core. Actual source bodies, grouping, manifest, imported audit, controller, preparation script, 和 reviews are in the archive. All ten new endpoints remain UNCOMPILED. The separately prepared hosted workflow is outside this checkpoint; no new native process or CI ref existed at checkpoint creation.
+
+## Residue-loop argument, also uncompiled
+
+ResidueSpacers source9b255a24f9312f8274f60b549a1d58300956242974d36c9e5266ef1b69a6376c contains eight proposed endpoints. Its original Local path0→0 has input[0,0,10,0,0] 和 emitted coefficients[0,1,0,1,0]. Inserting k copies immediately after exterior9→18 retains the original complete path, center matching, 和 every nonnine/reset guard. Half-width increases by5k 和 half-sum by10k. The explicit k=(s+9-a%9)%9, with a the original half-sum, gives k<9 和 every requested residue s<9; half-width is at most55. No pair census or orbit search was repeated. This source requires independent review 和 its own strict native gate.
+
+The remaining consumer must transport the widened full mirrored words to canonical digits, retain the original pair at its shifted physical index, prove the same first-hit-three history, 和 identify the integer residue with the half-sum modulo9. The current file does not assert that final numeric theorem. Existing mass/modular APIs were located for reuse: ResidualFivePredecessorDigitMass.ListMass.wordSum_digitFn, DecimalMass.wordSum_columns, DecimalMass.digitSum_value, PaperLength.val_mod9, 和 AstraModular.ten_pow_mod99. Their exact accepted object provenance must precede any new import. No modulo99/11 extension or196 reachability is asserted.
+
+## Exact restart boundary
+
+Reuse accepted Core 和 earlier actual gate results. Execute only the frozen ten-endpoint consumer target after its separate native allocation or exact hosted workflow exists. Preserve failed source/logs, correct elaboration errors without weakening statements, then replay the same new object 和 audit all endpoints. The residue continuation is separate; never silently append it to the frozen gate. Serotine20 owns p196-010-nonnine-source-pair-certificate-r20 和 p196-010-nonnine-padding-mod9-r20; no new native lease is held. Source/control hashes supersede stale paths. This checkpoint is a research continuation, not acceptance of either new module.

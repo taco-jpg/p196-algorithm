@@ -1,0 +1,142 @@
+import P196.Direct196Nongrowth.ZeroOneZeroPairs.CompleteCore
+
+/-! SOURCE ONLY: the original zero-state loop permits arbitrary source
+half-mass modulo nine without changing the specified local pair. This
+module preserves the original complete Path and every reset-chain guard.
+Canonical first-hit transport and the numeric residue are separate consumers.
+No orbit196 reachability or P196 conclusion is asserted. -/
+namespace Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers
+
+open P196.Agent9.InverseFibers
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def inputLoops : Nat → List Nat → List Nat
+  | 0, xs => xs
+  | k + 1, xs => 0 :: 0 :: 10 :: 0 :: 0 :: inputLoops k xs
+
+def outputLoops : Nat → List Symbol → List Symbol
+  | 0, ss => ss
+  | k + 1, ss => 0 :: 1 :: 0 :: 1 :: 0 :: outputLoops k ss
+
+theorem loop_path (k : Nat) (ss : List Symbol) (xs : List Nat)
+    (h : Path ss 0 xs) : Path (outputLoops k ss) 0 (inputLoops k xs) := by
+  induction k with
+  | zero => exact h
+  | succ k ih =>
+    exact ⟨0, by decide, 1, by decide, 2, by decide,
+      0, by decide, 0, by decide, ih⟩
+
+private theorem loop_zero_head (k : Nat) (ss : List Symbol) :
+    ∃ tt, outputLoops k (0 :: ss) = 0 :: tt := by
+  cases k with
+  | zero => exact ⟨ss, rfl⟩
+  | succ k => exact ⟨1 :: 0 :: 1 :: 0 :: outputLoops k (0 :: ss), rfl⟩
+
+theorem loop_reset (k : Nat) (ss : List Symbol)
+    (h : ResetChain (0 :: ss)) : ResetChain (outputLoops k (0 :: ss)) := by
+  induction k with
+  | zero => exact h
+  | succ k ih =>
+    obtain ⟨tt, ht⟩ := loop_zero_head k ss
+    change ResetChain (0 :: 1 :: 0 :: 1 :: 0 :: outputLoops k (0 :: ss))
+    rw [ht] at ih ⊢
+    exact ⟨by decide, by decide, by decide, by decide,
+      by decide, by decide, by decide, by decide,
+      by decide, by decide, ih⟩
+
+def wideInputs (k : Nat) (p r : State) (x w : Nat) : List Nat :=
+  9 :: inputLoops k (paddedInputs p r x w).tail
+
+def wideOutputs (k : Nat) (p r : State) (y z : Symbol) : List Symbol :=
+  18 :: outputLoops k (paddedOutputs p r y z).tail
+
+theorem wide_path {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w) (k : Nat) :
+    Path (wideOutputs k p r y z) 0 (wideInputs k p r x w) := by
+  have hp := padded_path hx hw
+  change Path (18 :: (paddedOutputs p r y z).tail) 0
+    (9 :: (paddedInputs p r x w).tail) at hp
+  obtain ⟨a, ha, ht⟩ := hp
+  have ha0 : a = 0 := local_next_unique 18 0 a 0 9 ha (by decide)
+  subst a
+  exact ⟨0, by decide, loop_path k _ _ ht⟩
+
+theorem wide_realizes {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w) (k : Nat) :
+    Realizes (wideOutputs k p r y z) 0 (wideInputs k p r x w) :=
+  path_realizes _ _ _ (wide_path hx hw k)
+
+theorem wide_reset {p q r : State} {x w : Nat} {y z : Symbol}
+    (hx : Local y p q x) (hw : Local z q r w)
+    (hy : y.val ≠ 9) (hz : z.val ≠ 9)
+    (hsum : reduced y.val + reduced z.val ≤ 9) (k : Nat) :
+    ResetChain (wideOutputs k p r y z) := by
+  let tt : List Symbol := 1 :: 0 :: 1 :: 0 ::
+    (prefixOutputs p ++ [y,z] ++ suffixOutputs r)
+  have hbase := padded_reset_chain hx hw hy hz hsum
+  change ResetChain (18 :: 0 :: tt) at hbase
+  have htail : ResetChain (0 :: tt) := hbase.2.2
+  have hloop := loop_reset k tt htail
+  obtain ⟨uu, hu⟩ := loop_zero_head k tt
+  change ResetChain (18 :: outputLoops k (0 :: tt))
+  rw [hu] at hloop ⊢
+  exact ⟨by decide, by decide, hloop⟩
+
+private theorem input_loops_length (k : Nat) (xs : List Nat) :
+    (inputLoops k xs).length = 5 * k + xs.length := by
+  induction k with
+  | zero => simp [inputLoops]
+  | succ k ih => simp only [inputLoops, List.length_cons, ih]; omega
+
+private theorem input_loops_sum (k : Nat) (xs : List Nat) :
+    (inputLoops k xs).sum = 10 * k + xs.sum := by
+  induction k with
+  | zero => simp [inputLoops]
+  | succ k ih => simp only [inputLoops, List.sum_cons, ih]; omega
+
+theorem wide_source_length (k : Nat) (p r : State) (x w : Nat) :
+    (wideInputs k p r x w).length = 5 * k + (paddedInputs p r x w).length := by
+  simp only [wideInputs, List.length_cons, input_loops_length]
+  have h : (paddedInputs p r x w).length =
+      ((paddedInputs p r x w).tail).length + 1 := by
+    simp [paddedInputs, List.append_assoc]
+  omega
+
+theorem wide_source_sum (k : Nat) (p r : State) (x w : Nat) :
+    (wideInputs k p r x w).sum = 10 * k + (paddedInputs p r x w).sum := by
+  simp only [wideInputs, List.sum_cons, input_loops_sum]
+  have h : (paddedInputs p r x w).sum =
+      9 + ((paddedInputs p r x w).tail).sum := by
+    rfl
+  omega
+
+/-- The parameter is explicit and bounded; no residue enumeration is used. -/
+theorem every_half_mass_residue (p r : State) (x w s : Nat) (hs : s < 9) :
+    ∃ k, k < 9 ∧ (wideInputs k p r x w).sum % 9 = s ∧
+      (wideInputs k p r x w).length ≤ 55 := by
+  let a := (paddedInputs p r x w).sum
+  let k := (s + 9 - a % 9) % 9
+  have hk : k < 9 := by dsimp [k]; omega
+  have ha : a % 9 < 9 := Nat.mod_lt _ (by decide)
+  have hm : (10 * k + a) % 9 = s := by dsimp [k]; omega
+  refine ⟨k, hk, ?_, ?_⟩
+  · rw [wide_source_sum]
+    exact hm
+  · rw [wide_source_length]
+    have hb := padded_half_length_le p r x w
+    omega
+
+end Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers
+
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.loop_path
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.loop_reset
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_path
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_realizes
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_reset
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_source_length
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.wide_source_sum
+#print axioms Direct196Nongrowth.ZeroOneZeroPairs.ResidueSpacers.every_half_mass_residue
