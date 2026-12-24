@@ -2,6 +2,8 @@
 from __future__ import annotations
 from contextlib import contextmanager
 import os
+import hashlib
+import stat
 from pathlib import Path
 import runpy
 import subprocess
@@ -142,6 +144,61 @@ def plan():
         write_json(PLAN, {"identity": identity(), "required": True, "mode": "authenticated-archive"})
         output(required="true", artifact_id=OLD["artifact_id"], run_id=OLD["run_id"])
 
+
+def prepare_git_object_overlay():
+    """Change only owner-write metadata on confined regular Git object files."""
+    cache = Path("lean/.lake").resolve()
+    changed = []
+    def fd_digest(fd):
+        os.lseek(fd, 0, os.SEEK_SET)
+        value = hashlib.sha256()
+        for block in iter(lambda: os.read(fd, 1 << 20), b""):
+            value.update(block)
+        return value.hexdigest()
+    for base, directories, _ in os.walk(cache, followlinks=False):
+        directories[:] = [name for name in directories if not (Path(base) / name).is_symlink()]
+        git_dir = Path(base)
+        if git_dir.name != ".git":
+            continue
+        directories[:] = []
+        objects = git_dir / "objects"
+        if objects.is_symlink() or not objects.is_dir():
+            continue
+        objects.resolve(strict=True).relative_to(cache)
+        for object_base, object_dirs, names in os.walk(objects, followlinks=False):
+            object_dirs[:] = [name for name in object_dirs
+                              if not (Path(object_base) / name).is_symlink()]
+            for name in names:
+                path = Path(object_base) / name
+                info = path.lstat()
+                if not stat.S_ISREG(info.st_mode) or info.st_mode & stat.S_IWUSR:
+                    continue
+                path.resolve(strict=True).relative_to(cache)
+                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+                try:
+                    actual = os.fstat(fd)
+                    require(stat.S_ISREG(actual.st_mode) and actual.st_uid == os.geteuid(),
+                            "Git object is not an owned regular cache file: " + str(path))
+                    require((actual.st_dev, actual.st_ino) == (info.st_dev, info.st_ino),
+                            "Git object changed during permission preparation.")
+                    before_hash = fd_digest(fd)
+                    new_mode = stat.S_IMODE(actual.st_mode) | stat.S_IWUSR
+                    os.fchmod(fd, new_mode)
+                    after_hash = fd_digest(fd)
+                    require(before_hash == after_hash, "Git object content changed during chmod.")
+                    changed.append({"path": path.relative_to(cache).as_posix(),
+                                    "old_mode": oct(stat.S_IMODE(actual.st_mode)),
+                                    "new_mode": oct(new_mode), "bytes": actual.st_size,
+                                    "sha256_before": before_hash, "sha256_after": after_hash})
+                finally:
+                    os.close(fd)
+    write_json(TEMP / "w20-overlay-permissions.json",
+               {"schema": 1, "status": "owned-git-object-modes-prepared",
+                "changed_count": len(changed), "changed": changed,
+                "file_contents_changed_by_preparation": False,
+                "replay_ledger_modified_by_preparation": False})
+    print("Prepared owner-write on " + str(len(changed)) + " Git object file(s); content hashes preserved.")
+
 def install(directory):
     state = read_json(PLAN)
     require(state["identity"] == identity() and state["required"] is True,
@@ -149,6 +206,7 @@ def install(directory):
     bundle = Path(directory).resolve()
     bundle.relative_to(TEMP)
     with historical_cache():
+        prepare_git_object_overlay()
         subprocess.run([sys.executable, str(HELPER), "install", str(bundle)], check=True)
         verification = verify_historical_objects()
     save_bootstrap(verification, "authenticated-historical-archive")
