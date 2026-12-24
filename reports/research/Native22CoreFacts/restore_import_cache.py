@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Restore or inspect a pinned genuine import-cache bundle without executing Lean."""
+"""Restore or inspect pinned imports; validate new hash sidecars with read-only official Lake IO."""
 import argparse
 import hashlib
 import importlib.util
 import json
+import os
+import resource
+import subprocess
+import tempfile
 from pathlib import Path
 
 TRANSFER_SHA = "70af44bf223aef377d65a04277f4379218e14b21b8d04099b3d172bd9c62f060"
@@ -22,6 +26,86 @@ def slots(module, llvm):
     optional |= {ir + ext for ext in (".c.hash", ".bc", ".bc.hash")}
     return mandatory, optional - mandatory
 
+QUERY_SHA = "e47a7fbb979e6791ec8a2941c6c3ea9dc0ae43a9b99aa612dd3f7bd6aabad114"
+LEAN_BINARY_SHA = "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+SDK_SOURCE_SHA = {
+    "src/lean/lake/Lake/Build/Trace.lean": "965ef62be2586ab447fa69e9884232c2104244a6c9cad81793cd46de90a02a54",
+    "src/lean/lake/Lake/Build/Common.lean": "27f6b608d91e7e2eaef4dcfe3d2720fd386a0ef7427909cad95d30e2d0491843",
+}
+
+def hash_query_limits():
+    limit = 8 * 1024 ** 3
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    for bound in (soft, hard):
+        if bound != resource.RLIM_INFINITY:
+            limit = min(limit, bound)
+    resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+
+def validate_new_hash_sidecars(root, pending, record, helper, lean_bin):
+    if not pending:
+        return
+    source = Path(__file__).with_name("lake_file_hash.lean.txt").read_bytes()
+    need(helper.sha_bytes(source) == QUERY_SHA, "Lake hash query source differs")
+    env = os.environ.copy()
+    env["LEAN_PATH"] = ""
+    env["LEAN_NUM_THREADS"] = "1"
+    env.pop("LEAN_SRC_PATH", None)
+    record["toolchain_hash_query"] = {
+        "status": "STARTED", "source_sha256": QUERY_SHA,
+        "project_modules_imported": 0, "project_compilations": 0,
+        "official_kernel_replays": 0, "timeout_seconds": 120,
+        "maximum_address_space_bytes": 8 * 1024 ** 3,
+    }
+    record["lean_invocations"] += 1
+    prefix_result = subprocess.run(
+        [lean_bin, "--print-prefix"], cwd=root / "lean", env=env,
+        text=True, capture_output=True, timeout=120, preexec_fn=hash_query_limits)
+    need(prefix_result.returncode == 0 and not prefix_result.stderr,
+         "Pinned Lean prefix query failed")
+    prefix = Path(prefix_result.stdout.strip()).resolve()
+    need(prefix.is_absolute() and prefix.is_dir(), "Invalid Lean prefix")
+    binary = prefix / "bin/lean"
+    need(helper.sha_file(binary) == LEAN_BINARY_SHA, "Lean binary differs from pinned 4.19 release")
+    for relative, digest in SDK_SOURCE_SHA.items():
+        need(helper.sha_file(prefix / relative) == digest, "Installed Lake source differs: " + relative)
+    names = [str(item["data_file"]) for item in pending]
+    need(len(set(names)) == len(names), "Duplicate derived-hash data file")
+    observed = [item["sidecar"].read_bytes() for item in pending]
+    need(all(0 < len(raw) <= 32 for raw in observed), "Unexpected Lake hash encoding length")
+    with tempfile.TemporaryDirectory(prefix="p196-lake-hash-") as folder:
+        script = Path(folder) / "LakeFileHash.lean"
+        script.write_bytes(source)
+        record["lean_invocations"] += 1
+        result = subprocess.run(
+            [str(binary), "--run", str(script), *names], cwd=folder, env=env,
+            text=True, capture_output=True, timeout=120, preexec_fn=hash_query_limits)
+        need(result.returncode == 0 and not result.stderr, "Pinned Lake hash query failed")
+        rows = [json.loads(line) for line in result.stdout.splitlines()]
+        need(len(rows) == len(names), "Lake hash query output count differs")
+        need(helper.sha_file(script) == QUERY_SHA, "Lake hash query source changed")
+    checks = []
+    for item, before, output in zip(pending, observed, rows):
+        need(isinstance(output, list) and len(output) == 2 and
+             output[0] == str(item["data_file"]) and isinstance(output[1], str),
+             "Lake hash query output binding differs")
+        need(before == output[1].encode("ascii"), "Derived Lake hash differs: " + item["cache_path"])
+        need(item["sidecar"].read_bytes() == before, "Derived Lake hash changed during query")
+        checks.append({
+            "module": item["module"], "cache_path": item["cache_path"],
+            "data_sha256": helper.sha_file(item["data_file"]),
+            "observed_ascii": before.decode("ascii"),
+            "observed_sha256": helper.sha_bytes(before),
+            "expected_ascii_from_pinned_Lake": output[1],
+            "status": "MATCHES_PINNED_LAKE_BINARY_HASH",
+        })
+    record["derived_optional_hashes"] = checks
+    record["toolchain_hash_query"].update({
+        "status": "PASSED", "lean_binary_sha256": LEAN_BINARY_SHA,
+        "sdk_source_sha256": SDK_SOURCE_SHA, "file_count": len(names),
+        "stdout_sha256": helper.sha_bytes(result.stdout.encode()),
+        "stderr_sha256": helper.sha_bytes(result.stderr.encode()),
+    })
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("restore", "check"))
@@ -31,6 +115,7 @@ def main():
     parser.add_argument("--bundle-sha256", required=True)
     parser.add_argument("--required-root", action="append", default=[])
     parser.add_argument("--receipt", type=Path, required=True)
+    parser.add_argument("--lean-bin", default="lean")
     args = parser.parse_args()
     need(__debug__, "Python optimization is forbidden")
     need(not args.receipt.exists(), "Use a fresh consumer receipt")
@@ -40,7 +125,7 @@ def main():
     spec = importlib.util.spec_from_file_location("accepted_transfer", helper_path)
     helper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helper)
-    record = {"schema": "p196-genuine-import-cache-transfer-v2", "status": "STARTED",
+    record = {"schema": "p196-genuine-import-cache-transfer-v3", "status": "STARTED",
               "mode": args.mode, "lean_invocations": 0, "official_kernel_replays": 0,
               "ledger_writes": 0, "new_proof_acceptance": False, "actions": []}
     helper.write_receipt(args.receipt, record)
@@ -139,18 +224,25 @@ def main():
                 action = "restored-genuine-cache-file"
             record["actions"].append({"module": module, "cache_path": file["cache_path"],
                                       "action": action, "backup": backup, "sha256": file["sha256"]})
+        pending_hashes = []
         for module, row in modules.items():
             _, optional = slots(module, data["llvm_backend"])
             supplied = {file["cache_path"] for file in row["files"]}
             for cache_path in sorted(optional - supplied):
                 target = helper.confined(root, cache_path)
                 if target.exists():
+                    if args.mode == "check" and cache_path.endswith(".hash") and cache_path[:-5] in supplied:
+                        pending_hashes.append({"module": module, "cache_path": cache_path,
+                                               "sidecar": target,
+                                               "data_file": helper.confined(root, cache_path[:-5])})
+                        continue
                     need(args.mode == "restore", "Stale optional Lake file remains: " + cache_path)
                     suffix = target.name[len(module.split(".")[-1]):]
                     backup = helper.backup_existing(target, backup_root, module, suffix)
                     target.unlink()
                     record["actions"].append({"module": module, "cache_path": cache_path,
                                                "action": "removed-stale-optional-after-backup", "backup": backup})
+        validate_new_hash_sidecars(root, pending_hashes, record, helper, args.lean_bin)
         for module, incoming, target, file in copies:
             need(helper.sha_file(target) == file["sha256"] == helper.sha_file(incoming),
                  "Cache/payload changed during transfer")
