@@ -93,6 +93,7 @@ def main():
     run("exact-historical-objects", ["python3",
         "research/checkpoints/serotine92-incoming-predecessor-prefix/fetch_snapshot_refs.py"], timeout=480)
     commands = [
+        ("tooling-regression-tests", ["python3", "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"]),
         ("catalog-write", ["python3", "tools/research_catalog.py", "--write"]),
         ("catalog-check", ["python3", "tools/research_catalog.py", "--check"]),
         ("references-check", ["python3", "tools/check_references.py", "--check"]),
