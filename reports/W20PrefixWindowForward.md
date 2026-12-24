@@ -1,6 +1,6 @@
 # Actual cap necessity of retained forward prefix domains
 
-Status: PENDING CANONICAL VERIFICATION. Sources passed independent review; mathematical credit awaits the canonical gate. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source e3daa7fa3883510d57441a65b93c2f9e4057f73a. P196 remains unresolved.
 
 The saved four-cell computation already recorded forward domain sizes
 [106,66,26,39,13,20,17,31,12] at phases45..53, against backward sizes

@@ -1,6 +1,6 @@
 # Universal W20 exceptional-prefix profiles
 
-Status: PENDING CANONICAL VERIFICATION. The original finite-prefix package passed canonical verification at c479ac69, receipt994dc301:6 builds,6 fresh official replays,24 endpoint audits. The full-profile, width5 和 Boolean consumers await this follow-on gate. No new theorem is credited until compilation, official kernel replay 和 endpoint audits pass. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source e3daa7fa3883510d57441a65b93c2f9e4057f73a. P196 remains unresolved.
 
 ## Mathematical statement
 
