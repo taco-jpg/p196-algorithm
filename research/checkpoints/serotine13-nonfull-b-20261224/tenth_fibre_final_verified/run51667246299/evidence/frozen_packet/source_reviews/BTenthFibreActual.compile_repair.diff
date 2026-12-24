@@ -1,0 +1,126 @@
+--- BTenthFibreActual.failed_fa4a4a4b.lean
++++ BTenthFibreActual.compile_repaired.lean
+@@ -1,5 +1,5 @@
+ import P196Research13.BTenthFibreCore
+-import P196Research13.BDeltaOneNinthProfiles
++import P196Research13.BDeltaOneTenthProfiles
+ 
+ /-! Pending physical adapter for the two exact tenth-row fibre controls.
+ All rows after index2 reuse the accepted BNine control through Core.tail_join_at.
+@@ -18,6 +18,13 @@
+ 
+ def digitAt (branch : Bool) (k i : Nat) : Nat :=
+   orbit (BTenthFibreCore.seed branch) k / 10 ^ i % 10
++
++private theorem digitAt_tail (branch : Bool) (k : Nat) (hk : 3 ≤ k) :
++    digitAt branch k = BNineClockControl.digitAt (k - 1) := by
++  funext i
++  change orbit (BTenthFibreCore.seed branch) k / 10 ^ i % 10 =
++    orbit BNineClockControl.seed (k - 1) / 10 ^ i % 10
++  rw [BTenthFibreCore.tail_join_at branch k hk]
+ 
+ def fibreWord (branch : Bool) : List Nat :=
+   if branch then
+@@ -67,7 +74,8 @@
+         (BNineClockControl.digitAt (k.val - 1))
+         (BNineClockControl.widths.getD (k.val - 1) 0) :=
+       BNineClockControl.all_canonical ⟨k.val - 1,by omega⟩
+-    simpa only [digitAt,BNineClockControl.digitAt,hjoin] using hold
++    rw [digitAt_tail branch k.val (by omega),hjoin]
++    exact hold
+ 
+ /-- Every coefficient join uses the two canonical rows of the same ordinary orbit. -/
+ theorem all_successor_columns (branch : Bool) (k : Fin 11) :
+@@ -111,8 +119,7 @@
+   have hk : k.val < 11 := k.isLt
+   by_cases hsmall : k.val < 3
+   · exact initial_clock branch ⟨k.val,hsmall⟩
+-  · have hjoin := BTenthFibreCore.tail_join_at branch k.val (by omega)
+-    rw [widths_tail k.val (by omega),clock_tail k.val (by omega)]
++  · rw [widths_tail k.val (by omega),clock_tail k.val (by omega)]
+     have hold :
+         DecimalDigits.carry
+           (columnSum (BNineClockControl.digitAt (k.val - 1))
+@@ -120,7 +127,8 @@
+           (BNineClockControl.widths.getD (k.val - 1) 0) =
+         BNineClockControl.clock.getD (k.val - 1) 0 :=
+       BNineClockControl.exact_clock ⟨k.val - 1,by omega⟩
+-    simpa only [digitAt,BNineClockControl.digitAt,hjoin] using hold
++    rw [digitAt_tail branch k.val (by omega)]
++    exact hold
+ 
+ theorem first_source_prefix (branch : Bool) :
+     wordPrefix (columnSum (digitAt branch 0) 22) 3 =
+@@ -136,6 +144,8 @@
+     wordPrefix (columnSum (digitAt branch 1) 22) 3 =
+       if branch then [10,12,18] else [10,3,9] := by
+   have h := congrArg (fun xs : List Nat => xs.take 3) (original_fibre_words branch)
++  change (wordPrefix (columnSum (digitAt branch 1) 22) 22).take 3 =
++    (fibreWord branch).take 3 at h
+   have ht :
+       (wordPrefix (columnSum (digitAt branch 1) 22) 22).take 3 =
+         wordPrefix (columnSum (digitAt branch 1) 22) 3 := by
+@@ -144,11 +154,20 @@
+   rw [ht] at h
+   cases branch <;> exact h
+ 
+-/-- Only the two new initial memberships are computed in the existing certified W3 tree. -/
++/-- Reuse the accepted tenth-prefix lookups for the two initial memberships. -/
+ private theorem first_guards : ∀ branch : Bool,
+     Agent124.Forward.Mem Agent124.FwdW3.fset
+       (if branch then [5,6,9] else [5,1,9]) := by
+-  decide +kernel
++  intro branch
++  cases branch
++  · change Agent124.Forward.Mem Agent124.FwdW3.fset [5,1,9]
++    unfold Agent124.Forward.Mem
++    rw [BDeltaOneTenthProfiles.tenth_old_guard_lookups.1]
++    rfl
++  · change Agent124.Forward.Mem Agent124.FwdW3.fset [5,6,9]
++    unfold Agent124.Forward.Mem
++    rw [BDeltaOneTenthProfiles.tenth_old_guard_lookups.2.2.1]
++    rfl
+ 
+ private theorem fibre_guards (branch : Bool) :
+     Agent124.Forward.Mem Agent124.FwdW3.fset
+@@ -157,9 +176,11 @@
+   · change Agent124.Forward.Mem Agent124.FwdW3.fset [10,3,9]
+     unfold Agent124.Forward.Mem
+     rw [BDeltaOneNinthProfiles.ninth_old_guard_lookups.2.1]
++    rfl
+   · change Agent124.Forward.Mem Agent124.FwdW3.fset [10,12,18]
+     unfold Agent124.Forward.Mem
+     rw [BDeltaOneNinthProfiles.ninth_old_guard_lookups.2.2]
++    rfl
+ 
+ private theorem third_source_prefix (branch : Bool) :
+     wordPrefix (columnSum (digitAt branch 2) 23) 3 =
+@@ -194,13 +215,13 @@
+   have hk : k.val < 11 := k.isLt
+   by_cases hsmall : k.val < 3
+   · exact initial_source_guards branch ⟨k.val,hsmall⟩
+-  · have hjoin := BTenthFibreCore.tail_join_at branch k.val (by omega)
+-    rw [widths_tail k.val (by omega)]
++  · rw [widths_tail k.val (by omega)]
+     have hold : Agent124.Forward.Mem Agent124.FwdW3.fset
+         (wordPrefix (columnSum (BNineClockControl.digitAt (k.val - 1))
+           (BNineClockControl.widths.getD (k.val - 1) 0)) 3) :=
+       BNineClockControl.all_source_guards ⟨k.val - 1,by omega⟩
+-    simpa only [digitAt,BNineClockControl.digitAt,hjoin] using hold
++    rw [digitAt_tail branch k.val (by omega)]
++    exact hold
+ 
+ theorem divisible_eleven (branch : Bool) (k : Fin 12) :
+     orbit (BTenthFibreCore.seed branch) k.val % 11 = 0 := by
+@@ -226,9 +247,8 @@
+     wordPrefix (columnSum (digitAt branch 10) 25) 25 =
+       Direct196Overflow.ZeroGapB.target 8 11 ++ [0] ++
+         Direct196Overflow.ZeroGapB.target 8 11 := by
+-  have hjoin := BTenthFibreCore.tail_join_at branch 10 (by decide)
+-  simpa only [digitAt,BNineClockControl.digitAt,hjoin] using
+-    BNineClockControl.current_coefficients
++  rw [digitAt_tail branch 10 (by decide)]
++  exact BNineClockControl.current_coefficients
+ 
+ #print axioms all_canonical
+ #print axioms all_successor_columns
