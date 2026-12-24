@@ -133,7 +133,8 @@ def install():
     api = helper_api(history)
     os.chdir(history)
     try:
-        api["install"](str(pathlib.Path(os.environ["RUNNER_TEMP"]) / "w20-nine-download"))
+        installer = api["install"]
+        installer(str(pathlib.Path(os.environ["RUNNER_TEMP"]) / "w20-nine-download"))
     finally:
         os.chdir(ROOT)
     source, destination = history / "lean/.lake", ROOT / "lean/.lake"
@@ -243,7 +244,7 @@ def package():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst)
         source_hashes[relative] = {"sha256": filehash(dst), "bytes": dst.stat().st_size}
-    shutil.copyfile(CFG_PATH, bundle / "INPUTS.json")
+    shutil.copyfile(CFG_PATH, bundle / "configuration.json")
     for name in CFG["support_files"]:
         shutil.copyfile(GATE / name, bundle / name)
     evidence_hashes, missing = {}, []
@@ -292,13 +293,16 @@ def package():
         "status": "accepted" if accepted and accepted["status"] == "passed" else "partial-no-acceptance",
         "source_commit": commit, "run_id": int(os.environ["GITHUB_RUN_ID"]),
         "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
-        "inputs_sha256": filehash(CFG_PATH), "sources": source_hashes, "source_files": source_hashes,
+        "inputs_sha256": filehash(CFG_PATH), "configuration_file": "configuration.json",
+        "sources": source_hashes, "source_files": source_hashes,
         "evidence": evidence_hashes, "missing_evidence": missing,
         "archive": {"name": archive.name, "sha256": filehash(archive), "bytes": archive.stat().st_size,
                     "members": members},
         "acceptance": accepted,
         "limits": "Missing acceptance or resource evidence grants no replay or resource credit. The ledger is copied unchanged; no key is manufactured."}
     write_json(bundle / "manifest.json", manifest)
+    artifact_paths = [str(p.relative_to(bundle)).casefold() for p in bundle.rglob("*") if p.is_file()]
+    assert len(artifact_paths) == len(set(artifact_paths)), "Case-insensitive artifact path collision"
     print(json.dumps({"bundle_status": manifest["status"], "members": len(members),
                       "archive_sha256": manifest["archive"]["sha256"]}, sort_keys=True))
 
