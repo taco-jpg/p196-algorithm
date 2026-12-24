@@ -7,6 +7,9 @@ packet=root/"research/checkpoints/serotine90-zero-gap-predecessor/product"
 manifest=json.loads((packet/"candidate-inputs.json").read_text())
 base=manifest["base_commit"]
 targets=manifest["targets"]
+assert len(manifest["accepted_dependencies"])==9
+assert set(manifest["dependency_donors"])==set(manifest["accepted_dependencies"])
+assert set(manifest["dependency_donors"].values())<={"product","own"}
 assert len(targets)==2 and len({t["module"] for t in targets})==2
 git=lambda *args: subprocess.check_output(["git",*args],text=True).strip()
 sha=lambda data: hashlib.sha256(data).hexdigest()
@@ -23,6 +26,9 @@ protected=["tools/verify.py","tools/lean_source.py","lean/lakefile.lean","lean/l
  "lean/lake-manifest.json","lean/lean-toolchain","lean/registry.json","lean/registry_policy.json",
  ".github/workflows/verify.yml","AGENTS.md"]
 subprocess.run(["git","diff","--exit-code",base,"HEAD","--",*protected],check=True)
+assert len(manifest["ownership_file_blobs"])==30
+for name,blob in manifest["ownership_file_blobs"].items():
+ assert git("hash-object",name)==blob,("Original owner source changed",name)
 for target in targets:
  path=target["source_path"]
  assert git("hash-object",path)==target["source_git_blob"]

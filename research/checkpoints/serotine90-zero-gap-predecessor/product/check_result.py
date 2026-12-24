@@ -7,6 +7,9 @@ tmp=Path(os.environ["RUNNER_TEMP"])
 packet=root/"research/checkpoints/serotine90-zero-gap-predecessor/product"
 manifest=json.loads((packet/"candidate-inputs.json").read_text())
 targets=[t["module"] for t in manifest["targets"]]
+assert len(manifest["accepted_dependencies"])==9
+assert set(manifest["dependency_donors"])==set(manifest["accepted_dependencies"])
+assert set(manifest["dependency_donors"].values())<={"product","own"}
 report=json.loads((tmp/"serotine90-product-verification.json").read_text())
 assert report["source_commit"]==os.environ["GITHUB_SHA"]
 assert report["status"]=="passed" and report["errors"]==[]
