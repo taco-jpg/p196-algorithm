@@ -1,0 +1,59 @@
+--- original_94d04e3e.py
++++ corrected_actual_metadata.py
+@@ -212,20 +212,41 @@
+             "unexpected runtime rebuild")
+     result["job_identity"] = {"job_id": args.job_id, "basis": "parent-supplied observation",
+                               "independently_checked_from_raw_metadata": False}
+-    if args.run_json or args.jobs_json:
+-        require(args.run_json and args.jobs_json, "provide both raw run and job metadata")
+-        run_meta = json.loads(args.run_json.read_text())
++    if args.run_json:
++        run_raw = args.run_json.read_bytes()
++        run_meta = json.loads(run_raw)
++        require(run_meta["id"] == args.run_id and run_meta["head_sha"] == args.head and
++                run_meta["run_attempt"] == 1 and run_meta["status"] == "completed" and
++                run_meta["conclusion"] == "success", "raw workflow metadata does not match actual acceptance")
++        result["raw_run_metadata"] = dict(path=str(args.run_json), **identity(run_raw))
++    if args.jobs_json:
++        jobs_raw = args.jobs_json.read_bytes()
+         jobs_meta = json.loads(args.jobs_json.read_text())
+         jobs = jobs_meta["jobs"] if "jobs" in jobs_meta else [jobs_meta]
+         selected = [j for j in jobs if j["id"] == args.job_id]
+-        require(run_meta["id"] == args.run_id and run_meta["head_sha"] == args.head and
+-                run_meta["run_attempt"] == 1 and run_meta["status"] == "completed" and
+-                run_meta["conclusion"] == "success", "raw workflow metadata does not match actual acceptance")
+         require(len(selected) == 1 and selected[0]["run_id"] == args.run_id and
+                 selected[0]["status"] == "completed" and selected[0]["conclusion"] == "success",
+                 "raw job metadata does not match actual acceptance")
+-        result["job_identity"].update(basis="supplied raw GitHub run and job metadata",
++        result["job_identity"].update(basis="supplied raw GitHub job metadata; its run_id is checked",
+                                        independently_checked_from_raw_metadata=True)
++        result["raw_jobs_metadata"] = dict(path=str(args.jobs_json), **identity(jobs_raw))
++    if args.artifacts_json:
++        artifacts_raw = args.artifacts_json.read_bytes()
++        artifacts_meta = json.loads(artifacts_raw)
++        selected = [a for a in artifacts_meta["artifacts"] if a["id"] == args.artifact_id]
++        require(len(selected) == 1, "raw artifact metadata does not identify one exact original artifact")
++        item = selected[0]
++        require(item["workflow_run"]["id"] == args.run_id and
++                item["workflow_run"]["head_sha"] == args.head and
++                item["workflow_run"]["head_branch"] == p["workflow_ref"].removeprefix("refs/heads/") and
++                item["name"] == "p196-serotine70-frontier-adapter-" + str(args.run_id) + "-1" and
++                item["digest"] == "sha256:" + args.zip_sha256 and
++                item["size_in_bytes"] == len(zip_raw), "raw artifact run/head/digest/size binding differs")
++        result["artifact_identity"] = {"artifact_id": args.artifact_id,
++            "run_id": item["workflow_run"]["id"], "head_sha": item["workflow_run"]["head_sha"],
++            "digest": item["digest"], "size_in_bytes": item["size_in_bytes"],
++            "independently_checked_from_raw_metadata": True}
++        result["raw_artifacts_metadata"] = dict(path=str(args.artifacts_json), **identity(artifacts_raw))
+     result.update(status="INDEPENDENT_ACTUAL_FRONTIER_ACCEPTANCE_VERIFIED", acceptance_verified=True,
+                   source=identity(source), full_type_harness=identity(harness), emitted_object=identity(obj),
+                   endpoint=ENDPOINT, axioms=findings, actual_native_stages=3,
+@@ -247,6 +268,7 @@
+     parser.add_argument("--reviewed-pins", type=Path, required=True)
+     parser.add_argument("--run-json", type=Path)
+     parser.add_argument("--jobs-json", type=Path)
++    parser.add_argument("--artifacts-json", type=Path)
+     parser.add_argument("--output", type=Path, required=True)
+     args = parser.parse_args()
+     result = {"schema": "p196-r70-independent-actual-frontier-audit-v1",
