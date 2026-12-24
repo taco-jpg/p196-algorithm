@@ -1,6 +1,6 @@
 # Universal W20 exceptional-prefix profiles
 
-Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source e3daa7fa3883510d57441a65b93c2f9e4057f73a. P196 remains unresolved.
+Status: Lean-verified for this exact changed-source cohort (37 modules / 105 endpoints); original canonical run passed all mathematical and resource checks; publication-only maintenance passed.
 
 Current sourceccbf3ecf/run51600787017 also passed canonical mathematical verification after statement-preserving proof-module splitting. The actual37-source cohort, including these profile endpoints, passed resource checks; its overall workflow failed only later reference maintenance. [Original receipts, actual outputs 和 saved replay ledger](https://github.com/taco-jpg/p196-algorithm/tree/ea894c51dddef0d651339c0dc5fbcb84a637d9d3/research/checkpoints/494839-w20-temporal-cuts/accepted37) are permanently retained. This receipt does not rerun or alter the historical controls below.
 
@@ -72,3 +72,15 @@ The canonical gate compiles each selected module, replays it using the official 
 ## Stronger retained forward profile
 
 The separate W20PrefixWindowForward group formalizes the previously saved forward domains. Initial finite source3c80d653 is reused byte-identically from the accepted c479ac69 gate. caps_window_partial_edge exposes the unchanged private actual-prefix theorem.
+
+<!-- accepted37-publication-start -->
+
+## Accepted mathematical evidence and publication recovery
+
+Original source ccbf3ecfc80499ac180441c4b80ec8a8f921669d passed all37 selected builds,35 fresh official kernel replays,2 exact-key reuses, and105 endpoint axiom audits. Every observed axiom was allowed. The cumulative compile-plus-replay limit was met for each new object; the largest recorded total was640.578810531 seconds. The original Actions run51600787017 remains recorded as failed because its later repository-reference maintenance step failed. No proof is rerun by this publication recovery.
+
+[Original canonical receipt](research/W20DownstreamIntegration/verification.json) · [Original resource receipt](research/W20DownstreamIntegration/resource-monitor.json) · [Publication recovery](research/W20DownstreamPublication/publication.json)
+
+The lower-level Terminal53 profile/discharge APIs retain their stated premises; the accepted Terminal53Caps endpoints use the separately accepted original-cap boundary theorem. No cap witness or P196 decision is asserted by this cohort.
+
+<!-- accepted37-publication-end -->

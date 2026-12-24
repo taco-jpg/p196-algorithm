@@ -1,6 +1,6 @@
 # Phase51 second coefficient 和 actual low carry
 
-Status: PENDING. Source is complete; canonical compilation, official kernel replay 和 endpoint axiom audit remain pending.
+Status: Lean-verified for this exact changed-source cohort (37 modules / 105 endpoints); original canonical run passed all mathematical and resource checks; publication-only maintenance passed.
 
 This group contains **1 module / 2 public endpoints** in
 `lean/P196/W20ScalarT240/OuterSecond51.lean`.
@@ -48,3 +48,15 @@ The dependency manifest records exact source hashes 和 accepted keys.
 This is a necessary actual-cap relation. It supplies no full cap, ordinary
 Lychrel witness, or P196 resolution. No serializer, native clause, constructor,
 propagation control, or new prefix census accompanies this module.
+
+<!-- accepted37-publication-start -->
+
+## Accepted mathematical evidence and publication recovery
+
+Original source ccbf3ecfc80499ac180441c4b80ec8a8f921669d passed all37 selected builds,35 fresh official kernel replays,2 exact-key reuses, and105 endpoint axiom audits. Every observed axiom was allowed. The cumulative compile-plus-replay limit was met for each new object; the largest recorded total was640.578810531 seconds. The original Actions run51600787017 remains recorded as failed because its later repository-reference maintenance step failed. No proof is rerun by this publication recovery.
+
+[Original canonical receipt](research/W20DownstreamIntegration/verification.json) · [Original resource receipt](research/W20DownstreamIntegration/resource-monitor.json) · [Publication recovery](research/W20DownstreamPublication/publication.json)
+
+The lower-level Terminal53 profile/discharge APIs retain their stated premises; the accepted Terminal53Caps endpoints use the separately accepted original-cap boundary theorem. No cap witness or P196 decision is asserted by this cohort.
+
+<!-- accepted37-publication-end -->

@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-547 registered groups; 6,812 distinct active Lean modules; 12,132 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+560 registered groups; 6,849 distinct active Lean modules; 12,237 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4426,6 +4426,54 @@ The actual original clock-zero edge supplies all eight physical fields, both bou
 
 **Result documentation:** [reports/W20JointChargeSupport.md](<../reports/W20JointChargeSupport.md>).
 
+## W20LowCarryUnits
+
+**registered-result** — Three retained native negative units from actual phase49 low carries
+
+Original capsB 23 rows plus explicit actual-row-to-CSP LowAssignmentAgrees and retained one-bit OriginalBitAssignmentAgrees imply satisfaction of exactly three negative units at native variables64595,66155,67713. The serializer, native solver result and activation are outside this theorem. Canonical compilation and replay are pending.
+
+**Endpoint registry:** [lean/registry.d/W20LowCarryUnits.json](<../lean/registry.d/W20LowCarryUnits.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.LowCarryUnits](<../lean/P196/W20ScalarT240/LowCarryUnits.lean>).
+
+**Result documentation:** [reports/W20LowCarryUnits.md](<../reports/W20LowCarryUnits.md>).
+
+## W20Outer49Downstream
+
+**registered-result** — Actual outer third coefficient2 excluded at phase49
+
+The original capsB predicate implies that the actual outer coefficient at index2 differs from2 at rows49/129/209. Reuses accepted Forward49 membership and accepted OuterThird49 prefix exclusion with independent original row indices. No frozen masks, solver assignment, new transition census, cap witness, or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20Outer49Downstream.json](<../lean/registry.d/W20Outer49Downstream.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.Outer49Downstream](<../lean/P196/W20ScalarT240/Outer49Downstream.lean>).
+
+**Result documentation:** [reports/W20Outer49Downstream.md](<../reports/W20Outer49Downstream.md>).
+
+## W20Outer51Downstream
+
+**registered-result** — Actual phase50 prefix exclusions, conditional phase49 high carry, 和 limited-relation witnesses
+
+Original accepted caps exclude phase50 prefixes [0,13,5], [0,13,14], [0,17,10] and outer third coefficient5 at independent offsets0/80/160, using the accepted actual OuterThird51 theorem. Phase49 third2 conditionally forces the same actual highCarry after three coefficients to zero. A closed retained-edge witness shows why the weaker relation does not exclude third2. No frozen-mask premise, global third10/14 exclusion, cap witness, or P196 decision. A separate original partial-edge witness shows that the explicit proposed head/second-coordinate domains plus successor third not9 do not alone exclude source third5.
+
+**Endpoint registry:** [lean/registry.d/W20Outer51Downstream.json](<../lean/registry.d/W20Outer51Downstream.json>). **Modules:** 3. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.W20ScalarT240.Outer51DownstreamCaps](<../lean/P196/W20ScalarT240/Outer51DownstreamCaps.lean>), [P196.W20ScalarT240.Outer51LightLimit](<../lean/P196/W20ScalarT240/Outer51LightLimit.lean>).
+
+**Result documentation:** [reports/W20Outer51Downstream.md](<../reports/W20Outer51Downstream.md>).
+
+## W20OuterSecond51
+
+**registered-result** — Phase51 second coefficient and actual low carry
+
+For original capsB width rows=true, independently at b=0,80,160, row[b+51][1]=4+4*lowCarry(b+51,row[b+51],3). The width bound follows from existing caps_width_four. Reuses Forward51, the accepted actual outer-third9 exclusion, and both binary low inlets. No frozen mask, cap-row periodicity, serializer, native query, cap witness, or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20OuterSecond51.json](<../lean/registry.d/W20OuterSecond51.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.OuterSecond51](<../lean/P196/W20ScalarT240/OuterSecond51.lean>).
+
+**Result documentation:** [reports/W20OuterSecond51.md](<../reports/W20OuterSecond51.md>).
+
 ## W20OuterTriple
 
 **registered-result** — Concrete three-column limits of W20 outer-head peeling
@@ -4464,6 +4512,66 @@ The observed prefix uses the carry computed from the actual omitted reversed suf
 
 **Result documentation:** [reports/W20PrefixPhysical.md](<../reports/W20PrefixPhysical.md>).
 
+## W20PrefixTransport
+
+**registered-result** — Exterior-port transport of the partial W20 checker
+
+Only the known exterior ports repeat after80/160. The source, target and supplied inward carry remain arbitrary; no actual-row or scalar-inlet periodicity is assumed.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixTransport.json](<../lean/registry.d/W20PrefixTransport.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.PrefixTransport](<../lean/P196/W20ScalarT240/PrefixTransport.lean>).
+
+**Result documentation:** [reports/W20PrefixTransport.md](<../reports/W20PrefixTransport.md>).
+
+## W20PrefixWindow45
+
+**registered-result** — Complete necessary W20 exceptional-prefix profiles and automatic width bounds
+
+Every original accepted cap has width at least5. At actual times45..53,125..133,205..213 its retained4/3/2 coefficients belong to the original literal phase domains. All rows and omitted-suffix carries remain independently actual. The21 initial triples and106 four-prefixes are projections. The eight saved triple representatives are excluded at every accepted width. No converse realization, head9 exclusion, cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixWindow45.json](<../lean/registry.d/W20PrefixWindow45.json>). **Modules:** 14. **Endpoint registrations:** 33.
+
+**Root modules:** [P196.W20ScalarT240.PrefixWindow45](<../lean/P196/W20ScalarT240/PrefixWindow45.lean>), [P196.W20ScalarT240.PrefixWindowCaps](<../lean/P196/W20ScalarT240/PrefixWindowCaps.lean>), [P196.W20ScalarT240.PrefixWindowNoWidth](<../lean/P196/W20ScalarT240/PrefixWindowNoWidth.lean>), [P196.W20ScalarT240.PrefixWindowProfileNoWidth](<../lean/P196/W20ScalarT240/PrefixWindowProfileNoWidth.lean>), [P196.W20ScalarT240.SavedPrefixNoWidth](<../lean/P196/W20ScalarT240/SavedPrefixNoWidth.lean>), [P196.W20ScalarT240.PrefixWindowTable](<../lean/P196/W20ScalarT240/PrefixWindowTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindow45.md](<../reports/W20PrefixWindow45.md>).
+
+## W20PrefixWindowEdges
+
+**registered-result** — Necessary actual temporal prefix tuples
+
+Every original accepted cap at width>=4 supplies one retained source/carry/target tuple at each of24 independently indexed actual edges. Same actual highCarry retained, correct moving crop, width23 Boolean consumers require source and high-carry AssignmentAgrees. No serializer/GAC equivalence, unconditional snapshot cuts, cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixWindowEdges.json](<../lean/registry.d/W20PrefixWindowEdges.json>). **Modules:** 2. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.W20ScalarT240.PrefixWindowEdgeTable](<../lean/P196/W20ScalarT240/PrefixWindowEdgeTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindowEdges.md](<../reports/W20PrefixWindowEdges.md>).
+
+## W20PrefixWindowForward
+
+**registered-result** — Actual cap necessity of retained forward prefix domains
+
+Reuses saved4/3/2-cell forward domains at27 independently indexed actual rows. Every original accepted cap of width at least4 has its true prefix in the saved forward set, using each actual omitted-suffix carry and old backward-domain membership. Exact width23 assignment wrappers retain coefficientId=23*t+j. No new census, encoder proof, cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixWindowForward.json](<../lean/registry.d/W20PrefixWindowForward.json>). **Modules:** 2. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.W20ScalarT240.PrefixWindowForward](<../lean/P196/W20ScalarT240/PrefixWindowForward.lean>), [P196.W20ScalarT240.PrefixWindowForwardTable](<../lean/P196/W20ScalarT240/PrefixWindowForwardTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindowForward.md](<../reports/W20PrefixWindowForward.md>).
+
+## W20PrefixWindowRefined
+
+**registered-result** — Actual temporal tuples after seven proven prefix exclusions
+
+Necessary source/carry/target relations filtered at both actual endpoints by the seven prefix exclusions. All24 original edges, correct moving crop, actual high carry 和 both X/H assignment premises remain. No new census, serialized encoder theorem, cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixWindowRefined.json](<../lean/registry.d/W20PrefixWindowRefined.json>). **Modules:** 2. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.PrefixWindowRefinedTable](<../lean/P196/W20ScalarT240/PrefixWindowRefinedTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindowRefined.md](<../reports/W20PrefixWindowRefined.md>).
+
 ## W20Row239Certificate
 
 **registered-result** — Frozen row239 joint44 certificate and physical application
@@ -4487,6 +4595,18 @@ For an actual capsB23 collection satisfying the exact frozen row239 DomainsFit p
 **Root modules:** [P196.W20ScalarT240.Row239Downstream](<../lean/P196/W20ScalarT240/Row239Downstream.lean>).
 
 **Result documentation:** [reports/W20Row239Downstream.md](<../reports/W20Row239Downstream.md>).
+
+## W20SavedFiveCuts
+
+**registered-result** — Seven actual prefix exclusions, coefficient cuts 和 low carries
+
+Seven retained projected tuples at49,50,52,53 are impossible for original capsB at all three independent offsets. Actual fourth/fifth coefficients, shared intermediate rows and actual suffix carries are retained. Fifteen value exclusions on twelve actual coefficient IDs follow from existing Forward domains. The width23 Boolean consumer retains AssignmentAgrees. No full saved5 graph certificate, serializer proof, head9 exclusion, cap witness or P196 decision. The actual low carry after the third phase49 coefficient is zero at all three offsets, independently of snapshot masks; its Boolean wrapper retains LowAssignmentAgrees.
+
+**Endpoint registry:** [lean/registry.d/W20SavedFiveCuts.json](<../lean/registry.d/W20SavedFiveCuts.json>). **Modules:** 6. **Endpoint registrations:** 29.
+
+**Root modules:** [P196.W20ScalarT240.SavedFiveValues](<../lean/P196/W20ScalarT240/SavedFiveValues.lean>), [P196.W20ScalarT240.SavedFiveCarry](<../lean/P196/W20ScalarT240/SavedFiveCarry.lean>).
+
+**Result documentation:** [reports/W20SavedFiveCuts.md](<../reports/W20SavedFiveCuts.md>).
 
 ## W20SavedPrefixCap
 
@@ -4725,6 +4845,42 @@ Same-clock arbitrary-width scalar-suffix padding and conditional removal for the
 **Root modules:** [P196.W20ScalarT240.ScalarSuffix](<../lean/P196/W20ScalarT240/ScalarSuffix.lean>).
 
 **Result documentation:** [reports/W20ScalarT240ScalarSuffix.md](<../reports/W20ScalarT240ScalarSuffix.md>).
+
+## W20Terminal53Caps
+
+**registered-result** — Original-cap terminal53 profiles and phase51 oddness
+
+For original capsB width rows=true and each independent offset b in{0,80,160}, the actual phase45..53 prefixes lie in Terminal53.terminalDomain and the actual phase51 third coefficient is odd. The phase53 second-domain premise is discharged by accepted OuterSecond53.caps_second_domain, with its width>=2 requirement derived from caps_width_four. No terminal-prefix, second-domain, frozen-mask or row-period premise remains. No cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53Caps.json](<../lean/registry.d/W20Terminal53Caps.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53Caps](<../lean/P196/W20ScalarT240/Terminal53Caps.lean>).
+
+**Result documentation:** [reports/W20Terminal53Caps.md](<../reports/W20Terminal53Caps.md>).
+
+## W20Terminal53Discharge
+
+**registered-result** — Prepared terminal-boundary discharge from an explicit second-domain premise
+
+Original capsB plus an ordinary explicit phase53 second=10 or14 premise at each actual Fin3 index imply the existing terminal profile and odd actual phase51 third coefficient. The owner's unaccepted classification is not imported or treated as established. Same rows and original offsets are preserved; no carry-zero representative inference or native-query claim.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53Discharge.json](<../lean/registry.d/W20Terminal53Discharge.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53Discharge](<../lean/P196/W20ScalarT240/Terminal53Discharge.lean>).
+
+**Result documentation:** [reports/W20Terminal53Discharge.md](<../reports/W20Terminal53Discharge.md>).
+
+## W20Terminal53Profile
+
+**registered-result** — Conditional actual backward profile from the phase53 two-prefix boundary
+
+Original capsB plus the explicit same-offset terminal prefix in [[12,10],[12,14]] imply saved actual prefixes45..53 and an odd actual phase51 third coefficient. Existing retained tuples and independent offsets0/80/160 are preserved. No unconditional phase53 classification, row period, frozen masks, cap witness or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20Terminal53Profile.json](<../lean/registry.d/W20Terminal53Profile.json>). **Modules:** 2. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.W20ScalarT240.Terminal53Profile](<../lean/P196/W20ScalarT240/Terminal53Profile.lean>).
+
+**Result documentation:** [reports/W20Terminal53Profile.md](<../reports/W20Terminal53Profile.md>).
 
 ## X07FiveReturn
 

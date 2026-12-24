@@ -1,6 +1,6 @@
 # Seven prefix exclusions, coefficient cuts, 和 actual low carries
 
-Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 206313a85d4767fc65b4a8ffddc606aaa9f228fc. P196 remains unresolved.
+Status: Lean-verified for this exact changed-source cohort (37 modules / 105 endpoints); original canonical run passed all mathematical and resource checks; publication-only maintenance passed.
 
 ## Formal scope 和 files
 
@@ -51,3 +51,15 @@ The carry consumer uses the actual `lowCarry t row 3 = (norm (row.take 3) (leftL
 These are finite valuations, not theorem counts or a complete five-cell census. The whole publication group is **10 modules / 40 endpoints**. Boolean consumers retain their assignment contracts; they do not certify CNF serialization, exporter correctness, or GAC. No cap witness or P196 decision follows.
 
 Full arguments 和 source provenance remain in the [f549 checkpoint](https://github.com/taco-jpg/p196-algorithm/tree/f5491f159cfafe07bedd44e046d52f7e4b4c6383/research/checkpoints/494839-w20-temporal-cuts), especially its `fifth`, `three`, `special`, `phase53`, `values`, 和 `carry` packages.
+
+<!-- accepted37-publication-start -->
+
+## Accepted mathematical evidence and publication recovery
+
+Original source ccbf3ecfc80499ac180441c4b80ec8a8f921669d passed all37 selected builds,35 fresh official kernel replays,2 exact-key reuses, and105 endpoint axiom audits. Every observed axiom was allowed. The cumulative compile-plus-replay limit was met for each new object; the largest recorded total was640.578810531 seconds. The original Actions run51600787017 remains recorded as failed because its later repository-reference maintenance step failed. No proof is rerun by this publication recovery.
+
+[Original canonical receipt](research/W20DownstreamIntegration/verification.json) · [Original resource receipt](research/W20DownstreamIntegration/resource-monitor.json) · [Publication recovery](research/W20DownstreamPublication/publication.json)
+
+The lower-level Terminal53 profile/discharge APIs retain their stated premises; the accepted Terminal53Caps endpoints use the separately accepted original-cap boundary theorem. No cap witness or P196 decision is asserted by this cohort.
+
+<!-- accepted37-publication-end -->

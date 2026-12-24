@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,852 research/guide documents and 773 plain-text records; 2,413 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,867 research/guide documents and 778 plain-text records; 2,428 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,870 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,413 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,428 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -29,16 +29,16 @@ Each of the **2,413 source records** appears in exactly one section below. These
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 80 |
 | [Statements with an audited Lean scope](#coverage-audited-statement-scope) | 47 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 25 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 226 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 239 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 300 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 99 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 2 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 325 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 327 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 11 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 768 |
-| **[Total](#source-queue)** | **2,413** |
+| **[Total](#source-queue)** | **2,428** |
 
 ## Status meanings
 
@@ -796,7 +796,7 @@ Each of the **2,413 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 226.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 239.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -970,9 +970,22 @@ Each of the **2,413 source records** appears in exactly one section below. These
 | [reports/V3RefillSupply.md](<../reports/V3RefillSupply.md>) | Scope/open passages at source lines 5. | [MovingWall](RESEARCH_INDEX.md#movingwall), [V3RefillCompatibility](RESEARCH_INDEX.md#v3refillcompatibility), [V3RefillSupply](RESEARCH_INDEX.md#v3refillsupply), [V3ReturnContract](RESEARCH_INDEX.md#v3returncontract) |
 | [reports/V3ReturnContract.md](<../reports/V3ReturnContract.md>) | Failure/correction mentions at source lines 29. | [V3ReturnContract](RESEARCH_INDEX.md#v3returncontract), [V3SourceConnection](RESEARCH_INDEX.md#v3sourceconnection) |
 | [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>) | Scope/open passages at source lines 43. Failure/correction mentions at source lines 92. | [MovingWall](RESEARCH_INDEX.md#movingwall), [PaperCarryCentralizer](RESEARCH_INDEX.md#papercarrycentralizer), [V3ComplementBuffer](RESEARCH_INDEX.md#v3complementbuffer), [V3RefillFibre](RESEARCH_INDEX.md#v3refillfibre), [V3RefillSources](RESEARCH_INDEX.md#v3refillsources), [V3SourceConnection](RESEARCH_INDEX.md#v3sourceconnection) |
+| [reports/W20LowCarryUnits.md](<../reports/W20LowCarryUnits.md>) | Failure/correction mentions at source lines 31. | [W20LowCarryUnits](RESEARCH_INDEX.md#w20lowcarryunits), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [reports/W20Outer49Downstream.md](<../reports/W20Outer49Downstream.md>) | Failure/correction mentions at source lines 56. | [W20Outer49Downstream](RESEARCH_INDEX.md#w20outer49downstream), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240OuterThird49](RESEARCH_INDEX.md#w20scalart240outerthird49) |
+| [reports/W20Outer51Downstream.md](<../reports/W20Outer51Downstream.md>) | Failure/correction mentions at source lines 53. | [W20Outer51Downstream](RESEARCH_INDEX.md#w20outer51downstream), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240OuterThird51](RESEARCH_INDEX.md#w20scalart240outerthird51) |
+| [reports/W20OuterSecond51.md](<../reports/W20OuterSecond51.md>) | Scope/open passages at source lines 20. Failure/correction mentions at source lines 56. | [W20OuterSecond51](RESEARCH_INDEX.md#w20outersecond51), [W20PrefixWindow45](RESEARCH_INDEX.md#w20prefixwindow45), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [reports/W20PrefixTransport.md](<../reports/W20PrefixTransport.md>) | Failure/correction mentions at source lines 17. | [W20PrefixTransport](RESEARCH_INDEX.md#w20prefixtransport), [W20PrefixWindow45](RESEARCH_INDEX.md#w20prefixwindow45) |
+| [reports/W20PrefixWindow45.md](<../reports/W20PrefixWindow45.md>) | Failure/correction mentions at source lines 5, 80. | [W20PrefixWindow45](RESEARCH_INDEX.md#w20prefixwindow45), [W20PrefixWindowForward](RESEARCH_INDEX.md#w20prefixwindowforward), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [reports/W20PrefixWindowEdges.md](<../reports/W20PrefixWindowEdges.md>) | Failure/correction mentions at source lines 49. | [W20PrefixWindowEdges](RESEARCH_INDEX.md#w20prefixwindowedges), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [reports/W20PrefixWindowForward.md](<../reports/W20PrefixWindowForward.md>) | Failure/correction mentions at source lines 61. | [W20PrefixWindowForward](RESEARCH_INDEX.md#w20prefixwindowforward) |
+| [reports/W20PrefixWindowRefined.md](<../reports/W20PrefixWindowRefined.md>) | Failure/correction mentions at source lines 44. | [W20PrefixWindowEdges](RESEARCH_INDEX.md#w20prefixwindowedges), [W20PrefixWindowRefined](RESEARCH_INDEX.md#w20prefixwindowrefined), [W20SavedFiveCuts](RESEARCH_INDEX.md#w20savedfivecuts), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [reports/W20SavedFiveCuts.md](<../reports/W20SavedFiveCuts.md>) | Failure/correction mentions at source lines 59. | [Core](RESEARCH_INDEX.md#core), [W20SavedFiveCuts](RESEARCH_INDEX.md#w20savedfivecuts), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [reports/W20ScalarT240FifthDomains.md](<../reports/W20ScalarT240FifthDomains.md>) | Failure/correction mentions at source lines 17, 27. | [Actual196PositiveSampleProvenance](RESEARCH_INDEX.md#actual196positivesampleprovenance), [Actual196TwentyOneQueryAssignments](RESEARCH_INDEX.md#actual196twentyonequeryassignments), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240FifthDomains](RESEARCH_INDEX.md#w20scalart240fifthdomains) |
 | [reports/W20ScalarT240OuterSecondDomains.md](<../reports/W20ScalarT240OuterSecondDomains.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240OuterSecondDomains](RESEARCH_INDEX.md#w20scalart240outerseconddomains) |
 | [reports/W20ScalarT240OuterThird49.md](<../reports/W20ScalarT240OuterThird49.md>) | Failure/correction mentions at source lines 16. | [W20ScalarT240OuterThird49](RESEARCH_INDEX.md#w20scalart240outerthird49) |
+| [reports/W20Terminal53Caps.md](<../reports/W20Terminal53Caps.md>) | Failure/correction mentions at source lines 31. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53Caps](RESEARCH_INDEX.md#w20terminal53caps) |
+| [reports/W20Terminal53Discharge.md](<../reports/W20Terminal53Discharge.md>) | Failure/correction mentions at source lines 40. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53Discharge](RESEARCH_INDEX.md#w20terminal53discharge) |
+| [reports/W20Terminal53Profile.md](<../reports/W20Terminal53Profile.md>) | Failure/correction mentions at source lines 82. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20Terminal53Profile](RESEARCH_INDEX.md#w20terminal53profile) |
 | [reports/X07FiveReturn.md](<../reports/X07FiveReturn.md>) | Scope/open passages at source lines 62. | [MultiCounterJunction](RESEARCH_INDEX.md#multicounterjunction), [X07FiveReturn](RESEARCH_INDEX.md#x07fivereturn) |
 | [reports/X07GuardBridge.md](<../reports/X07GuardBridge.md>) | Scope/open passages at source lines 5. | [X07GuardBridge](RESEARCH_INDEX.md#x07guardbridge), [X07QuotientAbsorption](RESEARCH_INDEX.md#x07quotientabsorption) |
 | [reports/X07QuotientMod11.md](<../reports/X07QuotientMod11.md>) | Failure/correction mentions at source lines 84. | [X07FiveReturn](RESEARCH_INDEX.md#x07fivereturn), [X07GuardBridge](RESEARCH_INDEX.md#x07guardbridge), [X07QuotientAbsorption](RESEARCH_INDEX.md#x07quotientabsorption), [X07QuotientMod11](RESEARCH_INDEX.md#x07quotientmod11) |
@@ -1479,7 +1492,7 @@ Each of the **2,413 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 325.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 327.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1808,6 +1821,8 @@ Each of the **2,413 source records** appears in exactly one section below. These
 | [reports/research/Actual196TwentyOneQueryAssignments/README.md](<../reports/research/Actual196TwentyOneQueryAssignments/README.md>) | Scope/open passages at source lines 3, 7, 18. | No candidate located |
 | [research/checkpoints/4363-outer-second53/EXPLANATION.md](<../research/checkpoints/4363-outer-second53/EXPLANATION.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/4363-outer-second53/REJECTED_INLET_UNIQUENESS.md](<../research/checkpoints/4363-outer-second53/REJECTED_INLET_UNIQUENESS.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/494839-w20-downstream-gate/README.md](<../research/checkpoints/494839-w20-downstream-gate/README.md>) | Scope/open passages at source lines 5. Failure/correction mentions at source lines 1, 3, 5, 13, 17, 21; 5 more in source record. | No candidate located |
+| [research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md](<../research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md>) | Failure/correction mentions at source lines 5. | No candidate located |
 
 [Back to queue overview](#queue-overview)
 
