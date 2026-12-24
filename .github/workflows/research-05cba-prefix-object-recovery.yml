@@ -1,0 +1,124 @@
+name: research-05cba-prefix-object-recovery
+on:
+  push:
+    branches: [research/05cba-prefix-finite-verification]
+    paths:
+      - '.github/workflows/research-05cba-prefix-object-recovery.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-05cba-prefix-finite-verification
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore the original run's exact branch cache
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: prefix-finite-05cba-${{ hashFiles('lean/lean-toolchain') }}-59645b92e30ad661e14f3c36bf86b109687ea4b1-51522553189-1
+          fail-on-cache-miss: true
+      - name: Download the original verification artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: prefix-finite-verification-51522553189-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51522553189
+          path: ${{ runner.temp }}/prefix-original-evidence
+      - name: Freeze objects 和 original evidence without running Lean
+        shell: bash
+        env:
+          RESTORED_CACHE_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+          EXACT_CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, shutil
+          from pathlib import Path
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          assert os.environ['GITHUB_REF_NAME'] == 'research/05cba-prefix-finite-verification'
+          assert os.environ['EXACT_CACHE_HIT'] == 'true'
+          snapshot = Path('reports/research/UniformCapPrefixFinite/source_manifest.json')
+          m = json.loads(snapshot.read_text())
+          toolchain = Path('lean/lean-toolchain').read_text().strip()
+          assert toolchain == m['required_toolchain']
+          original = Path(os.environ['RUNNER_TEMP'])/'prefix-original-evidence'
+          out = Path(os.environ['RUNNER_TEMP'])/'prefix-object-recovery'
+          out.mkdir(parents=True,exist_ok=True)
+          evidence = out/'original-evidence'
+          evidence.mkdir(exist_ok=True)
+          reports = list(original.rglob('prefix-finite-verification.json'))
+          assert len(reports) == 1, reports
+          report = json.loads(reports[0].read_text())
+          assert report['source_commit'] == '59645b92e30ad661e14f3c36bf86b109687ea4b1'
+          for filename in ['prefix-finite-verification.json','prefix-finite-verification.log','prefix-finite-scope.json']:
+              paths = list(original.rglob(filename))
+              assert len(paths) <= 1, (filename,paths)
+              if paths:
+                  shutil.copyfile(paths[0],evidence/filename)
+          shutil.copyfile(snapshot,out/'source_manifest.json')
+          shutil.copyfile(Path('lean/lean-toolchain'),out/'lean-toolchain')
+          ledger_path = Path('lean/.lake/kernel-replay-ok.json')
+          ledger = json.loads(ledger_path.read_text()) if ledger_path.is_file() else {}
+          if ledger_path.is_file():
+              shutil.copyfile(ledger_path,evidence/'kernel-replay-ok.json')
+          accepted = report.get('phases',{}).get('kernel_replay',{}).get('accepted_module_keys',{})
+          record = {}
+          for source in m['source_modules']:
+              mod = source['module']
+              src = Path(source['path'])
+              assert digest(src) == source['source_sha256'], mod
+              assert report['source_modules_sha256'][mod] == source['source_sha256'], mod
+              relative = Path(*mod.split('.'))
+              dest_source = out/'source'/relative.with_suffix('.lean')
+              dest_source.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(src,dest_source)
+              objbase = Path('lean/.lake/build/lib/lean')/relative
+              entry = {'source_sha256':digest(src),'object_present':False,'original_replay_key_matches':False,'imports':re.findall(r'^import\s+(\S+)',src.read_text(),re.M)}
+              for ext in ['.olean','.ilean','.trace']:
+                  obj = Path(str(objbase)+ext)
+                  if obj.is_file():
+                      destination = out/'objects'/Path(str(relative)+ext)
+                      destination.parent.mkdir(parents=True,exist_ok=True)
+                      shutil.copyfile(obj,destination)
+                      entry[ext[1:]+'_sha256'] = digest(obj)
+                      entry[ext[1:]+'_bytes'] = obj.stat().st_size
+              olean = Path(str(objbase)+'.olean')
+              if olean.is_file():
+                  entry['object_present'] = True
+                  key = hashlib.sha256(toolchain.encode())
+                  key.update(olean.read_bytes())
+                  trace = Path(str(objbase)+'.trace')
+                  if trace.is_file():
+                      key.update(trace.read_bytes())
+                  entry['actual_replay_key'] = key.hexdigest()
+                  entry['original_replay_key_matches'] = (ledger.get(mod) == key.hexdigest() and accepted.get(mod) == key.hexdigest())
+                  entry['ledger_key'] = ledger.get(mod)
+                  entry['original_report_accepted_key'] = accepted.get(mod)
+              record[mod] = entry
+          for mod,entry in record.items():
+              entry['p196_import_hashes'] = {dep:{'source_sha256':record[dep]['source_sha256'],'olean_sha256':record[dep].get('olean_sha256'),'original_replay_key_matches':record[dep]['original_replay_key_matches']} for dep in entry['imports'] if dep in record}
+              entry['stdlib_imports_bound_to_pinned_toolchain'] = [dep for dep in entry['imports'] if not dep.startswith('P196.')]
+              assert all(dep in record for dep in entry['imports'] if dep.startswith('P196.')), mod
+          copied = {str(x.relative_to(out)):digest(x) for x in sorted(out.rglob('*')) if x.is_file()}
+          result = {'status':'EXPORTED_ORIGINAL_OBJECTS_AND_EVIDENCE','original_source_commit':report['source_commit'],'original_verification_run_id':51522553189,'original_verification_attempt':1,'original_gate_status':report['status'],'original_gate_mode':report['mode'],'export_commit':os.environ['GITHUB_SHA'],'restored_cache_key':os.environ['RESTORED_CACHE_KEY'],'source_manifest_sha256':digest(snapshot),'toolchain':toolchain,'compiler_invocations':0,'kernel_replay_invocations':0,'new_mathematical_verdict':False,'object_count':sum(x['object_present'] for x in record.values()),'original_report_and_ledger_matched_object_count':sum(x['original_replay_key_matches'] for x in record.values()),'modules':record,'files':copied,'scope':'Every P196 direct import is bound to its source/object hashes. Stdlib imports are bound to the original pinned Lean4.19 toolchain; no fresh stdlib hashes or replay are asserted.'}
+          (out/'OBJECT_RECOVERY.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps({k:result[k] for k in ['status','original_gate_status','object_count','original_report_and_ledger_matched_object_count','compiler_invocations','kernel_replay_invocations']},indent=2))
+          PY
+      - name: Upload the recovered finite-family objects 和 original receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prefix-finite-objects-original-51522553189-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/prefix-object-recovery
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
