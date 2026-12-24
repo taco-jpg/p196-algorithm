@@ -1,0 +1,75 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+import Lean.Elab.Tactic.Omega
+
+/-!
+Repeated indices for the odd-cut finite-memory argument.
+
+The finite pigeonhole theorem is reused from the existing verified
+`FinitePrefixCertificate.fin_injective_le`; it is not reproved here.
+These extraction lemmas retain both ordered indices and the original
+sampling function. They do not assert a coherent path or physical cycle.
+-/
+
+namespace UniformSixRelaxationProbe.OddCutPigeonhole
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Among the first N+1 values bounded strictly by N, two ordered indices
+have the same value. The upper endpoint N is included. -/
+theorem bounded_repeat (N : Nat) (code : Nat → Nat)
+    (hcode : ∀ i, i ≤ N → code i < N) :
+    ∃ i j, i < j ∧ j ≤ N ∧ code i = code j := by
+  classical
+  apply Classical.byContradiction
+  intro hnone
+  let f : Fin (N + 1) → Fin N := fun i =>
+    ⟨code i.val, hcode i.val (by omega)⟩
+  have hinj : ∀ i j, f i = f j → i = j := by
+    intro i j he
+    have hval : code i.val = code j.val := congrArg Fin.val he
+    rcases Nat.lt_trichotomy i.val j.val with hlt | heq | hgt
+    · exact False.elim (hnone ⟨i.val, j.val, hlt, by omega, hval⟩)
+    · exact Fin.ext heq
+    · exact False.elim (hnone ⟨j.val, i.val, hgt, by omega, hval.symm⟩)
+  have hbound :=
+    Agent104.DFASafety.FinitePrefixCertificate.fin_injective_le
+      (N + 1) N f hinj
+  omega
+
+/-- Translation of the same existing finite bound to an arbitrary
+half-open interval of exactly N natural-number codes. -/
+theorem interval_repeat (N lo : Nat) (code : Nat → Nat)
+    (hcode : ∀ i, i ≤ N → lo ≤ code i ∧ code i < lo + N) :
+    ∃ i j, i < j ∧ j ≤ N ∧ code i = code j := by
+  have hb : ∀ i, i ≤ N → code i - lo < N := by
+    intro i hi
+    have h := hcode i hi
+    omega
+  obtain ⟨i, j, hij, hj, he⟩ :=
+    bounded_repeat N (fun i => code i - lo) hb
+  have hi : i ≤ N := by omega
+  have hli := (hcode i hi).1
+  have hlj := (hcode j hj).1
+  exact ⟨i, j, hij, hj, by omega⟩
+
+/-- Apply the interval extraction to the original absolute sampling
+times. The positive gap is retained, without changing the start or stride.
+For the intended application, N=19 and stride=12. -/
+theorem sampled_interval_repeat (N lo start stride : Nat) (code : Nat → Nat)
+    (hcode : ∀ i, i ≤ N →
+      lo ≤ code (start + stride * i) ∧
+      code (start + stride * i) < lo + N) :
+    ∃ i d, 0 < d ∧ d ≤ N ∧ i + d ≤ N ∧
+      code (start + stride * i) = code (start + stride * (i + d)) := by
+  obtain ⟨i, j, hij, hj, he⟩ :=
+    interval_repeat N lo (fun i => code (start + stride * i)) hcode
+  have hsum : i + (j - i) = j := by omega
+  refine ⟨i, j - i, by omega, by omega, by omega, ?_⟩
+  simpa only [hsum] using he
+
+#print axioms bounded_repeat
+#print axioms interval_repeat
+#print axioms sampled_interval_repeat
+
+end UniformSixRelaxationProbe.OddCutPigeonhole
