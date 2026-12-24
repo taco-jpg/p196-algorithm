@@ -1,0 +1,40 @@
+import P196.UniformCapLeftTailDynamics.RootEightWidthEightCandidates
+import Lean
+
+/-! A once-only diagnostic, not a proof. It calls the existing complete
+physical LEFT predicate on every retained root and records every visited row. -/
+open UniformCapLeftTailDynamics
+open Lean
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+private def traceRoot : Nat → Nat → List Nat → List (Nat × List Nat × List Nat × Bool)
+  | 0, _, _ => []
+  | fuel+1, t, q =>
+    let z := leftNextFree t 0 q
+    let ok := leftNextChecked t 0 q
+    (t,q,z,ok)::(if ok then traceRoot fuel (t+1) z else [])
+
+def main (args : List String) : IO UInt32 := do
+  let start := (args.headD "0").toNat!
+  let roots := rootEightWidthEightCandidates
+  IO.println (Json.mkObj [("kind",toJson "BEGIN"),("start",toJson start),
+    ("roots",toJson roots.length),("scope",toJson "ReturningLeftCap0 width8 suffix[8,6,2]"),
+    ("status",toJson "COMPUTATIONAL_ONLY")]).compress
+  for i in List.range roots.length do
+    if start≤i then
+      let q := roots[i]!
+      let steps := traceRoot 228 0 q
+      let survives := steps.length==228 && steps.all (fun s => s.2.2.2)
+      let returned := survives && (steps.getLast?.map (fun s => s.2.2.1)==some q)
+      let failures := steps.filter (fun s => !s.2.2.2)
+      IO.println (Json.mkObj [("kind",toJson "ROOT"),("index",toJson i),
+        ("root",toJson q),("steps",toJson steps),("survives228",toJson survives),
+        ("returns",toJson returned),
+        ("first_failure",toJson (failures.head?.map (fun s => s.1)))]).compress
+  IO.println (Json.mkObj [("kind",toJson "COMPLETE"),("roots",toJson roots.length),
+    ("status",toJson "COMPUTATIONAL_ONLY_NO_PROOF_ACCEPTANCE")]).compress
+  return 0
