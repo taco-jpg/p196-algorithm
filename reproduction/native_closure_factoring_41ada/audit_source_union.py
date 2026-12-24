@@ -4,10 +4,8 @@ This bounded semantic audit imports no solver, runs no satisfiability query,
 and performs no arithmetic trajectory probe.
 """
 import argparse
-import base64
 from collections import deque
 from functools import lru_cache
-import gzip
 import hashlib
 import importlib.util
 import json
@@ -61,16 +59,12 @@ def main():
     args = parser.parse_args()
     repository = Path.cwd()
     package = repository / "reproduction/native_closure_factoring_41ada"
-    payload = repository / "reproduction/actual196_ice21_continuation_41ada/payload/0014.b64"
+    payload = package / "vendor/folded.py"
     need(not args.output.exists(), "Fresh audit output directory required")
     args.output.mkdir(parents=True)
     vendor = args.output / "vendor"
     vendor.mkdir()
-    encoded = payload.read_bytes()
-    need(len(encoded) == 2558 and sha(encoded) ==
-         "14a50f60feaf62a2945f5a5c1ffb684a768972367d1cf5065d6cade539c0facd",
-         "Original native transducer payload differs")
-    raw = gzip.decompress(base64.b64decode(encoded))
+    raw = payload.read_bytes()
     need(len(raw) == 4800 and sha(raw) == FOLDED_SHA, "Native transducer bytes differ")
     (vendor / "folded.py").write_bytes(raw)
     folded = load_module("folded", vendor / "folded.py")
