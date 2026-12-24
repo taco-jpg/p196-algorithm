@@ -1,0 +1,128 @@
+import P196.UniformSixRelaxationProbe.StationaryGraphCoverage
+import P196.UniformSixRelaxationProbe.StationaryTripleFiniteLift
+
+/-!
+Exact finite saved-graph paths and coherent original stationary Row paths.
+
+This is a consumer of the saved-graph coverage and the previously proved
+finite lift. The initial vertex is explicitly valid even for zero edges.
+The temporal phase clock is retained in both directions. A supplied valid
+terminal representative is preserved. No hidden fourth-column evolution
+or physical-cap realization is asserted.
+
+SOURCE DRAFT: the real saved-graph aggregate is a pending dependency.
+-/
+
+namespace UniformSixRelaxationProbe.StationarySavedFiniteLift
+
+open StationaryTripleCycle StationaryTripleProjection StationaryGraphCertificate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def SavedPath (n : Nat) (u : Nat → Nat) : Prop :=
+  savedValid (u 0) = true ∧
+    ∀ i, i < n → RawEdge (u i) (u (i+1))
+
+def Realizes (n : Nat) (u : Nat → Nat) (R : Nat → Row) : Prop :=
+  (∀ i, i ≤ n → encode (phaseOf (u i)) (project (R i)) = u i) ∧
+  (∀ i, i ≤ n → Valid (phaseOf (u i)) (R i)) ∧
+  (∀ i, i < n → Step (phaseOf (u i)) (R i) (R (i+1))) ∧
+  (∀ i, i < n → phaseOf (u (i+1)) = next (phaseOf (u i)))
+
+theorem saved_path_valid
+    (n : Nat) (u : Nat → Nat) (h : SavedPath n u)
+    (i : Nat) (hi : i ≤ n) : savedValid (u i) = true := by
+  rcases h with ⟨hzero, hedge⟩
+  cases i with
+  | zero => exact hzero
+  | succ i =>
+    simpa only [Nat.succ_eq_add_one] using
+      rawEdge_target_valid (u i) (u (i+1)) (hedge i (by omega))
+
+theorem saved_path_bound
+    (n : Nat) (u : Nat → Nat) (h : SavedPath n u)
+    (i : Nat) (hi : i ≤ n) : u i < 82308 :=
+  savedValid_bound (u i) (saved_path_valid n u h i hi)
+
+theorem saved_path_phase
+    (n : Nat) (u : Nat → Nat) (h : SavedPath n u)
+    (i : Nat) (hi : i < n) :
+    phaseOf (u (i+1)) = next (phaseOf (u i)) :=
+  (rawEdge_decoded (u i) (u (i+1)) (h.2 i hi)).1
+
+/-- Preserve any supplied valid terminal Row with the exact encoded vertex.
+The source family is constructed by the existing finite_edge_lift_to theorem. -/
+theorem finite_rawEdge_lift_to
+    (n : Nat) (u : Nat → Nat) (h : SavedPath n u)
+    (terminal : Row)
+    (hterminal_valid : Valid (phaseOf (u n)) terminal)
+    (hterminal_encode : encode (phaseOf (u n)) (project terminal) = u n) :
+    ∃ R : Nat → Row, R n = terminal ∧ Realizes n u R := by
+  have hb := valid_bounded (phaseOf (u n)) (project terminal)
+    (valid_project (phaseOf (u n)) terminal hterminal_valid)
+  have hterminal_project : project terminal = vertexOf (u n) := by
+    have he := congrArg vertexOf hterminal_encode
+    rw [vertexOf_encode (phaseOf (u n)) (project terminal) hb] at he
+    exact he
+  have hedge (i : Nat) (hi : i < n) :
+      Edge (phaseOf (u i)) (vertexOf (u i)) (vertexOf (u (i+1))) :=
+    (rawEdge_decoded (u i) (u (i+1)) (h.2 i hi)).2
+  obtain ⟨R, hterminal, hproject, hvalid, hstep⟩ :=
+    StationaryTripleFiniteLift.finite_edge_lift_to n
+      (fun i => phaseOf (u i)) (fun i => vertexOf (u i))
+      terminal hterminal_project hterminal_valid hedge
+  refine ⟨R, hterminal, ?_⟩
+  refine ⟨?_, hvalid, hstep, ?_⟩
+  · intro i hi
+    rw [hproject i hi]
+    exact encode_decode (u i) (saved_path_bound n u h i hi)
+  · intro i hi
+    exact saved_path_phase n u h i hi
+
+/-- Every finite saved path has one coherent original Row realization. -/
+theorem finite_rawEdge_lift
+    (n : Nat) (u : Nat → Nat) (h : SavedPath n u) :
+    ∃ R : Nat → Row, Realizes n u R := by
+  have hn := saved_path_bound n u h n (Nat.le_refl n)
+  have hterminal : ValidNode (phaseOf (u n)) (vertexOf (u n)) :=
+    (savedValid_iff (u n) hn).mp (saved_path_valid n u h n (Nat.le_refl n))
+  obtain ⟨terminal, hproject, hvalid⟩ :=
+    node_lift (phaseOf (u n)) (vertexOf (u n)) hterminal
+  have hencode : encode (phaseOf (u n)) (project terminal) = u n := by
+    rw [hproject]
+    exact encode_decode (u n) hn
+  obtain ⟨R, _, hR⟩ := finite_rawEdge_lift_to n u h terminal hvalid hencode
+  exact ⟨R, hR⟩
+
+/-- The phase clock is necessary in the reverse direction: encoded target
+labels must be the next source phase. Both sides include the zero-edge case. -/
+theorem saved_path_iff_realizes
+    (n : Nat) (u : Nat → Nat) :
+    SavedPath n u ↔ ∃ R : Nat → Row, Realizes n u R := by
+  constructor
+  · exact finite_rawEdge_lift n u
+  · rintro ⟨R, hR⟩
+    rcases hR with ⟨hencode, hvalid, hstep, hphase⟩
+    refine ⟨?_, ?_⟩
+    · have hz := encoded_savedValid (phaseOf (u 0)) (project (R 0))
+        (valid_project (phaseOf (u 0)) (R 0) (hvalid 0 (Nat.zero_le n)))
+      rw [hencode 0 (Nat.zero_le n)] at hz
+      exact hz
+    · intro i hi
+      have he := original_step_rawEdge (phaseOf (u i)) (R i) (R (i+1))
+        (hstep i hi)
+      rw [← hphase i hi, hencode i (Nat.le_of_lt hi),
+        hencode (i+1) (by omega)] at he
+      exact he
+
+#print axioms saved_path_valid
+#print axioms saved_path_bound
+#print axioms saved_path_phase
+#print axioms finite_rawEdge_lift_to
+#print axioms finite_rawEdge_lift
+#print axioms saved_path_iff_realizes
+
+end UniformSixRelaxationProbe.StationarySavedFiniteLift

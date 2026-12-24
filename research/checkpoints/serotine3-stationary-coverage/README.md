@@ -1,4 +1,4 @@
-# Stationary full-graph coverage — checkpoint 02
+# Stationary full-graph coverage — checkpoint 03
 
 **P196 remains unresolved. Full saved-graph coverage is pending.**
 
@@ -48,4 +48,16 @@ Frozen leaf status: evidence/selected_graph_status.json. Subsequent failures: ev
 
 The intended savedRow_exact endpoint identifies strip(savedRow n) with computedRow n for n<82308. The decoded RawEdge equivalence retains both bounds 和 next-phase equality. Its converse realizes one original edge. Physical caps, coherent hidden fourth-column histories 和 an actual196 orbit retain their separate obligations.
 
-Existing hosted workflows have no exact packet/missing-stage intake. A dedicated isolated CI continuation is being prepared, retaining every acceptance stage. Canonical verifier, toolchain, Lake configuration 和 axiom policy remain unchanged. Main/catalog integration is assigned to organizer28; canonical active-source acceptance remains separate.
+## Reviewed isolated continuation
+
+The exact hosted continuation is preserved in hosted/HOSTED_DRAFT_BINDINGS.json. Its controller, immutable input manifest, restored-stage runner 和 workflow passed independent static contract review; evidence/hosted_review/FINAL_REVIEW.json binds the exact reviewed bytes. The first plan contains six previously accepted dependency modules,114 selected data modules, the5-endpoint aggregate 和11-endpoint Coverage module. It reuses completed strict/replay stages only at exact source/object identities.
+
+Each900-second batch binds actual outputs 和 uploads an immutable checkpoint artifact before the successor may execute. The terminal gate requires114 leaf audits +5 aggregate endpoints +11 Coverage endpoints. An incomplete artifact, timeout, failed command or conditional harness cannot satisfy that gate. This checkpoint records reviewed inputs; actual CI outcomes require their separate real receipts.
+
+The isolated workflow activates only on the existing temporary publisher branch when hosted_input_manifest.json changes. It does not write Git refs or alter the canonical verifier, toolchain, Lake configuration or axiom policy. Main/catalog integration stays with organizer28 after actual proof acceptance 和 canonical gates.
+
+## Finite saved-path consumer draft
+
+The new source snapshot drafts/StationarySavedFiniteLift.lean.txt composes Coverage with researcher4's accepted finite_edge_lift_to. Its six endpoints include finite_rawEdge_lift_to, finite_rawEdge_lift 和 saved_path_iff_realizes. A saved path requires the initial vertex valid even with zero edges; its realization retains the exact encoded vertices, all original Row validity/Step constraints 和 the actual next-phase clock. A supplied compatible terminal Row is preserved.
+
+Independent source review passed for SHA256591030b84330ac88dc03bb89f8723079e6852a6c6d8c3a7f6122a9d9aad55b38; this is **uncompiled pending research**, excluded from the first hosted run. It makes no claim about hidden fourth-column evolution or a physical196 orbit. The actual source 和 review are both retained, so a subsequent execution can complete its real gate without reconstructing the argument.

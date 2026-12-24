@@ -1,0 +1,717 @@
+name: Serotine3 exact stationary graph continuation
+
+# Inactive checkpoint draft. The publisher activates these exact reviewed bytes.
+# Only a new frozen input manifest triggers work; result artifacts cannot retrigger.
+on:
+  push:
+    branches: [research/serotine3-stationary-coverage-20261224]
+    paths:
+      - research/checkpoints/serotine3-stationary-coverage/hosted/hosted_input_manifest.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: serotine3-stationary-exact-packet-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  missing_stages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "1"
+      P196_CONTROLLER: research/checkpoints/serotine3-stationary-coverage/hosted/hosted_controller.py
+      P196_MANIFEST: research/checkpoints/serotine3-stationary-coverage/hosted/hosted_input_manifest.json
+      P196_WORK_ROOT: ${{ runner.temp }}/p196-serotine3-stationary
+    steps:
+      - name: Check out the exact triggering commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Validate and restore the immutable input packet
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" prepare \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Install exact Lean release and build pinned official checker
+        timeout-minutes: 35
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" runtime \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Resume missing gates in bounded batch 01
+        id: batch01
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 1 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 01
+        id: collect01
+        if: ${{ always() && steps.batch01.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 1 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 01
+        id: upload01
+        if: ${{ always() && steps.batch01.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch01
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch01/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 02
+        id: batch02
+        if: ${{ !cancelled() && steps.batch01.outputs.needs_continuation == 'true' && steps.collect01.outcome == 'success' && steps.upload01.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 2 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 02
+        id: collect02
+        if: ${{ always() && steps.batch02.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 2 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 02
+        id: upload02
+        if: ${{ always() && steps.batch02.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch02
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch02/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 03
+        id: batch03
+        if: ${{ !cancelled() && steps.batch02.outputs.needs_continuation == 'true' && steps.collect02.outcome == 'success' && steps.upload02.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 3 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 03
+        id: collect03
+        if: ${{ always() && steps.batch03.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 3 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 03
+        id: upload03
+        if: ${{ always() && steps.batch03.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch03
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch03/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 04
+        id: batch04
+        if: ${{ !cancelled() && steps.batch03.outputs.needs_continuation == 'true' && steps.collect03.outcome == 'success' && steps.upload03.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 4 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 04
+        id: collect04
+        if: ${{ always() && steps.batch04.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 4 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 04
+        id: upload04
+        if: ${{ always() && steps.batch04.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch04
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch04/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 05
+        id: batch05
+        if: ${{ !cancelled() && steps.batch04.outputs.needs_continuation == 'true' && steps.collect04.outcome == 'success' && steps.upload04.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 5 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 05
+        id: collect05
+        if: ${{ always() && steps.batch05.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 5 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 05
+        id: upload05
+        if: ${{ always() && steps.batch05.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch05
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch05/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 06
+        id: batch06
+        if: ${{ !cancelled() && steps.batch05.outputs.needs_continuation == 'true' && steps.collect05.outcome == 'success' && steps.upload05.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 6 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 06
+        id: collect06
+        if: ${{ always() && steps.batch06.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 6 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 06
+        id: upload06
+        if: ${{ always() && steps.batch06.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch06
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch06/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 07
+        id: batch07
+        if: ${{ !cancelled() && steps.batch06.outputs.needs_continuation == 'true' && steps.collect06.outcome == 'success' && steps.upload06.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 7 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 07
+        id: collect07
+        if: ${{ always() && steps.batch07.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 7 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 07
+        id: upload07
+        if: ${{ always() && steps.batch07.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch07
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch07/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 08
+        id: batch08
+        if: ${{ !cancelled() && steps.batch07.outputs.needs_continuation == 'true' && steps.collect07.outcome == 'success' && steps.upload07.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 8 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 08
+        id: collect08
+        if: ${{ always() && steps.batch08.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 8 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 08
+        id: upload08
+        if: ${{ always() && steps.batch08.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch08
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch08/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 09
+        id: batch09
+        if: ${{ !cancelled() && steps.batch08.outputs.needs_continuation == 'true' && steps.collect08.outcome == 'success' && steps.upload08.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 9 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 09
+        id: collect09
+        if: ${{ always() && steps.batch09.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 9 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 09
+        id: upload09
+        if: ${{ always() && steps.batch09.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch09
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch09/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 10
+        id: batch10
+        if: ${{ !cancelled() && steps.batch09.outputs.needs_continuation == 'true' && steps.collect09.outcome == 'success' && steps.upload09.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 10 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 10
+        id: collect10
+        if: ${{ always() && steps.batch10.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 10 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 10
+        id: upload10
+        if: ${{ always() && steps.batch10.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch10
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch10/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 11
+        id: batch11
+        if: ${{ !cancelled() && steps.batch10.outputs.needs_continuation == 'true' && steps.collect10.outcome == 'success' && steps.upload10.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 11 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 11
+        id: collect11
+        if: ${{ always() && steps.batch11.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 11 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 11
+        id: upload11
+        if: ${{ always() && steps.batch11.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch11
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch11/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 12
+        id: batch12
+        if: ${{ !cancelled() && steps.batch11.outputs.needs_continuation == 'true' && steps.collect11.outcome == 'success' && steps.upload11.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 12 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 12
+        id: collect12
+        if: ${{ always() && steps.batch12.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 12 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 12
+        id: upload12
+        if: ${{ always() && steps.batch12.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch12
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch12/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 13
+        id: batch13
+        if: ${{ !cancelled() && steps.batch12.outputs.needs_continuation == 'true' && steps.collect12.outcome == 'success' && steps.upload12.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 13 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 13
+        id: collect13
+        if: ${{ always() && steps.batch13.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 13 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 13
+        id: upload13
+        if: ${{ always() && steps.batch13.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch13
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch13/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 14
+        id: batch14
+        if: ${{ !cancelled() && steps.batch13.outputs.needs_continuation == 'true' && steps.collect13.outcome == 'success' && steps.upload13.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 14 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 14
+        id: collect14
+        if: ${{ always() && steps.batch14.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 14 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 14
+        id: upload14
+        if: ${{ always() && steps.batch14.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch14
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch14/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 15
+        id: batch15
+        if: ${{ !cancelled() && steps.batch14.outputs.needs_continuation == 'true' && steps.collect14.outcome == 'success' && steps.upload14.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 15 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 15
+        id: collect15
+        if: ${{ always() && steps.batch15.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 15 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 15
+        id: upload15
+        if: ${{ always() && steps.batch15.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch15
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch15/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 16
+        id: batch16
+        if: ${{ !cancelled() && steps.batch15.outputs.needs_continuation == 'true' && steps.collect15.outcome == 'success' && steps.upload15.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 16 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 16
+        id: collect16
+        if: ${{ always() && steps.batch16.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 16 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 16
+        id: upload16
+        if: ${{ always() && steps.batch16.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch16
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch16/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 17
+        id: batch17
+        if: ${{ !cancelled() && steps.batch16.outputs.needs_continuation == 'true' && steps.collect16.outcome == 'success' && steps.upload16.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 17 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 17
+        id: collect17
+        if: ${{ always() && steps.batch17.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 17 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 17
+        id: upload17
+        if: ${{ always() && steps.batch17.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch17
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch17/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 18
+        id: batch18
+        if: ${{ !cancelled() && steps.batch17.outputs.needs_continuation == 'true' && steps.collect17.outcome == 'success' && steps.upload17.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 18 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 18
+        id: collect18
+        if: ${{ always() && steps.batch18.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 18 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 18
+        id: upload18
+        if: ${{ always() && steps.batch18.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch18
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch18/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 19
+        id: batch19
+        if: ${{ !cancelled() && steps.batch18.outputs.needs_continuation == 'true' && steps.collect18.outcome == 'success' && steps.upload18.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 19 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 19
+        id: collect19
+        if: ${{ always() && steps.batch19.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 19 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 19
+        id: upload19
+        if: ${{ always() && steps.batch19.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch19
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch19/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Resume missing gates in bounded batch 20
+        id: batch20
+        if: ${{ !cancelled() && steps.batch19.outputs.needs_continuation == 'true' && steps.collect19.outcome == 'success' && steps.upload19.outcome == 'success' }}
+        timeout-minutes: 17
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" execute --batch 20 \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Bind completed and incomplete stages in batch 20
+        id: collect20
+        if: ${{ always() && steps.batch20.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --batch 20 --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Preserve immutable remote checkpoint 20
+        id: upload20
+        if: ${{ always() && steps.batch20.outcome != 'skipped' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-batch20
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/batch20/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Preserve final complete or incomplete source-bound result
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" collect --allow-incomplete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
+      - name: Upload final result and original failure evidence
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine3-stationary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-final
+          path: ${{ runner.temp }}/p196-serotine3-stationary/artifact/final/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Require full exact 114 plus 5 plus 11 endpoint acceptance
+        if: always()
+        shell: bash
+        run: |
+          python3 "$P196_CONTROLLER" assert_complete \
+            --repo-root "$GITHUB_WORKSPACE" --manifest "$GITHUB_WORKSPACE/$P196_MANIFEST" \
+            --work-root "$P196_WORK_ROOT"
+
