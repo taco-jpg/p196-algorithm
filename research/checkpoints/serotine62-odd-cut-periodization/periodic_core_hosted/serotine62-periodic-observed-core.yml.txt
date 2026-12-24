@@ -1,0 +1,46 @@
+name: Serotine62 three periodic consumers
+on:
+  push:
+    branches:
+      - research/serotine62-periodic-core-verify-20261224
+    paths:
+      - .github/workflows/serotine62-periodic-observed-core.yml
+      - research/checkpoints/serotine62-odd-cut-periodization/periodic_core_hosted/**
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine62-periodic-core-verify-20261224
+  cancel-in-progress: false
+jobs:
+  exact-three-consumers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out the frozen consumer packet
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine62-odd-cut-periodization/periodic_core_hosted
+          sparse-checkout-cone-mode: true
+      - name: Reuse accepted inputs and verify three exact consumers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_PACKET: research/checkpoints/serotine62-odd-cut-periodization/periodic_core_hosted
+          GATE_WORK: ${{ runner.temp }}/p196-r62-periodic-core-work
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-r62-periodic-core-evidence
+        run: |
+          python3 "$GATE_PACKET/controller.py" \
+            --pins "$GATE_PACKET/pins.json" \
+            --work "$GATE_WORK" \
+            --output "$GATE_EVIDENCE"
+      - name: Preserve actual source, object, receipts, and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-r62-periodic-core-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r62-periodic-core-evidence
+          if-no-files-found: error
+          retention-days: 30
