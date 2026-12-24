@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checkpoint-only four-module gate; reuse exact accepted imports without a Lake build."""
+"""Checkpoint-only one-module retry; reuse three accepted history objects; reuse exact accepted imports without a Lake build."""
 import argparse, hashlib, importlib.util, io, json, os, pathlib, re, resource, shutil, signal, stat, subprocess, tarfile, time, zipfile
 ROOT=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 HERE=pathlib.Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ AUDITS=WORK/"audits"
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST=json.loads((HERE/"gate_manifest.json").read_text())
 DEPS=json.loads((HERE/"dependency-carriers.json").read_text())
-TARGETS=["P196.Direct196Nongrowth.TenSeventeenOneHistory","P196.Direct196Nongrowth.TenSeventeenOneSixStepHistory","P196.Direct196Nongrowth.TenSeventeenOneFullClock","P196.Direct196Nongrowth.TenSeventeenOneFuture1000Exclusion"]
+TARGETS=["P196.Direct196Nongrowth.TenSeventeenOneFuture1000Exclusion"]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -44,7 +44,7 @@ def source_parser():
     return module
 def active_tree_unchanged():
     base=MANIFEST["base_commit"]
-    assert base==os.environ["BASE_COMMIT"]=="68739cdd95e8408be69e80db58940b61aaa5a03a"
+    assert base==os.environ["BASE_COMMIT"]=="f83cfcd18cf5373d82365c838b2e935244b98a04"
     changed=subprocess.check_output(["git","diff","--name-only","--no-renames",base,"--","lean"],cwd=ROOT,text=True)
     assert not changed.strip(),"TARGET_ONLY gate cannot change the active Lean tree"
     assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","--","lean"],cwd=ROOT,text=True).strip()
@@ -58,7 +58,7 @@ def preflight():
     assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()==os.environ["GITHUB_SHA"]
     assert MANIFEST["verification_scope"]=="TARGET_ONLY"
     assert [r["module"] for r in MANIFEST["targets"]]==TARGETS
-    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==15
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==5
     registry=json.loads((HERE/"target-registry.json").read_text())
     assert registry["verification_scope"]=="TARGET_ONLY" and registry["active_registry_modified"] is False
     assert registry["modules"]==TARGETS and registry["roots"]==TARGETS
@@ -72,10 +72,10 @@ def preflight():
     active_tree_unchanged()
     assert DEPS["status"]=="READY_EXACT_ACCEPTED_INPUTS" and DEPS["modules"] and DEPS["archives"] and DEPS["reports"],"LAUNCH_BLOCKED: accepted import bindings are incomplete"
     modules={r["module"]:r for r in DEPS["modules"]}
-    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==23 and not set(TARGETS)&set(modules)
+    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==26 and not set(TARGETS)&set(modules)
     assert DEPS["requested_roots"]==sorted({m for r in MANIFEST["targets"] for m in r["imports"] if m not in TARGETS})
     assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==17
-    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==6
+    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==9
     for row in modules.values():
         assert row["source"] and row["object"],"LAUNCH_BLOCKED: missing accepted source/object"
         if row["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT":
@@ -104,7 +104,7 @@ def preflight():
     assert not WORK.exists(),"Fresh isolated object overlay required"
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":15,"canonical_active_tree_changed":False,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":5,"canonical_active_tree_changed":False,
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def archive_index(ident):
     if ident in ARCHIVES: return ARCHIVES[ident]
@@ -205,7 +205,7 @@ def check_raw_runtime(pin,kind):
         assert data["lean_binary_sha256"]==MANIFEST["runtime"]["compiler_sha256"]
         assert data["checker_binary_sha256"]=="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
         assert data["local_runtime_identity_substituted"] is False
-    elif kind=="pair94":
+    elif kind in {"pair94","partial94"}:
         assert data["source_commit"]==CHECKER_COMMIT and data["toolchain"]==TOOLCHAIN
         assert re.fullmatch(r"[0-9a-f]{64}",data["executable_sha256"])
     else: raise AssertionError("Unknown original raw receipt kind")
@@ -216,7 +216,7 @@ def original_raw_binding(row,source,object_data):
     intake_data=(ROOT/relative(intake_pin["path"])).read_bytes()
     match(intake_data,intake_pin,"original raw intake")
     intake=json.loads(intake_data)
-    assert kind in {"branch89","ancestry69","pair94"}
+    assert kind in {"branch89","ancestry69","pair94","partial94"}
     summary=json.loads(original_bytes(raw["summary"]))
     assert summary["source_commit"]==raw["source_commit"]
     runtime_record=check_raw_runtime(raw["runtime"],kind)
@@ -237,8 +237,15 @@ def original_raw_binding(row,source,object_data):
         expected=raw["observed_axioms"]
     else:
         accepted=summary
-        assert intake["status"]=="passed" and intake["verification_scope"]=="TARGET_ONLY"
-        assert [x for x in intake["modules"] if x["module"]==module]==[accepted]
+        if kind=="pair94":
+            assert intake["status"]=="passed" and intake["verification_scope"]=="TARGET_ONLY"
+            assert [x for x in intake["modules"] if x["module"]==module]==[accepted]
+        else:
+            assert intake["status"]=="EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"
+            assert intake["mathematical_status"]=="incomplete_or_failed" and intake["mathematical_acceptance"] is None
+            assert intake["source_commit"]==raw["source_commit"]
+            original=intake["readable_files"][raw["summary"]["member"]]
+            assert original["bytes"]==raw["summary"]["bytes"] and original["sha256"]==raw["summary"]["sha256"]
         compiler_runtime=json.loads(original_bytes(raw["compiler_runtime"]))
         assert compiler_runtime["files"]["bin/lean"]==MANIFEST["runtime"]["compiler_sha256"]
         assert compiler_runtime["files"]["lib/lean/libleanshared.so"]==MANIFEST["runtime"]["libleanshared_sha256"]
@@ -275,7 +282,7 @@ def original_raw_binding(row,source,object_data):
         for name,record in records.items():
             assert record["object_sha256"]==sha(object_data) and record["object_bytes"]==len(object_data)
             if name!="compile": assert record["input_object_sha256"]==sha(object_data)
-    if kind=="pair94":
+    if kind in {"pair94","partial94"}:
         for stage in raw["stages"].values():
             for pin in stage.values():
                 name=pathlib.PurePosixPath(pin["member"]).name
@@ -499,10 +506,10 @@ def verify():
           "canonical_accepted_module_key":None,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0}
         save("acceptance-"+name+".json",result);accepted.append(result)
     active_tree_unchanged();check_dependencies()
-    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==15
+    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==5
     save("acceptance.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":15,
-      "fresh_target_compilations":4,"fresh_target_official_replays":4,"explicit_imported_type_audits":15,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":5,
+      "fresh_target_compilations":1,"fresh_target_official_replays":1,"explicit_imported_type_audits":5,
       "canonical_verifier_invoked":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def collect():
