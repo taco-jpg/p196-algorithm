@@ -9,15 +9,15 @@ open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
 
 set_option Elab.async false
 
-private def wordValue (w : List Nat) : Nat :=
+def wordValue (w : List Nat) : Nat :=
   value (fun i => w.getD i 0) w.length
 
-private theorem wordValue_cons (a : Nat) (w : List Nat) :
+theorem wordValue_cons (a : Nat) (w : List Nat) :
     wordValue (a :: w) = a + 10 * wordValue w := by
   unfold wordValue
   rw [List.length_cons, value_shift] <;> rfl
 
-private theorem zero_prefix (m : Nat) (w : List Nat) :
+theorem zero_prefix (m : Nat) (w : List Nat) :
     wordValue (List.replicate m 0 ++ w) = 10 ^ m * wordValue w := by
   induction m with
   | zero =>
@@ -129,6 +129,8 @@ theorem actual196_full_values (t m : Nat) (d : Nat → Nat)
     hpreviousStep.trans (source_value (columnSum e (m + 4)) m hsource),
     hnext.trans (target_value (columnSum d (m + 4)) m hp)⟩
 
+#print axioms wordValue_cons
+#print axioms zero_prefix
 #print axioms source_value
 #print axioms target_value
 #print axioms actual196_full_values
