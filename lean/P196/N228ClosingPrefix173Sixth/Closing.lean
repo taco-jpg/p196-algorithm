@@ -25,9 +25,9 @@ private theorem odd_tail_outputs (e f g w x y : Nat) (F T : List Nat)
   have bE : bounded (f::g::F) := fun z hz => bD z (by simp [hz])
   have bF : bounded F := fun z hz => bD z (by simp [hz])
   have hE := exit_bound (f::g::F).reverse 0 (by decide)
-    (by simpa [bounded] using bE)
+    (by intro z hz; exact bE z (List.mem_reverse.mp hz))
   have hF := exit_bound F.reverse 0 (by decide)
-    (by simpa [bounded] using bF)
+    (by intro z hz; exact bF z (List.mem_reverse.mp hz))
   rw [N152CarrySeparation.TerminalPrefixProduct.high_cons] at hcarry
   rw [aligned_cons] at wD
   simp only [List.cons_append,List.cons.injEq] at wD
