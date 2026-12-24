@@ -1,3 +1,111 @@
+# Current continuation — 2026-12-24 09:35 UTC
+
+This section supersedes earlier status. P196 remains UNDECIDED. No cap/verdict or actual196 claim. All actual16 new Fifth modules, complete data, generator 和 gate are remotely accessible at the pinned source below, under lean/P196/W20ScalarT240. Do not reconstruct the saved graph or repeat exact240 support. Both actual endpoints must be positive before the rank checker target-zero bypass; full-code rank-zero membership is separately checked. True239→0 remains explicit. Original capsB requires width>=5. Internal561 fiber checks are not561 research discoveries.
+
+```json
+{
+  "captured_utc": "2026-12-24T09:35:00Z",
+  "p196": "UNDECIDED",
+  "main": "03e9672dab81b6b96ac915f581808584516de6e3",
+  "support": {
+    "source": "73c2db21d61428176b4a497601b05394e5972325",
+    "original_receipt": "1d8e751efe8ebbfd021501336e46572fdeb8efcc",
+    "builds": 4,
+    "fresh_replays": 4,
+    "audits": 5,
+    "errors": [],
+    "reconcile_source": "21402bdbf1ab72240f3431bc9163489790b10709",
+    "reconcile_run": 51555251638,
+    "unchanged_keys_reused": 4,
+    "probe_axioms": [],
+    "generic_axioms": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "fourth": {
+    "source": "cf919770128ead79475e4d0338d8d035ab9d7f07",
+    "branch": "research/4363-t240-fourth-column",
+    "run": 51554427435,
+    "job": 159334038544,
+    "module_builds_passed": 15,
+    "phase": "official replay pending; exact export required",
+    "fix": "single unfold→dsimp only [fourthCode,pairCode] at actual-row lambda",
+    "export_binder": "ec37e24b27a576dc6058ec40c634c738c1667638/research/checkpoints/4363-fourth-export-binding/bind_fourth_export.py",
+    "supplement": "INACTIVE"
+  },
+  "fifth": {
+    "source": "1472d1a55d8d4f6905a4e5fa5db1d03cfea8b3c0",
+    "context": "81dfc987224f2d2aaceca859d73a26458f28d748",
+    "branch": "research/4363-t240-fifth-domains",
+    "run": 51556280587,
+    "job": 159340185496,
+    "status": "PENDING serial builds; sole gate",
+    "modules": 16,
+    "audits": 31,
+    "fibers": 561,
+    "values_per_fiber": 19,
+    "full_domain": 2067,
+    "fourth_projection": 469,
+    "pair_projection": 120,
+    "consumer_source": "8395be548010115108631403f9ab338fdf117afa",
+    "consumer_review": "46055bfb09aba9a8d72f76a382f204a841144571",
+    "optional_cut": "INACTIVE"
+  },
+  "constructor": {
+    "owner": "constructive_research ONLY",
+    "source": "7a7360effde764cd53a763310981a87b307576d0",
+    "run": 51554029790,
+    "job": 159332725266,
+    "latest_observed_complete_checkpoint": "bc0fc6fe14870f7f40e4b9852d6da0bae20cb929",
+    "path": "research/checkpoints/4363-w20-cloud-progress/runs/51554029790-1/checkpoint-00002",
+    "progress_branch": "research/4363-w20-cloud-progress",
+    "status": "SAME native process ACTIVE/UNKNOWN; read latest owner/head before any continuation",
+    "rup2": {
+      "records": 611864,
+      "additions": 312586,
+      "ignored_deletions": 299278,
+      "solves": 0,
+      "decisions": 0,
+      "seconds": 73.659
+    },
+    "base": {
+      "clauses": 1771009,
+      "sha256": "f19e4d38f7c1174b31cbb8e1adf0c4b6e310e952910e85adb330cb9a6af92bfe"
+    },
+    "measured_min_free_bytes": 91356135424,
+    "raw_proof_cap_bytes": 2147483648,
+    "observed_capture": {
+      "slices": 46,
+      "conflicts": 952771,
+      "decisions": 2119098,
+      "propagations": 410987771,
+      "elapsed_seconds": 144.657,
+      "raw_bytes": 355344958,
+      "records": 1821327,
+      "peak_rss_kib": 393964
+    }
+  },
+  "coordination": {
+    "fourth_comment": 8026096299,
+    "fifth_comment": 8027366115,
+    "producer_comment": 8026128399,
+    "scheduled_transfer_owner": 8028006063,
+    "outer_tuple_owner": 8027730792,
+    "outer5_owner": 8027803879
+  },
+  "automation": "Automation_badbb58f83ac819191dff64cab25e4d2"
+}
+```
+
+The original packed probe's local-9/306.3405s/583912KiB/empty streams has UNKNOWN cause. The unchanged isolated support gate passed in26seconds; preserve its representation. Optional forcing draftba45a8fc is dormant. The constructor's internal CDCL restarts are distinct from native-process replacement. All optional filters remain absent from its live frozen input.
+
+Root owns all canonical gates. Orbit owns the actual consumer; Route owns export binding 和 inactive stronger tuple assessment. The scheduled lane's SCC/transfer calculation and494839 outer-prefix work are separate. The hourly automation must read current issue claims and running jobs before acting; no parallel producer or duplicate gate. Checkpoints remain15–20minutes/major results, without interrupting productive work.
+
+---
+
+## Preserved history
+
 # T240 coupled inner-column checkpoint
 
 ## Current established state and construction recovery
