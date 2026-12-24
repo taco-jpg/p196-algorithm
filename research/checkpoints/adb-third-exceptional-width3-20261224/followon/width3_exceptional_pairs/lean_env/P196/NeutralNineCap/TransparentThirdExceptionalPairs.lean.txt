@@ -1,0 +1,503 @@
+import P196.NeutralNineCap.TransparentThirdCycle
+import Lean.PrivateName
+
+namespace NeutralNineCap.TransparentThirdExceptionalPairs
+open Agent120.Neutral MovingWall.NineWire NeutralNineCap.TransparentFour
+open NeutralNineCap.TransparentCycle NeutralNineCap.TransparentHeadCycle
+open NeutralNineCap.TransparentStripCycle NeutralNineCap.TransparentSecondHead
+open NeutralNineCap.TransparentSecondCycle NeutralNineCap.TransparentSecondSeventeenCycle
+open NeutralNineCap.TransparentThirdLocal NeutralNineCap.TransparentThirdCertificate
+open NeutralNineCap.TransparentThirdCycle
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+macro "thirdExceptionalAlphabet" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.TransparentThirdCycle
+    `NeutralNineCap.TransparentThirdCycle.rank_to_alphabet))
+
+private theorem pair_normal_form (a x r s : Nat) (ha : rankTwo a=true)
+    (hx : x≤18) (hr : r≤1) (hs : s≤1) :
+    pairB a x r=a%10+a/10 ∧
+    pairY a x r=(x+a/10)%10+a%10+(x+r)/10 ∧
+    1≤pairB a x r ∧ pairB a x r≤7 ∧ pairY a x r≤17 ∧
+    pairD a x r s=2*pairB a x r+1+(pairY a x r+s)/10 ∧
+    pairZ a x r s=pairY a x r%10+(pairY a x r+s)%10 := by
+  have ha' : (3≤a ∧ a≤7) ∨ (10≤a ∧ a≤16) := by
+    simpa only [rankTwo,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq] using ha
+  have hu : (x+r)/10≤1 := by omega
+  have hquot : (a+(x+r)/10)/10=a/10 := by omega
+  have hrem : (a+(x+r)/10)%10=a%10+(x+r)/10 := by omega
+  have hB : pairB a x r=a%10+a/10 := by simp only [pairB,hquot]
+  have hY : pairY a x r=(x+a/10)%10+a%10+(x+r)/10 := by
+    simp only [pairY,hrem]
+    omega
+  have hBlo : 1≤pairB a x r := by rw [hB]; omega
+  have hBhi : pairB a x r≤7 := by rw [hB]; omega
+  have hYhi : pairY a x r≤17 := by
+    have hmod := Nat.mod_lt (x+a/10) (by omega : 0<10)
+    rw [hY]
+    omega
+  have hcarry : (pairY a x r+s)/10≤1 := by omega
+  have hD : pairD a x r s=2*pairB a x r+1+(pairY a x r+s)/10 := by
+    dsimp only [pairD]
+    rw [Nat.mod_eq_of_lt (by omega : pairB a x r+1<10),
+      Nat.mod_eq_of_lt (by omega : pairB a x r+(pairY a x r+s)/10<10)]
+    omega
+  have hZ : pairZ a x r s=pairY a x r%10+(pairY a x r+s)%10 := by
+    dsimp only [pairZ]
+    rw [Nat.div_eq_of_lt (by omega : pairB a x r+1<10)]
+    simp
+  exact ⟨hB,hY,hBlo,hBhi,hYhi,hD,hZ⟩
+
+/-- Exact symbolic inverse at the two exceptional targets, before retained-source
+filtering. The original guard is retained. This uses only the original pair
+equations, the rank-two intervals, coefficient bounds, and binary carries. -/
+theorem pair_exceptional_inverse (a x r s : Nat) (ha : rankTwo a=true)
+    (hx : x≤18) (hr : r≤1) (hs : s≤1)
+    (_hg : pairB a x r+(pairY a x r+s)/10≤9) :
+    ((pairD a x r s=4 ∧ pairZ a x r s=9) ↔
+      (a=10 ∧ (x=8 ∨ x=17) ∧ s=1)) ∧
+    ((pairD a x r s=10 ∧ pairZ a x r s=8) ↔
+      (a=4 ∧ x=9 ∧ r=1 ∧ s=0)) := by
+  have ha' : (3≤a ∧ a≤7) ∨ (10≤a ∧ a≤16) := by
+    simpa only [rankTwo,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq] using ha
+  obtain ⟨hB,hY,hBlo,hBhi,hYhi,hD,hZ⟩ := pair_normal_form a x r s ha hx hr hs
+  have hu : (x+r)/10≤1 := by omega
+  have hcarry : (pairY a x r+s)/10≤1 := by omega
+  constructor
+  · constructor
+    · intro ht
+      have hb1 : pairB a x r=1 := by omega
+      have ha10 : a=10 := by omega
+      subst a
+      have hy : pairY 10 x r=(x+1)%10+(x+r)/10 := by simpa using hY
+      have hy10 : pairY 10 x r≤10 := by
+        have hmod := Nat.mod_lt (x+1) (by omega : 0<10)
+        omega
+      have hys : pairY 10 x r=9 ∧ s=1 := by omega
+      have hxs : x=8 ∨ x=17 := by omega
+      exact ⟨rfl,hxs,hys.2⟩
+    · rintro ⟨rfl,hxs,rfl⟩
+      rcases hxs with rfl | rfl <;>
+        constructor <;> simp only [pairD,pairZ,pairB,pairY] <;> omega
+  · constructor
+    · intro ht
+      have hb4 : pairB a x r=4 := by omega
+      have haa : a=4 ∨ a=13 := by omega
+      have hys : pairY a x r=14 ∧ s=0 := by omega
+      rcases haa with rfl | rfl
+      · have hy : pairY 4 x r=x%10+4+(x+r)/10 := by simpa using hY
+        have hxr : x=9 ∧ r=1 := by omega
+        exact ⟨rfl,hxr.1,hxr.2,hys.2⟩
+      · have hy : pairY 13 x r=(x+1)%10+3+(x+r)/10 := by simpa using hY
+        have hy13 : pairY 13 x r≤13 := by
+          have hmod := Nat.mod_lt (x+1) (by omega : 0<10)
+          omega
+        omega
+    · rintro ⟨rfl,rfl,rfl,rfl⟩
+      simp [pairD,pairZ,pairB,pairY]
+
+/-- An exceptional TARGET has the opposite exceptional retained source.
+The actual intermediate pair and suffix carries are determined as stated.
+Forward closure of exceptional sources is not assumed. -/
+theorem exceptional_target_cases (a x b y d z r s : Nat)
+    (ha : rankTwo a=true) (hx : x≤18)
+    (hk : keep1 a x=true) (_hd : keep1 d z=true) (hr : r≤1) (hs : s≤1)
+    (hB : b=pairB a x r) (hY : y=pairY a x r)
+    (hg : b+(y+s)/10≤9)
+    (hD : d=pairD a x r s) (hZ : z=pairZ a x r s)
+    (he : (d=4 ∧ z=9) ∨ (d=10 ∧ z=8)) :
+    ((a=4 ∧ x=9) ∧ (b=4 ∧ y=14) ∧ (d=10 ∧ z=8) ∧ r=1 ∧ s=0) ∨
+    ((a=10 ∧ x=8) ∧ (b=1 ∧ y=9) ∧ (d=4 ∧ z=9) ∧ s=1) := by
+  have hg' : pairB a x r+(pairY a x r+s)/10≤9 := by
+    rw [←hB,←hY]
+    exact hg
+  have H := pair_exceptional_inverse a x r s ha hx hr hs hg'
+  rcases he with ⟨hd4,hz9⟩ | ⟨hd10,hz8⟩
+  · have H' := H.1.mp ⟨hD.symm.trans hd4,hZ.symm.trans hz9⟩
+    rcases H' with ⟨rfl,hxs,hs1⟩
+    have hx8 : x=8 := by
+      rcases hxs with he8 | he17
+      · exact he8
+      · subst x
+        have hh := hk
+        simp only [keep1,keep0,Bool.and_eq_true] at hh
+        have hin : hasIn 10 17=true := hh.1.2
+        have hreject : hasIn 10 17=false := rfl
+        rw [hreject] at hin
+        cases hin
+    subst x
+    have hu : (8+r)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hb1 : b=1 := by simpa [pairB,hu] using hB
+    have hy9 : y=9 := by simpa [pairY,hu] using hY
+    exact Or.inr ⟨⟨rfl,rfl⟩,⟨hb1,hy9⟩,⟨hd4,hz9⟩,hs1⟩
+  · have H' := H.2.mp ⟨hD.symm.trans hd10,hZ.symm.trans hz8⟩
+    rcases H' with ⟨rfl,rfl,rfl,rfl⟩
+    have hb4 : b=4 := by simpa [pairB] using hB
+    have hy14 : y=14 := by simpa [pairY] using hY
+    exact Or.inl ⟨⟨rfl,rfl⟩,⟨hb4,hy14⟩,⟨hd10,hz8⟩,rfl,rfl⟩
+
+private theorem three_prefix (W : List Nat) (hw : 3≤W.length) :
+    W=W.headD 0::second W::third W::W.drop 3 := by
+  cases W with
+  | nil => simp at hw
+  | cons a A =>
+    cases A with
+    | nil => simp at hw
+    | cons b B =>
+      cases B with
+      | nil => simp at hw
+      | cons c C => rfl
+
+private theorem bounded_second (W : List Nat) (hb : ∀ x∈W, x≤18) :
+    second W≤18 := by
+  cases W with
+  | nil => simp [second]
+  | cons a A =>
+    cases A with
+    | nil => simp [second]
+    | cons b B => simpa [second] using hb b (by simp)
+
+private theorem bounded_third (W : List Nat) (hb : ∀ x∈W, x≤18) :
+    third W≤18 := by
+  cases W with
+  | nil => simp [third]
+  | cons a A =>
+    cases A with
+    | nil => simp [third]
+    | cons b B =>
+      cases B with
+      | nil => simp [third]
+      | cons c C => simpa [third] using hb c (by simp)
+
+/-- The original third-column transition on two consecutive physical edges.
+The suffix carries use these same rows and the original exit clocks. The target
+is reduced modulo the full 4*m return, including its final edge. The suffixes
+may be empty; their boundary carries are not replaced by zero. -/
+theorem cycle_third_pair_transition (m : Nat) (Q : Nat → List Nat)
+    (hm : 0<m) (h : Cycle m Q) (hw : 3≤(Q 0).length)
+    (hr : (Q 0).headD 0=0) (hb : ∀ t, t<4*m → ∀ x∈Q t, x≤18)
+    (i : Nat) (hi : i<2*m) :
+    let W := Q (2*i)
+    let V := Q (2*i+1)
+    let Z := Q ((2*(i+1))%(4*m))
+    let r := (hiDigits (W.drop 3) (1-exitClock (2*i))).2
+    let s := (hiDigits (V.drop 3) (1-exitClock (2*i+1))).2
+    r≤1 ∧ s≤1 ∧
+      second V=pairB (second W) (third W) r ∧
+      third V=pairY (second W) (third W) r ∧
+      second V+(third V+s)/10≤9 ∧
+      second Z=pairD (second W) (third W) r s ∧
+      third Z=pairZ (second W) (third W) r s := by
+  have hn : Q 0 ≠ [] := by intro he; simp [he] at hw
+  have hp : 0<4*m := by omega
+  have ht : (2*(i+1))%(4*m)<4*m := Nat.mod_lt _ hp
+  have he := (cycle_even_head_constant m Q hm h hn).2
+  have h0head := (he i hi).trans hr
+  have h1head : (Q (2*i+1)).headD 0=10 := by
+    rw [cycle_odd_head m Q h hn i hi,h0head]
+  have h2head : (Q ((2*(i+1))%(4*m))).headD 0=0 := by
+    by_cases hlast : i+1<2*m
+    · rw [Nat.mod_eq_of_lt (by omega : 2*(i+1)<4*m),he _ hlast,hr]
+    · have eq : 2*(i+1)=4*m := by omega
+      simpa [eq] using hr
+  have l0 := secondLengths m Q h (2*i) (by omega)
+  have l1 := secondLengths m Q h (2*i+1) (by omega)
+  have l2 := secondLengths m Q h ((2*(i+1))%(4*m)) ht
+  have p0 := three_prefix (Q (2*i)) (by omega)
+  have p1 := three_prefix (Q (2*i+1)) (by omega)
+  have p2 := three_prefix (Q ((2*(i+1))%(4*m))) (by omega)
+  rw [h0head] at p0
+  rw [h1head] at p1
+  rw [h2head] at p2
+  have h0 := h (2*i) (by omega)
+  have h1 := h (2*i+1) (by omega)
+  have e0 : entryClock (2*i)=1 := by simp [entryClock,Nat.mul_mod]
+  have e1 : entryClock (2*i+1)=0 := by simp [entryClock,Nat.add_mod,Nat.mul_mod]
+  rw [e0,Nat.mod_eq_of_lt (by omega : 2*i+1<4*m)] at h0
+  rw [e1,show 2*i+1+1=2*(i+1) by omega] at h1
+  rw [p0,p1] at h0
+  rw [p1,p2] at h1
+  have hA : ∀ x∈(Q (2*i)).drop 3, x≤18 := by
+    intro x hx
+    apply hb (2*i) (by omega) x
+    rw [p0]
+    simp [hx]
+  have hB : ∀ x∈(Q (2*i+1)).drop 3, x≤18 := by
+    intro x hx
+    apply hb (2*i+1) (by omega) x
+    rw [p1]
+    simp [hx]
+  have hR : (hiDigits ((Q (2*i)).drop 3) (1-exitClock (2*i))).2≤1 :=
+    thirdReverseBound _ _ (by omega) hA
+  have hS : (hiDigits ((Q (2*i+1)).drop 3) (1-exitClock (2*i+1))).2≤1 :=
+    thirdReverseBound _ _ (by omega) hB
+  have H := third_pair (second (Q (2*i))) (third (Q (2*i)))
+    (second (Q (2*i+1))) (third (Q (2*i+1)))
+    (second (Q ((2*(i+1))%(4*m)))) (third (Q ((2*(i+1))%(4*m))))
+    ((Q (2*i)).drop 3) ((Q (2*i+1)).drop 3) ((Q ((2*(i+1))%(4*m))).drop 3)
+    (exitClock (2*i)) (exitClock (2*i+1)) h0 h1
+  dsimp only at H ⊢
+  exact ⟨hR,hS,H⟩
+
+/-- Physical exceptional-target classification at width at least three.
+The statement retains the actual odd-row coefficients and suffix carry values.
+Its last instance uses the actual closing edge, not a shorter assumed period. -/
+theorem cycle_exceptional_target_cases (m : Nat) (Q : Nat → List Nat)
+    (hm : 0<m) (h : Cycle m Q) (hw : 3≤(Q 0).length)
+    (hr : (Q 0).headD 0=0) (hb : ∀ t, t<4*m → ∀ x∈Q t, x≤18)
+    (i : Nat) (hi : i<2*m)
+    (he : (second (Q ((2*(i+1))%(4*m)))=4 ∧ third (Q ((2*(i+1))%(4*m)))=9) ∨
+      (second (Q ((2*(i+1))%(4*m)))=10 ∧ third (Q ((2*(i+1))%(4*m)))=8)) :
+    let W := Q (2*i)
+    let V := Q (2*i+1)
+    let Z := Q ((2*(i+1))%(4*m))
+    let r := (hiDigits (W.drop 3) (1-exitClock (2*i))).2
+    let s := (hiDigits (V.drop 3) (1-exitClock (2*i+1))).2
+    ((second W=4 ∧ third W=9) ∧ (second V=4 ∧ third V=14) ∧
+      (second Z=10 ∧ third Z=8) ∧ r=1 ∧ s=0) ∨
+    ((second W=10 ∧ third W=8) ∧ (second V=1 ∧ third V=9) ∧
+      (second Z=4 ∧ third Z=9) ∧ s=1) := by
+  have H := cycle_third_pair_transition m Q hm h hw hr hb i hi
+  dsimp only at H ⊢
+  obtain ⟨hR,hS,hB,hY,hg,hD,hZ⟩ := H
+  have hsource := cycle_third_support m Q hm h hw hr hb i hi
+  have htarget : keep1 (second (Q ((2*(i+1))%(4*m))))
+      (third (Q ((2*(i+1))%(4*m))))=true := by
+    by_cases hlast : i+1<2*m
+    · rw [Nat.mod_eq_of_lt (by omega : 2*(i+1)<4*m)]
+      exact cycle_third_support m Q hm h hw hr hb (i+1) hlast
+    · have eq : 2*(i+1)=4*m := by omega
+      simpa [eq] using cycle_third_support m Q hm h hw hr hb 0 (by omega)
+  have hsecond := cycle_second_rank_two m Q hm h (by omega) hr hb i hi
+  have hbound := bounded_second (Q (2*i)) (hb (2*i) (by omega))
+  have hx := bounded_third (Q (2*i)) (hb (2*i) (by omega))
+  have ha : rankTwo (second (Q (2*i)))=true := thirdExceptionalAlphabet _ hbound hsecond
+  exact exceptional_target_cases
+    (second (Q (2*i))) (third (Q (2*i)))
+    (second (Q (2*i+1))) (third (Q (2*i+1)))
+    (second (Q ((2*(i+1))%(4*m)))) (third (Q ((2*(i+1))%(4*m))))
+    (hiDigits ((Q (2*i)).drop 3) (1-exitClock (2*i))).2
+    (hiDigits ((Q (2*i+1)).drop 3) (1-exitClock (2*i+1))).2
+    ha hx hsource htarget hR hS hB hY hg hD hZ he
+
+private theorem closed_backwards_property (P : Nat → Prop) (n : Nat)
+    (hc : P n ↔ P 0) (hback : ∀ j, j<n → P (j+1) → P j) :
+    ∀ i, i≤n → (P i ↔ P 0) := by
+  have descend : ∀ j, j≤n → ∀ i, i≤j → P j → P i := by
+    intro j
+    induction j with
+    | zero =>
+      intro _ i hi hP
+      have he : i=0 := by omega
+      subst i
+      exact hP
+    | succ j ih =>
+      intro hj i hi hP
+      by_cases he : i=j+1
+      · subst i
+        exact hP
+      · exact ih (by omega) i (by omega) (hback j (by omega) hP)
+  intro i hi
+  constructor
+  · intro hP
+    exact descend i hi 0 (by omega) hP
+  · intro hP
+    exact descend n (Nat.le_refl _) i hi (hc.mpr hP)
+
+private theorem cycle_exceptional_membership (m : Nat) (Q : Nat → List Nat)
+    (hm : 0<m) (h : Cycle m Q) (hw : 3≤(Q 0).length)
+    (hr : (Q 0).headD 0=0) (hb : ∀ t, t<4*m → ∀ x∈Q t, x≤18)
+    (i : Nat) (hi : i≤2*m) :
+    ((second (Q ((2*i)%(4*m)))=4 ∧ third (Q ((2*i)%(4*m)))=9) ∨
+      (second (Q ((2*i)%(4*m)))=10 ∧ third (Q ((2*i)%(4*m)))=8)) ↔
+    ((second (Q 0)=4 ∧ third (Q 0)=9) ∨
+      (second (Q 0)=10 ∧ third (Q 0)=8)) := by
+  let F : Nat → List Nat := fun j => Q ((2*j)%(4*m))
+  let P : Nat → Prop := fun j =>
+    (second (F j)=4 ∧ third (F j)=9) ∨ (second (F j)=10 ∧ third (F j)=8)
+  have hc : F (2*m)=F 0 := by simp [F,show 2*(2*m)=4*m by omega]
+  have hpc : P (2*m) ↔ P 0 := by simp only [P,hc]
+  have hback (j : Nat) (hj : j<2*m) (hn : P (j+1)) : P j := by
+    have ht : (second (Q ((2*(j+1))%(4*m)))=4 ∧ third (Q ((2*(j+1))%(4*m)))=9) ∨
+        (second (Q ((2*(j+1))%(4*m)))=10 ∧ third (Q ((2*(j+1))%(4*m)))=8) := by
+      simpa only [P,F] using hn
+    have H := cycle_exceptional_target_cases m Q hm h hw hr hb j hj ht
+    dsimp only at H
+    have hs : (second (Q (2*j))=4 ∧ third (Q (2*j))=9) ∨
+        (second (Q (2*j))=10 ∧ third (Q (2*j))=8) :=
+      H.elim (fun hcase => Or.inl hcase.1) (fun hcase => Or.inr hcase.1)
+    simpa only [P,F,Nat.mod_eq_of_lt (by omega : 2*j<4*m)] using hs
+  have H := closed_backwards_property P (2*m) hpc hback i hi
+  simpa only [P,F,Nat.mul_zero,Nat.zero_mod] using H
+
+/-- Every even row of the full original cycle is ordinary, or every even row
+is one of the two exceptional pairs. Backward propagation uses the actual
+closing edge. Only width at least three is required. -/
+theorem cycle_exceptional_pair_dichotomy (m : Nat) (Q : Nat → List Nat)
+    (hm : 0<m) (h : Cycle m Q) (hw : 3≤(Q 0).length)
+    (hr : (Q 0).headD 0=0) (hb : ∀ t, t<4*m → ∀ x∈Q t, x≤18) :
+    (∀ i, i<2*m → ¬((second (Q (2*i))=4 ∧ third (Q (2*i))=9) ∨
+      (second (Q (2*i))=10 ∧ third (Q (2*i))=8))) ∨
+    (∀ i, i<2*m → (second (Q (2*i))=4 ∧ third (Q (2*i))=9) ∨
+      (second (Q (2*i))=10 ∧ third (Q (2*i))=8)) := by
+  by_cases he : (second (Q 0)=4 ∧ third (Q 0)=9) ∨
+      (second (Q 0)=10 ∧ third (Q 0)=8)
+  · right
+    intro i hi
+    have H := (cycle_exceptional_membership m Q hm h hw hr hb i (by omega)).mpr he
+    simpa only [Nat.mod_eq_of_lt (by omega : 2*i<4*m)] using H
+  · left
+    intro i hi hcase
+    have H : (second (Q ((2*i)%(4*m)))=4 ∧ third (Q ((2*i)%(4*m)))=9) ∨
+        (second (Q ((2*i)%(4*m)))=10 ∧ third (Q ((2*i)%(4*m)))=8) := by
+      simpa only [Nat.mod_eq_of_lt (by omega : 2*i<4*m)] using hcase
+    exact he ((cycle_exceptional_membership m Q hm h hw hr hb i (by omega)).mp H)
+
+private theorem parity_of_alternating_edges (F : Nat → Nat × Nat) (n : Nat)
+    (A B : Nat × Nat) (hAB : A≠B) (hzero : F 0=A)
+    (hedges : ∀ j, j<n → (F j=A ∧ F (j+1)=B) ∨ (F j=B ∧ F (j+1)=A)) :
+    ∀ i, i≤n → F i=(if i%2=0 then A else B) := by
+  intro i
+  induction i with
+  | zero =>
+    intro _
+    simpa using hzero
+  | succ i ih =>
+    intro hi
+    change F (i+1)=(if (i+1)%2=0 then A else B)
+    have hprev := ih (by omega)
+    have hedge := hedges i (by omega)
+    have hlt := Nat.mod_lt i (by omega : 0<2)
+    have hmod : i%2=0 ∨ i%2=1 := by omega
+    rcases hmod with hm | hm
+    · have hFi : F i=A := by simpa [hm] using hprev
+      have hnext : F (i+1)=B := by
+        rcases hedge with ⟨_,hn⟩ | ⟨hf,_⟩
+        · exact hn
+        · exact False.elim (hAB (hFi.symm.trans hf))
+      have hnextmod : (i+1)%2=1 := by simp [Nat.add_mod,hm]
+      simpa [hnextmod] using hnext
+    · have hFi : F i=B := by simpa [hm] using hprev
+      have hnext : F (i+1)=A := by
+        rcases hedge with ⟨hf,_⟩ | ⟨_,hn⟩
+        · exact False.elim (hAB (hf.symm.trans hFi))
+        · exact hn
+      have hnextmod : (i+1)%2=0 := by simp [Nat.add_mod,hm]
+      simpa [hnextmod] using hnext
+
+/-- On the original complete return, all even pairs avoid the exceptional set,
+or its two pairs strictly alternate with either initial orientation. This is a
+projected pair itinerary; it asserts neither a full-row period nor existence. -/
+theorem cycle_exceptional_pair_alternation (m : Nat) (Q : Nat → List Nat)
+    (hm : 0<m) (h : Cycle m Q) (hw : 3≤(Q 0).length)
+    (hr : (Q 0).headD 0=0) (hb : ∀ t, t<4*m → ∀ x∈Q t, x≤18) :
+    (∀ i, i<2*m → ¬((second (Q (2*i))=4 ∧ third (Q (2*i))=9) ∨
+      (second (Q (2*i))=10 ∧ third (Q (2*i))=8))) ∨
+    (∀ i, i<2*m → (second (Q (2*i)),third (Q (2*i)))=
+      (if i%2=0 then (4,9) else (10,8))) ∨
+    (∀ i, i<2*m → (second (Q (2*i)),third (Q (2*i)))=
+      (if i%2=0 then (10,8) else (4,9))) := by
+  rcases cycle_exceptional_pair_dichotomy m Q hm h hw hr hb with hnone | hall
+  · exact Or.inl hnone
+  · have he0 : (second (Q 0)=4 ∧ third (Q 0)=9) ∨
+        (second (Q 0)=10 ∧ third (Q 0)=8) := by
+      simpa only [Nat.mul_zero] using hall 0 (by omega)
+    let F : Nat → Nat × Nat := fun j =>
+      (second (Q ((2*j)%(4*m))),third (Q ((2*j)%(4*m))))
+    have edges (j : Nat) (hj : j<2*m) :
+        (F j=(4,9) ∧ F (j+1)=(10,8)) ∨ (F j=(10,8) ∧ F (j+1)=(4,9)) := by
+      have hnext := (cycle_exceptional_membership m Q hm h hw hr hb (j+1) (by omega)).mpr he0
+      have H := cycle_exceptional_target_cases m Q hm h hw hr hb j hj hnext
+      dsimp only at H
+      rcases H with hcase | hcase
+      · left
+        constructor
+        · simpa only [F,Nat.mod_eq_of_lt (by omega : 2*j<4*m),Prod.mk.injEq] using hcase.1
+        · simpa only [F,Prod.mk.injEq] using hcase.2.2.1
+      · right
+        constructor
+        · simpa only [F,Nat.mod_eq_of_lt (by omega : 2*j<4*m),Prod.mk.injEq] using hcase.1
+        · simpa only [F,Prod.mk.injEq] using hcase.2.2.1
+    rcases he0 with h49 | h108
+    · right
+      left
+      have hzero : F 0=(4,9) := by
+        simpa only [F,Nat.mul_zero,Nat.zero_mod,Prod.mk.injEq] using h49
+      intro i hi
+      have H := parity_of_alternating_edges F (2*m) (4,9) (10,8) (by simp) hzero edges i (by omega)
+      simpa only [F,Nat.mod_eq_of_lt (by omega : 2*i<4*m)] using H
+    · right
+      right
+      have hzero : F 0=(10,8) := by
+        simpa only [F,Nat.mul_zero,Nat.zero_mod,Prod.mk.injEq] using h108
+      intro i hi
+      have H := parity_of_alternating_edges F (2*m) (10,8) (4,9) (by simp) hzero
+        (fun j hj => (edges j hj).symm) i (by omega)
+      simpa only [F,Nat.mod_eq_of_lt (by omega : 2*i<4*m)] using H
+
+private theorem exact_three_prefix (W : List Nat) (hw : W.length=3) :
+    W=[W.headD 0,second W,third W] := by
+  cases W with
+  | nil => simp at hw
+  | cons a A =>
+    cases A with
+    | nil => simp at hw
+    | cons b B =>
+      cases B with
+      | nil => simp at hw
+      | cons c C =>
+        cases C with
+        | nil => rfl
+        | cons d D => simp at hw
+
+/-- At exact width three, either exceptional source has actual forward exit
+zero when the incoming carry is one. This reads the original normalization
+constraint in TransparentStep; it does not replace the reverse boundary carry. -/
+theorem width_three_exceptional_exit (W Z : List Nat) (g c : Nat)
+    (hw : W.length=3) (hh : W.headD 0=0)
+    (hstep : TransparentStep g 1 c W Z)
+    (he : (second W=4 ∧ third W=9) ∨ (second W=10 ∧ third W=8)) : c=0 := by
+  have hp := exact_three_prefix W hw
+  rw [hh] at hp
+  have hc := hstep.2.2.1
+  rw [hp] at hc
+  have hf : (third W+second W/10)/10=c := by
+    simpa [Agent120.Neutral.norm] using hc
+  rcases he with ⟨ha,hx⟩ | ⟨ha,hx⟩
+  · rw [ha,hx] at hf
+    simpa using hf.symm
+  · rw [ha,hx] at hf
+    simpa using hf.symm
+
+/-- At exact width three, the original phase-zero exit clock excludes both
+exceptional pairs at Q0. Full-cycle dichotomy then excludes them at every even
+row. This does not exclude the ordinary branch or all width-three cycles. -/
+theorem cycle_width_three_nonexceptional (m : Nat) (Q : Nat → List Nat)
+    (hm : 0<m) (h : Cycle m Q) (hw : (Q 0).length=3)
+    (hr : (Q 0).headD 0=0) (hb : ∀ t, t<4*m → ∀ x∈Q t, x≤18)
+    (i : Nat) (hi : i<2*m) :
+    ¬((second (Q (2*i))=4 ∧ third (Q (2*i))=9) ∨
+      (second (Q (2*i))=10 ∧ third (Q (2*i))=8)) := by
+  have hzero : ¬((second (Q 0)=4 ∧ third (Q 0)=9) ∨
+      (second (Q 0)=10 ∧ third (Q 0)=8)) := by
+    intro he
+    have h0 := h 0 (by omega)
+    have h0' : TransparentStep 1 1 1 (Q 0) (Q ((0+1)%(4*m))) := by
+      simpa [entryClock,exitClock] using h0
+    have hc := width_three_exceptional_exit (Q 0) (Q ((0+1)%(4*m))) 1 1 hw hr h0' he
+    omega
+  rcases cycle_exceptional_pair_dichotomy m Q hm h (by omega) hr hb with hnone | hall
+  · exact hnone i hi
+  · exact False.elim (hzero (by simpa only [Nat.mul_zero] using hall 0 (by omega)))
+
+#print axioms pair_exceptional_inverse
+#print axioms exceptional_target_cases
+#print axioms cycle_third_pair_transition
+#print axioms cycle_exceptional_target_cases
+#print axioms cycle_exceptional_pair_dichotomy
+#print axioms cycle_exceptional_pair_alternation
+#print axioms width_three_exceptional_exit
+#print axioms cycle_width_three_nonexceptional
+end NeutralNineCap.TransparentThirdExceptionalPairs
