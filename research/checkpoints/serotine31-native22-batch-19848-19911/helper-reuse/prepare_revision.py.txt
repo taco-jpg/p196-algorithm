@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""Prepare an isolated source-only accepted-lemma reuse revision.
+
+Only Python source emitters and byte comparisons run. No Lean, checker, solver,
+Git operation, gate execution, or publication occurs.
+"""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+
+MODROOT = 'P196.FoldedDFAMonitor.Native22Refutation'
+HELPER = MODROOT + '.SavedRupClausePermutationTransport'
+COMBINED = MODROOT + '.SavedRupRemaining19848_19909'
+DONOR = MODROOT + '.SignedRenaming'
+HELPER_REL = 'lean/' + HELPER.replace('.', '/') + '.lean'
+COMBINED_REL = 'lean/' + COMBINED.replace('.', '/') + '.lean'
+ORIGINAL_COMBINED_SHA = '669c0ce25d9d18b569da8457bf1664b29f4d19bbf514a6f7321333d25686b491'
+ORIGINAL_HELPER_SHA = '2dccaa7b42420b999c6d71addd6d125741a9dd6fcdc6f8e56b3b68ff9642c1fc'
+DONOR_SOURCE_SHA = 'c965d28d4760e8e81a94a60f101231be7b506b4f99e8a99e4c2f050eb0f1c377'
+DONOR_OBJECT_SHA = 'eab462dfd2377f91427934585727cd5377e7ae59be45efbeac108bd4353582d3'
+PLANS = ['generation_internal_split.json', 'generation_literal.json',
+         'generation_external19600_19665.json', 'generation_permutation.json']
+SCRIPTS = ['donor_direct.py', 'generate_sources.py', 'generate_transports.py',
+           'generate_split_transports.py', 'generate_permutation_transports.py']
+OLD_PROOF = b'''  induction h with
+  | nil => rfl
+  | cons x h ih => simp only [CNF.Clause.eval_cons, ih]
+  | swap x y tail =>
+    simp only [CNF.Clause.eval_cons]
+    exact Bool.or_left_comm _ _ _
+  | trans h\xe2\x82\x81 h\xe2\x82\x82 ih\xe2\x82\x81 ih\xe2\x82\x82 => exact ih\xe2\x82\x81.trans ih\xe2\x82\x82
+'''
+NEW_PROOF = (b'  exact Agent104.DFASafety.Native22Refutation.RupComposition.'
+             b'eval_clause_perm a h\n')
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def body(raw):
+    m = re.search(rb'(?m)^namespace ', raw)
+    assert m
+    return raw[m.start():]
+
+def signatures(raw):
+    return [(m.group(1).decode(), m.group(0)) for m in
+            re.finditer(rb'(?ms)^theorem\s+([A-Za-z_][A-Za-z0-9_]*)\b.*?:=', raw)]
+
+def theorem_blocks(raw):
+    matches = list(re.finditer(rb'(?m)^theorem ([A-Za-z_][A-Za-z0-9_]*)\b', raw))
+    result = {}
+    for i, m in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else raw.index(b'#print axioms', m.start())
+        result[m.group(1).decode()] = raw[m.start():end]
+    return result
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source-root', type=Path, default=Path('/tmp/serotine31-native-bundle'))
+    parser.add_argument('--original-combined-root', type=Path, default=Path('/tmp/serotine31-pending-combined'))
+    parser.add_argument('--donor-source', type=Path, default=Path('/workspace/scratch/41adaf5a294f/post_v13_defect_delta/local_lean/P196/FoldedDFAMonitor/Native22Refutation/SignedRenaming.lean'))
+    parser.add_argument('--output-root', type=Path, default=Path(__file__).resolve().parent)
+    args = parser.parse_args()
+    source, old_combined, out = args.source_root.resolve(), args.original_combined_root.resolve(), args.output_root.resolve()
+    current, history = out/'current', out/'history'
+    assert out != source and out != old_combined
+
+    def put(path, raw):
+        assert path.is_relative_to(out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            assert path.read_bytes() == raw, 'Refusing changed-file overwrite: ' + str(path)
+        else:
+            path.write_bytes(raw)
+
+    def dump(path, value):
+        put(path, (json.dumps(value, indent=2) + '\n').encode())
+
+    def copy(src, dst):
+        put(dst, src.read_bytes())
+
+    old_source = (old_combined/COMBINED_REL).read_bytes()
+    assert sha(old_source) == ORIGINAL_COMBINED_SHA
+    assert sha((source/COMBINED_REL).read_bytes()) == ORIGINAL_COMBINED_SHA
+    donor_raw = args.donor_source.read_bytes()
+    assert sha(donor_raw) == DONOR_SOURCE_SHA
+    put(out/'dependencies/SignedRenaming.lean', donor_raw)
+    intake_root = source/'publication/provenance/SignedRenaming'
+    intake_raw = (intake_root/'intake.json').read_bytes()
+    assert sha(intake_raw) == 'a1fcb76bd0a3737c2f5fe086d0fde4643d0d57930c20e10884dc899753ec3089'
+    intake = json.loads(intake_raw)
+    assert intake['acceptance']['source_sha256'] == DONOR_SOURCE_SHA
+    assert intake['acceptance']['object_sha256'] == DONOR_OBJECT_SHA
+    for path in sorted(intake_root.rglob('*')):
+        if path.is_file():
+            copy(path, out/'dependencies/SignedRenaming'/path.relative_to(intake_root))
+
+    original_modules = []
+    for plan in PLANS:
+        raw = (source/'data'/plan).read_bytes()
+        copy(source/'data'/plan, history/'original65/data'/plan)
+        original_modules.extend(json.loads(raw)['modules'])
+        if plan != 'generation_permutation.json':
+            put(current/'data'/plan, raw)
+    assert len(original_modules) == 65
+    assert len({m['module'] for m in original_modules}) == 65
+    assert sorted(s for m in original_modules for s in m['saved_actions']) == list(range(19848,19912))
+    for module in original_modules:
+        raw = (source/module['path']).read_bytes()
+        assert sha(raw) == module['source_sha256']
+        put(history/'original65'/module['path'], raw)
+        if module['module'] != HELPER:
+            put(current/module['path'], raw)
+    for rel in ['data/generation_permutation_helper.json', 'data/source_plan_union.json']:
+        copy(source/rel, history/'original65'/rel)
+    for name in SCRIPTS:
+        copy(source/name, history/'original65'/name)
+        if name != 'generate_permutation_transports.py':
+            copy(source/name, current/name)
+    copy(source/'reviews/independent_input_shape_audit.json', current/'reviews/independent_input_shape_audit.json')
+    for rel in [COMBINED_REL, 'verification_plan.json', 'body_equality_report.json', 'combine_pending.py']:
+        copy(old_combined/rel, history/'original_pending'/rel)
+    copy(old_combined/'combine_pending.py', current/'combine_pending.py')
+
+    helper_old = (source/HELPER_REL).read_bytes()
+    assert sha(helper_old) == ORIGINAL_HELPER_SHA
+    import_line = ('import '+MODROOT+'.RupComposition\n').encode()
+    donor_import = ('import '+DONOR+'\n').encode()
+    assert helper_old.count(import_line) == 1 and helper_old.count(OLD_PROOF) == 1
+    helper_new = helper_old.replace(import_line, import_line + donor_import, 1).replace(OLD_PROOF, NEW_PROOF, 1)
+    put(current/HELPER_REL, helper_new)
+    generator_old = (source/'generate_permutation_transports.py').read_bytes()
+    old_imports = b"'imports':[M+'.RupComposition','Std.Sat.CNF.Relabel','Init.Data.List.Sort.Lemmas']"
+    new_imports = b"'imports':[M+'.RupComposition',M+'.SignedRenaming','Std.Sat.CNF.Relabel','Init.Data.List.Sort.Lemmas']"
+    assert generator_old.count(old_imports) == 1
+    generator_new = generator_old.replace(old_imports, new_imports, 1)
+    put(current/'generate_permutation_transports.py', generator_new)
+
+    # These two programs only emit source text and JSON. Existing consumers are
+    # checked by byte equality and are not rewritten by their idempotent writer.
+    subprocess.run([sys.executable, '-B', str(current/'generate_permutation_transports.py')], check=True)
+    subprocess.run([sys.executable, '-B', str(current/'combine_pending.py'),
+                    '--source-root', str(current), '--output-root', str(current)], check=True)
+    for old_name, new_name in [('verification_plan.json','generation_remaining_combined.json'),
+                              ('body_equality_report.json','remaining_combined_body_equality.json')]:
+        copy(current/old_name, current/'data'/new_name)
+
+    new_modules = []
+    for name in PLANS:
+        new_modules.extend(json.loads((current/'data'/name).read_text())['modules'])
+    before = {m['module']:m for m in original_modules}
+    after = {m['module']:m for m in new_modules}
+    assert before.keys() == after.keys()
+    inventory = []
+    changed = []
+    for name, old in before.items():
+        new = after[name]
+        a, b = (history/'original65'/old['path']).read_bytes(), (current/new['path']).read_bytes()
+        assert sha(b) == new['source_sha256']
+        assert old['endpoints'] == new['endpoints'] and old['saved_actions'] == new['saved_actions']
+        if a != b:
+            changed.append(name)
+        inventory.append({'module':name, 'saved_actions':old['saved_actions'],
+            'historical_path':str((history/'original65'/old['path']).relative_to(out)),
+            'historical_source_sha256':sha(a), 'current_path':str((current/new['path']).relative_to(out)),
+            'current_source_sha256':sha(b), 'source_unchanged':a==b,
+            'presentation':'REVISED_HELPER' if name==HELPER else 'UNCHANGED_ACTION'})
+    assert changed == [HELPER]
+    old_union = json.loads((source/'data/source_plan_union.json').read_text())
+    old_union['plans'] = [{'path':'data/'+name, 'sha256':sha((current/'data'/name).read_bytes())} for name in PLANS]
+    dump(current/'data/source_plan_union.json', old_union)
+
+    old_plan = json.loads((history/'original_pending/verification_plan.json').read_text())
+    new_plan = json.loads((current/'verification_plan.json').read_text())
+    old_map = json.loads((history/'original_pending/body_equality_report.json').read_text())
+    new_map = json.loads((current/'body_equality_report.json').read_text())
+    new_source = (current/COMBINED_REL).read_bytes()
+    old_record, new_record = old_plan['modules'][0], new_plan['modules'][0]
+    assert old_record['endpoints'] == new_record['endpoints'] and len(new_record['endpoints']) == 83
+    assert old_record['steps'] == new_record['steps'] and old_record['saved_actions'] == new_record['saved_actions']
+    assert set(new_record['imports']) == set(old_record['imports']) | {DONOR}
+    old_bindings = {b['module']:b for b in old_map['body_bindings']}
+    comparisons = []
+    for binding in new_map['body_bindings']:
+        prior = old_bindings[binding['module']]
+        a = old_source[prior['combined_start_byte']:prior['combined_end_byte_exclusive']]
+        b = new_source[binding['combined_start_byte']:binding['combined_end_byte_exclusive']]
+        assert sha(a) == prior['body_sha256'] and sha(b) == binding['body_sha256']
+        if binding['module'] != HELPER:
+            assert a == b
+            comparisons.append({'module':binding['module'], 'saved_actions':binding['saved_actions'],
+                'old_body_sha256':sha(a), 'new_body_sha256':sha(b), 'byte_identical':True})
+    assert len(comparisons) == 22
+    old_signatures, new_signatures = signatures(old_source), signatures(new_source)
+    assert old_signatures == new_signatures and len(new_signatures) == 83
+    old_blocks, new_blocks = theorem_blocks(helper_old), theorem_blocks(helper_new)
+    unchanged_helpers = []
+    for name in old_blocks:
+        if name == 'clause_eval_of_perm':
+            continue
+        assert old_blocks[name] == new_blocks[name]
+        unchanged_helpers.append({'theorem':name, 'declaration_and_proof_sha256':sha(old_blocks[name]), 'byte_identical':True})
+    assert len(unchanged_helpers) == 4
+    assert helper_new.replace(donor_import,b'',1).replace(NEW_PROOF,OLD_PROOF,1) == helper_old
+    assert generator_new.replace(new_imports,old_imports,1) == generator_old
+    # Bind the unmodified original gate inputs again after preparing the copy.
+    assert (old_combined/COMBINED_REL).read_bytes() == old_source
+    assert (source/COMBINED_REL).read_bytes() == old_source
+    assert (source/HELPER_REL).read_bytes() == helper_old
+
+    delta = {'schema':'p196-r31-minimal-helper-reuse-delta-v1', 'status':'SOURCE_ONLY_EQUALITY_PASS_UNCOMPILED',
+        'original_combined_source_sha256':sha(old_source), 'current_combined_source_sha256':sha(new_source),
+        'original_combined_source_bytes':len(old_source), 'current_combined_source_bytes':len(new_source),
+        'combined_imports_added':[DONOR], 'combined_imports_removed':[],
+        'helper':{'original_source_sha256':sha(helper_old),'current_source_sha256':sha(helper_new),
+            'change':'One import added; only clause_eval_of_perm proof replaced by exact accepted theorem application.',
+            'old_proof_sha256':sha(OLD_PROOF),'new_proof':NEW_PROOF.decode(),
+            'signature_unchanged':True,'other_four_helpers':unchanged_helpers},
+        'action_count':22,'action_bodies':comparisons,'all_22_action_bodies_byte_identical':True,
+        'endpoint_count':83,'endpoint_names_unchanged':True,'endpoint_statement_bytes_unchanged':True,
+        'endpoint_signature_sha256':sha(b'\n'.join(sig for _,sig in new_signatures)),
+        'step_records_unchanged':True,'standalone_changed_modules':changed,'standalone_unchanged_modules':64,
+        'generator_change':{'original_sha256':sha(generator_old),'current_sha256':sha(generator_new),
+            'change':'Add SignedRenaming to helper import metadata only; all action emitter code unchanged.'},
+        'original_gate_inputs_untouched':True,
+        'acceptance':'No native gate has run for either revised source; prior42 actions/118 endpoints retain their existing receipts.',
+        'executed_programs':['Python source generation','Python source combination','byte/hash comparisons'],
+        'not_executed':['Lean','official replay','axiom audit','solver','Git','ref activation','upload']}
+    dump(out/'minimal_delta.json',delta)
+    dump(out/'source_version_inventory.json',{'schema':'p196-r31-helper-reuse-version-inventory-v1',
+        'historical_source_presentations':65,'current_standalone_source_presentations':65,
+        'only_modified_standalone_source':HELPER,'inventory':inventory,
+        'compiled_packaging':{'accepted_modules':42,'accepted_actions':42,'accepted_endpoints':118,
+            'pending_combined_modules':1,'pending_actions':22,'pending_endpoints':83,
+            'final_planned_modules':43,'final_planned_actions':64,'final_planned_endpoints':201},
+        'historical_combined_source':{'path':'history/original_pending/'+COMBINED_REL,'sha256':sha(old_source)},
+        'current_combined_source':{'path':'current/'+COMBINED_REL,'sha256':sha(new_source)},
+        'prior_accepted_receipts_root':str(source/'logs'),
+        'status':'SOURCE_VERSION_INVENTORY_ONLY; revised helper and combined source remain uncompiled'})
+    dump(current/'data/execution_plan_union.json',{'schema':'p196-r31-43-module-planned-union-v1',
+        'status':'42_ACCEPTED_1_PENDING_COMBINED','plans':[
+            {'path':'data/generation_internal_split.json','sha256':sha((current/'data/generation_internal_split.json').read_bytes()),'modules':42,'actions':42,'endpoints':118},
+            {'path':'data/generation_remaining_combined.json','sha256':sha((current/'data/generation_remaining_combined.json').read_bytes()),'modules':1,'actions':22,'endpoints':83}],
+        'planned_modules':43,'actions':64,'endpoints':201})
+    dump(out/'dependency_requirements.json',{'module':DONOR,'theorem':'Agent104.DFASafety.Native22Refutation.RupComposition.eval_clause_perm',
+        'original_source_path':str(args.donor_source),'source_copy':'dependencies/SignedRenaming.lean',
+        'source_sha256':DONOR_SOURCE_SHA,'object_sha256':DONOR_OBJECT_SHA,
+        'status':'REUSED_EXACT_ACCEPTANCE_WITH_PRESERVED_RECEIPTS',
+        'intake_receipt':'dependencies/SignedRenaming/intake.json', 'intake_sha256':sha(intake_raw),
+        'qualification':intake['acceptance']['qualification'],
+        'original_compile_warning_as_error':False, 'imported_audit_warning_as_error':True,
+        'rerun_performed':False})
+    print(json.dumps({'output_root':str(out),'combined_source_sha256':sha(new_source),
+        'helper_source_sha256':sha(helper_new),'combined_plan_sha256':sha((current/'verification_plan.json').read_bytes()),
+        'body_mapping_sha256':sha((current/'body_equality_report.json').read_bytes()),
+        'minimal_delta_sha256':sha((out/'minimal_delta.json').read_bytes()),
+        'generator_sha256':sha(generator_new),'actions':22,'endpoints':83,'new_native_runs':0},indent=2))
+
+if __name__ == '__main__':
+    main()
