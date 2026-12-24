@@ -1,0 +1,177 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Actual196NongrowthAdjacency.IncomingNineParity
+import P196.Actual196NongrowthAdjacency.Incoming1000MaximalNine
+
+/-!
+# The fourth original coefficient under a future 1000 palindrome
+
+Proposed source: UNCOMPILED. IncomingNineParity is the accepted original
+source at f5485ebfc6e8ecd7f4b130b59e216d1836fc45f3.
+Incoming1000MaximalNine is the original pending source recorded at
+787bdeb2bec6ebb1cf80d58253345f8908d38a00, with its existing sole gate.
+This module specializes those results; it supplies no replacement
+maximal-nine proof and introduces no additional gate.
+
+The complete admissible word q is the actual source before the growth
+edge. Its prefix is (10,17,1). The actual post-growth coefficients at
+indices one and two are nine. Under the original future-1000 conditions,
+a non-nine at index three would make a maximal run of length two,
+contradicting the imported odd-length theorem. The original alternating
+prefix theorem then forces q 3 to lie in {8,17}.
+
+The canonical and actual196 consumers retain the original four outgoing
+carries 1,0,0,0 and a palindrome exactly four ordinary steps later.
+They assert a conditional fourth-column refinement, not occurrence of
+this prefix or an exclusion theorem for the orbit of 196.
+-/
+
+namespace Direct196TenSeventeenOne.FutureFourth
+
+open DecimalDigits FoldedDecimal Lychrel196 DecimalPrefixObstruction
+open P196.Actual196NongrowthAdjacency.IncomingNineParity
+open P196.Actual196NongrowthAdjacency.Incoming1000MaximalNine
+
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- The actual growth output starts (1,9,9), with the physical width
+bound inherited from the complete original word. -/
+theorem postgrowth_two_nines
+    (q : Nat → Nat) (L : Nat) (ha : Admissible L q)
+    (hp : Prefix q L 10 17 1) (hg : carry q L = 1) :
+    5 ≤ L ∧ nextColumns q L 0 = 1 ∧
+      nextColumns q L 1 = 9 ∧ nextColumns q L 2 = 9 := by
+  have hL := prefix_width_ge_five q L 10 17 1 ha hp (by decide) (by decide)
+  have hq0 := hp.2.1
+  have hq1 := hp.2.2.1
+  have hq2 := hp.2.2.2
+  have hcfirst : carry q 1 = 1 := by
+    change (q 0 + 0) / 10 = 1
+    rw [hq0]
+    decide
+  have houter : nextColumns q L 0 = 1 := by
+    have h := next_column_overflow_outer q L ha.1 hg
+    rw [hq0, hcfirst] at h
+    omega
+  have he1 := next_eq_emission q L 1 ha hg (by decide) (by omega)
+    (Or.inl (Or.inr hq0))
+  have he2 := next_eq_emission q L 2 ha hg (by decide) (by omega)
+    (Or.inr (Or.inr hq1))
+  change nextColumns q L 1 =
+    emission (q 0) (q 1) (carry q (L - 1 - 1)) at he1
+  change nextColumns q L 2 =
+    emission (q 1) (q 2) (carry q (L - 1 - 2)) at he2
+  have hc1 := carry_bounded q L ha.2.2.1 (L - 1 - 1) (by omega)
+  have hc2 := carry_bounded q L ha.2.2.1 (L - 1 - 2) (by omega)
+  have hn1 : nextColumns q L 1 = 9 := by
+    rw [he1, hq0, hq1]
+    unfold emission
+    omega
+  have hn2 : nextColumns q L 2 = 9 := by
+    rw [he2, hq1, hq2]
+    unfold emission
+    omega
+  exact ⟨hL, houter, hn1, hn2⟩
+
+/-- Fixed-index specialization of the existing original-prefix theorem. -/
+private theorem original_fourth_of_three_nines
+    (q : Nat → Nat) (L : Nat) (ha : Admissible L q)
+    (hg : carry q L = 1) (hL : 3 < L)
+    (houter : nextColumns q L 0 = 1)
+    (hn1 : nextColumns q L 1 = 9)
+    (hn2 : nextColumns q L 2 = 9)
+    (hn3 : nextColumns q L 3 = 9) :
+    q 3 = 8 ∨ q 3 = 17 := by
+  have hprefix : ∀ i, 1 ≤ i → i ≤ 3 → nextColumns q L i = 9 := by
+    intro i hi hi3
+    have hcases : i = 1 ∨ i = 2 ∨ i = 3 := by omega
+    rcases hcases with rfl | rfl | rfl
+    · exact hn1
+    · exact hn2
+    · exact hn3
+  have hclass := original_prefix_alternates q L 3 ha hg hL houter
+    hprefix 3 (Nat.le_refl _)
+  simpa [Alternates, EightClass] using hclass
+
+/-- The original h0, h1 and hsmall conditions on the same incoming1000
+history force the third post-growth nine and the original fourth class. -/
+theorem incoming1000_fourth_column
+    (q : Nat → Nat) (L : Nat) (ha : Admissible L q)
+    (hp : Prefix q L 10 17 1) (hg : carry q L = 1)
+    (h0 : carry (nextColumns q L) (L + 1) = 0)
+    (h1 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) i ≤ 9) :
+    nextColumns q L 3 = 9 ∧ (q 3 = 8 ∨ q 3 = 17) := by
+  obtain ⟨hL, houter, hn1, hn2⟩ := postgrowth_two_nines q L ha hp hg
+  have h9 : ∀ j, j < 2 → nextColumns q L (j + 1) = 9 := by
+    intro j hj
+    have hcases : j = 0 ∨ j = 1 := by omega
+    rcases hcases with rfl | rfl
+    · exact hn1
+    · exact hn2
+  have hn3 : nextColumns q L 3 = 9 := by
+    by_contra hmax
+    have hodd := incoming1000_maximal_nines_odd q L ha hg h0 h1 hsmall
+      2 (by decide) (by omega) h9 hmax
+    omega
+  exact ⟨hn3, original_fourth_of_three_nines q L ha hg (by omega)
+    houter hn1 hn2 hn3⟩
+
+/-- A canonical original source with actual carry clock 1000 and a
+palindrome four ordinary steps later satisfies the fourth-column refinement. -/
+theorem canonical1000_fourth_column
+    (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical n d L)
+    (hp : Prefix (columnSum d L) L 10 17 1)
+    (hg : carry (columnSum d L) L = 1)
+    (h0 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (h1 : carry (nextColumns (nextColumns (columnSum d L) L)
+      (L + 1)) (L + 1) = 0)
+    (h2 : carry (nextColumns (nextColumns (nextColumns (columnSum d L) L)
+      (L + 1)) (L + 1)) (L + 1) = 0)
+    (hpal : Palindrome (step (step (step (step n))))) :
+    nextColumns (columnSum d L) L 3 = 9 ∧
+      (columnSum d L 3 = 8 ∨ columnSum d L 3 = 17) := by
+  have ha := NormalizationBridge.canonical_admissible n d L hcan
+  obtain ⟨hL, houter, hn1, hn2⟩ :=
+    postgrowth_two_nines (columnSum d L) L ha hp hg
+  have h9 : ∀ j, j < 2 → nextColumns (columnSum d L) L (j + 1) = 9 := by
+    intro j hj
+    have hcases : j = 0 ∨ j = 1 := by omega
+    rcases hcases with rfl | rfl
+    · exact hn1
+    · exact hn2
+  have hn3 : nextColumns (columnSum d L) L 3 = 9 := by
+    by_contra hmax
+    have hodd := canonical1000_maximal_nines_odd n d L hcan hg h0 h1 h2 hpal
+      2 (by decide) (by omega) h9 hmax
+    omega
+  exact ⟨hn3, original_fourth_of_three_nines (columnSum d L) L ha hg
+    (by omega) houter hn1 hn2 hn3⟩
+
+/-- The source here is exactly orbit 196 s, and the asserted future
+palindrome is exactly orbit 196 (s+4), with the same actual 1000 carries. -/
+theorem actual1961000_fourth_column
+    (s : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 s) d L)
+    (hp : Prefix (columnSum d L) L 10 17 1)
+    (hg : carry (columnSum d L) L = 1)
+    (h0 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (h1 : carry (nextColumns (nextColumns (columnSum d L) L)
+      (L + 1)) (L + 1) = 0)
+    (h2 : carry (nextColumns (nextColumns (nextColumns (columnSum d L) L)
+      (L + 1)) (L + 1)) (L + 1) = 0)
+    (hpal : Palindrome (orbit 196 (s + 4))) :
+    nextColumns (columnSum d L) L 3 = 9 ∧
+      (columnSum d L 3 = 8 ∨ columnSum d L 3 = 17) := by
+  apply canonical1000_fourth_column (orbit 196 s) d L hcan hp hg h0 h1 h2
+  simpa only [show s + 4 = (((s + 1) + 1) + 1) + 1 by omega, orbit] using hpal
+
+#print axioms postgrowth_two_nines
+#print axioms incoming1000_fourth_column
+#print axioms canonical1000_fourth_column
+#print axioms actual1961000_fourth_column
+
+end Direct196TenSeventeenOne.FutureFourth
