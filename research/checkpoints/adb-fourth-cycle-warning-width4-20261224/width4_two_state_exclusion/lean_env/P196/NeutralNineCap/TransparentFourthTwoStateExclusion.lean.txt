@@ -1,0 +1,62 @@
+import P196.NeutralNineCap.TransparentFourthBinding
+
+namespace NeutralNineCap.TransparentFourthTwoStateExclusion
+open NeutralNineCap.TransparentFour NeutralNineCap.TransparentCycle
+open NeutralNineCap.TransparentHeadCycle NeutralNineCap.TransparentSecondCycle
+open NeutralNineCap.TransparentThirdCycle NeutralNineCap.TransparentFourthBinding
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+private theorem exact_four_prefix (W : List Nat) (hw : W.length=4) :
+    W=[W.headD 0,second W,third W,fourth W] := by
+  cases W with
+  | nil => simp at hw
+  | cons a A =>
+    cases A with
+    | nil => simp at hw
+    | cons b B =>
+      cases B with
+      | nil => simp at hw
+      | cons c C =>
+        cases C with
+        | nil => simp at hw
+        | cons d D =>
+          cases D with
+          | nil => rfl
+          | cons e E => simp at hw
+
+/-- Conditional exclusion of the explicit two-triple support at exact width
+four. The full original cycle, including its closing edge and actual ports,
+remains a premise. Its accepted even-head theorem supplies the closing-edge
+dependence. No SCC membership or shorter full-row period is assumed. -/
+theorem no_width_four_two_state_cycle (m : Nat) (Q : Nat → List Nat)
+    (hm : 0<m) (h : Cycle m Q) (hw : (Q 0).length=4)
+    (hs : ∀ i, i<2*m →
+      (second (Q (2*i))=4 ∧ third (Q (2*i))=9 ∧ fourth (Q (2*i))=13) ∨
+      (second (Q (2*i))=10 ∧ third (Q (2*i))=8 ∧ fourth (Q (2*i))=8)) : False := by
+  have hn : Q 0 ≠ [] := by intro he; simp [he] at hw
+  have heads := cycle_even_head_constant m Q hm h hn
+  have even_mass (i : Nat) (hi : i<2*m) : (Q (2*i)).sum%9=8 := by
+    have hlen := fourthLengths m Q h (2*i) (by omega)
+    have hp := exact_four_prefix (Q (2*i)) (by omega)
+    have hh : (Q (2*i)).headD 0=0 ∨ (Q (2*i)).headD 0=9 := by
+      rw [heads.2 i hi]
+      exact heads.1
+    have profile := hs i hi
+    rcases hh with hh | hh <;>
+      rcases profile with ⟨ha,hx,hw'⟩ | ⟨ha,hx,hw'⟩ <;>
+      rw [hp,hh,ha,hx,hw'] <;> rfl
+  have mass0 : (Q 0).sum%9=8 := by
+    simpa only [Nat.mul_zero] using even_mass 0 (by omega)
+  have mass2 : (Q 2).sum%9=8 := by
+    simpa only [Nat.mul_one] using even_mass 1 (by omega)
+  have edge0 : TransparentStep 1 1 1 (Q 0) (Q 1) := by
+    simpa [entryClock,exitClock,Nat.mod_eq_of_lt (by omega : 1<4*m)] using h 0 (by omega)
+  have edge1 : TransparentStep 0 0 0 (Q 1) (Q 2) := by
+    simpa [entryClock,exitClock,Nat.mod_eq_of_lt (by omega : 2<4*m)] using h 1 (by omega)
+  have mass01 := transparent_step_mass 1 1 1 (Q 0) (Q 1) edge0
+  have mass12 := transparent_step_mass 0 0 0 (Q 1) (Q 2) edge1
+  omega
+
+#print axioms no_width_four_two_state_cycle
+end NeutralNineCap.TransparentFourthTwoStateExclusion
