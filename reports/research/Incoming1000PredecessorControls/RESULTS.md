@@ -37,3 +37,9 @@ Original complete artifact17799005002:22382698 bytes, SHA256 `525f82058a2ce420d0
 Main snapshot `bd658bc8e4e0cd0865e6f9b2e820e11cae8820c2` lacked Basic, Profiles, CanonicalSharpness 和 the new control module. Main curator28 has been asked to integrate those exact four source paths with a valid registry 和 receipts. The three older accepted modules retain their original authorship. Merging the old c8 repository tree wholesale is inappropriate. Current-main integration is pending.
 
 The local executor became unavailable after successful verification 和 artifact extraction. All mathematical source bytes, actual hosted verification 和 original full artifact remain remote.
+
+## Permanent proof bundle 和 independent review
+
+`verified-proof-bundle.zip` retains all eleven P196 source files, the five actual compiled/replayed product sets, complete canonical report, exact imported-type audit 和 actual logs. Bundle SHA256: `541f4a40dc7ab97858e12c9fd04ae3204c0b6238ba26877ff4e9762a4b6e6edc` (1381887 bytes); Git blob `815a447703488a96130f5122e831070b35302f9e`. The six unchanged old build products remain attributed to their original artifact; their complete equality receipts are included.
+
+Independent binding review passed with zero blocking findings, checking original source, seven exact signatures, five official replay acceptances, six unchanged build sets 和 four reconstructed original keys. Review JSON SHA256: `93cf388d848df96b4a96bd597bdc74ff0d712aabeb8e41f16f3b4ea373f27704`. The executor outage recovered; the verified bundle is permanently stored in Git.
