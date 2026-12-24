@@ -14,6 +14,206 @@ import audit_checkpoints
 
 
 class NamedSourceManifestTests(unittest.TestCase):
+    def test_additive_file_map_does_not_replace_named_packet_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            source = root / "lean/P196/Example.lean"
+            source.parent.mkdir(parents=True)
+            raw = b"-- retained identity fixture\n"
+            source.write_bytes(raw)
+            manifest = root / "reports/research/Example/source_manifest.json"
+            manifest.parent.mkdir(parents=True)
+            mapping = {"lean/P196/Example.lean": {
+                "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}}
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                manifest.write_text(json.dumps({"files": mapping}))
+                self.assertEqual(audit_checkpoints.run()["failure_count"], 0)
+                for schema in sorted(audit_checkpoints.STRICT_PACKET_SCHEMAS):
+                    with self.subTest(schema=schema):
+                        manifest.write_text(json.dumps({"schema": schema, "files": mapping}))
+                        result = audit_checkpoints.run()
+                        self.assertGreater(result["failure_count"], 0)
+                        self.assertTrue(any(row["role"] == "additive-compatibility-map"
+                                            for row in result["records"]))
+                        manifest.write_text(json.dumps({"schema": schema, "files": {}}))
+                        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_query_manifests_preserve_failed_and_current_source_boundaries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            prefix = "reports/research/Actual196TwentyOneQueryAssignments/"
+            def put(path, data):
+                p = root / path
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(data)
+                return {"source_sha256": hashlib.sha256(data).hexdigest(),
+                        "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
+            def write(name, data):
+                put(prefix + name, json.dumps(data).encode())
+            project = "Actual196TwentyOneQueryAssignments"
+            parent = "P196.FoldedDFAMonitor.TwentyOneStateLowerBound."
+            entries = []
+            for module, endpoint in [(parent + "QueryDistinctness", "distinct"), (parent + "QueryAssignments", "assign")]:
+                path = "lean/" + module.replace(".", "/") + ".lean"
+                entries.append({"module": module, "path": path, "endpoints": [endpoint],
+                                **put(path, (module + " current\n").encode())})
+            old = json.loads(json.dumps(entries))
+            old[1].update(put(prefix + "source_history/QueryAssignments_a538_oom.lean.txt", b"-- failed old proof\n"))
+            before = put(prefix + "source_history/QueryAssignments_before_namespace_fix.lean.txt", b"-- before namespace repair\n")
+            dependency = {"module": "P196.Dependency", **put("lean/P196/Dependency.lean", b"-- pinned\n")}
+            pins = {dependency["module"]: dependency["source_sha256"]}
+            endpoints = {e["endpoints"][0]: e["module"] for e in entries}
+            registry_path = "lean/registry.d/" + project + ".json"
+            reg = put(registry_path, json.dumps({project: {"modules": [e["module"] for e in entries],
+                      "endpoints": list(endpoints), "endpoint_modules": endpoints}}).encode())
+            repair = {"failed_run": 123, "before_sha256": old[1]["source_sha256"],
+                      "after_sha256": entries[1]["source_sha256"], "statement_change": False}
+            publication = {"schema": "p196-labelled21-query-assignments-publication-v1", "project": project,
+                           "source_count": 2, "audited_endpoint_count": 2, "modules": entries,
+                           "canonical_dependencies": [dependency], "registry_path": registry_path,
+                           "registry_sha256": reg["source_sha256"], "proof_repair": repair}
+            intake = {"schema": "p196-labelled21-query-source-manifest-v1", "modules": entries,
+                      "direct_dependency_source_pin": pins, "proof_repair": repair}
+            old_publication = {k: v for k, v in publication.items() if k != "proof_repair"}
+            old_publication["modules"] = old
+            old_intake = {k: v for k, v in intake.items() if k != "proof_repair"}
+            old_intake["modules"] = old
+            failure = {"run_id": 123, "failure_module": entries[1]["module"], "full_gate": "FAIL", "main_published": False}
+            write("publication_manifest.json", publication)
+            write("source_manifest.json", intake)
+            write("source_history/attempt_0001_publication_manifest.json", old_publication)
+            write("source_history/attempt_0001_source_manifest.json", old_intake)
+            write("source_history/attempt_0001_failure.json", failure)
+            write("source_recovery.json", {"sources": [{"module": e["module"], "sha256": e["source_sha256"],
+                  "git_blob": e["git_blob"]} for e in old], "namespace_repair": {
+                  "old_sha256": before["source_sha256"], "new_sha256": old[1]["source_sha256"]}})
+            gate = {"status": "passed", "source_commit": "0" * 40,
+                    "phases": {p: {"status": "passed"} for p in ("rules", "build", "kernel_replay", "axioms")},
+                    "source_modules_sha256": {e["module"]: e["source_sha256"] for e in entries + [dependency]},
+                    "endpoint_audits": {project: {"requested": list(endpoints),
+                        "observed_axioms": {e: [] for e in endpoints}}}}
+            write("verification.json", gate)
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                result = audit_checkpoints.run()
+                self.assertEqual(result["failure_count"], 0)
+                self.assertEqual(result["manifest_count"], 4)
+                self.assertEqual(sum(r["role"] == "retained-failed-source" for r in result["records"]), 2)
+                for filename, packet in [
+                        ("publication_manifest.json", publication), ("source_manifest.json", intake),
+                        ("source_history/attempt_0001_publication_manifest.json", old_publication),
+                        ("source_history/attempt_0001_source_manifest.json", old_intake)]:
+                    packet["files"] = {entries[0]["path"]: {
+                        "sha256": entries[0]["source_sha256"],
+                        "bytes": (root / entries[0]["path"]).stat().st_size}}
+                    write(filename, packet)
+                wrapped = audit_checkpoints.run()
+                self.assertEqual(wrapped["failure_count"], 0)
+                self.assertEqual(sum(row["role"] == "additive-compatibility-map"
+                                     for row in wrapped["records"]), 4)
+                failure["full_gate"] = "PASS"
+                write("source_history/attempt_0001_failure.json", failure)
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+                failure["full_gate"] = "FAIL"
+                write("source_history/attempt_0001_failure.json", failure)
+                put(prefix + "source_history/QueryAssignments_a538_oom.lean.txt", b"-- altered historical proof\n")
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+                put(prefix + "source_history/QueryAssignments_a538_oom.lean.txt", b"-- failed old proof\n")
+                gate["endpoint_audits"][project]["observed_axioms"].pop("assign")
+                write("verification.json", gate)
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_positive_sample_packet_keeps_current_and_failed_source_identities_distinct(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            folder = root / "reports/research/Actual196PositiveSampleProvenance"
+            folder.mkdir(parents=True)
+            def put(path, data):
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                return {"source_sha256": hashlib.sha256(data).hexdigest(),
+                        "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest(),
+                        "bytes": len(data)}
+            def document(path, value):
+                put(path, json.dumps(value).encode())
+            name = "P196.FoldedDFAMonitor.ActualPositiveSamples.Soundness"
+            dep = "P196.Dependency"
+            source_path = "lean/" + name.replace(".", "/") + ".lean"
+            current = put(source_path, b"-- current corrected source\n")
+            original = put("reports/research/Actual196PositiveSampleProvenance/attempts/run51569160592/Soundness.original.txt",
+                           b"-- preserved failed source\n")
+            dependency = put("lean/P196/Dependency.lean", b"-- exact dependency\n")
+            generator = put("reports/research/Actual196PositiveSampleProvenance/recovery/build_checkpoint_sources.py",
+                            b"# retained original generator\n")
+            endpoint = "actual_acceptance"
+            project = "Actual196PositiveSampleProvenance"
+            registry_path = "lean/registry.d/" + project + ".json"
+            registry = put(registry_path, json.dumps({project: {
+                "modules": [name], "endpoints": [endpoint], "endpoint_modules": {endpoint: name}}}).encode())
+            entry = {"module": name, "path": source_path, **current,
+                     "imports": [dep], "printed_endpoints": [endpoint]}
+            pin = {"module": dep, "path": "lean/P196/Dependency.lean", **dependency, "verified_at_commit": "1" * 40}
+            publication = {
+                "schema": "p196-canonical-positive-sample-provenance-publication-v1",
+                "project": project, "source_count": 1, "audited_endpoint_count": 1,
+                "canonical_dependency_count": 1, "canonical_base": "1" * 40,
+                "modules": [entry], "canonical_dependencies": [pin], "registry_path": registry_path,
+                "registry_sha256": registry["source_sha256"], "registry_git_blob": registry["git_blob"],
+                "recovery": {"original_generator_sha256": generator["source_sha256"]},
+                "proof_repairs": [{"module": name, "before_sha256": original["source_sha256"],
+                                  "before_git_blob": original["git_blob"], "after_sha256": current["source_sha256"],
+                                  "after_git_blob": current["git_blob"], "public_statements_unchanged": True,
+                                  "imports_unchanged": True, "literal_data_unchanged": True,
+                                  "endpoint_names_unchanged": True}]}
+            recovery = {"schema": "p196-positive-five-offline-recovery-v1",
+                        "status": "EXACT_SOURCE_BYTES_RECOVERED_PENDING_CANONICAL_VERIFICATION",
+                        "canonical_base": "1" * 40, "recovered_sources": [{"module": name, **original}],
+                        "original_generator": {"sha256": generator["source_sha256"], "bytes": generator["bytes"]}}
+            gate = {"status": "passed", "source_commit": "2" * 40,
+                    "requested_build_modules": [name], "phases": {
+                        p: {"status": "passed"} for p in ("rules", "build", "kernel_replay", "axioms")},
+                    "source_modules_sha256": {name: current["source_sha256"], dep: dependency["source_sha256"]},
+                    "endpoint_audits": {project: {"requested": [endpoint], "observed_axioms": {endpoint: []}}}}
+            prefix = "reports/research/Actual196PositiveSampleProvenance/"
+            document(prefix + "publication_manifest.json", publication)
+            document(prefix + "recovery/source_recovery.json", recovery)
+            document(prefix + "verification.json", gate)
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                accepted = audit_checkpoints.run()
+                self.assertEqual(accepted["failure_count"], 0)
+                self.assertEqual(accepted["file_record_count"], 5)
+                self.assertTrue(any(r["role"] == "retained-pre-repair-source" for r in accepted["records"]))
+                publication["files"] = {source_path: {
+                    "sha256": current["source_sha256"], "bytes": current["bytes"]}}
+                document(prefix + "publication_manifest.json", publication)
+                wrapped = audit_checkpoints.run()
+                self.assertEqual(wrapped["failure_count"], 0)
+                self.assertEqual(wrapped["file_record_count"], 6)
+                publication["files"][source_path]["sha256"] = "0" * 64
+                document(prefix + "publication_manifest.json", publication)
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+                publication["files"][source_path]["sha256"] = current["source_sha256"]
+                document(prefix + "publication_manifest.json", publication)
+                gate["phases"]["kernel_replay"]["status"] = "failed"
+                document(prefix + "verification.json", gate)
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+                gate["phases"]["kernel_replay"]["status"] = "passed"
+                gate["endpoint_audits"][project]["observed_axioms"] = {}
+                document(prefix + "verification.json", gate)
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+                gate["endpoint_audits"][project]["observed_axioms"] = {endpoint: []}
+                document(prefix + "verification.json", gate)
+                publication["canonical_dependencies"][0]["source_sha256"] = "0" * 64
+                document(prefix + "publication_manifest.json", publication)
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+                publication["canonical_dependencies"][0]["source_sha256"] = dependency["source_sha256"]
+                document(prefix + "publication_manifest.json", publication)
+                put(prefix + "attempts/run51569160592/Soundness.original.txt", b"-- altered history\n")
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
     def test_universal_state_packets_require_exact_gate_and_dependency_identity(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
