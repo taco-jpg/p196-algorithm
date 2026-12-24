@@ -95,13 +95,13 @@ jobs:
                       raise SystemExit("Report source pin mismatch: " + row["module"])
               phases = proof["phases"]
               replay = phases["kernel_replay"]
-              if phases["build"]["selected_module_count"] != 8 or replay["module_count"] != 8:
-                  raise SystemExit("Exactly eight complete source builds and kernel-checked modules required")
-              if replay["requested_replay_count"] + replay["accepted_unchanged_count"] != 8:
+              if phases["build"]["selected_module_count"] != 12 or replay["module_count"] != 12:
+                  raise SystemExit("Exactly twelve complete source builds and kernel-checked modules required")
+              if replay["requested_replay_count"] + replay["accepted_unchanged_count"] != 12:
                   raise SystemExit("Incomplete fresh or accepted-unchanged replay partition")
               if set(replay["accepted_module_keys"]) != {row["module"] for row in manifest["modules"]}:
-                  raise SystemExit("Accepted module keys do not cover all eight exact sources")
-              if phases["axioms"]["status"] != "passed" or phases["axioms"]["endpoint_entries_checked"] != 15:
+                  raise SystemExit("Accepted module keys do not cover all twelve exact sources")
+              if phases["axioms"]["status"] != "passed" or phases["axioms"]["endpoint_entries_checked"] != 28:
                   raise SystemExit("Unexpected endpoint audit scope")
               if phases["build"]["status"] != "passed":
                   raise SystemExit("Canonical source build incomplete")
@@ -114,14 +114,14 @@ jobs:
                   "status": "passed", "mode": report["mode"],
                   "source_commit": report["source_commit"],
                   "workflow_run_id": os.environ["GITHUB_RUN_ID"],
-                  "source_count": 8, "audited_endpoint_count": 15,
+                  "source_count": 12, "audited_endpoint_count": 28,
                   "phases": phases,
                   "scope": "Exact mixed-source second-palindrome criterion and necessary110 prefix/third-column restrictions, retaining full words and actual carries. No actual196 entry or all-time conclusion. P196 remains unresolved."
               }
               (destination / "canonical_publication_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
               readme = destination / "README.md"
-              paragraph = "**Status: the five-module grammar core passed canonical compilation, official replay 和 all11 endpoint audits. Three110 refinement modules remain pending verification. P196 remains unresolved.**"
-              replacement = "**Status: canonical Lean compilation, official same-object kernel replay 和 all 15 endpoint axiom audits passed. P196 remains unresolved.**"
+              paragraph = "**Status: all eight grammar/prefix/third-column modules passed canonical compilation, official replay 和 all15 endpoint audits. Four whole-run/sharpness modules remain pending verification. P196 remains unresolved.**"
+              replacement = "**Status: canonical Lean compilation, official same-object kernel replay 和 all 28 endpoint axiom audits passed. P196 remains unresolved.**"
               text = readme.read_text()
               if paragraph not in text and replacement not in text:
                   raise SystemExit("Unexpected README verification paragraph")
@@ -181,6 +181,215 @@ jobs:
           python3 -B research/checkpoints/serotine8-nongrowth-20261224/tools/export_dependency_objects.py \
             --report "$RUNNER_TEMP/serotine8-nongrowth-overflow-verification.json" \
             --output "$RUNNER_TEMP/nongrowth-import-closure"
+      - name: Preserve durable exact import cache archive
+        shell: bash
+        run: |
+          python3 -B - <<'PYCACHE'
+          import gzip, hashlib, io, json, os, re, stat, tarfile, tempfile
+          from pathlib import Path, PurePosixPath
+
+          source = Path(os.environ["RUNNER_TEMP"]) / "nongrowth-import-closure"
+          destination = Path("reports/research/Direct196NongrowthOverflow")
+          archive_path = destination / "accepted_import_cache.tar.gz"
+          receipt_path = destination / "accepted_import_cache_manifest.json"
+          limit = 80 * 1024 * 1024
+
+          def require(condition, message):
+              if not condition:
+                  raise SystemExit(message)
+
+          def unique_object(pairs):
+              result = {}
+              for key, value in pairs:
+                  require(key not in result, "Duplicate JSON key: " + key)
+                  result[key] = value
+              return result
+
+          def decode(raw):
+              result = json.loads(raw, object_pairs_hook=unique_object)
+              require(isinstance(result, dict), "Expected a JSON object")
+              return result
+
+          def identity(raw):
+              return {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+
+          def relative(name):
+              require(isinstance(name, str) and name and "\\" not in name and "\x00" not in name,
+                      "Invalid export path")
+              path = PurePosixPath(name)
+              require(not path.is_absolute() and path.as_posix() == name and
+                      all(part not in ("", ".", "..") for part in path.parts), "Unsafe export path: " + name)
+              return path
+
+          def read_regular(name):
+              path = source
+              for part in relative(name).parts:
+                  path = path / part
+                  require(not path.is_symlink(), "Symlink in export: " + name)
+              require(stat.S_ISREG(path.lstat().st_mode), "Nonregular export file: " + name)
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+                  return stream.read()
+
+          require(source.is_dir() and not source.is_symlink(), "Compiled import export is absent or symlinked")
+          metadata_name = "import_cache_manifest.json"
+          metadata_raw = read_regular(metadata_name)
+          exported = decode(metadata_raw)
+          require(exported["schema"] == "p196-import-cache-evidence-v1" and
+                  exported["status"] == "exported" and exported["dry_run"] is False and
+                  exported["errors"] == [], "Import export is incomplete, malformed, or contains errors")
+          inventory = {}
+          for item in exported["files"]:
+              require(isinstance(item, dict) and set(item) == {"path", "sha256", "bytes"},
+                      "Malformed exported file identity")
+              name = relative(item["path"]).as_posix()
+              require(name not in inventory and name != metadata_name, "Duplicate exported file: " + name)
+              require(type(item["bytes"]) is int and item["bytes"] >= 0 and
+                      isinstance(item["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", item["sha256"]),
+                      "Malformed exported digest or byte count: " + name)
+              inventory[name] = item
+          inventory[metadata_name] = {"path": metadata_name, **identity(metadata_raw)}
+          actual = set()
+          for path in source.rglob("*"):
+              mode = path.lstat().st_mode
+              require(stat.S_ISDIR(mode) or stat.S_ISREG(mode), "Symlink or special file in export: " + str(path))
+              if stat.S_ISREG(mode):
+                  actual.add(path.relative_to(source).as_posix())
+          require(actual == set(inventory), "Export inventory has missing or unlisted files")
+
+          def checked(name):
+              raw = read_regular(name)
+              require(identity(raw) == {key: inventory[name][key] for key in ("sha256", "bytes")},
+                      "Exported bytes changed: " + name)
+              return raw
+
+          report_name = "evidence/canonical_verification.json"
+          publication_name = "evidence/publication_manifest.json"
+          require(exported["canonical_report"] == inventory[report_name] and
+                  exported["publication_manifest"] == inventory[publication_name], "Export provenance identity mismatch")
+          report_raw, publication_raw = checked(report_name), checked(publication_name)
+          report, publication = decode(report_raw), decode(publication_raw)
+          require(report_raw == (Path(os.environ["RUNNER_TEMP"]) / "serotine8-nongrowth-overflow-verification.json").read_bytes(),
+                  "Export report differs from the successful canonical run")
+          require(publication_raw == (destination / "publication_manifest.json").read_bytes(),
+                  "Export publication manifest differs from the frozen source packet")
+          require(report["status"] == "passed" and report["errors"] == [], "Canonical report did not pass")
+          require(all(report["phases"][phase]["status"] == "passed" for phase in
+                      ("rules", "build", "kernel_replay", "axioms")), "Canonical phase is incomplete")
+          source_commit = report["source_commit"]
+          require(isinstance(source_commit, str) and re.fullmatch(r"[0-9a-f]{40}", source_commit) and
+                  exported["report_source_commit"] == source_commit, "Source commit provenance mismatch")
+          toolchain = checked("lean/lean-toolchain").decode().strip()
+          require(toolchain == report["toolchain"] == exported["toolchain"] == "leanprover/lean4:v4.19.0",
+                  "Export toolchain mismatch")
+          roots, rows = exported["roots"], exported["modules"]
+          require(isinstance(roots, list) and roots and len(set(roots)) == len(roots) and
+                  isinstance(rows, list), "Malformed module inventory")
+          names = [row["module"] for row in rows]
+          require(all(isinstance(name, str) and re.fullmatch(r"P196(?:\.[A-Za-z_][A-Za-z0-9_']*)+", name)
+                      for name in names) and len(set(names)) == len(names), "Invalid or duplicate exported module")
+          require(type(exported["module_count"]) is int and exported["module_count"] == len(names) and
+                  set(roots) <= set(names) and type(exported["dependency_count"]) is int and
+                  exported["dependency_count"] == len(set(names) - set(roots)), "Export module counts disagree")
+          require(exported["dependency_first_order"] == names, "Export module order disagrees")
+          require(set(roots) == {row["module"] for row in publication["modules"]} and
+                  publication["source_count"] == len(roots), "Export roots differ from the frozen source packet")
+          replay = report["phases"]["kernel_replay"]
+          accepted = replay["accepted_module_keys"]
+          require(isinstance(accepted, dict) and set(accepted) == set(roots) and
+                  replay["module_count"] == len(roots) and replay["incomplete_count"] == 0 and
+                  report["phases"]["build"]["selected_module_count"] == len(roots) and
+                  report["phases"]["axioms"]["endpoint_entries_checked"] == publication["audited_endpoint_count"],
+                  "Canonical accepted scope differs from the exported packet")
+          accounted = {metadata_name, report_name, publication_name, "lean/lean-toolchain"}
+          seen = set()
+          for row in rows:
+              module = row["module"]
+              require(row["errors"] == [] and row["root"] is (module in roots) and
+                      isinstance(row["imports"], list) and set(row["imports"]) <= seen,
+                      "Malformed dependency order or module errors: " + module)
+              seen.add(module)
+              stem = module.replace(".", "/")
+              base = "lean/.lake/build/lib/lean/" + stem
+              allowed = {"source": "lean/" + stem + ".lean", "object": base + ".olean", "trace": base + ".trace"}
+              allowed.update({suffix: base + suffix for suffix in (".ilean", ".olean.hash", ".ilean.hash")})
+              allowed.update({suffix: "lean/.lake/build/ir/" + stem + suffix for suffix in (".c", ".c.hash")})
+              files = row["files"]
+              require({"source", "object"} <= set(files) <= set(allowed) and
+                      row["trace_present"] is ("trace" in files), "Malformed module files: " + module)
+              for label, item in files.items():
+                  name = allowed[label]
+                  require(item == inventory[name], "Module file identity mismatch: " + module)
+                  accounted.add(name)
+              require(files["source"]["sha256"] == row["source_sha256"] == report["source_modules_sha256"][module] and
+                      files["object"]["bytes"] > 0, "Source pin mismatch or empty object: " + module)
+              key = hashlib.sha256(toolchain.encode())
+              key.update(checked(files["object"]["path"]))
+              if "trace" in files:
+                  key.update(checked(files["trace"]["path"]))
+              require(key.hexdigest() == row["computed_object_trace_key"], "Object/trace identity mismatch: " + module)
+              if module in accepted:
+                  require(row["status"] == "official_accepted_object_bound" and
+                          row["reported_accepted_key"] == accepted[module] == key.hexdigest(),
+                          "Official accepted key mismatch: " + module)
+              else:
+                  require(row["status"] == "compiled_import_cache" and "reported_accepted_key" not in row and
+                          row["credit"] == "compiled import cache, old proof credit retained; no new replay claim",
+                          "Unchanged dependency is mislabeled: " + module)
+          require(accounted == set(inventory), "Export contains files outside the exact module closure")
+
+          destination.mkdir(parents=True, exist_ok=True)
+          fd, temporary = tempfile.mkstemp(prefix=".accepted_import_cache-", suffix=".tmp", dir=destination)
+          temporary = Path(temporary)
+          receipt_temporary = None
+          try:
+              with os.fdopen(fd, "wb") as raw_archive:
+                  with gzip.GzipFile(filename="", mode="wb", compresslevel=9, mtime=0, fileobj=raw_archive) as compressed:
+                      with tarfile.open(fileobj=compressed, mode="w|", format=tarfile.USTAR_FORMAT) as archive:
+                          for name in sorted(inventory):
+                              raw = checked(name)
+                              info = tarfile.TarInfo(name)
+                              info.size, info.mtime, info.uid, info.gid = len(raw), 0, 0, 0
+                              info.uname, info.gname, info.mode, info.type = "", "", 0o644, tarfile.REGTYPE
+                              archive.addfile(info, io.BytesIO(raw))
+              require(temporary.stat().st_size < limit, "Durable cache archive must be smaller than 80 MiB")
+              archive_identity = identity(temporary.read_bytes())
+              receipt = {
+                  "schema": "p196-accepted-import-cache-archive-v1", "status": "exported",
+                  "source_commit": source_commit, "toolchain": toolchain,
+                  "module_count": len(names), "root_module_count": len(roots),
+                  "dependency_count": exported["dependency_count"], "accepted_module_count": len(accepted),
+                  "audited_endpoint_count": report["phases"]["axioms"]["endpoint_entries_checked"],
+                  "archive": {"path": archive_path.name, **archive_identity, "size_limit_exclusive": limit,
+                              "format": "ustar+gzip", "gzip_mtime": 0, "tar_mtime": 0, "uid": 0, "gid": 0,
+                              "file_mode": "0644", "member_order": "sorted relative paths", "regular_files_only": True},
+                  "export_manifest": {"archive_member": metadata_name, **identity(metadata_raw)},
+                  "canonical_report": {"archive_member": report_name, **identity(report_raw), "source_commit": source_commit,
+                                       "status": report["status"], "mode": report["mode"],
+                                       "verification_script_sha256": report["verification_script_sha256"],
+                                       "verification_support_sha256": report["verification_support_sha256"]},
+                  "publication_manifest": {"archive_member": publication_name, **identity(publication_raw)},
+                  "workflow_provenance": {key: os.environ[key] for key in
+                                          ("GITHUB_REPOSITORY", "GITHUB_WORKFLOW", "GITHUB_REF", "GITHUB_SHA",
+                                           "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")},
+                  "roots": roots, "modules": rows,
+                  "files": {archive_path.name: archive_identity},
+                  "archive_members": [inventory[name] for name in sorted(inventory)],
+                  "scope": exported["scope"], "acceptance_policy": exported["acceptance_policy"],
+                  "restore_policy": exported["restore_policy"],
+              }
+              fd, temporary_name = tempfile.mkstemp(prefix=".accepted_import_cache_manifest-", suffix=".tmp", dir=destination)
+              receipt_temporary = Path(temporary_name)
+              with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                  stream.write(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+              os.replace(temporary, archive_path)
+              os.replace(receipt_temporary, receipt_path)
+              print(json.dumps({"archive": str(archive_path), **archive_identity, "manifest": str(receipt_path),
+                                "module_count": len(names), "accepted_module_count": len(accepted)}, sort_keys=True))
+          finally:
+              temporary.unlink(missing_ok=True)
+              if receipt_temporary is not None:
+                  receipt_temporary.unlink(missing_ok=True)
+          PYCACHE
       - name: Preserve proof receipt on the isolated source branch
         shell: bash
         run: |
@@ -226,7 +435,7 @@ jobs:
           import json, subprocess
           from pathlib import Path
           manifest = json.loads(Path("reports/research/Direct196NongrowthOverflow/publication_manifest.json").read_text())
-          if manifest["source_count"] != 8 or manifest["audited_endpoint_count"] != 15:
+          if manifest["source_count"] != 12 or manifest["audited_endpoint_count"] != 28:
               raise SystemExit("Unexpected intake scope")
           for row in manifest["modules"]:
               path = "lean/" + row["module"].replace(".", "/") + ".lean"
@@ -299,7 +508,7 @@ jobs:
           import json, subprocess, sys
           head = sys.argv[1]
           manifest = json.loads(subprocess.check_output(["git", "show", head + ":reports/research/Direct196NongrowthOverflow/publication_manifest.json"]))
-          if len(manifest["modules"]) != 8:
+          if len(manifest["modules"]) != 12:
               raise SystemExit("Unexpected final source count")
           for row in manifest["modules"]:
               path = "lean/" + row["module"].replace(".", "/") + ".lean"
