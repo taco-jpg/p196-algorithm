@@ -34,7 +34,7 @@ Growing2 supplies seed555327000008, clock100111000 和 firstpal9. It supplies an
 
 ## Active exact-word obstruction
 
-`GrowingControlWordObstruction.numeric_positive_time_excludes_growing_control_word` is complete 和 independently reviewed, but native acceptance is pending. It states that a positive ordinary orbit at t≥1 cannot have canonical width12 paired word[13,5,5,3,2,7,7,2,3,5,5,13]. Nongrowth forces incompatible values0/1 for the same middle carry6; growth cannot output outer13. The source uses true physical carries 和 the actual same-orbit predecessor. Source3e111e52, audit067d5b8d, argumentb7fbc741. One module/endpoint/three stages; two unchanged accepted imports 和 nine original assertions.
+`GrowingControlWordObstruction.numeric_positive_time_excludes_growing_control_word` is complete 和 independently reviewed, but native acceptance is pending. It states that a positive ordinary orbit at t≥1 cannot have canonical width12 paired word[13,5,5,3,2,7,7,2,3,5,5,13]. Nongrowth forces incompatible values0/1 for the same middle carry6; growth cannot output outer13. The source uses true physical carries 和 the actual same-orbit predecessor. Repaired sourceb3a183f4/10006B/SHA5a40c53e; unchanged audit067d5b8d 和 argumentb7fbc741. Original run23 failed on Fin-projection rewrite normalization, with no replay/audit. Its full evidence2e4fbdb6 remains failed. Exactly ten private Nat-normalization lines were added; public statement 和 proof suffix unchanged. Independent repair review507bb634 PASS_STATIC_REPAIR. One module/endpoint/three stages; two unchanged accepted imports 和 nine original assertions.
 
 ## Complete continuing source
 

@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingControlWordObstruction","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/GrowingControlWordObstruction.lean.txt","bytes":9725,"sha256":"a1663579df349adf9c248fc2f7d57374a27fb4d3207ce9cbff1348d854ffc885","audit":{"path":"audits/GrowingControlWordObstruction.lean","bytes":923,"sha256":"dd3cf0c8d2ee8337ec15e82c612984b19fbe6670c8797e330599dd84c89c14f3"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingControlWordObstruction.numeric_positive_time_excludes_growing_control_word"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingControlWordObstruction","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/GrowingControlWordObstruction.lean.txt","bytes":10006,"sha256":"5a40c53e7d887395aef91b67ca4053409b99daa575d5a6c5d4d8a654d8df4156","audit":{"path":"audits/GrowingControlWordObstruction.lean","bytes":923,"sha256":"dd3cf0c8d2ee8337ec15e82c612984b19fbe6670c8797e330599dd84c89c14f3"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingControlWordObstruction.numeric_positive_time_excludes_growing_control_word"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
