@@ -32,3 +32,10 @@ feasibility and has reported a computational m10 witness. This lane does
 not re-enumerate that product or assert that its witness occurs in196.
 
 No existing A/B source, verifier, resource cap or ref is changed.
+
+## Pre-gate namespace repair
+
+Peer source review identified two references requiring explicit namespaces:
+NormalizationBridge.canonical_admissible and Agent124.PrefixK.nextWidth_le_succ.
+Only those references are qualified; all statements and mathematics remain unchanged.
+No compiler or new acceptance is claimed.

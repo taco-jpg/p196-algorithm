@@ -108,8 +108,8 @@ theorem previous_one_eight_seventeen
     ZeroGapASecondActual.previous_columns t L d ht hcan
   let q := columnSum e K
   change nextWidth q K = L at hW
-  have ha : Admissible K q := canonical_admissible _ _ _ hprev
-  have hbound := nextWidth_le_succ q K
+  have ha : Admissible K q := NormalizationBridge.canonical_admissible _ _ _ hprev
+  have hbound := Agent124.PrefixK.nextWidth_le_succ q K
   have hK3 : 3 ≤ K := by omega
   have ht0 : columnSum d L 0 = 1 := by
     simpa using ZeroGapBWhole.prefix_value (columnSum d L) 3 [1,8,17]
