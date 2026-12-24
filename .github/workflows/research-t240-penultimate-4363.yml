@@ -1,0 +1,46 @@
+name: T240 inner columns isolated Lean gate
+on:
+  push:
+    branches: [research/4363-t240-penultimate]
+permissions:
+  contents: read
+concurrency:
+  group: research-4363-t240-penultimate
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Stage unchanged verified dependency sources
+        run: |
+          cp research/checkpoints/4363-w20-t240/T240Spec.lean research/checkpoints/4363-t240-penultimate/T240Spec.lean
+          cp research/checkpoints/4363-w20-t240/Tail.lean research/checkpoints/4363-t240-penultimate/Tail.lean
+      - name: Build the official pinned checker
+        working-directory: research/checkpoints/4363-t240-penultimate
+        run: |
+          git -c advice.detachedHead=false clone -q --depth 1 --branch v4.19.0 https://github.com/leanprover/lean4checker _checker
+          cd _checker
+          lake build lean4checker
+      - name: Compile audit replay and export exact domains
+        working-directory: research/checkpoints/4363-t240-penultimate
+        run: python3 verify_ci.py
+      - name: Preserve source-bound gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t240-inner-columns-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            research/checkpoints/4363-t240-penultimate/*.lean
+            research/checkpoints/4363-t240-penultimate/*.log
+            research/checkpoints/4363-t240-penultimate/*.json
+            research/checkpoints/4363-t240-penultimate/.lake/build/lib/lean/*.olean
+          retention-days: 30
+          if-no-files-found: warn
