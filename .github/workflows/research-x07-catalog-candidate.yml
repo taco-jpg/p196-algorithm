@@ -1,0 +1,155 @@
+name: X07 catalog active-source candidate
+on:
+  push:
+    branches: [research/x07-catalog-5c8c105226cc]
+    paths:
+      - .github/workflows/research-x07-catalog-candidate.yml
+      - tools/research_catalog.py
+      - tools/test_catalog_active_scope.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: x07-catalog-candidate-5c8c105226cc
+  cancel-in-progress: false
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated owned candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Existing maintenance tests and canonical catalog CLI
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import time
+          
+          expected = os.environ["GITHUB_SHA"]
+          base_source = "5472258e078dd9c111cc05aa65d2f4a00ecb354f"
+          root = Path.cwd()
+          out = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-candidate"
+          out.mkdir(parents=True, exist_ok=True)
+          
+          def git(*args):
+              return subprocess.check_output(["git", *args], cwd=root)
+          
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+          
+          tool = root / "tools/research_catalog.py"
+          tree = ast.parse(tool.read_text())
+          constants = {}
+          for node in tree.body:
+              if isinstance(node, ast.Assign):
+                  for target in node.targets:
+                      if isinstance(target, ast.Name) and target.id in ("OUTPUTS", "OBSOLETE_OUTPUTS"):
+                          constants[target.id] = ast.literal_eval(node.value)
+          outputs = list(constants["OUTPUTS"])
+          obsolete = list(constants["OBSOLETE_OUTPUTS"])
+          allowed = set(outputs + obsolete)
+          receipt = {
+              "status": "STARTED",
+              "source_commit": expected,
+              "base_source_commit": base_source,
+              "checked_out_commit": git("rev-parse", "HEAD").decode().strip(),
+              "workflow_commit": os.environ["GITHUB_SHA"],
+              "workflow_run_id": os.environ["GITHUB_RUN_ID"],
+              "workflow_run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "catalog_tool_sha256": digest(tool),
+              "agents_sha256": digest(root / "AGENTS.md"),
+              "declared_outputs": outputs,
+              "obsolete_outputs": obsolete,
+              "before": {p: digest(root / p) for p in outputs + obsolete},
+              "invocations": [],
+              "scope": "Isolated catalog boundary candidate and maintenance tests. No Lean compiler, solver, verifier/instruction/Lean-source mutation, commit, or push."
+          }
+          def save():
+              (out / "receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+          
+          save()
+          assert receipt["checked_out_commit"] == expected, "wrong checkout"
+          assert receipt["catalog_tool_sha256"] == "ba673f5824240c29fc9c86113b1eaac3cf279c7496650ec9c20d7146d116a9bd", "generator changed"
+          assert not git("status", "--porcelain=v1", "-z"), "input checkout not clean"
+          subprocess.run(["git", "merge-base", "--is-ancestor", base_source, expected], check=True)
+          assert not git("diff", "--name-only", base_source, expected, "--", "tools/verify.py", "AGENTS.md", "lean"), "protected source/configuration changed"
+          (out / "candidate-source.patch").write_bytes(git("diff", base_source, expected, "--", "tools/research_catalog.py", "tools/test_catalog_active_scope.py"))
+          
+          commands = [
+              ("tests", ["python3", "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"]),
+              ("write", ["python3", "tools/research_catalog.py", "--write"]),
+              ("check", ["python3", "tools/research_catalog.py", "--check"]),
+          ]
+          for mode, command in commands:
+              started = time.monotonic()
+              item = {"command": command, "log": mode + ".log"}
+              with (out / item["log"]).open("wb") as log:
+                  try:
+                      result = subprocess.run(command, cwd=root, stdout=log, stderr=subprocess.STDOUT, timeout=180 if mode == "tests" else 420)
+                      item["returncode"] = result.returncode
+                  except subprocess.TimeoutExpired:
+                      item["returncode"] = 124
+                      item["timeout_seconds"] = 180 if mode == "tests" else 420
+                  except Exception as exc:
+                      item["returncode"] = 125
+                      item["exception"] = repr(exc)
+              item["seconds"] = round(time.monotonic() - started, 3)
+              receipt["invocations"].append(item)
+              save()
+              print(json.dumps(item), flush=True)
+          
+          tracked = set(filter(None, git("diff", "--name-only", "-z", "HEAD").decode().split("\0")))
+          untracked = set(filter(None, git("ls-files", "--others", "--exclude-standard", "-z").decode().split("\0")))
+          changed = sorted(tracked | untracked)
+          receipt["changed_files"] = []
+          receipt["unexpected_changed_paths"] = sorted(set(changed) - allowed)
+          for name in changed:
+              path = root / name
+              record = {"path": name, "exists": path.exists(), "sha256": digest(path)}
+              if path.is_file():
+                  target = out / "changed-files" / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copyfile(path, target)
+                  record["bytes"] = path.stat().st_size
+              receipt["changed_files"].append(record)
+          receipt["after"] = {p: digest(root / p) for p in outputs + obsolete}
+          if receipt["invocations"][1]["returncode"] == 0:
+              receipt["generated_summary"] = json.loads((root / "docs/catalog/summary.json").read_text())
+          (out / "generated.patch").write_bytes(git("diff", "--binary", "HEAD"))
+          (out / "git-status.txt").write_bytes(git("status", "--short"))
+          (out / "changed-files.json").write_text(json.dumps(receipt["changed_files"], indent=2) + "\n")
+          receipt["status"] = ("PASS" if all(x["returncode"] == 0 for x in receipt["invocations"])
+                               and not receipt["unexpected_changed_paths"] else "FAILED")
+          save()
+          print(json.dumps(receipt, indent=2, sort_keys=True), flush=True)
+          PY
+      - name: Preserve candidate patch and exact generated files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-catalog-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/x07-catalog-candidate
+          if-no-files-found: error
+          retention-days: 30
+      - name: Require maintenance tests and both catalog modes
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "x07-catalog-candidate/receipt.json"
+          receipt = json.loads(path.read_text())
+          assert receipt["status"] == "PASS", receipt
+          PY

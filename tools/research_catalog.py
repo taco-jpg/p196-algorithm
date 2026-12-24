@@ -98,6 +98,11 @@ def load_registry():
             origins[name] = path.relative_to(ROOT).as_posix()
     return projects, origins
 
+def active_lean_source(path):
+    """Only sources in the active Lean root require active module registration."""
+    return path.startswith('lean/') and path.endswith('.lean')
+
+
 def kind(path):
     p = Path(path)
     if path in GENERATED: return 'generated-index'
@@ -426,7 +431,8 @@ def inventory():
         for endpoint, module in entry.get('endpoint_modules', {}).items():
             if endpoint not in entry['endpoints'] or module not in entry['modules']:
                 raise ValueError(f'{name}: invalid endpoint-module assignment: {endpoint} -> {module}')
-    active = {p for p in paths if p.endswith('.lean')}
+    active = {p for p in paths if active_lean_source(p)}
+    excluded_lean = {p for p in paths if p.endswith('.lean')} - active
     registered = {module_path(m) for m in owners}
     if active != registered:
         raise ValueError(f'Lean registry mismatch: unregistered={sorted(active-registered)}, missing={sorted(registered-active)}')
@@ -444,9 +450,13 @@ def inventory():
             else: raise ValueError(f'Unsupported repository entry requires explicit inventory support: {path}')
             row.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
             if path.endswith(TEXT_SUFFIXES) and row['entry_type'] == 'file': text = raw.decode('utf-8')
-            if path.endswith('.lean') and row['entry_type'] == 'file':
-                row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))
-                row['imports'] = ';'.join(lean_source.imports(raw.decode('utf-8')))
+            if path.endswith('.lean'):
+                if path in active:
+                    row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))
+                else:
+                    row['kind'] = 'unverified-lean-source'
+                if row['entry_type'] == 'file':
+                    row['imports'] = ';'.join(lean_source.imports(raw.decode('utf-8')))
         return row, text
     with ThreadPoolExecutor(max_workers=16) as pool:
         for i, (row, text) in enumerate(pool.map(read_file, paths)):
@@ -454,7 +464,10 @@ def inventory():
             if row['sha256']: hashes[row['sha256']].append(row['path'])
             if text is not None: texts[row['path']] = text
             files.append(row)
-    imports = [(row['path'], module) for row in files for module in row['imports'].split(';') if module]
+    # Excluded drafts retain their parsed imports in files.csv. Only active
+    # sources participate in the active registry/import consistency gate.
+    imports = [(row['path'], module) for row in files if row['path'] in active
+               for module in row['imports'].split(';') if module]
     missing_imports = [(path, module) for path, module in imports
                        if (module == 'P196' or module.startswith('P196.')) and module_path(module) not in active]
     if missing_imports: raise ValueError(f'Missing repository Lean imports: {missing_imports}')
@@ -516,6 +529,8 @@ def inventory():
     backlog = [s for s in sources if s['status'] not in ('registered-result', 'registered-draft', 'navigation-or-maintenance')]
     summary = {'schema': 2, 'source_files': len(paths)-len(GENERATED), 'generated_indexes': len(GENERATED),
                'all_accounted_files': len(paths), 'active_lean_modules': len(active),
+               'excluded_lean_sources': len(excluded_lean),
+               'lean_scope_note': 'Registry and project-import checks cover .lean sources under lean/. Other .lean files remain fingerprinted and import-indexed as unverified-lean-source; this is not a proof-verification claim.',
                'registered_projects': len(projects), 'registered_draft_projects': sum(bool(p.get('draft')) for p in projects.values()),
                'endpoint_registrations_including_shared': sum(len(p['endpoints']) for p in projects.values()),
                'unique_endpoint_names': len({e for p in projects.values() for e in p['endpoints']}),
@@ -644,6 +659,7 @@ def render_computation_index(header, files, sources):
 def render_file_indexes(outputs, header, summary, archives, duplicates):
     lines = [header, '# Complete file inventory\n',
              f'Every current source file is listed in [files.csv](catalog/files.csv): **{summary["source_files"]:,} source files** plus **{len(GENERATED)} generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership and parsed imports. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.\n',
+             'Lean sources outside `lean/` remain in this inventory as `unverified-lean-source`, with their bytes, hashes and parsed imports. They are excluded from active registry/import checks and active-module counts; catalog classification does not certify them.\n',
              'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).\n',
              '## By material type\n', '| Material | Files |\n| --- | ---: |']
     lines += [f'| {k} | {v:,} |' for k, v in summary['file_kind_counts'].items()]
