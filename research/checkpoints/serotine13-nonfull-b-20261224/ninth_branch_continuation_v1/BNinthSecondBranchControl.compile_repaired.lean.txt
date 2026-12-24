@@ -1,0 +1,232 @@
+import P196Research13.BNineClockControl
+import P196Research13.BDeltaOneNinthProfiles
+
+/-! SOURCE-ONLY control for the exact second ninth-prefix branch.
+The different seed below has prefix[10,12,18], while BNineClockControl
+has prefix[10,3,9]. Their COMPLETE first-image coefficient words agree,
+and their ordinary number orbits merge after two steps. Existing control
+tail statements are reused, conditional on that dependency's own gate.
+No membership in the orbit of196 is asserted. -/
+namespace P196Research13.BNinthSecondBranchControl
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def seed : Nat := 9991995599996000070931
+def digitAt (k i : Nat) : Nat := orbit seed k / 10^i % 10
+
+theorem early_values :
+    orbit seed 0 = 9991995599996000070931 ∧
+    orbit seed 1 = 11382695606995956062930 := by
+  decide +kernel
+
+theorem source_word :
+    wordPrefix (columnSum (digitAt 0) 22) 22 =
+      [10,12,18,1,16,9,5,5,9,15,18,18,15,9,5,5,9,16,1,18,12,10] := by
+  decide +kernel
+
+theorem source_prefix :
+    wordPrefix (columnSum (digitAt 0) 22) 3 = [10,12,18] := by
+  decide +kernel
+
+theorem distinct_source_prefixes :
+    wordPrefix (columnSum (digitAt 0) 22) 3 = [10,12,18] ∧
+    wordPrefix (columnSum (BNineClockControl.digitAt 0) 22) 3 = [10,3,9] := by
+  exact ⟨source_prefix,BNineClockControl.earliest_prefix⟩
+
+theorem same_source_middle : ∀ i : Fin 16,
+    columnSum (digitAt 0) 22 (i.val + 3) =
+      columnSum (BNineClockControl.digitAt 0) 22 (i.val + 3) := by
+  decide +kernel
+
+theorem same_first_image_word :
+    wordPrefix (columnSum (digitAt 1) 23) 23 =
+      wordPrefix (columnSum (BNineClockControl.digitAt 1) 23) 23 := by
+  decide +kernel
+
+theorem same_second_iterate :
+    orbit seed 2 = orbit BNineClockControl.seed 2 := by
+  decide +kernel
+
+/-- Exact equality of the ordinary future, without any further bounded
+trace computation or choice of coefficient-word realization. -/
+theorem same_future : ∀ k : Nat,
+    orbit seed (k + 2) = orbit BNineClockControl.seed (k + 2) := by
+  intro k
+  induction k with
+  | zero => exact same_second_iterate
+  | succ k ih =>
+      change step (orbit seed (k + 2)) = step (orbit BNineClockControl.seed (k + 2))
+      exact congrArg step ih
+
+private theorem future_value (k : Nat) (hk : 2 ≤ k) :
+    orbit seed k = orbit BNineClockControl.seed k := by
+  simpa only [show k - 2 + 2 = k by omega] using same_future (k - 2)
+
+private theorem early_canonical : ∀ k : Fin 2,
+    Canonical (orbit seed k.val) (digitAt k.val)
+      (BNineClockControl.widths.getD k.val 0) := by
+  have hw : ∀ k : Fin 2, 0 < BNineClockControl.widths.getD k.val 0 := by
+    decide +kernel
+  have hl : ∀ k : Fin 2,
+      0 < digitAt k.val (BNineClockControl.widths.getD k.val 0 - 1) := by
+    decide +kernel
+  have hv : ∀ k : Fin 2,
+      value (digitAt k.val) (BNineClockControl.widths.getD k.val 0) =
+        orbit seed k.val := by decide +kernel
+  intro k
+  refine ⟨hw k,?_,hl k,hv k⟩
+  intro i hi
+  have h := Nat.mod_lt (orbit seed k.val / 10^i) (by decide : 0 < 10)
+  change orbit seed k.val / 10^i % 10 ≤ 9
+  omega
+
+theorem all_canonical : ∀ k : Fin 11,
+    Canonical (orbit seed k.val) (digitAt k.val)
+      (BNineClockControl.widths.getD k.val 0) := by
+  intro k
+  by_cases hk : k.val < 2
+  · exact early_canonical ⟨k.val,hk⟩
+  · have hv := future_value k.val (by omega)
+    simpa only [digitAt,BNineClockControl.digitAt,hv] using
+      BNineClockControl.all_canonical k
+
+theorem all_successor_columns : ∀ k : Fin 10, ∀ i,
+    i < BNineClockControl.widths.getD (k.val + 1) 0 →
+      nextColumns
+        (columnSum (digitAt k.val) (BNineClockControl.widths.getD k.val 0))
+        (BNineClockControl.widths.getD k.val 0) i =
+      columnSum (digitAt (k.val + 1))
+        (BNineClockControl.widths.getD (k.val + 1) 0) i := by
+  intro k
+  have he := all_canonical ⟨k.val,by omega⟩
+  have hd : Canonical (orbit seed (k.val + 1)) (digitAt (k.val + 1))
+      (BNineClockControl.widths.getD (k.val + 1) 0) :=
+    all_canonical ⟨k.val + 1,by omega⟩
+  obtain ⟨f,hnext,hrep⟩ := representation_next (orbit seed k.val) (digitAt k.val)
+    (columnSum (digitAt k.val) (BNineClockControl.widths.getD k.val 0))
+    (BNineClockControl.widths.getD k.val 0) he (fun _ _ => rfl)
+  change Canonical (orbit seed (k.val + 1)) f
+    (nextWidth (columnSum (digitAt k.val) (BNineClockControl.widths.getD k.val 0))
+      (BNineClockControl.widths.getD k.val 0)) at hnext
+  obtain ⟨hW,hdigits⟩ := SevenColumnKernel.PalindromeBridge.canonical_unique hnext hd
+  rw [hW] at hrep hdigits
+  intro i hi
+  rw [← hrep i hi]
+  simp only [columnSum,reflected]
+  rw [hdigits i hi,
+    hdigits (BNineClockControl.widths.getD (k.val + 1) 0 - 1 - i) (by omega)]
+
+theorem exact_clock : ∀ k : Fin 10,
+    carry (columnSum (digitAt k.val) (BNineClockControl.widths.getD k.val 0))
+      (BNineClockControl.widths.getD k.val 0) = BNineClockControl.clock.getD k.val 0 := by
+  have hearly : ∀ k : Fin 2,
+      carry (columnSum (digitAt k.val) (BNineClockControl.widths.getD k.val 0))
+        (BNineClockControl.widths.getD k.val 0) = BNineClockControl.clock.getD k.val 0 := by
+    decide +kernel
+  intro k
+  by_cases hk : k.val < 2
+  · exact hearly ⟨k.val,hk⟩
+  · have hv := future_value k.val (by omega)
+    simpa only [digitAt,BNineClockControl.digitAt,hv] using BNineClockControl.exact_clock k
+
+theorem first_palindrome : Palindrome (orbit seed 10) ∧
+    ∀ k, k < 10 → ¬ Palindrome (orbit seed k) := by
+  have hearly : ∀ k : Fin 2, ¬ Palindrome (orbit seed k.val) := by decide +kernel
+  refine ⟨?_,?_⟩
+  · rw [future_value 10 (by decide)]
+    exact BNineClockControl.first_palindrome.1
+  · intro k hk
+    by_cases hsmall : k < 2
+    · exact hearly ⟨k,hsmall⟩
+    · rw [future_value k (by omega)]
+      exact BNineClockControl.first_palindrome.2 k hk
+
+private theorem same_first_prefix :
+    wordPrefix (columnSum (digitAt 1) 23) 3 =
+      wordPrefix (columnSum (BNineClockControl.digitAt 1) 23) 3 := by
+  have h := congrArg (fun w : List Nat => w.take 3) same_first_image_word
+  simpa only [wordPrefix_eq_range_map,← List.map_take,List.take_range,
+    Nat.min_eq_left (by decide : 3 ≤ 23)] using h
+
+theorem all_source_guards : ∀ k : Fin 10,
+    Agent124.Forward.Mem Agent124.FwdW3.fset
+      (wordPrefix (columnSum (digitAt k.val) (BNineClockControl.widths.getD k.val 0)) 3) := by
+  have hguard : Agent124.Forward.Mem Agent124.FwdW3.fset [10,12,18] := by
+    unfold Agent124.Forward.Mem
+    rw [BDeltaOneNinthProfiles.ninth_old_guard_lookups.2.2]
+  intro k
+  have hs : k.val = 0 ∨ k.val = 1 ∨ 2 ≤ k.val := by omega
+  rcases hs with h0 | h1 | hlarge
+  · simp only [h0]
+    change Agent124.Forward.Mem Agent124.FwdW3.fset
+      (wordPrefix (columnSum (digitAt 0) 22) 3)
+    rw [source_prefix]
+    exact hguard
+  · simp only [h1]
+    change Agent124.Forward.Mem Agent124.FwdW3.fset
+      (wordPrefix (columnSum (digitAt 1) 23) 3)
+    rw [same_first_prefix]
+    exact BNineClockControl.all_source_guards ⟨1,by decide⟩
+  · have hv := future_value k.val hlarge
+    simpa only [digitAt,BNineClockControl.digitAt,hv] using
+      BNineClockControl.all_source_guards k
+
+theorem divisible_eleven : ∀ k : Fin 11, orbit seed k.val % 11 = 0 := by
+  have hearly : ∀ k : Fin 2, orbit seed k.val % 11 = 0 := by decide +kernel
+  intro k
+  by_cases hk : k.val < 2
+  · exact hearly ⟨k.val,hk⟩
+  · rw [future_value k.val (by omega)]
+    exact BNineClockControl.divisible_eleven k
+
+theorem shifted_mod_nine : ∀ k : Fin 11,
+    orbit seed k.val % 9 = orbit 196 (k.val + 2) % 9 := by
+  have hearly : ∀ k : Fin 2,
+      orbit seed k.val % 9 = orbit 196 (k.val + 2) % 9 := by decide +kernel
+  intro k
+  by_cases hk : k.val < 2
+  · exact hearly ⟨k.val,hk⟩
+  · rw [future_value k.val (by omega)]
+    exact BNineClockControl.shifted_mod_nine k
+
+theorem current_coefficients :
+    wordPrefix (columnSum (digitAt 9) 25) 25 =
+      Direct196Overflow.ZeroGapB.target 8 11 ++ [0] ++
+        Direct196Overflow.ZeroGapB.target 8 11 := by
+  simpa only [digitAt,BNineClockControl.digitAt,future_value 9 (by decide)] using
+    BNineClockControl.current_coefficients
+
+theorem final_family_values :
+    orbit seed 9 = (66 * 10 ^ (8 + 2) + 55) * (10 ^ (8 + 5) + 1) ∧
+    orbit seed 10 = 121 * (10 ^ (8 + 2) + 1) * (10 ^ (8 + 5) + 1) := by
+  rw [future_value 9 (by decide),future_value 10 (by decide)]
+  have h9 := congrArg (fun w : List Nat => w.getD 9 0) BNineClockControl.exact_trace
+  have h10 := congrArg (fun w : List Nat => w.getD 10 0) BNineClockControl.exact_trace
+  change orbit BNineClockControl.seed 9 = 6600000000550660000000055 at h9
+  change orbit BNineClockControl.seed 10 = 12100000001211210000000121 at h10
+  refine ⟨h9.trans ?_,h10.trans ?_⟩ <;> decide +kernel
+
+#print axioms early_values
+#print axioms source_word
+#print axioms source_prefix
+#print axioms distinct_source_prefixes
+#print axioms same_source_middle
+#print axioms same_first_image_word
+#print axioms same_second_iterate
+#print axioms same_future
+#print axioms all_canonical
+#print axioms all_successor_columns
+#print axioms exact_clock
+#print axioms first_palindrome
+#print axioms all_source_guards
+#print axioms divisible_eleven
+#print axioms shifted_mod_nine
+#print axioms current_coefficients
+#print axioms final_family_values
+
+end P196Research13.BNinthSecondBranchControl
