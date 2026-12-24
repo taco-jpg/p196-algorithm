@@ -1,0 +1,47 @@
+--- original/accepted_research.py
++++ provenance_v2/accepted_research.py
+@@ -5,6 +5,33 @@
+ 
+ 
+ class AcceptedResearch:
++    def check_original_dependency_provenance(self, label, pin, original_pins):
++        current = {row['module']: row for row in self.p['dependencies']}
++        original = {row['module']: row for row in original_pins['dependencies']}
++        require(len(original) == len(original_pins['dependencies']),
++                'unique original-job P196 provenance records')
++        common = {module: row for module, row in original.items() if module in current}
++        require(all(current[module] == row for module, row in common.items()),
++                'every shared original prerequisite retains its complete accepted tuple')
++        extra = {module: row for module, row in original.items() if module not in current}
++        rule = self.p['original_job_provenance_compatibility'].get(label)
++        if rule is None:
++            require(not extra, 'no unreviewed original-job provenance exception')
++        else:
++            require(rule['original_pin'] == pin, 'exception bound to the exact original artifact/pins')
++            allowed = {row['module']: row for row in rule['unused_original_dependencies']}
++            require(extra == allowed == self.validated_provenance_only_dependencies,
++                    'only the two independently accepted unused original provenance tuples')
++            selected = [row['module'] for row in self.p['accepted_research_modules']
++                        if row['artifact_label'] == label]
++            require(sorted(selected) == sorted(rule['selected_modules']), 'exact independently reviewed selected closure')
++        self.report.setdefault('original_job_provenance_checks', []).append({
++            'artifact_label': label, 'original_pins_sha256': pin['pins_sha256'],
++            'original_p196_count': len(original), 'current_exact_rows': len(common),
++            'unused_original_provenance_only': sorted(extra),
++            'unused_objects_materialized': 0, 'native_processes': 0})
++        self.save()
++
+     def restore_accepted_research(self):
+         self.report['phase'] = 'accepted_research_identity'
+         self.save()
+@@ -34,9 +61,7 @@
+                         report['runtime_reuse']['compiler_sha256'] == self.p['runtime']['compiler_sha256'] and
+                         report['runtime_reuse']['checker_source_commit'] == self.p['runtime']['checker_source_commit'],
+                         'same recorded compiler and official checker')
+-                all_deps = {r['module']: r for r in self.p['dependencies']}
+-                require(all(all_deps.get(r['module']) == r for r in original_pins['dependencies']),
+-                        'original research P196 dependencies are exact current accepted subset')
++                self.check_original_dependency_provenance(label, pin, original_pins)
+                 targets = {r['module']: r for r in original_pins['modules']}
+                 states = {r['module']: r for r in report['modules']}
+                 steps = {r['label']: r for r in report['steps']}

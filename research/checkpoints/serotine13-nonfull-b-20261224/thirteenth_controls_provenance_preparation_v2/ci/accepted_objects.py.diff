@@ -1,0 +1,41 @@
+--- original/accepted_objects.py
++++ provenance_v2/accepted_objects.py
+@@ -82,7 +82,15 @@
+             self.object_root = self.work / 'objects'
+             self.object_root.mkdir()
+             self.restored_sources = {}
+-            for pin in self.p['dependencies']:
++            provenance = self.p['original_job_provenance_only_dependencies']
++            require([pin['module'] for pin in provenance] == [
++                'P196.Direct196Overflow.ZeroGapBValue', 'P196.Foundations.IncomingCarry'],
++                'only the two observed unused original-job provenance records')
++            provenance_names = {pin['module'] for pin in provenance}
++            require(not provenance_names.intersection(pin['module'] for pin in self.p['dependencies']),
++                    'provenance-only records are outside the current mathematical closure')
++            self.validated_provenance_only_dependencies = {}
++            for pin in self.p['dependencies'] + provenance:
+                 module, key = pin['module'], pin['accepted_kernel_key']
+                 row = rows[module]
+                 require(row['imports'] == pin['imports'], 'exact declared imports: ' + module)
+@@ -121,12 +129,21 @@
+                     source_report = old
+                 require(source_report['source_modules_sha256'].get(module) == source_hash,
+                         'accepted source hash from original report: ' + module)
++                if module in provenance_names:
++                    # Same original byte/key checks, with no current source/object/trace copy.
++                    self.validated_provenance_only_dependencies[module] = pin
++                    continue
+                 local = self.object_root / Path(*module.split('.'))
+                 local.parent.mkdir(parents=True, exist_ok=True)
+                 for ext, data in pieces.items():
+                     local.with_suffix(ext).write_bytes(data)
+                 self.restored_sources[module] = pieces['.lean'].decode()
+                 checked.append(pin)
++            require(set(self.validated_provenance_only_dependencies) == provenance_names,
++                    'both provenance-only records passed their original acceptance checks')
++            self.report['original_job_provenance_only_dependencies'] = provenance
++            self.report['provenance_only_objects_materialized'] = 0
++            self.report['provenance_only_native_stages'] = 0
+             self.report['accepted_dependencies'] = checked
+             self.report['dependency_count'] = len(checked)
+             self.report['dependency_proof_compilations'] = 0

@@ -1,0 +1,136 @@
+import P196Research13.BTwelfthGrowthControl
+
+/-! A second ordinary twelve-clock control found in the saved graph.
+It has source residue zero modulo11 and m=10. The complete tail from time5
+is inherited from BTwelfthGrowthControl; the pending m>=12 condition still
+excludes this different seed. No orbit196 membership is asserted. -/
+namespace P196Research13.BTwelfthResidueZeroControl
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def seed : Nat := 2080092000705690099996989
+def initialValues : List Nat :=
+  [2080092000705690099996989,
+   11977091901670760102897791,
+   31756912008378371021975702,
+   52514824025765751043941415,
+   103929758041522503086782940,
+   153217438346747643944712241]
+
+def digitAt (k i : Nat) : Nat := orbit seed k / 10^i % 10
+
+theorem initial_trace :
+    (List.range 6).map (orbit seed) = initialValues := by
+  decide +kernel
+
+theorem join_at_five :
+    orbit seed 5 = orbit BTwelfthGrowthControl.seed 5 := by
+  have hn := congrArg (fun xs : List Nat => xs.getD 5 0) initial_trace
+  have ho := congrArg (fun xs : List Nat => xs.getD 5 0)
+    BTwelfthGrowthControl.exact_trace
+  change orbit seed 5 = 153217438346747643944712241 at hn
+  change orbit BTwelfthGrowthControl.seed 5 =
+    153217438346747643944712241 at ho
+  exact hn.trans ho.symm
+
+theorem tail_join (k : Nat) :
+    orbit seed (k + 5) = orbit BTwelfthGrowthControl.seed (k + 5) := by
+  induction k with
+  | zero => exact join_at_five
+  | succ k ih =>
+      change step (orbit seed (k + 5)) =
+        step (orbit BTwelfthGrowthControl.seed (k + 5))
+      exact congrArg step ih
+
+theorem tail_join_at (k : Nat) (hk : 5 ≤ k) :
+    orbit seed k = orbit BTwelfthGrowthControl.seed k := by
+  have h := tail_join (k - 5)
+  rw [show k - 5 + 5 = k by omega] at h
+  exact h
+
+private theorem digitAt_tail (k : Nat) (hk : 5 ≤ k) :
+    digitAt k = BTwelfthGrowthControl.digitAt k := by
+  funext i
+  change orbit seed k / 10^i % 10 =
+    orbit BTwelfthGrowthControl.seed k / 10^i % 10
+  rw [tail_join_at k hk]
+
+theorem first_palindrome :
+    Palindrome (orbit seed 13) ∧
+      ∀ k, k < 13 → ¬ Palindrome (orbit seed k) := by
+  have hi : ∀ k : Fin 5, ¬ Palindrome (orbit seed k.val) := by
+    decide +kernel
+  constructor
+  · rw [tail_join_at 13 (by decide)]
+    exact BTwelfthGrowthControl.first_palindrome.1
+  · intro k hk
+    by_cases hs : k < 5
+    · exact hi ⟨k,hs⟩
+    · rw [tail_join_at k (by omega)]
+      exact BTwelfthGrowthControl.first_palindrome.2 k hk
+
+theorem divisible_eleven : ∀ k : Fin 14,
+    orbit seed k.val % 11 = 0 := by
+  have hi : ∀ k : Fin 5, orbit seed k.val % 11 = 0 := by
+    decide +kernel
+  have hz : ∀ k : Fin 14, 5 ≤ k.val →
+      BTwelfthGrowthControl.residuesEleven.getD k.val 0 = 0 := by
+    decide +kernel
+  intro k
+  by_cases hs : k.val < 5
+  · exact hi ⟨k.val,hs⟩
+  · rw [tail_join_at k.val (by omega),
+      BTwelfthGrowthControl.exact_mod_eleven k]
+    exact hz k (by omega)
+
+theorem shifted_mod_nine : ∀ k : Fin 14,
+    orbit seed k.val % 9 = orbit 196 (k.val + 5) % 9 := by
+  have hi : ∀ k : Fin 5,
+      orbit seed k.val % 9 = orbit 196 (k.val + 5) % 9 := by
+    decide +kernel
+  intro k
+  by_cases hs : k.val < 5
+  · exact hi ⟨k.val,hs⟩
+  · rw [tail_join_at k.val (by omega)]
+    exact BTwelfthGrowthControl.shifted_mod_nine k
+
+theorem current_coefficients :
+    wordPrefix (columnSum (digitAt 12) 29) 29 =
+      Direct196Overflow.ZeroGapB.target 10 11 ++ [0] ++
+        Direct196Overflow.ZeroGapB.target 10 11 := by
+  rw [digitAt_tail 12 (by decide)]
+  exact BTwelfthGrowthControl.current_coefficients
+
+theorem exact_clock : ∀ k : Fin 13,
+    carry (columnSum (digitAt k.val)
+      (BTwelfthGrowthControl.widths.getD k.val 0))
+      (BTwelfthGrowthControl.widths.getD k.val 0) =
+        BTwelfthGrowthControl.clock.getD k.val 0 := by
+  have hi : ∀ k : Fin 5,
+      carry (columnSum (digitAt k.val)
+        (BTwelfthGrowthControl.widths.getD k.val 0))
+        (BTwelfthGrowthControl.widths.getD k.val 0) =
+          BTwelfthGrowthControl.clock.getD k.val 0 := by
+    decide +kernel
+  intro k
+  by_cases hs : k.val < 5
+  · exact hi ⟨k.val,hs⟩
+  · rw [digitAt_tail k.val (by omega)]
+    exact BTwelfthGrowthControl.exact_clock k
+
+#print axioms initial_trace
+#print axioms join_at_five
+#print axioms tail_join
+#print axioms tail_join_at
+#print axioms first_palindrome
+#print axioms divisible_eleven
+#print axioms shifted_mod_nine
+#print axioms current_coefficients
+#print axioms exact_clock
+
+end P196Research13.BTwelfthResidueZeroControl

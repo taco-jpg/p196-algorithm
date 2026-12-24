@@ -1,0 +1,73 @@
+--- original/runner.py
++++ provenance_v2/runner.py
+@@ -102,7 +102,7 @@
+         return local
+ 
+     def preflight(self):
+-        require(self.p['schema'] == 'p196-r13-thirteenth-controls-v1', 'fixed thirteen-module source-reviewed schema')
++        require(self.p['schema'] == 'p196-r13-thirteenth-controls-provenance-v2', 'fixed thirteen-module source-reviewed schema')
+         require([r['module'] for r in self.p['modules']] == MODULES and self.p['module_count'] == 13,
+                 'exact thirteen new modules in dependency order')
+         require(self.p['resource_limits'] == LIMITS, 'original 8GiB/1200s single-process caps')
+@@ -110,11 +110,24 @@
+                 'exact Lean toolchain')
+         require(self.p['allowed_axioms'] == ALLOWED and not any(self.p['claims'].values()),
+                 'only standard axioms and no premature wider acceptance claim')
+-        require(self.p['workflow_file'] == 'serotine13-thirteenth-controls.yml' and
++        require(self.p['workflow_file'] == 'serotine13-thirteenth-controls-provenance.yml' and
+                 self.p['workflow_ref'] == 'refs/heads/research/serotine13-nonfull-b-verify-20261224',
+                 'same coordinated ref and distinct consumer workflow')
+         for relative, expected in self.p['prepared_files'].items():
+             require(file_sha(self.source_file(relative)) == expected, 'frozen packet input: ' + relative)
++        self.check_prior_restoration_failure()
++        provenance = self.p['original_job_provenance_only_dependencies']
++        require([row['module'] for row in provenance] == [
++            'P196.Direct196Overflow.ZeroGapBValue', 'P196.Foundations.IncomingCarry'],
++            'fixed two unused original-job provenance records')
++        rules = self.p['original_job_provenance_compatibility']
++        require(set(rules) == {'accepted_twelfth_control', 'accepted_twelfth_profiles',
++                              'accepted_twelfth_prefix_interfaces'},
++                'only the three observed original93-module carriers')
++        for label, rule in rules.items():
++            require(rule['original_pin'] == self.p['accepted_research_artifacts'][label] and
++                    rule['unused_original_dependencies'] == provenance,
++                    'per-original-pin exact provenance whitelist')
+         self.sources = {}
+         earlier, audited = set(), set()
+         for row in self.p['modules']:
+@@ -185,6 +198,35 @@
+             accepted_research_dependency_count=61, accepted_phase_dependency_count=0, preparation_hold=self.p['preparation_hold'])
+         self.save()
+ 
++
++    def check_prior_restoration_failure(self):
++        pin = self.p['prior_restoration_failure']
++        raw = {}
++        for name, identity in pin['files'].items():
++            data = self.source_file(identity['path']).read_bytes()
++            require(len(data) == identity['bytes'] and digest(data) == identity['sha256'],
++                    'exact original zero-native restoration failure input')
++            raw[name] = data
++        report, original = json.loads(raw['receipt.json']), json.loads(raw['pins.json'])
++        require(report['workflow_commit'] == pin['source_commit'] and
++                str(report['workflow_run']) == str(pin['run_id']) and
++                str(report['workflow_attempt']) == str(pin['run_attempt']),
++                'original failed workflow identity')
++        require(report['status'] == pin['aggregate_status'] == 'FAILED' and
++                report['phase'] == pin['failed_phase'] == 'accepted_research_identity' and
++                report['error'] == pin['error'], 'preserve the exact original restoration error')
++        require(report['native_processes_started'] == pin['new_native_processes'] == 0 and
++                report['steps'] == report['modules'] == pin['accepted_modules'] == [],
++                'original run accepted no new module and started no native process')
++        require(report['pins_sha256'] == digest(raw['pins.json']) and
++                report['runner_sha256'] == digest(raw['runner.py']), 'original executed controller identity')
++        for key in ['modules', 'dependencies', 'accepted_research_modules',
++                    'accepted_research_artifacts', 'accepted_phase_modules',
++                    'runtime', 'toolchain', 'resource_limits', 'allowed_axioms', 'scope']:
++            require(self.p[key] == original[key],
++                    'unchanged mathematical/native scope after provenance-only repair: ' + key)
++        self.report['prior_restoration_failure'] = pin
++        self.report['prior_restoration_failure_preserved'] = True
+ 
+     def restore_accepted_phase(self):
+         require(self.p['accepted_phase_modules'] == [], 'no phase object restoration outside the exact closure')
