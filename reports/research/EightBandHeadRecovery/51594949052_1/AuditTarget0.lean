@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkOneCellPeel
+#print axioms NeutralNineCap.EightBulkOneCellPeel.accept_peel_one
+#print axioms NeutralNineCap.EightBulkOneCellPeel.returning_right_caps_peel_one
+#print axioms NeutralNineCap.EightBulkOneCellPeel.returning_to_zero_peel_one_with_width
