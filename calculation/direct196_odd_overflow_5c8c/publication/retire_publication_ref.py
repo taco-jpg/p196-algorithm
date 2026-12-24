@@ -10,7 +10,7 @@ import re
 import subprocess
 
 REPO="taco-jpg/p196-algorithm"
-BRANCH="research/direct196-a-metadata-5c8c105226cc"
+BRANCH="research/direct196-a-maintenance3-5c8c105226cc"
 REF="refs/heads/"+BRANCH
 
 def require(ok,message):
