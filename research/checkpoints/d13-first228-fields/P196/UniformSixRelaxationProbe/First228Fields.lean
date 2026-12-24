@@ -37,6 +37,7 @@ theorem first228_width_at_least (Q : Nat → List Nat) (h : First228 Q) :
     WidthAtLeast Q (Q 0).length := by
   intro t
   rw [first228_constant_width Q h (t%228) (Nat.mod_lt _ (by decide))]
+  exact Nat.le_refl _
 
 /-- Every finite portion of the genuine original stream supplies the same
 moving-origin coefficient and carry laws used by the local obstruction

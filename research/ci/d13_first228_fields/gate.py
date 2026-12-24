@@ -8,7 +8,7 @@ MANIFEST = DIR / 'source_pins.json'
 BASE_PINS_SHA = '71bc134d455e91cf9077a48503d01c9d176a8b69fbc52407f981bdb9502ea064'
 BASE_ZIP_SHA = '50e7544f928e9f3213806897c73702b6a66afb7cb9d87690c86866a4c40287cc'
 TARGET_SOURCE_PINS = {
-    'P196.UniformSixRelaxationProbe.First228Fields': 'ef70c44aec85032a53fa34af40a4fc2e4c3c6452539344d8e2f624cf4121d4be',
+    'P196.UniformSixRelaxationProbe.First228Fields': '2c5185a7fa5f16ffdaedd8af4a43ccf35f200714eb63cfb8616d47ac7c7b88c6',
 }
 TARGET_ENDPOINTS = {
     'P196.UniformSixRelaxationProbe.First228Fields': ["first228_constant_width","first228_width_at_least","first228_column_laws"],
@@ -67,7 +67,9 @@ def run(name, args, out, env, cwd, wall=1210):
               'address_space_limit_bytes': 8 * 1024**3, 'LEAN_NUM_THREADS': env['LEAN_NUM_THREADS'],
               'LEAN_PATH': env.get('LEAN_PATH'), 'log': str(log), 'log_sha256': sha(log),
               'status': 'passed' if child.returncode == 0 and not timed_out else 'failed'}
-    atomic(out / (name + '.json'), result); print(json.dumps(result), flush=True); return result
+    atomic(out / (name + '.json'), result); print(json.dumps(result), flush=True)
+    if result['status'] != 'passed': print(log.read_text()[-20000:], flush=True)
+    return result
 
 def audit_axioms(text, endpoints):
     found = {}
