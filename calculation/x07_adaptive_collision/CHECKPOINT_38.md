@@ -1,0 +1,9 @@
+# X07 continuation38
+
+P196 remains unresolved. Accepted115 source14186e2f4a1101697a59602182484d084332d510, run51576928229/job159409130573: all phases PASS,115 modules,590 selected endpoint audits,111 fresh official replays and4 exact reuses. Original report and downloaded artifact intake are preserved beside this checkpoint. The unconditional ordinary-return bound remains41*r+90<=34*s. The stronger1033*r+2107<=850*s result still has three finite certificate premises.
+
+This gate selects119 modules/619 endpoints. The four new leaves are described exactly in continuation38_registration.json: all-width actual seventh isolated-zero family (native PASS16eps), actual outer12,0 exclusion (native PASS7eps), existing-connectivity allowed12,1,16 projection (pending3eps), and uniform fixed-table scale61 obstruction (pending3eps). No relaxed path asserts regular-orbit reachability. Complete new sources and independent reviews are preserved in this commit and its parent history.
+
+Native attempts on the two pending leaves timed out before the local executor disconnected. No unobserved compiler outcome is accepted. Hosted compilation, official same-object replay, and exact audits remain required. The accepted115 object/trace/native-ledger restorer validates the original pinned archive, all current source/file bytes, report and binding. It copies the original ledger unchanged and creates no entries. Its reconstructed cloud source awaits hosted functional execution; no local test PASS is claimed. Trusted verifier/parser/toolchain/Lake policy files stay unchanged.
+
+The separate prepared aggregate branch433b4411 contains the exact61 repaired finite leaves and four assembly sources. Run51574127050 continues. Only complete successful historical receipt intake and fresh four-module verification may discharge the finite premises. Main integration remains f86-owned.
