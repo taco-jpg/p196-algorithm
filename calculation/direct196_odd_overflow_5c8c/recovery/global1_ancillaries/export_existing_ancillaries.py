@@ -78,6 +78,89 @@ def load_reader(root, policy):
     spec.loader.exec_module(module)
     return module
 
+def required_import_closure(root, policy, manifest):
+    parser_path = safe_file(root / policy["source_parser_path"], root)
+    require(digest(parser_path.read_bytes()) == policy["source_parser_sha256"],
+            "protected source parser hash")
+    spec = importlib.util.spec_from_file_location("original_lean_source_parser", parser_path)
+    parser = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(parser)
+    registry_path = safe_file(root / policy["registry_path"], root)
+    registry_raw = registry_path.read_bytes()
+    require(digest(registry_raw) == policy["registry_sha256"], "selected registry hash")
+    project = json.loads(registry_raw)[policy["project"]]
+    endpoint_modules = project["endpoint_modules"]
+    require(set(endpoint_modules) == set(project["endpoints"]) and
+            len(project["endpoints"]) == policy["endpoint_count"],
+            "complete selected endpoint map")
+    audit_roots = set(endpoint_modules.values())
+    selected_roots = set(policy["selected_roots"])
+    require(audit_roots == selected_roots, "selected build/audit roots")
+    original = {}
+    for row in manifest["modules"]:
+        name = row["module"]
+        require(name not in original, "duplicate original module")
+        matches = [item for item in row["files"] if item["path"].endswith(".lean")]
+        require(len(matches) == 1, "one original source per module")
+        original[name] = matches[0]["sha256"]
+    new_sources = policy["new_source_sha256"]
+    require(set(new_sources) == selected_roots and not set(new_sources) & set(original),
+            "exact seven new source pins")
+    source_hashes = dict(original)
+    source_hashes.update(new_sources)
+    records, external, pending = {}, set(), list(selected_roots)
+    while pending:
+        name = pending.pop()
+        if name in records:
+            continue
+        require(re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+", name) is not None,
+                "invalid required module name")
+        require(name in source_hashes, "unbound required P196 source: " + name)
+        relative = "lean/" + name.replace(".", "/") + ".lean"
+        path = safe_file(root / relative, root)
+        record = file_record(path, root, policy["max_file_bytes"])
+        with path.open("rb") as source:
+            raw = source.read(policy["max_file_bytes"] + 1)
+        require(len(raw) == record["bytes"] and digest(raw) == record["sha256"] and
+                record["sha256"] == source_hashes[name],
+                "required source identity: " + name)
+        imported = parser.imports(raw.decode("utf-8"))
+        direct = []
+        for dependency in imported:
+            if dependency == "P196" or dependency.startswith("P196."):
+                direct.append(dependency)
+                pending.append(dependency)
+            else:
+                require(re.fullmatch(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*",
+                                     dependency) is not None, "external import name")
+                local = root / "lean" / (dependency.replace(".", "/") + ".lean")
+                require(not local.exists() and not local.is_symlink(),
+                        "unbound local non-P196 import: " + dependency)
+                external.add(dependency)
+        records[name] = dict(record, path=relative, p196_imports=sorted(set(direct)))
+    omitted = set(policy["omitted_ancillary_modules"])
+    require(omitted == {"P196.Direct196Overflow.FirstHitSharpAllTimes"} and
+            omitted <= set(original), "exact declared omission")
+    require(not omitted & set(records), "omitted ancillary module is required")
+    eligible = set(original) - omitted
+    require(len(eligible) == policy["expected_eligible_modules"] and
+            set(records) & set(original) <= eligible, "eligible original closure")
+    return {
+        "source_parser_sha256": policy["source_parser_sha256"],
+        "registry_sha256": policy["registry_sha256"],
+        "selected_build_roots": sorted(selected_roots),
+        "selected_endpoint_import_roots": sorted(audit_roots),
+        "endpoint_count": len(project["endpoints"]),
+        "reachable_modules": sorted(records),
+        "required_original_modules": sorted(set(records) & set(original)),
+        "eligible_original_modules": sorted(eligible),
+        "omitted_ancillary_modules": sorted(omitted),
+        "omission_reason": policy["omission_reason"],
+        "source_records": records,
+        "external_imports": sorted(external),
+        "registry_context_roots_are_not_endpoint_imports": True
+    }
+
 def export_existing(root, output, policy, reader):
     require(os.environ["GITHUB_REPOSITORY"] == policy["repository"], "repository")
     require(os.environ["GITHUB_REF"] == policy["recovery_ref"], "recovery ref")
@@ -148,6 +231,8 @@ def export_existing(root, output, policy, reader):
             for name in ("manifest.json", "verification.json",
                          "native_replay_ledger_binding.json", "kernel-replay-ok.json"):
                 (metadata / name).write_bytes(z.read(name))
+        closure = required_import_closure(root, policy, manifest)
+        (metadata / "required_import_closure.json").write_bytes(json_bytes(closure))
         for row in manifest["modules"]:
             module = row["module"]
             require(re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+", module) is not None,
@@ -196,7 +281,10 @@ def export_existing(root, output, policy, reader):
                 except (OSError, ValueError) as error:
                     target.unlink(missing_ok=True)
                     item["error"] = str(error)
-                    mismatches.append({"module": module, "extension": ext})
+                    kind = ("MISSING_INPUT" if isinstance(error, FileNotFoundError) and
+                            not current.exists() and not current.is_symlink() else "INVALID_INPUT")
+                    item["error_kind"] = kind
+                    mismatches.append({"module": module, "extension": ext, "kind": kind})
                 ancillary.append(item)
         ledger_path = root / "lean/.lake/kernel-replay-ok.json"
         ledger = file_record(ledger_path, root, policy["max_file_bytes"])
@@ -209,9 +297,27 @@ def export_existing(root, output, policy, reader):
                     "cache/source changed during export: " + str(path))
     complete = (not mismatches and len(identities) == 3 * policy["module_count"] and
                 sum(item["required"] for item in ancillary) == 2 * policy["module_count"])
+    for row in closure["source_records"].values():
+        require(file_record(root / row["path"], root, policy["max_file_bytes"]) ==
+                {"bytes": row["bytes"], "sha256": row["sha256"]},
+                "required source changed during export: " + row["path"])
+    omitted = set(closure["omitted_ancillary_modules"])
+    expected_missing = {(name, ext) for name in omitted for ext in (".ilean", ".c")}
+    only_declared_missing = (
+        len(mismatches) == len(expected_missing) and
+        {(row.get("module"), row.get("extension")) for row in mismatches} == expected_missing and
+        all(row.get("kind") == "MISSING_INPUT" for row in mismatches))
+    copied_pairs = {(row["module"], row["extension"]) for row in ancillary if "sha256" in row}
+    eligible_pairs = {(name, ext) for name in closure["eligible_original_modules"]
+                      for ext in (".ilean", ".c")}
+    subset_complete = (
+        only_declared_missing and eligible_pairs <= copied_pairs and
+        len(identities) == 3 * policy["module_count"] and
+        all(row["matches_original"] for row in identities) and ledger_matches)
     receipt = {
-        "schema": "p196.global1.lake-ancillary-observation.v1",
-        "status": "EXACT_ANCILLARY_EXPORT" if complete else "CACHE_IDENTITY_MISMATCH",
+        "schema": "p196.global1.lake-ancillary-observation.v2",
+        "status": ("EXACT_REQUIRED_ANCILLARY_SUBSET_EXPORT" if subset_complete
+                   else "CACHE_IDENTITY_MISMATCH"),
         "cache_origin_source": policy["cache_origin_source"],
         "cache_origin_run_id": policy["cache_origin_run_id"],
         "cache_origin_job_id": policy["cache_origin_job_id"],
@@ -229,6 +335,10 @@ def export_existing(root, output, policy, reader):
         "cached_ledger_matches_original": ledger_matches,
         "mismatches": mismatches,
         "eligible_for_exact_accepted_ancillary_reuse": complete,
+        "eligible_for_declared_import_closure_subset_reuse": subset_complete,
+        "required_import_closure": closure,
+        "exported_ancillary_file_count": sum("sha256" in row for row in ancillary),
+        "eligible_original_module_count": len(closure["eligible_original_modules"]),
         "provenance": "Ancillaries are preserved from the failed Global1 cache. The original accepted source/object/trace/report/ledger bytes remain the acceptance evidence.",
         "lean_invocations": 0, "replay_invocations": 0,
         "exporter_source_object_trace_ledger_writes": 0, "exporter_source_mtime_writes": 0,
@@ -236,7 +346,7 @@ def export_existing(root, output, policy, reader):
         "new_proof_acceptance_claimed": False
     }
     (output / "receipt.json").write_bytes(json_bytes(receipt))
-    return complete
+    return subset_complete
 
 def main():
     parser = argparse.ArgumentParser()
@@ -268,6 +378,11 @@ def main():
                       "original_triples": len(receipt["original_triples"]),
                       "existing_ancillaries": len(receipt["existing_ancillaries"]),
                       "ancillary_bytes": receipt["ancillary_bytes"],
+                      "exported_ancillary_file_count": receipt["exported_ancillary_file_count"],
+                      "eligible_original_module_count": receipt["eligible_original_module_count"],
+                      "omitted_ancillary_modules": receipt["required_import_closure"]["omitted_ancillary_modules"],
+                      "full_160_eligible": receipt["eligible_for_exact_accepted_ancillary_reuse"],
+                      "declared_subset_eligible": receipt["eligible_for_declared_import_closure_subset_reuse"],
                       "mismatches": receipt["mismatches"],
                       "lean_invocations": 0, "new_proof_acceptance_claimed": False},
                      sort_keys=True))
