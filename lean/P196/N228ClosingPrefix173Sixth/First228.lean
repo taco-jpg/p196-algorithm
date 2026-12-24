@@ -29,7 +29,7 @@ theorem first228_prefix1731_sixth (Q : Nat → List Nat)
   have h75 : Accept closingOdd (Q (s+1)) (Q (76*k.val)) := by
     have ha : s+1+1=s+2 := by omega
     simpa only [hm1,table75,Nat.mod_eq_of_lt hs1,ha,hz] using he1
-  have hlength := accepted_length closingOdd (Q (s+1)) (Q (76*k.val))
+  have hlength := N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier.accepted_length closingOdd (Q (s+1)) (Q (76*k.val))
     (by decide) h75
   have hwidth : 7≤(Q (s+1)).length := by omega
   rw [hroot] at h75
