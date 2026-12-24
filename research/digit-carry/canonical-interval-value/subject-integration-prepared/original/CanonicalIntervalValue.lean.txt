@@ -1,0 +1,55 @@
+import P196.Foundations.IncomingCarry
+import P196.Agent104P620Witness.PalindromeBridge
+
+/-!
+Transport an interval through the same canonical reverse-add successor.
+All carries are from the full source computation. The interval may have
+leading zeroes; no canonical representation or ordinary step is asserted
+for the interval itself.
+This checkpoint awaits strict compilation, kernel replay, and axiom audit.
+-/
+namespace P196Research70.CanonicalIntervalValue
+
+open Lychrel196 DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem canonical_interval_digit_join (n L k c : Nat) (e d : Nat → Nat)
+    (he : Canonical n e L) (hd : Canonical (step n) d L)
+    (hkc : k + c ≤ L)
+    (hfull : carry (columnSum e L) L = 0)
+    (hleft : carry (columnSum e L) k = 0) :
+    ∀ i, i < c → d (k + i) =
+      output (fun j => columnSum e L (k + j)) i := by
+  have hnext := canonical_next_no_overflow n e L he hfull
+  obtain ⟨_, hdigits⟩ :=
+    SevenColumnKernel.PalindromeBridge.canonical_unique hnext hd
+  intro i hi
+  have hinterval :
+      output (fun j => columnSum e L (k + j)) i =
+        output (columnSum e L) (k + i) := by
+    simpa only [hleft, IncomingCarry.outputIn_zero_eq_output] using
+      IncomingCarry.outputIn_actual_interval (columnSum e L) k i
+  exact (hinterval.trans (hdigits (k + i) (by omega))).symm
+
+theorem canonical_interval_value_join (n L k c : Nat) (e d : Nat → Nat)
+    (he : Canonical n e L) (hd : Canonical (step n) d L)
+    (hkc : k + c ≤ L)
+    (hfull : carry (columnSum e L) L = 0)
+    (hleft : carry (columnSum e L) k = 0)
+    (hright : carry (columnSum e L) (k + c) = 0) :
+    value (fun i => d (k + i)) c =
+      value (fun i => columnSum e L (k + i)) c := by
+  have hcarry : carry (fun i => columnSum e L (k + i)) c = 0 := by
+    simpa only [hleft, IncomingCarry.carryIn_zero_eq_carry, hright] using
+      IncomingCarry.carryIn_actual_interval (columnSum e L) k c
+  have hvalue := value_output (fun i => columnSum e L (k + i)) c
+  rw [hcarry, Nat.zero_mul, Nat.add_zero] at hvalue
+  exact (value_congr _ _ c
+    (canonical_interval_digit_join n L k c e d he hd hkc hfull hleft)).trans hvalue
+
+#print axioms canonical_interval_digit_join
+#print axioms canonical_interval_value_join
+
+end P196Research70.CanonicalIntervalValue

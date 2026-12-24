@@ -1,0 +1,396 @@
+diff --git a/lean/P196/DigitCarry/CanonicalIntervalValue.lean b/lean/P196/DigitCarry/CanonicalIntervalValue.lean
+new file mode 100644
+--- /dev/null
++++ b/lean/P196/DigitCarry/CanonicalIntervalValue.lean
+@@ -0,0 +1,55 @@
++import P196.DigitCarry.IncomingCarry
++import P196.Prefixes.Decimal196.Prefix739.PalindromeBridge
++
++/-!
++Transport an interval through the same canonical reverse-add successor.
++All carries are from the full source computation. The interval may have
++leading zeroes; no canonical representation or ordinary step is asserted
++for the interval itself.
++This checkpoint awaits strict compilation, kernel replay, and axiom audit.
++-/
++namespace P196Research70.CanonicalIntervalValue
++
++open Lychrel196 DecimalDigits FoldedDecimal
++
++set_option autoImplicit false
++set_option Elab.async false
++
++theorem canonical_interval_digit_join (n L k c : Nat) (e d : Nat → Nat)
++    (he : Canonical n e L) (hd : Canonical (step n) d L)
++    (hkc : k + c ≤ L)
++    (hfull : carry (columnSum e L) L = 0)
++    (hleft : carry (columnSum e L) k = 0) :
++    ∀ i, i < c → d (k + i) =
++      output (fun j => columnSum e L (k + j)) i := by
++  have hnext := canonical_next_no_overflow n e L he hfull
++  obtain ⟨_, hdigits⟩ :=
++    SevenColumnKernel.PalindromeBridge.canonical_unique hnext hd
++  intro i hi
++  have hinterval :
++      output (fun j => columnSum e L (k + j)) i =
++        output (columnSum e L) (k + i) := by
++    simpa only [hleft, IncomingCarry.outputIn_zero_eq_output] using
++      IncomingCarry.outputIn_actual_interval (columnSum e L) k i
++  exact (hinterval.trans (hdigits (k + i) (by omega))).symm
++
++theorem canonical_interval_value_join (n L k c : Nat) (e d : Nat → Nat)
++    (he : Canonical n e L) (hd : Canonical (step n) d L)
++    (hkc : k + c ≤ L)
++    (hfull : carry (columnSum e L) L = 0)
++    (hleft : carry (columnSum e L) k = 0)
++    (hright : carry (columnSum e L) (k + c) = 0) :
++    value (fun i => d (k + i)) c =
++      value (fun i => columnSum e L (k + i)) c := by
++  have hcarry : carry (fun i => columnSum e L (k + i)) c = 0 := by
++    simpa only [hleft, IncomingCarry.carryIn_zero_eq_carry, hright] using
++      IncomingCarry.carryIn_actual_interval (columnSum e L) k c
++  have hvalue := value_output (fun i => columnSum e L (k + i)) c
++  rw [hcarry, Nat.zero_mul, Nat.add_zero] at hvalue
++  exact (value_congr _ _ c
++    (canonical_interval_digit_join n L k c e d he hd hkc hfull hleft)).trans hvalue
++
++#print axioms canonical_interval_digit_join
++#print axioms canonical_interval_value_join
++
++end P196Research70.CanonicalIntervalValue
+diff --git a/lean/registry.d/digit-carry/CanonicalIntervalValue.json b/lean/registry.d/digit-carry/CanonicalIntervalValue.json
+new file mode 100644
+--- /dev/null
++++ b/lean/registry.d/digit-carry/CanonicalIntervalValue.json
+@@ -0,0 +1,32 @@
++{
++  "CanonicalIntervalValueR70": {
++    "id": "CanonicalIntervalValueR70",
++    "title": "Canonical full-successor interval digit 和 value transport",
++    "scope": "For the SAME full canonical source n 和 canonical successor step n at width L, k+c<=L, full terminal carry zero 和 left interval carry zero imply equality between the actual successor digits on the interval 和 the zero-inlet output of the original source coefficient interval. With the SAME right interval carry also zero, the actual successor interval value equals the original coefficient interval value. Every interval retains width c, including empty intervals 和 leading zeroes. No canonical middle number, ordinary middle reverse-add step, B-shell occurrence, or P196 resolution is asserted.",
++    "roots": [
++      "P196.DigitCarry.CanonicalIntervalValue"
++    ],
++    "modules": [
++      "P196.DigitCarry.CanonicalIntervalValue"
++    ],
++    "endpoints": [
++      "P196Research70.CanonicalIntervalValue.canonical_interval_digit_join",
++      "P196Research70.CanonicalIntervalValue.canonical_interval_value_join"
++    ],
++    "endpoint_modules": {
++      "P196Research70.CanonicalIntervalValue.canonical_interval_digit_join": "P196.DigitCarry.CanonicalIntervalValue",
++      "P196Research70.CanonicalIntervalValue.canonical_interval_value_join": "P196.DigitCarry.CanonicalIntervalValue"
++    },
++    "origin": {
++      "source": [
++        "results/digit-carry/canonical-interval-value.md"
++      ],
++      "original_scoped_module": "P196Research70.CanonicalIntervalValue",
++      "original_execution_commit": "dc53c700088e861fd5e5075306cfb2ef75238595",
++      "original_evidence_commit": "3ddd955e8ec55e725e5f69afe601b3005bdc4186",
++      "previous_prepared_packet_commit": "e57e2681dcc6b703f5907e95185ab935f1e0e6fb",
++      "subject_mapping_manifest_sha256": "df7a31326378c6fc507ca9e8ff4d2cc761134441591c0efd953945cd1f656f47",
++      "source_changes": "Exactly two mapped import module tokens; all other source bytes preserved."
++    }
++  }
++}
+diff --git a/results/digit-carry/canonical-interval-value.md b/results/digit-carry/canonical-interval-value.md
+new file mode 100644
+--- /dev/null
++++ b/results/digit-carry/canonical-interval-value.md
+@@ -0,0 +1,37 @@
++# Canonical interval digit 和 value transport
++
++## Original theorem acceptance
++
++The two endpoints below passed strict Lean4.19 compilation, official replay of the SAME emitted object, 和 a separate imported axiom audit in [run51661571083](https://github.com/taco-jpg/p196-algorithm/actions/runs/51661571083), job159691835979, at source execution commit `dc53c700088e861fd5e5075306cfb2ef75238595`. All3 native stages exited0. Both exact imported axiom lists are `[propext, Quot.sound]`.
++
++[Permanent original evidence](https://github.com/taco-jpg/p196-algorithm/tree/3ddd955e8ec55e725e5f69afe601b3005bdc4186/research/checkpoints/serotine70-middle-formalization/generic_verified_51661571083) preserves the complete source, original receipt,3 logs, emitted object, dependency provenance, runtime identity, 和 independent review. Source SHA256 is `cac15f777d7c4114cefb286a12b9e7af8d3f4675efeb003eaf20b35a072c4b19`. Original object SHA256 is `5b13f81dd933876f40fc31fa852fba86eeaea38e9f6362e7da766bb5b2fca2f3`; receipt SHA256 is `30efcb4462a51a6de6e71b22421332ea3dd0e93999d050fdd806de431c3bf8d6`.
++
++## Exact scope
++
++Both endpoints retain a full canonical source `n` represented by `e` at width `L`, the SAME full canonical successor `step n` represented by `d` at width `L`, the original full coefficient word `columnSum e L`, interval bound `k + c <= L`, full terminal carry0, 和 left interval carry0.
++
++| Endpoint in `P196Research70.CanonicalIntervalValue` | Additional hypothesis | Conclusion |
++| --- | --- | --- |
++| `canonical_interval_digit_join` | None | For every `i < c`, `d (k+i)` equals the zero-inlet output at `i` of the original source coefficient interval. |
++| `canonical_interval_value_join` | The SAME full computation has right interval carry0 at `k+c`. | The width-`c` value of the actual successor interval equals the width-`c` value of the original coefficient interval. |
++
++The interval keeps its original width, including leading zeroes 和 `c = 0`. The proof composes existing full-successor canonical uniqueness, arbitrary-interval carry transport, 和 the existing value/output identity. It introduces no canonical middle number or ordinary reverse-add operation on a detached middle. Original helper results retain their earlier authorship. The intended consumers are researcher13's SAME actual predecessor/middle contracts; those consumer modules are outside this two-endpoint integration packet.
++
++## Subject placement candidate
++
++The accepted isolated module remains `P196Research70.CanonicalIntervalValue`. The earlier inactive placement packet is permanently preserved at `e57e2681dcc6b703f5907e95185ab935f1e0e6fb`. This separate candidate proposes `P196.DigitCarry.CanonicalIntervalValue`, at `lean/P196/DigitCarry/CanonicalIntervalValue.lean`, with the historical theorem namespace 和 registry project key unchanged.
++
++The actual subject migration maps the two imports as follows:
++
++| Original module token | Candidate module token |
++| --- | --- |
++| `P196.Foundations.IncomingCarry` | `P196.DigitCarry.IncomingCarry` |
++| `P196.Agent104P620Witness.PalindromeBridge` | `P196.Prefixes.Decimal196.Prefix739.PalindromeBridge` |
++
++These are the only two source changes. Every subsequent byte, including theorem statements, proofs, namespace, original comments, 和 axiom-print commands, is preserved. Position-aware inverse substitution restores the exact accepted source hash. Both dependency source files remain byte-identical at their relocated paths, 和 `P196.Foundations.LychrelDigitSums` retains its path. The inherited source comment records the earlier pre-verification checkpoint; the original receipt above supplies the original acceptance status.
++
++The concrete migration manifest has SHA256 `df7a31326378c6fc507ca9e8ff4d2cc761134441591c0efd953945cd1f656f47`, Git blob `7d918bdece8a048bd94c950dd2c32d79679d2a0d`, at owner106's local commit `59258099e2b06b4dd108304cfe27e1677454edf7`. The same bytes were observed staged in owner105's combined worktree. GitHub lookup for that local commit returned404 during this review; no remote publication is inferred. The manifest itself labels compilation, kernel replay, 和 axioms pending. `DigitCarry` placement is a proposed classification for this new inactive module, using the actual subject guide 和 combined-worktree AGENTS; the migration manifest has no entry for this new module.
++
++**Canonical integration verification remains pending.** The original object belongs to the original isolated module. The new module 和 renamed dependency identities need their own valid canonical compilation, same-object replay, 和 imported endpoint audit evidence. The existing owner must reconcile the migration, apply the four-file packet, regenerate the existing catalog, 和 complete the standard maintenance gates. A changed-only report is sufficient only after the migration's verification-input changes have their required full gate; otherwise the combined change requires full verification. No Lake, verifier, toolchain, or policy changes are included in this candidate.
++
++The complete source mapping 和 original acceptance record are in [integration-origin.json](../../reports/digit-carry/canonical-interval-value/integration-origin.json). The global target remains `Lychrel196.Decimal196Conjecture`, requiring absence of a palindrome at EVERY natural-number iterate of196. These two transport lemmas neither prove nor disprove that statement.
+diff --git a/reports/digit-carry/canonical-interval-value/integration-origin.json b/reports/digit-carry/canonical-interval-value/integration-origin.json
+new file mode 100644
+--- /dev/null
++++ b/reports/digit-carry/canonical-interval-value/integration-origin.json
+@@ -0,0 +1,252 @@
++{
++  "schema": "p196-r70-subject-integration-origin-v1",
++  "status": "IMPORT_ONLY_SUBJECT_CANDIDATE_CANONICAL_VERIFICATION_PENDING",
++  "scope": "Existing two accepted theorems; subject placement plus exact mapped import tokens, zero new mathematical credit.",
++  "original": {
++    "module": "P196Research70.CanonicalIntervalValue",
++    "source_sha256": "cac15f777d7c4114cefb286a12b9e7af8d3f4675efeb003eaf20b35a072c4b19",
++    "source_bytes": 2309,
++    "execution_commit": "dc53c700088e861fd5e5075306cfb2ef75238595",
++    "workflow_run": 51661571083,
++    "workflow_job": 159691835979,
++    "evidence_commit": "3ddd955e8ec55e725e5f69afe601b3005bdc4186",
++    "evidence_directory": "research/checkpoints/serotine70-middle-formalization/generic_verified_51661571083",
++    "receipt_sha256": "30efcb4462a51a6de6e71b22421332ea3dd0e93999d050fdd806de431c3bf8d6",
++    "object_sha256": "5b13f81dd933876f40fc31fa852fba86eeaea38e9f6362e7da766bb5b2fca2f3",
++    "object_bytes": 69936,
++    "original_artifact_id": 17798323693,
++    "original_artifact_zip_sha256": "ee1b601823ea03bb0666d76bc3a2a634dc13b4582b29537dcdc818f70e78d94b",
++    "verification_status": "COMPILE_REPLAY_IMPORTED_AUDIT_PASSED",
++    "stage_exit_codes": [
++      0,
++      0,
++      0
++    ],
++    "axioms": {
++      "P196Research70.CanonicalIntervalValue.canonical_interval_digit_join": [
++        "propext",
++        "Quot.sound"
++      ],
++      "P196Research70.CanonicalIntervalValue.canonical_interval_value_join": [
++        "propext",
++        "Quot.sound"
++      ]
++    },
++    "dependency_count": 3,
++    "dependency_compilations": 0,
++    "dependency_replays": 0,
++    "direct_imports": [
++      "P196.Foundations.IncomingCarry",
++      "P196.Agent104P620Witness.PalindromeBridge"
++    ],
++    "transitive_imports": [
++      "P196.Agent104P620Witness.PalindromeBridge",
++      "P196.Foundations.IncomingCarry",
++      "P196.Foundations.LychrelDigitSums"
++    ]
++  },
++  "previous_prepared_packet_commit": "e57e2681dcc6b703f5907e95185ab935f1e0e6fb",
++  "canonical_proposal": {
++    "module": "P196.DigitCarry.CanonicalIntervalValue",
++    "source_path": "lean/P196/DigitCarry/CanonicalIntervalValue.lean",
++    "registry_path": "lean/registry.d/digit-carry/CanonicalIntervalValue.json",
++    "source_sha256": "1a64461c9c002372a9a83be3baa7e2a3fdbe3079c5001d0cda12cf1ad465638b",
++    "source_bytes": 2318,
++    "source_git_blob_sha": "ebd017d15f737b69aecd9e8c16c580aa99bbf65d",
++    "source_bytes_unchanged": false,
++    "namespace_unchanged": true,
++    "theorem_statements_unchanged": true,
++    "theorem_proof_bodies_unchanged": true,
++    "comments_and_all_non_import_bytes_unchanged": true,
++    "exact_source_changes": [
++      {
++        "old_module": "P196.Foundations.IncomingCarry",
++        "new_module": "P196.DigitCarry.IncomingCarry"
++      },
++      {
++        "old_module": "P196.Agent104P620Witness.PalindromeBridge",
++        "new_module": "P196.Prefixes.Decimal196.Prefix739.PalindromeBridge"
++      }
++    ],
++    "position_aware_inverse_substitution_restores_original_sha256": "cac15f777d7c4114cefb286a12b9e7af8d3f4675efeb003eaf20b35a072c4b19",
++    "registered_endpoints": [
++      "P196Research70.CanonicalIntervalValue.canonical_interval_digit_join",
++      "P196Research70.CanonicalIntervalValue.canonical_interval_value_join"
++    ],
++    "canonical_native_verification": null,
++    "required_library_configuration_changes": [],
++    "integration_owner": "Existing main integration owner28/f86; migration publication coordinated by99/105/106",
++    "reason": "The actual subject migration relocates both imported dependencies. Combined-worktree AGENTS requires mathematical subject paths and retains historical namespaces/project keys."
++  },
++  "migration_evidence": {
++    "schema": "p196-exact-subject-mapping-excerpt-v1",
++    "manifest": {
++      "relative_path": "docs/audit/migrations/lean-subjects.json",
++      "bytes": 11325077,
++      "sha256": "df7a31326378c6fc507ca9e8ff4d2cc761134441591c0efd953945cd1f656f47",
++      "git_blob_sha": "7d918bdece8a048bd94c950dd2c32d79679d2a0d",
++      "owner106_local_commit": "59258099e2b06b4dd108304cfe27e1677454edf7",
++      "owner106_map_worktree_status": "clean",
++      "owner105_map_worktree_status": "staged added; exact same bytes",
++      "owner105_head": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
++      "remote_commit_lookup": "GitHub git/commits/59258099e2b06b4dd108304cfe27e1677454edf7 returned 404 during this review",
++      "observed_remote_main": "e8a9f3dc37d6edb9a1e6b8ff240dd79fc0eec16e"
++    },
++    "original_manifest_base_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
++    "original_manifest_transformation_contract": "Lean source changes are restricted to active import tokens and the exact quoted imported private module identities. All other source bytes are preserved by a position-aware inverse check.",
++    "original_manifest_verification": {
++      "compilation": "pending",
++      "kernel_replay": "pending",
++      "axioms": "pending"
++    },
++    "actual_module_entries": {
++      "P196.Foundations.IncomingCarry": "P196.DigitCarry.IncomingCarry",
++      "P196.Agent104P620Witness.PalindromeBridge": "P196.Prefixes.Decimal196.Prefix739.PalindromeBridge",
++      "P196.Foundations.LychrelDigitSums": "P196.Foundations.LychrelDigitSums"
++    },
++    "exact_dependency_files": [
++      {
++        "old_module": "P196.Foundations.IncomingCarry",
++        "new_module": "P196.DigitCarry.IncomingCarry",
++        "path": "lean/P196/DigitCarry/IncomingCarry.lean",
++        "bytes": 10771,
++        "sha256": "eb64f794e7aaa4aee35069be48cb483331fffff91523945942a082834e49fa1a",
++        "git_blob_sha": "a0f718d9bb254a6c075c0a60ee1b4a617b0a64a8",
++        "both_reviewed_worktrees_byte_identical": true
++      },
++      {
++        "old_module": "P196.Agent104P620Witness.PalindromeBridge",
++        "new_module": "P196.Prefixes.Decimal196.Prefix739.PalindromeBridge",
++        "path": "lean/P196/Prefixes/Decimal196/Prefix739/PalindromeBridge.lean",
++        "bytes": 7688,
++        "sha256": "67810ebba4444aaa82bfe4824fe761ab39bcbecc2586c7f31cfe045c99810ea8",
++        "git_blob_sha": "0d9ed78cb9e12252b4e6564e61e362d4a36b5f81",
++        "both_reviewed_worktrees_byte_identical": true
++      },
++      {
++        "old_module": "P196.Foundations.LychrelDigitSums",
++        "new_module": "P196.Foundations.LychrelDigitSums",
++        "path": "lean/P196/Foundations/LychrelDigitSums.lean",
++        "bytes": 218799,
++        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
++        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
++        "both_reviewed_worktrees_byte_identical": true
++      }
++    ],
++    "relevant_move_records": [
++      {
++        "old_path": "lean/P196/Agent104P620Witness/PalindromeBridge.lean",
++        "new_path": "lean/P196/Prefixes/Decimal196/Prefix739/PalindromeBridge.lean",
++        "old_blob": "0d9ed78cb9e12252b4e6564e61e362d4a36b5f81",
++        "new_blob": "0d9ed78cb9e12252b4e6564e61e362d4a36b5f81",
++        "old_mode": "100644",
++        "new_mode": "100644",
++        "old_sha256": "67810ebba4444aaa82bfe4824fe761ab39bcbecc2586c7f31cfe045c99810ea8",
++        "new_sha256": "67810ebba4444aaa82bfe4824fe761ab39bcbecc2586c7f31cfe045c99810ea8",
++        "reason": "Shared exact final-step arithmetic together with the original conditional 739 ancestry reduction.",
++        "subject": "prefixes",
++        "original_group": "Agent104P620Witness",
++        "content_status": "byte-identical",
++        "transformations": []
++      },
++      {
++        "old_path": "lean/P196/Foundations/IncomingCarry.lean",
++        "new_path": "lean/P196/DigitCarry/IncomingCarry.lean",
++        "old_blob": "a0f718d9bb254a6c075c0a60ee1b4a617b0a64a8",
++        "new_blob": "a0f718d9bb254a6c075c0a60ee1b4a617b0a64a8",
++        "old_mode": "100644",
++        "new_mode": "100644",
++        "old_sha256": "eb64f794e7aaa4aee35069be48cb483331fffff91523945942a082834e49fa1a",
++        "new_sha256": "eb64f794e7aaa4aee35069be48cb483331fffff91523945942a082834e49fa1a",
++        "reason": "Exact finite-block response to either incoming carry. The first non-nine coefficient synchronizes the two outgoing carries; the changed digits consist of an initial 9-to-0 run followed by one incremented digit. Statements are bridged to the actual decimal carry. No invariant collision family or Lychrel existence is asserted.",
++        "subject": "digit-carry",
++        "original_group": "Foundations",
++        "content_status": "byte-identical",
++        "transformations": []
++      }
++    ],
++    "subject_placement_guidance": [
++      {
++        "owner": "106",
++        "local_path": "/home/agent/p196-organization-106/lean/README.md",
++        "bytes": 4348,
++        "sha256": "d840a5061cd5d7d0f9920b4ca64680f5f62125aeb959dc7563637c7c625d153b",
++        "git_blob_sha": "c5eff3390488dfa15879518c7c5730eecba7c19d"
++      },
++      {
++        "owner": "105",
++        "local_path": "/workspace/library-files/.p196-migration105/integration/AGENTS.md",
++        "bytes": 5447,
++        "sha256": "b6b50ddad1ffdc260c49c5861d0b1639461035b485036f1a8a9161b66e0cb1ed",
++        "git_blob_sha": "711a87541530ac471f463aba9c8a9d99400a6739"
++      },
++      {
++        "owner": "105",
++        "local_path": "/workspace/library-files/.p196-migration105/integration/tools/registry_fragments.py",
++        "bytes": 3107,
++        "sha256": "16f39660d35ed46cf2e6c6fa07bb6038696cf017b7e1e02ef88195987bee6790",
++        "git_blob_sha": "cd0b524a26a276719bf060535b98af0982169029"
++      },
++      {
++        "owner": "105",
++        "local_path": "/workspace/library-files/.p196-migration105/integration/tools/lean_source.py",
++        "bytes": 2359,
++        "sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764",
++        "git_blob_sha": "e5be91155c1263d12742047dee17bfc1a831b411"
++      },
++      {
++        "owner": "105",
++        "local_path": "/workspace/library-files/.p196-migration105/integration/lean/lakefile.toml",
++        "bytes": 105,
++        "sha256": "e9ea9a8bac505b92328460ea6d2c7dd9faf7266aeeef5768f5afb087c0db1647",
++        "git_blob_sha": "c042d94099d3a864983ba27e588b25363f244414"
++      }
++    ],
++    "new_candidate_placement": {
++      "module": "P196.DigitCarry.CanonicalIntervalValue",
++      "source_path": "lean/P196/DigitCarry/CanonicalIntervalValue.lean",
++      "registry_path": "lean/registry.d/digit-carry/CanonicalIntervalValue.json",
++      "note_path": "results/digit-carry/canonical-interval-value.md",
++      "origin_path": "reports/digit-carry/canonical-interval-value/integration-origin.json",
++      "classification": "DigitCarry: exact arbitrary-interval carry/output/value transport",
++      "classification_status": "New-file placement proposed from actual subject guidance; the migration map has no entry for this previously inactive module.",
++      "historical_namespace_and_project_key_unchanged": true
++    },
++    "old_prepared_packet_unchanged": "e57e2681dcc6b703f5907e95185ab935f1e0e6fb",
++    "native_verification_claimed": false
++  },
++  "intake": {
++    "original_helpers_reused": [
++      "IncomingCarry.outputIn_actual_interval",
++      "IncomingCarry.carryIn_actual_interval",
++      "canonical_next_no_overflow",
++      "SevenColumnKernel.PalindromeBridge.canonical_unique",
++      "DecimalDigits.value_output",
++      "DecimalDigits.value_congr"
++    ],
++    "mathematical_novelty_claim": false,
++    "no_mathematical_gap_identified_in_the_already_accepted_statements": true,
++    "pending_matters_are_canonical_identity_and_integration_evidence": true
++  },
++  "global_goal": {
++    "definition": "Lychrel196.Decimal196Conjecture",
++    "meaning": "forall k : Nat, not (Lychrel196.Palindrome (Lychrel196.orbit 196 k))",
++    "resolved": false
++  },
++  "required_owner_integration_evidence": [
++    "Reconciled published subject-migration base and accepted new identities for the renamed dependencies; this local migration manifest reports all native stages pending.",
++    "Apply these four additions through the existing owner; keep original source/receipt/object hashes distinct from candidate hashes.",
++    "Regenerate canonical catalog and run the existing reference, checkpoint and preservation checks.",
++    "Compile the new canonical module; officially replay the same newly emitted object; run the canonical imported endpoint axiom audits.",
++    "Use changed-only verification only after the subject migration and verification-input changes have their required full gate. Otherwise the combined change requires full verification."
++  ],
++  "pending_canonical_commands": [
++    "python3 tools/research_catalog.py --write",
++    "python3 tools/research_catalog.py --check",
++    "python3 tools/check_references.py --check",
++    "python3 tools/audit_checkpoints.py --check",
++    "python3 tools/audit_preservation.py --check",
++    "python3 tools/verify.py --changed BASE --report-json REPORT"
++  ],
++  "verification_scope_note": "No new compiler, checker, or imported-audit process ran during this preparation. Original scoped acceptance remains valid only for the original module/source identity; no object is relabeled."
++}
