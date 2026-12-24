@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-478 registered groups; 6,434 distinct active Lean modules; 10,837 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+479 registered groups; 6,436 distinct active Lean modules; 10,849 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3909,6 +3909,20 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240PairedDomains
+
+**registered-result** — Actual240 coupled third/penultimate phase domains
+
+Four kernel-checked incoming/outgoing pruning rounds on the existing physically coherent ThirdStep relation. For every original capsB width rows=true, without a separate width premise, pairCode(third,penult)=19*penult+third lies in the certified clock-indexed domain. All240 rows and the actual239-to0 edge stay independent; modulo12 applies only to coefficients, not cap-word identities. Existing head and penultimate theorems exclude width2; the existing width>=2 theorem handles smaller widths. The final table totals142 phase-labelled pairs: a necessary restriction, not an SCC classification or count of physical caps. The third coefficient is nonnine and carry-resetting only at clock phases5,6,10. No cap, scalar peeling, general exclusion or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240PairedDomains.json](<../lean/registry.d/W20ScalarT240PairedDomains.json>). **Modules:** 2. **Endpoint registrations:** 12.
+
+**Root modules:** [P196.W20ScalarT240.ThirdGraph](<../lean/P196/W20ScalarT240/ThirdGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240PairedDomains.md](<../reports/W20ScalarT240PairedDomains.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## X07FiveReturn
 
