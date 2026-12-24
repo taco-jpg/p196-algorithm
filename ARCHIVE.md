@@ -1,5 +1,7 @@
 # Archive
 
+The [2026-12-24 branch consolidation](docs/history/BRANCH_CONSOLIDATION_2026-12-24.md) records the preserved source snapshots for the single persistent `main` branch. Its [exact ref receipt](docs/history/branch-consolidation-2026-12-24.json) binds branch retirement to complete commit ancestry.
+
 **History is preserved.** For the current research, use the [research guide](docs/RESEARCH_GUIDE.md), [current checkpoint](docs/CURRENT_STATE.md) and [complete research index](docs/RESEARCH_INDEX.md). The dated consolidation descriptions below are provenance, not claims that every old draft passes the current verifier. All 60 concrete `archive/2026-10-17/...` tags listed below were found in the remote tag inventory during the 2026-12-23 organization audit.
 
 The [complete December 23 reference snapshot](docs/history/git_refs_2026-12-23.json) records **188 archive tags**: the 60 October 17 tags described below and 128 October 28 tags. Its branch heads are a dated snapshot taken before later organizational commits, not a claim about the latest `main`. No archive reference was removed by this organizational work.
