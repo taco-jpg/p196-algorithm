@@ -1,0 +1,223 @@
+from pathlib import Path
+import hashlib
+import json
+import re
+import tarfile
+import zipfile
+
+BASE = Path('/workspace/scratch/37786516200e/p196_formalizer70')
+INPUT = BASE / 'integration/middle-consumers-original-identity-inputs'
+OUT = BASE / 'integration/middle-consumers-original-identity'
+OUT.mkdir(parents=True, exist_ok=True)
+PREFIX = 'research/nonfull-b/middle-consumers/integration-prepared'
+FRONT = BASE / 'verification/results/frontier51674333393/artifact'
+ZIPS = {
+    'clock': INPUT / 'original-clock-artifact17800857807.zip',
+    'padded': Path('/dev/shm/p196-r70-frontier-inputs/artifact17802281231.zip'),
+    'frontier': BASE / 'verification/results/frontier51674333393/artifact17804611432.zip',
+}
+EXPECTED_ZIPS = {
+    'clock': '1261ce1dc188936ecfc1f32ca251da10d74dd417496c2ac4be5e72662fb495c4',
+    'padded': 'ba174729466ae202e0bd22df5b27bbd190bad02691df62a877655f17f97d7bc2',
+    'frontier': 'e2987d169d8395afef8e9bc5c1505690c903ee577645d69ad95b6df2e19e223a',
+}
+EXPECTED = {
+    'P196Research70.BDeltaOneClockResidue': ('f6a68fb67ea8d487ec4e8062df9b20a859440780b0f53ff71439b1503cd19bdf', '723d154477246b5f25daf4ab5764d501830d2ebe8480fa8dfb94114191f23c7e'),
+    'P196Research70.BMiddlePaddedValue': ('7aff81f7c92148b22a8b2dcfa69959b216821aeafdd8cafd45e74ccb7af74fd0', '2320239de62650759d225ec81fa111647a4460b0d9e9a9a1a29d46fad4ddf43b'),
+    'P196Research70.BFrontierMiddleAdapter': ('7799dec37b5dc69b36d694118f78132fd717b57ecbc8aebb4cc31bbf811eba5e', '375825c99cb98a919fde64eacad198f46f8276f4c65c9e92831ab28126705372'),
+    'P196Research13.BDeltaOneFullWord': ('6aa16a73b695d6394442a949e44eb288c19d4a9a097590c18cb58e6dd1541263', '274d5e8c36920f51f99f5f259db842e4af85bd881cf1e3b475734b9f7f91ea4b'),
+    'P196Research13.BDeltaOneExactValue': ('595e95484dc75a82c03041d4ddd1bc776e76c261a14b945092c56fd299d54e14', '6d75a6f3e530b812a4f575b39c90c2d93352dc4b7d859a641fc4efb6a3249dcd'),
+    'P196Research13.BMiddleProjection': ('64a709919157bd1eb19cbff6040b5d1daa5a37662ac8c4d0df7d2871974ac893', '9a1d84cc92588a7a4218f506d5a184f858eadec9170225e6bee605a1166ffc13'),
+    'P196Research13.BMiddleActual': ('318b662ffacd6ec80e5620960a2da22448ea38775a2bd18fa662d382369308fe', 'fadb78b5d7093bf513e6acaaa80757cd1ccc74ffccc9ab63eea6b1387179a2d6'),
+}
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+def binding(b):
+    return {'bytes': len(b), 'sha256': sha(b), 'git_blob_sha': hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def put(path, b):
+    if isinstance(b, str): b = b.encode()
+    p = OUT / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(b)
+    return {'path': path, **binding(b)}
+def js(path, value):
+    return put(path, json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True)+'\n')
+def readzip(tag, member):
+    with zipfile.ZipFile(ZIPS[tag]) as z: return z.read(member)
+def imports(source):
+    return [v for line in source.decode().splitlines() if line.startswith('import ') for v in line.split()[1:]]
+def namespace(source):
+    return re.findall(r'^namespace ([^\s]+)$', source.decode(), re.M)[0]
+origins = []
+def preserve(tag, member, target):
+    b = readzip(tag, member)
+    info = put(target, b)
+    origins.append({'packet_path': target, 'carrier': tag, 'member': member, **binding(b)})
+    return b, info
+def preserve_tar(member, target):
+    with tarfile.open(INPUT / 'r13-original-packet647.tar.gz') as tar:
+        b = tar.extractfile(member).read()
+    info = put(target, b)
+    origins.append({'packet_path': target, 'carrier': 'r13_packet647', 'member': member, **binding(b)})
+    return b, info
+
+carriers = {}
+for tag, p in ZIPS.items():
+    b = p.read_bytes()
+    if tag in EXPECTED_ZIPS: assert sha(b) == EXPECTED_ZIPS[tag]
+    with zipfile.ZipFile(p) as z:
+        assert len(z.namelist()) == len(set(z.namelist()))
+        count = len(z.namelist())
+    carriers[tag] = {**binding(b), 'original_member_count': count}
+carriers['clock'].update(artifact_id=17800857807, evidence_commit='aa587f479eaa37896560f3961f302d8ce3a889aa', evidence_prefix='research/checkpoints/serotine70-middle-formalization/clock_verified_51667924997')
+carriers['padded'].update(artifact_id=17802281231, evidence_commit='9a1dad88a6c64c8726410782f555ccf747344f23', evidence_prefix='research/checkpoints/serotine70-middle-formalization/padded_verified_51669115539')
+carriers['frontier'].update(artifact_id=17804611432, source_commit='93b621317060d807ec3adf65f2ae0d12af356280', evidence_publication_commit='8030861a1e215ce00c2266acb5d7add1d789b180', evidence_publication_owner=70, evidence_prefix='research/checkpoints/serotine70-middle-formalization/frontier_verified_51674333393')
+carriers['clock']['original_zip_repository_path'] = carriers['clock']['evidence_prefix'] + '/artifact17800857807.zip'
+carriers['padded']['original_zip_repository_path'] = carriers['padded']['evidence_prefix'] + '/original-artifact.zip'
+carriers['frontier']['original_zip_repository_path'] = carriers['frontier']['evidence_prefix'] + '/original-artifact.zip'
+tarbytes = (INPUT / 'r13-original-packet647.tar.gz').read_bytes()
+assert sha(tarbytes) == '9efdef14e5fba4bb7cd5c8a9404937f98c79491d666bd02fabdded542c30db32'
+carriers['r13_packet647'] = {**binding(tarbytes), 'source_commit': '647967ad8ad10ddb6d415e3f2d96103f3941818a', 'repository_path': 'research/checkpoints/serotine13-nonfull-b-20261224/middle_value_hosted/retry_v5/packet-v5.tar.gz', 'use': 'Exact original four audit harness bodies, bound by the original accepted receipts and pins.'}
+
+receipts, pins, targets, declarations, dag = {}, {}, [], [], {}
+target_tags = [('clock','BDeltaOneClockResidue','clock_00'), ('padded','BMiddlePaddedValue','padded_00'), ('frontier','BFrontierMiddleAdapter','frontier_00')]
+for tag, leaf, stage in target_tags:
+    module = 'P196Research70.'+leaf
+    receipt_bytes, receipt_info = preserve(tag,'gate/receipt.json',f'evidence/{tag}/receipt.json')
+    pins_bytes, pins_info = preserve(tag,'gate/pins.json',f'evidence/{tag}/pins.json')
+    receipts[tag], pins[tag] = json.loads(receipt_bytes), json.loads(pins_bytes)
+    source, source_info = preserve(tag,f'gate/frozen_packet/sources/P196Research70/{leaf}.lean.txt',f'sources/P196Research70/{leaf}.lean.txt')
+    obj, obj_info = preserve(tag,f'gate/candidate_objects/P196Research70/{leaf}.olean',f'objects/original/P196Research70/{leaf}.olean.bin')
+    audit, audit_info = preserve(tag,f'gate/frozen_packet/audits/P196Research70_{leaf}.lean.txt',f'audits/original/P196Research70_{leaf}.lean.txt')
+    assert (sha(source), sha(obj)) == EXPECTED[module]
+    row = next(x for x in receipts[tag]['modules'] if x['module'] == module)
+    pin = next(x for x in pins[tag]['modules'] if x['module'] == module)
+    assert row['source_sha256'] == sha(source)
+    assert row['object_sha256_before_replay'] == row['object_sha256_after_replay'] == row['object_sha256_after_audit'] == sha(obj)
+    assert imports(source) == pin['imports']
+    assert namespace(source) == module
+    log_info = {}
+    for phase in ['compile','replay','imported_audit']:
+        _, log_info[phase] = preserve(tag, f'gate/logs/{stage}_{module}_{phase}.log',f'evidence/{tag}/logs/{phase}.log')
+    text = source.decode()
+    public = re.findall(r'^theorem ([A-Za-z0-9_]+)\b', text, re.M)
+    expected_names = pin['audited_endpoints']
+    assert {module+'.'+n for n in public} == set(expected_names)
+    module_declarations = []
+    for name in public:
+        start = re.search(r'^theorem '+re.escape(name)+r'\b', text, re.M).start()
+        end = text.index(':= by', start)
+        statement = text[start:end]
+        record = {'fully_qualified_name': module+'.'+name, 'module': module, 'namespace': module, 'original_statement_exact': statement, 'original_statement_utf8_sha256': sha(statement.encode()), 'source': source_info, 'source_start_byte': len(text[:start].encode()), 'source_end_byte_exclusive': len(text[:end].encode()), 'context_prefix_exact': text[:text.index('theorem ')], 'proof_and_statement_unchanged': True, 'canonical_module': 'UNASSIGNED'}
+        declarations.append(record)
+        module_declarations.append(record['fully_qualified_name'])
+    printed = re.findall(r'^#print axioms (\S+)', audit.decode(), re.M)
+    examples = len(re.findall(r'^example\b', audit.decode(), re.M))
+    assert printed == expected_names
+    assert examples == (1 if tag == 'frontier' else 0)
+    record = {'module': module, 'namespace': module, 'canonical_module': 'UNASSIGNED', 'canonical_source_path': 'UNASSIGNED', 'canonical_registry_path': 'UNASSIGNED', 'original_imports': imports(source), 'source': source_info, 'object': obj_info, 'original_receipt': receipt_info, 'original_pins': pins_info, 'original_logs': log_info, 'original_audit': audit_info, 'workflow_run': receipts[tag]['workflow_run'], 'workflow_commit': receipts[tag]['workflow_commit'], 'receipt_status': receipts[tag]['status'], 'original_module_acceptance': row, 'audited_endpoints': expected_names, 'original_audit_coverage': {'imported_axiom_declarations': printed, 'explicit_complete_type_example_count': examples, 'explicit_complete_type_examples_claimed': tag == 'frontier', 'coverage': 'One complete expected-type example 和 one imported axiom query.' if tag == 'frontier' else 'Imported #print axioms only; no explicit expected-type example was in the original harness.'}, 'new_proof_verification_performed_for_packet': False, 'canonical_acceptance': False}
+    targets.append(record)
+    dag[module] = {'module': module, 'imports': imports(source), 'source_sha256': sha(source), 'object_sha256': sha(obj), 'role': 'accepted_target_for_future_canonical_mapping', 'canonical_module': 'UNASSIGNED'}
+
+dep_specs = [
+    ('BDeltaOneFullWord','frontier','accepted_R13_r13_647','original_candidate_evidence/'),
+    ('BDeltaOneExactValue','clock','accepted_R13_r13_647',''),
+    ('BMiddleProjection','frontier','accepted_R13_r13_647',''),
+    ('BMiddleActual','frontier','accepted_R13_r13_final',''),
+]
+components = []
+saved_receipts = {}
+for leaf, tag, origin, sub in dep_specs:
+    module = 'P196Research13.'+leaf
+    receipt_member = 'gate/component_provenance/'+origin+'/'+sub+'receipt.json'
+    pins_member = 'gate/component_provenance/'+origin+'/'+sub+'pins.json'
+    rb = readzip(tag, receipt_member)
+    rp = json.loads(rb)
+    workflow_run = rp['workflow_run']
+    save_prefix = f'evidence/researcher13/{workflow_run}'
+    for member, dest in [(receipt_member,save_prefix+'/receipt.json'),(pins_member,save_prefix+'/pins.json')]:
+        if dest in saved_receipts:
+            assert saved_receipts[dest] == readzip(tag,member)
+        else:
+            saved_receipts[dest], _ = preserve(tag, member, dest)
+    pb = readzip(tag,pins_member)
+    pp = json.loads(pb)
+    row = next(x for x in rp['modules'] if x['module'] == module)
+    pin = next(x for x in pp['modules'] if x['module'] == module)
+    source, si = preserve(tag,f'gate/accepted_component_objects/P196Research13/{leaf}.lean',f'sources/dependencies/P196Research13/{leaf}.lean.txt')
+    obj, oi = preserve(tag,f'gate/accepted_component_objects/P196Research13/{leaf}.olean',f'objects/dependencies/P196Research13/{leaf}.olean.bin')
+    audit, ai = preserve_tar('audits/'+leaf+'.lean.txt',f'audits/original/P196Research13_{leaf}.lean.txt')
+    assert (sha(source),sha(obj)) == EXPECTED[module]
+    assert row['source_sha256'] == sha(source)
+    assert row['object_sha256_before_replay'] == row['object_sha256_after_replay'] == row['object_sha256_after_audit'] == sha(obj)
+    assert imports(source) == pin['imports']
+    assert namespace(source) == module
+    assert pp['prepared_files'][pin['audit_file']] == sha(audit)
+    printed = re.findall(r'^#print axioms (\S+)', audit.decode(), re.M)
+    assert printed == pin['audited_endpoints']
+    assert not re.search(r'^example\b',audit.decode(),re.M)
+    component = next(x for x in receipts[tag]['accepted_components'] if x['module'] == module)
+    log_bindings = {}
+    for phase,label in component['steps'].items():
+        _, log_bindings[phase] = preserve(tag,'gate/component_provenance/'+origin+'/'+sub+label+'.log',save_prefix+'/logs/'+leaf+'_'+phase+'.log')
+    pointer = {'workflow_run':workflow_run,'workflow_commit':rp['workflow_commit'],'original_receipt_path':save_prefix+'/receipt.json','original_receipt_sha256':sha(rb),'original_pins_path':save_prefix+'/pins.json','original_pins_sha256':sha(pb),'original_run_status':rp['status'],'component_status':row['status'],'original_stage_labels':component['steps'],'source_carrier':carriers[tag],'original_artifact_identity':component.get('original_identity') or pins[tag]['accepted_R13'].get('artifacts',{}).get(component['origin'])}
+    record = {'module':module,'namespace':module,'canonical_module':'UNASSIGNED','source':si,'object':oi,'original_imports':imports(source),'original_audit':ai,'original_logs':log_bindings,'original_acceptance':pointer,'original_module_acceptance':row,'audited_endpoints':pin['audited_endpoints'],'original_audit_coverage':{'coverage':'Imported #print axioms only.','explicit_complete_type_examples_claimed':False,'explicit_complete_type_example_count':0},'aggregate_failed_run_upgraded':False,'canonical_acceptance':False,'new_mathematical_credit':False}
+    components.append(record)
+    dag[module] = {'module':module,'imports':imports(source),'source_sha256':sha(source),'object_sha256':sha(obj),'role':'existing_researcher13_dependency','canonical_module':'UNASSIGNED'}
+
+generic_module = 'P196Research70.CanonicalIntervalValue'
+generic_source = readzip('frontier','gate/accepted_component_objects/P196Research70/CanonicalIntervalValue.lean')
+assert sha(generic_source) == 'cac15f777d7c4114cefb286a12b9e7af8d3f4675efeb003eaf20b35a072c4b19'
+generic_component = next(x for x in receipts['padded']['accepted_components'] if x['module']==generic_module)
+generic = {'module':generic_module,'source_sha256':sha(generic_source),'object_sha256':generic_component['object_sha256'],'original_imports':imports(generic_source),'original_evidence_commit':'3ddd955e8ec55e725e5f69afe601b3005bdc4186','original_packet_commit':'e57e2681dcc6b703f5907e95185ab935f1e0e6fb','subject_packet_commit':'9a1dad88a6c64c8726410782f555ccf747344f23','subject_packet_path':'research/digit-carry/canonical-interval-value/subject-integration-prepared','canonical_candidate_module_already_proposed':'P196.DigitCarry.CanonicalIntervalValue','existing_candidate_canonical_acceptance':False,'packet_modified':False,'original_namespace_unchanged':True,'existing_packet_reused_by_reference':True}
+dag[generic_module] = {'module':generic_module,'imports':imports(generic_source),'source_sha256':sha(generic_source),'object_sha256':generic_component['object_sha256'],'role':'existing_generic2_packet_reference','canonical_module':'UNASSIGNED','existing_proposal_not_activated':'P196.DigitCarry.CanonicalIntervalValue'}
+
+for tag,p in pins.items():
+    for d in p['dependencies']:
+        module = d['module']
+        if module in dag:
+            assert dag[module]['imports'] == d['imports']
+            assert dag[module].get('original_pinned_record',d) == d
+        else:
+            dag[module] = {'module':module,'imports':d['imports'],'role':'retained_original_verified_dependency','canonical_module':'UNASSIGNED','original_pinned_record':d,'original_pins_carriers':[]}
+        dag[module].setdefault('original_pins_carriers',[]).append(tag)
+for d in pins['clock']['legacy_modules']:
+    module=d['module']
+    if module in dag:
+        assert dag[module]['imports']==d['imports']
+    else:
+        dag[module]={'module':module,'imports':d['imports'],'role':'original_clock_established_dependency','canonical_module':'UNASSIGNED','original_pinned_record':d}
+    lr=next(x for x in receipts['clock']['legacy_modules'] if x['module']==module)
+    dag[module]['original_clock_acceptance_record']=lr
+    dag[module]['original_clock_pin_record']=d
+
+def closure(module, seen=None):
+    seen=set() if seen is None else seen
+    if module in seen:return seen
+    seen.add(module)
+    for child in dag[module]['imports']:
+        if child in dag:closure(child,seen)
+        else:assert not child.startswith('P196'),(module,child)
+    return seen
+reach={x['module']:sorted(closure(x['module'])) for x in targets}
+state={}
+def visit(module):
+    assert state.get(module)!=1,('cycle',module)
+    if state.get(module)==2:return
+    state[module]=1
+    for child in dag[module]['imports']:
+        if child in dag:visit(child)
+    state[module]=2
+for module in dag:visit(module)
+edges=[{'importer':m,'original_import':i,'mapped_import':'UNASSIGNED' if i in dag else i,'owner_mapping_required':i in dag} for m,d in sorted(dag.items()) for i in d['imports']]
+
+js('targets.json',{'status':'ORIGINAL_ACCEPTED_IDENTITIES_ONLY_CANONICAL_UNASSIGNED','module_count':3,'endpoint_count':5,'modules':targets})
+js('declarations.json',{'status':'EXACT_ORIGINAL_DECLARATION_HEADERS_EXTRACTED_WITHOUT_PROOF_EDITS','declarations':declarations})
+js('dependencies/researcher13.json',{'dependency_module_count':4,'records':components,'all_original_source_namespaces_preserved':True,'aggregate_acceptance_claimed':False})
+js('dependencies/generic2-existing-packet.json',generic)
+js('dependencies/original-import-dag.json',{'schema':'p196-original-import-dag-v1','inventory_role':'Union of retained original gate inventories; this count is not asserted to be the minimal import closure.','project_module_inventory_count':len(dag),'target_reachable_modules':reach,'nodes':[dag[k] for k in sorted(dag)],'edges':edges,'cycle_check':'passed','unbound_project_imports':[],'canonical_destinations':'UNASSIGNED'})
+js('mapping-obligations.json',{'status':'UNASSIGNED_PENDING_28_105_106','canonical_source_edit_authorized_by_packet':False,'theorem_namespaces_must_be_preserved':True,'target_destinations':[{'original_module':x['module'],'canonical_module':'UNASSIGNED','canonical_source_path':'UNASSIGNED','canonical_registry_path':'UNASSIGNED','owner':28} for x in targets],'all_project_import_edges':edges,'required_owner_decisions':['Bind every mapped project module to the owners current authoritative subject migration map.','Obtain researcher13 original-to-canonical placement bindings for the four dependency modules without renaming their declarations.','Reuse the existing generic2 packet after its accepted dependency placements and canonical verification are established.','Map the clock arithmetic and temporal-residue dependencies, preserving the existing accepted source/object and original-recovery provenance.'],'verification_contract':['Any future source change is limited to reviewed import module tokens; theorem statements, proof bodies, namespaces and logical assumptions remain unchanged.','Canonical module objects must obtain the owners required canonical verification; original scoped objects cannot be relabeled as newly accepted canonical objects.','Use the owners recursive explicit-project registry loader, endpoint correspondence and complete catalog/reference/checkpoint/preservation gates.','Infrastructure and module-identity migration retain the owners full-verification requirement.'],'existing_generic2_packet_unchanged':True})
+js('evidence/original-carriers.json',carriers)
+js('evidence/original-member-bindings.json',{'schema':'p196-exact-original-member-copies-v1','members':origins,'all_copied_bytes_unmodified':True,'native_processes_started':0})
+js('INTEGRATION_PACKET.json',{'schema':'p196-original-middle-consumers-integration-v1','status':'INACTIVE_ORIGINAL_IDENTITY_PACKET','repository':'taco-jpg/p196-algorithm','proposed_checkpoint_prefix':PREFIX,'canonical_destination':'UNASSIGNED','destination_owners':[28,105,106],'migration_publication_owners':[99,105,106],'researcher13_dependency_owner':13,'source_modules':3,'source_endpoints':5,'existing_researcher13_dependency_records':4,'existing_generic2_packet_reused_by_reference':True,'original_module_namespaces_unchanged':True,'original_accepted_source_bodies_unchanged':True,'original_acceptance_is_not_canonical_acceptance':True,'canonical_native_verification':'NOT_PERFORMED','new_lean_or_checker_processes_started':0,'active_source_edits':0,'new_refs':0,'new_claims':0,'p196_resolved':False,'primary_records':['targets.json','declarations.json','dependencies/researcher13.json','dependencies/original-import-dag.json','mapping-obligations.json','evidence/original-member-bindings.json','MATHEMATICAL_INTEGRATION.md'],'sources_are_inactive_text':True,'objects_are_original_scoped_evidence_only':True})
+print(json.dumps({'output':str(OUT),'target_modules':len(targets),'target_endpoints':len(declarations),'researcher13_dependencies':len(components),'dag_nodes':len(dag),'dag_edges':len(edges),'target_reachable_module_counts':{k:len(v) for k,v in reach.items()},'original_copies':len(origins),'bytes':sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())},indent=2))

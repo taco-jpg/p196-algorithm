@@ -1,13 +1,29 @@
-# Original sharp-width B frontier time guard
+# Held common sharp-frontier time guard
 
-Status: complete excluded source; actual strict compilation, emitted-object replay, and full imported-type/axiom audit are pending.
+Exact endpoint: P196Research70.BSharpFrontierTime.actual196_sharp_frontier_time.
+Source d876b778 and full-type harness610ca078 remain unchanged from checkpoint
+f7df1f8c3ebfa237befe8d0c91a57493d8347295. The original author requested the
+common110-to113 guard before any predecessor history is selected.
 
-The original global frontier gives time at least110. Existing predecessor-history interfaces have time guards111,112,113. Under the original exact width2*m+9, canonical current digits, B11 prefix, terminal carry1 and actual successor palindrome, the accepted phase theorem gives t%6=5. With110<=t this implies113<=t. The new public endpoint returns both113<=t and the original phase before any history is selected.
+The85 accepted imports comprise78 original modules, R13 FullWord and ExactValue,
+Arithmetic, TemporalResidues, PairWeights, Main, and Clock. The new namespace
+has86 modules. All249 accepted file bindings must stay unchanged.
 
-Original researcher13 confirmed this exact guard was missing in event4287 and requested a common guard, so the single verification target is P196Research70.BSharpFrontierTime.actual196_sharp_frontier_time. It imports only the accepted Clock module. No lower bound on m is added: the accepted phase theorem requires none. Later callers retain their own original m and predecessor premises.
+Original Clock run51667924997/artifact17800857807 supplies the accepted Clock
+object and the three existing legacy recovery objects. The established92af
+proof attribution is retained. Original compile/replay/imported-audit records
+are read as existing evidence; no accepted proof is compiled or replayed.
+Temporal retains its original source/object/trace carrier and accepted key.
+No cache action, synthetic trace/key, or native recovery fallback is present.
 
-The earlier complete history-wrapper source and full type in08cd1666 remain unchanged as excluded, superseded source history. Its independent source review passed, but no native attempt ran. It is not part of this gate. This scope clarification came from the original consumer author before compilation; no existing theorem statement was weakened or renamed to hide a failure.
+Only the new target receives strict Lean4.19 compilation, official same-object
+replay, and full-type imported axiom audit. The actual generated audit file is
+exported before its process and rehashed afterward. Limits are one process,
+8GiB,64MiB OS stack,600-second CPU/wall per stage, three sequential stages.
 
-The original13 WidthPhase source is comparison-only: both its statements assume111<=t and cannot supply this initial110 boundary. The new common guard does not import that pending module, repeat a width argument, or reprove an accepted history. Exact-width equality is required; general B width inequality is insufficient.
-
-INPUTS.json retains original accepted interface identities and the historical deduplication context. SCOPE_CLARIFICATION.json identifies the active module and the excluded original draft. The new complete imported type is in audits/P196Research70_BSharpFrontierTime.lean.txt. No active canonical integration or P196 resolution is asserted.
+The sole existing branch research/serotine70-middle-consumers-20261224 is used
+with unique workflow serotine70-sharp-frontier-time.yml and namespace
+p196-r70-sharp-frontier-time-20261224. Any prior workflow run blocks repetition.
+preparation_hold remains true. Preparation performs no native process, ref
+change, or activation. Missing accepted objects fail before the target.
+The superseded history wrapper and pending WidthPhase remain outside the gate.
