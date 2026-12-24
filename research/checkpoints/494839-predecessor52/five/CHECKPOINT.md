@@ -1,3 +1,13 @@
+# Current five-cell proof checkpoint
+
+The complete two-module/five-endpoint package 和 exact independent source review are saved here. `caps_phase53_third_bounds` gives actual third53 in[1,16]. `caps_phase53_sixteen_fourth_le_nine` gives actual third53=16 => actual fourth53<=9, under only original capsB 和 independent b=0,80,160. `caps_phase53_third_ne_sixteen_of_lower_bound` keeps the ordinary same-row lower-bound implication explicit. Actual compilation/replay/audit remain pending; no unconditional no16 theorem or P196 decision is accepted here.
+
+All four source modules across this directory 和 its parent are excluded from the running37-module gate. Their eventual union would be41modules/15groups/115endpoints. Owner4363 retains the forward lower-bound proof 和 native constructor. Root494839 owns the final thin original-cap composition after both acceptance gates. A source-only composition may be prepared before acceptance without adding it to the live gate.
+
+The older finite-only note follows as historical evidence. Its adapter-pending status is superseded by this header 和 MANIFEST.json.
+
+--- Historical finite-only checkpoint ---
+
 # Five-cell predecessor: branch16 obstruction
 
 Status: NEW FINITE LEAN SOURCE; ACTUAL-CAP ADAPTER IN PROGRESS; COMPILATION AND REPLAY PENDING.
