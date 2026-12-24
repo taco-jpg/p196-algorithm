@@ -2,7 +2,7 @@ import P196.NeutralNineCap.EightBulkCorridorRefinement
 import P196.NeutralNineCap.EightBulkThirteenClosing
 
 /-! The actual six-twelve phase5 corridor reaches the forbidden
-phase12 suffix. Both real crops remain in the composed physical proof. -/
+phase12 suffix. The actual phase7 crop is retained before the corrected phase14 obstruction. -/
 namespace NeutralNineCap.EightBulkSixTwelveTail
 open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
 open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
@@ -84,6 +84,7 @@ theorem phase_five_six_twelve_impossible (r : Nat) (R : Nat → List Nat)
   have hc6 : c6≤1 := exit_bound P6 (lowInAt r 6) (lowInAt_le r 6) (by
     intro a ha
     apply h6.1 a
+    change a∈X 6
     rw [hs6]
     exact List.mem_append_left [13,5,4,3,13] ha)
   have hw6 := existingCorridorRefinementWindow6 r (X 6) (X 7) h6
@@ -101,6 +102,7 @@ theorem phase_five_six_twelve_impossible (r : Nat) (R : Nat → List Nat)
   have hc7 : c7≤1 := exit_bound P7 (lowInAt r 7) (lowInAt_le r 7) (by
     intro a ha
     apply h7.1 a
+    change a∈X 7
     rw [hs7]
     exact List.mem_append_left [9,9,7,7] ha)
   have hp7 : Q7=P7++[9,9] := by
@@ -114,6 +116,8 @@ theorem phase_five_six_twelve_impossible (r : Nat) (R : Nat → List Nat)
     exact nine_wire_zero c7 hc7 hq
   have hcrop := (EightBulkOuterTail.first_crop_outer_tail r
     (R 7) (R 8) (R 9) h7 h8).2.2.2
+  change NeutralRunInverse.aligned (X 7) (lowInAt r 7) 0++[10]=
+    [vPrevAt r 7]++X 8 at hcrop
   rw [hs7,aligned_append] at hcrop
   change (NeutralRunInverse.aligned P7 (lowInAt r 7) 0++
     NeutralRunInverse.aligned [9,9,7,7] c7 0)++[10]=[vPrevAt r 7]++X 8 at hcrop
@@ -135,6 +139,7 @@ theorem phase_five_six_twelve_impossible (r : Nat) (R : Nat → List Nat)
   have hc8 : c8≤1 := exit_bound P8 (lowInAt r 8) (lowInAt_le r 8) (by
     intro a ha
     apply h8.1 a
+    change a∈X 8
     rw [hs8]
     exact List.mem_append_left [18,18,14,14,10] ha)
   have hw8 := existingCorridorAdvanceWindow8 r (X 8) (X 9) h8
@@ -152,6 +157,7 @@ theorem phase_five_six_twelve_impossible (r : Nat) (R : Nat → List Nat)
   have hc9 : c9≤1 := exit_bound P9 (lowInAt r 9) (lowInAt_le r 9) (by
     intro a ha
     apply h9.1 a
+    change a∈X 9
     rw [hs9]
     exact List.mem_append_left [18,14,10,6] ha)
   have hw9 := existingCorridorAdvanceWindow9 r (X 9) (X 10) h9
@@ -168,6 +174,7 @@ theorem phase_five_six_twelve_impossible (r : Nat) (R : Nat → List Nat)
   have hc10 : c10≤1 := exit_bound P10 (lowInAt r 10) (lowInAt_le r 10) (by
     intro a ha
     apply h10.1 a
+    change a∈X 10
     rw [hs10]
     exact List.mem_append_left [17+c9,10,1,13] ha)
   have hw10 := existingCorridorMiddleWindow10 r (X 10) (X 11) h10
@@ -185,10 +192,12 @@ theorem phase_five_six_twelve_impossible (r : Nat) (R : Nat → List Nat)
   have hc11 : c11≤1 := exit_bound P11 (lowInAt r 11) (lowInAt_le r 11) (by
     intro a ha
     apply h11.1 a
+    change a∈X 11
     rw [hs11]
     exact List.mem_append_left [9+c9,2,5] ha)
   have h10' : Accept (rightFrameAtCut r 10)
       ((P10++[17+c9])++[10,1,13]) (X 11) := by
+    change Accept (rightFrameAtCut r 10) (X 10) (X 11) at h10
     rw [hs10] at h10
     simpa only [List.append_assoc,List.singleton_append] using h10
   obtain ⟨_,Q11,b,_,hQ11,hb,_,_⟩ :=

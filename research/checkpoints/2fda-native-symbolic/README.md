@@ -4,7 +4,7 @@ P196 remains unresolved. Accepted results here constrain candidate eight-cell pe
 
 ## Accepted mathematical increment
 
-Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **66 modules /162 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. Native attempt04 then accepted ZeroFourteenTenTail 和 TenSuffixTransport (six endpoints), reusing212 pairs. The reviewed hosted05 continuation then accepted TenPredecessors 和 CorridorAdvance, bringing this strict input set to216 pairs. Hosted06 restored3 previously accepted supplemental pairs without rebuilding them, then accepted6 new modules/15 endpoints, bringing the reusable set to225 pairs. Hosted07 subsequently accepted4 new modules/9 endpoints, bringing the reusable set to229 pairs.
+Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **67 modules /167 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. Native attempt04 then accepted ZeroFourteenTenTail 和 TenSuffixTransport (six endpoints), reusing212 pairs. The reviewed hosted05 continuation then accepted TenPredecessors 和 CorridorAdvance, bringing this strict input set to216 pairs. Hosted06 restored3 previously accepted supplemental pairs without rebuilding them, then accepted6 new modules/15 endpoints, bringing the reusable set to225 pairs. Hosted07 subsequently accepted4 new modules/9 endpoints, bringing the reusable set to229 pairs.
 
 | New module | Conditional result |
 | --- | --- |
@@ -101,7 +101,7 @@ The sole run51625661820/job159572157945 at sourcec4bd9a0e025d6cc65cef0601cf718d5
 | EightBulkCorrelatedPredecessors | Correlates b10 with a8/17, b11 with a7/16, 和 b16 with a0/9 in the full root[a,b,9,0,1,1,4]. |
 | EightBulkSixteenCorridor | Fixes the actual phase1,3,4,5 rows 和 carries for root16. |
 
-SixteenPredecessors0d186 then failed strict compilation at line306 after4.024850766 seconds, exit1. Its unresolved goal only required unfolding local definitions c0 和 C. That whole module is unaccepted;12 later targets were blocked. Repaired source77f38 adds those definitions to the existing simp list, leaves every theorem statement unchanged, 和 has independent source reviewb936e42a / SHA091380d3f1a2b60ac8ea85185096180c2b2fec8ec3264c7d87660ad9a78b954b. Strict verification remains pending. Native07 was never launched separately; accepted proofs were neither rebuilt nor replayed.
+SixteenPredecessors0d186 then failed strict compilation at line306 after4.024850766 seconds, exit1. Its unresolved goal only required unfolding local definitions c0 和 C. That whole module is unaccepted;12 later targets were blocked. Repaired source77f38 adds those definitions to the existing simp list, leaves every theorem statement unchanged, 和 has independent source reviewb936e42a / SHA091380d3f1a2b60ac8ea85185096180c2b2fec8ec3264c7d87660ad9a78b954b. Strict verification was pending at07; replacement08 has now accepted this exact repair. Native07 was never launched separately; accepted proofs were neither rebuilt nor replayed.
 
 ## Sources awaiting strict verification
 
@@ -124,6 +124,16 @@ The first workflow run51629405681 at source258ff17ecbd988258a7f1c47a77b52eba1384
 
 The independently reviewed repair deletes only the final generic cache fallback, leaving1 primary key 和9 fallbacks. All3 other wrapper files, the72-record native packet, all229 accepted pairs, the22 target sources,48 endpoints 和 every strict guard remain byte-identical. The repair 和 its review are preserved under `prepared08/`.
 
-Replacement source2edd49a079707deef5d13d0e730af6b1217a6d76 is active in run51630159591/job159587190775. This replacement is the sole permitted native08 proof invocation; the first workflow ran none. `HOSTED08_INVOCATION.json` records both provider runs. Accepted totals remain66 mathematical modules/162 audited symbols 和229 reusable exact source/object pairs until actual new strict triples pass.
+Replacement source2edd49a079707deef5d13d0e730af6b1217a6d76 completed in run51630159591/job159587190775. Actual report6180adc3b323ccea57334f6d8905f7fd345123fd accepts **SixteenPredecessors77f38 with5 endpoints**, then records Closing769b's strict compilation failure 和20 blocked targets. This was the sole native08 proof invocation.
 
-The actual07 secondary final binding is also preserved in `hosted07/final_binding_secondary.json`. Width7 remains CLOSED UNKNOWN after its sole interrupted invocation; retry count0. Library16 remains intact; Library17 has not been saved. Native2315 remains UNOBSERVED 和 M8 remains CLOSED UNKNOWN/−9.
+## Hosted08 accepted increment
+
+`hosted08/strict-increment-hosted08.json` preserves all130 exact records, including the1,934,808-byte accepted object. Root independently decoded 和 hashed all10,140,323 payload bytes. Primary reviewe8b0a23b 和 independent review5556b5a8 bind the actual229-input preflight,72 frozen controls, one source/object/receipt triple 和 five imported endpoint axiom sets.
+
+The accepted source SHA256 is77f38f7fab180da0c5f0eadd281d20a3bbe1679be9c33a77aa26eff64dcdf986; object96b2d864c38442095a2aa33044d1caa76fae1fdd39163f8a2435f51663992356; receipt36ce6d13ac410deb837cbf023ed8470d113a9b9e69db7a38e4ff73355db3980f. Strict compilation, official same-object replay 和 imported endpoint audit all exited0 in7.338s,3.176s 和0.921s. All5 endpoints depend only on propext, Classical.choice 和 Quot.sound.
+
+This proves the additional correlated predecessor restrictions for root[z,a,16,9,0,1,1,4]: a0 permits z2,6,9,11,15,18; a9 permits z11,15,18. It also forces the actual phase5 suffix[9,9,16,11,6] 和 its own prefix carry0. The full root16 exclusion remains pending.
+
+Closing769b failed because one private tail identity incorrectly returned3 cells from a2-cell even tail, 和 local-X rewrites needed explicit normalization. Repaired source22944 preserves the public theorem statement: the correct phase14 image ends6, contradicting the actual border5 immediately. The false private lemma 和 later path are removed; the original failed source/log remain under `pending/history/`. Source reviewdaaf094e confirms the repair; strict verification remains pending. The same observed X-normalization issue is repaired in pending SixTwelve066664 和 D11Physicala4d972 with reviewa02d4ad2.
+
+Accepted totals are **67 mathematical modules /167 audited symbols /230 exact reusable source/object pairs**. The successor09 packet is being prepared from these exact pairs. Width7 remains CLOSED UNKNOWN after its sole interrupted invocation; retry count0. Library16 remains intact; Library17 has not been saved. Native2315 remains UNOBSERVED 和 M8 remains CLOSED UNKNOWN/−9.

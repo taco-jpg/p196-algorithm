@@ -268,10 +268,11 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
     exact exit_bound Q (lowInAt r t) (lowInAt_le r t) (by
       intro z hz
       apply (hsteps t ht0 ht1).1 z
+      change z∈X t
       rw [hs]
       exact List.mem_append_left S hz)
   change X 5=P++[D,11,11,11,6] at hsource
-  have hD18 : D≤18 := h5.1 D (by rw [hsource]; simp)
+  have hD18 : D≤18 := h5.1 D (by change D∈X 5; rw [hsource]; simp)
   let c5 := exitCarry P (lowInAt r 5)
   have hc5 : c5≤1 := prefix_bound 5 (by decide) (by decide) P _ hsource
   let q := (D+c5)/10
@@ -287,7 +288,7 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
     have hh : (P6++[t0,3+q,4,3,13])++[10]=X 6++[10] := by
       simpa only [t0,q,List.append_assoc,List.cons_append,List.nil_append] using he
     exact (List.append_cancel_right hh).symm
-  have ht018 : t0≤18 := h6.1 t0 (by rw [hs6]; simp)
+  have ht018 : t0≤18 := h6.1 t0 (by change t0∈X 6; rw [hs6]; simp)
   let c6 := exitCarry P6 (lowInAt r 6)
   have hc6 : c6≤1 := prefix_bound 6 (by decide) (by decide) P6 _ hs6
   let U := 3+q+(t0+c6)/10+t0%10
@@ -302,7 +303,7 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
     have hh : (P7++[U,7+q,7,7])++[5]=X 7++[5] := by
       simpa only [U,List.append_assoc,List.cons_append,List.nil_append] using he
     exact (List.append_cancel_right hh).symm
-  have hU18 : U≤18 := h7.1 U (by rw [hs7]; simp)
+  have hU18 : U≤18 := h7.1 U (by change U∈X 7; rw [hs7]; simp)
   let c7 := exitCarry P7 (lowInAt r 7)
   have hc7 : c7≤1 := prefix_bound 7 (by decide) (by decide) P7 _ hs7
   let b := (U+c7)/10
@@ -312,13 +313,15 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
   have ha : 14≤a ∧ a≤17 := a_bounds q b hq hb
   have ho := EightBulkOuterTail.first_crop_outer_tail r (R 7) (R 8) (R 9) h7 h8
   have hcrop := ho.2.2.2
+  change NeutralRunInverse.aligned (X 7) (lowInAt r 7) 0++[10]=
+    [vPrevAt r 7]++X 8 at hcrop
   rw [hs7,aligned_append,seven_reverse_reset U q hq,aligned_seven U q c7 hU18 hq hc7] at hcrop
   have hP8 : ∃ P8, X 8=P8++[Y,a,14,14,10] := by
     cases hw : NeutralRunInverse.aligned P7 (lowInAt r 7) (U/10) with
     | nil =>
         rw [hw] at hcrop
         have hl := congrArg List.length hcrop
-        simp only [List.length_append,List.length_cons,List.length_nil,wordAt_length] at hl
+        simp only [X,List.length_append,List.length_cons,List.length_nil,wordAt_length] at hl
         omega
     | cons v P8 =>
         rw [hw] at hcrop
@@ -327,7 +330,7 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
         simpa only [Y,a,b,List.cons_append,List.tail_cons,List.append_assoc,List.nil_append]
           using hh.symm
   obtain ⟨P8,hs8⟩ := hP8
-  have hY18 : Y≤18 := h8.1 Y (by rw [hs8]; simp)
+  have hY18 : Y≤18 := h8.1 Y (by change Y∈X 8; rw [hs8]; simp)
   let c8 := exitCarry P8 (lowInAt r 8)
   have hc8 : c8≤1 := prefix_bound 8 (by decide) (by decide) P8 _ hs8
   let k9 := a-10+(Y+c8)/10+(Y+1)%10
@@ -386,7 +389,7 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
     have hh : (P10++[T,z,1,13])++[10]=X 10++[10] := by
       simpa only [T,z,List.append_assoc,List.cons_append,List.nil_append] using he
     exact (List.append_cancel_right hh).symm
-  have hT18 : T≤18 := h10.1 T (by rw [hs10]; simp)
+  have hT18 : T≤18 := h10.1 T (by change T∈X 10; rw [hs10]; simp)
   let c10 := exitCarry P10 (lowInAt r 10)
   have hc10 : c10≤1 := prefix_bound 10 (by decide) (by decide) P10 _ hs10
   let A := z+(T+c10)/10+T%10
@@ -403,7 +406,7 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
     have hh : (P11++[A,b11,5])++[5]=X 11++[5] := by
       simpa only [A,b11,List.append_assoc,List.cons_append,List.nil_append] using he
     exact (List.append_cancel_right hh).symm
-  have hA18 : A≤18 := h11.1 A (by rw [hs11]; simp)
+  have hA18 : A≤18 := h11.1 A (by change A∈X 11; rw [hs11]; simp)
   let c11 := exitCarry P11 (lowInAt r 11)
   have hc11 : c11≤1 := prefix_bound 11 (by decide) (by decide) P11 _ hs11
   let j := (A+c11)/10
@@ -412,6 +415,7 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
   let u := 2*b11+j
   have h10short : Accept (rightFrameAtCut r 10)
       ((P10++[T])++[z,1,13]) (X 11) := by
+    change Accept (rightFrameAtCut r 10) (X 10) (X 11) at h10
     rw [hs10] at h10
     simpa only [List.append_assoc,List.singleton_append] using h10
   obtain ⟨_,Q11,bMid,Q12,hQ11,hMidPairs,hQ12,hMidReset⟩ :=
@@ -444,7 +448,7 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
     have hh : (P12++[B,u,10])++[10]=X 12++[10] := by
       simpa only [B,u,j,List.append_assoc,List.cons_append,List.nil_append] using he
     exact (List.append_cancel_right hh).symm
-  have hB18 : B≤18 := h12.1 B (by rw [hs12]; simp)
+  have hB18 : B≤18 := h12.1 B (by change B∈X 12; rw [hs12]; simp)
   let c12 := exitCarry P12 (lowInAt r 12)
   have hc12 : c12≤1 := prefix_bound 12 (by decide) (by decide) P12 _ hs12
   have hQ12' : X 12=Q12++[u,10] := by
@@ -472,7 +476,7 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
     have hh : (P13++[K,v])++[2]=X 13++[2] := by
       simpa only [K,v,List.append_assoc,List.cons_append,List.nil_append] using he
     exact (List.append_cancel_right hh).symm
-  have hK18 : K≤18 := h13.1 K (by rw [hs13]; simp)
+  have hK18 : K≤18 := h13.1 K (by change K∈X 13; rw [hs13]; simp)
   let c13 := exitCarry P13 (lowInAt r 13)
   have hc13 : c13≤1 := prefix_bound 13 (by decide) (by decide) P13 _ hs13
   have htwelve := twelve_formulas B c12 u K v hB18 hc12 rfl rfl hBreset
@@ -495,7 +499,7 @@ theorem phase_five_eleven_predecessor_options (r : Nat) (R : Nat → List Nat)
     have hh : (P14++[L,w])++[4]=X 14++[4] := by
       simpa only [L,w,qK,List.append_assoc,List.cons_append,List.nil_append] using he
     exact (List.append_cancel_right hh).symm
-  have hL18 : L≤18 := h14.1 L (by rw [hs14]; simp)
+  have hL18 : L≤18 := h14.1 L (by change L∈X 14; rw [hs14]; simp)
   let c14 := exitCarry P14 (lowInAt r 14)
   have hc14 : c14≤1 := prefix_bound 14 (by decide) (by decide) P14 _ hs14
   have hs14cat : X 14=(P14++[L])++[w] := by
