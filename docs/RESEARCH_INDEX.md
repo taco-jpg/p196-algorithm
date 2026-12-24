@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-494 registered groups; 6,457 distinct active Lean modules; 10,973 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+493 registered groups; 6,453 distinct active Lean modules; 10,931 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3892,18 +3892,6 @@ A symbolic phase4 producer reaches an a=5 full-fibre refund source through actua
 
 **Result documentation:** [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>), [results/V3SourceConnection.md](<../results/V3SourceConnection.md>).
 
-## W20Assembly
-
-**registered-result** — Original W20 cap cycle gives a complete raw return and ordinary all-time safety
-
-An actual accepted capsB cycle gives the explicit centre Q0++[8,8]++reverse(Q0), a240-step raw return with gain3 for everyq≥1, the exact243-tile core identity, and ordinary all-time nonpalindromicity already atq1. Both normalization exits, stock2/1/1/2, overflow marker and true239-to0 are retained. No accepted cap, seed witness or decision about196 is supplied.
-
-**Endpoint registry:** [lean/registry.d/W20Assembly.json](<../lean/registry.d/W20Assembly.json>). **Modules:** 4. **Endpoint registrations:** 37.
-
-**Root modules:** [P196.W20ScalarT240.AssemblySafety](<../lean/P196/W20ScalarT240/AssemblySafety.lean>).
-
-**Result documentation:** [reports/W20Assembly.md](<../reports/W20Assembly.md>).
-
 ## W20Charge
 
 **registered-result** — Full-row alternating charge for the original W20 T240 cap
@@ -4026,18 +4014,6 @@ Complete physical transports for all positive actual cap widths and six scalar r
 
 **Sources named by the registry scope:** [reports/Agent14ParityFlip.md](<../reports/Agent14ParityFlip.md>), [results/Agent14ParityFlip.md](<../results/Agent14ParityFlip.md>), [results/PaperCarryCentralizer.md](<../results/PaperCarryCentralizer.md>). The scope still determines the covered subset.
 
-## W20ScalarPairing
-
-**registered-result** — Exact scalar-stock pairing for the W20 complete-return assembly
-
-Direct list identities reuse pairs_frame for clock-zero stock and clock-one one/two-cell stock. Independent normalized side blocks and the original physical window are retained. This is a dependency of the unfinished global assembly, not a cap or return witness.
-
-**Endpoint registry:** [lean/registry.d/W20ScalarPairing.json](<../lean/registry.d/W20ScalarPairing.json>). **Modules:** 1. **Endpoint registrations:** 6.
-
-**Root modules:** [P196.W20ScalarT240.ScalarPairing](<../lean/P196/W20ScalarT240/ScalarPairing.lean>).
-
-**Result documentation:** [reports/W20ScalarPairing.md](<../reports/W20ScalarPairing.md>).
-
 ## W20ScalarT240
 
 **registered-result** — Original W20 T240 cap tail constraints and coupled outer-head rigidity
@@ -4091,6 +4067,18 @@ Four kernel-checked incoming/outgoing pruning rounds on the existing physically 
 **Result documentation:** [reports/W20ScalarT240PairedDomains.md](<../reports/W20ScalarT240PairedDomains.md>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## W20ScalarT240PhaseMass
+
+**registered-result** — One coherent modulo-nine mass track for every actual W20 T240 cap
+
+Thin consumer of the established W20ScalarT240.caps_mass_mod9 physical law. For every original capsB width rows=true and n<=240, the actual sum of row(n mod240) modulo9 equals massTrack of the actual row0 residue at n. All independent240 rows and the actual239-to0 edge remain; one root residue selects a coherent full trace. No generic mass theorem is reproved. The exact debit/credit/nine-track export is runtime evidence, not a separate kernel theorem that all nine hypothetical tracks close. No accepted cap, activated producer cut, unsatisfiability result or P196 decision is supplied.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240PhaseMass.json](<../lean/registry.d/W20ScalarT240PhaseMass.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.PhaseMass](<../lean/P196/W20ScalarT240/PhaseMass.lean>).
+
+**Result documentation:** [reports/W20ScalarT240PhaseMass.md](<../reports/W20ScalarT240PhaseMass.md>).
 
 ## W20ScalarT240ScalarSuffix
 
