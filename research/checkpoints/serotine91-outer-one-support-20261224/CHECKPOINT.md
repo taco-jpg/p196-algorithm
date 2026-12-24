@@ -1,6 +1,6 @@
 # Exact one-step outer-one prefix support
 
-Status: COMPUTED controls; Lean source UNCOMPILED. P196 remains unresolved.
+Status: COMPLETE SOURCE / UNCOMPILED. Three modules and fifteen fixed endpoints are preserved at2324c5ab0310f34546a30e36d2c43b0ce04fa4e3. Computed controls remain separate. P196 remains unresolved.
 
 For target pair coefficients (1,a,b) after one positive ordinary reverse-and-add step, proposed exact support is
 
@@ -19,13 +19,14 @@ The full source word is [10,x,y,18*c,y,x,10]. Its center is even, and its center
 
 Saved source:
 - OuterOneSupportScalar.lean.txt: complete arithmetic soundness/completeness proofs, not compiled.
-- OuterOneSupport.lean.txt: complete physical necessary-support and canonical/orbit transport draft, not compiled. It imports the witness module still being developed at this checkpoint.
-- The seven-column witness module and final iff are the immediate remaining source obligations.
+- OuterOneSupportWitness.lean.txt: complete seven-column admissibility, actual carries, successor and ordinary realization source, not compiled.
+- OuterOneSupport.lean.txt: complete physical support, canonical/orbit transport and both final equivalences, not compiled.
+- All fifteen statements have complete source. The earlier unfinished-witness/final-iff description was historical and is superseded. Researcher92's Serotine2335 review is static source/API review only.
 
 Verification requirements remain strict Lean4.19 compilation, official lean4checker replay of the SAME object, imported endpoint type/axiom audit, original accepted dependency reuse, and exact source/object/log binding. No gate has run. The local executor reports unavailable.
 
-Existing dependencies: PrefixObstruction source16c980f7/keyf6bfa0ed and Foundation sourceca5f4652/key24c10ae4 from original passed92af573a report. Their exact intake is saved. The original PrefixObstruction object/trace location is being obtained from its current owners; no accepted proof is being recreated.
+Existing dependencies: PrefixObstruction source16c980f7/keyf6bfa0ed and Foundation sourceca5f4652/key24c10ae4 from original passed92af573a report. Their exact intake is saved. Researcher92's recovered original Prefix source/object/trace is preserved at37e939127d4b814595dfe62a9826050ade0133ec with its full92af key retained. Its actual receipt calls the recovery freshly-checked regeneration. This consumer performs no old dependency compilation or replay.
 
 No first-palindrome timing, earlier ancestry, or actual196 occurrence is asserted. The numeric_after_one_support and actual196_prefix_support drafts are necessary constraints only. Every proposed permitted pair is realized after one step, which places a precise limit on exclusions using only these three coefficients.
 
-Coordination: Serotine researcher91 task p196-outer-one-three-column-exact-support-r91/fence1. GitHub issue481 comment8044997155. The separate original10 MixedPredecessorPrefix verification is a proposed handoff only and is NOT included in this packet. Original f9 verification remains researcher92 under79.
+Coordination: Serotine researcher91 task p196-outer-one-three-column-exact-support-r91/fence1. GitHub issue481 comment8044997155. The separate original10 MixedPredecessorPrefix six-endpoint verification is outside this three-module support packet. Original f9 verification remains researcher92 under79.
