@@ -1,0 +1,190 @@
+import Init
+
+/-! A bounded same-row carry calculation for the surviving actual
+phase-four suffix [6,6,14,14]. These are necessary arithmetic conditions;
+the physical adapter supplies all coefficients and exits from one Q. -/
+namespace UniformCapLeftTailDynamics.RootEightPhaseFourSixArithmetic
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def LatePair (w k : Nat) : Prop :=
+  (w=5 ∧ k=0) ∨ (w=6 ∧ k=0) ∨
+  (w=7 ∧ k=1) ∨ (w=8 ∧ k=1)
+
+private theorem pair_from_double (w k W : Nat)
+    (hk : k≤1) (he : W=2*w+k)
+    (hW : W=10 ∨ W=12 ∨ W=15 ∨ W=17) :
+    LatePair w k := by
+  dsimp only [LatePair]
+  omega
+
+private theorem phase10_finite :
+    ∀ z : Fin 6, ∀ a b : Fin 2,
+    3≤z.val →
+    let Z := 2*z.val+a.val+1
+    (5+(Z+b.val)/10)%10+Z%10∈[10,15] →
+    z.val=4 ∧ a.val=0 ∧ b.val=1 := by
+  decide +kernel
+
+private theorem phase11_finite :
+    ∀ z : Fin 10, ∀ a b : Fin 2,
+    let X := (15+(z.val+a.val)/10)%10+6
+    let Z := (z.val+a.val)%10+(z.val+1)%10
+    X∈[2,11] →
+    (X+(Z+b.val)/10)%10+(Z+X/10)%10∈[4,8] →
+    z.val∈[0,2,5,7] := by
+  decide +kernel
+
+private theorem late_digit_mask (z a b X Z Y : Nat)
+    (hz : z≤9) (ha : a≤1) (hb : b≤1)
+    (hX : X=(15+(z+a)/10)%10+6)
+    (hZ : Z=(z+a)%10+(z+1)%10)
+    (hY : Y=(X+(Z+b)/10)%10+(Z+X/10)%10)
+    (hDX : X∈[2,11]) (hDY : Y∈[4,8]) :
+    z∈[0,2,5,7] := by
+  have hc := phase11_finite
+    (⟨z,by omega⟩ : Fin 10)
+    (⟨a,by omega⟩ : Fin 2) (⟨b,by omega⟩ : Fin 2)
+  dsimp only at hc
+  rw [←hX,←hZ,←hY] at hc
+  exact hc hDX hDY
+
+/-- The late equations retain the actual third outlets separately from
+the actual prefix3 inlets. No independent replacement of either is used. -/
+theorem late_pair_forced
+    (w9 z9 k9 w10 z10 k10 x11 z11 j11 x12 z12 j12 x13 : Nat)
+    (hw9 : w9≤18) (hz9lo : 3≤z9) (hz9hi : z9≤5)
+    (hk9 : k9≤1) (hw10 : w10≤18) (hk10 : k10≤1)
+    (hj11 : j11≤1) (hj12 : j12≤1)
+    (hW10 : w10=(w9+k9)%10+w9%10)
+    (hZ10 : z10=(z9+(w9+k9)/10)%10+(z9+1)%10)
+    (hX11 : x11=(5+(z10+(w10+k10)/10)/10)%10+z10%10)
+    (hZ11 : z11=(z10+(w10+k10)/10)%10+(w10+z10/10)%10)
+    (hX12 : x12=(x11+(z11+j11)/10)%10+(x11+1)%10)
+    (hZ12 : z12=(z11+j11)%10+(z11+(x11+1)/10)%10)
+    (hX13 : x13=(x12+(z12+j12)/10)%10+(z12+x12/10)%10)
+    (hD11 : x11∈[10,15]) (hD12 : x12∈[2,11])
+    (hD13 : x13∈[4,8]) :
+    z9=4 ∧ (w9+k9)/10=0 ∧ (w10+k10)/10=1 ∧ LatePair w9 k9 := by
+  have ha : (w9+k9)/10≤1 := by omega
+  have hb : (w10+k10)/10≤1 := by omega
+  have hZ : z10=2*z9+(w9+k9)/10+1 := by
+    have hm0 : (z9+(w9+k9)/10)%10=z9+(w9+k9)/10 :=
+      Nat.mod_eq_of_lt (by omega)
+    have hm1 : (z9+1)%10=z9+1 := Nat.mod_eq_of_lt (by omega)
+    rw [hm0,hm1] at hZ10
+    omega
+  have hc := phase10_finite
+    (⟨z9,by omega⟩ : Fin 6)
+    (⟨(w9+k9)/10,by omega⟩ : Fin 2)
+    (⟨(w10+k10)/10,by omega⟩ : Fin 2) hz9lo
+  dsimp only at hc
+  rw [←hZ,←hX11] at hc
+  obtain ⟨hz4,ho9,ho10⟩ := hc hD11
+  have hz10 : z10=9 := by omega
+  have hx11 : x11=15 := by
+    rw [hz10,ho10] at hX11
+    exact hX11
+  have hzdigit : z11=w10%10 := by
+    rw [hz10,ho10] at hZ11
+    change z11=0+w10%10 at hZ11
+    simpa only [Nat.zero_add] using hZ11
+  have hz11bound : z11≤9 := by
+    have hm := Nat.mod_lt w10 (by decide : 0<10)
+    omega
+  have hX12' : x12=(15+(z11+j11)/10)%10+6 := by
+    rw [hx11] at hX12
+    exact hX12
+  have hZ12' : z12=(z11+j11)%10+(z11+1)%10 := by
+    rw [hx11] at hZ12
+    exact hZ12
+  have hzmask := late_digit_mask z11 j11 j12 x12 z12 x13
+    hz11bound hj11 hj12 hX12' hZ12' hX13 hD12 hD13
+  have hw10lo : 9≤w10 := by omega
+  have hWmask : w10=10 ∨ w10=12 ∨ w10=15 ∨ w10=17 := by
+    simp only [List.mem_cons,List.mem_nil_iff,or_false] at hzmask
+    omega
+  have hsmall : w9+k9<10 := by omega
+  have hsmallw : w9<10 := by omega
+  have hdouble : w10=2*w9+k9 := by
+    rw [Nat.mod_eq_of_lt hsmall,Nat.mod_eq_of_lt hsmallw] at hW10
+    omega
+  exact ⟨hz4,ho9,ho10,pair_from_double w9 k9 w10 hk9 hdouble hWmask⟩
+
+private theorem front_finite :
+    ∀ n : Fin 19, ∀ c4 b5 b6 k7 b8 : Fin 2,
+    let v5 := 6+(n.val+c4.val)/10+n.val%10
+    let v6 := (v5+b5.val)%10+(v5+1)%10
+    let w7 := (5+(v5+b5.val)/10+(v6+b6.val)/10)%10+v6%10
+    let z7 := 9+(v5+b5.val)/10
+    let v8 := (w7+k7.val)%10+(w7+z7/10)%10
+    let w8 := (z7+(w7+k7.val)/10)%10+z7%10
+    let w9 := (w8+(v8+b8.val)/10)%10+(v8+(w8+1)/10)%10
+    let z9 := (13+(w8+(v8+b8.val)/10)/10)%10+(w8+1)%10
+    (z7+(w7+k7.val)/10)/10=1 →
+    z9=4 → w9∈[5,6,7,8] →
+    (v5+b5.val)/10=1 ∧ n.val∈[3,4,8,9,12,13,17,18] := by
+  decide +kernel
+
+/-- The finite control has only the fifth coefficient and five actual
+carry bits. All intermediate values are derived, rather than selected. -/
+theorem front_mask
+    (n c4 b5 b6 k7 b8 v5 v6 w7 z7 v8 w8 w9 z9 : Nat)
+    (hn : n≤18) (hc4 : c4≤1) (hb5 : b5≤1) (hb6 : b6≤1)
+    (hk7 : k7≤1) (hb8 : b8≤1)
+    (hV5 : v5=6+(n+c4)/10+n%10)
+    (hV6 : v6=(v5+b5)%10+(v5+1)%10)
+    (hW7 : w7=(5+(v5+b5)/10+(v6+b6)/10)%10+v6%10)
+    (hZ7 : z7=9+(v5+b5)/10)
+    (hV8 : v8=(w7+k7)%10+(w7+z7/10)%10)
+    (hW8 : w8=(z7+(w7+k7)/10)%10+z7%10)
+    (hW9 : w9=(w8+(v8+b8)/10)%10+(v8+(w8+1)/10)%10)
+    (hZ9 : z9=(13+(w8+(v8+b8)/10)/10)%10+(w8+1)%10)
+    (hport : (z7+(w7+k7)/10)/10=1)
+    (hzfour : z9=4) (hwmask : w9∈[5,6,7,8]) :
+    (v5+b5)/10=1 ∧ n∈[3,4,8,9,12,13,17,18] := by
+  have hc := front_finite
+    (⟨n,by omega⟩ : Fin 19)
+    (⟨c4,by omega⟩ : Fin 2) (⟨b5,by omega⟩ : Fin 2)
+    (⟨b6,by omega⟩ : Fin 2) (⟨k7,by omega⟩ : Fin 2)
+    (⟨b8,by omega⟩ : Fin 2)
+  dsimp only at hc
+  rw [←hV5,←hV6,←hW7,←hZ7,←hV8,←hW8,←hW9,←hZ9] at hc
+  exact hc hport hzfour hwmask
+
+
+/-- Only three actual carry bits are needed for the intermediate range. -/
+theorem front_range (k5 b7 k8 w8 z9 : Nat)
+    (hk5 : k5≤1) (hb7 : b7≤1) (hk8 : k8≤1)
+    (hport : (9+k5+b7)/10=1)
+    (hW8 : w8=(9+k5+b7)%10+(9+k5)%10)
+    (hZ9 : z9=(13+(w8+k8)/10)%10+(w8+1)%10) :
+    w8≤9 ∧ 3≤z9 ∧ z9≤5 := by
+  have he : k5=0 ∨ k5=1 := by omega
+  rcases he with he | he
+  · rw [he] at hport hW8
+    have hb : b7=1 := by omega
+    rw [hb] at hW8
+    change w8=9 at hW8
+    rw [hW8] at hZ9
+    have hq : (9+k8)/10=k8 := by omega
+    have hm : (13+k8)%10=3+k8 := by omega
+    rw [hq,hm] at hZ9
+    change z9=3+k8 at hZ9
+    omega
+  · rw [he] at hW8
+    have hw : w8=b7 := by omega
+    rw [hw] at hZ9
+    have hq : (b7+k8)/10=0 := by omega
+    have hm : (b7+1)%10=b7+1 := Nat.mod_eq_of_lt (by omega)
+    rw [hq,hm] at hZ9
+    change z9=3+(b7+1) at hZ9
+    omega
+
+#print axioms front_range
+#print axioms late_pair_forced
+#print axioms front_mask
+end UniformCapLeftTailDynamics.RootEightPhaseFourSixArithmetic
