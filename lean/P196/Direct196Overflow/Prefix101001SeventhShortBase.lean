@@ -20,12 +20,12 @@ theorem all_short_of_slices (n : Nat) (hn : (n+1)/2=3)
   rw [hn] at hh
   change h ∈ (List.range 19).flatMap
     (fun a => (lists19 2).map (a :: ·)) at hh
-  obtain ⟨a,ha,ht⟩ := List.mem_flatMap.mp hh
-  obtain ⟨t,ht,heq⟩ := List.mem_map.mp ht
+  obtain ⟨a,ha,hmap⟩ := List.mem_flatMap.mp hh
+  obtain ⟨t,htail,heq⟩ := List.mem_map.mp hmap
   subst h
   subst w
   apply List.all_eq_true.mp (hs a (List.mem_range.mp ha))
-  exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨t,ht,rfl⟩,hok⟩
+  exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨t,htail,rfl⟩,hok⟩
 
 #print axioms all_short_of_slices
 end Direct196Overflow.Prefix101001Seventh
