@@ -1,0 +1,3 @@
+# Accepted closing-four bound
+
+The three closing-four modules passed their original compilations, official same-object replays and four imported endpoint audits. For the same actual ReturningLeftCap0 Q with Q0=P0++[j,4,0,8,6,2], the new theorem proves j<=17 at arbitrary width. Source commit6195b654, run51645648821/job159638819766. Original gate status is FAILED_INDIVIDUAL_RESULTS_PRESERVED because the separate two-edge witness failed Decidable synthesis; no witness object is accepted. All original success and failure receipts are retained here. Exact original proof objects and logs are preserved in the linked Library increment, with artifact hash and member manifest. No original235 accepted pair was recompiled/replayed. P196 remains unresolved.
