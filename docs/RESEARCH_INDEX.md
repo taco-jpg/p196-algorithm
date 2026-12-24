@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-595 registered groups; 7,000 distinct active Lean modules; 12,569 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+597 registered groups; 7,006 distinct active Lean modules; 12,605 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -5291,6 +5291,26 @@ For every h>=5, ordinary decimal reverse-and-add takes (10^h-1)*(9*10^(h-1)-52) 
 **Root modules:** [P196.X07FiveReturn.Basic](<../lean/P196/X07FiveReturn/Basic.lean>).
 
 **Result documentation:** [reports/X07FiveReturn.md](<../reports/X07FiveReturn.md>), [results/X07FiveReturn.md](<../results/X07FiveReturn.md>).
+
+## X07FiveReturnFullGauge
+
+**registered-result** — Complete signed-word T5 gauge and even-width continuation obstruction
+
+LEAN_VERIFIED at c16d291af6472273e768af4cef82380f68c30a80, workflow51656466944: all4 modules compiled and freshly replayed by the official kernel checker; all30 endpoint audits passed with only the standard allowed axioms. Every bounded complement word realizing the specified full T5 signed pattern has the derived canonical source and quotient width, the same first ordinary sum and every positive-time iterate as the existing canonical source, the five-addition return, and nonpalindromicity through time5. The even-width full first-sum fibre has quotient residue5 modulo11 and is excluded from positive multiple-of-eleven scalar orbits, including17039; the ordinary consumer retains the same exponent and every preceding guard. This is not a classification of all five-addition returns, an odd-width exclusion, or a P196 resolution. Later Ancestry/Exit/Compatibility statements are separate. See https://github.com/taco-jpg/p196-algorithm/blob/2e2123e915c164d6d332ada41f1016d66e423501/reports/research/X07FiveReturnFullGauge/RESULTS.md and the exact accepted c16d291a receipts.
+
+**Endpoint registry:** [lean/registry.d/X07FiveReturnFullGauge.json](<../lean/registry.d/X07FiveReturnFullGauge.json>). **Modules:** 4. **Endpoint registrations:** 30.
+
+**Root modules:** [P196.X07FiveReturnFullGauge.Main](<../lean/P196/X07FiveReturnFullGauge/Main.lean>).
+
+## X07FiveReturnFullGaugeExit
+
+**registered-result** — Full T5 exact first exit and even-width ancestry bound
+
+LEAN_VERIFIED at8a07ceae7a2e9a3af866f9899b4bbf7d687df37a, run51659479459/job159684904205. Two newly compiled modules, two fresh official replays, four unchanged accepted keys, all36 imported endpoint audits, zero incomplete. Every bounded full T5 realization has exact first ordinary sum (10^h-1)*(115*10^(h-2)-50), strictly above the original guard threshold. Every even-width FamilySource on a positive charge-two scalar orbit occurs before time6; the ordinary consumer retains the same exponent and every preceding guard. All42 accepted import identities were preserved without old proof execution. Report77853673d33bc02d7a17143be5fb69fc06cd0536f9397616a5ff5317c5934a41 and artifact17798605579 bind all six endpoints. Later FastAbsorption/Compatibility statements are separate; no P196 decision.
+
+**Endpoint registry:** [lean/registry.d/X07FiveReturnFullGaugeExit.json](<../lean/registry.d/X07FiveReturnFullGaugeExit.json>). **Modules:** 2. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.X07FiveReturnFullGauge.Ancestry](<../lean/P196/X07FiveReturnFullGauge/Ancestry.lean>), [P196.X07FiveReturnFullGauge.Exit](<../lean/P196/X07FiveReturnFullGauge/Exit.lean>).
 
 ## X07FiveReturnGauge
 
