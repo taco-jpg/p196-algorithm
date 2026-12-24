@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,845 research/guide documents and 762 plain-text records; 2,395 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,846 research/guide documents and 764 plain-text records; 2,398 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,867 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,395 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,398 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -29,7 +29,7 @@ Each of the **2,395 source records** appears in exactly one section below. These
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 80 |
 | [Statements with an audited Lean scope](#coverage-audited-statement-scope) | 47 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 25 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 223 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 224 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 300 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 99 |
@@ -37,8 +37,8 @@ Each of the **2,395 source records** appears in exactly one section below. These
 | [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 321 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 11 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 757 |
-| **[Total](#source-queue)** | **2,395** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 759 |
+| **[Total](#source-queue)** | **2,398** |
 
 ## Status meanings
 
@@ -796,7 +796,7 @@ Each of the **2,395 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 223.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 224.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -970,6 +970,7 @@ Each of the **2,395 source records** appears in exactly one section below. These
 | [reports/V3RefillSupply.md](<../reports/V3RefillSupply.md>) | Scope/open passages at source lines 5. | [MovingWall](RESEARCH_INDEX.md#movingwall), [V3RefillCompatibility](RESEARCH_INDEX.md#v3refillcompatibility), [V3RefillSupply](RESEARCH_INDEX.md#v3refillsupply), [V3ReturnContract](RESEARCH_INDEX.md#v3returncontract) |
 | [reports/V3ReturnContract.md](<../reports/V3ReturnContract.md>) | Failure/correction mentions at source lines 29. | [V3ReturnContract](RESEARCH_INDEX.md#v3returncontract), [V3SourceConnection](RESEARCH_INDEX.md#v3sourceconnection) |
 | [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>) | Scope/open passages at source lines 43. Failure/correction mentions at source lines 92. | [MovingWall](RESEARCH_INDEX.md#movingwall), [PaperCarryCentralizer](RESEARCH_INDEX.md#papercarrycentralizer), [V3ComplementBuffer](RESEARCH_INDEX.md#v3complementbuffer), [V3RefillFibre](RESEARCH_INDEX.md#v3refillfibre), [V3RefillSources](RESEARCH_INDEX.md#v3refillsources), [V3SourceConnection](RESEARCH_INDEX.md#v3sourceconnection) |
+| [reports/W20ScalarT240FifthDomains.md](<../reports/W20ScalarT240FifthDomains.md>) | Failure/correction mentions at source lines 17. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240FifthDomains](RESEARCH_INDEX.md#w20scalart240fifthdomains) |
 | [reports/W20ScalarT240OuterThird49.md](<../reports/W20ScalarT240OuterThird49.md>) | Failure/correction mentions at source lines 16. | [W20ScalarT240OuterThird49](RESEARCH_INDEX.md#w20scalart240outerthird49) |
 | [reports/X07FiveReturn.md](<../reports/X07FiveReturn.md>) | Scope/open passages at source lines 62. | [MultiCounterJunction](RESEARCH_INDEX.md#multicounterjunction), [X07FiveReturn](RESEARCH_INDEX.md#x07fivereturn) |
 | [reports/X07GuardBridge.md](<../reports/X07GuardBridge.md>) | Scope/open passages at source lines 5. | [X07GuardBridge](RESEARCH_INDEX.md#x07guardbridge), [X07QuotientAbsorption](RESEARCH_INDEX.md#x07quotientabsorption) |
@@ -1849,7 +1850,7 @@ Each of the **2,395 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 757.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 759.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2553,12 +2554,14 @@ Each of the **2,395 source records** appears in exactly one section below. These
 | [calculation/renewal_synthesis_20261221/resume_band/ready_files.txt](<../calculation/renewal_synthesis_20261221/resume_band/ready_files.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [calculation/renewal_synthesis_20261221/resume_certificate/profile_edge_validation.txt](<../calculation/renewal_synthesis_20261221/resume_certificate/profile_edge_validation.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [calculation/robust_exterior/logs.txt](<../calculation/robust_exterior/logs.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [reports/research/W20ScalarT240FifthDomains/fifth-export.txt](<../reports/research/W20ScalarT240FifthDomains/fifth-export.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [reports/research/W20ScalarT240FourthDomains/fourth-export.txt](<../reports/research/W20ScalarT240FourthDomains/fourth-export.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [reports/research/W20ScalarT240PhaseMass/OriginalPhaseMass.lean.txt](<../reports/research/W20ScalarT240PhaseMass/OriginalPhaseMass.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240PhaseMass](RESEARCH_INDEX.md#w20scalart240phasemass) |
 | [reproduction/actual196_twenty_one_recovery_41ada/history/MinimumStates_original.lean.txt](<../reproduction/actual196_twenty_one_recovery_41ada/history/MinimumStates_original.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [Actual196TwentyOneStateLowerBound](RESEARCH_INDEX.md#actual196twentyonestatelowerbound) |
 | [research/checkpoints/4363-outer-third49/OuterThird49Finite.lean.txt](<../research/checkpoints/4363-outer-third49/OuterThird49Finite.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/4363-outer-third49/three-cell/OuterThird49.lean.txt](<../research/checkpoints/4363-outer-third49/three-cell/OuterThird49.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/4363-outer-third49/three-cell/OuterThird49Finite.lean.txt](<../research/checkpoints/4363-outer-third49/three-cell/OuterThird49Finite.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [research/checkpoints/4363-t240-fifth/generate-finite.js.txt](<../research/checkpoints/4363-t240-fifth/generate-finite.js.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/4363-t240-fourth/FourthGraph.lean.txt](<../research/checkpoints/4363-t240-fourth/FourthGraph.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Open construction recorded separately from proof conversion. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240FourthDomains](RESEARCH_INDEX.md#w20scalart240fourthdomains), [W20ScalarT240FourthPhysical](RESEARCH_INDEX.md#w20scalart240fourthphysical), [W20ScalarT240PairedDomains](RESEARCH_INDEX.md#w20scalart240paireddomains) |
 | [research/checkpoints/494839-w20-assembly/source/P196/W20ScalarT240/Assembly.lean.txt](<../research/checkpoints/494839-w20-assembly/source/P196/W20ScalarT240/Assembly.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Scope/open passages at source lines 4. | [LatticeBand](RESEARCH_INDEX.md#latticeband), [P8SharpShield](RESEARCH_INDEX.md#p8sharpshield), [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump), [W20Assembly](RESEARCH_INDEX.md#w20assembly), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-assembly/source/P196/W20ScalarT240/AssemblyData.lean.txt](<../research/checkpoints/494839-w20-assembly/source/P196/W20ScalarT240/AssemblyData.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [LatticeBand](RESEARCH_INDEX.md#latticeband), [P8SharpShield](RESEARCH_INDEX.md#p8sharpshield), [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump), [W20Assembly](RESEARCH_INDEX.md#w20assembly), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
