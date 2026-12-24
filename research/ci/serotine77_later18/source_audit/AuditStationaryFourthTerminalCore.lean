@@ -10,40 +10,40 @@ set_option Elab.async false
 
 example :
     ∀ (T : Nat) (w z x b v k : Nat → Nat)
-    (h : ReferenceFourthWitness T w z x b v k)
-    (t : Nat) (ht : t≤T),
+    (_h : ReferenceFourthWitness T w z x b v k)
+    (t : Nat) (_ht : t≤T),
     project (rowOf w z x v k t)=observedVertex w z x b t :=
   UniformSixRelaxationProbe.StationaryFourthTerminalCore.project_row_of_witness
 
 example :
-    ∀ (hchecked : ∀ u : Fin count, rowCheck u.val=true)
-    (hleftRank : ∀ u : Fin count, removedOut u=false → rank u≤2)
-    (hrightRank : ∀ u : Fin count, removedOut u=true → rank u≤6)
+    ∀ (_hchecked : ∀ u : Fin count, rowCheck u.val=true)
+    (_hleftRank : ∀ u : Fin count, removedOut u=false → rank u≤2)
+    (_hrightRank : ∀ u : Fin count, removedOut u=true → rank u≤6)
     (T : Nat) (w z x b v k : Nat → Nat)
-    (h : ReferenceFourthWitness T w z x b v k)
-    (hterminal : Valid (phase T) (rowOf w z x v k T))
-    (t : Nat) (left : 2≤t) (right : t+6≤T),
+    (_h : ReferenceFourthWitness T w z x b v k)
+    (_hterminal : Valid (phase T) (rowOf w z x v k T))
+    (t : Nat) (_left : 2≤t) (_right : t+6≤T),
     ∃ j : Fin coreCount,
       coreId j=encode (phase t) (observedVertex w z x b t) :=
   UniformSixRelaxationProbe.StationaryFourthTerminalCore.witness_core_id_with_terminal_valid
 
 example :
-    ∀ (hchecked : ∀ u : Fin count, rowCheck u.val=true)
-    (hleftRank : ∀ u : Fin count, removedOut u=false → rank u≤2)
-    (hrightRank : ∀ u : Fin count, removedOut u=true → rank u≤6)
+    ∀ (_hchecked : ∀ u : Fin count, rowCheck u.val=true)
+    (_hleftRank : ∀ u : Fin count, removedOut u=false → rank u≤2)
+    (_hrightRank : ∀ u : Fin count, removedOut u=true → rank u≤6)
     (T : Nat) (w z x b v k : Nat → Nat)
-    (h : ReferenceFourthWitness T w z x b v k)
-    (t : Nat) (left : 2≤t) (right : t+7≤T),
+    (_h : ReferenceFourthWitness T w z x b v k)
+    (t : Nat) (_left : 2≤t) (_right : t+7≤T),
     ∃ j : Fin coreCount,
       coreId j=encode (phase t) (observedVertex w z x b t) :=
   UniformSixRelaxationProbe.StationaryFourthTerminalCore.witness_core_id_before_terminal
 
 example :
-    ∀ (hchecked : ∀ u : Fin count, rowCheck u.val=true)
-    (hleftRank : ∀ u : Fin count, removedOut u=false → rank u≤2)
-    (hrightRank : ∀ u : Fin count, removedOut u=true → rank u≤6)
+    ∀ (_hchecked : ∀ u : Fin count, rowCheck u.val=true)
+    (_hleftRank : ∀ u : Fin count, removedOut u=false → rank u≤2)
+    (_hrightRank : ∀ u : Fin count, removedOut u=true → rank u≤6)
     (T : Nat) (w z x b : Nat → Nat)
-    (h : ProjectedFourthUpTo T uniform w z x b),
+    (_h : ProjectedFourthUpTo T uniform w z x b),
     ∃ v k : Nat → Nat,
       ReferenceFourthWitness T w z x b v k ∧
       ∀ t, 2≤t → t+7≤T →

@@ -10,16 +10,16 @@ set_option Elab.async false
 
 example :
     ∀ (T : Nat) (w z x b v k : Nat → Nat)
-    (h : ReferenceFourthWitness T w z x b v k)
-    (hterminal : Valid (phase T) (rowOf w z x v k T))
-    (t : Nat) (left : 2≤t) (right : t+6≤T),
+    (_h : ReferenceFourthWitness T w z x b v k)
+    (_hterminal : Valid (phase T) (rowOf w z x v k T))
+    (t : Nat) (_left : 2≤t) (_right : t+6≤T),
     ∃ j : Fin coreCount,
       coreId j=encode (phase t) (observedVertex w z x b t) :=
   UniformSixRelaxationProbe.StationaryFourthSavedCore.witness_in_saved_core_with_terminal_valid
 
 example :
     ∀ (T : Nat) (w z x b : Nat → Nat)
-    (h : ProjectedFourthUpTo T uniform w z x b),
+    (_h : ProjectedFourthUpTo T uniform w z x b),
     ∃ v k : Nat → Nat,
       ReferenceFourthWitness T w z x b v k ∧
       ∀ t, 2≤t → t+7≤T →
@@ -29,8 +29,8 @@ example :
 
 example :
     ∀ (d : StationaryFourthFinite.Observed) (T : Nat)
-    (hu : ∀ s, s<T → d.u s=uniform s)
-    (hcheck : StationaryFourthFinite.check d T=true),
+    (_hu : ∀ s, s<T → d.u s=uniform s)
+    (_hcheck : StationaryFourthFinite.check d T=true),
     ∃ v k : Nat → Nat,
       ReferenceFourthWitness T d.w d.z d.x d.b v k ∧
       ∀ t, 2≤t → t+7≤T →
@@ -40,9 +40,9 @@ example :
 
 example :
     ∀ (d : StationaryFourthFinite.Observed) (T : Nat)
-    (hu : ∀ s, s<T → d.u s=uniform s)
-    (hcheck : StationaryFourthFinite.check d T=true)
-    (t : Nat) (left : 2≤t) (right : t+7≤T),
+    (_hu : ∀ s, s<T → d.u s=uniform s)
+    (_hcheck : StationaryFourthFinite.check d T=true)
+    (t : Nat) (_left : 2≤t) (_right : t+7≤T),
     ∃ j : Fin coreCount,
       coreId j=encode (phase t) (observedVertex d.w d.z d.x d.b t) :=
   UniformSixRelaxationProbe.StationaryFourthSavedCore.checked_fourth_in_saved_core

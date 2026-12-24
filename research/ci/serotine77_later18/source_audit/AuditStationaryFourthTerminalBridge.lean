@@ -15,39 +15,39 @@ example :
 
 example :
     ∀ (T : Nat) (w z x b v k : Nat → Nat)
-    (h : ReferenceFourthWitness T w z x b v k)
-    (s : Nat) (hs : s<T),
+    (_h : ReferenceFourthWitness T w z x b v k)
+    (s : Nat) (_hs : s<T),
     Valid (phase s) (rowOf w z x v k s) :=
   UniformSixRelaxationProbe.StationaryFourthTerminalBridge.witness_source_valid
 
 example :
     ∀ (T : Nat) (w z x b v k : Nat → Nat)
-    (h : ReferenceFourthWitness T w z x b v k)
-    (s : Nat) (hs : s<T)
-    (htarget : Valid (phase (s+1)) (rowOf w z x v k (s+1))),
+    (_h : ReferenceFourthWitness T w z x b v k)
+    (s : Nat) (_hs : s<T)
+    (_htarget : Valid (phase (s+1)) (rowOf w z x v k (s+1))),
     Step (phase s) (rowOf w z x v k s) (rowOf w z x v k (s+1)) :=
   UniformSixRelaxationProbe.StationaryFourthTerminalBridge.witness_step_of_target_valid
 
 example :
     ∀ (T N : Nat) (w z x b v k : Nat → Nat)
-    (h : ReferenceFourthWitness T w z x b v k)
-    (horizon : N+1≤T),
+    (_h : ReferenceFourthWitness T w z x b v k)
+    (_horizon : N+1≤T),
     ∀ s, s<N →
       Step (phase s) (rowOf w z x v k s) (rowOf w z x v k (s+1)) :=
   UniformSixRelaxationProbe.StationaryFourthTerminalBridge.witness_steps_on_prefix
 
 example :
     ∀ (T : Nat) (w z x b v k : Nat → Nat)
-    (h : ReferenceFourthWitness T w z x b v k)
-    (hterminal : Valid (phase T) (rowOf w z x v k T)),
+    (_h : ReferenceFourthWitness T w z x b v k)
+    (_hterminal : Valid (phase T) (rowOf w z x v k T)),
     ∀ s, s<T →
       Step (phase s) (rowOf w z x v k s) (rowOf w z x v k (s+1)) :=
   UniformSixRelaxationProbe.StationaryFourthTerminalBridge.witness_steps_with_terminal_valid
 
 example :
     ∀ (T N : Nat) (w z x b : Nat → Nat)
-    (h : ProjectedFourthUpTo T uniform w z x b)
-    (horizon : N+1≤T),
+    (_h : ProjectedFourthUpTo T uniform w z x b)
+    (_horizon : N+1≤T),
     ∃ v k : Nat → Nat,
       ReferenceFourthWitness T w z x b v k ∧
       ∀ s, s<N →
