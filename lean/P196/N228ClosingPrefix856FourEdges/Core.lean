@@ -103,7 +103,7 @@ private theorem phase75_prefix856_middle (Z T : List Nat)
     ∃ A, Z=6::4::2::13::A := by
   obtain ⟨A,rfl,b,g,hout⟩ := phase75_exact_cut Z (8::5::6::T) h75
   cases A with
-  | nil => simp [aligned,digits,exitCarry] at hout
+  | nil => simp [NeutralRunInverse.aligned,digits,exitCarry] at hout
   | cons a A =>
     have ba := b a (by simp)
     have bA : bounded A := fun v hv => b v (by simp [hv])
@@ -118,7 +118,7 @@ private theorem phase75_prefix856_middle (Z T : List Nat)
     have wt : 5::6::T=aligned A 0 0++[4+exitCarry A 0] := by
       simpa only [exitCarry,Nat.reduceAdd,Nat.reduceDiv] using hout.2
     cases A with
-    | nil => simp [aligned,digits,exitCarry] at wt
+    | nil => simp [NeutralRunInverse.aligned,digits,exitCarry] at wt
     | cons c C =>
       have bc := bA c (by simp)
       have bC : bounded C := fun v hv => bA v (by simp [hv])
@@ -133,7 +133,7 @@ private theorem phase75_prefix856_middle (Z T : List Nat)
       have wt' : 6::T=aligned C 0 0++[4+exitCarry C 0] := by
         simpa only [exitCarry,Nat.reduceAdd,Nat.reduceDiv] using wt.2
       cases C with
-      | nil => simp [aligned,digits,exitCarry] at wt'
+      | nil => simp [NeutralRunInverse.aligned,digits,exitCarry] at wt'
       | cons d D =>
         have bd := bC d (by simp)
         have bD : bounded D := fun v hv => bC v (by simp [hv])

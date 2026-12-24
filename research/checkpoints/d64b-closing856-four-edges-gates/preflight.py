@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, traceback
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 MANIFEST=HERE/'manifest.json'
-EXPECTED_MANIFEST='b56ce227ab3123bcd12068249f5ec40ea76ea4250be5b89ea7c006650ba9a6a3'
+EXPECTED_MANIFEST='d9ce99c7711bb08e022fa69ada204555ec3e2a785cebce2dfd03747dd68881ac'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def git(*args):
     return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()
@@ -15,6 +15,9 @@ record={'status':'PREFLIGHT_INCOMPLETE','Lean_launches':0,'original_queries':0}
 try:
     assert sha(MANIFEST)==EXPECTED_MANIFEST
     m=json.loads(MANIFEST.read_text())
+    for path,row in m['retained_failed_attempt_evidence'].items():
+        assert sha(ROOT/path)==row['sha256'],path
+        assert git('hash-object',path)==row['git_blob'],path
     assert os.environ['GITHUB_REF_NAME']==m['branch']
     assert os.environ['GITHUB_EVENT_NAME']=='push'
     assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
