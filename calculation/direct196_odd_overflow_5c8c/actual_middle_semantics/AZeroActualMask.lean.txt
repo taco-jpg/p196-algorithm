@@ -1,0 +1,131 @@
+import P196.Direct196Overflow.AZeroActualMiddleChain
+
+/-!
+Complete physical mask semantics for the SAME ten rows.
+Research source only: native compilation/replay/audits remain required.
+This is not an all-width exclusion; it states what any actual full
+first-hit witness must contribute to the existing masked checker.
+-/
+namespace Direct196Overflow.AZeroActualMask
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMaskedCentre
+open Direct196Overflow.AZeroTenLayerStrip (Node Spec RawColumn routeChoices)
+open Direct196Overflow.AZeroActualMiddle
+open Direct196Overflow.AZeroActualMiddleChain
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def highIn (xs : List Nat) : Bool :=
+  xs.any (fun a => decide (10 ≤ a))
+
+def bits (a b c : Bool) : Nat :=
+  (if a then 1 else 0) + (if b then 2 else 0) + (if c then 4 else 0)
+
+/-- Exactly the K/I/G high witnesses in consumed physical columns. -/
+def prefixMask (q : Nat → Nat → Nat) (cut : Nat) : Nat :=
+  bits (highIn (window (q 3) 0 cut))
+    (highIn (window (q 5) 0 cut))
+    (highIn (window (q 7) 0 cut))
+
+private theorem bits_or (a b c d e f : Bool) :
+    bits (a || d) (b || e) (c || f) = bits a b c ||| bits d e f := by
+  cases a <;> cases b <;> cases c <;>
+    cases d <;> cases e <;> cases f <;> decide
+
+private theorem highIn_prefix_succ (q : Nat → Nat) (cut : Nat) :
+    highIn (window q 0 (cut+1)) =
+      (highIn (window q 0 cut) || decide (10 ≤ q cut)) := by
+  have hw : window q 0 (cut+1) = window q 0 cut ++ [q cut] := by
+    simpa only [window,Nat.zero_add] using ofFn_append_last q cut
+  rw [hw]
+  simp [highIn,List.any_append]
+
+/-- The physical prefix mask advances by precisely the existing
+columnMask on the SAME eleven row coefficients. -/
+theorem prefix_mask_increment (q : Nat → Nat → Nat) (cut : Nat) :
+    prefixMask q (cut+1) =
+      prefixMask q cut |||
+        columnMask (List.ofFn (fun j : Fin 11 => q j.val cut)) := by
+  unfold prefixMask
+  rw [highIn_prefix_succ,highIn_prefix_succ,highIn_prefix_succ,bits_or]
+  congr 1
+  simp [bits,columnMask,List.getD_eq_getElem?_getD,List.getElem?_ofFn]
+
+/-- Lift the SAME original coupled column to its exact physical mask.
+No independent row coefficient is introduced by the mask extension. -/
+theorem physical_column_masked (spec : Spec) (s t : Node)
+    (q : Nat → Nat → Nat) (cut : Nat) (ha : q 0 cut ≤ 18)
+    (hc : RawColumn spec.fixed s.ports t.ports
+      [q 0 cut,q 1 cut,q 2 cut,q 3 cut,q 4 cut,q 5 cut,
+       q 6 cut,q 7 cut,q 8 cut,q 9 cut,q 10 cut])
+    (hr : t.route ∈ routeChoices spec.routeActive s.route (q 5 cut)) :
+    OriginalMaskedStep spec (⟨s,prefixMask q cut⟩ : MaskedNode)
+      (⟨t,prefixMask q (cut+1)⟩ : MaskedNode) := by
+  refine ⟨q 0 cut,[q 1 cut,q 2 cut,q 3 cut,q 4 cut,q 5 cut,
+    q 6 cut,q 7 cut,q 8 cut,q 9 cut,q 10 cut],ha,hc,hr,?_⟩
+  exact prefix_mask_increment q cut
+
+private theorem covered_high (q : Nat → Nat) (L cut : Nat)
+    (h : HighCovered q L cut) :
+    highIn (window q 0 cut) = true ∨
+      highIn (window q cut (L-2*cut)) = true := by
+  rcases h with hp | hm
+  · left
+    apply List.any_eq_true.mpr
+    obtain ⟨a,ha,hhigh⟩ := hp
+    refine ⟨q a,?_,by simpa only [decide_eq_true_eq] using hhigh⟩
+    unfold window
+    apply List.mem_ofFn.mpr
+    exact ⟨⟨a,ha⟩,by simp⟩
+  · exact Or.inr hm
+
+/-- Covering K,I,G in either the consumed prefix or the actual middle
+forces the final complete mask to be7. No other bit can appear. -/
+theorem physical_completed_mask
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (cut : Nat)
+    (hK : HighCovered (q 3) (W 3) cut)
+    (hI : HighCovered (q 5) (W 5) cut)
+    (hG : HighCovered (q 7) (W 7) cut) :
+    physicalMask W q cut 0 10 (prefixMask q cut) = 7 := by
+  have hk := covered_high (q 3) (W 3) cut hK
+  have hi := covered_high (q 5) (W 5) cut hI
+  have hg := covered_high (q 7) (W 7) cut hG
+  cases hp3 : highIn (window (q 3) 0 cut) <;>
+    cases hp5 : highIn (window (q 5) 0 cut) <;>
+    cases hp7 : highIn (window (q 7) 0 cut) <;>
+    cases hm3 : highIn (window (q 3) cut (W 3-2*cut)) <;>
+    cases hm5 : highIn (window (q 5) cut (W 5-2*cut)) <;>
+    cases hm7 : highIn (window (q 7) cut (W 7-2*cut)) <;>
+    simp [hp3,hp5,hp7,hm3,hm5,hm7] at hk hi hg <;>
+    simp [physicalMask,middleMask,prefixMask,bits,← highIn,
+      hp3,hp5,hp7,hm3,hm5,hm7]
+
+/-- A coherent actual ten-row history with the three required high
+witnesses yields an explicit original MiddleTrace ending in mask7.
+The final binary word, widths, maps and physical cut stay explicit. -/
+theorem actual_chain_full_mask
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (cut : Nat)
+    (hcut : ∀ j, 0 ≤ j → j ≤ 10 → 2*cut ≤ W j)
+    (hwidth : ∀ j, 0 ≤ j → j < 10 →
+      W (j+1) = nextWidth (q j) (W j))
+    (hstep : ∀ j, 0 ≤ j → j < 10 →
+      ∀ a, a < W (j+1) → nextColumns (q j) (W j) a = q (j+1) a)
+    (hbinary : ∀ a, a < W 10 → q 10 a = 0 ∨ q 10 a = 11)
+    (hK : HighCovered (q 3) (W 3) cut)
+    (hI : HighCovered (q 5) (W 5) cut)
+    (hG : HighCovered (q 7) (W 7) cut) :
+    MiddleTrace 0 (physicalPorts W q cut 0 10)
+      (window (q 0) cut (W 0-2*cut)) (prefixMask q cut) 7 := by
+  have htrace := actual_chain_middle_trace W q cut 0 10 (prefixMask q cut)
+    hcut hwidth hstep hbinary
+  rw [physical_completed_mask W q cut hK hI hG] at htrace
+  exact htrace
+
+#print axioms prefix_mask_increment
+#print axioms physical_column_masked
+#print axioms physical_completed_mask
+#print axioms actual_chain_full_mask
+
+end Direct196Overflow.AZeroActualMask
