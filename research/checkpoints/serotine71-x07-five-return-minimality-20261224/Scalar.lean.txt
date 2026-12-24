@@ -1,0 +1,92 @@
+import Std
+
+/-!
+# The multiplier bound needed for original X07 five-return minimality
+
+This strengthens the existing private two-H bound in
+PaperX07Rigidity.Minimality to nine-H. The stronger bound is necessary for
+the original third and fourth intermediate multipliers in X07FiveReturn.md.
+It supplies no assertion about unrestricted quotients or infinite orbits.
+-/
+
+namespace X07FiveReturnMinimality
+
+set_option Elab.async false
+set_option autoImplicit false
+set_option maxHeartbeats 2000000
+
+/-- A positive multiplier below nine times the original power cannot acquire
+a larger decimal repunit factor with the same guarded residue two. -/
+theorem small_multiplier_exclusion (H T F Q : Int)
+    (hH : 10 ≤ H) (hT : 10 ≤ T) (hF0 : 0 < F) (hF : F < 9 * H)
+    (hQ0 : 0 < Q) (hH9 : H % 9 = 1) (hF9 : F % 9 = 2) (hQ9 : Q % 9 = 2)
+    (he : (H - 1) * F = (H * T - 1) * Q) : False := by
+  have hHT := Int.mul_le_mul_of_nonneg_left hT (show 0 ≤ H by omega)
+  have hQF : Q < F := by
+    by_cases hh : Q < F
+    · exact hh
+    · have hm := Int.mul_lt_mul_of_pos_right (show H - 1 < H * T - 1 by omega) hF0
+      have hn := Int.mul_le_mul_of_nonneg_left (show F ≤ Q by omega)
+        (show 0 ≤ H * T - 1 by omega)
+      rw [← he] at hn
+      omega
+  let r := F - T * Q
+  have hr : H * r = F - Q := by
+    dsimp [r]
+    simp only [Int.mul_sub, Int.sub_mul, Int.one_mul, Int.mul_assoc] at he ⊢
+    omega
+  have hr0 : 0 < r := by
+    by_cases hh : 0 < r
+    · exact hh
+    · have hm := Int.mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ H by omega)
+        (show r ≤ 0 by omega)
+      omega
+  have hr9 : r < 9 := by
+    by_cases hh : r < 9
+    · exact hh
+    · have hm := Int.mul_le_mul_of_nonneg_left (show 9 ≤ r by omega)
+        (show 0 ≤ H by omega)
+      omega
+  have hrmod := congrArg (fun x : Int => x % 9) hr
+  simp only [Int.mul_emod, Int.sub_emod, hH9, hF9, hQ9,
+    Int.one_mul, Int.emod_emod] at hrmod
+  omega
+
+/-- Natural-number form for actual decimal powers and a guarded target
+quotient. Only the positive quotient and its residue are required. -/
+theorem no_larger_guard_for_small_multiplier (h k F Q : Nat)
+    (hh : 0 < h) (hk : h < k) (hF0 : 0 < F) (hF : F < 9 * 10 ^ h)
+    (hF9 : F % 9 = 2) (hQ0 : 0 < Q) (hQ9 : Q % 9 = 2) :
+    (10 ^ h - 1) * F ≠ (10 ^ k - 1) * Q := by
+  intro he
+  have hH : 10 ≤ 10 ^ h := by
+    simpa using Nat.pow_le_pow_right (by decide : 0 < 10) (show 1 ≤ h by omega)
+  have hT : 10 ≤ 10 ^ (k - h) := by
+    simpa using Nat.pow_le_pow_right (by decide : 0 < 10) (show 1 ≤ k - h by omega)
+  have hp : 10 ^ k = 10 ^ h * 10 ^ (k - h) := by
+    rw [← Nat.pow_add]
+    congr 1
+    omega
+  have hH9 : 10 ^ h % 9 = 1 := by
+    have hm : ∀ n : Nat, 10 ^ n % 9 = 1 := by
+      intro n
+      induction n with
+      | zero => decide
+      | succ n ih => simp [Nat.pow_succ, Nat.mul_mod, ih]
+    exact hm h
+  rw [hp] at he
+  have heI := congrArg (fun x : Nat => (x : Int)) he
+  have hminusH : ((10 ^ h - 1 : Nat) : Int) = (10 ^ h : Nat) - (1 : Int) := by omega
+  have hminusK : ((10 ^ h * 10 ^ (k - h) - 1 : Nat) : Int) =
+      (10 ^ h : Nat) * (10 ^ (k - h) : Nat) - (1 : Int) := by
+    have hp0 : 0 < 10 ^ h * 10 ^ (k - h) := Nat.mul_pos (by omega) (by omega)
+    omega
+  simp only [Int.natCast_mul, hminusH, hminusK] at heI
+  exact small_multiplier_exclusion (10 ^ h : Nat) (10 ^ (k - h) : Nat) F Q
+    (by omega) (by omega) (by omega) (by omega) (by omega)
+    (by omega) (by omega) (by omega) heI
+
+#print axioms small_multiplier_exclusion
+#print axioms no_larger_guard_for_small_multiplier
+
+end X07FiveReturnMinimality
