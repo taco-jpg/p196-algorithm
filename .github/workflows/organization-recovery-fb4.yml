@@ -1,0 +1,38 @@
+name: recover exact organization evidence
+on:
+  push:
+    branches: [maintenance/organization-recovery-fb4-20261223]
+    paths: [.github/workflows/organization-recovery-fb4.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recover exact retained JSON evidence
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,tarfile
+          bundles = {
+            'active_ci_55bc775.tar.gz':'81b7af7a6838f57264c697514edf05e889ddb4ec',
+            'active_ci_7550153.tar.gz':'7f874ed21712ff4cff2cc61999ff224b3cca9c11',
+            'composed_active_56820e9.tar.gz':'98a2339319ca3db1de666491f04191eece937f19'}
+          for name,expected in bundles.items():
+              p=Path('docs/audit/history')/name;body=p.read_bytes()
+              actual=hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest()
+              if actual!=expected:raise SystemExit('Exact bundle mismatch: '+name)
+              with tarfile.open(p,'r:gz') as t:
+                  print('BUNDLE',name,[(m.name,m.size) for m in t.getmembers()])
+                  members=[m for m in t.getmembers() if m.name.endswith('/lean_ci_verification.json') or m.name=='lean_ci_verification.json']
+                  if len(members)!=1:raise SystemExit('Receipt member ambiguity')
+                  raw=t.extractfile(members[0]).read(); receipt=json.loads(raw)
+                  print('RECEIPT_CONTEXT',name,json.dumps({k:v for k,v in receipt.items() if k in ['schema','status','ci','audited_commit','evidence_type','postprocessing_recovery','limits','verification_mode','identity']},sort_keys=True))
+                  if name.startswith('active_ci_55bc'):
+                      print('FULL55_RECEIPT',raw.decode())
+          print('INSPECTION_COMPLETE; no Lean compilation or kernel replay performed.')
+          PY
