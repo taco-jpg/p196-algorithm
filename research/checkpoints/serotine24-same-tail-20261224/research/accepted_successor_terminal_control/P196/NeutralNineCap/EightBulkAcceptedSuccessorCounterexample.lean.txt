@@ -1,0 +1,102 @@
+import P196.NeutralNineCap.EightBulkCompleteWidthContinuationV2
+
+/-! SOURCE ONLY: this stronger finite-path control is not compiled.
+The first complete guarded Step has a wrong terminal coefficient even though
+the immediately following edge satisfies the FULL original Accept predicate.
+The same complete middle row and actual frame inlets are retained.
+There is no positive-clock closed walk or P196 conclusion.
+-/
+namespace NeutralNineCap.EightBulkAcceptedSuccessorCounterexample
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open NeutralNineCap.EightBulkRotation
+open NeutralNineCap.EightBulkTwoStepTerminalCounterexample
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 20000
+
+def wideP : List Nat := [0,0]
+def wideQ : List Nat := [10,0]
+def wideR : List Nat := [0,1]
+
+/-- The terminal target is also bounded and has the same complete free width. -/
+theorem complete_widths_and_target_bound :
+    wideP.length=2 ∧ wideQ.length=2 ∧ wideR.length=2 ∧
+      bounded (word 2++wideR) := by
+  refine ⟨rfl,rfl,rfl,?_⟩
+  change bounded [0,16,5,8,3,11,14,9,0,1]
+  simp [bounded]
+
+theorem first_complete_guarded_step :
+    CompleteGuardedStep 2 firstPhase wideP wideQ := by
+  refine ⟨rfl,rfl,?_,?_,?_⟩
+  · change bounded [0,16,5,8,3,11,14,9,0,0]
+    simp [bounded]
+  · decide
+  · decide
+
+/-- This is the full original physical predicate, not another prefix Step. -/
+theorem physical_successor :
+    Accept (rightFrameAt secondPhase.val)
+      (word secondPhase.val++wideQ) (word 2++wideR) := by
+  refine ⟨?_,?_,?_,?_⟩
+  · change bounded [10,7,12,13,11,5,7,4,10,0]
+    simp [bounded]
+  · decide
+  · rfl
+  · decide
+
+private theorem first_complete_window :
+    frameWindow (rightFrameAt firstPhase.val) (word firstPhase.val++wideP)=
+      (word secondPhase.val++wideQ)++[1] := by
+  rfl
+
+theorem first_terminal_equality_fails :
+    ¬TerminalEquation firstPhase wideP wideQ := by
+  change (1:Nat)≠5
+  decide
+
+theorem first_source_has_no_accepted_target (Z : List Nat) :
+    ¬Accept (rightFrameAt firstPhase.val) (word firstPhase.val++wideP) Z := by
+  intro h
+  have hw := h.2.2.1
+  change frameWindow (rightFrameAt firstPhase.val) (word firstPhase.val++wideP)=
+    []++Z++[5] at hw
+  rw [first_complete_window] at hw
+  have hlast := congrArg (fun W : List Nat => W.getLastD 0) hw
+  have hbad : (1:Nat)=5 := by
+    simpa only [List.nil_append,List.getLastD_concat] using hlast
+  exact (by decide : (1:Nat)≠5) hbad
+
+/-- The proposed backward propagation has every original middle-row binding
+and an independently bounded, equal-width final complete row. -/
+def AcceptedSuccessorTerminalForcing : Prop :=
+  ∀ (width : Nat) (t : Fin 304) (P Q R : List Nat),
+    CompleteGuardedStep width t P Q →
+    R.length=width →
+    bounded (word (EightBulkRotation.next
+      (EightBulkTwoColumnGraph.clock (t.val+1)).val)++R) →
+    Accept (rightFrameAt (EightBulkTwoColumnGraph.clock (t.val+1)).val)
+      (word (EightBulkTwoColumnGraph.clock (t.val+1)).val++Q)
+      (word (EightBulkRotation.next
+        (EightBulkTwoColumnGraph.clock (t.val+1)).val)++R) →
+    TerminalEquation t P Q
+
+theorem not_accepted_successor_terminal_forcing :
+    ¬AcceptedSuccessorTerminalForcing := by
+  intro h
+  exact first_terminal_equality_fails
+    (h 2 firstPhase wideP wideQ wideR first_complete_guarded_step rfl
+      complete_widths_and_target_bound.2.2.2 physical_successor)
+
+#print axioms complete_widths_and_target_bound
+#print axioms first_complete_guarded_step
+#print axioms physical_successor
+#print axioms first_terminal_equality_fails
+#print axioms first_source_has_no_accepted_target
+#print axioms not_accepted_successor_terminal_forcing
+
+end NeutralNineCap.EightBulkAcceptedSuccessorCounterexample
