@@ -42,7 +42,9 @@ for p in sorted(paths):
 summary=readj('docs/catalog/summary.json')
 check(summary['source_tree_fingerprint']==fp.hexdigest(),'aggregate-source-fingerprint')
 sources=readj('docs/catalog/sources.json');source_by_path={s['path']:s for s in sources}
-source_paths={p for p in paths-GENERATED if Path(p).suffix.lower() in {'.md','.rst','.tex','.txt','.pdf'} and (root/p).is_file() and not (root/p).is_symlink()}
+reviewed_logs={p for p in readj('docs/catalog/coverage_annotations.json').get('reviewed_sources',{}) if p.endswith('.log')}
+source_paths={p for p in paths-GENERATED if (Path(p).suffix.lower() in {'.md','.rst','.tex','.txt','.pdf'} or p in reviewed_logs) and (root/p).is_file() and not (root/p).is_symlink()}
+check(reviewed_logs<=source_paths,'missing-reviewed-log',missing=sorted(reviewed_logs-source_paths))
 check(len(source_by_path)==len(sources),'duplicate-source-row')
 check(set(source_by_path)==source_paths,'source-inventory-set',missing=sorted(source_paths-set(source_by_path)),extra=sorted(set(source_by_path)-source_paths))
 for p,r in source_by_path.items():
