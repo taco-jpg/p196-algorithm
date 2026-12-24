@@ -1,0 +1,75 @@
+--- gate_per_module_audit.py
++++ candidate/gate.py
+@@ -2,6 +2,7 @@
+ from pathlib import Path
+ import argparse, hashlib, json, os, re, resource, shutil, signal, subprocess, sys, tarfile, time
+ from runtime_inputs import Inputs, check, digest, now, relative
++from prior_reuse import load_prior
+ 
+ ALLOWED = {'propext', 'Classical.choice', 'Quot.sound'}
+ 
+@@ -78,6 +79,7 @@
+         self.sources,self.objects,self.stages = {},{},[]
+         self.native_count = 0
+         self.accepted = {}
++        self.reused = {}
+ 
+     def prepare(self):
+         available, endpoints = set(),[]
+@@ -109,6 +111,27 @@
+         audit+=''.join('#check @'+n+'\n#print axioms '+n+'\n' for n in endpoints)
+         (self.work/'ImportedAudit.lean').write_text(audit)
+         (self.out/'ImportedAudit.lean.txt').write_text(audit)
++
++    def restore_accepted(self,inputs):
++        spec=self.c.get('reuse')
++        if spec is None:return
++        provider=self.c['archives'][spec['archive']]
++        if (provider['kind']!='artifact' or provider['artifact_id']!=spec['artifact_id']
++            or provider['run_id']!=spec['run_id'] or provider['source_commit']!=spec['carrier_commit']
++            or provider['sha256']!=spec['artifact_sha256'] or provider['format']!='zip'):
++            raise RuntimeError('Prior artifact provider differs from pinned acceptance origin')
++        archive=inputs.archive(spec['archive'])
++        report=load_prior(archive,spec,self.c,self.work,self.out)
++        save(self.out/'prior-provider.json',{'provider':provider,'records':inputs.records})
++        for item in report['modules']:
++            module=item['module']
++            self.objects[module]=item['object_sha256']
++            self.reused[module]=item
++        self.verify()
++        print(json.dumps({'status':report['status'],'prior_run_id':spec['run_id'],
++              'reused_objects':{m:self.objects[m] for m in self.reused},
++              'original_native_stages_preserved':3*len(self.reused),
++              'new_native_processes_started':self.native_count}),flush=True)
+ 
+     def verify(self):
+         for m,h in self.sources.items(): check(self.work/(m.replace('.','/')+'.lean'),h)
+@@ -197,6 +220,11 @@
+         flags=['-j1','-s65536','-DautoImplicit=false','-DElab.async=false','-DwarningAsError=true']
+         for index,item in enumerate(self.c['targets'],1):
+             m=item['module']; rel=m.replace('.','/')
++            if m in self.reused:
++                self.verify()
++                print(json.dumps({'module':m,'status':'REUSED_ORIGINAL_FULLY_ACCEPTED_MODULE',
++                      'compile_replay_module_audit_skipped':True}),flush=True)
++                continue
+             self.stage(f'{index:02d}-compile',[str(self.lean),*flags,'-o',rel+'.olean',rel+'.lean'],'compile',m)
+             self.stage(f'{index:02d}-replay',[str(self.checker),'--verbose',m],'replay',m)
+             self.module_audit(index,item,flags)
+@@ -246,7 +274,7 @@
+     try:
+         inputs=Inputs(c,Path(os.environ['GITHUB_WORKSPACE']),root/'downloads',os.environ['GITHUB_TOKEN'])
+         tools=restore(inputs,c,root,out)
+-        gate=Gate(c,packet,work,out,tools); gate.prepare(); axioms=gate.run()
++        gate=Gate(c,packet,work,out,tools); gate.prepare(); gate.restore_accepted(inputs); axioms=gate.run()
+     except Exception as exc:
+         failure=str(exc) if isinstance(exc,RuntimeError) else type(exc).__name__
+     result={'status':'PASSED_ALL_TARGETS_AND_IMPORTED_AXIOMS' if failure is None else 'FAILED_OR_INCOMPLETE',
+@@ -255,6 +283,7 @@
+             'native_processes_started':gate.native_count if gate else 0,
+             'target_objects':gate.objects if gate else {},'imported_axioms':axioms,
+             'accepted_targets':gate.accepted if gate else {},
++            'reused_targets':gate.reused if gate else {},
+             'stages':len(gate.stages) if gate else 0,'scope':[t['module'] for t in c['targets']],
+             'canonical_integration':False,'dependency_rebuilds':0}
+     save(out/'result.json',result); print(json.dumps(result,indent=2),flush=True)

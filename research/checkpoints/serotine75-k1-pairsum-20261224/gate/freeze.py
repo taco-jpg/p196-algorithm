@@ -28,7 +28,7 @@ for n in NAMES:
 if len(endpoints)!=22 or len(set(endpoints))!=22:raise SystemExit('Initial gate must preserve its22 named endpoints')
 c={'schema':'p196-r75-core-only-gate-v1','repository':'taco-jpg/p196-algorithm',
    'original_cpp_blob':'e84723cbd3d0d0c4321701227a2d623895af86e6',
-   'controls':{n:sha(HERE/n) for n in ['gate.py','runtime_inputs.py']},
+   'controls':{n:sha(HERE/n) for n in ['gate.py','runtime_inputs.py','prior_reuse.py']},
    'targets':targets,'endpoints':endpoints,'dependencies':[],
    'policy':{'memory_bytes':2*1024**3,'stage_wall_seconds':30,'threads':1,
              'allowed_axioms':['propext','Classical.choice','Quot.sound']},
@@ -43,6 +43,8 @@ c={'schema':'p196-r75-core-only-gate-v1','repository':'taco-jpg/p196-algorithm',
        'tar_member':'runtime.tar.gz','tar_sha256':'0afe2758510887ad4ed57fbe0e38e7be76732d550f2a0fc3e4ec44f650d87f80',
        'lean_sha256':'92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023',
        'checker_sha256':'4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'}}
+c['reuse']={'archive': 'prior_acceptance', 'artifact_id': 17797572177, 'artifact_bytes': 491757, 'artifact_sha256': 'a132b82d2db43629abd9dc4ddd9bc481e348fd575c1dd0481c283212cd3e1aae', 'carrier_commit': 'e07e374d99e931fd2c279fbd808813f67f76ccb8', 'run_id': 51659046443, 'manifest_sha256': '9cb57fbd18fb540fead3d8622ab9833546b586fdd1127a87a3bc8c3f5b37e97c', 'modules': ['P196.K1MaskNormalization.ClearBit'], 'object_hashes': {'P196.K1MaskNormalization.ClearBit': 'beab9ea32d25ba0cda27c91d06a76f7cf01bb9b53d673e5396516e0dc906ebed'}}
+c['archives']['prior_acceptance']={'artifact_id': 17797572177, 'download_limit_bytes': 2097152, 'format': 'zip', 'kind': 'artifact', 'run_id': 51659046443, 'sha256': 'a132b82d2db43629abd9dc4ddd9bc481e348fd575c1dd0481c283212cd3e1aae', 'source_commit': 'e07e374d99e931fd2c279fbd808813f67f76ccb8'}
 (HERE/'manifest.json').write_text(json.dumps(c,indent=2,sort_keys=True)+'\n')
 msha=sha(HERE/'manifest.json')
 yml='''name: P196 Serotine75 original pairSum gate
