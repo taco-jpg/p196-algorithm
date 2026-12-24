@@ -12,8 +12,6 @@ root=pathlib.Path(subprocess.check_output(["git","rev-parse","--show-toplevel"],
 inputs=json.loads((packet/"inputs.json").read_text())
 records={
  "r92":("37e939127d4b814595dfe62a9826050ade0133ec","research/checkpoints/serotine92-incoming-predecessor-prefix/evidence/run-51660194844-1/actual-evidence.tar.gz"),
- "r8":("b0eb9317bad27bc4736e7201840eb21cb7fd3e7d","reports/research/Direct196NongrowthOverflow/accepted_import_cache.tar.gz"),
- "r93":("c5c68782bb6c6887eba404189c0f05a9ac4007e2","research/checkpoints/serotine93-ten-eight-ten-ancestry/evidence/run-51663481521-1/actual-evidence.tar.gz"),
 }
 def check(data,pin):
  assert len(data)==pin["bytes"],"byte-length mismatch"

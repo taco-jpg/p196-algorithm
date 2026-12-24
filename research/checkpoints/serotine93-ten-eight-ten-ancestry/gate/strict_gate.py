@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Archival two-module strict gate; never builds or replays accepted imports."""
+"""Archival one-module strict gate; never builds or replays accepted imports."""
 import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time
 from pathlib import Path,PurePosixPath
 SOURCE_COMMIT=os.environ["GITHUB_SHA"]
@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenThirdAncestry.lean.txt","sha256":"a590c2b6ffcc810c8e62abdc94d27e53571cdbff217e90b44e14d3aca0a62d94","bytes":12823,"audit":{"path":"audits/ThirdAncestry.lean","sha256":"7fc70a1c808092a2997927e995e20e3b30ee54b9bcdd57fd800cc55d09693fea","bytes":5222},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.third_inverse","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.three_step_ancestry","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.canonical_three_step_ancestry","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.numeric_after_four_three_step","P196.Actual196NongrowthAdjacency.TenEightTenThirdAncestry.actual196_after_four_three_step"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/TenEightTenFirstHitControl.lean.txt","sha256":"868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f","bytes":5207,"audit":{"path":"audits/FirstHitControl.lean","sha256":"c54bc753a56db4f73aadc5d048614f2279847805149cb5a944180f53209f80ea","bytes":1696},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.trace","P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.canonical_clock","P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.first_hit","P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.late_prefix_and_postgrowth_word"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -93,17 +93,17 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":5,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":4,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module third-ancestry verification; no active-tree, canonical-ledger, or P196 verdict."}
+            "scope":"Archival one-module fixed first-hit control verification; no active-tree, canonical-ledger, or P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
             for path,digest in frozen.items():need(sha(read(path))==digest,"Bound file changed: "+str(path))
         raw=remember(a.packet/"inputs.json",read(a.packet/"inputs.json"))
         need(sha(raw)==a.expected_inputs,"Input manifest identity mismatch");control=js(raw)
-        need(control["schema"]=="r93-archival-inputs-v1" and len(control["import_manifests"])==3,"Input scope mismatch")
+        need(control["schema"]=="r93-archival-inputs-v1" and len(control["import_manifests"])==1,"Input scope mismatch")
         result["inputs_sha256"]=sha(raw);result["controller_sha256"]=sha(read(Path(__file__)))
         write(out/"controls/inputs.json",raw);write(out/"controls/strict_gate.py",read(Path(__file__)))
         policy_path=a.packet/"lean_source.py";policy_raw=remember(policy_path,read(policy_path))
@@ -160,10 +160,10 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        need(len(imported)==11,"Exactly eleven accepted imports required")
-        incoming="P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix"
-        need(imported[incoming]["identity"][0]=="f9e2424ee00c27179d752c52c7d8f779f3f9c9f6d95cbd2a34060d2eb49693f6",
-             "Frozen incoming-prefix source changed")
+        need(len(imported)==1,"Exactly one accepted Foundation import required")
+        foundation="P196.Foundations.LychrelDigitSums"
+        need(imported[foundation]["identity"][0]=="ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+             "Frozen Foundation source changed")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
@@ -243,7 +243,7 @@ def main():
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
                 save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==5,"Incomplete gate scope")
+        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==4,"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:

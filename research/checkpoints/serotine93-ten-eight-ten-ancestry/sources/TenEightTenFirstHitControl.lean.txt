@@ -1,0 +1,146 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+One fixed complete ordinary history. The (10,8,10) coefficient prefix
+occurs at time four, with carry clock 00111000 and first palindrome at
+time eight. All displayed states have nonzero residues modulo three and
+nine. No membership in the orbit of 196 is asserted.
+
+This source checks the one supplied history using the original decimal
+definitions. There is no seed search or graph certificate. The source
+is inactive and has not yet been compiled.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl
+
+open DecimalDigits FoldedDecimal Lychrel196
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+
+def seed : Nat := 49935900350
+
+def traceValue : Nat → Nat
+  | 0 => 49935900350
+  | 1 => 55236854344
+  | 2 => 99582717599
+  | 3 => 199154446198
+  | 4 => 1090798898189
+  | 5 => 10909787869090
+  | 6 => 20006666659991
+  | 7 => 40002333319993
+  | 8 => 79993666639997
+  | _ => 0
+
+def traceWidth (j : Nat) : Nat :=
+  if j ≤ 2 then 11 else if j = 3 then 12 else if j = 4 then 13 else 14
+
+def traceCarry (j : Nat) : Nat :=
+  if j = 2 ∨ j = 3 ∨ j = 4 then 1 else 0
+
+def digit (n i : Nat) : Nat := n / 10 ^ i % 10
+
+def postWord : List Nat := [1,9,9,9,15,15,15,15,15,15,9,9,9,1]
+
+private theorem trace_table : ∀ j : Fin 9,
+    orbit seed j.val = traceValue j.val := by decide
+
+private theorem canonical_table : ∀ j : Fin 9,
+    0 < traceWidth j.val ∧
+      0 < digit (traceValue j.val) (traceWidth j.val - 1) ∧
+      value (digit (traceValue j.val)) (traceWidth j.val) = traceValue j.val := by
+  decide
+
+private theorem carry_table : ∀ j : Fin 8,
+    carry (columnSum (digit (traceValue j.val)) (traceWidth j.val))
+      (traceWidth j.val) = traceCarry j.val := by decide
+
+private theorem palindrome_table :
+    Palindrome (traceValue 8) ∧
+      ∀ j : Fin 8, ¬ Palindrome (traceValue j.val) := by decide
+
+private theorem residue_table : ∀ j : Fin 9,
+    traceValue j.val % 3 ≠ 0 ∧ traceValue j.val % 9 ≠ 0 := by decide
+
+private theorem target_table :
+    columnSum (digit (traceValue 4)) 13 0 = 10 ∧
+    columnSum (digit (traceValue 4)) 13 1 = 8 ∧
+    columnSum (digit (traceValue 4)) 13 2 = 10 ∧
+    (List.range 14).map (fun i => columnSum (digit (traceValue 5)) 14 i) =
+      postWord ∧
+    traceValue 4 % 9 = 5 := by decide
+
+/-- All nine literal states are the original ordinary orbit of one seed. -/
+theorem trace (j : Nat) (hj : j ≤ 8) :
+    orbit seed j = traceValue j :=
+  trace_table ⟨j, by omega⟩
+
+/-- Every physical width and all eight terminal carry decisions belong to
+the same ordinary history. The displayed clock is exactly 00111000. -/
+theorem canonical_clock :
+    (∀ j, j ≤ 8 →
+      Canonical (orbit seed j) (digit (orbit seed j)) (traceWidth j)) ∧
+    (∀ j, j < 8 →
+      carry (columnSum (digit (orbit seed j)) (traceWidth j))
+        (traceWidth j) = traceCarry j) := by
+  constructor
+  · intro j hj
+    rw [trace j hj]
+    have h := canonical_table ⟨j, by omega⟩
+    refine ⟨h.1, ?_, h.2.1, h.2.2⟩
+    intro i _
+    have hm := Nat.mod_lt (traceValue j / 10 ^ i) (by decide : 0 < 10)
+    change traceValue j / 10 ^ i % 10 ≤ 9
+    omega
+  · intro j hj
+    rw [trace j (by omega)]
+    exact carry_table ⟨j, hj⟩
+
+/-- The final palindrome is the first one, including the original seed. -/
+theorem first_hit :
+    Palindrome (orbit seed 8) ∧
+      ∀ j, j < 8 → ¬ Palindrome (orbit seed j) := by
+  constructor
+  · rw [trace 8 (by decide)]
+    exact palindrome_table.1
+  · intro j hj
+    rw [trace j (by omega)]
+    exact palindrome_table.2 ⟨j, hj⟩
+
+/-- The target at the actual late clock four has prefix (10,8,10).
+The complete postgrowth frame is part of the same history. Nonzero
+mod-three and mod-nine residues hold at every displayed clock. -/
+theorem late_prefix_and_postgrowth_word :
+    Canonical (orbit seed 4) (digit (orbit seed 4)) 13 ∧
+    columnSum (digit (orbit seed 4)) 13 0 = 10 ∧
+    columnSum (digit (orbit seed 4)) 13 1 = 8 ∧
+    columnSum (digit (orbit seed 4)) 13 2 = 10 ∧
+    (List.range 14).map (fun i => columnSum (digit (orbit seed 5)) 14 i) =
+      postWord ∧
+    orbit seed 4 % 9 = 5 ∧
+    (∀ j, j ≤ 8 → orbit seed j % 3 ≠ 0 ∧ orbit seed j % 9 ≠ 0) := by
+  have hcan : Canonical (orbit seed 4) (digit (orbit seed 4)) 13 := by
+    simpa [traceWidth] using (canonical_clock.1 4 (by decide))
+  have htarget :
+      columnSum (digit (orbit seed 4)) 13 0 = 10 ∧
+      columnSum (digit (orbit seed 4)) 13 1 = 8 ∧
+      columnSum (digit (orbit seed 4)) 13 2 = 10 ∧
+      (List.range 14).map (fun i => columnSum (digit (orbit seed 5)) 14 i) =
+        postWord ∧
+      orbit seed 4 % 9 = 5 := by
+    rw [trace 4 (by decide), trace 5 (by decide)]
+    exact target_table
+  rcases htarget with ⟨h0, h1, h2, hpost, hres⟩
+  refine ⟨hcan, h0, h1, h2, hpost, hres, ?_⟩
+  intro j hj
+  rw [trace j hj]
+  exact residue_table ⟨j, by omega⟩
+
+#print axioms trace
+#print axioms canonical_clock
+#print axioms first_hit
+#print axioms late_prefix_and_postgrowth_word
+
+end P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl
