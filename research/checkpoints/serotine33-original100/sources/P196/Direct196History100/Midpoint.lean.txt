@@ -1,0 +1,66 @@
+import P196.Direct196History100.Actual
+import P196.Direct196History100.Corollaries
+
+/-! Shared original carries add constraints that the scalar existential
+projection omits. This file keeps the genuine midpoint of an even source. -/
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+theorem hundred_adjacent_nines_carry (q : Nat → Nat) (L i : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (hc1 : carry (nextColumns q L) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 → nextColumns (nextColumns q L) (L + 1) j ≤ 9)
+    (hi0 : 0 < i) (hi : i < L)
+    (hn0 : q (i - 1) = 9) (hn1 : q i = 9) :
+    carry q (i - 1) = 1 ∨ carry q (L - 1 - i) = 1 := by
+  have hp := (small_successor_profile (nextColumns q L) (L + 1)
+    (overflow_bound q L hc0) (overflow_symm q L hc0) hc1 hsmall i (by omega)).1
+  rw [overflow_interior_eq_mix q L i hi0 hi hs hc0, hn0, hn1] at hp
+  exact (nine_pair_carry_iff _ _
+    (carry_bounded q L hbound (i - 1) (by omega))
+    (carry_bounded q L hbound (L - 1 - i) (by omega))).mp hp
+
+theorem hundred_even_midpoint (q : Nat → Nat) (k : Nat) (hk : 0 < k)
+    (hbound : ∀ j, j < 2 * k → q j ≤ 18)
+    (hs : ∀ j, j < 2 * k → q j = q (2 * k - 1 - j))
+    (hc0 : carry q (2 * k) = 1)
+    (hc1 : carry (nextColumns q (2 * k)) (2 * k + 1) = 0)
+    (hsmall : ∀ j, j < 2 * k + 1 →
+      nextColumns (nextColumns q (2 * k)) (2 * k + 1) j ≤ 9) :
+    MidpointSource (q (k - 1)) ∧
+      (q (k - 1) = 9 → carry q (k - 1) = 1) := by
+  have hi : k < 2 * k := by omega
+  have he : 2 * k - 1 - k = k - 1 := by omega
+  have hsym : q k = q (k - 1) := by simpa only [he] using hs k hi
+  have hp := (small_successor_profile (nextColumns q (2 * k)) (2 * k + 1)
+    (overflow_bound q (2 * k) hc0) (overflow_symm q (2 * k) hc0) hc1 hsmall k
+    (by omega)).1
+  rw [overflow_interior_eq_mix q (2 * k) k hk hi hs hc0, he, hsym] at hp
+  exact midpoint_restriction (q (k - 1)) (carry q (k - 1))
+    (hbound (k - 1) (by omega))
+    (carry_bounded q (2 * k) hbound (k - 1) (by omega)) hp
+
+theorem canonical_hundred_even_midpoint (n k : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d (2 * k))
+    (hc0 : carry (columnSum d (2 * k)) (2 * k) = 1)
+    (hc1 : carry (nextColumns (columnSum d (2 * k)) (2 * k)) (2 * k + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d (2 * k)) (2 * k))
+      (2 * k + 1)) (2 * k + 1) = 0)
+    (hpal : Palindrome (orbit n 3)) :
+    MidpointSource (columnSum d (2 * k) (k - 1)) ∧
+      (columnSum d (2 * k) (k - 1) = 9 → carry (columnSum d (2 * k)) (k - 1) = 1) := by
+  have hk : 0 < k := by have := hcan.1; omega
+  exact hundred_even_midpoint (columnSum d (2 * k)) k hk
+    (columnSum_bounded d (2 * k) hcan.2.1) (columnSum_symmetric d (2 * k)) hc0 hc1
+    ((canonical_hundred_palindrome_iff_small n (2 * k) d hcan hc0 hc1 hc2).mp hpal)
+
+#print axioms hundred_adjacent_nines_carry
+#print axioms hundred_even_midpoint
+#print axioms canonical_hundred_even_midpoint
+end Direct196History100

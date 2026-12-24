@@ -1,0 +1,122 @@
+import P196.Direct196Nongrowth.Scalar
+
+/-! Exact scalar adjacency support for an overflow followed by two nongrowth
+    steps. All conclusions concern bounded scalar data; no orbit occurrence,
+    common carry realization, or first-palindrome impossibility is asserted. -/
+
+namespace Direct196History100
+
+open Direct196Nongrowth
+
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+def mix (x y a b : Nat) : Nat :=
+  (y + (x + a) / 10) % 10 + (x + (y + b) / 10) % 10
+
+def digitWeight (x : Nat) : Nat := x % 10 + x / 10
+
+def NinePartner (x : Nat) : Prop := x ≤ 5 ∨ (9 ≤ x ∧ x ≤ 14) ∨ x = 18
+
+def AllowedPair (x y : Nat) : Prop :=
+  (x = 9 ∧ NinePartner y) ∨
+  (y = 9 ∧ NinePartner x) ∨
+  (x ≠ 9 ∧ y ≠ 9 ∧ LowSource (digitWeight x + digitWeight y))
+
+private instance (s : Nat) : Decidable (LowSource s) :=
+  inferInstanceAs (Decidable (s ≤ 4 ∨ (9 ≤ s ∧ s ≤ 14)))
+
+private instance (s : Nat) : Decidable (NinePartner s) :=
+  inferInstanceAs (Decidable (s ≤ 5 ∨ (9 ≤ s ∧ s ≤ 14) ∨ s = 18))
+
+instance (x y : Nat) : Decidable (AllowedPair x y) :=
+  inferInstanceAs (Decidable
+    ((x = 9 ∧ NinePartner y) ∨ (y = 9 ∧ NinePartner x) ∨
+      (x ≠ 9 ∧ y ≠ 9 ∧ LowSource (digitWeight x + digitWeight y))))
+
+/-- Outside the coefficient-nine exception, the output is independent of
+    the two original binary carry values. -/
+theorem mix_ordinary (x y a b : Nat)
+    (hx : x ≤ 18) (hy : y ≤ 18) (ha : a ≤ 1) (hb : b ≤ 1)
+    (hx9 : x ≠ 9) (hy9 : y ≠ 9) :
+    mix x y a b = digitWeight x + digitWeight y := by
+  unfold mix digitWeight
+  omega
+
+private theorem ninePartner_exists (y : Nat) (hy : y ≤ 18) (h : NinePartner y) :
+    ∃ a b : Nat, a ≤ 1 ∧ b ≤ 1 ∧ LowSource (mix 9 y a b) := by
+  rcases h with h | h | h
+  · refine ⟨0, 0, by decide, by decide, ?_⟩
+    unfold LowSource mix
+    omega
+  · by_cases hy9 : y = 9
+    · subst y
+      exact ⟨0, 1, by decide, by decide, by decide⟩
+    · refine ⟨0, 0, by decide, by decide, ?_⟩
+      unfold LowSource mix
+      omega
+  · subst y
+    exact ⟨1, 0, by decide, by decide, by decide⟩
+
+theorem mix_swap (x y a b : Nat) : mix x y a b = mix y x b a := by
+  simp only [mix, Nat.add_comm]
+
+/-- Complete bounded scalar support, including both carry-sensitive nines. -/
+theorem allowedPair_iff (x y : Nat) (hx : x ≤ 18) (hy : y ≤ 18) :
+    AllowedPair x y ↔ ∃ a b : Nat, a ≤ 1 ∧ b ≤ 1 ∧ LowSource (mix x y a b) := by
+  constructor
+  · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨hx9, hy9, h⟩)
+    · exact ninePartner_exists y hy h
+    · obtain ⟨a, b, ha, hb, hm⟩ := ninePartner_exists x hx h
+      exact ⟨b, a, hb, ha, by simpa only [mix_swap x 9 b a] using hm⟩
+    · refine ⟨0, 0, by decide, by decide, ?_⟩
+      rw [mix_ordinary x y 0 0 hx hy (by decide) (by decide) hx9 hy9]
+      exact h
+  · rintro ⟨a, b, ha, hb, hm⟩
+    by_cases hx9 : x = 9
+    · subst x
+      apply Or.inl
+      refine ⟨rfl, ?_⟩
+      unfold LowSource mix at hm
+      unfold NinePartner
+      omega
+    · by_cases hy9 : y = 9
+      · subst y
+        apply Or.inr ∘ Or.inl
+        refine ⟨rfl, ?_⟩
+        unfold LowSource mix at hm
+        unfold NinePartner
+        omega
+      · exact Or.inr (Or.inr ⟨hx9, hy9,
+          by simpa only [mix_ordinary x y a b hx hy ha hb hx9 hy9] using hm⟩)
+
+theorem mix_low_source_implies_allowedPair (x y a b : Nat)
+    (hx : x ≤ 18) (hy : y ≤ 18) (ha : a ≤ 1) (hb : b ≤ 1)
+    (hm : LowSource (mix x y a b)) : AllowedPair x y :=
+  (allowedPair_iff x y hx hy).mpr ⟨a, b, ha, hb, hm⟩
+
+theorem outer_bound (x h k : Nat) (hx : x ≤ 18) (hh : h ≤ 1)
+    (hoverflow : 10 ≤ x + h)
+    (hng : x % 10 + 1 + k < 10)
+    (hsmall : image (x % 10 + 1) 0 k ≤ 9) :
+    10 ≤ x ∧ x ≤ 13 := by
+  have hs : x % 10 + 1 < 10 := by omega
+  simp only [image, Nat.add_zero, Nat.mod_eq_of_lt hs, Nat.mod_eq_of_lt hng] at hsmall
+  omega
+
+def allowedPairs : List (Nat × Nat) :=
+  ((List.range 19).flatMap fun x => (List.range 19).map fun y => (x, y)).filter
+    (fun p => decide (AllowedPair p.1 p.2))
+
+set_option maxHeartbeats 0 in
+theorem allowedPairs_length : allowedPairs.length = 220 := by decide
+
+#print axioms mix_ordinary
+#print axioms mix_swap
+#print axioms allowedPair_iff
+#print axioms mix_low_source_implies_allowedPair
+#print axioms outer_bound
+#print axioms allowedPairs_length
+
+end Direct196History100
