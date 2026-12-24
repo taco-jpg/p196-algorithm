@@ -75,7 +75,11 @@ theorem prefix_ten_seventeen_one_inverse
   have hdata1 :
       q 1 = 8 ∧ carry q 2 = 0 ∧ carry q (L - 2) = 1 := by
     have hvalue := hp.2.2.1
-    omega
+    have hcoefficient : q 1 = 8 := by omega
+    refine ⟨hcoefficient, ?_, ?_⟩
+    · change (q 1 + carry q 1) / 10 = 0
+      rw [hcoefficient, hl1] <;> decide
+    · omega
 
   have ht2 := folded_carry_transition q L 2 (by omega) ha.2.2.2.1
   have he2 := folded_emission_no_overflow q L 2 (by omega)
@@ -122,7 +126,11 @@ theorem prefix_five_eight_ten_nongrowth_inverse
   have hdata1 :
       q 1 = 14 ∧ carry q 2 = 1 ∧ carry q (L - 2) = 0 := by
     have hvalue := hp.2.2.1
-    omega
+    have hcoefficient : q 1 = 14 := by omega
+    refine ⟨hcoefficient, ?_, ?_⟩
+    · change (q 1 + carry q 1) / 10 = 1
+      rw [hcoefficient, hdata0.2.1] <;> decide
+    · omega
 
   have ht2 := folded_carry_transition q L 2 (by omega) ha.2.2.2.1
   have he2 := folded_emission_no_overflow q L 2 (by omega)
@@ -179,9 +187,16 @@ theorem prefix_five_eight_ten_overflow_inverse
       (q 1 = 12 ∧ carry q 2 = 1 ∧ carry q (L - 1) = 1) := by
     by_cases hh : carry q (L - 1) = 0
     · left
-      omega
+      have hcoefficient : q 1 = 3 := by omega
+      refine ⟨hcoefficient, ?_, hh⟩
+      change (q 1 + carry q 1) / 10 = 0
+      rw [hcoefficient, hroot.2] <;> decide
     · right
-      omega
+      have hhigh : carry q (L - 1) = 1 := by omega
+      have hcoefficient : q 1 = 12 := by omega
+      refine ⟨hcoefficient, ?_, hhigh⟩
+      change (q 1 + carry q 1) / 10 = 1
+      rw [hcoefficient, hroot.2] <;> decide
 
   have ht2 := folded_carry_transition q L 2 (by omega) ha.2.2.2.1
   simp only [show L - 1 - 2 = L - 3 by omega] at ht2
