@@ -5,6 +5,7 @@ import ast
 import hashlib
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -120,7 +121,7 @@ def settings():
                         "gate/dependency21_cache.py", "gate/historical21_cache.py",
                         "gate/paired37.py", "gate/generic_cache.py",
                         "gate/test_generic_cache.py", "gate/ports_cache.py",
-                        "gate/test_ports_cache.py"}
+                        "gate/test_ports_cache.py", "gate/partial_retry.py"}
     require(set(cfg["support_files"]) == required_support, "Reviewed support-file coverage differs.")
     for name, pin in cfg["support_files"].items():
         check_file(root / name, pin)
@@ -204,6 +205,7 @@ def bootstrap():
                recovery["receipt_commit"], cfg["dependency21"]["receipt_commit"],
                generic["source_commit"], generic["receipt_commit"], generic["retention_commit"],
                cfg["ports"]["source_commit"], cfg["ports"]["receipt_commit"],
+               cfg["partial_retry"]["retention"]["commit"], cfg["partial_retry"]["source_commit"],
                "4d4dd7f7a6b7310187c28fd19a79ecd81b584b27",
                "ac6c154bdc8d5c9a4dafc08ffba9e34579f28476"}
     # Match the current main workflow's pinned source_manifest discovery.
@@ -467,6 +469,127 @@ def bind_ports_intake(cfg, root, bound, ledger, api, toolchain, generic):
     bound["ports_python_fixtures_sha256"] = sha(fixture_path)
 
 
+
+def bind_partial_retry(cfg, root, bound, ledger, api, toolchain):
+    """Bind actual unaccepted outputs without creating an accepted ledger entry."""
+    pins = cfg["partial_retry"]
+    temp = Path(os.environ["RUNNER_TEMP"])
+    path = temp / pins["receipt_name"]
+    observed = read_json(path)
+    require(observed["schema"] == "p196-unaccepted-partial-retry-receipt-v1"
+            and observed["status"] == "UNACCEPTED_PARTIAL_OUTPUTS_RESTORED"
+            and observed["source_commit"] == os.environ["GITHUB_SHA"]
+            and observed["inputs_sha256"] == os.environ["INPUTS_SHA256"]
+            and observed["helper_sha256"] == sha(root / "gate/partial_retry.py"),
+            "Partial-output intake identity differs.")
+    require(observed["original_source_commit"] == pins["source_commit"]
+            and observed["original_run_id"] == pins["run_id"]
+            and observed["original_job_id"] == pins["job_id"]
+            and observed["original_canonical_status"] == "failed"
+            and observed["retention"] == pins["retention"]
+            and observed["artifact_id"] == pins["artifact_id"]
+            and observed["archive"] == pins["archive"]
+            and observed["raw_evidence"] == pins["pins"],
+            "Partial-output provenance differs from the retained failed attempt.")
+    require(all(observed[field] is False for field in (
+                "acceptance_inferred", "compiler_or_checker_executed",
+                "archived_ledger_installed", "ledger_modified")),
+            "Partial-output restoration may not create acceptance or write the ledger.")
+    ledger_path = Path("lean/.lake/kernel-replay-ok.json")
+    require(observed["ledger_before_sha256"] == observed["ledger_after_sha256"]
+            == pins["ledger"]["sha256"] == sha(ledger_path)
+            and observed["generic_receipt_sha256"] == bound["generic_selective_intake_sha256"]
+            and observed["current_import_closure_sha256"] == cfg["current_import_closure_sha256"],
+            "Partial restoration changed the actual ledger or current source binding.")
+    prior_keys = dict(bound["accepted37_module_keys"])
+    prior_keys.update(bound["ports_accepted_module_keys"])
+    prior_keys[cfg["generic"]["module"]] = bound["generic_accepted_key"]
+    require(observed["prior_selected_keys"] == prior_keys and len(prior_keys) == 40,
+            "All forty prior accepted keys must remain exact.")
+    available = set(cfg["current_import_closure_sha256"]) - set(pins["missing_modules"])
+    require(observed["fresh_unreplayed"] == pins["fresh_unreplayed"]
+            and observed["missing_modules"] == pins["missing_modules"]
+            and len(pins["fresh_unreplayed"]) == 7 and len(pins["missing_modules"]) == 3
+            and set(observed["objects"]) == set(observed["attempt_object_resources"]) == available
+            and observed["restored_module_count"] == len(available) == 84
+            and observed["restored_output_count"] == len(observed["outputs"]) == 588,
+            "Exact restored, unreplayed and absent module coverage differs.")
+    expected_outputs = set()
+    for module in available:
+        stem = module.replace(".", "/")
+        expected_outputs.update(".lake/build/lib/lean/" + stem + suffix
+                                for suffix in (".olean", ".olean.hash", ".ilean", ".ilean.hash", ".trace"))
+        expected_outputs.update(".lake/build/ir/" + stem + suffix
+                                for suffix in (".c", ".c.hash"))
+    require(set(observed["outputs"]) == expected_outputs
+            and all(action in {"created", "replaced", "unchanged"}
+                    for action in observed["outputs"].values()),
+            "Partial installation touched an unexpected output.")
+    resource_path = temp / "w20-partial-retry-resource.json"
+    verification_path = temp / "w20-partial-retry-prior-verification.json"
+    check_file(resource_path, pins["pins"]["evidence/w20-resource-monitor.json"])
+    check_file(verification_path, pins["pins"]["evidence/w20-downstream-verification.json"])
+    resource = read_json(resource_path)
+    verification = read_json(verification_path)
+    require(resource["source_commit"] == pins["source_commit"]
+            and resource["status"] == "failed" and resource["violations"] == []
+            and resource["canonical_returncode"] == 1
+            and resource["memory_limit_bytes"] == 6442450944
+            and resource["invocation_limit_seconds"] == resource["module_limit_seconds"] == 1200
+            and verification["status"] == "failed"
+            and verification["source_commit"] == pins["source_commit"]
+            and verification["phases"]["build"]["status"] == "failed"
+            and "kernel_replay" not in verification["phases"],
+            "Keep the original failed pre-replay result and resources explicit.")
+    for module in sorted(available):
+        stem = Path("lean/.lake/build/lib/lean", *module.split("."))
+        key = api["object_key"](module, toolchain)
+        obj = observed["objects"][module]
+        require(obj["actual_object_key"] == key
+                and obj["actual_saved_ledger_key"] == ledger.get(module)
+                and obj["accepted_by_failed_attempt"] is False
+                and obj["olean_sha256"] == sha(str(stem) + ".olean")
+                and obj["ilean_sha256"] == sha(str(stem) + ".ilean")
+                and obj["trace_sha256"] == sha(str(stem) + ".trace"),
+                "Restored actual object changed: " + module)
+        seconds = resource["module_totals_seconds"].get(module, 0.0)
+        require(type(seconds) in (int, float) and math.isfinite(seconds)
+                and 0 <= seconds <= 1200, "Invalid observed attempt resource cost.")
+        expected = {
+            "actual_object_key": key, "olean_sha256": obj["olean_sha256"],
+            "trace_sha256": obj["trace_sha256"], "same_object_attempt_seconds": seconds,
+            "observed_in_failed_attempt": module in resource["module_totals_seconds"],
+            "cost_kind": "observed_compile_replay_in_original_failed_attempt_only",
+            "prior_acceptance_costs_replaced": False,
+            "resource_source_sha256": pins["pins"]["evidence/w20-resource-monitor.json"]["sha256"],
+            "provenance": {"source_commit": pins["source_commit"], "run_id": pins["run_id"],
+                           "job_id": pins["job_id"], "artifact_id": pins["artifact_id"]}}
+        require(observed["attempt_object_resources"][module] == expected,
+                "An attempt resource record differs from its actual object or raw receipt: " + module)
+        prior = bound["prior_object_resources"].get(module)
+        previous = prior["compile_replay_seconds"] if prior else 0
+        require(previous + seconds <= 1200,
+                "Known prior plus restored-attempt time already exceeds the bound: " + module)
+        require(not (prior and prior.get("earlier_historical_cost_unknown", False))
+                or seconds == 0, "An unresolved historical object received an earlier new invocation.")
+    for module in pins["fresh_unreplayed"]:
+        require(module not in ledger and observed["objects"][module]["actual_object_key"] is not None,
+                "A fresh compiled object still requires its first official replay: " + module)
+    for module in pins["missing_modules"]:
+        require(api["object_key"](module, toolchain) is None,
+                "A missing failed-attempt module acquired an unbound output: " + module)
+    require(observed["failed_attempt_costs_without_reusable_object"]
+            == {m: resource["module_totals_seconds"].get(m, 0.0) for m in pins["missing_modules"]},
+            "Failed costs without an emitted object must remain separate recorded history.")
+    bound["partial_retry_intake"] = observed
+    bound["partial_retry_intake_sha256"] = sha(path)
+    bound["partial_retry_raw_resource_sha256"] = sha(resource_path)
+    bound["partial_retry_raw_verification_sha256"] = sha(verification_path)
+    bound["partial_attempt_object_resources"] = observed["attempt_object_resources"]
+    bound["partial_failed_costs_without_reusable_object"] = observed["failed_attempt_costs_without_reusable_object"]
+    bound["fresh_compiled_objects_require_first_official_replay"] = pins["fresh_unreplayed"]
+
+
 def cache_guard():
     cfg, root = settings()
     bound = read_json(Path(os.environ["RUNNER_TEMP"], "w20-downstream-input-binding.json"))
@@ -618,11 +741,14 @@ def cache_guard():
                 and isinstance(prior["compile_replay_seconds"], (int, float))
                 and 0 <= prior["compile_replay_seconds"] <= 1200,
                 "Prior resource does not describe the installed actual object: " + module)
+    bind_partial_retry(cfg, root, bound, ledger, api, toolchain)
     inventory = {}
     for module in bound["modules"]:
         key = api["object_key"](module, toolchain)
         inventory[module] = {"actual_object_key": key, "actual_ledger_key": ledger.get(module),
                              "actual_object_and_ledger_match": key is not None and key == ledger.get(module)}
+    require(sum(item["actual_object_and_ledger_match"] for item in inventory.values()) == 40,
+            "Exactly forty selected objects are accepted before this retry; ten still need replay.")
     bound["prebuild_actual_objects"] = inventory
     bound["prebuild_ledger_sha256"] = sha(ledger_path)
     bound["unchanged_peer_object_restoration"] = peer
@@ -681,8 +807,8 @@ def report():
     ledger = read_json("lean/.lake/kernel-replay-ok.json")
     for module, key in replay["accepted_module_keys"].items():
         require(ledger.get(module) == key == api["object_key"](module, receipt["toolchain"]), "Actual post-gate object/trace/ledger identity differs: " + module)
-    require(replay["accepted_unchanged_count"] >= 40,
-            "The canonical verifier did not retain all37 original keys, Generic and both Ports keys.")
+    require(replay["accepted_unchanged_count"] == 40 and replay["requested_replay_count"] == 10,
+            "Preserve forty prior accepted keys and perform the first official replay for all ten new modules.")
     require(replay["accepted_module_keys"].get(cfg["generic"]["module"])
             == bound["generic_accepted_key"] == cfg["generic"]["accepted_key"],
             "The independently accepted Generic object key changed.")
@@ -705,30 +831,55 @@ def report():
             and sha(Path(os.environ["RUNNER_TEMP"], "w20-ports-cache-fixtures.json"))
             == bound["ports_python_fixtures_sha256"],
             "Authenticated prior intake evidence changed during the gate.")
-    costs = {}
-    for module, key in replay["accepted_module_keys"].items():
+    partial_path = Path(os.environ["RUNNER_TEMP"], cfg["partial_retry"]["receipt_name"])
+    require(sha(partial_path) == bound["partial_retry_intake_sha256"]
+            and sha(Path(os.environ["RUNNER_TEMP"], "w20-partial-retry-resource.json"))
+            == bound["partial_retry_raw_resource_sha256"]
+            and sha(Path(os.environ["RUNNER_TEMP"], "w20-partial-retry-prior-verification.json"))
+            == bound["partial_retry_raw_verification_sha256"],
+            "Authenticated partial-attempt evidence changed during the canonical gate.")
+    costs, dependency_costs = {}, {}
+    resources_to_bind = set(replay["accepted_module_keys"]) | set(bound["partial_attempt_object_resources"])
+    for module in sorted(resources_to_bind):
+        key = api["object_key"](module, receipt["toolchain"])
         prior = bound["prior_object_resources"].get(module)
+        attempt = bound["partial_attempt_object_resources"].get(module)
         seconds = resources["module_totals_seconds"].get(module, 0)
         previous = prior["compile_replay_seconds"] if prior else 0
+        attempt_seconds = attempt["same_object_attempt_seconds"] if attempt else 0
         unknown = bool(prior and prior.get("earlier_historical_cost_unknown", False))
+        stem = Path("lean/.lake/build/lib/lean", *module.split("."))
         if prior:
-            stem = Path("lean/.lake/build/lib/lean", *module.split("."))
             require(prior["accepted_key"] == key
                     and prior["olean_sha256"] == sha(str(stem) + ".olean")
                     and prior["trace_sha256"] == sha(str(stem) + ".trace"),
                     "Historical resource was transferred to a different object: " + module)
-        require(previous + seconds <= 1200,
-                "Known prior plus current compilation/replay cost exceeds the per-module bound: " + module)
-        require(not unknown or seconds == 0,
+        if attempt:
+            require(attempt["actual_object_key"] == key
+                    and attempt["olean_sha256"] == sha(str(stem) + ".olean")
+                    and attempt["trace_sha256"] == sha(str(stem) + ".trace"),
+                    "An unchanged restored object changed before official acceptance: " + module)
+        require(previous + attempt_seconds + seconds <= 1200,
+                "Known prior plus failed-attempt plus current compilation/replay time exceeds the bound: " + module)
+        require(not unknown or (attempt_seconds == 0 and seconds == 0),
                 "An object with unresolved earlier historical cost received a new invocation: " + module)
-        costs[module] = {"actual_accepted_key": key,
-                         "recognized_current_compile_replay_seconds": seconds,
-                         "authenticated_prior_compile_replay_seconds": previous,
-                         "known_same_object_compile_replay_seconds": previous + seconds,
-                         "earlier_historical_cost_unknown": unknown,
-                         "prior_resource": prior,
-                         "no_historical_cost_reset": True}
+        observation = {
+            "actual_object_key": key,
+            "recognized_current_compile_replay_seconds": seconds,
+            "authenticated_prior_compile_replay_seconds": previous,
+            "authenticated_failed_attempt_same_object_seconds": attempt_seconds,
+            "known_same_object_compile_replay_seconds": previous + attempt_seconds + seconds,
+            "earlier_historical_cost_unknown": unknown,
+            "prior_resource": prior, "partial_attempt_resource": attempt,
+            "zero_lifetime_cost_inferred": False, "no_historical_cost_reset": True}
+        if module in replay["accepted_module_keys"]:
+            observation["actual_accepted_key"] = replay["accepted_module_keys"][module]
+            costs[module] = observation
+        else:
+            observation["selected_for_current_replay"] = False
+            dependency_costs[module] = observation
     bound["current_object_resource_costs"] = costs
+    bound["unchanged_partial_dependency_resource_costs"] = dependency_costs
     bound["known_prior_plus_current_resource_bound_seconds"] = 1200
     bound["unknown_historical_cost_policy"] = "Exact object reuse only; no new invocation and no zero-lifetime-cost claim."
     for path, pin in cfg["source_files"].items():
@@ -751,7 +902,7 @@ def report():
     write_json(out / "cache-binding.json", bound)
     write_json(out / "cohorts.json", {"accepted37": cfg["accepted37"],
                "accepted37_publication": cfg["accepted37_publication"], "generic": cfg["generic"],
-               "ports": cfg["ports"],
+               "ports": cfg["ports"], "partial_retry": cfg["partial_retry"],
                "preserved_projects": cfg["foundation_projects"],
                "new_projects": cfg["pending_projects"], "counts": cfg["counts"]})
     start, end = "<!-- w20-predecessor-integration:start -->", "<!-- w20-predecessor-integration:end -->"
@@ -780,7 +931,7 @@ def report():
                  + "` against main `" + receipt["base"] + "` passed the unchanged canonical gate for " + str(cfg["counts"]["total"]["modules"]) + " selected modules, "
                  + str(cfg["counts"]["total"]["projects"]) + " groups and " + str(cfg["counts"]["total"]["endpoints"]) + " endpoints. "
                  + str(replay["accepted_unchanged_count"]) + " modules reused exact previously accepted object keys; " + str(replay["requested_replay_count"])
-                 + " received fresh official replay. The37 prior module keys remain byte-identical. Their original mathematical run remains a whole-run failure followed by a separately successful maintenance publication. Thirteen additional selected source modules supply the additional28 endpoints; the independently accepted MovingNineTail leaf is retained with its actual saved object, ledger and resource provenance. The two Ports modules retain the exact keys authenticated by their original passed canonical receipt and actual objects; their original serialized ledger was unavailable and is not claimed to have been archived. Their later maintenance failure remains explicit. Two unchanged peer dependencies retain their exact original accepted object keys; no replay-ledger entries were synthesized for them. Current recognized compilation/replay invocations ran under one worker and6GiB virtual memory. Known prior-plus-current per-module costs satisfied the1200-second resource bound. Ports prior costs are conservative32-second and17-second bounds from the original complete log; that historical run used an8GiB limit, and its exact per-module replay time and replay RSS remain unknown. Two historical exact-key reuses retain explicitly unresolved earlier cost and received no new invocation; no zero lifetime cost is claimed. The predecessor-five no16 endpoint retains its explicit fourth-coordinate lower-bound premise. The unconditional endpoints remain limited to their exact stated bounds. All registered hypotheses remain explicit. No cap witness or P196 resolution is asserted.\n\n"
+                 + " received fresh official replay. The37 prior module keys remain byte-identical. Their original mathematical run remains a whole-run failure followed by a separately successful maintenance publication. Thirteen additional selected source modules supply the additional28 endpoints; the independently accepted MovingNineTail leaf is retained with its actual saved object, ledger and resource provenance. The two Ports modules retain the exact keys authenticated by their original passed canonical receipt and actual objects; their original serialized ledger was unavailable and is not claimed to have been archived. Their later maintenance failure remains explicit. Two unchanged peer dependencies retain their exact original accepted object keys; no replay-ledger entries were synthesized for them. Current recognized compilation/replay invocations ran under one worker and6GiB virtual memory. Known prior-plus-failed-attempt-plus-current per-module costs satisfied the1200-second resource bound. The exact failed run51629277338 remains failed; its seven compiled fresh objects were restored as unaccepted and received their first official replays here, while three missing objects were built after the two reviewed proof-body repairs. All84 matching restored object identities and their measured failed-attempt costs were retained. Costs from failed sources without reusable objects remain separate history. Ports prior costs are conservative32-second and17-second bounds from the original complete log; that historical run used an8GiB limit, and its exact per-module replay time and replay RSS remain unknown. Two historical exact-key reuses retain explicitly unresolved earlier cost and received no new invocation; no zero lifetime cost is claimed. The predecessor-five no16 endpoint retains its explicit fourth-coordinate lower-bound premise. The unconditional endpoints remain limited to their exact stated bounds. All registered hypotheses remain explicit. No cap witness or P196 resolution is asserted.\n\n"
                  + " · ".join(report_links) + "\n\n" + end + "\n")
         path.write_text(text.rstrip() + "\n\n" + block)
     print("Exact canonical predecessor union accepted; all40 prior selected keys and peer objects preserved; per-file resource guard passed.")
