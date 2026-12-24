@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Proof-only continuation: 129 reused accepted pairs and seven new leaves."""
+"""Proof-only continuation: 144 reused accepted pairs and seventeen explicit targets."""
 from pathlib import Path
 import argparse, hashlib, importlib.util, json, os, re, shutil, signal, subprocess, sys, traceback
 sys.dont_write_bytecode = True
@@ -56,7 +56,7 @@ def main():
         "source_commit": args.source_commit, "actions": [], "targets": {}, "completed_targets": [],
         "workflow_run": os.environ.get("GITHUB_RUN_ID"),
         "workflow_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
-        "accepted129_compilation": False, "accepted129_replay": False,
+        "accepted144_compilation": False, "accepted144_replay": False,
         "graph_query_invoked": False, "normalization_export_invoked": False,
         "p196_status": "UNDECIDED", "native_rank_outcome": "UNKNOWN_SEPARATE_ATTEMPT",
     }
@@ -85,11 +85,13 @@ def main():
         }
         subprocess.run(["git", "merge-base", "--is-ancestor", plan["base_commit"], args.source_commit],
                        cwd=repo, env=env, check=True)
-        helper_path = repo / plan["intake_path"]
+        helper_path = repo / plan["supplement_path"]
+        base_helper_path = repo / plan["intake_path"]
         utility_path = repo / plan["utility_path"]
-        assert sha(helper_path) == plan["intake_sha256"]
+        assert sha(helper_path) == plan["supplement_sha256"]
+        assert sha(base_helper_path) == plan["intake_sha256"]
         assert sha(utility_path) == plan["utility_sha256"] == UTILITY_SHA
-        intake = load_module("accepted129_intake", helper_path)
+        intake = load_module("accepted144_intake", helper_path)
         util = intake.utility(repo, plan)
         # An earlier successful hosted target must be restored instead of repeated.
         reports = repo / "reports/research/EightPrefixCertificateRecovery"
@@ -102,7 +104,7 @@ def main():
                         "Already accepted hosted object: restore it and revise the explicit input plan.", name, str(previous))
         imported = intake.recovered(Path(args.intake).resolve(), plan, util)
         modules = imported["modules"]
-        assert len(modules) == 129
+        assert len(modules) == 144
         assert imported["receipt"]["source_plan_sha256"] == sha(plan_path)
         intake_receipt_sha = sha(imported["receipt_path"])
         intake_modules_sha = sha(Path(args.intake).resolve() / "modules.json")
@@ -122,15 +124,20 @@ def main():
             shutil.copyfile(source, target); target.chmod(0o444)
             assert sha(target) == item["sha256"]
             frozen[item["path"]] = item["sha256"]
-        for source, name in ((plan_path, "source_pins.json"), (helper_path, "intake.py"),
+        for source, name in ((plan_path, "source_pins.json"), (helper_path, "supplement.py"),
+                             (base_helper_path, "intake.py"),
                              (utility_path, "gate_utility.py"), (Path(__file__).resolve(), "gate_controller.py")):
             shutil.copyfile(source, out / name)
-        shutil.copyfile(imported["receipt_path"], out / "accepted129_intake_receipt.json")
-        shutil.copyfile(Path(args.intake).resolve() / "modules.json", out / "accepted129_modules.json")
+        shutil.copyfile(imported["receipt_path"], out / "accepted144_intake_receipt.json")
+        shutil.copyfile(Path(args.intake).resolve() / "modules.json", out / "accepted144_modules.json")
         order = plan["target_order"]
-        assert len(order) == len(set(order)) == 7 and set(order) == set(plan["modules"])
-        assert [plan["modules"][name]["classification"] for name in order] == [NEW] * 7
-        assert sum(len(plan["modules"][name]["endpoints"]) for name in order) == 22
+        assert len(order) == len(set(order)) == 17 and set(order) == set(plan["modules"])
+        assert [plan["modules"][name]["classification"] for name in order] == [NEW] * 3 + [RESTORATION] * 6 + [NEW] * 8
+        restoration_order = [name for name in order if plan["modules"][name]["classification"] == RESTORATION]
+        new_order = [name for name in order if plan["modules"][name]["classification"] == NEW]
+        assert sum(len(plan["modules"][name]["endpoints"]) for name in order) == 44
+        assert sum(len(plan["modules"][name]["endpoints"]) for name in restoration_order) == 12
+        assert sum(len(plan["modules"][name]["endpoints"]) for name in new_order) == 32
         ready, bindings = set(modules), {}
         for name in order:
             item = plan["modules"][name]
@@ -167,11 +174,12 @@ def main():
         def check_inputs():
             assert sha(plan_path) == os.environ["PINS_SHA256"] == sha(out / "source_pins.json")
             assert sha(__file__) == plan["runner_sha256"] == sha(out / "gate_controller.py")
-            assert sha(helper_path) == plan["intake_sha256"] == sha(out / "intake.py")
+            assert sha(helper_path) == plan["supplement_sha256"] == sha(out / "supplement.py")
+            assert sha(base_helper_path) == plan["intake_sha256"] == sha(out / "intake.py")
             assert sha(utility_path) == UTILITY_SHA == sha(out / "gate_utility.py")
-            assert sha(imported["receipt_path"]) == intake_receipt_sha == sha(out / "accepted129_intake_receipt.json")
+            assert sha(imported["receipt_path"]) == intake_receipt_sha == sha(out / "accepted144_intake_receipt.json")
             assert sha(Path(args.intake).resolve() / "modules.json") == intake_modules_sha
-            assert sha(out / "accepted129_modules.json") == intake_modules_sha
+            assert sha(out / "accepted144_modules.json") == intake_modules_sha
             assert sha(compiler) == runtime["compiler_sha256"] and sha(checker) == runtime["checker_sha256"]
             for path, digest in frozen.items():
                 assert sha(intake.file_at(repo, path)) == digest == sha(intake.file_at(inputs, path))
@@ -183,6 +191,9 @@ def main():
                 obj = intake.file_at(payload, binding["object"])
                 if name in generated:
                     assert obj.is_file() and sha(obj) == generated[name]
+                    if plan["modules"][name]["classification"] == RESTORATION:
+                        assert generated[name] == plan["modules"][name]["expected_restored_object_sha256"], (
+                            "Restored object differs from its recorded accepted object", name)
                 else:
                     assert not obj.exists()
             expected = {binding["object"] for binding in modules.values()}
@@ -192,9 +203,9 @@ def main():
         record.update(
             status="running", proof_gate_status="running", source_plan_sha256=sha(plan_path),
             input_artifact=plan["transport_artifact"], input_intake_receipt_sha256=intake_receipt_sha,
-            reused_source_object_pairs=129, verified_import_bindings=modules,
+            reused_source_object_pairs=144, verified_import_bindings=modules,
             new_source_bindings=plan["modules"], historical_attempts=plan["historical_attempts"],
-            restoration_only_targets=[], new_mathematical_targets=order,
+            restoration_only_targets=restoration_order, new_mathematical_targets=new_order,
             compiler_sha256=sha(compiler), checker_sha256=sha(checker),
             checker_commit=runtime["checker_commit"], compiler_version=version,
             python_version=sys.version, python_executable=sys.executable, python_sha256=sha(sys.executable),
@@ -206,11 +217,12 @@ def main():
         assert record["completed_targets"] == order
         assert all(record["targets"][name]["status"] == "passed" for name in order)
         record.update(status="passed", proof_gate_status="passed",
-                      restoration_modules_accepted=[], new_mathematical_modules_accepted=order,
-                      restored_endpoint_count=0, new_endpoint_count=22,
+                      restoration_modules_accepted=restoration_order, new_mathematical_modules_accepted=new_order,
+                      restored_endpoint_count=12, new_endpoint_count=32,
                       source_and_object_inputs_unchanged=True,
-                      scope="Only these seven new modules were gated; both prior helper restorations were reused unchanged. "
-                            "No 129-pair import was compiled or replayed; no graph query, full finite census, "
+                      scope="Six explicitly missing prior objects were restored from their exact accepted sources with zero new mathematical credit. "
+                            "Eleven new symbolic modules were gated, including two separately authorized attempts whose native outcomes remain unknown. "
+                            "All 144 existing input pairs were reused without compilation or replay. No graph query, full finite census, "
                             "HeadRigid7 theorem, physical cap, First228 witness or P196 verdict is claimed.")
     except BaseException as error:
         record.update(status="failed", error=repr(error), traceback=traceback.format_exc())
@@ -223,8 +235,8 @@ def main():
         try:
             compact = {
                 "status": record["status"], "proof_gate_status": record["proof_gate_status"],
-                "source_commit": record["source_commit"], "accepted129_compilation": False,
-                "accepted129_replay": False, "graph_query_invoked": False,
+                "source_commit": record["source_commit"], "accepted144_compilation": False,
+                "accepted144_replay": False, "graph_query_invoked": False,
                 "targets": [{
                     "module": name, "status": target.get("status"),
                     "accepted": target.get("status") == "passed",
@@ -235,6 +247,7 @@ def main():
                               for key in ("build", "replay", "endpoint_audit")},
                     "axioms": target.get("axioms"),
                     "classification": record.get("new_source_bindings", {}).get(name, {}).get("classification"),
+                    "expected_restored_object_sha256": record.get("new_source_bindings", {}).get(name, {}).get("expected_restored_object_sha256"),
                 } for index, (name, target) in enumerate(record["targets"].items())],
                 "blocked_targets": record.get("blocked_targets", []),
                 "p196_status": "UNDECIDED",
