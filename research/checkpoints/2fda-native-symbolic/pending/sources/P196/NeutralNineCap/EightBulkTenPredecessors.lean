@@ -135,13 +135,43 @@ theorem returning_full_ten_predecessor_options (k : Nat) (R : Nat → List Nat)
         dsimp only [t]
         omega
       dsimp only [L] at hLcarry
-      omega
+      by_cases ht10 : t<10
+      · by_cases ht9 : t=9
+        · have hs4 : s=4 := by omega
+          exact Or.inl hs4
+        · have hm : t%10=t := Nat.mod_eq_of_lt ht10
+          have hd : (t+c2)/10=0 := Nat.div_eq_of_lt (by omega)
+          rw [hq0,hm,hd] at hLcarry
+          have hs4 : s=4 := by omega
+          exact Or.inl hs4
+      · have hm : t%10=t-10 := by omega
+        have hd : (t+c2)/10=1 := by omega
+        rw [hq0,hm,hd] at hLcarry
+        have hs89 : s=8 ∨ s=9 := by omega
+        rcases hs89 with hs8|hs9
+        · exact Or.inr (Or.inl hs8)
+        · exact Or.inr (Or.inr (Or.inl hs9))
     · have hq1 : q=1 := by omega
       have hquot : (s+c1)/10=1 := hq1
       omega
   have haopts : a=3 ∨ a=7 ∨ a=8 ∨ a=12 ∨ a=16 ∨ a=17 ∨ a=18 := by
-    dsimp only [s] at hsopts
-    omega
+    by_cases ha9 : a=9
+    · have hm : (a+1)%10=0 := by omega
+      have hd : (a+c0)/10≤1 := by omega
+      dsimp only [s] at hsopts
+      rw [hm] at hsopts
+      rcases hsopts with hs4|hs8|hs9|hs10 <;> omega
+    · by_cases hal : a<9
+      · have hd : (a+c0)/10=0 := Nat.div_eq_of_lt (by omega)
+        have hm : (a+1)%10=a+1 := Nat.mod_eq_of_lt (by omega)
+        dsimp only [s] at hsopts
+        rw [hd,hm] at hsopts
+        rcases hsopts with hs4|hs8|hs9|hs10 <;> omega
+      · have hd : (a+c0)/10=1 := by omega
+        have hm : (a+1)%10=a-9 := by omega
+        dsimp only [s] at hsopts
+        rw [hd,hm] at hsopts
+        rcases hsopts with hs4|hs8|hs9|hs10 <;> omega
   simpa only [List.mem_cons,List.mem_nil_iff,or_false] using haopts
 
 /-- The free-cap formulation preserves the full collar in its prefix. -/
