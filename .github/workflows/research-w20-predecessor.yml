@@ -2,7 +2,7 @@ name: research-w20-predecessor-canonical
 'on':
   push:
     branches:
-    - research/494839-w20-predecessor
+    - ci/494839-w20-predecessor-retry-51629277338
     paths:
     - .github/workflows/research-w20-predecessor.yml
     - lean/P196/W20ScalarT240/**
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 env:
   GATE_ROOT: research/checkpoints/494839-w20-predecessor-gate
-  INPUTS_SHA256: 334890a9ab9f1ef9536d8e279ac80aa0d7ecf23202c5bceeecdb031645a312f0
+  INPUTS_SHA256: 7e17d5e1c9be9389640068c481c6cd1f8ece58b918193358cf79321a5cf0e0fd
 jobs:
   canonical:
     runs-on: ubuntu-latest
@@ -163,6 +163,62 @@ jobs:
     - name: Restore only the accepted Generic object and its actual saved entry
       run: |
         python3 "$GATE_ROOT/gate/generic_cache.py"
+    - name: Reassemble exact immutable failed outputs without acceptance
+      timeout-minutes: 5
+      run: |
+        python3 - <<'PY'
+        import hashlib, json, os, re, runpy, subprocess, sys, time
+        from pathlib import Path
+        root = Path(os.environ["GATE_ROOT"])
+        api = runpy.run_path(str(root / "gate/gate.py"))
+        cfg, _ = api["settings"]()
+        pins = cfg["partial_retry"]
+        retained = pins["retention"]
+        temp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+        parts_dir = temp / "w20-partial-retained-parts"
+        output = temp / "w20-partial-retry-download"
+        assert not parts_dir.exists() and not output.exists()
+        def raw_file(name):
+            return subprocess.check_output(["git", "-c", "core.packedGitWindowSize=16m",
+                "-c", "core.packedGitLimit=64m", "show",
+                retained["commit"] + ":" + retained["root"] + "/" + name])
+        def checked(raw, pin):
+            assert len(raw) == pin["bytes"] and hashlib.sha256(raw).hexdigest() == pin["sha256"]
+            if "git_blob" in pin:
+                assert hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == pin["git_blob"]
+            return raw
+        descriptor = checked(raw_file("PARTS.json"), retained["parts"])
+        script = checked(raw_file("restore_partial.py"), retained["restorer"])
+        record = json.loads(descriptor)
+        assert record["status"] == "UNACCEPTED_PARTIAL_CANONICAL_OUTPUTS"
+        assert record["source_commit"] == pins["source_commit"] and record["artifact_id"] == pins["artifact_id"]
+        assert record["zip_sha256"] == pins["zip"]["sha256"] and record["zip_bytes"] == pins["zip"]["bytes"]
+        assert len(record["parts"]) == 23
+        parts_dir.mkdir()
+        (parts_dir / "PARTS.json").write_bytes(descriptor)
+        (parts_dir / "restore_partial.py").write_bytes(script)
+        for index, part in enumerate(record["parts"]):
+            assert part["index"] == index and part["path"] == "partial.zip.part" + str(index).zfill(3)
+            (parts_dir / part["path"]).write_bytes(checked(raw_file(part["path"]), part))
+        command = [sys.executable, "-B", str(parts_dir / "restore_partial.py"), "--output", str(output)]
+        started = time.monotonic()
+        result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+        receipt = {"schema": "p196-retained-partial-reassembly-v1",
+                   "source_commit": os.environ["GITHUB_SHA"], "retention": retained,
+                   "command": command, "returncode": result.returncode,
+                   "elapsed_seconds": time.monotonic() - started,
+                   "stdout": result.stdout, "stderr": result.stderr,
+                   "compiler_or_checker_executed": False, "cache_installed": False}
+        (temp / "w20-partial-retry-reassembly.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+        print(json.dumps(receipt, indent=2, sort_keys=True))
+        assert result.returncode == 0, "Exact original ZIP restoration failed; diagnostics are retained."
+        restored = json.loads(result.stdout)
+        assert restored["members"] == 108 and restored["zip_sha256"] == pins["zip"]["sha256"]
+        PY
+    - name: Restore matching compiled outputs while retaining first-replay obligations
+      timeout-minutes: 5
+      run: |
+        python3 "$GATE_ROOT/gate/partial_retry.py" --directory "$RUNNER_TEMP/w20-partial-retry-download"
     - name: Require all40 previously accepted keys, distinct prior resources and peer dependencies
       id: accepted37_ready
       run: |
@@ -246,7 +302,7 @@ jobs:
         python3 tools/audit_preservation.py --check
     - name: Preserve successful evidence on the owned research branch
       env:
-        EXPECTED_RESEARCH_BRANCH: research/494839-w20-predecessor
+        EXPECTED_RESEARCH_BRANCH: ci/494839-w20-predecessor-retry-51629277338
       run: |
         python3 - <<'PY'
         import json, os, subprocess, sys
@@ -293,6 +349,10 @@ jobs:
           ${{ runner.temp }}/w20-main-cache-intake.json
           ${{ runner.temp }}/w20-peer-joint-objects.json
           ${{ runner.temp }}/w20-resource-monitor.json
+          ${{ runner.temp }}/w20-partial-retry-reassembly.json
+          ${{ runner.temp }}/w20-partial-retry-intake.json
+          ${{ runner.temp }}/w20-partial-retry-resource.json
+          ${{ runner.temp }}/w20-partial-retry-prior-verification.json
           lean/.lake/verification-build.log
           reports/research/W20PredecessorIntegration/
         if-no-files-found: warn
