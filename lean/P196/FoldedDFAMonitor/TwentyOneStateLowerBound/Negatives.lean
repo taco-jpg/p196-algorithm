@@ -29,7 +29,7 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row00.initial NegativeParts.Part01.row00.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row00_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -37,7 +37,7 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row02.initial NegativeParts.Part01.row02.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row02_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -57,7 +57,7 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row07.initial NegativeParts.Part01.row07.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row07_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -85,7 +85,7 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row14.initial NegativeParts.Part01.row14.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row14_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -93,11 +93,11 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row16.initial NegativeParts.Part01.row16.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row16_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row17.initial NegativeParts.Part01.row17.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row17_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -105,11 +105,11 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row19.initial NegativeParts.Part01.row19.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row19_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row20.initial NegativeParts.Part01.row20.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row20_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -117,11 +117,11 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row22.initial NegativeParts.Part01.row22.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row22_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row23.initial NegativeParts.Part01.row23.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row23_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -137,15 +137,15 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row27.initial NegativeParts.Part01.row27.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row27_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row28.initial NegativeParts.Part01.row28.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row28_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row29.initial NegativeParts.Part01.row29.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row29_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -153,7 +153,7 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row31.initial NegativeParts.Part01.row31.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row31_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -177,19 +177,19 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row37.initial NegativeParts.Part01.row37.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row37_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part01.row38.initial NegativeParts.Part01.row38.tail
-      (NegativeParts.Part01.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part01.row38_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row39.initial NegativeParts.Part02.row39.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row39_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row40.initial NegativeParts.Part02.row40.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row40_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -197,11 +197,11 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row42.initial NegativeParts.Part02.row42.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row42_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row43.initial NegativeParts.Part02.row43.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row43_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -213,7 +213,7 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row46.initial NegativeParts.Part02.row46.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row46_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -229,11 +229,11 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row50.initial NegativeParts.Part02.row50.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row50_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row51.initial NegativeParts.Part02.row51.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row51_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs _ _
@@ -245,83 +245,83 @@ private theorem all_negativeWords_rejected {N : Nat} (M : DFA N)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row54.initial NegativeParts.Part02.row54.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row54_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row55.initial NegativeParts.Part02.row55.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row55_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row56.initial NegativeParts.Part02.row56.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row56_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row57.initial NegativeParts.Part02.row57.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row57_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row58.initial NegativeParts.Part02.row58.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row58_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row59.initial NegativeParts.Part02.row59.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row59_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row60.initial NegativeParts.Part02.row60.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row60_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row61.initial NegativeParts.Part02.row61.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row61_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part02.row62.initial NegativeParts.Part02.row62.tail
-      (NegativeParts.Part02.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part02.row62_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row63.initial NegativeParts.Part03.row63.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row63_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row64.initial NegativeParts.Part03.row64.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row64_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row65.initial NegativeParts.Part03.row65.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row65_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row66.initial NegativeParts.Part03.row66.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row66_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row67.initial NegativeParts.Part03.row67.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row67_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row68.initial NegativeParts.Part03.row68.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row68_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row69.initial NegativeParts.Part03.row69.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row69_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row70.initial NegativeParts.Part03.row70.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row70_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row71.initial NegativeParts.Part03.row71.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row71_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row72.initial NegativeParts.Part03.row72.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row72_checked)
   rcases List.mem_cons.mp hw with h | hw
   · subst w
     exact badChain_rejected M hc hs NegativeParts.Part03.row73.initial NegativeParts.Part03.row73.tail
-      (NegativeParts.Part03.rows_checked _ (by decide +kernel))
+      (NegativeParts.Part03.row73_checked)
   cases hw
 
 theorem negativeWord_rejected {N : Nat} (M : DFA N)

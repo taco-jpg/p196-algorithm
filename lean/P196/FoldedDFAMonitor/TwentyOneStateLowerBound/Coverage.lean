@@ -47,7 +47,7 @@ private theorem finite_injection_covers {K N : Nat} (f : Fin K → Fin N)
       · by_cases hja : j.val < K
         · have hf : f ⟨i.val, hia⟩ = f ⟨j.val, hja⟩ := by
             simpa only [g, dif_pos hia, dif_pos hja] using he
-          exact Fin.ext (congrArg Fin.val (hi _ _ hf))
+          exact Fin.ext (congrArg (fun z : Fin K => z.val) (hi _ _ hf))
         · have hf : f ⟨i.val, hia⟩ = s := by
             simpa only [g, dif_pos hia, dif_neg hja] using he
           exact False.elim (hmiss _ hf)
