@@ -1,0 +1,57 @@
+name: P196 R70 finite padded gate
+run-name: P196 R70 padded middle gate
+
+on:
+  push:
+    branches:
+      - research/serotine70-middle-consumers-20261224
+    paths:
+      - research/checkpoints/serotine70-middle-formalization/consumer_gate/**
+      - .github/workflows/serotine70-middle-consumers.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: p196-r70-middle-consumers-native
+  cancel-in-progress: false
+
+jobs:
+  padded-middle:
+    if: github.ref == 'refs/heads/research/serotine70-middle-consumers-20261224'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GATE_PACKET: research/checkpoints/serotine70-middle-formalization/consumer_gate/padded_only
+    steps:
+      - name: Check out the exact coordinated revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check exact padded scope and completed prior workflow history
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-r70-padded-evidence
+        run: |
+          python3 "$GATE_PACKET/padded_runner.py" \
+            --pins "$GATE_PACKET/pins-padded.json" \
+            --work "$RUNNER_TEMP/p196-r70-padded-release-check" \
+            --output "$GATE_EVIDENCE/release_check" --release-check
+      - name: Verify the unchanged padded theorem using accepted components
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-r70-padded-evidence
+        run: |
+          python3 "$GATE_PACKET/padded_runner.py" \
+            --pins "$GATE_PACKET/pins-padded.json" \
+            --work "$RUNNER_TEMP/p196-r70-padded-work" \
+            --output "$GATE_EVIDENCE/gate"
+      - name: Preserve all actual evidence and partial objects after any outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-serotine70-padded-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r70-padded-evidence
+          if-no-files-found: error
+          retention-days: 30

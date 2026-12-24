@@ -1,0 +1,4 @@
+import P196Research70.BMiddlePaddedValue
+#print axioms P196Research70.BMiddlePaddedValue.padded_digit_join
+#print axioms P196Research70.BMiddlePaddedValue.padded_value_join
+#print axioms P196Research70.BMiddlePaddedValue.actual_B_padded_middle_contract
