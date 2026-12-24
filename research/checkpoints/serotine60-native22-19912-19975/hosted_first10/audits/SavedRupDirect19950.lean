@@ -1,0 +1,8 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedRupDirect19950
+set_option autoImplicit false
+set_option Elab.async false
+set_option pp.fullNames true
+#check (Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep19950Direct.saved_local_unsat : Std.Sat.CNF.Unsat Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep19950Direct.localFormula)
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep19950Direct.saved_local_unsat
+#check (Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep19950Direct.saved_clause_entailment : Agent104.DFASafety.Native22Refutation.RupComposition.EntailsClause Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep19950Direct.savedHints Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep19950Direct.savedLearned)
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep19950Direct.saved_clause_entailment
