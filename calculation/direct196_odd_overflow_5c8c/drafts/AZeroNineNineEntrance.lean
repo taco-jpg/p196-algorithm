@@ -9,6 +9,37 @@ open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
 set_option autoImplicit false
 set_option Elab.async false
 
+private theorem unit_residue_source_cases (a b c : Nat)
+    (ha : a ≤ 18) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hp : b = (a + c) / 10)
+    (he : (a + 1) % 10 + b = 1) :
+    (a = 0 ∧ b = 0) ∨ (a = 9 ∧ b = 1 ∧ c = 1) := by
+  have hdivide := Nat.mod_add_div (a + 1) 10
+  have hdiv : (a + 1) / 10 = 0 ∨ (a + 1) / 10 = 1 := by omega
+  have hbit : b = 0 ∨ b = 1 := by omega
+  rcases hbit with hzero | hone
+  · left
+    refine ⟨?_,hzero⟩
+    rcases hdiv with hlow | hhigh <;> omega
+  · right
+    have ha9 : a = 9 := by
+      rcases hdiv with hlow | hhigh <;> omega
+    refine ⟨ha9,hone,?_⟩
+    rw [ha9,hone] at hp
+    omega
+
+private theorem ten_residue_source_case (a b c : Nat)
+    (ha : a ≤ 18) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hp : b = (a + c) / 10)
+    (he : (a + 1) % 10 + b = 10) :
+    a = 18 ∧ b = 1 := by
+  have hm : (a + 1) % 10 < 10 := Nat.mod_lt _ (by decide)
+  have hone : b = 1 := by omega
+  have hdivide := Nat.mod_add_div (a + 1) 10
+  have hdiv : (a + 1) / 10 = 0 ∨ (a + 1) / 10 = 1 := by omega
+  refine ⟨?_,hone⟩
+  rcases hdiv with hlow | hhigh <;> omega
+
 private theorem overflow_nine_nine_third_bound (q : Nat → Nat) (L : Nat)
     (ha : Admissible L q) (hL : 3 ≤ L)
     (hg : DecimalDigits.carry q L = 1)
@@ -41,7 +72,10 @@ private theorem overflow_nine_nine_third_bound (q : Nat → Nat) (L : Nat)
   have hcases :
       (q 1 = 0 ∧ DecimalDigits.carry q (L - 1) = 0) ∨
       (q 1 = 9 ∧ DecimalDigits.carry q (L - 1) = 1 ∧
-        DecimalDigits.carry q (L - 2) = 1) := by omega
+        DecimalDigits.carry q (L - 2) = 1) := by
+    apply unit_residue_source_cases (q 1) (DecimalDigits.carry q (L - 1))
+      (DecimalDigits.carry q (L - 2)) hq1 hb1 hb2 hp1
+    omega
   have hd2 := folded_delay_update q L 1 (by omega) ha.2.2.2.1
   have hd2' : extended q L (L - 2) =
       (q 1 + DecimalDigits.carry q (L - 2)) % 10 := by
@@ -206,8 +240,20 @@ theorem ten_nine_one_fourth_source_cases (q : Nat → Nat) (L : Nat)
   have he3 := folded_emission_overflow q L 3 (by omega) hg
   rw [hports.1,hports.2] at he3
   rcases hfourth with htwo | heleven
-  · exact Or.inl ⟨htwo,by omega⟩
-  · exact Or.inr ⟨heleven,by omega,by omega⟩
+  · have hunit : (q 3 + 1) % 10 + DecimalDigits.carry q (L - 3) = 1 := by
+      omega
+    have hcases := unit_residue_source_cases (q 3)
+      (DecimalDigits.carry q (L - 3)) (DecimalDigits.carry q (L - 4))
+      hq3 hh3 hh4 hp3 hunit
+    rcases hcases with hzero | ⟨hn,hh,_⟩
+    · exact Or.inl ⟨htwo,Or.inl hzero⟩
+    · exact Or.inl ⟨htwo,Or.inr ⟨hn,hh⟩⟩
+  · have hten : (q 3 + 1) % 10 + DecimalDigits.carry q (L - 3) = 10 := by
+      omega
+    obtain ⟨hv,hh⟩ := ten_residue_source_case (q 3)
+      (DecimalDigits.carry q (L - 3)) (DecimalDigits.carry q (L - 4))
+      hq3 hh3 hh4 hp3 hten
+    exact Or.inr ⟨heleven,hv,hh⟩
 
 /-- The deeper source remains attached to the original actual clock,
 whole output, and the actual fourth value. -/
@@ -239,14 +285,17 @@ theorem late_ten_nine_one_fourth_sources (t L : Nat) (d : Nat → Nat)
     simpa using ZeroGapBWhole.prefix_value (columnSum d L) 3 [10,9,1] hp 1 (by decide)
   have ht2 : columnSum d L 2 = 1 := by
     simpa using ZeroGapBWhole.prefix_value (columnSum d L) 3 [10,9,1] hp 2 (by decide)
+  have hstep3 : nextColumns q (L - 1) 3 = columnSum d L 3 :=
+    hcols 3 (by omega)
   have hfourth' : nextColumns q (L - 1) 3 = 2 ∨
       nextColumns q (L - 1) 3 = 11 := by
-    simpa only [hcols 3 (by omega)] using hfourth
+    rw [hstep3]
+    exact hfourth
   have hc := ten_nine_one_fourth_source_cases q (L - 1) ha (by omega) hg
     ((hcols 0 (by omega)).trans ht0)
     ((hcols 1 (by omega)).trans ht1)
     ((hcols 2 (by omega)).trans ht2) hfourth'
-  rw [hcols 3 (by omega)] at hc
+  rw [hstep3] at hc
   exact ⟨e,he,hg,hprefix,hc,hcols⟩
 
 #print axioms nine_nine_eleven_source_ports
