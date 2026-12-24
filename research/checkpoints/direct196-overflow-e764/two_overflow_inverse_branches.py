@@ -71,10 +71,11 @@ def probe(root):
                 rank=ranks.get(root), cycle=cycle, entry_stack=stack, capped=capped,
                 rows=[dict(word=w, predecessors=qs, rank=ranks.get(w)) for w, qs in edges.items()])
 
-result = dict(status='UNVERIFIED_TARGET_SPECIFIC_COMPUTATION',
-              source_relation='Agent124.FastPred.pred2 / SevenColumn.fastPrefixPredecessors',
-              probes=[probe((11,0,11,0)), probe((11,0,11,11))])
-Path(__file__).with_suffix('.json').write_text(json.dumps(result, indent=2) + '\n')
-for p in result['probes']:
-    print(json.dumps({k:v for k,v in p.items() if k != 'rows'}))
-    print('row_count', len(p['rows']))
+if __name__ == '__main__':
+    result = dict(status='UNVERIFIED_TARGET_SPECIFIC_COMPUTATION',
+                  source_relation='Agent124.FastPred.pred2 / SevenColumn.fastPrefixPredecessors',
+                  probes=[probe((11,0,11,0)), probe((11,0,11,11))])
+    Path(__file__).with_suffix('.json').write_text(json.dumps(result, indent=2) + '\n')
+    for p in result['probes']:
+        print(json.dumps({k:v for k,v in p.items() if k != 'rows'}))
+        print('row_count', len(p['rows']))
