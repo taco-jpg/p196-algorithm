@@ -1,0 +1,5 @@
+# Verified complete three-module pairSum chain
+
+Actual run51660737673/job159689060004 at20782650bc086abb550f15dcb552bfab73c1f737. Original ClearBit and PairSum objects were restored through their unchanged successful three-stage receipts. Only the remaining Word64 compilation, official SAME-object replay, eleven-endpoint imported audit, and final combined22 imported audit executed; all four exited0. The source tree uses only the pinned Lean4.19.0 Init modules. All audited endpoint axioms are subsets of propext, Classical.choice, Quot.sound. No accepted dependency compile or replay was repeated.
+
+Original artifact17799041000:1721751bytes/SHA256 c579f772a87025108712e8c3de418188fbcf1513395454bf6ef241204c7726ac. Concatenate the twelve artifact.partNNN.b64 files in lexical order and base64-decode ignoring line endings to recover the full original ZIP. The archive has30 members and includes unchanged earlier artifact chains, sources, objects, receipts, full original logs, and final22 audit. Full canonical main-branch registration remains separate; no P196 conjecture verdict follows.
