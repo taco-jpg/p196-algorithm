@@ -1,0 +1,30 @@
+name: Organization recovery runner
+on:
+  push:
+    branches: [maintenance/organization-recovery-20261223]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Inspect published tree without the temporary runner
+        run: |
+          git rm .github/workflows/organization-recovery.yml
+          test "$(git write-tree)" = "fc2e3c14b3539f76115a518d171b429b98326d11"
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --json "$RUNNER_TEMP/p196-references.json"
+          python3 - <<'PY'
+          import collections, json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "p196-references.json").read_text())
+          grouped = collections.defaultdict(list)
+          for row in report["external_urls"]:
+              grouped[row["url"]].append({"source": row["source"], "line": row["line"]})
+          print("RECOVERY_EXTERNAL_URLS_JSON=" + json.dumps(dict(sorted(grouped.items())), separators=(",", ":")))
+          print("RECOVERY_REFERENCE_COUNTS=" + json.dumps({k: v for k, v in report.items() if k not in ("external_urls", "unresolved_literal_paths")}, separators=(",", ":")))
+          PY
