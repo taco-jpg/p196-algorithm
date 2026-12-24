@@ -119,8 +119,7 @@ theorem fourteens_nine_source (q : Nat → Nat) (L : Nat)
   have hi1 : L - 1 - 1 = L - 2 := by omega
   have hi2 : L - 1 - 2 = L - 3 := by omega
   simp only [Nat.zero_add, Nat.add_zero, Nat.sub_zero, Nat.reduceAdd,
-    hi1, hi2, hc0, hg, hv0, hv1, hv2] at
-    hport0 hport1 hport2 hout0 hout1 hout2
+    hi1, hi2, hc0, hg, hv0, hv1, hv2] at hport0 hport1 hport2 hout0 hout1 hout2
   have hb1 := DecimalDigits.carry_bounded q L ha.2.2.1 (L - 1) (by omega)
   have hb2 := DecimalDigits.carry_bounded q L ha.2.2.1 (L - 2) (by omega)
   have hb3 := DecimalDigits.carry_bounded q L ha.2.2.1 (L - 3) (by omega)
