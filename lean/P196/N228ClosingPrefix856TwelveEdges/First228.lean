@@ -10,7 +10,7 @@ set_option Elab.async false
 set_option maxHeartbeats 2000000
 
 private def incoming64IndexFacts (k : Fin 3) : Prop :=
-  let s : Nat := (76*k.val+216)%228
+  let s : Nat := (76*k.val+216)%228;
     (s<228) ∧
     (s+1<228) ∧
     (s+2<228) ∧
