@@ -1,0 +1,129 @@
+import P196.Direct196History100.NineRunProfile
+
+/-! Exact local LowSource profile of an original maximal nine run.
+    The equivalence concerns only the successor positions from a through b,
+    inclusive, and assumes only the displayed original overflow. It is not
+    a sufficient condition for a complete 100 history or a palindrome.
+    All carry values are determined by the same original source. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Exact left boundary criterion, retaining the opposite original flank. -/
+theorem overflow_nine_run_left_iff (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    LowSource (nextColumns q L a) ↔
+      NineBoundaryGuard (q (a - 1)) (q b / 10) := by
+  rw [overflow_interior_eq_mix q L a ha0 (by omega) hs hc0,
+    hrun a (Nat.le_refl a) hab]
+  have hiff := nine_right_iff (q (a - 1)) (carry q (a - 1))
+    (carry q (L - 1 - a)) (hbound (a - 1) (by omega)) hu9
+    (carry_bounded q L hbound (a - 1) (by omega))
+    (carry_bounded q L hbound (L - 1 - a) (by omega))
+  have hRC := nine_run_right_carry q L a b (a + 1) hbound hs hb
+    (by omega) (by omega) hrun hv9
+  have he : L - 1 - a = L - (a + 1) := by omega
+  rw [he, hRC] at hiff
+  rw [he, hRC]
+  exact hiff
+
+/-- Exact right boundary criterion, retaining the opposite original flank. -/
+theorem overflow_nine_run_right_iff (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    LowSource (nextColumns q L b) ↔
+      NineBoundaryGuard (q b) (q (a - 1) / 10) := by
+  rw [overflow_interior_eq_mix q L b (by omega) hb hs hc0,
+    hrun (b - 1) (by omega) (by omega)]
+  have hiff := nine_left_iff (q b) (carry q (b - 1))
+    (carry q (L - 1 - b)) (hbound b hb) hv9
+    (carry_bounded q L hbound (b - 1) (by omega))
+    (carry_bounded q L hbound (L - 1 - b) (by omega))
+  have hLC := nine_run_left_carry q L a b (b - 1) hbound ha0 (by omega)
+    (by omega) (by omega) hrun hu9
+  rw [hLC] at hiff
+  rw [hLC]
+  exact hiff
+
+/-- Every strict interior output of a longer run has the same exact carry
+    condition: at least one original nonnine flank is high. -/
+theorem overflow_nine_run_interior_iff (q : Nat → Nat) (L a b i : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hai : a < i) (hib : i < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    LowSource (nextColumns q L i) ↔ (10 ≤ q (a - 1) ∨ 10 ≤ q b) := by
+  have hu := hbound (a - 1) (by omega)
+  have hv := hbound b hb
+  rw [overflow_interior_eq_mix q L i (by omega) (by omega) hs hc0,
+    hrun (i - 1) (by omega) (by omega), hrun i (by omega) hib]
+  have hLC := nine_run_left_carry q L a b (i - 1) hbound ha0 (by omega)
+    (by omega) (by omega) hrun hu9
+  have hRC := nine_run_right_carry q L a b (i + 1) hbound hs hb
+    (by omega) (by omega) hrun hv9
+  have he : L - 1 - i = L - (i + 1) := by omega
+  rw [hLC, he, hRC, nine_pair_carry_iff (q (a - 1) / 10) (q b / 10)
+    (by omega) (by omega)]
+  omega
+
+/-- Necessary and sufficient flank condition for the local successor
+    interval [a,b] to lie in LowSource. No other output position is covered. -/
+theorem overflow_nine_run_profile_iff (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    (∀ i, a ≤ i → i ≤ b → LowSource (nextColumns q L i)) ↔
+      SingletonNineFlanks (q (a - 1)) (q b) ∧
+        (a + 1 < b → LongNineFlanks (q (a - 1)) (q b)) := by
+  have hu := hbound (a - 1) (by omega)
+  have hv := hbound b hb
+  have hL := overflow_nine_run_left_iff q L a b hbound hs hc0 ha0 hab hb hrun hu9 hv9
+  have hR := overflow_nine_run_right_iff q L a b hbound hs hc0 ha0 hab hb hrun hu9 hv9
+  constructor
+  · intro hlow
+    have hguards : NineBoundaryGuard (q (a - 1)) (q b / 10) ∧
+        NineBoundaryGuard (q b) (q (a - 1) / 10) :=
+      ⟨hL.mp (hlow a (Nat.le_refl a) (by omega)),
+        hR.mp (hlow b (by omega) (Nat.le_refl b))⟩
+    refine ⟨(nine_flanks_iff _ _ hu hv hu9 hv9).mp hguards, ?_⟩
+    intro hlen
+    have hhigh := (overflow_nine_run_interior_iff q L a b (a + 1)
+      hbound hs hc0 ha0 (by omega) hlen hb hrun hu9 hv9).mp
+      (hlow (a + 1) (by omega) (by omega))
+    exact (long_nine_flanks_iff _ _ hu hv hu9 hv9).mp ⟨hguards, hhigh⟩
+  · rintro ⟨hshort, hlong⟩ i hai hib
+    have hguards := (nine_flanks_iff _ _ hu hv hu9 hv9).mpr hshort
+    by_cases hia : i = a
+    · subst i
+      exact hL.mpr hguards.1
+    · by_cases hib' : i = b
+      · subst i
+        exact hR.mpr hguards.2
+      · have hlen : a + 1 < b := by omega
+        have hhigh := ((long_nine_flanks_iff _ _ hu hv hu9 hv9).mpr (hlong hlen)).2
+        exact (overflow_nine_run_interior_iff q L a b i hbound hs hc0 ha0
+          (by omega) (by omega) hb hrun hu9 hv9).mpr hhigh
+
+#print axioms overflow_nine_run_left_iff
+#print axioms overflow_nine_run_right_iff
+#print axioms overflow_nine_run_interior_iff
+#print axioms overflow_nine_run_profile_iff
+end Direct196History100

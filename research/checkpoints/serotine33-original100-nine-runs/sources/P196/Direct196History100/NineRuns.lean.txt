@@ -1,0 +1,153 @@
+import P196.Direct196History100.Midpoint
+import P196.Foundations.IncomingCarry
+
+/-! Coherent original carries across a run of nines in a 100 history.
+    Interval transmission reuses the accepted IncomingCarry API. The
+    local existential carry choices are never selected independently. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- An actual interval of nines preserves its own original incoming carry. -/
+theorem nine_run_carry_eq (q : Nat → Nat) (L a b j : Nat)
+    (hbound : ∀ k, k < L → q k ≤ 18)
+    (hb : b ≤ L) (haj : a ≤ j) (hjb : j ≤ b)
+    (hrun : ∀ k, a ≤ k → k < b → q k = 9) :
+    carry q j = carry q a := by
+  have hinit := carry_bounded q L hbound a (by omega)
+  have hp := IncomingCarry.carryIn_nines (fun k => q (a + k))
+    (carry q a) (j - a) hinit (fun k hk => hrun (a + k) (by omega) (by omega))
+  rw [IncomingCarry.carryIn_actual_interval q a (j - a)] at hp
+  have he : a + (j - a) = j := by omega
+  simpa only [he] using hp
+
+/-- A nonnine flank fixes the carry at the next actual position. -/
+theorem carry_after_non_nine (q : Nat → Nat) (L a : Nat)
+    (hbound : ∀ k, k < L → q k ≤ 18)
+    (ha0 : 0 < a) (haL : a ≤ L) (hn : q (a - 1) ≠ 9) :
+    carry q a = q (a - 1) / 10 := by
+  have hv := hbound (a - 1) (by omega)
+  have hc := carry_bounded q L hbound (a - 1) (by omega)
+  have hsame : (q (a - 1) + carry q (a - 1)) / 10 = q (a - 1) / 10 := by
+    apply Classical.byContradiction
+    intro hne
+    have hd : (q (a - 1) + carry q (a - 1)) / 10 ≠ (q (a - 1) + 0) / 10 := by
+      simpa only [Nat.add_zero] using hne
+    exact hn ((IncomingCarry.column_transfer_ne_iff (q (a - 1))
+      (carry q (a - 1)) 0 hv hc (by decide)).mp hd).2
+  have he : a = (a - 1) + 1 := by omega
+  calc
+    carry q a = carry q ((a - 1) + 1) := congrArg (carry q) he
+    _ = (q (a - 1) + carry q (a - 1)) / 10 := rfl
+    _ = q (a - 1) / 10 := hsame
+
+/-- The carry at every position in the run is fixed by the original left flank. -/
+theorem nine_run_left_carry (q : Nat → Nat) (L a b j : Nat)
+    (hbound : ∀ k, k < L → q k ≤ 18)
+    (ha0 : 0 < a) (hb : b ≤ L) (haj : a ≤ j) (hjb : j ≤ b)
+    (hrun : ∀ k, a ≤ k → k < b → q k = 9)
+    (hn : q (a - 1) ≠ 9) : carry q j = q (a - 1) / 10 :=
+  (nine_run_carry_eq q L a b j hbound hb haj hjb hrun).trans
+    (carry_after_non_nine q L a hbound ha0 (by omega) hn)
+
+/-- The mirrored actual carry is fixed by the original right flank. -/
+theorem nine_run_right_carry (q : Nat → Nat) (L a b j : Nat)
+    (hbound : ∀ k, k < L → q k ≤ 18)
+    (hs : ∀ k, k < L → q k = q (L - 1 - k))
+    (hb : b < L) (haj : a ≤ j) (hjb : j ≤ b)
+    (hrun : ∀ k, a ≤ k → k < b → q k = 9)
+    (hn : q b ≠ 9) : carry q (L - j) = q b / 10 := by
+  have hsym : q (L - b - 1) = q b := by
+    have h := hs b hb
+    have he : L - b - 1 = L - 1 - b := by omega
+    simpa only [he] using h.symm
+  have hmirror : ∀ k, L - b ≤ k → k < L - a → q k = 9 := by
+    intro k hk0 hk1
+    rw [hs k (by omega)]
+    exact hrun (L - 1 - k) (by omega) (by omega)
+  have hnon : q (L - b - 1) ≠ 9 := by simpa only [hsym] using hn
+  have h := nine_run_left_carry q L (L - b) (L - a) (L - j) hbound
+    (by omega) (by omega) (by omega) (by omega) hmirror hnon
+  simpa only [hsym] using h
+
+/-- These are the two original inlets at the last adjacent pair of nines. -/
+theorem nine_run_flank_carries (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ k, k < L → q k ≤ 18)
+    (hs : ∀ k, k < L → q k = q (L - 1 - k))
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ k, a ≤ k → k < b → q k = 9)
+    (hnleft : q (a - 1) ≠ 9) (hnright : q b ≠ 9) :
+    carry q (b - 2) = q (a - 1) / 10 ∧ carry q (L - b) = q b / 10 :=
+  ⟨nine_run_left_carry q L a b (b - 2) hbound ha0 (by omega)
+      (by omega) (by omega) hrun hnleft,
+    nine_run_right_carry q L a b b hbound hs hb (by omega) (by omega) hrun hnright⟩
+
+/-- A run of at least two original nines cannot have two small flanks
+    when the same physical source realizes the 100 constraints. -/
+theorem hundred_nine_run_no_small_flanks (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ k, k < L → q k ≤ 18)
+    (hs : ∀ k, k < L → q k = q (L - 1 - k))
+    (hc0 : carry q L = 1)
+    (hc1 : carry (nextColumns q L) (L + 1) = 0)
+    (hsmall : ∀ k, k < L + 1 → nextColumns (nextColumns q L) (L + 1) k ≤ 9)
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ k, a ≤ k → k < b → q k = 9)
+    (hleft : q (a - 1) ≤ 8) (hright : q b ≤ 8) : False := by
+  have hc := nine_run_flank_carries q L a b hbound hs ha0 hlen hb hrun
+    (by omega) (by omega)
+  have hn := hundred_adjacent_nines_carry q L (b - 1) hbound hs hc0 hc1 hsmall
+    (by omega) (by omega) (hrun ((b - 1) - 1) (by omega) (by omega))
+    (hrun (b - 1) (by omega) (by omega))
+  have he1 : b - 1 - 1 = b - 2 := by omega
+  have he2 : L - 1 - (b - 1) = L - b := by omega
+  rw [he1, he2, hc.1, hc.2] at hn
+  omega
+
+/-- If the run is maximal on both sides, at least one flank is high. -/
+theorem hundred_maximal_nine_run_high_flank (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ k, k < L → q k ≤ 18)
+    (hs : ∀ k, k < L → q k = q (L - 1 - k))
+    (hc0 : carry q L = 1)
+    (hc1 : carry (nextColumns q L) (L + 1) = 0)
+    (hsmall : ∀ k, k < L + 1 → nextColumns (nextColumns q L) (L + 1) k ≤ 9)
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ k, a ≤ k → k < b → q k = 9)
+    (hnleft : q (a - 1) ≠ 9) (hnright : q b ≠ 9) :
+    10 ≤ q (a - 1) ∨ 10 ≤ q b := by
+  by_cases hleft : 10 ≤ q (a - 1)
+  · exact Or.inl hleft
+  · apply Or.inr
+    apply Classical.byContradiction
+    intro hright
+    exact hundred_nine_run_no_small_flanks q L a b hbound hs hc0 hc1 hsmall
+      ha0 hlen hb hrun (by omega) (by omega)
+
+/-- Complete canonical 100 histories with such a run cannot end in a palindrome. -/
+theorem canonical_hundred_nine_run_obstruction (n L a b : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (ha0 : 0 < a) (hlen : a + 1 < b) (hb : b < L)
+    (hrun : ∀ k, a ≤ k → k < b → columnSum d L k = 9)
+    (hleft : columnSum d L (a - 1) ≤ 8) (hright : columnSum d L b ≤ 8) :
+    ¬ Palindrome (orbit n 3) := by
+  intro hpal
+  exact hundred_nine_run_no_small_flanks (columnSum d L) L a b
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L) hc0 hc1
+    ((canonical_hundred_palindrome_iff_small n L d hcan hc0 hc1 hc2).mp hpal)
+    ha0 hlen hb hrun hleft hright
+
+#print axioms nine_run_carry_eq
+#print axioms carry_after_non_nine
+#print axioms nine_run_left_carry
+#print axioms nine_run_right_carry
+#print axioms nine_run_flank_carries
+#print axioms hundred_nine_run_no_small_flanks
+#print axioms hundred_maximal_nine_run_high_flank
+#print axioms canonical_hundred_nine_run_obstruction
+end Direct196History100

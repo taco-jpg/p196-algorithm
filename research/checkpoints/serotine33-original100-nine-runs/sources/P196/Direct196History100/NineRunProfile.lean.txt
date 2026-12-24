@@ -1,0 +1,107 @@
+import P196.Direct196History100.NineRuns
+import P196.Direct196History100.NineFlankScalar
+
+/-! Exact necessary flank alphabets for original maximal nine runs.
+The opposite original flank fixes each actual boundary inlet. All run
+positions, their reflected positions, and the complete physical source
+are shared throughout; no separately chosen carry witnesses occur. -/
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+theorem overflow_nine_run_boundary_guards (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (hlow : ∀ j, j < L + 1 → LowSource (nextColumns q L j))
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    NineBoundaryGuard (q (a - 1)) (q b / 10) ∧
+      NineBoundaryGuard (q b) (q (a - 1) / 10) := by
+  have hpL := hlow a (by omega)
+  rw [overflow_interior_eq_mix q L a ha0 (by omega) hs hc0,
+    hrun a (Nat.le_refl a) hab] at hpL
+  have hguardL := (nine_right_iff (q (a - 1)) (carry q (a - 1))
+    (carry q (L - 1 - a)) (hbound (a - 1) (by omega)) hu9
+    (carry_bounded q L hbound (a - 1) (by omega))
+    (carry_bounded q L hbound (L - 1 - a) (by omega))).mp hpL
+  have hRC := nine_run_right_carry q L a b (a + 1) hbound hs hb
+    (by omega) (by omega) hrun hv9
+  have he : L - 1 - a = L - (a + 1) := by omega
+  rw [he, hRC] at hguardL
+  have hpR := hlow b (by omega)
+  rw [overflow_interior_eq_mix q L b (by omega) hb hs hc0,
+    hrun (b - 1) (by omega) (by omega)] at hpR
+  have hguardR := (nine_left_iff (q b) (carry q (b - 1))
+    (carry q (L - 1 - b)) (hbound b hb) hv9
+    (carry_bounded q L hbound (b - 1) (by omega))
+    (carry_bounded q L hbound (L - 1 - b) (by omega))).mp hpR
+  have hLC := nine_run_left_carry q L a b (b - 1) hbound ha0 (by omega)
+    (by omega) (by omega) hrun hu9
+  rw [hLC] at hguardR
+  exact ⟨hguardL, hguardR⟩
+
+/-- Singleton runs have111 possible ordered flanks in the exact boundary
+projection; longer runs have75 after the actual interior carry constraint. -/
+theorem hundred_nine_run_flanks (q : Nat → Nat) (L a b : Nat)
+    (hbound : ∀ j, j < L → q j ≤ 18)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc0 : carry q L = 1)
+    (hc1 : carry (nextColumns q L) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 → nextColumns (nextColumns q L) (L + 1) j ≤ 9)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → q j = 9)
+    (hu9 : q (a - 1) ≠ 9) (hv9 : q b ≠ 9) :
+    SingletonNineFlanks (q (a - 1)) (q b) ∧
+      (a + 1 < b → LongNineFlanks (q (a - 1)) (q b)) := by
+  have hprofile := small_successor_profile (nextColumns q L) (L + 1)
+    (overflow_bound q L hc0) (overflow_symm q L hc0) hc1 hsmall
+  have hguards := overflow_nine_run_boundary_guards q L a b hbound hs hc0
+    (fun j hj => (hprofile j hj).1) ha0 hab hb hrun hu9 hv9
+  refine ⟨(nine_flanks_iff _ _ (hbound (a - 1) (by omega)) (hbound b hb) hu9 hv9).mp hguards, ?_⟩
+  intro hlen
+  have hhigh := hundred_maximal_nine_run_high_flank q L a b hbound hs hc0 hc1
+    hsmall ha0 hlen hb hrun hu9 hv9
+  exact (long_nine_flanks_iff _ _ (hbound (a - 1) (by omega)) (hbound b hb) hu9 hv9).mp
+    ⟨hguards, hhigh⟩
+
+theorem canonical_hundred_nine_run_flanks (n L a b : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hpal : Palindrome (orbit n 3))
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → columnSum d L j = 9)
+    (hu9 : columnSum d L (a - 1) ≠ 9) (hv9 : columnSum d L b ≠ 9) :
+    SingletonNineFlanks (columnSum d L (a - 1)) (columnSum d L b) ∧
+      (a + 1 < b → LongNineFlanks (columnSum d L (a - 1)) (columnSum d L b)) := by
+  exact hundred_nine_run_flanks (columnSum d L) L a b
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L) hc0 hc1
+    ((canonical_hundred_palindrome_iff_small n L d hcan hc0 hc1 hc2).mp hpal)
+    ha0 hab hb hrun hu9 hv9
+
+theorem actual196_hundred_nine_run_flanks (t L a b : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hpal : Palindrome (orbit 196 (t + 3)))
+    (ha0 : 0 < a) (hab : a < b) (hb : b < L)
+    (hrun : ∀ j, a ≤ j → j < b → columnSum d L j = 9)
+    (hu9 : columnSum d L (a - 1) ≠ 9) (hv9 : columnSum d L b ≠ 9) :
+    SingletonNineFlanks (columnSum d L (a - 1)) (columnSum d L b) ∧
+      (a + 1 < b → LongNineFlanks (columnSum d L (a - 1)) (columnSum d L b)) := by
+  apply canonical_hundred_nine_run_flanks (orbit 196 t) L a b d hcan hc0 hc1 hc2
+    _ ha0 hab hb hrun hu9 hv9
+  simpa only [← LychrelCertificates.orbit_add] using hpal
+
+#print axioms overflow_nine_run_boundary_guards
+#print axioms hundred_nine_run_flanks
+#print axioms canonical_hundred_nine_run_flanks
+#print axioms actual196_hundred_nine_run_flanks
+end Direct196History100

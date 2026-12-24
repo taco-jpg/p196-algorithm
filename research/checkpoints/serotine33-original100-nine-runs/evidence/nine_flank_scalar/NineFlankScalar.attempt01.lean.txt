@@ -1,0 +1,85 @@
+import P196.Direct196History100.NineBoundary
+
+/-! Exact bounded nonnine flanks of an original nine run. The two boundary
+    guards use the opposite nonnine flank's quotient, preserving the shared
+    original carry interpretation required by the separate physical adapter.
+    No numerical trajectories or whole-word sufficient condition are asserted. -/
+namespace Direct196History100
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+def HighNineFlank (x : Nat) : Prop := (10 ≤ x ∧ x ≤ 13) ∨ x = 18
+
+/-- Complete pair of nonnine flanks for a singleton nine. -/
+def SingletonNineFlanks (u v : Nat) : Prop :=
+  (u ≤ 5 ∧ v ≤ 5) ∨
+  (u ≤ 4 ∧ 10 ≤ v ∧ v ≤ 14) ∨
+  (v ≤ 4 ∧ 10 ≤ u ∧ u ≤ 14) ∨
+  (HighNineFlank u ∧ HighNineFlank v)
+
+/-- A longer nine run additionally excludes two low nonnine flanks. -/
+def LongNineFlanks (u v : Nat) : Prop :=
+  (u ≤ 4 ∧ 10 ≤ v ∧ v ≤ 14) ∨
+  (v ≤ 4 ∧ 10 ≤ u ∧ u ≤ 14) ∨
+  (HighNineFlank u ∧ HighNineFlank v)
+
+instance (x : Nat) : Decidable (HighNineFlank x) :=
+  inferInstanceAs (Decidable ((10 ≤ x ∧ x ≤ 13) ∨ x = 18))
+
+instance (u v : Nat) : Decidable (SingletonNineFlanks u v) :=
+  inferInstanceAs (Decidable
+    ((u ≤ 5 ∧ v ≤ 5) ∨ (u ≤ 4 ∧ 10 ≤ v ∧ v ≤ 14) ∨
+      (v ≤ 4 ∧ 10 ≤ u ∧ u ≤ 14) ∨ (HighNineFlank u ∧ HighNineFlank v)))
+
+instance (u v : Nat) : Decidable (LongNineFlanks u v) :=
+  inferInstanceAs (Decidable
+    ((u ≤ 4 ∧ 10 ≤ v ∧ v ≤ 14) ∨
+      (v ≤ 4 ∧ 10 ≤ u ∧ u ≤ 14) ∨ (HighNineFlank u ∧ HighNineFlank v)))
+
+/-- Both original boundary equations, with each inlet supplied by the
+    opposite nonnine flank, have this exact finite scalar classification. -/
+theorem nine_flanks_iff (u v : Nat)
+    (hu : u ≤ 18) (hv : v ≤ 18) (hu9 : u ≠ 9) (hv9 : v ≠ 9) :
+    (NineBoundaryGuard u (v / 10) ∧ NineBoundaryGuard v (u / 10)) ↔
+      SingletonNineFlanks u v := by
+  unfold NineBoundaryGuard SingletonNineFlanks HighNineFlank
+  omega
+
+/-- The actual internal nine-to-nine constraint removes exactly the
+    low-low case from the boundary classification. -/
+theorem long_nine_flanks_iff (u v : Nat)
+    (hu : u ≤ 18) (hv : v ≤ 18) (hu9 : u ≠ 9) (hv9 : v ≠ 9) :
+    ((NineBoundaryGuard u (v / 10) ∧ NineBoundaryGuard v (u / 10)) ∧
+      (10 ≤ u ∨ 10 ≤ v)) ↔ LongNineFlanks u v := by
+  rw [nine_flanks_iff u v hu hv hu9 hv9]
+  unfold SingletonNineFlanks LongNineFlanks HighNineFlank
+  omega
+
+theorem long_nine_flanks_are_singleton (u v : Nat)
+    (h : LongNineFlanks u v) : SingletonNineFlanks u v := by
+  unfold LongNineFlanks at h
+  unfold SingletonNineFlanks
+  exact Or.inr h
+
+def singletonNineFlanks : List (Nat × Nat) :=
+  ((List.range 19).flatMap fun u => (List.range 19).map fun v => (u, v)).filter
+    (fun p => decide (SingletonNineFlanks p.1 p.2))
+
+def longNineFlanks : List (Nat × Nat) :=
+  ((List.range 19).flatMap fun u => (List.range 19).map fun v => (u, v)).filter
+    (fun p => decide (LongNineFlanks p.1 p.2))
+
+theorem singletonNineFlanks_length : singletonNineFlanks.length = 111 := by decide
+
+theorem longNineFlanks_length : longNineFlanks.length = 75 := by decide
+
+#print axioms nine_flanks_iff
+#print axioms long_nine_flanks_iff
+#print axioms long_nine_flanks_are_singleton
+#print axioms singletonNineFlanks_length
+#print axioms longNineFlanks_length
+
+end Direct196History100
