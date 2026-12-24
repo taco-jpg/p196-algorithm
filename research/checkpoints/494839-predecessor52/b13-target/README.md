@@ -2,7 +2,7 @@
 
 Status: SOURCE COMPLETE; CANONICAL VERIFICATION PENDING
 
-Checkpoint candidate: [Terminal53B13Target.lean.txt](Terminal53B13Target.lean.txt).
+Canonical candidate: `lean/P196/W20ScalarT240/Terminal53B13Target.lean`.
 Group `W20Terminal53B13Target`: 1 module /1 project /2 endpoints.
 
 Actual source is retained as .lean.txt outside the verified build. REPORT.md contains the full temporal argument, exact hypotheses 和 public endpoints. MANIFEST.json binds the source, registry, report 和 dependency blobs.
