@@ -80,12 +80,12 @@ theorem returning_width_six_root (k : Nat) (R : Nat → List Nat)
     have hh := h0.1 c (by simp [hroot])
     omega
   have he := (returning_right_cap_root_terminal_four k R hk h [0,b,c,d,x] e
-    (by simpa only [List.cons_append,List.nil_append] using hroot)).1
+    hroot).1
   subst e
   have hx := returning_right_cap_root_penultimate_options k R hk h [0,b,c,d] x 4
-    (by simpa only [List.cons_append,List.nil_append] using hroot)
+    hroot
   have hd := returning_right_cap_root_third_options k R hk h [0,b,c] d x
-    (by simpa only [List.cons_append,List.nil_append] using hroot)
+    hroot
   have charge := returning_right_cap_root_charge_even k R hk h
     (by rw [hW]; decide)
   rw [hroot] at charge
@@ -97,7 +97,7 @@ theorem returning_width_six_root (k : Nat) (R : Nat → List Nat)
     subst d
     subst x
     exact Root114Gate.returning_eight_root_options k R hk h [0,b] c
-      (by simpa only [List.cons_append,List.nil_append] using hroot)
+      hroot
   exact ⟨b,c,d,x,hroot,hb,hc,hd,hx,hmod,h114⟩
 
 /-- The two previously inspected roots are outside the necessary domain;

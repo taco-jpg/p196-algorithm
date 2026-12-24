@@ -17,7 +17,7 @@ set_option maxRecDepth 10000
 theorem prefix_nines_of_no_defects (P : List Nat)
     (hz : (P.filter (fun x => decide (x≠9))).length=0) :
     P=List.replicate P.length 9 := by
-  have he : P.filter (fun x => decide (x≠9))=[] := List.length_eq_zero.mp hz
+  have he : P.filter (fun x => decide (x≠9))=[] := List.length_eq_zero_iff.mp hz
   apply List.eq_replicate_of_mem
   intro x hx
   have hh := (List.filter_eq_nil_iff.mp he) x hx

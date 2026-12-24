@@ -89,7 +89,7 @@ theorem returning_neutral_root_two_defects (C : Nat → Nat) (Q : Nat → List N
       apply Classical.byContradiction
       intro hn
       have hz : P.filter (fun x => decide (x≠9))=[] :=
-        List.length_eq_zero.mp (by omega)
+        List.length_eq_zero_iff.mp (by omega)
       have hall : ∀ x ∈ P, x=9 := by
         intro x hx
         have hh := (List.filter_eq_nil_iff.mp hz) x hx
