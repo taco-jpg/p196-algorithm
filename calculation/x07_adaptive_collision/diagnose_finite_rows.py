@@ -8,6 +8,10 @@ def limits():
 results=[]
 def run(label,source,obj=None):
     path=out/(label+".lean");path.write_text(source)
+    if obj:
+        path=Path("lean")/Path(obj).with_suffix(".lean")
+        path.parent.mkdir(parents=True,exist_ok=True);path.write_text(source)
+        path=path.resolve()
     start=time.monotonic();before=resource.getrusage(resource.RUSAGE_CHILDREN)
     command=["lake","env","lean","-j1","-D","Elab.async=false"]
     if obj:
@@ -28,10 +32,6 @@ def run(label,source,obj=None):
     results.append(r);print(json.dumps(r),flush=True);print(log,flush=True)
     (out/"results.json").write_text(json.dumps(results,indent=2)+"\n")
     return p.returncode==0
-prefix="import P196.X07AdaptiveZeros.FrontTripleChecks\nset_option maxRecDepth 100000\nset_option maxHeartbeats 20000000\nopen X07AdaptiveZeros\n"
-run("row_kernel",prefix+"theorem probe : frontTripleCheckRow 8 13=true := by decide +kernel\n#print axioms probe\n")
-chunk=Path("research/checkpoints/x07-triple-budget-5c8c/lean/P196/X07AdaptiveZeros/FrontTripleCertificate/Chunk0.lean").read_text()
-run("chunk_kernel",chunk.replace("  decide\n","  decide +kernel\n"))
 rankroot=Path("research/checkpoints/x07-coupled-rank-5c8c/lean/P196/X07AdaptiveZeros")
 if run("rank_data", (rankroot/"CoupledRankData.lean").read_text(),"P196/X07AdaptiveZeros/CoupledRankData.olean"):
     if run("rank_checks",(rankroot/"CoupledRankChecks.lean").read_text(),"P196/X07AdaptiveZeros/CoupledRankChecks.olean"):
