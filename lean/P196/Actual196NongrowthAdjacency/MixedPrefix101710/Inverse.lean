@@ -44,8 +44,7 @@ theorem prefix_ten_seventeen_ten_inverse (q : Nat → Nat) (L : Nat)
     have hb : carry q (L-2) = 1 := by omega
     refine ⟨hq, ?_, hb⟩
     change (q 1 + carry q 1) / 10 = 0
-    rw [hq, hc1]
-    decide
+    rw [hq, hc1] <;> decide
   have hq2 := ha.2.2.1 2 (by omega)
   have hb3 := carry_bounded q L ha.2.2.1 (L-3) (by omega)
   have ht2 := folded_carry_transition q L 2 (by omega) ha.2.2.2.1
@@ -91,8 +90,7 @@ theorem prefix_five_eight_fifteen_inverse (q : Nat → Nat) (L : Nat)
     have hb : carry q (L-2) = 0 := by omega
     refine ⟨hq, ?_, hb⟩
     change (q 1 + carry q 1) / 10 = 1
-    rw [hq, h0.2.1]
-    decide
+    rw [hq, h0.2.1] <;> decide
   have hq2 := ha.2.2.1 2 (by omega)
   have hb3 := carry_bounded q L ha.2.2.1 (L-3) (by omega)
   have ht2 := folded_carry_transition q L 2 (by omega) ha.2.2.2.1
