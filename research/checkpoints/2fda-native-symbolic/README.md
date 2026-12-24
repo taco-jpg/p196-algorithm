@@ -4,7 +4,7 @@ P196 remains unresolved. Accepted results here constrain candidate eight-cell pe
 
 ## Accepted mathematical increment
 
-Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **67 modules /167 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. Native attempt04 then accepted ZeroFourteenTenTail 和 TenSuffixTransport (six endpoints), reusing212 pairs. The reviewed hosted05 continuation then accepted TenPredecessors 和 CorridorAdvance, bringing this strict input set to216 pairs. Hosted06 restored3 previously accepted supplemental pairs without rebuilding them, then accepted6 new modules/15 endpoints, bringing the reusable set to225 pairs. Hosted07 subsequently accepted4 new modules/9 endpoints, bringing the reusable set to229 pairs.
+Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **71 modules /171 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. Native attempt04 then accepted ZeroFourteenTenTail 和 TenSuffixTransport (six endpoints), reusing212 pairs. The reviewed hosted05 continuation then accepted TenPredecessors 和 CorridorAdvance, bringing this strict input set to216 pairs. Hosted06 restored3 previously accepted supplemental pairs without rebuilding them, then accepted6 new modules/15 endpoints, bringing the reusable set to225 pairs. Hosted07 subsequently accepted4 new modules/9 endpoints, bringing the reusable set to229 pairs.
 
 | New module | Conditional result |
 | --- | --- |
@@ -139,12 +139,30 @@ Closing769b failed because one private tail identity incorrectly returned3 cells
 Accepted totals are **67 mathematical modules /167 audited symbols /230 exact reusable source/object pairs**. The successor09 packet is being prepared from these exact pairs. Width7 remains CLOSED UNKNOWN after its sole interrupted invocation; retry count0. Library16 remains intact; Library17 has not been saved. Native2315 remains UNOBSERVED 和 M8 remains CLOSED UNKNOWN/−9.
 
 
-## Hosted09 continuation
+## Hosted09 source activation record
 
-The isolated hosted09 batch is activated at source `11ad56d5d314b184d170ea8de44881a3358089f7`, run `51634671985`. It reuses all230 accepted pairs 和 checks33 new or repaired modules with66 printed endpoint symbols. The controls, wrapper, full target sources 和 independent reviews are preserved under `prepared09/`. Actual acceptance still requires complete compiler, official same-object replay 和 imported axiom-audit receipts; the accepted total remains **67 modules /167 symbols** while this batch runs.
+The isolated hosted09 batch was activated at source `11ad56d5d314b184d170ea8de44881a3358089f7`, run `51634671985`. It reuses all230 accepted pairs 和 checks33 new or repaired modules with66 printed endpoint symbols. The controls, wrapper, full target sources 和 independent reviews are preserved under `prepared09/`. Actual acceptance still requires complete compiler, official same-object replay 和 imported axiom-audit receipts; the accepted total remains **67 modules /167 symbols** at its initial activation.
 
 The complete source chain now attempts to exclude a full root suffix `[0,1,1,4]` under the unchanged positive304*k return, with arbitrary prefix 和 cap width. D5, D7 和 the final composition are complete reviewed Lean drafts, with all dependencies included in09. This is a conditional cap statement; P196 remains unresolved.
 
 Outside the frozen batch, `EightBulkFourThirteenCorridor` is independently source-reviewed. It forces roots ending `[4,1,1,4]` or `[13,1,1,4]` through actual suffixes `[5,2,5]`, `[10,4,10]`, `[5,5]`, `[10,10]`, `[2]`, `[4]`, with their actual phase1/3/5 prefix exits equal to0. `EightBulkPhaseOneSevenTail` is a separate pending actual-entry obstruction that keeps the original returned family. Neither draft is counted as accepted.
 
 The previous2fda publication 和 hosted08 refs were observed absent; immutable commits 和 proof objects remain available. This continuation uses a fresh checkpoint branch with no new workflow. Library16 is unchanged; Library17 has not been saved because the native environment remains unavailable.
+
+
+## Actual hosted09 acceptance
+
+Actual run51634671985 completed four new strict proofs before the fifth target failed. The current accepted total is **71 mathematical modules /171 audited endpoint symbols**, with **234 immutable source/object pairs**. All203 increment records,11,181,521 decoded bytes 和 four binary proof objects are hash-bound to the actual run.
+
+| Accepted module | Actual conditional obstruction |
+| --- | --- |
+| EightBulkThirteenClosing | Actual phase12 suffix[18,4,10] contradicts the later complete physical edges. The corrected phase14 evenTail has exactly two cells. |
+| EightBulkSixTwelveTail | Actual phase5 suffix[6,12,11,11,6] with its required incoming carry0 is impossible through the retained physical continuation. |
+| EightBulkFourteenFourTail | Actual phase12 suffix[a,4,10],a14or15, is impossible through the retained physical continuation. |
+| EightBulkNineFiveTail | Actual phase5 suffix[9,5,11,11,11,6] with incoming carry0 is impossible through the retained physical continuation. |
+
+Each accepted object passed strict Lean compilation, official replay of the same object 和 imported endpoint axiom auditing. Only propext, Classical.choice 和 Quot.sound occur. The accepted objects are preserved unchanged in the exact hosted09 increment.
+
+ElevenPredecessorArithmetic101313 failed its Route declaration: grouped field names were interpreted as function arguments. The repaired sourcefc61f7 declares all22 natural-number fields separately. Its mathematical predicates, scalar lemmas 和 proof body are unchanged; independent source/API review passed. The repaired file 和 the28 blocked09 targets remain unaccepted until a new strict batch succeeds. The complete root[0,1,1,4] exclusion therefore remains pending.
+
+PR486 documents that old2fda refs were retired after preserving their heads in main Git ancestry; no old proof history was lost or promoted to the active mathematical tree. This checkpoint preserves the continuing lane separately. P196 remains unresolved.

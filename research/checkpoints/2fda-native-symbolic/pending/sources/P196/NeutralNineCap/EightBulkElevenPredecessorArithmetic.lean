@@ -237,8 +237,28 @@ private theorem three_upper (t c U : Nat) (ht : t≤18) (hc : c≤1)
 The three alternatives retain the actual phase11/12/13 carries and
 the phase15 terminal alphabet supplied by the second physical crop. -/
 structure Route where
-  D c5 c6 c7 c8 c9 c10 c11 c12 c13 c14 : Nat
-  q t U b Y k T A B K L : Nat
+  D : Nat
+  c5 : Nat
+  c6 : Nat
+  c7 : Nat
+  c8 : Nat
+  c9 : Nat
+  c10 : Nat
+  c11 : Nat
+  c12 : Nat
+  c13 : Nat
+  c14 : Nat
+  q : Nat
+  t : Nat
+  U : Nat
+  b : Nat
+  Y : Nat
+  k : Nat
+  T : Nat
+  A : Nat
+  B : Nat
+  K : Nat
+  L : Nat
   D_ge : 5≤D
   D_le : D≤18
   c5_le : c5≤1
