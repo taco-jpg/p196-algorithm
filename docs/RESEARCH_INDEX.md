@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-572 registered groups; 6,909 distinct active Lean modules; 12,312 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+573 registered groups; 6,910 distinct active Lean modules; 12,317 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -123,6 +123,16 @@ Original folded successor closure and acceptance of the actual196 seed force acc
 **Endpoint registry:** [lean/registry.d/Actual196PositiveSampleProvenance.json](<../lean/registry.d/Actual196PositiveSampleProvenance.json>). **Modules:** 5. **Endpoint registrations:** 51.
 
 **Root modules:** [P196.FoldedDFAMonitor.ActualPositiveSamples.Collection](<../lean/P196/FoldedDFAMonitor/ActualPositiveSamples/Collection.lean>).
+
+## Actual196SuccessorPrefix16410
+
+**registered-result** — Fifth coefficient bound for actual successor prefix (1,6,4,10)
+
+Every positive ordinary decimal successor of canonical width at least five with pair prefix (1,6,4,10) has fifth pair coefficient at most ten. The original predecessor width four, with the appended fifth overflow position, remains included. P196 remains unresolved.
+
+**Endpoint registry:** [lean/registry.d/Actual196SuccessorPrefix16410.json](<../lean/registry.d/Actual196SuccessorPrefix16410.json>). **Modules:** 1. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.SuccessorPrefix16410](<../lean/P196/Actual196NongrowthAdjacency/SuccessorPrefix16410.lean>).
 
 ## Actual196TwentyOneQueryAssignments
 
