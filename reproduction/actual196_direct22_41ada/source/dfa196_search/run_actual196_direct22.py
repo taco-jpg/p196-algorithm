@@ -36,7 +36,7 @@ import native_proof_capture
 
 SOURCES = {
     'direct_bound_0': ('dfa196_search/direct_closure_adapter.py', '5ad2afbe9fa8932744ae2a80631a06fa7eea28f11782c43a38c41982fd7ecfe8'),
-    'direct_bound_1': ('dfa196_search/native_proof_capture.py', '0be5f490ab91e58d64e69e845f3cde71ab88f0087853cb9903325022d78429e7'),
+    'direct_bound_1': ('dfa196_search/native_proof_capture.py', '9b787cbbb6816a42b23efb358857dc308733d19f0c65b705e5ff862b03c310c0'),
     'direct_bound_2': ('dfa196_search/prefix_exclusion_direct22.py', 'bf5b2790da74e40e5ed08fd10af4d2f5458fe1bedc435a4c0f53027e5e3cceb4'),
     'direct_bound_3': ('dfa196_search/direct22_records.py', 'f13193278e5a2055e878f2289d1a4d169d89250fd09ddb8be477887ac1caa68a'),
     'direct_bound_4': ('dfa196_search/direct_query_stream.py', 'cd8705043569d198609f58cae9ca162191fb44b502f200a9da300ab1b1989df5'),
@@ -266,8 +266,9 @@ def worker(args):
             sat = learner.solver.solve()
             solve_seconds = time.monotonic() - tic
             saved_model = learner.solver.get_model() if sat else None
-            proof = native_proof_capture.seal_native_proof(learner.solver, rd, sha(enc(cfg)), parent, sat)
             if not sat:
+                status('SEALING_NATIVE_PROOF', iteration=iteration, satisfiable=False)
+                proof = native_proof_capture.seal_native_proof(learner.solver, rd, sha(enc(cfg)), parent, sat)
                 put(rd / 'terminal.json', dict(utc=now(), outcome='UNSAT_COMPUTED_UNFORMALIZED',
                     config_sha256=sha(enc(cfg)), query_sha256=parent,
                     iteration=iteration, total_clauses=clause_cursor,
@@ -282,6 +283,8 @@ def worker(args):
             candidate_path = rd / 'candidates' / f'{iteration:06d}.json'
             put(candidate_path, candidate)
             candidate_hash = sha(candidate_path.read_bytes())
+            status('SEALING_NATIVE_PROOF', iteration=iteration, satisfiable=True, candidate_sha256=candidate_hash)
+            proof = native_proof_capture.seal_native_proof(learner.solver, rd, sha(enc(cfg)), parent, sat)
             status('VALIDATING', iteration=iteration, model_sha256=candidate['model_sha256'])
             require(learner.ids.top == variable_cursor,
                     'Model decoding allocated variables after the saved query')

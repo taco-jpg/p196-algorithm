@@ -3,7 +3,7 @@
 Proof logging leaves the pinned learner and clauses unchanged. Native bytes
 remain unverified evidence, not a Lean certificate.
 """
-import hashlib, json, os
+import hashlib, inspect, json, os
 from pathlib import Path
 from resume_protocol import enc, put, require, sha
 
@@ -29,6 +29,11 @@ def seal_native_proof(solver, run_dir, config_sha256, query_sha256, sat):
     native = solver.solver
     require(type(native).__name__ == 'Cadical195' and native.prfile is not None,
             'Proof stream changed')
+    getter = inspect.getsource(type(native).get_proof)
+    require('pysolvers.flushpr(self.prfp)' in getter
+            and hasattr(native, 'prfp'), 'Pinned proof getter has a different flush API')
+    import pysolvers
+    pysolvers.flushpr(native.prfp)
     duplicate = os.dup(native.prfile.fileno())
     path = Path(run_dir) / 'native_proof.bin'
     digest = hashlib.sha256()

@@ -1,5 +1,5 @@
 """Prepare the distinct22-state packet without a P196 search."""
-import argparse, ast, hashlib, importlib.util, json, sys, types
+import argparse, ast, hashlib, importlib.util, inspect, json, sys, types
 from pathlib import Path
 def sha(raw): return hashlib.sha256(raw).hexdigest()
 def require(ok,message):
@@ -40,7 +40,10 @@ def main():
     for name in ('safety_counterexample','closure_counterexample','exact_check','solve'):
         require(sum(isinstance(n.func,ast.Attribute) and n.func.attr==name for n in calls)==1,'Checker/solve site count differs: '+name)
     require(1+22**3*(458+872+205)+22**2*46==m['full_closure_clauses']==16366945,'Closure count differs')
-    from pysat.solvers import Solver
+    from pysat.solvers import Solver, Cadical195
+    api=dict(get_proof=inspect.getsource(Cadical195.get_proof), delete=inspect.getsource(Cadical195.delete))
+    print(json.dumps(dict(pinned_native_proof_api=api)), flush=True)
+    (a.root/'direct22_proof_api.json').write_text(json.dumps(api,indent=2)+'\n')
     controls=[]
     for label,clauses,expected in (('unsat',[[1,2],[-1,2],[1,-2],[-1,-2]],False),('sat',[[1]],True)):
         folder=a.root/'direct22_logging_controls'/label;folder.mkdir(parents=True)
