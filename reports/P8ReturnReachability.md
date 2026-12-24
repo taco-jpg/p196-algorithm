@@ -1,6 +1,6 @@
 # rec0 return certificates and reachability from 196
 
-Status: LEAN-VERIFIED. Eight modules and55 registered endpoint entries passed the canonical changed-source build, official replay and axiom audit at sourceced1e76c1d8cac2d0124a08a7c7d154c941c4544, run51518580788. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 5251bfc90607bce3a324ae3787abf577ba50a976. P196 remains unresolved.
 
 ## Exact mathematical argument
 
