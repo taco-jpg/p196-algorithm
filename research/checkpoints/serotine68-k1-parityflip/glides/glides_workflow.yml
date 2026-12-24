@@ -1,0 +1,77 @@
+name: Serotine68 independent complement glides verification
+on:
+  push:
+    branches: [research/serotine68-parityflip-verify-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine68-parityflip
+  cancel-in-progress: false
+jobs:
+  independent_glides:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            lean
+            tools
+            research/checkpoints/serotine68-k1-parityflip
+            .github/workflows/verify.yml
+          sparse-checkout-cone-mode: false
+      - name: Fetch exact accepted carry baseline
+        timeout-minutes: 5
+        env:
+          BASE: 6726e5fec0fde2f5969bfe60a69610db94a66e37
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE"
+          test "$(git rev-parse "$BASE^{commit}")" = "$BASE"
+      - name: Install official pinned Lean4.19 runtime
+        timeout-minutes: 10
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore actual partial glides progress
+        id: glides_cache
+        timeout-minutes: 10
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: serotine68-glides-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: serotine68-glides-
+          fail-on-cache-miss: false
+      - name: Restore exact accepted carry cache when no glides cache exists
+        id: accepted_carry
+        if: ${{ steps.glides_cache.outputs.cache-matched-key == '' }}
+        timeout-minutes: 10
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: serotine68-carry-6726e5fec0fde2f5969bfe60a69610db94a66e37-51668838721-1
+          fail-on-cache-miss: true
+      - name: Verify exact glides source and imported contracts
+        env:
+          P196_GLIDES_CACHE_KEY: ${{ steps.glides_cache.outputs.cache-matched-key || steps.accepted_carry.outputs.cache-matched-key }}
+        run: >-
+          python3 research/checkpoints/serotine68-k1-parityflip/glides/run_glides_gate.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/serotine68-glides-gate"
+      - name: Preserve actual receipts diagnostics and all partial products
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine68-glides-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine68-glides-gate
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve actual partial progress after every outcome
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: serotine68-glides-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
