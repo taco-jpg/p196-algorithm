@@ -1,6 +1,6 @@
 # rec0 return certificates and reachability from 196
 
-Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 5251bfc90607bce3a324ae3787abf577ba50a976. P196 remains unresolved.
+Status: PARTIALLY VERIFIED CHECKPOINT. The eight-module package is verified and published on main e47c3180505ac0ad3ed3631dd84dff006c4610b7. Check.lean is a complete source draft awaiting its canonical gate. P196 remains unresolved.
 
 ## Exact mathematical argument
 
@@ -78,3 +78,9 @@ Reentry.lean contains an explicit119-coefficient symmetric source, all entries a
 All extension sources were preserved remotely before verification. Repaired sourceced1e76c1d8cac2d0124a08a7c7d154c941c4544 passed run51518580788: eight selected modules built, five fresh official replays plus three unchanged checked keys,55 endpoint audits, with only the three permitted standard axioms. Catalog and reference checks passed. Independent exact-source semantic review passed for51faf17c79ac825ece5ff343933fbf235ed4f8c4; the repair only reduces the displayed congrArg beta redexes before the same rewrites, leaving every statement unchanged. Checked checkpoint8eac9e026b19eb26355cae8fb85df967fb1dc8dc preserves the receipt. Concurrent main2444c69616bf22aed70d623b2cbc2ec0b98e368b, including its verified V3 numerical bridge, is retained during integration.
 
 Source51faf17c79ac825ece5ff343933fbf235ed4f8c4 failed its first build gate in run51518136880: the prefix rewrite retained a congrArg beta redex. The unchanged Trace theorem built successfully, but no replay or final axiom pass is inferred from that partial build. Explicit reduction before rewriting repaired the elaboration issue without altering theorem statements; the full changed-source gate subsequently passed onced1e76c1d8cac2d0124a08a7c7d154c941c4544.
+
+## Executable per-seed certificate
+
+Check.lean evaluates one actual wordStep per transition and checks every row, including time0 and timeT, against its complete phase-correct one-tile frame. A total drop/take extracts the centre; complete list equality rejects an incorrect frame. checkB checks positive time, positive target reserve, bounded symmetric source centre, the finite protected trace and exact numerical closure. checked_certificate reuses Numerical.lean to give literal closure, the exact clock, positivity and ordinary Lychrel safety. No universal shield is needed for this check. No concrete accepted input is supplied. Checker completeness is a separate pending proof obligation; soundness alone does not assert that every valid trace is accepted.
+
+Coordination continues in existing open issue481 after issue476 reached GitHub's2500-comment cap: https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8022288595 . Prior claim/result links remain in476. The separate q11/T240 shield is documented in reports/P8SharpShield240.md.
