@@ -1,0 +1,136 @@
+import P196.Direct196Overflow.AZeroMaskedCentreModel
+import P196.Agent107FoldedTransducer.Agent107TransducerOutput
+import Init.Data.List.Zip
+
+/-!
+Exact physical-middle semantics at an arbitrary common folded cut.
+This source is a research draft until strict compilation, original-object
+kernel replay and imported full-type/axiom audits succeed.
+
+The source width is 2*k+n. No bound on n, frontier size or orbit time
+is used. Every middle is the actual interval of the same coefficient
+function; the overflow digit is the saved actual high-side delay.
+-/
+namespace Direct196Overflow.AZeroActualMiddle
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMaskedCentre
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The actual interval [k,k+n) in its original low-to-high order. -/
+def window (q : Nat → Nat) (k n : Nat) : List Nat :=
+  List.ofFn (fun i : Fin n => q (k+i.val))
+
+private theorem window_succ (q : Nat → Nat) (k n : Nat) :
+    window q k (n+1) = q k :: window q (k+1) n := by
+  simp [window,List.ofFn_succ,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm]
+
+private theorem window_append_last (q : Nat → Nat) (k n : Nat) :
+    window q k (n+1) = window q k n ++ [q (k+n)] := by
+  simpa only [window] using
+    ofFn_append_last (fun i => q (k+i)) n
+
+private theorem window_congr (q r : Nat → Nat) (k n : Nat)
+    (h : ∀ i, i < n → q (k+i) = r (k+i)) :
+    window q k n = window r k n := by
+  unfold window
+  congr 1
+  funext i
+  exact h i.val i.isLt
+
+/-- Ordinary carry normalization of the actual unconsumed interval.
+Both the digit list and the outgoing carry are retained exactly. -/
+theorem normalize_actual_window (q : Nat → Nat) (k n : Nat) :
+    normalizeMiddle (window q k n) (carry q k) =
+      (window (output q) k n,carry q (k+n)) := by
+  induction n generalizing k with
+  | zero => simp [window,normalizeMiddle]
+  | succ n ih =>
+    rw [window_succ,normalizeMiddle]
+    change
+      (output q k ::
+        (normalizeMiddle (window q (k+1) n) (carry q (k+1))).1,
+        (normalizeMiddle (window q (k+1) n) (carry q (k+1))).2) =
+      (window (output q) k (n+1),carry q (k+(n+1)))
+    rw [ih,window_succ]
+    simp only [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm]
+
+private theorem paired_actual_window (d : Nat → Nat) (k n : Nat) :
+    pairedMiddle (window d k n) =
+      window (columnSum d (2*k+n)) k n := by
+  apply List.ext_getElem?
+  intro i
+  unfold pairedMiddle
+  rw [List.getElem?_zipWith]
+  by_cases hi : i < n
+  · have hiw : i < (window d k n).length := by
+      simpa only [window,List.length_ofFn] using hi
+    rw [List.getElem?_reverse hiw]
+    have hm : n-1-i < n := by omega
+    have he : k+(n-1-i) = 2*k+n-1-(k+i) := by omega
+    simp [window,List.getElem?_ofFn,hi,hm,columnSum,reflected,he]
+  · simp [window,List.getElem?_ofFn,hi]
+
+private theorem delayed_actual_overflow_window
+    (q : Nat → Nat) (k n : Nat) (hc : carry q (2*k+n) ≠ 0) :
+    delayedMiddle (actualState (2*k+n) q k) (window (output q) k n) =
+      window (extended q (2*k+n)) k (n+1) := by
+  have hw : window (output q) k n = window (extended q (2*k+n)) k n := by
+    apply window_congr
+    intro i hi
+    simp only [extended,if_pos (show k+i < 2*k+n by omega)]
+  have he : 2*k+n-k = k+n := by omega
+  simp only [delayedMiddle,actualState,hc,if_false]
+  change window (output q) k n ++ [extended q (2*k+n) (2*k+n-k)] =
+    window (extended q (2*k+n)) k (n+1)
+  rw [hw,he,window_append_last]
+
+/-- The complete middle transition at ANY physical cut is the actual
+next paired word. This includes even/odd middles, every carry meeting
+and the overflow-induced extra middle digit. No midpoint is guessed. -/
+theorem actual_middle_step (q : Nat → Nat) (k n : Nat) :
+    middleStep (actualState (2*k+n) q k) (window q k n) =
+      some (window (nextColumns q (2*k+n)) k
+        (nextWidth q (2*k+n)-2*k)) := by
+  have hn :
+      normalizeMiddle (window q k n) (actualState (2*k+n) q k).low =
+        (window (output q) k n,carry q (k+n)) :=
+    normalize_actual_window q k n
+  have hmeet : carry q (k+n) = (actualState (2*k+n) q k).high := by
+    change carry q (k+n) = carry q (2*k+n-k)
+    congr 1
+    omega
+  unfold middleStep
+  rw [hn]
+  dsimp only
+  rw [if_pos hmeet]
+  congr 1
+  by_cases hc : carry q (2*k+n) = 0
+  · have hd :
+        delayedMiddle (actualState (2*k+n) q k) (window (output q) k n) =
+          window (output q) k n := by
+      simp [delayedMiddle,actualState,hc]
+    rw [hd,paired_actual_window]
+    simp only [nextWidth,nextColumns,hc,if_true,
+      show 2*k+n-2*k=n by omega]
+  · rw [delayed_actual_overflow_window q k n hc,paired_actual_window]
+    simp only [nextWidth,nextColumns,hc,if_false,
+      show 2*k+(n+1)=2*k+n+1 by omega,
+      show 2*k+n+1-2*k=n+1 by omega]
+
+/-- Width form used by the selected R,...,D rows. The two consumed
+outer intervals have exactly the same length k. -/
+theorem actual_middle_step_at_width (q : Nat → Nat) (L k : Nat)
+    (hk : 2*k ≤ L) :
+    middleStep (actualState L q k) (window q k (L-2*k)) =
+      some (window (nextColumns q L) k (nextWidth q L-2*k)) := by
+  have h := actual_middle_step q k (L-2*k)
+  simpa only [show 2*k+(L-2*k)=L by omega] using h
+
+#print axioms normalize_actual_window
+#print axioms actual_middle_step
+#print axioms actual_middle_step_at_width
+
+end Direct196Overflow.AZeroActualMiddle
