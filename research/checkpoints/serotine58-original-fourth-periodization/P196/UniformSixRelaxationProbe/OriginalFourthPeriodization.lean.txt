@@ -1,0 +1,237 @@
+import P196.UniformSixRelaxationProbe.CoherentFourthStream
+import P196.UniformSixRelaxationProbe.OddCutMemory
+import P196.UniformSixRelaxationProbe.NineteenPeriodization
+
+/-!
+Original fourth-stream specialization of the nineteen-state odd-cut theorem.
+
+The generic repeated-index and periodic-repetition lemmas belong to researcher62;
+the nineteen-pair arithmetic is d13's original OddCutMemory source. This module
+binds those lemmas to the unchanged CoherentFourthUpTo / FourTailStep predicates.
+
+The input has an explicit odd absolute cut and its entire 228-edge suffix. The
+output is an abstract original fourth stream. A phase-aligned translation of the
+already-infinite repeated stream restores the original origin-zero clock.
+No physical fifth stream, fixed-origin physical continuation, or cap is inferred.
+-/
+
+namespace UniformSixRelaxationProbe.OriginalFourthPeriodization
+
+open N76UniformLeftTemporal N76UniformTwoCap N76UniformCapGluing
+open UniformCapLeftTailTriples SpatialFourRigidity.PeriodFree CoherentFourthStream
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 6000000
+
+abbrev Port := Nat × Nat
+
+/-- The observations are given by their literal twelve-phase extension. -/
+def Observations12 (u w z x b : Nat → Nat) : Prop :=
+  (∀ t, u (t % 12) = u t) ∧
+  (∀ t, w (t % 12) = w t) ∧
+  (∀ t, z (t % 12) = z t) ∧
+  (∀ t, x (t % 12) = x t) ∧
+  (∀ t, b (t % 12) = b t)
+
+def PortBound (b : Nat) (p : Port) : Prop :=
+  p.1 ≤ 18 ∧ p.2 ≤ 1 ∧ b = (p.1 + p.2) / 10
+
+/-- The original fifth-edge existential and its SAME source inlet. -/
+def OriginalEdge (u w z x : Nat → Nat) (t : Nat) (p q : Port) : Prop :=
+  ∃ n j : Nat, n ≤ 18 ∧ j ≤ 1 ∧ p.2 = (n+j)/10 ∧
+    FourTailStep (decide (t%2=0)) false
+      (u t) n p.1 (w t) (z t) (x t) j
+      q.1 (w (t+1)) (z (t+1)) (x (t+1))
+
+/-- Both original three-row guards, on complete shared ports. -/
+def OriginalGuard (p q r : Port) : Prop :=
+  (10 ≤ p.1 → p.1 ≤ 14 → q.1 = 2*(p.1-10) →
+    2*(p.1-10)+1 ≤ r.1) ∧
+  (4 ≤ p.1 → p.1 ≤ 8 → q.1 = 2*p.1+2 → r.1 ≤ 2*p.1+1)
+
+/-- One all-time pair stream satisfying the original origin-zero relations. -/
+def OriginalInfinite (u w z x b : Nat → Nat) (p : Nat → Port) : Prop :=
+  (∀ t, PortBound (b t) (p t)) ∧
+  (∀ t, OriginalEdge u w z x t (p t) (p (t+1))) ∧
+  (∀ t, t%2=1 → OriginalGuard (p t) (p (t+1)) (p (t+2)))
+
+/-- All finite consumers use the SAME pair stream. -/
+theorem original_infinite_up_to
+    (u w z x b : Nat → Nat) (p : Nat → Port)
+    (h : OriginalInfinite u w z x b p) (T : Nat) :
+    CoherentFourthUpTo T u w z x b := by
+  refine ⟨fun t => (p t).1, fun t => (p t).2, ?_, ?_, ?_⟩
+  · intro t _
+    exact h.1 t
+  · intro t _
+    exact h.2.1 t
+  · intro t _ ho
+    exact h.2.2 t ho
+
+private theorem observation_next (f : Nat → Nat)
+    (hf : ∀ t, f (t%12)=f t) (t : Nat) :
+    f (t%12+1) = f (t+1) := by
+  calc
+    f (t%12+1) = f ((t%12+1)%12) := (hf _).symm
+    _ = f ((t+1)%12) := by congr 1; omega
+    _ = f (t+1) := hf _
+
+private theorem edge_at_phase
+    (u w z x b : Nat → Nat) (hobs : Observations12 u w z x b)
+    (t : Nat) (p q : Port) :
+    OriginalEdge u w z x (t%12) p q ↔ OriginalEdge u w z x t p q := by
+  obtain ⟨hu,hw,hz,hx,_⟩ := hobs
+  have hp : (t%12)%2=t%2 := Nat.mod_mod_of_dvd t (by decide : 2∣12)
+  simp only [OriginalEdge, hu t, hw t, hz t, hx t, hp,
+    observation_next w hw t, observation_next z hz t,
+    observation_next x hx t]
+
+/-- A coherent 228-edge suffix at an odd absolute cut supplies a genuinely
+periodic abstract lift of the unchanged original relation. The witness may
+differ from the input outside the extracted closed segment. -/
+theorem original_coherent_periodizes
+    (u w z x b : Nat → Nat) (hobs : Observations12 u w z x b)
+    (T s : Nat) (hs : s%2=1) (hT : s+228≤T)
+    (hc : CoherentFourthUpTo T u w z x b) :
+    ∃ d, 0<d ∧ d≤19 ∧ ∃ p : Nat → Port,
+      (∀ t, p (t+12*d)=p t) ∧ OriginalInfinite u w z x b p := by
+  obtain ⟨v,k,hbounds,hedges,hguards⟩ := hc
+  let f : Nat → Port := fun t => (v t,k t)
+  let code : Port → Nat := fun p => 2*p.1+p.2
+  have hb := hobs.2.2.2.2
+  have hsample (i : Nat) : b (s+12*i)=b s := by
+    calc
+      b (s+12*i) = b ((s+12*i)%12) := (hb _).symm
+      _ = b (s%12) := by congr 1; omega
+      _ = b s := hb s
+  have hcode : ∀ i, i≤19 →
+      19*b s ≤ code (f (s+12*i)) ∧
+      code (f (s+12*i)) < 19*b s+19 := by
+    intro i hi
+    obtain ⟨hv,hk,hq⟩ := hbounds (s+12*i) (by omega)
+    rw [hsample i] at hq
+    exact OddCutMemory.pair_code_bound (v (s+12*i)) (k (s+12*i))
+      (b s) hv hk hq
+  have hinj : ∀ i j, i≤19 → j≤19 →
+      code (f (s+12*i)) = code (f (s+12*j)) →
+      f (s+12*i) = f (s+12*j) := by
+    intro i j hi hj he
+    have hki := (hbounds (s+12*i) (by omega)).2.1
+    have hkj := (hbounds (s+12*j) (by omega)).2.1
+    obtain ⟨hv,hk⟩ := OddCutMemory.pair_code_injective
+      (v (s+12*i)) (k (s+12*i)) (v (s+12*j)) (k (s+12*j))
+      hki hkj he
+    exact Prod.ext hv hk
+  have hP : ∀ t, s≤t → t≤s+228 → PortBound (b (t%12)) (f t) := by
+    intro t _ ht
+    rw [hb t]
+    exact hbounds t (by omega)
+  have hR : ∀ t, s≤t → t<s+228 →
+      OriginalEdge u w z x (t%12) (f t) (f (t+1)) := by
+    intro t _ ht
+    apply (edge_at_phase u w z x b hobs t _ _).mpr
+    exact hedges t (by omega)
+  have hG : ∀ t, s≤t → t+2≤s+228 → t%2=1 →
+      OriginalGuard (f t) (f (t+1)) (f (t+2)) := by
+    intro t _ ht ho
+    exact hguards t (by omega) ho
+  obtain ⟨d,hd,hd19,g,hperiod,hgP,hgR,hgG⟩ :=
+    NineteenPeriodization.nineteen_periodization f code
+      (fun r p => PortBound (b r) p) (OriginalEdge u w z x)
+      (fun _ p q r => OriginalGuard p q r)
+      (19*b s) s hs hcode hinj hP hR hG
+  let offset := 12-s%12
+  let p : Nat → Port := fun t => g (t+offset)
+  have phase (t : Nat) : (s+(t+offset))%12=t%12 := by
+    dsimp only [offset]
+    omega
+  have parity (t : Nat) : (s+(t+offset))%2=t%2 := by
+    dsimp only [offset]
+    omega
+  refine ⟨d,hd,hd19,p,?_,?_,?_,?_⟩
+  · intro t
+    change g ((t+12*d)+offset)=g (t+offset)
+    rw [show (t+12*d)+offset=(t+offset)+12*d by omega]
+    exact hperiod (t+offset)
+  · intro t
+    have h := hgP (t+offset)
+    rw [phase t, hb t] at h
+    exact h
+  · intro t
+    have h := hgR (t+offset)
+    rw [phase t] at h
+    apply (edge_at_phase u w z x b hobs t _ _).mp
+    simpa only [p,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using h
+  · intro t ht
+    have ho : (s+(t+offset))%2=1 := by rw [parity t]; exact ht
+    have h := hgG (t+offset) ho
+    simpa only [p,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using h
+
+/-- The concrete odd cut at one needs horizon 229, including its terminal
+row. This is an iff for the original abstract relaxation, not a cap theorem. -/
+theorem coherent229_iff_bounded_periodic
+    (u w z x b : Nat → Nat) (hobs : Observations12 u w z x b) :
+    CoherentFourthUpTo 229 u w z x b ↔
+      ∃ d, 0<d ∧ d≤19 ∧ ∃ p : Nat → Port,
+        (∀ t, p (t+12*d)=p t) ∧ OriginalInfinite u w z x b p := by
+  constructor
+  · intro hc
+    exact original_coherent_periodizes u w z x b hobs 229 1
+      (by decide) (by decide) hc
+  · rintro ⟨_,_,_,p,_,h⟩
+    exact original_infinite_up_to u w z x b p h 229
+
+/-- Observation replacement is permitted only through the complete finite
+horizon, including every target row. No all-time physical periodicity is used. -/
+theorem coherent_congr_prefix
+    (T : Nat) (u w z x b u' w' z' x' b' : Nat → Nat)
+    (he : ∀ t, t≤T → u t=u' t ∧ w t=w' t ∧ z t=z' t ∧ x t=x' t ∧ b t=b' t)
+    (hc : CoherentFourthUpTo T u w z x b) :
+    CoherentFourthUpTo T u' w' z' x' b' := by
+  obtain ⟨v,k,hbounds,hedges,hguards⟩ := hc
+  refine ⟨v,k,?_,?_,hguards⟩
+  · intro t ht
+    have h := hbounds t ht
+    rw [(he t ht).2.2.2.2] at h
+    exact h
+  · intro t ht
+    have h := hedges t ht
+    obtain ⟨hu,hw,hz,hx,_⟩ := he t (by omega)
+    obtain ⟨_,hw',hz',hx',_⟩ := he (t+1) (by omega)
+    rw [hu,hw,hz,hx,hw',hz',hx'] at h
+    exact h
+
+/-- A complete finite physical window may be matched to a fixed observed
+twelve-cycle. The returned repetition is abstract; the moving-origin and
+uniform-column hypotheses remain finite and are never propagated. -/
+theorem fields_fixed_observation_periodizes
+    {M T : Nat} (E : Nat → MovingWall.MWEdge)
+    (h : Fields.Laws E M (T+1)) (K s : Nat)
+    (hK : K+5<M) (hs : s%2=1) (hT : s+228≤T)
+    (ho : ∀ t, t≤T → origin t+3≤K)
+    (hu : ∀ t, t≤T →
+      Fields.column E t (K+3)=sixValue 0 t ∧
+      Fields.column E t (K+4)=sixValue 0 t)
+    (u w z x b : Nat → Nat) (hobs : Observations12 u w z x b)
+    (hmatch : ∀ t, t≤T →
+      sixValue 0 t=u t ∧ Fields.column E t K=w t ∧
+      Fields.column E t (K+1)=z t ∧ Fields.column E t (K+2)=x t ∧
+      Fields.inlet E t K=b t) :
+    ∃ d, 0<d ∧ d≤19 ∧ ∃ p : Nat → Port,
+      (∀ t, p (t+12*d)=p t) ∧ OriginalInfinite u w z x b p := by
+  have hc := fields_coherent_fourth_up_to E h K hK ho hu
+  have hfixed := coherent_congr_prefix T (sixValue 0)
+    (fun t => Fields.column E t K) (fun t => Fields.column E t (K+1))
+    (fun t => Fields.column E t (K+2)) (fun t => Fields.inlet E t K)
+    u w z x b hmatch hc
+  exact original_coherent_periodizes u w z x b hobs T s hs hT hfixed
+
+#print axioms original_infinite_up_to
+#print axioms original_coherent_periodizes
+#print axioms coherent229_iff_bounded_periodic
+#print axioms coherent_congr_prefix
+#print axioms fields_fixed_observation_periodizes
+
+end UniformSixRelaxationProbe.OriginalFourthPeriodization
