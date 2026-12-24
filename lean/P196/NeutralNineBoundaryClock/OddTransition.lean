@@ -47,7 +47,9 @@ theorem odd_defect_raw (P P' A : List Nat) (x r t : Nat)
   have hc : c≤1 := exit_bound (P++[9,9]) f.lowIn hf.lowIn h.1
   have hpre : exitCarry (A++[x]) f.lowIn=c := by
     change _=exitCarry (P++[9,9]) f.lowIn
-    rw [hQ,exit_append,nine_exit _ _ hcA]
+    rw [hQ]
+    simpa only [exit_append] using
+      (nine_exit (r+2) (exitCarry (A++[x]) f.lowIn) hcA).symm
   have hHlen : (highPrefix f j).length=0 := by
     have hn : ¬t%2=0 := by omega
     simpa only [if_neg hn] using high_prefix_length t j
