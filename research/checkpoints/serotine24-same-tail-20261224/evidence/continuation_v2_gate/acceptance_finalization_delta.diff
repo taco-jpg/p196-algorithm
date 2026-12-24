@@ -1,0 +1,182 @@
+--- evidence/continuation_v2_gate/history/a74db876-review-blocked/gate.py
++++ evidence/continuation_v2_gate/gate.py
+@@ -443,7 +443,67 @@
+          record.get('postcheck_deadline_overrun') is False, 'Stage deadline overrun cannot be accepted')
+ 
+ 
+-def verify_success(config, path, stage, symbols, current_inputs):
++def verify_completion(config, path, record):
++    """A native PASS remains provisional until finalization has a timely seal."""
++    completion_path = path.parent / 'completion.json'
++    need(completion_path.is_file(), 'Stage has no observed acceptance completion: ' + str(path))
++    regular(completion_path)
++    completed = read(completion_path)
++    need(completed.get('status') == 'PASS' and completed.get('schema') == SCHEMA,
++         'Stage finalization failed or remains incomplete')
++    for key in ['stage', 'module', 'symbols', 'limits', 'controller_sha256',
++                'stage_started_monotonic', 'stage_deadline_monotonic']:
++        need(completed.get(key) == record.get(key), 'Completion binding differs: ' + key)
++    need(completed.get('stage_receipt') == {'path': str(path), 'sha256': sha(path)},
++         'Completion seal does not bind this exact provisional receipt')
++    need(completed.get('canonical_object') == config['target']['object'] and
++         completed.get('object_sha256') == record['object_sha256'],
++         'Completion object binding differs')
++    names = ['validation_finished_monotonic', 'completed_monotonic']
++    need(all(type(completed.get(name)) in [int, float] and math.isfinite(completed[name]) for name in names),
++         'Missing or non-finite completion timing')
++    validation, finish = completed['validation_finished_monotonic'], completed['completed_monotonic']
++    need(record['completed_monotonic'] <= validation <= finish <= record['stage_deadline_monotonic'],
++         'Acceptance validation or finalization exceeded the stage deadline')
++    promotion = completed.get('promotion_finished_monotonic')
++    if stage_kind(record['stage']) == 'compile':
++        need(type(promotion) in [int, float] and math.isfinite(promotion) and validation <= promotion <= finish,
++             'Compilation lacks timely completed promotion evidence')
++    else:
++        need(promotion is None, 'Unexpected promotion on a non-compile stage')
++    need(completed.get('execution_error') is None, 'Completion records an execution error')
++    # The enclosing invocation observes completion after this seal has been
++    # written and fsynced. Its supervisor receipt is outside the stage budget.
++    # A crash or deadline failure before that observation grants no reuse.
++    observations = []
++    current = config.get('_stage_completions', {}).get(str(path))
++    if current is not None:
++        observations.append(current)
++    invocation_evidence = list((OUT / 'invocations').glob('attempt*/final.json'))
++    invocation_evidence += list((OUT / 'invocations').glob('attempt*/observed-stage-*.json'))
++    for invocation_path in sorted(invocation_evidence):
++        invocation = read(invocation_path)
++        if (invocation.get('schema') == SCHEMA and invocation.get('module') == MODULE and
++                invocation.get('controller_sha256') == sha(__file__) and
++                invocation.get('status') in ['FULL_GATE_PASS', 'BLOCKED_OR_FAILED', 'STAGE_COMPLETIONS_OBSERVED'] and
++                type(invocation.get('completed_unix', invocation.get('observed_unix'))) in [int, float]):
++            observations.extend(invocation.get('stage_completions', []))
++    receipt_ref = {'path': str(path), 'sha256': sha(path)}
++    completion_ref = {'path': str(completion_path), 'sha256': sha(completion_path)}
++    matched = False
++    for observation in observations:
++        observed = observation.get('observed_monotonic')
++        if (observation.get('stage_receipt') == receipt_ref and
++                observation.get('completion_receipt') == completion_ref and
++                observation.get('stage_deadline_monotonic') == record['stage_deadline_monotonic'] and
++                type(observed) in [int, float] and math.isfinite(observed) and
++                finish <= observed <= record['stage_deadline_monotonic']):
++            matched = True
++    need(matched, 'No timely post-seal-write completion observation; provisional PASS is not reusable')
++    return completed
++
++
++def verify_success(config, path, stage, symbols, current_inputs, *, require_completion=True):
+     record = read(path)
+     need(record.get('schema') == SCHEMA and record.get('status') == 'PASS', 'Not an accepted gate receipt')
+     need(record.get('stage') == stage and record.get('module') == MODULE and record.get('symbols') == symbols,
+@@ -497,6 +557,8 @@
+         need(1 <= len(symbols) <= 3, 'Audit group is too large')
+         check_file(record['audit_source'], record['audit_source_sha256'])
+         need(Path(record['audit_source']).read_text() == audit_text(MODULE, symbols), 'Imported audit source differs')
++    if require_completion:
++        verify_completion(config, path, record)
+     return record
+ 
+ 
+@@ -555,6 +617,7 @@
+             'prospective_only': True, 'slot_assigned': False, 'slot_claimed': False,
+             'identities': review_identities(), 'independent_delta_review': delta_review_status(),
+             'v1_compile_credit': 0,
++            'completion_policy': 'Native PASS requires a completion seal and a timely post-seal-write observation preserved by the enclosing invocation',
+             'deadline_policy': 'Each stage starts its own 1200-second monotonic deadline before setup and identity checks; the child receives only remaining time'}
+     config, inputs = None, None
+     try:
+@@ -667,6 +730,7 @@
+     need(affinity, 'No CPU available for serialized native execution')
+     cpu = affinity[0]
+     record = {'schema': SCHEMA, 'status': 'STARTED_NOT_ACCEPTED', 'stage': stage, 'module': MODULE,
++              'acceptance': 'PROVISIONAL_UNTIL_TIMELY_POST_SEAL_OBSERVATION',
+               'symbols': symbols, 'command': command, 'cwd': str(OVERLAY), 'slot_receipt': slot,
+               'toolchain': RUNTIME, 'environment': ENVIRONMENT, 'limits': LIMITS,
+               'one_cpu_affinity': [cpu], 'source_before_sha256': sha(target['source']),
+@@ -765,15 +829,46 @@
+             verification_errors.append(str(exc))
+     record['status'] = 'PASS' if passed else 'FAILED_OR_INCOMPLETE'
+     save(final, record)
+-    print(json.dumps({'stage': stage, 'status': record['status'], 'returncode': returncode,
++    print(json.dumps({'stage': stage, 'status': 'NATIVE_PASS_PENDING_FINALIZATION' if passed else record['status'], 'returncode': returncode,
+                       'receipt': str(final), 'elapsed_seconds': record['elapsed_seconds']}), flush=True)
+     need(passed, 'Native stage failed; all evidence preserved: ' + str(final))
+-    stage_remaining(deadline)
+-    verify_success(config, final, stage, symbols, before)
+-    if kind == 'compile':
++    # The receipt above is only native/postcheck evidence. Reuse additionally
++    # requires this completion seal after validation and any object promotion.
++    completion = {key: record[key] for key in ['schema', 'stage', 'module', 'symbols', 'limits',
++                  'controller_sha256', 'stage_started_monotonic', 'stage_deadline_monotonic']}
++    completion.update(status='FINALIZATION_PENDING', stage_receipt={'path': str(final), 'sha256': sha(final)},
++                      canonical_object=target['object'], object_sha256=record['object_sha256'],
++                      validation_finished_monotonic=None, promotion_finished_monotonic=None,
++                      execution_error=None)
++    completion_path = directory / 'completion.json'
++    try:
+         stage_remaining(deadline)
+-        promote(config, final, record)
+-    stage_remaining(deadline)
++        verify_success(config, final, stage, symbols, before, require_completion=False)
++        completion['validation_finished_monotonic'] = time.monotonic()
++        stage_remaining(deadline)
++        if kind == 'compile':
++            promote(config, final, record)
++            completion['promotion_finished_monotonic'] = time.monotonic()
++        check_file(target['object'], record['object_sha256'])
++        completion['completed_monotonic'] = time.monotonic()
++        need(completion['completed_monotonic'] <= deadline,
++             'Acceptance finalization exceeded the per-stage deadline')
++        completion.update(status='PASS', completed_unix=time.time())
++    except BaseException as error:
++        completion.update(status='FAILED_OR_INCOMPLETE', completed_monotonic=time.monotonic(),
++                          completed_unix=time.time(), execution_error=type(error).__name__ + ': ' + str(error))
++        save(completion_path, completion)
++        raise
++    # Seal publication is still inside the stage budget. Only a subsequent
++    # timely observation licenses acceptance, including after an interruption.
++    save(completion_path, completion)
++    observation = {'stage_receipt': {'path': str(final), 'sha256': sha(final)},
++                   'completion_receipt': {'path': str(completion_path), 'sha256': sha(completion_path)},
++                   'stage_deadline_monotonic': deadline}
++    observation['observed_monotonic'] = time.monotonic()
++    need(observation['observed_monotonic'] <= deadline,
++         'Completion seal publication exceeded the per-stage deadline')
++    config.setdefault('_stage_completions', {})[str(final)] = observation
+     return str(final)
+ 
+ 
+@@ -802,14 +897,23 @@
+ def run_requested(plan, config, slot):
+     invocation = numbered(OUT / 'invocations')
+     record = {'schema': SCHEMA, 'status': 'REQUESTED_NOT_ACCEPTED', 'module': MODULE, 'slot_receipt': slot,
++              'controller_sha256': sha(__file__),
+               'started_unix': time.time(), 'prepared_sha256': json_sha(plan), 'receipts': []}
+     save(invocation / 'started.json', record)
+     try:
+         need(config is not None and not plan['blockers'], 'Preflight blocked: ' + '; '.join(plan['blockers']))
+         need(delta_review_status()['status'] == 'PASS', 'Independent V2 delta review is pending or does not match')
+         need(bridge_gate()['status'] == 'PASS', 'Bridge replay/imported audit prerequisite is pending')
+-        for stage, symbols in stage_specs(config):
++        for index, (stage, symbols) in enumerate(stage_specs(config)):
+             record['receipts'].append(run_stage(config, stage, symbols, slot))
++            # Publish supervisor evidence before allowing another native stage.
++            # It records an already observed, on-time stage completion; it is
++            # not itself an operation in that completed native stage's budget.
++            progress = {'schema': SCHEMA, 'status': 'STAGE_COMPLETIONS_OBSERVED', 'module': MODULE,
++                        'controller_sha256': sha(__file__), 'slot_receipt': slot,
++                        'observed_unix': time.time(), 'receipts': list(record['receipts']),
++                        'stage_completions': list(config.get('_stage_completions', {}).values())}
++            save(invocation / ('observed-stage-' + str(index).zfill(2) + '.json'), progress)
+         inputs = input_snapshot(config)
+         accepted = state_check(config, inputs)
+         need(len(accepted) == len(stage_specs(config)), 'Full aggregate gate lacks a completed exact stage')
+@@ -822,6 +926,7 @@
+         record.update(status='BLOCKED_OR_FAILED', error=type(error).__name__ + ': ' + str(error))
+         raise
+     finally:
++        record['stage_completions'] = list(config.get('_stage_completions', {}).values()) if config is not None else []
+         record['completed_unix'] = time.time()
+         record['native_processes_started'] = sum(
+             read(path).get('native_processes_started', 0) for path in (OUT / 'attempts').glob('*/attempt*/final.json')

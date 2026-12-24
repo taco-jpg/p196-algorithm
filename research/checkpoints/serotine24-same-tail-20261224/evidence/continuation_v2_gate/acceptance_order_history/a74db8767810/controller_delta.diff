@@ -1,0 +1,424 @@
+--- frozen_v1/gate.py
++++ continuation_v2_gate/gate.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Single-module Continuation gate. Default: preparation, no native process.
++"""Prospective single-module Continuation V2 gate. Default: preparation, no native process.
+ 
+ Native entry: --run --slot-receipt EVENT. It performs only the new aggregate's
+ strict compilation, official same-object replay, and imported axiom audits.
+@@ -10,6 +10,7 @@
+ import fcntl
+ import hashlib
+ import json
++import math
+ import os
+ from pathlib import Path
+ import re
+@@ -21,13 +22,17 @@
+ import time
+ 
+ ROOT = Path('/workspace/scratch/ee28969dc423')
+-OUT = ROOT / 'evidence/continuation_gate'
++OUT = ROOT / 'evidence/continuation_v2_gate'
+ OVERLAY = OUT / 'overlay'
+ INPUT = OUT / 'input_manifest.json'
+-MODULE = 'P196.NeutralNineCap.EightBulkCompleteWidthContinuation'
+-SOURCE_SHA = '05a5c3d75b0919c8c05c5b41a0400cb684bad41f114e6067bd266cf47fc3f3e9'
+-ASSEMBLY = ROOT / 'evidence/runtime_recovery/completewidth_continuation_assembly.json'
+-ASSEMBLY_SHA = '60190ac33bfc1d386af45f551ba540fac612fbecc708c892d2ac2e8d6ced51b4'
++INPUT_SHA = 'b3cb57232c2e962ad75ae66b3b41922759e2df76b2cbb55197c7cc91118f0a7d'
++ENDPOINTS = OUT / 'endpoints.json'
++ENDPOINTS_SHA = 'b5233ac37a6e791b0b927e9a73ded9daf18e353adbd48898a0aba63fe6a28dc4'
++DELTA_REVIEW = OUT / 'delta_review.json'
++MODULE = 'P196.NeutralNineCap.EightBulkCompleteWidthContinuationV2'
++SOURCE_SHA = '202ad93bdb2e74f248621579ed4517c3f281d183876e84c8832f2da20ce66fa4'
++ASSEMBLY = OUT / 'assembly.json'
++ASSEMBLY_SHA = 'c56db78c0c2db8b7f4207d0dba85e71aa1cfd302893308111d27ed73c1c91032'
+ DEPENDENCIES = ROOT / 'evidence/runtime_recovery/suffix_dependencies.json'
+ DEPENDENCIES_SHA = '3ace14248f2572eb2981d5836fa8d2d71675cd64d7542bcad5d332a17d129527'
+ SYSROOT = Path('/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain')
+@@ -44,9 +49,9 @@
+                Path('/tmp/p196-r24-gate-prep-a2x57y0o/final_gate'),
+                ROOT / 'evidence/runtime_recovery/final_gate']
+ ALLOWED = {'propext', 'Classical.choice', 'Quot.sound'}
+-SCHEMA = 'p196-continuation-native-gate-v1'
+-LIMITS = {'address_space_bytes': 8 * 1024 ** 3, 'cpu_seconds': 1200,
+-          'wall_seconds': 1260, 'threads': 1}
++SCHEMA = 'p196-continuation-native-gate-v2'
++LIMITS = {'address_space_bytes': 3 * 1024 ** 3, 'cpu_seconds': 1200,
++          'wall_seconds': 1200, 'threads': 1}
+ RUNTIME = {'lean': str(LEAN), 'lean_sha256': LEAN_SHA, 'checker': str(CHECKER),
+            'checker_sha256': CHECKER_SHA, 'sysroot': str(SYSROOT)}
+ ENVIRONMENT = {'LEAN_PATH': str(OVERLAY), 'LEAN_SYSROOT': str(SYSROOT),
+@@ -150,10 +155,16 @@
+ def verify_assembly(assembly):
+     aggregate = Path(assembly['source']).read_bytes()
+     need(hashlib.sha256(aggregate).hexdigest() == SOURCE_SHA, 'Aggregate source differs')
+-    need(len(assembly['original_fragments']) == 4, 'Expected four original bodies')
++    need(len(assembly['original_fragments']) == 5, 'Expected five original bodies')
++    for item in assembly['preserved_history']:
++        check_file(item['original'], item['sha256'])
++        check_file(item['snapshot'], item['sha256'])
++    old_source = next(item for item in assembly['preserved_history'] if item['sha256'] ==
++                      '05a5c3d75b0919c8c05c5b41a0400cb684bad41f114e6067bd266cf47fc3f3e9')
++    old_aggregate = Path(old_source['snapshot']).read_bytes()
+     endpoints, union, namespaces, gaps, previous = [], [], [], [], 0
+     originals = {'P196.NeutralNineCap.' + Path(item['source']).stem for item in assembly['original_fragments']}
+-    for item in assembly['original_fragments']:
++    for index, item in enumerate(assembly['original_fragments']):
+         check_file(item['source'], item['source_sha256'])
+         check_file(item['snapshot'], item['source_sha256'])
+         original = Path(item['source']).read_bytes()
+@@ -163,6 +174,9 @@
+         need(start >= previous and aggregate[start:end] == body, 'Aggregate body range differs')
+         need(len(body) == item['body_bytes'] and hashlib.sha256(body).hexdigest() == item['body_sha256'],
+              'Original stripped body hash differs')
++        if index < 4:
++            need(old_aggregate[item['v1_aggregate_start_byte']:item['v1_aggregate_end_byte_exclusive']] == body,
++                 'Previously frozen V1 body bytes changed in V2')
+         gaps.append(aggregate[previous:start])
+         previous = end
+         ns = item['namespace']
+@@ -180,25 +194,56 @@
+     need([line.decode() for line in outside.splitlines() if line.strip()] == ['import ' + name for name in union],
+          'Additional content outside frozen bodies')
+     need(union == assembly['external_import_union'] == imports(assembly['source']), 'External import union differs')
+-    need(endpoints == assembly['endpoints'] and len(endpoints) == len(set(endpoints)) == 17,
+-         'Expected the exact seventeen fully qualified endpoints')
++    need(endpoints == assembly['endpoints'] and len(endpoints) == len(set(endpoints)) == 31,
++         'Expected the exact thirty-one fully qualified endpoints')
++    need([len(item['endpoints']) for item in assembly['original_fragments']] == [5, 5, 3, 4, 14],
++         'Original-namespace endpoint group sizes differ')
+     need(assembly['frozen4_before'] == assembly['frozen4_after'], 'Frozen-four before/after pins differ')
+     for item in assembly['frozen4_after'].values():
+         check_file(item['source'], item['source_sha256'])
+         check_file(item['object'], item['object_sha256'])
+-    return {'status': 'INDEPENDENT_SOURCE_ONLY_ASSEMBLY_PASS', 'body_count': 4,
+-            'endpoint_count': 17, 'body_endpoint_counts': [5, 5, 3, 4],
++    return {'status': 'MECHANICAL_BYTE_MAPPING_VERIFIED', 'body_count': 5,
++            'endpoint_count': 31, 'body_endpoint_counts': [5, 5, 3, 4, 14],
+             'assembly_sha256': ASSEMBLY_SHA, 'source_sha256': SOURCE_SHA,
+-            'frozen4_source_object_pins_verified': True, 'native_processes_launched': 0}
++            'frozen4_source_object_pins_verified': True, 'v1_body_bytes_unchanged': True,
++            'independent_delta_review_inherited_from_v1': False,
++            'assembly_proof_credit': 0, 'native_processes_launched': 0}
++
++
++def review_identities():
++    return {'module': MODULE, 'controller_sha256': sha(__file__), 'source_sha256': SOURCE_SHA,
++            'input_manifest_sha256': INPUT_SHA, 'assembly_sha256': ASSEMBLY_SHA,
++            'endpoint_manifest_sha256': ENDPOINTS_SHA, 'limits': LIMITS}
++
++
++def delta_review_status():
++    """Read the separate reviewer's receipt; preparation never creates it."""
++    if not DELTA_REVIEW.is_file():
++        return {'status': 'PENDING', 'path': str(DELTA_REVIEW),
++                'errors': ['Pending independent V2 delta review']}
++    try:
++        review = read(DELTA_REVIEW)
++        need(review.get('status') == 'PASS' and review.get('reviewer'), 'Independent review is not a named PASS')
++        need(review.get('native_processes_launched') == 0, 'Independent delta review must be source-only')
++        for key, expected in review_identities().items():
++            need(review.get(key) == expected, 'Independent review identity differs: ' + key)
++        return {'status': 'PASS', 'path': str(DELTA_REVIEW), 'sha256': sha(DELTA_REVIEW),
++                'reviewer': review['reviewer'], 'errors': []}
++    except (GateError, OSError, KeyError, ValueError) as error:
++        return {'status': 'INVALID', 'path': str(DELTA_REVIEW), 'errors': [str(error)]}
+ 
+ 
+ def configuration():
++    check_file(INPUT, INPUT_SHA)
+     check_file(ASSEMBLY, ASSEMBLY_SHA)
++    check_file(ENDPOINTS, ENDPOINTS_SHA)
+     check_file(DEPENDENCIES, DEPENDENCIES_SHA)
+     manifest, assembly, dependency = read(INPUT), read(ASSEMBLY), read(DEPENDENCIES)
++    endpoint_manifest = read(ENDPOINTS)
+     need(manifest['overlay'] == str(OVERLAY), 'Unexpected overlay directory')
+     need(manifest['runtime'] == RUNTIME and manifest['limits'] == LIMITS, 'Runtime or resource pins differ')
+     need(manifest['assembly_manifest'] == {'path': str(ASSEMBLY), 'sha256': ASSEMBLY_SHA}, 'Assembly reference differs')
++    need(manifest['endpoint_manifest'] == {'path': str(ENDPOINTS), 'sha256': ENDPOINTS_SHA}, 'Endpoint reference differs')
+     need(manifest['dependency_manifest'] == {'path': str(DEPENDENCIES), 'sha256': DEPENDENCIES_SHA}, 'Dependency reference differs')
+     target = manifest['target']
+     need(target['module'] == MODULE and target['source_sha256'] == SOURCE_SHA, 'Target source binding differs')
+@@ -206,6 +251,12 @@
+     need(target['compile_source'] == str(OVERLAY / relative(MODULE, '.lean')), 'Compiler source path differs')
+     need(target['object'] == str(OVERLAY / relative(MODULE, '.olean')), 'Canonical output path differs')
+     need(target['endpoints'] == assembly['endpoints'], 'Do not derive endpoint names from aggregate module name')
++    need(endpoint_manifest == {'module': MODULE, 'source_sha256': SOURCE_SHA, 'assembly_sha256': ASSEMBLY_SHA,
++                               'endpoints': target['endpoints']}, 'Endpoint manifest binding differs')
++    need(manifest.get('prospective_only') is True and manifest.get('slot_assigned') is False and
++         manifest.get('slot_claimed') is False and manifest.get('native_processes_launched') == 0,
++         'Prospective input manifest must record no assigned/claimed slot or native execution')
++    need(manifest['preserved_history'] == assembly['preserved_history'], 'Preserved history inventory differs')
+     need(manifest['accepted_old_import_count'] == 154 and len(manifest['imports']) == 155, 'Expected154 old pairs plus Bridge')
+     accepted = {entry['module']: entry for entry in dependency['accepted_imports']}
+     seen = set()
+@@ -230,6 +281,7 @@
+     check_runtime()
+     manifest['assembly_verification'] = verify_assembly(assembly)
+     manifest['input_manifest_sha256'] = sha(INPUT)
++    manifest['independent_delta_review'] = delta_review_status()
+     return manifest
+ 
+ 
+@@ -243,12 +295,20 @@
+ 
+     add(INPUT, config['input_manifest_sha256'])
+     add(ASSEMBLY, ASSEMBLY_SHA)
++    add(ENDPOINTS, ENDPOINTS_SHA)
+     add(DEPENDENCIES, DEPENDENCIES_SHA)
++    add(__file__, sha(__file__))
+     add(LEAN, LEAN_SHA)
+     add(CHECKER, CHECKER_SHA)
+     target = config['target']
+     for key in ['source', 'compile_source']:
+         add(target[key], SOURCE_SHA)
++    for item in config['preserved_history']:
++        add(item['original'], item['sha256'])
++        add(item['snapshot'], item['sha256'])
++    review = config['independent_delta_review']
++    if review['status'] == 'PASS':
++        add(review['path'], review['sha256'])
+     expected_overlay.add(target['compile_source'])
+     for entry in config['imports']:
+         for kind in ['source', 'object']:
+@@ -355,13 +415,46 @@
+     return [str(LEAN), '-j1', '-DwarningAsError=true', str(directory / 'audit.lean')]
+ 
+ 
++def stage_remaining(deadline):
++    seconds = deadline - time.monotonic()
++    need(seconds > 0, 'Per-stage 1200-second monotonic deadline exhausted')
++    return seconds
++
++
++def verify_stage_timing(record):
++    """A real remaining-time wait and timely collection are acceptance inputs."""
++    names = ['stage_started_monotonic', 'stage_deadline_monotonic', 'child_started_monotonic',
++             'wait_started_monotonic', 'child_collected_monotonic', 'completed_monotonic',
++             'remaining_wall_seconds_at_launch', 'actual_wait_timeout_seconds']
++    need(all(type(record.get(name)) in [int, float] and math.isfinite(record[name]) for name in names),
++         'Missing or non-finite stage timing evidence')
++    start, deadline = record['stage_started_monotonic'], record['stage_deadline_monotonic']
++    need(record.get('stage_budget_seconds') == LIMITS['wall_seconds'] and
++         math.isclose(deadline, start + LIMITS['wall_seconds'], rel_tol=0, abs_tol=1e-6),
++         'Stage deadline differs from the fixed real-wall budget')
++    need(start <= record['child_started_monotonic'] <= record['wait_started_monotonic'] <=
++         record['child_collected_monotonic'] <= record['completed_monotonic'] <= deadline,
++         'Stage setup, child collection, or postchecks exceeded the stage deadline')
++    need(0 < record['remaining_wall_seconds_at_launch'] <= LIMITS['wall_seconds'] and
++         math.isclose(record['actual_wait_timeout_seconds'],
++                      max(0.0, deadline - record['wait_started_monotonic']), rel_tol=0, abs_tol=1e-6),
++         'Child wait was not computed from the actual remaining stage time')
++    need(record.get('deadline_overrun') is False and record.get('collection_deadline_overrun') is False and
++         record.get('postcheck_deadline_overrun') is False, 'Stage deadline overrun cannot be accepted')
++
++
+ def verify_success(config, path, stage, symbols, current_inputs):
+     record = read(path)
+     need(record.get('schema') == SCHEMA and record.get('status') == 'PASS', 'Not an accepted gate receipt')
+     need(record.get('stage') == stage and record.get('module') == MODULE and record.get('symbols') == symbols,
+          'Stage or requested endpoints differ')
+-    need(record.get('returncode') == 0 and record.get('timed_out') is False and record.get('execution_error') is None,
++    need(type(record.get('returncode')) is int and record['returncode'] == 0 and
++         record.get('timed_out') is False and record.get('execution_error') is None,
+          'No verified completed exit-zero native result')
++    verify_stage_timing(record)
++    need(record.get('controller_sha256') == sha(__file__) and
++         record.get('input_manifest_sha256') == INPUT_SHA and record.get('endpoint_manifest_sha256') == ENDPOINTS_SHA,
++         'V2 controller/input/endpoint identity differs')
+     need(record.get('source_before_sha256') == record.get('source_after_sha256') == SOURCE_SHA,
+          'Native source binding differs')
+     need(record.get('snapshot_before_sha256') == record.get('snapshot_after_sha256') == SOURCE_SHA,
+@@ -379,11 +472,16 @@
+     need(before == after == current_inputs, 'Completed stage input155 context is no longer exact')
+     started = read(record['started_receipt']['path'])
+     for key in ['stage', 'module', 'symbols', 'command', 'toolchain', 'environment', 'limits', 'slot_receipt',
+-                'source_before_sha256', 'snapshot_before_sha256', 'inputs_before', 'one_cpu_affinity']:
++                'source_before_sha256', 'snapshot_before_sha256', 'inputs_before', 'one_cpu_affinity',
++                'stage_started_monotonic', 'stage_deadline_monotonic', 'stage_budget_seconds',
++                'controller_sha256', 'input_manifest_sha256', 'endpoint_manifest_sha256']:
+         need(started.get(key) == record.get(key), 'Started/final evidence differs: ' + key)
+     child = read(record['child_receipt']['path'])
+     need(child['pid'] == record['child_pid'] and child['started_receipt_sha256'] == record['started_receipt']['sha256'],
+          'Actual child PID evidence differs')
++    need(child['started_monotonic'] == record['child_started_monotonic'] and
++         child['stage_deadline_monotonic'] == record['stage_deadline_monotonic'],
++         'Child timing provenance differs')
+     check_file(record['log'], record['log_sha256'])
+     kind = stage_kind(stage)
+     if kind == 'compile':
+@@ -453,20 +551,29 @@
+             'native_processes_launched': 0, 'controller_sha256': sha(__file__),
+             'toolchain': RUNTIME, 'environment': ENVIRONMENT, 'limits': LIMITS,
+             'allowed_axioms': sorted(ALLOWED), 'blockers': [], 'reuse': {},
+-            'bridge_gate': bridge_gate(), 'run_contract': '--run --slot-receipt EVENT; one aggregate only'}
++            'bridge_gate': bridge_gate(), 'run_contract': '--run --slot-receipt EVENT; V2 aggregate only',
++            'prospective_only': True, 'slot_assigned': False, 'slot_claimed': False,
++            'identities': review_identities(), 'independent_delta_review': delta_review_status(),
++            'v1_compile_credit': 0,
++            'deadline_policy': 'Each stage starts its own 1200-second monotonic deadline before setup and identity checks; the child receives only remaining time'}
+     config, inputs = None, None
+     try:
+         config = configuration()
+         inputs = input_snapshot(config)
+         accepted = state_check(config, inputs)
+         plan.update(target=config['target'], input_manifest={'path': str(INPUT), 'sha256': sha(INPUT)},
++                    endpoint_manifest={'path': str(ENDPOINTS), 'sha256': ENDPOINTS_SHA},
++                    endpoint_inventory_sha256=json_sha(config['target']['endpoints']),
+                     input_pair_count=155, accepted_old_import_count=154,
+                     input_snapshot_sha256=json_sha(inputs), assembly_verification=config['assembly_verification'],
++                    preserved_history=config['preserved_history'],
++                    independent_delta_review=config['independent_delta_review'],
+                     audit_groups=[symbols for stage, symbols in stage_specs(config) if stage.startswith('audit')],
+                     reuse={stage: {'receipt': str(path), 'sha256': sha(path)} for stage, (path, _) in accepted.items()})
+     except (GateError, OSError, KeyError, ValueError) as error:
+         plan['blockers'].append(str(error))
+     plan['blockers'].extend(plan['bridge_gate']['errors'])
++    plan['blockers'].extend(plan['independent_delta_review']['errors'])
+     plan['readiness'] = 'READY_FOR_EXPLICIT_SLOT_RUN' if not plan['blockers'] else 'BLOCKED'
+     saved = OUT / 'plans' / ('prepared-' + json_sha(plan) + '.json')
+     if not saved.exists():
+@@ -527,12 +634,17 @@
+ 
+ 
+ def run_stage(config, stage, symbols, slot):
++    stage_start = time.monotonic()
++    deadline = stage_start + LIMITS['wall_seconds']
++    stage_started_unix = time.time()
+     before = input_snapshot(config)
+     accepted = accepted_stage(config, stage, symbols, before)
+     if accepted:
+         path, record = accepted
++        stage_remaining(deadline)
+         if stage == 'compile':
+             promote(config, path, record)
++        stage_remaining(deadline)
+         print(json.dumps({'stage': stage, 'status': 'REUSED_EXACT_SUCCESS', 'receipt': str(path)}), flush=True)
+         return str(path)
+     state_check(config, before)
+@@ -543,6 +655,7 @@
+         need(not obj.exists(), 'Refusing to replace an existing aggregate object')
+     else:
+         need(obj.is_file(), 'No accepted compiler object to replay or import')
++    stage_remaining(deadline)
+     directory = numbered(OUT / 'attempts' / stage)
+     before_path, after_path = directory / 'inputs.before.json', directory / 'inputs.after.json'
+     save(before_path, before)
+@@ -563,28 +676,39 @@
+               'audit_source': str(audit) if audit else None,
+               'audit_source_sha256': sha(audit) if audit else None,
+               'inputs_before': {'path': str(before_path), 'sha256': sha(before_path)},
+-              'started_unix': time.time(), 'controller_sha256': sha(__file__), 'native_processes_started': 0}
++              'started_unix': stage_started_unix, 'stage_started_monotonic': stage_start,
++              'stage_deadline_monotonic': deadline, 'stage_budget_seconds': LIMITS['wall_seconds'],
++              'controller_sha256': sha(__file__), 'input_manifest_sha256': INPUT_SHA,
++              'endpoint_manifest_sha256': ENDPOINTS_SHA, 'native_processes_started': 0}
+     started, final, log_path = directory / 'started.json', directory / 'final.json', directory / 'native.log'
+     save(started, record)
+     environment = os.environ.copy()
+     for variable in ['LD_PRELOAD', 'DYLD_INSERT_LIBRARIES', 'LEAN_OPTS', 'LEAN_SRC_PATH']:
+         environment.pop(variable, None)
+     environment.update(ENVIRONMENT)
+-    clock, proc, timed_out, error, returncode = time.monotonic(), None, False, None, None
++    proc, timed_out, error, returncode = None, False, None, None
+     with log_path.open('xb') as log:
+         try:
++            record['remaining_wall_seconds_at_launch'] = stage_remaining(deadline)
+             proc = subprocess.Popen(command, cwd=OVERLAY, env=environment, start_new_session=True,
+                                     preexec_fn=lambda: child_limits(cpu), stdin=subprocess.DEVNULL,
+                                     stdout=log, stderr=subprocess.STDOUT, close_fds=True)
+-            record.update(native_processes_started=1, child_pid=proc.pid, child_started_unix=time.time())
++            record.update(native_processes_started=1, child_pid=proc.pid, child_started_unix=time.time(),
++                          child_started_monotonic=time.monotonic())
+             child_path = directory / 'child.json'
+             save(child_path, {'pid': proc.pid, 'process_group': proc.pid,
+-                              'started_unix': record['child_started_unix'], 'started_receipt_sha256': sha(started)})
++                              'started_unix': record['child_started_unix'],
++                              'started_monotonic': record['child_started_monotonic'],
++                              'stage_deadline_monotonic': deadline, 'started_receipt_sha256': sha(started)})
+             record['child_receipt'] = {'path': str(child_path), 'sha256': sha(child_path)}
+             print(json.dumps({'stage': stage, 'status': 'RUNNING', 'pid': proc.pid,
+                               'started_receipt': str(started), 'log': str(log_path)}), flush=True)
++            # Popen, PID evidence writes, and logging consume this same stage budget.
++            record['wait_started_monotonic'] = time.monotonic()
++            timeout = max(0.0, deadline - record['wait_started_monotonic'])
++            record['actual_wait_timeout_seconds'] = timeout
+             try:
+-                returncode = proc.wait(timeout=LIMITS['wall_seconds'])
++                returncode = proc.wait(timeout=timeout)
+             except subprocess.TimeoutExpired:
+                 timed_out = True
+                 returncode = kill_child(proc)
+@@ -592,11 +716,13 @@
+             error = type(exc).__name__ + ': ' + str(exc)
+             if proc is not None:
+                 returncode = kill_child(proc)
++    collected = time.monotonic()
+     record.update(returncode=returncode, timed_out=timed_out, execution_error=error,
+-                  completed_unix=time.time(), elapsed_seconds=time.monotonic() - clock,
++                  child_collected_unix=time.time(), child_collected_monotonic=collected,
++                  collection_deadline_overrun=collected > deadline,
+                   log=str(log_path), log_sha256=sha(log_path),
+                   started_receipt={'path': str(started), 'sha256': sha(started)})
+-    passed = returncode == 0 and not timed_out and error is None
++    passed = returncode == 0 and not timed_out and error is None and not record['collection_deadline_overrun']
+     verification_errors = []
+     try:
+         after = input_snapshot(config)
+@@ -626,14 +752,28 @@
+             record['object_sha256'] = sha(candidate)
+     record['inputs_after'] = {'path': str(after_path), 'sha256': sha(after_path)}
+     record['verification_errors'] = verification_errors
++    record.update(completed_unix=time.time(), completed_monotonic=time.monotonic())
++    record['elapsed_seconds'] = record['completed_monotonic'] - stage_start
++    record['postcheck_deadline_overrun'] = record['completed_monotonic'] > deadline
++    record['deadline_overrun'] = record['collection_deadline_overrun'] or record['postcheck_deadline_overrun']
++    passed = passed and not record['deadline_overrun']
++    if passed:
++        try:
++            verify_stage_timing(record)
++        except GateError as exc:
++            passed = False
++            verification_errors.append(str(exc))
+     record['status'] = 'PASS' if passed else 'FAILED_OR_INCOMPLETE'
+     save(final, record)
+     print(json.dumps({'stage': stage, 'status': record['status'], 'returncode': returncode,
+                       'receipt': str(final), 'elapsed_seconds': record['elapsed_seconds']}), flush=True)
+     need(passed, 'Native stage failed; all evidence preserved: ' + str(final))
++    stage_remaining(deadline)
+     verify_success(config, final, stage, symbols, before)
+     if kind == 'compile':
++        stage_remaining(deadline)
+         promote(config, final, record)
++    stage_remaining(deadline)
+     return str(final)
+ 
+ 
+@@ -666,6 +806,7 @@
+     save(invocation / 'started.json', record)
+     try:
+         need(config is not None and not plan['blockers'], 'Preflight blocked: ' + '; '.join(plan['blockers']))
++        need(delta_review_status()['status'] == 'PASS', 'Independent V2 delta review is pending or does not match')
+         need(bridge_gate()['status'] == 'PASS', 'Bridge replay/imported audit prerequisite is pending')
+         for stage, symbols in stage_specs(config):
+             record['receipts'].append(run_stage(config, stage, symbols, slot))
+@@ -674,6 +815,7 @@
+         need(len(accepted) == len(stage_specs(config)), 'Full aggregate gate lacks a completed exact stage')
+         prerequisite = bridge_gate()
+         need(prerequisite['status'] == 'PASS', 'Bridge evidence no longer validates')
++        need(delta_review_status()['status'] == 'PASS', 'Independent V2 delta review no longer validates')
+         record.update(status='FULL_GATE_PASS', object_sha256=sha(config['target']['object']), bridge_gate=prerequisite,
+                       endpoints=config['target']['endpoints'], input_snapshot_sha256=json_sha(inputs))
+     except BaseException as error:
+@@ -695,7 +837,7 @@
+         try:
+             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+         except BlockingIOError as exc:
+-            raise GateError('Another Continuation controller holds the serialization lock') from exc
++            raise GateError('Another Continuation V2 controller holds the serialization lock') from exc
+         yield
+ 
+ 

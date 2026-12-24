@@ -1,0 +1,555 @@
+import P196.NeutralNineCap.EightBulkCompleteWidthBridge
+import P196.NeutralNineCap.EightBulkPrefixReturn
+import P196.NeutralNineCap.EightBulkThirteenClosing
+import P196.NeutralNineCap.EightBulkFourteenFourTail
+import P196.NeutralNineCap.EightBulkMass
+
+/-! SOURCE ONLY: mechanically assembled frozen drafts 5--8.
+Original namespaces and all non-import bytes are preserved.
+Compilation, official same-object replay, and imported axiom audits remain pending.
+-/
+
+/-! Frozen body: NeutralNineCap.EightBulkCompleteWidthWalk -/
+
+/-! SOURCE ONLY: not compiled or replayed at this checkpoint.
+
+A separate finite complete-width relation retains the actual terminal
+coefficient and both original physical guards. Its closed walks retain
+every independent physical row of the full304*k period, including the
+last-to-zero edge. The older candidateSuccessors relation is unchanged.
+-/
+namespace NeutralNineCap.EightBulkCompleteWidthWalk
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts
+open NeutralNineCap.EightBulkCompleteWidthBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 1000
+
+/-- Reuse the exact accepted original-return to cut-zero transport. -/
+macro "existingCompleteWidthCutZeroReturn" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkPrefixReturn
+    `NeutralNineCap.EightBulkPrefixReturn.cut_zero_return))
+
+/-- Both vertices are complete free rows of the same declared width.
+There is no separately chosen omitted tail or reverse inlet. -/
+def EndMarkedEdge (width : Nat) (t : Fin 304) (P Q : List Nat) : Prop :=
+  let f := rightFrameAt t.val
+  let X := word t.val++P
+  let Y := word (EightBulkRotation.next t.val)++Q
+  P.length=width ∧ Q.length=width ∧
+    bounded X ∧
+    (if exitCarry X.reverse f.highIn=0 then f.prefix0 else f.prefix1)=true ∧
+    (if exitCarry X f.lowIn=0 then f.suffix0 else f.suffix1)=true ∧
+    EightBulkPrefixLift.Step t P Q f.highIn ∧
+    (frameWindow f X).getLastD 0=
+      (f.targetLeft++Y++f.targetRight).getLastD 0
+
+/-- Every outgoing edge shares its complete target list with the next
+outgoing source. The last successor is R0, without a one-lap assumption. -/
+def ClosedEndMarkedWalk (width k : Nat) (R : Nat → List Nat) : Prop :=
+  ∀ t, t<304*k →
+    EndMarkedEdge width (EightBulkTwoColumnGraph.clock t)
+      (R t) (R ((t+1)%(304*k)))
+
+theorem edge_iff_accept (width : Nat) (t : Fin 304) (P Q : List Nat) :
+    EndMarkedEdge width t P Q ↔
+      P.length=width ∧ Q.length=width ∧
+        Accept (rightFrameAt t.val) (word t.val++P)
+          (word (EightBulkRotation.next t.val)++Q) := by
+  unfold EndMarkedEdge
+  constructor
+  · rintro ⟨hp,hq,hc⟩
+    exact ⟨hp,hq,(complete_width_accept_iff_step t P Q
+      (hp.trans hq.symm)).mpr hc⟩
+  · rintro ⟨hp,hq,ha⟩
+    exact ⟨hp,hq,(complete_width_accept_iff_step t P Q
+      (hp.trans hq.symm)).mp ha⟩
+
+private theorem clocked_accept_iff (t : Nat) (P Q : List Nat) :
+    Accept (rightFrameAt (EightBulkTwoColumnGraph.clock t).val)
+      (word (EightBulkTwoColumnGraph.clock t).val++P)
+      (word (EightBulkRotation.next (EightBulkTwoColumnGraph.clock t).val)++Q) ↔
+    Accept (rightFrameAt t) (word t++P)
+      (word (EightBulkRotation.next t)++Q) := by
+  have hn : EightBulkRotation.next (t%304)=EightBulkRotation.next t := by
+    simp only [EightBulkRotation.next,Nat.add_mod,Nat.mod_mod]
+  simp only [EightBulkTwoColumnGraph.clock,existingPrefixFrameClock,
+    existingPrefixWordClock,hn]
+
+theorem clocked_edge_iff_accept (width t : Nat) (P Q : List Nat) :
+    EndMarkedEdge width (EightBulkTwoColumnGraph.clock t) P Q ↔
+      P.length=width ∧ Q.length=width ∧
+        Accept (rightFrameAt t) (word t++P)
+          (word (EightBulkRotation.next t)++Q) := by
+  rw [edge_iff_accept,clocked_accept_iff]
+
+/-- Full physical acceptance supplies the common complete width; the
+closed complete-width relation supplies the reverse implication edge by edge.
+The statement concerns the SAME original rows and the entire positive period. -/
+theorem returning_iff_closed_walk (k : Nat) (R : Nat → List Nat)
+    (hk : 0<k) :
+    EightBulkMass.ReturningRightCaps (304*k) R ↔
+      ClosedEndMarkedWalk (R 0).length k R := by
+  constructor
+  · intro h
+    have hcut : ReturningRightCapsAt (304*k) 0 R :=
+      existingCompleteWidthCutZeroReturn k R h
+    intro t ht
+    have hp := EightBulkWidth.returning_right_caps_width
+      (304*k) 0 R hcut t ht
+    have hq := EightBulkWidth.returning_right_caps_width
+      (304*k) 0 R hcut ((t+1)%(304*k)) (Nat.mod_lt _ (by omega))
+    exact (clocked_edge_iff_accept (R 0).length t (R t)
+      (R ((t+1)%(304*k)))).mpr ⟨hp,hq,h t ht⟩
+  · intro h t ht
+    exact ((clocked_edge_iff_accept (R 0).length t (R t)
+      (R ((t+1)%(304*k)))).mp (h t ht)).2.2
+
+/-- The arbitrary declared width is exactly the original root width. -/
+theorem closed_walk_iff_return_and_width
+    (width k : Nat) (R : Nat → List Nat) (hk : 0<k) :
+    ClosedEndMarkedWalk width k R ↔
+      EightBulkMass.ReturningRightCaps (304*k) R ∧ (R 0).length=width := by
+  constructor
+  · intro h
+    have hzero := (clocked_edge_iff_accept width 0 (R 0)
+      (R ((0+1)%(304*k)))).mp (h 0 (by omega))
+    have hw : (R 0).length=width := hzero.1
+    have hroot : ClosedEndMarkedWalk (R 0).length k R := by
+      rw [hw]
+      exact h
+    exact ⟨(returning_iff_closed_walk k R hk).mpr hroot,hw⟩
+  · rintro ⟨h,hw⟩
+    rw [←hw]
+    exact (returning_iff_closed_walk k R hk).mp h
+
+/-- The last finite edge really returns to the original complete row0. -/
+theorem closing_edge (width k : Nat) (R : Nat → List Nat)
+    (hk : 0<k) (h : ClosedEndMarkedWalk width k R) :
+    EndMarkedEdge width (EightBulkTwoColumnGraph.clock (304*k-1))
+      (R (304*k-1)) (R 0) := by
+  have he := h (304*k-1) (by omega)
+  have hn : 304*k-1+1=304*k := by omega
+  simpa only [hn,Nat.mod_self] using he
+
+#print axioms edge_iff_accept
+#print axioms clocked_edge_iff_accept
+#print axioms returning_iff_closed_walk
+#print axioms closed_walk_iff_return_and_width
+#print axioms closing_edge
+
+end NeutralNineCap.EightBulkCompleteWidthWalk
+
+/-! Frozen body: NeutralNineCap.EightBulkCompleteWidthSuffixConsumer -/
+
+/-! SOURCE ONLY: not compiled or replayed at this checkpoint.
+
+Consume the accepted physical suffix obstructions on the separate complete-width
+closed-walk relation. Every occurrence uses the SAME complete R rows. The full
+positive304*k walk, including its closing edge, remains a premise; the local
+phase12 window is not assumed to repeat after one lap. No abstract prefix-only
+vertex is used as evidence of a terminal suffix.
+-/
+namespace NeutralNineCap.EightBulkCompleteWidthSuffixConsumer
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts
+open NeutralNineCap.EightBulkCompleteWidthWalk
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 1000
+
+/-- Recover the actual cut-zero edge before the original finite closing index.
+Only that edge's target modulo is simplified. The full closed-walk hypothesis
+still retains the original final-to-zero edge and every independent row. -/
+theorem closed_walk_cut_zero_edge
+    (width k : Nat) (R : Nat → List Nat)
+    (hk : 0<k) (h : ClosedEndMarkedWalk width k R)
+    (t : Nat) (ht : t+1<304*k) :
+    Accept (rightFrameAtCut 0 t)
+      (wordAt 0 t++R t) (wordAt 0 (t+1)++R (t+1)) := by
+  have hr := ((closed_walk_iff_return_and_width width k R hk).mp h).1
+  have he := hr t (by omega)
+  rw [Nat.mod_eq_of_lt ht,existingEightCutWordNext t] at he
+  simpa only [right_frame_time,wordAt_time,cutShift,Nat.mul_zero,
+    Nat.zero_mod,Nat.add_zero] using he
+
+/-- The terminal triple belongs to the entire physical source, including
+its fixed eight-cell collar. It is not the end of a truncated prefix. -/
+theorem phase12_eighteen_four_rejected
+    (width k : Nat) (R : Nat → List Nat) (P : List Nat)
+    (hk : 0<k) (h : ClosedEndMarkedWalk width k R)
+    (hsource : wordAt 0 12++R 12=P++[18,4,10]) : False := by
+  apply EightBulkThirteenClosing.phase_twelve_eighteen_four_impossible
+    0 R P hsource
+  intro t ht0 ht1
+  exact closed_walk_cut_zero_edge width k R hk h t (by omega)
+
+/-- Both accepted14/15 alternatives use the SAME actual source and all
+original physical edges12 through18, under an arbitrary positive lap count. -/
+theorem phase12_fourteen_fifteen_rejected
+    (width k : Nat) (R : Nat → List Nat) (P : List Nat) (a : Nat)
+    (hk : 0<k) (h : ClosedEndMarkedWalk width k R)
+    (ha : a=14 ∨ a=15)
+    (hsource : wordAt 0 12++R 12=P++[a,4,10]) : False := by
+  apply EightBulkFourteenFourTail.phase_twelve_fourteen_fifteen_impossible
+    0 R P a ha hsource
+  intro t ht0 ht1
+  exact closed_walk_cut_zero_edge width k R hk h t (by omega)
+
+/-- Sound exclusion on the separate complete-width graph. The actual
+terminal suffix is an explicit fact about the complete row of this walk. -/
+theorem phase12_forbidden_terminal_suffix_rejected
+    (width k : Nat) (R : Nat → List Nat) (P : List Nat) (a : Nat)
+    (hk : 0<k) (h : ClosedEndMarkedWalk width k R)
+    (ha : a=14 ∨ a=15 ∨ a=18)
+    (hsource : wordAt 0 12++R 12=P++[a,4,10]) : False := by
+  rcases ha with rfl | rfl | rfl
+  · exact phase12_fourteen_fifteen_rejected width k R P 14 hk h
+      (Or.inl rfl) hsource
+  · exact phase12_fourteen_fifteen_rejected width k R P 15 hk h
+      (Or.inr rfl) hsource
+  · exact phase12_eighteen_four_rejected width k R P hk h hsource
+
+/-- A suffix of the entire free row is also a suffix of the complete
+physical source. No inference is made from an interior displayed prefix. -/
+theorem phase12_free_row_terminal_suffix_rejected
+    (width k : Nat) (R : Nat → List Nat) (U : List Nat) (a : Nat)
+    (hk : 0<k) (h : ClosedEndMarkedWalk width k R)
+    (ha : a=14 ∨ a=15 ∨ a=18)
+    (hsource : R 12=U++[a,4,10]) : False := by
+  apply phase12_forbidden_terminal_suffix_rejected width k R
+    (wordAt 0 12++U) a hk h ha
+  rw [hsource,List.append_assoc]
+
+#print axioms closed_walk_cut_zero_edge
+#print axioms phase12_eighteen_four_rejected
+#print axioms phase12_fourteen_fifteen_rejected
+#print axioms phase12_forbidden_terminal_suffix_rejected
+#print axioms phase12_free_row_terminal_suffix_rejected
+
+end NeutralNineCap.EightBulkCompleteWidthSuffixConsumer
+
+/-! Frozen body: NeutralNineCap.EightBulkCompleteWidthLapSuffixConsumer -/
+
+/-! SOURCE ONLY: not compiled or replayed at this checkpoint.
+
+Every physical lap of the same complete-width closed walk inherits the
+accepted phase12 terminal exclusions. The independent complete rows
+R(304*j+t) are retained without any one-lap periodicity assumption.
+-/
+namespace NeutralNineCap.EightBulkCompleteWidthLapSuffixConsumer
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts
+open NeutralNineCap.EightBulkCompleteWidthWalk
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 1000
+
+/-- An interior edge of any actual lap, normalized only in its frame clock.
+The source and target remain their original independent physical rows. -/
+theorem closed_walk_lap_cut_zero_edge
+    (width k j : Nat) (R : Nat → List Nat)
+    (hk : 0<k) (hj : j<k) (h : ClosedEndMarkedWalk width k R)
+    (t : Nat) (ht : t+1<304) :
+    Accept (rightFrameAtCut 0 t)
+      (wordAt 0 t++R (304*j+t))
+      (wordAt 0 (t+1)++R (304*j+(t+1))) := by
+  have hsource : 304*j+t<304*k := by omega
+  have htarget : 304*j+t+1<304*k := by omega
+  have hclock : EightBulkTwoColumnGraph.clock (304*j+t)=
+      EightBulkTwoColumnGraph.clock t := by
+    apply Fin.ext
+    change (304*j+t)%304=t%304
+    omega
+  have hnext : (304*j+t+1)%(304*k)=304*j+(t+1) := by
+    rw [Nat.mod_eq_of_lt htarget]
+    omega
+  have he := h (304*j+t) hsource
+  rw [hclock,hnext] at he
+  have ha := ((clocked_edge_iff_accept width t
+    (R (304*j+t)) (R (304*j+(t+1)))).mp he).2.2
+  rw [existingEightCutWordNext t] at ha
+  simpa only [right_frame_time,wordAt_time,cutShift,Nat.mul_zero,
+    Nat.zero_mod,Nat.add_zero] using ha
+
+/-- The forbidden terminal triple is measured at the entire actual source
+of the chosen lap. The full304*k closing hypothesis is retained. -/
+theorem lap_phase12_forbidden_terminal_suffix_rejected
+    (width k j : Nat) (R : Nat → List Nat) (P : List Nat) (a : Nat)
+    (hk : 0<k) (hj : j<k) (h : ClosedEndMarkedWalk width k R)
+    (ha : a=14 ∨ a=15 ∨ a=18)
+    (hsource : wordAt 0 12++R (304*j+12)=P++[a,4,10]) : False := by
+  rcases ha with rfl | rfl | rfl
+  · apply EightBulkFourteenFourTail.phase_twelve_fourteen_fifteen_impossible
+      0 (fun t => R (304*j+t)) P 14 (Or.inl rfl) hsource
+    intro t ht0 ht1
+    exact closed_walk_lap_cut_zero_edge width k j R hk hj h t (by omega)
+  · apply EightBulkFourteenFourTail.phase_twelve_fourteen_fifteen_impossible
+      0 (fun t => R (304*j+t)) P 15 (Or.inr rfl) hsource
+    intro t ht0 ht1
+    exact closed_walk_lap_cut_zero_edge width k j R hk hj h t (by omega)
+  · apply EightBulkThirteenClosing.phase_twelve_eighteen_four_impossible
+      0 (fun t => R (304*j+t)) P hsource
+    intro t ht0 ht1
+    exact closed_walk_lap_cut_zero_edge width k j R hk hj h t (by omega)
+
+/-- A terminal suffix of the complete free row remains terminal after the
+fixed collar is prepended. No displayed-prefix suffix is substituted. -/
+theorem lap_phase12_free_row_terminal_suffix_rejected
+    (width k j : Nat) (R : Nat → List Nat) (U : List Nat) (a : Nat)
+    (hk : 0<k) (hj : j<k) (h : ClosedEndMarkedWalk width k R)
+    (ha : a=14 ∨ a=15 ∨ a=18)
+    (hsource : R (304*j+12)=U++[a,4,10]) : False := by
+  apply lap_phase12_forbidden_terminal_suffix_rejected width k j R
+    (wordAt 0 12++U) a hk hj h ha
+  rw [hsource,List.append_assoc]
+
+#print axioms closed_walk_lap_cut_zero_edge
+#print axioms lap_phase12_forbidden_terminal_suffix_rejected
+#print axioms lap_phase12_free_row_terminal_suffix_rejected
+
+end NeutralNineCap.EightBulkCompleteWidthLapSuffixConsumer
+
+
+/-! Frozen body: NeutralNineCap.EightBulkCompleteWidthMassDefect -/
+
+/-! SOURCE ONLY: not compiled or replayed at this checkpoint.
+
+The complete original Step fixes every raw coefficient except the final one.
+Its mass equation therefore retains a signed terminal defect. A separate
+arithmetic control shows that the modulo-nine recurrence and temporal closure
+alone do not force that defect to vanish. The control is not an original Step
+walk, a physical cap, or a counterexample to the global semantic implication.
+-/
+namespace NeutralNineCap.EightBulkCompleteWidthMassDefect
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76LiteralBridge N76UniformCapAccounting
+open RenewalPrefixBarrier
+open NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts
+open NeutralNineCap.EightBulkCompleteWidthBridge
+open NeutralNineCap.EightBulkMass
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 1000
+
+/-- Raw terminal coefficient minus the prescribed complete target coefficient. -/
+def terminalDefect
+    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
+    (X Y : List Nat) : Int :=
+  ((frameWindow f X).getLastD 0:Int)-
+    ((f.targetLeft++Y++f.targetRight).getLastD 0:Int)
+
+private theorem sum_split_last (L : List Nat) (n : Nat)
+    (hlen : L.length=n+1) :
+    L.sum=(L.take n).sum+L.getLastD 0 := by
+  have hne : L≠[] := by
+    intro he
+    rw [he,List.length_nil] at hlen
+    omega
+  have hs : L.take n++[L.getLastD 0]=L := by
+    simpa only [hlen,Nat.add_sub_cancel,List.getLastD_eq_getLast?,
+      List.getLast?_eq_getLast hne,Option.getD_some] using
+      List.take_append_getLast L hne
+  have hm := congrArg List.sum hs
+  simpa only [Agent2Exterior.sum_append,List.sum_cons,List.sum_nil,
+    Nat.add_zero] using hm.symm
+
+/-- Exact integer accounting for the sole omitted coefficient.
+No carry bounds or Boolean guards are needed for this list identity. -/
+theorem prefix_terminal_mass_balance
+    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
+    (X Y : List Nat) (hg : Geometry f) (hlen : X.length=Y.length)
+    (hp : prefixFrame f X f.highIn=
+      (f.targetLeft++Y++f.targetRight).take X.length) :
+    ((frameWindow f X).sum:Int)-
+      ((f.targetLeft++Y++f.targetRight).sum:Int)=terminalDefect f X Y := by
+  have hraw := frame_window_length f X hg
+  have htarget : (f.targetLeft++Y++f.targetRight).length=X.length+1 := by
+    have hsum := hg.2.2.2.2.2.2
+    simp only [List.length_append]
+    omega
+  have htake : (frameWindow f X).take X.length=
+      (f.targetLeft++Y++f.targetRight).take X.length := by
+    have h := take_window_prefix f X []
+    simpa only [List.append_nil,List.reverse_nil,exitCarry] using h.trans hp
+  have hr := sum_split_last (frameWindow f X) X.length hraw
+  have ht := sum_split_last (f.targetLeft++Y++f.targetRight) X.length htarget
+  have hs := congrArg List.sum htake
+  unfold terminalDefect
+  omega
+
+/-- Specialization to original Step with complete equal free widths
+and the actual physical high inlet. -/
+theorem complete_step_mass_balance
+    (t : Fin 304) (P Q : List Nat) (hlen : P.length=Q.length)
+    (hp : EightBulkPrefixLift.Step t P Q (rightFrameAt t.val).highIn) :
+    ((frameWindow (rightFrameAt t.val) (word t.val++P)).sum:Int)-
+      (((rightFrameAt t.val).targetLeft++
+        (word (EightBulkRotation.next t.val)++Q)++
+          (rightFrameAt t.val).targetRight).sum:Int)=
+    terminalDefect (rightFrameAt t.val)
+      (word t.val++P) (word (EightBulkRotation.next t.val)++Q) := by
+  have hg : Geometry (rightFrameAt t.val) := by
+    simpa only [right_frame_time,cutShift,Nat.mul_zero,Nat.zero_mod,Nat.add_zero]
+      using EightBulkWidth.right_frame_geometry 0 t.val
+  apply prefix_terminal_mass_balance (rightFrameAt t.val)
+    (word t.val++P) (word (EightBulkRotation.next t.val)++Q) hg
+  · simp only [List.length_append,existingPrefixWordLength,hlen]
+  · have htake :
+        ((rightFrameAt t.val).targetLeft++
+          (word (EightBulkRotation.next t.val)++Q)++
+          (rightFrameAt t.val).targetRight).take (8+P.length)=
+        ((rightFrameAt t.val).targetLeft++
+          word (EightBulkRotation.next t.val)++Q).take (8+P.length) := by
+      rw [←List.append_assoc (rightFrameAt t.val).targetLeft
+        (word (EightBulkRotation.next t.val)) Q]
+      apply List.take_append_of_le_length
+      simp only [List.length_append,existingPrefixWordLength]
+      omega
+    rw [List.length_append,existingPrefixWordLength,htake]
+    exact hp
+
+/-- Reuse the already accepted literal field facts rather than checking
+the original76-frame table again. -/
+macro "existingCompleteWidthMassRightFields" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkMass
+    `NeutralNineCap.EightBulkMass.right_fields))
+
+/-- The existing physical mass equation with precisely its missing
+terminal contribution restored. Both original guards may be retained by
+a caller, but neither changes this arithmetic identity. -/
+theorem complete_step_mass_defect
+    (t : Fin 304) (P Q : List Nat) (hlen : P.length=Q.length)
+    (hb : bounded (word t.val++P))
+    (hp : EightBulkPrefixLift.Step t P Q (rightFrameAt t.val).highIn) :
+    ((Q.sum:Int)+terminalDefect (rightFrameAt t.val)
+      (word t.val++P) (word (EightBulkRotation.next t.val)++Q))%9=
+        (2*(P.sum:Int)+physicalOffset t.val)%9 := by
+  let f := tableFrame (t.val%76)
+  let X := word t.val++P
+  let d := terminalDefect (rightFrameAt t.val)
+    (word t.val++P) (word (EightBulkRotation.next t.val)++Q)
+  have hf : Shape f := table_shape (t.val%76) (Nat.mod_lt _ (by decide))
+  have hF := existingCompleteWidthMassRightFields
+    ⟨t.val%76,Nat.mod_lt _ (by decide)⟩
+  change f.lowHead0=[f.lowHead0.headD 0] ∧
+    f.lowHead1=[f.lowHead0.headD 0+1] ∧ f.highRight1=f.highRight0 at hF
+  have hP : bounded P := by
+    intro x hx
+    exact hb x (List.mem_append_right (word t.val) hx)
+  have hx : exitCarry X.reverse f.highIn=highIn t.val :=
+    right_collar_high_exit t.val P f.highIn hP hf.highIn
+  have he : exitCarry X (lowIn t.val)≤1 :=
+    exit_bound X (lowIn t.val) (low_in_le t.val) hb
+  have hpad : (if exitCarry X (lowIn t.val)=0 then f.lowHead0 else f.lowHead1)=
+      [f.lowHead0.headD 0+exitCarry X (lowIn t.val)] := by
+    have hbit : exitCarry X (lowIn t.val)=0 ∨
+        exitCarry X (lowIn t.val)=1 := by omega
+    rcases hbit with hbit|hbit
+    · simpa only [hbit,ite_true,Nat.add_zero] using hF.1
+    · simpa only [hbit,Nat.one_ne_zero,ite_false] using hF.2.1
+  have hs := complete_step_mass_balance t P Q hlen hp
+  change ((window X (lowIn t.val) f.highIn
+    (if exitCarry X (lowIn t.val)=0 then f.lowHead0 else f.lowHead1)
+    (if exitCarry X.reverse f.highIn=0 then List.replicate f.highLeft0.length (highA t.val)
+      else List.replicate f.highLeft0.length (highA t.val))
+    (if exitCarry X (lowIn t.val)=0 then f.highRight0 else f.highRight1)).sum:Int)-
+      ((List.replicate f.targetLeft.length (vPrev t.val)++
+        (word (EightBulkRotation.next t.val)++Q)++f.targetRight).sum:Int)=d at hs
+  simp only [ite_self,hpad,hF.2.2] at hs
+  have hlens :
+      (digits X (lowIn t.val)++
+        [f.lowHead0.headD 0+exitCarry X (lowIn t.val)]).length=
+      (List.replicate f.highLeft0.length (highA t.val)++
+        ((digits X.reverse f.highIn).reverse++f.highRight0)).length := by
+    simp only [List.length_append,List.length_reverse,digits_length,
+      List.length_cons,List.length_nil,List.length_replicate]
+    have hs := hf.highSum
+    omega
+  change ((List.zipWith (·+·)
+    (digits X (lowIn t.val)++[f.lowHead0.headD 0+exitCarry X (lowIn t.val)])
+    (List.replicate f.highLeft0.length (highA t.val)++
+      ((digits X.reverse f.highIn).reverse++f.highRight0))).sum:Int)-
+    ((List.replicate f.targetLeft.length (vPrev t.val)++
+      (word (EightBulkRotation.next t.val)++Q)++f.targetRight).sum:Int)=d at hs
+  rw [Agent2Exterior.sum_zipWith_add _ _ hlens] at hs
+  have hl := Agent2Exterior.normalize_sum_mod9 X (lowIn t.val)
+  have hh := Agent2Exterior.normalize_sum_mod9 X.reverse f.highIn
+  simp only [exterior_normalize_eq] at hl hh
+  rw [hx] at hh
+  simp only [Agent2Exterior.sum_append,Agent2Exterior.sum_reverse,
+    List.sum_cons,List.sum_nil,List.sum_replicate_nat,X,Nat.add_zero] at hs hl hh
+  have hH : f.highLeft0.length=0 ∨ f.highLeft0.length=1 := by
+    have hs := hf.highSum
+    omega
+  have hM : f.targetLeft.length=0 ∨ f.targetLeft.length=1 := by
+    have hs := hf.targetSum
+    omega
+  change ((Q.sum:Int)+d)%9=(2*(P.sum:Int)+
+    (2*((word t.val).sum:Int)-((word (EightBulkRotation.next t.val)).sum:Int)+
+      (lowIn t.val:Int)+(f.highIn:Int)-(highIn t.val:Int)+
+      (f.lowHead0.headD 0:Int)+(f.highLeft0.length:Int)*(highA t.val:Int)+
+      (f.highRight0.sum:Int)-(f.targetLeft.length:Int)*(vPrev t.val:Int)-
+      (f.targetRight.sum:Int)))%9
+  rcases hH with hH|hH <;> rcases hM with hM|hM <;>
+    simp only [hH,hM,Nat.zero_mul,Nat.one_mul,Int.ofNat_zero,Int.ofNat_one,
+      Int.zero_mul,Int.one_mul] at hs ⊢ <;> omega
+
+/-- A synthetic residue profile only; no complete rows are asserted. -/
+def arithmeticResidue (t : Nat) : Nat := forecast 0 (t%304)
+
+/-- A single nonzero residue defect, at the original final edge. -/
+def arithmeticDefect (t : Nat) : Nat := if t%304=303 then 2 else 0
+
+/-- Modulo-nine mass recurrence plus exact temporal closure permits a
+nonzero defect even when every defect is nonnegative and at most two.
+This does not assert that original Step realizes this residue control. -/
+theorem modular_mass_closure_does_not_force_zero :
+    (∀ t : Fin 304,
+      (arithmeticResidue (t.val+1)+arithmeticDefect t.val)%9=
+        (2*arithmeticResidue t.val+massOffset t.val)%9) ∧
+    arithmeticResidue 304=arithmeticResidue 0 ∧
+    arithmeticDefect 303≠0 ∧
+    (∀ t, arithmeticDefect t≤2) := by
+  refine ⟨?_,rfl,by decide,?_⟩
+  · intro t
+    by_cases ht : t.val=303
+    · rw [ht]
+      change 2=(2*forecast 0 303+massOffset 303)%9
+      have hm := mass_monodromy304 0
+      change (2*forecast 0 303+massOffset 303)%9=2 at hm
+      exact hm.symm
+    · have hn : t.val+1<304 := by omega
+      simp only [arithmeticResidue,arithmeticDefect,
+        Nat.mod_eq_of_lt t.isLt,Nat.mod_eq_of_lt hn,ht,if_false,
+        Nat.add_zero,forecast,Nat.mod_mod]
+  · intro t
+    unfold arithmeticDefect
+    split <;> omega
+
+#print axioms prefix_terminal_mass_balance
+#print axioms complete_step_mass_balance
+#print axioms complete_step_mass_defect
+#print axioms modular_mass_closure_does_not_force_zero
+
+end NeutralNineCap.EightBulkCompleteWidthMassDefect
+
