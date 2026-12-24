@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-497 registered groups; 6,461 distinct active Lean modules; 10,982 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+498 registered groups; 6,462 distinct active Lean modules; 10,986 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3963,6 +3963,20 @@ Eight explicit 240-edge traces satisfy only the coherent three-column projection
 **Root modules:** [P196.W20ScalarT240.TripleInterface](<../lean/P196/W20ScalarT240/TripleInterface.lean>).
 
 **Result documentation:** [reports/W20OuterTriple.md](<../reports/W20OuterTriple.md>).
+
+## W20PairedEndSupport
+
+**registered-result** — Complete paired end blocks in W20 joint physical-charge support
+
+Accepted clock-zero edge, actual source charge, fitting eight-field masks 和 actual prefix/suffix membership select ONE complete block pair whose44-state supports preserve every actual field. Specific outer/inner table certificates 和 SAT serialization are separate.
+
+**Endpoint registry:** [lean/registry.d/W20PairedEndSupport.json](<../lean/registry.d/W20PairedEndSupport.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.W20ScalarT240.PairedEndSupport](<../lean/P196/W20ScalarT240/PairedEndSupport.lean>).
+
+**Result documentation:** [reports/W20PairedEndSupport.md](<../reports/W20PairedEndSupport.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## W20PrefixPhysical
 

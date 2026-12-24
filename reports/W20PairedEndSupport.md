@@ -1,8 +1,8 @@
-Status: PENDING CANONICAL VERIFICATION. Syntax-only repair after failed59aa gate; actual successful build/replay/audit required. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source c9b315c52c128e0e3260dada8becd9733a11281e. P196 remains unresolved.
 
 # Complete paired end blocks in the existing W20 joint support
 
-Status: syntax-only Boolean API repair; canonical compilation/replay pending.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source c9b315c52c128e0e3260dada8becd9733a11281e. P196 remains unresolved.
 The first hosted build failed only on Bool.and_eq_true.mpr. Two rewrites replace
 those applications; all theorem statements remain unchanged. The original
 70a232e3 source review remains a semantic review, not a successful compiler run.
