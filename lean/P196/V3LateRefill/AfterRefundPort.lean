@@ -140,7 +140,7 @@ private theorem trim_is_middle (t c : Nat) (S : List Nat)
     simp [buffer,dual,V3ComplementBuffer.Transport.flip,V,ht,N76AssemblyMod11.innerBands]
   rw [←h]
   simp only [evenPrefix,List.nil_append,hf,Nat.sub_self,Nat.reduceSub,
-    middle,Recharge.leftPrefix,hb,Nat.reduceDiv]
+    middle,Recharge.leftPrefix,hb,Nat.reduceDiv,lowCarry]
 
 def remainder (s : Nat) (P : List Nat) : List Nat :=
   Recharge.leftPrefix (s+8) (V3PostRefillContinuation.AbsorbedPair.prefixStem2 s P)

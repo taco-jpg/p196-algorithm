@@ -127,7 +127,7 @@ theorem tail_four_prefix (t : Nat) (P : List Nat) :
     omega
   change evenPrefix t P S 4=_
   simp only [evenPrefix,hf,Nat.sub_zero,Nat.reduceSub,Recharge.leftPrefix,
-    Nat.reduceDiv]
+    Nat.reduceDiv,lowCarry]
 
 /-- The original finite U-source condition supplies the physical odd13
 LEFT port after the actual phase12 RIGHT-cap transport. -/

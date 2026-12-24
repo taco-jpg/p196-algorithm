@@ -8,6 +8,7 @@ open Agent120.Neutral LatticeBand MovingWall V3JunctionClosure V3JunctionTail
 open V3NeutralChannel V3MovingRecharge.Ordinary
 open V3ComplementBuffer.Transport V3ComplementBuffer.Buffer
 open V3ComplementBuffer.Boundary
+open V3SourceConnection.Regroup
 set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 16000000
@@ -147,7 +148,7 @@ private theorem tail_twelve_prefix (t : Nat) (P : List Nat) :
     simp only [exitLow,norm_append,norm_cons,norm_nil]
     omega
   simp only [evenPrefix,hf,Nat.sub_self,Nat.reduceSub,Recharge.leftPrefix,
-    Nat.reduceDiv]
+    Nat.reduceDiv,lowCarry]
 
 /-- The four phase9-and-later carries belong to linked complete stems.
 They supply the entire complementary suffix required by the actual

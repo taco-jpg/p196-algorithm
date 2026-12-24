@@ -31,7 +31,28 @@ jobs:
       - name: Run unchanged repository verifier against frozen baseline
         timeout-minutes: 35
         run: |
-          python3 tools/verify.py --changed f0226331937874c910faa84d6bf48c4f426e94a3 --report-json "$RUNNER_TEMP/v3-e764-verification.json"
+          python3 - <<'PY'
+          import os, resource, sys
+          resource.setrlimit(resource.RLIMIT_AS, (8*1024**3, 8*1024**3))
+          resource.setrlimit(resource.RLIMIT_CPU, (1200, 1200))
+          os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+          os.execv(sys.executable, [sys.executable, "tools/verify.py", "--changed",
+            "f0226331937874c910faa84d6bf48c4f426e94a3", "--report-json",
+            os.path.join(os.environ["RUNNER_TEMP"], "v3-e764-verification.json")])
+          PY
+      - name: Show complete diagnostics if compilation fails
+        if: failure()
+        timeout-minutes: 20
+        run: |
+          python3 - <<'PY'
+          import json, os, resource, subprocess, sys
+          resource.setrlimit(resource.RLIMIT_AS, (8*1024**3, 8*1024**3))
+          resource.setrlimit(resource.RLIMIT_CPU, (1200, 1200))
+          os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+          roots = json.load(open("lean/registry.d/V3LateRefill.json"))["V3LateRefill"]["roots"]
+          p = subprocess.run(["lake", "build", *roots], cwd="lean")
+          sys.exit(p.returncode)
+          PY
       - name: Preserve exact verification evidence
         if: always()
         uses: actions/upload-artifact@v4
