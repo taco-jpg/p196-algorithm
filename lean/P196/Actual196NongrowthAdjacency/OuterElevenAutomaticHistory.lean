@@ -16,11 +16,12 @@ private theorem input_width_of_distinct_head (q : Nat → Nat) (L : Nat)
     (hne : nextColumns q L 0 ≠ nextColumns q L 1) : 2 ≤ L := by
   have hnext := NormalizationBridge.admissible_next q L ha
   have hN3 : 3 ≤ nextWidth q L := by
-    by_contra h
-    have hw : nextWidth q L = 2 := by omega
-    have hs := hnext.2.2.2.1 0 hnext.1
-    rw [hw] at hs
-    exact hne hs
+    by_cases h : 3 ≤ nextWidth q L
+    · exact h
+    · have hw : nextWidth q L = 2 := by omega
+      have hs := hnext.2.2.2.1 0 hnext.1
+      rw [hw] at hs
+      exact False.elim (hne hs)
   unfold nextWidth at hN3
   split at hN3 <;> omega
 
@@ -76,11 +77,12 @@ theorem outer_eleven_high_second_inverse (q : Nat → Nat) (L : Nat)
   rw [hh0.2.1, hh0.2.2] at ht1
   rw [hh0.2.1] at he1
   have hq1ge10 : 10 ≤ q 1 := by
-    by_contra h
-    have hq1eq : q 1 = 9 := by omega
-    have hb2eq : carry q (L-2) = 1 := by omega
-    rw [hq1eq, hb2eq] at he1
-    omega
+    by_cases h : 10 ≤ q 1
+    · exact h
+    · have hq1eq : q 1 = 9 := by omega
+      have hb2eq : carry q (L-2) = 1 := by omega
+      rw [hq1eq, hb2eq] at he1
+      omega
   exact ⟨hc, hL, hh0.1, by omega, by omega⟩
 
 /-- The middle transition is forced to preserve width, with its same
@@ -115,11 +117,12 @@ theorem outer_five_large_second_inverse (q : Nat → Nat) (L : Nat)
   rw [hh0.2.1, hh0.2.2] at ht1
   rw [hh0.2.1] at he1
   have hq1ge10 : 10 ≤ q 1 := by
-    by_contra h
-    have hq1eq : q 1 = 9 := by omega
-    have hb2eq : carry q (L-2) = 1 := by omega
-    rw [hq1eq, hb2eq] at he1
-    omega
+    by_cases h : 10 ≤ q 1
+    · exact h
+    · have hq1eq : q 1 = 9 := by omega
+      have hb2eq : carry q (L-2) = 1 := by omega
+      rw [hq1eq, hb2eq] at he1
+      omega
   exact ⟨hc, hL, hh0.1, by omega, hq1⟩
 
 /-- The earliest transition is forced to preserve width. This reuses the
