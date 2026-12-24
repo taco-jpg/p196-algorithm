@@ -48,14 +48,16 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 
 ## Reading the offline math package
 
-`math_v7.zip` preserves its own historical README and build recipe. Its members already begin with `math_v7/`; extract once to a parent directory, rather than adding a second `math_v7` path. The package reports approximately 9 GB for some files, above the active repository's 8 GB per-file policy. Its offline validation is not current CI evidence.
+`math_v7.zip` preserves its historical README, but that recipe does not supply the active dependencies and Lake project and assumes a different extraction layout. Use the corrected [archive verification instructions](ARCHIVE_VERIFICATION.md) and the canonical [isolated runner](../tools/verify_archive.py). Preparation validates source imports and keeps the active project unchanged; it does not compile the archive.
 
 ```bash
-mkdir -p /tmp/p196-offline
-python3 -m zipfile -e calculation/math_v7.zip /tmp/p196-offline
+python3 tools/verify_archive.py --audit-only --report-json /tmp/p196-archive-source-rules.json
+python3 tools/verify_archive.py --work-dir /tmp/p196-math-v7-audit --prepare-only
 ```
 
-Consult [current verification evidence](VERIFICATION.md) and the [isolated archive verifier](../tools/verify_archive.py) before any build. A historical grep of axiom output does not replace the active verifier's explicit endpoint whitelist and kernel replay. Archived imports are recorded for dependency recovery; their presence does not assert that a historical package compiles against the current project.
+The package reports approximately 9 GB for some files, above the active repository's 8 GB per-file policy. Historical checks and a successful preparation are not a fresh full-build receipt. The historical grep of axiom output does not replace explicit endpoint whitelisting and kernel replay.
+
+The [compatibility preparation helper](../tools/prepare_archive_audit.py) calls the same canonical preparation implementation. Full archive verification covers the archived modules and their exact active dependency closure; the normal project gate separately covers every active module. See [archive verification](ARCHIVE_VERIFICATION.md) for scope, resource requirements and retained historical receipts.
 
 The compressed CSV can be read directly with Python:
 

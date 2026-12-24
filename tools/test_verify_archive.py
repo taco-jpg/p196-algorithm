@@ -4,11 +4,16 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import stat
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
+import warnings
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_archive
 
 
@@ -28,8 +33,8 @@ class ArchivePreparationTests(unittest.TestCase):
         for name in ('lakefile.toml', 'lake-manifest.json', 'lean-toolchain'):
             (self.root / 'lean' / name).write_text('fixture\n')
         (self.root / 'lean/lean-toolchain').write_text('leanprover/lean4:v4.19.0\n')
-        for name in ('verify.py', 'lean_source.py'):
-            (self.root / 'tools' / name).write_text('# fixture\n')
+        (self.root / 'tools/verify.py').write_text('from lean_source import CANARY\nassert CANARY\n')
+        (self.root / 'tools/lean_source.py').write_text('CANARY = True\n')
         self.archive = self.root / 'fixture.zip'
         with zipfile.ZipFile(self.archive, 'w') as bundle:
             bundle.writestr('math_v7/lean/P196/BatchPrefix4/K7C001Final.lean',
@@ -43,12 +48,32 @@ class ArchivePreparationTests(unittest.TestCase):
         return verify_archive.prepare(self.archive, self.work)
 
     def test_exact_source_closure_and_endpoint_registry(self):
+        archive_bytes = self.archive.read_bytes()
         manifest = self.prepare()
         self.assertEqual(manifest['archive_lean_members'], 1)
         self.assertEqual(manifest['active_dependency_modules'], 1)
         registry = json.loads((self.work / 'lean/registry.json').read_text())
         self.assertEqual(registry['projects']['ArchiveMathV7K7C001']['endpoints'], ['Agent124.Batch.K7C001.final'])
         self.assertEqual(verify_archive.validate_preparation(self.archive, self.work), manifest)
+        self.assertEqual(self.archive.read_bytes(), archive_bytes)
+        self.assertFalse((self.root / 'lean/P196/Certificate').exists())
+        self.assertFalse((self.work / 'lean/.lake').exists())
+        # A staged verifier really can import its copied runtime dependency.
+        result = subprocess.run([sys.executable, '-B', str(self.work / 'tools/verify.py')], capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+
+    def test_all_final_theorems_are_registered_not_only_historical_prints(self):
+        with zipfile.ZipFile(self.archive, 'w') as bundle:
+            bundle.writestr('math_v7/lean/P196/BatchPrefix4/K7C001Final.lean',
+                'import P196.Dependency\nnamespace Agent124.Batch.K7C001\n'
+                'theorem ancestry : True := True.intro\n'
+                'theorem final : True := True.intro\n#print axioms final\nend Agent124.Batch.K7C001\n')
+        manifest = self.prepare()
+        project = json.loads((self.work / 'lean/registry.json').read_text())['projects']['ArchiveMathV7K7C001']
+        self.assertEqual(manifest['archive_final_theorems'], 2)
+        self.assertEqual(project['endpoints'], ['Agent124.Batch.K7C001.ancestry', 'Agent124.Batch.K7C001.final'])
+        self.assertEqual(project['historical_print_axioms'], ['Agent124.Batch.K7C001.final'])
+        self.assertEqual(set(project['endpoint_modules'].values()), {'P196.BatchPrefix4.K7C001Final'})
 
     def test_changed_staged_source_rejected(self):
         self.prepare()
@@ -92,11 +117,47 @@ class ArchivePreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'lacks configuration fingerprints'):
             verify_archive.validate_preparation(self.archive, self.work)
 
+    def test_changed_preparation_contract_or_current_policy_rejected(self):
+        manifest = self.prepare()
+        manifest['archive_runner_sha256'] = '0' * 64
+        (self.work / 'archive-preparation.json').write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, 'verification inputs changed'):
+            verify_archive.validate_preparation(self.archive, self.work)
+
+    def test_changed_current_verifier_is_rejected(self):
+        self.prepare()
+        (self.root / 'tools/verify.py').write_text('# changed verifier\n')
+        with self.assertRaisesRegex(ValueError, 'verification inputs changed'):
+            verify_archive.validate_preparation(self.archive, self.work)
+
     def test_unsafe_archive_member_rejected(self):
         with zipfile.ZipFile(self.archive, 'w') as bundle:
             bundle.writestr('math_v7/lean/../outside.lean', '')
         with self.assertRaisesRegex(ValueError, 'unsafe Lean archive member'):
             verify_archive.read_bundle(self.archive)
+
+    def test_symlink_member_rejected(self):
+        entry = zipfile.ZipInfo('math_v7/lean/P196/BatchPrefix4/K7C001Final.lean')
+        entry.create_system = 3
+        entry.external_attr = (stat.S_IFLNK | 0o777) << 16
+        with zipfile.ZipFile(self.archive, 'w') as bundle:
+            bundle.writestr(entry, '../../outside')
+        with self.assertRaisesRegex(ValueError, 'regular file'):
+            verify_archive.read_bundle(self.archive)
+
+    def test_duplicate_member_rejected(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', UserWarning)
+            with zipfile.ZipFile(self.archive, 'a') as bundle:
+                bundle.writestr('math_v7/lean/P196/BatchPrefix4/K7C001Final.lean', '')
+        with self.assertRaisesRegex(ValueError, 'duplicate module name'):
+            verify_archive.read_bundle(self.archive)
+
+    def test_missing_dependency_rejected_before_staging(self):
+        (self.root / 'lean/P196/Dependency.lean').unlink()
+        with self.assertRaisesRegex(ValueError, 'active dependency is missing'):
+            self.prepare()
+        self.assertFalse(self.work.exists())
 
 
     def add_package(self, package='K7C002'):
@@ -133,10 +194,13 @@ class ArchivePreparationTests(unittest.TestCase):
         directory = directory or Path(self.temp.name) / 'receipts' / package
         directory.mkdir(parents=True, exist_ok=True)
         verify_archive.write_json(directory / 'verification.json', report)
+        (directory / 'verification.log').write_text('ALL CHECKS PASSED\n')
         receipt = {'schema': 2, 'mode': 'archive-package-verification', 'status': 'passed',
             'selected_packages': [package], 'input_fingerprint': spec['manifest']['input_fingerprint'],
             'archive_sha256': spec['manifest']['archive_sha256'], 'return_code': 0, 'validation_errors': [],
-            'verification_report_sha256': verify_archive.sha((directory / 'verification.json').read_bytes())}
+            'verification_report_sha256': verify_archive.sha((directory / 'verification.json').read_bytes()),
+            'verification_log_sha256': verify_archive.sha((directory / 'verification.log').read_bytes()),
+            'completion_marker_found': True}
         if mutate_receipt: mutate_receipt(receipt)
         verify_archive.write_json(directory / 'receipt.json', receipt)
         return directory
@@ -261,6 +325,33 @@ class ArchivePreparationTests(unittest.TestCase):
     def test_aggregate_rechecks_report_even_with_matching_digest(self):
         self.write_receipt('K7C001', mutate_report=lambda r: r.update(mode='rules-only'))
         self.assertEqual(self.aggregate_receipts()[0], 1)
+
+    def test_aggregate_rejects_missing_changed_or_inexact_completion_log(self):
+        for content in (None, 'ALL CHECKS PASSED extra\n', 'ALL CHECKS PASSED\nchanged\n'):
+            with self.subTest(content=content):
+                directory = self.write_receipt('K7C001')
+                if content is None:
+                    (directory / 'verification.log').unlink()
+                else:
+                    (directory / 'verification.log').write_text(content)
+                self.assertEqual(self.aggregate_receipts()[0], 1)
+
+    def test_package_receipt_requires_exact_completion_marker(self):
+        manifest = self.prepare()
+        spec = verify_archive.specification(self.archive)
+        verify_archive.write_json(self.work / 'fixture-report.json', self.good_report(spec))
+        for marker in ('', 'ALL CHECKS PASSED extra', 'ALL CHECKS PASSED'):
+            with self.subTest(marker=marker):
+                (self.work / 'tools/verify.py').write_text(
+                    'import pathlib, shutil, sys\n'
+                    'shutil.copyfile("fixture-report.json", sys.argv[2])\n'
+                    f'print({marker!r})\n')
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = verify_archive.run_verification(self.archive, verify_archive.read_bundle(self.archive),
+                        self.work, manifest, self.work / 'verification.json', self.work / 'receipt.json', 1, 1, 5)
+                self.assertEqual(code, 0 if marker == 'ALL CHECKS PASSED' else 1)
+                receipt = json.loads((self.work / 'receipt.json').read_text())
+                self.assertEqual(receipt['completion_marker_found'], marker == 'ALL CHECKS PASSED')
 
     def test_new_invocation_discards_stale_success(self):
         manifest = self.prepare(); report_path = self.work / 'verification.json'

@@ -4,6 +4,9 @@ accepted by the repository checker `cycleOK 6` and `lychrel_of_cycle`. The famil
 https://mathdiscoveries.org/results/lychrel-base-6-families, x(m) = 133535 5^m M 0^m 003443, T^12 x(m) = x(m+3)); here it is
 re-derived with the repository mirror and checked with the repository's own Lean checker. Base 6 was missing from the list of
 certified bases (2, 4, 8, 9, 11, 13, 16, 17, 20, 26, 32, ...).
+
+**Source and generator.** The active formalization is [P196.Base6HughesNeutralCycle.Base6](../lean/P196/Base6HughesNeutralCycle/Base6.lean), with its six exact endpoints in [the registry](../lean/registry.d/Base6HughesNeutralCycle.json). [Base6.lean.in](../calculation/neutral_band/other_bases/Base6.lean.in) is its generation template, not another unfinished proof: its seven named substitution fields contain the coefficient definitions, cycle edges, initial exterior/centre, overflow sum, gain and gap bound. All text outside those fields, including imports, namespace and proofs, matches the active module exactly. [hughes6.py](../calculation/neutral_band/other_bases/hughes6.py) with `--lean` expands this template and reproduces the committed module byte for byte. The raw `.lean.in` is not independently compilable; the registered `.lean` contains the completed certificate and the theorem `Base6Hughes.exists_lychrel6`. The tool controls below remain separate computational observations.
+
 **Why it matters for base 10 (COMPUTED controls):** exterior period 4 (g = e = 0101), but the centre has width 98 and period 12 =
 **6 periods of the stream**; centre searches with 1-3 laps cannot see such a centre (the all-period edge relaxation does cover
 it). The decimal tools pass on it:

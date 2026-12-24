@@ -13,11 +13,11 @@ import re
 import tempfile
 
 ANNOTATION_PATH = "docs/catalog/coverage_annotations.json"
-LABELS = re.compile(r"LEAN[ -]VERIFIED|PAPER[ -]PROOF|COMPUTED|UNDECIDED|CONJECTURE", re.I)
+LABELS = re.compile(r"\b(?:LEAN[ -]VERIFIED|PAPER[ -]PROOF|COMPUTED|UNDECIDED|CONJECTURE)\b", re.I)
 LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
 BANNER = re.compile(r"<!-- organization:coverage start -->.*?<!-- organization:coverage end -->\s*", re.S)
 STATUS_MAP = {
-    "registered_scope_documented": "registered-result-with-separate-claims",
+    "registered_scope_documented": "registered-result",
     "mapped_subsets_review_remaining": "documented-formalized-subset",
     "paper_claims_need_mapping_or_formalization": "unformalized-or-unmatched",
     "computation_without_complete_lean_certificate": "computation-without-lean-mapping",
@@ -128,6 +128,27 @@ def import_assessments(root, paths, annotation, package_pattern, source_bytes=No
                     output[target].append(item)
     return output
 
+def asserted_labels_in_line(line):
+    """Filter label spans with the catalog's prefix/postfix negation rules.
+
+    This helper does not decide whether a line is a declaration. Keep that
+    opening-line restriction in declared_labels, without a circular catalog import.
+    """
+    cleaned = re.sub(r"[`*_]", "", line)
+    found = set()
+    for match in LABELS.finditer(cleaned):
+        prefix = cleaned[:match.start()]
+        clause = re.split(r"[;.!?]\s+|\bbut\b|\bhowever\b", prefix, flags=re.I)[-1]
+        if re.search(r"\b(?:not(?!\s+only\b)|no(?![-‐‑–]go\b)|never|without)\b", clause, re.I):
+            continue
+        suffix = cleaned[match.end():]
+        if re.match(r"\s+(?:is\s+|was\s+)?(?:not|never)\s+(?:claimed|asserted|established)", suffix, re.I):
+            continue
+        label = match.group(0).upper()
+        found.add(label.replace(" ", "-") if label.startswith("LEAN") else label.replace("-", " "))
+    return sorted(found)
+
+
 def declared_labels(text):
     evidence = []
     for i, line in enumerate(BANNER.sub("", text).splitlines()[:18], 1):
@@ -139,10 +160,7 @@ def declared_labels(text):
             continue
         if i > 8 and not is_status:
             continue
-        if re.search(r"(?:not |no |no new |not a |not yet )Lean[- ]verified", line, re.I):
-            line = re.sub(r"(?:not |no |no new |not a |not yet )Lean[- ]verified", "unverified", line, flags=re.I)
-        found = sorted(set(m.upper().replace(" ", "-") if m.upper().startswith("LEAN")
-                           else m.upper().replace("-", " ") for m in LABELS.findall(line)))
+        found = asserted_labels_in_line(line)
         if found:
             evidence.append({"line_near_opening": i, "text": line.strip(), "labels": found})
     return sorted({label for row in evidence for label in row["labels"]}), evidence
@@ -193,11 +211,34 @@ def enrich_sources(root, sources, texts, projects):
         source["candidate_projects"] = sorted(set(source.get("candidate_projects", [])) | set(direct)
                                               | {key for row in rows for key in row["referenced_packages"]}
                                               | set(review.get("packages", [])))
+        candidate_evidence = source.setdefault("candidate_project_evidence", {})
+        additions = [(key, "explicit-lean-reference") for key in direct]
+        additions += [(key, f"coverage-audit:{row['audit']}:{row['line']}")
+                      for row in rows for key in row["referenced_packages"]]
+        additions += [(key, f"curated-review:{ANNOTATION_PATH}")
+                      for key in review.get("packages", [])]
+        for key, reason in additions:
+            reasons = candidate_evidence.setdefault(key, [])
+            if reason not in reasons:
+                reasons.append(reason)
         requested = review.get("disposition")
         if requested:
             if requested not in STATUS_MAP:
                 raise ValueError("Unknown curated disposition: " + requested)
-            source["status"] = STATUS_MAP[requested]
+            assessment = source.get("coverage_assessment", {}).get("assessment", "")
+            # A mapped subset and a registered mixed source are compatible reviews.
+            # Keep the explicit mixed classification and every remaining clause;
+            # a newer correction disposition still takes precedence.
+            if "**Registered mixed-claim source**" in assessment and requested in {
+                    "mapped_subsets_review_remaining", "registered_scope_documented"}:
+                source["status"] = "registered-result-with-separate-claims"
+            elif requested == "registered_scope_documented":
+                source["status"] = ("registered-draft" if source["status"].startswith("registered-draft")
+                                    else "registered-result")
+                if review.get("remaining"):
+                    source["status"] += "-with-separate-claims"
+            else:
+                source["status"] = STATUS_MAP[requested]
         elif source["status"].startswith("registered-") and not source.get("coverage_assessment"):
             if "LEAN-VERIFIED" not in labels or own not in direct:
                 source["status"] = "linked-lean-coverage-needs-review"

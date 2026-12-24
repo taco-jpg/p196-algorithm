@@ -25,13 +25,19 @@ Faster check of only what changed (what agents run before pushing):
     python3 tools/verify.py --changed            # compared with origin/main
     python3 tools/verify.py --changed <commit>   # compared with any commit
 
-Step 1 still checks the whole repository (it takes seconds). Step 2 builds only the
-Lean files that are new or changed, every file that imports them, and the imports needed
-by the selected axiom audits (Lake also builds their dependencies). Step 3 audits only
-the projects that contain changed files or their importers, or whose registry entry changed.
+Step 1 still checks the whole repository (it takes seconds). Step 2 builds the
+Lean files that are new or changed, every surviving file that imports a changed,
+deleted or renamed module, and the imports needed by the selected axiom audits
+(Lake also builds their dependencies). Step 3 audits projects containing those
+files or whose registry entry changed. A change to the verifier, toolchain, Lake
+configuration, dependency manifest or allowed-axiom policy requires a full check.
+
+Source rules only (no compilation, kernel replay or endpoint audit):
+
+    python3 tools/verify.py --rules-only
 """
 import atexit, collections, datetime, hashlib, json, os, re, subprocess, sys, tempfile
-from lean_source import banned_matches, meta_matches, strip
+from lean_source import banned_matches, imports as source_imports, meta_matches, strip
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAN = os.path.join(ROOT, "lean")
@@ -90,15 +96,26 @@ for _k, _v in load_fragments(lambda n: open(n, encoding="utf-8").read(), _names)
 
 CHANGED = "--changed" in sys.argv
 RULES_ONLY = "--rules-only" in sys.argv
-try:
-    batch_size = int(os.environ.get("KERNEL_REPLAY_BATCH_SIZE", "25"))
-    if batch_size <= 0: raise ValueError()
-except ValueError:
-    fail.append("KERNEL_REPLAY_BATCH_SIZE must be a positive integer")
+# BATCH_SIZE is the canonical option. Retain CHUNK_SIZE as a compatibility
+# alias, but never silently ignore an invalid or conflicting resource limit.
+_replay_sizes = {}
+for _option in ("KERNEL_REPLAY_BATCH_SIZE", "KERNEL_REPLAY_CHUNK_SIZE"):
+    if _option not in os.environ: continue
+    try:
+        _replay_sizes[_option] = int(os.environ[_option])
+        if _replay_sizes[_option] <= 0: raise ValueError()
+    except ValueError:
+        fail.append(f"{_option} must be a positive integer")
+        REPORT["status"] = "failed"
+        sys.exit(f"{_option} must be a positive integer")
+if len(set(_replay_sizes.values())) > 1:
+    fail.append("KERNEL_REPLAY_BATCH_SIZE and KERNEL_REPLAY_CHUNK_SIZE must agree when both are set")
     REPORT["status"] = "failed"
-    sys.exit("KERNEL_REPLAY_BATCH_SIZE must be a positive integer")
+    sys.exit(fail[-1])
+batch_size = next(iter(_replay_sizes.values()), 25)
+REPORT["kernel_replay_batch_size"] = batch_size
 if CHANGED and RULES_ONLY:
-    sys.exit("--changed and --rules-only are separate verification modes")
+    sys.exit("--rules-only cannot be combined with --changed")
 BASE = None
 if CHANGED:
     i = sys.argv.index("--changed")
@@ -128,8 +145,10 @@ for m, h in files.items():
     if h in seen:
         fail.append(f"duplicate content: {m} == {seen[h]}")
     seen[h] = m
+sources = {}
 for _scan_index, m in enumerate(sorted(files), 1):
     src = strip(open(os.path.join(LEAN, *m.split(".")) + ".lean", encoding="utf-8").read())
+    sources[m] = src
     for hit in banned_matches(src):
         line = src.count("\n", 0, hit.start()) + 1
         fail.append(f"{m}:{line}: forbidden '{hit.group(0).strip()}'")
@@ -162,13 +181,16 @@ REPORT["source_tree_sha256"] = hashlib.sha256(json.dumps({
 }, sort_keys=True).encode()).hexdigest()
 REPORT["phases"]["rules"] = {"status": "failed" if fail else "passed", "errors": list(fail)}
 save_report()
+if fail:
+    REPORT["status"] = "failed"
+    for phase in ("build", "kernel_replay", "axioms"):
+        REPORT["phases"][phase] = {"status": "not-run", "reason": "source-rule failure"}
+    print("FAILED:\n  " + "\n  ".join(fail)); sys.exit(1)
 if RULES_ONLY:
-    REPORT["status"] = "failed" if fail else "passed"
+    REPORT["status"] = "passed"
     for phase in ("build", "kernel_replay", "axioms"):
         REPORT["phases"][phase] = {"status": "not-run", "reason": "rules-only mode"}
-    if fail:
-        print("FAILED:\n  " + "\n  ".join(fail)); sys.exit(1)
-    print("REPOSITORY RULES PASSED (Lean build, kernel replay, and endpoint audits not run)")
+    print("SOURCE RULES PASSED (compilation, kernel replay and endpoint audit not run)")
     sys.exit(0)
 
 def audit_batches(project):
@@ -184,36 +206,83 @@ def audit_batches(project):
 # which modules and projects to build and audit
 targets, audit_projects = None, None
 if CHANGED:
-    paths = set(git("diff", "--name-only", "--diff-filter=ACMR", BASE, "--", "lean/P196").stdout.split())
-    paths |= set(git("ls-files", "--others", "--exclude-standard", "lean/P196").stdout.split())
-    changed = {p[len("lean/"):-5].replace("/", ".") for p in paths if p.endswith(".lean")} & set(files)
-    importers = collections.defaultdict(set)
-    IMP = re.compile(r"^\s*import\s+(.+)$", re.M)
-    for m in files:
-        src = strip(open(os.path.join(LEAN, *m.split(".")) + ".lean", encoding="utf-8").read())
-        for line in IMP.findall(src):
-            for dep in line.split():
-                importers[dep].add(m)
-    targets, todo = set(), list(changed)
-    while todo:
-        m = todo.pop()
-        if m in targets: continue
-        targets.add(m); todo.extend(importers[m])
+    # Keep deletions and both sides of a rename. An unchanged importer can be
+    # broken by a removed source even when the removed registry entry is gone.
+    delta = git("diff", "--name-only", "--no-renames", "-z", BASE, "--")
+    untracked = git("ls-files", "--others", "--exclude-standard", "-z")
+    if delta.returncode or untracked.returncode:
+        sys.exit("--changed: cannot determine the complete changed file set")
+    paths = set(filter(None, (delta.stdout + untracked.stdout).split("\0")))
+    full_inputs = {"tools/verify.py", "tools/lean_source.py", "lean/lean-toolchain", "lean/lakefile.toml",
+                   "lean/lakefile.lean", "lean/lake-manifest.json"}
+    full_reasons = sorted(paths & full_inputs)
     try:
-        old_reg = json.loads(git("show", f"{BASE}:lean/registry.json").stdout)["projects"]
+        old_registry = json.loads(git("show", f"{BASE}:lean/registry.json").stdout)
+        old_reg = old_registry["projects"]
+        if {k: v for k, v in old_registry.items() if k != "projects"} != \
+           {k: v for k, v in REG.items() if k != "projects"}:
+            full_reasons.append("registry policy")
     except Exception:
         old_reg = {}
-    _old = [x for x in git("ls-tree", "-r", "--name-only", BASE, "lean/registry.d").stdout.split() if x.endswith(".json")]
-    _fail_before = len(fail)
-    old_reg.update(load_fragments(lambda n: git("show", f"{BASE}:{n}").stdout, _old))
-    del fail[_fail_before:]
-    audit_projects = {n for n, p in REG["projects"].items()
-                      if set(p["modules"]) & targets or old_reg.get(n) != p}
-    # An audited project may have independent roots outside the changed import closure.
-    # Build and replay those imports too: a restored cache need not contain them.
-    targets.update(m for n in audit_projects for roots in audit_batches(REG["projects"][n]) for m in roots)
-    print(f"[changed] against {BASE}: {len(changed)} new/changed Lean file(s); building {len(targets)} module(s); "
-          f"auditing {len(audit_projects)} project(s)", flush=True)
+        full_reasons.append("unreadable baseline registry")
+    if not full_reasons:
+        # Read historical fragments in one Git process, rather than spawning a
+        # separate `git show` for each result on every documentation-only push.
+        old_tree = git("ls-tree", "-r", "--name-only", "-z", BASE, "lean/registry.d")
+        _old = [x for x in old_tree.stdout.split("\0") if x.endswith(".json")]
+        try:
+            if old_tree.returncode:
+                raise ValueError("cannot list baseline registry fragments")
+            contents = {}
+            if _old:
+                batch = subprocess.run(["git", "-C", ROOT, "cat-file", "--batch"],
+                                       input="".join(f"{BASE}:{n}\n" for n in _old).encode(),
+                                       capture_output=True, check=True)
+                pos = 0
+                for n in _old:
+                    end = batch.stdout.index(b"\n", pos)
+                    header = batch.stdout[pos:end].split()
+                    if len(header) != 3 or header[1] != b"blob":
+                        raise ValueError(f"missing baseline registry fragment: {n}")
+                    size = int(header[2]); pos = end + 1
+                    contents[n] = batch.stdout[pos:pos + size].decode("utf-8")
+                    pos += size + 1
+            _fail_before = len(fail)
+            old_reg.update(load_fragments(contents.__getitem__, _old))
+            if len(fail) != _fail_before:
+                del fail[_fail_before:]
+                raise ValueError("invalid baseline registry fragments")
+        except Exception:
+            full_reasons.append("unreadable baseline registry fragments")
+    if full_reasons:
+        print(f"[changed] against {BASE}: full verification required by " + ", ".join(full_reasons), flush=True)
+        CHANGED = False
+        REPORT["full_check_reasons"] = full_reasons
+    else:
+        changed = {p[len("lean/"):-5].replace("/", ".") for p in paths
+                   if p.startswith("lean/P196/") and p.endswith(".lean")}
+        importers = collections.defaultdict(set)
+        for m, src in sources.items():
+            for dep in source_imports(src):
+                importers[dep].add(m)
+        affected, todo = set(), list(changed)
+        while todo:
+            m = todo.pop()
+            if m in affected: continue
+            affected.add(m); todo.extend(importers[m])
+        targets = affected & set(files)
+        audit_projects = {n for n, p in REG["projects"].items()
+                          if set(p["modules"]) & targets or old_reg.get(n) != p}
+        # An audited project may have independent roots outside the changed import closure.
+        # Build and replay those imports too: a restored cache need not contain them.
+        targets.update(m for n in audit_projects for roots in audit_batches(REG["projects"][n]) for m in roots)
+        print(f"[changed] against {BASE}: {len(changed & set(files))} new/changed Lean file(s), "
+              f"{len(changed - set(files))} removed module(s); building {len(targets)} module(s); "
+              f"auditing {len(audit_projects)} project(s)", flush=True)
+
+# A changed-input fallback is a full run in both the console and durable receipt.
+REPORT["mode"] = "changed" if CHANGED else "full"
+save_report()
 
 # 2. build
 # Lake runs one lean process per thread of LEAN_NUM_THREADS (default: every core). A single file may
@@ -328,6 +397,8 @@ if todo_mods:
             if budget and time.time() - t0 > budget: return mods, None, "skipped: time budget used up"
             out = subprocess.run(cmd + mods, cwd=LEAN, env=env or None, capture_output=True, text=True)
             return mods, out.returncode, (out.stdout + out.stderr).strip()
+        # Heavy archive modules can retain large imported environments. A fresh
+        # checker process per module releases that memory between certificates.
         chunks = [todo_mods[i:i + batch_size] for i in range(0, len(todo_mods), batch_size)]
         bad_chunks, done, last = [], 0, 0.0
         print(f"[kernel replay] {len(chunks)} chunk(s) of up to {batch_size} modules, {jobs} at a time"

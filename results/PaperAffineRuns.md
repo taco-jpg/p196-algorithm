@@ -8,6 +8,6 @@ Guarded affine iterations equal the sampled ordinary numeric orbit at every retu
 Diagonal-output unboundedness gives the same conclusion; ordered persistence forces `A = I` and a translation.
 Mirrored weights two give a standard basis vector in every column without any growth assumption.
 Scope: arbitrary finite dimension and signed integral offsets; no finite parameter cap or assumed permutation form.
-Remaining: transient graph/power classification, finite polyhedral guard iff, cycle-drift iff, and control examples.
+Companion coverage: [PaperAffineDynamics](PaperAffineDynamics.md) proves the transient graph/power classification, general finite polyhedral guard iff and controls; [PaperPermutationReturns](PaperPermutationReturns.md) proves the sharper global-permutation guard and cycle-drift iff.
 No palindrome-avoidance construction or decimal Lychrel certificate is claimed.
 Lean: `lean/P196/PaperAffineRuns/`; registry: `lean/registry.d/PaperAffineRuns.json`.

@@ -1,5 +1,5 @@
 name: verify
-# On every push: check only what the push changed (python3 tools/verify.py --changed <previous main>).
+# On every push: check affected proofs; verification-input changes force the full gate.
 # Every night and on demand: check the whole repository (python3 tools/verify.py).
 # Built Lean modules are cached between runs, so only new or changed files are compiled.
 # The cache key is unique per run: a run that times out still saves its progress (a key that
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run repository tooling regression tests
-        run: python3 -m unittest discover -s tools -p 'test_*.py'
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
       - name: Check complete research catalog and local references
         run: |
           python3 tools/research_catalog.py --check
@@ -55,10 +55,18 @@ jobs:
           KERNEL_REPLAY_BUDGET_MIN: "270"
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            python3 tools/verify.py --changed "$BEFORE"
+            python3 tools/verify.py --changed "$BEFORE" --report-json "$RUNNER_TEMP/p196-active-verification.json"
           else
-            python3 tools/verify.py
+            python3 tools/verify.py --report-json "$RUNNER_TEMP/p196-active-verification.json"
           fi
+      - name: Save active verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-active-verification.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Save built modules (also after a failure or timeout, so progress is kept)
         if: always()
         uses: actions/cache/save@v4

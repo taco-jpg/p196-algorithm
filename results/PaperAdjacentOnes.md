@@ -8,6 +8,6 @@ Kernel-checked rank certificates for the complete fourth/fifth transfer force al
 The complete compatible sixth transfer forces each block's fourth boundary coefficient from `15` to `9`, contradicting closure for every positive `k`.
 The source's unrecorded nonoverflow partner digits and the transducer mismatch flags are both restored internally, preserving coefficients and carry choices.
 Generic directed-walk concatenation and pumping turn the missing six-column prefix into the all-spatial-width reachable-cycle exclusion.
-Separate root/three-/four-/five-column history-count formulas, finite census totals, and SCC multiplicities remain outside this package's scope.
+Companion coverage: [PaperAdjacentCounts](PaperAdjacentCounts.md) proves the root/three-column counts; [PaperAdjacentTransferCounts](PaperAdjacentTransferCounts.md) proves the four/five-column formulas. Separate finite census totals and SCC multiplicities remain outside these statements.
 No claim concerns other time origins, other overflow words, a decimal Lychrel number, or the orbit of 196.
 Lean: `lean/P196/PaperAdjacentOnes/`; registry: `lean/registry.d/PaperAdjacentOnes.json`; detailed source coverage: `reports/PaperAdjacentOnesCoverage.md`.

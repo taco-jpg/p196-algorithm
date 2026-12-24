@@ -3,11 +3,13 @@ import copy
 import gzip
 import hashlib
 import io
+import json
 from pathlib import Path
 import tarfile
 import tempfile
 import unittest
 from unittest import mock
+from unittest.mock import patch
 import warnings
 import zipfile
 
@@ -55,6 +57,27 @@ class CatalogBoundaryTests(unittest.TestCase):
         for _, target, _ in check_references.destinations(overview + '\n' + queue):
             if target.startswith('#'): self.assertIn(target[1:], headings)
         self.assertEqual(sources, original)
+
+    def test_plain_text_grouping_preserves_individual_coverage_statuses(self):
+        rows = [
+            {'path': 'calculation/raw.txt', 'record_kind': 'plain-text-record',
+             'status': 'plain-text-record-needs-review', 'candidate_projects': []},
+            {'path': 'calculation/control.txt', 'record_kind': 'plain-text-record',
+             'status': 'computation-without-lean-mapping', 'candidate_projects': ['Core']},
+            {'path': 'reports/paper.md', 'record_kind': 'research-document',
+             'status': 'paper-without-lean-mapping', 'candidate_projects': []},
+        ]
+        original = copy.deepcopy(rows)
+        groups = catalog.group_backlog(rows, group_plain_text=True)
+        self.assertEqual({g['status']:len(g['sources']) for g in groups},
+                         {'plain-text-records':2, 'paper-without-lean-mapping':1})
+        overview, queue = catalog.render_backlog_queue(rows, group_plain_text=True)
+        self.assertIn('**3 source records**', overview)
+        for row in rows:
+            self.assertEqual(queue.count(catalog.link(row['path'])), 1)
+            self.assertIn(row['status'], queue)
+        self.assertIn('Raw record:', queue)
+        self.assertEqual(rows, original)
 
     def test_duplicate_source_cannot_be_counted_under_two_statuses(self):
         sources = [{'path': 'reports/Claim.md', 'status': 'paper-without-lean-mapping'},
@@ -159,4 +182,147 @@ class CatalogBoundaryTests(unittest.TestCase):
             self.assertEqual(len([r for r in files if not r['sha256']]), len(catalog.GENERATED))
 
 
-if __name__ == '__main__': unittest.main()
+class CoverageLabels(unittest.TestCase):
+    def test_negated_formalization_is_not_an_asserted_label(self):
+        examples = [
+            "Label: COMPUTED (finite scope only, NOT LEAN-VERIFIED).",
+            "**COMPUTED.**\nNo Lean files and no `LEAN-VERIFIED` claim.",
+            "Label: COMPUTED.\n**Not** a decimal proof, an all-q theorem, or LEAN-VERIFIED.",
+            "COMPUTED. LEAN-VERIFIED is not claimed.",
+        ]
+        for text in examples:
+            with self.subTest(text=text):
+                status, labels = catalog.source_status("results/Finite.md", text, set(), {}, {})
+                self.assertEqual(labels, ["COMPUTED"])
+                self.assertEqual(status, "computation-without-lean-mapping")
+
+    def test_positive_mixed_labels_are_retained(self):
+        self.assertEqual(catalog.source_labels("LEAN-VERIFIED lemma; COMPUTED census; PAPER-PROOF extension."),
+                         ["LEAN-VERIFIED", "PAPER PROOF", "COMPUTED"])
+
+    def test_no_go_is_a_result_type_not_a_negated_label(self):
+        self.assertEqual(catalog.source_labels("No-go result (LEAN-VERIFIED)."), ["LEAN-VERIFIED"])
+        self.assertEqual(catalog.source_labels("Total all-orbit no-go (COMPUTED with Lean-verified soundness)."), ["COMPUTED"])
+
+    def test_lowercase_requires_an_explicit_label_declaration(self):
+        self.assertEqual(catalog.source_labels("Status: computed"), ["COMPUTED"])
+        self.assertEqual(catalog.source_labels("A value was computed in the proof."), [])
+
+    def test_unfinished_registered_constructions_stay_visible(self):
+        for obligation in ("Not proved: the all-length theorem.", "The construction remains unresolved.",
+                           "Unguarded bridges remain undecided."):
+            with self.subTest(obligation=obligation):
+                result, _ = catalog.source_status("results/Fixture.md", "LEAN-VERIFIED. " + obligation,
+                                                  {"Fixture"}, {}, {"Fixture": {}})
+                self.assertEqual(result, "registered-result-with-separate-claims")
+
+    def test_explicit_review_distinguishes_scope_from_missing_work(self):
+        text = "LEAN-VERIFIED. No conjecture is decided; the remaining path is a killing path."
+        result, _ = catalog.source_status("results/Fixture.md", text, {"Fixture"},
+                                          {"assessment": "**Registered scope reviewed**: exact endpoints only."},
+                                          {"Fixture": {}})
+        self.assertEqual(result, "registered-result")
+        result, _ = catalog.source_status("results/Fixture.md", "LEAN-VERIFIED", {"Fixture"},
+                                          {"assessment": "**Registered mixed-claim source**: numerical search separate."},
+                                          {"Fixture": {}})
+        self.assertEqual(result, "registered-result-with-separate-claims")
+
+    def test_scope_review_cannot_invent_a_registered_result(self):
+        with self.assertRaisesRegex(ValueError, "no same-name registered result"):
+            catalog.source_status("results/Missing.md", "LEAN-VERIFIED", set(),
+                                  {"assessment": "**Registered scope reviewed**"}, {})
+
+    def test_registry_scopes_link_named_sources_without_promoting_whole_papers(self):
+        projects = {
+            "P8UniversalPump": {"scope": "Formalizes AgentN10UniversalPumpLemma, retaining separate thresholds."},
+            "K1Finite": {"scope": "Finite data from reports/audit/FORMALIZATION_K1.md."},
+        }
+        paths = ["reports/AgentN10UniversalPumpLemma.md", "results/AgentN10UniversalPumpLemma.md",
+                 "reports/audit/FORMALIZATION_K1.md"]
+        links = catalog.registry_source_links(projects, paths)
+        self.assertEqual(links[paths[0]], {"P8UniversalPump"})
+        self.assertEqual(links[paths[1]], {"P8UniversalPump"})
+        self.assertEqual(links[paths[2]], {"K1Finite"})
+        status, _ = catalog.source_status(paths[0], "PAPER PROOF", links[paths[0]], {}, projects)
+        self.assertEqual(status, "linked-lean-coverage-needs-review")
+
+    def test_generic_readmes_need_an_exact_registry_path(self):
+        paths = ["calculation/first/README.md", "calculation/second/README.md"]
+        links = catalog.registry_source_links({"One": {"scope": "See README.md and calculation/first/README.md."}}, paths)
+        self.assertEqual(links[paths[0]], {"One"})
+        self.assertNotIn(paths[1], links)
+
+    def test_research_in_docs_is_not_silently_exempt_from_coverage(self):
+        status, _ = catalog.source_status("docs/EPOCH_INVARIANTS.md", "An old conjectured invariant.", set(), {}, {})
+        self.assertEqual(status, "historical-research-record")
+        status, _ = catalog.source_status("docs/NewResearchNote.md", "An unproved construction.", set(), {}, {})
+        self.assertEqual(status, "unclassified-research-needs-review")
+        status, _ = catalog.source_status("docs/README.md", "Research navigation.", set(), {}, {})
+        self.assertEqual(status, "navigation-or-maintenance")
+
+
+class InventoryCoverage(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="p196-catalog-regression-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.paths = []
+        self.write("lean/registry.json", json.dumps({"projects": {}}))
+        (self.root / "lean/registry.d").mkdir()
+        self.write("docs/catalog/coverage_annotations.json", json.dumps({"coverage_documents": []}))
+        self.write("reports/PaperProofCoverage.md", "# Existing statement assessments\n")
+        self.write("calculation/new_structures/Case/README.txt", "A historical argument with an unproved extension.\n")
+        self.write("calculation/new_structures/Case/rows.txt", "1 2 3\n4 5 6\n")
+        self.write("calculation/new_structures/Case/run.py", "print('fixture')\n")
+        self.write("results/Case.md", "# Case\nCOMPUTED. See calculation/new_structures/Case/run.py.\n")
+        self.root_patch = patch.object(catalog, "ROOT", self.root)
+        self.git_patch = patch.object(catalog, "git", lambda *args: ("\0".join(self.paths) + "\0").encode())
+        self.root_patch.start(); self.git_patch.start()
+        self.addCleanup(self.root_patch.stop); self.addCleanup(self.git_patch.stop)
+
+    def write(self, name, contents):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents)
+        if name not in self.paths:
+            self.paths.append(name)
+
+    def test_plain_text_is_indexed_without_becoming_a_proved_theorem(self):
+        outputs, summary = catalog.render()
+        records = {row["path"]: row for row in json.loads(outputs["docs/catalog/sources.json"])}
+        for name in ("README.txt", "rows.txt"):
+            row = records["calculation/new_structures/Case/" + name]
+            self.assertEqual(row["record_kind"], "plain-text-record")
+            self.assertEqual(row["status"], "plain-text-record-needs-review")
+        self.assertEqual(summary["plain_text_records"], 2)
+        self.assertIn('id="coverage-plain-text-records"', outputs["docs/FORMALIZATION_BACKLOG.md"])
+        self.assertIn("results/Case.md", outputs["docs/COMPUTATION_INDEX.md"])
+        self.assertIn("**1 reproduction folders, 3 files.**", outputs["docs/COMPUTATION_INDEX.md"])
+        self.assertEqual(set(outputs), catalog.GENERATED)
+
+    def test_plain_text_can_use_an_existing_statement_assessment(self):
+        self.write("reports/PaperProofCoverage.md", "| [Readme](../calculation/new_structures/Case/README.txt) | **Computed source**: finite experiment. | No theorem asserted. |\n")
+        assessment = catalog.existing_coverage()["calculation/new_structures/Case/README.txt"]
+        self.assertIn("finite experiment", assessment["assessment"])
+
+    def test_missing_assessed_source_is_an_error(self):
+        self.write("reports/PaperProofCoverage.md", "| [Lost](../results/Missing.md) | **Unmapped** | Missing source. |\n")
+        with self.assertRaisesRegex(ValueError, "missing source"):
+            catalog.existing_coverage()
+
+    def test_reproduction_folders_are_stable_for_files_and_directory_citations(self):
+        expected = {
+            "calculation/new_structures/U44/check.py": "calculation/new_structures/U44",
+            "calculation/decimal_frontier/round12/k1_sat/logs/a.txt": "calculation/decimal_frontier/round12/k1_sat",
+            "sprint/agent-04/results/a.txt": "sprint/agent-04",
+            "calculation/mirror.py": "calculation",
+        }
+        for path, bundle in expected.items():
+            self.assertEqual(catalog.computation_bundle(path), bundle)
+        self.assertEqual(catalog.computation_bundle("calculation/new_structures/U44", directory=True),
+                         "calculation/new_structures/U44")
+        self.assertIsNone(catalog.computation_bundle("reports/Case.md"))
+
+
+if __name__ == "__main__":
+    unittest.main()

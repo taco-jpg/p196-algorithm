@@ -25,6 +25,8 @@ The ordinary map is `n -> n + reverse_decimal(n)`. A Lychrel claim quantifies ov
 
 These distinctions apply within a single note. For example, a sound checker can be formalized while its large decimal certificate is computed only. Similarly, a paper's main theorem can be formalized while its incidental census counts remain computational.
 
+The [reviewed source scopes](../reports/PaperProofCoverage.md#registered-source-scope-reviews) distinguish registered mixed-claim notes from notes whose stated Lean scope is already covered. The [curated annotations](catalog/coverage_annotations.json) supplement those reviews with exact remaining clauses and corrections. A missing witness for an already formalized conditional theorem is recorded as open research; it does not make that conditional theorem only partially formalized. Conversely, a named registered package does not remove a separate paper or computational claim from the [backlog](FORMALIZATION_BACKLOG.md).
+
 ## Main research families
 
 ### 1. Results directly about 196
@@ -40,6 +42,19 @@ Other ordinary-orbit results include the absence of palindromes through time 100
 Several reusable Lean frameworks convert a fully accepted cycle of whole templates into an ordinary all-time orbit. The original `CertificateToLychrel` project gives `Agent112.Admissibility.certificate_existence_of_check`; neutral, absorbing and lattice formats add explicit bands and centres. The later [multi-counter framework](../lean/registry.d/MultiCounterJunction.json) permits multiple counters and intermediate resource transfers. The [moving-wall framework](../lean/registry.d/MovingWall.json) tracks changing junctions and both sides of the physical carry system.
 
 Positive controls establish Lychrel families in other bases. In particular, the [base-6 Hughes check](../results/Base6HughesNeutralCycle.md) was added after the old README's list of bases. Its [registry](../lean/registry.d/Base6HughesNeutralCycle.json) attributes the family to T. B. Hughes and treats the repository's independent check as a control. Other-base instances do not transfer automatically to base 10.
+
+The following table identifies the actual existence statements. It counts bases and families, not each alternate certificate or proof of the same existence result. It makes no priority claim about discovery outside this repository.
+
+| Base or family | Exact registered existence endpoint | Canonical source and scope |
+| --- | --- | --- |
+| Every `2^ell`, `ell >= 1` | `PaperRegularFamily.exists_lychrel_power_two` | [PaperRegularFamily](../lean/registry.d/PaperRegularFamily.json): ordinary all-time family for every power of two; subsumes existence at 2, 4, 8, 16, 32 and larger powers. The older individual calibration certificates remain historical supporting proofs. |
+| 6 | `Base6Hughes.exists_lychrel6` | [Base6HughesNeutralCycle](../lean/registry.d/Base6HughesNeutralCycle.json): twelve-edge checked instance of the attributed Hughes family. The associated search timings are separate computations. |
+| 9 | `LatticeBand.Base9.exists_lychrel9` | [LatticeBand](../lean/registry.d/LatticeBand.json): explicit ten-edge periodic absorbing-band certificate. A second certificate and the moving-wall/multi-counter controls prove the same existence conclusion. |
+| 11, 17, 26 | `Agent213.KnownBases.exists_lychrel11`, `Agent213.KnownBases.exists_lychrel17`, `Agent213.KnownBases.exists_lychrel26` | [Agent213KnownBaseMechanisms](RESEARCH_INDEX.md#agent213knownbasemechanisms): checked neutral-band families. [PaperSealFamilies](../lean/registry.d/PaperSealFamilies.json) separately formalizes the literal printed source families, including zero-run cases. |
+| 13 | `AbsorbingBand.Base13.exists_lychrel13` | [AbsorbingBand](RESEARCH_INDEX.md#absorbingband): explicit ten-edge absorbing-band certificate. Its alternate certificate and moving-wall/multi-counter controls are not additional bases. |
+| 20 | `Agent116.Base20.exists_lychrel20` | [Agent116Base20Certificate](../lean/registry.d/Agent116Base20Certificate.json): recovered checked eight-edge neutral-band certificate and explicit 216-digit seed. The omitted historical seed in REPORT_203 is not identified with this reconstructed seed. |
+
+No registered endpoint in this table asserts base-10 existence. Conditional decimal endpoints such as `N228Construction.lychrel_from_first228` belong to the outstanding-construction table, not the list of supplied witnesses.
 
 **Role:** the implication from an accepted certificate to an all-time witness is available. The missing positive result is an actual accepted decimal instance, together with the exact canonical seed, all physical edges, nonpalindrome guards and nondepleting counter growth.
 
@@ -64,6 +79,17 @@ The old E1 task has substantial later coverage: [OpenProblemsSync20261223](../re
 The [eleven-addition X07 theorem](../lean/registry.d/PaperX07Renewal.json) constructs guarded exponent doubling for every even width at least 42, with exact ordinary additions and nonpalindromicity through both endpoints. The separate short-return, rigidity, divisor and predecessor packages formalize distinct statements; their source coverage is recorded in [PaperProofRecentAudit](../reports/PaperProofRecentAudit.md) and the individual `PaperX07*` proof maps.
 
 The [predecessor package](../lean/registry.d/PaperX07Predecessors.json) proves that the specified known returns cannot immediately restart either known mechanism at their next guarded exit. This closes a particular proposed repetition, not every possible indirect composition.
+
+The short-return families do not all have the same formalization status:
+
+| Source family or obligation | Current exact coverage | Still separate |
+| --- | --- | --- |
+| Three-addition return | `PaperX07ShortReturns.guarded_three_addition_return` gives examples for every `h >= 3`; [PaperX07Rigidity](../lean/registry.d/PaperX07Rigidity.json) proves minimality and the universal three-addition endpoint classification. | A repeatable composition after the next guard exit. [PaperX07NextExit](../lean/registry.d/PaperX07NextExit.json) proves the exact next-exit chain and excludes consecutive three-addition returns there. |
+| The two four-addition source families | [AgentX07FourStepBridges](../results/AgentX07FourStepBridges.md) contains paper proofs and finite controls. The [coverage audit](../reports/PaperProofCoverage.md) records the missing all-parameter ordinary/carry formalization. | Both exact four-addition source theorems and their intermediate safety need their own confirmed Lean mapping; the three- and eleven-addition packages do not establish them. |
+| Explicit five-addition return and gauge | `X07FiveReturn.return_all_h_nonpal` and `X07FiveReturnGauge.return_all_h_nonpal` formalize the explicit families; the gauge [registry](../lean/registry.d/X07FiveReturnGauge.json) also identifies the guarded source and exact ordinary-orbit equality. | [X07GaugeReturnClosure](../results/X07GaugeReturnClosure.md) makes stronger arbitrary-gauge and full known-family compatibility-graph paper claims; an explicit gauge example does not formalize that entire graph. |
+| Eleven-addition doubling | `PaperX07Renewal.guarded_eleven_addition_doubling` covers every even exponent at least 42. `PaperX07PalindromicSources.guarded_palindromic_doubling` covers every nonempty palindromic count list and extends the result to bounded realizations of the same signed differences. | An indefinite guard-restoring composition. [PaperX07Predecessors](../lean/registry.d/PaperX07Predecessors.json) and [PaperX07PalindromicSources](../lean/registry.d/PaperX07PalindromicSources.json) give the scoped predecessor and next-exit nonrestart statements. |
+
+Historical package notes that list minimality, next-exit analysis or permutation guard formulas as outside that particular package must be read with their companion links. A package boundary is not evidence that the statement remains unformalized everywhere in the repository.
 
 **Role:** one renewal is fully constructive and parameter-uniform. A genuinely repeatable, physically guarded composition with nondepleting resources is still required for an all-time decimal witness.
 

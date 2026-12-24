@@ -6,6 +6,13 @@ The [complete December 23 reference snapshot](docs/history/git_refs_2026-12-23.j
 
 Every member of every compressed package currently on `main` is separately indexed in [archive contents](docs/ARCHIVE_CONTENTS.md). In particular, the offline `math_v7.zip` Lean sources are outside the active Lake build and retain their original resource requirements. Archived failed proofs remain available; they are not promoted to verified results by being indexed.
 
+For a working build setup for the `math_v7` certificates, follow the
+[isolated archive verification instructions](docs/ARCHIVE_VERIFICATION.md). The
+preparation helper restores the archived module paths and their active
+dependencies in a separate project while leaving this checkout and the ZIP
+unchanged. Preparation and import resolution are recorded separately from Lean
+compilation, kernel replay and endpoint auditing.
+
 On 17 October 2026 the repository was consolidated into the single branch `main` (see README).
 Nothing was lost: every old branch tip, every pull request and the previous `main` are contained in the history of one of 60 tags `archive/2026-10-17/...` listed below. Tags whose commit was already inside another tag's history were removed as redundant.
 

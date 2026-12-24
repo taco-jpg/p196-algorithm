@@ -1,4 +1,6 @@
 # X18: long-centre three-renewal front (finite only)
+**Status: COMPUTED.** This is a finite, nonexhaustive search and independent replay for `q=1..4`, through step352. Three tested renewals succeed; the fourth fails. No universal return theorem is supplied.
+
 The tested pairword, least-significant first, is P(q)=B ++ W^q ++ C ++ reverse(W^q) ++ reverse(B), q=1..4. B (39 coefficients) and W (20 coefficients) are phase zero of N18's p8/m20 lattice. C=[8,0,0] ++ U ++ [16] ++ reverse(U) ++ [0,0,8], with U length 60 explicitly in candidate.json. The initial genuine decimal integer uses the splitting d_i=min(9,P_i), d_{n-1-i}=P_i-d_i, d_middle=P_middle/2.
 The C++ score is a lexicographically weighted search heuristic: 10000 per complete 88-step renewal, 70 per fourth-window matching coordinate, 10 per consecutive matching prefix coordinate, minus clock/boundary penalties. Its single-site calibration of the N18 U-family does not find an improvement; simultaneous two/three-site mutations do. This is a nonexhaustive beam, not an UNSAT decision or certificate.
 The search witness passes three full 20-coefficient matching tests at t=88,176,264. At t=352, the replacement band begins 17,3,2,0,4,11,17,5,2,3,11,5,7,11,9,6,2,9,1,4, while W begins 17,3,1,13,17,11,14,3,18,1,2,0,7,3,14,12,15,9,7,13. The precise first mismatch is index 2, with five total coordinate matches.

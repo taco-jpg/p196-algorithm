@@ -69,7 +69,7 @@ records all 188 archive tags, with the snapshot's branch heads clearly dated.
 | [Reference review](../REFERENCE_AUDIT.md) | Repaired live references and explicit historical availability limits. |
 | [Verifier regression evidence](verifier_regression.json) | Actual valid/invalid Lean fixtures, source-identity cases and lexical checks. |
 | [Full CI evidence](lean_ci_verification.json) | Successful whole-active-tree build, kernel acceptance and 10,671 endpoint audits on matching mathematical inputs. |
-| [Input manifest](lean_input_manifest.json) | Exact identity of all 6,558 mathematical build and registry inputs. |
+| [Input manifest](lean_input_manifest.json) | Historical identity of all 6,558 mathematical build and registry inputs at the recorded verification baseline. |
 | [Local verification](lean_verification.json) | Local source checks passed; the attempted fresh build is explicitly incomplete after a storage limit. |
 | [Archived source audit](archived_source_rules.json) | Static checks of all 34,867 archived Lean modules and 16 active dependencies. |
 
@@ -97,3 +97,15 @@ Full source-to-theorem correspondence also remains unresolved for some papers.
 Those sources and their known missing clauses are centralized in the backlog.
 These are explicit limits of the research, not missing entries concealed by
 an organizational “verified” label.
+
+## Independent continuation after the concurrent publication
+
+The continuation incorporated commits `c63dd067a6698c343d3526dec378ae9a2616ccd0` and `2de0a982ec56a503789a2a48948ef2e91a6e9d01` before publication. Every one of the c63dd067 baseline's 13,429 paths remains present. All 6,387 active Lean sources and all 35 source archives are byte-identical. The only registry-value change corrects the obsolete `SprintAgent04.note`; the original note remains in the preserved sprint submission. The historical input manifest therefore no longer matches the registry byte for byte, and its strict identity checker correctly flags that metadata change until a fresh full-CI receipt is recorded. Exact checks are appended to the [independent review](independent_review.json).
+
+The existing catalog now also covers all 732 plain-text records, groups every calculation/sprint file into a reproduction folder, and follows source names explicitly cited by registry scopes. Explicit reviewed result scopes remain distinct from missing constructions. The combined paper assessments preserve 15 reviewed mixed sources and 13 scope-only reviews, while additional source candidates retain their exact audit or registry provenance. Seven stale unmatched entries now identify their existing registered subsets without discarding the remaining obligations.
+
+Both tracked Lean templates reproduce their registered outputs byte for byte. Their generators and intermediate-data provenance are documented beside the original sprint and base-6 sources. Current contributor instructions link the verbatim historical instructions instead of mixing old assignments with active maintenance rules.
+
+Before the additional 2de0a982 integration, the merged maintenance suite passed 75 regression tests. That snapshot's static reference pass checked 8,962 local links across 1,756 Markdown documents and one HTML document with no broken navigation links. Literal historical paths and remote-site availability remain explicitly scoped evidence. The verifier now forces the full gate when its implementation, import parser, toolchain, Lake configuration or global axiom policy changes; surviving importers of deleted or renamed modules are checked.
+
+Archive preparation has one implementation, with a compatibility CLI for older commands. A separate resumable workflow checks all 34,867 archived modules and their 16 active dependencies, while the ordinary full gate checks all 6,387 active modules. The workflows retain phase reports and exact outcomes. Prepared sources, running jobs and incomplete replay caches are never reported as successful full verification.

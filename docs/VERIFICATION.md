@@ -73,6 +73,32 @@ that historical verifier from the added tooling. All 6,558 mathematical input fi
 are checked individually against the verified baseline; the unchanged source
 claim does not depend on a count or a whole-directory tree containing new guides.
 
+## Published organization commit: check completed
+
+The organizational commit
+[`6fb6ffa8b378fecffd07f5c43040991d804e7cc3`](https://github.com/taco-jpg/p196-algorithm/commit/6fb6ffa8b378fecffd07f5c43040991d804e7cc3)
+was published successfully. Its
+[push workflow](https://github.com/taco-jpg/p196-algorithm/actions/runs/51500180539)
+and [verification job](https://github.com/taco-jpg/p196-algorithm/actions/runs/51500180539/job/159156613463)
+both completed successfully. The continuation audit read the actual job log and
+compared all the proof-input paths above, plus `tools/verify.py`, between
+`83dc1c4` and `6fb6ffa`; none changed. Later verifier and shared lexical-helper
+changes are covered by separate tooling tests and require their own full CI gate.
+
+| Check in that publication run | Observed outcome |
+| --- | --- |
+| Generated research catalog | 11 indexes, 13,401 paths, 469 registered groups, 6,387 active Lean modules and 41,954 archive members; passed |
+| Local Markdown references | 1,748 Markdown files and 5,895 local links; zero errors |
+| U44 alert-checker regression suite | Passed |
+| Active Lean source rules | 6,387 files and 469 projects; passed |
+| Changed-source build and endpoint audit | Empty closure: zero changed modules and zero endpoints; passed as **changed-only** |
+
+The reference checker reported 173 external links without checking them over the
+network. These figures describe that pinned run, not future repository contents.
+The full Lean evidence remains the earlier scheduled run described above. The
+interrupted local attempt remains recorded as interrupted; successful publication
+does not rewrite its outcome.
+
 ## What the verifier establishes
 
 [tools/verify.py](../tools/verify.py) checks registration, missing or byte-identical
@@ -118,6 +144,10 @@ input's bytes, rejects new or missing inputs, and explicitly reports that Lean w
 not run. A separate source-policy check is available as
 `python3 tools/verify.py --rules-only --report-json /tmp/p196-source-rules.json`.
 That mode does not compile, replay or audit endpoints and is labeled accordingly.
+A later registry metadata correction can change byte identity without changing a
+Lean declaration. Such differences must be retained explicitly and checked by the
+normal current CI gate; the historical manifest remains pinned. Source-identity
+comparison is a diagnostic, not a condition that prevents verifying a newer revision.
 
 For a machine with limited RAM, explicitly control parallelism:
 
@@ -125,15 +155,22 @@ For a machine with limited RAM, explicitly control parallelism:
 LEAN_NUM_THREADS=1 KERNEL_REPLAY_JOBS=1 python3 tools/verify.py
 ```
 
-For an organizational change that leaves active Lean source and registry intact:
+`KERNEL_REPLAY_BATCH_SIZE=1` starts a fresh checker process for each module,
+releasing its imported environments before the next certificate. The default is
+25 modules per process. `KERNEL_REPLAY_CHUNK_SIZE` remains a compatibility alias;
+if both names are set, their positive integer values must agree. Invalid or
+conflicting values fail before compilation and are recorded in the JSON report.
+
+For a documentation-only change that leaves proof source, registry, verification
+inputs and policy intact, compare with the unchanged upstream base:
 
 ```sh
-python3 tools/verify.py --changed 83dc1c40f76e8377d287d416f95efc83adcfbbb8
+python3 tools/verify.py --changed origin/main
 ```
 
 This still checks repository-wide source rules. It builds changed modules and
-their importers and audits affected registry entries. With no Lean or registry
-change, the build and endpoint closure are empty. Such a result must remain
+their importers and audits affected registry entries. With no proof-input or
+registry change, the build and endpoint closure are empty. Such a result must remain
 labeled **changed-only**. A fresh full build was started during the organizational
 audit, then stopped after the exact-source successful full CI receipt was found;
 that interrupted attempt is not used as verification evidence.
@@ -141,10 +178,10 @@ that interrupted attempt is not used as verification evidence.
 The earlier local publication attempt completed the repository-wide rules check
 (`6387 Lean files, 469 projects, OK`), then was interrupted during a period of
 severe shared-host load before a complete changed-only result was available.
-It is recorded as **interrupted**, not passed, in the JSON receipt. The normal
-GitHub push workflow checks the organizational commit after publication; its run
-must be assessed separately from this local attempt. The successful full CI
-receipt above continues to cover the unchanged actual proof inputs.
+It is recorded as **interrupted**, not passed, in the JSON receipt. The subsequent
+GitHub push workflow passed at `6fb6ffa`, as recorded above, and has been assessed
+separately from this local attempt. The successful full CI receipt above covers
+the unchanged proof inputs at that published revision.
 
 The later tooling audit also completed every active source rule, then stopped its
 fresh full build after workspace storage was exhausted. Its
@@ -161,7 +198,9 @@ Reports keep incomplete or failed stages visible instead of implying a full pass
 
 [Regression evidence](audit/verifier_regression.json) records actual Lean 4.19.0
 fixtures for a valid proof, missing endpoint, forbidden axiom, compilation failure
-and the source-only mode. Source-identity rejection cases and lexical boundary
+and the source-only mode for the tool revisions identified in that historical receipt.
+The merged verifier retains those checks and rejects known source-rule failures
+before starting compilation. Source-identity rejection cases and lexical boundary
 tests are separate software checks. These fixtures validate the changed tooling;
 they do not establish a new P196 research result or substitute for a full run on
 changed mathematical inputs.
@@ -169,6 +208,40 @@ changed mathematical inputs.
 A later Lean, registry, toolchain, or verifier change requires appropriate new
 verification; this document is a pinned receipt, not a perpetual assertion about
 future commits.
+
+## Changes that require a full verification
+
+The continuation audit found that the original `--changed` selector could skip
+unchanged importers of a deleted or renamed module. It could also report an empty
+successful check when only the toolchain, Lake configuration, dependency manifest,
+verifier, its shared lexical helper, or registry-wide axiom policy changed. The selector now retains both
+sides of renames and all deletions when following importers, and falls back to the
+full check when a verification input or policy changes. An unreadable baseline
+registry also requires the full check. Known source-rule failures stop before an
+expensive build starts.
+
+[test_verify_selection.py](../tools/test_verify_selection.py) runs regression
+cases in isolated miniature Git repositories. They cover documentation-only
+changes, transitive imports, removed and renamed modules, changed registry
+fragments, changed verification inputs, axiom-policy changes, and early rejection
+of forbidden source. The recording Lake fixture intentionally fails at the build
+boundary; this suite checks **verification scope**, not mathematical compilation.
+
+```sh
+python3 tools/test_verify_selection.py
+```
+
+To inspect only registration, duplicate content and forbidden source constructs
+in a prepared project, use `python3 tools/verify.py --rules-only`. This always scans
+the entire active source set and stops before compilation, kernel replay or an
+endpoint audit. Its success line is `SOURCE RULES PASSED`, never the full-gate
+`ALL CHECKS PASSED`. A rules-only result is not evidence that a Lean file compiles.
+
+Historical registry fragments are now read in one Git batch, and parsed sources
+are reused for the import graph. These changes remove per-result Git subprocesses
+and repeated source scans from a documentation-only check. The
+historical full-build receipt predates this selector fix; a new full CI gate is
+required for the changed verifier.
 
 ## Historical archives are a separate universe
 
@@ -204,8 +277,12 @@ in-memory source audit with:
 python3 tools/verify_archive.py --audit-only --report-json /tmp/p196-archive-rules.json
 ```
 
-The guide also gives a resource-limited isolated rebuild command. A full historical
-archive rebuild remains unverified in this organization session; no memory-heavy
-module has been silently counted as built.
+The [current archive guide](ARCHIVE_VERIFICATION.md) documents the canonical
+runner and the separate [archive workflow](../.github/workflows/verify-archives.yml).
+The workflow verifies every archived source plus its exact active dependency
+closure; the active workflow verifies the complete active project separately.
+The earlier expanded-project source preflight remains pinned historical evidence.
+A full historical archive rebuild remains unverified until an actual successful
+full-gate receipt is available; no memory-heavy module is silently counted as built.
 
 See [ARCHIVE.md](../ARCHIVE.md) for the history boundaries and archive navigation.

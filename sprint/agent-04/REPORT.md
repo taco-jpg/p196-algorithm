@@ -1,6 +1,10 @@
 # Sprint agent 04 — anatomy of the cycles of the prefix abstraction
 
-Branch `sprint/agent-04-cycle-anatomy`. Everything is in `sprint/agent-04/` and `lean/P196/Sprint/Agent04/`.
+**Current proof navigation.** The registered project is [SprintAgent04](../../docs/RESEARCH_INDEX.md#sprintagent04), with its exact endpoint contract in [the legacy registry](../../lean/registry.json). The three formal modules are [Trap](../../lean/P196/Sprint/Agent04/Trap.lean), [PrefixesK7](../../lean/P196/Sprint/Agent04/PrefixesK7.lean) and [Realized](../../lean/P196/Sprint/Agent04/Realized.lean). They cover the statements identified below under LEAN-VERIFIED. The separate SCC populations, large scans, timing data and other COMPUTED statements do not become Lean theorems merely because they share this report.
+
+**Generated source input.** [Realized.lean.in](Realized.lean.in) is the input template for the registered [Realized.lean](../../lean/P196/Sprint/Agent04/Realized.lean), not a separate unfinished formalization. Its eight substitution fields hold the orbit words, actual carries, packed walks, trajectory length and palindrome value; all other text, including imports, namespace and proofs, matches the active module exactly. [gen_lean_realized.py](gen_lean_realized.py) fills those fields. [run_all.sh](run_all.sh) generates its temporary `entry_w5.tsv` input and compares the resulting module byte for byte with the registered file; that intermediate TSV is not a tracked artifact. The 63 abstract entry edges are preserved in the active module's `Sprint04.Realized.backBData` after its 75 actual predecessor edges. Expanding the template with that existing entry witness reproduces the active file exactly, with every transition checked by the generator. The raw `.lean.in` contains substitution markers and is not itself a compilable Lean module.
+
+Historical branch: `sprint/agent-04-cycle-anatomy`. Everything is in `sprint/agent-04/` and `lean/P196/Sprint/Agent04/`.
 Nothing here proves anything about palindromes in the orbit of 196; all Lean statements are method limits
 or statements about explicit finite orbit stretches.
 
@@ -197,17 +201,22 @@ Further observations (COMPUTED):
 
 ## 3. Reproduce
 
+Run from the repository root on the current checkout:
+
 ```bash
-git checkout sprint/agent-04-cycle-anatomy
 bash sprint/agent-04/run_all.sh /path/with/1.3GB      # all COMPUTED numbers; regenerates both data-bearing
                                                       # Lean files and compares them byte-for-byte
 cd lean && lake build P196.Sprint.Agent04.Trap P196.Sprint.Agent04.PrefixesK7 P196.Sprint.Agent04.Realized
 ```
+The original setup command was `git checkout sprint/agent-04-cycle-anatomy`; the current checkout already contains the registered modules.
+
 `run_all.sh` lists every individual command. A full rerun from scratch on this machine (2 cores, 8 GB) reproduced every
 number above; its measured stages took 1,120 s in total, peak RSS 4,172 MiB, and it regenerated both data-bearing
 Lean files byte-for-byte.
 Small result files are in `sprint/agent-04/results/` (prefix status for all 9,900 three- and four-digit
 prefixes at k = 4…7 with scan delays, entry walks, core and scan summaries, the shortest k = 7 cycle).
+
+**Historical sprint handoff, superseded by the current registration above.** This paragraph records the state before `SprintAgent04` was added to the registry:
 
 Rule deviations: `AGENTS.md` forbids branches and pull requests; I followed the sprint brief (branch + draft
 PR). The new Lean files are not registered in `lean/registry.json` (editing it is outside my folders), so

@@ -38,13 +38,23 @@ runs:
             print("work-dir=" + str(work), file=output)
             print("cache-prefix=archive-v1-" + package + "-" + fingerprint + "-", file=output)
         disk = shutil.disk_usage(work)
-        print(json.dumps({"package": package, "input_fingerprint": fingerprint,
-                          "runner_memory_bytes": os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES"),
-                          "runner_disk_total_bytes": disk.total,
-                          "runner_disk_free_bytes": disk.free}, sort_keys=True))
+        resources = {"package": package, "input_fingerprint": fingerprint,
+                     "runner_memory_bytes": os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES"),
+                     "runner_disk_total_bytes": disk.total,
+                     "runner_disk_free_bytes": disk.free,
+                     "note": "Observed resources at preparation; memory limits do not reserve physical RAM."}
+        for filename in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.high",
+                         "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+            try:
+                resources[filename] = Path(filename).read_text().strip()
+            except OSError:
+                pass
+        (work / "runner-resources.json").write_text(json.dumps(resources, indent=2) + "\n")
+        print(json.dumps(resources, sort_keys=True))
         PY
     - name: Restore matching package build progress
       id: restore
+      continue-on-error: true
       uses: actions/cache/restore@v4
       with:
         path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake
@@ -70,7 +80,9 @@ runs:
         path: |
           ${{ steps.prepare.outputs.work-dir }}/archive-preparation.json
           ${{ steps.prepare.outputs.work-dir }}/verification.json
+          ${{ steps.prepare.outputs.work-dir }}/verification.log
           ${{ steps.prepare.outputs.work-dir }}/receipt.json
+          ${{ steps.prepare.outputs.work-dir }}/runner-resources.json
         overwrite: true
         if-no-files-found: error
         retention-days: 14

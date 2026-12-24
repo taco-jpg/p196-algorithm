@@ -3,7 +3,7 @@
 **LEAN-VERIFIED.** For every even `h >= 42`, an explicit guarded source `(10^h-1)*q`, with `0<q<10^h` and `q%9=2`, exits on its first addition and reaches `17039*(10^(2*h)-1)` after exactly eleven ordinary decimal reverse-and-add steps; every term through the endpoint is nonpalindromic and the endpoint satisfies the doubled guard.
 This formalizes the full all-width doubling existence claim of [AgentY13X07Renewal](../reports/AgentY13X07Renewal.md), Sections 2–3, using its constructive `u` zeroes / `v` / `u` zeroes count lists.
 All ten coefficient-row transitions are separately proved for every finite X/Y block string, with symbolic terminal digits and value; no bounded block-word search is a premise.
-The three-addition rigidity/shortest-return classification and the next-exit/predecessor exclusions of Sections 4–7 remain outside this package, as does indefinite repetition.
+Sections 4–7 are separately mapped to [PaperX07Rigidity](PaperX07Rigidity.md), [PaperX07NextExit](PaperX07NextExit.md) and [PaperX07Predecessors](PaperX07Predecessors.md). [PaperX07PalindromicSources](PaperX07PalindromicSources.md) covers arbitrary palindromic count lists. Indefinite repetition remains open.
 Lean: `lean/P196/PaperX07Renewal/{Pump,Table,Terminal,Grammar,Source,Renewal}.lean`.
 Main endpoint: `PaperX07Renewal.guarded_eleven_addition_doubling`.
 Registry: `lean/registry.d/PaperX07Renewal.json`. [Scope and proof map](../reports/PaperX07Renewal.md).

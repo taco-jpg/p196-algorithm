@@ -9,5 +9,5 @@ Arbitrary signed guards hold forever iff they hold for `t<r+p` and every row of 
 Ordinary UniformReturn families supply matrix conservation through actual decimal widths; finite certified guards recover all sampled numeric iterates.
 All three source control examples are proved for all time; a transient-feeding example distinguishes general drift from original cycle offsets.
 Scope: all finite dimensions and integral offsets; no assumed graph periodicity, stride, or future guard sequence.
-Remaining: least-period bookkeeping, the sharper permutation-only phase window, and the simple permutation-cycle drift iff.
+Companion coverage: [PaperPermutationReturns](PaperPermutationReturns.md) proves least individual cycle lengths, the sharper permutation-only phase window and cycle-drift iff. A least global order/LCM computation remains outside both packages.
 Lean: `lean/P196/PaperAffineDynamics/`; registry: `lean/registry.d/PaperAffineDynamics.json`; details: `reports/PaperAffineDynamics.md`.

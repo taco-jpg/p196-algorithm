@@ -19,6 +19,43 @@ class SourceCoverageTests(unittest.TestCase):
         self.assertEqual(coverage.declared_labels("Label: COMPUTED / UNDECIDED")[0],
                          ["COMPUTED", "UNDECIDED"])
 
+    def test_label_span_negation_keeps_no_go_and_not_only_assertions(self):
+        cases = [
+            ("COMPUTED. LEAN-VERIFIED is not claimed.", ["COMPUTED"]),
+            ("Label: COMPUTED (... NOT `LEAN-VERIFIED`).", ["COMPUTED"]),
+            ("Label: COMPUTED (finite replay; NOT `LEAN-VERIFIED`).", ["COMPUTED"]),
+            ("COMPUTED. **LEAN-VERIFIED** was never asserted.", ["COMPUTED"]),
+            ("Status: COMPUTED no-go, LEAN-VERIFIED control.", ["COMPUTED", "LEAN-VERIFIED"]),
+            ("Status: not only COMPUTED but LEAN-VERIFIED.", ["COMPUTED", "LEAN-VERIFIED"]),
+            ("Reference: an earlier LEAN-VERIFIED result.", []),
+            ("Status: UNCOMPUTED", []),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(coverage.declared_labels(text)[0], expected)
+        self.assertEqual(coverage.declared_labels("\n" * 8 + "LEAN-VERIFIED. Later body mention.")[0], [])
+
+    def test_enriched_records_do_not_reintroduce_negated_lean_labels(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / coverage.ANNOTATION_PATH
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps({"coverage_documents": [], "reviewed_sources": {}}))
+            for text in ("COMPUTED. LEAN-VERIFIED is not claimed.",
+                         "Label: COMPUTED (... NOT `LEAN-VERIFIED`).",
+                         "Label: COMPUTED (finite replay; NOT `LEAN-VERIFIED`)."):
+                with self.subTest(text=text):
+                    source = {"path": "results/Finite.md", "status": "computation-without-lean-mapping",
+                              "author_labels": ["COMPUTED"], "labels_mentioned": ["COMPUTED", "LEAN-VERIFIED"],
+                              "candidate_projects": [], "coverage_assessment": {}}
+                    coverage.enrich_sources(root, [source], {source["path"]: text}, {})
+                    self.assertEqual(source["author_labels"], ["COMPUTED"])
+                    self.assertEqual(source["declared_labels"], ["COMPUTED"])
+                    self.assertEqual(source["label_evidence"][0]["labels"], ["COMPUTED"])
+                    self.assertEqual(source["label_evidence"][0]["text"], text)
+                    self.assertEqual(source["labels_mentioned"], ["COMPUTED", "LEAN-VERIFIED"])
+                    self.assertEqual(source["status"], "computation-without-lean-mapping")
+
     def test_partial_mapping_preserves_existing_assessment_and_remaining_clause(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -73,6 +110,72 @@ class SourceCoverageTests(unittest.TestCase):
                                             {"Drafts.Agent100": {}})
                     self.assertEqual(source["explicit_registry_references"], ["Drafts.Agent100"])
                     self.assertEqual(source["candidate_projects"], ["Drafts.Agent100"])
+
+    def test_curated_enrichment_preserves_reviewed_mixed_and_completed_scopes(self):
+        cases = [
+            ("Mixed", "registered-result-with-separate-claims", "**Registered mixed-claim source**: local proof only.",
+             "mapped_subsets_review_remaining", ["The global physical bridge remains."],
+             "registered-result-with-separate-claims"),
+            ("Scope", "registered-result", "**Registered scope reviewed**: conditional theorem complete.",
+             "registered_scope_documented", [], "registered-result"),
+            ("Draft", "registered-draft", "**Registered scope reviewed**: draft contract complete.",
+             "registered_scope_documented", [], "registered-draft"),
+            ("Additional", "registered-result", "",
+             "registered_scope_documented", ["A separate computed assertion lacks a certificate."],
+             "registered-result-with-separate-claims"),
+            ("Corrected", "registered-result-with-separate-claims", "**Registered mixed-claim source**: old assessment.",
+             "corrected_source_do_not_formalize_original", ["Use the repaired specification."],
+             "corrected-source-do-not-formalize-original"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            texts, sources, reviews = {}, [], {}
+            for name, status, assessment, disposition, remaining, _ in cases:
+                path = f"results/{name}.md"
+                texts[path] = f"# {name}\n**LEAN-VERIFIED.** Exact registered scope.\n"
+                sources.append({"path": path, "status": status, "author_labels": ["LEAN-VERIFIED"],
+                                "candidate_projects": [name],
+                                "coverage_assessment": {"assessment": assessment}})
+                reviews[path] = {"disposition": disposition, "packages": [name], "remaining": remaining,
+                                 "open_research": ["A new accepted witness remains to be constructed."]}
+            target = root / coverage.ANNOTATION_PATH
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps({"coverage_documents": [], "reviewed_sources": reviews}))
+            coverage.enrich_sources(root, sources, texts, {case[0]: {} for case in cases})
+            for source, case in zip(sources, cases):
+                with self.subTest(source=source["path"]):
+                    self.assertEqual(source["status"], case[-1])
+                    self.assertEqual(source["specific_remaining_obligations"], case[4])
+                    self.assertTrue(source["curated_review"]["open_research"])
+                    self.assertFalse(source["complete_document_formalization_asserted"])
+
+    def test_new_candidate_mappings_keep_audit_and_registry_provenance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            texts = {
+                "results/Claim.md": "# Claim\nReference: P196.Direct.Main\n",
+                "reports/audit.md": "# Scope\n| [Claim](../results/Claim.md) | Audited subset: Audited. |\n",
+            }
+            for path, text in texts.items():
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text)
+            target = root / coverage.ANNOTATION_PATH
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps({"coverage_documents": ["reports/audit.md"], "reviewed_sources": {
+                "results/Claim.md": {"packages": ["Curated"]}}}))
+            source = {"path": "results/Claim.md", "status": "linked-lean-coverage-needs-review",
+                      "author_labels": [], "coverage_assessment": {}, "candidate_projects": ["Existing"],
+                      "candidate_project_evidence": {"Existing": ["registry-scope-names-source"]}}
+            coverage.enrich_sources(root, [source], texts,
+                                    {key: {} for key in ["Audited", "Curated", "Direct", "Existing"]})
+            self.assertEqual(source["candidate_projects"], ["Audited", "Curated", "Direct", "Existing"])
+            self.assertEqual(source["candidate_project_evidence"], {
+                "Existing": ["registry-scope-names-source"],
+                "Direct": ["explicit-lean-reference"],
+                "Audited": ["coverage-audit:reports/audit.md:2"],
+                "Curated": [f"curated-review:{coverage.ANNOTATION_PATH}"],
+            })
 
     def test_title_and_negated_label_do_not_promote_an_unreviewed_source(self):
         with tempfile.TemporaryDirectory() as directory:

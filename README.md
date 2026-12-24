@@ -13,6 +13,7 @@ The ordinary operation is `n → n + reverse_decimal(n)`: `196 → 887 → 1675 
 | Find every registered result, its scope, Lean roots and exact endpoints | [Complete research index](docs/RESEARCH_INDEX.md) |
 | Find unformalized claims, partial conversions and unresolved source mappings | [Central formalization backlog](docs/FORMALIZATION_BACKLOG.md) |
 | Locate any source, computation, result note, report or checkpoint | [Complete file inventory](docs/FILE_INDEX.md) |
+| Find reproduction folders and their reports | [Computation and sprint index](docs/COMPUTATION_INDEX.md) |
 | Inspect the actual verification performed and its limits | [Verification record and instructions](docs/VERIFICATION.md) |
 | Inspect frozen packages, including the offline Lean certificates | [Archive contents](docs/ARCHIVE_CONTENTS.md) |
 | Recover older branches, proofs and unsuccessful attempts | [Research history](ARCHIVE.md) |
@@ -80,7 +81,7 @@ python3 tools/check_references.py --check
 python3 tools/verify.py --changed origin/main
 ```
 
-A changed-files pass is not a full-build pass. The verification record must say which was run and retain incomplete or failed outcomes. All unique historical research stays recoverable through current sources, frozen releases or the [documented archive tags](ARCHIVE.md).
+A result explicitly labeled **changed-only** is not a full-build pass. Changes to verification policy, the verifier, the toolchain or Lake configuration force the full gate even when `--changed` was requested. The verification record must identify the actual scope and retain incomplete or failed outcomes. All unique historical research stays recoverable through current sources, frozen releases or the [documented archive tags](ARCHIVE.md).
 
 The [organizational audit](docs/audit/ORGANIZATION_2026-12-23.md) records the
 independent preservation review, tested code consolidations, recovered replay

@@ -18,9 +18,11 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
+import threading
 import zipfile
 
 from lean_source import banned_matches, imports, meta_matches, strip
@@ -49,8 +51,10 @@ def read_bundle(archive):
             if entry.is_dir() or not entry.filename.endswith(".lean"):
                 continue
             name = PurePosixPath(entry.filename)
-            if name.is_absolute() or ".." in name.parts or not name.is_relative_to(prefix):
+            if name.is_absolute() or ".." in name.parts or "\\" in entry.filename or not name.is_relative_to(prefix):
                 raise ValueError(f"unexpected or unsafe Lean archive member: {entry.filename}")
+            if stat.S_ISLNK(entry.external_attr >> 16):
+                raise ValueError(f"archive Lean source must be a regular file: {entry.filename}")
             rel = name.relative_to(prefix)
             if len(rel.parts) != 3 or rel.parts[0] != "P196":
                 raise ValueError(f"unsupported archived module layout: {entry.filename}")
@@ -88,7 +92,7 @@ def read_bundle(archive):
     owners = {m: package for package, modules in grouped.items() for m in modules}
     for mod, data in source.items():
         for dep in imports(data.decode("utf-8")):
-            if dep.split(".")[0] not in {"P196", "Init", "Std", "Lean"}:
+            if dep.split(".")[0] not in {"P196", "Init", "Std", "Lean", "Lake"}:
                 raise ValueError(f"import outside selected project or pinned toolchain: {mod} -> {dep}")
             if dep.startswith("P196.") and dep not in source:
                 raise ValueError(f"unresolved project import: {mod} -> {dep}")
@@ -141,15 +145,19 @@ def make_registry(bundle):
         namespace = "Agent124.Batch." + stem
         if re.findall(r"^namespace\s+(\S+)", text, re.M) != [namespace]:
             raise ValueError(f"unexpected published endpoint namespace: {final}")
-        declared = set(re.findall(r"^theorem\s+([A-Za-z_][\w']*)", text, re.M))
+        declarations = re.findall(r"^(?:theorem|lemma)\s+([A-Za-z_][\w']*)", text, re.M)
         printed = re.findall(r"^#print axioms\s+(\S+)", text, re.M)
-        endpoints = [e.removeprefix(namespace + ".") for e in printed]
-        if not endpoints or len(set(endpoints)) != len(endpoints) or set(endpoints) - declared:
+        published = [e.removeprefix(namespace + ".") for e in printed]
+        if (not declarations or len(set(declarations)) != len(declarations) or not published
+                or len(set(published)) != len(published) or set(published) - set(declarations)):
             raise ValueError(f"endpoint is missing, duplicated or outside the selected Final: {final}")
+        endpoints = [namespace + "." + e for e in declarations]
         projects["ArchiveMathV7" + stem] = {
             "id": "archive-math-v7-" + stem.lower(), "title": "Archived prefix certificate " + stem,
             "scope": "The prefix exclusions in this archived package only; no decimal Lychrel witness is claimed.",
-            "roots": [final], "modules": sorted(modules), "endpoints": [namespace + "." + e for e in endpoints]}
+            "roots": [final], "modules": sorted(modules), "endpoints": endpoints,
+            "endpoint_modules": {endpoint: final for endpoint in endpoints},
+            "historical_print_axioms": [namespace + "." + e for e in published]}
     registry = {k: original_registry[k] for k in ("schema", "toolchain", "allowed_axioms")}
     registry["projects"] = projects
     return registry
@@ -172,10 +180,27 @@ def specification(archive, packages=None, bundle=None, archive_digest=None):
     manifest = {"schema": 2, **inputs,
         "input_fingerprint": sha(json.dumps(inputs, sort_keys=True).encode()),
         "archive_lean_members": len(archived), "archive_total_lean_members": len(full[4]),
-        "archive_packages": len(grouped), "active_dependency_modules": len(dependencies),
+        "archive_packages": len(grouped),
+        "archive_final_theorems": sum(len(p["endpoints"]) for p in registry["projects"].values()),
+        "active_dependency_modules": len(dependencies),
         "direct_active_dependencies": direct, "active_dependency_sha256": {m: sha(b) for m, b in sorted(dependencies.items())},
         "status": "prepared-only; no compilation or kernel verification claimed"}
     return {"bundle": selected, "registry": registry, "manifest": manifest}
+
+
+def plan(archive):
+    """Compatibility summary using the canonical exact preparation contract."""
+    spec = specification(archive)
+    manifest = spec["manifest"]
+    return {
+        "archive": str(archive.relative_to(ROOT)) if archive.is_relative_to(ROOT) else archive.name,
+        **{key: manifest[key] for key in (
+            "archive_sha256", "archive_lean_members", "archive_packages", "archive_final_theorems",
+            "active_dependency_modules", "direct_active_dependencies")},
+        "total_source_modules": len(spec["bundle"][0]),
+        "source_import_status": "all_project_source_imports_resolve",
+        "status": "plan-only; no compilation or kernel verification claimed",
+    }
 
 
 def prepare(archive, work, packages=None, bundle=None):
@@ -354,11 +379,24 @@ def validate_report(report, spec):
     return errors
 
 
+def log_evidence(path):
+    """Hash the complete current log and identify the verifier's exact final marker."""
+    digest = hashlib.sha256()
+    found = False
+    with path.open("rb") as stream:
+        for line in stream:
+            digest.update(line)
+            if line.rstrip(b"\r\n") == b"ALL CHECKS PASSED":
+                found = True
+    return digest.hexdigest(), found
+
+
 def aggregate(archive, receipt_directory, report_path, bundle=None):
     bundle = bundle or read_bundle(archive)
     archive_digest = sha(archive.read_bytes())
     packages = {stem for _, stem in bundle[1]}
     errors, accepted, covered, fingerprints = [], {}, {}, {}
+    verified_endpoint_entries = 0
     for path in sorted(receipt_directory.rglob("receipt.json")):
         try:
             receipt = json.loads(path.read_text())
@@ -377,6 +415,10 @@ def aggregate(archive, receipt_directory, report_path, bundle=None):
             if (receipt.get("archive_sha256") != archive_digest
                     or receipt.get("input_fingerprint") != spec["manifest"]["input_fingerprint"]):
                 raise ValueError("package input fingerprint differs")
+            log_digest, marker = log_evidence(path.with_name("verification.log"))
+            if (receipt.get("verification_log_sha256") != log_digest
+                    or receipt.get("completion_marker_found") is not True or not marker):
+                raise ValueError("verification log digest or exact completion marker differs")
             data = path.with_name("verification.json").read_bytes()
             if sha(data) != receipt.get("verification_report_sha256"):
                 raise ValueError("verification report digest differs")
@@ -384,6 +426,7 @@ def aggregate(archive, receipt_directory, report_path, bundle=None):
             if failures:
                 raise ValueError("; ".join(failures))
             accepted[package] = True
+            verified_endpoint_entries += spec["manifest"]["archive_final_theorems"]
             fingerprints[package] = spec["manifest"]["input_fingerprint"]
             covered.update({m: spec["manifest"]["source_modules_sha256"][m] for m in spec["bundle"][4]})
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
@@ -398,11 +441,13 @@ def aggregate(archive, receipt_directory, report_path, bundle=None):
         "archive_sha256": archive_digest, "expected_packages": sorted(packages),
         "verified_packages": sorted(p for p, passed in accepted.items() if passed),
         "expected_archive_modules": len(expected), "verified_archive_modules": len(covered),
+        "expected_final_theorems": sum(len(p["endpoints"]) for p in make_registry(bundle)["projects"].values()),
+        "verified_final_theorems": verified_endpoint_entries,
         "verified_source_modules_sha256": dict(sorted(covered.items())),
         "package_input_fingerprints": fingerprints,
         "active_dependency_sha256": {m: sha(b) for m, b in sorted(bundle[2].items())},
         "errors": errors,
-        "scope": "Full build, kernel coverage and published endpoint audits for all math_v7 packages; old Git-tag sources are outside this scope."}
+        "scope": "Full build, kernel coverage and all final theorem endpoint audits for all math_v7 packages; old Git-tag sources are outside this scope."}
     write_json(report_path, report)
     print(json.dumps({k: report[k] for k in ("status", "expected_archive_modules", "verified_archive_modules", "errors")}))
     return 1 if errors else 0
@@ -416,7 +461,8 @@ def run_verification(archive, bundle, work, manifest, report_path, receipt_path,
         "started_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "selected_packages": manifest["selected_packages"], "input_fingerprint": manifest["input_fingerprint"],
         "archive_sha256": manifest["archive_sha256"], "return_code": None,
-        "verification_report_sha256": None, "validation_errors": []}
+        "verification_report_sha256": None, "verification_log_sha256": None,
+        "completion_marker_found": False, "validation_errors": []}
     # A previous successful attempt must never survive a failed new invocation.
     report_path.unlink(missing_ok=True)
     write_json(receipt_path, receipt)
@@ -426,19 +472,41 @@ def run_verification(archive, bundle, work, manifest, report_path, receipt_path,
     env = dict(os.environ, LEAN_NUM_THREADS=str(threads), KERNEL_REPLAY_JOBS=str(threads))
     start = time.monotonic()
     free_before = shutil.disk_usage(work).free
-    proc = subprocess.Popen([sys.executable, str(work / "tools/verify.py"), "--report-json", str(report_path)],
-                            cwd=work, env=env, preexec_fn=set_limit, start_new_session=True)
-    try:
-        return_code = proc.wait(timeout=timeout_seconds)
-    except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGTERM)
+    log_path = receipt_path.with_name("verification.log")
+    with log_path.open("wb") as log:
+        proc = subprocess.Popen([sys.executable, str(work / "tools/verify.py"), "--report-json", str(report_path)],
+                                cwd=work, env=env, preexec_fn=set_limit, start_new_session=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        def copy_output():
+            try:
+                for line in proc.stdout:
+                    log.write(line)
+                    log.flush()
+                    sys.stdout.write(line.decode("utf-8", errors="replace"))
+                    sys.stdout.flush()
+            except (OSError, ValueError) as error:
+                receipt["validation_errors"].append("verification log capture failed: " + str(error))
+        output_thread = threading.Thread(target=copy_output, daemon=True)
+        output_thread.start()
         try:
-            proc.wait(timeout=10)
+            return_code = proc.wait(timeout=timeout_seconds)
         except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
-            proc.wait()
-        return_code = 124
-        receipt["validation_errors"].append("verification wall-time budget exceeded")
+            os.killpg(proc.pid, signal.SIGTERM)
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+            return_code = 124
+            receipt["validation_errors"].append("verification wall-time budget exceeded")
+        output_thread.join(timeout=10)
+        if output_thread.is_alive():
+            receipt["validation_errors"].append("verification output did not close after process exit")
+        else:
+            proc.stdout.close()
+    receipt["verification_log_sha256"], receipt["completion_marker_found"] = log_evidence(log_path)
+    if not receipt["completion_marker_found"]:
+        receipt["validation_errors"].append("exact ALL CHECKS PASSED completion marker is missing")
     receipt["return_code"] = return_code
     receipt["finished_at_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
@@ -497,9 +565,10 @@ def main():
             for package in packages:
                 spec = specification(archive, [package], bundle, digest)
                 inputs[package] = {k: spec["manifest"][k] for k in
-                                  ("input_fingerprint", "archive_lean_members", "active_dependency_modules")}
+                                  ("input_fingerprint", "archive_lean_members", "archive_final_theorems", "active_dependency_modules")}
             plan = {"schema": 2, "mode": "plan-only", "packages": packages,
                     "archive_sha256": digest, "archive_lean_members": len(bundle[4]),
+                    "archive_final_theorems": sum(i["archive_final_theorems"] for i in inputs.values()),
                     "package_inputs": inputs, "proof_verification": "not-run"}
             write_json(args.plan_json.resolve(), plan)
             print(json.dumps({"packages": len(packages), "archive_modules": len(bundle[4])}))
