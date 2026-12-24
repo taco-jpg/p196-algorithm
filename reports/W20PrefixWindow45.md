@@ -2,6 +2,8 @@
 
 Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source e3daa7fa3883510d57441a65b93c2f9e4057f73a. P196 remains unresolved.
 
+Current sourceccbf3ecf/run51600787017 also passed canonical mathematical verification after statement-preserving proof-module splitting. The actual37-source cohort, including these profile endpoints, passed resource checks; its overall workflow failed only later reference maintenance. [Original receipts, actual outputs 和 saved replay ledger](https://github.com/taco-jpg/p196-algorithm/tree/ea894c51dddef0d651339c0dc5fbcb84a637d9d3/research/checkpoints/494839-w20-temporal-cuts/accepted37) are permanently retained. This receipt does not rerun or alter the historical controls below.
+
 ## Mathematical statement
 
 For the unchanged original predicate `W20ScalarT240.capsB width rows = true`, every accepted cap has width at least5. At every actual time `t<240` with `45<=t%80<=53`,
@@ -59,9 +61,9 @@ No control runs a solver/DFS, selects a new branch, changes the original produce
 ## Verification 和 recovery
 
 The earlier unpartitioned finite source fdccc703 hit a recorded memory limit; the source was repaired by partitioning only the proof reduction. The original statement/table bytes 和 all public theorem statements are retained. Prior runner shutdowns, exact diagnostics, independent partition review, actual controls 和 source snapshots remain under:
-- `research/checkpoints/494839-w20-window45_and_assembly` 和 `research/checkpoints/494839-w20-window45_control`;
-- `research/checkpoints/494839-w20-window45_refinement`;
-- `research/checkpoints/494839-w20-prefix-profile`.
+- [original window45 和 assembly](https://github.com/taco-jpg/p196-algorithm/tree/c6e4d493b49dbc8f02ab025ea6f0cbed79ab8b69/research/checkpoints/494839-w20-window45_and_assembly) 和 [original window45 control](https://github.com/taco-jpg/p196-algorithm/tree/c6e4d493b49dbc8f02ab025ea6f0cbed79ab8b69/research/checkpoints/494839-w20-window45_control);
+- [original window45 refinement](https://github.com/taco-jpg/p196-algorithm/tree/c6e4d493b49dbc8f02ab025ea6f0cbed79ab8b69/research/checkpoints/494839-w20-window45_refinement);
+- [original prefix-profile checkpoint](https://github.com/taco-jpg/p196-algorithm/tree/c6e4d493b49dbc8f02ab025ea6f0cbed79ab8b69/research/checkpoints/494839-w20-prefix-profile).
 
 The full follow-on source, frozen-control independent audit 和 pending gate were checkpointed at c6e4d493 before verification. New mathematical files in that checkpoint have the .lean.txt suffix; the verified source tree was not broken.
 
