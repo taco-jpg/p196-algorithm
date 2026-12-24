@@ -730,8 +730,8 @@ class ComposedEvidenceTests(unittest.TestCase):
 
 class PinnedC326ConfigurationTests(unittest.TestCase):
     def test_new_report_pins_and_order_match_original_receipts(self):
-        self.assertEqual(len(checker.DEFAULT_EXTENSIONS), 6)
-        self.assertEqual(checker.DEFAULT_EXTENSIONS[-2:], (
+        self.assertGreaterEqual(len(checker.DEFAULT_EXTENSIONS), 6)
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[4:6], (
             "reports/research/Actual196TwentyOneQueryAssignments/verification.json",
             "reports/research/W20ScalarT240FifthDomains/publication-verification.json"))
         expected = {
@@ -774,6 +774,62 @@ class PinnedC326ConfigurationTests(unittest.TestCase):
                 checker.context_binding(previous, base)
 
     def test_new_documentation_context_rejects_wrong_prior_fingerprint(self):
+        source, base, binding, previous = self.context_fixture()
+        previous["source_tree_sha256"] = "0" * 64
+        with self.assertRaisesRegex(checker.EvidenceError, "context fingerprint mismatch"):
+            checker.context_binding(previous, base)
+
+
+class Pinned1eeConfigurationTests(unittest.TestCase):
+    def test_new_report_pins_extend_the_preserved_c326_prefix(self):
+        self.assertGreaterEqual(len(checker.DEFAULT_EXTENSIONS), 9)
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[6:9], (
+            "reports/research/W20ScalarT240OuterSecondDomains/integration-verification.json",
+            "reports/research/W20ScalarT240OuterJoint53To61/integration-verification.json",
+            "reports/research/Actual196NativeSuffixCore/verification.json"))
+        expected = {
+            "a87e5fff058f93fb39d34d93fd4f369d0d976b4b": (
+                "c326b93216cd8674fe71f18b1da9e65af77b9a14",
+                "bfc71a2785d0790bb6da3c79afb580e300712d7980f98ba725ffa34214074fa0"),
+            "ccd28a633061c7025e2440ad6ce7cc52ffdc84c0": (
+                "94b921834d08a668fdba67f352c8781d37457b70",
+                "090d536d7a84cf9cb85f67c09b737e54f16f69599baec6dedcac79e0fdc2d537"),
+            "49e7e0d2da148c234d6db2b7d519724c59205193": (
+                "a7665f7bb60e7aad973a9381e9bfc01f53bebb62",
+                "37a4220c761cd842700e60d151648f1346f3258493988f80be1afc118a7bc70a"),
+        }
+        for source, (base, raw_sha) in expected.items():
+            pin = checker.PINNED_METADATA_REPORTS[source]
+            self.assertEqual((pin["report_base"], pin["report_sha256"]), (base, raw_sha))
+            self.assertEqual(pin["patches"], ["PeriodicCapGluing"])
+            self.assertNotEqual(pin["reported_inputs_fingerprint_sha256"],
+                                pin["current_scoped_inputs_fingerprint_sha256"])
+
+    def context_fixture(self):
+        source = "a87e5fff058f93fb39d34d93fd4f369d0d976b4b"
+        base = "94b921834d08a668fdba67f352c8781d37457b70"
+        binding = copy.deepcopy(checker.CONTEXT_BINDINGS[(source, base)])
+        previous = {"source_commit": source} | {key: binding[key] for key in (
+            "source_tree_sha256", "registry_sha256", "verification_script_sha256",
+            "verification_support_sha256")}
+        return source, base, binding, previous
+
+    def test_new_publication_context_keeps_original_report_identity(self):
+        source, base, binding, previous = self.context_fixture()
+        result = checker.context_binding(previous, base)
+        self.assertEqual(result["kind"], "pinned-git-comparison")
+        self.assertEqual((result["source_commit"], result["base_commit"]), (source, base))
+        self.assertEqual(result["registry_sha256"],
+                         checker.PINNED_METADATA_REPORTS[source]["reported_registry_sha256"])
+
+    def test_new_context_cannot_hide_a_source_or_verifier_edit(self):
+        source, base, binding, previous = self.context_fixture()
+        binding["complete_changed_paths"].append("tools/verify.py")
+        with patch.dict(checker.CONTEXT_BINDINGS, {(source, base): binding}):
+            with self.assertRaisesRegex(checker.EvidenceError, "mathematical or verification input"):
+                checker.context_binding(previous, base)
+
+    def test_new_context_rejects_a_wrong_source_fingerprint(self):
         source, base, binding, previous = self.context_fixture()
         previous["source_tree_sha256"] = "0" * 64
         with self.assertRaisesRegex(checker.EvidenceError, "context fingerprint mismatch"):
