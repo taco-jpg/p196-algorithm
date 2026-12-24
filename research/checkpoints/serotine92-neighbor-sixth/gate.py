@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline two-module eleven-four sixth support; accepted dependencies are reused unchanged."""
+"""Offline five-module neighboring sixth supports and widths; accepted dependencies are reused unchanged."""
 import argparse, hashlib, json, os, pathlib, re, resource, shutil, signal, subprocess, tarfile, time, traceback
 import accepted_extra
 import accepted_incoming
@@ -121,14 +121,14 @@ def config():
     assert set(INCOMING_IMPORTS["bare"]) == set(BARE_DEPS) | set(EXTRA_BARE) | set(INCOMING_BARE)
     assert c["expected_import_modules"] == 27 and c["expected_import_products"] == 111
     assert c["expected_lake_import_modules"] == 14 and c["expected_bare_import_modules"] == 13
-    assert [len(c["sources"][m]["endpoints"]) for m in c["modules"]] == [1, 1]
+    assert [len(c["sources"][m]["endpoints"]) for m in c["modules"]] == [1, 2, 1, 2, 2]
     assert c["verification_route"] == "offline-direct-native" and c["active_source_integration"] is False
     assert c["base_commit"] == os.environ["BASE_COMMIT"]
-    assert len(c["modules"]) == 2 and len(set(c["modules"])) == 2
+    assert len(c["modules"]) == 5 and len(set(c["modules"])) == 5
     assert set(c["sources"]) == set(c["modules"])
     assert all(re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.]*", m) for m in c["modules"])
-    assert c["endpoint_count"] == 2 and len(c["endpoints"]) == 2
-    assert len(set(c["endpoints"])) == 2
+    assert c["endpoint_count"] == 8 and len(c["endpoints"]) == 8
+    assert len(set(c["endpoints"])) == 8
     assert c["endpoints"] == [name for m in c["modules"] for name in c["sources"][m]["endpoints"]]
     assert all(name.startswith(c["sources"][m]["declaration_namespace"] + ".")
                for m in c["modules"] for name in c["sources"][m]["endpoints"])
@@ -556,8 +556,8 @@ def verify():
     save("offline-verification.json", native)
     if failures:
         raise RuntimeError("Offline native failures preserved: " + ", ".join(failures))
-    assert native["strict_build_count"] == 2 and native["fresh_official_replay_count"] == 2
-    assert native["imported_type_axiom_audit_count"] == 2
+    assert native["strict_build_count"] == 5 and native["fresh_official_replay_count"] == 5
+    assert native["imported_type_axiom_audit_count"] == 8
     observed = {name: axioms for row in results.values() for name, axioms in row["axioms"].items()}
     assert set(observed) == set(c["endpoints"])
     save("acceptance.json", {**native, "endpoints": c["endpoints"], "axioms": observed,

@@ -86,7 +86,7 @@ def main():
     run("publication-stage", ["git", "add", "--", str(DEST.relative_to(ROOT)), *OUTPUTS], timeout=60)
     run("publication-commit", ["git", "-c", "user.name=github-actions[bot]",
         "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-        "commit", "-m", "Preserve actual R92 offline eleven-four sixth support verification evidence [skip ci]"], timeout=120)
+        "commit", "-m", "Preserve actual R92 offline neighboring sixth supports and widths verification evidence [skip ci]"], timeout=120)
     commit = capture("publication-committed-head", ["git", "rev-parse", "HEAD"]).decode().strip()
     observed = capture("publication-remote-head", ["git", "ls-remote", "--heads", "origin", "refs/heads/" + BRANCH], timeout=30).decode().strip()
     assert observed and observed.split()[0] == os.environ["GITHUB_SHA"], "Finite ref advanced; preserve artifact without overwriting its head"

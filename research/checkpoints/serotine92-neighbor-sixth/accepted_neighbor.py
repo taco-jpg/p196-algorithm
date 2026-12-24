@@ -20,11 +20,20 @@ def validate(spec):
         assert re.fullmatch(r"[0-9a-f]{64}", carrier[field])
     assert carrier["bytes"] > 0 and carrier["payload_records"] > 0 and carrier["run_id"] > 0
     assert carrier["attempt"] == 1
+    assert set(carrier["native_counts"]) == {
+        "strict_build_count", "fresh_official_replay_count", "imported_type_axiom_audit_count",
+        "retained_strict_build_count", "retained_official_replay_count", "retained_imported_type_axiom_audit_count",
+        "completed_strict_build_count", "completed_official_replay_count", "completed_imported_type_axiom_audit_count"}
     for module, pin in spec["bare"].items():
         assert re.fullmatch(r"P196\.[A-Za-z_0-9.]+", module)
         for field in ["source_sha256", "object_sha256", "audit_sha256"]:
             assert re.fullmatch(r"[0-9a-f]{64}", pin[field])
         assert pin["source_bytes"] > 0 and pin["object_bytes"] > 0 and pin["audit_bytes"] > 0
+        assert isinstance(pin["fresh"], bool)
+        assert re.fullmatch(r"[0-9a-f]{40}", pin["native_source_commit"])
+        assert isinstance(pin["stage_prefix"], str) and ".." not in pathlib.PurePosixPath(pin["stage_prefix"]).parts
+        if pin["fresh"] is False:
+            assert re.fullmatch(r"[0-9a-f]{40}", pin["native_evidence_commit"])
 
 def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
     validate(spec)
@@ -35,9 +44,15 @@ def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
     run("accepted-neighbor-fetch", ["git", "fetch", "--no-tags", "--depth=1", "origin", carrier["commit"]], timeout=180)
     locator = carrier["commit"] + ":" + carrier["path"]
     assert capture("accepted-neighbor-blob", ["git", "rev-parse", locator]).decode().strip() == carrier["git_blob"]
+    # The complete published carrier stays immutable at its original Git object.
+    # Authenticate every member outside OUT; do not recursively embed 81 MB of
+    # already preserved history in each new consumer evidence packet.
+    archive_path = OUT.parent / ("r92-neighbor-original-" + carrier["sha256"] + ".tar.gz")
+    save("accepted-neighbor-carrier.json", {"carrier": carrier,
+         "complete_original_archive_remotely_preserved": True,
+         "new_packet_embeds_original_archive": False, "authentication_complete": False})
     run("accepted-neighbor-copy", ["git", "show", locator], echo=False, timeout=180,
-        output_name="accepted-neighbor-original.tar.gz")
-    archive_path = OUT / "accepted-neighbor-original.tar.gz"
+        output_name=str(archive_path))
     checked(archive_path.read_bytes(), carrier, sha)
     with tarfile.open(archive_path, "r:gz") as archive:
         members = archive.getmembers()
@@ -63,13 +78,18 @@ def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
         assert receipt["source_commit"] == carrier["source_commit"]
         assert receipt["verification_route"] == "offline-direct-native"
         assert receipt["active_source_integration"] is False and receipt["canonical_active_acceptance"] is False
-        assert receipt["strict_build_count"] == receipt["fresh_official_replay_count"] == 3
-        assert receipt["imported_type_axiom_audit_count"] == 5
+        for field, expected in carrier["native_counts"].items():
+            assert receipt[field] == expected
+        assert receipt["completed_strict_build_count"] == receipt["completed_official_replay_count"] == 3
+        assert receipt["completed_imported_type_axiom_audit_count"] == 5
         assert receipt["dependency_compilations"] == receipt["dependency_replays"] == 0
         assert receipt["ledger_manually_changed"] is False
         assert receipt["original_ledger_sha256"] == spec["ledger"]["sha256"]
         assert set(receipt["module_results"]) == set(spec["bare"])
     assert native["module_results"] == acceptance["module_results"]
+    assert acceptance["strict_build_count"] + acceptance["retained_strict_build_count"] == 3
+    assert acceptance["fresh_official_replay_count"] + acceptance["retained_official_replay_count"] == 3
+    assert acceptance["imported_type_axiom_audit_count"] + acceptance["retained_imported_type_axiom_audit_count"] == 5
     previous = json.loads((HERE / "incoming-imports.json").read_text())
     assert acceptance["reused_import_keys"] == {m: p["key"] for m, p in previous["lake"].items()}
     assert acceptance["reused_bare_objects"] == {m: p["object_sha256"] for m, p in previous["bare"].items()}
@@ -104,10 +124,23 @@ def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
         obj = checked(data[pin["object_member"]], {"bytes": pin["object_bytes"], "sha256": pin["object_sha256"]}, sha)
         checked(data[pin["audit_member"]], {"bytes": pin["audit_bytes"], "sha256": pin["audit_sha256"]}, sha)
         stages = [pin["build_stage"], pin["replay_stage"], pin["audit_stage"]]
-        receipts = [json.loads(data[stage + ".json"]) for stage in stages]
+        prefix = pin["stage_prefix"]
+        assert row["fresh"] is pin["fresh"]
+        if pin["fresh"] is False:
+            assert row["retained_evidence_commit"] == pin["native_evidence_commit"]
+            assert row["original_native_source_commit"] == pin["native_source_commit"]
+            assert set(row["original_native_stages"]) == set(stages)
+        else:
+            assert pin["native_source_commit"] == carrier["source_commit"]
+        receipts = [json.loads(data[prefix + stage + ".json"]) for stage in stages]
         for stage, receipt in zip(stages, receipts):
             assert receipt["returncode"] == 0 and receipt["timeout"] is False
-            assert receipt["log_sha256"] == sha(data[stage + ".log"])
+            assert receipt["log_sha256"] == sha(data[prefix + stage + ".log"])
+            if pin["fresh"] is False:
+                original = row["original_native_stages"][stage]
+                assert original["receipt_sha256"] == sha(data[prefix + stage + ".json"])
+                assert original["log_sha256"] == receipt["log_sha256"]
+                assert original["original_source_commit"] == pin["native_source_commit"] and original["fresh"] is False
             assert receipt["LEAN_NUM_THREADS"] == "1"
             assert receipt["deadline_phase"] == "native" and 0 < receipt["effective_timeout_seconds"] <= 1200
         build, replay, audit = receipts
@@ -118,7 +151,7 @@ def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
         original_source = original_work + "/" + stem + ".lean"
         compiler = "/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean"
         checker = original_root + "/lean/.lake/lean4checker/.lake/build/bin/lean4checker"
-        original_audit = "/home/runner/work/_temp/r92-neighbor-fifth-support-evidence/" + pin["audit_member"]
+        original_audit = "/home/runner/work/_temp/r92-neighbor-fifth-support-evidence/" + pin["original_audit_filename"]
         assert build["command"] == [compiler, "-DwarningAsError=true", "-j1", "-o", original_object, original_source]
         assert replay["command"] == [checker, "-v", module]
         assert audit["command"] == [compiler, "-DwarningAsError=true", "-j1", original_audit]
@@ -142,6 +175,35 @@ def restore(ROOT, LEAN, HERE, OUT, spec, run, capture, sha, save):
     (OUT / "accepted-neighbor-acceptance.json").write_bytes(acceptance_raw)
     (OUT / "accepted-neighbor-offline-verification.json").write_bytes(data["offline-verification.json"])
     (OUT / "accepted-neighbor-SHA256SUMS.json").write_bytes(manifest_raw)
+    (OUT / "accepted-neighbor-SUMMARY.json").write_bytes(summary_raw)
+    # Preserve unchanged successful native receipts, complete type audits, and
+    # the historical failed aggregate reports as exact authenticated bytes.
+    keep = {"native-module-results.json", "official-checker-identity.json",
+            "poststate-verify.json", "retained-targets-intake.json",
+            "retained-future-intake.json",
+            "accepted-targets-original-native-module-results.json",
+            "accepted-targets-original-offline-verification.json",
+            "accepted-targets-original-official-checker-identity.json",
+            "accepted-targets-original-poststate-verify.json",
+            "accepted-future-original-native-module-results.json",
+            "accepted-future-original-offline-verification.json",
+            "accepted-future-original-official-checker-identity.json",
+            "accepted-future-original-poststate-verify.json"}
+    for pin in spec["bare"].values():
+        keep.add(pin["audit_member"])
+        for stage in [pin["build_stage"], pin["replay_stage"], pin["audit_stage"]]:
+            keep.update(pin["stage_prefix"] + stage + suffix
+                        for suffix in [".json", ".log", ".started.json"])
+    for name in sorted(keep):
+        destination = OUT / "accepted-neighbor-receipts" / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data[name])
+    save("accepted-neighbor-carrier.json", {"carrier": carrier,
+         "complete_original_archive_remotely_preserved": True,
+         "new_packet_embeds_original_archive": False, "authentication_complete": True,
+         "authenticated_payload_records": len(records),
+         "retained_receipt_members": {name: records[name] for name in sorted(keep)},
+         "old_modules_built": [], "old_modules_replayed": [], "new_mathematical_credit": 0})
     intake.update(neighbor_intake_completed=True, neighbor_carrier=carrier,
                   neighbor_validated_members=len(records), restored_files=restored,
                   neighbor_restored_files=added, accepted_import_modules=27,
