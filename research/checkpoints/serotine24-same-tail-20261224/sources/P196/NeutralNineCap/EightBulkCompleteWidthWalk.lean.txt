@@ -1,0 +1,137 @@
+import P196.NeutralNineCap.EightBulkCompleteWidthBridge
+import P196.NeutralNineCap.EightBulkPrefixReturn
+
+/-! SOURCE ONLY: not compiled or replayed at this checkpoint.
+
+A separate finite complete-width relation retains the actual terminal
+coefficient and both original physical guards. Its closed walks retain
+every independent physical row of the full304*k period, including the
+last-to-zero edge. The older candidateSuccessors relation is unchanged.
+-/
+namespace NeutralNineCap.EightBulkCompleteWidthWalk
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts
+open NeutralNineCap.EightBulkCompleteWidthBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 1000
+
+/-- Reuse the exact accepted original-return to cut-zero transport. -/
+macro "existingCompleteWidthCutZeroReturn" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkPrefixReturn
+    `NeutralNineCap.EightBulkPrefixReturn.cut_zero_return))
+
+/-- Both vertices are complete free rows of the same declared width.
+There is no separately chosen omitted tail or reverse inlet. -/
+def EndMarkedEdge (width : Nat) (t : Fin 304) (P Q : List Nat) : Prop :=
+  let f := rightFrameAt t.val
+  let X := word t.val++P
+  let Y := word (EightBulkRotation.next t.val)++Q
+  P.length=width ∧ Q.length=width ∧
+    bounded X ∧
+    (if exitCarry X.reverse f.highIn=0 then f.prefix0 else f.prefix1)=true ∧
+    (if exitCarry X f.lowIn=0 then f.suffix0 else f.suffix1)=true ∧
+    EightBulkPrefixLift.Step t P Q f.highIn ∧
+    (frameWindow f X).getLastD 0=
+      (f.targetLeft++Y++f.targetRight).getLastD 0
+
+/-- Every outgoing edge shares its complete target list with the next
+outgoing source. The last successor is R0, without a one-lap assumption. -/
+def ClosedEndMarkedWalk (width k : Nat) (R : Nat → List Nat) : Prop :=
+  ∀ t, t<304*k →
+    EndMarkedEdge width (EightBulkTwoColumnGraph.clock t)
+      (R t) (R ((t+1)%(304*k)))
+
+theorem edge_iff_accept (width : Nat) (t : Fin 304) (P Q : List Nat) :
+    EndMarkedEdge width t P Q ↔
+      P.length=width ∧ Q.length=width ∧
+        Accept (rightFrameAt t.val) (word t.val++P)
+          (word (EightBulkRotation.next t.val)++Q) := by
+  unfold EndMarkedEdge
+  constructor
+  · rintro ⟨hp,hq,hc⟩
+    exact ⟨hp,hq,(complete_width_accept_iff_step t P Q
+      (hp.trans hq.symm)).mpr hc⟩
+  · rintro ⟨hp,hq,ha⟩
+    exact ⟨hp,hq,(complete_width_accept_iff_step t P Q
+      (hp.trans hq.symm)).mp ha⟩
+
+private theorem clocked_accept_iff (t : Nat) (P Q : List Nat) :
+    Accept (rightFrameAt (EightBulkTwoColumnGraph.clock t).val)
+      (word (EightBulkTwoColumnGraph.clock t).val++P)
+      (word (EightBulkRotation.next (EightBulkTwoColumnGraph.clock t).val)++Q) ↔
+    Accept (rightFrameAt t) (word t++P)
+      (word (EightBulkRotation.next t)++Q) := by
+  have hn : EightBulkRotation.next (t%304)=EightBulkRotation.next t := by
+    simp only [EightBulkRotation.next,Nat.add_mod,Nat.mod_mod]
+  simp only [EightBulkTwoColumnGraph.clock,existingPrefixFrameClock,
+    existingPrefixWordClock,hn]
+
+theorem clocked_edge_iff_accept (width t : Nat) (P Q : List Nat) :
+    EndMarkedEdge width (EightBulkTwoColumnGraph.clock t) P Q ↔
+      P.length=width ∧ Q.length=width ∧
+        Accept (rightFrameAt t) (word t++P)
+          (word (EightBulkRotation.next t)++Q) := by
+  rw [edge_iff_accept,clocked_accept_iff]
+
+/-- Full physical acceptance supplies the common complete width; the
+closed complete-width relation supplies the reverse implication edge by edge.
+The statement concerns the SAME original rows and the entire positive period. -/
+theorem returning_iff_closed_walk (k : Nat) (R : Nat → List Nat)
+    (hk : 0<k) :
+    EightBulkMass.ReturningRightCaps (304*k) R ↔
+      ClosedEndMarkedWalk (R 0).length k R := by
+  constructor
+  · intro h
+    have hcut : ReturningRightCapsAt (304*k) 0 R :=
+      existingCompleteWidthCutZeroReturn k R h
+    intro t ht
+    have hp := EightBulkWidth.returning_right_caps_width
+      (304*k) 0 R hcut t ht
+    have hq := EightBulkWidth.returning_right_caps_width
+      (304*k) 0 R hcut ((t+1)%(304*k)) (Nat.mod_lt _ (by omega))
+    exact (clocked_edge_iff_accept (R 0).length t (R t)
+      (R ((t+1)%(304*k)))).mpr ⟨hp,hq,h t ht⟩
+  · intro h t ht
+    exact ((clocked_edge_iff_accept (R 0).length t (R t)
+      (R ((t+1)%(304*k)))).mp (h t ht)).2.2
+
+/-- The arbitrary declared width is exactly the original root width. -/
+theorem closed_walk_iff_return_and_width
+    (width k : Nat) (R : Nat → List Nat) (hk : 0<k) :
+    ClosedEndMarkedWalk width k R ↔
+      EightBulkMass.ReturningRightCaps (304*k) R ∧ (R 0).length=width := by
+  constructor
+  · intro h
+    have hzero := (clocked_edge_iff_accept width 0 (R 0)
+      (R ((0+1)%(304*k)))).mp (h 0 (by omega))
+    have hw : (R 0).length=width := hzero.1
+    have hroot : ClosedEndMarkedWalk (R 0).length k R := by
+      rw [hw]
+      exact h
+    exact ⟨(returning_iff_closed_walk k R hk).mpr hroot,hw⟩
+  · rintro ⟨h,hw⟩
+    rw [←hw]
+    exact (returning_iff_closed_walk k R hk).mp h
+
+/-- The last finite edge really returns to the original complete row0. -/
+theorem closing_edge (width k : Nat) (R : Nat → List Nat)
+    (hk : 0<k) (h : ClosedEndMarkedWalk width k R) :
+    EndMarkedEdge width (EightBulkTwoColumnGraph.clock (304*k-1))
+      (R (304*k-1)) (R 0) := by
+  have he := h (304*k-1) (by omega)
+  have hn : 304*k-1+1=304*k := by omega
+  simpa only [hn,Nat.mod_self] using he
+
+#print axioms edge_iff_accept
+#print axioms clocked_edge_iff_accept
+#print axioms returning_iff_closed_walk
+#print axioms closed_walk_iff_return_and_width
+#print axioms closing_edge
+
+end NeutralNineCap.EightBulkCompleteWidthWalk
