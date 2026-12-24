@@ -93,7 +93,7 @@ private theorem tail_zero_prefix (q : Nat → Nat) (m a b : Nat)
     (hp : wordPrefix q (m + 5) =
       ZeroGapASecond.join [14,14,0] m 0 [a,b]) :
     wordPrefix q (m + 3) = [14,14] ++ List.replicate (m + 1) 0 := by
-  have ht := congrArg (fun w : List Nat => w.take (m + 3)) hp
+  have ht := congrArg (List.take (m + 3)) hp
   have he : (wordPrefix q (m + 5)).take (m + 3) = wordPrefix q (m + 3) := by
     simp only [wordPrefix_eq_range_map,← List.map_take,List.take_range,
       Nat.min_eq_left (show m + 3 ≤ m + 5 by omega)]
