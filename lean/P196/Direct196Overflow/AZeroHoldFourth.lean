@@ -67,11 +67,22 @@ private theorem overflow_scalar (a b y : Nat)
     (ha : a ≤ 18) (hb : b ≤ 1) (hy : y = 1 ∨ y = 3)
     (he : y = a % 10 + 1 + (a + b) / 10) :
     (y = 1 ∧ a = 0) ∨ (y = 3 ∧ (a = 2 ∨ a = 11)) := by
-  rcases hy with h1 | h3
-  · left
-    omega
-  · right
-    omega
+  by_cases hsmall : a < 10
+  · rw [Nat.mod_eq_of_lt hsmall] at he
+    rcases hy with h1 | h3
+    · exact Or.inl ⟨h1,by omega⟩
+    · have ha2 : a ≤ 2 := by omega
+      have hquot : (a + b) / 10 = 0 := by omega
+      rw [hquot] at he
+      exact Or.inr ⟨h3,Or.inl (by omega)⟩
+  · have hquotA : a / 10 = 1 := by omega
+    have hquotB : (a + b) / 10 = 1 := by omega
+    have hdecomp := Nat.mod_add_div a 10
+    rw [hquotA] at hdecomp
+    rw [hquotB] at he
+    rcases hy with h1 | h3
+    · omega
+    · exact Or.inr ⟨h3,Or.inr (by omega)⟩
 
 /-- The existing1011 entrance exposes the fourth predecessor coefficient,
 with the quotient on the SAME source's reflected carry port. -/
@@ -131,6 +142,12 @@ theorem previous_initial_hold_fourth (t L : Nat) (d : Nat → Nat)
   let qe := columnSum e L
   let qf := columnSum f L
   let qg := columnSum g L
+  change DecimalDigits.carry qe L = 0 at hge
+  change DecimalDigits.carry qf L = 0 at hgf
+  change DecimalDigits.carry qg L = 0 at hgg
+  change ∀ i, i < L → nextColumns qe L i = columnSum d L i at hce
+  change ∀ i, i < L → nextColumns qf L i = qe i at hcf
+  change ∀ i, i < L → nextColumns qg L i = qf i at hcg
   have hae : Admissible L qe := NormalizationBridge.canonical_admissible _ _ _ he
   have haf : Admissible L qf := NormalizationBridge.canonical_admissible _ _ _ hf
   have hag : Admissible L qg := NormalizationBridge.canonical_admissible _ _ _ hg
