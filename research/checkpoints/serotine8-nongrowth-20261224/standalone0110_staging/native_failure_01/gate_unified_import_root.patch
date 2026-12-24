@@ -1,0 +1,27 @@
+--- packet/gate.py
++++ packet/gate.py
+@@ -113,6 +113,13 @@
+                 require(key==row["original_official_accepted_key"],"Original accepted-key identity")
+     require(source_object_count==156,"All78 source/object pairs")
+     work=out/"work/new_sources";lib=out/"work/new_lib";work.mkdir(parents=True);lib.mkdir()
++    # Lean resolves a shared top-level namespace through one object root.
++    # Copy exact accepted objects; never rebuild or manufacture Lake metadata.
++    for module,row in old.items():
++        path=lib/(module.replace(".","/")+".olean")
++        install(path,(out/row["object_path"]).read_bytes())
++        require(digest(path)==row["object_sha256"],"Unified original object identity")
++        snapshots[str(path)]=row["object_sha256"]
+     for target in c["targets"]:
+         path=work/(target["module"].replace(".","/")+".lean")
+         install(path,(packet/target["source_path"]).read_bytes());snapshots[str(path)]=target["sha256"]
+@@ -151,8 +158,8 @@
+         os.sched_setaffinity(0,{cpus[0]});require(len(os.sched_getaffinity(0))==1,"One CPU required")
+         env=os.environ.copy();env["LEAN_NUM_THREADS"]="1"
+         env["PATH"]=str(runtime.compiler.parent)+os.pathsep+env.get("PATH","")
+-        env["LEAN_PATH"]=os.pathsep.join([str(lib)]+[str(out/p) for p in dm["object_search_roots"]])
+-        require(all(Path(p).is_dir() for p in env["LEAN_PATH"].split(os.pathsep)),"All exact original object roots")
++        env["LEAN_PATH"]=str(lib)
++        require(lib.is_dir(),"Unified exact original and new object root")
+         compiler=str(runtime.compiler);checker=str(runtime.checker)
+         for target in c["targets"]:
+             module=target["module"];source=work/(module.replace(".","/")+".lean")
