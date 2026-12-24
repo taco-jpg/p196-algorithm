@@ -1,0 +1,84 @@
+import P196.UniformCapLeftTailDynamics.RootEightClosingSixRelayEdges
+import P196.UniformCapLeftTailDynamics.RootEightClosingOneArithmetic
+
+/-! Head restrictions from the actual moving border, using the existing
+digit inverse. Both alternatives retain the reverse carry of the same tail. -/
+namespace UniformCapLeftTailDynamics.ClosingSixRelay
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76LiteralBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+theorem relay_aligned_head (W E T : List Nat)
+    (hW : bounded W) (hE : bounded E)
+    (hform : E=N152CarrySeparation.NeutralRunInverse.aligned W 1 1)
+    (hrev : exitCarry W.reverse 1=0)
+    (hborder : relayPrefix E=8::T) :
+    ∃B : List Nat,
+      (W=3::B ∧ exitCarry B.reverse 1=0 ∧ E.headD 0=7) ∨
+      (W=7::B ∧ exitCarry B.reverse 1=1 ∧ E.headD 0=16) := by
+  cases W with
+  | nil =>
+      have he : E=[] := by
+        simpa [N152CarrySeparation.NeutralRunInverse.aligned,digits] using hform
+      rw [he] at hborder
+      have hh := congrArg (fun L : List Nat => L.headD 0) hborder
+      change (1 : Nat)=8 at hh
+      omega
+  | cons w B =>
+      let j := exitCarry B.reverse 1
+      let e := (w+1)%10+(w+j)%10
+      let F := N152CarrySeparation.NeutralRunInverse.aligned B ((w+1)/10) 1
+      have hw : w≤18 := hW w (by simp)
+      have hB : bounded B := by
+        intro x hx
+        exact hW x (by simp [hx])
+      have hj : j≤1 :=
+        exit_bound B.reverse 1 (by decide) (by simpa [bounded] using hB)
+      have hout : (w+j)/10=0 := by
+        simpa [List.reverse_cons,exit_append,exitCarry,j] using hrev
+      have hcons : E=e::F := by
+        rw [hform,aligned_cons]
+      have he : e≤18 := by
+        apply hE e
+        rw [hcons]
+        simp
+      have hF : bounded F := by
+        intro x hx
+        apply hE x
+        rw [hcons]
+        simp [hx]
+      have hc : exitCarry F.reverse 0≤1 :=
+        exit_bound F.reverse 0 (by decide) (by simpa [bounded] using hF)
+      have hex : exitCarry E.reverse 0=(e+exitCarry F.reverse 0)/10 := by
+        rw [hcons]
+        simp [List.reverse_cons,exit_append,exitCarry]
+      have hh := congrArg (fun L : List Nat => L.headD 0) hborder
+      rw [hcons] at hh
+      change (e+0)%10+(1+exitCarry (e::F).reverse 0)=8 at hh
+      rw [←hcons,hex] at hh
+      simp only [Nat.add_zero] at hh
+      have hpre : (e+exitCarry F.reverse 0)/10+e%10=7 := by omega
+      have hecases : e=7 ∨ e=16 :=
+        existingRootEightClosingDigitPreimage e (exitCarry F.reverse 0) 7
+          he hc (by decide) (Or.inl hpre)
+      have hehead : E.headD 0=e := by
+        rw [hcons]
+        rfl
+      rcases hecases with he7|he16
+      · have hd : (w+1)%10+(w+j)%10=7 := he7
+        obtain ⟨hw3,hj0⟩ := nonnine_cell_unique w 3 1 j 0
+          hw (by decide) (by decide) hj (by decide)
+          (by simpa using hout) (by simpa using hd) (by rw [hd]; decide)
+        exact ⟨B,Or.inl ⟨by simp only [hw3],hj0,hehead.trans he7⟩⟩
+      · have hd : (w+1)%10+(w+j)%10=16 := he16
+        obtain ⟨hw7,hj1⟩ := nonnine_cell_unique w 7 1 j 1
+          hw (by decide) (by decide) hj (by decide)
+          (by simpa using hout) (by simpa using hd) (by rw [hd]; decide)
+        exact ⟨B,Or.inr ⟨by simp only [hw7],hj1,hehead.trans he16⟩⟩
+
+#print axioms relay_aligned_head
+end UniformCapLeftTailDynamics.ClosingSixRelay
