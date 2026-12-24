@@ -130,11 +130,12 @@ theorem odd_positive_gain (P P' : List Nat) (t : Nat)
     let y := (x+a)%10+(x+(1-c))%10
     change B++[y]++List.replicate (r+3) 9=targetWord t P' at hwin
     have hy : y=9 := by
-      by_contra hy
-      have hcount : tailNines (targetWord t P')=r+3 := by
-        rw [← hwin]
-        exact tailNines_last_nonnine B y (r+3) hy
-      omega
+      by_cases hy : y=9
+      · exact hy
+      · have hcount : tailNines (targetWord t P')=r+3 := by
+          rw [← hwin]
+          exact tailNines_last_nonnine B y (r+3) hy
+        omega
     have hd := defect_scalar x a c hx ha hc hn hce.symm hy
     refine ⟨A,?_,?_,hd.2⟩
     · simpa only [hd.1] using hp
