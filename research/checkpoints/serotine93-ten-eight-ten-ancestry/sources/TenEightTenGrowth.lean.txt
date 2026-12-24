@@ -86,4 +86,108 @@ theorem previous_growth (r : Nat → Nat) (L : Nat)
 
 #print axioms growth_inverse
 #print axioms previous_growth
+/-- Both complete ordinary successors are the supplied canonical rows. -/
+theorem canonical_two_step_growth
+    (n : Nat) (d0 d1 d2 : Nat → Nat) (L0 L1 L2 : Nat)
+    (h0 : Canonical n d0 L0)
+    (h1 : Canonical (step n) d1 L1)
+    (h2 : Canonical (step (step n)) d2 L2)
+    (hg : carry (columnSum d1 L1) L1 = 1)
+    (hp : Prefix (columnSum d2 L2) L2 10 8 10) :
+    5 ≤ L0 ∧ carry (columnSum d0 L0) L0 = 1 ∧
+      columnSum d0 L0 0 = 18 ∧ columnSum d0 L0 1 = 18 ∧
+      columnSum d1 L1 2 = 10 ∧
+      (columnSum d0 L0 2 = 1 ∨ columnSum d0 L0 2 = 10) := by
+  let q := columnSum d0 L0
+  have ha : Admissible L0 q :=
+    NormalizationBridge.canonical_admissible n d0 L0 h0
+  obtain ⟨e1, he1, hr1⟩ :=
+    representation_next n d0 q L0 h0 (fun _ _ => rfl)
+  obtain ⟨hw1, hc1⟩ := canonical_columns_agree
+    (step n) e1 d1 (nextWidth q L0) L1 he1 h1
+  have heq1 : ∀ i, i < nextWidth q L0 →
+      nextColumns q L0 i = columnSum d1 L1 i := by
+    intro i hi
+    exact (hr1 i hi).symm.trans (hc1 i hi)
+  have hg1 : carry (nextColumns q L0) (nextWidth q L0) = 1 := by
+    calc
+      carry (nextColumns q L0) (nextWidth q L0) =
+          carry (columnSum d1 L1) (nextWidth q L0) :=
+        carry_congr_upto (nextColumns q L0) (columnSum d1 L1)
+          (nextWidth q L0) heq1 (nextWidth q L0) (Nat.le_refl _)
+      _ = carry (columnSum d1 L1) L1 :=
+        congrArg (carry (columnSum d1 L1)) hw1
+      _ = 1 := hg
+  obtain ⟨e2, he2, hr2⟩ :=
+    representation_next (step n) e1 (nextColumns q L0) (nextWidth q L0) he1 hr1
+  have hp2 : Prefix
+      (nextColumns (nextColumns q L0) (nextWidth q L0))
+      (nextWidth (nextColumns q L0) (nextWidth q L0)) 10 8 10 :=
+    (represented_prefix_iff (step (step n)) e2 d2
+      (nextColumns (nextColumns q L0) (nextWidth q L0))
+      (nextWidth (nextColumns q L0) (nextWidth q L0)) L2
+      10 8 10 he2 h2 hr2).mpr hp
+  obtain ⟨hwide, hover, hroot, hsecond, hmid, hthird⟩ :=
+    previous_growth q L0 ha hg1 hp2
+  have hw : nextWidth q L0 = L0 + 1 := by simp [nextWidth, hover]
+  exact ⟨hwide, hover, hroot, hsecond,
+    (heq1 2 (by omega)).symm.trans hmid, hthird⟩
+
+/-- The same actual two preceding canonical rows grow at every time
+at least four at which the target prefix occurs. -/
+theorem numeric_after_four_two_growth
+    (n t : Nat) (hn : 0 < n) (ht : 4 ≤ t)
+    (d2 d1 d : Nat → Nat) (L2 L1 L : Nat)
+    (h2 : Canonical (orbit n (t-2)) d2 L2)
+    (h1 : Canonical (orbit n (t-1)) d1 L1)
+    (h : Canonical (orbit n t) d L)
+    (hp : Prefix (columnSum d L) L 10 8 10) :
+    carry (columnSum d1 L1) L1 = 1 ∧
+      5 ≤ L2 ∧ carry (columnSum d2 L2) L2 = 1 ∧
+      columnSum d2 L2 0 = 18 ∧ columnSum d2 L2 1 = 18 ∧
+      columnSum d1 L1 2 = 10 ∧
+      (columnSum d2 L2 2 = 1 ∨ columnSum d2 L2 2 = 10) := by
+  have ha1 := NormalizationBridge.canonical_admissible
+    (orbit n (t-1)) d1 L1 h1
+  have hbit := carry_bounded (columnSum d1 L1) L1 ha1.2.2.1 L1 (Nat.le_refl _)
+  have hg1 : carry (columnSum d1 L1) L1 = 1 := by
+    by_cases hz : carry (columnSum d1 L1) L1 = 0
+    · exact False.elim
+        (TenEightTenAncestry.numeric_after_four_nongrowth_no_prefix
+          n t hn ht d1 d L1 L h1 h hz hp)
+    · omega
+  have hs1 : orbit n (t-1) = step (orbit n (t-2)) :=
+    congrArg (orbit n) (show t-1 = (t-2)+1 by omega)
+  have hs2 : orbit n t = step (step (orbit n (t-2))) := by
+    calc
+      orbit n t = step (orbit n (t-1)) :=
+        congrArg (orbit n) (show t = (t-1)+1 by omega)
+      _ = step (step (orbit n (t-2))) := congrArg step hs1
+  have h1' : Canonical (step (orbit n (t-2))) d1 L1 := by
+    rw [← hs1]
+    exact h1
+  have h' : Canonical (step (step (orbit n (t-2)))) d L := by
+    rw [← hs2]
+    exact h
+  exact ⟨hg1, canonical_two_step_growth (orbit n (t-2))
+    d2 d1 d L2 L1 L h2 h1' h' hg1 hp⟩
+
+theorem actual196_after_four_two_growth
+    (t : Nat) (ht : 4 ≤ t)
+    (d2 d1 d : Nat → Nat) (L2 L1 L : Nat)
+    (h2 : Canonical (orbit 196 (t-2)) d2 L2)
+    (h1 : Canonical (orbit 196 (t-1)) d1 L1)
+    (h : Canonical (orbit 196 t) d L)
+    (hp : Prefix (columnSum d L) L 10 8 10) :
+    carry (columnSum d1 L1) L1 = 1 ∧
+      5 ≤ L2 ∧ carry (columnSum d2 L2) L2 = 1 ∧
+      columnSum d2 L2 0 = 18 ∧ columnSum d2 L2 1 = 18 ∧
+      columnSum d1 L1 2 = 10 ∧
+      (columnSum d2 L2 2 = 1 ∨ columnSum d2 L2 2 = 10) :=
+  numeric_after_four_two_growth 196 t (by decide) ht d2 d1 d L2 L1 L h2 h1 h hp
+
+#print axioms canonical_two_step_growth
+#print axioms numeric_after_four_two_growth
+#print axioms actual196_after_four_two_growth
+
 end P196.Actual196NongrowthAdjacency.TenEightTenGrowth
