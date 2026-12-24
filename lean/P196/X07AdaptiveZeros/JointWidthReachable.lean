@@ -103,8 +103,15 @@ private theorem block_three :
     (widthBlock 3).length = 4 ∧
     run (stateAt 12) (widthBlock 3) = (stateAt 0, 3) ∧
     overflowCount (stateAt 12) (widthBlock 3) = 1 ∧
-    validSources (stateAt 12) (widthBlock 3) = true :=
-  block_certificate ⟨3, by decide⟩
+    validSources (stateAt 12) (widthBlock 3) = true := by
+  have h := block_certificate ⟨3, by decide⟩
+  have hwrap : stateAt 16=stateAt 0 := by decide
+  change (widthBlock 3).length = 4 ∧
+    run (stateAt 12) (widthBlock 3) = (stateAt 16, 3) ∧
+    overflowCount (stateAt 12) (widthBlock 3) = 1 ∧
+    validSources (stateAt 12) (widthBlock 3) = true at h
+  rw [hwrap] at h
+  exact h
 
 private theorem last_block_prefix_certificate :
     run (stateAt 12) ((widthBlock 3).take 3) = (stateAt 15, 2) ∧
@@ -248,7 +255,7 @@ theorem before_last_trace (n : Nat) :
           List.append_assoc]
       · simp [beforeLast, run_append, initial_width_certificate.2.1,
           run_width_repeats, before_last_certificates.2.2.2, Nat.mul_succ,
-          Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+          Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] <;> omega
 
 #print axioms before_last_trace
 
