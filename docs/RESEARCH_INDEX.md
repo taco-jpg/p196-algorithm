@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-472 registered groups; 6,411 distinct active Lean modules; 10,753 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+473 registered groups; 6,418 distinct active Lean modules; 10,779 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3831,6 +3831,20 @@ A symbolic phase4 producer reaches an a=5 full-fibre refund source through actua
 **Root modules:** [P196.V3SourceConnection.Ordinary](<../lean/P196/V3SourceConnection/Ordinary.lean>), [P196.V3SourceConnection.LeftPort](<../lean/P196/V3SourceConnection/LeftPort.lean>), [P196.V3SourceConnection.Stock](<../lean/P196/V3SourceConnection/Stock.lean>).
 
 **Result documentation:** [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>), [results/V3SourceConnection.md](<../results/V3SourceConnection.md>).
+
+## W20ScalarT240
+
+**registered-result** — Original W20 T240 cap tail constraints and coupled outer-head rigidity
+
+The prior W20/scalar-start8 mask1000 capsB predicate remains byte-identical. All240 unknown rows are independent, including the genuine239-to0 edge. Existing4363 scalar-tail proofs are credited and reused through thin public normalization aliases. New actual first/second-column adapters retain both normalization exits and actual suffix carries, including width2. A finite240-phase head table plus a three-physical-edge contradiction excludes the phase25/26/27 defect branch independently in all three80-step laps. Every accepted width has the rooted lattice head except phases45/125/205, where4or9 remain possible. No cap deletion, shorter cap-word period, complete cap, unrestricted-centre classification, decimal witness or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240.json](<../lean/registry.d/W20ScalarT240.json>). **Modules:** 7. **Endpoint registrations:** 26.
+
+**Root modules:** [P196.W20ScalarT240.ExceptionalHead](<../lean/P196/W20ScalarT240/ExceptionalHead.lean>).
+
+**Result documentation:** [reports/W20ScalarT240.md](<../reports/W20ScalarT240.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## X07FiveReturn
 
