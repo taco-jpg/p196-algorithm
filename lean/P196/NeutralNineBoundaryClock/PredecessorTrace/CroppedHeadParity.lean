@@ -59,6 +59,8 @@ theorem odd_pair_crop_carry (P P' : List Nat) (w x r t : Nat)
   have hv := odd_leading_pair_crop P P' w x r t hp ho hm h
   rw [hk] at hv
   have hpar := congrArg (fun n : Nat => n%2) hv
+  change ((w+(tableFrame (t%76)).lowIn)%10+(w+leftCarry P t)%10)%2 =
+    ((tableFrame (t%76)).targetLeft.headD 0)%2 at hpar
   rw [doubled_head_parity] at hpar
   have hl := low_in_bound t
   unfold croppedHeadCarry
