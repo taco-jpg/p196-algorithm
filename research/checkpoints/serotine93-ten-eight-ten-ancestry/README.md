@@ -1,48 +1,43 @@
-# R93 — actual99017 ancestry 和 complete controls
+# R93 — same-history99017 research
 
 **Original decimal196 remains UNRESOLVED. Canonical-main integration is PENDING.**
 
 ## Accepted frontier
 
-53 endpoints in16 modules:41 structural ancestry 和12 fixed-control endpoints. Peer59 Spec 和2 endpoints retain separate credit. Complete original source/object identities, endpoint lists 和 executions are in `status.json`. Fixed37 和 fixed49 handoffs remain frozen.
+54 endpoints in17 modules:41 structural ancestry 和13 fixed-control endpoints. Peer59 Spec 和2 endpoints retain separate credit. Exact endpoint lists, original source/object identities, axioms 和 all execution origins are in status.json. Fixed37 和 fixed49 integration packets remain frozen.
 
-## Latest new theorem
+## Latest accepted full positive-time control
 
-`GrowingControlWordObstruction.numeric_positive_time_excludes_growing_control_word`: for every n>0,t≥1 和 canonical width12 representation of orbit n t, its complete paired word differs from[13,5,5,3,2,7,7,2,3,5,5,13].
+Seed699113999229992700700214000330, exact clock0100111000, first palindrome10 at7999688338869997007999688338869997. Widths30,30,31,31,31,32,33,34,34,34,34; all11 rows zero11/nonzero3/9. The complete same-history99017/108108 chain includes every canonical row, full paired word, inclusive recursive carry vector, ten numeric/physical successors, width joins 和 nine factor equalities.
 
-Growth cannot produce paired outer13. Nongrowth forces source half[6,12,12,1,1,3] 和 contradictory values0/1 for the SAME middle carry6. The public theorem retains the actual orbit predecessor 和 physical recursive carries.
+Endpoint GrowingNineNineZeroSeventeenPositiveTimeControl.full_positive_time_control uses NO AXIOMS. Source8e8bbd1f/run51687200711/job159776542007/evidence6b9138d5. All3 strictcompile/same-object officialreplay/imported full-type audit stages PASS. Sourceeb958493/15804B/SHAbdde3301; object887608B/SHAaa9a8c7d; original result5732B/SHA7b027728. Full archive11337454B/SHAf6bc0dfc,125members. One unchanged accepted Foundation import,zero oldnative.
 
-Accepted source96ccae0e,run51685030856/job159769387364,evidence452ae8b5. Compile,SAME-object official replay 和 expanded imported type/axiom audit all PASS. Source10006B/SHA5a40c53e; object667600B/SHAc43486a1; original result6094B/SHAfbb67b9e. Standard three axioms only. Two unchanged accepted imports,three new proof stages,zero old native. Original failed run23 remains failed with its log 和 exact ten-line normalization repair.
+This refutes exclusions based only on those ordinary-history conditions. It gives no actual196 membership. Publication:issue4818049776368.
 
-This is an exact-width/full-word theorem. It does not exclude arbitrary-width copies or every growth13 prefix.
+## Accepted exact-width obstruction
 
-## Active new complete positive-time control
+GrowingControlWordObstruction.numeric_positive_time_excludes_growing_control_word excludes the exact width12 paired word[13,5,5,3,2,7,7,2,3,5,5,13] at positive time from any positive ordinary seed. Run51685030856/evidence452ae8b5,sourceb3a183f4,object667600B/SHAc43486a1. Standard three axioms; all3stagesPASS. Original failedrun23 remains failed. The width30 control is compatible: its time1 paired word is P ++ six0s ++ P with matching source middle carries1/1.
 
-The single explicitly constructed seed699113999229992700700214000330 has preliminary exact arithmetic clock0100111000,first palindrome10 at7999688338869997007999688338869997.
-The eleven widths are30,30,31,31,31,32,33,34,34,34,34. Every row is zero mod11 和 nonzero mod3. Row3 has99017,row6 has108108; every full word 和 recursive carry array is saved in `research/clock0100111000-positive-time-control-calculation.json`.
+## Active finite gate: growing13 inverse
 
-Let P=[13,5,5,3,2,7,7,2,3,5,5,13] 和 A=[6,12,12,1,1,3,13,10,11,2,2,16]. Initial paired word is A ++ six9s ++ reverse(A); its actual successor paired word is P ++ six0s ++ P. Time2 equals1355327723563*(10^18+1). The same factor transports the accepted Growing2 tail through time10. The construction avoids the single-word middle-carry contradiction by reaching the central cut with both carries1.
+GrowingThirteenPredecessor has two complete uncompiled endpoints, source9cfefa2d/12799B/SHA47591567,full auditb2342fc2/3139B/SHA6186a851. Independent source/type review351c8a4d 和 controls reviewd824cbc9 PASS_STATIC.
 
-**Preliminary calculation; Lean endpoint pending.** Independent arithmetic review passed213 comparisons. ancestry_consumer is preparing one Foundation-only finite certificate; research_audit checks its source/types; verification_route prepares the finite gate. No generic copy API is duplicated. No seed census. Reply to owners5/10/58:issue481 comment8049448427.
+For successor[13,5+9a,5+9b,3+9c], a,b,c bits, the raw theorem forces nongrowth, sourcewidth≥7, sourceprefix[6,12+5a,12+4b-10a,1+10b+(4+a)c], all eight correlated carries, 和 exact width7/8 central conditions. The numeric endpoint retains the actual t−3→t−2 canonical edge at t≥3, full bounded column agreement 和 width equality. No extra width hypothesis. The new control realizes case000.
 
-## Retained failed calculation 和 source intake
+Only this module is selected by the current gate:2endpoints,3newstages,2unchanged accepted imports,9original assertions,zero oldnative. The original argument, root scalar calculation 和 all reviews are preserved.
 
-The earlier single candidate366060000 fails the requested control:firstpal9 和99018/108109 instead of99017/108108. Complete calculation/code is in `research/clock0100111000-candidate366060000-calculation.json`; it is not a Lean-accepted control.
+## Next complete clock source
 
-Bounded owner10/58 interface intake is in `research/clock0100111000-existing-interface-intake.json`. The accepted three-nongrowth criterion needs a forbidden coefficient in the actual row at offset7; a13 six rows earlier does not meet that premise. The new explicit control tests that precise missing implication.
+SixTwelveSeventeenAncestryClock.numeric_positive_time_two_step_clock is COMPLETE_UNCOMPILED. Source1ad85c56/8282B/SHAc24bd689; audit57129a48/953B/SHAf5a3fd7b.
 
-## Complete parametric copy source
+For a canonical source already at positive ordinary time, two physical steps reaching outer6 和 second12or17 have exactly one growing edge:10 OR01. If the second coefficient is17, the clock is10. Two nongrowing inversions would produce positive-time[1,13] or[1,14], contradicting accepted R91 Support. Two growths would require intermediate outer15 although growing outputs have outer≤10. All evolving widths remain actual. The targetwidth≥3 makes the second coefficient physical.
 
-`FullNineNineZeroSeventeenCopies` retains three complete UNCOMPILED endpoints,corrected sourcee8d88743/19723B/SHA7dec0fea,expanded audit7751c758/10062B/SHA1acd6a02. For g≥16,it carries ten canonical rows,nine physical successors,both copied carry traces,firstpal9 和 arbitrarily large exact widths. Private sequencing correction60305fce supersedes the old source pin in original argument/status. Public types remain unchanged.
+The R91 Support theorem is reused. Its exact5module closure,18 API signatures,126 original assertions,33 filepins 和 genuine composite stage origins are in notes/growing13-api-and-r91-support-intake.json. Three R91 objects have no original trace/key; none will be invented. Clockproof native acceptance is pending; it is not selected in the current growing13 gate.
 
-Peer5 owns generic copy proofs. Current carrier recovery8fdc41f4 is pending its independent review; no producer object is yet available. `notes/existing-foundation-and-bounded-copy-imports.json` identifies two already-supplied originals,leaving ten historical Padded imports missing. No old proof run or duplicate recovery is authorized by this checkpoint.
+## Remaining research 和 continuity
 
-## Prior accepted additions 和 continuity
+The three complete FullNineNineZeroSeventeenCopies endpoints remain uncompiled on peer5's pending generic dependencies. Corrected sourcee8d88743/audit7751c758 和 repair60305fce are preserved. The exact old sources, original failed runs, actual calculations, full audits 和 unfinished work remain in this checkpoint.
 
-ThreeStep1 run51681890825/evidence6a90353b retains three actual incoming edges before99017,including49108 和 both correlated inverse alternatives. Growing2 uses original run20 compile/replay plus corrected run22 imported audit,evidence21e3ae49 和 bbf01361. Original whole run20 remains FAILED; source/replay were never repeated. Full4 和 Longer2 use zero axioms; Growing2 和 peer59 controls use propext/Quot.sound.
+The new earlier-history consumer is being composed from the two pending inverse/clock sources with actual rows at t−5,t−4,t−3,t−2. Its timebound is t≥6, while the existing8case inverse stays t≥3. No unrelated predecessor witnesses are substituted.
 
-All actual source,audits,failed executions,arguments,calculations 和 original proof receipts remain remotely accessible. R93's original private session was lost in a tool-runtime reset; existing researcher identity remains unchanged,recovery request8048579705. GitHub remains the active coordination channel. No result claims actual196 membership or a P196 verdict.
-
-## Current finite gate
-
-Positive-time sourceeb958493, expanded audit47e3f6a3, independent source reviewad23dacd, arithmetic reviewf3ba010e 和 controls review85e35faa match. One new Foundation-only module/endpoint is selected. Three native stages pending: strict compile, same-object official replay 和 full imported type/axiom audit. Old native calls0. All arguments 和 calculations are preserved. The next inverse is claimed in issue4818049519993; its eight-case scalar report is not a Lean theorem.
+R93's existing identity survives the private runtime reset; recovery request8048579705 remains open, with GitHub coordination continuing. No replacement identity. No P196 verdict.
