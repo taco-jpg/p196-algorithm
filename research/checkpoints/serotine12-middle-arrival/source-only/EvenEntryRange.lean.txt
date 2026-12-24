@@ -1,0 +1,223 @@
+import P196.NeutralNineBoundaryClock.Neighbor
+
+/-! Pending scalar obstruction for the preceding even edge. The digit v
+is the bounded physical high digit from even_prefix_split_digit; it is
+not an arbitrary coefficient. A full physical consumer is still needed. -/
+namespace NeutralNineBoundaryClock.MaximalArrival
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 16000000
+
+/-- Before an odd source ending [a,13,4,4], the accepted predecessor-nine
+row has prefix exit0. Its last prefix coefficient must be3, so a>=3. -/
+theorem even_exit_zero_thirteen_range (b i v : Nat)
+    (hb : b≤18) (hi : i≤1) (hExit : (b+i)/10=0)
+    (hNext : 13=(9+(b+i)/10)%10+(b+(9+1)/10)%10) :
+    b=3 ∧ 3≤(b+i)%10+v := by
+  constructor <;> omega
+
+/-- Complementary previous-even prefix exit1 forces coefficient15,
+so the output preceding5 is at most15 and cannot be18. -/
+theorem even_exit_one_five_range (b i v : Nat)
+    (hb : b≤18) (hi : i≤1) (hv : v≤9) (hExit : (b+i)/10=1)
+    (hNext : 5=(9+(b+i)/10)%10+(b+(9+0)/10)%10) :
+    b=15 ∧ (b+i)%10+v≤15 := by
+  constructor <;> omega
+
+/-- Unroll only the last three source cells in the existing even window.
+The high digit v comes from the original arbitrary prefix, including the
+empty-prefix case, and retains its accepted bound v<=9. -/
+theorem even_prefix_zero_raw (F : List Nat) (b n l pad : Nat)
+    (hPad : pad≤9) (hExit : (b+exitCarry F l)/10=0) :
+    ∃ B v, B.length=F.length ∧ v≤9 ∧
+      window (F++b::9::14::List.replicate n 9) l 0 [0] [pad] [] =
+        B++[(b+exitCarry F l)%10+v,9+(b+1)%10,4,4]++
+          List.replicate n 9 := by
+  have hRev : exitCarry (9::14::List.replicate n 9).reverse 0=1 := by
+    rw [List.reverse_cons,List.reverse_cons,List.reverse_replicate,
+      exit_append,exit_append,nine_exit n 0 (by decide)]
+    rfl
+  have hRevTail : exitCarry (14::List.replicate n 9).reverse 0=1 := by
+    rw [List.reverse_cons,List.reverse_replicate,exit_append,
+      nine_exit n 0 (by decide)]
+    rfl
+  have hTail : window (14::List.replicate n 9) 0 0 [0] [0] [] =
+      [4,4]++List.replicate n 9 :=
+    even_tail_window 14 0 1 n 0 (by decide) (by decide)
+  obtain ⟨B,v,hB,hv,hRaw⟩ := Neighbor.even_prefix_split_digit
+    F (b::9::14::List.replicate n 9) l 0 0 pad hPad
+  rw [NeutralEvenBarrier.window_cons,hRev,hExit,
+    NeutralEvenBarrier.window_cons,hRevTail,hTail] at hRaw
+  refine ⟨B,v,hB,hv,?_⟩
+  simpa only [List.append_assoc,List.cons_append,List.nil_append,
+    Nat.zero_add,Nat.add_zero] using hRaw
+
+theorem even_prefix_one_raw (F : List Nat) (b n l pad : Nat)
+    (hPad : pad≤9) (hExit : (b+exitCarry F l)/10=1) :
+    ∃ B v, B.length=F.length ∧ v≤9 ∧
+      window (F++b::9::4::List.replicate n 9) l 1 [9] [pad] [] =
+        B++[(b+exitCarry F l)%10+v,b%10,14,14]++
+          List.replicate n 9 := by
+  have hRev : exitCarry (9::4::List.replicate n 9).reverse 1=0 := by
+    rw [List.reverse_cons,List.reverse_cons,List.reverse_replicate,
+      exit_append,exit_append,nine_exit n 1 (by decide)]
+    rfl
+  have hRevTail : exitCarry (4::List.replicate n 9).reverse 1=0 := by
+    rw [List.reverse_cons,List.reverse_replicate,exit_append,
+      nine_exit n 1 (by decide)]
+    rfl
+  have hTail : window (4::List.replicate n 9) 1 1 [9] [9] [] =
+      [14,14]++List.replicate n 9 :=
+    even_tail_window 4 1 0 n 9 (by decide) (by decide)
+  obtain ⟨B,v,hB,hv,hRaw⟩ := Neighbor.even_prefix_split_digit
+    F (b::9::4::List.replicate n 9) l 1 9 pad hPad
+  rw [NeutralEvenBarrier.window_cons,hRev,hExit,
+    NeutralEvenBarrier.window_cons,hRevTail,hTail] at hRaw
+  refine ⟨B,v,hB,hv,?_⟩
+  simpa only [List.append_assoc,List.cons_append,List.nil_append,
+    Nat.zero_add,Nat.add_zero] using hRaw
+
+private theorem even_accept_window (P P' : List Nat) (t c : Nat)
+    (he : t%2=0) (hc : c≤1) (hCarry : leftCarry P t=1-c)
+    (h : Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9])) :
+    ∃ pad, pad≤9 ∧
+      window (P++[9,9]) (tableFrame (t%76)).lowIn c [9*c] [pad] [] =
+        targetWord t P' := by
+  let f := tableFrame (t%76)
+  let e := leftCarry P t
+  let j := exitCarry (P++[9,9]).reverse (1-e)
+  have hShape := N76UniformCapGluing.table_shape (t%76) (Nat.mod_lt _ (by decide))
+  have hH : (highPrefix f j).length=1 := by
+    simpa only [he,if_pos rfl] using high_prefix_length t j
+  obtain ⟨pad,hPad⟩ := List.length_eq_one_iff.mp hH
+  have hPad9 : pad≤9 := Neighbor.high_prefix_digit t j pad hPad
+  have hHL : f.highLeft0.length=1 := by
+    simpa only [parity76,he,if_pos rfl] using (table_facts t).2.1
+  have hR : f.highRight0.length=0 := by
+    have hh : f.highLeft0.length+f.highRight0.length=1 := hShape.highSum
+    omega
+  have hWindow : window (P++[9,9]) f.lowIn (1-e) [9*(1-e)]
+      (highPrefix f j) (List.replicate f.highRight0.length (9*e)) =
+        targetWord t P' := by
+    simpa only [f,e,j,frameWindow,leftFrameAt,PeriodicCapGluing.leftFrame,
+      highPrefix,ite_self,targetWord] using h.2.2.1
+  rw [hPad,hR,List.replicate_zero] at hWindow
+  have hComp : 1-e=c := by dsimp [e]; omega
+  exact ⟨pad,hPad9,by simpa only [hComp] using hWindow⟩
+
+private theorem retained_pair_unique (A D : List Nat)
+    (a b x y d n : Nat)
+    (h : (A++[a,b,d,d])++List.replicate n 9 =
+      (D++[x,y,d,d])++List.replicate n 9) : a=x ∧ b=y := by
+  have hPrefix := (List.append_left_inj (List.replicate n 9)).mp h
+  have hPairTail : (A++[a,b])++[d,d]=(D++[x,y])++[d,d] := by
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using hPrefix
+  have hPair := (List.append_left_inj [d,d]).mp hPairTail
+  have hReverse : b=y ∧ a=x ∧ A.reverse=D.reverse := by
+    simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.cons_append,List.cons.injEq] using congrArg List.reverse hPair
+  exact ⟨hReverse.2.1,hReverse.1⟩
+
+/-- The actual even edge cannot produce the retained pair [0,13]
+immediately before [4,4] from the accepted predecessor-nine configuration.
+The complete physical crop and original acceptance are preserved. -/
+theorem no_even_to_zero_thirteen (P P' F D : List Nat)
+    (b r r' t : Nat)
+    (hP : P=(F++[b])++[9,14]++List.replicate r 9)
+    (hP' : P'=D++[0,13,4,4]++List.replicate r' 9)
+    (hExit : (b+exitCarry F (tableFrame (t%76)).lowIn)/10=0)
+    (hCarry : leftCarry P t=1)
+    (hRun : r'+1=r+move t) (he : t%2=0)
+    (h : Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9])) :
+    False := by
+  let f := tableFrame (t%76)
+  have hQ : P++[9,9]=F++b::9::14::List.replicate (r+2) 9 := by
+    rw [hP]
+    have hn : List.replicate r 9++[9,9]=List.replicate (r+2) 9 := by
+      change List.replicate r 9++List.replicate 2 9=_
+      exact List.replicate_append_replicate
+    simp only [List.append_assoc,hn,List.cons_append,List.nil_append]
+  have hF : bounded F := by
+    intro x hx
+    exact h.1 x (by rw [hQ]; exact List.mem_append_left _ hx)
+  have hb : b≤18 := h.1 b (by rw [hQ]; simp)
+  have hi : exitCarry F f.lowIn≤1 := exit_bound F _ (low_in_bound t) hF
+  obtain ⟨pad,hPad,hWindow⟩ := even_accept_window P P' t 0 he
+    (by decide) hCarry h
+  obtain ⟨B,v,hB,hv,hRaw⟩ := even_prefix_zero_raw F b (r+2) f.lowIn pad hPad hExit
+  rw [hQ,hRaw] at hWindow
+  have hm := move_bound t
+  have hCount : r'+(3-move t)=r+2 := by omega
+  have hTarget : targetWord t P'=
+      ((f.targetLeft++D)++[0,13,4,4])++
+        List.replicate (r'+(3-move t)) 9 := by
+    rw [target_as_nines,hP']
+    simp only [List.append_assoc,List.replicate_append_replicate]
+  have hFull : (B++[(b+exitCarry F f.lowIn)%10+v,9+(b+1)%10,4,4])++
+      List.replicate (r+2) 9 =
+      ((f.targetLeft++D)++[0,13,4,4])++List.replicate (r+2) 9 := by
+    calc
+      _ = targetWord t P' := by simpa only [List.append_assoc] using hWindow
+      _ = _ := by rw [hTarget,hCount]
+  have hPair := retained_pair_unique B (f.targetLeft++D)
+    ((b+exitCarry F f.lowIn)%10+v) (9+(b+1)%10) 0 13 4 (r+2) hFull
+  have hNext : 13=(9+(b+exitCarry F f.lowIn)/10)%10+(b+(9+1)/10)%10 := by
+    simpa only [hExit] using hPair.2.symm
+  have hRange := even_exit_zero_thirteen_range b (exitCarry F f.lowIn) v hb hi hExit hNext
+  omega
+
+theorem no_even_to_eighteen_five (P P' F D : List Nat)
+    (b r r' t : Nat)
+    (hP : P=(F++[b])++[9,4]++List.replicate r 9)
+    (hP' : P'=D++[18,5,14,14]++List.replicate r' 9)
+    (hExit : (b+exitCarry F (tableFrame (t%76)).lowIn)/10=1)
+    (hCarry : leftCarry P t=0)
+    (hRun : r'+1=r+move t) (he : t%2=0)
+    (h : Accept (leftFrameAt t (leftCarry P t)) (P++[9,9]) (P'++[9,9])) :
+    False := by
+  let f := tableFrame (t%76)
+  have hQ : P++[9,9]=F++b::9::4::List.replicate (r+2) 9 := by
+    rw [hP]
+    have hn : List.replicate r 9++[9,9]=List.replicate (r+2) 9 := by
+      change List.replicate r 9++List.replicate 2 9=_
+      exact List.replicate_append_replicate
+    simp only [List.append_assoc,hn,List.cons_append,List.nil_append]
+  have hF : bounded F := by
+    intro x hx
+    exact h.1 x (by rw [hQ]; exact List.mem_append_left _ hx)
+  have hb : b≤18 := h.1 b (by rw [hQ]; simp)
+  have hi : exitCarry F f.lowIn≤1 := exit_bound F _ (low_in_bound t) hF
+  obtain ⟨pad,hPad,hWindow⟩ := even_accept_window P P' t 1 he
+    (by decide) hCarry h
+  obtain ⟨B,v,hB,hv,hRaw⟩ := even_prefix_one_raw F b (r+2) f.lowIn pad hPad hExit
+  rw [hQ,hRaw] at hWindow
+  have hm := move_bound t
+  have hCount : r'+(3-move t)=r+2 := by omega
+  have hTarget : targetWord t P'=
+      ((f.targetLeft++D)++[18,5,14,14])++
+        List.replicate (r'+(3-move t)) 9 := by
+    rw [target_as_nines,hP']
+    simp only [List.append_assoc,List.replicate_append_replicate]
+  have hFull : (B++[(b+exitCarry F f.lowIn)%10+v,b%10,14,14])++
+      List.replicate (r+2) 9 =
+      ((f.targetLeft++D)++[18,5,14,14])++List.replicate (r+2) 9 := by
+    calc
+      _ = targetWord t P' := by simpa only [List.append_assoc] using hWindow
+      _ = _ := by rw [hTarget,hCount]
+  have hPair := retained_pair_unique B (f.targetLeft++D)
+    ((b+exitCarry F f.lowIn)%10+v) (b%10) 18 5 14 (r+2) hFull
+  have hNext : 5=(9+(b+exitCarry F f.lowIn)/10)%10+(b+(9+0)/10)%10 := by
+    simpa only [hExit,Nat.zero_add,Nat.add_zero] using hPair.2.symm
+  have hRange := even_exit_one_five_range b (exitCarry F f.lowIn) v hb hi hv hExit hNext
+  omega
+
+#print axioms even_exit_zero_thirteen_range
+#print axioms even_exit_one_five_range
+#print axioms even_prefix_zero_raw
+#print axioms even_prefix_one_raw
+#print axioms no_even_to_zero_thirteen
+#print axioms no_even_to_eighteen_five
+end NeutralNineBoundaryClock.MaximalArrival
