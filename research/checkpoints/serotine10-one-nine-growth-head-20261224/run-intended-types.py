@@ -7,7 +7,8 @@ out=Path(os.environ['RUNNER_TEMP'])/'r17-head3-types';out.mkdir(parents=True,exi
 frozen=json.loads((packet/'frozen-gate.json').read_text())
 source=(root/frozen['intended_audit']['snapshot']).read_bytes()
 assert hashlib.sha256(source).hexdigest()==frozen['intended_audit']['source_sha256']
-dest=out/'ImportedTypes.lean';dest.write_bytes(source)
+dest=root/'lean'/'Head3ImportedTypes.lean';dest.write_bytes(source)
+(out/'ImportedTypes.lean.txt').write_bytes(source)
 start_record=json.loads((Path(os.environ['RUNNER_TEMP'])/'r17-head3-native-start.json').read_text())
 remaining=1200-(time.monotonic()-start_record['monotonic'])
 assert remaining>0,'Combined native gate budget exhausted'
