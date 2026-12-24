@@ -1,6 +1,6 @@
 import P196.W20ScalarT240.OuterThird51Finite
 
-/-! Eight original prefix edges obstruct [10,6,2,w,v] at49,129,209. -/
+/-! Eight original prefix edges obstruct [10,6,2] at49,129,209. -/
 namespace W20ScalarT240.OuterThird49
 open ExceptionalPrefix
 open OuterThird51 (prefixNext)
@@ -18,26 +18,23 @@ def prefixChainB : Nat → Nat → List Nat → Bool
         decide (dst.getD 0 0 ∈ headDomain (t+1))) &&
       prefixChainB n (t+1) dst
 
-private theorem checked49 : ∀ w v : Fin 19,
-    prefixChainB 8 49 [10,6,2,w.val,v.val] = false := by
+private theorem checked49 : prefixChainB 8 49 [10,6,2] = false := by
   decide +kernel
 
-private theorem checked129 : ∀ w v : Fin 19,
-    prefixChainB 8 129 [10,6,2,w.val,v.val] = false := by
+private theorem checked129 : prefixChainB 8 129 [10,6,2] = false := by
   decide +kernel
 
-private theorem checked209 : ∀ w v : Fin 19,
-    prefixChainB 8 209 [10,6,2,w.val,v.val] = false := by
+private theorem checked209 : prefixChainB 8 209 [10,6,2] = false := by
   decide +kernel
 
-private theorem checked_all (k : Fin 3) (w v : Fin 19) :
-    prefixChainB 8 (49+80*k.val) [10,6,2,w.val,v.val] = false := by
+private theorem checked_all (k : Fin 3) :
+    prefixChainB 8 (49+80*k.val) [10,6,2] = false := by
   rcases k with ⟨k,hk⟩
   have hcases : k=0 ∨ k=1 ∨ k=2 := by omega
   rcases hcases with rfl | rfl | rfl
-  · exact checked49 w v
-  · exact checked129 w v
-  · exact checked209 w v
+  · exact checked49
+  · exact checked129
+  · exact checked209
 
 private theorem carry_bound (t c : Nat) (src dst : List Nat)
     (h : partialEdgeB t src dst c=true) : c≤1 := by
@@ -79,11 +76,10 @@ private theorem chain_step_at (n a b c : Nat) (src dst : List Nat)
   · simpa only [Nat.add_right_comm a b 1] using g
   · simpa only [Nat.add_right_comm a b 1] using hn
 
-theorem no_third_two_eight_edges (k : Fin 3) (w v : Nat)
-    (hw : w≤18) (hv : v≤18)
+theorem no_third_two_eight_edges (k : Fin 3)
     (p1 p2 p3 p4 p5 p6 p7 p8 : List Nat)
     (c0 c1 c2 c3 c4 c5 c6 c7 : Nat)
-    (h0 : partialEdgeB (49+80*k.val) [10,6,2,w,v] p1 c0=true)
+    (h0 : partialEdgeB (49+80*k.val) [10,6,2] p1 c0=true)
     (h1 : partialEdgeB (50+80*k.val) p1 p2 c1=true)
     (h2 : partialEdgeB (51+80*k.val) p2 p3 c2=true)
     (h3 : partialEdgeB (52+80*k.val) p3 p4 c3=true)
@@ -106,9 +102,9 @@ theorem no_third_two_eight_edges (k : Fin 3) (w v : Nat)
   have s3 := chain_step_at 4 52 (80*k.val) c3 p3 p4 h3 g4 s4
   have s2 := chain_step_at 5 51 (80*k.val) c2 p2 p3 h2 g3 s3
   have s1 := chain_step_at 6 50 (80*k.val) c1 p1 p2 h1 g2 s2
-  have s0 := chain_step_at 7 49 (80*k.val) c0 [10,6,2,w,v] p1 h0 g1 s1
-  have hf := checked_all k ⟨w,by omega⟩ ⟨v,by omega⟩
-  change prefixChainB 8 (49+80*k.val) [10,6,2,w,v]=false at hf
+  have s0 := chain_step_at 7 49 (80*k.val) c0 [10,6,2] p1 h0 g1 s1
+  have hf := checked_all k
+  change prefixChainB 8 (49+80*k.val) [10,6,2]=false at hf
   rw [s0] at hf
   cases hf
 
