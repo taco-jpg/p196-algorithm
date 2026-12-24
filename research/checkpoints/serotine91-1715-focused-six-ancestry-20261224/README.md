@@ -1,0 +1,5 @@
+# Focused sixth ancestry
+
+COMPUTATIONAL_ONLY. The five roots all retain depth12 boundaries; no complete exclusion is claimed. Full2051-node graph, all carry witnesses, queue, boundary 和 producer are saved. The host lost volatile state after the original computation. Reconstruction from identical immutable inputs matches every originally reported count; this receives zero new mathematical credit. The producer is a compact equivalent reconstruction, not a claimed byte copy of the lost producer. No old four/five/orbit calculation was repeated.
+
+Direct196_frontier owns only the saved21-cycle/entry-path six-column lift, using fixed_five_edges.json. Its preliminary calculation finds a three-edge obstruction to the chosen lift; its Lean proof remains pending. Broader six-prefix exclusions remain open. Incoming Sixth4 source21510 has independent static review and an inactive gate4ac988a3. Eight-cut actual196 ancestry is acceptedb630eb533722242117abfb990425211eb85282d7, all6 stages, with independently decoded original objects.
