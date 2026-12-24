@@ -1,0 +1,159 @@
+import P196.Direct196Overflow.AZeroActualMiddle
+import P196.Direct196Overflow.AZeroFirstHitMask
+
+/-!
+Unbounded same-row composition of the physical-middle adapter.
+This is complete research source, not yet compiled/replayed/audited.
+No finite search, new transition query or all-width exclusion occurs.
+-/
+namespace Direct196Overflow.AZeroActualMiddleChain
+
+open Lychrel196 DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMaskedCentre
+open Direct196Overflow.AZeroActualMiddle
+open Direct196Overflow.AZeroFirstHitMask
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def physicalPorts (W : Nat → Nat) (q : Nat → Nat → Nat) (cut : Nat) :
+    Nat → Nat → List State
+  | _,0 => []
+  | row,count+1 =>
+      actualState (W row) (q row) cut ::
+        physicalPorts W q cut (row+1) count
+
+def physicalMask (W : Nat → Nat) (q : Nat → Nat → Nat) (cut : Nat) :
+    Nat → Nat → Nat → Nat
+  | _,0,mask => mask
+  | row,count+1,mask =>
+      physicalMask W q cut (row+1) count
+        (mask ||| middleMask row (window (q row) cut (W row-2*cut)))
+
+/-- Every supplied row is used at the same physical cut, with its exact
+width and exact full successor map. The final binary row is the only
+terminal premise. No arbitrary middle completion can be substituted. -/
+theorem actual_chain_middle_trace
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (cut row count mask : Nat)
+    (hcut : ∀ j, row ≤ j → j ≤ row+count → 2*cut ≤ W j)
+    (hwidth : ∀ j, row ≤ j → j < row+count →
+      W (j+1) = nextWidth (q j) (W j))
+    (hstep : ∀ j, row ≤ j → j < row+count →
+      ∀ a, a < W (j+1) → nextColumns (q j) (W j) a = q (j+1) a)
+    (hbinary : ∀ a, a < W (row+count) →
+      q (row+count) a = 0 ∨ q (row+count) a = 11) :
+    MiddleTrace row (physicalPorts W q cut row count)
+      (window (q row) cut (W row-2*cut)) mask
+      (physicalMask W q cut row count mask) := by
+  induction count generalizing row mask with
+  | zero =>
+    apply MiddleTrace.nil
+    apply List.all_eq_true.mpr
+    intro x hx
+    change x ∈ List.ofFn (fun i : Fin (W row-2*cut) => q row (cut+i.val)) at hx
+    obtain ⟨i,hxi⟩ := List.mem_ofFn.mp hx
+    have hi : cut+i.val < W row := by
+      have := i.isLt
+      have := hcut row (by omega) (by omega)
+      omega
+    have hb : q row (cut+i.val) = 0 ∨ q row (cut+i.val) = 11 := by
+      simpa only [Nat.add_zero] using hbinary (cut+i.val) (by simpa using hi)
+    rw [← hxi]
+    simpa only [decide_eq_true_eq] using hb
+  | succ count ih =>
+    have hw := hwidth row (by omega) (by omega)
+    have hmid := actual_middle_step_at_width (q row) (W row) cut
+      (hcut row (by omega) (by omega))
+    have hn :
+        window (nextColumns (q row) (W row)) cut
+          (nextWidth (q row) (W row)-2*cut) =
+        window (q (row+1)) cut (W (row+1)-2*cut) := by
+      rw [← hw]
+      unfold window
+      congr 1
+      funext i
+      apply hstep row (by omega) (by omega)
+      have := i.isLt
+      have := hcut (row+1) (by omega) (by omega)
+      omega
+    rw [hn] at hmid
+    have hc :
+        (normalizeMiddle (window (q row) cut (W row-2*cut))
+          (actualState (W row) (q row) cut).low).2 =
+        (actualState (W row) (q row) cut).high := by
+      by_cases h :
+          (normalizeMiddle (window (q row) cut (W row-2*cut))
+            (actualState (W row) (q row) cut).low).2 =
+          (actualState (W row) (q row) cut).high
+      · exact h
+      · simp only [middleStep,if_neg h] at hmid
+    have hd :
+        pairedMiddle (delayedMiddle (actualState (W row) (q row) cut)
+          (normalizeMiddle (window (q row) cut (W row-2*cut))
+            (actualState (W row) (q row) cut).low).1) =
+        window (q (row+1)) cut (W (row+1)-2*cut) := by
+      exact Option.some.inj
+        (by simpa only [middleStep,if_pos hc] using hmid)
+    change MiddleTrace row
+      (actualState (W row) (q row) cut ::
+        physicalPorts W q cut (row+1) count)
+      (window (q row) cut (W row-2*cut)) mask
+      (physicalMask W q cut (row+1) count
+        (mask ||| middleMask row (window (q row) cut (W row-2*cut))))
+    apply MiddleTrace.cons hc
+    rw [hd]
+    apply ih
+    · intro j hj0 hj1
+      exact hcut j (by omega) (by omega)
+    · intro j hj0 hj1
+      exact hwidth j (by omega) (by omega)
+    · intro j hj0 hj1 a ha
+      exact hstep j (by omega) (by omega) a ha
+    · simpa only [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using hbinary
+
+/-- The necessary high coefficient has either been consumed already
+or belongs to the exact remaining physical interval. -/
+def HighCovered (q : Nat → Nat) (L cut : Nat) : Prop :=
+  (∃ a, a < cut ∧ 10 ≤ q a) ∨
+    (window q cut (L-2*cut)).any (fun a => decide (10 ≤ a)) = true
+
+theorem folded_high_covered (q : Nat → Nat) (L cut : Nat)
+    (hh : ∃ a, a < L ∧ 2*a ≤ L-1 ∧ 10 ≤ q a) :
+    HighCovered q L cut := by
+  obtain ⟨a,ha,hhalf,hhigh⟩ := hh
+  by_cases hp : a < cut
+  · exact Or.inl ⟨a,hp,hhigh⟩
+  · apply Or.inr
+    apply List.any_eq_true.mpr
+    refine ⟨q a,?_,by simpa only [decide_eq_true_eq] using hhigh⟩
+    unfold window
+    apply List.mem_ofFn.mpr
+    refine ⟨⟨a-cut,by omega⟩,?_⟩
+    congr 1
+    omega
+
+/-- In an actual first-hit history, K,I,G each contributes its high
+witness to the consumed prefix or the SAME physical middle. -/
+theorem same_selected_three_high_covered
+    (t L cut : Nat) (k i g : Nat → Nat)
+    (ht : 7 ≤ t)
+    (hk : Canonical (orbit 196 (t-7)) k (L-2))
+    (hi : Canonical (orbit 196 (t-5)) i (L-2))
+    (hg : Canonical (orbit 196 (t-3)) g (L-1))
+    (hck : DecimalDigits.carry (columnSum k (L-2)) (L-2) = 0)
+    (hci : DecimalDigits.carry (columnSum i (L-2)) (L-2) = 0)
+    (hcg : DecimalDigits.carry (columnSum g (L-1)) (L-1) = 0)
+    (hfirst : ∀ u, u ≤ t → ¬ Palindrome (orbit 196 u)) :
+    HighCovered (columnSum k (L-2)) (L-2) cut ∧
+    HighCovered (columnSum i (L-2)) (L-2) cut ∧
+    HighCovered (columnSum g (L-1)) (L-1) cut := by
+  obtain ⟨hK,hI,hG⟩ :=
+    same_selected_three_folded_high t L k i g ht hk hi hg hck hci hcg hfirst
+  exact ⟨folded_high_covered _ _ cut hK,
+    folded_high_covered _ _ cut hI,folded_high_covered _ _ cut hG⟩
+
+#print axioms actual_chain_middle_trace
+#print axioms folded_high_covered
+#print axioms same_selected_three_high_covered
+
+end Direct196Overflow.AZeroActualMiddleChain
