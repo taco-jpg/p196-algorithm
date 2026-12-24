@@ -1,0 +1,266 @@
+--- append_packet11.py
++++ append_packet12.py
+@@ -1,4 +1,4 @@
+-"""Packet11 append-only preparation with exact reviewed inputs and Lean PASS.
++"""Packet12 append-only preparation with exact reviewed inputs and Lean PASS.
+ No solver, residual transport, active-model mutation or new variables.
+ Paths are explicit and relative to a frozen configuration file.
+ Importing this module performs no preparation or file I/O.
+@@ -13,11 +13,14 @@
+ import shutil
+ import sys
+ 
+-PARENT_SHA256 = "5e9174fab90e4ddb9d13d81fc551446ec48fa03543f8a379552ec83206eef4b0"
+-PARENT_FREEZE_SHA256 = "0e7b6facd3626707700a8a83b13549a253a16f228ea578b294f1917b1c7c711e"
++PARENT_SHA256 = "55dd0351636c2494b3690cc6190928ceac45e8b19ef5c862b59af4daf06e5360"
++PARENT_FREEZE_SHA256 = "cba4809e7f0b8002675a00099e075d74f75a437d3d842023094b40384ff8bb78"
+ MAP_SHA256 = "7e52bcbfdebdd16becbac05fa1022532efea90b96b882dbd698c5e495ce5f74e"
+-PROVIDER_SHA256 = "2db4846ca1555fb75094b408f66fb0b12ede9c40c50af99a923e62f048d6dd81"
+-PROOF_CHECKER_SHA256 = "a253520de5c77b1f8d534eee2a223c8f25a666831c21e737824ebcd398dea21f"
++PROVIDER_SHA256 = "af87bfa92107627ce5a864bd5da0cb73a8b88cdd0b4ff8f6e6972a8bca069470"
++PROOF_CHECKER_SHA256 = "c7a671b0fff588bce723b7c241bb5b87296f783377cc9bd01b5957ff4369be69"
++CLOCK_BINDING_SHA256 = "117fbbfcf4911d5285c7d3fca1b433d57d0d9af0435ee3d08368259360649091"
++PARENT_AUDIT_SHA256 = "88e68d94086e84f582455a4876969e40e0d6e93af1c69b7359c05dad53f26474"
++PROVIDER_REVIEW_SHA256 = "a36dff5ea1846f1ef2df1a66ce0d596b1c8c4bad16765dac142867c2bf92c0fc"
+ NORMALIZER_SHA256 = "40558653d59fdc17bfea69e2259b3eb83b0b09d0634be251d67a6e545423d392"
+ CIRCUIT_SHA256 = "35281a3c1048e00b08a4b9362423b02dbd6c2d5d9144f450bf92746423f55cd5"
+ BASELINE_PINS_SHA256 = "288714a1186a11547c02135e69a23735a580321e08f95032a2df9246c85461ec"
+@@ -26,9 +29,9 @@
+ CHECKER_COMMIT = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+ RUNNER_SHA256 = "3388edab40c48066a9aaee1d857f3cd9343e664b2896ad8cb2089268a24724f9"
+ MAX_VARIABLE = 218112
+-PARENT_CLAUSES = 899001
+-PARENT_HEADER = b"p cnf 218112 899001\n"
+-RAW_COUNTS = {"leading_zero_triple_boundary": 68, "trailing_zero_triple_boundary": 36}
++PARENT_CLAUSES = 899105
++PARENT_HEADER = b"p cnf 218112 899105\n"
++RAW_COUNTS = {"aligned_neighbour_parity": 42750}
+ ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+ HEX64 = re.compile(r"[0-9a-f]{64}")
+ 
+@@ -196,7 +199,7 @@
+     config_path = config_path.resolve()
+     root = config_path.parent
+     config = read_json(config_path)
+-    if config.get("schema") != "p196.packet11.append.input.v1" or \
++    if config.get("schema") != "p196.packet12.append.input.v1" or \
+             config.get("generation_enabled") is not True:
+         raise ValueError("a complete frozen generation configuration is required")
+     expected = {
+@@ -204,28 +207,44 @@
+         "parent_freeze": PARENT_FREEZE_SHA256, "provider": PROVIDER_SHA256,
+         "normalizer": NORMALIZER_SHA256, "original_circuit_source": CIRCUIT_SHA256,
+         "proof_checker": PROOF_CHECKER_SHA256,
++        "clock_binding": CLOCK_BINDING_SHA256,
++        "parent_actual_audit": PARENT_AUDIT_SHA256,
++        "provider_source_review": PROVIDER_REVIEW_SHA256,
+     }
+     paths = {key: configured_path(root, config["paths"][key]) for key in expected}
+     inputs = {key: check_pin(paths[key], pin, key) for key, pin in expected.items()}
+     config_hash = digest(config_path)
+     producer_hash = digest(Path(__file__))
+     normalizer = load_inert_provider(paths["normalizer"], "emit_zero_triple_clauses")
+-    provider = load_inert_provider(paths["provider"], "p196_packet11_inert_provider")
+-    proof_checker = load_inert_provider(paths["proof_checker"], "p196_packet11_native_proof_checker")
++    provider = load_inert_provider(paths["provider"], "p196_packet12_inert_provider")
++    proof_checker = load_inert_provider(paths["proof_checker"], "p196_packet12_native_proof_checker")
+     if provider.normalize_clause is not normalizer.normalize_clause or \
+             provider.validate_rows is not normalizer.validate_rows:
+         raise ValueError("provider imported a different original normalizer")
+     if provider.PERIOD != 228 or provider.WIDTH != 17 or provider.BIT_WIDTH != 5 or \
+             provider.MAX_VARIABLE != MAX_VARIABLE or provider.MAP_SHA256 != MAP_SHA256 or \
+-            provider.LEADING_RAW_INSTANCES != RAW_COUNTS["leading_zero_triple_boundary"] or \
+-            provider.TRAILING_RAW_INSTANCES != RAW_COUNTS["trailing_zero_triple_boundary"] or \
+-            provider.TOTAL_RAW_INSTANCES != 104:
++            provider.TOTAL_RAW_INSTANCES != RAW_COUNTS["aligned_neighbour_parity"]:
+         raise ValueError("exact original width/clock/raw-count contract changed")
++    clock = read_json(paths["clock_binding"])
++    if clock["eligible_phases"] != list(provider.eligible_low_phases()) or \
++            clock["eligible_count"] != 114 or clock["moving_eligible_count"] != 18 or \
++            clock["raw_clause_count"] != 42750:
++        raise ValueError("accepted original low-phase clock binding changed")
++    parent_audit = read_json(paths["parent_actual_audit"])
++    if parent_audit.get("status") != "PASS" or \
++            parent_audit["observed"]["clauses"] != PARENT_CLAUSES or \
++            not {PARENT_SHA256, PARENT_FREEZE_SHA256} <= set(parent_audit["pins"].values()):
++        raise ValueError("actual parent11 audit binding changed")
++    provider_review = read_json(paths["provider_source_review"])
++    if provider_review.get("status") != "PASS" or \
++            provider_review["provider_sha256"] != PROVIDER_SHA256 or \
++            provider_review["clock_binding_sha256"] != CLOCK_BINDING_SHA256:
++        raise ValueError("independent parity provider review changed")
+     if set(config["proofs"]) != set(RAW_COUNTS) or \
+             set(provider.LEAN_SOURCES) != set(RAW_COUNTS):
+-        raise ValueError("exactly the leading and trailing boundary families are required")
++        raise ValueError("exactly the aligned-neighbour parity family is required")
+     proofs = {
+-        family: proof_checker.accepted_boundary_proof(root, family, config["proofs"][family],
++        family: proof_checker.accepted_parity_proof(root, family, config["proofs"][family],
+             provider.LEAN_SOURCES[family], {"accepted_proof": accepted_proof,
+                 "read_json": read_json, "check_pin": check_pin, "configured_path": configured_path})
+         for family in RAW_COUNTS
+@@ -234,7 +253,7 @@
+     if parent_freeze.get("status") != "PREPARED_NOT_ACTIVATED" or \
+             parent_freeze.get("variables") != MAX_VARIABLE or \
+             parent_freeze.get("clauses") != PARENT_CLAUSES:
+-        raise ValueError("selected packet10 freeze shape changed")
++        raise ValueError("selected packet11 freeze shape changed")
+     source_pins = {
+         "producer_sha256": producer_hash, "provider_sha256": PROVIDER_SHA256,
+         "proof_checker_sha256": PROOF_CHECKER_SHA256,
+@@ -242,6 +261,9 @@
+         "parent_sha256": PARENT_SHA256, "map_sha256": MAP_SHA256,
+         "parent_freeze_sha256": PARENT_FREEZE_SHA256,
+         "original_circuit_source_sha256": CIRCUIT_SHA256,
++        "clock_binding_sha256": CLOCK_BINDING_SHA256,
++        "parent_actual_audit_sha256": PARENT_AUDIT_SHA256,
++        "provider_source_review_sha256": PROVIDER_REVIEW_SHA256,
+     }
+     for family, proof in proofs.items():
+         for key in ("source_sha256", "object_sha256",
+@@ -250,7 +272,7 @@
+     review_hash = digest(review_path)
+     review = read_json(review_path)
+     if review.get("status") != "PASS" or \
+-            review.get("scope") != "packet11_exact_source_input_configuration" or \
++            review.get("scope") != "packet12_exact_source_input_configuration" or \
+             any(review.get(key) != value for key, value in source_pins.items()):
+         raise ValueError("exact source/config/proof-bound independent PASS review required")
+     output = output.resolve()
+@@ -280,10 +302,13 @@
+                 if family not in family_counts:
+                     raise ValueError("unexpected clause family")
+                 family_counts[family] += 1
+-                if item["phase"] not in provider.eligible_phases() or \
++                if item["phase"] not in provider.eligible_low_phases() or \
+                         item["target_phase"] != (item["phase"] + 1) % 228 or \
+-                        item["width_hypothesis"] > 17:
+-                    raise ValueError("original clock or width changed")
++                        item["width_hypothesis"] != item["j"] + 3 or not 0 <= item["j"] < 15 or \
++                        item["width_hypothesis"] > 17 or item["required_high"] is not False or \
++                        item["moving"] != provider.moving_at(item["phase"]) or \
++                        item["target_column"] != (item["j"] if item["moving"] else item["j"] + 1):
++                    raise ValueError("original clock, aligned target or width changed")
+                 for phase, column, bit, sign in item["positions"]:
+                     if not (0 <= phase < 228 and 0 <= column < 17 and
+                             0 <= bit < 5 and sign in (-1, 1)):
+@@ -305,13 +330,13 @@
+                 else:
+                     candidates[clause] = {"provider_indices": [index], "parent_lines": []}
+                     order.append(clause)
+-    if raw_count != 104 or family_counts != RAW_COUNTS:
+-        raise ValueError("missing formal boundary clause instances")
++    if raw_count != 42750 or family_counts != RAW_COUNTS:
++        raise ValueError("missing formal aligned-parity clause instances")
+     body_hash = hashlib.sha256()
+     body_bytes = parent_count = native_constant_count = 0
+     with gzip.open(paths["parent_model"], "rb") as parent:
+         if parent.readline() != PARENT_HEADER:
+-            raise ValueError("exact packet10 parent header changed")
++            raise ValueError("exact packet11 parent header changed")
+         for line in parent:
+             if not line.endswith(b"\n"):
+                 raise ValueError("unterminated parent clause")
+@@ -330,7 +355,7 @@
+             if clause in candidates:
+                 candidates[clause]["parent_lines"].append(parent_count)
+     if parent_count != PARENT_CLAUSES:
+-        raise ValueError("packet10 parent clause count changed")
++        raise ValueError("packet11 parent clause count changed")
+     parent_body_hash = body_hash.hexdigest()
+     additions = [clause for clause in order if not candidates[clause]["parent_lines"]]
+     fragment = output / "added_clauses.cnf"
+@@ -389,8 +414,8 @@
+     if seen != raw_count or provenance_counts != RAW_COUNTS:
+         raise ValueError("provenance gzip trailer/count mismatch")
+     shutil.copyfile(paths["map"], output / "variables.json")
+-    shutil.copyfile(paths["parent_model"], output / "parent10_model.cnf.gz")
+-    shutil.copyfile(paths["parent_freeze"], output / "parent10_freeze.json")
++    shutil.copyfile(paths["parent_model"], output / "parent11_model.cnf.gz")
++    shutil.copyfile(paths["parent_freeze"], output / "parent11_freeze.json")
+     shutil.copyfile(paths["original_circuit_source"], output / "original_circuit_source.py")
+     write_json(output / "candidate_provenance.json", [
+         {"clause": list(clause), **candidates[clause],
+@@ -402,6 +427,9 @@
+     shutil.copyfile(paths["provider"], output / "provider_snapshot.py")
+     shutil.copyfile(paths["normalizer"], output / "normalizer_snapshot.py")
+     shutil.copyfile(paths["proof_checker"], output / "proof_checker_snapshot.py")
++    shutil.copyfile(paths["clock_binding"], output / "clock_binding.json")
++    shutil.copyfile(paths["parent_actual_audit"], output / "parent11_actual_audit.json")
++    shutil.copyfile(paths["provider_source_review"], output / "provider_source_review.json")
+     shutil.copyfile(Path(__file__), output / "producer_snapshot.py")
+     evidence = output / "proof_evidence"
+     evidence.mkdir()
+@@ -440,14 +468,17 @@
+             if digest(path) != proof["pins"][key]["sha256"]:
+                 raise ValueError(("accepted proof input changed", proof["family"], key))
+     copied_pins = {
+-        "variables.json": MAP_SHA256, "parent10_model.cnf.gz": PARENT_SHA256,
+-        "parent10_freeze.json": PARENT_FREEZE_SHA256,
++        "variables.json": MAP_SHA256, "parent11_model.cnf.gz": PARENT_SHA256,
++        "parent11_freeze.json": PARENT_FREEZE_SHA256,
+         "original_circuit_source.py": CIRCUIT_SHA256,
+         "provider_snapshot.py": PROVIDER_SHA256,
+         "normalizer_snapshot.py": NORMALIZER_SHA256,
+         "proof_checker_snapshot.py": PROOF_CHECKER_SHA256,
+         "producer_snapshot.py": producer_hash,
+         "input_configuration.json": config_hash, "source_review.json": review_hash,
++        "clock_binding.json": CLOCK_BINDING_SHA256,
++        "parent11_actual_audit.json": PARENT_AUDIT_SHA256,
++        "provider_source_review.json": PROVIDER_REVIEW_SHA256,
+     }
+     for name, expected_hash in copied_pins.items():
+         if digest(output / name) != expected_hash:
+@@ -464,19 +495,19 @@
+         for path in sorted(output.rglob("*")) if path.is_file()
+     }
+     freeze = {
+-        "schema": "p196.packet11.model.freeze.v1",
++        "schema": "p196.packet12.model.freeze.v1",
+         "status": "PREPARED_NOT_ACTIVATED", "activated": False,
+         "native_solver_queries": 0, "fresh_variables": 0,
+         "residual_or_journal_transport": False,
+-        "domain": "same original genuine228 RIGHT17 rotation0 parent10",
++        "domain": "same original genuine228 RIGHT17 rotation0 parent11",
+         "source_pins": source_pins,
+         "independent_source_input_review_sha256": review_hash,
+         "inputs": inputs,
+-        "proof_execution_origin": "Native exact-source verification; source_commit identifies later publication of identical bytes, not an Actions execution",
++        "proof_execution_origin": "Native exact-source verification; immutable Git blobs locate source bytes, source_commit is null, no Actions execution or publication commit is invented",
+         "proof_bindings": {
+             family: {key: proof[key] for key in
+                      ("module", "endpoint", "source_sha256", "object_sha256",
+-                      "gate_report_sha256", "gate_manifest_sha256", "source_commit", "run_id")}
++                      "gate_report_sha256", "gate_manifest_sha256", "source_commit", "source_git_blob", "run_id")}
+             for family, proof in proofs.items()
+         },
+         "variables": MAX_VARIABLE, "parent_clauses": PARENT_CLAUSES,
+@@ -485,12 +516,14 @@
+         "original_map_unchanged": True, "closing_auxiliary_row228_used": False,
+         "native_parent_constant_literal_count": native_constant_count,
+         "map_symbolic_constants": "1=true,-1=false; eliminated before native DIMACS",
+-        "phases": sorted(set(provider.LEADING_PHASES + provider.TRAILING_PHASES)),
++        "phases": provider.eligible_low_phases(),
+         "families": {
+-            "leading_zero_triple_boundary": {"j_range_inclusive": [0, 0], "k_range_inclusive": [0, 0],
+-                                            "required_width": "17", "raw_instances": 68, "phases": provider.LEADING_PHASES},
+-            "trailing_zero_triple_boundary": {"j_range_inclusive": [13, 13], "k_range_inclusive": [0, 0],
+-                                             "required_width": "17", "raw_instances": 36, "phases": provider.TRAILING_PHASES},
++            "aligned_neighbour_parity": {
++                "j_range_inclusive": [0, 14], "k_range_inclusive": [0, 4], "l_range_inclusive": [0, 4],
++                "required_width": "j+3", "raw_instances": 42750,
++                "phases": provider.eligible_low_phases(), "moving_phases": 18, "stationary_phases": 96,
++                "source_free_columns": ["j", "j+2"], "target_free_column": "j if moving else j+1",
++            },
+         },
+         "source_width": 17, "maximum_required_width": 17,
+         "raw_instances": raw_count, "raw_family_counts": family_counts,
+@@ -500,7 +533,7 @@
+         "added_clauses": len(additions), "added_literals": sum(map(len, additions)),
+         "clauses": PARENT_CLAUSES + len(additions),
+         "canonical_clause_order": "signed integer ascending; remove false-1 and duplicates; true1 or complementary literals mean tautology",
+-        "append_order": "first occurrence in frozen leading-then-trailing order; skip tautologies, internal duplicates and exact normalized parent matches",
++        "append_order": "first occurrence in frozen phase, j, k, l order; skip tautologies, internal duplicates and exact normalized parent matches",
+         "artifacts": artifacts,
+         "formal_original_ID_DIMACS_compiler_certificate_claimed": False,
+         "independent_actual_model_audit": "pending; source/config review is not this audit",
