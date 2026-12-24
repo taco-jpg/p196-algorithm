@@ -1,0 +1,73 @@
+name: f86 resume exact accepted LEFT9 and RIGHT23 publication
+on:
+  push:
+    branches: [research/f86-left9-right23-publication-resume-20261224]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: f86-left9-right23-publication-resume-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore authentic build and replay caches
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-fb9bac053f25708c6e6369ee57802dc41494c4fe-51610317113-1
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-094ef1239b3605840473bf7260c680114d89de56-51613657054-1
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-a1d1a331d8cf4ec2c9cf75fc95f07f1f824b6ef6-51603763782-1
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-9d3a12caec9eacc3d1dc7ab1a2e8d1edff3edce8-51594031307-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Check existing repository tooling
+        run: |
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 calculation/new_structures/U44/test_alert_check.py
+      - name: Reconcile and verify exact source before publishing
+        shell: bash
+        timeout-minutes: 330
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: |
+          set -euo pipefail
+          for round in $(seq 1 12); do
+            python3 research/checkpoints/f86-left9-right23-publication-resume-20261224/control.py prepare "$round"
+            round_dir=$(printf '%s/f86-left9-right23-publication-resume/round_%04d' "$RUNNER_TEMP" "$round")
+            python3 research/checkpoints/f86-left9-right23-publication-resume-20261224/build_capture.py "$round_dir"
+            python3 tools/verify.py --changed 3552e7c06c849305909e17ac0a299226905c7dc5 --report-json "$round_dir/verification.json" 2>&1 | tee "$round_dir/verification.log"
+            result=0
+            python3 research/checkpoints/f86-left9-right23-publication-resume-20261224/control.py publish "$round" || result=$?
+            if [ "$result" -eq 0 ]; then exit 0; fi
+            if [ "$result" -ne 75 ]; then exit "$result"; fi
+          done
+          echo 'Twelve verified reconciliation rounds completed without a stable publication boundary.'
+          exit 1
+      - name: Preserve exact source and verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-left9-right23-publication-resume-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-left9-right23-publication-resume/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve authentic build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
