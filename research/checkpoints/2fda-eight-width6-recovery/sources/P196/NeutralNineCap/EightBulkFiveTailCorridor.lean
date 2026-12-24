@@ -211,7 +211,13 @@ theorem returning_full_five_tail_corridor (k : Nat) (R : Nat → List Nat)
     e10
   have hq6 : q=6 := by
     have hh : (q+1)%10+4+(q+c4)/10=11 := hf.1
-    omega
+    by_cases hq9 : q=9
+    · have hd : (q+c4)/10≤1 := by omega
+      have hm : (q+1)%10=0 := by omega
+      omega
+    · have hm : (q+1)%10=q+1 := Nat.mod_eq_of_lt (by omega)
+      have hd : (q+c4)/10=0 := Nat.div_eq_of_lt (by omega)
+      omega
   have hc10 : c1=0 := by
     dsimp only [q,p] at hq6
     omega

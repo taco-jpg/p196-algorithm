@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Restore 83 accepted objects from actual run 51593794139 without any compiler.
+"""Restore 84 accepted objects from actual run 51597847321 without any compiler.
 
-The three reused bundles stay byte-identical. Eighty cache wrappers are reconstructed
+The 83 reused bundles stay byte-identical. One cache wrapper is reconstructed
 by the original gate's transformation of successful receipts. Failed and blocked
 targets are excluded. Validate all evidence before writing any cache bundle.
 """
@@ -27,15 +27,16 @@ BP = "71bc134d455e91cf9077a48503d01c9d176a8b69fbc52407f981bdb9502ea064"
 BZ = "50e7544f928e9f3213806897c73702b6a66afb7cb9d87690c86866a4c40287cc"
 US = "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9"
 SEED = {
-    "run_id": 51593794139,
-    "artifact_id": 17771633283,
-    "bytes": 30474931,
-    "sha256": "6029b34b241d7ddbf46491f384079ff0d0326cff159be1d84d9e35cbb2c52d62",
-    "source_commit": "c65c2853dd3694b168ed1cbda3f9b198638c1ab5",
-    "source_plan_sha256": "6366bf84e5e02414a095f41cf639c1d5e714a981a24d9653af1da0d277354a36",
-    "master_sha256": "382430ac0846172c02e9d2fc39b512c32c386e4f4a2ad25df734fa700f0870e4",
-    "artifact_manifest_sha256": "5131dd851716e0ceb3f259b186beabad8e883c4b1c760dc117a70c6af312f824",
+    "run_id": 51597847321,
+    "artifact_id": 17773471648,
+    "bytes": 39060225,
+    "sha256": "5e1315d6aa446b7ae96693bd6eaea2ae280eea763d52bdfd22b8503ec67e42b9",
+    "source_commit": "6dea555b0ab9c22df17d94b2a966eccc2c7815b3",
+    "source_plan_sha256": "3ead8c04385ff72df9bb3e28e978b06c11e07b1e14e5997e3aad2a7d90f3e961",
+    "master_sha256": "420cffc67d4b996abda7d58d4c8f5ddf5b73855b24181a7fe8e758b968087875",
+    "artifact_manifest_sha256": "0089f36dbf1ffb21413ed43fec1258419cab55ed1c532c45be6c4a643de5887e"
 }
+
 EXPECTED_FILES = {"source.lean", "object.olean", "receipt.json",
                   "build.log", "replay.log", "audit.log"}
 STAGES = (("build", "build.log"), ("replay", "replay.log"),
@@ -212,14 +213,14 @@ def prepare_bundles(artifact, plan, root, util):
     assert digest(artifact.read("base-pins.json")) == BP
     cached_names = list(master["cached_verified_modules"])
     completed = master["completed_targets"]
-    assert len(cached_names) == 3 and len(completed) == 80
+    assert len(cached_names) == 83 and len(completed) == 1
     accepted = cached_names + completed
-    assert len(set(accepted)) == 83
-    assert accepted == old["order"][:83] == plan["order"][:83]
+    assert len(set(accepted)) == 84
+    assert accepted == old["order"][:84] == plan["order"][:84]
     assert master["cache_completed_modules"] == completed
     assert not master.get("cache_persistence_errors")
     required = plan["required_verified_prefix"]
-    assert len(required) == 83
+    assert len(required) == 84
     assert all(set(x) == {"module", "source_sha256", "object_sha256"} for x in required)
     assert [x["module"] for x in required] == accepted
     previous, generated, bundles = {}, {}, []
@@ -230,7 +231,7 @@ def prepare_bundles(artifact, plan, root, util):
         assert binding["source"] == "sources/" + rel + ".lean"
         assert binding["object"] == "lib/" + rel + ".olean"
         assert file_sha(local_file(root, binding["public_source_path"])) == binding["source_sha256"]
-        if index < 3:
+        if index < 83:
             prefix = "reused/" + name.replace(".", "_") + "/"
             files_bytes = artifact.read(prefix + "files.json")
             files = parse_json(files_bytes)
@@ -242,7 +243,7 @@ def prepare_bundles(artifact, plan, root, util):
             origin = {"kind": "byte_exact_reused_bundle", "member": prefix,
                       "receipt_sha256": digest(data["receipt.json"])}
         else:
-            target_index = index - 3
+            target_index = index - 83
             target_member = "target-" + str(target_index) + ".json"
             target_bytes = artifact.read(target_member)
             original = parse_json(target_bytes)
@@ -356,8 +357,8 @@ def main():
         restored = install_bundles(root, bundles)
         print(json.dumps({"status": "passed", "artifact": SEED,
                           "verified_manifest_members": artifact.member_count,
-                          "required_prefix_count": 83, "preserved_reused_count": 3,
-                          "reconstructed_completed_count": 80, "restored": restored,
+                          "required_prefix_count": 84, "preserved_reused_count": 83,
+                          "reconstructed_completed_count": 1, "restored": restored,
                           "compiler_invocations": 0, "checker_invocations": 0,
                           "mathematical_queries": 0}), flush=True)
     finally:
