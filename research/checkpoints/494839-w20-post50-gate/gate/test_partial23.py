@@ -39,9 +39,9 @@ class Partial23(unittest.TestCase):
         target.write_bytes(self.bundle["ledger_raw"])
         return repo, {"ledger_raw":self.bundle["ledger_raw"]}
 
-    def test_actual_137_and_737_member_authentication(self):
-        self.assertEqual(len(self.bundle["files"]),137)
-        self.assertEqual(len(self.bundle["members"]),737)
+    def test_actual_139_and_751_member_authentication(self):
+        self.assertEqual(len(self.bundle["files"]),139)
+        self.assertEqual(len(self.bundle["members"]),751)
         self.assertEqual(set(self.bundle["objects"]),api["REUSED"])
         self.assertTrue(all(m not in self.bundle["ledger"] for m in api["REUSED"]))
 
@@ -57,14 +57,14 @@ class Partial23(unittest.TestCase):
 
     def test_changed_reuse_scope_rejected(self):
         changed=copy.deepcopy(pins)
-        changed["reuse_modules"].append("P196.W20ScalarT240.Terminal53C4Back")
+        changed["reuse_modules"].append("P196.W20ScalarT240.Terminal53C13Boundary")
         with self.assertRaises(AssertionError):
             api["authenticate"](raw,changed,cfg,foundation,safe,self.temp)
 
-    def test_all126_outputs_install_without_ledger_change(self):
+    def test_all140_outputs_install_without_ledger_change(self):
         repo,plan=self.fresh()
         result=api["install_outputs"](repo,pins,self.bundle,plan,safe)
-        self.assertEqual(len(result),126)
+        self.assertEqual(len(result),140)
         self.assertEqual((repo/"lean"/api["LEDGER"]).read_bytes(),plan["ledger_raw"])
         for name in pins["output_files"]:
             self.assertEqual((repo/"lean"/name).read_bytes(),self.bundle["members"][name])

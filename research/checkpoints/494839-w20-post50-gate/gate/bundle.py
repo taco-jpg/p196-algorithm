@@ -188,6 +188,7 @@ def _w20_partial_bundle():
             "w20-partial23-prior-verification.json", "w20-partial23-diagnostic-resource.json",
             "w20-partial23-inherited-resource.json", "w20-partial23-inherited-intake.json",
             "w20-partial23-ancestor-resource.json", "w20-partial23-ancestor-intake.json",
+            "w20-partial23-earliest-resource.json", "w20-partial23-earliest-intake.json",
             "w20-partial23-fixtures.json", "w20-partial23-fixtures.log")
     ] + [
         (lake / "verification-build.log", lake, "evidence/verification-build.log"),
