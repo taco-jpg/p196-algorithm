@@ -1,26 +1,29 @@
 import P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry
 
 /-!
-UNCOMPILED AUDIT. No native consumer verification is claimed.
-Intended source blob: 51ced59b1b3bcec6287780a9c570fca1e4a85dd4.
+UNCOMPILED REPAIR AUDIT. No repaired consumer verification is claimed.
+Intended source blob: a8bbcbee4a1e829310859f85cf88edf8966e40eb.
 Intended source SHA256:
-d6400fef5d8b0d12ea44254a0a5f58ad2e61e0dc55e896abaddada6bcdb3c383.
+4babd211550afc2a8737d36a392f262cd1d284d8e71e6dbc707c6a8ba20c6f1a.
 
-The accepted Third dependency is source419233feaa71865bba9015d7a5f1092bc0f543af,
-receipt8f043050f1f954b3d049b0363a12082e3cc6f07e.
-FutureFourth2 remains PENDING at source blob
-ef35fd3484cb9879ef7f9bd78eadc4b67a76074a, SHA256
+The original source failed compilation in run51672304857,
+job159727418079; permanent evidence
+42b660839d4e47f919b02c3bab5d575607bc2154.
+Unmodified compile-log blob: 34e1a5b872c0e6cdc16dfc3fc433dc1428959413.
+
+Third ancestry is accepted at source commit
+419233feaa71865bba9015d7a5f1092bc0f543af, receipt commit
+8f043050f1f954b3d049b0363a12082e3cc6f07e.
+FutureFourth2 is accepted at source commit
+a86453c492f4e8a4296f7ecb67c7dfed56b6f82b, evidence commit
+a0c1f5eb7f1549df788bd43f39f0e77178715e6b, run51669924100.
+Its source SHA256 remains
 218b315bcf1a4de9b864ac20a2401980401c79b0edaa25978e2573305a034d73.
 
-All four expected types are fully written below, including expanded Prefix
-premises and every correlated branch. Canonical/admissible predicates are
-the existing foundational predicates. Raw successor names use literal let
-bindings, not independent row hypotheses. The actual196 endpoint retains
-all four supplied canonical rows, t >= 4, every future1000 carry, and the
-original four-step palindrome premise.
-
-Each #check opening and full #print axioms command occupies one line
-in the exact controller-compatible form. Named proof binders use underscores.
+All four expected types and the complete audit body below are unchanged.
+Prefix premises remain expanded; the same canonical times, width joins,
+correlated cuts, future1000 carries, and original palindrome premise are
+retained. Every check opening and full axiom query remains on one line.
 -/
 
 namespace P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestryAudit
