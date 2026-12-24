@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Prospective five-body gate. Requires accepted group113 and a native slot after012."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import types
+
+ROOT = Path(__file__).resolve().parent
+BASE = ROOT.parent
+GROUP = BASE / 'grouped'
+PREFIX = 'P196.FoldedDFAMonitor.Native22Refutation.'
+MODULE = PREFIX + 'SavedRup19720_19847CompleteInterface'
+LOCAL = PREFIX + 'SavedRupGroup19735_19847'
+CONTROLLER = GROUP / 'run_gate.py'
+CONTROLLER_SHA = 'f4f5ae11a0d34ff968adc458a5218451069409d0894df613b432f310069fc0bb'
+TRACE_MAP = BASE / 'trace_binding/dependencies/saved_trace_access_reuse.json'
+TRACE_SHA = 'e795b88424b02d8a407b5460a8c984c076075790fb7aa72449139c8028d26ec6'
+OWNER_MAP = ROOT / 'dependencies/global_owner_reuse.json'
+OWNER_SHA = 'c2ecde59d56e8f7eb1cda229b5f3ef2c867d67d3c5d8bd81199d7f209ba9bef0'
+RUP_MAP = ROOT / 'dependencies/rup_sequence_reuse.json'
+RUP_SHA = 'f177ecfec36249f1cea686225fa13e2412e8a9c760dd22091446a6bd60f721a6'
+FREEZE = ROOT / 'driver_freeze.json'
+STAGES = ('compile', 'replay', 'audit')
+
+
+def sha(path):
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as source:
+        for block in iter(lambda: source.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def info(path):
+    path = Path(path)
+    return {'path': str(path), 'sha256': sha(path), 'bytes': path.stat().st_size}
+
+
+def checked(pin):
+    path = Path(pin['path'])
+    assert path.is_absolute(), path
+    assert sha(path) == pin['sha256'], 'Frozen identity changed: ' + str(path)
+    assert path.stat().st_size == pin['bytes'], 'Frozen size changed: ' + str(path)
+    return path
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--preflight', action='store_true')
+    parser.add_argument('--permit-file', type=Path)
+    args = parser.parse_args()
+    freeze_raw = FREEZE.read_bytes()
+    frozen_configuration = json.loads(freeze_raw)
+    assert frozen_configuration['schema'] == 'p196-root23-complete-interface-driver-freeze-v1'
+    assert frozen_configuration['configuration']['stack_limit_bytes'] == 64 * 1024**2
+    watches = {}
+    def watch(pin):
+        path = checked(pin)
+        if str(path) in watches:
+            assert watches[str(path)] == pin, 'Conflicting metadata pin: ' + str(path)
+        watches[str(path)] = dict(pin)
+    for pin in frozen_configuration['pins']:
+        watch(pin)
+    mandatory = {str(Path(__file__).resolve()), str(CONTROLLER), str(ROOT / 'generation.json'),
+                 str(ROOT / 'body_correspondence.json'), str(TRACE_MAP), str(OWNER_MAP), str(RUP_MAP)}
+    assert mandatory <= set(watches), 'Driver freeze omits required code or metadata'
+    watch(info(FREEZE))
+    assert sha(CONTROLLER) == CONTROLLER_SHA
+    assert sha(TRACE_MAP) == TRACE_SHA and sha(OWNER_MAP) == OWNER_SHA and sha(RUP_MAP) == RUP_SHA
+    gate = types.ModuleType('reviewed_grouped_gate_for_complete_interface')
+    gate.__file__ = str(CONTROLLER)
+    controller_raw = CONTROLLER.read_bytes()
+    assert hashlib.sha256(controller_raw).hexdigest() == CONTROLLER_SHA
+    exec(compile(controller_raw, str(CONTROLLER), 'exec'), gate.__dict__)
+    assert gate.MEMORY == 3 * 1024**3 and gate.TIMEOUT == 1200
+    target = json.loads((ROOT / 'generation.json').read_bytes())
+    assert target['module'] == MODULE and target['kind'] == 'complete_interface'
+    assert target['endpoint_count'] == len(target['endpoints']) == len(set(target['endpoints'])) == 3122
+    assert target['private_declaration_count'] == 0
+    original = ROOT / target['path']
+    assert sha(original) == target['source_sha256'] and original.stat().st_size == target['source_bytes']
+    for component in target['components']:
+        watch(component['source']);watch(component['generation'])
+    for pin in target['metadata_inputs']:
+        watch(pin)
+    watch(target['generator']);watch(target['body_correspondence'])
+    grouping = json.loads((GROUP / 'generation.json').read_bytes())
+    local = next(r for r in grouping['modules'] if r['module'] == LOCAL)
+    assert local['source_sha256'] == target['prerequisite']['expected_source_sha256']
+    assert target['prerequisite']['reserved_native_gate_number'] == 12
+    local_source = GROUP / local['path']
+    local_logs = GROUP / 'logs' / LOCAL.rsplit('.', 1)[1]
+    local_acceptance = local_logs / 'ACCEPTED.json'
+    if not local_acceptance.is_file():
+        blocked = {'status': 'BLOCKED_PENDING_GROUP113_ACCEPTANCE', 'module': MODULE,
+            'required_module': LOCAL, 'required_source_sha256': local['source_sha256'],
+            'required_acceptance_path': str(local_acceptance),
+            'scope': 'Reserved gate012 remains the separate113-action prerequisite. CompleteInterface needs its accepted object and a later slot.',
+            'new_native_invocations': 0}
+        gate.save(ROOT / 'preflight.json', blocked)
+        print(json.dumps(blocked, sort_keys=True), flush=True)
+        return 2
+    # Check the original accepted group packet. This never starts or replays it.
+    a = json.loads(local_acceptance.read_bytes())
+    assert a['schema'] == 'p196-root23-grouped-acceptance-v1'
+    assert a['status'] == 'LEAN_KERNEL_CHECKED' and a['module'] == LOCAL and a['kind'] == 'local'
+    assert a['source_sha256'] == local['source_sha256'] == sha(local_source)
+    assert a['saved_ids'] == local['saved_ids'] and a['endpoints'] == local['endpoints']
+    assert a['endpoint_count'] == len(local['endpoints'])
+    assert set(a['allowed_axioms']) <= gate.ALLOWED
+    assert a['generation_sha256'] == sha(GROUP / 'generation.json')
+    local_object = local_source.with_suffix('.olean')
+    assert sha(local_object) == a['object_sha256'] and local_object.stat().st_size == a['object_bytes']
+    local_dependency = GROUP / 'dependencies' / (LOCAL.rsplit('.', 1)[1] + '.json')
+    assert sha(local_dependency) == a['dependency_manifest_sha256']
+    local_stages = gate.original_stages(local_logs, local_source, local_object)
+    for stage, evidence in local_stages.items():
+        assert a['stage_receipts'][stage] == evidence['receipt']['sha256']
+        receipt = json.loads(Path(evidence['receipt']['path']).read_bytes())
+        assert receipt['module'] == LOCAL and receipt['stage'] == stage
+        assert receipt['generation_sha256'] == a['generation_sha256']
+        assert receipt['dependency_manifest_sha256'] == a['dependency_manifest_sha256']
+        assert receipt['lean_sha256'] == gate.LEAN_PIN and receipt['checker_sha256'] == gate.CHECKER_PIN
+        watch(evidence['receipt']);watch(evidence['log'])
+    local_audit = json.loads((local_logs / 'audit.json').read_bytes())
+    assert gate.parse_axioms((local_logs / 'audit.log').read_text(), local['endpoints']) == local_audit['endpoint_axioms']
+    watch(info(local_acceptance));watch(info(local_dependency))
+
+    trace = json.loads(TRACE_MAP.read_bytes())
+    owner = json.loads(OWNER_MAP.read_bytes())
+    rup = json.loads(RUP_MAP.read_bytes())
+    assert trace['status'] == owner['status'] == 'READY_FOR_EXACT_ACCEPTED_DEPENDENCY_REUSE'
+    assert not trace['missing_evidence'] and not owner['missing_evidence']
+    assert len(trace['closure']) == 25 and len(owner['modules']) == 5
+    assert rup['status'] == 'REUSE_EXISTING_COMPILE_OFFICIAL_REPLAY_IMPORTED_AUDIT'
+    assert rup['module'] == PREFIX + 'RupSequence'
+    for meta, folder in [(trace, TRACE_MAP.parent), (owner, OWNER_MAP.parent)]:
+        for evidence in meta['evidence_files']:
+            relative = Path(evidence['path'])
+            assert not relative.is_absolute() and '..' not in relative.parts
+            watch({'path': str(folder / relative), 'bytes': evidence['bytes'], 'sha256': evidence['sha256']})
+    for evidence in rup['evidence_files']:
+        watch(evidence['captured'])
+    for module, binding in trace['closure'].items():
+        assert owner['accepted_owner_closure_pins'][module] == {
+            'source': binding['source']['sha256'], 'object': binding['object']['sha256']}
+    assert owner['accepted_owner_closure_pins'][rup['module']] == {
+        'source': rup['source']['sha256'], 'object': rup['object']['sha256']}
+    inherited_provider = gate.accepted_import
+    def provider(module, prefix, extra):
+        if module in trace['closure']:
+            binding = trace['closure'][module]
+            assert binding['status'] in {'REUSED_ACCEPTED_COMPILE_REPLAY_AUDIT', 'REUSED_ORIGINAL_ACCEPTED_TRACE_DATA'}
+            assert binding['matches_saved_trace_access_before_after_closure'] is True
+            evidence = {'reuse_map': info(TRACE_MAP), 'status': binding['status'],
+                        'provenance': binding['provenance'], 'accepted_key': binding.get('accepted_key')}
+        elif module in owner['modules']:
+            binding = owner['modules'][module]
+            assert binding['status'] == 'REUSED_EXISTING_COMPILE_REPLAY_AUDIT'
+            evidence = {'reuse_map': info(OWNER_MAP), 'status': binding['status']}
+        elif module == rup['module']:
+            binding = rup
+            evidence = {'reuse_map': info(RUP_MAP), 'status': rup['status'],
+                        'original_compile_qualification': rup['original_compile_qualification']}
+        else:
+            result = inherited_provider(module, prefix, extra)
+            if module in owner['accepted_owner_closure_pins']:
+                expected = owner['accepted_owner_closure_pins'][module]
+                assert result['source']['sha256'] == expected['source']
+                assert result['object']['sha256'] == expected['object']
+            return result
+        for key, suffix in [('source', '.lean'), ('object', '.olean')]:
+            source_path = checked(binding[key])
+            destination = (gate.OVERLAY / Path(module.replace('.', '/'))).with_suffix(suffix)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if destination.exists():
+                assert sha(destination) == binding[key]['sha256'], 'Existing import overlay differs: ' + module
+            else:
+                os.link(source_path, destination)
+        return {'module': module, 'source': binding['source'], 'object': binding['object'],
+                'evidence': evidence, 'action': 'Reuse original accepted bytes; no dependency compiler/replay invocation.'}
+    gate.accepted_import = provider
+    rel = Path(MODULE.replace('.', '/')).with_suffix('.lean')
+    source = gate.OVERLAY / rel
+    source.parent.mkdir(parents=True, exist_ok=True)
+    if source.exists():
+        assert sha(source) == target['source_sha256']
+    else:
+        os.link(original, source)
+    row = dict(target)
+    row['path'] = str(Path('lean') / rel)
+    # The four old interface module names are absent: their bytes are internal now.
+    report = gate.prepare(row, {'modules': [local, row]})
+    assert set(owner['accepted_owner_closure_pins']) <= set(report['import_closure'])
+    assert LOCAL in report['import_closure']
+    assert not ({c['component_module'] for c in target['components']} & set(report['import_closure']))
+    for module, expected in owner['accepted_owner_closure_pins'].items():
+        binding = report['import_closure'][module]
+        assert binding['source']['sha256'] == expected['source'] and binding['object']['sha256'] == expected['object']
+    def watch_evidence(value):
+        if isinstance(value, list):
+            for child in value:
+                watch_evidence(child)
+        elif isinstance(value, dict):
+            if {'path', 'sha256', 'bytes'} <= set(value):
+                watch(value)
+            else:
+                for child in value.values():
+                    watch_evidence(child)
+    for binding in report['import_closure'].values():
+        for key in ['evidence', 'acceptance', 'stages']:
+            if key in binding:
+                watch_evidence(binding[key])
+    short = MODULE.rsplit('.', 1)[1]
+    audit = GROUP / 'audits' / (short + '.lean')
+    audit_raw = ('import ' + MODULE + '\n' + ''.join('#check ' + e + '\n#print axioms ' + e + '\n' for e in row['endpoints'])).encode()
+    audit.parent.mkdir(parents=True, exist_ok=True)
+    if audit.exists():
+        assert audit.read_bytes() == audit_raw
+    else:
+        audit.write_bytes(audit_raw)
+    watch(info(audit))
+    dependency = GROUP / 'dependencies' / (short + '.json')
+    report.update(interface_manifest=info(ROOT / 'generation.json'), body_correspondence=info(ROOT / 'body_correspondence.json'),
+                  driver_freeze=info(FREEZE), canonical_source=info(original),
+                  accepted_trace_reuse_map=info(TRACE_MAP), accepted_global_owner_reuse_map=info(OWNER_MAP),
+                  accepted_rup_sequence_reuse_map=info(RUP_MAP), prerequisite_acceptance=info(local_acceptance),
+                  frozen_metadata_and_evidence=[watches[p] for p in sorted(watches)])
+    gate.save(dependency, report)
+    gate.FROZEN_METADATA.update(generation=sha(GROUP / 'generation.json'), dependency=sha(dependency))
+    inherited_frozen = gate.assert_frozen
+    def frozen(r, d, expected_object=None):
+        assert FREEZE.read_bytes() == freeze_raw, 'Driver freeze changed'
+        for pin in watches.values():
+            checked(pin)
+        assert sha(original) == row['source_sha256'], 'Canonical CompleteInterface source changed'
+        inherited_frozen(r, d, expected_object)
+    gate.assert_frozen = frozen
+    frozen(row, dependency)
+    if args.preflight:
+        result = {'status': 'PREFLIGHT_PASSED_NO_NATIVE_CALLS', 'module': MODULE,
+                  'endpoint_count': 3122, 'dependency_count': len(report['import_closure']),
+                  'prerequisite_acceptance': info(local_acceptance), 'new_native_invocations': 0,
+                  'requires_later_slot_after': 12}
+        gate.save(ROOT / 'preflight.json', result)
+        print(json.dumps(result, sort_keys=True), flush=True)
+        return 0
+    assert args.permit_file, 'A later active native-slot receipt is required'
+    def permit_now():
+        permit = json.loads(args.permit_file.read_bytes())
+        assert permit['agentNumber'] == 23 and permit['status'] == 'active'
+        assert permit['expiresAt'] > time.time() * 1000, 'Native-slot receipt expired'
+        number = re.fullmatch(r'p196-shared-native-gate-([0-9]+)', permit['taskId'])
+        assert number and int(number.group(1)) > 12, 'Gate012 is reserved for group113; this candidate requires a later slot'
+        return permit
+    initial_permit = permit_now()
+    version = subprocess.check_output([str(gate.LEAN), '--version'], text=True).strip()
+    assert '4.19.0' in version
+    env = os.environ.copy()
+    env['PATH'] = str(gate.LEAN.parent) + os.pathsep + env['PATH']
+    env['LEAN_PATH'] = str(gate.OVERLAY)
+    env['LEAN_NUM_THREADS'] = '1'
+    obj = source.with_suffix('.olean')
+    commands = [
+        ('compile', [str(gate.LEAN), '-j1', '-s65536', '-DwarningAsError=true', '-o', str(obj), str(source)]),
+        ('replay', [str(gate.CHECKER), '--verbose', MODULE]),
+        ('audit', [str(gate.LEAN), '-j1', '-s65536', '-DwarningAsError=true', str(audit)]),
+    ]
+    stages, compiled = [], None
+    for stage, command in commands:
+        permit = permit_now()
+        assert permit['taskId'] == initial_permit['taskId'], 'Native slot changed during this run'
+        receipt = gate.execute(row, stage, command, dependency, env, permit,
+                               audit if stage == 'audit' else None, expected_object=compiled)
+        if compiled is None:
+            compiled = receipt['object_sha256']
+        assert receipt['status'] == 'PASSED' and receipt['returncode'] == 0
+        assert receipt['stack_limit_bytes'] == 64 * 1024**2
+        assert receipt['source_sha256'] == row['source_sha256'] and receipt['object_sha256'] == compiled
+        assert receipt['observed_object_sha256_after'] == compiled
+        assert receipt['generation_sha256'] == gate.FROZEN_METADATA['generation']
+        assert receipt['dependency_manifest_sha256'] == gate.FROZEN_METADATA['dependency']
+        stages.append(receipt)
+    frozen(row, dependency, compiled)
+    canonical_source = info(original)
+    assert canonical_source['sha256'] == row['source_sha256']
+    runtime_logs = GROUP / 'logs' / short
+    accepted = {'schema': 'p196-root23-complete-interface-acceptance-v1', 'status': 'LEAN_KERNEL_CHECKED',
+        'module': MODULE, 'kind': 'complete_interface', 'saved_ids': row['saved_ids'],
+        'source_sha256': row['source_sha256'], 'object_sha256': compiled, 'object_bytes': obj.stat().st_size,
+        'generation_sha256': sha(GROUP / 'generation.json'), 'interface_manifest_sha256': sha(ROOT / 'generation.json'),
+        'dependency_manifest_sha256': sha(dependency), 'driver_freeze_sha256': sha(FREEZE),
+        'endpoints': row['endpoints'], 'endpoint_count': 3122,
+        'allowed_axioms': sorted({a for xs in stages[-1]['endpoint_axioms'].values() for a in xs}),
+        'stage_receipts': {r['stage']: sha(runtime_logs / (r['stage'] + '.json')) for r in stages},
+        'seconds': {r['stage']: r['seconds'] for r in stages}, 'lean_version': version,
+        'canonical_source': canonical_source, 'actual_runtime_source': info(source),
+        'prerequisite_acceptance': info(local_acceptance),
+        'scope': 'Exactly the five owned interface bodies and their3122 audited endpoints; no global P196 conclusion.'}
+    gate.save(runtime_logs / 'ACCEPTED.json', accepted)
+    canonical_object = original.with_suffix('.olean')
+    if canonical_object.exists():
+        assert sha(canonical_object) == compiled
+    else:
+        os.link(obj, canonical_object)
+    canonical_logs = ROOT / 'logs' / short
+    canonical_logs.mkdir(parents=True, exist_ok=True)
+    for stage in STAGES:
+        for suffix in ['.json', '.log']:
+            src, dst = runtime_logs / (stage + suffix), canonical_logs / (stage + suffix)
+            if dst.exists():
+                assert sha(dst) == sha(src)
+            else:
+                os.link(src, dst)
+    frozen(row, dependency, compiled)
+    assert sha(canonical_object) == compiled
+    for receipt in stages:
+        stage = receipt['stage']
+        assert sha(canonical_logs / (stage + '.json')) == accepted['stage_receipts'][stage]
+        assert sha(canonical_logs / (stage + '.log')) == receipt['log_sha256']
+    gate.save(canonical_logs / 'ACCEPTED.json', accepted)
+    print(json.dumps({'status': 'LEAN_KERNEL_CHECKED', 'module': MODULE, 'endpoint_count': 3122}), flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

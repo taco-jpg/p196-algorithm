@@ -1,0 +1,212 @@
+"""One exact new module: strict Lean, official replay, imported endpoint audit.
+Reuse accepted imports without compiling/replaying them. Require an actual slot.
+"""
+from pathlib import Path
+import argparse, hashlib, json, os, re, resource, subprocess, time, zipfile
+
+ROOT = Path(__file__).resolve().parent
+BASE = ROOT.parent
+OVERLAY = ROOT / 'lean'
+RUNTIME = Path('/workspace/scratch/ffba608bf883/native_runtime/runtime')
+LEAN = RUNTIME / 'toolchain/bin/lean'
+CHECKER = RUNTIME / 'checker/.lake/build/bin/lean4checker'
+LEAN_PIN = '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
+CHECKER_PIN = '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
+PREFIX = 'P196.FoldedDFAMonitor.Native22Refutation.'
+REL = Path('P196/FoldedDFAMonitor/Native22Refutation')
+ALLOWED = {'propext', 'Classical.choice', 'Quot.sound'}
+MEMORY, TIMEOUT = 3 * 1024**3, 1200
+FROZEN_METADATA = {}
+
+def sha(p):
+    h = hashlib.sha256()
+    with Path(p).open('rb') as f:
+        for b in iter(lambda: f.read(1024*1024), b''): h.update(b)
+    return h.hexdigest()
+
+def save(p, d):
+    p = Path(p); p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(p.suffix+'.tmp')
+    tmp.write_text(json.dumps(d,indent=2)+'\n'); tmp.replace(p)
+
+def info(p):
+    p=Path(p); return {'path':str(p),'sha256':sha(p),'bytes':p.stat().st_size}
+
+def pinned(d):
+    p=Path(d['path']); assert sha(p)==d['sha256'], str(p); return p
+
+def original_stages(folder, source, obj, expected=None):
+    result={}
+    for stage in ['compile','replay','audit']:
+        p=Path(folder)/(stage+'.json'); log=p.with_suffix('.log')
+        if expected: assert pinned(expected[stage])==p
+        r=json.loads(p.read_text())
+        assert r['status']=='PASSED' and r['returncode']==0,str(p)
+        assert r['source_sha256']==sha(source) and r['object_sha256']==sha(obj)
+        assert r['log_sha256']==sha(log)
+        result[stage]={'receipt':info(p),'log':info(log)}
+    return result
+
+def accepted_import(module,prefix,extra):
+    if module in prefix:
+        r=prefix[module]; source,obj=pinned(r['source']),pinned(r['object'])
+        p=pinned(r['acceptance_receipt']); a=json.loads(p.read_text())
+        assert a['status']=='LEAN_KERNEL_CHECKED'
+        stages=original_stages(p.parent,source,obj,r['stage_receipts'])
+        for st,v in stages.items(): assert a['stage_receipts'][st]==v['receipt']['sha256']
+        evidence={'acceptance':info(p),'stages':stages}
+    elif module==PREFIX+'RupComposition':
+        source,obj=BASE/'lean'/REL/'RupComposition.lean',BASE/'lean'/REL/'RupComposition.olean'
+        p=BASE/'dependency/dependency.json'; r=json.loads(p.read_text())
+        assert r['status']=='PASSED' and r['returncode']==0
+        assert r['lean_sha256']==sha(source) and r['olean_sha256']==sha(obj)
+        assert r['checker_sha256']==CHECKER_PIN and r['log_sha256']==sha(p.with_suffix('.log'))
+        evidence={'reused_official_replay':info(p),'reused_log':info(p.with_suffix('.log'))}
+    elif module==PREFIX+'CoreData':
+        runtime=Path('/workspace/scratch/472fcb6ef11b/rup_batch/lean')
+        source,obj=runtime/REL/'CoreData.lean',runtime/REL/'CoreData.olean'
+        archive=Path('/workspace/scratch/41adaf5a294f/accepted_native22_inputs/P196_Native22_SharedData_Accepted_51608119836.zip')
+        with zipfile.ZipFile(archive) as z:
+            mb=z.read('accepted-clause-binding-objects/accepted_objects.json')
+            rb=z.read('native22-shared-data-verification.json')
+        m,r=json.loads(mb),json.loads(rb)
+        assert hashlib.sha256(rb).hexdigest()==m['report_sha256']
+        v=next(v for v in m['modules'] if v['module']==module)
+        assert sha(source)==v['files']['source.lean']['sha256'] and sha(obj)==v['files']['module.olean']['sha256']
+        for phase in ['build','kernel_replay','axioms','rules']: assert r['phases'][phase]['status']=='passed'
+        assert r['phases']['kernel_replay']['accepted_module_keys'][module]==v['accepted_key']
+        d=ROOT/'dependencies/CoreData'; d.mkdir(parents=True,exist_ok=True)
+        (d/'accepted_objects.json').write_bytes(mb); (d/'original_verification.json').write_bytes(rb)
+        evidence={'source_commit':m['source_commit'],'accepted_key':v['accepted_key'],
+                  'manifest':info(d/'accepted_objects.json'),'verification':info(d/'original_verification.json'),
+                  'original_archive':str(archive)}
+    elif module==PREFIX+'SavedRup19528_19591CoreHints':
+        runtime=Path('/workspace/scratch/472fcb6ef11b/rup_batch')
+        source,obj=runtime/'lean'/REL/'SavedRup19528_19591CoreHints.lean',runtime/'lean'/REL/'SavedRup19528_19591CoreHints.olean'
+        assert sha(source)=='26752871d257f3075baebf5c58002941a4e5007be72d901cab367ff72049333c'
+        assert sha(obj)=='c2194a93c725cc31169a231aa0e7b23686ea62da8ed1a740bea876e8a142abec'
+        evidence={'stages':original_stages(runtime/'logs/SavedRup19528_19591CoreHints',source,obj)}
+    elif module in extra:
+        r=extra[module]; source,obj=pinned(r['source']),pinned(r['object'])
+        evidence={'stages':original_stages(Path(r['receipts']['compile']['path']).parent,source,obj,r['receipts'])}
+    else: raise RuntimeError('Unregistered nonstandard import: '+module)
+    dst=OVERLAY/Path(module.replace('.','/')); dst.parent.mkdir(parents=True,exist_ok=True)
+    for p,suffix in [(source,'.lean'),(obj,'.olean')]:
+        target=dst.with_suffix(suffix)
+        if target.exists(): assert sha(target)==sha(p),str(target)
+        else: os.link(p,target)
+    return {'module':module,'source':info(source),'object':info(obj),'evidence':evidence,
+            'action':'Reused exact accepted import; zero new compile/replay.'}
+
+def prepare(row,manifest):
+    assert sha(LEAN)==LEAN_PIN and sha(CHECKER)==CHECKER_PIN
+    prefix={r['module']:r for r in json.loads((ROOT/'accepted_prefix.json').read_text())['records']}
+    p=ROOT/'upstream_reuse.json'; ed=json.loads(p.read_text()) if p.exists() else []
+    if isinstance(ed,dict): ed=ed.get('modules',ed.get('records',[]))
+    extra={r['module']:r for r in ed}; groups={m['module']:m for m in manifest['modules']}; closure={}
+    def visit(module):
+        if module in closure or not module.startswith('P196.'): return
+        if module in groups:
+            r=groups[module]; source=ROOT/r['path']; obj=source.with_suffix('.olean')
+            p=ROOT/'logs'/module.rsplit('.',1)[1]/'ACCEPTED.json'; a=json.loads(p.read_text())
+            assert a['status']=='LEAN_KERNEL_CHECKED'
+            assert sha(source)==r['source_sha256']==a['source_sha256'] and sha(obj)==a['object_sha256']
+            stages=original_stages(p.parent,source,obj)
+            for st,v in stages.items(): assert a['stage_receipts'][st]==v['receipt']['sha256']
+            closure[module]={'source':info(source),'object':info(obj),'acceptance':info(p),'stages':stages}
+        else:
+            closure[module]=accepted_import(module,prefix,extra); source=Path(closure[module]['source']['path'])
+        for imported in re.findall(r'^import\s+([\w.]+)\s*$',source.read_text(),re.M): visit(imported)
+    source=ROOT/row['path']; assert sha(source)==row['source_sha256']
+    assert not re.search(r'\b(sorry|admit|axiom|native_decide|unsafe|run_cmd|run_meta|run_elab|run_tac|implemented_by)\b|#eval|set_option debug\.',source.read_text())
+    for module in row['imports']: visit(module)
+    report={'module':row['module'],'source_sha256':sha(source),'generation_sha256':sha(ROOT/'generation.json'),
+            'import_closure':closure,'lean_sha256':LEAN_PIN,'checker_sha256':CHECKER_PIN}
+    save(ROOT/'dependencies'/(row['module'].rsplit('.',1)[1]+'.json'),report); return report
+
+def parse_axioms(text,endpoints):
+    found={}
+    for m in re.finditer(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",text):
+        name,ax=m.groups(); assert name not in found,'Duplicate audit endpoint: '+name
+        found[name]=sorted({a.strip() for a in (ax or '').split(',') if a.strip()})
+        assert set(found[name])<=ALLOWED,(name,found[name])
+    assert set(found)==set(endpoints),{'missing':sorted(set(endpoints)-set(found)),'unexpected':sorted(set(found)-set(endpoints))}
+    return found
+
+def limits():
+    resource.setrlimit(resource.RLIMIT_AS,(MEMORY,MEMORY))
+    resource.setrlimit(resource.RLIMIT_STACK,(64 * 1024**2,64 * 1024**2))
+
+def assert_frozen(row,dependency,expected_object=None):
+    source=ROOT/row['path']
+    assert sha(ROOT/'generation.json')==FROZEN_METADATA['generation'],'Generation identity changed across stages'
+    assert sha(dependency)==FROZEN_METADATA['dependency'],'Dependency identity changed across stages'
+    assert sha(source)==row['source_sha256'],'Frozen target source changed'
+    dep=json.loads(dependency.read_text())
+    assert dep['source_sha256']==row['source_sha256'],'Dependency manifest targets different source'
+    assert dep['generation_sha256']==sha(ROOT/'generation.json'),'Frozen generation manifest changed'
+    for module,binding in dep['import_closure'].items():
+        for key,suffix in [('source','.lean'),('object','.olean')]:
+            expected=binding[key]['sha256']
+            assert sha(Path(binding[key]['path']))==expected,'Original import changed: '+module+suffix
+            actual=(OVERLAY/Path(module.replace('.','/'))).with_suffix(suffix)
+            assert sha(actual)==expected,'Overlay import changed: '+module+suffix
+    assert sha(LEAN)==LEAN_PIN and sha(CHECKER)==CHECKER_PIN,'Pinned native binary changed'
+    if expected_object is not None:
+        assert sha(source.with_suffix('.olean'))==expected_object,'Target object differs from strict compilation'
+
+def execute(row,stage,command,dependency,env,permit,audit=None,expected_object=None):
+    source=ROOT/row['path']; obj=source.with_suffix('.olean'); d=ROOT/'logs'/row['module'].rsplit('.',1)[1]
+    assert_frozen(row,dependency,expected_object)
+    d.mkdir(parents=True,exist_ok=True); p,log=d/(stage+'.json'),d/(stage+'.log')
+    if p.exists():
+        old=json.loads(p.read_text())
+        if old.get('status')=='PASSED' and old.get('source_sha256')==sha(source) and old.get('object_sha256')==sha(obj) and old.get('log_sha256')==sha(log):
+            assert old['dependency_manifest_sha256']==sha(dependency)
+            assert old['generation_sha256']==FROZEN_METADATA['generation']
+            if audit:
+                assert old['audit_source_sha256']==sha(audit); parse_axioms(log.read_text(),row['endpoints'])
+            return old
+        raise RuntimeError('Preserve existing failed/interrupted attempt before retry: '+str(p))
+    r={'schema':'p196-root23-grouped-gate-v1','module':row['module'],'stage':stage,'status':'RUNNING',
+       'command':command,'cwd':str(OVERLAY),'source_sha256':sha(source),'generation_sha256':sha(ROOT/'generation.json'),
+       'dependency_manifest_sha256':sha(dependency),'hosted_execution':permit,'lean_sha256':LEAN_PIN,'checker_sha256':CHECKER_PIN,
+       'timeout_seconds':TIMEOUT,'address_space_limit_bytes':MEMORY,'stack_limit_bytes':64 * 1024**2,'started_at_unix':time.time(),
+       'environment':{k:env[k] for k in ['LEAN_PATH','LEAN_NUM_THREADS']}}
+    if stage!='compile':
+        assert expected_object is not None,'Replay/audit requires the original compile object identity'
+        r['object_sha256']=expected_object
+    if audit: r.update(audit_source_sha256=sha(audit),endpoint_count=len(row['endpoints']))
+    save(p,r); start=time.monotonic(); usage_before=resource.getrusage(resource.RUSAGE_CHILDREN)
+    with log.open('w') as out:
+        try:
+            proc=subprocess.run(command,cwd=OVERLAY,env=env,stdout=out,stderr=subprocess.STDOUT,preexec_fn=limits,timeout=TIMEOUT)
+            r.update(returncode=proc.returncode,status='PASSED' if proc.returncode==0 else 'FAILED')
+        except subprocess.TimeoutExpired: r.update(returncode=None,status='TIMEOUT')
+    usage_after=resource.getrusage(resource.RUSAGE_CHILDREN)
+    r.update(seconds=time.monotonic()-start,finished_at_unix=time.time(),log_sha256=sha(log),
+             max_child_rss_kib_since_runner_start=usage_after.ru_maxrss,
+             child_user_cpu_seconds=usage_after.ru_utime-usage_before.ru_utime,
+             child_system_cpu_seconds=usage_after.ru_stime-usage_before.ru_stime)
+    if obj.exists():
+        after=sha(obj); r['observed_object_sha256_after']=after
+        if stage=='compile': r['object_sha256']=after
+        r['object_bytes']=obj.stat().st_size
+    elif r['status']=='PASSED':
+        r['status']='MISSING_COMPILED_OBJECT'
+    try:
+        assert r['dependency_manifest_sha256']==sha(dependency),'Dependency manifest changed during stage'
+        assert_frozen(row,dependency,expected_object)
+    except (AssertionError,OSError,ValueError) as error:
+        r.update(status='REJECTED_IDENTITY_CHANGE',diagnostic=str(error))
+    if stage=='replay' and r['status']=='PASSED' and row['module'] not in log.read_text(): r['status']='INCOMPLETE_REPLAY_OUTPUT'
+    if audit and r['status']=='PASSED':
+        try: r['endpoint_axioms']=parse_axioms(log.read_text(),row['endpoints'])
+        except AssertionError as error: r.update(status='INCOMPLETE_OR_REJECTED_AUDIT',diagnostic=str(error))
+    save(p,r)
+    print(json.dumps({'module':row['module'],'stage':stage,'status':r['status'],'seconds':r['seconds']}),flush=True)
+    if r['status']!='PASSED': raise RuntimeError(str(p)+'\n'+log.read_text()[-2000:])
+    return r
+
+if __name__ == '__main__':
+    raise RuntimeError('Import-only hosted helper; fixed pipeline owns both targets')

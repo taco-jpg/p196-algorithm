@@ -1,0 +1,139 @@
+--- controls_10e572fe/restore_inputs.py
++++ repaired/restore_inputs.py
+@@ -1,30 +1,38 @@
+ #!/usr/bin/env python3
+ """Future hosted restore. Never rebuild or replay inherited dependencies."""
+-import argparse,base64,gzip,hashlib,json,os,shutil,stat,subprocess,sys,tarfile,urllib.error,urllib.parse,urllib.request,zipfile
++import argparse,time,base64,gzip,hashlib,json,os,shutil,stat,subprocess,sys,tarfile,urllib.error,urllib.parse,urllib.request,zipfile
+ from common import *
++from bounded_transport import bounded_download,deadline_guard,failure_identity,DeadlineExpired,ARTIFACT_TOTAL_SECONDS,RESTORATION_TOTAL_SECONDS
++ARTIFACT_DEADLINE=None
++RESTORE_DEADLINE=None
++FAILURE_RESULTS=None
+ 
+ class NoRedirect(urllib.request.HTTPRedirectHandler):
+  def redirect_request(self,req,fp,code,msg,headers,newurl):return None
+ 
+-def request(url,authenticated=True):
++def request(url,authenticated=True,timeout=30,deadline=None,redirects=0):
++ assert redirects<=4,'Finite redirect limit exceeded'
++ if deadline is not None:
++  remaining=deadline-time.monotonic()
++  if remaining<=0:raise DeadlineExpired('Request deadline exhausted')
++  timeout=min(timeout,remaining)
+  parsed=urllib.parse.urlparse(url);assert parsed.scheme=='https'
+  headers={'Accept':'application/vnd.github+json','User-Agent':'p196-root23-pinned-hosted-restore','X-GitHub-Api-Version':'2022-11-28'}
+  if authenticated:
+   assert parsed.hostname=='api.github.com' and parsed.path.startswith('/repos/'+REPOSITORY+'/')
+   headers['Authorization']='Bearer '+os.environ['GH_TOKEN']
+- try:return urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(url,headers=headers),timeout=120)
++ try:return urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(url,headers=headers),timeout=timeout)
+  except urllib.error.HTTPError as e:
+   if e.code not in (301,302,303,307,308):raise
+   redirect=urllib.parse.urljoin(url,e.headers['Location']);assert urllib.parse.urlparse(redirect).scheme=='https'
+-  return request(redirect,False) # No GitHub token is forwarded to artifact storage.
+-
+-def fetch_json(url):
+- with request(url) as response:return json.load(response)
+-
+-def download(url,path,pin):
+- assert not path.exists()
+- with request(url) as response,path.open('xb') as out:shutil.copyfileobj(response,out,1024*1024)
+- checked({'path':str(path),'sha256':pin['sha256'],'bytes':pin['bytes']});return path
++  return request(redirect,False,timeout,deadline,redirects+1) # No GitHub token is forwarded to artifact storage.
++
++def fetch_json(url,deadline=None):
++ with request(url,deadline=deadline) as response:return json.load(response)
++
++def download(url,path,pin,evidence):
++ assert ARTIFACT_DEADLINE is not None and RESTORE_DEADLINE is not None
++ return bounded_download(url,path,pin,request,evidence,min(ARTIFACT_DEADLINE,RESTORE_DEADLINE))
+ 
+ def fetch_checkpoint(spec,path,evidence):
+  assert len(spec['commit'])==40 and all(c in '0123456789abcdef' for c in spec['commit'])
+@@ -41,12 +49,12 @@
+ 
+ def fetch_artifact(spec,path,evidence):
+  api='https://api.github.com/repos/'+REPOSITORY
+- metadata=fetch_json(api+'/actions/artifacts/'+str(spec['id']))
++ metadata=fetch_json(api+'/actions/artifacts/'+str(spec['id']),deadline=ARTIFACT_DEADLINE)
+  assert metadata['id']==spec['id'] and not metadata['expired'] and metadata['name']==spec['name']
+  assert metadata['size_in_bytes']==spec['bytes'] and metadata['digest']=='sha256:'+spec['sha256']
+  assert metadata['workflow_run']['id']==spec['run_id'] and metadata['workflow_run']['head_sha']==spec['head_sha']
+  save(evidence,metadata)
+- return download(api+'/actions/artifacts/'+str(spec['id'])+'/zip',path,spec)
++ return download(api+'/actions/artifacts/'+str(spec['id'])+'/zip',path,spec,evidence.parent/(evidence.stem+'_transfer'))
+ 
+ def verify_artifact_index(path,spec):
+  with zipfile.ZipFile(path) as z:
+@@ -126,7 +134,9 @@
+ 
+ 
+ def main():
++ global ARTIFACT_DEADLINE,FAILURE_RESULTS
+  parser=argparse.ArgumentParser();parser.add_argument('--work',type=Path,required=True);parser.add_argument('--results',type=Path,required=True);args=parser.parse_args()
++ FAILURE_RESULTS=args.results
+  plan=verify_controls();activation=read_json(CONTROL/'activation.json')
+  assert activation['enabled'] is True,'Preparation is disabled; publication and independent review required'
+  assert activation['native_targets']==[LOCAL,MODULE] and activation['sole_route'] is True
+@@ -145,6 +155,7 @@
+  manifest=json.loads(manifest_raw);assert manifest['schema']=='p196-root23-hosted-supplemental-inputs-v1'
+  supplemental={'archive':supplement,'files_by_path':{r['path']:r for r in manifest['files']}}
+  assert len(supplemental['files_by_path'])==18
++ ARTIFACT_DEADLINE=min(RESTORE_DEADLINE,time.monotonic()+ARTIFACT_TOTAL_SECONDS)
+  artifacts={};indexes={}
+  for key,spec in plan['artifacts'].items():
+   if key=='runtime':continue
+@@ -168,11 +179,22 @@
+  destination=Path('/workspace/scratch/ffba608bf883/native_runtime')
+  assert not destination.exists();destination.parent.mkdir(parents=True,exist_ok=True)
+  environment={k:v for k,v in os.environ.items() if k not in ['GH_TOKEN','GITHUB_TOKEN']}
++ runtime_seconds=min(900,RESTORE_DEADLINE-time.monotonic()-15)
++ assert runtime_seconds>0,'No restoration time remains for runtime materialization'
+  with (evidence/'runtime_restore.log').open('w') as log:
+-  subprocess.run([sys.executable,'-B',str(helper),'--artifact',str(runtime),'--artifact-sha256',spec['sha256'],'--destination',str(destination)],env=environment,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=900)
++  subprocess.run([sys.executable,'-B',str(helper),'--artifact',str(runtime),'--artifact-sha256',spec['sha256'],'--destination',str(destination)],env=environment,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=runtime_seconds)
+  shutil.copyfile(destination/'NATIVE_RUNTIME_READY.json',evidence/'NATIVE_RUNTIME_READY.json')
+  record_actions_context(args.results)
+  save(args.results/'restore_receipt.json',{'status':'ALL_INPUTS_HASH_VERIFIED','required_files':len(inventory['required_files']),'accepted_import_pairs':50,'new_targets':[LOCAL,MODULE],'runtime_artifact':spec,'dependency_compilations':0,'dependency_replays':0,'new_target_compilations':0,'new_target_replays':0,'controls_commit':os.environ['P196_CONTROL_COMMIT'],'control_manifest_sha256':sha(CONTROL/'controls_manifest.json')})
+  print(json.dumps({'status':'ALL_INPUTS_HASH_VERIFIED','accepted_imports':50,'new_target_native_calls':0}))
+ 
+-if __name__=='__main__':main()
++def guarded_main():
++ global RESTORE_DEADLINE
++ RESTORE_DEADLINE=time.monotonic()+RESTORATION_TOTAL_SECONDS
++ try:
++  with deadline_guard(RESTORE_DEADLINE):main()
++ except BaseException as error:
++  if FAILURE_RESULTS is not None:
++   save(FAILURE_RESULTS/'input_evidence/restoration_failure.json',{'status':'RESTORATION_FAILED_BEFORE_PROOF','failure':failure_identity(error),'overall_deadline_seconds':RESTORATION_TOTAL_SECONDS,'artifact_transfer_total_seconds':ARTIFACT_TOTAL_SECONDS,'new_target_compilations':0,'new_target_replays':0,'new_target_audits':0,'finished_at_unix':time.time()})
++  raise
++if __name__=='__main__':guarded_main()
+--- controls_10e572fe/workflow.yml.disabled
++++ repaired/workflow.yml.disabled
+@@ -27,8 +27,6 @@
+     env:
+       P196_CONTROL_COMMIT: ${{ inputs.controls_commit || github.sha }}
+       P196_CONTROL_DIR: research/checkpoints/serotine23-native22-19720-19847/hosted_preparation
+-      P196_HOSTED_WORK: ${{ runner.temp }}/p196-root23-hosted-work
+-      P196_HOSTED_RESULTS: ${{ runner.temp }}/p196-root23-hosted-results
+       PYTHONDONTWRITEBYTECODE: '1'
+     steps:
+       - name: Read immutable reviewed control packet
+@@ -42,9 +40,16 @@
+       - name: Prepare isolated original-path directories
+         shell: bash
+         run: |
++          export P196_HOSTED_WORK="${RUNNER_TEMP}/p196-root23-hosted-work"
++          export P196_HOSTED_RESULTS="${RUNNER_TEMP}/p196-root23-hosted-results"
+           python3 - <<'PY'
+           import os,re,json
+           from pathlib import Path
++          with open(os.environ['GITHUB_ENV'],'a') as output:
++              for key in ['P196_HOSTED_WORK','P196_HOSTED_RESULTS']:
++                  value=os.environ[key]
++                  assert '\n' not in value and '\r' not in value
++                  output.write(key+'='+value+'\n')
+           assert re.fullmatch('[0-9a-f]{40}',os.environ['P196_CONTROL_COMMIT'])
+           assert os.environ['GITHUB_REPOSITORY']=='taco-jpg/p196-algorithm'
+           assert os.environ['RUNNER_ENVIRONMENT']=='github-hosted'
