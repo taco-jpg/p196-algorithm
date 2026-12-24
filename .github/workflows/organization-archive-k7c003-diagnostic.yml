@@ -1,0 +1,92 @@
+name: Diagnose and retry original K7C003 archive package
+on:
+  push:
+    branches: [maintenance/archive-parallel-20261223]
+    paths:
+      - .github/workflows/organization-archive-k7c003-diagnostic.yml
+      - tools/archive_k7c003_diagnostic.py
+      - tools/test_archive_k7c003_diagnostic.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: original-archive-K7C003-diagnostic
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Read reviewed diagnostic instrumentation
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read exact original verification contract
+        uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Check byte-preserving observer with synthetic subprocesses
+        run: python3 tools/test_archive_k7c003_diagnostic.py
+      - name: Install pinned Lean launcher
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Prepare only the original K7C003 source contract
+        id: prepare
+        shell: bash
+        run: |
+          python3 tools/archive_k7c003_diagnostic.py --phase prepare \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --work-dir "$RUNNER_TEMP/p196-archive-K7C003" \
+            --diagnostics-dir "$RUNNER_TEMP/p196-K7C003-complete-diagnostics"
+      - name: Require exact saved K7C003 Lake cache
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake
+          key: ${{ steps.prepare.outputs.cache-key }}
+          fail-on-cache-miss: true
+      - name: Resume one canonical package with complete child diagnostics
+        id: verify
+        timeout-minutes: 330
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+          CACHE_MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: |
+          python3 tools/archive_k7c003_diagnostic.py --phase resume \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --work-dir "${{ steps.prepare.outputs.work-dir }}" \
+            --diagnostics-dir "${{ steps.prepare.outputs.diagnostics-dir }}" \
+            --cache-hit "$CACHE_HIT" --cache-matched-key "$CACHE_MATCHED_KEY"
+      - name: Preserve the canonical package receipt
+        if: always() && steps.prepare.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-package-K7C003-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.prepare.outputs.work-dir }}/archive-preparation.json
+            ${{ steps.prepare.outputs.work-dir }}/verification.json
+            ${{ steps.prepare.outputs.work-dir }}/verification.log
+            ${{ steps.prepare.outputs.work-dir }}/receipt.json
+            ${{ steps.prepare.outputs.work-dir }}/runner-resources.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve complete independent stdout and stderr
+        if: always() && steps.prepare.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-K7C003-complete-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.prepare.outputs.diagnostics-dir }}
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve updated progress under a new immutable cache key
+        if: always() && steps.restore.outputs.cache-hit == 'true' && steps.verify.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake
+          key: ${{ steps.prepare.outputs.cache-prefix }}${{ github.run_id }}-${{ github.run_attempt }}-diagnostic
