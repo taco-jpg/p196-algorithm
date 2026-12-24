@@ -1,0 +1,3 @@
+import P196Research13.BEightPrefixActual
+#print axioms P196Research13.BEightPrefix.eight_rows_impossible
+#print axioms P196Research13.BEightPrefix.canonical_eight_rows_impossible
