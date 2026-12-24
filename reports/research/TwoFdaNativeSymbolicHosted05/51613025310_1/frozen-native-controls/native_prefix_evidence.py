@@ -1,0 +1,207 @@
+"""Validate the fourteen accepted targets from four immutable native increments.
+
+No receipt is synthesized and no proof is rebuilt. The complete terminal
+increment is source-bound to the exact previously reviewed native controller.
+"""
+from pathlib import Path, PurePosixPath
+import base64
+import hashlib
+import json
+import re
+import zlib
+
+EXPECTED_CHAIN = [
+    {
+        "sha256": "776ae4e18c495b0b8beb7e5ed3ede30a864d5b220c93ac4b8816b8c2f1a840d9",
+        "plan_sha256": "0a4d391b6b140563f15dcfaef2fd4ae28102bcdf97b3d660ed2deb6b07b93744",
+        "controller_sha256": "354d403f9fce321bb70a4196f6d532b8e11487e9ac229e9ef586fe6d979c3654",
+        "accepted_input_pairs": 200,
+        "completed_count": 10,
+        "failed_module": "P196.NeutralNineCap.EightBulkDoubleNineTail",
+        "failed_build_exit_code": 1
+    },
+    {
+        "sha256": "73a24aa8da3feb9e1906249bdde2d398e4fdbf95900b8eac919e95e491b14727",
+        "plan_sha256": "bae2fb961f9ecdb48a28a6b0a589f4936dc16943f66f7f41f1627d17af1f7c35",
+        "controller_sha256": "90202bf6c562041e21076ddf6afda6cc72288b0e10b734539959e92725db4b79",
+        "accepted_input_pairs": 210,
+        "completed_count": 1,
+        "failed_module": "P196.NeutralNineCap.EightBulkTenPredecessors",
+        "failed_build_exit_code": 1
+    },
+    {
+        "sha256": "9f6aa1ae54c21c0adda2d79b79c0b55348c7b49b723ca44f57ba6318211306f7",
+        "plan_sha256": "1e907f99a413f955cc26f9980ad9ab1a9683b0ca016dfd3e090537c71ba5eb1a",
+        "controller_sha256": "ebe3344f2a510df1383a7cc8063cffebd62c6105b68ee89e8c10179a60407b00",
+        "accepted_input_pairs": 211,
+        "completed_count": 1,
+        "failed_module": "P196.NeutralNineCap.EightBulkCorridorAdvance",
+        "failed_build_exit_code": 1
+    },
+    {
+        "sha256": "cdab5458c606344c4d5d90728773440941b04ea1b151c78987d084925ecce45e",
+        "plan_sha256": "ebeac2e9607704580a654de1dc79bffd34bff07e903561cf02ed74ec817ac2cb",
+        "controller_sha256": "fcb4ef554e33c1c61016880940a06e270f554670b8183ea88799a9273ab94f67",
+        "accepted_input_pairs": 212,
+        "completed_count": 2,
+        "failed_module": "P196.NeutralNineCap.EightBulkCorridorAdvance",
+        "failed_build_exit_code": -9
+    }
+]
+CS = "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+KS = "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+US = "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9"
+RS = "60929e776bf4c9fdeee5d9b717090407bd20091d002f7a7fa754af668d9b21e9"
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def load_layer(path, plan, util, parse, item, earlier):
+    raw = path.read_bytes()
+    assert digest(raw) == item["sha256"]
+    packet = parse(raw)
+    assert packet["schema"] == "p196.native.symbolic.strict_increment.v1"
+    assert packet["batch_status"] == "failed" and packet["query_executions"] == 0
+    assert packet["accepted_input_pairs"] == item["accepted_input_pairs"]
+    assert packet["existing_proof_rebuilds"] == 0
+    files = {}
+    for name, entry in packet["files"].items():
+        p = PurePosixPath(name)
+        assert name and not p.is_absolute() and ".." not in p.parts
+        assert p.as_posix() == name and "\\" not in name
+        assert entry["encoding"] == "zlib-base64"
+        body = zlib.decompress(base64.b64decode(entry["body"], validate=True))
+        assert len(body) == entry["bytes"] and digest(body) == entry["sha256"]
+        files[name] = body
+    def read(name):
+        return files[name]
+    old_raw = read("output/native_plan.json")
+    assert digest(old_raw) == item["plan_sha256"] == packet["source_plan_sha256"]
+    assert read("controls/native_plan.json") == old_raw
+    old = parse(old_raw)
+    assert digest(read("controls/native_gate.py")) == item["controller_sha256"] == old["controller_sha256"]
+    assert digest(read("controls/utility.py")) == US == old["utility_sha256"]
+    assert digest(read("controls/restore84.py")) == RS == old["restorer_sha256"]
+    manifest = parse(read("output/artifact_files.json"))
+    for name, body in files.items():
+        if name.startswith("output/") and name != "output/artifact_files.json":
+            assert manifest[name[len("output/"):]] == digest(body)
+    master_raw = read("output/strict-object-verification.json")
+    assert digest(master_raw) == packet["master_receipt_sha256"]
+    master = parse(master_raw)
+    assert master["status"] == "failed" and master["source_plan_sha256"] == item["plan_sha256"]
+    assert master["controller_sha256"] == item["controller_sha256"]
+    assert master["compiler_sha256"] == CS and master["checker_sha256"] == KS
+    assert master["utility_sha256"] == US and master["restorer_sha256"] == RS
+    assert master["exact_existing_pair_count"] == item["accepted_input_pairs"]
+    assert master["restored_prefix_count"] == 84
+    assert master.get("native_restored_prefix_count", 0) == len(earlier)
+    assert master.get("native_prefix_validation", []) == earlier
+    assert packet["accepted_input_artifact"] == old["artifact"] == plan["artifact"]
+    if earlier:
+        if "native_prefix_increment" in old:
+            assert len(earlier) == 10
+            assert old["native_prefix_increment"]["sha256"] == EXPECTED_CHAIN[0]["sha256"]
+        else:
+            previous_layers = EXPECTED_CHAIN[:EXPECTED_CHAIN.index({key: item[key] for key in EXPECTED_CHAIN[0]})]
+            assert [x["sha256"] for x in old["native_prefix_chain"]] == [x["sha256"] for x in previous_layers]
+        assert digest(read("controls/native_prefix_evidence.py")) == old["native_prefix_helper_sha256"]
+        assert master["native_prefix_helper_sha256"] == old["native_prefix_helper_sha256"]
+    assert master["all_preflight_inputs_verified"] is True
+    assert master["existing_modules_recompiled"] is False
+    assert master["existing_modules_replayed"] is False
+    assert master["census_or_solver_invocations"] == 0
+    for key in ("compiler_sha256", "checker_sha256", "checker_commit",
+                "base_pins_sha256", "base_zip_sha256"):
+        assert master[key] == old[key] == plan[key]
+    assert master["target_order"] == old["target_order"]
+    completed = master["completed_targets"]
+    count = item["completed_count"]
+    assert len(completed) == count and completed == old["target_order"][:count]
+    assert packet["completed_targets"] == completed
+    assert [x["module"] for x in packet["verified_modules"]] == completed
+    assert master["blocked_targets"] == old["target_order"][count + 1:]
+    assert old["target_order"][count] == item["failed_module"]
+    failed = master["targets"][item["failed_module"]]
+    assert failed["status"] == "failed" and failed["build"]["exit_code"] == item["failed_build_exit_code"]
+    assert len(old["modules"]) == item["accepted_input_pairs"]
+    assert list(old["modules"]) == list(plan["modules"])[:item["accepted_input_pairs"]]
+    for name, binding in old["modules"].items():
+        assert binding == plan["modules"][name]
+    required = plan["native_accepted_prefix"][len(earlier):len(earlier) + count]
+    assert len(required) == count and [x["module"] for x in required] == completed
+    previous, recovered, summaries = {}, {}, []
+    for index, name in enumerate(completed):
+        binding = old["targets"][name]
+        current = plan["modules"][name]
+        target_raw = read("output/target-" + str(index) + ".json")
+        target = parse(target_raw)
+        assert target == master["targets"][name]
+        assert target["module"] == name and target["status"] == "passed"
+        assert target["stage"] == "complete" and target["endpoints"] == binding["endpoints"]
+        assert target["completed_predecessors"] == completed[:index]
+        assert target["predecessor_objects"] == previous
+        for flag in ("source_unchanged", "object_unchanged", "object_unchanged_after_replay",
+                     "strict_object_and_replayed_object_identical"):
+            assert target[flag] is True
+        for key in ("source", "object", "source_sha256", "imports", "endpoints"):
+            assert current[key] == binding[key]
+        assert current["object_sha256"] == target["object_sha256"]
+        assert target["source_sha256"] == binding["source_sha256"]
+        source = read("output/payload/" + binding["source"])
+        obj = read("output/payload/" + binding["object"])
+        assert digest(source) == current["source_sha256"]
+        assert digest(obj) == current["object_sha256"]
+        assert re.findall(r"^\s*import\s+([A-Za-z0-9_.]+)\s*$", source.decode(), re.M) == current["imports"]
+        assert target["source"].endswith("/" + binding["source"])
+        assert target["object"].endswith("/" + binding["object"])
+        assert target["build"]["command"] == [old["compiler_path"], "-j1", "-DwarningAsError=true",
+                                                 "-o", target["object"], target["source"]]
+        assert target["replay"]["command"] == [old["checker_path"], name]
+        audit_command = target["endpoint_audit"]["command"]
+        assert audit_command[:3] == [old["compiler_path"], "-j1", "-DwarningAsError=true"]
+        assert len(audit_command) == 4 and PurePosixPath(audit_command[3]).name == "AuditTarget" + str(index) + ".lean"
+        for key, prefix in (("build", "strict-build-"), ("replay", "official-same-object-replay-"),
+                            ("endpoint_audit", "audit-imported-endpoints-")):
+            action = target[key]
+            stem = prefix + str(index)
+            assert action["name"] == stem and action["status"] == "passed" and action["exit_code"] == 0
+            assert action["wall_timeout"] is False
+            assert action["cpu_limit_seconds"] == 1200 and action["wall_limit_seconds"] == 1210
+            assert action["address_space_limit_bytes"] == 8 * 1024**3
+            assert action["LEAN_NUM_THREADS"] == "1" and len(action["cpu_affinity"]) == 1
+            assert parse(read("output/" + stem + ".json")) == action
+            log = read("output/" + stem + ".log")
+            assert digest(log) == action["log_sha256"]
+            if key != "replay":
+                assert util.audit_axioms(log.decode(), binding["endpoints"]) == target["axioms"] == target["build_axioms"]
+        audit = ("import " + name + "\n" +
+                 "".join("#print axioms " + e + "\n" for e in binding["endpoints"])).encode()
+        assert read("output/AuditTarget" + str(index) + ".lean") == audit
+        assert digest(audit) == target["audit_source_sha256"]
+        expected = {"module": name, "source_sha256": current["source_sha256"],
+                    "object_sha256": current["object_sha256"], "receipt_sha256": digest(target_raw)}
+        assert required[index] == expected
+        summaries.append(expected)
+        recovered[name] = {"source": source, "object": obj}
+        previous[name] = target["object_sha256"]
+    return recovered, summaries, {"master": master_raw, "plan": old_raw,
+                                  "increment_sha256": digest(raw)}
+
+
+def load_completed_prefixes(plan, util, parse):
+    assert len(plan["native_prefix_chain"]) == len(EXPECTED_CHAIN) == 4
+    assert len(plan["native_accepted_prefix"]) == 14
+    recovered, summaries, evidence = {}, [], []
+    for item, expected in zip(plan["native_prefix_chain"], EXPECTED_CHAIN):
+        assert all(item[key] == value for key, value in expected.items())
+        assert item["accepted_input_pairs"] == 200 + len(summaries)
+        pairs, accepted, original = load_layer(Path(item["path"]), plan, util, parse, item, summaries)
+        assert set(recovered).isdisjoint(pairs)
+        recovered.update(pairs)
+        summaries.extend(accepted)
+        evidence.append(original)
+    assert summaries == plan["native_accepted_prefix"] and len(recovered) == 14
+    return recovered, summaries, evidence
