@@ -1,11 +1,7 @@
-# Neutral LEFT opening environment recovery
+# Actual neutral LEFT prefix recovery
 
-Status: source-reviewed drafts; compilation and official replay pending. Old native Transfer session70291 is quarantined as unobserved after the host outage. No local restart occurs.
+The original Prefix1817 and Prefix17413 drafts consume twenty-five exact already-published certificate inputs. No new finite census. Transfer/Heads remain byte-identical to accepted run51574291297. Its whole workflow failed afterward at two existing Actual196UniversalStateConstraint checkpoint manifests; those files and all maintenance checks remain unchanged.
 
-This first frozen candidate contains the exact existing Transfer/Heads drafts recovered from public8030905462. Six older accepted imports are restored unchanged; any cache-miss builds are recovery, not new findings. Prefix1817/Prefix17413 remain in the exact Library v0 archive and are outside this candidate until their bytes are recovered.
+Official verifier, toolchain, input checker, resource wrapper and workflow are unchanged. Changed-source base:2c595ee4a4f9c4758591af1e07fd27376684f17a. Exact closure:124 source files. Only authentic Lake caches are reused. Native Transfer70291 remains unobserved/quarantined; no local restart.
 
-Base92af573a93dc23479019fd189ca711318fb086a1. All six verifier/toolchain policy files match the accepted prior odd-absorption gate. The helper checks the exact98-module source closure and invokes unchanged tools/verify.py --changed against this base. The normal authentic Lake cache is restored; no trace or kernel-replay ledger is manufactured. One CPU,8GiB,1200CPU seconds and1210wall seconds per native process are enforced, with a separate19500second whole-gate watchdog. Incomplete, timeout and observational failures are not acceptance.
-
-The pending workflow is installed only after independent preparation review. It uploads exact source, objects, policy hashes, report/log and watchdog records for successful or failed outcomes. Current repository maintenance commands run unchanged after a successful Lean gate. This is an isolated verification branch; canonical main integration remains with its serialized owner.
-
-Library recovery: libfile_a6c696a381508191ae547ba10d8bd670 v0, P196_Neutral_Left_Opening_Consumers_Pending_2026-12-23.zip, SHA256 f7b4388eff5fc9d3df9cc08e0ec00e5045a7ba9e518627892d0d4613725f4362.
+Width20 is explicit for1817.174132/174133 have arbitrary suffixes. All lap roots are independent; actual physical acceptance and true carries remain. Review0408668e is source-only until the actual gate finishes.
