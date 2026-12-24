@@ -37,7 +37,8 @@ theorem overflow_small_nine_run_necessary (q : Nat → Nat) (L a b : Nat)
       rw [hkp, hkt] at hleft hright
       have hz : q (a - 1) = 0 ∧ q b = 0 := by omega
       have hlen : b = a + 1 := by
-        by_contra hne
+        apply Classical.byContradiction
+        intro hne
         have hsize : a + 1 < b := by omega
         have hrun := nine_run_overflow q L a b ha hr.1 hr.2.1 hr.2.2.1 hg
         obtain ⟨hcarryLeft, hcarryRight⟩ := nine_flank_carries q L a b ha hr hal hbr

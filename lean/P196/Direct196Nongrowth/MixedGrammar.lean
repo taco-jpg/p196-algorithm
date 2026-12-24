@@ -57,12 +57,14 @@ theorem nine_run_internal_of_high_head (q : Nat → Nat) (L a b : Nat)
   have hab := hr.1
   have hbL := hr.2.1
   have hleft : 0 < a := by
-    by_contra hn
+    apply Classical.byContradiction
+    intro hn
     have ha0 : a = 0 := by omega
     have hv := hr.2.2.1 0 (by omega) (by omega)
     omega
   have hright : b < L := by
-    by_contra hn
+    apply Classical.byContradiction
+    intro hn
     have hb : b = L := by omega
     have hv := hr.2.2.1 (L - 1) (by omega) (by omega)
     have hs := ha.2.2.2.1 0 ha.1

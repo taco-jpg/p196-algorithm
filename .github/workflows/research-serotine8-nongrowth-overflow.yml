@@ -55,6 +55,12 @@ jobs:
           for filename, digest in manifest["verification_tool_pins"].items():
               if hashlib.sha256(Path(filename).read_bytes()).hexdigest() != digest:
                   raise SystemExit("Canonical verification input changed: " + filename)
+          allowed = manifest.get("publish_to_main", False)
+          if type(allowed) is not bool:
+              raise SystemExit("Invalid main publication coordination flag")
+          import os
+          with open(os.environ["GITHUB_ENV"], "a") as out:
+              out.write("P196_MAIN_PUBLICATION_ALLOWED=" + str(allowed).lower() + "\n")
           PYFROZEN
       - name: Run repository tooling regression tests
         run: python3 -B -m unittest discover -s tools -p 'test_*.py'
@@ -303,6 +309,7 @@ jobs:
           python3 tools/audit_preservation.py --check
           git rev-parse HEAD
       - name: Publish verified reconciliation to main without force
+        if: env.P196_MAIN_PUBLICATION_ALLOWED == 'true'
         shell: bash
         run: |
           git merge-base --is-ancestor "$P196_MAIN_BASE" "$P196_VERIFIED_HEAD"
