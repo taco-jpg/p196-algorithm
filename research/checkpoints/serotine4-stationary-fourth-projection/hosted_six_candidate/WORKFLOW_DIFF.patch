@@ -1,0 +1,84 @@
+--- a/.github/workflows/research-serotine5-rank-certificate.yml
++++ b/.github/workflows/research-serotine5-rank-certificate.yml
+@@ -13,14 +13,14 @@
+ jobs:
+   verify:
+     runs-on: ubuntu-latest
+-    timeout-minutes: 330
++    timeout-minutes: 150
+     env:
+       LEAN_NUM_THREADS: "1"
+       EXPECTED_BRANCH: research/serotine5-rank-certificate
+-      PINS_SHA256: 06f061b968e8d995d717875ee7b4ea6075862cd55e1007d7f3b2090bba4d01b5
++      PINS_SHA256: 7605e944a7837edb8c5804792b8737b7a61edc6d11bbbc84b7e4ee6ff747957a
+     steps:
+       - uses: actions/checkout@v4
+-        timeout-minutes: 5
++        timeout-minutes: 3
+         with:
+           fetch-depth: 1
+           persist-credentials: false
+@@ -40,10 +40,14 @@
+           assert plan['branch']==os.environ['GITHUB_REF_NAME']
+           runner=Path(plan['control_path'])/'controller.py'
+           assert hashlib.sha256(runner.read_bytes()).hexdigest()==plan['controller_sha256']
++          bootstrap=Path(plan['bootstrap']['script'])
++          binding=plan['input_files'][bootstrap.as_posix()]
++          assert len(bootstrap.read_bytes())==binding['bytes'] and hashlib.sha256(bootstrap.read_bytes()).hexdigest()==binding['sha256']
+           PY
++          python3 -I -B research/ci/serotine5_rank_certificate/prepare_exact_inputs.py --expected-pins-sha256 "$PINS_SHA256" --report-directory "$RUNNER_TEMP/serotine5-input-bootstrap"
+           python3 research/ci/serotine5_rank_certificate/controller.py --prepare-only --pins research/ci/serotine5_rank_certificate/source_pins.json --out "$RUNNER_TEMP/serotine5-rank-certificate"
+       - name: Install the pinned Lean release
+-        timeout-minutes: 10
++        timeout-minutes: 8
+         shell: bash
+         run: |
+           set -euo pipefail
+@@ -51,7 +55,7 @@
+           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+       - name: Restore official checker cache
+-        timeout-minutes: 5
++        timeout-minutes: 2
+         uses: actions/cache/restore@v4
+         with:
+           path: lean/.lake/lean4checker
+@@ -61,7 +65,7 @@
+             e8-prefix-certificate-checker-e11f65c6-${{ runner.os }}-
+       - name: Bind official checker source and exact compiler
+         id: runtime_bind
+-        timeout-minutes: 15
++        timeout-minutes: 12
+         shell: bash
+         run: |
+           set -euo pipefail
+@@ -106,7 +110,7 @@
+               (out/'runtime.json').write_text(json.dumps(record,indent=2)+'\n')
+           PY
+       - name: Verify new targets and preserve meaningful remote checkpoints
+-        timeout-minutes: 275
++        timeout-minutes: 110
+         env:
+           GITHUB_TOKEN: ${{ github.token }}
+         shell: bash
+@@ -117,15 +121,18 @@
+           python3 -u research/ci/serotine5_rank_certificate/controller.py --pins research/ci/serotine5_rank_certificate/source_pins.json --out "$RUNNER_TEMP/serotine5-rank-certificate" --compiler "$S5_COMPILER" --checker "$S5_CHECKER" 2>&1 | tee "$RUNNER_TEMP/serotine5-rank-certificate/driver.log"
+       - name: Preserve all exact inputs objects logs and intermediate receipts
+         if: always()
+-        timeout-minutes: 15
++        timeout-minutes: 8
+         uses: actions/upload-artifact@v4
+         with:
+           name: serotine5-rank-certificate-${{ github.run_id }}-${{ github.run_attempt }}
+-          path: ${{ runner.temp }}/serotine5-rank-certificate/
++          path: |
++            ${{ runner.temp }}/serotine5-rank-certificate/
++            ${{ runner.temp }}/serotine5-input-bootstrap/
+           include-hidden-files: true
+           if-no-files-found: error
+           retention-days: 90
+       - name: Preserve the already bound official checker cache
++        timeout-minutes: 2
+         if: always() && steps.runtime_bind.outcome == 'success'
+         uses: actions/cache/save@v4
+         with:
