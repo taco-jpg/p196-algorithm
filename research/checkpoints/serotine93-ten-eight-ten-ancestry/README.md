@@ -1,10 +1,10 @@
 # Researcher93: complete ancestry of the surviving (10,8,10) prefix
 
-**Status: 33 endpoints accepted in Lean 4.19: 29 ancestry/bound endpoints 和 4 fixed-control endpoints. P196 remains unresolved.**
+**Status: 37 endpoints accepted in Lean 4.19: 33 ancestry/bound endpoints 和 4 fixed-control endpoints. P196 remains unresolved.**
 
-The seven accepted source files remain in `sources/*.lean.txt`, excluded from the active main build. Their strict compilation, official same-object kernel replay, 和 imported intended-type/axiom audits passed. Exact sources, objects, commands, successful logs, earlier failures, 和 dependency provenance are preserved remotely. Canonical main integration remains separately owned.
+The eight accepted source files remain in `sources/*.lean.txt`, excluded from the active main build. Their strict compilation, official same-object kernel replay, 和 imported intended-type/axiom audits passed. Exact sources, objects, commands, successful logs, earlier failures, 和 dependency provenance are preserved remotely. Canonical main integration remains separately owned.
 
-Latest original evidence: [65a85ccd](https://github.com/taco-jpg/p196-algorithm/commit/65a85ccd884b67ee14f979541e30ffb6296bbf46), actual OuterFive7 run51673404251. Every earlier original result remains preserved.
+Latest original evidence: [09fd1340](https://github.com/taco-jpg/p196-algorithm/commit/09fd134054356b4ba4160bf9490754a3f7a2ed59), actual FourthAncestry4 run51674105953. Every earlier original result remains preserved.
 
 ## Mathematical result
 
@@ -32,6 +32,7 @@ All names below have prefix `P196.Actual196NongrowthAdjacency.`.
 | TenEightTenFourthBound | 3 | Run51667098495, whole job success |
 | TenEightTenFutureFourth | 2 | Run51669924100, whole job success |
 | OuterFiveAncestry | 7 | Run51673404251, all three strict stages passed |
+| TenEightTenFourthAncestry | 4 | Run51674105953, all three strict stages passed |
 
 The exact names, source hashes, object hashes, byte counts, 和 original evidence commits are in [status.json](status.json). Third-module details are in [third-ancestry-status.json](third-ancestry-status.json). Every endpoint uses only the standard permitted axioms. No accepted dependency was rebuilt or replayed.
 
@@ -92,9 +93,18 @@ The width13 residue-family experiment in notes/Width13ResidueFamily.md remains p
 
 Researcher93 retains the same Serotine task/fence 和 finite publisher. New scheduled continuation creation was rejected at the existing20-task capacity; no new automation exists. Manager79 has exact continuation references. Foreground research continues. Original decimal196 remains UNRESOLVED.
 
-## Repaired FourthAncestry4
+## Accepted FourthAncestry4
 
-The four complete endpoints in drafts/TenEightTenFourthAncestry.lean.txt retain the same literal/canonical/numeric rows, every correlated carry, 和 the exact future1000 palindrome premise. Actual run51672304857 failed at five scalar-normalization goals; the exact failure is permanent42b66083. Source a8bbcbee repairs only the raw proof; all four statements, four expanded audit types, 和 three adapter proof bodies remain unchanged. FutureFourth2 is accepted. The same finite gate restores25 accepted imports and executes only these four new endpoint checks. Candidate native acceptance remains pending.
+All four endpoints passed actual run51674105953 at c00e3628, permanent evidence09fd1340. The actual196 adapter retains four canonical rows at t-3,t-2,t-1,t, t>=4, original prefix10810, 和 the literal future1000 palindrome premise. Accepted FutureFourth forces current fourth8. The earlier row has exactly four correlated alternatives:
+
+| Earlier first four coefficients | Minimum earlier width | Reflected carries at L-3,L-4 | Next third/fourth coefficients | Next reflected carry at L-3 |
+|---|---:|---|---|---:|
+|9,9,0,13|7|1,0|1,6|0|
+|9,9,0,17|7|1,1|1,15|1|
+|9,9,5,3|6|0,0|10,6|0|
+|9,9,5,7|6|0,1|10,15|1|
+
+The complete three-edge clock is011, widths are L,L,L+1,L+2, 和 the next-to-last fourth coefficient is7 with its reflected cut0. The four rows remain one actual ordinary history. No exclusion follows merely from the alternatives. The exact repaired source20493B/4babd211 produced object1942816B/10359aee. All25 accepted imports were reused, zero old native processes. Original failed run10 remains failed. All4 statements,4 audits, 和3 adapter proof bodies stayed unchanged.
 
 ## Full99017 ordinary-history control
 

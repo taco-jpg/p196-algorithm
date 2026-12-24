@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Archival one-module strict gate; never builds or replays accepted imports."""
-import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time,zipfile
+import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time
 from pathlib import Path,PurePosixPath
 SOURCE_COMMIT=os.environ["GITHUB_SHA"]
 TOOLCHAIN="leanprover/lean4:v4.19.0"
@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/TenEightTenFourthAncestry.lean.txt","bytes":20493,"sha256":"4babd211550afc2a8737d36a392f262cd1d284d8e71e6dbc707c6a8ba20c6f1a","audit":{"path":"audits/FourthAncestry.lean","bytes":7650,"sha256":"1d800b08cd8c29c0489bd99215277f196ad54d16e665bcc2d140a383943693b8"},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry.fourth_three_step_ancestry","P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry.canonical_fourth_three_step_ancestry","P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry.numeric_after_four_fourth_three_step","P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry.actual196_future1000_fourth_three_step"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/FullNineNineZeroSeventeenControl.lean.txt","bytes":9487,"sha256":"ffb6b6c32a2b2d39b4b2c903833b4bc6a047876c1763790816eb9dc56eab5929","audit":{"path":"audits/FullNineNineZeroSeventeenControl.lean","bytes":8811,"sha256":"80ba480137cd0639ed276d06855a41d22f4b9ae1ed4f398aa167fd39721789b9"},"endpoints":["P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenControl.exact_numeric_history","P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenControl.first_hit","P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenControl.same_history_fourth_branch","P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenControl.full_history_residue_control"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -21,7 +21,7 @@ def unique(pairs):
     return out
 def js(raw): return json.loads(raw.decode("utf-8"),object_pairs_hook=unique)
 def safe(name):
-    need(isinstance(name,str) and bool(name) and "\x00" not in name,"Empty or NUL path")
+    need(isinstance(name,str) and bool(name),"Empty path")
     p=PurePosixPath(name)
     need(not p.is_absolute() and ".." not in p.parts and "\\" not in name and str(p)==name,"Unsafe path")
     return name
@@ -96,14 +96,14 @@ def main():
     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":4,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module fourth-coefficient ancestry; no active-tree, canonical-ledger, or P196 verdict."}
+            "scope":"Archival one-module full99017 first-palindrome control; no original196 orbit membership or P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
             for path,digest in frozen.items():need(sha(read(path))==digest,"Bound file changed: "+str(path))
         raw=remember(a.packet/"inputs.json",read(a.packet/"inputs.json"))
         need(sha(raw)==a.expected_inputs,"Input manifest identity mismatch");control=js(raw)
-        need(control["schema"]=="r93-archival-inputs-v1" and len(control["import_manifests"])==2,"Input scope mismatch")
+        need(control["schema"]=="r93-archival-inputs-v1" and len(control["import_manifests"])==1,"Input scope mismatch")
         result["inputs_sha256"]=sha(raw);result["controller_sha256"]=sha(read(Path(__file__)))
         write(out/"controls/inputs.json",raw);write(out/"controls/strict_gate.py",read(Path(__file__)))
         policy_path=a.packet/"lean_source.py";policy_raw=remember(policy_path,read(policy_path))
@@ -114,45 +114,24 @@ def main():
         total=0
         for name,row in control["carriers"].items():
             safe(name);archive=pin(read(a.carrier_root/safe(row["path"])),row)
-            fmt=row.get("format","tar.gz")
-            need(fmt in {"tar.gz","zip"},"Unsupported carrier format")
-            handle=(tarfile.open(fileobj=io.BytesIO(archive),mode="r:gz") if fmt=="tar.gz" else
-                    zipfile.ZipFile(io.BytesIO(archive),mode="r"))
-            inventory={};carriers[name]=(handle,inventory,fmt)
-            items=handle if fmt=="tar.gz" else handle.infolist()
-            for item in items:
-                if fmt=="tar.gz":
-                    key=item.name;isdir=item.isdir();isfile=item.isfile();size=item.size
-                    need(isdir or isfile,"Nonregular tar member")
-                else:
-                    key=item.filename;isdir=item.is_dir();size=item.file_size
-                    mode=stat.S_IFMT(item.external_attr>>16)
-                    need(item.orig_filename==key and not (item.flag_bits & 1),"NUL or encrypted ZIP member")
-                    need(mode in ({0,stat.S_IFDIR} if isdir else {0,stat.S_IFREG}),"Nonregular ZIP member")
-                    need(item.compress_type in {zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED},"Unsupported ZIP compression")
+            tar=tarfile.open(fileobj=io.BytesIO(archive),mode="r:gz");inventory={}
+            for item in tar:
+                key=item.name
                 while key.startswith("./"):key=key[2:]
-                if isdir:key=key.rstrip("/")
-                if not key and isdir:continue
-                safe(key);need(key not in inventory,"Repeated carrier member")
-                need(type(size) is int and 0<=size and (not isdir or size==0),"Invalid member size")
-                total+=size;need(total<=512*1024**2 and len(inventory)<10000,"Carrier expansion limit")
+                if item.isdir():key=key.rstrip("/")
+                if not key and item.isdir():continue
+                safe(key);need(key not in inventory and (item.isdir() or item.isfile()),"Unsafe/repeated tar member")
+                total+=item.size;need(total<=512*1024**2 and len(inventory)<10000,"Carrier expansion limit")
                 inventory[key]=item
+            carriers[name]=(tar,inventory)
         evidence_written={}
         def input_file(row):
             if "path" in row:
                 need("carrier" not in row and "member" not in row,"Ambiguous file reference")
                 path=a.packet/safe(row["path"]);return pin(remember(path,read(path)),row)
-            handle,inventory,fmt=carriers[row["carrier"]];item=inventory[safe(row["member"])]
-            if fmt=="tar.gz":
-                need(item.isfile(),"Referenced member is not regular")
-                size=item.size
-            else:
-                need(not item.is_dir(),"Referenced ZIP member is not regular")
-                size=item.file_size
-            need(size==row["bytes"] and size<=256*1024**2,"Referenced member size mismatch")
-            stream=(handle.extractfile(item) if fmt=="tar.gz" else handle.open(item,"r"))
-            with stream:
-                return pin(stream.read(256*1024**2+1),row)
+            tar,inventory=carriers[row["carrier"]];item=inventory[safe(row["member"])]
+            need(item.isfile(),"Referenced member is not regular")
+            return pin(tar.extractfile(item).read(256*1024**2+1),row)
         imported={}
         for entry in control["import_manifests"]:
             path=a.packet/safe(entry["path"]);raw=pin(remember(path,read(path)),entry)
@@ -181,10 +160,10 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        need(len(imported)==25,"Exactly twenty-five accepted imports required")
-        incoming="P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix"
-        need(imported[incoming]["identity"][0]=="f9e2424ee00c27179d752c52c7d8f779f3f9c9f6d95cbd2a34060d2eb49693f6",
-             "Frozen incoming-prefix source changed")
+        need(len(imported)==1,"Exactly one accepted Foundation import required")
+        foundation="P196.Foundations.LychrelDigitSums"
+        need(imported[foundation]["identity"][0]=="ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+             "Frozen Foundation source changed")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
@@ -271,5 +250,5 @@ def main():
         result["status"]="FAILED";result["errors"].append({"type":type(error).__name__,"message":str(error)})
         save(out/"result.json",result);print(type(error).__name__+": "+str(error),file=sys.stderr,flush=True);return 1
     finally:
-        for handle,_,_ in carriers.values():handle.close()
+        for tar,_ in carriers.values():tar.close()
 if __name__=="__main__":raise SystemExit(main())
