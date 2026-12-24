@@ -106,7 +106,8 @@ theorem caps_phase26_heads (width : Nat) (rows : List (List Nat))
   have he := (caps_head_data width rows h t ht).nonmoving ha
   have hm : (t+1) % 240 = t+1 := Nat.mod_eq_of_lt (by omega)
   have hy : headDigit (rows.getD (t+1) []) = 14 := by
-    simpa [hm, hx, hL, hg, hd] using he
+    rw [hm, hx, hL, hg, hd] at he
+    exact he
   exact ⟨hx, hy⟩
 
 /-- The actual cap head equals the rooted W20 coefficient everywhere except
@@ -130,7 +131,8 @@ theorem caps_head_bulk_except45 (width : Nat) (rows : List (List Nat))
     have hm : (t+1) % 240 = t+1 := Nat.mod_eq_of_lt (by omega)
     rw [hb]
     rcases hor with hx | hx
-    · simp [hm, hx, hL, hg, hn] at he
+    · rw [hm, hn, hx, hL, hg] at he
+      have he' : 17 = 6 + (6 + headHigh t (rows.getD t [])) % 10 := he
       omega
     · exact hx
   · by_cases h26 : t % 80 = 26
@@ -145,7 +147,8 @@ theorem caps_head_bulk_except45 (width : Nat) (rows : List (List Nat))
         have hb : (leftRow t).getD (cut t % 20) 0 = 14 := by
           have hv : t = 27 ∨ t = 107 ∨ t = 187 := by omega
           rcases hv with rfl | rfl | rfl <;> decide
-        simpa [hm, hb] using hx
+        rw [hm] at hx
+        exact hx.trans hb.symm
       · exact caps_head_eq_bulk_outside_exceptions width rows h t ht h25 h26 h27 h45
 
 #print axioms three_edges_exclude_head12

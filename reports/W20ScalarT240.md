@@ -37,3 +37,5 @@ Research branch research/494839-w20-outer-head retains initial checkpoint1f36fe0
 Independent V8/Python controls agree on the first head domains. The coherent two-column overapproximation has eight surviving head profiles, at most six pair states perphase, and two phase0 pair states. These are COMPUTED relaxation facts, not accepted caps. Actual programs, fixtures and data are retained under research/checkpoints/494839-w20-outer-head. Three-column continuation still omits deeper temporal consistency, full low-exit and scalar-boundary obligations.
 
 Coordination: issue481 claims8022658864 and8022811800; the independent0/80/160 interface requested in8022754506 is preserved.
+
+Canonical source e58396d951a88b9976c9a2ce5619278e17ea0628 passed the corrected HeadDomains compilation but failed three final getD simplifier rewrites. The repair makes those rewrites explicit before arithmetic simplification. Neither rejected run is counted as verified; both are retained in branch history.
