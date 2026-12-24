@@ -1,0 +1,43 @@
+name: Validate retained K7C003 serial archive evidence
+on:
+  push:
+    branches: [maintenance/archive-serial-evidence-20261224]
+    paths:
+      - .github/workflows/organization-collect-archive-serial.yml
+      - tools/collect_archive_serial_evidence.py
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: archive-serial-evidence-20261224
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Read the reviewed collector and unchanged instrumentation
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the exact original proof contract
+        uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Check collector syntax
+        run: python3 -B -m py_compile tools/collect_archive_serial_evidence.py
+      - name: Validate exact receipts, serial profile, observed processes and retained progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/collect_archive_serial_evidence.py
+      - name: Preserve the compact validated evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-serial-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serial-archive-collection/evidence
+          if-no-files-found: warn
+          retention-days: 30
