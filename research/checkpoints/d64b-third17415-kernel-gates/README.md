@@ -1,9 +1,11 @@
-# Third17415 necessary coefficient restrictions
+# Third17415 singleton certificate repair
 
-This isolated gate checks four new Lean modules against the completed 57e2df84 source parent. It selects four fresh official replays 和 fifteen endpoint audits, with seventy-four exact checked baseline modules.
+P196 remains UNRESOLVED. This isolated gate retains the exact original fourth/fifth statements, arbitrary tails, and three independent original roots.
 
-The original root prefix is [17,4,15]. Four-cell prefixes retain an explicit fourth coefficient; five-cell prefixes retain an explicit coefficient pair. Every theorem keeps its arbitrary finite suffix 和 independent original-root index. The remaining coefficients are necessary possibilities, with no attainability assertion.
+The first remote attempt failed while elaborating Engine. The repaired second attempt built Engine and Fourths, then Fifths reported an internal out-of-memory panic; no official replay completed. The exact failed sources, full logs, reports, receipts, and source-bound object metadata are retained under history. The earlier local attempt remains UNKNOWN_INTERRUPTED.
 
-Two exploratory probes completed before a host reset. Their raw journals are unavailable. The retained no-replay record is preserved exactly; it is provenance, not a mathematical premise. No Python transition is repeated, no lost journal is reconstructed, 和 no original construction query is run. The new Lean statements must prove the closed 37-edge 和 45-edge exhaustion obligations in the kernel before any exclusion can be used.
+This repair keeps Engine, Fourths, First228, both coefficient tables, the transition computation, and resource limits unchanged. It replaces the aggregate Fifths proof with73 singleton45-edge kernel checks in separate compiler modules, joined by the generic LayerSplit membership-lineage proof. The aggregate public theorem remains exactly layers fifthSeeds45 =[] (with its original Lean spacing and identifiers).
 
-Source review passed; compilation, official replay, artifact validation 和 publication remain pending. P196 remains UNRESOLVED.
+The canonical scope is78 selected modules,152 source identities,74 unchanged baseline modules, and89 audited endpoints. All78 selected modules must receive fresh official replay; no accepted-unchanged target replay is claimed. The unchanged canonical verifier still compares against57e2df84de09c3709393503a429017c8b4abac8d. The immediate parent is the exact failed second-attempt commit4da6604e5808bc59c1dfef6327ae357641eaef74.
+
+No unavailable finite discovery is repeated or treated as a premise. Source generation here only partitions the existing literal seed list; every singleton exhaustion remains a new closed Lean obligation until the canonical gate, artifact validation, and independent evidence review pass. No original CSP query or runtime retirement is authorized by this payload.
