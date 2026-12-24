@@ -1,20 +1,26 @@
-> Current completed work: **13 checked modules / 43 endpoints**. See [LATEST.json](LATEST.json) and the exact per-module receipts. The five-module description below is retained from the earlier checkpoint; expanded aggregate documentation is being finalized. P196 remains unresolved.
-
 # Actual196 checked global frontier checkpoint
 
-**P196 remains unresolved.** Five source-bound checkpoint modules contain 19 public endpoints. Each target compiled with pinned Lean 4.19.0, passed official same-object kernel replay, 和 passed an imported endpoint axiom audit. The aggregate record is [checked-five-module-manifest.json](verification/checked-five-module-manifest.json).
+**P196 remains unresolved.** The current checked checkpoint contains13 target modules 和43 imported-audited public endpoints. Every counted target passed compilation, official same-object kernel replay, 和 a separate imported axiom audit. See [checked-current-manifest.json](verification/checked-current-manifest.json). No native stages were rerun during this metadata assembly.
 
 The published sources use .lean.txt paths outside the active main Lean build. These checked checkpoint results do not constitute a canonical full-build acceptance or a proof of the original conjecture. Original command paths in historical receipts remain unchanged.
 
 ## Checked modules
 
-| Module | Public endpoints | Exact scope |
+| Module | Audited endpoints | Scope |
 | --- | ---: | --- |
-| [Actual](P196/Direct196Nongrowth/Actual.lean.txt) | 4 | Necessary two-addition profiles, exact three-addition palindrome criterion, 和 conditional coefficient exclusions on one actual ordinary196 history. |
-| [FirstHitReduction](P196/Direct196Nongrowth/FirstHitReduction.lean.txt) | 4 | Exhaustive first-hit reduction with predecessor time t>=110, final nongrowth, or the accepted reduced overflow A/B alternatives. |
-| [LastGrowthWindow](P196/Direct196Nongrowth/LastGrowthWindow.lean.txt) | 2 | Latest actual overflowing source at time t-k, with 1<=k<=4, when the current source has final carry zero. |
-| [GlobalFrontier](P196/Direct196Nongrowth/GlobalFrontier.lean.txt) | 5 | One fixed-width ordinary nongrowth segment after that last growth, retaining the exact global first-hit frontier. |
-| [ProfiledFrontier](P196/Direct196Nongrowth/ProfiledFrontier.lean.txt) | 4 | Earlier high-coefficient witnesses, final all-low coefficients, 和 checked two-/three-addition profiles on the same segment. |
+| [Actual](P196/Direct196Nongrowth/Actual.lean.txt) | 4 | Source-bound checkpoint result; no P196 verdict. |
+| [FirstHitReduction](P196/Direct196Nongrowth/FirstHitReduction.lean.txt) | 4 | Source-bound checkpoint result; no P196 verdict. |
+| [LastGrowthWindow](P196/Direct196Nongrowth/LastGrowthWindow.lean.txt) | 2 | Source-bound checkpoint result; no P196 verdict. |
+| [GlobalFrontier](P196/Direct196Nongrowth/GlobalFrontier.lean.txt) | 5 | Combined original-conjecture first-hit frontier with accepted reduced overflow A/B or a literal same-orbit last-growth/nongrowth segment. This supplies no branch impossibility or conjecture verdict. |
+| [ProfiledFrontier](P196/Direct196Nongrowth/ProfiledFrontier.lean.txt) | 4 | Original-conjecture failure frontier strengthened with high-coefficient witnesses at every earlier literal nongrowth source, final all-low coefficients, and checked two-/three-addition actual profiles. The four-addition case retains structural witnesses. No branch impossibility or conjecture verdict. |
+| [ActualTwo](P196/Direct196Nongrowth/ActualTwo.lean.txt) | 1 | Exact two-addition ordinary196 nongrowth palindrome iff all calculated LowGuard predicates. Existing scalar image classification and actual-column bridge are reused. No existence, first-hit exclusion, or conjecture verdict. |
+| [FourEntry](P196/Direct196Nongrowth/FourEntry.lean.txt) | 2 | Physical same-history entry constraint: four nongrowth additions force starting outer coefficient1; the supplied preceding actual overflow has outer coefficient10, widthL-1, and emits exactly the canonical starting columns. Existing lower-width potential and overflow emission reused. No branch exclusion or conjecture verdict. |
+| [OverflowEntryPrefix](P196/Direct196Nongrowth/OverflowEntryPrefix.lean.txt) | 3 | Complete actual overflowing source restriction: output[1,0,a,0] forces a=10 and source[10,9,0,0]; no assertion this prefix occurs on orbit196. |
+| [FourEntryPrefix](P196/Direct196Nongrowth/FourEntryPrefix.lean.txt) | 2 | SAME actual late orbit196 four-addition nongrowth run: with actual incoming overflow at t-4 and t>=110, zero start coefficients at positions1 and3 force coefficient2=10 and the actual predecessor prefix10,9,0,0. No assertion that these zeros occur, no branch exclusion, and no conjecture verdict. |
+| [IncomingFourControl](P196/Direct196Nongrowth/IncomingFourControl.lean.txt) | 9 | Concrete different-seed first-hit5 reverse-and-add controls. The wide trace has actual carry clock10000, canonical widths34,35,35,35,35,35, matches actual196 modulo99 at112..117, and satisfies both coarse196 width bounds there. No actual196 membership or P196 verdict. |
+| [TripleProfiles](P196/Direct196Nongrowth/TripleProfiles.lean.txt) | 1 | Researcher1 mathematical source; root11 handoff gate only. |
+| [ActualFour](P196/Direct196Nongrowth/ActualFour.lean.txt) | 2 | Checked checkpoint endpoint only; no conjecture verdict or unconditional first-hit branch exclusion. |
+| [FullProfiledFrontier](P196/Direct196Nongrowth/FullProfiledFrontier.lean.txt) | 4 | Checked checkpoint endpoint only; no conjecture verdict or unconditional first-hit branch exclusion. |
 
 ## Exact same-width global result
 
@@ -49,11 +55,17 @@ For k=2, the existing LowSource/LowGuard restriction applies to the same canonic
 
 The three-addition necessary projection also excludes source coefficients 3,8,13,18. Their occurrence rejects that particular specified history. The global frontier does not assert that every remaining history contains such a coefficient.
 
-## Unexcluded branches 和 draft
+## Newly accepted exact criteria 和 physical entry constraints
 
-The final overflow NonfullA/RemainingB alternatives remain unexcluded. The final nongrowth cases k=1,2,3,4 also remain open as actual first-hit possibilities subject to the stated constraints. No witness realizing a surviving branch is supplied.
+ActualTwo now supplies the exact two-addition palindrome iff all calculated LowGuard predicates. ActualFour now supplies the exact four-addition palindrome iff all calculated TripleLowGuard predicates, retaining all four actual zero-carry hypotheses. FullProfiledFrontier proves an exact terminal iff for k=1,2,3,4 at the same canonical e,L; its FullProfiledRun embeds ProfiledRun unchanged, including every earlier high-coefficient witness.
 
-[ActualFour.lean.txt](P196/Direct196Nongrowth/ActualFour.lean.txt) is an unaccepted draft. Its TripleProfiles dependency requires acceptance of the upstream three-layer result; the draft is excluded from the five-module/19-endpoint checked set. The checked k=4 frontier currently retains complete structural high/low witnesses without claiming a new four-addition scalar classification.
+TripleProfiles is mathematical work transferred from Serotine researcher1. Researcher11 performed only its accepted handoff gate. The separately reused accepted Triple scalar module at commit95f9e022168988a7000d9f2a4f1c32d2cd621673 is a dependency, not an additional new target in the13-module count.
+
+FourEntry proves that four nongrowth additions force the starting outer coefficient to1. The same actual preceding overflow has outer10, widthL-1, 和 complete emitted-column agreement with that starting word. OverflowEntryPrefix proves that an admissible overflowing output prefix[1,0,a,0] forces a=10 和 source prefix[10,9,0,0]. FourEntryPrefix attaches this restriction to the same actual late196 four-addition run. These are conditional entry exclusions; no required occurrence of the zero positions or global branch exclusion is asserted.
+
+IncomingFourControl now passed all three gates 和9 imported endpoint audits. Its different-seed finite controls first reach a palindrome after5 additions, with one growth followed by four nongrowth additions. The wide control has canonical width34 initially 和35 afterward, satisfies the stated coarse actual196 width inequalities, 和 matches modulo99, hence modulo9 和11, at the stated comparison clocks112 through117. It does not identify either control with the actual196 orbit. These controls show that those coarse constraints alone do not exclude the displayed behavior.
+
+The final overflow A/B alternatives 和 the actual nongrowth first-hit alternatives remain unexcluded globally. All earlier pending-state receipts remain unchanged as historical evidence; successful later receipts now establish the accepted targets above.
 
 ## Dependency closure 和 historical receipt status
 
@@ -70,3 +82,9 @@ All imported endpoint audits use only propext, Classical.choice, 和 Quot.sound.
 ## Remaining mathematical obligation
 
 A resolution still requires excluding every actual first-hit record of the exhaustive frontier, or exhibiting an actual palindrome. The checked reductions, exact profiles, 和 latest-growth structure do not supply that resolution.
+
+## Current snapshot 和 object recovery
+
+The immutable five-module manifest retains its earlier19-endpoint snapshot; its contemporaneous README is preserved at [the historical README](verification/README-five-module-2c33f4722b2321cb60a11c9736c17dddbe0c92586068e879d6b996b5502ca8a8.md). The current aggregate records13 checked targets 和43 audited endpoints. Source-bound static reviews remain distinct from compiler/replay/audit evidence.
+
+[checked_objects_20261224.zip](checked_objects_20261224.zip) preserves13 exact checked target objects for reset recovery. It is1181005 bytes, SHA2569ae6ebf0a573ca5fdf854875a43329e364cd67a590dcad2e7ca73dd89c377d05, Git bloba40925fba6af9b4e72c16e27f80b3ba26d55e496. [The archive receipt](verification/checked-objects-archive.json) binds every source/object pair 和 archive identity.
