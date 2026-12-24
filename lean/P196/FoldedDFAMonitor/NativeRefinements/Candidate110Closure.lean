@@ -88,12 +88,15 @@ theorem successor_state : model.run model.start successorWord.pairs = (1 : Fin 2
   decide +kernel
 
 theorem accepts_input : model.accepts inputWord := by
+  unfold DFA.accepts
   decide +kernel
 
 theorem rejects_successor : ¬ model.accepts successorWord := by
+  unfold DFA.accepts
   decide +kernel
 
 theorem accepts_actual196_seed : model.accepts ⟨[7], some 18⟩ := by
+  unfold DFA.accepts
   decide +kernel
 
 /-- This candidate fails the original all-admissible-word closure condition. -/

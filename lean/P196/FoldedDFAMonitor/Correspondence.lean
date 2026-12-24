@@ -221,6 +221,7 @@ theorem monitor_badWord_correspondence : monitorBadWordCorrespondence := by
           center_exceptional_iff _ (admissible_inputCenter_valid L q hAd)] using
           (admissible_forall_fold (fun v => v = 0 ∨ v = 11) L q hAd)
       change badTerminal (runMonitor _) c = true ↔ BadWord L q
+      simp only [hk] at hfold
       rw [hfold, badTerminal_cons_iff]
       unfold BadWord
       rw [hlow, hexc]
