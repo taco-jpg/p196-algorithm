@@ -81,8 +81,11 @@ theorem phase74_prefix64213_next_bounds (P T : List Nat) (e f : Nat)
       rw [hw5] at hp5
       have hp5' : prefixFrame closingEven [a,12,9,3,y] ((z+k)/10) =
           [6,4,2,13,e] := by
-        simpa [closingEven,k,N152CarrySeparation.TerminalPrefixProduct.high_cons]
-          using hp5.symm
+        have hp := hp5.symm
+        change prefixFrame closingEven [a,12,9,3,y]
+          (exitCarry (z::F).reverse 1) = [6,4,2,13,e] at hp
+        rw [N152CarrySeparation.TerminalPrefixProduct.high_cons] at hp
+        exact hp
       have h5 := prefix1293_fifth a y ((z+k)/10) hl hy hpbound
       rw [hp5'] at h5
       have he : e=y%10+3+(y+(z+k)/10)/10 := by simpa using h5

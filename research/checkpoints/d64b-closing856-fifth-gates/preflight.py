@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, traceback
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 MANIFEST=HERE/'manifest.json'
-EXPECTED_MANIFEST='2289a835d91a628749e0087d06fb566a1d06b863fb47cfe94420de2000683ad0'
+EXPECTED_MANIFEST='0b8c62d06bfdeaa76a918e08a4e80f8e0e8fb605e47b57f91df1b5da43b27206'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def git(*args):
     return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()
@@ -18,6 +18,7 @@ try:
     assert os.environ['GITHUB_REF_NAME']==m['branch']
     assert os.environ['GITHUB_EVENT_NAME']=='push'
     assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
+    assert git('rev-parse','HEAD^')==m['expected_branch_parent']
     assert git('merge-base',m['base_commit'],'HEAD')==m['base_commit']
     for row in m['modules'].values():
         assert sha(ROOT/row['path'])==row['sha256'],row['path']
@@ -29,6 +30,9 @@ try:
     for name,expected in m['unchanged_lean_inputs_git_blobs'].items():
         assert git('hash-object','lean/'+name)==expected,name
     assert sha(ROOT/'tools/verify.py')==m['canonical_verifier_sha256']
+    for row in m['retained_attempt_evidence']:
+        assert sha(ROOT/row['path'])==row['sha256'],row['path']
+        assert git('hash-object',row['path'])==row['git_blob'],row['path']
     assert (ROOT/'lean/lean-toolchain').read_text().strip()==m['toolchain']
     expected_sources={m['modules'][x]['path'] for x in m['new_modules']}
     expected_registry=set(m['registry_fragments'])
