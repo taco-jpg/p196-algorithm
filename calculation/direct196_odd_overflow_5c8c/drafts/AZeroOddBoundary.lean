@@ -48,6 +48,49 @@ private theorem odd_tail_complete_value (q : Nat → Nat) (m a b c : Nat)
   · simp [oddTailWord,ZeroGapASecond.join,List.replicate_succ,List.append_assoc]
   · exact hp'
 
+private theorem decimal_cons_mod11_congr (a x y : Nat)
+    (h : x % 11 = y % 11) :
+    (a + 10 * x) % 11 = (a + 10 * y) % 11 := by
+  calc
+    (a + 10 * x) % 11 =
+        (a % 11 + ((10 % 11) * (x % 11)) % 11) % 11 := by
+      rw [Nat.add_mod,Nat.mul_mod]
+    _ = (a % 11 + ((10 % 11) * (y % 11)) % 11) % 11 := by rw [h]
+    _ = (a + 10 * y) % 11 := by
+      symm
+      rw [Nat.add_mod,Nat.mul_mod]
+
+private theorem product_mod11_congr (x y u v : Nat)
+    (hxy : x % 11 = y % 11) (huv : u % 11 = v % 11) :
+    (x * u) % 11 = (y * v) % 11 := by
+  calc
+    (x * u) % 11 = ((x % 11) * (u % 11)) % 11 := Nat.mul_mod _ _ _
+    _ = ((y % 11) * (v % 11)) % 11 := by rw [hxy,huv]
+    _ = (y * v) % 11 := (Nat.mul_mod _ _ _).symm
+
+private theorem odd_word_mod11_reduction (m a b c r : Nat)
+    (hr : 10 ^ (m + 1) % 11 = r % 11) :
+    wordValue (oddTailWord m a b c) % 11 =
+      (14 + 10 * (14 + 10 *
+        (r * (a + 10 * (b + 10 * (c + 10 * (b + 10 * a))))))) % 11 := by
+  have hcap : wordValue [14,14] = 154 := rfl
+  have hzero : (10 ^ (m + 1) * 154) % 11 = 0 % 11 := by
+    rw [Nat.mul_mod] <;>
+      simp only [Nat.reduceMod,Nat.mul_zero,Nat.zero_mod]
+  have hA := decimal_cons_mod11_congr a (10 ^ (m + 1) * 154) 0 hzero
+  simp only [Nat.mul_zero,Nat.add_zero] at hA
+  have hB := decimal_cons_mod11_congr b _ _ hA
+  have hC := decimal_cons_mod11_congr c _ _ hB
+  have hB' := decimal_cons_mod11_congr b _ _ hC
+  have hA' := decimal_cons_mod11_congr a _ _ hB'
+  have hmiddle := product_mod11_congr (10 ^ (m + 1)) r _ _ hr hA'
+  have hhead1 := decimal_cons_mod11_congr 14 _ _ hmiddle
+  have hhead0 := decimal_cons_mod11_congr 14 _ _ hhead1
+  simp only [oddTailWord,List.append_assoc,List.cons_append,List.nil_append]
+  rw [wordValue_cons,wordValue_cons,zero_prefix,wordValue_cons,wordValue_cons,
+    wordValue_cons,wordValue_cons,wordValue_cons,zero_prefix,hcap]
+  exact hhead0
+
 private theorem odd_word_centres (m a b c : Nat)
     (hc : c ≤ 18) (heven : c % 2 = 0)
     (hab : (a = 5 ∧ b = 5) ∨ (a = 5 ∧ b = 14) ∨ (a = 14 ∧ b = 5))
@@ -55,31 +98,65 @@ private theorem odd_word_centres (m a b c : Nat)
     (a = 5 ∧ b = 5 ∧ c = 0) ∨
     (a = 5 ∧ b = 14 ∧ c = 18) ∨
     (a = 14 ∧ b = 5 ∧ c = 4) := by
-  have hcap : wordValue [14,14] = 154 := rfl
-  simp only [oddTailWord,List.append_assoc,List.cons_append,List.nil_append] at hz
-  rw [wordValue_cons,wordValue_cons,zero_prefix,wordValue_cons,wordValue_cons,
-    wordValue_cons,wordValue_cons,wordValue_cons,zero_prefix,hcap] at hz
-  rcases hab with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
-  · left
-    refine ⟨rfl,rfl,?_⟩
-    rcases AZeroTailMod11.ten_power_mod11_alternatives (m + 1) with h | h <;>
-      simp only [Nat.add_mod,Nat.mul_mod,h,Nat.reduceMod,Nat.reduceMul,
-        Nat.reduceAdd,Nat.mul_zero,Nat.zero_mul,Nat.mul_one,Nat.one_mul,
-        Nat.add_zero,Nat.zero_add,Nat.mod_mod] at hz <;> omega
-  · right
-    left
-    refine ⟨rfl,rfl,?_⟩
-    rcases AZeroTailMod11.ten_power_mod11_alternatives (m + 1) with h | h <;>
-      simp only [Nat.add_mod,Nat.mul_mod,h,Nat.reduceMod,Nat.reduceMul,
-        Nat.reduceAdd,Nat.mul_zero,Nat.zero_mul,Nat.mul_one,Nat.one_mul,
-        Nat.add_zero,Nat.zero_add,Nat.mod_mod] at hz <;> omega
-  · right
-    right
-    refine ⟨rfl,rfl,?_⟩
-    rcases AZeroTailMod11.ten_power_mod11_alternatives (m + 1) with h | h <;>
-      simp only [Nat.add_mod,Nat.mul_mod,h,Nat.reduceMod,Nat.reduceMul,
-        Nat.reduceAdd,Nat.mul_zero,Nat.zero_mul,Nat.mul_one,Nat.one_mul,
-        Nat.add_zero,Nat.zero_add,Nat.mod_mod] at hz <;> omega
+  rcases AZeroTailMod11.ten_power_mod11_alternatives (m + 1) with h | h
+  · have hreduce := odd_word_mod11_reduction m a b c 1
+      (by simpa only [Nat.reduceMod] using h)
+    rw [hreduce] at hz
+    have hlinear :
+        14 + 10 * (14 + 10 *
+          (1 * (a + 10 * (b + 10 * (c + 10 * (b + 10 * a)))))) =
+        154 + 100 * (10001 * a + 1010 * b) + 10000 * c := by omega
+    rw [hlinear] at hz
+    rcases hab with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+    · left
+      refine ⟨rfl,rfl,?_⟩
+      simp only [Nat.reduceMul,Nat.reduceAdd] at hz
+      rw [Nat.add_mod,Nat.mul_mod] at hz
+      simp only [Nat.reduceMod,Nat.one_mul,Nat.zero_add,Nat.mod_mod] at hz
+      omega
+    · right
+      left
+      refine ⟨rfl,rfl,?_⟩
+      simp only [Nat.reduceMul,Nat.reduceAdd] at hz
+      rw [Nat.add_mod,Nat.mul_mod] at hz
+      simp only [Nat.reduceMod,Nat.one_mul,Nat.zero_add,Nat.mod_mod] at hz
+      omega
+    · right
+      right
+      refine ⟨rfl,rfl,?_⟩
+      simp only [Nat.reduceMul,Nat.reduceAdd] at hz
+      rw [Nat.add_mod,Nat.mul_mod] at hz
+      simp only [Nat.reduceMod,Nat.one_mul,Nat.zero_add,Nat.mod_mod] at hz
+      omega
+  · have hreduce := odd_word_mod11_reduction m a b c 10
+      (by simpa only [Nat.reduceMod] using h)
+    rw [hreduce] at hz
+    have hlinear :
+        14 + 10 * (14 + 10 *
+          (10 * (a + 10 * (b + 10 * (c + 10 * (b + 10 * a)))))) =
+        154 + 1000 * (10001 * a + 1010 * b) + 100000 * c := by omega
+    rw [hlinear] at hz
+    rcases hab with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+    · left
+      refine ⟨rfl,rfl,?_⟩
+      simp only [Nat.reduceMul,Nat.reduceAdd] at hz
+      rw [Nat.add_mod,Nat.mul_mod] at hz
+      simp only [Nat.reduceMod,Nat.one_mul,Nat.zero_add,Nat.mod_mod] at hz
+      omega
+    · right
+      left
+      refine ⟨rfl,rfl,?_⟩
+      simp only [Nat.reduceMul,Nat.reduceAdd] at hz
+      rw [Nat.add_mod,Nat.mul_mod] at hz
+      simp only [Nat.reduceMod,Nat.one_mul,Nat.zero_add,Nat.mod_mod] at hz
+      omega
+    · right
+      right
+      refine ⟨rfl,rfl,?_⟩
+      simp only [Nat.reduceMul,Nat.reduceAdd] at hz
+      rw [Nat.add_mod,Nat.mul_mod] at hz
+      simp only [Nat.reduceMod,Nat.one_mul,Nat.zero_add,Nat.mod_mod] at hz
+      omega
 
 private theorem odd_tail_centres (q : Nat → Nat) (m a b : Nat)
     (ha : Admissible (2 * m + 11) q)
@@ -337,7 +414,7 @@ theorem actual_tail55_odd_boundary_impossible (t m : Nat) (d : Nat → Nat)
     change columnSum g (2 * m + 11) (m + 2) =
       (List.replicate (m + 1) 0).getD m 0 at hv
     simpa only [List.getD_eq_getElem?_getD,
-      List.getElem?_replicate_of_lt (by omega),Option.getD_some] using hv
+      List.getElem?_replicate_of_lt (show m < m + 1 by omega),Option.getD_some] using hv
   obtain ⟨hz,hA,hB⟩ := tail_entries q m 5 5 hp
   exact nongrowth_tail55_zero_impossible (columnSum g (2 * m + 11)) m
     hag hcg hgzero
