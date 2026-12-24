@@ -25,7 +25,7 @@ def WordWithInlet : Bool → Nat → List Nat → Nat → Prop
 theorem word_of_inlet (m : Bool) (c : Nat) (X : List Nat) (l : Nat)
     (h : WordWithInlet m c X l) : Word m c X := by
   induction X generalizing m c with
-  | nil => trivial
+  | nil => cases m <;> trivial
   | cons x X ih =>
       cases m with
       | false => exact ⟨h.1,ih true c h.2⟩
