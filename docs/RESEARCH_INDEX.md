@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-545 registered groups; 6,793 distinct active Lean modules; 12,092 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+549 registered groups; 6,815 distinct active Lean modules; 12,138 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -53,6 +53,16 @@ For every original finite folded DFA, Closed and Safe imply rejection of1491 sav
 **Endpoint registry:** [lean/registry.d/Actual196NativeSamples.json](<../lean/registry.d/Actual196NativeSamples.json>). **Modules:** 108. **Endpoint registrations:** 290.
 
 **Root modules:** [P196.FoldedDFAMonitor.NativeSamples.Catalog](<../lean/P196/FoldedDFAMonitor/NativeSamples/Catalog.lean>).
+
+## Actual196NativeSuffixCore
+
+**registered-result** — Shared-suffix proof reuse for saved native counterexamples
+
+Three reusable composition lemmas under the original Closed/Safe predicates: all words of a checked bad chain are rejected; a physical predecessor of a rejected word is rejected; and a checked forward segment reaching a rejected word rejects its start. No new numerical trajectory, accepted invariant, state bound, or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196NativeSuffixCore.json](<../lean/registry.d/Actual196NativeSuffixCore.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeContinuation.Core](<../lean/P196/FoldedDFAMonitor/NativeContinuation/Core.lean>).
 
 ## Actual196ObservationObstructions
 
@@ -4566,6 +4576,18 @@ Translate the existing complete phase-charge necessity into E+198=O+11*k+q with 
 
 **Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
 
+## W20ScalarT240FifthDomains
+
+**registered-result** — Checked full Fifth domains for original W20 T240 caps
+
+All original width>=5 cap rows have full fifth-from-tail codes in the2067-entry checked domain, with469 Fourth-state and120 pair projections. Actual240-time closure remains explicit; no cap realization or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FifthDomains.json](<../lean/registry.d/W20ScalarT240FifthDomains.json>). **Modules:** 16. **Endpoint registrations:** 31.
+
+**Root modules:** [P196.W20ScalarT240.FifthGraph](<../lean/P196/W20ScalarT240/FifthGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthDomains.md](<../reports/W20ScalarT240FifthDomains.md>).
+
 ## W20ScalarT240FifthPhysical
 
 **registered-result** — Actual W20 T240 fifth-from-tail projection
@@ -4639,6 +4661,30 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240OuterJoint53To61
+
+**registered-result** — Original cap joint second/third support across phases53 through61
+
+Original capsB width>=3 restricts the actual second/third pair at53/133/213 to y10 with z in{0,1,2,4,5,6,7} or y14 with z in{10,11,12,14,15,16,17}. Eight shared original prefix edges, actual omitted-tail carries, no row-period equality or frozen root-mask premise.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240OuterJoint53To61.json](<../lean/registry.d/W20ScalarT240OuterJoint53To61.json>). **Modules:** 2. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.OuterJoint53To61](<../lean/P196/W20ScalarT240/OuterJoint53To61.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterJoint53To61.md](<../reports/W20ScalarT240OuterJoint53To61.md>).
+
+## W20ScalarT240OuterSecondDomains
+
+**registered-result** — Original cap second-coefficient domains at53 and57
+
+Original capsB width>=2 implies actual getD1 at53/133/213 in{10,14} and57/137/217 in{2,7,9}; original same-row carries and physical four-edge prefixes. No cap or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240OuterSecondDomains.json](<../lean/registry.d/W20ScalarT240OuterSecondDomains.json>). **Modules:** 3. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.W20ScalarT240.OuterSecond53](<../lean/P196/W20ScalarT240/OuterSecond53.lean>), [P196.W20ScalarT240.OuterSecond57](<../lean/P196/W20ScalarT240/OuterSecond57.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterSecondDomains.md](<../reports/W20ScalarT240OuterSecondDomains.md>).
 
 ## W20ScalarT240OuterThird49
 
