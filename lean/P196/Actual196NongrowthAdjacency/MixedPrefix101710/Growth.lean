@@ -50,7 +50,19 @@ theorem overflow_five_eight_third_le_thirteen (q : Nat → Nat) (L : Nat)
   change extended q L (L-2) = (q 1 + carry q (L-2)) % 10 at hd1
   have hd0eq : extended q L (L-1) = 4 + carry q (L-1) := by omega
   rw [hc1, hd0eq, h1] at he1
-  have hdelay : extended q L (L-2) ≤ 4 := by omega
+  have hdelay : extended q L (L-2) ≤ 4 := by
+    have hb1cases :
+        carry q (L-1) = 0 ∨ carry q (L-1) = 1 := by
+      omega
+    rcases hb1cases with hb10 | hb11
+    · rw [hb10] at he1 ht1
+      have hq1eq : q 1 = 3 := by omega
+      rw [hq1eq] at hd1
+      omega
+    · rw [hb11] at he1 ht1
+      have hq1eq : q 1 = 12 := by omega
+      rw [hq1eq] at hd1
+      omega
   have he2 := folded_emission_overflow q L 2 (by omega) hg
   omega
 
