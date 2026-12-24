@@ -99,6 +99,15 @@ class SchedulingTests(unittest.TestCase):
         self.assertEqual(result["eligible_packages"],["K8C010"])
         self.assertIsNone(result["excluded_pilot"])
 
+    def test_live_first_attempt_is_accounted_even_without_an_earlier_failure(self):
+        current=run(planner.FAILURE_RUN,"organization-archive-parallel.yml","queued")
+        current["head_sha"]=planner.FAILURE_HEAD
+        rows=[job("K8C004"),job("K8C005","in_progress",None)]
+        result=planner.make_plan([job("K8C004")],[current],{planner.FAILURE_RUN:rows},
+                                 accepted=set(),requested={"K8C004","K8C005"})
+        self.assertEqual(result["eligible_packages"],["K8C004"])
+        self.assertEqual(result["deferred_live_packages"],["K8C005"])
+
     def test_requested_scope_limits_retry_to_one_failed_package(self):
         result=planner.make_plan([job("K8C004"),job("K7C015")],[],{},accepted=set(),requested={"K8C004"})
         self.assertEqual(result["eligible_packages"],["K8C004"])

@@ -364,7 +364,7 @@ def collect(root,destination,requested=None):
     plan=scheduling.live_plan(current,getter=api,accepted=accepted,requested=requested,
                               extra_failure_jobs=failure_jobs)
     eligible=plan["eligible_packages"]
-    busy=plan["blocked_candidates"]
+    busy=plan["deferred_live_packages"]
     awaiting=plan["deferred_success_awaiting_receipt"]
     profiles={}
     for package in eligible:

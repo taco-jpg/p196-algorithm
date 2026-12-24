@@ -24,7 +24,7 @@ LIVE_STATUSES = ("queued", "in_progress", "pending", "waiting", "requested")
 READ_ONLY = frozenset({
     "organization-archive-collect.yml", "organization-collect-archive-serial.yml",
     "organization-preserve-archive-cache.yml",
-    "organization-archive-queue-reconcile.yml", "organization-archive-accepted17-collector.yml",
+    "organization-archive-queue-reconcile.yml", "organization-collect-archive-queue.yml",
     "organization-bind-retained-scope-evidence.yml"})
 RETRY_WORKFLOW = "organization-archive-serial-continuation.yml"
 PACKAGE_JOB = re.compile(r"(?:Verify|Retry original) (K[78]C[0-9]{3})\Z")
@@ -142,6 +142,7 @@ def make_plan(failure_jobs, runs, jobs_by_run, ignore_run_id=None, accepted=None
         "excluded_pilot": pilot_excluded, "requested_packages": sorted(scope),
         "deferred_success_awaiting_receipt": sorted((awaiting - excluded) & scope),
         "completed_failure_candidates": sorted(candidates), "eligible_packages": eligible,
+        "deferred_live_packages": sorted((blocked - excluded) & scope),
         "blocked_candidates": sorted(candidates & blocked), "coverage_observations": observations,
         "maximum_parallel_retries": 2, "launches_builds": False,
         "status": "eligible-retries-planned" if eligible else "blocked-no-new-builds",
