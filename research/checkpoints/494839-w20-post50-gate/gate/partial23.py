@@ -1,17 +1,18 @@
-"""Restore three actual unreplayed objects from a failed build; never write a replay ledger."""
+"""Restore ten actual unreplayed objects from a failed build; never write a replay ledger."""
 from __future__ import annotations
 import importlib.util, json, math, os, runpy, sys
 from pathlib import Path
 
-STATUS = "UNACCEPTED_THREE_OBJECTS_RESTORED"
+STATUS = "UNACCEPTED_TEN_OBJECTS_RESTORED"
 REPORT = "w20-partial23-intake.json"
 LEDGER = ".lake/kernel-replay-ok.json"
-REUSED = {
+REUSED = {"P196.W20ScalarT240.StationaryNineTail","P196.W20ScalarT240.Terminal48Back","P196.W20ScalarT240.Terminal48BackFinite","P196.W20ScalarT240.Terminal49OneBackFinite","P196.W20ScalarT240.Terminal53B13BackFinite","P196.W20ScalarT240.Terminal53C13BackFinite","P196.W20ScalarT240.Terminal53C13BoundaryFinite","P196.W20ScalarT240.Terminal53SixFourthRefinement","P196.W20ScalarT240.Terminal53SixPredecessor","P196.W20ScalarT240.WidthSix"}
+INHERITED = {
     "P196.W20ScalarT240.StationaryNineTail",
     "P196.W20ScalarT240.Terminal53C13BoundaryFinite",
     "P196.W20ScalarT240.WidthSix",
 }
-ORIGINAL = "0c20449b6957b3602e14b71412baa82521c9a1e3"
+ORIGINAL = "599f680b1581981b137ce3e37aa8d67f7b0ddd7a"
 
 def need(condition, message):
     if not condition:
@@ -39,15 +40,15 @@ def runtime():
     return cfg, root, gate, foundation, safe, temp
 
 def authenticate(raw, pins, cfg, foundation, safe, temp):
-    """Read and hash the original ZIP and all638 original members; install nothing."""
-    need(pins["schema"] == "p196-post50-three-unreplayed-intake-v1"
+    """Read and hash the original ZIP and all685 original members; install nothing."""
+    need(pins["schema"] == "p196-post50-ten-unreplayed-intake-v1"
          and pins["status"] == "UNACCEPTED_PARTIAL_CANONICAL_OUTPUTS"
          and pins["source_commit"] == ORIGINAL
          and (pins["run_id"], pins["job_id"], pins["run_attempt"], pins["artifact_id"])
-             == (51647487838, 159644952380, 1, 17792843238), "Original failed-attempt identity differs")
-    need(set(pins["reuse_modules"]) == REUSED and len(pins["repairs"]) == 7
-         and len(pins["absent_modules"]) == 20 and not REUSED.intersection(pins["repairs"]),
-         "Three-object/repair scope differs")
+             == (51652801283, 159662738196, 1, 17794044299), "Original failed-attempt identity differs")
+    need(set(pins["reuse_modules"]) == REUSED and len(pins["repairs"]) == 5
+         and len(pins["absent_modules"]) == 13 and not REUSED.intersection(pins["repairs"]),
+         "Ten-object/repair scope differs")
     files = foundation["zip_members"](raw, pins["zip"], safe)
     for name, pin in pins["raw_pins"].items():
         safe["check_pin"](files[name], pin, name)
@@ -61,7 +62,7 @@ def authenticate(raw, pins, cfg, foundation, safe, temp):
          and env["GITHUB_RUN_ATTEMPT"] == "1" and env["CANONICAL_OUTCOME"] == "failure",
          "Original artifact environment differs")
     need(set(files) == set(meta["preserved_files"]) | {"artifact-source.json", "lake.tar.zst"}
-         and len(files) == 129 and len(meta["preserved_files"]) == pins["expected"]["preserved_members"],
+         and len(files) == 135 and len(meta["preserved_files"]) == pins["expected"]["preserved_members"],
          "Original ZIP membership differs")
     for name, pin in meta["preserved_files"].items():
         safe["check_pin"](files[name], pin, name)
@@ -71,7 +72,7 @@ def authenticate(raw, pins, cfg, foundation, safe, temp):
     cache = safe["json_data"](files["cache-files.json"])
     need(cache["schema"] == 1 and cache["status"] == meta["status"]
          and cache["archive_kind"] == "partial-import-closure-builds-and-actual-ledger"
-         and cache["ledger"] == LEDGER and len(cache["files"]) == 638,
+         and cache["ledger"] == LEDGER and len(cache["files"]) == 685,
          "Original cache schema differs")
     archive_path = temp / "w20-partial23-original.tar.zst"
     foundation["store_exact"](temp, archive_path.name, files["lake.tar.zst"], safe)
@@ -101,8 +102,8 @@ def authenticate(raw, pins, cfg, foundation, safe, temp):
          and set(cfg["source_files"]) == set(original["source_files"])
          and cfg["registry_files"] == original["registry_files"]
          and cfg["projects"] == original["projects"], "Retry expands or changes registered scope")
-    need(set(resource["module_totals_seconds"]) == REUSED | set(pins["repairs"])
-         and len(resource["invocations"]) == 10
+    need(set(resource["module_totals_seconds"]) == (REUSED - INHERITED) | set(pins["repairs"])
+         and len(resource["invocations"]) == 12
          and all(x["kind"] == "compile" and x["module"] in resource["module_totals_seconds"]
                  for x in resource["invocations"]), "Original invocation scope differs")
     need(all(cost(v) for v in resource["module_totals_seconds"].values()), "Invalid prior cost")
@@ -111,7 +112,7 @@ def authenticate(raw, pins, cfg, foundation, safe, temp):
     ledger = safe["ledger_data"](ledger_raw)
     need(all(m not in ledger for m in selected), "Failed attempt cannot supply a new accepted key")
     available, allowed = set(closure) - set(pins["absent_modules"]), {LEDGER}
-    need(len(available) == 90 and set(cfg["expected_existing87_sha256"]) | REUSED == available,
+    need(len(available) == 97 and set(cfg["expected_existing87_sha256"]) | REUSED == available,
          "Actual available-object scope differs")
     for module, fingerprint in closure.items():
         need(safe["digest"](files["sources/lean/" + module.replace(".", "/") + ".lean"]) == fingerprint,
@@ -125,21 +126,67 @@ def authenticate(raw, pins, cfg, foundation, safe, temp):
     toolchain = files["evidence/lean-toolchain"].decode().strip()
     objects = {m: safe["object_info"](members, m, toolchain) for m in REUSED}
     expected_outputs = {p for m in REUSED for p in outputs(m)}
-    need(set(pins["output_files"]) == expected_outputs and len(expected_outputs) == 21,
-         "Restore scope must be exactly21 original outputs")
+    need(set(pins["output_files"]) == expected_outputs and len(expected_outputs) == 70,
+         "Restore scope must be exactly70 original outputs")
     for path, pin in pins["output_files"].items():
         need(pin == cache["files"][path], "Pinned output map differs")
         safe["check_pin"](members[path], pin, path)
+    inherited = safe["json_data"](files["evidence/w20-partial23-intake.json"])
+    inherited_resource_raw = files["evidence/w20-partial23-prior-resource.json"]
+    inherited_resource = safe["json_data"](inherited_resource_raw)
+    inherited_verification = safe["json_data"](files["evidence/w20-partial23-prior-verification.json"])
+    inherited_sha = safe["digest"](inherited_resource_raw)
+    need(inherited["status"] == "UNACCEPTED_THREE_OBJECTS_RESTORED"
+         and inherited["source_commit"] == ORIGINAL
+         and inherited["inputs_sha256"] == safe["digest"](files["evidence/INPUTS.json"])
+         and inherited["helper_sha256"] == original["support_files"]["gate/partial23.py"]["sha256"]
+         and inherited["original_source_commit"] == "0c20449b6957b3602e14b71412baa82521c9a1e3"
+         and inherited["original_run_id"] == 51647487838
+         and inherited["original_canonical_status"] == "failed"
+         and inherited["ledger_modified"] is False and inherited["acceptance_inferred"] is False
+         and set(inherited["objects"]) == INHERITED
+         and binding["unreplayed_reused_objects"] == inherited["objects"]
+         and binding["partial_retry_intake_sha256"] == safe["digest"](files["evidence/w20-partial23-intake.json"])
+         and inherited["ledger_before_sha256"] == inherited["ledger_after_sha256"] == safe["digest"](ledger_raw),
+         "Inherited three-object provenance differs")
+    need(inherited_resource["source_commit"] == inherited_verification["source_commit"]
+             == inherited["original_source_commit"]
+         and inherited_resource["status"] == inherited_verification["status"] == "failed"
+         and inherited_resource["violations"] == []
+         and "kernel_replay" not in inherited_verification["phases"]
+         and inherited_sha == inherited["raw_evidence"]["evidence/w20-resource-monitor.json"]["sha256"],
+         "Inherited original resource evidence differs")
+    costs = {}
     for module, obj in objects.items():
+        if module in INHERITED:
+            prior = inherited["objects"][module]
+            seconds = prior["recognized_prior_compile_seconds"]
+            need(prior["accepted"] is False and prior["actual_saved_ledger_key"] is None
+                 and prior["actual_object_key"] == obj["computed_key"]
+                 and prior["olean_sha256"] == obj[".olean"]["sha256"]
+                 and prior["trace_sha256"] == obj[".trace"]["sha256"]
+                 and seconds == inherited_resource["module_totals_seconds"][module]
+                 and prior["prior_resource_sha256"] == inherited_sha
+                 and module not in resource["module_totals_seconds"],
+                 "Inherited object must retain its actual original compile cost")
+            costs[module] = dict(seconds=seconds, source_run=51647487838, resource_sha256=inherited_sha)
+        else:
+            costs[module] = dict(seconds=resource["module_totals_seconds"][module], source_run=pins["run_id"],
+                                 resource_sha256=pins["raw_pins"]["evidence/w20-resource-monitor.json"]["sha256"])
+        need(cost(costs[module]["seconds"]), "Invalid actual same-object cost")
         expected = pins["objects"][module]
         need(obj["computed_key"] == expected["actual_object_key"]
              and obj[".olean"]["sha256"] == expected["olean_sha256"]
              and obj[".trace"]["sha256"] == expected["trace_sha256"]
-             and resource["module_totals_seconds"][module] == expected["recognized_attempt_compile_seconds"],
+             and resource["module_totals_seconds"].get(module, 0) == expected["recognized_attempt_compile_seconds"]
+             and costs[module]["seconds"] == expected["recognized_same_object_compile_seconds"]
+             and costs[module]["source_run"] == expected["compile_cost_source_run"]
+             and costs[module]["resource_sha256"] == expected["compile_cost_resource_sha256"],
              "Reused object/cost binding differs")
     return dict(files=files, members=members, original=original, binding=binding,
                 receipt=receipt, resource=resource, closure=closure, cache=cache,
-                ledger_raw=ledger_raw, ledger=ledger, objects=objects, toolchain=toolchain)
+                ledger_raw=ledger_raw, ledger=ledger, objects=objects, toolchain=toolchain,
+                costs=costs, inherited=inherited)
 
 def bind_current(cfg, root, gate, foundation, safe, temp, bundle):
     repo, pins = Path.cwd(), cfg["partial_retry"]
@@ -209,12 +256,15 @@ def bind_current(cfg, root, gate, foundation, safe, temp, bundle):
          and complete["official_replays"] == 0 and complete["acceptance_claimed"] is False
          and complete["accepted_foundations_recompiled"] is False and complete["ledger_modified"] is False,
          "Diagnostic scope differs")
-    need(set(complete["target_exit_codes"]) == set(pins["repairs"])
+    need(set(diagnostic["modules"]) | set(diagnostic["canonical_tail_only_modules"]) == set(pins["repairs"])
+         and diagnostic["canonical_tail_only_modules"] == ["P196.W20ScalarT240.Terminal53B13FifthsFinite"]
+         and len(diagnostic["modules"]) == 4
+         and set(complete["target_exit_codes"]) == set(diagnostic["modules"])
          and set(complete["target_exit_codes"].values()) == {1}
          and results["ledger_unchanged"] is True and results["all_restored_outputs_unchanged"] is True
          and results["official_replays"] == 0 and results["acceptance_claimed"] is False,
          "Do not infer accepted output from failed diagnostics")
-    need(resource["violations"] == [] and set(resource["module_totals_seconds"]) == set(pins["repairs"])
+    need(resource["violations"] == [] and set(resource["module_totals_seconds"]) == set(diagnostic["modules"])
          and all(cost(v) for v in resource["module_totals_seconds"].values()), "Diagnostic costs differ")
     return dict(ledger_raw=ledger_raw, foundation_sha256=safe["digest"](intake_raw),
                 diagnostic=diag, reused_import_closure=sorted(seen))
@@ -256,14 +306,17 @@ def main():
         need(safe["object_info"](actual, module, bundle["toolchain"]) == obj, "Restored object differs")
         objects[module] = dict(actual_object_key=obj["computed_key"], olean_sha256=obj[".olean"]["sha256"],
             trace_sha256=obj[".trace"]["sha256"], actual_saved_ledger_key=None,
-            recognized_prior_compile_seconds=bundle["resource"]["module_totals_seconds"][module],
-            accepted=False, prior_resource_sha256=pins["raw_pins"]["evidence/w20-resource-monitor.json"]["sha256"])
+            recognized_prior_compile_seconds=bundle["costs"][module]["seconds"],
+            accepted=False, prior_resource_sha256=bundle["costs"][module]["resource_sha256"],
+            compile_cost_source_run=bundle["costs"][module]["source_run"])
     for name, data in [
         ("w20-partial23-prior-resource.json", bundle["files"]["evidence/w20-resource-monitor.json"]),
         ("w20-partial23-prior-verification.json", bundle["files"]["evidence/w20-downstream-verification.json"]),
+        ("w20-partial23-inherited-resource.json", bundle["files"]["evidence/w20-partial23-prior-resource.json"]),
+        ("w20-partial23-inherited-intake.json", bundle["files"]["evidence/w20-partial23-intake.json"]),
         ("w20-partial23-diagnostic-resource.json", safe["read_regular"](repo, pins["diagnostic"]["root"] + "/resource-monitor.json"))]:
         foundation["store_exact"](temp, name, data, safe)
-    receipt = dict(schema="p196-post50-three-unreplayed-intake-receipt-v1", status=STATUS,
+    receipt = dict(schema="p196-post50-ten-unreplayed-intake-receipt-v1", status=STATUS,
         source_commit=os.environ["GITHUB_SHA"], inputs_sha256=os.environ["INPUTS_SHA256"],
         helper_sha256=gate["sha"](root / "gate/partial23.py"),
         original_source_commit=ORIGINAL, original_run_id=pins["run_id"], original_job_id=pins["job_id"],
@@ -273,15 +326,18 @@ def main():
         ledger_before_sha256=safe["digest"](plan["ledger_raw"]),
         ledger_after_sha256=safe["digest"](safe["read_regular"](repo / "lean", LEDGER)),
         foundation_intake_sha256=plan["foundation_sha256"],
-        objects=objects, restored_module_count=3, restored_output_count=21, outputs=actions,
+        objects=objects, restored_module_count=10, restored_output_count=70, outputs=actions,
         reused_import_closure=plan["reused_import_closure"], repairs=pins["repairs"],
         missing_modules=pins["absent_modules"], raw_evidence=pins["raw_pins"],
         failed_attempt_costs_without_reusable_object={m:bundle["resource"]["module_totals_seconds"][m] for m in pins["repairs"]},
         diagnostic_compile_costs_without_reusable_object=plan["diagnostic"]["resource-monitor.json"]["module_totals_seconds"],
         diagnostic_evidence=pins["diagnostic"],
+        inherited_attempt_history={k:bundle["inherited"][k] for k in
+            ("original_source_commit", "original_run_id", "raw_evidence", "diagnostic_evidence",
+             "failed_attempt_costs_without_reusable_object", "diagnostic_compile_costs_without_reusable_object")},
         cost_policy="Add only actual same-object prior compilation to first replay; failed no-object and diagnostic costs remain separate evidence.")
     safe["atomic_write"](temp, REPORT, safe["json_bytes"](receipt), None)
-    print("Three original unreplayed objects restored;21 outputs exact; saved ledger unchanged.")
+    print("Ten original unreplayed objects restored;70 outputs exact; saved ledger unchanged.")
 
 if __name__ == "__main__":
     main()

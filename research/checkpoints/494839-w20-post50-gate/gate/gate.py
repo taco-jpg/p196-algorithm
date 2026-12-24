@@ -265,8 +265,8 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
     pins = cfg["partial_retry"]
     path = temp / "w20-partial23-intake.json"
     item = read_json(path)
-    require(item["schema"] == "p196-post50-three-unreplayed-intake-receipt-v1"
-            and item["status"] == "UNACCEPTED_THREE_OBJECTS_RESTORED"
+    require(item["schema"] == "p196-post50-ten-unreplayed-intake-receipt-v1"
+            and item["status"] == "UNACCEPTED_TEN_OBJECTS_RESTORED"
             and item["source_commit"] == os.environ["GITHUB_SHA"]
             and item["inputs_sha256"] == os.environ["INPUTS_SHA256"]
             and item["helper_sha256"] == sha(root / "gate/partial23.py"),
@@ -282,7 +282,7 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
             and item["ledger_before_sha256"] == item["ledger_after_sha256"]
                 == sha("lean/.lake/kernel-replay-ok.json") == pins["ledger"]["sha256"],
             "Partial intake changed the actual serialized ledger")
-    require(item["restored_module_count"] == 3 and item["restored_output_count"] == 21
+    require(item["restored_module_count"] == 10 and item["restored_output_count"] == 70
             and set(item["objects"]) == set(pins["reuse_modules"])
             and set(item["outputs"]) == set(pins["output_files"])
             and item["repairs"] == pins["repairs"] and item["raw_evidence"] == pins["raw_pins"]
@@ -290,7 +290,7 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
             and not set(item["reused_import_closure"]) & set(pins["repairs"]),
             "Partial restore scope or source dependency differs")
     fixture = read_json(temp / "w20-partial23-fixtures.json")
-    require(fixture["status"] == "passed" and fixture["tests_run"] == 8
+    require(fixture["status"] == "passed" and fixture["tests_run"] == 10
             and fixture["failures"] == fixture["errors"] == fixture["returncode"] == 0
             and fixture["timed_out"] is False
             and fixture["source_commit"] == os.environ["GITHUB_SHA"]
@@ -304,14 +304,22 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
             and fixture["command_wall_limit_seconds"] == 120
             and fixture["compiler_or_checker_executed"] is False
             and fixture["live_cache_or_ledger_modified"] is False,
-            "Exact eight partial-intake fixtures did not pass")
+            "Exact ten partial-intake fixtures did not pass")
     for out, old in (("w20-partial23-prior-resource.json", "evidence/w20-resource-monitor.json"),
-                     ("w20-partial23-prior-verification.json", "evidence/w20-downstream-verification.json")):
+                     ("w20-partial23-prior-verification.json", "evidence/w20-downstream-verification.json"),
+                     ("w20-partial23-inherited-resource.json", "evidence/w20-partial23-prior-resource.json"),
+                     ("w20-partial23-inherited-intake.json", "evidence/w20-partial23-intake.json")):
         check_file(temp / out, pins["raw_pins"][old])
     check_file(temp / "w20-partial23-diagnostic-resource.json",
                pins["diagnostic"]["files"]["resource-monitor.json"])
     prior = read_json(temp / "w20-partial23-prior-resource.json")
     diagnostic = read_json(temp / "w20-partial23-diagnostic-resource.json")
+    inherited_resource = read_json(temp / "w20-partial23-inherited-resource.json")
+    inherited_intake = read_json(temp / "w20-partial23-inherited-intake.json")
+    require(item["inherited_attempt_history"] == {k: inherited_intake[k] for k in
+            ("original_source_commit", "original_run_id", "raw_evidence", "diagnostic_evidence",
+             "failed_attempt_costs_without_reusable_object", "diagnostic_compile_costs_without_reusable_object")},
+            "Inherited failed/diagnostic history differs")
     require(item["failed_attempt_costs_without_reusable_object"] == {
             m: prior["module_totals_seconds"][m] for m in pins["repairs"]}
             and item["diagnostic_compile_costs_without_reusable_object"] == diagnostic["module_totals_seconds"],
@@ -323,10 +331,25 @@ def partial_retry_guard(cfg, root, temp, api, ledger, toolchain, intake_sha):
                 and api["object_key"](module, toolchain) == obj["actual_object_key"] == expected["actual_object_key"]
                 and sha(str(base) + ".olean") == obj["olean_sha256"] == expected["olean_sha256"]
                 and sha(str(base) + ".trace") == obj["trace_sha256"] == expected["trace_sha256"]
-                and obj["recognized_prior_compile_seconds"] == expected["recognized_attempt_compile_seconds"]
-                    == prior["module_totals_seconds"][module]
+                and obj["recognized_prior_compile_seconds"] == expected["recognized_same_object_compile_seconds"]
+                and obj["prior_resource_sha256"] == expected["compile_cost_resource_sha256"]
+                and obj["compile_cost_source_run"] == expected["compile_cost_source_run"]
                 and numeric_cost(obj["recognized_prior_compile_seconds"]),
                 "Reused unreplayed object identity/cost differs")
+        if module in inherited_intake["objects"]:
+            earlier = inherited_intake["objects"][module]
+            require(module not in prior["module_totals_seconds"]
+                    and obj["actual_object_key"] == earlier["actual_object_key"]
+                    and obj["recognized_prior_compile_seconds"] == earlier["recognized_prior_compile_seconds"]
+                        == inherited_resource["module_totals_seconds"][module]
+                    and obj["prior_resource_sha256"] == sha(temp / "w20-partial23-inherited-resource.json")
+                    and obj["compile_cost_source_run"] == 51647487838,
+                    "Inherited original object cost was reset or rebound")
+        else:
+            require(obj["recognized_prior_compile_seconds"] == prior["module_totals_seconds"][module]
+                    and obj["prior_resource_sha256"] == sha(temp / "w20-partial23-prior-resource.json")
+                    and obj["compile_cost_source_run"] == pins["run_id"],
+                    "Latest emitted object cost differs")
     for name, pin in pins["output_files"].items():
         check_file(Path("lean") / name, pin)
     return item, sha(path), sha(temp / "w20-partial23-fixtures.json")
@@ -410,6 +433,7 @@ def cache_guard():
         partial_retry_fixture_sha256=partial_fixture_sha,
         failed_attempt_costs_without_reusable_object=partial["failed_attempt_costs_without_reusable_object"],
         diagnostic_compile_costs_without_reusable_object=partial["diagnostic_compile_costs_without_reusable_object"],
+        inherited_attempt_history=partial["inherited_attempt_history"],
         prior_partial_retry=cfg["partial_retry"],
     )
     require(set(bound["prior_object_resources"]) == set(cfg["expected_existing87_sha256"]),
@@ -566,7 +590,7 @@ def report():
                  "All23 received first official replay. All50 earlier accepted keys and87 authenticated foundation objects remained unchanged; "
                  "none received a new compilation or replay invocation. The original50 workflow remains recorded as a mathematical/resource pass followed by a maintenance failure, "
                  "with its separate successful publication recovery retained. Unselected peer objects with earlier receipt-authenticated acceptance retain their actual missing ledger entries; no keys were invented. "
-                 "Three genuine previously compiled but unreplayed objects were reused; their earlier object-bound compile times were added to first replay, "
+                 "Ten genuine previously compiled but unreplayed objects were reused; their earlier object-bound compile times were added to first replay, "
                  "while failed no-object and diagnostic-only costs remain separate retained evidence. "
                  "Current compile-plus-replay time was measured under one worker,6GiB virtual memory and1200 seconds per module. "
                  "Historical costs remain attached to the same objects; unknown earlier cost is not reported as zero. "

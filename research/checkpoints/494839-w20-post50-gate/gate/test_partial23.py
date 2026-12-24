@@ -39,9 +39,9 @@ class Partial23(unittest.TestCase):
         target.write_bytes(self.bundle["ledger_raw"])
         return repo, {"ledger_raw":self.bundle["ledger_raw"]}
 
-    def test_actual_129_and_638_member_authentication(self):
-        self.assertEqual(len(self.bundle["files"]),129)
-        self.assertEqual(len(self.bundle["members"]),638)
+    def test_actual_135_and_685_member_authentication(self):
+        self.assertEqual(len(self.bundle["files"]),135)
+        self.assertEqual(len(self.bundle["members"]),685)
         self.assertEqual(set(self.bundle["objects"]),api["REUSED"])
         self.assertTrue(all(m not in self.bundle["ledger"] for m in api["REUSED"]))
 
@@ -57,14 +57,14 @@ class Partial23(unittest.TestCase):
 
     def test_changed_reuse_scope_rejected(self):
         changed=copy.deepcopy(pins)
-        changed["reuse_modules"].append("P196.W20ScalarT240.Terminal48BackFinite")
+        changed["reuse_modules"].append("P196.W20ScalarT240.Terminal53C4BackFinite")
         with self.assertRaises(AssertionError):
             api["authenticate"](raw,changed,cfg,foundation,safe,self.temp)
 
-    def test_all21_outputs_install_without_ledger_change(self):
+    def test_all70_outputs_install_without_ledger_change(self):
         repo,plan=self.fresh()
         result=api["install_outputs"](repo,pins,self.bundle,plan,safe)
-        self.assertEqual(len(result),21)
+        self.assertEqual(len(result),70)
         self.assertEqual((repo/"lean"/api["LEDGER"]).read_bytes(),plan["ledger_raw"])
         for name in pins["output_files"]:
             self.assertEqual((repo/"lean"/name).read_bytes(),self.bundle["members"][name])
@@ -86,6 +86,20 @@ class Partial23(unittest.TestCase):
             api["install_outputs"](repo,pins,self.bundle,plan,safe)
         self.assertEqual(list(outside.iterdir()),[])
         self.assertEqual((repo/"lean"/api["LEDGER"]).read_bytes(),plan["ledger_raw"])
+
+    def test_inherited_compile_cost_cannot_be_reset(self):
+        changed=copy.deepcopy(pins)
+        module="P196.W20ScalarT240.StationaryNineTail"
+        changed["objects"][module]["recognized_same_object_compile_seconds"]=0
+        with self.assertRaises(AssertionError):
+            api["authenticate"](raw,changed,cfg,foundation,safe,self.temp)
+
+    def test_inherited_cost_origin_cannot_change(self):
+        changed=copy.deepcopy(pins)
+        module="P196.W20ScalarT240.StationaryNineTail"
+        changed["objects"][module]["compile_cost_source_run"]=51652801283
+        with self.assertRaises(AssertionError):
+            api["authenticate"](raw,changed,cfg,foundation,safe,self.temp)
 
     def test_changed_ledger_rejected_before_writes(self):
         repo,plan=self.fresh()
@@ -109,4 +123,4 @@ record={"schema":"p196-partial23-fixtures-v1","status":"passed" if result.wasSuc
  "compiler_or_checker_executed":False,"live_cache_or_ledger_modified":False,
  "writes":"isolated TemporaryDirectory fixtures and explicit receipt only"}
 Path(args.record).write_text(json.dumps(record,indent=2,sort_keys=True)+"\n")
-raise SystemExit(0 if result.wasSuccessful() and result.testsRun==8 else 1)
+raise SystemExit(0 if result.wasSuccessful() and result.testsRun==10 else 1)
