@@ -169,11 +169,24 @@ def main():
     outer, names = checked_zip(original, "original-ci-artifact.zip")
     archives = [("original-ci-artifact.zip", outer, names)]
     nested_name = manifest["original_archive"]["allowed_nested_archive_basename"]
-    nested = [n for n in names if pathlib.PurePosixPath(n).name == nested_name]
-    require(len(nested) <= 1, "Ambiguous original dependency archive")
-    if nested:
-        inner, inner_names = checked_zip(outer.read(nested[0]), nested_name)
-        archives.append((nested[0], inner, inner_names))
+    # The original accepted binder uses a suffix, including prefixed carrier names.
+    # Every candidate still belongs to the same fully pinned original ZIP.
+    nested = [n for n in names if n.endswith(nested_name)]
+    for nested_path in nested:
+        inner, inner_names = checked_zip(outer.read(nested_path), nested_path)
+        archives.append((nested_path, inner, inner_names))
+    out.mkdir(parents=True)
+    (out / "archive-intake-locators.json").write_text(json.dumps({
+        "status": "ARCHIVE_AUTHENTICATED_MODULE_INTAKE_PENDING",
+        "original_archive_sha256": sha(original),
+        "original_nested_carriers": nested,
+        "module_source_locations": {
+            module: [label + "::" + name
+                     for label, _, member_names in archives for name in member_names
+                     if name == expected["source_path"] or name.endswith("/" + expected["source_path"])]
+            for module, expected in manifest["modules"].items()},
+        "native_proof_commands": 0, "new_endpoint_acceptance": False
+    }, indent=2, sort_keys=True) + "\n")
     cbytes = pinned_bytes(manifest["c_archive"])
     czip, cnames = checked_zip(cbytes, "existing-c-companions.zip")
     require(len(cnames) == 76, "C companion archive member count differs")
@@ -213,7 +226,7 @@ def main():
     require(len(staged) == 56, "Expected seven sources and forty-nine original products")
 
     # No checkout, source, build cache, ledger, registry, branch, or ref is changed.
-    out.mkdir(parents=True)
+    out.mkdir(parents=True, exist_ok=True)
     for name, data in staged.items():
         path = out / "products" / name
         path.parent.mkdir(parents=True, exist_ok=True)
