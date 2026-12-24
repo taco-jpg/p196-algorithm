@@ -1,0 +1,69 @@
+import P196.N152CarrySeparation.NeutralRunInverse
+import P196.PaperMod11.Words
+
+/-! Pending source-only alternating-potential argument. This has not been
+elaborated or accepted. Work was deferred when the complete run19 literal
+rejection scan became the primary direction. The existing unweighted
+route_mass theorem is not rederived. -/
+namespace NeutralNineBoundaryClock.RouteAlternatingCharge
+open N152CarrySeparation.NeutralRunInverse Agent2Exterior PaperMod11
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+def doubledPotential (s : Nat) : Int :=
+  if s=0 then -1 else if s=2 then 19 else 9
+
+private theorem move_doubled (s : Nat) (hs : s<4) :
+    2*(tile s : Int)=doubledPotential s+doubledPotential (tick s) := by
+  have h : s=0 ∨ s=1 ∨ s=2 ∨ s=3 := by omega
+  rcases h with rfl|rfl|rfl|rfl <;> decide
+
+private theorem hold_doubled (s : Nat) (hs : canHold s) :
+    (2 : Int)*9=doubledPotential s+doubledPotential s := by
+  rcases hs with rfl|rfl <;> decide
+
+theorem route_alternating_charge {s q : Nat} {B : List Nat}
+    (r : Route s B q) (hs : s<4) :
+    2*alternatingSum B=
+      doubledPotential s-paritySign B.length*doubledPotential q := by
+  induction r with
+  | nil =>
+    simp only [alternatingSum,List.length_nil,paritySign,
+      Int.mul_zero,Int.one_mul,Int.sub_self]
+  | @hold s q B hhold r ih =>
+    have h := ih hs
+    have he := hold_doubled s hhold
+    simp only [alternatingSum,List.length_cons,paritySign,Int.mul_sub,Int.neg_mul]
+    omega
+  | @move s q B r ih =>
+    have h := ih (by unfold tick; omega)
+    have he := move_doubled s hs
+    simp only [alternatingSum,List.length_cons,paritySign,Int.mul_sub,Int.neg_mul]
+    omega
+
+theorem route_even_alternating_charge {s q : Nat} {B : List Nat}
+    (r : Route s B q) (hs : s<4) (heven : B.length%2=0) :
+    2*alternatingSum B=doubledPotential s-doubledPotential q := by
+  have h := route_alternating_charge r hs
+  rw [paritySign_mod B.length,if_pos heven,Int.one_mul] at h
+  exact h
+
+theorem route_eighteen_alternating_charge {s q : Nat} {B : List Nat}
+    (r : Route s B q) (hs : s<4) (hlen : B.length=18)
+    (hq : q=1 ∨ q=3) :
+    alternatingSum B=if s=0 then -5 else if s=2 then 5 else 0 := by
+  have heven : B.length%2=0 := by rw [hlen]; decide
+  have h := route_even_alternating_charge r hs heven
+  have hg : doubledPotential q=9 := by
+    rcases hq with rfl|rfl <;> rfl
+  rw [hg] at h
+  have hstates : s=0 ∨ s=1 ∨ s=2 ∨ s=3 := by omega
+  rcases hstates with rfl|rfl|rfl|rfl <;>
+    simp [doubledPotential] at h ⊢ <;> omega
+
+#print axioms route_alternating_charge
+#print axioms route_even_alternating_charge
+#print axioms route_eighteen_alternating_charge
+end NeutralNineBoundaryClock.RouteAlternatingCharge
