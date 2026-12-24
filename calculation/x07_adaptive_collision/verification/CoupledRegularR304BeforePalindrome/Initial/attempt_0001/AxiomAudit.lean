@@ -1,0 +1,2 @@
+import P196.X07AdaptiveZeros.CoupledRegularR304.BeforePalindromeInitial
+#print axioms X07AdaptiveZeros.CoupledRegularR304.regular_initial_nonpal
