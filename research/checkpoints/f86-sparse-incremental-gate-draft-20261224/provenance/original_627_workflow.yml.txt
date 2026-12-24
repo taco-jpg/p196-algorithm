@@ -1,0 +1,76 @@
+name: f86 fixed-source followup and countercycle repair
+on:
+  push:
+    branches: [research/f86-cap-followup-gate-20261224]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-cap-followup-gate-20261224
+  cancel-in-progress: false
+jobs:
+  verify_fixed_source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore authentic build and replay caches
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-4ad466e035741df9de6412af6dc5e429517884b5-51642725843-1
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-37613081f8aaee0fdba61f9f45ff22984f0168a8-51630888717-1
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-03435881d2b14d2d17ba54a385e5be6e7750324e-51630891493-1
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-2e70128ec8d78699d8f6b46a99c091c9eb0931ed-51627076512-1
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-164bd1eb1cf91acc8207a9cdb83943133154f9e9-51630431083-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Prepare the fixed reviewed source and preserve full input history
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/f86-cap-followup-gate"
+          python3 -B research/checkpoints/f86-cap-followup-gate-20261224/control.py prepare 2>&1 | tee "$RUNNER_TEMP/f86-cap-followup-gate/prepare.log"
+      - name: Build and apply the unchanged official canonical gate
+        shell: bash
+        timeout-minutes: 330
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: |
+          set -euo pipefail
+          round_dir="$RUNNER_TEMP/f86-cap-followup-gate/round_0001"
+          python3 research/checkpoints/f86-cap-followup-gate-20261224/build_capture.py "$round_dir"
+          python3 tools/verify.py --changed 6af02bcebfdca15e2b510bf74dcbf7957a4ff44b --report-json "$round_dir/verification.json" 2>&1 | tee "$round_dir/verification.log"
+          python3 -B research/checkpoints/f86-cap-followup-gate-20261224/control.py accept 2>&1 | tee "$RUNNER_TEMP/f86-cap-followup-gate/acceptance.log"
+      - name: Preserve accepted sources and exact imported objects
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B research/checkpoints/f86-cap-followup-gate-20261224/preserve_accepted_objects.py "$RUNNER_TEMP/f86-cap-followup-gate" 2>&1 | tee "$RUNNER_TEMP/f86-cap-followup-gate/accepted_objects.log"
+      - name: Preserve exact source and all actual verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-cap-followup-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-cap-followup-gate/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve authentic build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
