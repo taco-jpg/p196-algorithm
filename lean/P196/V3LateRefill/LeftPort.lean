@@ -138,8 +138,10 @@ theorem even_prefix_reverse_exit (t w : Nat) (P : List Nat)
     have hr := head_exit t (norm 10 A.reverse (w/10)).2 he
     let M := Recharge.leftPrefix t (x::A) w
     have hMh : M.headD 0=(U (t+1)).headD 0 := by
+      have hh := even_head_formula t ht
+      rw [←hr] at hh
       simpa [M,Recharge.leftPrefix,List.reverse_cons,norm_cons,norm_append,
-        norm_nil,hx,hr] using even_head_formula t ht
+        norm_nil,hx] using hh
     have hMl : M.length=A.length+2 := by
       simp [M,Recharge.leftPrefix,norm_length,Nat.add_assoc]
     have hMn : M≠[] := by
