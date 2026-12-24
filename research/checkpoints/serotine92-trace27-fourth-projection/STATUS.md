@@ -1,6 +1,6 @@
 # Trace27 fourth-coordinate projection: excluded native packet
 
-Status: two complete source drafts, not yet compiled. This candidate does not activate a workflow or update any branch. Native acceptance requires the actual strict builds, same-object official replays, expanded imported type checks 和 axiom checks recorded by this packet.
+Status: original run51676954673 failed scalar compilation at the final list-membership constructor. Its exact source, raw output 和 all evidence remain in permanent commit d63e1221afdcb468a11531986669e93fc7fc5f46. The physical consumer was correctly blocked; neither new theorem has native acceptance. A one-constructor scalar repair is now frozen for a reviewed retry. Native acceptance still requires the actual strict builds, same-object official replays, expanded imported type checks 和 axiom checks recorded by this packet.
 
 ## Frozen mathematical scope
 
@@ -9,7 +9,7 @@ Status: two complete source drafts, not yet compiled. This candidate does not ac
 
 These are necessary conditions. No whole-branch exclusion or resolution of P196 is claimed.
 
-The scalar source 和 its expanded audit are unchanged original bytes from `d28f8c00cc18783f641b7501735ae653018777ed`. The physical source 和 its expanded audit are unchanged original bytes from `67f88fa291343e02a4691e511748358808076848`. Exact Git blobs, byte lengths, SHA256 values 和 endpoint names are in `gate-config.json`. Root92 reviewed the scalar proof. The physical source was reviewed against the actual accepted residual/forward interfaces 和 its full imported signature; no source correction is pending.
+The scalar source originates at `d28f8c00cc18783f641b7501735ae653018777ed`; its sole proof change wraps the final x=14 witness in Or.inl, as documented in SCALAR_REPAIR.md. Its expanded audit remains byte-identical to that original. The physical source 和 its expanded audit are unchanged original bytes from `67f88fa291343e02a4691e511748358808076848`. Exact Git blobs, byte lengths, SHA256 values 和 endpoint names are in `gate-config.json`. Root92 reviewed the scalar proof. The physical source was reviewed against the actual accepted residual/forward interfaces 和 its full imported signature; the physical source is unchanged 和 awaits its first actual compilation after the scalar prerequisite passes.
 
 ## Accepted import reuse
 
@@ -21,6 +21,6 @@ The import closure is exactly fourteen accepted Lake modules plus five accepted 
 
 All new Lean files remain excluded in this checkpoint. The unchanged canonical verifier runs against the comparison base with zero active targets, replays 和 endpoint audits. Offline native acceptance is separate: compile scalar first, replay its identical object with the fresh pinned official checker, then audit its expanded signature/axioms; only then compile the physical consumer, replay the identical object 和 audit its expanded signature/axioms. Exactly two strict builds, two fresh official replays 和 two expanded endpoint audits are required. The official checker is pinned to `e11f65c651edd58d68ba260015d2bfde5102cd7f`, with tracked-tree cleanliness checks before/after build 和 verification.
 
-The existing finite 50-minute workflow, shared execution deadlines, resource limits, failure receipts, always-run archive/publication stages, 554-test maintenance command, canonical metadata gates 和 actual catalog output staging are retained. The proposed finite ref is `research/serotine92-trace27-fourth-projection-verify-20261224`; only root92 may activate it after reviewing this candidate. Active main installation remains a separate canonical responsibility.
+The existing finite 50-minute workflow, shared execution deadlines, resource limits, failure receipts, always-run archive/publication stages, 554-test maintenance command, canonical metadata gates 和 actual catalog output staging are retained. The finite trigger is documented in [the immutable original workflow](https://github.com/taco-jpg/p196-algorithm/blob/042a1d96892a7621d981e6607ec74bfcf2fb2b1c/.github/workflows/research-r92-trace27-fourth-projection.yml); only root92 may activate a reviewed retry. Active main installation remains a separate canonical responsibility.
 
 P196 remains unresolved. If native compilation fails, preserve its exact original evidence before any same-statement repair.
