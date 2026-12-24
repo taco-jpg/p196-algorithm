@@ -3,11 +3,12 @@ import P196.Direct196Overflow.ZeroGapBValue
 import P196.Agent2OverflowFibers.Agent2OverflowActual
 
 /-!
-The remaining minimum width of the mixed [5,14] A second-source tail is
-incompatible with late actual196 divisibility11. Reflection completes one
-and the same source word before its value is evaluated. Existing word
-evaluation and modulus99 power lemmas are reused; no alternating-charge
-theorem, inverse census or numerical orbit is reproved.
+The mixed [5,14] A second-source minimum width is incompatible with late
+actual196 divisibility11. At the follower-eleven boundary, that same residue
+forces centre8 and the actual outgoing coefficient is14, contradicting the
+retained outgoing15. Reflection completes one and the same source word.
+Existing word evaluation and modulus99 power lemmas are reused; no
+alternating-charge theorem, inverse census or numerical orbit is reproved.
 -/
 namespace Direct196Overflow.AZeroTailMod11
 
@@ -149,8 +150,189 @@ theorem actual_zero_follower_widths (t L m : Nat) (d : Nat → Nat)
   · exact Or.inr (Or.inr (Or.inl h145))
   · exact Or.inr (Or.inr (Or.inr h1414))
 
+private def tail59Word (m c : Nat) : List Nat :=
+  [14,14] ++ List.replicate (m + 1) 0 ++ [5,9,c,9,5] ++
+    List.replicate (m + 1) 0 ++ [14,14]
+
+private theorem tail59_complete_value (q : Nat → Nat) (m c : Nat)
+    (ha : Admissible (2 * m + 11) q)
+    (hp : wordPrefix q (m + 5) =
+      ZeroGapASecond.join [14,14,0] m 0 [5,9])
+    (hc : q (m + 5) = c) :
+    value q (2 * m + 11) = wordValue (tail59Word m c) := by
+  have hp' : wordPrefix q (m + 6) =
+      ZeroGapASecond.join [14,14,0] m 0 [5,9] ++ [c] := by
+    rw [show m + 6 = (m + 5) + 1 by omega,wordPrefix_eq_range_map,
+      List.range_succ,List.map_append]
+    change (List.range (m + 5)).map q ++ [q (m + 5)] =
+      ZeroGapASecond.join [14,14,0] m 0 [5,9] ++ [c]
+    rw [← wordPrefix_eq_range_map,hp,hc]
+  apply full_value_of_symmetric_prefix q (2 * m + 11) (m + 6)
+    (tail59Word m c) (ZeroGapASecond.join [14,14,0] m 0 [5,9] ++ [c])
+    ([9,5] ++ List.replicate (m + 1) 0 ++ [14,14]) ha (by omega)
+  · simp only [tail59Word,List.length_append,List.length_cons,
+      List.length_replicate,List.length_nil]
+    omega
+  · simp only [ZeroGapASecond.join,List.length_append,List.length_cons,
+      List.length_replicate,List.length_nil]
+    omega
+  · simp [tail59Word,List.reverse_append,List.append_assoc]
+  · simp [tail59Word,ZeroGapASecond.join,List.replicate_succ,List.append_assoc]
+  · exact hp'
+
+private theorem tail59_word_center (m c : Nat) (hc : c ≤ 18)
+    (hz : wordValue (tail59Word m c) % 11 = 0) : c = 8 := by
+  have hcap : wordValue [14,14] = 154 := rfl
+  change wordValue (14 :: 14 :: (List.replicate (m + 1) 0 ++
+    (5 :: 9 :: c :: 9 :: 5 :: (List.replicate (m + 1) 0 ++ [14,14])))) % 11 = 0 at hz
+  rw [wordValue_cons,wordValue_cons,zero_prefix,wordValue_cons,wordValue_cons,
+    wordValue_cons,wordValue_cons,wordValue_cons,zero_prefix,hcap] at hz
+  rcases ten_power_mod11_cases (m + 1) with h | h <;>
+    simp only [Nat.add_mod,Nat.mul_mod,h,Nat.reduceMod,Nat.reduceMul,
+      Nat.reduceAdd,Nat.mul_zero,Nat.zero_mul,Nat.mul_one,Nat.one_mul,
+      Nat.add_zero,Nat.zero_add,Nat.mod_mod] at hz <;> omega
+
+/-- The complete reflected follower-eleven boundary has only centre8
+compatible with modulus11 and the original coefficient bound. -/
+theorem tail59_boundary_center (q : Nat → Nat) (m : Nat)
+    (ha : Admissible (2 * m + 11) q)
+    (hp : wordPrefix q (m + 5) =
+      ZeroGapASecond.join [14,14,0] m 0 [5,9])
+    (hz : value q (2 * m + 11) % 11 = 0) : q (m + 5) = 8 := by
+  have hv := tail59_complete_value q m (q (m + 5)) ha hp rfl
+  rw [hv] at hz
+  exact tail59_word_center m (q (m + 5))
+    (ha.2.2.1 (m + 5) (by omega)) hz
+
+/-- All carry ports are computed from the SAME complete source. Centre8
+makes the outgoing follower14, so it cannot realize the required15. -/
+theorem tail59_center_eight_output (q : Nat → Nat) (m : Nat)
+    (ha : Admissible (2 * m + 11) q)
+    (hp : wordPrefix q (m + 5) =
+      ZeroGapASecond.join [14,14,0] m 0 [5,9])
+    (hc : q (m + 5) = 8) :
+    nextColumns q (2 * m + 11) (m + 4) = 14 := by
+  have h0 : q 0 = 14 := by
+    simpa [ZeroGapASecond.join] using
+      ZeroGapBWhole.prefix_value q (m + 5)
+        (ZeroGapASecond.join [14,14,0] m 0 [5,9]) hp 0 (by omega)
+  have hz : q (m + 2) = 0 := by
+    have hv := ZeroGapBWhole.prefix_value q (m + 5)
+      (ZeroGapASecond.join [14,14,0] m 0 [5,9]) hp (m + 2) (by omega)
+    have hshape : ZeroGapASecond.join [14,14,0] m 0 [5,9] =
+        [14,14] ++ List.replicate (m + 1) 0 ++ [5,9] := by
+      simp [ZeroGapASecond.join,List.replicate_succ,List.append_assoc]
+    rw [hshape] at hv
+    have he : ([14,14] ++ List.replicate (m + 1) 0 ++ [5,9]).getD (m + 2) 0 = 0 := by
+      change (List.replicate (m + 1) 0 ++ [5,9]).getD m 0 = 0
+      rw [List.getD_eq_getElem?_getD,
+        List.getElem?_append_left (by simp),
+        List.getElem?_replicate_of_lt (by omega)]
+    exact hv.trans he
+  have h5 : q (m + 3) = 5 := by
+    have hv := ZeroGapBWhole.prefix_value q (m + 5)
+      (ZeroGapASecond.join [14,14,0] m 0 [5,9]) hp (m + 3) (by omega)
+    have he : (ZeroGapASecond.join [14,14,0] m 0 [5,9]).getD (m + 3) 0 = 5 := by
+      change (List.replicate m 0 ++ [5,9]).getD m 0 = 5
+      rw [List.getD_eq_getElem?_getD,
+        List.getElem?_append_right (by simp)]
+      simp
+    exact hv.trans he
+  have h9 : q (m + 4) = 9 := by
+    have hv := ZeroGapBWhole.prefix_value q (m + 5)
+      (ZeroGapASecond.join [14,14,0] m 0 [5,9]) hp (m + 4) (by omega)
+    have he : (ZeroGapASecond.join [14,14,0] m 0 [5,9]).getD (m + 4) 0 = 9 := by
+      change (List.replicate m 0 ++ [5,9]).getD (m + 1) 0 = 9
+      rw [List.getD_eq_getElem?_getD,
+        List.getElem?_append_right (by simp)]
+      rw [List.length_replicate,show m + 1 - m = 1 by omega] <;> simp
+    exact hv.trans he
+  have hb := carry_bounded q (2 * m + 11) ha.2.2.1 (m + 2) (by omega)
+  have hc3 : DecimalDigits.carry q (m + 3) = 0 := by
+    change (q (m + 2) + DecimalDigits.carry q (m + 2)) / 10 = 0
+    rw [hz]
+    omega
+  have hc4 : DecimalDigits.carry q (m + 4) = 0 := by
+    change (q (m + 3) + DecimalDigits.carry q (m + 3)) / 10 = 0
+    rw [h5,hc3]
+  have hc5 : DecimalDigits.carry q (m + 5) = 0 := by
+    change (q (m + 4) + DecimalDigits.carry q (m + 4)) / 10 = 0
+    rw [h9,hc4]
+  have hc6 : DecimalDigits.carry q (m + 6) = 0 := by
+    change (q (m + 5) + DecimalDigits.carry q (m + 5)) / 10 = 0
+    rw [hc,hc5]
+  have h9' : q (m + 6) = 9 := by
+    have hs := ha.2.2.2.1 (m + 4) (by omega)
+    rw [show 2 * m + 11 - 1 - (m + 4) = m + 6 by omega] at hs
+    exact hs.symm.trans h9
+  have hc7 : DecimalDigits.carry q (m + 7) = 0 := by
+    change (q (m + 6) + DecimalDigits.carry q (m + 6)) / 10 = 0
+    rw [h9',hc6]
+  have h5' : q (m + 7) = 5 := by
+    have hs := ha.2.2.2.1 (m + 3) (by omega)
+    rw [show 2 * m + 11 - 1 - (m + 3) = m + 7 by omega] at hs
+    exact hs.symm.trans h5
+  have hg := OverflowNormalizationNine.outer_large_overflow q (2 * m + 11) ha (by omega)
+  have hd : extended q (2 * m + 11) (m + 7) = 5 := by
+    simp only [extended,if_pos (show m + 7 < 2 * m + 11 by omega),output,h5',hc7]
+  have he := folded_emission_overflow q (2 * m + 11) (m + 4) (by omega) hg
+  rw [h9,hc4,show 2 * m + 11 - (m + 4) = m + 7 by omega,hd] at he
+  exact he
+
+/-- This exclusion explicitly retains the actual outgoing coefficient15.
+The source prefix alone is not substituted for that history premise. -/
+theorem actual_tail59_next_boundary_impossible (t m : Nat) (d : Nat → Nat)
+    (ht : 5 ≤ t)
+    (hcan : Canonical (orbit 196 t) d (2 * m + 11))
+    (hp : wordPrefix (columnSum d (2 * m + 11)) (m + 5) =
+      ZeroGapASecond.join [14,14,0] m 0 [5,9])
+    (hnext : nextColumns (columnSum d (2 * m + 11)) (2 * m + 11) (m + 4) = 15) :
+    False := by
+  have ha := NormalizationBridge.canonical_admissible _ _ _ hcan
+  have hs := step_eq_word_value (orbit 196 t) d
+    (columnSum d (2 * m + 11)) (2 * m + 11) hcan (fun _ _ => rfl)
+  change orbit 196 (t + 1) = value (columnSum d (2 * m + 11)) (2 * m + 11) at hs
+  have hz := AstraModular.orbit_mod11_eq_zero_of_six_le 196 (t + 1)
+    (by decide) (by omega)
+  rw [hs] at hz
+  have hc := tail59_boundary_center (columnSum d (2 * m + 11)) m ha hp hz
+  have he := tail59_center_eight_output (columnSum d (2 * m + 11)) m ha hp hc
+  exact (by decide : (14 : Nat) ≠ 15) (he.symm.trans hnext)
+
+/-- With the retained outgoing15, the sole follower-eleven row requires
+finalL at least2m+13. The same canonical second source is used throughout. -/
+theorem actual_eleven_follower_width (t L m : Nat) (d : Nat → Nat)
+    (ht : 5 ≤ t)
+    (hcan : Canonical (orbit 196 t) d (L - 1))
+    (hbase : 2 * m + 10 ≤ L)
+    (hp : wordPrefix (columnSum d (L - 1)) (m + 5) ∈
+      ASecondZeroSurvivors.rowsElevenSurvivors m)
+    (hnext : nextColumns (columnSum d (L - 1)) (L - 1) (m + 4) = 15) :
+    2 * m + 13 ≤ L := by
+  have hl := AZeroTailResidue.actual_eleven_follower_width t L m d hcan hbase hp
+  have hrow : wordPrefix (columnSum d (L - 1)) (m + 5) =
+      ZeroGapASecond.join [14,14,0] m 0 [5,9] := by
+    rw [(ASecondZeroSurvivors.zero_survivors_explicit m).2] at hp
+    simpa only [List.mem_singleton] using hp
+  have hne : L ≠ 2 * m + 12 := by
+    intro hsmall
+    have hK : L - 1 = 2 * m + 11 := by omega
+    have hc : Canonical (orbit 196 t) d (2 * m + 11) := by
+      simpa only [hK] using hcan
+    have hp' : wordPrefix (columnSum d (2 * m + 11)) (m + 5) =
+        ZeroGapASecond.join [14,14,0] m 0 [5,9] := by
+      simpa only [hK] using hrow
+    have hn' : nextColumns (columnSum d (2 * m + 11)) (2 * m + 11) (m + 4) = 15 := by
+      simpa only [hK] using hnext
+    exact actual_tail59_next_boundary_impossible t m d ht hc hp' hn'
+  omega
+
 #print axioms tail514_boundary_mod11
 #print axioms actual_tail514_boundary_impossible
 #print axioms actual_zero_follower_widths
+#print axioms tail59_boundary_center
+#print axioms tail59_center_eight_output
+#print axioms actual_tail59_next_boundary_impossible
+#print axioms actual_eleven_follower_width
 
 end Direct196Overflow.AZeroTailMod11
