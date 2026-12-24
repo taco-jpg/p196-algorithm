@@ -1,0 +1,261 @@
+name: research-41ada-actual196-native22-reduction-diagnostic
+on:
+  push:
+    branches: [research/41ada-actual196-native22-reduction-diagnostic]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-41ada-actual196-native22-reduction-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      LEAN_NUM_THREADS: "1"
+      P196_ACCEPTED_BASE: "053a8a0eac4860fdf2d8c09dbd13d0e45fbcdd0a"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: research/41ada-actual196-native22-reduction-diagnostic
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound verification cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Validate the frozen accepted baseline and exact new source
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge-base --is-ancestor "$P196_ACCEPTED_BASE" HEAD
+          git diff --exit-code "$P196_ACCEPTED_BASE" -- tools lean/lean-toolchain lean/lakefile.toml lean/lake-manifest.json
+          python3 - <<'PYPINS'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          destination = Path("reports/research/Actual196Native22Refutation")
+          manifest = json.loads((destination / "publication_manifest.json").read_text())
+          source = json.loads((destination / "source_manifest.json").read_text())
+          baseline = json.loads(Path("reproduction/actual196_native22_kernel_41ada/accepted_dependency_baseline.json").read_text())
+          base = os.environ["P196_ACCEPTED_BASE"]
+          if source["accepted_dependency_baseline_commit"] != base:
+              raise SystemExit("Accepted baseline pin changed")
+          if manifest["source_count"] != 1 or manifest["audited_endpoint_count"] != 4:
+              raise SystemExit("Unexpected new-source scope")
+          expected_paths = {row["path"] for row in manifest["modules"]}
+          changed = set(subprocess.check_output(["git","diff","--name-only","--no-renames",base,"HEAD","--","lean/P196"],text=True).splitlines())
+          if changed != expected_paths:
+              raise SystemExit("The accepted baseline must differ by exactly the one new Lean source")
+          for row in manifest["modules"]:
+              path = Path(row["path"])
+              if hashlib.sha256(path.read_bytes()).hexdigest() != row["source_sha256"]:
+                  raise SystemExit("New source hash changed")
+              if subprocess.check_output(["git","hash-object",str(path)],text=True).strip() != row["git_blob"]:
+                  raise SystemExit("New source Git identity changed")
+          if len(baseline["modules"]) != 25:
+              raise SystemExit("Unexpected inherited accepted source count")
+          for row in baseline["modules"]:
+              path = Path(row["path"])
+              raw = path.read_bytes()
+              if len(raw) != row["bytes"] or hashlib.sha256(raw).hexdigest() != row["source_sha256"]:
+                  raise SystemExit("An inherited accepted source changed: " + str(path))
+              if subprocess.check_output(["git","rev-parse",base+":"+str(path)],text=True).strip() != row["git_blob"]:
+                  raise SystemExit("The accepted source baseline changed")
+          for item in baseline["reports"]:
+              if hashlib.sha256(Path(item["path"]).read_bytes()).hexdigest() != item["sha256"]:
+                  raise SystemExit("A primary imported acceptance receipt changed")
+          for name in ["Actual196Native22TraceData","Native22SharedData"]:
+              path = "lean/registry.d/" + name + ".json"
+              before = subprocess.check_output(["git","show",base+":"+path])
+              if Path(path).read_bytes() != before:
+                  raise SystemExit("An inherited accepted registry changed")
+          required = [r["module"] for g in source["accepted_dependency_receipts"] for r in g["required_modules"]]
+          expected_imports = {r["module"] for r in baseline["modules"]} - {"P196.FoldedDFAMonitor.Native22CoreFacts.SelectedData"}
+          if len(required) != 24 or set(required) != expected_imports:
+              raise SystemExit("Incomplete imported acceptance scope")
+          helper = source["restoration_helper_source_pin"]
+          if hashlib.sha256(Path(helper["path"]).read_bytes()).hexdigest() != helper["sha256"]:
+              raise SystemExit("The reviewed accepted-export helper changed")
+          supervisor = source["supervisor_source_pin"]
+          if hashlib.sha256(Path(supervisor["path"]).read_bytes()).hexdigest() != supervisor["sha256"]:
+              raise SystemExit("The reviewed per-file supervisor changed")
+          for item in source["auxiliary_helper_source_pins"]:
+              if hashlib.sha256(Path(item["path"]).read_bytes()).hexdigest() != item["sha256"]:
+                  raise SystemExit("A reviewed auxiliary helper changed: " + item["path"])
+          auxiliary = source["auxiliary_supplements_plan_pin"]
+          if hashlib.sha256(Path(auxiliary["path"]).read_bytes()).hexdigest() != auxiliary["sha256"]:
+              raise SystemExit("The genuine auxiliary input plan changed")
+          auxiliary_plan = json.loads(Path(auxiliary["path"]).read_text())
+          supplied = [m for s in auxiliary_plan["supplements"] for m in s["modules"]]
+          if len(supplied) != 24 or set(supplied) != expected_imports:
+              raise SystemExit("Genuine auxiliary inputs must cover exactly the24 accepted imports")
+          PYPINS
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          python3 -c 'import subprocess, sys; sys.path.insert(0, "tools"); from research_catalog import OUTPUTS; subprocess.run(["git", "add", "--", *OUTPUTS], check=True)'
+          if ! git diff --cached --quiet; then
+            git commit -m 'Generate catalogs for the exact Checked-only proof intake'
+          fi
+      - name: Download the accepted trace object export
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17775740504
+          run-id: 51601125356
+          repository: taco-jpg/p196-algorithm
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/native22-trace-data-import
+          merge-multiple: true
+      - name: Download the accepted shared-data object export
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17776743590
+          run-id: 51608119836
+          repository: taco-jpg/p196-algorithm
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/native22-shared-data-import
+          merge-multiple: true
+      - name: Download genuine trace Lake auxiliary supplement
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17783130583"
+          run-id: "51618686715"
+          repository: taco-jpg/p196-algorithm
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/native22-trace-lake-auxiliary-import
+          merge-multiple: true
+      - name: Download genuine core Lake auxiliary supplement
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17782476454"
+          run-id: "51618824126"
+          repository: taco-jpg/p196-algorithm
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/native22-core-lake-auxiliary-import
+          merge-multiple: true
+      - name: Restore and bind only exact previously accepted imported objects
+        shell: bash
+        run: |
+          python3 reports/research/Actual196Native22Refutation/restore_accepted_dependencies.py restore --manifest reports/research/Actual196Native22Refutation/source_manifest.json --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/actual196-native22-checked-dependency-restoration.json"
+          python3 reports/research/Actual196Native22Refutation/restore_accepted_dependencies.py check --manifest reports/research/Actual196Native22Refutation/source_manifest.json --receipt "$RUNNER_TEMP/actual196-native22-checked-dependency-preflight.json"
+      - name: Restore and verify all24 genuine imported Lake auxiliary sets
+        shell: bash
+        run: |
+          python3 reports/research/Actual196Native22Refutation/restore_lake_auxiliaries.py restore --manifest reports/research/Actual196Native22Refutation/source_manifest.json --supplements-plan reports/research/Actual196Native22Refutation/auxiliary_supplements.json --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/actual196-native22-checked-auxiliary-restoration.json"
+          python3 reports/research/Actual196Native22Refutation/restore_lake_auxiliaries.py check --manifest reports/research/Actual196Native22Refutation/source_manifest.json --supplements-plan reports/research/Actual196Native22Refutation/auxiliary_supplements.json --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/actual196-native22-checked-auxiliary-preflight.json"
+      - name: Check the pinned toolchain backend before Lake reuse
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/native22_llvm_probe.lean" <<'LEANPROBE'
+          import Lean
+          def main : IO Unit := IO.println (Lean.Internal.hasLLVMBackend ())
+          LEANPROBE
+          (
+            cd lean
+            lake env lean -j1 --run "$RUNNER_TEMP/native22_llvm_probe.lean"
+          ) > "$RUNNER_TEMP/native22_llvm_probe.txt"
+          python3 - <<'PYBACKEND'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path.cwd()
+          tmp = Path(os.environ["RUNNER_TEMP"])
+          value = (tmp / "native22_llvm_probe.txt").read_text().strip()
+          if value not in ("true", "false"):
+              raise SystemExit("Unexpected LLVM backend probe output")
+          manifest = json.loads(Path("reports/research/Actual196Native22Refutation/source_manifest.json").read_text())
+          modules = [r["module"] for g in manifest["accepted_dependency_receipts"] for r in g["required_modules"]]
+          if len(modules) != 24 or len(set(modules)) != 24:
+              raise SystemExit("Unexpected imported backend-check scope")
+          if value == "true":
+              for module in modules:
+                  path = root / "lean/.lake/build/ir" / (module.replace(".", "/") + ".bc")
+                  if not path.is_file():
+                      raise SystemExit("Pinned backend requires genuine missing .bc: " + module)
+          record = {
+              "schema": "p196-lake-backend-readonly-preflight-v1",
+              "status": "PASS",
+              "llvm_backend": value == "true",
+              "required_modules": modules,
+              "probe_source_sha256": hashlib.sha256((tmp / "native22_llvm_probe.lean").read_bytes()).hexdigest(),
+              "scope": "One toolchain-only runtime probe. No P196 module build, dependency proof replay, or artifact mutation."
+          }
+          (tmp / "actual196-native22-checked-backend-preflight.json").write_text(json.dumps(record, indent=2) + "\n")
+          PYBACKEND
+      - name: Verify exact saved-input literal reproduction
+        run: node reproduction/actual196_native22_kernel_41ada/reproduce_checked.js --check
+      - name: Isolate ImportOnly in one bounded compiler process
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 reports/research/Actual196Native22Refutation/reduction_diagnostic/isolate.py --case ImportOnly --output "$RUNNER_TEMP/native22-reduction-diagnostic"
+          python3 reports/research/Actual196Native22Refutation/restore_accepted_dependencies.py check --manifest reports/research/Actual196Native22Refutation/source_manifest.json --receipt "$RUNNER_TEMP/actual196-native22-checked-ImportOnly-unchanged-inputs.json"
+          git diff --exit-code -- lean tools .github
+          git add -- reports/research/Actual196Native22Refutation/reduction_diagnostic/results
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record ImportOnly compiler isolation without proof acceptance'
+          fi
+          git push origin HEAD:refs/heads/research/41ada-actual196-native22-reduction-diagnostic
+      - name: Isolate RelabelBlock in one bounded compiler process
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 reports/research/Actual196Native22Refutation/reduction_diagnostic/isolate.py --case RelabelBlock --output "$RUNNER_TEMP/native22-reduction-diagnostic"
+          python3 reports/research/Actual196Native22Refutation/restore_accepted_dependencies.py check --manifest reports/research/Actual196Native22Refutation/source_manifest.json --receipt "$RUNNER_TEMP/actual196-native22-checked-RelabelBlock-unchanged-inputs.json"
+          git diff --exit-code -- lean tools .github
+          git add -- reports/research/Actual196Native22Refutation/reduction_diagnostic/results
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record RelabelBlock compiler isolation without proof acceptance'
+          fi
+          git push origin HEAD:refs/heads/research/41ada-actual196-native22-reduction-diagnostic
+      - name: Isolate RelabelOnly in one bounded compiler process
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 reports/research/Actual196Native22Refutation/reduction_diagnostic/isolate.py --case RelabelOnly --output "$RUNNER_TEMP/native22-reduction-diagnostic"
+          python3 reports/research/Actual196Native22Refutation/restore_accepted_dependencies.py check --manifest reports/research/Actual196Native22Refutation/source_manifest.json --receipt "$RUNNER_TEMP/actual196-native22-checked-RelabelOnly-unchanged-inputs.json"
+          git diff --exit-code -- lean tools .github
+          git add -- reports/research/Actual196Native22Refutation/reduction_diagnostic/results
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record RelabelOnly compiler isolation without proof acceptance'
+          fi
+          git push origin HEAD:refs/heads/research/41ada-actual196-native22-reduction-diagnostic
+      - name: Isolate LRATOnly in one bounded compiler process
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 reports/research/Actual196Native22Refutation/reduction_diagnostic/isolate.py --case LRATOnly --output "$RUNNER_TEMP/native22-reduction-diagnostic"
+          python3 reports/research/Actual196Native22Refutation/restore_accepted_dependencies.py check --manifest reports/research/Actual196Native22Refutation/source_manifest.json --receipt "$RUNNER_TEMP/actual196-native22-checked-LRATOnly-unchanged-inputs.json"
+          git diff --exit-code -- lean tools .github
+          git add -- reports/research/Actual196Native22Refutation/reduction_diagnostic/results
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record LRATOnly compiler isolation without proof acceptance'
+          fi
+          git push origin HEAD:refs/heads/research/41ada-actual196-native22-reduction-diagnostic
+      - name: Retain all compiler results and unchanged-input receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native22-reduction-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/native22-reduction-diagnostic
+            ${{ runner.temp }}/actual196-native22-checked-*
+            ${{ runner.temp }}/native22_llvm_probe.*
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve restored accepted imports without replay
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
