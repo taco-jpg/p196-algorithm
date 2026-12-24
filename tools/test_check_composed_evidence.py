@@ -1073,7 +1073,7 @@ class PinnedF53ConfigurationTests(unittest.TestCase):
         self.assertEqual(len(retained),13)
         self.assertEqual(retained[-1],"reports/research/PeriodicCapRightRootEight/verification.json")
         self.assertEqual(checker.DEFAULT_EXTENSIONS[:12],retained[:12])
-        self.assertEqual(checker.DEFAULT_EXTENSIONS[12:],(
+        self.assertEqual(checker.RETAINED_F53_DEFAULT_EXTENSIONS[12:],(
             "reports/research/PeriodicCapRightRootSixteen/verification.json",
             "reports/research/Actual196DFAStatePadding/verification.json"))
 
@@ -1095,6 +1095,32 @@ class PinnedF53ConfigurationTests(unittest.TestCase):
         pin=checker.PINNED_METADATA_REPORTS["9ff57c54751da220f1d2b1bac9e7774ccca7d0e6"]
         self.assertEqual(pin["report_base"],"0917dc08877b51075682104beba7dcd12ceeb643")
         self.assertEqual(pin["report_sha256"],"674c8e03ae0a3ede6a00875e81141b6c23baeb92614e62768f4f9e9092f00549")
+
+
+class PinnedE879ConfigurationTests(unittest.TestCase):
+    def test_combined_original_gate_replaces_only_the_two_previous_tail_scopes(self):
+        retained=checker.RETAINED_F53_DEFAULT_EXTENSIONS
+        self.assertEqual(len(retained),14)
+        self.assertEqual(retained[-2:],(
+            "reports/research/PeriodicCapRightRootSixteen/verification.json",
+            "reports/research/Actual196DFAStatePadding/verification.json"))
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[:12],retained[:12])
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[12:],
+                         ("reports/research/PeriodicLeftFiveExclusion/verification.json",))
+
+    def test_final_left_gate_keeps_its_actual_changed0917_identity(self):
+        pin=checker.PINNED_METADATA_REPORTS["e879d8e8ca113534f8f0ad56649d1719d42c3b74"]
+        self.assertEqual(pin["report_base"],"0917dc08877b51075682104beba7dcd12ceeb643")
+        self.assertEqual(pin["report_sha256"],"e832a440e5f60689edb8e68bba712089e6321a76749f47416e39cf7f838ca873")
+        self.assertEqual(pin["patches"],["PeriodicCapGluing"])
+        self.assertEqual(pin["current_scoped_inputs_fingerprint_sha256"],
+                         "b33ecd0a748fdc5e279e934ec5b2a56c2971f0a89d7e4553ef7b70aa5118acf3")
+
+    def test_both_superseded_original_report_pins_remain_exact(self):
+        self.assertEqual(checker.PINNED_METADATA_REPORTS["2ee6b4d1b7ec8ffbffb0cf2fc3ac3ae9f6bae1df"]["report_sha256"],
+                         "c3f15fdfcf56f9ce097116e68b424bc4ebff0800fdb842a59e119e774395026f")
+        self.assertEqual(checker.PINNED_METADATA_REPORTS["5edea033ad98afa524aae8eb06ec28d995153e7c"]["report_sha256"],
+                         "6b22459d44ca710e226218823c89e209e04431bebb00b16cfeb98e954ee1b082")
 
 if __name__ == "__main__":
     unittest.main()
