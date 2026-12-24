@@ -1,6 +1,6 @@
 # rec0 returns and reachability from 196
 
-Status: initial three-module checkpoint verified; Phase, Admissibility and the strengthened Bridge pending their complete gate. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source 6398770918534fac369439a43fb0cee1fce94b70. P196 remains unresolved.
 
 ## Exact mathematical argument
 
