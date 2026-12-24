@@ -39,3 +39,9 @@ The all-width spatial-three RIGHT228 exclusion at commit `540a2974f18e5f69eb0ed5
 ## Recovery ownership
 
 Root owns exact114-time/cut+4 covariance 和 publication. `constructive_gap` owns the physical cap interface. `scalar_obligation` owns the reusable finite certificate gate. `periodic_bulk` owns certificate extraction from the frozen numerical graphs. New data must retain true closing edges, actual guard branches, omitted-tail carries, 和 independently indexed cap rows.
+
+## Verified covariance extension
+
+`cell_time114` 和 `word_time114` prove the literal114-time/four-cell identity by a kernel-checked half-table decomposition. `rightFrameAt_time114` reuses the prior exact RIGHT38-period frame theorem. `rightCaps228_time114` transports every accepted RIGHT228 stream at cut s to the independently reindexed stream `t ↦ R((t+114)%228)` at cut s+4. No equality of cap rows114 steps apart is assumed. `rightCaps228_mod8` handles the spatial residue. HalfShift compiled/replayed in5.190/2.707seconds; Covariance in8.464/5.359seconds. Both use only permitted standard axioms.
+
+The preceding5022ee81 canonical gate passed61 fresh official replays 和297 endpoint axiom audits. The new covariance commit requires its own canonical gate; no full repository build is claimed.

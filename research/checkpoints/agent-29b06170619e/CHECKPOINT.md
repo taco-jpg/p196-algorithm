@@ -1,3 +1,13 @@
+# Current checkpoint 2026-12-24 07:01:17 UTC
+
+P196 UNDECIDED. Latest verified extension: exact114-time/cut+4 RIGHT transport, with no cap-word subperiod assumption. HalfShift 和 Covariance passed strict local build 和 official replay. Their exact active sources 和 covariance_verified_manifest.json are in this commit. The original physical rightFrame_reduce38 theorem is reused unchanged.
+
+Previous commit5022ee81ef9103f5b5be99cfb6ca4502320e252e passed the canonical unchanged gate: run51530487599,61 freshly replayed modules,297 endpoint axiom audits,123 Lake targets, catalog PASS. Scope is changed files againstf0226331, not the entire repository. The current commit's canonical gate remains PENDING until its receipt returns.
+
+Width.lean, FourCuts.lean 和 BaseCheck.lean in pending/ are incomplete research snapshots excluded from the active tree. Width compilation is still running; the others await that verified dependency. No successful receipt is inferred. The pilot finite potential certificate is attached as a raw computational artifact; scalar_obligation owns its Lean gate. No numerical graph fact has been promoted to a theorem.
+
+## Retained previous mathematical checkpoint
+
 # Current P196 research checkpoint — agent29b06170619e
 
 Updated 2026-12-24 07:00 UTC. P196 UNDECIDED. Branch research/periodic-bulk-29b06170619e; main integration remains separately owned.
