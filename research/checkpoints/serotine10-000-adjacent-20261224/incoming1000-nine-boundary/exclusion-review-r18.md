@@ -1,0 +1,11 @@
+# Independent actual196 single-centre exclusion review
+
+Researcher18: SOURCE/API REVIEW PASS. Source390ef8add62304059a79548809945dfe75a307af14011346a9ffde7b8cab6717, five public endpoints. New compilation, official replay and imported audit remain pending; no native run, graph/orbit census, source edit or reproof of an accepted lemma was performed.
+
+value_mod3_wordSum is a generic positional-value congruence, including coefficients exceeding9. Its induction uses only10^L=1 modulo3. single_center_wordSum retains the entire physical row: left prefix indices0..k sum1+9k, centre k+1 contributes16, right tail indicesk+2..2k+2 is exactly the reflection of the original left prefix. The subtraction identity is used under i<k+1. The existing wordSum_constant_on, wordSum_split and wordSum_reflected lemmas give the exact total18*(k+1); no mirrored columns are dropped or counted twice.
+
+canonical_single_center_step_mod3 uses original step_eq_word_value on the complete coefficient row of the same canonical n. This row represents step n, not n. In canonical1000_single_center_mod3 the row under review is the literal columnSum of the actual first overflowing output e. canonical_next_overflow supplies Canonical(step n)e(2k+3), and hpost is a full function equality with that exact row. The boundary theorem supplies exterior1; its centre theorem supplies16. The resulting numeric zero residue is therefore step(step n)%3=0. This t+2 binding is correct.
+
+The actual196 consumer retains the original width2k+2, carry history1,0,0,0, positive k, literal nine prefix, and hypothetical palindrome at t+4. It rewrites only the exact t+4 and t+2 orbit identities before applying the pre-existing orbit196_mod3_ne_zero(t+2). No first-hit premise, arbitrary realization or actual membership of another seed is used.
+
+Original accepted dependency sources were checked against the passed full92af573a93dc23479019fd189ca711318fb086a1 report. Orbit196Mod3 source92f2a84a/replaykeyd78121ca, CarryResponseMass sourceff2ecd42/replaykey4cecf751, and IncomingCarry sourceeb64f794/replaykeyf74c9011 all match exact accepted pins. wordSum_constant_on uses onlypropext/Quot.sound in that original audit. These are reuse/intake checks, not new native acceptance.

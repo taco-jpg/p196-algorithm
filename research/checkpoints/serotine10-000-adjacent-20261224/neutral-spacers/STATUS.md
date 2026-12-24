@@ -1,25 +1,9 @@
-# Neutral-spacer extension — source stage
+# Neutral-spacer extension — accepted changed-source gate
 
-The two Lean sources here are preliminary snapshots, outside the active build.
-They have not yet been compiled or accepted. No native process has started;
-the shared native gate is held elsewhere. The intended dependency is the
-unchanged SmallFlankObstruction source by researcher29, SHA256
-4ef824ff5998e0ee80da9009b1d2163fc84c7257c1c4ce742dee7827b1bcb7e2.
-Its remaining verification evidence is being requested before import acceptance.
+The exact frozen source54617eb4 passed the unchanged official changed-source gate at source commitc8cf42b01cf6f21ff19028106d30c2d104460b4f, CI51647708768/job159645688937. All14 endpoints have imported axiom audits; the exact compiled object2618e5ce received a fresh official kernel replay. No local native run was duplicated.
 
-Claim: p196-000-small-flank-obstruction-neutral-nine-spacers-r25.
-Original result290 remains accepted at f3bce8d90d8e3bae045966eab1ca76d7a777d4be;
-the later exact all-length factorization is published at
-4163b075b939a4b2259cdfe47cf6911d153353b5 with all three local gates passed.
+See ACCEPTED_CI51647708768.json for exact commands, source/object/trace hashes, report/log paths, all14 endpoint audits, 和 the independently checked original artifact binding. This is a changed-source pass; full-repository verification 和 main activation are separate.
 
-The proposed proof uses the accepted ten-edge relation: a nonstationary nine
-edge has first carry state3. A low left flank forces first low carry0, 和 a
-low right flank forces final high carry0. Each intervening nine run is therefore
-stationary in the entire Fin16 product state. Reuse researcher29's original
-three-edge obstruction after deleting only those stationary runs.
+The two coherent obstructions are x,9^a,y,9^b,z with x,z<9, y∈{4,14}, a,b≥0, 和 the literal9,12,9. Actual complete profiles, canonical words, 和 actual196 nongrowth consumers retain the same carry history. The separate maximal-nine-run flank tests accept0,9,14,9,0 和4,9,12,9,4, so these add coherent restrictions. No arbitrary-word sufficiency, seed196 invariant, or P196 resolution is claimed.
 
-Intended new original-word exclusion: x,9^a,y,9^b,z with x,z<9,
-y in {4,14}, 和 any a,b>=0. For the ordinary196 consumer all three actual
-nongrowth transitions remain explicit. The word0,9,14,9,0 passes each separate
-accepted maximal-nine-run flank test, so this is a coherent strengthening.
-No arbitrary-word realization, all-time invariant, or P196 verdict is claimed.
+The prior preliminary status is preserved verbatim in superseded/STATUS_before_ci51647708768.md. Original fragment snapshots, superseded combined source, source reviews, saved-data filter, accepted dependency evidence, 和 unexecuted local controller are retained.
