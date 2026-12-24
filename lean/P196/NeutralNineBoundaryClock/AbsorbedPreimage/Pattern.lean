@@ -165,8 +165,10 @@ theorem inner_predecessor_word (U : List Nat) (c l a : Nat)
         List.replicate (U.length+1) 9) :
     Word false c U.reverse := by
   obtain ⟨t,hw,_,_,_,_⟩ := actual_inner_walk (U++[4+10*(1-c)]) l c (9*c)
-    a (1-c) hl hc (by omega) ha (by omega) hU hY hn
-  rw [he,ho,List.reverse_append,List.reverse_singleton,List.singleton_append] at hw
+    a (1-c) hl hc (by omega) ha (by omega) hU hY
+      (by simpa only [List.length_append,List.length_singleton] using hn)
+  rw [he,ho,List.reverse_append,List.reverse_cons,List.reverse_nil,
+    List.nil_append,List.singleton_append] at hw
   change Walk (seed c) ((4+10*(1-c))::U.reverse) t at hw
   cases hw with
   | cons hs hr =>
