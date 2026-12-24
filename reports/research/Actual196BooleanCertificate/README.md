@@ -1,6 +1,6 @@
 # Actual196 Boolean-certificate integration
 
-This packet supplies six Lean sources with21 audit endpoints. The first canonical attempt exposed two elaboration failures, now repaired without changing theorem statements, imports, or literal model data. ShortExtension19 independently passed local compilation, all five axiom audits, and fresh official kernel replay. The unchanged canonical repository gate must establish the complete packet before publication as verified.
+This packet supplies six Lean sources with21 audit endpoints. The first canonical attempt exposed elaboration failures in two source modules, now repaired without changing theorem statements, imports, or literal model data. ShortExtension19 independently passed local compilation, all five axiom audits, and fresh official kernel replay. The unchanged canonical repository gate must establish the complete packet before publication as verified.
 
 The principal conditional theorem is `Agent104.DFASafety.checkBooleanCertificate196_sound`: a Boolean DFA passing the one-hot, safety-row, Horn-closure, and exact196-seed checks implies the original `Decimal196Conjecture`. No satisfying Boolean certificate is supplied. The minimum-state wrappers apply the already verified20-state theorem to such a certificate.
 

@@ -55,8 +55,7 @@ theorem run_cons_low (x : Nat) (xs : List Nat) :
     runMonitor (x :: xs) = .m1 ↔ x ≤ 9 ∧ allLow xs = true := by
   change runMonitorFrom (monitorStep .m0 x) xs = .m1 ↔ _
   by_cases hx : x ≤ 9
-  · simp only [monitorStep, if_pos hx, runMonitorFrom_m1_iff_allLow,
-      hx, true_and]
+  · simpa [monitorStep, hx] using (runMonitorFrom_m1_iff_allLow xs)
   · by_cases he : x = 11
     · rcases run_m2_cases xs with hm | hm <;>
         simp [monitorStep, hx, he, hm]
@@ -70,8 +69,7 @@ theorem run_cons_exceptional (x : Nat) (xs : List Nat) :
     rcases run_m1_cases xs with hm | hm <;>
       simp [monitorStep, hx, he, hm]
   · by_cases he : x = 11
-    · simp only [monitorStep, if_neg hx, if_pos he,
-        runMonitorFrom_m2_iff_allExceptional, he, true_and]
+    · simpa [monitorStep, hx, he] using (runMonitorFrom_m2_iff_allExceptional xs)
     · simp [monitorStep, hx, he]
 
 theorem run_cons_ne_initial (x : Nat) (xs : List Nat) :
@@ -180,58 +178,60 @@ open MonitorProof
 full-word patterns, including one-digit and optional-center boundaries. -/
 theorem monitor_badWord_correspondence : monitorBadWordCorrespondence := by
   intro L q hAd
-  cases hk : L / 2 with
-  | zero =>
-      have hL : L = 1 := by have := hAd.1; omega
-      subst L
-      change badTerminal .m0 (some (q 0)) = true ↔ BadWord 1 q
-      have heven : q 0 % 2 = 0 :=
-        hAd.2.2.2.2 0 (by decide) (by decide)
-      have hnot11 : q 0 ≠ 11 := by omega
-      have hlow : (∀ i, i < 1 → q i ≤ 9) ↔ q 0 ≤ 9 := by
-        constructor
-        · intro h
-          exact h 0 (by decide)
-        · intro h i hi
-          have he : i = 0 := by omega
-          simpa only [he] using h
-      have hbad : BadWord 1 q ↔ q 0 ≤ 9 := by
-        unfold BadWord
-        rw [hlow]
-        simp only [hnot11, false_and, or_false]
-      rw [hbad]
-      simp [badTerminal, terminalApplicable_initial_some (q 0) hAd.2.1]
-  | succ k =>
-      let xs : List Nat := List.ofFn (fun i : Fin k => q (i.val + 1))
-      let c := inputCenter L q
-      have hfold : List.ofFn (fun i : Fin (L / 2) => q i.val) = q 0 :: xs := by
-        rw [hk, List.ofFn_succ]
-        rfl
-      have hlow :
-          (∀ i, i < L → q i ≤ 9) ↔
-          (q 0 ≤ 9 ∧ ∀ a ∈ xs, a ≤ 9) ∧
-            centerHolds (fun v => v ≤ 9) c := by
-        simpa only [hfold, all_cons_iff] using
-          (admissible_forall_fold (fun v => v ≤ 9) L q hAd)
-      have hexc :
-          (∀ i, i < L → q i = 0 ∨ q i = 11) ↔
-          ((q 0 = 0 ∨ q 0 = 11) ∧ ∀ a ∈ xs, a = 0 ∨ a = 11) ∧
-            centerHolds (fun v => v = 0) c := by
-        simpa only [hfold, all_cons_iff,
-          center_exceptional_iff _ (admissible_inputCenter_valid L q hAd)] using
-          (admissible_forall_fold (fun v => v = 0 ∨ v = 11) L q hAd)
-      change badTerminal (runMonitor _) c = true ↔ BadWord L q
-      simp only [hk] at hfold
-      rw [hfold, badTerminal_cons_iff]
-      unfold BadWord
-      rw [hlow, hexc]
+  by_cases hk0 : L / 2 = 0
+  ·
+    have hL : L = 1 := by have := hAd.1; omega
+    subst L
+    change badTerminal .m0 (some (q 0)) = true ↔ BadWord 1 q
+    have heven : q 0 % 2 = 0 :=
+      hAd.2.2.2.2 0 (by decide) (by decide)
+    have hnot11 : q 0 ≠ 11 := by omega
+    have hlow : (∀ i, i < 1 → q i ≤ 9) ↔ q 0 ≤ 9 := by
       constructor
-      · rintro (h | h)
-        · exact Or.inl ⟨⟨h.1, h.2.1⟩, h.2.2⟩
-        · exact Or.inr ⟨h.1, ⟨⟨Or.inr h.1, h.2.1⟩, h.2.2⟩⟩
-      · rintro (h | h)
-        · exact Or.inl ⟨h.1.1, h.1.2, h.2⟩
-        · exact Or.inr ⟨h.1, h.2.1.2, h.2.2⟩
+      · intro h
+        exact h 0 (by decide)
+      · intro h i hi
+        have he : i = 0 := by omega
+        simpa only [he] using h
+    have hbad : BadWord 1 q ↔ q 0 ≤ 9 := by
+      unfold BadWord
+      rw [hlow]
+      simp only [hnot11, false_and, or_false]
+    rw [hbad]
+    simp [badTerminal, terminalApplicable_initial_some (q 0) hAd.2.1]
+  · let k : Nat := L / 2 - 1
+    have hk : L / 2 = k + 1 := by
+      dsimp [k]
+      omega
+    let xs : List Nat := List.ofFn (fun i : Fin k => q (i.val + 1))
+    let c := inputCenter L q
+    have hfold : List.ofFn (fun i : Fin (L / 2) => q i.val) = q 0 :: xs := by
+      rw [hk, List.ofFn_succ]
+      rfl
+    have hlow :
+        (∀ i, i < L → q i ≤ 9) ↔
+        (q 0 ≤ 9 ∧ ∀ a ∈ xs, a ≤ 9) ∧
+          centerHolds (fun v => v ≤ 9) c := by
+      simpa only [hfold, all_cons_iff] using
+        (admissible_forall_fold (fun v => v ≤ 9) L q hAd)
+    have hexc :
+        (∀ i, i < L → q i = 0 ∨ q i = 11) ↔
+        ((q 0 = 0 ∨ q 0 = 11) ∧ ∀ a ∈ xs, a = 0 ∨ a = 11) ∧
+          centerHolds (fun v => v = 0) c := by
+      simpa only [hfold, all_cons_iff,
+        center_exceptional_iff _ (admissible_inputCenter_valid L q hAd)] using
+        (admissible_forall_fold (fun v => v = 0 ∨ v = 11) L q hAd)
+    change badTerminal (runMonitor (List.ofFn (fun i : Fin (L / 2) => q i.val))) c = true ↔ BadWord L q
+    rw [hfold, badTerminal_cons_iff]
+    unfold BadWord
+    rw [hlow, hexc]
+    constructor
+    · rintro (h | h)
+      · exact Or.inl ⟨⟨h.1, h.2.1⟩, h.2.2⟩
+      · exact Or.inr ⟨h.1, ⟨⟨Or.inr h.1, h.2.1⟩, h.2.2⟩⟩
+    · rintro (h | h)
+      · exact Or.inl ⟨h.1.1, h.1.2, h.2⟩
+      · exact Or.inr ⟨h.1, h.2.1.2, h.2.2⟩
 
 #print axioms monitor_badWord_correspondence
 end Agent104.DFASafety
