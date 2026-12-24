@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 from a85_source_context import checked_source
 REPOSITORY = "taco-jpg/p196-algorithm"
-BRANCH = "research/direct196-a-publish-serialized-5c8c105226cc"
+BRANCH = "research/direct196-a-publish-runtime2-5c8c105226cc"
 HISTORICAL_ACCEPTED_LEAN_TREE = "c5d160bead51a64715c8839c46f80cd4a821a5de"
 LEAN_TREE = "23d6f245fd9a167d8c6d55f7b1bd10692e321b1f"
 PROOF_SOURCE = "bc633b238527d1e581f5eb43c993ea895d99a79b"
