@@ -19,8 +19,7 @@ theorem regular_seed_mod9 (r : Nat) :
     simp only [Nat.mod_mod_of_dvd _ (by decide : 9 ∣ 99)] at hm
     split at hm <;> omega
   have hz : (10^(r+2)-1) % 9 = 0 := by omega
-  rw [PaperRegularNoReturn.W_value]
-  simp only [Nat.mul_mod,hz,Nat.mul_zero,Nat.zero_mod]
+  rw [PaperRegularNoReturn.W_value,Nat.mul_mod,hz,Nat.mul_zero,Nat.zero_mod]
 
 theorem orbit196_ne_regular_seed (t r : Nat) :
     Lychrel196.orbit 196 t ≠ val 10 (W 10 r) := by
