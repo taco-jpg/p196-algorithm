@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-590 registered groups; 6,956 distinct active Lean modules; 12,439 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+595 registered groups; 7,000 distinct active Lean modules; 12,569 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4132,6 +4132,18 @@ Necessary front-retreat and gauge-collision identities for the original cap equa
 
 **Root modules:** [P196.UniformCapDefect.FrontFailure](<../lean/P196/UniformCapDefect/FrontFailure.lean>).
 
+## UniformCapDirect228Observation
+
+**registered-result** — Checked implementation fixtures and one observed rejected root
+
+The reference checks the literal 76-frame table and eight displayed one-edge fixtures for a direct-228 heuristic. The observed-run leaf proves rejection of only the displayed examined-best root from checkpoint af93e530. It does not certify all heuristic proposals, exhaust a search domain, exclude a cap or resolve P196. The deterministic cap mechanism is prior work; these sources record an implementation reference and one finite observation.
+
+**Endpoint registry:** [lean/registry.d/UniformCapDirect228Observation.json](<../lean/registry.d/UniformCapDirect228Observation.json>). **Modules:** 2. **Endpoint registrations:** 10.
+
+**Root modules:** [P196.UniformCapGluing.RightDirect228ObservedRun01](<../lean/P196/UniformCapGluing/RightDirect228ObservedRun01.lean>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
 ## UniformCapGluing
 
 **registered-result** — Exact uniform finite-cap gluing for the original 228-edge seam
@@ -4143,6 +4155,16 @@ For the unchanged literal original N76 frames, two compatible accepted synthetic
 **Root modules:** [P196.UniformCapGluing.SixChecker](<../lean/P196/UniformCapGluing/SixChecker.lean>), [P196.UniformCapGluing.Right114](<../lean/P196/UniformCapGluing/Right114.lean>).
 
 **Result documentation:** [results/UniformCapGluing.md](<../results/UniformCapGluing.md>).
+
+## UniformCapInteriorBitReflection
+
+**registered-result** — Finite five-bit reflection reused by cap clauses
+
+Kernel-checked finite equivalences for bounded five-bit coefficient equality, membership in {0,9,10}, and a guarded form. Exact accepted helper bytes are installed within the existing P196 library without changing declarations or Lake configuration. These Boolean reflection interfaces do not constitute an external DIMACS encoder proof or a cap witness.
+
+**Endpoint registry:** [lean/registry.d/UniformCapInteriorBitReflection.json](<../lean/registry.d/UniformCapInteriorBitReflection.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.UniformCapGluing.InteriorEncodingReflection](<../lean/P196/UniformCapGluing/InteriorEncodingReflection.lean>).
 
 ## UniformCapLeftTail
 
@@ -4165,6 +4187,38 @@ Physical moving and stationary tail identities with retained inward carries. Nec
 **Endpoint registry:** [lean/registry.d/UniformCapLeftTailDynamics.json](<../lean/registry.d/UniformCapLeftTailDynamics.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
 **Root modules:** [P196.UniformCapLeftTailDynamics.Basic](<../lean/P196/UniformCapLeftTailDynamics/Basic.lean>).
+
+## UniformCapPairConstraints
+
+**registered-result** — Actual right-cap pair supports, joint low-frame projection 和 Boolean consequences
+
+Necessary local pair relations 和 Boolean consequences for the original Right228 predicate with all actual physical edges 和 its genuine closing edge. The low-frame projection contains exactly741 bounded triples 和 includes source coefficients equal to nine. The high 和 low Boolean modules reuse the previously accepted399-entry high relation 和 the741-entry low relation, proving147 and110 selected short clauses respectively; they claim necessity, not completeness of the selected CNF. The joint low-frame relation shares the same two actual exterior carry witnesses between adjacent outputs. Its padded consumer includes the moving boundary collar, 和 its interior specialization retains adjacent free-column indexing. Every endpoint preserves its displayed binary-carry, boundedness, low/high-frame, width, spatial-position 和 arbitrary-rotation hypotheses. Existing aligned/shifted physical extraction 和 carry lemmas are reused. No cap witness, compatible left/right pair, finite-domain UNSAT, decimal Lychrel witness, or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/UniformCapPairConstraints.json](<../lean/registry.d/UniformCapPairConstraints.json>). **Modules:** 4. **Endpoint registrations:** 15.
+
+**Root modules:** [P196.UniformCapGluing.RightHighPairEncoding](<../lean/P196/UniformCapGluing/RightHighPairEncoding.lean>), [P196.UniformCapGluing.RightLowJointProjection](<../lean/P196/UniformCapGluing/RightLowJointProjection.lean>), [P196.UniformCapGluing.RightLowPairEncoding](<../lean/P196/UniformCapGluing/RightLowPairEncoding.lean>), [P196.UniformCapGluing.RightLowPairProjection](<../lean/P196/UniformCapGluing/RightLowPairProjection.lean>).
+
+## UniformCapPrefixGraph
+
+**registered-result** — Existing physical two-cell prefix relaxation for returning right caps
+
+Registers previously published prefix-graph interfaces reused by actual right-cap adapters. Physical retains the third source coefficient at moving phases, actual normalization inlets, selected pads and complete target crop. Orbit maps ReturningRightCap at rotations 0 or 1 and row lengths at least three to a coherent 228-edge PrefixOrbit including 227-to-0. Rank proves rank-zero membership only under its explicit RankChecked premise; the literal Data table alone does not certify that premise. No cap existence, fixed width, shorter temporal period, graph completeness or P196 conclusion is asserted. This is intake of existing owner work, not a new graph discovery.
+
+**Endpoint registry:** [lean/registry.d/UniformCapPrefixGraph.json](<../lean/registry.d/UniformCapPrefixGraph.json>). **Modules:** 5. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.UniformCapPrefixGraph.Orbit](<../lean/P196/UniformCapPrefixGraph/Orbit.lean>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## UniformCapRightConstraints
+
+**registered-result** — Actual 228-edge right-cap spatial, zero-run, parity and terminal constraints
+
+Necessary conditions and Boolean translations for original Right228 with independent rows and the genuine closing edge. Every theorem retains its explicit clock, width, spatial-position, rotation and actual-carry assumptions. Sources cover the 114-half return split; actual two- and three-edge spatial coherence; shared-carry single, double and triple zeros; low and high non-nine parity; the complete high-frame pair projection including nine coefficients; arbitrary intervening nine runs; low-nine image, equality, exact-neighbor and one-sided bounds; literal boundary clocks; and root terminal and suffix restrictions. Original First228 consumers retain complete actual-word hypotheses. Clauses use existing coefficient bits; external DIMACS translation is not claimed formalized. Earlier adjacent-zero classifications and generic carry mechanisms are credited as prior results, with actual-cap adapters and displayed refinements registered here. No cap witness, compatible left/right pair, finite-domain UNSAT, decimal Lychrel witness or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/UniformCapRightConstraints.json](<../lean/registry.d/UniformCapRightConstraints.json>). **Modules:** 32. **Endpoint registrations:** 98.
+
+**Root modules:** [P196.UniformCapGluing.OriginalSpatialCoherence](<../lean/P196/UniformCapGluing/OriginalSpatialCoherence.lean>), [P196.UniformCapGluing.OriginalZeroDoubleCoherence](<../lean/P196/UniformCapGluing/OriginalZeroDoubleCoherence.lean>), [P196.UniformCapGluing.RightAlignedParity](<../lean/P196/UniformCapGluing/RightAlignedParity.lean>), [P196.UniformCapGluing.RightAlignedParityEncoding](<../lean/P196/UniformCapGluing/RightAlignedParityEncoding.lean>), [P196.UniformCapGluing.RightHighPairProjection](<../lean/P196/UniformCapGluing/RightHighPairProjection.lean>), [P196.UniformCapGluing.RightInteriorCoherence](<../lean/P196/UniformCapGluing/RightInteriorCoherence.lean>), [P196.UniformCapGluing.RightInteriorCoherenceApplication](<../lean/P196/UniformCapGluing/RightInteriorCoherenceApplication.lean>), [P196.UniformCapGluing.RightInteriorPairCoherence](<../lean/P196/UniformCapGluing/RightInteriorPairCoherence.lean>), [P196.UniformCapGluing.RightLowNineCells](<../lean/P196/UniformCapGluing/RightLowNineCells.lean>), [P196.UniformCapGluing.RightLowNineEncoding](<../lean/P196/UniformCapGluing/RightLowNineEncoding.lean>), [P196.UniformCapGluing.RightLowNineExact](<../lean/P196/UniformCapGluing/RightLowNineExact.lean>), [P196.UniformCapGluing.RightLowNineOneSided](<../lean/P196/UniformCapGluing/RightLowNineOneSided.lean>), [P196.UniformCapGluing.RightLowNineOneSidedEncoding](<../lean/P196/UniformCapGluing/RightLowNineOneSidedEncoding.lean>), [P196.UniformCapGluing.RightNineRunParity](<../lean/P196/UniformCapGluing/RightNineRunParity.lean>), [P196.UniformCapGluing.RightPeriodSplit](<../lean/P196/UniformCapGluing/RightPeriodSplit.lean>), [P196.UniformCapGluing.RightShiftedNonNine](<../lean/P196/UniformCapGluing/RightShiftedNonNine.lean>), [P196.UniformCapGluing.RightShiftedParityEncoding](<../lean/P196/UniformCapGluing/RightShiftedParityEncoding.lean>), [P196.UniformCapGluing.RightSingleZeroPairEncoding](<../lean/P196/UniformCapGluing/RightSingleZeroPairEncoding.lean>), [P196.UniformCapGluing.RightSpatialEncodingReflection](<../lean/P196/UniformCapGluing/RightSpatialEncodingReflection.lean>), [P196.UniformCapGluing.RightSpatialFifthApplication](<../lean/P196/UniformCapGluing/RightSpatialFifthApplication.lean>), [P196.UniformCapGluing.RightSpatialFifthCoherence](<../lean/P196/UniformCapGluing/RightSpatialFifthCoherence.lean>), [P196.UniformCapGluing.RightTerminalEncoding](<../lean/P196/UniformCapGluing/RightTerminalEncoding.lean>), [P196.UniformCapGluing.RightTerminalSuffix](<../lean/P196/UniformCapGluing/RightTerminalSuffix.lean>), [P196.UniformCapGluing.RightZeroDoubleCoherence](<../lean/P196/UniformCapGluing/RightZeroDoubleCoherence.lean>), [P196.UniformCapGluing.RightZeroDoubleEncoding](<../lean/P196/UniformCapGluing/RightZeroDoubleEncoding.lean>), [P196.UniformCapGluing.RightZeroTripleApplication](<../lean/P196/UniformCapGluing/RightZeroTripleApplication.lean>), [P196.UniformCapGluing.RightZeroTripleBoundary](<../lean/P196/UniformCapGluing/RightZeroTripleBoundary.lean>), [P196.UniformCapGluing.RightZeroTripleBoundaryClock](<../lean/P196/UniformCapGluing/RightZeroTripleBoundaryClock.lean>), [P196.UniformCapGluing.RightZeroTripleCarry](<../lean/P196/UniformCapGluing/RightZeroTripleCarry.lean>), [P196.UniformCapGluing.RightZeroTripleCoherence](<../lean/P196/UniformCapGluing/RightZeroTripleCoherence.lean>), [P196.UniformCapGluing.RightZeroTripleEncoding](<../lean/P196/UniformCapGluing/RightZeroTripleEncoding.lean>), [P196.UniformCapGluing.RightZeroTripleSmallEncoding](<../lean/P196/UniformCapGluing/RightZeroTripleSmallEncoding.lean>).
 
 ## UniformCapRightHeadAdvance
 

@@ -29,6 +29,15 @@ def need(ok, message):
         raise RuntimeError(message)
 
 
+def checked_commit_inventory(observed, expected, label):
+    for values in (observed, expected):
+        need(isinstance(values, list) and values
+             and all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value) for value in values)
+             and len(values) == len(set(values)), "Malformed or repeated historical revision: " + label)
+    need(set(observed) == set(expected), "Unreviewed historical revision inventory: " + label)
+    return set(observed)
+
+
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -208,8 +217,19 @@ class Gate:
         need(os.environ.get("GITHUB_REF_NAME") == self.m["branch"], "Wrong isolated branch")
         commit = self.git("rev-parse", "HEAD")
         need(commit == os.environ.get("GITHUB_SHA"), "Workflow commit mismatch")
-        need(self.git("rev-list", "--parents", "-n", "1", "HEAD").split() == [commit, self.base],
-             "Workflow commit must have exactly the pinned base parent")
+        previous = self.m["previous_workflow"]
+        need(self.git("rev-list", "--parents", "-n", "1", "HEAD").split()
+             == [commit, previous["commit"], self.base],
+             "Corrective C3 must have exactly the ordered pinned C and fresh-main parents")
+        need(previous["base_commit"] == "e8a9f3dc37d6edb9a1e6b8ff240dd79fc0eec16e"
+             and self.git("rev-list", "--parents", "-n", "1", previous["commit"]).split()
+             == [previous["commit"], previous["base_commit"]],
+             "Original pinned C must retain exactly its original E8 base parent")
+        need(self.git("rev-parse", previous["commit"] + "^{tree}") == previous["tree"],
+             "Previous workflow tree differs")
+        need(sha(self.git("show", previous["commit"] + ":" + PACKET + "/gate-manifest.json", binary=True))
+             == previous["manifest_sha256"], "Previous workflow manifest differs")
+        self.git("merge-base", "--is-ancestor", self.base, commit)
         self.clean()
         need(not (self.repo / "lean/.lake").exists(), "Fresh Lake environment required")
         allowed = set(self.files) | {self.m["workflow_path"], PACKET + "/gate-manifest.json"}
@@ -531,6 +551,27 @@ class Gate:
                 if commit is not None:
                     need(isinstance(commit, str) and re.fullmatch("[0-9a-f]{40}", commit), "Invalid checkpoint commit")
                     commits.add(commit)
+        policy = self.m["historical_checkpoint_intake"]
+        previous = checked_commit_inventory(sorted(commits), policy["previous_required"], "original fourteen")
+        additional = {
+            "39e7ef50f24e0034472ea72c41fae81991c9eba7",
+            "ea713112f7766907e748751b1c599da42edd0c15",
+            "8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7",
+            "9ff57c54751da220f1d2b1bac9e7774ccca7d0e6",
+            "f53d96cfc8711d27bf2c3088667bcd0af26a66ed",
+            "e879d8e8ca113534f8f0ad56649d1719d42c3b74",
+            "c479ac69d22ef7313c70b64769ce94ab1021c59f",
+        }
+        checked_commit_inventory(sorted(additional),
+            [row["commit"] for row in policy["additional"]], "seven pinned additions")
+        need(policy["auditor_sha256"] == self.m["canonical_inputs"]["tools/audit_checkpoints.py"]["sha256"],
+             "Historical intake must retain the canonical auditor pin")
+        need(len(previous) == 14 and len(additional) == 7 and not previous & additional,
+             "Historical intake must extend exactly fourteen revisions by seven")
+        commits = checked_commit_inventory(sorted(previous | additional), policy["required"], "reviewed twenty-one")
+        need(len(commits) == 21 and policy["total_fetch_budget_seconds"] == 1200
+             and policy["per_commit_fetch_timeout_seconds"] == 120 and policy["full_history_fetch"] is False,
+             "Historical intake budget or scope differs")
         token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
         need(bool(token), "Read-only fetch token required")
         env = dict(os.environ)
@@ -547,7 +588,11 @@ class Gate:
                 self.run("checkpoint-" + commit[:12], ["git", "fetch", "--no-tags", "--depth=1", "origin", commit],
                          env=env, timeout=min(120, remaining))
                 fetched.append(commit)
-        save(self.out / "checkpoint-object-intake.json", {"required": sorted(commits), "fetched": fetched})
+        save(self.out / "checkpoint-object-intake.json", {
+            "required": sorted(commits), "fetched": fetched, "previous_required": sorted(previous),
+            "additional_required": sorted(additional), "additional_origins": policy["additional"],
+            "auditor_sha256": policy["auditor_sha256"], "total_fetch_budget_seconds": 1200,
+            "per_commit_fetch_timeout_seconds": 120, "full_history_fetch": False})
 
     def outputs(self):
         tree = ast.parse(read(self.repo / "tools/research_catalog.py").decode())
