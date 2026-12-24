@@ -1,0 +1,6 @@
+import P196.FoldedDFAMonitor.Native22Refutation.LiteralRup
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.literal_clause_sat
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.literal_formula_sat
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.literal_rup_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.first_literal_rup_check
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.first_literal_unsat
