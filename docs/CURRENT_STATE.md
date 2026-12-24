@@ -4,9 +4,15 @@
 
 **P196 is unresolved. No accepted decimal all-time certificate is supplied by the repository's current constructive bridges.** The question about the particular orbit of 196 is separate from existence of some decimal Lychrel number. The [research guide](RESEARCH_GUIDE.md) explains the distinction and the major families.
 
+## W20/scalar T240: complete accepted-cap assembly
+
+[W20Assembly](../reports/W20Assembly.md) now proves that the original `capsB width rows = true` supplies the complete raw return for centre `Q0 ++ [8,8] ++ Q0.reverse`. Every reserve `q >= 1` returns after240 steps with reserve `q + 3`. The explicit within-block trace keeps a protected exterior at every time; `caps_lychrel_min_reserve` yields an ordinary decimal Lychrel seed already at reserve1. Source[e5c5b8d](https://github.com/taco-jpg/p196-algorithm/commit/e5c5b8dbd26e0ab169cf107d7ea92827ede586bb) passed5 builds,5 fresh official kernel replays 和43 endpoint audits; the exact fresh receipt is preserved in[verification-fresh-e5c5b8d.json](../reports/research/W20Assembly/verification-fresh-e5c5b8d.json).
+
+This closes the general assembly implication, conditional on an actual accepted cap. Both carry exits, all240 independent cap rows 和 the239-to0 edge remain explicit. No accepted cap or unconditional decimal Lychrel number has been found; the orbit of196 remains unresolved.
+
 ## W20/scalar T240: full-row charge
 
-[W20Charge](../reports/W20Charge.md) binds the established normalization-charge law to the original complete edgeB, retaining both exits and exact crops. Every accepted row has the checked phase residue; all480 phase/parity entries are verified. Root charge is9 for even width and6 for odd width. The three lap starts differ, so no80-period row or carry identification is used. Source0891ce89 passed2 builds,2 fresh official kernel replays and10 endpoint audits. These are compatible necessary filters, with no cap or P196 decision. A separate frozen-constructor control found zero additional standalone-filter pruning at its root and saved cursor; it is computational evidence only. Joint carry/residue correlation and the concrete support binder remain separate pending work.
+[W20Charge](../reports/W20Charge.md) binds the established normalization-charge law to the original complete edgeB, retaining both exits and exact crops. Every accepted row has the checked phase residue; all480 phase/parity entries are verified. Root charge is9 for even width and6 for odd width. The three lap starts differ, so no80-period row or carry identification is used. Source0891ce89 passed2 builds,2 fresh official kernel replays and10 endpoint audits. These are compatible necessary filters, with no cap or P196 decision. A separate frozen-constructor control found zero additional standalone-filter pruning at its root and saved cursor; it is computational evidence only. The[physical joint44 binder](../lean/P196/W20ScalarT240/JointChargeSupport.lean) 和 its17 frozen-domain exclusions are now verified. Those conditional masks do not hold in the current constructor, so they are not a current-cursor cut.
 
 ## W20/scalar T240: verified outer-head restriction
 

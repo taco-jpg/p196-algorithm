@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-512 registered groups; 6,554 distinct active Lean modules; 11,387 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+516 registered groups; 6,562 distinct active Lean modules; 11,438 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4126,6 +4126,18 @@ A symbolic phase4 producer reaches an a=5 full-fibre refund source through actua
 
 **Result documentation:** [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>), [results/V3SourceConnection.md](<../results/V3SourceConnection.md>).
 
+## W20Assembly
+
+**registered-result** — Original W20 cap cycle gives a complete raw return and ordinary all-time safety
+
+An actual accepted capsB cycle gives the explicit centre Q0++[8,8]++reverse(Q0), a240-step raw return with gain3 for everyq≥1, the exact243-tile core identity, and ordinary all-time nonpalindromicity already atq1. Both normalization exits, stock2/1/1/2, overflow marker and true239-to0 are retained. No accepted cap, seed witness or decision about196 is supplied.
+
+**Endpoint registry:** [lean/registry.d/W20Assembly.json](<../lean/registry.d/W20Assembly.json>). **Modules:** 4. **Endpoint registrations:** 37.
+
+**Root modules:** [P196.W20ScalarT240.AssemblySafety](<../lean/P196/W20ScalarT240/AssemblySafety.lean>).
+
+**Result documentation:** [reports/W20Assembly.md](<../reports/W20Assembly.md>).
+
 ## W20Charge
 
 **registered-result** — Full-row alternating charge for the original W20 T240 cap
@@ -4248,6 +4260,18 @@ Complete physical transports for all positive actual cap widths and six scalar r
 
 **Sources named by the registry scope:** [reports/Agent14ParityFlip.md](<../reports/Agent14ParityFlip.md>), [results/Agent14ParityFlip.md](<../results/Agent14ParityFlip.md>), [results/PaperCarryCentralizer.md](<../results/PaperCarryCentralizer.md>). The scope still determines the covered subset.
 
+## W20ScalarPairing
+
+**registered-result** — Exact scalar-stock pairing for the W20 complete-return assembly
+
+Direct list identities reuse pairs_frame for clock-zero stock and clock-one one/two-cell stock. Independent normalized side blocks and the original physical window are retained. This is a dependency of the unfinished global assembly, not a cap or return witness.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarPairing.json](<../lean/registry.d/W20ScalarPairing.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.ScalarPairing](<../lean/P196/W20ScalarT240/ScalarPairing.lean>).
+
+**Result documentation:** [reports/W20ScalarPairing.md](<../reports/W20ScalarPairing.md>).
+
 ## W20ScalarT240
 
 **registered-result** — Original W20 T240 cap tail constraints and coupled outer-head rigidity
@@ -4261,6 +4285,30 @@ The prior W20/scalar-start8 mask1000 capsB predicate remains byte-identical. All
 **Result documentation:** [reports/W20ScalarT240.md](<../reports/W20ScalarT240.md>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## W20ScalarT240ChargeQuotient
+
+**registered-result** — Bounded whole-row quotient for the original W23 phase charge
+
+Translate the existing complete phase-charge necessity into E+198=O+11*k+q with k<38 for each actual width23 row. Reuses caps_phase_charge_table, preserves all240 rows and actual capsB. No new recurrence, solver verdict, cap existence, raw return, or SAT-encoder correctness is asserted.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240ChargeQuotient.json](<../lean/registry.d/W20ScalarT240ChargeQuotient.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.W20ScalarT240.ChargeQuotient](<../lean/P196/W20ScalarT240/ChargeQuotient.lean>).
+
+**Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
+
+## W20ScalarT240FourthPhysical
+
+**registered-result** — Actual W20 T240 fourth-from-tail projection
+
+Necessary coupled y/z/x projection of original capsB at width>=4, including real width4 exterior predecessor and all240 rows. No cap or shortened temporal word period.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FourthPhysical.json](<../lean/registry.d/W20ScalarT240FourthPhysical.json>). **Modules:** 2. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.W20ScalarT240.FourthPhysical](<../lean/P196/W20ScalarT240/FourthPhysical.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FourthPhysical.md](<../reports/W20ScalarT240FourthPhysical.md>).
 
 ## W20ScalarT240InnerColumns
 
