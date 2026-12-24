@@ -1,10 +1,10 @@
 from pathlib import Path
 import ast,hashlib,json,re,sys
-r=Path('/workspace/scratch/8614d5bda595/p196-r17-generic-eight')
+r=Path('/workspace/scratch/8614d5bda595/p196-r17-generic-eight-repair1')
 sys.dont_write_bytecode=True;sys.path.insert(0,str(r))
 import lean_source as p
 raw=(r/'control.json').read_bytes();c=json.loads(raw)
-assert hashlib.sha256(raw).hexdigest()=='7a5b91ce948f146692e88eea86a01af5fcc8f1cd9c18fa98762cfd26a4cc28cc'
+assert hashlib.sha256(raw).hexdigest()=='bc5826159a38ae4be7d64eb3d0e3ab2bfc6bf07ecb261e3871ad606b527f46e1'
 for n,v in c['files'].items():
  b=(r/n).read_bytes();assert len(b)==v['bytes'] and hashlib.sha256(b).hexdigest()==v['sha256'],n
  if n.endswith('.py'):ast.parse(b.decode(),filename=n)
