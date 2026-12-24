@@ -1,0 +1,173 @@
+name: research-w20-f9-diagnostics
+'on':
+  push:
+    branches:
+    - research/494839-w20-downstream
+    paths:
+    - .github/workflows/research-w20-f9-diagnostics.yml
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: w20-494839-f9-diagnostics-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAILED_SOURCE: f9da4a58bdec3b01dab879d8ba728ea1543eb884
+      FAILED_RUN: '51587257354'
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: f9da4a58bdec3b01dab879d8ba728ea1543eb884
+        fetch-depth: 1
+    - name: Download exact failure artifact and authenticate its original run
+      run: |
+        gh api "repos/$GITHUB_REPOSITORY/actions/runs/51587257354" > "$RUNNER_TEMP/w20-f9-run.json"
+        gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17770922710" > "$RUNNER_TEMP/w20-f9-artifact.json"
+        gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17770922710/zip" > "$RUNNER_TEMP/w20-f9-evidence.zip"
+        python3 - <<'PY'
+        import hashlib, json, os, pathlib, zipfile
+        tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
+        run = json.loads((tmp / "w20-f9-run.json").read_text())
+        artifact = json.loads((tmp / "w20-f9-artifact.json").read_text())
+        assert run["id"] == 51587257354 and run["run_attempt"] == 1
+        assert run["head_sha"] == os.environ["FAILED_SOURCE"]
+        assert run["status"] == "completed" and run["conclusion"] == "failure"
+        assert run["head_branch"] == "research/494839-w20-downstream"
+        assert run["path"].split("@", 1)[0] == ".github/workflows/research-w20-downstream.yml"
+        expected = "bd9438774ae40a5e7cd48442a686f35e47fe7dae4bb1cd202e7b0f00dd05ac0e"
+        assert artifact["id"] == 17770922710 and not artifact["expired"]
+        assert artifact["workflow_run"]["id"] == 51587257354
+        assert artifact["workflow_run"]["head_sha"] == os.environ["FAILED_SOURCE"]
+        assert str(artifact["digest"]).removeprefix("sha256:") == expected
+        raw = (tmp / "w20-f9-evidence.zip").read_bytes()
+        assert len(raw) == 327080 and hashlib.sha256(raw).hexdigest() == expected
+        out = tmp / "w20-f9-diagnostics"
+        out.mkdir()
+        with zipfile.ZipFile(tmp / "w20-f9-evidence.zip") as z:
+            for name in ("w20-downstream-verification.json", "w20-resource-monitor.json"):
+                matches = [p for p in z.namelist() if pathlib.PurePosixPath(p).name == name]
+                assert len(matches) == 1, (name, matches)
+                data = z.read(matches[0])
+                (out / name).write_bytes(data)
+                value = json.loads(data)
+                if name == "w20-downstream-verification.json":
+                    print(json.dumps({"canonical_status": value["status"], "source_commit": value["source_commit"],
+                                      "errors": value["errors"], "build": value["phases"].get("build")}, indent=2))
+                else:
+                    print(json.dumps({"resource_status": value["status"], "violations": value["violations"],
+                                      "module_totals_seconds": value["module_totals_seconds"]}, indent=2))
+        PY
+    - name: Restore only the exact saved failed-run build cache
+      id: failed_cache
+      uses: actions/cache/restore@v4
+      with:
+        path: lean/.lake
+        key: w20-downstream-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-f9da4a58bdec3b01dab879d8ba728ea1543eb884-51587257354-1
+        fail-on-cache-miss: true
+    - name: Require the exact failed-run cache key
+      env:
+        EXACT_FAILED_CACHE_HIT: ${{ steps.failed_cache.outputs.cache-hit }}
+      run: |
+        test "$EXACT_FAILED_CACHE_HIT" = true
+    - name: Read existing target diagnostics and preserve partial owned outputs
+      run: |
+        python3 - <<'PY'
+        import hashlib, json, os, pathlib, subprocess, tarfile
+        root = pathlib.Path.cwd().resolve()
+        tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
+        out = tmp / "w20-f9-diagnostics"
+        assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == os.environ["FAILED_SOURCE"]
+        cfg_path = root / "research/checkpoints/494839-w20-downstream-gate/INPUTS.json"
+        cfg_raw = cfg_path.read_bytes()
+        assert hashlib.sha256(cfg_raw).hexdigest() == "5ee9d8c01c4f82e9f05bd559315a07b529d2b21b2deff89891735562222b1ecc"
+        cfg = json.loads(cfg_raw)
+        assert len(cfg["source_files"]) == 37
+        diagnostics = []
+        stem = root / "lean/.lake/build/lib/lean/P196/W20ScalarT240/Outer51LightLimit"
+        for candidate in sorted(stem.parent.glob(stem.name + ".*")):
+            if candidate.suffix not in {".trace", ".log", ".json", ".txt"}:
+                continue
+            assert candidate.is_file() and not candidate.is_symlink()
+            candidate.resolve().relative_to(root / "lean/.lake")
+            raw = candidate.read_bytes()
+            record = {"path": str(candidate.relative_to(root)), "bytes": len(raw),
+                      "sha256": hashlib.sha256(raw).hexdigest()}
+            diagnostics.append(record)
+            print("EXISTING_TARGET_DIAGNOSTIC", json.dumps(record))
+            if len(raw) <= 1048576:
+                print(raw.decode("utf-8", errors="replace"))
+            (out / candidate.name).write_bytes(raw)
+        print("TARGET_DIAGNOSTIC_FILES", json.dumps(diagnostics))
+        selected = set()
+        modules = {}
+        for source_path, pin in cfg["source_files"].items():
+            source = root / source_path
+            raw = source.read_bytes()
+            assert len(raw) == pin["bytes"] and hashlib.sha256(raw).hexdigest() == pin["sha256"]
+            selected.add(source_path)
+            module = source_path.removeprefix("lean/").removesuffix(".lean").replace("/", ".")
+            outputs = []
+            for output_root in ("lean/.lake/build/lib/lean", "lean/.lake/build/ir"):
+                base = root / output_root / module.replace(".", "/")
+                for candidate in sorted(base.parent.glob(base.name + "*")):
+                    if candidate.name != base.name and not candidate.name.startswith(base.name + "."):
+                        continue
+                    assert candidate.is_file()
+                    candidate.resolve().relative_to(root / "lean/.lake")
+                    relative = candidate.relative_to(root).as_posix()
+                    selected.add(relative)
+                    outputs.append(relative)
+            modules[module] = outputs
+        ledger = root / "lean/.lake/kernel-replay-ok.json"
+        if ledger.is_file():
+            ledger.resolve().relative_to(root / "lean/.lake")
+            selected.add(ledger.relative_to(root).as_posix())
+        files = {}
+        for relative in sorted(selected):
+            path = root / relative
+            raw = path.read_bytes()
+            files[relative] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+        evidence = {
+            "schema": 1, "status": "PARTIAL_BUILD_ONLY_NO_CANONICAL_ACCEPTANCE",
+            "original_failed_source": os.environ["FAILED_SOURCE"], "original_failed_run": 51587257354,
+            "diagnostic_workflow_source": os.environ["GITHUB_SHA"],
+            "compiler_invoked_by_diagnostic": False, "checker_invoked_by_diagnostic": False,
+            "replay_ledger_modified_by_diagnostic": False,
+            "exact_cache_key": "w20-downstream-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-f9da4a58bdec3b01dab879d8ba728ea1543eb884-51587257354-1",
+            "modules": modules, "archive_files": files, "target_diagnostics": diagnostics,
+        }
+        meta = out / "partial-objects.json"
+        meta.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
+        archive = out / "partial-owned-objects.tar.gz"
+        with tarfile.open(archive, "w:gz", dereference=True) as tf:
+            for relative in sorted(selected):
+                tf.add(root / relative, arcname=relative, recursive=False)
+            tf.add(meta, arcname="partial-objects.json", recursive=False)
+        summary = {
+            "archive": archive.name, "bytes": archive.stat().st_size,
+            "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+            "owned_modules": len(modules), "preserved_files": len(files),
+            "status": "PARTIAL_BUILD_ONLY_NO_CANONICAL_ACCEPTANCE",
+        }
+        (out / "partial-archive-identity.json").write_text(json.dumps(summary, indent=2) + "\n")
+        print(json.dumps(summary, sort_keys=True))
+        PY
+    - name: Preserve exact diagnostics and actual partial build evidence
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-f9-readonly-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/w20-f9-diagnostics/
+          ${{ runner.temp }}/w20-f9-run.json
+          ${{ runner.temp }}/w20-f9-artifact.json
+          ${{ runner.temp }}/w20-f9-evidence.zip
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 30
