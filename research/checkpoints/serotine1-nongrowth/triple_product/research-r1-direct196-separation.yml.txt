@@ -1,0 +1,61 @@
+name: Verify frozen Serotine1 direct196 separation
+on:
+  push:
+    branches: [research/serotine1-direct196-verify-20261224]
+permissions:
+  contents: read
+concurrency:
+  group: p196-r1-direct196-frozen-source-gate
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE_COMMIT: af487802282936794c71f98f3f6205f9e442ba4d
+      EXPECTED_PARENT: af487802282936794c71f98f3f6205f9e442ba4d
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check exact separator packet and unchanged verification controls
+        run: python3 research/checkpoints/serotine1-nongrowth/triple_product/hosted_separation_preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore canonical built module cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-af487802282936794c71f98f3f6205f9e442ba4d-51656861380-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run unchanged official changed-source verifier
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          timeout 1200 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r1-direct196-verification.json" 2>&1 | tee "$RUNNER_TEMP/r1-direct196-verification.log"
+      - name: Preserve actual sources objects traces and receipts
+        if: always()
+        run: python3 research/checkpoints/serotine1-nongrowth/triple_product/collect_hosted_separation_evidence.py
+      - name: Upload exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r1-direct196-source-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r1-direct196-evidence
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save cache after success or interrupted verification
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

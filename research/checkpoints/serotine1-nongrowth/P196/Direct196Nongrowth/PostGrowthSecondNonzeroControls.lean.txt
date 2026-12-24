@@ -1,0 +1,142 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+Two fixed ordinary decimal controls with nonzero residues modulo nine.
+Each has one genuine growth step,
+then four genuine nongrowth steps, with its first palindrome at step five.
+The complete folded profile after the growth has outer coefficient one
+and second coefficient zero (false) or one (true). The finite tables below
+are tied to the original orbit, canonical digits, and terminal carries.
+At all six displayed states, the residue is 2^k modulo nine and is nonzero.
+Only this finite horizon is asserted; there is no broad residue classification.
+No occurrence in orbit196 or predecessor of either seed is asserted.
+
+SOURCE ONLY: compilation, kernel replay, and imported axiom audit pending.
+-/
+namespace Direct196Nongrowth.PostGrowthSecondNonzeroControls
+
+open Lychrel196 DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def seedZero : Nat := 9 * 10 ^ 17 + 9 * 10 ^ 16 + 1 + 100529 * 10 ^ 6 + 10 ^ 4
+
+def seedOne : Nat := 9 * 10 ^ 17 + 1 + 100529 * 10 ^ 6 + 10 ^ 4
+
+/-- false is the second-zero control; true is the second-one control. -/
+def seed (b : Bool) : Nat := if b then seedOne else seedZero
+
+def digits (n i : Nat) : Nat := n / 10 ^ i % 10
+
+def width (k : Nat) : Nat := if k = 0 then 18 else 19
+
+/-- Literal values for the two fixed six-state histories. -/
+def state (b : Bool) : Nat → Nat
+  | 0 => if b then 900000100529010001 else 990000100529010001
+  | 1 => if b then 1000011025530010010 else 1090011025530010100
+  | 2 => if b then 1100111380731110011 else 1100111380731111001
+  | 3 => if b then 2200222751562220022 else 2101222751562221012
+  | 4 => if b then 4400445403134440044 else 4202445403134442024
+  | 5 => if b then 8800889716179880088 else 8404889716179884048
+  | _ => 0
+
+private theorem checked_orbit : ∀ b : Bool, ∀ k : Fin 6,
+    orbit (seed b) k.val = state b k.val := by decide
+
+/-- Every displayed value is an iterate of the original numeric step. -/
+theorem exact_orbit (b : Bool) (k : Nat) (hk : k ≤ 5) :
+    orbit (seed b) k = state b k :=
+  checked_orbit b ⟨k, by omega⟩
+
+private theorem checked_palindromes : ∀ b : Bool,
+    (∀ k : Fin 5, ¬ Palindrome (state b k.val)) ∧
+      Palindrome (state b 5) := by decide
+
+/-- Neither the seed nor any of its first four outputs is palindromic. -/
+theorem first_palindrome_five (b : Bool) :
+    (∀ k, k < 5 → ¬ Palindrome (orbit (seed b) k)) ∧
+      Palindrome (orbit (seed b) 5) := by
+  have h := checked_palindromes b
+  constructor
+  · intro k hk
+    simpa only [exact_orbit b k (by omega)] using h.1 ⟨k, hk⟩
+  · simpa only [exact_orbit b 5 (by decide)] using h.2
+
+private theorem checked_leading_and_value : ∀ b : Bool, ∀ k : Fin 6,
+    0 < digits (state b k.val) (width k.val - 1) ∧
+      value (digits (state b k.val)) (width k.val) = state b k.val := by
+  decide
+
+/-- Canonical width18 at the seed, followed by five canonical width19 states. -/
+theorem canonical_history (b : Bool) (k : Nat) (hk : k ≤ 5) :
+    Canonical (orbit (seed b) k) (digits (orbit (seed b) k)) (width k) := by
+  have h := checked_leading_and_value b ⟨k, by omega⟩
+  have ht : Canonical (state b k) (digits (state b k)) (width k) := by
+    refine ⟨?_, ?_, h.1, h.2⟩
+    · unfold width
+      split <;> decide
+    · intro i _
+      unfold digits
+      have hm := Nat.mod_lt (state b k / 10 ^ i) (by decide : 0 < 10)
+      omega
+  simpa only [exact_orbit b k hk] using ht
+
+private theorem checked_carries : ∀ b : Bool, ∀ k : Fin 5,
+    carry (columnSum (digits (state b k.val)) (width k.val)) (width k.val) =
+      if k.val = 0 then 1 else 0 := by decide
+
+/-- The complete terminal-carry clock is exactly 1,0,0,0,0. -/
+theorem actual_carry_clock (b : Bool) (k : Nat) (hk : k < 5) :
+    carry (columnSum (digits (orbit (seed b) k)) (width k)) (width k) =
+      if k = 0 then 1 else 0 := by
+  simpa only [exact_orbit b k (by omega)] using checked_carries b ⟨k, hk⟩
+
+/-- The same actual post-growth source has outer one and second zero or one. -/
+theorem post_growth_columns (b : Bool) :
+    columnSum (digits (orbit (seed b) 1)) 19 0 = 1 ∧
+      columnSum (digits (orbit (seed b) 1)) 19 1 = (if b then 1 else 0) := by
+  rw [exact_orbit b 1 (by decide)]
+  cases b <;> decide
+
+/-- From the actual post-growth integer, the first palindrome is four steps away. -/
+theorem post_growth_first_palindrome_four (b : Bool) :
+    (∀ k, k < 4 → ¬ Palindrome (orbit (step (seed b)) k)) ∧
+      Palindrome (orbit (step (seed b)) 4) := by
+  have h := first_palindrome_five b
+  constructor
+  · intro k hk
+    rw [orbit_from_step]
+    exact h.1 (k + 1) (by omega)
+  · rw [orbit_from_step]
+    exact h.2
+
+private theorem checked_residues : ∀ b : Bool, ∀ k : Fin 6,
+    state b k.val % 9 = 2 ^ k.val % 9 := by decide
+
+/-- The six actual residues are exactly the initial 2-power cycle modulo nine. -/
+theorem residue_history (b : Bool) (k : Nat) (hk : k ≤ 5) :
+    orbit (seed b) k % 9 = 2 ^ k % 9 := by
+  simpa only [exact_orbit b k hk] using checked_residues b ⟨k, by omega⟩
+
+private theorem checked_powers_nonzero : ∀ k : Fin 6,
+    (2 : Nat) ^ k.val % 9 ≠ 0 := by decide
+
+/-- Nonzero residues are proved only at the six displayed actual states. -/
+theorem nonzero_residues_horizon (b : Bool) (k : Nat) (hk : k ≤ 5) :
+    orbit (seed b) k % 9 ≠ 0 := by
+  rw [residue_history b k hk]
+  exact checked_powers_nonzero ⟨k, by omega⟩
+
+#print axioms exact_orbit
+#print axioms first_palindrome_five
+#print axioms canonical_history
+#print axioms actual_carry_clock
+#print axioms post_growth_columns
+#print axioms post_growth_first_palindrome_four
+#print axioms residue_history
+#print axioms nonzero_residues_horizon
+
+end Direct196Nongrowth.PostGrowthSecondNonzeroControls
