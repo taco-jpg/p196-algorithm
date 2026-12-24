@@ -37,19 +37,19 @@ def main():
     runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
     digest,atomic=runner.digest,runner.atomic
     assert digest(HERE/'run-recovered.py')=='104cad2fa53d7b6297c201d9c076e66d8cbe192b2e659f0d8d1439e9fc9ceb7d'
-    recovery=json.loads((HERE/'generation3-rup-recovery.json').read_text())
+    recovery=json.loads((HERE/'generation4-rup-recovery.json').read_text())
     assert recovery['status']=='RUP_PREFIX_VALIDATED' and recovery['solve_calls']==0
-    assert recovery['source_sha256']==digest(HERE/'recover-generation3.py')
-    assert recovery['base_sha256']=='f19e4d38f7c1174b31cbb8e1adf0c4b6e310e952910e85adb330cb9a6af92bfe'
-    assert recovery['additions_sha256']==digest(HERE/'generation3-rup-additions.cnf')
+    assert recovery['source_sha256']==digest(HERE/'recover-generation4.py')
+    assert recovery['base_sha256']=='163a1cb51855b5fe02dd7426e98cfa9107737f83a77b1959518549daec022afb'
+    assert recovery['additions_sha256']==digest(HERE/'generation4-rup-additions.cnf')
     input_controls=json.loads((HERE/'epoch-input-controls.json').read_text())
     assert input_controls['status']=='ALL_CONTROLS_PASSED'
     assert input_controls['native_backend_controls']=='PASSED' and input_controls['solve_calls']==0
     assert input_controls['adapter_sha256']==digest(HERE/'epoch_inputs.py')
     assert input_controls['control_sha256']==digest(HERE/'epoch-input-controls.py')
-    basis=json.loads((HERE/'fourth-necessary-binding.json').read_text())
-    assert basis['payload_sha256']=='79dae1c8c995cccbfb1a27b18471dc7f25268f27d9575816037560d0550891ef'
-    assert basis['clauses']==1240 and basis['variables']==306606 and basis['new_variables']==0
+    basis=json.loads((HERE/'generation4-necessary-binding.json').read_text())
+    assert basis['payload_sha256']=='5cce9701b87230035e8c8683986a9a0b2d4f970603bd08c6e39f35021a34f43f'
+    assert basis['clauses']==363 and basis['variables']==306606 and basis['new_variables']==0
     encoding=json.loads((HERE/'encoding-receipt.json').read_text())
     for key,basis_key in [('model_sha256','model_sha256'),('mapping_sha256','mapping_sha256'),('cnf_sha256','original_cnf_sha256')]:
         assert encoding[key]==basis[basis_key]
@@ -63,14 +63,14 @@ def main():
     assert digest(base_inputs/'remaining.cnf')==recovery['base_sha256']
     composition_started=time.monotonic()
     components=epoch.stage_additions(
-        HERE/'generation3-rup-additions.cnf',recovery['additions_sha256'],recovery['additions'],
-        HERE/'fourth-unary-pairs-extra.cnf',basis['payload_sha256'],basis['clauses'],
+        HERE/'generation4-rup-additions.cnf',recovery['additions_sha256'],recovery['additions'],
+        HERE/'generation4-necessary-extra.cnf',basis['payload_sha256'],basis['clauses'],
         base_inputs/'recovered-rup-additions.cnf',306606,runner.parse)
     components['necessary_basis']=basis
     components['prior_augmented_cnf_sha256']=recovery['base_sha256']
     runner.HERE=base_inputs
     base,basehash,count,basebytes,basegziphash=runner.compose_base(
-        {'additions':components['combined_additions']},{'variables':306606,'clauses':1771009})
+        {'additions':components['combined_additions']},{'variables':306606,'clauses':6839555})
     components.update({'augmented_cnf_sha256':basehash,'augmented_cnf_gzip_sha256':basegziphash,
         'augmented_clauses':count,'augmented_raw_bytes':basebytes})
     atomic(work/'base-composition.json',components)
@@ -80,7 +80,7 @@ def main():
         'original_cnf_sha256':encoding['cnf_sha256'],'prior_augmented_cnf_sha256':recovery['base_sha256'],
         'augmented_cnf_sha256':basehash,'augmented_cnf_gzip_sha256':basegziphash,
         'augmented_clauses':count,'augmented_raw_bytes':basebytes,'sat_variables':306606,
-        'new_rup_additions':recovery['additions'],'recovery_receipt_sha256':digest(HERE/'generation3-rup-recovery.json'),
+        'new_rup_additions':recovery['additions'],'recovery_receipt_sha256':digest(HERE/'generation4-rup-recovery.json'),
         'source_sha256':digest(__file__),'native_state_serialized':False,'new_cuts':True,
         'necessary_basis':basis,'base_composition_sha256':digest(work/'base-composition.json'),
         'timings':{'composition_seconds':composition_seconds,'load_seconds':0.0,'native_solve_seconds':0.0,
@@ -118,7 +118,7 @@ def main():
         state['status']='INSUFFICIENT_INITIAL_STORAGE';atomic(work/'state.json',state)
         raise RuntimeError('Insufficient measured storage for a retained-prefix continuation.')
     atomic(work/'state.json',state)
-    expected_head='bf19ab69c8a73463b94289b2e70c0fe5f292a5ca';publish_number=0
+    expected_head='332ab0c357c683cb2cd480a22edbf884f54d33d5';publish_number=0
     destination='research/checkpoints/4363-w20-cloud-progress/runs/'+run_id+'/'
     def _publish():
         nonlocal expected_head,publish_number
@@ -153,7 +153,7 @@ def main():
         frozen=folder/'state.json';frozen.write_text(json.dumps(state,indent=2)+'\n')
         add_file(frozen,'state.json')
         tr=folder/'transport.json';tr.write_text(json.dumps(transport,indent=2)+'\n');add_file(tr,'transport.json')
-        for name in ['generation3-rup-recovery.json','recovery-api-controls.json','recovery-stream-controls.json','publisher-controls.json','cloud-preparation.json','epoch-input-controls.json','fourth-necessary-binding.json','fourth-unary-pairs-extra.cnf']:
+        for name in ['generation4-rup-recovery.json','recovery-api-controls.json','recovery-stream-controls.json','publisher-controls.json','cloud-preparation.json','epoch-input-controls.json','generation4-necessary-binding.json','generation4-necessary-extra.cnf','fifth-increment-extra.cnf','outer49-prefix-extra.cnf']:
             copy=folder/name;shutil.copyfile(HERE/name,copy);add_file(copy,'receipts/'+name)
         for name in ['base-composition.json','raw-sat.json','candidate.json']:
             path=work/name

@@ -1,3 +1,9 @@
+# Current state: generation4 source composition prepared; not activated
+
+Final generation3 is completed UNKNOWN. Exact final332ab checkpoint is retained. EPOCH4_PREPARATION.md and GENERATION4_SOURCE_VERIFICATION.json describe complete163a-base replay and the363-clause Fifth360/Outer49 append. Both component literal reviews passed; composed/preparer reviews and actual CI preflight remain pending. No replay/solve or resource-policy change. Old Fourth1240 stays in the prior base.
+
+## Earlier checkpoint
+
 # Current state: completed generation3 preserved; exact generation4 preparation
 
 Run 51567716016 has COMPLETED / SUCCESS. Its sole native worker ended at 2026-12-24 11:46:41 UTC with PAUSED_PROOF_GUARD / UNKNOWN after 179 completed attempts, 3,703,947 conflicts and 7,641,496 decisions. No native instance remains alive. The complete final checkpoint is 332ab0c357c683cb2cd480a22edbf884f54d33d5 / checkpoint-00004, copied byte-for-byte by Git subtree identity into receipts/cloud51567716016. This supersedes the earlier activation text below.
