@@ -1,0 +1,56 @@
+name: research-d13-first228-diagnostic
+on:
+  push:
+    branches: [research/d13-first228-diagnostic]
+    paths:
+      - 'research/ci/d13_first228_diagnostic/**'
+      - '.github/workflows/research-d13-first228-diagnostic.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-first228-diagnostic
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Recover exact historical diagnostic without compiling anything
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = research/d13-first228-diagnostic
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p = Path("research/ci/d13_first228_diagnostic/recover.py")
+          assert hashlib.sha256(p.read_bytes()).hexdigest() == "b8523ba04cec625d0cd3490c76df7d9dd413ea91bcfed89d5c59e8525f95b20c"
+          PY
+          python3 research/ci/d13_first228_diagnostic/recover.py
+      - name: Preserve the original exact log and recovery receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = research/d13-first228-diagnostic
+          git diff --exit-code HEAD -- lean tools .github research/ci
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/OriginalFirst228FieldsDiagnostics
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve exact historical First228Fields compiler diagnostic'
+            git push origin HEAD:refs/heads/research/d13-first228-diagnostic
+          fi
+      - name: Preserve recovered diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-first228-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/research/OriginalFirst228FieldsDiagnostics/
+          if-no-files-found: warn
+          retention-days: 30
