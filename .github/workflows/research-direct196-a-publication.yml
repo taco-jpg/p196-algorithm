@@ -1,0 +1,87 @@
+name: Direct196 accepted A85 main publication gate
+on:
+  push:
+    branches: [research/direct196-a-main-publication-5c8c105226cc]
+    paths: [calculation/direct196_odd_overflow_5c8c/publication/proof_request.json]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: direct196-a-main-publication-5c8c105226cc
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      P196_BASE_COMMIT: aac9239b7408b7cf26e9f2349c2da48ac94bc526
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "20"
+    steps:
+      - name: Checkout exact publication candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check reviewed runtime inputs and protected verifier
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          directory=Path("calculation/direct196_odd_overflow_5c8c/publication")
+          request=json.loads((directory/"proof_request.json").read_text())
+          assert request["baseline_main"]==os.environ["P196_BASE_COMMIT"]
+          pins={
+              directory/"prepare_original_acceptance.py": request["recovery_script_sha256"],
+              directory/"import_gate12_keys.py": request["importer_sha256"],
+              directory/"test_gate12_key_transport.py": request["importer_tests_sha256"],
+              Path("calculation/x07_adaptive_collision/restore_accepted_objects.py"): request["restorer_sha256"],
+          }
+          for path,wanted in pins.items():
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==wanted,path
+          PY
+          git diff --exit-code "$P196_BASE_COMMIT" -- tools/verify.py tools/lean_source.py lean/lean-toolchain lean/lakefile.toml lean/lakefile.lean lean/lake-manifest.json AGENTS.md
+      - name: Run original-key integrity regression tests once
+        run: |
+          mkdir -p "$RUNNER_TEMP/direct196-a-publication"
+          set -o pipefail
+          timeout 180s python3 -B -m unittest discover -s calculation/direct196_odd_overflow_5c8c/publication -p test_gate12_key_transport.py -v 2>&1 | tee "$RUNNER_TEMP/direct196-a-publication/integrity-tests.log"
+      - name: Authenticate original A6 and Gate12 artifacts and restore exact A6 bytes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/prepare_original_acceptance.py --out "$RUNNER_TEMP/direct196-a-publication/original"
+      - name: Validate original keys without changing the working ledger
+        run: |
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/import_gate12_keys.py --mode review --gate12-archive "$RUNNER_TEMP/direct196-a-publication/original/Gate12.original.zip" --a6-manifest "$RUNNER_TEMP/direct196-a-publication/original/A6.manifest.json" --a6-report "$RUNNER_TEMP/direct196-a-publication/original/A6.verification.json" --publication-map calculation/direct196_odd_overflow_5c8c/publication/accepted_A_main_publication_map.json --inventory calculation/direct196_odd_overflow_5c8c/verification/accepted_A6/publication_native_inventory.original.json --out "$RUNNER_TEMP/direct196-a-publication/transport"
+      - name: Import only the 68 authenticated preexisting Gate12 keys
+        run: |
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/import_gate12_keys.py --mode import --gate12-archive "$RUNNER_TEMP/direct196-a-publication/original/Gate12.original.zip" --a6-manifest "$RUNNER_TEMP/direct196-a-publication/original/A6.manifest.json" --a6-report "$RUNNER_TEMP/direct196-a-publication/original/A6.verification.json" --publication-map calculation/direct196_odd_overflow_5c8c/publication/accepted_A_main_publication_map.json --inventory calculation/direct196_odd_overflow_5c8c/verification/accepted_A6/publication_native_inventory.original.json --out "$RUNNER_TEMP/direct196-a-publication/transport" --review-receipt "$RUNNER_TEMP/direct196-a-publication/transport/review.json"
+      - name: Install pinned toolchain launcher
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run unchanged mandatory changed-source verification
+        id: official_gate
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 tools/verify.py --changed "$P196_BASE_COMMIT" --report-json "$RUNNER_TEMP/direct196-a-publication/official.json" 2>&1 | tee "$RUNNER_TEMP/direct196-a-publication/official.log"
+      - name: Bind exact source scope, endpoint audits and accepted-object reuse
+        run: |
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/check_publication_report.py --out "$RUNNER_TEMP/direct196-a-publication"
+      - name: Preserve original reports, logs, ledgers and provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-a-main-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/direct196-a-publication
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
