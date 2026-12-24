@@ -1,3 +1,9 @@
+# Current state: generation3 source reviews passed; one cloud preflight activation
+
+The prior run51554029790 has exited, with its complete final prefix bf19ab69 preserved. Exact source3a96d8b1 passed input review078752f3, composed reviewab83242a, Python AST/hash checks 和 YAML/prerequisite-order checks. One successor workflow is being activated. Native controls 和 complete generation3 RUP replay remain required before any native search. The only appended necessary information is the accepted Fourth1,240-clause payload. No candidate or P196 verdict exists. GENERATION3_SOURCE_VERIFICATION.json 和 EPOCH3_PREPARATION.md contain the exact bindings. The local host recovered for syntax checks only; no local constructor was restarted.
+
+## Earlier source checkpoint
+
 # Current state: completed cloud epoch preserved; generation3 preparation
 
 Run 51554029790 has completed with PAUSED_WALL_BUDGET / UNKNOWN; no native object remains alive. Final progress bf19ab69/checkpoint-00017 is fully preserved in receipts/cloud51554029790. Generation3 requires complete validation of its exact 9,392,773-record prefix against base f19e4d38, then separately appends only the accepted Fourth 1,240 clauses. No successor query has run. EPOCH3_PREPARATION.md 和 receipts/cloud51554029790-completed.json give the actual source, counters, inputs, pending controls/reviews 和 recovery contract. The local executor is offline; remote preparation continues.

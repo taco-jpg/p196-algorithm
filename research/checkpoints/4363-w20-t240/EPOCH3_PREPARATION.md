@@ -1,6 +1,6 @@
 # Generation3 retained-frontier continuation: source preparation
 
-Status: PREPARING; no successor query has run. The preceding cloud run 51554029790 / job 159332725266 completed successfully with PAUSED_WALL_BUDGET / UNKNOWN. Its single native object has exited. No candidate or P196 verdict was produced.
+Status: SOURCE REVIEWS PASS; one hosted preflight is being activated. No successor native query has yet been observed. The preceding cloud run 51554029790 / job 159332725266 completed successfully with PAUSED_WALL_BUDGET / UNKNOWN. Its single native object has exited. No candidate or P196 verdict was produced.
 
 ## Exact completed work
 
@@ -26,6 +26,8 @@ The accepted block emitter bfd46214 is used only for an actual decoded candidate
 
 ## Verification state
 
-The helper source11552cb5 和 pure controls f5502dae have independent source review f436822a 和 an actual 23-check pure receipt. The added native cases remain pending until this cloud preflight. The frozen generation3 input/checker 和 composed worker/workflow are under separate source reviews. Activation requires those reviews; this source checkpoint uses [skip ci].
+The helper source11552cb5 和 pure controls f5502dae have independent source review f436822a 和 an actual 23-check pure receipt. The added native cases remain pending until this cloud preflight. The frozen generation3 input/checker has independent review078752f3; the composed worker/workflow has independent reviewab83242a. Both passed. Source syntax/hash 和 workflow prerequisite-order receipts are in GENERATION3_SOURCE_VERIFICATION.json. All runtime controls 和 the new RUP replay still must pass before any search.
 
-The local executor is offline. All source, exact prior proof/base parts 和 pending obligations are remotely accessible. No live query state or mathematical proof has been inferred from the executor outage.
+The local executor recovered for source-only AST/hash 和 YAML checks; no local constructor was started. All source, exact prior proof/base parts 和 pending obligations are remotely accessible. No live query state or mathematical proof has been inferred from the executor outage.
+
+The reused mathematical endpoints are in lean/P196/W20ScalarT240/FourthGraph.lean at accepted main ea9e7f08. They retain the complete original capsB predicate, width>=4 和 actual t<240.
