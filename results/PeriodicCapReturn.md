@@ -1,5 +1,7 @@
 # Longer physical cap returns
 
+> **Completion receipt (2026-12-24 UTC).** The [three canonical modules](../lean/P196/PeriodicCapReturn/) and [seventeen registered endpoints](../lean/registry.d/PeriodicCapReturn.json) are covered by the passed [integrated repository gate](../reports/research/PeriodicCapReturn/verification.json). The [completion binding](../docs/audit/post_review_proof_binding.json) traces the final accepted replay keys to the three retained successful rounds. The final sentence below records the original standalone-versus-repository distinction; repository verification is now complete for these exact sources. The conditional theorem scope remains unchanged.
+
 The open 456-step original fixture transports its actual final seam with exponent gains 3 和 18.
 Consecutive blocks may carry different seams; their exact ordinary orbits compose.
 Any positive literal return period divisible by 76 yields the original all-time Lychrel conclusion.

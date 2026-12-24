@@ -1,5 +1,7 @@
 # W20 actual phase49 prefix obstruction
 
+> **Current source map.** The [finite certificate](../lean/P196/W20ScalarT240/OuterThird49Finite.lean), [physical-cap consumer](../lean/P196/W20ScalarT240/OuterThird49.lean) and [two-entry registry](../lean/registry.d/W20ScalarT240OuterThird49.json) correspond to the accepted three-cell statement below. The [final intake binding](../docs/audit/final_intake_binding.json) retains the original fresh replay separately from accepted-key reuse. The [checkpoint](../research/checkpoints/4363-outer-third49/CHECKPOINT.md) preserves the failed five-cell source and computational diagnostics.
+
 Status: LEAN-VERIFIED by the exact canonical receipt.
 
 Accepted source aaab426de4f383290b624764ef166af89de76c98 passed gate51571293540/job159390388944 with2 builds,2 fresh official kernel replays 和2 endpoint audits. The original [verification receipt](research/W20ScalarT240OuterThird49/verification.json) remains unchanged. A separate [integration receipt](research/W20ScalarT240OuterThird49/integration-verification.json) records publication against the newer main baseline without presenting reused evidence as fresh replay.
