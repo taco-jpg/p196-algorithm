@@ -1,0 +1,354 @@
+import P196.CarrySpectrum.Histogram
+import P196.CarrySpectrum.Edge
+
+/-!
+W29 finite safety reduction for templates with independently varying positive
+band exponents. Repeated occurrences may share the same parameter index.
+All coefficient words, carries, previous digits, initial masks, first-copy
+transients, and final overflow updates are retained by the existing actions.
+
+The finite tests quantify over `Fin r → Fin 2` and `Fin r → Fin 3` explicitly.
+This file does not assert an enumeration length or a cardinality formula.
+Numeric safety retains the actual canonical last-digit guard. No successor
+closure, infinite orbit, empirical computation, or global196 claim is made.
+-/
+
+namespace P196.CarrySpectrum
+
+open Agent120.Neutral LatticeBand
+
+set_option autoImplicit false
+
+/-- A finite word template with `r` shared exponent parameters. -/
+inductive Template (r : Nat) where
+  | empty : Template r
+  | fixed : List Nat → Template r → Template r
+  | band : Fin r → List Nat → Template r → Template r
+
+namespace Template
+
+variable {r : Nat}
+
+/-- Realization uses the supplied exponent at every occurrence of its index. -/
+def realize : Template r → (Fin r → Nat) → List Nat
+  | .empty, _ => []
+  | .fixed word rest, e => word ++ realize rest e
+  | .band i word rest, e => rp word (e i) ++ realize rest e
+
+/-- Every fixed or repeated coefficient lies in the original pair-sum range. -/
+def Bounded (base : Nat) : Template r → Prop
+  | .empty => True
+  | .fixed word rest =>
+      (∀ v ∈ word, v ≤ 2 * (base - 1)) ∧ Bounded base rest
+  | .band _ word rest =>
+      (∀ v ∈ word, v ≤ 2 * (base - 1)) ∧ Bounded base rest
+
+private theorem rp_bounded (word : List Nat) (q bound : Nat)
+    (hw : ∀ v ∈ word, v ≤ bound) : ∀ v ∈ rp word q, v ≤ bound := by
+  induction q with
+  | zero =>
+      intro v hv
+      simp only [rp_zero, List.not_mem_nil] at hv
+  | succ q ih =>
+      intro v hv
+      change v ∈ word ++ rp word q at hv
+      rcases List.mem_append.mp hv with hv | hv
+      · exact hw v hv
+      · exact ih v hv
+
+/-- The coefficient bound holds for every realization, including zero powers. -/
+theorem realize_bounded (base : Nat) (t : Template r) (e : Fin r → Nat)
+    (ht : Bounded base t) :
+    ∀ v ∈ realize t e, v ≤ 2 * (base - 1) := by
+  revert ht
+  induction t with
+  | empty =>
+      intro ht v hv
+      simp only [realize, List.not_mem_nil] at hv
+  | fixed word rest ih =>
+      intro ht v hv
+      rcases ht with ⟨hw, hrest⟩
+      change v ∈ word ++ realize rest e at hv
+      rcases List.mem_append.mp hv with hv | hv
+      · exact hw v hv
+      · exact ih hrest v hv
+  | band i word rest ih =>
+      intro ht v hv
+      rcases ht with ⟨hw, hrest⟩
+      change v ∈ rp word (e i) ++ realize rest e at hv
+      rcases List.mem_append.mp hv with hv | hv
+      · exact rp_bounded word (e i) (2 * (base - 1)) hw v hv
+      · exact ih hrest v hv
+
+/-- Finite representatives are interpreted as strictly positive exponents. -/
+def ofAssignment {q : Nat} (c : Fin r → Fin q) : Fin r → Nat :=
+  fun i => (c i).val + 1
+
+theorem ofAssignment_positive {q : Nat} (c : Fin r → Fin q) :
+    ∀ i, 0 < ofAssignment c i := by
+  intro i
+  unfold ofAssignment
+  omega
+
+/-- A positive histogram exponent chooses one or two copies. -/
+def histogramChoice (e : Fin r → Nat) : Fin r → Fin 2 :=
+  fun i => ⟨(e i - 1) % 2, Nat.mod_lt _ (by decide : 0 < 2)⟩
+
+@[simp] theorem ofAssignment_histogramChoice (e : Fin r → Nat) (i : Fin r) :
+    ofAssignment (histogramChoice e) i = (e i - 1) % 2 + 1 := rfl
+
+/-- An edge exponent retains the separate first-copy representative. -/
+def edgeChoice (e : Fin r → Nat) : Fin r → Fin 3 :=
+  fun i => ⟨Edge.reducedExponent (e i) - 1, by
+    rcases Edge.reducedExponent_cases (e i) with h | h | h <;> omega⟩
+
+@[simp] theorem ofAssignment_edgeChoice (e : Fin r → Nat) (i : Fin r) :
+    ofAssignment (edgeChoice e) i = Edge.reducedExponent (e i) := by
+  change Edge.reducedExponent (e i) - 1 + 1 = Edge.reducedExponent (e i)
+  rcases Edge.reducedExponent_cases (e i) with h | h | h <;> omega
+
+/-- Simultaneous reduction preserves the complete carry and histogram state. -/
+theorem histogramAction_reduce (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (e : Fin r → Nat) (he : ∀ i, 0 < e i)
+    (s : Nat × (Nat → Bool)) (hs : s.1 ≤ 1) :
+    histogramAction base (realize t e) s =
+      histogramAction base (realize t (ofAssignment (histogramChoice e))) s := by
+  revert s
+  revert ht
+  induction t with
+  | empty =>
+      intro ht s hs
+      rfl
+  | fixed word rest ih =>
+      intro ht s hs
+      rcases ht with ⟨hw, hrest⟩
+      simp only [realize, histogramAction_append]
+      exact ih hrest (histogramAction base word s)
+        (histogramAction_carry_le_one base hb word hw s hs)
+  | band i word rest ih =>
+      intro ht s hs
+      rcases ht with ⟨hw, hrest⟩
+      have hk : e i - 1 + 1 = e i := by
+        have hi := he i
+        omega
+      have hblock : histogramAction base (rp word (e i)) s =
+          histogramAction base (rp word (ofAssignment (histogramChoice e) i)) s := by
+        simpa only [ofAssignment_histogramChoice, hk] using
+          histogramAction_rp_reduce base hb word hw s hs (e i - 1)
+      have hcarry := histogramAction_carry_le_one base hb
+        (rp word (ofAssignment (histogramChoice e) i))
+        (rp_bounded word (ofAssignment (histogramChoice e) i)
+          (2 * (base - 1)) hw) s hs
+      simp only [realize, histogramAction_append]
+      rw [hblock]
+      exact ih hrest
+        (histogramAction base (rp word (ofAssignment (histogramChoice e) i)) s)
+        hcarry
+
+private theorem edge_carry_le_one (base a b : Nat) (hb : 2 ≤ base)
+    (word : List Nat) (hw : ∀ v ∈ word, v ≤ 2 * (base - 1))
+    (s : Edge.State) (hs : s.1 ≤ 1) :
+    (Edge.U base a b word s).1 ≤ 1 :=
+  norm_carry_le_one base (by omega) word s.1 hw hs
+
+/-- Simultaneous reduction retains carry, previous digit, and the entire bit state. -/
+theorem edgeAction_reduce (base a b : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (e : Fin r → Nat) (he : ∀ i, 0 < e i)
+    (s : Edge.State) (hs : s.1 ≤ 1) :
+    Edge.U base a b (realize t e) s =
+      Edge.U base a b (realize t (ofAssignment (edgeChoice e))) s := by
+  revert s
+  revert ht
+  induction t with
+  | empty =>
+      intro ht s hs
+      rfl
+  | fixed word rest ih =>
+      intro ht s hs
+      rcases ht with ⟨hw, hrest⟩
+      simp only [realize, Edge.U_append]
+      exact ih hrest (Edge.U base a b word s)
+        (edge_carry_le_one base a b hb word hw s hs)
+  | band i word rest ih =>
+      intro ht s hs
+      rcases ht with ⟨hw, hrest⟩
+      have hblock : Edge.U base a b (rp word (e i)) s =
+          Edge.U base a b (rp word (ofAssignment (edgeChoice e) i)) s := by
+        simpa only [ofAssignment_edgeChoice] using
+          Edge.U_rp_reduce base a b hb word hw s hs (e i) (he i)
+      have hcarry := edge_carry_le_one base a b hb
+        (rp word (ofAssignment (edgeChoice e) i))
+        (rp_bounded word (ofAssignment (edgeChoice e) i)
+          (2 * (base - 1)) hw) s hs
+      simp only [realize, Edge.U_append]
+      rw [hblock]
+      exact ih hrest (Edge.U base a b (rp word (ofAssignment (edgeChoice e) i)) s)
+        hcarry
+
+/-- Final overflow contributes exactly the same histogram update after reduction. -/
+theorem histogramMask_reduce (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (e : Fin r → Nat) (he : ∀ i, 0 < e i)
+    (s : Nat × (Nat → Bool)) (hs : s.1 ≤ 1) :
+    finishHistogram (histogramAction base (realize t e) s) =
+      finishHistogram
+        (histogramAction base (realize t (ofAssignment (histogramChoice e))) s) :=
+  congrArg finishHistogram (histogramAction_reduce base hb t ht e he s hs)
+
+/-- One common carry and previous digit, with arbitrary incoming edge-mask bits. -/
+abbrev EdgeMaskState := Nat × (Option Nat × (Nat → Nat → Bool))
+
+/-- Every unordered-edge coordinate includes the actual final overflow update. -/
+def edgeMask (base : Nat) (word : List Nat) (s : EdgeMaskState) : Nat → Nat → Bool :=
+  fun a b =>
+    (Edge.finish a b (Edge.U base a b word (s.1, s.2.1, s.2.2 a b))).2
+
+/-- Reduction preserves the full finalized edge mask, not just a chosen bit. -/
+theorem edgeMask_reduce (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (e : Fin r → Nat) (he : ∀ i, 0 < e i)
+    (s : EdgeMaskState) (hs : s.1 ≤ 1) :
+    edgeMask base (realize t e) s =
+      edgeMask base (realize t (ofAssignment (edgeChoice e))) s := by
+  funext a b
+  exact congrArg (fun state => (Edge.finish a b state).2)
+    (edgeAction_reduce base a b hb t ht e he (s.1, s.2.1, s.2.2 a b) hs)
+
+/-- Every predicate of the finalized histogram reduces to the finite assignments. -/
+theorem histogram_finite_test_iff (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (s : Nat × (Nat → Bool)) (hs : s.1 ≤ 1) (P : (Nat → Bool) → Prop) :
+    (∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      P (finishHistogram (histogramAction base (realize t e) s))) ↔
+    (∀ c : Fin r → Fin 2,
+      P (finishHistogram (histogramAction base (realize t (ofAssignment c)) s))) := by
+  constructor
+  · intro h c
+    exact h (ofAssignment c) (ofAssignment_positive c)
+  · intro h e he
+    rw [histogramMask_reduce base hb t ht e he s hs]
+    exact h (histogramChoice e)
+
+/-- Every predicate of the full finalized edge mask has the corresponding finite test. -/
+theorem edge_finite_test_iff (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (s : EdgeMaskState) (hs : s.1 ≤ 1) (P : (Nat → Nat → Bool) → Prop) :
+    (∀ e : Fin r → Nat, (∀ i, 0 < e i) → P (edgeMask base (realize t e) s)) ↔
+    (∀ c : Fin r → Fin 3, P (edgeMask base (realize t (ofAssignment c)) s)) := by
+  constructor
+  · intro h c
+    exact h (ofAssignment c) (ofAssignment_positive c)
+  · intro h e he
+    rw [edgeMask_reduce base hb t ht e he s hs]
+    exact h (edgeChoice e)
+
+/-- Finite odd-frequency witnesses certify every canonical realized value. -/
+theorem histogram_finite_value_safety (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (hlast : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      (norm base (realize t e) 0).2 = 0 →
+      (norm base (realize t e) 0).1.getLast? ≠ some 0)
+    (hfinite : ∀ c : Fin r → Fin 2, ∃ a d : Nat, a ≠ d ∧
+      finishedHistogram base (realize t (ofAssignment c)) a = true ∧
+      finishedHistogram base (realize t (ofAssignment c)) d = true) :
+    ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      ¬ IsPal base (val base (realize t e)) := by
+  let P : (Nat → Bool) → Prop :=
+    fun mask => ∃ a d : Nat, a ≠ d ∧ mask a = true ∧ mask d = true
+  have htests : ∀ c : Fin r → Fin 2,
+      P (finishHistogram (histogramAction base (realize t (ofAssignment c))
+        (0, fun _ => false))) := by
+    intro c
+    exact hfinite c
+  have hall := (histogram_finite_test_iff base hb t ht
+    (0, fun _ => false) (by decide) P).mpr htests
+  intro e he
+  obtain ⟨a, d, had, ha, hd⟩ := hall e he
+  have hw := realize_bounded base t e ht
+  have hcarry := norm_carry_le_one base (by omega) (realize t e) 0 hw (by decide)
+  exact not_isPal_val_of_histogram base hb (realize t e)
+    (norm base (realize t e) 0).1 (norm base (realize t e) 0).2
+    (by rfl) hcarry (hlast e he) a d had ha hd
+
+/-- Finite odd-edge witnesses certify every canonical realized value. -/
+theorem edge_finite_value_safety (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t)
+    (hlast : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      (norm base (realize t e) 0).2 = 0 →
+      (norm base (realize t e) 0).1.getLast? ≠ some 0)
+    (hfinite : ∀ c : Fin r → Fin 3, ∃ a d : Nat,
+      Edge.observed base a d (realize t (ofAssignment c)) = true) :
+    ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      ¬ IsPal base (val base (realize t e)) := by
+  let P : (Nat → Nat → Bool) → Prop :=
+    fun mask => ∃ a d : Nat, mask a d = true
+  have htests : ∀ c : Fin r → Fin 3,
+      P (edgeMask base (realize t (ofAssignment c))
+        (0, none, fun _ _ => false)) := by
+    intro c
+    exact hfinite c
+  have hall := (edge_finite_test_iff base hb t ht
+    (0, none, fun _ _ => false) (by decide) P).mpr htests
+  intro e he
+  obtain ⟨a, d, hodd⟩ := hall e he
+  exact Edge.not_IsPal_of_observed base a d hb (realize t e)
+    (realize_bounded base t e ht) (hlast e he) hodd
+
+/-- The supplied family must realize the actual pair coefficients of its integers. -/
+theorem step_safety_of_realization (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (N : (Fin r → Nat) → Nat)
+    (hword : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      realize t e = pairs (digits base (N e)))
+    (hsafe : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      ¬ IsPal base (val base (realize t e))) :
+    ∀ e : Fin r → Nat, (∀ i, 0 < e i) → ¬ IsPal base (step base (N e)) := by
+  intro e he
+  rw [step_eq_val_pairs base hb (N e), ← hword e he]
+  exact hsafe e he
+
+/-- The finite histogram test gives actual one-step safety for the supplied family. -/
+theorem histogram_finite_step_safety (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t) (N : (Fin r → Nat) → Nat)
+    (hword : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      realize t e = pairs (digits base (N e)))
+    (hlast : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      (norm base (realize t e) 0).2 = 0 →
+      (norm base (realize t e) 0).1.getLast? ≠ some 0)
+    (hfinite : ∀ c : Fin r → Fin 2, ∃ a d : Nat, a ≠ d ∧
+      finishedHistogram base (realize t (ofAssignment c)) a = true ∧
+      finishedHistogram base (realize t (ofAssignment c)) d = true) :
+    ∀ e : Fin r → Nat, (∀ i, 0 < e i) → ¬ IsPal base (step base (N e)) :=
+  step_safety_of_realization base hb t N hword
+    (histogram_finite_value_safety base hb t ht hlast hfinite)
+
+/-- The finite edge-mask test gives actual one-step safety for the supplied family. -/
+theorem edge_finite_step_safety (base : Nat) (hb : 2 ≤ base)
+    (t : Template r) (ht : Bounded base t) (N : (Fin r → Nat) → Nat)
+    (hword : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      realize t e = pairs (digits base (N e)))
+    (hlast : ∀ e : Fin r → Nat, (∀ i, 0 < e i) →
+      (norm base (realize t e) 0).2 = 0 →
+      (norm base (realize t e) 0).1.getLast? ≠ some 0)
+    (hfinite : ∀ c : Fin r → Fin 3, ∃ a d : Nat,
+      Edge.observed base a d (realize t (ofAssignment c)) = true) :
+    ∀ e : Fin r → Nat, (∀ i, 0 < e i) → ¬ IsPal base (step base (N e)) :=
+  step_safety_of_realization base hb t N hword
+    (edge_finite_value_safety base hb t ht hlast hfinite)
+
+end Template
+end P196.CarrySpectrum
+
+#print axioms P196.CarrySpectrum.Template.realize_bounded
+#print axioms P196.CarrySpectrum.Template.histogramAction_reduce
+#print axioms P196.CarrySpectrum.Template.edgeAction_reduce
+#print axioms P196.CarrySpectrum.Template.histogramMask_reduce
+#print axioms P196.CarrySpectrum.Template.edgeMask_reduce
+#print axioms P196.CarrySpectrum.Template.histogram_finite_test_iff
+#print axioms P196.CarrySpectrum.Template.edge_finite_test_iff
+#print axioms P196.CarrySpectrum.Template.histogram_finite_value_safety
+#print axioms P196.CarrySpectrum.Template.edge_finite_value_safety
+#print axioms P196.CarrySpectrum.Template.step_safety_of_realization
+#print axioms P196.CarrySpectrum.Template.histogram_finite_step_safety
+#print axioms P196.CarrySpectrum.Template.edge_finite_step_safety
