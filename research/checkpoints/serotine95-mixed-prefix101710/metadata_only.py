@@ -5,7 +5,9 @@ import base64, hashlib, json, os, shutil, subprocess, sys, tarfile, time, traceb
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
-ANCHOR = "9a105a203ad7f0cfc36c6b6d522622f937cf5930"
+ANCHOR = "6a7daf80b1b719deeeb41d3cf6160a83e6614433"
+INPUT_MAIN = "e8a9f3dc37d6edb9a1e6b8ff240dd79fc0eec16e"
+SOURCE_CHECKPOINT = "b96e302f44d21bcaa86bea4b656ec7132ba63135"
 NATIVE_SOURCE = "c3a0658a2f4add89f083e401041dca8bf2b9e506"
 PROOF = HERE / "accepted/run-51662616406-1"
 OUT = Path(os.environ["RUNNER_TEMP"]) / "r95-metadata"
@@ -15,7 +17,13 @@ MODULES = {SCOPE + "." + p for p in ("Growth", "Inverse", "Consumer", "Sharpness
 ARCHIVE_SHA = "c11c4b254527a397374944c815adcf0e4296545de5a45d6499a7460bda795f4a"
 REPORT_SHA = "f1a86e89a415fccc205cf7fefe81f8d65565fcf970d8e11ca5d61daf3b25e6b5"
 TOOLCHAIN = "leanprover/lean4:v4.19.0"
+DEPENDENCY_SOURCE_SHAS = {
+    "P196.Foundations.LychrelDigitSums": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+    "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+    "P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix": "f9e2424ee00c27179d752c52c7d8f779f3f9c9f6d95cbd2a34060d2eb49693f6",
+}
 checks = []
+verified_tree_sha = None
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -30,6 +38,10 @@ def unchanged():
     subprocess.run(
         ["git", "-C", str(ROOT), "diff", "--exit-code", ANCHOR, "--",
          "lean", "tools", str(PROOF.relative_to(ROOT)),
+         str((HERE / "attempts").relative_to(ROOT)),
+         str((HERE / "metadata-failures").relative_to(ROOT)),
+         "research/checkpoints/serotine95-outer11-scalar-support",
+         "research/checkpoints/serotine95-outer11-automatic-history",
          ".github/workflows/verify.yml",
          ".github/workflows/research-serotine95-full.yml"],
         check=True, stdout=subprocess.DEVNULL)
@@ -46,6 +58,12 @@ def check_original_proof():
     assert archive.stat().st_size == 1266186
     assert sha(archive.read_bytes()) == ARCHIVE_SHA
     assert (ROOT / "lean/lean-toolchain").read_text().strip() == TOOLCHAIN
+    dependencies = {}
+    for module, expected in DEPENDENCY_SOURCE_SHAS.items():
+        source = ROOT / "lean" / (module.replace(".", "/") + ".lean")
+        actual = sha(source.read_bytes())
+        assert actual == expected, "Accepted dependency source changed: " + module
+        dependencies[module] = actual
     with tarfile.open(archive, "r:gz") as tar:
         def member(name):
             info = tar.getmember(name)
@@ -77,7 +95,8 @@ def check_original_proof():
         "original_mathematical_source": NATIVE_SOURCE, "original_native_run": 51662616406,
         "archive_sha256": ARCHIVE_SHA, "acceptance_sha256": sha(accepted_bytes),
         "canonical_report_sha256": REPORT_SHA, "module_count": 5,
-        "endpoint_count": 16, "objects_read_from_archive_only": True})
+        "endpoint_count": 16, "objects_read_from_archive_only": True,
+        "dependency_source_sha256": dependencies})
 
 def run(command):
     number = len(checks) + 1
@@ -121,23 +140,38 @@ try:
     untracked = set(git("ls-files", "--others", "--exclude-standard").decode().splitlines())
     assert changed | untracked <= set(OUTPUTS), (
         "Unexpected working-tree changes", sorted(changed | untracked))
-    generated = {}
-    for rel in OUTPUTS:
-        source = ROOT / rel
-        destination = OUT / "payload" / rel
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, destination)
-        generated[rel] = {"bytes": source.stat().st_size, "sha256": sha(source.read_bytes())}
-    save("generated-files.json", generated)
-    (OUT / "catalog.patch").write_bytes(git("diff", "--binary", "HEAD", "--", *OUTPUTS))
+    catalog_write = next(c for c in checks if c["command"] == ["python3", "tools/research_catalog.py", "--write"])
+    catalog_check = next(c for c in checks if c["command"] == ["python3", "tools/research_catalog.py", "--check"])
+    catalog_ready = catalog_write["returncode"] == 0 and catalog_check["returncode"] == 0
+    save("catalog-generation.json", {
+        "status": "generated-and-checked" if catalog_ready else "not-generated",
+        "write_returncode": catalog_write["returncode"],
+        "check_returncode": catalog_check["returncode"],
+        "inherited_catalog_bytes_exported_as_generated": False})
+    if catalog_ready:
+        generated = {}
+        for rel in OUTPUTS:
+            source = ROOT / rel
+            destination = OUT / "payload" / rel
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, destination)
+            generated[rel] = {"bytes": source.stat().st_size,
+                              "sha256": sha(source.read_bytes()), "changed": rel in changed}
+        save("generated-files.json", generated)
+        (OUT / "catalog.patch").write_bytes(git("diff", "--binary", "HEAD", "--", *OUTPUTS))
     status = "passed" if all(c["returncode"] == 0 for c in checks) else "failed"
+    if status == "passed":
+        subprocess.run(["git", "-C", str(ROOT), "add", "--", *OUTPUTS], check=True)
+        verified_tree_sha = git("write-tree").decode().strip()
 except Exception as exc:
     error = repr(exc)
     (OUT/"exception.log").write_text(traceback.format_exc())
 finally:
     result = {
         "status": status, "error": error, "source_commit": git("rev-parse", "HEAD").decode().strip(),
-        "anchor": ANCHOR, "original_mathematical_source": NATIVE_SOURCE, "checks": checks,
+        "anchor": ANCHOR, "input_main": INPUT_MAIN, "source_checkpoint": SOURCE_CHECKPOINT,
+        "original_mathematical_source": NATIVE_SOURCE, "checks": checks,
+        "verified_tree_sha": verified_tree_sha,
         "new_lean_builds": 0, "new_kernel_replays": 0,
         "remote_refs_modified": False, "p196": "UNRESOLVED"}
     save("actual_metadata_results.json", result)
