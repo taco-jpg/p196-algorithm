@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-533 registered groups; 6,639 distinct active Lean modules; 11,646 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+536 registered groups; 6,663 distinct active Lean modules; 11,707 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -19,6 +19,16 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 12.
 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
+
+## Actual196BooleanCertificate
+
+**registered-result** — Actual196 Boolean-certificate soundness, safety rows, minimum states, and saved-candidate rejection
+
+Four finite Boolean checks imply the original Decimal196Conjecture. No satisfying certificate is supplied. A certificate passing those checks needs at least20 total DFA states. The exact saved candidate110 accepts the canonical196 seed but violates successor closure at one explicit admissible word. This does not decide P196. The additional short positive extension verifies all nine successor steps from time10 through time19 and their forced acceptance by a closed actual196 invariant.
+
+**Endpoint registry:** [lean/registry.d/Actual196BooleanCertificate.json](<../lean/registry.d/Actual196BooleanCertificate.json>). **Modules:** 6. **Endpoint registrations:** 21.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.MinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/MinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Closure](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Closure.lean>), [P196.FoldedDFAMonitor.ActualPositiveSamples.ShortExtension19](<../lean/P196/FoldedDFAMonitor/ActualPositiveSamples/ShortExtension19.lean>).
 
 ## Actual196FoldedDFAMinimumStates
 
@@ -3448,6 +3458,18 @@ Exact previously published prerequisite sources reused for the spatial-three res
 
 **Root modules:** [P196.PeriodicCapGluing.Core](<../lean/P196/PeriodicCapGluing/Core.lean>), [P196.PeriodicCapGluing.Boundary](<../lean/P196/PeriodicCapGluing/Boundary.lean>), [P196.PeriodicCapGluing.Rotation](<../lean/P196/PeriodicCapGluing/Rotation.lean>), [P196.PeriodicCapGluing.FrameMass](<../lean/P196/PeriodicCapGluing/FrameMass.lean>), [P196.PeriodicCapGluing.RightPeel](<../lean/P196/PeriodicCapGluing/RightPeel.lean>).
 
+## PeriodicCapReturn
+
+**registered-result** — Longer physical cap returns and spatial-three lap constraints
+
+LEAN-VERIFIED open 456-step fixture blocks transport their actual final seams. Every positive finite literal return period divisible by76 gives the original ordinary all-time Lychrel conclusion. Existing resetting-tile collar gluing extends to these periods with every closing edge retained. The published spatial-three mass certificates imply exact lap residues r+3*j modulo9 and require3 to divide the number of228-step laps, at all cap widths and each of the three canonical spatial cuts. Complete684-row cap certificates have a checked ordinary all-time handoff. No actual cap, Lychrel instance, new primitive bulk, or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapReturn.json](<../lean/registry.d/PeriodicCapReturn.json>). **Modules:** 3. **Endpoint registrations:** 17.
+
+**Root modules:** [P196.PeriodicCapReturn.SpatialThree](<../lean/P196/PeriodicCapReturn/SpatialThree.lean>).
+
+**Result documentation:** [results/PeriodicCapReturn.md](<../results/PeriodicCapReturn.md>).
+
 ## PeriodicResetTiles
 
 **registered-result** — Finite reset-tile cap assembly
@@ -4479,6 +4501,18 @@ Generic bidirectional rank descent, exact FifthStep successor necessity, and two
 **Root modules:** [P196.DeletionRank](<../lean/P196/DeletionRank.lean>), [P196.W20ScalarT240.FifthSuccessors](<../lean/P196/W20ScalarT240/FifthSuccessors.lean>), [P196.W20ScalarT240.FifthRankProbe](<../lean/P196/W20ScalarT240/FifthRankProbe.lean>).
 
 **Result documentation:** [reports/W20ScalarT240FifthSupport.md](<../reports/W20ScalarT240FifthSupport.md>).
+
+## W20ScalarT240FourthDomains
+
+**registered-result** — Eight checked inner-fourth pruning rounds on actual W20 T240 caps
+
+Every actual width>=4 cap survives eight coupled triple-domain rounds; projection removes twelve prior pair states. All240 rows and239-to0 remain independent. No cap witness, exclusion or short word period.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FourthDomains.json](<../lean/registry.d/W20ScalarT240FourthDomains.json>). **Modules:** 15. **Endpoint registrations:** 23.
+
+**Root modules:** [P196.W20ScalarT240.FourthGraph](<../lean/P196/W20ScalarT240/FourthGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FourthDomains.md](<../reports/W20ScalarT240FourthDomains.md>).
 
 ## W20ScalarT240FourthPhysical
 
