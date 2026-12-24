@@ -1,0 +1,68 @@
+name: Verify Serotine90 exact forward carry family
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-forward-carry-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      BASE_COMMIT: db7f8275a6cb5bb488c38efb5d52ba14aa5a95eb
+      EXPECTED_PARENT: db7f8275a6cb5bb488c38efb5d52ba14aa5a95eb
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check frozen source and unchanged canonical controls
+        run: python3 research/checkpoints/serotine90-zero-gap-predecessor/forward/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download original accepted dependency carrier
+        uses: actions/download-artifact@v4
+        with:
+          name: r1-direct196-source-gate-51655356793-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51655356793
+          path: ${{ runner.temp }}/serotine90-original-r1
+      - name: Download original foundation acceptance report
+        uses: actions/download-artifact@v4
+        with:
+          name: active-verification-51571338698-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51571338698
+          path: ${{ runner.temp }}/serotine90-original-acceptance
+      - name: Restore only byte-exact accepted foundation inputs
+        run: python3 research/checkpoints/serotine90-zero-gap-predecessor/forward/restore_inputs.py "$RUNNER_TEMP/serotine90-original-r1" . "$RUNNER_TEMP/serotine90-foundation-intake.json" "$RUNNER_TEMP/serotine90-original-acceptance"
+      - name: Run unchanged canonical verifier on one new module
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          timeout 1200 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-forward-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-forward-verification.log"
+      - name: Check actual acceptance and unchanged dependency bytes
+        run: python3 research/checkpoints/serotine90-zero-gap-predecessor/forward/check_result.py
+      - name: Preserve original sources objects and receipts
+        if: always()
+        run: python3 research/checkpoints/serotine90-zero-gap-predecessor/forward/collect_evidence.py
+      - name: Upload actual verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-forward-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-forward-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
