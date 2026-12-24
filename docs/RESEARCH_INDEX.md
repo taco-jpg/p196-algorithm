@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-562 registered groups; 6,862 distinct active Lean modules; 12,248 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+563 registered groups; 6,863 distinct active Lean modules; 12,250 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4577,6 +4577,18 @@ The actual original clock-zero edge supplies all eight physical fields, both bou
 **Root modules:** [P196.W20ScalarT240.JointChargeSupport](<../lean/P196/W20ScalarT240/JointChargeSupport.lean>).
 
 **Result documentation:** [reports/W20JointChargeSupport.md](<../reports/W20JointChargeSupport.md>).
+
+## W20MovingNineTail
+
+**registered-result** — Actual moving-edge complementary nine-tail obstruction
+
+For an original accepted edgeB, clock=1, advance=1 and 0<d<=width, a source nine at d-1 cannot coexist with complementary actual source low/high carry bits at depth d and the matching actual target high bit at depth d-1. Both public cases share one actual-cell propagation and one induction to the common source endpoint. The target normalization time is arbitrary. No scalarCarry value, chosen inward carry, row-period premise, cap witness or P196 decision is assumed.
+
+**Endpoint registry:** [lean/registry.d/W20MovingNineTail.json](<../lean/registry.d/W20MovingNineTail.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.MovingNineTail](<../lean/P196/W20ScalarT240/MovingNineTail.lean>).
+
+**Result documentation:** [reports/W20MovingNineTail.md](<../reports/W20MovingNineTail.md>).
 
 ## W20OuterTriple
 

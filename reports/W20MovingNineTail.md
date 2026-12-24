@@ -1,6 +1,6 @@
 # Actual moving-edge complementary nine-tail obstruction
 
-Status: PENDING CANONICAL VERIFICATION.
+Status: LEAN-VERIFIED; changed-only canonical build, official replay and two standard-axiom audits at 74a5e2c465e38777949a3bc4257c4ef346445874.
 
 The two endpoints in `P196.W20ScalarT240.MovingNineTail` concern one original accepted `edgeB width t Q Z` with clock1, advance1 和 a depth `0<d<=width`. They forbid a source nine at position `d-1` when the SAME actual source low/high carry pair at depth `d` is1/0 or0/1 和 the actual target high carry at depth `d-1` equals the source high bit. Target normalization time `u` remains arbitrary.
 
