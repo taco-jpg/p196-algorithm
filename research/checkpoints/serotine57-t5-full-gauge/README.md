@@ -1,4 +1,9 @@
-# Serotine57 full T5 gauge continuation — checkpoint6
+# Serotine57 full T5 gauge continuation — checkpoint7
+
+## Checkpoint7 — actual second failure repaired
+
+Second candidateec85c0aa reached Lean with immutable38 intake/postcheck both successful. Its only reported compiler error was Width.lean43 list-reversal normalization. The narrow ordered-rewrite repair is now included, and the unchanged four-module canonical gate is resealed for attempt3. All original failed evidence is preserved; no new theorem is yet accepted. Source/Residue compiler progress is partial and unreplayed, not a completed four-module result. The temporary source publisher remains in its active failure/repair cycle.
+
 
 ## Checkpoint6 — sealed repair packet
 

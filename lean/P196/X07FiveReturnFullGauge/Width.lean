@@ -40,7 +40,8 @@ theorem complement_interval_of_signed_head (A : List Nat)
       have hb : b ≤ 8 := by omega
       have hback : a :: tail = rest.reverse ++ [b] := by
         have he := congrArg List.reverse hrev
-        simpa only [List.reverse_reverse, List.reverse_cons] using he
+        rw [List.reverse_reverse, List.reverse_cons] at he
+        exact he
       have hfront : ∀ d ∈ rest.reverse, d < 10 := by
         intro d hd
         apply ha d
