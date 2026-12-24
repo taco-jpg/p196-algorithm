@@ -25,6 +25,10 @@ jobs:
         shell: bash
         run: |
           python3 research/checkpoints/4363-t240-fifth/verify-positive-manifest-binding.py --output reports/research/Actual196PositiveSampleProvenance/schema-binding.json
+      - name: Validate current and failed historical labelled21 manifest bindings
+        shell: bash
+        run: |
+          python3 research/checkpoints/4363-t240-fifth/verify-labelled21-manifest-bindings.py --output reports/research/Actual196TwentyOneQueryAssignments/schema-binding.json
       - name: Install pinned Lean toolchain manager
         shell: bash
         run: |
@@ -260,6 +264,14 @@ jobs:
           p=Path("research/checkpoints/4363-t240-fifth/publication.json")
           x=json.loads(p.read_text())
           x["status"]="PUBLICATION_GATE_VERIFIED"
+          positive_binding=json.loads(Path("reports/research/Actual196PositiveSampleProvenance/schema-binding.json").read_text())
+          labelled_binding=json.loads(Path("reports/research/Actual196TwentyOneQueryAssignments/schema-binding.json").read_text())
+          assert positive_binding["status"]=="PASS_EXACT_PUBLICATION_METADATA_BINDING"
+          assert labelled_binding["status"]=="PASS_FOUR_LABELLED21_MANIFEST_IDENTITY_BINDINGS"
+          assert labelled_binding["historical_acceptance"]=="FAILED_ATTEMPT_NOT_PROMOTED"
+          x["shared_metadata_repair"]["runtime_status"]="PASS"
+          x["labelled21_metadata_repair"]["runtime_status"]="PASS"
+          x["metadata_binding_receipts"]=["reports/research/Actual196PositiveSampleProvenance/schema-binding.json","reports/research/Actual196TwentyOneQueryAssignments/schema-binding.json"]
           tmp=Path(os.environ["RUNNER_TEMP"])
           archive_check=json.loads((tmp/"fifth-archive-check.json").read_text())
           archive_restore=json.loads((tmp/"fifth-archive-restore.json").read_text())
@@ -295,7 +307,7 @@ jobs:
           git diff --exit-code -- lean tools .github
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240FifthDomains/verification.json reports/research/W20ScalarT240FifthDomains/fifth-export.txt reports/research/W20ScalarT240FifthDomains/publication-verification.json reports/research/W20ScalarT240FifthDomains/object-restoration.json reports/research/W20ScalarT240FifthDomains/accepted-objects.zip reports/research/W20ScalarT240FifthDomains/accepted-objects.json reports/W20ScalarT240FifthDomains.md research/checkpoints/4363-t240-fifth/publication.json reports/research/Actual196PositiveSampleProvenance/schema-binding.json
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240FifthDomains/verification.json reports/research/W20ScalarT240FifthDomains/fifth-export.txt reports/research/W20ScalarT240FifthDomains/publication-verification.json reports/research/W20ScalarT240FifthDomains/object-restoration.json reports/research/W20ScalarT240FifthDomains/accepted-objects.zip reports/research/W20ScalarT240FifthDomains/accepted-objects.json reports/W20ScalarT240FifthDomains.md research/checkpoints/4363-t240-fifth/publication.json reports/research/Actual196PositiveSampleProvenance/schema-binding.json reports/research/Actual196TwentyOneQueryAssignments/schema-binding.json
           if ! git diff --cached --quiet; then
             git commit -m 'Record exact T240 fifth-domains verification and regenerated research catalogs'
             git push origin HEAD:refs/heads/research/4363-t240-fifth-domains
@@ -321,6 +333,7 @@ jobs:
             ${{ runner.temp }}/fifth-archive-check.json
             ${{ runner.temp }}/fifth-archive-restore.json
             reports/research/Actual196PositiveSampleProvenance/schema-binding.json
+            reports/research/Actual196TwentyOneQueryAssignments/schema-binding.json
           if-no-files-found: warn
           retention-days: 30
       - name: Preserve verified dependency cache
