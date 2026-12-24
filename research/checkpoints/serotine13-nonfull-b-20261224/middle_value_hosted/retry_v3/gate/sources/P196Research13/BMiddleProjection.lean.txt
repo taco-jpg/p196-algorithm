@@ -1,0 +1,46 @@
+import P196.Foundations.IncomingCarry
+
+/-! Exact projection through the two zero-carry boundaries of a B shell.
+The original middle coefficients are retained at every index. The middle
+is allowed to have leading zeroes; no canonical middle number is assumed.
+The existing arbitrary-interval carry theorem is consumed unchanged. -/
+namespace P196Research13.BMiddleProjection
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem zero_boundary_middle (q : Nat → Nat) (k c : Nat)
+    (hfull : carry q (2 * k + c) = 0)
+    (hstart : carry q k = 0) (hend : carry q (k + c) = 0) :
+    carry (fun i => q (k + i)) c = 0 ∧
+    nextWidth (fun i => q (k + i)) c = c ∧
+    ∀ i, i < c →
+      nextColumns (fun j => q (k + j)) c i = nextColumns q (2 * k + c) (k + i) := by
+  have hc (i : Nat) : carry (fun j => q (k + j)) i = carry q (k + i) := by
+    simpa only [hstart,IncomingCarry.carryIn_zero_eq_carry] using
+      IncomingCarry.carryIn_actual_interval q k i
+  have ho (i : Nat) : output (fun j => q (k + j)) i = output q (k + i) := by
+    simpa only [hstart,IncomingCarry.outputIn_zero_eq_output] using
+      IncomingCarry.outputIn_actual_interval q k i
+  have hcore : carry (fun i => q (k + i)) c = 0 := (hc c).trans hend
+  refine ⟨hcore,by simp only [nextWidth,hcore,if_true],?_⟩
+  intro i hi
+  simp only [nextColumns,hcore,hfull,if_true,columnSum,reflected]
+  rw [ho i,ho (c - 1 - i)]
+  have hreflect : k + (c - 1 - i) = 2 * k + c - 1 - (k + i) := by omega
+  rw [hreflect]
+
+/-- The projected input is exactly the column-sum word of the SAME padded
+middle digits. This is a finite-width equality, without a positive lead. -/
+theorem same_middle_column_sum (d : Nat → Nat) (k c i : Nat) (hi : i < c) :
+    columnSum d (2 * k + c) (k + i) =
+      columnSum (fun j => d (k + j)) c i := by
+  simp only [columnSum,reflected]
+  rw [show 2 * k + c - 1 - (k + i) = k + (c - 1 - i) by omega]
+
+#print axioms zero_boundary_middle
+#print axioms same_middle_column_sum
+
+end P196Research13.BMiddleProjection
