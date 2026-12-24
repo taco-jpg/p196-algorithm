@@ -1,0 +1,3 @@
+# Source-only Std tactic compatibility repair
+
+The actual Trace27 run51677767843 at source30176468 reported unknown tactic `by_contra` in the Std-only import environment. The same unsupported tactic appeared in five proof-body blocks of the source-only zero-seven draft: three scalar inequalities and two width checks. This child replaces each by a direct `by_cases hgood`, returns the positive branch immediately, and retains the original arithmetic contradiction in the negative branch. All three complete exported statements and both original imported audits remain byte-identical. No premise, result, axiom, import, or mathematical branch changes. Original d518 drafts and the rejected fifth carry argument remain preserved. These repairs are still uncompiled.
