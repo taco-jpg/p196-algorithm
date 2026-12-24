@@ -1,0 +1,9 @@
+# Accepted fourth-coefficient bound16
+
+P196.Prefix10176.FurtherGrowthBound.physical_fourth_ge_sixteen is accepted. SAME C→D→E at widthW≥4, C admissible, C/D actual terminal carry0, Cprefix(3,10,16), Dprefix(7,1,14), Eprefix(14,3,9), and SAME E→F growth with FwidthW+1/F2=13 imply16≤C3 and C3=16→carryC(W−4)=1. All physical rows, zero/growth carries, and full expected type remain exactly as frozen. This consumes accepted14 directly.
+
+Actual sourceb424265b4bcb61013046ceee3e47c75ded86c187, run51673662590/job159731910413/artifact17802294737. Strict compile1.268424947s, official SAME-object replay0.917470597s, complete imported17-binder type/axiom audit0.317756540s; all exit0. Source4073B/SHA83388b0d108dcf42f0de34f69b165427b314e19a1b387432578665c68a0f3b35; object540816B/SHA7cfaf624abbf9ee087c53944cb975dff5c1f32f0792991f43a388f65dc79b918 unchanged across all stages. Onlypropext/Quot.sound. Foundation/Transport/NineFourth original imports preserved; zero old dependency compiles/replays. Original checker sourcee11f65c6/binary4265f596 reused, no rebuild.
+
+Complete new proof evidence retained in23-member portable203196B/SHA7e81e8aa3997b518e6e5438ac6652d79d1bb2e9a3c3ed78e0a0ca754e39ab5c2. Original68-member artifact10893720B/SHA64fca5830158887db3f9db7f7855774b4077aa72e51cdddf7e02c8a8e9ea126f was downloaded/CRC/manifest checked.45 omitted entries are unchanged producing-packet/import copies explicitly listed with hashes. Every new source/object/audit/raw stage/runtime/intake remains included. Frozen source-only header is historical; this genuine acceptance supersedes it.
+
+Original196 remains unresolved. This is a restriction on the stated7114 history, not its universal exclusion. A bounded control search now found an equality16 ordinary first-eight palindrome trajectory; literal Lean verification is separate and still pending at this publication. The completed16 workflow is removed here so this evidence update cannot rerun accepted proof.
