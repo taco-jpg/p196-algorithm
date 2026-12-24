@@ -1,41 +1,44 @@
-# Conditional eight-cell cap research — checkpoint18
+# P196 NeutralNineCap — checkpoint19
 
-**P196 remains unresolved.** The durable accepted inventory is unchanged at **89 post-v13 mathematical modules, 217 audited endpoint symbols, 和253 exact source–object pairs**.
+P196 remains unresolved. The accepted ledger is **92 mathematical modules, 225 audited endpoint symbols, 和 256 durable source/object pairs**. The three newly accepted modules preserve the original eight-cell periodic-band right-cap model 和 positive `304*k` returns.
 
-## Interrupted native05
+## Newly accepted mathematical progress
 
-The sole native05 invocation completed the repaired `EightBulkNineTenEighteen` compile, identical-object replay, 和imported endpoint audit according to the captured master. It entered `EightBulkNineTenZero` compilation before the executor was replaced. Its later outcome is unobserved.
+| Module | Accepted content | Audited endpoints |
+|---|---|---:|
+| EightBulkFirstCropFiveMiddle | Correlated phase11 和 phase10 constraints for the first-crop-five branch. | 2 |
+| EightBulkFirstCropFivePredecessors | The actual phase9 predecessor alternatives, with complete prefixes retained. | 3 |
+| EightBulkSixteenTail | The phase5 obstruction 和 full/free exclusion of the tail `[16,9,0,1,1,4]`. | 3 |
 
-The replacement runtime lacked the original task tree. The completed module's raw object 和target receipt had not been published independently, so this checkpoint records **zero acceptance delta**. The saved read is preserved verbatim in `native_closing05/CAPTURED_READ.txt`, with its limits in `native_closing05/INTERRUPTION_OBSERVATION.json`. The original run must never be relaunched.
+The sole [hosted14 run](https://github.com/taco-jpg/p196-algorithm/actions/runs/51674166888), attempt1, completed all three checks for these modules: strict compilation, official replay of the identical objects, 和 imported endpoint axiom auditing. Both independent terminal bindings agree on all three binary objects, nine successful stages, 和 eight endpoint axiom sets. The new accepted endpoints use only `propext`, `Classical.choice`, 和 `Quot.sound`.
 
-## Recovered foundation
+The exact321-member increment is `hosted14/strict_increment.json`. The primary 和 secondary bindings are beside it. Original inputs were reused without recompiling accepted proofs. The global256-pair total is the union with the already accepted five closing03/04 pairs; hosted14 itself used248 inputs 和 produced251 pairs.
 
-The unchanged Library18 archive (version18, SHA-256 `4d44ef29…`) 和Recovery19 archive (version0, `db630224…`) were restored with exact hashes. A data-only operation restored248 accepted source–object pairs,496 readonly files, 和15 evidence aliases. The pinned Lean4.19 compiler, official checker, shared libraries, 和checker commit survived 和match their recorded hashes. See `recovery/AFTER_NATIVE05_RECOVERY_SUMMARY.json`.
+## Observed failures 和 repairs
 
-The separate closing03 Arithmetic pair 和four closing04 pairs remain durable in their published increments. They are separate from the248 foundation. No accepted proof was re-executed during recovery.
+Hosted14 then failed at `EightBulkElevenTail`: the original-frame edge needed explicit transport into cut-zero notation. Its exact failure is retained. That source 和 five other pending sources contained the same translation omission. Their six repairs preserve all18 endpoint statements 和 import lists, using the already accepted `right_frame_time` 和 `wordAt_time` theorems. The complete independent delta review is in `repairs/SIX_TAIL_FRAME_REPAIR_REVIEW.json`. The repaired sources remain strict pending.
 
-## New mathematical source work
+The separate native closing06 invocation reused253 unchanged accepted pairs 和 failed at the first ClosingPrefix compilation. Zero targets were accepted. The exact failed log 和 stage receipt are retained; its26,582,409-byte terminal increment is preserved locally for the cumulative Library update. Two elaboration repairs—explicit list-window rewriting 和 reduction of the reflected inlet bound—passed independent source/API review. Original closing06 will not be relaunched. The separate closing07 preparation keeps14 targets,41 endpoints, 和 the same253 accepted inputs.
 
-The closing-row, two-nine, 和nonzero sources are independently reviewed. The extended Alphabet source has its final review pending. All remain **strict Lean verification pending**.
+The original native05 interruption remains unchanged. Its Eighteen result was observed passing three checks, but the exact object 和 complete receipt were not recovered after runtime replacement. It contributes zero durable accepted pairs. Dependent sources remain deferred.
 
-| Module | Exact scope |
-|---|---|
-| FourteenTenClosingRows | A full root suffix `[s,14,10,1,4]` has exact final-row alternatives for `s=1` or `s=9`, retaining the original shared prefix 和its carry1. |
-| TwoNinesFiveFive | A full root suffix `[z,9,9,5,5,1,4]` forces `z=2` or `z=7`, with correlated actual phase3/5/6 rows. |
-| TwoNinesEntry | The same-prefix zero-pad contradiction excludes the preceding2 alternative. A full suffix `[9,9,5,5,1,4]` forces its complete prefix to end in `[0,7]`. The resulting eight-cell tail is still open. |
-| Extended FourteenTenAlphabet | Its original two statements are preserved. New full/free endpoints restrict the preceding pair: a1 forces b8/9/17/18; a9 forces b≤9. Independent review pending. |
-| ThirteenTenNonzero | The two actual closing windows exclude `[0,13,10,1,4]`. The dependency-only revision includes the complete reflected-prefix helper locally 和removes an unnecessary dependency on the unavailable Eighteen object. |
+## Current mathematical frontier
 
-The original ThirteenTenNonzero source 和its review are retained beside the revision. No theorem statement or other proof body was weakened by that dependency change.
+| Source | Current reviewed restriction | Verification |
+|---|---|---|
+| FourteenTenAlphabet | Before `[14,10,1,4]`, a1 forces preceding b8/9/17/18; a9 forces b≤9. The explicit classical contradiction repair is included. | Source/API pass; strict pending |
+| FourteenTenClosingRows | Exact final two rows, actual prefixes, 和 correlated alternatives for the surviving1/9 predecessors. | Source/API pass; strict pending |
+| ThirteenTenNonzero | Excludes the zero predecessor before `[13,10,1,4]` using the two actual final windows. | Source/API pass; strict pending |
+| ThirteenTenOpening | Restricts the predecessor before `[13,10,1,4]` to `{1,2,3,10,11,12}`, with correlated actual opening rows. | Source/API pass; strict pending |
+| TwoNinesEntry | A full suffix `[9,9,5,5,1,4]` forces its complete prefix to end in `[0,7]`. | Source/API pass; strict pending |
+| TwoNinesClosing | Preserves the final-row alternatives for that fixed zero-seven entry. The three missing contradiction closures are repaired. | Source/API pass; strict pending |
 
-## Verification continuation
+The eight-cell tail `[0,7,9,9,5,5,1,4]` remains open. Necessary profiles are not exclusions. No decimal196 entry theorem or universal arbitrary-cap exclusion is asserted.
 
-The remaining37 targets from failed hosted13 are being prepared with the reviewed Middle repair; NineThirteen stays outside that queue. An independent closing continuation is being prepared from the unfinished05 targets whose imports do not require the unavailable Eighteen object. Its proposed sources are listed in `PENDING_SYMBOLIC_SOURCES.json`; preparation does not authorize an unreviewed activation.
+## Exact continuation state
 
-Hosted13's exact282-member increment 和primary terminal binding are now included. It accepted zero targets. The original false collector flag is retained; the missing-alias diagnosis remains separate from the raw evidence.
+`CURRENT_CHECKPOINT.json` records current counts, complete immutable history, source pins, original failures, 和 the prepared successors. `PENDING_SYMBOLIC_SOURCES.json` distinguishes the three accepted hosted14 modules from the remaining34 targets 和 the separate closing queue. Current source overrides supersede historical drafts without deleting them. The entire checkpoint18 README 和 catalogs are preserved under `history/before_hosted14_terminal/`.
 
-## Recovery 和scope
+Closing07 和 the remaining34-source continuation are preparation only at this checkpoint. Root owns activation. Every actual run uses a fresh output, while accepted objects are reused. Width7, native2315, 和 M8 keep their recorded UNKNOWN/UNOBSERVED states with no repeated queries.
 
-Recovery19 remains an incremental archive over Library18. Its saved identity is `libfile_07a92e6ceb748191a62030e0e23e60bb`, version0. The unchanged base is `libfile_2c1584dbee9c8191b868f6184119dac8`, version18.
-
-Every result concerns the original eight-cell periodic-band right-cap model 和positive304*k returns. There is no decimal196 entry theorem, general arbitrary-cap exclusion, or proof/disproof of P196 here. Width7, native2315, 和M8 remain closed unknown records with no repeated queries.
+Recovery19 version1 is already saved under `libfile_07a92e6ceb748191a62030e0e23e60bb`; the next cumulative version is being assembled with every230 existing member preserved. Recovery19 requires the unchanged Library18 base `libfile_2c1584dbee9c8191b868f6184119dac8`, version18. A later Library save receipt records the completed replacement.
