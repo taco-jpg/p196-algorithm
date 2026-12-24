@@ -72,6 +72,7 @@ private theorem tail514_complete_value (q : Nat → Nat) (m : Nat)
 private theorem ten_power_mod11_cases (k : Nat) :
     10 ^ k % 11 = 1 ∨ 10 ^ k % 11 = 10 := by
   have h := congrArg (fun n : Nat => n % 11) (AstraModular.ten_pow_mod99 k)
+  change (10 ^ k % 99) % 11 = (if k % 2 = 0 then 1 else 10) % 11 at h
   rw [Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] at h
   by_cases hk : k % 2 = 0
   · left
@@ -82,13 +83,12 @@ private theorem ten_power_mod11_cases (k : Nat) :
 private theorem tail514_word_mod11 (m : Nat) :
     wordValue (tail514Word m) % 11 ≠ 0 := by
   have hcap : wordValue [14,14] = 154 := rfl
-  change wordValue (14 :: 14 :: (List.replicate (m + 1) 0 ++
-    (5 :: 14 :: 5 :: (List.replicate (m + 1) 0 ++ [14,14])))) % 11 ≠ 0
+  simp only [tail514Word,List.append_assoc,List.cons_append,List.nil_append]
   rw [wordValue_cons,wordValue_cons,zero_prefix,wordValue_cons,
     wordValue_cons,wordValue_cons,zero_prefix,hcap]
   rcases ten_power_mod11_cases (m + 1) with h | h <;>
     simp only [Nat.add_mod,Nat.mul_mod,h,Nat.reduceMod,Nat.reduceMul,
-      Nat.reduceAdd] <;> decide
+      Nat.reduceAdd,Nat.mod_mod] <;> decide
 
 /-- Both parity choices of the zero-block length leave a nonzero residue
 modulo11 in this complete reflected boundary word. -/
@@ -183,8 +183,7 @@ private theorem tail59_complete_value (q : Nat → Nat) (m c : Nat)
 private theorem tail59_word_center (m c : Nat) (hc : c ≤ 18)
     (hz : wordValue (tail59Word m c) % 11 = 0) : c = 8 := by
   have hcap : wordValue [14,14] = 154 := rfl
-  change wordValue (14 :: 14 :: (List.replicate (m + 1) 0 ++
-    (5 :: 9 :: c :: 9 :: 5 :: (List.replicate (m + 1) 0 ++ [14,14])))) % 11 = 0 at hz
+  simp only [tail59Word,List.append_assoc,List.cons_append,List.nil_append] at hz
   rw [wordValue_cons,wordValue_cons,zero_prefix,wordValue_cons,wordValue_cons,
     wordValue_cons,wordValue_cons,wordValue_cons,zero_prefix,hcap] at hz
   rcases ten_power_mod11_cases (m + 1) with h | h <;>
@@ -227,7 +226,7 @@ theorem tail59_center_eight_output (q : Nat → Nat) (m : Nat)
       change (List.replicate (m + 1) 0 ++ [5,9]).getD m 0 = 0
       rw [List.getD_eq_getElem?_getD,
         List.getElem?_append_left (by simp),
-        List.getElem?_replicate_of_lt (by omega)]
+        List.getElem?_replicate_of_lt (by omega),Option.getD_some]
     exact hv.trans he
   have h5 : q (m + 3) = 5 := by
     have hv := ZeroGapBWhole.prefix_value q (m + 5)
