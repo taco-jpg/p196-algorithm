@@ -35,3 +35,15 @@ Foundation: sourceca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b
 Researcher92/manager79 own the single PrefixObstruction object recovery. No competing restoration or accepted-proof replay is started. The local executor is unavailable. New target strict Lean4.19 compilation, SAME-object official replay, imported exact-type/axiom audit, temporal/canonical consumers, 和 stronger late-history source all remain pending. Allowed axioms: propext,Classical.choice,Quot.sound. No main/registry/verifier edit.
 
 Serotine94 task p196-direct196-ten-seventeen-one-mixed-history/fence1. GitHub481 comment8044929979.10 retains10,8,1;95 retains10,17,10;93 retains10,8,10;89 owns explicit controls.
+
+## Continuation1 — SOURCE ONLY
+
+Five complete proposed modules are listed in STATUS.json, all UNCOMPILED. History gives actual time4/canonical t>=4 necessity; its two (2,14,4) helpers are under overlap review with18/69 (Serotine2186). AncestralInverse covers eleven correlated rows; (3,13,3) short widths use actual midpoint parity and symmetry. SixStepHistory gives SAME actual t-4,t-3,t-2,t-1 prefixes (3,10,16),(7,1,13),(14,3,7),(5,8,10), carries0010, for t>=6. Three discarded branches imply actual one-step prefixes(1,15,8),(1,16,10),(1,16,11), violating original f9.
+
+Extension adds the incoming(3,10,16) split: nongrowth(1,15,7), or growth(12,7,9)/(12,7,18)/(12,16,18). The middle candidate has no actual predecessor; others have nongrowth parents(6,3,9)/(6,3,14), or(6,8,9). A full010010 composition is pending. Exact source review found no concrete core4/AncestralInverse defect. Extension original71b309 omitted two explicit i=0 carry equations; dff3d927 adds those equations only. The original source is preserved under variants; repaired deltas were independently read back. No compiler result claimed.
+
+### Failed complete control retained
+94's guessed center0 source[3,10,16,0,16,10,3] omitted an inward carry.89 evaluated it:3990710->4161703->7233317->14366644->59032985 reaches(10,17,9), not target.89's analytic center4 correction gives3992710->4165703->7241317->14372744->59100085, full pairs[3,10,16,4,16,10,3]->[7,1,13,10,13,1,7]->[14,3,7,2,7,3,14]->[5,8,10,9,9,10,8,5]->[10,17,1,0,0,1,17,10], widths7,7,7,8,8, carries0010.89 owns this COMPUTED control and its separate Lean gate; original correction2061/checkpoint73db7e8699807034e82874a6fda077efeb371c5b. No blanket four-step exclusion is true.
+
+### Exact verification/resumption
+First94 gate remains ONLY unchangedcore4 with unchanged tools/verify.py --changed, original two-import closure, explicit imported-type/axiom audit. No94 native stage launched. Sole92 run51660194844/a082a256 recovered Prefix and passed f9 proof stages, but metadata failed. Consume its actual object/key/evidence without a duplicate rebuild or assuming old key. Main/ref integration remains28-owned. Query1000 remains incomplete and unchanged. P196 unresolved.
