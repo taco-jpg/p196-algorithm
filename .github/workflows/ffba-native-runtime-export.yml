@@ -1,50 +1,50 @@
-name: P196 pinned native runtime export
+name: P196 exact runtime transport parts
 'on':
   push:
     branches:
       - research/ffba-native-runtime-export-20261224
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ffba-native-runtime-export
   cancel-in-progress: false
 jobs:
-  export-tools-only:
+  export-data-only:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     env:
-      LEAN_NUM_THREADS: '1'
-      P196_RUNTIME_BASE: 191f72494e6354c89084326fd048f6b32820ef04
-      P196_RUNTIME_PACKET: research/checkpoints/ffba-native-runtime-export-20261224
+      P196_RUNTIME_BASE: f4f212529c90473e67ab365a992af37a9d9d5df9
+      P196_RUNTIME_PACKET: research/checkpoints/ffba-native-runtime-export-20261224/parts
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 2
           persist-credentials: false
-      - name: Check exact tooling-only scope
+      - name: Validate exact data-only scope
         id: scope
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/p196_native_runtime_export"
+          mkdir -p "$RUNNER_TEMP/p196_native_runtime_parts"
           python3 - <<'PY'
           import ast,hashlib,json,os,pathlib,subprocess
           packet=pathlib.Path(os.environ["P196_RUNTIME_PACKET"])
-          raw=(packet/"control.json").read_bytes()
-          assert hashlib.sha256(raw).hexdigest()=="a898dc4d626715ed9a7e1382b2215e6f24902a8f145a4e7049ed4a5caf4a425f"
-          control=json.loads(raw)
-          assert control["p196_compilations"]==control["p196_replays"]==0
-          assert control["proof_acceptance_credit"]==0
-          expected={str(packet/"control.json")} | {str(packet/item["path"]) for item in control["files"]}
+          data=(packet/"control.json").read_bytes()
+          assert hashlib.sha256(data).hexdigest()=="36c6cbd0a160848f4c14daa805bd25dcc1c8d61c9f9007e274a1397420c2e630"
+          c=json.loads(data)
+          assert c["tool_builds"]==c["p196_compilations"]==c["p196_replays"]==0
+          expected={str(packet/"control.json")}|{str(packet/x["path"]) for x in c["files"]}
           expected.add(".github/workflows/ffba-native-runtime-export.yml")
-          changed=set(subprocess.check_output(["git","diff","--name-only",os.environ["P196_RUNTIME_BASE"],"HEAD"],text=True).splitlines())
-          assert changed==expected,(changed,expected)
-          for item in control["files"]:
-              path=packet/item["path"];data=path.read_bytes()
-              assert len(data)==item["bytes"]
-              assert hashlib.sha256(data).hexdigest()==item["sha256"]
-              if path.suffix==".py": ast.parse(data)
-          print("EXACT_TOOL_EXPORT_SCOPE_PASS;NO_P196_PROOF_EXECUTION")
+          actual=set(subprocess.check_output(["git","diff","--name-only",os.environ["P196_RUNTIME_BASE"],"HEAD"],text=True).splitlines())
+          assert actual==expected,(actual,expected)
+          for item in c["files"]:
+              raw=(packet/item["path"]).read_bytes()
+              assert len(raw)==item["bytes"] and hashlib.sha256(raw).hexdigest()==item["sha256"]
+              if item["path"].endswith(".py"):ast.parse(raw)
+          helper=pathlib.Path(c["downloader"]["path"])
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()==c["downloader"]["sha256"]
+          print("EXACT_DATA_ONLY_SCOPE_PASS;NO_TOOL_REBUILD_OR_PROOF_EXECUTION")
           PY
       - name: Run blocking repository maintenance regression tests
         id: maintenance
@@ -52,7 +52,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/maintenance-tests.log"
+          python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_parts/maintenance-tests.log"
       - name: Run all catalog and reference checks and retain their actual outcomes
         id: catalog
         continue-on-error: true
@@ -61,7 +61,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json,os,pathlib,subprocess,sys
-          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_native_runtime_export"
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_native_runtime_parts"
           results=[]
           for name,args in [
               ("catalog-write",["tools/research_catalog.py","--write"]),
@@ -74,83 +74,143 @@ jobs:
           (out/"catalog_outcomes.json").write_text(json.dumps(results,indent=2)+"\n")
           sys.exit(0 if all(r["returncode"]==0 for r in results) else 1)
           PY
-      - name: Install the pinned Lean toolchain
-        id: toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build only the official pinned checker tool
-        id: checker
+      - name: Download the exact existing runtime ZIP and emit bounded parts
+        id: parts
         timeout-minutes: 20
         shell: bash
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          ulimit -v 8388608
-          ulimit -t 1200
-          git init "$RUNNER_TEMP/ffba-native-official-checker"
-          git -C "$RUNNER_TEMP/ffba-native-official-checker" remote add origin https://github.com/leanprover/lean4checker
-          git -C "$RUNNER_TEMP/ffba-native-official-checker" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
-          git -C "$RUNNER_TEMP/ffba-native-official-checker" checkout --detach FETCH_HEAD
-          test "$(git -C "$RUNNER_TEMP/ffba-native-official-checker" rev-parse HEAD)" = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
-          cd "$RUNNER_TEMP/ffba-native-official-checker"
-          lake build Lean4Checker lean4checker 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/checker-build.log"
-      - name: Hash and export the complete runtime and support libraries
-        id: package
-        timeout-minutes: 25
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 "$P196_RUNTIME_PACKET/export_runtime.py" --control "$P196_RUNTIME_PACKET/control.json" --checker-root "$RUNNER_TEMP/ffba-native-official-checker" --output "$RUNNER_TEMP/p196_native_runtime_export"
-      - name: Preserve tooling outcomes and exact controls
+          python3 - <<'PY'
+          import hashlib,importlib.util,json,os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_RUNTIME_PACKET"])
+          c=json.loads((packet/"control.json").read_text())
+          helper=pathlib.Path(c["downloader"]["path"])
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()==c["downloader"]["sha256"]
+          spec=importlib.util.spec_from_file_location("pinned_artifact_download",helper)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          original=c["source_artifact"]
+          source=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_native_runtime_original.zip"
+          item={"id":original["id"],"size_in_bytes":original["bytes"],"sha256":original["sha256"]}
+          print(module.download_artifact("taco-jpg/p196-algorithm",item,source,os.environ["P196_GITHUB_TOKEN"]),flush=True)
+          subprocess.run([sys.executable,str(packet/"split_runtime.py"),"--source",str(source),
+              "--control",str(packet/"control.json"),"--output",
+              str(pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_native_runtime_parts")],check=True)
+          PY
+      - name: Preserve exact controls and separate maintenance outcomes
         if: always()
         shell: bash
         env:
           SCOPE_OUTCOME: ${{ steps.scope.outcome }}
           MAINTENANCE_OUTCOME: ${{ steps.maintenance.outcome }}
           CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
-          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
-          CHECKER_OUTCOME: ${{ steps.checker.outcome }}
-          PACKAGE_OUTCOME: ${{ steps.package.outcome }}
+          PARTS_OUTCOME: ${{ steps.parts.outcome }}
         run: |
           python3 - <<'PY'
-          import hashlib,json,os,pathlib,shutil,subprocess
+          import json,os,pathlib,shutil
           packet=pathlib.Path(os.environ["P196_RUNTIME_PACKET"])
-          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_native_runtime_export"
-          out.mkdir(exist_ok=True)
-          saved=out/"controls";saved.mkdir(exist_ok=True)
-          names=["control.json"]
-          if (packet/"control.json").is_file():
-              names += [x["path"] for x in json.loads((packet/"control.json").read_text())["files"]]
-          for name in names:
-              if (packet/name).is_file():
-                  target=saved/name;target.parent.mkdir(parents=True,exist_ok=True)
-                  shutil.copyfile(packet/name,target)
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_native_runtime_parts"
+          out.mkdir(exist_ok=True);saved=out/"controls";saved.mkdir(exist_ok=True)
+          for name in ["control.json","split_runtime.py","transfer_failure.json"]:
+              if (packet/name).is_file():shutil.copyfile(packet/name,saved/name)
           workflow=pathlib.Path(".github/workflows/ffba-native-runtime-export.yml")
-          if workflow.is_file(): shutil.copyfile(workflow,saved/"workflow.yml.txt")
-          diff=subprocess.run(["git","diff","--binary"],stdout=subprocess.PIPE,check=True).stdout
-          (out/"generated-catalogs.diff").write_bytes(diff)
-          status={"schema":"p196-tool-job-outcomes-v1",
-              "p196_compilations":0,"p196_replays":0,
-              "outcomes":{k:os.environ[k] for k in ["SCOPE_OUTCOME","MAINTENANCE_OUTCOME","CATALOG_OUTCOME","TOOLCHAIN_OUTCOME","CHECKER_OUTCOME","PACKAGE_OUTCOME"]},
-              "commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"]}
-          (out/"job_outcomes.json").write_text(json.dumps(status,indent=2,sort_keys=True)+"\n")
-          for name in ["export_receipt.json","job_outcomes.json"]:
-              path=out/name
-              if path.is_file():
-                  raw=path.read_bytes()
-                  print("RUNTIME_EVIDENCE_SHA256",hashlib.sha256(raw).hexdigest(),name)
-                  print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
-          print("TOOL_RECOVERY_ONLY;NO_NEW_MATHEMATICAL_CREDIT")
+          if workflow.is_file():shutil.copyfile(workflow,saved/"workflow.yml.txt")
+          result={"status":"DATA_TRANSPORT_ONLY","tool_builds":0,"p196_compilations":0,
+              "p196_replays":0,"commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
+              "outcomes":{k:os.environ[k] for k in ["SCOPE_OUTCOME","MAINTENANCE_OUTCOME","CATALOG_OUTCOME","PARTS_OUTCOME"]}}
+          (out/"job_outcomes.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+          print(json.dumps(result,indent=2,sort_keys=True))
           PY
-      - name: Upload the pinned runtime and full export evidence
+      - name: Upload bounded part00
+        if: steps.parts.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-part00-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_parts/part00.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Upload bounded part01
+        if: steps.parts.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-part01-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_parts/part01.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Upload bounded part02
+        if: steps.parts.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-part02-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_parts/part02.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Upload bounded part03
+        if: steps.parts.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-part03-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_parts/part03.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Upload bounded part04
+        if: steps.parts.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-part04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_parts/part04.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Upload bounded part05
+        if: steps.parts.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-part05-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_parts/part05.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Upload bounded part06
+        if: steps.parts.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-part06-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_parts/part06.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Upload bounded part07
+        if: steps.parts.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-part07-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_parts/part07.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Upload bounded part08
+        if: steps.parts.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native-runtime-part08-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_native_runtime_parts/part08.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Upload all exact part and failure metadata
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: p196-native-runtime-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/p196_native_runtime_export
+          name: p196-native-runtime-parts-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196_native_runtime_parts/*.json
+            ${{ runner.temp }}/p196_native_runtime_parts/*.log
+            ${{ runner.temp }}/p196_native_runtime_parts/controls
           if-no-files-found: error
           compression-level: 0
           retention-days: 90
