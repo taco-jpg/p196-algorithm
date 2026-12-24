@@ -1,33 +1,45 @@
-# Protected rec0 front continuation
+# Verified actual protected-front continuation
 
-INCOMPLETE. The physical Window, PrefixLift, PrefixPreservation, SourceCapture and the finite ProtectedFrontData/Certificate/Trace are in the research branch active Lean paths for their first canonical gate. No verified label applies until that gate passes. The prior29-module/149-endpoint result is independently verified at20211e381882b815f0308418d87899f4f4a7cda0.
+P196 remains UNRESOLVED. The latest accepted source is `180769d9d2749fa77b8ae7711dadb7da11f83234`, tree`e17b5cce7d919891fe2488c5bc074c05167593da`, branch`research/v3-late-refill-e764`.
 
-Authors: e764 cap_return (physical/source bridge), runtime_audit (existing certificate restriction), frontier_audit (finite path/contact bounds). Source baseline f0226331937874c910faa84d6bf48c4f426e94a3. Ordinary phase5 source with positive outer width a has frontier58+20*a and potential23. Rawphase4 potential18 is a different representation. Contact alternatives must preserve all required physical hypotheses, including the exact first-half fit.
+## Verification boundary
 
-PRO-R06-d-ac36.zip is the original archive, SHA2560ef2089d7869673d56a15fa1849ec5bf9d6d0e3b5addb755d1eb925dcf75d1ac. All11 original manifest checks and the supplied verifier passed. No global census rerun. Its943-state both-port source restriction contains940 original recurrent states plus3 transients;1,886 labelled transitions use explicit indexed witnesses and32-row kernel batches, with complete row coverage. Finite successor map covers the actual four-cell output but still requires the physical captured-prefix composition. No P196 claim.
+[Run51534837092](https://github.com/taco-jpg/p196-algorithm/actions/runs/51534837092), job159269536807:60 module builds;50 fresh official lean4checker replays;10 unchanged source-bound accepted modules;327 endpoint axiom audits. Owned modules:50/259endpoints. Unchanged P8ReturnReachability reuse:10/68endpoints. Changed-only baseline:`f0226331937874c910faa84d6bf48c4f426e94a3`. This is not a whole-repository/main gate.
 
-Coordination: issue481/8023087589,8023210541,8023465937,8023639998. The full prior verification artifact is durable at reports/verification/V3LateRefill_20211e3_full.zip. The dedicated CI now preserves the canonical source-bound Lake/official-replay cache using the repository's established cache workflow; no ledger entries or proofs are synthesized, and all verifier/toolchain/resource rules remain unchanged.
+Complete original report:`reports/verification/V3ProtectedFront_180769d_full.zip`. Readable receipt:`reports/verification/V3ProtectedFront_180769d.json`. The full artifact preserves source/object/dependency/replay bindings. All declared endpoint axioms are confined to propext, Classical.choice 和 Quot.sound; no sorry, admit, native oracle or custom axiom. Canonical verifier, Lean4.19.0, one CPU,8GiB 和1200CPU-second limits remain unchanged.
 
-## Active physical join
+The prior accepted29-module/149-endpoint source20211e381882b815f0308418d87899f4f4a7cda0 和 its complete report remain under reports/verification/. Intermediate compiler failures are preserved in branch history; all23-run source repairs are included in the accepted source.
 
-Run17 at d6036afa5ace1ca148154d724e4d8e1a9dfe5355 failed three finite proof declarations: missing PrefixStep decidability unfolding and an unavailable Boolean API. SourceCapture/PrefixPreservation now unfold the concrete relation before kernel decisions; Certificate uses an explicit four-case Boolean eliminator. Statements, rows, clock and carries are unchanged. All new protected-front results remain PENDING the full gate.
+## Exact mathematics to reuse
 
-ProtectedFrontShape supplies exact first-mismatch semantics and both recut cases. Advance.physical_step derives the next actual ordinary View from the actual port and protected next position, including prefix, phase, fold fit and wrap across a complete U tile. No independent future clock premise is inserted. The contact continuation targets first defect39/40 by step88*a+81, with lower bound88*a+75, for the two original families with positive outer width a. Contact means loss of the protected four-cell window, not loss of the cap or termination of the ordinary orbit.
+Let N0=SourceCapture.originalValue q a k c, with actual exterior counta≥1, q,k≥0 和 c:Fin2. Its designated neutral block has lengthq+3. N0 is the value of the raw phase4 word; the actual pairword starts at phase5, position58+20a 和 potential23.
 
-Portable recovery scripts, exact audit receipt and source-control receipts are published under calculation/v3_late_refill/. The portable audit and all eight controls reproduce their complete original JSON bytes. The Lean generator suffix includes the Boolean repair.
+The recovered943-state certificate includes both actual carry ports. Every edge obeys phi(next)-phi=22*delta+5 with0≤phi≤51. Observation 和 Advance derive actual clock, full preceding prefix, real omitted-center carry 和 first-half fit. No future clock is assumed.
 
-## Exact contact classification and actual finite horizon draft
+All32 boundary-crossing cases reach(phase4,residue0,value1,neighbor9), potential0 和 absolute index39. ExactContact.original_reached_before_contact supplies the actual protected observation at every t<88a+79. ExactContact.original_exact_boundary_frame supplies the complete ordinary pairword frame(B4++[1,9],E) at t=88a+79.
 
-The existing943 supplied states have32 boundary-contact port edges, all with target(phase4,residue0,value1,neighbor9), potential0, absolute coordinate39. Every source has phase3,residue2,potential39,displacement-2. ContactStates.lean checks all relevant supplied rows by kernel decisions. The exact balance forces contact at ordinary step88*a+79. Horizon.ContactFrom retains actual source/target states, actual full-word inlet and the full telescoping identity. ExactContact.original_exact_contact joins its actual contact induction to the finite classification and exposes the complete next actual mirrored frame cap4++[1,9]. All these new endpoints remain PENDING the full gate. Uniqueness separately identifies the same-phase first-defect positions of two actual Views.
+AfterContact.original_cap_changed follows the actual complete normalization for eight more steps. At t=88a+87 the first38 coefficients still equal B4.take38, but in-bounds coefficient38 is0or9 while B4[38]=1. Eight is not asserted to be the universal earliest cap failure. All retained prefixes contain an odd coefficient, 和 FiniteSafety.original_nonpal_through_cap_change proves nonpalindromicity of the same ordinary integer for every t≤88a+87.
 
-boundary_contacts.py and its JSON preserve all32 finite cases and eight literal ordinary controls with outer widths1/2/3. Contact times167/255/343 agree. In all eight controls, the first difference within the39-cell cap appears8 steps after contact; the alternating clock still agrees for the24 inspected subsequent steps. Post-contact observations remain computational evidence only.
+For any protected return before88a+79 to either original family of positive exteriorb, ReturnTiming.original_return_time_before_contact forces t+88b=88a, allowing changed neutral/inner stock 和 suffix choice. Positive-time nondecreasing exterior return is impossible. SourceNoReturn excludes time240 for actuala≥2.
 
-## Elaboration repair and finite safety
+## Actual sources 和 reproducible data
 
-The Observation local definition formerly named prefix is renamed observedPrefix because prefix is a Lean parser keyword. Every owned consumer is updated consistently; no mathematical premise changes. Shape uses the core classical double-negation eliminator, and the finite trace uses explicit nonnegativity of the terminal natural coordinate. SourceNoReturn excludes actual time240 return to either original captured family with any positive target outer width, allowing changed neutral/inner stock. FiniteSafety joins the actual captured interval and exact contact frame to the existing parity safety theorem. All new endpoints still require the complete canonical gate; the29/149 verified receipt remains the accepted baseline.
+The canonical result map is `results/V3ProtectedFront.md`. Exact endpoints are registered in `lean/registry.d/V3LateRefill.json` 和 `V3ProtectedFront.json`. The10 unchanged canonical phase dependencies 和 their original accepted evidence are pinned in `reports/research/V3ProtectedFront/P8PhaseReuseManifest.json`.
 
-## Complete eight-step continuation and return timing
+The actual recovered source archive is `PRO-R06-d-ac36.zip` beside this README, SHA256`0ef2089d7869673d56a15fa1849ec5bf9d6d0e3b5addb755d1eb925dcf75d1ac`. All11 original manifest checks 和 supplied verifier passed; no global census was rerun. The943 rows restrict940 existing recurrent rows plus3 transients.
 
-AfterContact retains the actual complete normalization branch at each step. At ordinary time88*outer+87, the pairword has length beyond index38, matches the phase4 cap through index37, and has coefficient38 in{0,9} instead of1. The exact finite level data and JSON reproduce byte for byte. Every retained prefix has an odd coefficient, so FiniteSafety preserves actual nonpalindromicity through this cap change. No future clock or universal earliest-change-at8 premise is used.
+`calculation/v3_late_refill/REC0_RECOVERY.md` gives exact portable commands, hashes 和 provenance. The audit/control JSON, complete32 contact cases, eight ordinary controls, prefix-domain data 和 Lean generator templates are saved there. Source-capture 和 recovered audit reruns matched complete original bytes. after_contact_prefix.py regenerates both its exact JSON 和 AfterContactData.lean. No ephemeral workspace is required to recover the argument.
 
-ReturnTiming reuses the published P8ReturnReachability cap-prefix injectivity to derive phase agreement of actual Views. A protected return between either original source family forces t+88*targetOuter=88*sourceOuter. SourceNoReturn uses this at240. The unchanged canonical10-source project/registry is imported with its published source-bound receipt references; it is credited as reuse. Owned suite50modules/257endpoints, plus10reusedmodules/68endpoints. Everything beyond the accepted29/149 source remains pending the complete canonical gate.
+Independent semantic reviews are in reports/V3ProtectedFrontSemanticReview.md, reports/V3ProtectedFrontContactSemanticReview.md, reports/V3ProtectedFrontAfterContactSemanticReview.md 和 reports/verification/V3ProtectedFrontSemanticReview.json.
+
+## Remaining mathematical boundary 和 active coordination
+
+No theorem here supplies ancestry from196, an all-time invariant, a new perpetual return, arbitrary rec0 capture, arbitrary W20ScalarT240 cap exclusion, universal first cap-failure time, or a P196 verdict. After the eight-step cap change, a new controlled family or global argument is still required.
+
+Issue481 is the live coordination record. The unrelated W20 head9 trace obstruction is owned by494839/4363; their prefix binder does not itself give a generic capsB-to-complete-ordinary-return theorem. Their constructor, shared-prefix extension analysis 和 retained W23 frontier remain with those owners. The943-state restriction does not contain their phase51 neighbors(3,15,17,10/14); no conclusion about those paths is imported.
+
+The immediate owned continuation uses the established return-time theorem to exclude a uniform positive-time nondecreasing original-family pump, allowing source/target stocks 和 suffix choices to vary. Any such new module remains a separate draft until its own unchanged canonical gate passes. Its absence from the accepted source is intentional.
+
+## Source-complete extension awaiting its separate gate
+
+UniformPump.lean (source blob3548cc2e9c2b5c3507ab842456c4dc467d837c1a) adds two endpoints consuming ReturnTiming. For T≤a, an actual return between outer indicesa,b forces T%88=0 和 b+T/88=a. It also excludes a fixedT>0 nondecreasing return uniformly over any taila≥cutoff, with all stocks 和 suffix choices varying. reports/V3ProtectedFrontUniformPump.md contains the argument 和 source mapping. Independent semantic review passed; compilation/replay are pending this extension's own gate. The accepted60/327 receipt above does not include these two declarations.

@@ -1,11 +1,14 @@
 # Actual V3 protected-front obstruction
 
-**New suite status: pending complete Lean compilation 和 official replay.**
-The accepted prior source20211e381882b815f0308418d87899f4f4a7cda0 covers29modules/149endpoints. Its receipt does not certify this continuation. P196 remains unresolved.
+**LEAN-VERIFIED at source `180769d9d2749fa77b8ae7711dadb7da11f83234`. P196 remains unresolved.**
+
+[Run 51534837092](https://github.com/taco-jpg/p196-algorithm/actions/runs/51534837092), job159269536807, passed60 module builds,50 fresh official lean4checker replays,10 unchanged source-bound accepted modules, 和327 endpoint axiom audits. This is the changed-file gate against `f0226331937874c910faa84d6bf48c4f426e94a3`, not a full-main build. The owned50 modules contain259 endpoints; the10 unchanged P8ReturnReachability modules contribute68 reused endpoints.
+
+The [receipt](../reports/verification/V3ProtectedFront_180769d.json) 和 [complete original artifact](../reports/verification/V3ProtectedFront_180769d_full.zip) preserve the source, dependency 和 replay bindings. Lean4.19.0, the canonical verifier 和 resource/axiom rules are unchanged. The earlier29-module receipt remains a separate historical checkpoint.
 
 ## Same ordinary source throughout
 
-Let a≥1 be the exterior U20 tile count, q,k≥0 the neutral parameter 和 inner V3 tile count, 和 c select P0=U0++[16,4,7] or P0=U0++[7]. Set N0=SourceCapture.originalValue q a k c 和 N(t)=orbit10 N0 t. The literal neutral run is q+3.
+Let a≥1 be the exterior U20 tile count, q,k≥0 the neutral parameter 和 inner V3 tile count, 和 c select P0=U0++[16,4,7] or P0=U0++[7]. Set N0=SourceCapture.originalValue q a k c 和 N(t)=orbit10 N0 t. The designated neutral block has length q+3.
 
 N0 is the value of the raw phase4 word. Its actual digit pairword S(N0)=pairs(digits10 N0) has phase5. Its first periodic mismatch is at absolute index58+20a, with potential23. The protected four-cell window starts two cells earlier 和 fits inside the actual first half.
 
@@ -56,10 +59,10 @@ All Lean paths below are relative to lean/P196/.
 | Ordinary induction 和 exact time | V3ProtectedFront/Horizon.lean; ExactContact.lean |
 | Complete subsequent normalization | V3ProtectedFront/AfterContact.lean: original_cap_changed |
 | Nonpalindromicity through cap change | V3ProtectedFront/FiniteSafety.lean |
-| Exact return timing and240 exclusion | V3ProtectedFront/ReturnTiming.lean; SourceNoReturn.lean |
+| Exact return timing 和240 exclusion | V3ProtectedFront/ReturnTiming.lean; SourceNoReturn.lean |
 
 Registered endpoints are in lean/registry.d/V3ProtectedFront.json 和 V3LateRefill.json. Canonical P8ReturnReachability sources are reused unchanged; reports/research/V3ProtectedFront/P8PhaseReuseManifest.json pins their published source 和 replay evidence.
 
 calculation/v3_late_refill/REC0_RECOVERY.md supplies source hashes 和 portable reproduction commands. after_contact_prefix.py regenerates the exact finite receipt 和 AfterContactData.lean; both were reproduced byte for byte. Independent semantic reviews are preserved in reports/V3ProtectedFrontContactSemanticReview.md, reports/verification/V3ProtectedFrontSemanticReview.json 和 reports/V3ProtectedFrontAfterContactSemanticReview.md.
 
-The latest actual checkpoint 和 verification status are in research/checkpoints/v3-protected-front-e764/README.md. Semantic review, compilation 和 official replay are separate checks; pending sources must not be reported as fully verified.
+The latest actual checkpoint 和 verification status are in research/checkpoints/v3-protected-front-e764/README.md. Semantic review, compilation 和 official replay are separately recorded. This accepted source covers the exact statements above; later draft extensions require their own receipts.

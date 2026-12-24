@@ -1,4 +1,8 @@
-# Current checked result
+# Latest verified continuation
+
+Source180769d9d2749fa77b8ae7711dadb7da11f83234 passed run51534837092/job159269536807:60 builds,50 fresh official replays,10 unchanged accepted modules 和327 endpoint audits, changed-only againstf022633. Owned50 modules/259 endpoints; reused P8ReturnReachability10/68. P196 remains UNRESOLVED. The actual protected-front contact at88*outer+79, cap change 和 finite nonpalindromicity through88*outer+87, 和 protected return timing are now established. See results/V3ProtectedFront.md, research/checkpoints/v3-protected-front-e764/README.md 和 reports/verification/V3ProtectedFront_180769d.json. The earlier accepted receipts below preserve their historical source boundaries.
+
+# Prior29-module checked result
 
 P196 remains UNDECIDED. Exact source20211e381882b815f0308418d87899f4f4a7cda0 passed29 changed module builds,29 fresh official lean4checker replays and149 registered endpoint audits; run51526547461/job159242550445. Resource caps, canonical verifier, toolchain and allowed axioms were unchanged. This is changed-only againstf022633, not a whole-repository/main gate. Receipt: reports/verification/V3LateRefill_20211e3.json.
 

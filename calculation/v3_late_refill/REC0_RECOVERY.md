@@ -2,9 +2,9 @@
 
 ## Status 和 scope
 
-The original archive is **PAPER PROOF + COMPUTED**, with no original Lean claim. The present recovery independently checked its supplied certificates 和 the attained V3 states. The new Lean data, certificate, physical adapters, 和 trace theorems remain **PENDING VERIFICATION** until the publisher supplies the exact source-bound compilation 和 official kernel-replay receipt.
+The original archive is **PAPER PROOF + COMPUTED**, with no original Lean claim. The present recovery independently checked its supplied certificates 和 the attained V3 states. The Lean data, certificate, physical adapters, trace 和 actual-contact continuation are **LEAN-VERIFIED** at source180769d9d2749fa77b8ae7711dadb7da11f83234, run51534837092/job159269536807:60 module builds,50 fresh official replays,10 unchanged accepted modules 和327 endpoint audits. The changed-only baseline is f0226331937874c910faa84d6bf48c4f426e94a3. Exact receipt: reports/verification/V3ProtectedFront_180769d.json; complete original artifact: reports/verification/V3ProtectedFront_180769d_full.zip.
 
-This is a conditional protected-front result. It does not decide P196, supply a perpetually controlled decimal clock, exclude a changed clock, or describe the orbit after exterior or midpoint contact. A failed finite-window transition is incomplete information, not a physical contradiction.
+The physical adapters establish this protected-front result for the two original source families with positive exterior stock. The separate exact-contact continuation describes eight steps after contact. These results do not decide P196 or supply a perpetually controlled decimal clock. A failed finite-window transition is incomplete information, not a physical contradiction.
 
 ## Exact recovered source
 
@@ -73,7 +73,7 @@ If Q denotes the literal neutral-run length in raw4, a its outer stock, 和 k it
 
 `source_capture_controls.py` checks these using the actual normalized ordinary digits 和 their pairword, including Q=0,a=0,k=0 controls. Its finite checks are not a substitute for the symbolic Lean source bridge.
 
-The physical four-cell frame starts two positions before the first defect. The protected cap boundary permits a start at39, so the front threshold is41. A protected trace from potential23 和 position58+20a can last at most80+88a steps; the proposed actual contact deadline is81+88a, with lower bound75+88a. These implications require the actual trajectory 和 endpoint contact alternative, which the physical/trace modules formalize. The raw potential18 interval is[-18,33]; the ordinary potential23 interval is[-23,28].
+The physical four-cell frame starts two positions before the first defect. The protected cap boundary permits a start at39, so the front threshold is41. A protected trace from potential23 和 position58+20a can last at most80+88a steps; the earlier coarse contact bounds are75+88a through81+88a. The accepted exact-contact classification sharpens these to79+88a. These implications require the actual trajectory 和 endpoint contact alternative, which the physical/trace modules formalize. The raw potential18 interval is[-18,33]; the ordinary potential23 interval is[-23,28].
 
 ## Portable reproduction
 
@@ -92,7 +92,7 @@ python3 calculation/v3_late_refill/source_capture_controls.py --out /tmp/source_
 python3 calculation/v3_late_refill/generate_protected_front.py --receipt /tmp/recovered_capture_audit.json --header calculation/v3_late_refill/protected_front_header.txt --out /tmp/ProtectedFrontData.lean --certificate-out /tmp/ProtectedFrontCertificate.lean --check-prefix calculation/v3_late_refill/protected_certificate_prefix.txt --check-suffix calculation/v3_late_refill/protected_certificate_suffix.txt
 ```
 
-These commands do not rebuild the complete finite-state census or extend the finite stock trace. They check the archived closed set, apply it to saved exact data, 和 generate the proposed Lean certificate.
+These commands do not rebuild the complete finite-state census or extend the finite stock trace. They check the archived closed set, apply it to saved exact data, 和 regenerate the accepted Lean certificate.
 
 ## Lean package
 
@@ -104,13 +104,13 @@ These commands do not rebuild the complete finite-state census or extend the fin
 
 The certificate does not trust a generated successor index. It recomputes the actual step 和 checks equality with the indexed target, then checks the exact integer potential identity. Separate coverage checks ensure every listed state has witnesses for both ports. No native oracle or asserted axiom replaces these Lean checks.
 
-The finite-map public namespace is `V3LateRefill.ProtectedFrontCertificate`. Registered certificate endpoints are `checked`, `certified_bounds`, `certified_potential_le`, `step_certified`, 和 `source_seeds`. The publisher owns the complete build 和 fresh official replay; this recovery note makes no premature Lean-verification claim.
+The finite-map public namespace is `V3LateRefill.ProtectedFrontCertificate`. Registered certificate endpoints are `checked`, `certified_bounds`, `certified_potential_le`, `step_certified`, 和 `source_seeds`. The complete accepted build 和 official replay are recorded in reports/verification/V3ProtectedFront_180769d.json 和 its original full artifact.
 
 ## Exact portable rerun
 
 The portable audit reproduced all402680 receipt bytes, SHA256 `b310f5ec3c73f77e9738a9cf02faae21355cf6e4a52bbde4fc47e077094affa2`. The eight source controls reproduced all14394 bytes, SHA256 `6ebc405185fae3189d032a77c7561c4be53ba1f261702e0a56d09514e509fd6b`. Both checks compare complete bytes. The Certificate Boolean-elimination repair is retained in its generator suffix.
 
-## Exact contact and subsequent cap change (pending gate)
+## Verified exact contact 和 subsequent cap change
 
 The classified boundary edges all reach state(4,0,1,9), position39 and potential0. The actual drift identity gives ordinary time88*outer+79. ExactContact retains the full ordinary source, real carry, actual target frame and every earlier protected observation. FiniteSafety uses the existing parity theorem to establish nonpalindromicity through that finite contact time.
 
@@ -122,4 +122,4 @@ Reproduce the complete finite receipt and exact Lean data:
 python3 calculation/v3_late_refill/after_contact_prefix.py --out /tmp/after_contact_prefix.json --lean-out /tmp/AfterContactData.lean
 ```
 
-This command reproduced the published JSON byte for byte and the exact AfterContactData Git blob `ec5e52d6b7b744b9c72e882032dcdd1b4521f282`. The compact levels JSON embedded in that receipt has SHA256 `db2c7d7c17f3b900f71ea6f16cd353abce63d18f15af4b684411ab3a3ddb5cef` after standard json.dumps serialization. New Lean verification remains pending until an exact gate receipt is attached.
+This command reproduced the published JSON byte for byte and the exact AfterContactData Git blob `ec5e52d6b7b744b9c72e882032dcdd1b4521f282`. The compact levels JSON embedded in that receipt has SHA256 `db2c7d7c17f3b900f71ea6f16cd353abce63d18f15af4b684411ab3a3ddb5cef` after standard json.dumps serialization. The exact Lean source passed the accepted gate cited above. FiniteSafety additionally proves nonpalindromicity through the cap-change time88*outer+87.
