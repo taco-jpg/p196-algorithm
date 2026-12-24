@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/GrowingNineNineZeroSeventeenControl.lean.txt","bytes":15080,"sha256":"405570e843f7aecbacc1a871a2c3ca80596494ab213248875da06085d62522ef","audit":{"path":"audits/GrowingNineNineZeroSeventeen.lean","bytes":9325,"sha256":"c4ec5c63f4ed15685306eaf8fecaaefc0b6a2b38f315a349e417e3d94f127a70"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl.exact_numeric_history","P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl.full_growing_predecessor_control"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/GrowingNineNineZeroSeventeenControl.lean.txt","bytes":15082,"sha256":"d483bc6a8e7215cc215c7954d561094ef1e2a9deceae85fb8562b4e07eb2da07","audit":{"path":"audits/GrowingNineNineZeroSeventeen.lean","bytes":9325,"sha256":"c4ec5c63f4ed15685306eaf8fecaaefc0b6a2b38f315a349e417e3d94f127a70"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl.exact_numeric_history","P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl.full_growing_predecessor_control"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
