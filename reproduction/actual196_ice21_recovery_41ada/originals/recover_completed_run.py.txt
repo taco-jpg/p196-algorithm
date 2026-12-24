@@ -1,0 +1,80 @@
+"""Read the ended sparse attempt with the unchanged verifier. No new search."""
+from pathlib import Path
+import copy, hashlib, json, sys
+ROOT=Path(__file__).resolve().parent.parent
+sys.path[:0]=[str(ROOT),str(ROOT/'dfa196_search')]
+from warm_ice_records_sparse import validate_config
+from sparse_dataset_journal import read_dataset_bytes,apply_refinement
+from stream_history_audit import audit_complete_prefix
+from native_artifact_recovery.derive_continuation import arithmetic,word
+def enc(v):return json.dumps(v,sort_keys=True,separators=(',',':')).encode()
+def sha(b):return hashlib.sha256(b).hexdigest()
+def put(p,v):
+ b=enc(v)+b'\n';assert not p.exists() or p.read_bytes()==b,str(p)
+ if not p.exists():p.write_bytes(b)
+ return dict(path=str(p.relative_to(ROOT)),bytes=len(b),sha256=sha(b))
+def main():
+ pin=json.loads((ROOT/'native_continuation_actions21/native_artifact_readback.json').read_text())
+ rd=Path(pin['run_dir']);out=ROOT/'native_continuation_actions21/recovered_cursor';out.mkdir(exist_ok=True)
+ cfg=json.loads((rd/'config.json').read_text());run=json.loads((rd/'run.json').read_text())
+ assert run['phase']=='FINISHED' and sha(enc(cfg))==run['config_sha256']
+ validate_config(cfg,json.loads((rd/'prefix_certificate.json').read_text())['prefixes'])
+ print('Checking complete query/refinement history with bounded storage.',flush=True)
+ history=audit_complete_prefix(rd,cfg);print(json.dumps({'verified_history':history}),flush=True)
+ raw=read_dataset_bytes(rd,history['iteration']);d=json.loads(raw)
+ assert sha(raw)==json.loads((rd/'checkpoint.json').read_text())['dataset_sha256']
+ if history['extra_complete_refinement']:
+  j=json.loads((rd/'refinements'/f"{history['iteration']:06d}.json").read_text())
+  d,fragment=apply_refinement(d,j)
+  assert all(type(row)is list and all(type(v)is int and v!=0 and abs(v)<=d['variables'] for v in row) for row in fragment['clauses'])
+  put(out/'completed_last_delta_next_fragment.json',fragment)
+ initial_raw=(rd/'samples.json').read_bytes();initial=json.loads(initial_raw)
+ assert sha(initial_raw)==cfg['dataset_sha256']
+ assert set(map(word,d['positives']))==set(map(word,initial['positives']))
+ oldneg={word(r['fold']):r['integers'] for r in initial['negative_chains']}
+ neg={word(r['fold']):r['integers'] for r in d['negative_chains']}
+ assert all(neg[w]==chain for w,chain in oldneg.items())
+ oldedges={tuple(map(word,e)) for e in initial['implications']}
+ edges={tuple(map(word,e)) for e in d['implications']};assert oldedges<=edges
+ checked=arithmetic(d);checked['positive_provenance']='Exact unchanged31 positive words from reviewed Short19 input.'
+ inherited=cfg['retained_completed_refinements'];count=d['cumulative_refinements']
+ assert count==history['iteration']+int(history['extra_complete_refinement'])==len(d['iterations'])
+ put(out/'exact_recovered_dataset.json',d);samples=copy.deepcopy(d)
+ samples['continuation_provenance']=dict(original_run=pin['run'],inherited_completed_refinements=inherited,
+  newly_completed_refinements=count,completed_refinements_preserved=inherited+count,
+  final_logical_query_sha256=d['query_sha256'],parent_samples_sha256=sha(initial_raw),
+  parent_provenance=initial.get('continuation_provenance'),native_search_state_reused=False,
+  no_new_arithmetic_probes=True,final_snapshot_committed=not history['extra_complete_refinement'])
+ sp=put(out/'continuation_samples.json',samples)
+ put(out/'new_negative_chains.json',[dict(fold=w,integers=neg[w]) for w in sorted(set(neg)-set(oldneg),key=repr)])
+ cache_raw=(rd/'initial_probe_cache.json').read_bytes();assert sha(cache_raw)==cfg['probe_cache_sha256']
+ cache=json.loads(cache_raw);byword={word(r['fold']):r for r in cache['entries']};assert len(byword)==len(cache['entries'])
+ seen=set();counts={'UNKNOWN':0,'FINITE_PALINDROME_HIT':0};unapplied=[];inventory=[]
+ for p in sorted((rd/'bounded_probe_records').glob('*.json')):
+  rb=p.read_bytes();r=json.loads(rb);w=word(r['fold'])
+  assert w not in seen and r['config_sha256']==sha(enc(cfg)) and r['horizon']==120
+  assert r['initial_cache_sha256']==sha(cache_raw) and r['all_time_conclusion'] is False
+  assert p.name==sha(enc([w,120]))+'.json'
+  assert sha((rd/'candidates'/f"{r['iteration']:06d}.json").read_bytes())==r['candidate_sha256']
+  seen.add(w);counts[r['outcome']]+=1
+  if r['outcome']=='FINITE_PALINDROME_HIT':
+   if w in neg:assert neg[w]==r['integers']
+   else:unapplied.append(dict(r,source_payload_sha256=sha(rb),unapplied=True))
+  else:
+   assert r['outcome']=='UNKNOWN' and r['integers'] is None and w not in byword
+   byword[w]=dict(fold=r['fold'],outcome='UNKNOWN',horizon=120,source_run=pin['run'],
+    source_payload_sha256=sha(rb),source_iteration=r['iteration'],source_candidate_sha256=r['candidate_sha256'],all_time_conclusion=False)
+  inventory.append(dict(path=str(p.relative_to(rd)),sha256=sha(rb),outcome=r['outcome'],iteration=r['iteration']))
+ cache['entries']=[byword[w] for w in sorted(byword,key=repr)]
+ cache['recovery']=dict(original_run=pin['run'],parent_cache_sha256=sha(cache_raw),completed_records=len(seen),
+  counts=counts,no_new_arithmetic_probes=True,unknown_adds_no_constraints=True,unapplied_finite_hits=len(unapplied))
+ ca=put(out/'continuation_probe_cache.json',cache)
+ put(out/'unapplied_completed_finite_hits.json',unapplied);put(out/'probe_inventory.json',inventory)
+ report=dict(schema='p196-sparse-ice-recovered-cursor-v1',status='PASS',run=pin['run'],history=history,
+  outcome=run['outcome'],stop_reason=run.get('stop_reason'),artifact=pin,inherited_refinements=inherited,final_logical_query_sha256=d['query_sha256'],
+  newly_completed_refinements=count,total_completed_refinements=inherited+count,
+  new_negative_heads=len(neg)-len(oldneg),new_physical_implications=len(edges)-len(oldedges),arithmetic=checked,
+  samples=sp,cache=ca,completed_probes=counts,cached_unknowns=len(byword),unapplied_finite_hits=len(unapplied),
+  native_state_reused=False,lean_theorem=False,mathematical_status='P196_UNRESOLVED')
+ put(out/'recovery_review.json',report);print(json.dumps(report,indent=2),flush=True)
+if __name__=='__main__':main()

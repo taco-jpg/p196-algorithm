@@ -1,0 +1,89 @@
+name: P196 ended ICE21 exact recovery (no search)
+on:
+  push:
+    branches: [research/41ada-actual196-ice21-recovery]
+    paths: ['reproduction/actual196_ice21_recovery_41ada/**', '.github/workflows/research-41ada-ice21-recovery.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-41ada-actual196-ice21-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      P196_WORKSPACE: /workspace/scratch/41adaf5a294f
+      P196_PACKAGE: reproduction/actual196_ice21_recovery_41ada
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12', architecture: x64}
+      - name: Fetch the exact ended artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17759974122/zip \
+            -o "$RUNNER_TEMP/ended-ice21.zip"
+      - name: Restore pinned sources and a read-only artifact
+        shell: bash
+        run: |
+          test ! -e "$P196_WORKSPACE"
+          sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" "$P196_WORKSPACE"
+          python "$P196_PACKAGE/prepare.py" --artifact "$RUNNER_TEMP/ended-ice21.zip" --repository "$GITHUB_WORKSPACE" \
+            2>&1 | tee "$RUNNER_TEMP/ice21-recovery-prepare.log"
+      - name: Run the frozen history auditor and recover the last complete delta
+        timeout-minutes: 75
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          /usr/bin/time -v -o "$RUNNER_TEMP/ice21-recovery-resources.txt" \
+            python "$P196_WORKSPACE/native_continuation_actions21/recover_completed_run_hosted.py" \
+            2>&1 | tee "$RUNNER_TEMP/ice21-recovery-audit.log"
+      - name: Bind exact recovered outputs
+        shell: bash
+        run: |
+          python "$P196_PACKAGE/collect_results.py" --repository "$GITHUB_WORKSPACE" \
+            2>&1 | tee "$RUNNER_TEMP/ice21-recovery-publication.log"
+      - name: Publish only to the isolated recovery branch
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = research/41ada-actual196-ice21-recovery
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code -- lean tools .github reproduction
+          git fetch origin refs/heads/research/41ada-actual196-ice21-recovery
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/Actual196ICE21RecoveredCursor
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve exact ended ICE21 cursor, complete probe cache, and recovery evidence'
+          fi
+          git push origin HEAD:refs/heads/research/41ada-actual196-ice21-recovery
+          git rev-parse HEAD
+      - name: Preserve recovery outputs and all diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-ended-ice21-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /workspace/scratch/41adaf5a294f/native_continuation_actions21/recovered_cursor/
+            /workspace/scratch/41adaf5a294f/native_continuation_actions21/native_artifact_readback.json
+            /workspace/scratch/41adaf5a294f/native_continuation_actions21/payload_inventory.json
+            reports/research/Actual196ICE21RecoveredCursor/
+            reproduction/actual196_ice21_recovery_41ada/
+            ${{ runner.temp }}/ice21-recovery-prepare.log
+            ${{ runner.temp }}/ice21-recovery-resources.txt
+            ${{ runner.temp }}/ice21-recovery-audit.log
+            ${{ runner.temp }}/ice21-recovery-publication.log
+          if-no-files-found: error
+          retention-days: 30
