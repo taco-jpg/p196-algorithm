@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.EvenFourSixTurn
+#print axioms UniformSixRelaxationProbe.EvenFourSixTurn.even_four_six_fourteen_ten_forces_one
+#print axioms UniformSixRelaxationProbe.EvenFourSixTurn.first228_even_four_six_fourteen_ten_forces_one
+#print axioms UniformSixRelaxationProbe.EvenFourSixTurn.no_even_four_six_fourteen_ten_two
