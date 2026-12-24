@@ -1,0 +1,43 @@
+name: aaec exact artifact diagnostic readback
+on:
+  push:
+    branches: [research/aaec-spatial-coherence-recovery-20261224]
+    paths:
+      - 'reports/research/AAECArtifactReadback/**'
+      - '.github/workflows/research-aaec-artifact-readback.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: aaec-artifact-readback-51589680662
+  cancel-in-progress: false
+jobs:
+  read-exact-artifact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Validate reader and retrieve exact retained diagnostics
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          p=Path('reports/research/AAECArtifactReadback/read_artifact.py')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='d07242562b689d6542d27b4fd99e50252699a3f06297ac0a8ee0d73d49924fab'
+          compile(p.read_bytes(),str(p),'exec')
+          PY
+          timeout 180 python3 reports/research/AAECArtifactReadback/read_artifact.py
+      - name: Retain small report and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-artifact-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 30
+          path: ${{ runner.temp }}/aaec-artifact-readback
