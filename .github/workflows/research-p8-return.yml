@@ -1,0 +1,71 @@
+name: research-p8-return-reachability
+on:
+  push:
+    branches: [research/494839-p8-return-reachability]
+permissions:
+  contents: write
+concurrency:
+  group: research-p8-return-reachability
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore existing built modules
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: p8-reachability-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            p8-reachability-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify changed Lean sources with canonical gate
+        timeout-minutes: 100
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "80"
+        run: |
+          python3 tools/verify.py --changed f0226331937874c910faa84d6bf48c4f426e94a3 --report-json "$RUNNER_TEMP/p8-return-verification.json"
+      - name: Regenerate and check research catalog
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Save successful source-bound receipt and catalog on research branch
+        env:
+          EXPECTED_RESEARCH_BRANCH: research/494839-p8-return-reachability
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_RESEARCH_BRANCH"
+          mkdir -p reports/research/P8ReturnReachability
+          cp "$RUNNER_TEMP/p8-return-verification.json" reports/research/P8ReturnReachability/verification.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs reports/research/P8ReturnReachability/verification.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record P8 return verification and regenerated research catalog'
+            git push origin HEAD:refs/heads/research/494839-p8-return-reachability
+          fi
+      - name: Save verification artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p8-return-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p8-return-verification.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save branch-specific build progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: p8-reachability-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
