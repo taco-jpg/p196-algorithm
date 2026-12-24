@@ -1,0 +1,111 @@
+name: Verify original Serotine10 predecessor controls
+on:
+  push:
+    branches: [research/serotine74-incoming1000-controls-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r74-incoming1000-controls
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE_COMMIT: c8cf42b01cf6f21ff19028106d30c2d104460b4f
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      PACKET: research/checkpoints/serotine74-incoming1000-controls/ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Fetch and validate the exact canonical comparison base
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_COMMIT"
+          test "$(git rev-parse "$BASE_COMMIT^{commit}")" = "$BASE_COMMIT"
+      - name: Restore available original or canonical cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-c8cf42b01cf6f21ff19028106d30c2d104460b4f-51647708768-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Record actual cache identity
+        env:
+          MATCHED_CACHE_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+          EXACT_CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r74-gate"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'r74-gate/cache-observation.json'
+          p.write_text(json.dumps({k:os.environ.get(k,'') for k in ('MATCHED_CACHE_KEY','EXACT_CACHE_HIT')},indent=2)+'\n')
+          PY
+      - name: Restore the three original accepted adjacency imports
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 "$PACKET/gate_support.py" restore
+      - name: Require exact ten-import closure before any native command
+        id: preflight
+        run: python3 "$PACKET/gate_support.py" before
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Reuse the unchanged original full Lake transcript observer
+        run: |
+          echo "P196_R17_REAL_LAKE=$(command -v lake)" >> "$GITHUB_ENV"
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import os
+          print('R74_CPU='+str(min(os.sched_getaffinity(0))))
+          PY
+          mkdir -p "$RUNNER_TEMP/r74-observed-lake"
+          chmod +x "$PACKET/capture-lake-build.py"
+          ln -s "$GITHUB_WORKSPACE/$PACKET/capture-lake-build.py" "$RUNNER_TEMP/r74-observed-lake/lake"
+          echo "$RUNNER_TEMP/r74-observed-lake" >> "$GITHUB_PATH"
+      - name: Run unchanged canonical changed-source verifier
+        id: canonical
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          taskset -c "$R74_CPU" timeout --kill-after=10s 1200 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r74-gate/verification.json" 2>&1 | tee "$RUNNER_TEMP/r74-gate/verification.log"
+      - name: Audit the seven original explicit imported statements
+        if: success()
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          cd lean
+          taskset -c "$R74_CPU" timeout --kill-after=10s 1200 lake env lean "../$PACKET/ImportedAudit.lean" 2>&1 | tee "$RUNNER_TEMP/r74-gate/imported-type-audit.log"
+      - name: Check original dependency products remained unchanged
+        if: always() && steps.canonical.outcome != 'skipped'
+        run: python3 "$PACKET/gate_support.py" after
+      - name: Confirm actual one-module seven-endpoint result scope
+        if: success()
+        run: python3 "$PACKET/gate_support.py" final
+      - name: Preserve actual evidence including interrupted outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r74-incoming1000-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r74-gate
+            ${{ runner.temp }}/r17-full-lake-build.log
+            ${{ runner.temp }}/r17-lake-build-invocations.jsonl
+            research/checkpoints/serotine74-incoming1000-controls/ci
+            lean/P196/Actual196NongrowthAdjacency/Incoming1000PredecessorControls.lean
+            lean/registry.d/Incoming1000PredecessorControls.json
+            lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/Incoming1000PredecessorControls.*
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve cache under the unique current run identity
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
