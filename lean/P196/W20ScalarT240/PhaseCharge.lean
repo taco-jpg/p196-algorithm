@@ -53,7 +53,7 @@ theorem caps_phase_charge (width : Nat) (rows : List (List Nat))
       (rows.getD ((q+1)%240) []) (hedge q hq) hqc
     rw [hpn] at he0
     rw [hqn] at he1
-    simp only [phaseCharge, ho, if_false]
+    simp only [phaseCharge, ho, ite_false]
     change alternatingSum (rows.getD t []) % 11 =
       (2 * resetCharge (paritySign width) q +
        (leftLow p (cut p) : Int) + (leftHigh p (cut p) : Int) -

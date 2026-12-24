@@ -66,8 +66,9 @@ private theorem shifted_window (n : Nat) (hn : 0 < n)
     (by simp only [List.length_append, List.length_singleton, hP])
     (by simp only [List.length_cons, hQ])]
   rw [List.range_succ, List.map_append, List.map_cons, List.map_nil]
-  apply congrArg₂ List.append
-  · apply List.map_congr_left
+  apply congr
+  · apply congrArg List.append
+    apply List.map_congr_left
     intro i hi
     have hiP : i < P.length := by
       have hi' := List.mem_range.mp hi
@@ -128,7 +129,7 @@ private theorem raw_clock_one_charge (width t : Nat) (src : List Nat)
   rw [rawWindow_clock_one width t src hw hs hg]
   rw [alternatingSum_zip_add _ _ (by
     simp only [List.length_append, List.length_singleton, List.length_cons,
-      List.length_reverse, hl, hr])]
+      List.length_nil, List.length_reverse, hl, hr])]
   simp only [alternatingSum_append, alternatingSum_reverse, alternatingSum,
     Int.sub_zero, hl, hr]
   rcases paritySign_cases width with hp | hp <;>
@@ -212,10 +213,14 @@ theorem edge_charge_clock_one (width t : Nat) (src dst : List Nat)
           simp only [List.length_append, List.length_singleton] at hh
           omega
         have hpD : P = dst := by
-          simpa only [hp, ← hpL, List.take_left] using hout.1
+          have hh := hout.1
+          rw [hp, ← hpL, List.take_left] at hh
+          exact hh
         have hx : x = scalar ((t + 1) % 240) := by
-          simpa [hp, ← hpL, List.getD_eq_getElem?_getD,
-            List.getElem?_append_right] using hout.2
+          have hh := hout.2
+          rw [hp, ← hpL] at hh
+          simpa only [List.getD_eq_getElem?_getD,
+            List.getElem?_concat_length, Option.getD_some] using hh
         simpa only [hpD, hx] using hp
     rw [hform, alternatingSum_append] at hraw
     simp only [hd, alternatingSum, Int.sub_zero] at hraw
