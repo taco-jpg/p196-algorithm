@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""New seven-cell necessary relation; no original228 query or forward-probe replay."""
+from pathlib import Path
+from itertools import product
+import json, hashlib
+ROOT = Path(__file__).resolve().parents[2]
+OUT = Path(__file__).resolve().parent
+def sha(p):
+    return hashlib.file_digest(p.open("rb"), "sha256").hexdigest()
+def main():
+    target = OUT / "result.json"
+    if target.exists():
+        raise SystemExit("Recorded relation already exists; inspect it instead of repeating.")
+    ports = [(0,9,1,[1,10]),(1,10,0,[2,11]),(2,10,1,[2,11]),
+             (10,14,1,[6,15]),(11,15,0,[7,16])]
+    rows = {}
+    tested = 0
+    witnesses = {}
+    for w,v,hprev,preimages in ports:
+        for e,l,f,g,k,hg in product(preimages,range(2),range(19),range(19),range(2),range(2)):
+            tested += 1
+            le = (e+l)//10
+            b = (g+k)//10
+            s = (f+le)%10 + (e+(f+b)//10)%10
+            t = (g+(f+le)//10)%10 + (f+b)%10
+            hf = (t+hg)//10
+            if (s+hf)//10 != hprev:
+                continue
+            x = (s+1)%10 + (s+hf)%10
+            y = (t+(s+1)//10)%10 + (t+hg)%10
+            rows.setdefault((w,x),set()).add(y)
+            witnesses.setdefault((w,x,y),[e,l,f,g,k,hg,s,t])
+    serial = [{"fourth":w,"fifth":x,"sixths":sorted(ys)} for (w,x),ys in sorted(rows.items())]
+    old = json.loads((ROOT/"head17/pair173_sixth_probe/result.json").read_text())
+    survivors = old["surviving_root_prefixes"]
+    assert all(isinstance(p,list) for p in survivors)
+    old_six = [p for p in survivors if p[:3]==[17,3,6]]
+    kept = [p for p in old_six if p[5] in rows.get((p[3],p[4]),set())]
+    removed = [p for p in old_six if p not in kept]
+    result = {
+        "status":"EXPLORATORY_NECESSARY_RELATION_NO_LEAN_CLAIM",
+        "scope":"Seven physical cells, original incoming even/odd closing pair, prefix [17,3,6].",
+        "minimum_complete_word_width":7,
+        "model_source_sha256":sha(Path(__file__)),
+        "prior_probe_sha256":sha(ROOT/"head17/pair173_sixth_probe/result.json"),
+        "prior_probe_reexecuted":False,
+        "original228_queries":0,
+        "cases":tested,
+        "fifth_rows":len(rows),
+        "allowed_sixth_tuples":sum(map(len,rows.values())),
+        "old_fifth_rows_times19":50*19,
+        "prior_c6_forward_survivors":len(old_six),
+        "intersection_survivors":len(kept),
+        "removed_from_prior_survivors":removed,
+        "rows":serial,
+        "witnesses":[{"root":[17,3,6,w,x,y],"parameters":v} for (w,x,y),v in sorted(witnesses.items())],
+        "qualification":"All quantified source and middle suffix carries are relaxed independently. This is an overapproximation, not an original228 witness or contradiction. Formal actual-edge lifting remains required."
+    }
+    target.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+    print(json.dumps({k:result[k] for k in ["status","cases","fifth_rows","allowed_sixth_tuples","old_fifth_rows_times19","prior_c6_forward_survivors","intersection_survivors"]}))
+    for row in serial:
+        if len(row["sixths"])<19:
+            print(json.dumps(row))
+if __name__=="__main__":
+    main()

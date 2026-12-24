@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import json,hashlib
+HERE=Path(__file__).resolve().parent
+OUT=HERE/"staged/lean/P196/N228ClosingPrefix173SixthSix"
+OUT.mkdir(parents=True,exist_ok=True)
+rows=json.loads((HERE/"result.json").read_text())["rows"]
+def restriction(ys):
+    runs=[]
+    for y in ys:
+        if runs and y==runs[-1][1]+1:
+            runs[-1][1]=y
+        else:
+            runs.append([y,y])
+    terms=[]
+    for lo,hi in runs:
+        if lo==0 and hi==18: terms.append("True")
+        elif lo==hi: terms.append(f"y={lo}")
+        elif lo==0: terms.append(f"y≤{hi}")
+        elif hi==18: terms.append(f"{lo}≤y")
+        else: terms.append(f"({lo}≤y ∧ y≤{hi})")
+    return " ∨ ".join(terms)
+text="""import P196.N228ClosingPrefix173.FifthSix
+
+namespace N228ClosingPrefix173SixthSix
+set_option Elab.async false
+set_option maxHeartbeats 16000000
+set_option maxRecDepth 100000
+
+/-- A finite necessary relation for the three following root coefficients. -/
+def allowedRow (w x y : Nat) : Bool :=
+  match w,x with
+"""
+for row in rows:
+    text+=f"  | {row['fourth']},{row['fifth']} => decide ({restriction(row['sixths'])})\n"
+text+="  | _,_ => false\n\n"
+text+="""def Allowed (w x y : Nat) : Prop := y≤18 ∧ allowedRow w x y=true
+
+instance (w x y : Nat) : Decidable (Allowed w x y) :=
+  inferInstanceAs (Decidable (y≤18 ∧ allowedRow w x y=true))
+
+def allowedTupleCount : Nat :=
+  (([0,1,2,10,11] : List Nat).flatMap fun w =>
+    (List.range 19).flatMap fun x =>
+      (List.range 19).filterMap fun y =>
+        if Allowed w x y then some (w,x,y) else none).length
+
+theorem allowedTupleCount_eq : allowedTupleCount=573 := by
+  decide +kernel
+
+def reversePort (w : Nat) : Nat := if w=1 ∨ w=11 then 0 else 1
+
+private def sourceFifth (lo hi : Nat) (i : Fin 2) : Nat :=
+  if i.val=0 then lo else hi
+
+"""
+ports=[(0,1,10,1,"zero"),(1,2,11,0,"one"),(2,2,11,1,"two"),(10,6,15,1,"ten"),(11,7,16,0,"eleven")]
+for w,lo,hi,rev,label in ports:
+    text+=f"""private theorem {label}_checked :
+    ∀ i l : Fin 2, ∀ f g : Fin 19, ∀ k hg : Fin 2,
+      let e := sourceFifth {lo} {hi} i
+      let s := (f.val+(e+l.val)/10)%10+
+        (e+(f.val+(g.val+k.val)/10)/10)%10
+      let t := (g.val+(f.val+(e+l.val)/10)/10)%10+
+        (f.val+(g.val+k.val)/10)%10
+      (s+(t+hg.val)/10)/10={rev} →
+      Allowed {w} ((s+1)%10+(s+(t+hg.val)/10)%10)
+        ((t+(s+1)/10)%10+(t+hg.val)%10) := by
+  decide +kernel
+
+"""
+text+="""/-- The newly checked seven-cell relaxation reuses the earlier preimage sets. -/
+theorem sixth_six_relaxation (w e l f g k hg : Nat)
+    (hw : w=0 ∨ w=1 ∨ w=2 ∨ w=10 ∨ w=11)
+    (he : (w=0 → e=1 ∨ e=10) ∧ (w=1 → e=2 ∨ e=11) ∧
+      (w=2 → e=2 ∨ e=11) ∧ (w=10 → e=6 ∨ e=15) ∧
+      (w=11 → e=7 ∨ e=16))
+    (hl : l≤1) (hf : f≤18) (hgsrc : g≤18) (hk : k≤1) (hh : hg≤1) :
+    let s := (f+(e+l)/10)%10+(e+(f+(g+k)/10)/10)%10
+    let t := (g+(f+(e+l)/10)/10)%10+(f+(g+k)/10)%10
+    (s+(t+hg)/10)/10=reversePort w →
+    Allowed w ((s+1)%10+(s+(t+hg)/10)%10)
+      ((t+(s+1)/10)%10+(t+hg)%10) := by
+  rcases hw with rfl|rfl|rfl|rfl|rfl
+"""
+projections=["he.1","he.2.1","he.2.2.1","he.2.2.2.1","he.2.2.2.2"]
+for (w,lo,hi,rev,label),proj in zip(ports,projections):
+    text+=f"  · rcases {proj} rfl with rfl|rfl\n"
+    for i in [0,1]:
+        text+=f"    · exact {label}_checked ⟨{i},by decide⟩ ⟨l,by omega⟩\n"
+        text+="        ⟨f,by omega⟩ ⟨g,by omega⟩ ⟨k,by omega⟩ ⟨hg,by omega⟩\n"
+text+="\n#print axioms allowedTupleCount_eq\n#print axioms sixth_six_relaxation\nend N228ClosingPrefix173SixthSix\n"
+p=OUT/"Checks.lean"
+if p.exists(): raise SystemExit("Generated source exists; review explicit changes instead of regenerating.")
+p.write_text(text)
+print(json.dumps({"file":str(p),"bytes":len(text.encode()),"sha256":hashlib.sha256(text.encode()).hexdigest(),"new_finite_cases":28880,"rows":len(rows),"original_queries":0}))

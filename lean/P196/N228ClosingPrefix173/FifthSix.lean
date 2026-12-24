@@ -408,4 +408,32 @@ theorem first228_prefix1736_fifth (Q : Nat → List Nat)
 #print axioms literal_closing_prefix1736_fifth
 #print axioms first228_prefix1736_minimum_width
 #print axioms first228_prefix1736_fifth
+
+/-- Public reuse of the already checked adjacent preimage theorem. -/
+theorem sixth_source_preimages (c d e p : Nat)
+    (hc : c=4 ∨ c=13) (hd : d≤18) (he : e≤18) (hp : p≤1)
+    (hu : (d+c/10)%10+(c+(d+(e+p)/10)/10)%10=12) :
+    let v := (e+(d+c/10)/10)%10+(d+(e+p)/10)%10
+    (v=9 → e=1 ∨ e=10) ∧ (v=10 → e=2 ∨ e=11) ∧
+    (v=14 → e=6 ∨ e=15) ∧ (v=15 → e=7 ∨ e=16) :=
+  fifth_preimages c d e p hc hd he hp hu
+
+/-- Public reuse of the same actual reverse-carry ports. -/
+theorem sixth_fourth_ports (e h : Nat) (he : e≤18) (hh : h≤1)
+    (hcarry : (e+h)/10=1) :
+    let w := (e+1)%10+(e+h)%10
+    (w=0 → e=9 ∧ h=1) ∧ (w=1 → e=10 ∧ h=0) ∧
+    (w=2 → e=10 ∧ h=1) ∧ (w=10 → e=14 ∧ h=1) ∧
+    (w=11 → e=15 ∧ h=0) :=
+  fourth_six_ports_checked ⟨e,by omega⟩ ⟨h,by omega⟩ hcarry
+
+/-- Incoming pairs are taken independently at each original root. -/
+theorem sixth_six_actual_pair (Q : Nat → List Nat)
+    (h : N228Construction.First228 Q) (k : Fin 3) :
+    ∃ P Z, Accept closingEven P Z ∧ Accept closingOdd Z (Q (76*k.val)) :=
+  fifth_actual_pair Q h k
+
+#print axioms sixth_source_preimages
+#print axioms sixth_fourth_ports
+#print axioms sixth_six_actual_pair
 end N228ClosingPrefix173
