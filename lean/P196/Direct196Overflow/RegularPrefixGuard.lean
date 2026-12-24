@@ -91,7 +91,20 @@ private theorem guard_accepts_iff (G : List Nat → Prop) (s : List Nat) :
           cases s with
           | nil => simp [Accepts, Run, guardStep, guardFinal, guardLanguage]
           | cons c s =>
-              simp [Accepts, Run, guardStep, guardFinal, guardLanguage, accepted_run]
+              change (∃ r, Run (guardStep G) .start (a :: b :: c :: s) r ∧
+                r = .accepted) ↔ G [a,b,c]
+              constructor
+              · rintro ⟨r,⟨r₁,h₁,⟨r₂,h₂,⟨r₃,h₃,ht⟩⟩⟩,hr⟩
+                change r₁ = .one a at h₁
+                subst r₁
+                change r₂ = .two a b at h₂
+                subst r₂
+                change r₃ = .accepted ∧ G [a,b,c] at h₃
+                exact h₃.2
+              · intro hg
+                refine ⟨.accepted,?_,rfl⟩
+                exact ⟨.one a,rfl,⟨.two a b,rfl,
+                  ⟨.accepted,⟨rfl,hg⟩,(accepted_run G s .accepted).mpr rfl⟩⟩⟩
 
 theorem guard_language_iff (G : List Nat → Prop) (s : List Nat) :
     guardLanguage G s ↔ 3 ≤ s.length ∧ G (s.take 3) := by

@@ -1,32 +1,36 @@
 # Actual196 overflow research
 
-P196 remains UNRESOLVED. This branch studies the actual overflow-final branch; the nonoverflow-final branch remains open.
+P196 remains UNRESOLVED. The actual overflow-final branch is this project's scope; nonoverflow-final exclusion remains open.
 
-## Accepted mathematical source
+## Accepted Gate9
 
-Source3aad2929a3fb6358349e7e51e1d5687c1161c09d passed the unchanged hosted gate:67 selected modules,67 fresh official lean4checker replays,97 endpoint audits,6534 source-file rule checks. Run51568949101/job159382570990 finished successfully. The complete job log is retained at reports/verification/Direct196Overflow_3aad2929_job.log. Original artifact17761411467 is290036bytes, SHA25655347fba9b328fb1f508e02d1b8fe7122aa48055eb3f93a9b4ae75d93dec67a7. Its original-report readback is being recovered while the local executor is offline; that audit is separate from the completed Lean gate.
+Source3aad2929a3fb6358349e7e51e1d5687c1161c09d passed all67 selected official lean4checker replays 和97 endpoint audits. All67 replays were fresh. The original ZIP, original verifier JSON, completed job log 和 source-bound receipt are permanently committed under reports/verification/Direct196Overflow_3aad2929_*.
 
-The seventh-column certificate excludes1010001,1010010,1010011(bits multiplied by11) with ordinary ancestry bound27. It covers5536rows,6378long edges,10467short inputs 和8short transitions. All38short checks retain all19heads. The remaining actual successor digit prefixes are1111000,1210000,1210001.
+Run51568949101/job159382570990/artifact17761411467: original ZIP290036bytes, SHA25655347fba9b328fb1f508e02d1b8fe7122aa48055eb3f93a9b4ae75d93dec67a7. Independent preservation rehashed all6534source files, exact registry/toolchain/verifier, endpoint sets 和 all67replay keys. It did not rerun Lean. The original artifact has no object/trace binaries, so those binary keys were preserved rather than independently recomputed.
 
-Every actual overflowing-palindrome source lies in an arbitrary-gap A/B family with m>=4. Both branches retain the actual previous canonical word at time t-1, its unchanged widthL 和 actual carry0:
-- A(m,0): L=m+6 or L>=2m+9.
-- A(m,11): L>=2m+10.
-- B(m,11): L=m+4 with even m, or L>=2m+8.
+Established mathematics includes the complete5536-row seventh-column certificate, all10467short inputs 和38checks across all19heads; the remaining actual successor digit prefixes are1111000,1210000,1210001.
 
-The complete B exception has orbit(t)=66*10^(m+2)+55 和 orbit(t+1)=121*(10^(m+2)+1). These are necessary conditions. Occurrence is not excluded.
+Every remaining actual overflow-final source fits A(m,b) orB(m,b), m>=4, with actual canonical t-1 predecessor at unchanged widthL 和 carry0. The stronger width alternatives are A(m,0): L=m+6 orL>=2m+9; A(m,11): L>=2m+10; B(m,11): L=m+4 with evenm orL>=2m+8. CompleteB has ordinary values66*10^(m+2)+55 followed by121*(10^(m+2)+1). Occurrence is not excluded.
 
-## Gate10 source intake
+## Gate11 pending
 
-The next batch is explicitly unaccepted until compilation, official replay 和 endpoint audit finish. It includes actual second/third B predecessors; a generic overflow front bound; complete A values605*(10^(m+3)+1) and1111*(10^(m+3)+1); full one-step canonical realizations of both complete families; an actual A-source predecessor with carry1, widthL-1 和 head14; 和 exact first-three source-guard semantics.
+Gate10 failed on two elaboration issues: an obsolete take/map lemma name plus local-definition normalization in ASecondActual, 和 an existential proof in RegularPrefixGuard. All other new modules compiled, but official replay was not reached. Original logs 和 artifact references are preserved. Repairs keep every public mathematical statement, all source domains 和 all resource limits.
 
-The B chain retains actual canonical times t-1,t-2,t-3 at the same width, all with actual carry0. Its third predecessor begins[1,8,17]. The A source proof excludes the apparent zero-carry candidate via the existing exact empty predecessor lookup for[2,15,2,0], retaining enough source width. These drafts do not assume an arbitrary prefix is a full word.
+The new77-module/133-endpoint batch includes actualB t-1/t-2/t-3 words at the same width with carry0; actualA t-2 at widthL-1 with carry1/head14; completeA values; full one-step realizations; exact source guard semantics; 和 these stronger consumers:
 
-## Saved numerical work 和 remaining obligations
+- Nonfull actualB at t>=109 supplies the SAME canonical source at t-9, fitting prefix lengthm+4>=8, seven exact inverse steps to the all-gap BSecond seed, 和 the established FwdW3 guard on that source. Existing numeric_width_bounds is reused.
+- CompleteA at t>=102 reduces the actual preceding value to154*(10^(m+3)+1), or155*10^(m+3)+54 with oddm.
+- Under the explicit absence of earlier palindromes, the zero-filled completeA branch is excluded because its actual t-2 word is already palindromic. Existing PaperEvenProfiles is reused. Only the odd-gap nine-filled branch remains.
+- CompleteB retains actual canonical t-2 at full widthm+4/carry0, complete word2::17::(v++[17,2]), evenm, a symmetric lengthm middle 和 an exact state11-to-state11 run.
 
-A/B regular-language inverse tables are computational evidence, distinct from generic Lean contracts. The exact length-filter continuation from saved depth8 produced nonempty A depths9/10 (368/1358 DFA states), then reached the20000-state NFA limit at depth11. B reached the4096-subset limit at depth9 even after exact same-layer quotienting. Both remain UNKNOWN_RESOURCE_CAP. Original artifact, source-bound audit 和 saved cursors are retained; no earlier inverse layer needs repeating.
+These additions remain unaccepted until the complete gate passes.
 
-The proposed next B refinement filters the saved COMPLETE depth9 quotient NFA by the existing4194-state FwdW3 guard at the source word. It does not regenerate predecessors or commute a late-time guard through earlier steps. Root owns the actual nonfull-B time/width bridge; runtime_audit owns the exact saved-NFA guard; cap_return owns the complete A symmetry refinement; frontier_audit owns source/evidence review.
+## Computational checkpoint 和 active work
 
-The two capped width7 closures remain parked with original cursors. Projected cycles are not ordinary orbits. Complete-family occurrence, a uniform ancestry exclusion, nonoverflow-final exclusion 和 the full P196 conjecture remain unresolved.
+Exact saved-depth8 continuation gave nonempty A depths9/10, then UNKNOWN at depth11's20000NFA-state cap. B reached4096subsets at depth9 even after exact quotienting. Its COMPLETE10985-state/36446-edge quotient is retained in the original source-bound archive.
 
-CHECKPOINT.json preserves exact accepted/pending sources, original data, failed attempts, reviews 和 dependencies. Main integration remains with its assigned owner.
+The bounded B9 refinement applies the existing4194-key FwdW3 guard to that complete source language. It generates no predecessor layer 和 increases no cap; original elapsed time is charged. Numerical output remains computational until concrete table certificates exist. Its workflow branch trigger was corrected to this branch; all numerical source is unchanged.
+
+The two capped width7 closures remain parked with original cursors. Projected cycles are not ordinary orbits. Root binds actual sources 和 owns refs/gates; cap_return handles complete-family ancestry; runtime_audit handles the exact saved-NFA refinement; frontier_audit checks the finite early-time guard gap 和 evidence.
+
+CHECKPOINT.json preserves exact source pins, accepted evidence, failed attempts, live drafts 和 unresolved dependencies. Main integration remains with its assigned owner.

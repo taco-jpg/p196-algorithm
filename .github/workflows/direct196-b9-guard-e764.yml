@@ -1,0 +1,65 @@
+name: Direct196 B9 saved source guard
+run-name: "B9 saved source guard ${{ github.sha }}"
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - research/direct196-overflow-e764
+    paths:
+      - research/checkpoints/direct196-overflow-e764/symbolic/guard_b_depth9.py
+      - research/checkpoints/direct196-overflow-e764/symbolic/FwdW3_guard.json
+      - .github/workflows/direct196-b9-guard-e764.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: direct196-b9-guard-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  guard-saved-depth9:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[guard-b9]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONUNBUFFERED: "1"
+      SYMBOLIC_DIR: research/checkpoints/direct196-overflow-e764/symbolic
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse source only
+        shell: bash
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+          root = Path("research/checkpoints/direct196-overflow-e764/symbolic")
+          for name in ("guard_b_depth9.py", "seal_b_guard.py"):
+              ast.parse((root / name).read_text(), filename=name)
+          print("Source syntax parsed; no automaton operation executed.")
+          PY
+      - name: Intersect the complete saved B9 NFA
+        shell: bash
+        run: |
+          set -o pipefail
+          python "$SYMBOLIC_DIR/guard_b_depth9.py" \
+            --archive "$SYMBOLIC_DIR/length_filtered_original_artifact.zip" \
+            --out "$RUNNER_TEMP/b9_guard_run" \
+            2>&1 | tee "$RUNNER_TEMP/b9_guard_stdout.log"
+      - name: Preserve exact source, result or partial cursor
+        if: always()
+        shell: bash
+        run: |
+          python "$SYMBOLIC_DIR/seal_b_guard.py" \
+            --directory "$RUNNER_TEMP/b9_guard_run" \
+            --worker-log "$RUNNER_TEMP/b9_guard_stdout.log" \
+            --out "$RUNNER_TEMP/b9_guard_results.zip"
+      - name: Upload retained evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Direct196B9Guard-${{ github.sha }}
+          path: ${{ runner.temp }}/b9_guard_results.zip
+          if-no-files-found: error
+          compression-level: 0

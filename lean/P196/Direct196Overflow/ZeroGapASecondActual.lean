@@ -24,7 +24,7 @@ private theorem rows_head_or_dead (m : Nat) (p : List Nat) (hm : 1 ≤ m)
   · simp [ZeroGapASecond.rowsEleven, ZeroGapASecond.join] at hp
     rcases hp with rfl | rfl | rfl <;> simp [List.replicate_succ]
 
-private theorem previous_columns (t L : Nat) (d : Nat → Nat)
+theorem previous_columns (t L : Nat) (d : Nat → Nat)
     (ht : 0 < t) (hcan : Canonical (orbit 196 t) d L) :
     ∃ e K, Canonical (orbit 196 (t - 1)) e K ∧
       nextWidth (columnSum e K) K = L ∧
@@ -53,7 +53,7 @@ private theorem prefix_congr (q r : Nat → Nat) (L k : Nat)
 
 private theorem take_prefix (q : Nat → Nat) (k j : Nat) (hj : j ≤ k) :
     (wordPrefix q k).take j = wordPrefix q j := by
-  simp only [wordPrefix_eq_range_map, List.take_map, List.take_range,
+  simp only [wordPrefix_eq_range_map, ← List.map_take, List.take_range,
     Nat.min_eq_left hj]
 
 private theorem no_actual_dead_prefix (t L : Nat) (d : Nat → Nat)
@@ -61,6 +61,7 @@ private theorem no_actual_dead_prefix (t L : Nat) (d : Nat → Nat)
     (hp : wordPrefix (columnSum d L) 4 = [2,15,2,0]) : False := by
   obtain ⟨e,K,he,hW,hcols⟩ := previous_columns t L d ht hcan
   let q := columnSum e K
+  change nextWidth q K = L at hW
   have ha : Admissible K q := canonical_admissible _ _ _ he
   have hmax : nextWidth q K ≤ K + 1 := by
     unfold nextWidth
@@ -77,6 +78,7 @@ private theorem no_actual_dead_prefix (t L : Nat) (d : Nat → Nat)
 private theorem carry_of_head_fourteen (q : Nat → Nat) (L : Nat)
     (ha : Admissible L q) (hhead : q 0 = 14) :
     DecimalDigits.carry q L = 1 := by
+  have hL : 0 < L := ha.1
   have hs := ha.2.2.2.1 0 ha.1
   simp only [Nat.sub_zero] at hs
   have hlast : q (L - 1) = 14 := hs.symm.trans hhead
@@ -84,7 +86,13 @@ private theorem carry_of_head_fourteen (q : Nat → Nat) (L : Nat)
   have he : DecimalDigits.carry q ((L - 1) + 1) =
       (q (L - 1) + DecimalDigits.carry q (L - 1)) / 10 := rfl
   rw [show (L - 1) + 1 = L by omega, hlast] at he
-  omega
+  have hb' : DecimalDigits.carry q (L - 1) = 0 ∨
+      DecimalDigits.carry q (L - 1) = 1 := by omega
+  rcases hb' with hzero | hone
+  · rw [hzero] at he
+    exact he
+  · rw [hone] at he
+    exact he
 
 /-- A source prefix of either A follower type, with nonempty zero gap,
 must have an actual overflowing predecessor once that predecessor itself
@@ -105,6 +113,7 @@ theorem previous_source_prefix (t L m a : Nat) (d : Nat → Nat)
           ZeroGapASecond.rowsEleven m)) := by
   obtain ⟨e,K,he,hW,hcols⟩ := previous_columns t L d (by omega) hcan
   let q := columnSum e K
+  change nextWidth q K = L at hW
   have hq : Admissible K q := canonical_admissible _ _ _ he
   have hmax : nextWidth q K ≤ K + 1 := by
     unfold nextWidth
@@ -142,5 +151,6 @@ theorem previous_source_prefix (t L m a : Nat) (d : Nat → Nat)
   subst K
   exact ⟨e,he,hc,hhead,hrows⟩
 
+#print axioms previous_columns
 #print axioms previous_source_prefix
 end Direct196Overflow.ZeroGapASecondActual
