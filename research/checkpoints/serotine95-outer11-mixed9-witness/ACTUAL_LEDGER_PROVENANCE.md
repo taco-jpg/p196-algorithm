@@ -1,0 +1,5 @@
+# Actual ledger provenance correction
+
+Original run51671024144/source76d3 produced the genuine262-byte two-entry canonical ledger (f9 plus Witness), SHAc6b4a0e4. Its nested original92 ledger is130bytes, SHAb2f3bf6a, containing onlyf9. The first audit-only attempt859e/run51671980021 incorrectly compared these as equal and stopped before any native audit. Earlier source-review claims that the canonical ledger contained onlyf9 were incorrect and are superseded by the exact readback in LEDGER_REPAIR_REVIEW.json.
+
+The repair compares the freshly restored runtime to the nested original92 bytes, verifies both exact JSON key maps and whole-byte hashes, then writes the original canonical two-entry byte string verbatim. No ledger entry is generated or synthesized. Both originals remain in their original evidence archives; the before/after audit checks pin the canonical runtime bytes. Target source, object, trace, canonical report, imported audit types, repaired audit proofs, workflow resource caps and proof provenance remain unchanged. Actual repaired audit outcome is still pending.

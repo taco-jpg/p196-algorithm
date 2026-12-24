@@ -90,8 +90,14 @@ def restore():
     obj, trace = ROOT / rels[0], ROOT / rels[4]
     assert sha(prior.TOOLCHAIN.encode() + obj.read_bytes() + trace.read_bytes()) == KEY
     ledger = ROOT / "lean/.lake/kernel-replay-ok.json"
-    assert bodies["original-replay-ledger.json"] == ledger.read_bytes()
-    assert json.loads(ledger.read_bytes()) == {prior.F9: prior.IMPORT_KEYS[prior.F9]}
+    original92_ledger = bodies["original92/actual-kernel-replay-ok.json"]
+    canonical_ledger = bodies["original-replay-ledger.json"]
+    assert original92_ledger == ledger.read_bytes()
+    assert json.loads(original92_ledger) == {prior.F9: prior.IMPORT_KEYS[prior.F9]}
+    assert json.loads(canonical_ledger) == {prior.F9: prior.IMPORT_KEYS[prior.F9], MODULE: KEY}
+    assert sha(original92_ledger) == "b2f3bf6a3a48d9f00bc5d783cc8b966ac3ccad65f7a384a9d81942cea8c67a00"
+    assert sha(canonical_ledger) == "c6b4a0e4f9b16daf3186791cef519b19471d596fdf7514b730f8265c23598bf2"
+    ledger.write_bytes(canonical_ledger)
     original = EVIDENCE / "original-canonical-proof"
     original.mkdir(exist_ok=True)
     for name in ["artifact-bindings.json", "preflight.json", "imported-audit.json",
@@ -118,7 +124,9 @@ def restore():
         "original_report_sha256": REPORT_SHA, "actual_replay_key": KEY,
         "audit_completion_commit": git("rev-parse", "HEAD").decode().strip(),
         "new_target_compilations": 0, "new_target_replays": 0,
-        "ledger_synthesized": False, "target_key_in_original_ledger": False,
+        "ledger_synthesized": False, "target_key_in_original_ledger": True,
+        "runtime_ledger_restored_verbatim_from": "original-replay-ledger.json",
+        "original92_ledger_sha256": sha(original92_ledger),
         "ledger_sha256": digest(ledger), "files": files})
     print("R95_WITNESS_REUSED_CANONICAL_PROOF " + KEY)
 
