@@ -1,0 +1,5 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedLocalBindings
+#print axioms Agent104.DFASafety.Native22Refutation.SavedLocalBindings.first_formula_exact
+#print axioms Agent104.DFASafety.Native22Refutation.SavedLocalBindings.first_local_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.SavedLocalBindings.final_formula_exact
+#print axioms Agent104.DFASafety.Native22Refutation.SavedLocalBindings.final_local_unsat

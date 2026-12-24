@@ -1,20 +1,9 @@
-# Saved native22 RUP transport 和 exact trace assembly
+# Saved native22 RUP transport: first kernel checks
 
-This branch preserves the exact saved native22 certificate. The current evidence index contains thirteen first official same-object replays 和 fifty imported axiom audits. Every indexed source/object pair matches its successful receipt. These are owned local gates, not a canonical-main publication claim.
+110 new owned modules and156 imported endpoint audits passed compilation, official same-object kernel replay, and the standard-axiom audit. The unchanged RupComposition baseline and accepted CoreData/Trace23 imports were reused.
 
-## New completed interfaces
+All92 interval checks cover the11,649 learned actions. SavedHintOrderComplete proves that every actual saved hint refers strictly to an earlier clause. The global assembly still explicitly requires each actual local-UNSAT or local-entailment claim.
 
-- SavedTraceAccess references the unchanged original87 trace blocks, proves exact access to the accepted certificate, 和 identifies the final empty learned clause.
-- SavedTraceAssembly connects19462 original clauses 和11649 learned clauses. Its final theorem still explicitly requires every strict earlier-hint fact 和 every concrete local-UNSAT premise.
-- SavedHintOrderCore supplies the bounded interval-to-global-index soundness lemma.
-- SavedHintOrder.Part000 checks exactly learned indices[0,128). The remaining91 interval sources are published as pending. Their serial queue never runs a SAT solver or repeats any local RUP proof.
+Pattern24507 proves the nine-variable signed template by ordinary propositional reasoning. SavedPattern24507 binds that template to actual saved action24507, using only a kernel-checked literal-permutation test. SavedLocalBindings binds the previously proved first19463 and final31111 local certificates to the actual trace. The other1808 pattern instances remain a separately owned source set.
 
-The original CoreData object 和 all23 accepted TraceData objects were restored by exact source/object hashes. No old module was rebuilt or officially replayed.
-
-## Reuse 和 ownership
-
-RupComposition's matching official replay is reused from researcher14's existing checkpoint. The published shape CSV is only a deterministic structural index derived from the saved census. It assigns every saved action its signed, clause-permuted representative; concrete Lean bindings remain required.
-
-Owned intervals remain researcher14:19464..19527 和30101; researcher21:19528..19591; researcher22:19592..19719; researcher23:19720..19847. Under signed/permuted normalization all64 actions19528..19591 share representative19516; this structural observation adds no new accepted concrete local proof.
-
-The full compact-core refutation, selected-core transfer, stronger DFA bound, 和 P196 remain unproved. Existing accepted state bound:21.
+No complete CNF refutation, no larger accepted state lower bound, and no P196 resolution is claimed. The previous Part059 storage interruption remains preserved; its later first completed replay is separately recorded. No successful old check was repeated.

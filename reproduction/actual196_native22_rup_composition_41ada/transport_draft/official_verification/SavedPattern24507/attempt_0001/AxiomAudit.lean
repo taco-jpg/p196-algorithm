@@ -1,0 +1,3 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedPattern24507
+#print axioms Agent104.DFASafety.Native22Refutation.SavedPattern24507.actual_formula_binding
+#print axioms Agent104.DFASafety.Native22Refutation.SavedPattern24507.actual_local_unsat

@@ -1,0 +1,13 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedHintOrderCore
+
+namespace Agent104.DFASafety.Native22Refutation.SavedHintOrder
+set_option Elab.async false
+set_option maxRecDepth 1000000
+set_option maxHeartbeats 0
+
+/-- Saved learned indices [7936,8064), without altering any original hint. -/
+theorem range062_checked : checkHintRange 7936 128 = true := by
+  decide +kernel
+
+#print axioms range062_checked
+end Agent104.DFASafety.Native22Refutation.SavedHintOrder

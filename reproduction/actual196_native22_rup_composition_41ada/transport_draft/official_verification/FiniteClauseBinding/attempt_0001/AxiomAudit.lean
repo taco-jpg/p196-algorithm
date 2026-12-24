@@ -1,0 +1,3 @@
+import P196.FoldedDFAMonitor.Native22Refutation.FiniteClauseBinding
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.checkClausewisePerm_sound
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.checked_clausewise_perm_unsat

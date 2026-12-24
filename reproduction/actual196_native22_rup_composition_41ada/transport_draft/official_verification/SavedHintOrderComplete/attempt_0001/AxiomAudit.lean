@@ -1,0 +1,3 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedHintOrderComplete
+#print axioms Agent104.DFASafety.Native22Refutation.SavedHintOrderComplete.all_hints_prior
+#print axioms Agent104.DFASafety.Native22Refutation.SavedHintOrderComplete.compactCore_unsat_of_local_claims

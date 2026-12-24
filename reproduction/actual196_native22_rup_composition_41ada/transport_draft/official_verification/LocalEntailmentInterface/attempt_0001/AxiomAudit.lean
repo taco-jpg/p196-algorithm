@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.Native22Refutation.LocalEntailmentInterface
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.unsat_negUnits_of_entails
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.local_unsat_iff_entails
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.compactCore_unsat_of_actual_entailments

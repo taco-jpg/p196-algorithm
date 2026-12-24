@@ -1,0 +1,3 @@
+import P196.FoldedDFAMonitor.Native22Refutation.Pattern24507
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.Pattern24507.pattern_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.Pattern24507.signed_pattern_unsat
