@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-474 registered groups; 6,420 distinct active Lean modules; 10,785 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+475 registered groups; 6,422 distinct active Lean modules; 10,787 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -1333,6 +1333,18 @@ A third certificate format, proved sound for every base: templates B ++ band(W, 
 **Root modules:** [P196.LatticeBand.Base9](<../lean/P196/LatticeBand/Base9.lean>), [P196.LatticeBand.Base9b](<../lean/P196/LatticeBand/Base9b.lean>).
 
 **Result documentation:** [results/LatticeBand.md](<../results/LatticeBand.md>).
+
+## LayeredDomainCompleteness
+
+**registered-result** — Generic completeness for supported layered relations
+
+For an arbitrary type, a finite horizon, retained-value predicates, an edge relation, common singleton endpoint anchors, predecessor support and successor support, every specified retained value occurs on a complete anchored path. Every specified edge between retained adjacent values also occurs on a complete anchored path. The final edge is included. The value theorem permits horizon zero. These are generic statements about the supplied relation; no scalar data, physical cap realization, First228 witness, decimal orbit or P196 verdict is asserted.
+
+**Endpoint registry:** [lean/registry.d/LayeredDomainCompleteness.json](<../lean/registry.d/LayeredDomainCompleteness.json>). **Modules:** 2. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.LayeredDomainCompleteness.Edges](<../lean/P196/LayeredDomainCompleteness/Edges.lean>).
+
+**Result documentation:** [results/LayeredDomainCompleteness.md](<../results/LayeredDomainCompleteness.md>).
 
 ## LowDigitSumTermination
 

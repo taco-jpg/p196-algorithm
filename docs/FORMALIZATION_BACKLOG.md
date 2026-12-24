@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,762 research/guide documents and 737 plain-text records; 2,348 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,763 research/guide documents and 737 plain-text records; 2,349 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,867 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -16,14 +16,14 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,348 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
+Each of the **2,349 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
 
 | Review area | Source documents |
 | --- | ---: |
 | [Paper proofs without a Lean mapping](#coverage-paper-without-lean-mapping) | 294 |
 | [Claims left unmatched or open by statement audits](#coverage-unformalized-or-unmatched) | 241 |
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 74 |
-| [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 15 |
+| [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 16 |
 | [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 267 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 295 |
 | [Open problems](#coverage-open-problems) | 1 |
@@ -33,7 +33,7 @@ Each of the **2,348 source records** appears in exactly one section below. These
 | [Cross-reference notes](#coverage-source-cross-reference) | 2 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 737 |
-| **[Total](#source-queue)** | **2,348** |
+| **[Total](#source-queue)** | **2,349** |
 
 ## Status meanings
 
@@ -702,13 +702,14 @@ Each of the **2,348 source records** appears in exactly one section below. These
 
 ### Registered results with additional claims
 
-**Coverage status:** `registered-result-with-separate-claims`. **Source documents:** 15.
+**Coverage status:** `registered-result-with-separate-claims`. **Source documents:** 16.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
 | [results/Agent116Base20Certificate.md](<../results/Agent116Base20Certificate.md>) | registered-result-with-separate-claims | **Registered mixed-claim source**: `Agent116.Base20.exists_lychrel20` and the template/seed endpoints prove base-20 existence. The separate Python 400-step control, its 401 template matches and its execution receipt are computations, not additional registered theorems. The reconstructed seed is not asserted to equal the omitted historical seed. | [Agent116Base20Certificate](RESEARCH_INDEX.md#agent116base20certificate) |
 | [results/Base6HughesNeutralCycle.md](<../results/Base6HughesNeutralCycle.md>) | registered-result-with-separate-claims | **Registered mixed-claim source**: `Base6Hughes.exists_lychrel6` proves the attributed base-6 family through the unchanged checker. The `bauto`, `cauto_fast` and relaxation-state counts/timings are separate computed tool controls. Their reproduction and the exploratory other-base survivors are not certified by the existence endpoint. | [Base6HughesNeutralCycle](RESEARCH_INDEX.md#base6hughesneutralcycle) |
 | [results/K1Finite.md](<../results/K1Finite.md>) | registered-result-with-separate-claims | **Registered mixed-claim source**: finite K1Kernel cell tables, `K1Kernel.step_value`, K1Charges, K1Twist and the transcribed K1Stationary graph are registered. **Remaining:** the all-length/all-site kernel theorem, realizability of modified words, the physical-step soundness of the stationary graph, and the omitted stationary residue classes `j mod 5 in {1,2,4}` are not supplied by these finite endpoints. Exact scope / remaining obligations: The registered finite local equations and selected lengths/phases do not establish the source all-length/all-site kernel theorem or the graph-to-actual-step soundness bridge. | [K1Finite](RESEARCH_INDEX.md#k1finite) |
+| [results/LayeredDomainCompleteness.md](<../results/LayeredDomainCompleteness.md>) | registered-result-with-separate-claims | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [LayeredDomainCompleteness](RESEARCH_INDEX.md#layereddomaincompleteness) |
 | [results/MultiCounterJunction.md](<../results/MultiCounterJunction.md>) | registered-result-with-separate-claims | **Registered mixed-claim source**: `lychrel_of_mcycle`, `no_raa_orbit_of_iterCert` and the base-7 `b7_m6_no_raa_orbit` witness are registered. The larger all-orbit/growth no-go certificates, stationary-seam censuses, numerical velocities and stated larger-width exclusions in this note remain computed at their exact reported caps. The separate MovingWall package supplies the p11/p12 9-wire exclusions by its own checked certificates; that does not certify every MultiCounter computation. | [MovingWall](RESEARCH_INDEX.md#movingwall), [MultiCounterJunction](RESEARCH_INDEX.md#multicounterjunction) |
 | [results/N76BoundaryControlCoverage.md](<../results/N76BoundaryControlCoverage.md>) | registered-result-with-separate-claims | **Registered mixed-claim source**: the five endpoints prove actual-carry implications from accepted edges and the stated homogeneous prefix. The historical numerical UNSAT and CNF-coverage claims are separate evidence; no equivalence of the numerical encoding and the original physical problem follows from these implications. | [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [N76BoundaryControlCoverage](RESEARCH_INDEX.md#n76boundarycontrolcoverage) |
 | [results/N76InternalR6Separator.md](<../results/N76InternalR6Separator.md>) | registered-result-with-separate-claims | **Registered mixed-claim source**: `N76Construction.R6Separator.no_internal_r6_separator` proves the exact 152-pin fixture exclusion from original acceptance. The separate stock-MILP numerical infeasibility is a computational observation and is not a premise of that theorem. Neither result excludes unrestricted N76 families. | [N76InternalR6Separator](RESEARCH_INDEX.md#n76internalr6separator) |
