@@ -1,0 +1,344 @@
+import Init.Data.List.OfFn
+import P196.N228OddRowSupport.Paths
+import P196.UniformSixRelaxationProbe.StationaryFourthFibre
+import P196.UniformSixRelaxationProbe.StationaryFourthStream
+
+/-!
+An exact finite-horizon checker for the existing coherent fourth stream.
+
+The generic layered reachability algorithm and its membership theorem are
+reused from N228OddRowSupport.Paths. The application states retain two whole
+fourth-coefficient/inlet pairs. A layer shares both pairs with its neighbors,
+checks the next original FourthProjected edge, and checks the original
+three-row odd guard. The zero-edge horizon is handled separately.
+
+Each binary quotient has the nineteen candidates supplied by the existing
+StationaryFourthFibre API; a nonbinary observed quotient has no candidates.
+There is no hidden-period, cyclic-closing, or physical-realization premise.
+-/
+namespace UniformSixRelaxationProbe.StationaryFourthFinite
+
+open N228OddRowSupport
+open StationaryFourthFibre StationaryFourthProjection StationaryFourthStream
+open CoherentFourthStream
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 6000000
+
+/-- The supplied observations are arbitrary functions, with no periodicity
+or all-time physical-column assumption. -/
+structure Observed where
+  u : Nat → Nat
+  w : Nat → Nat
+  z : Nat → Nat
+  x : Nat → Nat
+  b : Nat → Nat
+
+abbrev Port := Nat × Nat
+abbrev PairState := Port × Port
+abbrev Triple := Port × Port × Port
+
+def PortOK (b : Nat) (p : Port) : Prop :=
+  p.1≤18 ∧ p.2≤1 ∧ b=(p.1+p.2)/10
+
+/-- The complete finite fibre, including rejection of nonbinary quotients. -/
+def ports (b : Nat) : List Port :=
+  if hb : b<2 then List.ofFn (fibre ⟨b,hb⟩) else []
+
+theorem mem_ports (b : Nat) (p : Port) :
+    p∈ports b ↔ PortOK b p := by
+  by_cases hb : b<2
+  · simp only [ports,dif_pos hb]
+    constructor
+    · intro hp
+      obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hp
+      obtain ⟨hv,hk,hq⟩ := fibre_bounded_quotient ⟨b,hb⟩ i
+      exact ⟨hv,hk,hq.symm⟩
+    · rintro ⟨hv,hk,hq⟩
+      apply List.mem_ofFn.mpr
+      obtain ⟨i,hi⟩ := fibre_surjective ⟨b,hb⟩ p.1 p.2 hv hk hq.symm
+      exact ⟨i,by simpa only [Prod.eta] using hi⟩
+  · constructor
+    · intro hp
+      simp only [ports,dif_neg hb,List.not_mem_nil] at hp
+    · rintro ⟨hv,hk,hq⟩
+      have hsmall : b<2 := by omega
+      exact False.elim (hb hsmall)
+
+/-- The unchanged original projected edge, using the complete source port.
+The target inlet is retained in the target port and its fibre membership. -/
+def Edge (d : Observed) (t : Nat) (a c : Port) : Prop :=
+  FourthProjected (decide (t%2=0))
+    (d.u t) a.1 (d.w t) (d.z t) (d.x t) a.2
+    c.1 (d.w (t+1)) (d.z (t+1)) (d.x (t+1))
+
+instance (d : Observed) (t : Nat) (a c : Port) :
+    Decidable (Edge d t a c) := by
+  unfold Edge
+  infer_instance
+
+/-- Both original odd guards, on the same three consecutive coefficients. -/
+def OddGuard (t : Nat) (a c e : Port) : Prop :=
+  t%2=1 →
+    (10≤a.1 → a.1≤14 → c.1=2*(a.1-10) →
+      2*(a.1-10)+1≤e.1) ∧
+    (4≤a.1 → a.1≤8 → c.1=2*a.1+2 → e.1≤2*a.1+1)
+
+instance (t : Nat) (a c e : Port) : Decidable (OddGuard t a c e) := by
+  unfold OddGuard
+  infer_instance
+
+def PairOK (d : Observed) (t : Nat) (s : PairState) : Prop :=
+  PortOK (d.b t) s.1 ∧ PortOK (d.b (t+1)) s.2 ∧ Edge d t s.1 s.2
+
+/-- Initial pair states already include the first edge, with both ports. -/
+def starts (d : Observed) : List PairState :=
+  ((ports (d.b 0)).flatMap fun a =>
+    (ports (d.b 1)).map fun c => (a,c)).filter fun s =>
+      decide (Edge d 0 s.1 s.2)
+
+theorem mem_starts (d : Observed) (s : PairState) :
+    s∈starts d ↔ PairOK d 0 s := by
+  simp only [starts,List.mem_filter,List.mem_flatMap,List.mem_map,
+    decide_eq_true_eq]
+  constructor
+  · rintro ⟨⟨a,ha,c,hc,rfl⟩,he⟩
+    exact ⟨(mem_ports _ _).mp ha,(mem_ports _ _).mp hc,he⟩
+  · rintro ⟨ha,hc,he⟩
+    exact ⟨⟨s.1,(mem_ports _ _).mpr ha,
+      s.2,(mem_ports _ _).mpr hc,rfl⟩,he⟩
+
+def source (r : Triple) : PairState := (r.1,r.2.1)
+def target (r : Triple) : PairState := (r.2.1,r.2.2)
+
+/-- Layer t extends an already checked pair at t,t+1 to row t+2. -/
+def rows (d : Observed) (t : Nat) : List Triple :=
+  ((ports (d.b t)).flatMap fun a =>
+    (ports (d.b (t+1))).flatMap fun c =>
+      (ports (d.b (t+2))).map fun e => (a,c,e)).filter fun r =>
+        decide (Edge d (t+1) r.2.1 r.2.2 ∧
+          OddGuard t r.1 r.2.1 r.2.2)
+
+theorem mem_rows (d : Observed) (t : Nat) (r : Triple) :
+    r∈rows d t ↔
+      PortOK (d.b t) r.1 ∧ PortOK (d.b (t+1)) r.2.1 ∧
+      PortOK (d.b (t+2)) r.2.2 ∧ Edge d (t+1) r.2.1 r.2.2 ∧
+      OddGuard t r.1 r.2.1 r.2.2 := by
+  simp only [rows,List.mem_filter,List.mem_flatMap,List.mem_map,
+    decide_eq_true_eq]
+  constructor
+  · rintro ⟨⟨a,ha,c,hc,e,he,rfl⟩,hedge,hguard⟩
+    exact ⟨(mem_ports _ _).mp ha,(mem_ports _ _).mp hc,
+      (mem_ports _ _).mp he,hedge,hguard⟩
+  · rintro ⟨ha,hc,he,hedge,hguard⟩
+    exact ⟨⟨r.1,(mem_ports _ _).mpr ha,
+      r.2.1,(mem_ports _ _).mpr hc,
+      r.2.2,(mem_ports _ _).mpr he,rfl⟩,hedge,hguard⟩
+
+/-- n extension layers, after the initial edge, retain their complete
+terminal pair. This is the established layered forward algorithm. -/
+def reachable (d : Observed) (n : Nat) : List PairState :=
+  forward source target (chainLayers (rows d) 0 n) (starts d)
+
+/-- T is the number of original edges, with original ports at 0 through T.
+At T=0 no edge or three-row guard is requested. -/
+def check (d : Observed) : Nat → Bool
+  | 0 => !(ports (d.b 0)).isEmpty
+  | n+1 => !(reachable d n).isEmpty
+
+/-- A local presentation of the original finite stream. The first argument
+is its absolute observed time, so parity is never reset by induction. -/
+def Segment (d : Observed) (first T : Nat) (p : Nat → Port) : Prop :=
+  (∀ i, i≤T → PortOK (d.b (first+i)) (p i)) ∧
+  (∀ i, i<T → Edge d (first+i) (p i) (p (i+1))) ∧
+  (∀ i, i+2≤T → OddGuard (first+i) (p i) (p (i+1)) (p (i+2)))
+
+/-- Application-specific reconstruction from overlapping complete port
+pairs. The inherited RowPath algorithm itself is not reproved. -/
+theorem rowPath_to_segment (d : Observed) (n first : Nat)
+    (s e : PairState) (hs : PairOK d first s)
+    (hp : RowPath source target (chainLayers (rows d) first n) s e) :
+    ∃ p : Nat → Port,
+      (p 0,p 1)=s ∧ (p n,p (n+1))=e ∧ Segment d first (n+1) p := by
+  induction n generalizing first s e with
+  | zero =>
+    change s=e at hp
+    let p : Nat → Port := fun
+      | 0 => s.1
+      | _+1 => s.2
+    refine ⟨p,rfl,?_,?_,?_,?_⟩
+    · simpa only [p] using hp
+    · intro i hi
+      cases i with
+      | zero => simpa only [p,Nat.add_zero] using hs.1
+      | succ i =>
+        have hi0 : i=0 := by omega
+        subst i
+        simpa only [p] using hs.2.1
+    · intro i hi
+      have hi0 : i=0 := by omega
+      subst i
+      simpa only [p,Nat.add_zero] using hs.2.2
+    · intro i hi
+      omega
+  | succ n ih =>
+    change ∃ r, r∈rows d first ∧ source r=s ∧
+      RowPath source target (chainLayers (rows d) (first+1) n) (target r) e at hp
+    obtain ⟨r,hr,he,hrest⟩ := hp
+    obtain ⟨h0,h1,h2,hedge,hguard⟩ := (mem_rows d first r).mp hr
+    have hnext : PairOK d (first+1) (target r) := by
+      refine ⟨h1,?_,hedge⟩
+      simpa only [Nat.add_assoc] using h2
+    obtain ⟨q,hqstart,hqend,hqbounds,hqedges,hqguards⟩ :=
+      ih (first+1) (target r) e hnext hrest
+    have hq0 : q 0=r.2.1 := congrArg Prod.fst hqstart
+    have hq1 : q 1=r.2.2 := congrArg Prod.snd hqstart
+    have hs0 : r.1=s.1 := congrArg Prod.fst he
+    have hs1 : r.2.1=s.2 := congrArg Prod.snd he
+    let p : Nat → Port := fun
+      | 0 => r.1
+      | i+1 => q i
+    refine ⟨p,?_,?_,?_,?_,?_⟩
+    · change (r.1,q 0)=s
+      rw [hq0]
+      exact he
+    · change (q n,q (n+1))=e
+      exact hqend
+    · intro i hi
+      cases i with
+      | zero => simpa only [p,Nat.add_zero] using h0
+      | succ i =>
+        have hqi := hqbounds i (by omega)
+        simpa only [p,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using hqi
+    · intro i hi
+      cases i with
+      | zero =>
+        have hfirst : Edge d first r.1 r.2.1 := by
+          simpa only [hs0,hs1] using hs.2.2
+        simpa only [p,Nat.add_zero,hq0] using hfirst
+      | succ i =>
+        have hqi := hqedges i (by omega)
+        simpa only [p,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using hqi
+    · intro i hi
+      cases i with
+      | zero =>
+        simpa only [p,Nat.add_zero,hq0,hq1] using hguard
+      | succ i =>
+        have hqi := hqguards i (by omega)
+        simpa only [p,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using hqi
+
+/-- Exact terminal membership, with all original coefficients and inlet
+values carried by one function. The reverse direction uses the accepted
+actual_chain_path and mem_forward endpoints directly. -/
+theorem reachable_iff_segment (d : Observed) (n : Nat) (e : PairState) :
+    e∈reachable d n ↔
+      ∃ p : Nat → Port, Segment d 0 (n+1) p ∧ (p n,p (n+1))=e := by
+  constructor
+  · intro he
+    obtain ⟨s,hs,hp⟩ :=
+      (mem_forward source target (chainLayers (rows d) 0 n) (starts d) e).mp he
+    obtain ⟨p,_,hend,hsegment⟩ :=
+      rowPath_to_segment d n 0 s e ((mem_starts d s).mp hs) hp
+    exact ⟨p,hsegment,hend⟩
+  · rintro ⟨p,⟨hbounds,hedges,hguards⟩,hend⟩
+    have hstart : (p 0,p 1)∈starts d := by
+      apply (mem_starts d _).mpr
+      refine ⟨?_,?_,?_⟩
+      · simpa only [Nat.zero_add] using hbounds 0 (by omega)
+      · simpa only [Nat.zero_add] using hbounds 1 (by omega)
+      · simpa only [Nat.zero_add] using hedges 0 (by omega)
+    have hpath : RowPath source target (chainLayers (rows d) 0 n)
+        (p 0,p 1) (p n,p (n+1)) := by
+      have hp := actual_chain_path source target (rows d)
+        (fun i => (p i,p (i+1),p (i+2)))
+        (fun i => (p i,p (i+1))) 0 n
+        (by
+          intro i hi
+          apply (mem_rows d (0+i) _).mpr
+          refine ⟨?_,?_,?_,?_,?_⟩
+          · simpa only [Nat.zero_add] using hbounds i (by omega)
+          · simpa only [Nat.zero_add] using hbounds (i+1) (by omega)
+          · simpa only [Nat.zero_add] using hbounds (i+2) (by omega)
+          · simpa only [Nat.zero_add,Nat.add_assoc] using hedges (i+1) (by omega)
+          · simpa only [Nat.zero_add] using hguards i (by omega))
+        (by intro _ _; rfl)
+        (by intro _ _; rfl)
+      simpa only [Nat.zero_add] using hp
+    apply (mem_forward source target (chainLayers (rows d) 0 n) (starts d) e).mpr
+    refine ⟨(p 0,p 1),hstart,?_⟩
+    rw [←hend]
+    exact hpath
+
+theorem projected_iff_segment (d : Observed) (T : Nat) :
+    ProjectedFourthUpTo T d.u d.w d.z d.x d.b ↔
+      ∃ p : Nat → Port, Segment d 0 T p := by
+  constructor
+  · rintro ⟨v,k,hbounds,hedges,hguards⟩
+    refine ⟨fun i => (v i,k i),?_,?_,?_⟩
+    · intro i hi
+      simpa only [PortOK,Nat.zero_add] using hbounds i hi
+    · intro i hi
+      simpa only [Edge,Nat.zero_add] using hedges i hi
+    · intro i hi
+      simpa only [OddGuard,Nat.zero_add] using hguards i hi
+  · rintro ⟨p,hbounds,hedges,hguards⟩
+    refine ⟨fun i => (p i).1,fun i => (p i).2,?_,?_,?_⟩
+    · intro i hi
+      simpa only [PortOK,Nat.zero_add] using hbounds i hi
+    · intro i hi
+      simpa only [Edge,Nat.zero_add] using hedges i hi
+    · intro i hi
+      simpa only [OddGuard,Nat.zero_add] using hguards i hi
+
+/-- The executable finite checker is equivalent to the exact projected
+stream, including the zero-edge horizon and every terminal port bound. -/
+theorem check_iff_projected (d : Observed) (T : Nat) :
+    check d T=true ↔ ProjectedFourthUpTo T d.u d.w d.z d.x d.b := by
+  cases T with
+  | zero =>
+    rw [check,Bool.not_eq_true',List.isEmpty_eq_false_iff_exists_mem,
+      projected_iff_segment]
+    constructor
+    · rintro ⟨a,ha⟩
+      refine ⟨fun _ => a,?_,?_,?_⟩
+      · intro i hi
+        have hi0 : i=0 := by omega
+        subst i
+        simpa only [Nat.zero_add] using (mem_ports (d.b 0) a).mp ha
+      · intro i hi
+        omega
+      · intro i hi
+        omega
+    · rintro ⟨p,hbounds,_,_⟩
+      refine ⟨p 0,(mem_ports (d.b 0) (p 0)).mpr ?_⟩
+      simpa only [Nat.zero_add] using hbounds 0 (Nat.le_refl 0)
+  | succ n =>
+    rw [check,Bool.not_eq_true',List.isEmpty_eq_false_iff_exists_mem]
+    constructor
+    · rintro ⟨e,he⟩
+      obtain ⟨p,hsegment,_⟩ := (reachable_iff_segment d n e).mp he
+      exact (projected_iff_segment d (n+1)).mpr ⟨p,hsegment⟩
+    · intro h
+      obtain ⟨p,hsegment⟩ := (projected_iff_segment d (n+1)).mp h
+      exact ⟨(p n,p (n+1)),
+        (reachable_iff_segment d n _).mpr ⟨p,hsegment,rfl⟩⟩
+
+/-- Exact decidable finite compatibility for the pre-existing coherent
+fourth relation. This asserts no physical realization of a passing trace. -/
+theorem check_iff_coherent (d : Observed) (T : Nat) :
+    check d T=true ↔ CoherentFourthUpTo T d.u d.w d.z d.x d.b :=
+  (check_iff_projected d T).trans
+    (coherent_fourth_iff_projected T d.u d.w d.z d.x d.b).symm
+
+#print axioms mem_ports
+#print axioms mem_starts
+#print axioms mem_rows
+#print axioms rowPath_to_segment
+#print axioms reachable_iff_segment
+#print axioms projected_iff_segment
+#print axioms check_iff_projected
+#print axioms check_iff_coherent
+
+end UniformSixRelaxationProbe.StationaryFourthFinite
