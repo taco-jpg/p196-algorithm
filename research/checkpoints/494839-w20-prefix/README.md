@@ -1,5 +1,13 @@
 # Exceptional W20 prefix: finite extension through the unseen neighbor
 
+## Current canonical status
+
+The retained [ExceptionalPrefix source](ExceptionalPrefix.lean.txt) now matches [the canonical module](../../../lean/P196/W20ScalarT240/ExceptionalPrefix.lean) exactly, SHA256 `f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a`. Its shared-prefix statements and later phase47 obstruction are verified in the [report](../../../reports/W20ExceptionalPrefix.md) and [source-bound receipt](../../../reports/research/W20Joint44/verification.json). The older SHA256 below identifies an earlier draft, not the retained updated source.
+
+The [backward control](backward-control.cjs) and [recorded levels](backward-levels.json) remain computational evidence. The valid isolated48-to53 chain does not supply its missing phase47 predecessor. The [physical prefix adapter](../../../reports/W20PrefixPhysical.md) now derives the exact necessary partial-prefix equations from an accepted edge using its actual omitted-suffix carry. The [saved-prefix application](../../../reports/W20SavedPrefixCap.md) excludes the eight saved concrete representatives at width at least five; other traces, head masks, smaller widths, and general cap existence remain outside that result. The [downstream control](downstream-control.json) remains a retained computational record; its separately [formalized extension](../../../reports/W20Row239Downstream.md) uses the exact frozen row239-domain premise.
+
+## Historical snapshot
+
 Status: complete Lean source draft; canonical compilation/replay pending.
 
 Actual source: `ExceptionalPrefix.lean.txt`.

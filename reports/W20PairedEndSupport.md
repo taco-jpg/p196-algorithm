@@ -1,5 +1,3 @@
-Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 8c5dc0244a1106a1f4a543fb109d75f07477cebf. P196 remains unresolved.
-
 # Complete paired end blocks in the existing W20 joint support
 
 Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 8c5dc0244a1106a1f4a543fb109d75f07477cebf. P196 remains unresolved.
@@ -7,6 +5,10 @@ The first hosted build failed only on Bool.and_eq_true.mpr. Two rewrites replace
 those applications; all theorem statements remain unchanged. The original
 70a232e3 source review remains a semantic review, not a successful compiler run.
 The parent owns the canonical gate and publication.
+
+Current correspondence: [canonical source](../lean/P196/W20ScalarT240/PairedEndSupport.lean), [registry](../lean/registry.d/W20PairedEndSupport.json), [source manifest](research/W20PairedEndSupport/source_manifest.json), [merged receipt](research/W20PairedEndSupport/verification.json), and [earlier fresh receipt](research/W20PairedEndSupport/verification-fresh-c9b315c5.json). The [checkpoint map](../research/checkpoints/494839-w20-paired-ends/README.md) preserves the original pending status, source-only review, frozen copy, and cost arithmetic separately from the completed gate.
+
+The [failed run51548094030](https://github.com/taco-jpg/p196-algorithm/actions/runs/51548094030) and [retained log](research/W20PairedEndSupport/failed-59aa99a4.log) belong to the [exact original source](https://github.com/taco-jpg/p196-algorithm/blob/59aa99a481f25d46c98d76bc1b83cba6b9324aa2/lean/P196/W20ScalarT240/PairedEndSupport.lean). That source matches the source-review hash. Comparison with the current module confirms exactly the two recorded Boolean rewrites; all other source bytes are identical. The ownership and pending-application paragraphs below retain their original checkpoint scope.
 
 ## Exact new source
 
@@ -215,4 +217,3 @@ Parent's narrow coupling reservation:481/8026826312.
 
 No cap witness, SAT/UNSAT result, global cap exclusion, or P196 verdict is
 asserted by this work.
-

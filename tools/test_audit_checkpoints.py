@@ -1,0 +1,372 @@
+"""Exercise checkpoint source-identity validation without running research."""
+
+import hashlib
+import io
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+import zipfile
+from unittest.mock import patch
+
+import audit_checkpoints
+
+
+class NamedSourceManifestTests(unittest.TestCase):
+    def test_boolean_packet_binds_repaired_sources_to_exact_gate_and_dependencies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            packet = root / "reports/research/Boolean"
+            packet.mkdir(parents=True)
+            source = root / "lean/P196/Example.lean"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"-- current repaired source\n")
+            dependency = root / "lean/P196/Base.lean"
+            dependency.write_bytes(b"-- canonical dependency\n")
+            def identity(path):
+                raw = path.read_bytes()
+                return hashlib.sha256(raw).hexdigest(), hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            digest, blob = identity(source)
+            dep_digest, dep_blob = identity(dependency)
+            row = {"module": "P196.Example", "path": "lean/P196/Example.lean",
+                   "source_sha256": digest, "git_blob": blob, "source_bytes": source.stat().st_size,
+                   "proof_bytes_changed": True, "endpoints": ["result"]}
+            dependencies = [{"canonical_path": "lean/P196/Base.lean", "canonical_source_sha256": dep_digest,
+                             "canonical_git_blob": dep_blob, "canonical_ref": "0" * 40}]
+            intake = {"schema": "p196-canonical-boolean-certificate-intake-v1", "module_count": 1,
+                      "endpoint_count": 1, "sources": [row], "endpoint_modules": {"result": "P196.Example"},
+                      "canonical_dependencies": dependencies}
+            manifest = packet / "source_manifest.json"
+            manifest.write_text(json.dumps(intake))
+            publication = {"schema": "p196-canonical-boolean-certificate-publication-v1", "source_count": 1,
+                           "audited_endpoint_count": 1, "modules": [row],
+                           "source_manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest()}
+            published = packet / "publication_manifest.json"
+            published.write_text(json.dumps(publication))
+            gate = {"status": "passed", "source_commit": "0" * 40,
+                    "source_modules_sha256": {"P196.Example": digest},
+                    "endpoint_audits": {"Boolean": {"observed_axioms": {"result": []}}}}
+            (packet / "verification.json").write_text(json.dumps(gate))
+            (packet / "canonical_dependency_equivalence.json").write_text(json.dumps({"dependencies": dependencies}))
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                self.assertEqual(audit_checkpoints.run()["failure_count"], 0)
+                # Updating both manifests cannot turn an unrelated source into
+                # one covered by the retained canonical verification receipt.
+                source.write_bytes(b"-- different source, manifests updated\n")
+                row["source_sha256"], row["git_blob"] = identity(source)
+                row["source_bytes"] = source.stat().st_size
+                manifest.write_text(json.dumps(intake))
+                publication["source_manifest_sha256"] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+                published.write_text(json.dumps(publication))
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+                gate["source_modules_sha256"]["P196.Example"] = row["source_sha256"]
+                gate["endpoint_audits"]["Boolean"]["observed_axioms"] = {}
+                (packet / "verification.json").write_text(json.dumps(gate))
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_generic_intake_keeps_original_receipts_and_import_port_distinct(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            packet = root / "reports/research/Generic"
+            packet.mkdir(parents=True)
+            original = b"import P196.Local\n-- retained proof body\n"
+            current = original.replace(b"P196.Local", b"P196.Canonical")
+            source = root / "lean/P196/Example.lean"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(current)
+            receipt = {"module":"P196.Example","source_sha256":hashlib.sha256(original).hexdigest(),
+                       "compiled_olean_sha256":"7" * 64}
+            saved = packet / "local.json"
+            saved.write_text(json.dumps(receipt))
+            row = {"module":"P196.Example","path":"lean/P196/Example.lean",
+                   "staged_source_sha256":hashlib.sha256(current).hexdigest(),
+                   "original_verified_source_sha256":hashlib.sha256(original).hexdigest(),
+                   "original_verified_object_sha256":"7" * 64,"source_changed":True,"proof_bytes_changed":False,
+                   "staged_receipt":"reports/research/Generic/local.json","local_receipt":"historical/receipt.json",
+                   "local_receipt_sha256":hashlib.sha256(saved.read_bytes()).hexdigest(),"audited_endpoints":{"result":[]}}
+            intake = {"schema":"p196-canonical-generic20-intake-v1","module_count":1,"endpoint_count":1,
+                      "sources":[row],"endpoint_modules":{"result":"P196.Example"},
+                      "only_source_delta":{"module":"P196.Example","old_import":"import P196.Local",
+                                           "new_import":"import P196.Canonical"}}
+            manifest = packet / "source_manifest.json"
+            manifest.write_text(json.dumps(intake))
+            (packet / "verification.json").write_text(json.dumps({"source_commit":"0" * 40,
+                "endpoint_audits":{"Generic":{"observed_axioms":{"result":[]}}}}))
+            publication = {"schema":"p196-generic20-canonical-publication-v1","source_count":1,
+                           "audited_endpoint_count":1,"original_staging_manifest_sha256":hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                           "modules":[{"module":"P196.Example","path":"lean/P196/Example.lean",
+                                       "source_sha256":hashlib.sha256(current).hexdigest(),
+                                       "git_blob":hashlib.sha1(b"blob " + str(len(current)).encode() + b"\0" + current).hexdigest()}]}
+            (packet / "publication_manifest.json").write_text(json.dumps(publication))
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                valid = audit_checkpoints.run()
+                self.assertEqual(valid["failure_count"], 0)
+                self.assertEqual(valid["status_counts"]["verified-import-port"], 1)
+                self.assertEqual(valid["status_counts"]["verified-historical-map"], 1)
+                changed = current + b"-- unrecorded body change\n"
+                source.write_bytes(changed)
+                row["staged_source_sha256"] = hashlib.sha256(changed).hexdigest()
+                manifest.write_text(json.dumps(intake))
+                invalid = audit_checkpoints.run()
+                identity = next(r for r in invalid["records"] if r["role"] == "original-import-identity")
+                self.assertEqual(identity["status"], "digest-mismatch")
+                self.assertGreater(invalid["failure_count"], 0)
+
+    def test_uppercase_paired_manifest_preserves_frozen_source_and_old_readme(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            checkpoint = root / "research/checkpoints/494839-w20-paired-ends"
+            checkpoint.mkdir(parents=True)
+            samples = {"INDEPENDENT_SOURCE_REVIEW.json": b'{"scope":"source only"}\n',
+                       "P196/W20ScalarT240/PairedEndSupport.lean": b"-- frozen source\n",
+                       "README.md": b"Original pending checkpoint.\n",
+                       "cost_from_existing_tables.json": b'{"cost":2}\n'}
+            rows = []
+            for name, raw in samples.items():
+                retained = checkpoint / (name + ".txt" if name.endswith(".lean") else name)
+                retained.parent.mkdir(parents=True, exist_ok=True)
+                retained.write_bytes(raw)
+                rows.append({"path":name,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()})
+            source = root / "lean/P196/W20ScalarT240/PairedEndSupport.lean"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(samples["P196/W20ScalarT240/PairedEndSupport.lean"])
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "-c", "user.name=Checkpoint fixture", "-c", "user.email=fixture@example.invalid",
+                            "commit", "-qm", "Retain paired checkpoint fixture"], cwd=root, check=True)
+            commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root).decode().strip()
+            (checkpoint / "MANIFEST.json").write_text(json.dumps({"files":rows,"status":"historically pending"}))
+            canonical = root / "reports/research/W20PairedEndSupport/source_manifest.json"
+            canonical.parent.mkdir(parents=True)
+            canonical.write_text(json.dumps({"source_commit":commit,"source_files":{
+                "lean/P196/W20ScalarT240/PairedEndSupport.lean":{
+                    "sha256":hashlib.sha256(source.read_bytes()).hexdigest(),"bytes":source.stat().st_size}}}))
+            (checkpoint / "README.md").write_bytes(b"Current status banner.\n" + samples["README.md"])
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                checked = audit_checkpoints.run()
+                self.assertEqual(checked["manifest_count"], 2)
+                self.assertEqual(checked["file_record_count"], 5)
+                self.assertEqual(checked["failure_count"], 0)
+                self.assertEqual(checked["status_counts"]["verified-historical-map"], 1)
+                self.assertEqual(checked["status_counts"]["verified-historical-git"], 1)
+                (checkpoint / "P196/W20ScalarT240/PairedEndSupport.lean.txt").write_bytes(b"changed snapshot\n")
+                self.assertEqual(audit_checkpoints.run()["failure_count"], 1)
+
+    def test_intake_git_blobs_and_receipt_endpoint_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            source = root / "lean/P196/Example.lean"
+            source.parent.mkdir(parents=True)
+            original = b"theorem example : True := True.intro\n"
+            source.write_bytes(original)
+            subprocess.run(["git", "add", "lean"], cwd=root, check=True)
+            subprocess.run(["git", "-c", "user.name=Checkpoint fixture", "-c", "user.email=fixture@example.invalid",
+                            "commit", "-qm", "Retain intake fixture"], cwd=root, check=True)
+            commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root).decode().strip()
+            blob = hashlib.sha1(b"blob " + str(len(original)).encode() + b"\0" + original).hexdigest()
+            packet = root / "reports/research/Example/source_manifest.json"
+            packet.parent.mkdir(parents=True)
+            value = {"schema": "p196-publication16-packet-v1", "source_count": 1,
+                     "audited_endpoint_count": 1, "canonical_gate_report": "verification.json",
+                     "groups": {"fixture": {"modules": 1, "endpoints": 1}},
+                     "modules": [{"module": "P196.Example", "endpoints": ["example"], "git_blob": blob}]}
+            gate = {"source_commit": commit, "source_modules_sha256": {
+                "P196.Example": hashlib.sha256(original).hexdigest()},
+                "endpoint_audits": {"fixture": {"observed_axioms": {"example": []}}}}
+            receipt = packet.with_name("verification.json")
+            receipt.write_text(json.dumps(gate))
+            packet.write_text(json.dumps(value))
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                checked = audit_checkpoints.run()
+                self.assertEqual(checked["failure_count"], 0)
+                self.assertEqual(checked["records"][0]["actual_git_blob_sha1"], blob)
+                value["modules"][0]["git_blob"] = "0" * 40
+                packet.write_text(json.dumps(value))
+                self.assertEqual(audit_checkpoints.run()["failure_count"], 1)
+                value["modules"][0]["git_blob"] = blob
+                packet.write_text(json.dumps(value))
+                source.write_bytes(original + b"-- later helper\n")
+                historical = audit_checkpoints.run()
+                self.assertEqual(historical["failure_count"], 0)
+                self.assertEqual(historical["records"][0]["status"], "verified-historical-git")
+                self.assertEqual(historical["records"][0]["snapshot_git_blob_sha1"], blob)
+                source.write_bytes(original)
+                gate["endpoint_audits"]["fixture"]["observed_axioms"] = {}
+                receipt.write_text(json.dumps(gate))
+                self.assertEqual(audit_checkpoints.run()["failure_count"], 1)
+                gate["endpoint_audits"]["fixture"]["observed_axioms"] = {"example": []}
+                receipt.write_text(json.dumps(gate))
+                value["source_count"] = 2
+                packet.write_text(json.dumps(value))
+                self.assertEqual(audit_checkpoints.run()["failure_count"], 1)
+                value["source_count"] = 1
+                packet.write_text(json.dumps(value))
+                receipt.unlink()
+                self.assertEqual(audit_checkpoints.run()["failure_count"], 1)
+
+    def test_isolated_archive_manifest_uses_pinned_members_and_dependency(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            current = root / "reports/research/W20ScalarT240PhaseMass"
+            current.mkdir(parents=True)
+            historical = root / "research/checkpoints/4363-w20-t240/receipts"
+            historical.mkdir(parents=True)
+            members = {"PhaseMass.lean": b"-- original fixture\n", "PhaseMass.olean": b"fixture object",
+                       "phase-mass-verification.json": b'{"status":"fixture"}\n',
+                       "phase-mass-export.json": b"[[1]]\n", "phase-mass-compile.log": b"fixture compile\n",
+                       "phase-mass-official_replay.log": b"", "verify_phase_mass.py": b"# fixture\n"}
+            dependency = io.BytesIO()
+            with zipfile.ZipFile(dependency, "w") as archive:
+                archive.writestr("dependency.txt", b"fixture dependency")
+            dependency_bytes = dependency.getvalue()
+            (historical / "mass-verified-closure.zip").write_bytes(dependency_bytes)
+            manifest = {key: hashlib.sha256(value).hexdigest() for key, value in members.items()}
+            manifest["base_closure_archive_sha256"] = hashlib.sha256(dependency_bytes).hexdigest()
+            original_manifest = json.dumps(manifest).encode()
+            with zipfile.ZipFile(historical / "phase-mass-verified.zip", "w") as archive:
+                for key, value in members.items():
+                    archive.writestr(key, value)
+                archive.writestr("phase-mass-manifest.json", original_manifest)
+            subprocess.run(["git", "add", "research"], cwd=root, check=True)
+            subprocess.run(["git", "-c", "user.name=Checkpoint fixture", "-c", "user.email=fixture@example.invalid",
+                            "commit", "-qm", "Retain isolated archive fixture"], cwd=root, check=True)
+            commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root).decode().strip()
+            (current / "source-review.json").write_text(json.dumps({"original_commit": commit}))
+            (current / "isolated-manifest.json").write_bytes(original_manifest)
+            for old, new in {"PhaseMass.lean": "OriginalPhaseMass.lean.txt",
+                             "phase-mass-verification.json": "isolated-verification.json",
+                             "phase-mass-export.json": "phase-mass-export.json"}.items():
+                (current / new).write_bytes(members[old])
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                valid = audit_checkpoints.run()
+                self.assertEqual(valid["failure_count"], 0)
+                self.assertEqual(valid["status_counts"]["verified-historical-archive"], 8)
+                self.assertEqual(valid["file_record_count"], 12)
+                manifest["PhaseMass.olean"] = "0" * 64
+                (current / "isolated-manifest.json").write_text(json.dumps(manifest))
+                tampered = audit_checkpoints.run()
+                self.assertEqual(tampered["failure_count"], 2)
+                (current / "isolated-manifest.json").write_bytes(original_manifest)
+                (current / "source-review.json").write_text(json.dumps({"original_commit": "0" * 40}))
+                missing = audit_checkpoints.run()
+                self.assertEqual(missing["failure_count"], 9)
+
+    def test_joint_certificate_and_historical_draft_schemas(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+
+            def retained(path, data):
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                return hashlib.sha256(data).hexdigest()
+
+            def manifest(path, value):
+                retained(path, json.dumps(value).encode())
+
+            certificate_path = "lean/P196/W20ScalarT240/Row239JointCertificate.lean"
+            certificate_digest = retained(certificate_path, b"-- retained certificate\n")
+            input_digest = retained("reports/research/W20Joint44/input-row239.json", b'{"cells": []}\n')
+            manifest("reports/research/W20Joint44/source_manifest.json", {
+                "source_files": {certificate_path: {"bytes": 24, "sha256": certificate_digest}}})
+            manifest("reports/research/W20Joint44/precompile-manifest.json", {
+                "source": "/historical/P196/W20ScalarT240/Row239JointCertificate.lean",
+                "source_sha256": certificate_digest, "input_sha256": input_digest})
+            core = retained("research/checkpoints/494839-w20-reset-reuse/Core.lean.txt", b"-- core\n")
+            phase = retained("research/checkpoints/494839-w20-reset-reuse/PhaseCharge.lean.txt", b"-- reuse\n")
+            old = retained("research/checkpoints/494839-w20-charge/PhaseCharge.lean.txt", b"-- original\n")
+            manifest("research/checkpoints/494839-w20-reset-reuse/manifest.json", {
+                "P196/EvenPeriodAffineReset/Core.lean": core,
+                "P196/W20ScalarT240/PhaseCharge.lean": phase,
+                "PhaseCharge.original.lean": old, "status": "historically uncompiled",
+                "preserved": {"statements": True}})
+            support = retained("research/checkpoints/494839-w20-support/ChargeSupport.lean.txt", b"-- support\n")
+            paths = retained("research/checkpoints/494839-w20-support/Paths.lean.txt", b"-- paths\n")
+            retained("lean/P196/W20ScalarT240/PhaseCharge.lean", b"-- current registered source\n")
+            manifest("research/checkpoints/494839-w20-support/manifest.json", {
+                "source_sha256": support, "paths_source_sha256": paths,
+                "phase_charge_source": "lean/P196/W20ScalarT240/PhaseCharge.lean",
+                "status": "source_draft_compilation_pending"})
+
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                valid = audit_checkpoints.run()
+                self.assertEqual(valid["failure_count"], 0)
+                self.assertEqual(valid["manifest_count"], 4)
+                self.assertEqual(valid["file_record_count"], 9)
+                retained("reports/research/W20Joint44/input-row239.json", b'{"cells": [1]}\n')
+                changed = audit_checkpoints.run()
+                self.assertEqual(changed["failure_count"], 1)
+                self.assertEqual(next(r for r in changed["records"] if r["role"] == "frozen-input")["status"], "digest-mismatch")
+                (root / "research/checkpoints/494839-w20-charge/PhaseCharge.lean.txt").unlink()
+                missing = audit_checkpoints.run()
+                self.assertEqual(missing["failure_count"], 2)
+
+    def test_changed_source_preserves_exact_verified_git_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            source = root / "lean/P196/Example.lean"
+            source.parent.mkdir(parents=True)
+            original = b"theorem example : True := True.intro\n"
+            source.write_bytes(original)
+            subprocess.run(["git", "add", "lean/P196/Example.lean"], cwd=root, check=True)
+            subprocess.run(["git", "-c", "user.name=Checkpoint fixture", "-c", "user.email=fixture@example.invalid",
+                            "commit", "-qm", "Retain source snapshot"], cwd=root, check=True)
+            commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root).decode().strip()
+            manifest = root / "reports/research/Example/source_manifest.json"
+            manifest.parent.mkdir(parents=True)
+            record = {"verified_source_commit": commit, "sources": {"Example": {
+                "path": "lean/P196/Example.lean", "bytes": len(original),
+                "sha256": hashlib.sha256(original).hexdigest()}}}
+            manifest.write_text(json.dumps(record))
+            source.write_bytes(original + b"-- Later helper alias documentation.\n")
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                checked = audit_checkpoints.run()
+                self.assertEqual(checked["failure_count"], 0)
+                row = checked["records"][0]
+                self.assertEqual(row["status"], "verified-historical-git")
+                self.assertEqual(row["snapshot_sha256"], hashlib.sha256(original).hexdigest())
+                self.assertNotEqual(row["actual_sha256"], row["snapshot_sha256"])
+                record["verified_source_commit"] = "0" * 40
+                manifest.write_text(json.dumps(record))
+                unavailable = audit_checkpoints.run()
+                self.assertEqual(unavailable["failure_count"], 1)
+                self.assertEqual(unavailable["records"][0]["status"], "digest-mismatch")
+
+    def test_named_sources_bind_path_bytes_and_digest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            source = root / "lean/P196/Example.lean"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"theorem example : True := True.intro\n")
+            manifest = root / "reports/research/Example/source_manifest.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({"sources": {"Example": {
+                "path": "lean/P196/Example.lean",
+                "bytes": source.stat().st_size,
+                "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+            }}}))
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                valid = audit_checkpoints.run()
+                self.assertEqual(valid["failure_count"], 0)
+                self.assertEqual(valid["file_record_count"], 1)
+                self.assertEqual(valid["records"][0]["status"], "verified")
+                source.write_bytes(b"changed source\n")
+                changed = audit_checkpoints.run()
+                self.assertEqual(changed["failure_count"], 1)
+                self.assertEqual(changed["records"][0]["status"], "digest-mismatch")
+                source.unlink()
+                missing = audit_checkpoints.run()
+                self.assertEqual(missing["failure_count"], 1)
+                self.assertEqual(missing["records"][0]["status"], "missing")
+
+
+if __name__ == "__main__":
+    unittest.main()

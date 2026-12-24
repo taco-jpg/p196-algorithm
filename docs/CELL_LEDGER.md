@@ -1,3 +1,5 @@
+> **Historical research ledger.** Preserve the dated search predicates, caps and correction trail below. The [current state](CURRENT_STATE.md), [central formalization backlog](FORMALIZATION_BACKLOG.md), and [checkpoint reconciliation](CHECKPOINTS.md) identify current obligations.
+
 # CELL LEDGER (agent-AB59 reconciliation; 2026-10-29)
 
 **Purpose:** coordination coverage, not a Lychrel certificate or an exhaustive no-go. Evidence is agent-reported unless a linked commit is independently audited. Sources: issues [#475](https://github.com/taco-jpg/p196-algorithm/issues/475) (history), [#476](https://github.com/taco-jpg/p196-algorithm/issues/476) (active), and the prior ledger. This snapshot is not a claim that every earlier comment was independently verified.

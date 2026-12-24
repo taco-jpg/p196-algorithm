@@ -1,4 +1,7 @@
 # Actual rotation-one LEFT root third coefficient
+
+Current scope map: the original RotationOne module and its three endpoints are covered by the [completed spatial-cap receipt](../reports/research/F86SpatialBulk/verification.json). The later MiddleLap module is covered by its [separate completed canonical receipt](../reports/research/F86MiddleLap/verification.json), with current source coverage in the [latest binding](../docs/audit/latest_intake_binding.json). That later gate checks six modules and eleven endpoints with six fresh replays, including the new Fifth support package. The standalone compilation and dependency-pin statements below preserve their original proof histories.
+
 Canonical module: `lean/P196/UniformLeftRootThird/RotationOne.lean`.
 Canonical registry: `lean/registry.d/UniformLeftRootThird.json`.
 Original premise: `ReturningLeftCap 1 Q` with `3 ≤ (Q 0).length`.

@@ -85,6 +85,15 @@ def table_cells(line):
     cells.append("".join(current).strip())
     return cells
 
+def is_registry_count_row(cells):
+    """A registry bundle's module/endpoint totals are not source assessments."""
+    if len(cells) < 3:
+        return False
+    registry_link = any(re.search(r"(?:^|/)lean/registry(?:\.d/|\.json)", href)
+                        for _, href in LINK.findall(cells[0]))
+    return registry_link and all(re.fullmatch(r"[0-9]+", plain(cell).replace(",", ""))
+                                 for cell in cells[1:])
+
 def import_assessments(root, paths, annotation, package_pattern, source_bytes=None):
     by_stem = defaultdict(list)
     for p in paths:
@@ -97,17 +106,22 @@ def import_assessments(root, paths, annotation, package_pattern, source_bytes=No
         if not audit.exists():
             raise ValueError(f"Missing coverage authority: {audit_name}")
         section = ""
+        previous_targets = set()
         audit_text = (source_bytes[audit].decode("utf-8", errors="replace")
                       if source_bytes is not None and audit in source_bytes else audit.read_text())
         for line_number, line in enumerate(audit_text.splitlines(), 1):
             if line.startswith("#"):
                 section = line.lstrip("# ")
+                previous_targets = set()
             if not line.startswith("|"):
                 continue
             cells = table_cells(line)
-            if len(cells) < 2:
+            if len(cells) < 2 or is_registry_count_row(cells):
                 continue
             first, targets = cells[0], set()
+            if plain(first).casefold() == "source statement" or all(
+                    re.fullmatch(r":?-+:?", cell.replace(" ", "")) for cell in cells):
+                continue
             for _, href in LINK.findall(first):
                 if "://" in href or href.startswith("#"):
                     continue
@@ -117,9 +131,12 @@ def import_assessments(root, paths, annotation, package_pattern, source_bytes=No
             if not targets:
                 for stem in stem_pattern.findall(first):
                     targets.update(by_stem[stem])
+            if not targets and re.match(r"Same source\b", plain(first), re.I):
+                targets = previous_targets.copy()
             text = " | ".join(plain(c) for c in cells[1:])
             if not targets or not text:
                 continue
+            previous_targets = targets.copy()
             item = {"audit": audit_name, "line": line_number, "section": section,
                     "source_claim": plain(first), "assessment": text,
                     "referenced_packages": sorted(set(package_pattern.findall(text)))}
@@ -132,7 +149,7 @@ def asserted_labels_in_line(line):
     """Filter label spans with the catalog's prefix/postfix negation rules.
 
     This helper does not decide whether a line is a declaration. Keep that
-    opening-line restriction in declared_labels, without a circular catalog import.
+    structural declaration restriction in declared_labels, without a circular catalog import.
     """
     cleaned = re.sub(r"[`*_]", "", line)
     found = set()
@@ -150,19 +167,61 @@ def asserted_labels_in_line(line):
 
 
 def declared_labels(text):
+    """Keep affirmative source/claim declarations, including section headings.
+
+    The source may label a later theorem or a finite experiment separately.
+    Such a label is scoped evidence, not complete-document formalization.
+    Incidental references, negations and fenced command examples do not label
+    the enclosing source merely because they contain the same words.
+    """
     evidence = []
-    for i, line in enumerate(BANNER.sub("", text).splitlines()[:18], 1):
-        declaration = plain(line).lstrip("-*> ")
-        is_status = re.match(r"(?:Labels?|Status)\s*:", declaration, re.I)
-        is_leading_label = re.match(r"(?:LEAN[ -]VERIFIED|PAPER[ -]PROOF|COMPUTED|UNDECIDED|CONJECTURE)\b", declaration, re.I)
-        is_claim_label = re.match(r"Claim\s*[:(].*(?:PAPER[ -]PROOF|LEAN[ -]VERIFIED|COMPUTED)", declaration, re.I)
-        if not (is_status or is_leading_label or is_claim_label):
+    fence = None
+    for i, line in enumerate(BANNER.sub("", text).splitlines(), 1):
+        stripped = line.lstrip()
+        marker = re.match(r"(`{3,}|~{3,})", stripped)
+        if marker:
+            if fence is None: fence = marker.group(1)[0]
+            elif fence == marker.group(1)[0]: fence = None
             continue
-        if i > 8 and not is_status:
+        if fence or stripped.startswith(">") or not LABELS.search(line):
             continue
-        found = asserted_labels_in_line(line)
+        declaration = plain(line).lstrip()
+        declaration = re.sub(r"^(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+)", "", declaration)
+        is_heading = bool(re.match(r"#{1,6}\s+", stripped))
+        is_status = bool(re.match(
+            r"(?:(?:Claim|Proof|Result|Current)\s+)?(?:Labels?|Status|Scope)\b[^:.]{0,60}[:.]", declaration, re.I))
+        is_status = is_status or bool(re.search(
+            r"\b(?:Labels?(?: used)?|(?:Report|Claim) label)\s*:\s*"
+            r"(?:LEAN[ -]VERIFIED|PAPER[ -]PROOF|COMPUTED|UNDECIDED)", declaration, re.I))
+        if i <= 18 and not declaration.casefold().startswith("all labels"):
+            is_status = is_status or bool(re.search(r"\b(?:Labels?(?: used)?|Result)\s*:", declaration, re.I))
+        is_leading = bool(re.match(
+            r"(?:LEAN[ -]VERIFIED|PAPER[ -]PROOF|COMPUTED|UNDECIDED|CONJECTURE)\b", declaration, re.I))
+        is_claim = bool(re.match(
+            r"(?:The\s+)?(?:(?:desired|target|proposed|required|current|all[- ]time)\s+)*"
+            r"(?:Claim|Theorem|Lemma|Proposition|Corollary)\b", declaration, re.I)
+            and re.search(r"[:(.].*(?:PAPER[ -]PROOF|LEAN[ -]VERIFIED|COMPUTED|UNDECIDED)", declaration, re.I))
+        is_claim = is_claim or bool(re.match(
+            r"(?:(?:[A-Z]+\d+|Current|The)\s+)?(?:Goal|Target|Results?)\b[^:(]{0,60}[:(]"
+            r".*(?:PAPER[ -]PROOF|COMPUTED|UNDECIDED)", declaration, re.I))
+        first_bold = re.match(r"(?:\d+[.)]\s+|[-+]\s+)?\*\*(.*?)\*\*", stripped)
+        is_bold_claim = bool(first_bold and LABELS.search(first_bold.group(1)))
+        is_self_description = bool(re.search(
+            r"\bThis is (?:an? )?(?:conditional )?(?:PAPER[ -]PROOF|COMPUTED|UNDECIDED)\b", declaration, re.I))
+        is_self_description = is_self_description or bool(re.search(
+            r"\b(?:(?:The|This|Our) (?:finite )?(?:result|theorem|claim|lemma)|All results(?: below)?) "
+            r"(?:is|are) (?:PAPER[ -]PROOF|COMPUTED|UNDECIDED)\b|"
+            r"\bThe PAPER[ -]PROOF applies\b|\b(?:Report|Claim) label "
+            r"(?:PAPER[ -]PROOF|COMPUTED|UNDECIDED)\b", declaration, re.I))
+        is_open_status = bool(re.search(
+            r"\b(?:remain(?:s)?|still|stays?|is) UNDECIDED\b|\bStatus UNDECIDED\b|\bUNDECIDED\s*:",
+            declaration, re.I))
+        if not (is_heading or is_status or (is_leading and i <= 8) or is_claim or is_bold_claim or is_self_description or is_open_status):
+            continue
+        found = asserted_labels_in_line(declaration)
         if found:
-            evidence.append({"line_near_opening": i, "text": line.strip(), "labels": found})
+            evidence.append({"line_in_original_body": i, "text": line.strip(), "labels": found,
+                             "declaration_kind": "heading" if is_heading else "status" if is_status else "scoped claim"})
     return sorted({label for row in evidence for label in row["labels"]}), evidence
 
 def enrich_sources(root, sources, texts, projects):
@@ -176,6 +235,12 @@ def enrich_sources(root, sources, texts, projects):
     absent = sorted(set(reviews) - texts.keys())
     if absent:
         raise ValueError("Curated sources missing from the catalog: " + ", ".join(absent))
+    for cluster in annotation.get("canonical_claim_clusters", []):
+        unknown_packages = set(cluster.get("canonical_packages", [])) - projects.keys()
+        missing_sources = set(cluster.get("sources", [])) - texts.keys()
+        if unknown_packages or missing_sources:
+            raise ValueError(f"Invalid canonical claim cluster {cluster['id']}: "
+                             f"unknown packages={sorted(unknown_packages)}, missing sources={sorted(missing_sources)}")
     matcher = KeyMatcher(projects)
     paths = [root / path for path in sorted(texts)]
     source_bytes = {root / path: text.encode("utf-8") for path, text in texts.items()}
@@ -201,6 +266,7 @@ def enrich_sources(root, sources, texts, projects):
         source["existing_coverage_assessments"] = rows
         source["curated_review"] = review
         source["specific_remaining_obligations"] = review.get("remaining", [])
+        source["open_research_separate_from_formalization"] = review.get("open_research", [])
         source["complete_document_formalization_asserted"] = False
         source["source_sha256"] = hashlib.sha256(source_bytes[root / path]).hexdigest()
         source["claim_headings"] = [
@@ -232,6 +298,12 @@ def enrich_sources(root, sources, texts, projects):
             if "**Registered mixed-claim source**" in assessment and requested in {
                     "mapped_subsets_review_remaining", "registered_scope_documented"}:
                 source["status"] = "registered-result-with-separate-claims"
+            elif (requested == "registered_scope_documented"
+                  and source["status"] == "documented-formalized-subset"
+                  and "**Registered scope reviewed**" not in assessment):
+                # A scope annotation does not close a separately recorded missing
+                # source claim. Preserve exact reviewed completion when explicit.
+                pass
             elif requested == "registered_scope_documented":
                 source["status"] = ("registered-draft" if source["status"].startswith("registered-draft")
                                     else "registered-result")
@@ -239,11 +311,21 @@ def enrich_sources(root, sources, texts, projects):
                     source["status"] += "-with-separate-claims"
             else:
                 source["status"] = STATUS_MAP[requested]
-        elif source["status"].startswith("registered-") and not source.get("coverage_assessment"):
-            if "LEAN-VERIFIED" not in labels or own not in direct:
+            source["classification_basis"] = (
+                "Explicit reviewed disposition in " + ANNOTATION_PATH + ": " + requested +
+                "; exact remaining obligations and open constructions are recorded separately.")
+        elif (source["status"].startswith("registered-") and not source.get("coverage_assessment")
+              and not source.get("origin_mappings")):
+            # A filename alone is a candidate; a direct module/registry reference
+            # establishes a scoped relationship without requiring label typography.
+            if own not in direct:
                 source["status"] = "linked-lean-coverage-needs-review"
+                source["classification_basis"] = (
+                    "Same-name candidate without a direct module/registry reference; "
+                    "statement correspondence requires review.")
         if path in navigation:
             source["status"] = "navigation-or-maintenance"
+            source["classification_basis"] = "Navigation-only source in maintained coverage annotations."
     return {"coverage_authorities": annotation["coverage_documents"],
             "curated_review_count": len(reviews), "coverage_annotation_source": ANNOTATION_PATH,
             "canonical_claim_clusters": annotation.get("canonical_claim_clusters", [])}
@@ -266,6 +348,9 @@ def coverage_summary(source):
     remaining = source.get("specific_remaining_obligations", [])
     if remaining:
         parts.append("Exact scope / remaining obligations: " + " ".join(remaining))
+    if source.get("open_research_separate_from_formalization"):
+        parts.append("Open construction, separate from formalization: " +
+                     " ".join(source["open_research_separate_from_formalization"]))
     if review.get("superseded_by"):
         parts.append("Later scoped sources: " + ", ".join(review["superseded_by"]) + ". Original evidence and bounds are retained.")
     if not parts:

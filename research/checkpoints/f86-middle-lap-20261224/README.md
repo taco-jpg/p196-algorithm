@@ -1,5 +1,7 @@
 # Checked middle-lap constraint integration
 
+Current scope: the [completed canonical receipt](../../../reports/research/F86MiddleLap/verification.json) at source `56820e91df06aeb21b2b03c57011c094828f2862` checks six modules and eleven endpoints with six fresh kernel replays. The [latest binding](../../../docs/audit/latest_intake_binding.json) covers this new leaf and the four Fifth support modules separately from the earlier spatial-cap receipt. The original intake text and [four payload identities](intake.json) below remain the prepublication snapshot, including its historical pending-status field. All four original payloads match their byte counts, SHA-256 and Git blobs at that pinned source. This banner is outside the original README hash. The maintained controller now recognizes all fourteen canonical generated catalogs.
+
 P196 remains UNDECIDED.
 
 This adds one exact Lean source, preserves the three prior project endpoints 和 adds three.
