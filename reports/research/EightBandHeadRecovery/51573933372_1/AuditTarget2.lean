@@ -1,0 +1,8 @@
+import P196.NeutralNineCap.EightBulkRotation
+#print axioms NeutralNineCap.EightBulkRotation.original_bulk_step
+#print axioms NeutralNineCap.EightBulkRotation.original_boundary_coefficient
+#print axioms NeutralNineCap.EightBulkRotation.whole_lap_returns
+#print axioms NeutralNineCap.EightBulkRotation.spatial_eight_primitive
+#print axioms NeutralNineCap.EightBulkRotation.low_in_le
+#print axioms NeutralNineCap.EightBulkRotation.right_collar_high_exit
+#print axioms NeutralNineCap.EightBulkRotation.collar_accept_iff

@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkShiftOneHeadTrace
+#print axioms NeutralNineCap.EightBulkShiftOneHeadTrace.shift_one_prefix_trace
+#print axioms NeutralNineCap.EightBulkShiftOneHeadTrace.initial_reference_mismatch
+#print axioms NeutralNineCap.EightBulkShiftOneHeadTrace.final_cropped_coefficient
