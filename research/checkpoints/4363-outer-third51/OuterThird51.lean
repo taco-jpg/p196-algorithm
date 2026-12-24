@@ -27,7 +27,7 @@ theorem caps_outer_third_ne_nine (width : Nat) (rows : List (List Nat))
   have next_edge (s : Nat) (hs : s+1<240) :
       edgeB width s (rows.getD s []) (rows.getD (s+1) [])=true := by
     simpa only [Nat.mod_eq_of_lt hs] using edges s (by omega)
-  have partial (s n : Nat) (hs : s+1<240)
+  have prefix_edge (s n : Nat) (hs : s+1<240)
       (hn : 0<n) (hnw : n≤width) :
       partialEdgeB s ((rows.getD s []).take n)
         ((rows.getD (s+1) []).take (n-advance s))
@@ -114,19 +114,19 @@ theorem caps_outer_third_ne_nine (width : Nat) (rows : List (List Nat))
     unfold advance
     split <;> omega
   have e0 : partialEdgeB (51+80*k.val) [6,y,9] p1 c0=true := by
-    have hp := partial (51+80*k.val) 3 (by omega) (by decide) hw
+    have hp := prefix_edge (51+80*k.val) 3 (by omega) (by decide) hw
     simpa only [a0, Nat.sub_zero, next_time 51, p1, c0, hprefix] using hp
   have e1 : partialEdgeB (52+80*k.val) p1 p2 c1=true := by
-    have hp := partial (52+80*k.val) 3 (by omega) (by decide) hw
+    have hp := prefix_edge (52+80*k.val) 3 (by omega) (by decide) hw
     simpa only [a1, next_time 52, p1, p2, c1] using hp
   have e2 : partialEdgeB (53+80*k.val) p2 p3 c2=true := by
-    have hp := partial (53+80*k.val) 2 (by omega) (by decide) (by omega)
+    have hp := prefix_edge (53+80*k.val) 2 (by omega) (by decide) (by omega)
     simpa only [a2, Nat.sub_zero, next_time 53, p2, p3, c2] using hp
   have e3 : partialEdgeB (54+80*k.val) p3 p4 c3=true := by
-    have hp := partial (54+80*k.val) 2 (by omega) (by decide) (by omega)
+    have hp := prefix_edge (54+80*k.val) 2 (by omega) (by decide) (by omega)
     simpa only [a3, Nat.sub_zero, next_time 54, p3, p4, c3] using hp
   have e4 : partialEdgeB (55+80*k.val) p4 p5 c4=true := by
-    have hp := partial (55+80*k.val) 2 (by omega) (by decide) (by omega)
+    have hp := prefix_edge (55+80*k.val) 2 (by omega) (by decide) (by omega)
     simpa only [a4, Nat.sub_zero, next_time 55, p4, p5, c4] using hp
   exact no_third_nine_five_edges k y hy p1 p2 p3 p4 p5 c0 c1 c2 c3 c4
     e0 e1 e2 e3 e4
