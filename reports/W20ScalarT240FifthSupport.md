@@ -1,6 +1,6 @@
 # W20 T240 sparse Fifth support
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 The generic P196.DeletionRank.rank_zero_of_bidirectional_decrease abstracts the existing U5Interface.ThirdColumn positive-rank proof. It requires a right inverse for next and actual edge inequalities in both directions; it does not assume a finite period or repeat any U5 table proof.
 
