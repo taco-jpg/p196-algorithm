@@ -8,7 +8,7 @@ LEAN=ROOT/'lean'
 OUT=Path(os.environ['RUNNER_TEMP'])/'d64b-prefix818-failed-module-diagnostics'
 OUT.mkdir(parents=True,exist_ok=True)
 SOURCE='d145243713997a74564ad1f1c2a27866aab58f8b'
-BRANCH='research/d64b-prefix818-failed-module-diagnostics'
+BRANCH='research/d64b-prefix818-gates'
 MANIFEST=ROOT/'research/checkpoints/d64b-prefix818-gates/manifest.json'
 MANIFEST_SHA='813b7149fe5240ed2dedc12e849558f881ff1d7af95d3387a731f343391e124d'
 CACHE='d64b-prefix818-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-d145243713997a74564ad1f1c2a27866aab58f8b-51578825036-1'
@@ -50,7 +50,7 @@ try:
  assert not os.environ.get('LEAN4CHECKER')
  assert (LEAN/'lean-toolchain').read_text().strip()==m['toolchain']
  for path in git('diff','--name-only',SOURCE,'HEAD').splitlines():
-  assert path=='.github/workflows/research-d64b-prefix818-failed-module-diagnostics.yml' or path.startswith('research/checkpoints/d64b-prefix818-failed-module-diagnostics/'),path
+  assert path in {'.github/workflows/research-d64b-prefix818-failed-module-diagnostics.yml','.github/workflows/research-d64b-prefix818-gates.yml'} or path.startswith('research/checkpoints/d64b-prefix818-failed-module-diagnostics/'),path
  # A missing dependency stops diagnostics; Lake is never asked to rebuild it.
  dependencies=set();pending=list(TARGETS)
  while pending:
