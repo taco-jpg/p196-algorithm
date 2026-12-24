@@ -1,3 +1,17 @@
+# Checkpoint28 — 16 modules / 73 audited endpoints; P196 UNRESOLVED
+
+FourReturnIntake independently accepted: source a6be4d6a76d2a482535af1ebed9d783d7baa8893, run51680866226/job159755694464; source751fe504; objectba770924cb9b1ee8b32c8e425897b9cd19e3c9e54d4945712e8d03ffe5f68399,438776B. Compile1.270s, SAME-object official replay0.468s 和 complete imported four-type/axiom audit0.417s all exit0. Standard axioms only; standalone trace/key null. Raw gate237000e9/module980491da; independent review6969efdb 和 sidecar52cca682.
+
+The four endpoints establish exact returned residue9/10; all-time scalar exclusion of even fullT5; guarded returned-state ordinary exclusion of fullT4/T5 at any exponent; full original T4 source's ordinary-time4 exclusion of both targets. Guard conditions remain explicit; no scalar/ordinary identification beyond exit.
+
+All61 prior pairs unchanged; accepted context62. No old compile/replay. Original860-member36199129B artifact17806454654/SHAe99b7bab is preserved in19 exact Git parts under accepted/a6be4d6a/artifact-parts, including all696 earlier failed-run files.
+
+Next distinct source gate is ScalarWidth1fa2, Sharp085f(2), local WideB coree4aca(1), using the already successful61-pair/696-file intake. Actual c=4 physical sourcef8aeb296/audit22dd9c69 has static reviewbaa4b677; native pending. Root private modulus/zero-digit consumer source is saved;70 owns the same-e value identity. Expected zero-middle residue8 gives t%6=5. Final actual caller still awaits that producer. The surviving zero case is being compared with accepted arbitrary-width B predecessor APIs. No main mutation or P196 resolution.
+
+---
+
+## Earlier full derivations 和 actual evidence
+
 # Checkpoint27 — fixed FourReturn-only retry ready; actual wide-B source preserved
 
 Acceptance remains15modules/69endpoints. New native scope is only FourReturnIntake751fe504 with4 unchanged complete audits,61 exact accepted inputs, no old compile/replay. Manifestd1771f6a/workflowee548da2; final independent review98dfac12 passed. All696 original failed-run evidence files remain outside LEAN_PATH. Actual retry result is pending; source/review is not acceptance.
