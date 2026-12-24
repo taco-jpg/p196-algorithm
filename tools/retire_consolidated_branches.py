@@ -71,28 +71,29 @@ def validate_receipt(data):
         if name == MAIN and head != data["snapshot_main"]:
             raise Refusal("Original main record disagrees with the snapshot")
         seen.add(name)
-    read_only_run_keys(data.get("read_only_runs", []))
+    ref_independent_run_keys(data.get("ref_independent_runs", []))
     return rows
 
 
-def read_only_run_keys(runs):
+def ref_independent_run_keys(runs):
     """Validate the exact reviewed run/attempt/source/workflow/branch tuples."""
     if not isinstance(runs, list):
-        raise Refusal("Invalid reviewed read-only run list")
+        raise Refusal("Invalid reviewed source-ref-independent run list")
     keys, attempts = set(), set()
     for run in runs:
         if not isinstance(run, dict):
-            raise Refusal("Invalid reviewed read-only run")
+            raise Refusal("Invalid reviewed source-ref-independent run")
         run_id, attempt = run.get("id"), run.get("attempt")
         head, path, branch = run.get("head_sha"), run.get("path"), run.get("head_branch")
         if (not isinstance(run_id, int) or isinstance(run_id, bool) or run_id <= 0
                 or not isinstance(attempt, int) or isinstance(attempt, bool) or attempt <= 0
                 or not isinstance(head, str) or not SHA.fullmatch(head)
                 or not isinstance(path, str) or not WORKFLOW_PATH.fullmatch(path)
-                or not safe_branch(branch) or run.get("event") != "push"):
-            raise Refusal("Invalid reviewed read-only run identity")
+                or not safe_branch(branch) or run.get("event") != "push"
+                or run.get("remote_write_target") not in {"none", "main"}):
+            raise Refusal("Invalid reviewed source-ref-independent run identity")
         if (run_id, attempt) in attempts:
-            raise Refusal("Duplicate reviewed read-only run attempt")
+            raise Refusal("Duplicate reviewed source-ref-independent run attempt")
         attempts.add((run_id, attempt))
         keys.add((run_id, attempt, head, path, branch, run["event"]))
     return keys
@@ -143,13 +144,13 @@ def remote_heads():
     return heads
 
 
-def active_branches(*, read_only_runs=None, main_head=None):
+def active_branches(*, ref_independent_runs=None, main_head=None):
     branches = set()
     current_run = os.environ.get("GITHUB_RUN_ID", "")
-    reviewed = read_only_run_keys([] if read_only_runs is None else read_only_runs)
+    reviewed = ref_independent_run_keys([] if ref_independent_runs is None else ref_independent_runs)
     if reviewed and (not isinstance(main_head, str) or not SHA.fullmatch(main_head)):
-        raise Refusal("A verified current main commit is required for read-only run exceptions")
-    preserved_read_only = {key for key in reviewed if ancestor(key[2], main_head)}
+        raise Refusal("A verified current main commit is required for source-ref-independent run exceptions")
+    preserved_ref_independent = {key for key in reviewed if ancestor(key[2], main_head)}
     for status in ACTIVE_STATUSES:
         endpoint = f"repos/{REPOSITORY}/actions/runs?status={status}&per_page=100"
         output = command([
@@ -171,9 +172,9 @@ def active_branches(*, read_only_runs=None, main_head=None):
             if str(row[0]) == current_run:
                 continue
             # The committed receipt records a separate review that this exact
-            # attempt reads immutable source and cannot publish or re-read its
-            # branch. A rerun, changed source, or changed workflow stays busy.
-            if tuple(row[:6]) in preserved_read_only:
+            # attempt uses immutable source without resolving or writing its
+            # source branch. A main-only publisher remains independent of that ref. A rerun, changed source, or changed workflow stays busy.
+            if tuple(row[:6]) in preserved_ref_independent:
                 continue
             if row[6] != "completed":
                 branches.add(row[4])
@@ -246,9 +247,9 @@ def execute(data, *, apply=False, merged_pr=None):
         raise Refusal("Main moved; refresh the main checkout before retrying")
     if not ancestor(data["snapshot_main"], main_head):
         raise Refusal("Original main is not preserved in current main")
-    read_only_runs = data.get("read_only_runs", [])
+    ref_independent_runs = data.get("ref_independent_runs", [])
     heads = remote_heads()
-    busy = active_branches(read_only_runs=read_only_runs, main_head=main_head)
+    busy = active_branches(ref_independent_runs=ref_independent_runs, main_head=main_head)
     if heads.get(MAIN) != main_head:
         raise Refusal("Main moved during preparation; retry with a fresh checkout")
     result = {
@@ -268,7 +269,7 @@ def execute(data, *, apply=False, merged_pr=None):
             # Refresh busy jobs and advertised tips immediately before each
             # atomic batch. Explicit leases still protect the final push race.
             heads = remote_heads()
-            busy = active_branches(read_only_runs=read_only_runs, main_head=main_head)
+            busy = active_branches(ref_independent_runs=ref_independent_runs, main_head=main_head)
             live_main = heads.get(MAIN)
             if live_main != main_head:
                 for row in candidates[start:]:
