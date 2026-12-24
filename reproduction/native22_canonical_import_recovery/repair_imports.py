@@ -143,7 +143,8 @@ def restore_completed_prefix(root, output, plan, inventory, modules, helper, ori
     raw = (previous / "repair_receipt.json").read_bytes()
     need(hashlib.sha256(raw).hexdigest() == pin["receipt_sha256"], "Previous incomplete receipt differs")
     prior = json.loads(raw)
-    need(prior["status"] == "FAILED_OR_INCOMPLETE" and
+    need(prior["schema"] in ("p196-canonical-import-cache-repair-v1", "p196-canonical-import-cache-repair-v2") and
+         prior["status"] == "FAILED_OR_INCOMPLETE" and
          prior["producer_sha256"] == pin["producer_sha256"] and
          prior["plan_sha256"] == pin["plan_sha256"] and
          prior["source_base"] == inventory["source_base"] and
@@ -157,6 +158,7 @@ def restore_completed_prefix(root, output, plan, inventory, modules, helper, ori
          plan["recovery_order"][len(previous_modules)], "Previous failure moved")
     history = output / "history" / str(pin["run_id"])
     shutil.copytree(previous, history)
+    toolchain = (root / "lean/lean-toolchain").read_bytes()
     recovered = []
     for original_row in prior["completed"]:
         row = json.loads(json.dumps(original_row))
@@ -168,11 +170,13 @@ def restore_completed_prefix(root, output, plan, inventory, modules, helper, ori
         files = {file["cache_path"]: file for file in row["files"]}
         need(len(files) == len(row["files"]) and
              set(mandatory) <= set(files) <= set(mandatory + optional), "Incomplete recovered products")
+        incoming_files = {}
         for cache_path, file in files.items():
             need(file["artifact_member"] == "files/" + cache_path, "Recovered payload mapping differs")
             incoming = helper.confined(previous, file["artifact_member"])
             need(incoming.is_file() and incoming.stat().st_size == file["bytes"] and
                  sha(incoming) == file["sha256"], "Recovered payload bytes differ")
+            incoming_files[cache_path] = incoming
         old = originals.get(module)
         old_binding = row["prior_acceptance"]
         if old is None:
@@ -180,14 +184,39 @@ def restore_completed_prefix(root, output, plan, inventory, modules, helper, ori
         else:
             need(old_binding is not None and
                  old_binding["accepted_key"] == old["expected"]["accepted_key"] and
-                 old_binding["primary_report_sha256"] == old["report_sha256"],
+                 old_binding["primary_report_sha256"] == old["report_sha256"] and
+                 old_binding["byte_for_byte_retained_olean_equality"] is True,
                  "Previous official acceptance binding differs")
-            for suffix, name in ((".olean", "module.olean"), (".trace", "module.trace")):
-                path = "lean/.lake/build/lib/lean/" + module.replace(".", "/") + suffix
-                need(files[path]["sha256"] == old["identities"][name]["sha256"],
-                     "Recovered accepted bytes differ from original")
+            prefix = "lean/.lake/build/lib/lean/" + module.replace(".", "/")
+            need(files[prefix + ".olean"]["sha256"] == old["identities"]["module.olean"]["sha256"],
+                 "Recovered accepted object differs from original")
+            original_trace = old["files"]["module.trace"]
+            need(sha(original_trace) == old_binding["original_trace_sha256"] and
+                 helper.replay_key(toolchain, incoming_files[prefix + ".olean"], original_trace) ==
+                 old_binding["accepted_key"], "Historical acceptance fingerprint differs")
+            if prior["schema"] == "p196-canonical-import-cache-repair-v1":
+                need(files[prefix + ".trace"]["sha256"] == old_binding["original_trace_sha256"],
+                     "Previous original trace differs")
+                live_trace = helper.confined(previous, "generated_traces/" + module.replace(".", "/") + ".trace")
+            else:
+                live_trace = incoming_files[prefix + ".trace"]
+            need(live_trace.is_file() and sha(live_trace) == old_binding["generated_trace_sha256"],
+                 "Genuine previous build trace differs")
+            evidence_member = "historical_acceptance/" + module.replace(".", "/") + ".trace"
+            evidence = helper.confined(output, evidence_member)
+            evidence.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(original_trace, evidence)
+            need(sha(evidence) == old_binding["original_trace_sha256"], "Historical trace copy differs")
+            old_binding["historical_trace_artifact_member"] = evidence_member
+            old_binding["live_trace_acceptance_not_inferred"] = True
+            file = files[prefix + ".trace"]
+            file["sha256"], file["bytes"] = sha(live_trace), live_trace.stat().st_size
+            incoming_files[prefix + ".trace"] = live_trace
+            generated_copy = output / "generated_traces" / (module.replace(".", "/") + ".trace")
+            generated_copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(live_trace, generated_copy)
         for cache_path, file in files.items():
-            incoming = helper.confined(previous, file["artifact_member"])
+            incoming = incoming_files[cache_path]
             target = helper.confined(root, cache_path)
             if target.exists() and sha(target) != file["sha256"]:
                 helper.backup_existing(target, output / "resume_prior", module, target.name[len(module.split(".")[-1]):])
@@ -268,7 +297,7 @@ def main():
     if args.phase == "factoring":
         need(not output.exists(), "Use a fresh cache-repair output")
         output.mkdir(parents=True)
-        record = {"schema": "p196-canonical-import-cache-repair-v1", "status": "STARTED",
+        record = {"schema": "p196-canonical-import-cache-repair-v2", "status": "STARTED",
                   "cache_only": True, "official_kernel_replays": 0, "new_proof_acceptance": False,
                   "solver_calls": 0, "ledger_writes": 0, "completed": [], "attempts": [],
                   "source_base": inventory["source_base"], "inventory_sha256": sha(inventory_path),
@@ -372,17 +401,22 @@ def main():
                 generated_trace_copy = output / "generated_traces" / (module.replace(".", "/") + ".trace")
                 generated_trace_copy.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(paths[".trace"], generated_trace_copy)
-                helper.install_file(original["files"]["module.trace"], paths[".trace"],
-                                    original["identities"]["module.trace"])
-                need(helper.replay_key(toolchain, paths[".olean"], paths[".trace"]) == accepted_before,
-                     "Original accepted trace/key was not retained")
+                evidence_member = "historical_acceptance/" + module.replace(".", "/") + ".trace"
+                evidence = helper.confined(output, evidence_member)
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(original["files"]["module.trace"], evidence)
+                need(sha(evidence) == original["identities"]["module.trace"]["sha256"] and
+                     helper.replay_key(toolchain, paths[".olean"], evidence) == accepted_before,
+                     "Historical accepted trace/key was not retained")
                 group = next(g for g, _, _ in groups
                              if any(r["module"] == module for r in g["required_modules"]))
                 prior_acceptance = {"accepted_key": accepted_before,
                                     "primary_report_sha256": group["report_sha256"],
                                     "primary_source_commit": group["source_commit"],
                                     "original_olean_sha256": sha(paths[".olean"]),
-                                    "original_trace_sha256": sha(paths[".trace"]),
+                                    "original_trace_sha256": sha(evidence),
+                                    "historical_trace_artifact_member": evidence_member,
+                                    "live_trace_acceptance_not_inferred": True,
                                     "generated_trace_sha256": generated_trace,
                                     "byte_for_byte_retained_olean_equality": True}
             files = complete_files(root, module, llvm)
