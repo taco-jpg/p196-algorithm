@@ -1,4 +1,4 @@
-# X07 checkpoint32 — accepted residual gap; exact initial credit enters verification
+# X07 checkpoint33 — exact initial credit elaboration repair
 
 P196 remains UNRESOLVED.
 
@@ -12,7 +12,7 @@ The prior100 accepted modules are not new research credit. The Actions cache res
 
 ## New source under verification
 
-FrontPairInitialSlack ad6cea13358218ee2959cc82b3d438ea7da6ecca8108e3c858ec080ed34ea6d4 adds9 endpoints. Exact actual relative time2: gap[9,r), width2*r+11, outer8, left window(6,14), right window(2,9), live potential0. This retains exactly20 initial credit units in the old14/34 budget. The candidate residual formula is41*r+124<=34*s+17*c+7*k for h>=2, 和 the ordinary consumer proposes unconditional41*r+90<=34*s. The existing return-time bound supplies h>=2 for both already accepted ancestor alternatives. No waiting premise is introduced. These statements remain PENDING until compilation, fresh replay 和 audits pass.
+FrontPairInitialSlack fa491cfd66322a9ab3c7c0e32754041c17170e187ca27adcf24f2cdae0112738 adds9 endpoints. Prior sourcead6cea failed gate51570886500/job159389058455 on three elaboration/reduction details: a missing finalrfl, unreduced tuple projections, 和 time1+1 versus2 in the induction base. This repair changes only those proof steps; all nine statements remain identical. The exact failed log is preserved under verification. The failed gate reached no kernel replay. Exact actual relative time2: gap[9,r), width2*r+11, outer8, left window(6,14), right window(2,9), live potential0. This retains exactly20 initial credit units in the old14/34 budget. The candidate residual formula is41*r+124<=34*s+17*c+7*k for h>=2, 和 the ordinary consumer proposes unconditional41*r+90<=34*s. The existing return-time bound supplies h>=2 for both already accepted ancestor alternatives. No waiting premise is introduced. These statements remain PENDING until compilation, fresh replay 和 audits pass.
 
 ThirdSeedPrefixProjection5b00a087 adds3 pending finite-data endpoints: the26 saved inverseUnion words project to only[18,0],[18,9],[9,0],[4,10],[2,5],[1,2]; the four e764 forced A/B pairs are outside this obstruction; literal[4,11,14,11,4] is outside. No inverse search or actual196 orbit binding is added. Independent source review by repo_survey PASS. Reuse response#481/8030394114. Current gate selects103 modules/542 endpoints.
 
