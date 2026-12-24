@@ -8,9 +8,9 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,980 research/guide documents and 1,305 plain-text records; 2,915 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,981 research/guide documents and 1,305 plain-text records; 2,916 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 35,393 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 35,493 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,915 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,916 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **2,915 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 134 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 58 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 59 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 1,258 |
-| **[Total](#source-queue)** | **2,915** |
+| **[Total](#source-queue)** | **2,916** |
 
 ## Status meanings
 
@@ -1729,7 +1729,7 @@ Each of the **2,915 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 58.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 59.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1772,6 +1772,7 @@ Each of the **2,915 source records** appears in exactly one section below. These
 | [research/checkpoints/serotine92-outer11-actual196-residual/FOURTEEN_LOOKUP.md](<../research/checkpoints/serotine92-outer11-actual196-residual/FOURTEEN_LOOKUP.md>) | Failure/correction mentions at source lines 5. | No candidate located |
 | [research/checkpoints/serotine92-outer11-actual196-residual/GATE_PREPARATION.md](<../research/checkpoints/serotine92-outer11-actual196-residual/GATE_PREPARATION.md>) | Scope/open passages at source lines 13. | No candidate located |
 | [research/checkpoints/serotine92-outer11-actual196-residual/INTEGRATED_GATE.md](<../research/checkpoints/serotine92-outer11-actual196-residual/INTEGRATED_GATE.md>) | Scope/open passages at source lines 17. | No candidate located |
+| [research/checkpoints/serotine92-outer11-actual196-residual/METADATA_COMPLETION.md](<../research/checkpoints/serotine92-outer11-actual196-residual/METADATA_COMPLETION.md>) | Scope/open passages at source lines 25. Failure/correction mentions at source lines 5. | No candidate located |
 | [research/checkpoints/serotine92-outer11-actual196-residual/SOURCE_API.md](<../research/checkpoints/serotine92-outer11-actual196-residual/SOURCE_API.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/serotine92-outer11-actual196-residual/integrated029/ARGUMENT.md](<../research/checkpoints/serotine92-outer11-actual196-residual/integrated029/ARGUMENT.md>) | Scope/open passages at source lines 15. | No candidate located |
 | [research/checkpoints/serotine92-outer11-actual196-residual/integrated029/INDEPENDENT_SOURCE_TYPE_REVIEW.md](<../research/checkpoints/serotine92-outer11-actual196-residual/integrated029/INDEPENDENT_SOURCE_TYPE_REVIEW.md>) | Scope/open passages at source lines 85. | No candidate located |
