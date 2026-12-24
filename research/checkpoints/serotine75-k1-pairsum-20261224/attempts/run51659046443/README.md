@@ -1,0 +1,5 @@
+# First accepted module and original second-target failure
+
+Actual run51659046443/job159683479932 at e07e374d99e931fd2c279fbd808813f67f76ccb8. ClearBit source1d95d8fc8cf3f332e00e12e5912f2a3f60a9ef70db79ea77fb0751da8916e04c compiled with strict flags, passed official same-object replay, and passed all six imported type/axiom checks. All three exits0. Object beab9ea32d25ba0cda27c91d06a76f7cf01bb9b53d673e5396516e0dc906ebed is preserved in the original artifact. The next PairSum source failed strict compilation (two unused dependent binders and one arithmetic simplification); no later target was accepted.
+
+Original artifact17797572177 has491757bytes/SHA256 a132b82d2db43629abd9dc4ddd9bc481e348fd575c1dd0481c283212cd3e1aae. Decode original-artifact.zip.b64 to recover all23 original members without modification. This preserves genuine partial success; overall workflow FAILURE is not hidden. Draft-only comments in original sources describe their preparation status; these exact source/object-bound receipts provide the subsequent verification status. No whole-loop/full-search or P196 resolution is claimed.
