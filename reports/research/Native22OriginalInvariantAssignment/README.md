@@ -1,6 +1,6 @@
 # Original invariant assignment for the selected native22 CNF
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checks, and all2 owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved.
 
 This packet owns one Lean module with two endpoints. The first supplies every selected positive word, negative word, physical implication, required anchor label, 和 forbidden prefix label from the original DFA hypotheses. The second uses the accepted arbitrary-state anchor normalization to produce an assignment satisfying the exact selected CNF from an arbitrary 22-state DFA satisfying Closed, Safe, 和 actual196 seed acceptance.
 
