@@ -33,6 +33,7 @@ jobs:
           path: lean/.lake
           key: research-x07-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}
           restore-keys: |
+            research-x07-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-cb582470c596e64fae318b79f10765f2ddb48c18-51569260063
             research-x07-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-8445829ddbb77a8b3ecbd3aa0f97c6e7e5821ad1-51567202761
             research-x07-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-3640a158484b70b036a2a96d0bc72dd84ed22755-51563976684
             research-x07-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-c07bfe5904a2bd78300011c1c4c0f4319e5e0cc4-51561686264
@@ -94,6 +95,24 @@ jobs:
         if: always()
         run: |
           python3 -B calculation/x07_adaptive_collision/package_dependency_artifact.py --project X07AdaptiveZeros --report "$RUNNER_TEMP/x07.json" --output "$RUNNER_TEMP/x07-dependency-closure"
+      - name: Preserve the exact official replay ledger
+        if: success()
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,shutil
+          from pathlib import Path
+          output=Path(os.environ["RUNNER_TEMP"])/"x07-dependency-closure"
+          report=json.loads((Path(os.environ["RUNNER_TEMP"])/"x07.json").read_text())
+          source=Path("lean/.lake/kernel-replay-ok.json")
+          ledger=json.loads(source.read_text())
+          accepted=report["phases"]["kernel_replay"]["accepted_module_keys"]
+          assert report["status"]=="passed"
+          assert accepted and all(ledger.get(m)==k for m,k in accepted.items())
+          target=output/"kernel-replay-ok.json"
+          shutil.copyfile(source,target)
+          binding={"status":"EXACT_OFFICIAL_LEDGER_COPY","source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"ledger_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"report_sha256":hashlib.sha256((output/"verification.json").read_bytes()).hexdigest(),"accepted_selected_modules":len(accepted),"entries_created_or_modified":False}
+          (output/"native_replay_ledger_binding.json").write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n")
+          PY
       - name: Upload exact dependency recovery material
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,29 +1,25 @@
-# X07 checkpoint31 — unconditional strong return charge accepted
+# X07 checkpoint32 — accepted residual gap; exact initial credit enters verification
 
 P196 remains UNRESOLVED.
 
-## Accepted mathematical source
+## Accepted results 和 evidence
 
-Source8445829ddbb77a8b3ecbd3aa0f97c6e7e5821ad1 passed run51567202761/job159376695958:100 selected modules,12 fresh official kernel replays,88 byte-identical accepted modules reused,525 endpoint audits,errors[],incomplete0. Exact report: verification/github_51567202761.json, SHA256 f2f54b6adc13f5671d233a4f22e2d0a9394ab3be3fa02b3ab691f782b7429a1b. Downloaded artifact bytes equal the decoded job report. Full source/artifact pins: VERIFIED100_INTAKE.json. Earlier84/88 receipts remain preserved.
+Accepted100 source8445829d, run51567202761: unconditional41*r+80<=34*s for every ordinary return T^m(N_r)=N_s with r>=20,s>=2,m>=1. Exact endpoint `X07AdaptiveZeros.regular_return_front_pair_strong_charge`; actual positive ancestor `X07AdaptiveZeros.regular_return_positive_ancestor` has width2*s+2 at phase16-relative m-19 or m-21. Full source/artifact receipt is VERIFIED100_INTAKE.json. Handoff to f86:#481/8030341549.
 
-For every r>=20,s>=2,m>=1, T^m(N_r)=N_s implies41*r+80<=34*s. FifthPredecessorCharge.regular_return_front_pair_strong_charge closes the formerly exceptional third-prefix(2,12) branch using ExceptionalFifthOrdinary.regular_model_exceptional_fifth_data 和 the accepted physical fifth Route. PositiveReturnAncestor gives a positive actual phase16-relative ancestor of width2*s+2 at h=m-19 or h=m-21. The theorem derives all time prerequisites from the existing return-time bound. No independent carry, free closing centre or regular-seed reachability hypothesis is introduced.
+Accepted101 sourcecb582470c596e64fae318b79f10765f2ddb48c18, run51569260063/job159383613179: rules/build/replay/axioms allPASS,errors[],101 fresh official kernel replays,530 selected endpoint audits. ResidualGapCharge048eed8f is now accepted: positivity belowr empties the tracked gap; width<=2*s+c 和 gapLength<=k give41*r+114<=34*s+17*c+7*k. Full report 和 artifact pins: VERIFIED101_INTAKE.json.
 
-CoupledRankAncestorReturn is also accepted AS A CONDITIONAL THEOREM:1033*r+1934<=850*s retains explicit FrontTripleBudget, BaseChecks 和 LocalChecks premises. Those complete finite certificates remain pending. It is not an unconditional new bound.
+The prior100 accepted modules are not new research credit. The Actions cache restored a broad main cache after exact research caches were unavailable, so the unchanged verifier legitimately required fresh replays. The next workflow prefers accepted101 和 exports the actual native replay ledger unchanged inside its dependency artifact; no acceptance entry is fabricated.
 
-ExceptionalRouteFamily d7823b9e 和 ExceptionalFourthZeroWitness c9459623 are accepted obstruction evidence only. No reachability from a regular seed is asserted. Data b1343a33, Soundness481d9b7e 和 all dependency pins are in the report.
+## New source under verification
 
-## New exact source under verification
+FrontPairInitialSlack ad6cea13358218ee2959cc82b3d438ea7da6ecca8108e3c858ec080ed34ea6d4 adds9 endpoints. Exact actual relative time2: gap[9,r), width2*r+11, outer8, left window(6,14), right window(2,9), live potential0. This retains exactly20 initial credit units in the old14/34 budget. The candidate residual formula is41*r+124<=34*s+17*c+7*k for h>=2, 和 the ordinary consumer proposes unconditional41*r+90<=34*s. The existing return-time bound supplies h>=2 for both already accepted ancestor alternatives. No waiting premise is introduced. These statements remain PENDING until compilation, fresh replay 和 audits pass.
 
-ResidualGapCharge048eed8f112290a7c90c02caab63e93ffeec01a804f4200a91da2e0d6cee9840 reuses the accepted gap upper endpoint 和 front-pair telescope. Its5 endpoints are PENDING compilation/replay/audit:
-- Positivity of actual coefficients below any B>=r suffices to empty the tracked gap.
-- Width<=2*s+c 和 tracked gap length<=k imply41*r+114<=34*s+17*c+7*k.
-- Width<=2*s+1 gives+97 for empty gap, or+83 for gap length<=2.
-This source adds no predecessor classification or positivity claim. Root reviewed the exact statement/formula; author source review 和 registration are preserved. Current gate selects101 modules/530 endpoints, using the exact accepted100 cache first.
+ThirdSeedPrefixProjection5b00a087 adds3 pending finite-data endpoints: the26 saved inverseUnion words project to only[18,0],[18,9],[9,0],[4,10],[2,5],[1,2]; the four e764 forced A/B pairs are outside this obstruction; literal[4,11,14,11,4] is outside. No inverse search or actual196 orbit binding is added. Independent source review by repo_survey PASS. Reuse response#481/8030394114. Current gate selects103 modules/542 endpoints.
 
-## Finite verification branch 和 active research
+## Active finite certificates 和 backward continuation
 
-Branch research/x07-finite-certificates-5c8c105226cc at237ca50e7013447119ae4d1510ae64cbc9a6de0d contains all61 exact finite leaf sources,8 balanced independent shards, source/object-bound official checker receipts 和 immediate per-leaf artifacts. Initial run51568026374 FAILED before leaves: broad catalog registration reported preexisting pending/checkpoint/audit Lean files as unregistered. Source rules 和17 orchestration tests passed. All8 proof shards were skipped; no certificate proof is credited. repo_survey owns the minimal archival registration repair; proof bytes 和 trusted verifier/parser remain fixed.
+Finite branch research/x07-finite-certificates-5c8c105226cc at37a8dbbe5cc2a19b2d9d40697284b38a2dc11934 passed complete preflight in run51569656514. All8 shards are checking the61 exact leaves, saving each completed leaf immediately. The initial run51568026374 failed only archive classification before any leaf; the narrow repaired catalog preserves79 inactive source snapshots, all active registry/import checks, all61 proof bytes, 和 trusted verifier/parser. No full certificate is credited until all required leaf gates 和 aggregates pass. The conditional coupled1033*r+1934<=850*s still has all finite premises.
 
-issue_frontier owns sixth/seventh actual backward continuation. Computed full-word positivity fails at central zeros. The active question is whether productive zero-emitting paths are bounded in distance from the centre; regularGap.hi<=r may make these zeros irrelevant. New predecessor families/graphs remain unverified until their actual Lean sources pass.
+Higher inverse checkpoint2f6a876b5084fb2981a4a0d70660c6f0bc4283c9 is preserved as an additional parent of this checkpoint. Its actual Python reproducer, complete graph data, two excluded Lean drafts 和 pending-obligation manifest remain at their original paths in that commit; no duplicate copies are made here. Uniform centre confinement of zeros is computationally false, including a seventh-overflow family with q[8]=0 and arbitrarily distant centre. Productive zero-edge runs have computed maxima1/2/1. issue_frontier owns finite/actual zero-run formalization; lean_environment owns its ordinary adapter. These are not yet accepted claims.
 
-Main integration remains f86. Accepted84 handoff#481/8029518146; current live coordination#481/8026416428. Root owns publication 和 hosted acceptance; no main ref update is attempted. All failed attempts 和 source drafts remain preserved in their excluded locations.
+repo_survey is testing only the two existing H slices relevant to the first-two-step coupled-clock credit; no full rank computation is repeated. Main integration remains f86. Root owns the active research refs 和 acceptance; no main ref update is performed.
