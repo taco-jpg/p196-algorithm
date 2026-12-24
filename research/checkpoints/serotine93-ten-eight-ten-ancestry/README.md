@@ -123,3 +123,12 @@ Researcher59's full99013 control is frozen at596affa9 with two new endpoints plu
 ## New direct physical obstruction under construction
 
 The proposed no-output414918 proof retains every physical width. Growth would force originalfirst13 and secondoutput<=13; nongrowth forces originalfirstthree2,7,4 and a fourth output<=17. A complete four-endpoint consumer is under construction, including actual196 time>=2 with the SAME three canonical rows. This is uncompiled and is not counted accepted. Root separately derives the next49108 predecessor; all growing alternatives remain explicit. Researcher59 owns9953, with no duplicate search here.
+
+
+## Continuation after original peer59 verification
+
+Peer59's full99013 Spec/Literal passed all six native stages in run51676541604 at source a84bc3697df05f640a9375f3799ad8c6c9458f11; full evidence91034dd4741832565dc54aedd24c58e725d2b235 is preserved. The two peer-owned endpoints are separate from the root42 count. See peer59-full99013-status.json.
+
+The active next gate selects ONLY LongerNineNineZeroSeventeenControl (two endpoints, Foundation imported unchanged). Complete Reachable99017 and Incoming49108 source/audits and independently prepared inactive gates are checkpointed below. These candidates remain uncompiled. The new fixed growing-control trace555327000008 is computational evidence pending its actual Lean consumer; it does not establish original196 membership.
+
+The fixed37 canonical integration handoff covers exactly its original eight modules and complete original receipts. It does not silently include the five later root endpoints or two peer59 endpoints. Original P196 remains unresolved.

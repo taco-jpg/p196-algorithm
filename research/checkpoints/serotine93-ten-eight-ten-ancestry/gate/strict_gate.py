@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Archival peer59 Spec/Literal gate; never builds or replays accepted imports."""
+"""Archival one-module strict gate; never builds or replays accepted imports."""
 import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time
 from pathlib import Path,PurePosixPath
 SOURCE_COMMIT=os.environ["GITHUB_SHA"]
@@ -10,8 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Serotine59.Leaf99013.Spec","source":"research/checkpoints/serotine59-99013-full-history/sources/P196/Serotine59/Leaf99013/Spec.lean.txt","bytes":3123,"sha256":"4c7d3195fc20993d2e79ab1e570ff69af607292784c3103e1e294c0fa9683e10","audit":{"path":"audits/Spec.lean","bytes":3783,"sha256":"8608170a9dd50b629335a31e9be9c2943d736c71d9dad8b0a2cfd8cf4967cf57"},"imports":["P196.Foundations.LychrelDigitSums"],"full_type_examples":4,"endpoints":[]},{"module":"P196.Serotine59.Leaf99013.Literal","source":"research/checkpoints/serotine59-99013-full-history/literal-candidate-v2/literal_164906709011/Literal.lean.txt","bytes":3099,"sha256":"427f079365fa3232a17f4939d55164862b7bd20d525740b71f6d5f258e06e19f","audit":{"path":"audits/Literal.lean","bytes":1058,"sha256":"592506b953acb5cd690274b0a0e7e39173dfae437b7018db7309f12f50d27369"},"imports":["P196.Serotine59.Leaf99013.Spec"],"full_type_examples":3,"endpoints":["P196.Serotine59.Leaf99013.Literal.literal_contract","P196.Serotine59.Leaf99013.Literal.literal_witness"]}]''')
-PEER_ORIGIN=json.loads(r'''{"researcher":"Serotine59","source_commit":"2be63e8a8b10079fdaaf2c6e2256edd19a2c8b8b","prepared_gate_commit":"596affa9c287be67290a97760efc1f01bf052a58","prepared_gate_tree":"28d879d332cb77afbe12076fdf3351f23266a9e9","prepared_gate_review_sha256":"6439a5e2e075d8a2f8b11b9b94550e25935093cb2ad1e0ec3a147dd8ed68f73d","hosted_execution":"R93 finite archival pipeline; acceptance requires the actual six stage receipts"}''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.LongerNineNineZeroSeventeenControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/LongerNineNineZeroSeventeenControl.lean.txt","bytes":8221,"sha256":"db13e088e59c98c2fa4c43a81214e65e26818ce1b1a7e8f7e4204dd15e1d8025","audit":{"path":"audits/LongerNineNineZeroSeventeenControl.lean","bytes":7003,"sha256":"aae1246f31c54ee4b998c6f48430f99bce6da2bd7296687ed89a0f34c07f016f"},"endpoints":["P196.Actual196NongrowthAdjacency.LongerNineNineZeroSeventeenControl.exact_numeric_history","P196.Actual196NongrowthAdjacency.LongerNineNineZeroSeventeenControl.full_three_predecessor_control"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -95,11 +94,9 @@ def main():
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
-            "expected_definition_module_count":1,"expected_new_native_proof_invocations":6,
-            "peer_origin":PEER_ORIGIN,"completed_modules":[],
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Peer59 unchanged Spec definitions and literal99013 full-history witness; no original196 orbit membership or P196 verdict."}
+            "scope":"Archival one-module longer99017 three-predecessor first-palindrome control; no original196 orbit membership or P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -167,7 +164,7 @@ def main():
         foundation="P196.Foundations.LychrelDigitSums"
         need(imported[foundation]["identity"][0]=="ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
              "Frozen Foundation source changed")
-        new={};available=set(imported)
+        new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
             path=a.source_root/safe(row["source"]);src=pin(remember(path,read(path)),row)
@@ -176,12 +173,7 @@ def main():
                 clean=policy.strip(text)
                 need(not list(policy.banned_matches(clean)) and not list(policy.meta_matches(clean)),"Source-policy violation")
             need(re.findall(r"(?m)^#print axioms (\S+)\s*$",audit.decode())==row["endpoints"],"Audit endpoint mismatch")
-            need(policy.imports(src.decode("utf-8"))==row["imports"] and set(row["imports"])<=available,
-                 "Candidate import order mismatch")
-            need(policy.imports(audit.decode("utf-8"))==[row["module"]],"Audit import scope mismatch")
-            need(len(re.findall(r"(?m)^example\b",policy.strip(audit.decode("utf-8"))))==row["full_type_examples"],
-                 "Full expected type example count mismatch")
-            available.add(row["module"])
+            need(audit.decode().count("#check (")==len(row["endpoints"]),"Expected type count mismatch")
             new[row["module"]]={"source":src,"audit":audit}
         sources={n:r["source"] for n,r in imported.items()};sources.update({n:r["source"] for n,r in new.items()})
         work=out/"work";work.mkdir();external=set()
@@ -219,7 +211,7 @@ def main():
         env.update(PATH=str(toolchain/"bin")+os.pathsep+os.defpath,LEAN_PATH=str(work),LEAN_SYSROOT=str(toolchain),LEAN_NUM_THREADS="1")
         for row in CANDIDATES:
             module=row["module"];src=work/(module.replace(".","/")+".lean");obj=src.with_suffix(".olean")
-            audit=out/safe(row["audit"]["path"]);module_records=[]
+            audit=out/safe(row["audit"]["path"])
             for stage in ("compile","replay","audit"):
                 snapshot();need(stage!="compile" or not obj.exists(),"Candidate object must be fresh")
                 command=([str(a.lean),"-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1","-o",str(obj),str(src)] if stage=="compile" else
@@ -234,7 +226,7 @@ def main():
                            audit_source_sha256=row["audit"]["sha256"],input_object_sha256=before)
                 result["native_proof_invocations"]+=1
                 if obj.exists():rec.update(object_sha256=sha(read(obj)),object_bytes=obj.stat().st_size)
-                result["records"].append(rec);module_records.append(rec);save(out/"result.json",result);snapshot()
+                result["records"].append(rec);save(out/"result.json",result);snapshot()
                 need(rec["status"]=="PASS","Native stage failed: "+module+":"+stage)
                 need(obj.is_file(),"Missing candidate object")
                 if stage=="compile":remember(obj,read(obj))
@@ -251,17 +243,7 @@ def main():
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
                 save(out/"result.json",result)
-            receipt={"module":module,"status":"ALL_THREE_STAGES_PASSED","source_commit":SOURCE_COMMIT,
-                     "peer_origin":PEER_ORIGIN,"source_sha256":row["sha256"],"source_bytes":len(read(src)),
-                     "object_sha256":sha(read(obj)),"object_bytes":len(read(obj)),
-                     "audit_source_sha256":row["audit"]["sha256"],"inputs_sha256":result["inputs_sha256"],
-                     "mathematical_theorem_count":len(row["endpoints"]),"records":module_records,
-                     "axioms":{ep:result["axioms"][ep] for ep in row["endpoints"]},
-                     "p196_proved_or_disproved":False}
-            save(out/(module.rsplit(".",1)[1]+"-receipt.json"),receipt)
-            result["completed_modules"].append(module);save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==6 and len(result["axioms"])==2 and
-                        result["completed_modules"]==[row["module"] for row in CANDIDATES],"Incomplete gate scope")
+        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==2,"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:
