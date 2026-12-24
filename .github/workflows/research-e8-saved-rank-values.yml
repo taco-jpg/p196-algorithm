@@ -1,0 +1,128 @@
+name: research-e8-saved-rank-values
+on:
+  push:
+    branches: [research/e8-prefix-certificate-recovery]
+    paths:
+      - 'research/ci/e8_saved_rank_values/**'
+      - '.github/workflows/research-e8-saved-rank-values.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-e8-saved-rank-values
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      E8_DATA_PINS_SHA256: 5f6269983e4d47ee25664ad60c11d2be7dcd5003d0705187c15b7dc65af623b2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preserve and validate the exact data-only proposal
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import ast,hashlib,json,os,shutil
+          evidence=Path(os.environ["RUNNER_TEMP"])/"e8-saved-rank-evidence"
+          evidence.mkdir()
+          root=Path("research/ci/e8_saved_rank_values")
+          shutil.copytree(root,evidence/"source-inputs")
+          workflow=Path(".github/workflows/research-e8-saved-rank-values.yml")
+          shutil.copyfile(workflow,evidence/"workflow.yml")
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pins=root/"source_pins.json"
+          assert sha(pins)==os.environ["E8_DATA_PINS_SHA256"]
+          plan=json.loads(pins.read_text())
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert os.environ["GITHUB_REF_NAME"]==plan["branch"]
+          for item in [plan["controller"],plan["producer"],plan["input_pins"]]+plan["evidence"]:
+              source=Path(item["path"])
+              assert source.is_file() and not source.is_symlink()
+              assert source.stat().st_size==item["bytes"] and sha(source)==item["sha256"]
+          for source in root.glob("*.py"):ast.parse(source.read_text())
+          receipt={"status":"PASS_SOURCE_PINS","source_commit":os.environ["GITHUB_SHA"],"run":os.environ["GITHUB_RUN_ID"],"attempt":1,"proposal_sha256":sha(pins),"workflow_sha256":sha(workflow),"proof_or_graph_execution":False}
+          (evidence/"preflight.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          PY
+      - name: Download exact previously published data archives
+        timeout-minutes: 10
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I research/ci/e8_saved_rank_values/download_inputs.py --pins research/ci/e8_saved_rank_values/source_pins.json --out "$RUNNER_TEMP/e8-saved-rank-evidence/transport"
+      - name: Recover saved values and emit unchecked Lean literals
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          plan=json.loads(Path("research/ci/e8_saved_rank_values/source_pins.json").read_text())
+          for item in (plan["producer"],plan["input_pins"]):
+              p=Path(item["path"])
+              assert p.stat().st_size==item["bytes"] and hashlib.sha256(p.read_bytes()).hexdigest()==item["sha256"]
+          PY
+          python3 -I research/ci/e8_saved_rank_values/recover_saved_rank_values.py \
+            --hosted "$RUNNER_TEMP/e8-saved-rank-evidence/transport/hosted.zip" \
+            --depth4 "$RUNNER_TEMP/e8-saved-rank-evidence/transport/depth4.zip" \
+            --depth57 "$RUNNER_TEMP/e8-saved-rank-evidence/transport/depth57.zip" \
+            --pins research/ci/e8_saved_rank_values/input_pins.json \
+            --out "$RUNNER_TEMP/e8-saved-rank-evidence/recovery" \
+            2>&1 | tee "$RUNNER_TEMP/e8-saved-rank-evidence/producer.log"
+      - name: Preserve complete outputs and any failed attempt
+        if: always()
+        id: archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: e8-saved-rank-values-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/e8-saved-rank-evidence/**
+            !${{ runner.temp }}/e8-saved-rank-evidence/transport/*.zip
+          if-no-files-found: error
+          retention-days: 90
+      - name: Commit compact receipts after artifact preservation
+        if: ${{ always() && steps.archive.outcome == 'success' }}
+        shell: bash
+        env:
+          RECOVERY_ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}
+          RECOVERY_ARTIFACT_DIGEST: ${{ steps.archive.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,re,shutil
+          artifact_id=os.environ.get("RECOVERY_ARTIFACT_ID","")
+          artifact_digest=os.environ.get("RECOVERY_ARTIFACT_DIGEST","")
+          assert artifact_id.isdecimal() and int(artifact_id)>0
+          assert re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}",artifact_digest)
+          evidence=Path(os.environ["RUNNER_TEMP"])/"e8-saved-rank-evidence"
+          out=Path("reports/research/EightSavedRankValues")/(os.environ["GITHUB_RUN_ID"]+"_"+os.environ["GITHUB_RUN_ATTEMPT"])
+          out.mkdir(parents=True,exist_ok=False)
+          selected=["preflight.json","source-inputs/source_pins.json","transport/DOWNLOADS.json","producer.log","recovery/STARTED.json","recovery/INPUTS_READBACK.json","recovery/EXECUTION.json","recovery/files.json"]
+          selected += ["recovery/depth"+str(d)+"/recovery.json" for d in range(2,8)]
+          files={}
+          for name in selected:
+              p=evidence/name
+              if p.is_file():
+                  assert not p.is_symlink() and p.stat().st_size<=2*1024**2
+                  q=out/name
+                  q.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(p,q)
+                  files[name]={"bytes":q.stat().st_size,"sha256":hashlib.sha256(q.read_bytes()).hexdigest()}
+          result=evidence/"recovery/EXECUTION.json"
+          status=json.loads(result.read_text())["status"] if result.is_file() else "RECOVERY_NOT_COMPLETED"
+          index={"schema":1,"source_commit":os.environ["GITHUB_SHA"],"run":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"status":status,"artifact_id":os.environ.get("RECOVERY_ARTIFACT_ID",""),"artifact_digest":os.environ.get("RECOVERY_ARTIFACT_DIGEST",""),"files":files,"Lean_status":"NOT_RUN","new_math_result":False,"p196_status":"UNDECIDED"}
+          (out/"REPORT_INDEX.json").write_text(json.dumps(index,indent=2)+"\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/research/EightSavedRankValues
+          git commit -m "Preserve exact saved-rank recovery receipts"
+          git push origin HEAD:research/e8-prefix-certificate-recovery
