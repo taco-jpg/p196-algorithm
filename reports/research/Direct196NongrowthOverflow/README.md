@@ -1,6 +1,6 @@
 # Exact mixed-source grammar before a two-step palindrome
 
-**Status: 20 modules 和47 endpoints accepted; five new original-source grammar modules 和12 endpoints await verification. P196 remains unresolved.**
+**Status: canonical Lean compilation, official same-object kernel replay 和 all 59 endpoint axiom audits passed. P196 remains unresolved.**
 
 Let S(n) be ordinary decimal reverse-and-add. For a positive canonical decimal word d of width L, let q(i)=d(i)+d(L−1−i). Define base(s)=s when s≤8, 和 base(s)=s−9 when 10≤s≤18. The value9 is treated by the separate neutral condition.
 
@@ -52,7 +52,7 @@ The new general inverse classifies every actual predecessor of prefix(9,a),10≤
 
 The new source reuses the accepted scalar decoder classification. Every actual9,9 successor has a complete source of width at least3. Its nongrowing source starts4,9 or4,14 with actual reflected inner carry1. Its growing source starts18,0 with either actual inner carry, or18,9 with actual inner carry1. The iff retains the full same source. The20th module passed strict compilation, official same-object replay 和 imported endpoint audits in the current gate. The third9911 consequence 和100/0100 consumers remain with their original owners.
 
-## Complete original-source110 criterion — pending native verification
+## Complete original-source110 criterion — canonical verification passed
 
 Five additional sources retain the same complete original coefficient word. `OriginalNineHighEmission` specifies every physical output coefficient by original nonnine pairs and maximal nine-run emissions; its four endpoints prove exactness and the edge formulas. `NineHighPrefixOverflow` derives actual overflow from the original9/high prefix. `OriginalSourceGrammar` then gives an exact predicate on the original coefficients, containing neither `carry` nor `nextColumns` in its definition. Its universal emission conditions are instantiated by total witnesses in the reverse proof.
 
@@ -60,6 +60,6 @@ Five additional sources retain the same complete original coefficient word. `Ori
 
 `SourceNineContacts` adds three necessary complete-word restrictions: opposite9-run flank classes have total at most18; two high flanks equal18 together; an internal run touching18 is a singleton with flank pair18/0,0/18,or18/18. The accepted earlier run bounds are reused.
 
-These five modules contribute12 endpoints. The prospective exact scope is25 modules and59 audited endpoints. Their full inactive originals remain at [source checkpoint aecc25c9](https://github.com/taco-jpg/p196-algorithm/commit/aecc25c957788bd8b0ee4fdf06f26e7b7aeb8341). All new theorem claims await the recorded strict compile, official same-object replay and imported axiom audit. The separate low-double-nine exterior-context draft at [4ff5b858](https://github.com/taco-jpg/p196-algorithm/commit/4ff5b85814fd5436fbc08a847c1a0209bac2c959) is outside this gate.
+These five modules contribute12 endpoints. The accepted exact scope is25 modules and59 audited endpoints. Their full inactive originals remain at [source checkpoint aecc25c9](https://github.com/taco-jpg/p196-algorithm/commit/aecc25c957788bd8b0ee4fdf06f26e7b7aeb8341). All twelve new endpoints passed the recorded strict compile, official same-object replay and imported axiom audit. The separate low-double-nine exterior-context draft at [4ff5b858](https://github.com/taco-jpg/p196-algorithm/commit/4ff5b85814fd5436fbc08a847c1a0209bac2c959) is outside this gate.
 
 The original20-module source/evidence and all repository reconciliation gates passed in [run51660302900](https://github.com/taco-jpg/p196-algorithm/actions/runs/51660302900); its final main push stopped when the main lease advanced. Verified reconciliation d5183a92c26ac2a2b1a1091c95db3766e5c60076 is handed to the canonical integration owner. Research publication and source verification are independent of that pending active-main integration.
