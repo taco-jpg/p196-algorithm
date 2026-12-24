@@ -286,7 +286,8 @@ class Gate(ComponentImports, ReviewedGate):
         generic = self.p['reviewed_prior_workflow_runs']
         require(generic == [{'run_id': 51661571083,
                 'source_commit': 'dc53c700088e861fd5e5075306cfb2ef75238595',
-                'role': 'accepted_generic_gate'}], 'exact accepted generic predecessor')
+                'role': 'accepted_generic_gate', 'status': 'completed',
+                'conclusion': 'success', 'run_attempt': 1}], 'exact accepted generic predecessor')
         empty = self.p['reviewed_empty_clock_run']
         require(empty == {'run_id': 51667256112,
                 'source_commit': '98cf45c67e8b52f0ba2dcfea8c55ca08088b05bb',
