@@ -8,6 +8,7 @@ on:
       - '.github/workflows/research-e8-eight-head-recovery.yml'
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: research-e8-eight-head-recovery
   cancel-in-progress: false
@@ -45,6 +46,10 @@ jobs:
           for b in c["modules"].values():
               assert digest(Path(b["public_source_path"]))==b["source_sha256"]
           ast.parse((root/"gate.py").read_text())
+          assert digest(Path("research/ci/e8_run2_artifact/intake.py"))=="6453574a456ab3635e9e4cea63a63c8d07a9f448a2d5ac06adc8f930cb8c2fec"
+          assert digest(root/"restore_completed_cache.py")=="fa0b170af2787ac1630fe61827c01cbb46c3ffc00ff5a11d42d3cc99309fd269"
+          ast.parse(Path("research/ci/e8_run2_artifact/intake.py").read_text())
+          ast.parse((root/"restore_completed_cache.py").read_text())
           PY
       - name: Install pinned Lean release
         shell: bash
@@ -64,6 +69,17 @@ jobs:
             d13-left-main-
             d13-local-replay-
             lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Restore exact accepted proof objects from immutable run2 artifact
+        timeout-minutes: 10
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          ulimit -v 8388608
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17762454519/zip > "$RUNNER_TEMP/e8-run2-original.zip"
+          python3 research/ci/e8_eight_head_recovery/restore_completed_cache.py "$RUNNER_TEMP/e8-run2-original.zip" "$RUNNER_TEMP/e8-cache-restoration" fa0b170af2787ac1630fe61827c01cbb46c3ffc00ff5a11d42d3cc99309fd269
       - name: Require all seven exact completed caches without regating
         timeout-minutes: 5
         shell: bash
@@ -86,6 +102,8 @@ jobs:
             ${{ runner.temp }}/e8-eight-head/
             ${{ runner.temp }}/e8-eight-head-driver.log
             ${{ runner.temp }}/e8-cache-preflight.json
+            ${{ runner.temp }}/e8-cache-restoration/
+            ${{ runner.temp }}/e8-run2-original.zip
           if-no-files-found: warn
           retention-days: 30
       - name: Record repository maintenance outcomes on the isolated checkout
@@ -137,6 +155,11 @@ jobs:
           if driver.exists(): shutil.copyfile(driver,target/"driver.log")
           cache_preflight=Path(os.environ["RUNNER_TEMP"])/"e8-cache-preflight.json"
           if cache_preflight.exists(): shutil.copyfile(cache_preflight,target/"cache-preflight.json")
+          restoration=Path(os.environ["RUNNER_TEMP"])/"e8-cache-restoration"
+          if restoration.exists():
+              for name in ("restoration.json","artifact_files.json"):
+                  p=restoration/name
+                  if p.exists(): shutil.copyfile(p,target/("cache-restore-"+name))
           maintenance=Path(os.environ["RUNNER_TEMP"])/"e8-maintenance"
           if maintenance.exists(): shutil.copytree(maintenance,target/"maintenance")
           for name in result.get("completed_targets",[]):
