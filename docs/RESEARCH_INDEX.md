@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-573 registered groups; 6,910 distinct active Lean modules; 12,317 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+574 registered groups; 6,911 distinct active Lean modules; 12,321 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -133,6 +133,16 @@ Every positive ordinary decimal successor of canonical width at least five with 
 **Endpoint registry:** [lean/registry.d/Actual196SuccessorPrefix16410.json](<../lean/registry.d/Actual196SuccessorPrefix16410.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
 **Root modules:** [P196.Actual196NongrowthAdjacency.SuccessorPrefix16410](<../lean/P196/Actual196NongrowthAdjacency/SuccessorPrefix16410.lean>).
+
+## Actual196SuccessorPrefix1716
+
+**registered-result** — Fourth coefficient bound for actual successor prefix (1,7,16)
+
+For the SAME actual positive successor of canonical width at least three with pair prefix (1,7,16), the physical width is at least five and the fourth pair coefficient is at most nine. Every short-width case is discharged before column three is used. The arbitrary positive-orbit interface retains time at least one. P196 remains unresolved.
+
+**Endpoint registry:** [lean/registry.d/Actual196SuccessorPrefix1716.json](<../lean/registry.d/Actual196SuccessorPrefix1716.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.SuccessorPrefix1716](<../lean/P196/Actual196NongrowthAdjacency/SuccessorPrefix1716.lean>).
 
 ## Actual196TwentyOneQueryAssignments
 
