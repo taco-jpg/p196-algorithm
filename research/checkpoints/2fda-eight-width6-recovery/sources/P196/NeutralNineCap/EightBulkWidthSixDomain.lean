@@ -87,7 +87,7 @@ theorem returning_width_six_root (k : Nat) (R : Nat → List Nat)
   have hd := returning_right_cap_root_third_options k R hk h [0,b,c] d x
     hroot
   have charge := returning_right_cap_root_charge_even k R hk h
-    (by rw [hW]; decide)
+    (by rw [hW])
   rw [hroot] at charge
   have hmod : (-(b:Int)+(c:Int)-(d:Int)+(x:Int)-4)%11=8 := by
     simp only [alternatingSum] at charge

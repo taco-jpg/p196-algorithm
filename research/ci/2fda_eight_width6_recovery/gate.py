@@ -31,7 +31,7 @@ def main():
     record={"status":"running","source_commit":os.environ["GITHUB_SHA"],"actions":[],
       "targets":{},"completed_targets":[],"p196_status":"UNDECIDED","base_imports_rebuilt":False,
       "native_arithmetic_gate2315":"UNOBSERVED_NOT_RESTARTED",
-      "restoration_scope":"Established exact source dependencies; sole new target is unlaunched WidthSixDomain"}
+      "restoration_scope":"Preserve exact verified prefix; append reviewed finite and symbolic proof targets without external census or solver"}
     receipt=out/"strict-object-verification.json"
     atomic(receipt,record)
     c=None; payload=None; generated={}; previous_objects={}
