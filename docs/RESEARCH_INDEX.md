@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-569 registered groups; 7,155 distinct active Lean modules; 12,585 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+571 registered groups; 7,236 distinct active Lean modules; 12,746 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2216,6 +2216,16 @@ For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of nat
 
 **Sources named by the registry scope:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>). The scope still determines the covered subset.
 
+## Native22ClauseBinding
+
+**registered-result** — Exact selected22 CNF clause interpretation
+
+Exact interpretation of all19462 selected native22 clauses under original zero-based DIMACS IDs. All77 blocks prove complete literal relabel equality and executable rule checks. Original Closed/Safe plus the explicit selected FactsSound premise imply satisfiability. This packet does not prove FactsSound, run a native solver, assert UNSAT, or resolve P196.
+
+**Endpoint registry:** [lean/registry.d/Native22ClauseBinding.json](<../lean/registry.d/Native22ClauseBinding.json>). **Modules:** 80. **Endpoint registrations:** 159.
+
+**Root modules:** [P196.FoldedDFAMonitor.Native22ClauseBinding.Composition](<../lean/P196/FoldedDFAMonitor/Native22ClauseBinding/Composition.lean>).
+
 ## Native22CoreFacts
 
 **registered-result** — Original-invariant facts for the exact saved22 CNF core
@@ -2225,6 +2235,16 @@ Under the original full-word Closed/Safe/actual196-seed premises, establish the 
 **Endpoint registry:** [lean/registry.d/Native22CoreFacts.json](<../lean/registry.d/Native22CoreFacts.json>). **Modules:** 260. **Endpoint registrations:** 307.
 
 **Root modules:** [P196.FoldedDFAMonitor.Native22CoreFacts.Negatives](<../lean/P196/FoldedDFAMonitor/Native22CoreFacts/Negatives.lean>), [P196.FoldedDFAMonitor.Native22CoreFacts.PositiveAndPhysical](<../lean/P196/FoldedDFAMonitor/Native22CoreFacts/PositiveAndPhysical.lean>), [P196.FoldedDFAMonitor.Native22CoreFacts.PrefixFacts](<../lean/P196/FoldedDFAMonitor/Native22CoreFacts/PrefixFacts.lean>).
+
+## Native22OriginalInvariantAssignment
+
+**registered-result** — Original 22-state invariant gives an assignment for the exact selected CNF
+
+Under the original Closed, Safe, and accepted actual196 seed hypotheses, normalize an arbitrary 22-state DFA using the accepted generic anchor normal form, instantiate all selected finite facts, and obtain a satisfying assignment for the exact Native22Refutation.selectedCore. The generic fact theorem additionally assumes NativeAnchorLabelsN. No unsatisfiability premise, solver verdict, state exclusion, or P196 solution is claimed.
+
+**Endpoint registry:** [lean/registry.d/Native22OriginalInvariantAssignment.json](<../lean/registry.d/Native22OriginalInvariantAssignment.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.FoldedDFAMonitor.Native22ClauseBinding.OriginalInvariantAssignment](<../lean/P196/FoldedDFAMonitor/Native22ClauseBinding/OriginalInvariantAssignment.lean>).
 
 ## Native22SharedData
 
