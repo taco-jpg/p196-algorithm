@@ -1,0 +1,128 @@
+name: research-4363-t240-fifth-domains
+on:
+  push:
+    branches: [research/4363-t240-fifth-domains]
+permissions:
+  contents: write
+concurrency:
+  group: research-4363-t240-fifth-domains
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "140"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound verification cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-834e8f8cc6486c25b56fc1f8289bb0dd3b534c7c-51550092315-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Restore separately verified sparse Fifth dependency objects
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-73c2db21d61428176b4a497601b05394e5972325-51554680050-1
+      - name: Build individual finite modules within the existing per-file limits
+        shell: bash
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          cd "$GITHUB_WORKSPACE/lean"
+          for module in P196.W20ScalarT240.FifthRankConsumer P196.W20ScalarT240.FifthFiniteData P196.W20ScalarT240.FifthCertificates.P0 P196.W20ScalarT240.FifthCertificates.P1 P196.W20ScalarT240.FifthCertificates.P2 P196.W20ScalarT240.FifthCertificates.P3 P196.W20ScalarT240.FifthCertificates.P4 P196.W20ScalarT240.FifthCertificates.P5 P196.W20ScalarT240.FifthCertificates.P6 P196.W20ScalarT240.FifthCertificates.P7 P196.W20ScalarT240.FifthCertificates.P8 P196.W20ScalarT240.FifthCertificates.P9 P196.W20ScalarT240.FifthCertificates.P10 P196.W20ScalarT240.FifthCertificates.P11 P196.W20ScalarT240.FifthFinite P196.W20ScalarT240.FifthGraph; do
+            timeout 1200 lake build "$module" 2>&1 | tee "$RUNNER_TEMP/fifth-build-${module}.log"
+          done
+      - name: Run unchanged source verification gate
+        timeout-minutes: 155
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed 81dfc987224f2d2aaceca859d73a26458f28d748 --report-json "$RUNNER_TEMP/t240-fifth-domains-verification.json" 2>&1 | tee "$RUNNER_TEMP/t240-fifth-domains-verification.log"
+      - name: Compare complete Lean domain and rank exports with retained data
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          cat > "$RUNNER_TEMP/fifth_export.lean" <<'LEAN'
+          import P196.W20ScalarT240.FifthFinite
+          #eval W20ScalarT240.fifthFinalTable
+          #eval W20ScalarT240.fifthFourthTable
+          #eval W20ScalarT240.fifthPairTable
+          #eval (List.range 12).map fun p => (W20ScalarT240.fourthDomain 8 p).flatMap fun a => (List.range 19).map fun w => [19*a+w,W20ScalarT240.fifthEntry p (19*a+w)]
+          LEAN
+          cd "$GITHUB_WORKSPACE/lean"
+          timeout 1200 lake env lean "$RUNNER_TEMP/fifth_export.lean" > "$RUNNER_TEMP/fifth-export.txt"
+          cd "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          rows=[json.loads(s) for s in (Path(os.environ["RUNNER_TEMP"])/"fifth-export.txt").read_text().splitlines() if s.startswith("[")]
+          root=Path("research/checkpoints/4363-t240-fifth")
+          graph=json.loads((root/"fifth-graph.json").read_text())
+          ranks=json.loads((root/"rank-data.json").read_text())
+          expected=[graph["stages"][-1],graph["projectedFourth"],graph["projectedPairs"],[[[x["code"],x["entry"]] for x in phase] for phase in ranks["ranked"]]]
+          assert rows==expected
+          print("All2067 final codes,469 Fourth projections,120 pairs and10659 rank entries match the exact Lean export.")
+          PY
+      - name: Preserve successful source-bound receipt
+        shell: bash
+        run: |
+          mkdir -p reports/research/W20ScalarT240FifthDomains
+          cp "$RUNNER_TEMP/t240-fifth-domains-verification.json" reports/research/W20ScalarT240FifthDomains/verification.json
+          cp "$RUNNER_TEMP/fifth-export.txt" reports/research/W20ScalarT240FifthDomains/fifth-export.txt
+          python3 -c 'from pathlib import Path; p=Path("reports/W20ScalarT240FifthDomains.md"); p.write_text(p.read_text().replace("Status: PENDING VERIFICATION.", "Status: LEAN-VERIFIED by the exact canonical receipt."))'
+      - name: Regenerate catalogs and check local references
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Commit verified receipt and generated catalogs to isolated branch
+        env:
+          EXPECTED_PUBLICATION_BRANCH: research/4363-t240-fifth-domains
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240FifthDomains/verification.json reports/research/W20ScalarT240FifthDomains/fifth-export.txt reports/W20ScalarT240FifthDomains.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record exact T240 fifth-domains verification and regenerated research catalogs'
+            git push origin HEAD:refs/heads/research/4363-t240-fifth-domains
+          fi
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          git rev-parse HEAD
+      - name: Retain exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t240-fifth-domains-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/t240-fifth-domains-verification.json
+            ${{ runner.temp }}/t240-fifth-domains-verification.log
+            ${{ runner.temp }}/fifth-build-*.log
+            ${{ runner.temp }}/fifth-export.txt
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve verified dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
