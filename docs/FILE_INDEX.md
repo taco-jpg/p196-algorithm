@@ -2,7 +2,7 @@
 
 # Complete file inventory
 
-Every current source file is listed in [files.csv](catalog/files.csv): **13,566 source files** plus **12 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership and parsed imports. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
+Every current source file is listed in [files.csv](catalog/files.csv): **13,579 source files** plus **12 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership and parsed imports. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
 
 Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).
 
@@ -13,18 +13,18 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 | archive | 35 |
 | checkpoint-or-ledger | 7 |
 | computation-source | 2,719 |
-| data-or-support | 1,668 |
-| endpoint-registry | 175 |
+| data-or-support | 1,673 |
+| endpoint-registry | 176 |
 | engine-or-web-document | 1 |
 | figure-export | 2 |
 | generated-index | 12 |
-| lean-source | 6,428 |
+| lean-source | 6,433 |
 | lean-source-template | 2 |
 | paper-export | 1 |
 | plain-text-record | 738 |
-| project-configuration | 14 |
+| project-configuration | 15 |
 | project-guide | 9 |
-| report | 536 |
+| report | 537 |
 | research-document | 555 |
 | result-note | 657 |
 | verification-tool | 19 |
@@ -54,4 +54,4 @@ python3 tools/research_catalog.py --check
 python3 tools/verify.py --changed
 ```
 
-Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved repository imports (13,304 checked edges). External toolchain imports remain the compiler's responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.
+Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved repository imports (13,311 checked edges). External toolchain imports remain the compiler's responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.
