@@ -20,6 +20,7 @@ private theorem prefix_canonical (q : Nat → Nat) (L : Nat)
     intro i hi
     simpa only [List.getD_eq_getElem?_getD] using
       (ZeroGapBWhole.prefix_value q L w rfl i hi).symm
+  change P196.Agent2.OverflowFibers.Canonical w
   refine ⟨?_,?_,?_,?_⟩
   · apply List.ext_getElem
     · simp
@@ -59,6 +60,7 @@ private theorem actual_prefix_step (n : Nat) (d e : Nat → Nat) (L M : Nat)
     Agent8.stepWord (wordPrefix (columnSum d L) L) =
       wordPrefix (columnSum e M) M := by
   let w := wordPrefix (columnSum d L) L
+  change Agent8.stepWord w = wordPrefix (columnSum e M) M
   have hwlen : w.length = L := prefix_length _ _
   have hcan : Canonical n d w.length := by simpa only [hwlen] using hd
   have hrep : ∀ i, i < w.length →
@@ -94,8 +96,9 @@ private theorem list_carry_one_of_growth (w : List Nat)
   have hnormal : (Agent8.normalize w 0).length = w.length + 1 := by
     simpa only [Agent8.stepWord,Agent8.pair_length] using hg
   by_cases hz : P196.Agent2.OverflowFibers.carryAt w 0 w.length = 0
-  · rw [hz] at hwidth
-    simp only [if_pos rfl,Nat.add_zero] at hwidth
+  · have hsame : (Agent8.normalize w 0).length = w.length := by
+      simpa only [hz,if_pos rfl,Nat.add_zero] using hwidth
+    have himpossible : w.length = w.length + 1 := hsame.symm.trans hnormal
     omega
   · omega
 
