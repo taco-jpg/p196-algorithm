@@ -1,0 +1,3 @@
+# Nine necessary fourth/fifth pairs after original root17,4,15
+
+The new composition combines the checked22-pair opening theorem with checked closing bounds to leave9 necessary pairs. It derives a physical sixth coefficient bounded by18 for every finite actual root in this family. This is not an existence claim. One new module and9 exact checked dependencies absent from the opening base are selected for10 fresh official replays and34 endpoint audits (4 new consumers,30 shared endpoints). Original source paths are retained. The78 opening certificates are existing baseline results, not new findings. The generic third domain still retains16; this does not force third15. No original query or lost exploratory probe is part of this gate.
