@@ -1,0 +1,219 @@
+name: Review guarded serial archive continuation
+on:
+  push:
+    branches: [maintenance/archive-serial-continuation-20261224]
+    paths:
+      - .github/workflows/organization-archive-serial-continuation.yml
+      - tools/archive_continuation_plan.py
+      - tools/archive_serial_continuation.py
+      - tools/test_archive_continuation_plan.py
+      - tools/test_archive_serial_continuation.py
+      - docs/ARCHIVE_SERIAL_CONTINUATION.md
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: Run only completed failed packages with no overlapping live coverage
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: guarded-archive-serial-continuation-20261224
+  cancel-in-progress: false
+jobs:
+  plan:
+    name: Test scheduling and retain live coverage decision
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      packages: ${{ steps.plan.outputs.packages }}
+      has-packages: ${{ steps.plan.outputs.has-packages }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run scheduling, receipt-selection and unchanged serial-profile regressions
+        working-directory: tools
+        run: python3 -B -m unittest -q test_archive_continuation_plan.py test_archive_serial_continuation.py test_archive_serial_profile.py
+      - name: Read all live archive continuations with complete pagination
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/archive_continuation_plan.py --ignore-current-run --output "$RUNNER_TEMP/serial-continuation-plan.json"
+      - name: Preserve scheduling evidence without claiming proof success
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-serial-continuation-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serial-continuation-plan.json
+          if-no-files-found: error
+          retention-days: 30
+  retry:
+    name: Retry original ${{ matrix.package }}
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' && inputs.execute && needs.plan.outputs.has-packages == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        package: ${{ fromJSON(needs.plan.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Recheck live coverage before preparing this package
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/archive_continuation_plan.py --ignore-current-run --expect-package '${{ matrix.package }}' --output "$RUNNER_TEMP/${{ matrix.package }}-guard.json"
+      - name: Install the original pinned Lean launcher
+        if: steps.guard.outputs.eligible == 'true'
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Prepare exact original sources without edits
+        id: prepare
+        if: steps.guard.outputs.eligible == 'true'
+        shell: bash
+        env:
+          ARCHIVE_PACKAGE: ${{ matrix.package }}
+        run: |
+          python3 archive-contract/tools/verify_archive.py --package "$ARCHIVE_PACKAGE" --work-dir "$RUNNER_TEMP/p196-serial-$ARCHIVE_PACKAGE" --prepare-only
+          python3 - <<'PY'
+          import json,os,pathlib,re
+          package=os.environ['ARCHIVE_PACKAGE']
+          work=pathlib.Path(os.environ['RUNNER_TEMP'])/('p196-serial-'+package)
+          preparation=json.loads((work/'archive-preparation.json').read_text())
+          fingerprint=preparation['input_fingerprint']
+          if re.fullmatch('[0-9a-f]{64}',fingerprint) is None:
+              raise SystemExit('Invalid exact package fingerprint')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              output.write('work='+str(work)+'\n')
+              output.write('cache-prefix=archive-v1-'+package+'-'+fingerprint+'-\n')
+          PY
+      - name: Restore only input-matching original build progress
+        id: restore
+        if: steps.prepare.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.prepare.outputs.work }}/lean/.lake
+          key: ${{ steps.prepare.outputs.cache-prefix }}${{ github.run_id }}-${{ github.run_attempt }}-serial
+          restore-keys: ${{ steps.prepare.outputs.cache-prefix }}
+      - name: Recheck coverage and run the unchanged canonical gates with the reviewed serial profile
+        id: verify
+        if: steps.prepare.outcome == 'success'
+        timeout-minutes: 330
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_RETRY_EXECUTION: 'true'
+        run: |
+          python3 -B tools/archive_serial_continuation.py attempt \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --package '${{ matrix.package }}' --work '${{ steps.prepare.outputs.work }}' \
+            --diagnostics "$RUNNER_TEMP/${{ matrix.package }}-serial-diagnostics"
+      - name: Preserve exact receipts, old-input identities and profile observations on every outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-serial-retry-package-${{ matrix.package }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/${{ matrix.package }}-guard.json
+            ${{ runner.temp }}/${{ matrix.package }}-serial-diagnostics
+            ${{ runner.temp }}/p196-serial-${{ matrix.package }}/archive-preparation.json
+            ${{ runner.temp }}/p196-serial-${{ matrix.package }}/verification.json
+            ${{ runner.temp }}/p196-serial-${{ matrix.package }}/verification.log
+            ${{ runner.temp }}/p196-serial-${{ matrix.package }}/receipt.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save completed or interrupted progress under a new immutable cache key
+        if: always() && steps.prepare.outcome == 'success' && steps.verify.outcome != 'skipped' && steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.prepare.outputs.work }}/lean/.lake
+          key: ${{ steps.prepare.outputs.cache-prefix }}${{ github.run_id }}-${{ github.run_attempt }}-serial
+  collect:
+    name: Preserve history and apply the unchanged complete-coverage aggregate
+    needs: [plan, retry]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Retain original independent-matrix outcomes including failures
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51531667591
+          pattern: archive-package-*
+          path: ${{ runner.temp }}/archive-receipt-history/original-matrix
+          merge-multiple: false
+      - name: Retain the original failed pilot as history
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51513534539
+          name: archive-pilot-K8C010
+          path: ${{ runner.temp }}/archive-receipt-history/original-pilot
+      - name: Collect the existing later pilot only if its receipt is available
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51550064585
+          name: archive-pilot-K8C010
+          path: ${{ runner.temp }}/archive-receipt-history/current-pilot
+      - name: Reuse the successful exact K7C003 serial receipt
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51557017437
+          name: archive-package-K7C003-recovery-51557017437-1
+          path: ${{ runner.temp }}/archive-receipt-history/serial-K7C003
+      - name: Retain this controller's attempt receipts when retries actually ran
+        if: needs.retry.result != 'skipped'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: archive-serial-retry-package-*
+          path: ${{ runner.temp }}/archive-receipt-history/guarded-retries
+          merge-multiple: false
+      - name: Select one canonically validated receipt per package and retain full-union failure until complete
+        id: aggregate
+        continue-on-error: true
+        run: |
+          python3 -B tools/archive_serial_continuation.py select \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --history "$RUNNER_TEMP/archive-receipt-history" \
+            --selected "$RUNNER_TEMP/archive-selected-receipts" \
+            --report "$RUNNER_TEMP/archive-serial-collection/archive-aggregate.json"
+      - name: Preserve every historical outcome and the actual aggregate status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-serial-continuation-collection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/archive-receipt-history
+            ${{ runner.temp }}/archive-selected-receipts
+            ${{ runner.temp }}/archive-serial-collection
+          if-no-files-found: error
+          retention-days: 30
