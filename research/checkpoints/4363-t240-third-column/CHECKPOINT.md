@@ -1,3 +1,112 @@
+# P196 T240 continuation — integration mathematics PASS, reference-only recovery active
+
+Newest live anchors override older statuses. No P196/cap claim. Full original acceptance and source identities are in the preceding checkpoint sections.
+
+```json
+{
+  "p196": "UNDECIDED",
+  "main_observed": "3552e7c06c849305909e17ac0a299226905c7dc5",
+  "original_ports": {
+    "source": "099380380100fb3d8b279f6f66fbf19eaef8a5be",
+    "acceptance": "3942050c3b0b72efa78a8a9223b3295b51be48cf",
+    "run": 51612533937,
+    "fresh_replays": 3,
+    "audits": 6,
+    "status": "mathematical PASS"
+  },
+  "first_integration": {
+    "source": "663684e55e4ba358b9007bae91be3321992bb89a",
+    "run": 51624764093,
+    "job": 159569192583,
+    "graft": "d678993aa77f33e37217153f1f121e342b59dcab",
+    "base": "3552e7c06c849305909e17ac0a299226905c7dc5",
+    "status": "PASS changed-source mathematical gate: three reused keys, zero fresh replays, six audits; all eight original key guards passed. Catalog write/check passed. Later check_references had 0 navigation errors and 4 unresolved literal provenance references.",
+    "artifact": 17783214571,
+    "artifact_sha256": "abc08dd9d5b7de390ea2f193d80b617e707fffb36bc0ffe7362bd48b7bb5b4ec",
+    "graft_remote_api": "404 (unpublished local runner commit); exact full source map/registry and ledger recovery required, do not rebind original receipt silently"
+  },
+  "maintenance_recovery": {
+    "source": "1fe03c98405fc432a17d94f601c4ba5a9b66d843",
+    "run": 51626292763,
+    "job": 159574257711,
+    "observed": [
+      {
+        "status": "in_progress",
+        "conclusion": null,
+        "steps": [
+          {
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 2,
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "number": 3,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 4,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 5,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 6,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 7,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 8,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 9,
+            "status": "pending",
+            "conclusion": null
+          },
+          {
+            "number": 18,
+            "status": "pending",
+            "conclusion": null
+          }
+        ]
+      }
+    ],
+    "branch": "research/4363-outer53-consequences",
+    "scope": "NO Lean, replay, audit, solver or producer rerun. Authenticate previous artifact and complete module map/registry/toolchain/source fingerprint, all eight accepted archive keys and actual saved ledger. Four precise reference dispositions for historical branch, relocated draft and ZIP-internal prefix. Publish raw integration receipt and ledger before maintenance, then regenerate14 catalogs and all required checks. Main update only after full pass and exact expected head."
+  },
+  "fourth53": {
+    "original": "103234e6d91869fa76d4da95d3d354b45e49dcbf",
+    "candidate_checkpoint": "40c95dd8b853ccfd57356e36622b41d3522a47b0",
+    "candidate_blob": "07c80e4cf13387cc3d09ae70ccbd929ab255a0a0",
+    "candidate": "research/checkpoints/4363-outer-fourth53/OuterFourth53Finite.decidable.lean.txt",
+    "status": "Uncompiled private Decidable instance repair; original statements and actual source unchanged. Root owns sole later gate."
+  },
+  "constructor": {
+    "owner": "constructive_research ONLY",
+    "last_observed_progress": "b02648ff2805f768054a3284ae4f054132826e53",
+    "status": "No change observed; never duplicate query."
+  }
+}
+```
+
+---
+
 # P196 T240 continuation — original Ports/Bits mathematical acceptance
 
 Newest live anchors override all older liveness. The original mathematical gate passed; only later catalog maintenance failed. Integration is independently active. No cap or P196 conclusion.
