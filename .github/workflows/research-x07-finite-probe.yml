@@ -1,0 +1,40 @@
+name: X07 finite kernel diagnostics
+on:
+  push:
+    branches: [research/x07-finite-kernel-probe-5c8c]
+permissions:
+  contents: read
+jobs:
+  finite-row-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: x07-finite-probe-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            research-x07-${{ hashFiles('lean/lean-toolchain') }}-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Build exact data dependencies
+        working-directory: lean
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          lake build P196.X07AdaptiveZeros.FrontTripleChecks
+      - name: Diagnose bounded reductions
+        run: python3 -B calculation/x07_adaptive_collision/diagnose_finite_rows.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: x07-finite-probe-${{ github.run_id }}
+          path: ${{ runner.temp }}/x07-finite-probe
+          if-no-files-found: error
+          retention-days: 30
