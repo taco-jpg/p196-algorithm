@@ -75,31 +75,6 @@ theorem regular_outer_pair_ne_twelve_zero (r h : Nat) (hr : 20≤r) :
   exact regular_no_twelve_zero r h hr
     ⟨congrArg Prod.fst he,congrArg Prod.snd he⟩
 
-/-- A neighbouring outer pair is already present in the saved closure. -/
-theorem allowed_twelve_lookup : (lookupC fset 11226).isSome=true := by
-  decide +kernel
-
-/-- Existing strong connectivity supplies this relaxed path, without a search. -/
-theorem phase16_reaches_twelve_one_sixteen :
-    Sprint.Agent03.Reach phase16Prefix [12,1,16] := by
-  have hclosed : Sprint.Agent02.ClosedK 3 (Sprint.Agent03.Reach phase16Prefix) := by
-    intro w hw _ _ e he
-    exact Sprint.Agent03.Reach.step e (by omega) hw
-  have hstart : Sprint.Agent03.Reach phase16Prefix (decode 9947) := by
-    change Sprint.Agent03.Reach phase16Prefix phase16Prefix
-    exact Sprint.Agent03.Reach.refl
-  have h := Sprint.Agent02.W3.fset_connected
-    (c₁:=9947) (c₂:=11226) hclosed phase16_membership allowed_twelve_lookup hstart
-  change Sprint.Agent03.Reach phase16Prefix [12,1,16] at h
-  exact h
-
-/-- Only the initial prefix is identified with an ordinary regular word.
-The later reachability statement is in the existing binary-carry relaxation. -/
-theorem regular_prefix_reaches_twelve_one_sixteen (r : Nat) (hr : 20≤r) :
-    Sprint.Agent03.Reach (wordPrefix (regularColumns r) 3) [12,1,16] := by
-  rw [PhaseThreePrefix.regular_three_prefix r hr]
-  exact phase16_reaches_twelve_one_sixteen
-
 #print axioms twelve_zero_lookup
 #print axioms phase16_membership
 #print axioms twelve_zero_not_mem
@@ -107,8 +82,5 @@ theorem regular_prefix_reaches_twelve_one_sixteen (r : Nat) (hr : 20≤r) :
 #print axioms no_twelve_zero_of_phase16_prefix
 #print axioms regular_no_twelve_zero
 #print axioms regular_outer_pair_ne_twelve_zero
-#print axioms allowed_twelve_lookup
-#print axioms phase16_reaches_twelve_one_sixteen
-#print axioms regular_prefix_reaches_twelve_one_sixteen
 end X07AdaptiveZeros.OuterTwelveZeroExclusion
 
