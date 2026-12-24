@@ -1,0 +1,3 @@
+// Local prefix/carry check only. Whole-word realizability is not asserted.
+function inversePrefix(prefix,growth){let states=[{q:[],low:[0],back:[growth],delay:growth}];for(let i=0;i<prefix.length;i++){const next=[];for(const s of states)for(let q=0;q<=18;q++)for(let b=0;b<=1;b++){if(i===0&&q===0)continue;if(Math.floor((q+b)/10)!==s.back[i])continue;const low=s.low[i],digit=(q+low)%10,out=growth?(i===0?digit+1:digit+s.delay):digit+(q+b)%10;if(out!==prefix[i])continue;next.push({q:[...s.q,q],low:[...s.low,Math.floor((q+low)/10)],back:[...s.back,b],delay:(q+b)%10});}states=next;}return states;}
+console.log(JSON.stringify([[10,6,9,0],[5,3,4,10],[2,11,11,14]].map(prefix=>({prefix,nongrowth:inversePrefix(prefix,0),growth:inversePrefix(prefix,1)})),null,2));
