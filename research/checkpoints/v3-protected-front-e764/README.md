@@ -1,14 +1,14 @@
 # Verified actual protected-front continuation
 
-P196 remains UNRESOLVED. The latest accepted source is `180769d9d2749fa77b8ae7711dadb7da11f83234`, tree`e17b5cce7d919891fe2488c5bc074c05167593da`, branch`research/v3-late-refill-e764`.
+P196 remains UNRESOLVED. The latest accepted source is `a104fe9ebe5e3962c75490cfafc6a6e0d8844cb5`, tree`a50320b83d11b0816df48a0bd6a6551dac2e7cd2`. The frozen publication snapshot is branch`research/v3-verified-62-e764`; later research continues separately on`research/v3-late-refill-e764`.
 
 ## Verification boundary
 
-[Run51534837092](https://github.com/taco-jpg/p196-algorithm/actions/runs/51534837092), job159269536807:60 module builds;50 fresh official lean4checker replays;10 unchanged source-bound accepted modules;327 endpoint axiom audits. Owned modules:50/259endpoints. Unchanged P8ReturnReachability reuse:10/68endpoints. Changed-only baseline:`f0226331937874c910faa84d6bf48c4f426e94a3`. This is not a whole-repository/main gate.
+[Run51537812490](https://github.com/taco-jpg/p196-algorithm/actions/runs/51537812490), job159282054527:62 module builds;1 fresh official lean4checker replay;61 unchanged source-bound accepted modules;331 endpoint axiom audits. Owned modules:52/263endpoints. Unchanged P8ReturnReachability reuse:10/68endpoints. Changed-only baseline:`f0226331937874c910faa84d6bf48c4f426e94a3`. This is not a whole-repository/main gate.
 
-Complete original report:`reports/verification/V3ProtectedFront_180769d_full.zip`. Readable receipt:`reports/verification/V3ProtectedFront_180769d.json`. The full artifact preserves source/object/dependency/replay bindings. All declared endpoint axioms are confined to propext, Classical.choice 和 Quot.sound; no sorry, admit, native oracle or custom axiom. Canonical verifier, Lean4.19.0, one CPU,8GiB 和1200CPU-second limits remain unchanged.
+Complete original report:`reports/verification/V3ProtectedFront_a104fe9_full.zip`. Readable receipt:`reports/verification/V3ProtectedFront_a104fe9.json`. The full artifact preserves source/object/dependency/replay bindings. All declared endpoint axioms are confined to propext, Classical.choice 和 Quot.sound; no sorry, admit, native oracle or custom axiom. Canonical verifier, Lean4.19.0, one CPU,8GiB 和1200CPU-second limits remain unchanged.
 
-The prior accepted29-module/149-endpoint source20211e381882b815f0308418d87899f4f4a7cda0 和 its complete report remain under reports/verification/. Intermediate compiler failures are preserved in branch history; all23-run source repairs are included in the accepted source.
+The prior accepted29-module/149-endpoint source20211e381882b815f0308418d87899f4f4a7cda0 和 its complete report remain under reports/verification/. Intermediate compiler failures are preserved in branch history; all source repairs are included in the accepted source. The180769d60-module gate supplied50 fresh official replays plus10 unchanged accepted modules; its complete original artifact remains preserved. UniformPump passed separately atd9e2e1 和 ReturnChain ata104fe9.
 
 ## Exact mathematics to reuse
 
@@ -38,10 +38,6 @@ No theorem here supplies ancestry from196, an all-time invariant, a new perpetua
 
 Issue481 is the live coordination record. The unrelated W20 head9 trace obstruction is owned by494839/4363; their prefix binder does not itself give a generic capsB-to-complete-ordinary-return theorem. Their constructor, shared-prefix extension analysis 和 retained W23 frontier remain with those owners. The943-state restriction does not contain their phase51 neighbors(3,15,17,10/14); no conclusion about those paths is imported.
 
-The immediate owned continuation uses the established return-time theorem to exclude a uniform positive-time nondecreasing original-family pump, allowing source/target stocks 和 suffix choices to vary. Any such new module remains a separate draft until its own unchanged canonical gate passes. Its absence from the accepted source is intentional.
+UniformPump 和 ReturnChain are now accepted in this snapshot. The former excludes a uniform fixed positive-time nondecreasing return over any tail of widths; the latter proves elapsed+88*remainingOuterIndex=88*initialOuterIndex 和 bounds the number of positive precontact returns by the initial index, excluding infinite such chains. Each chain edge explicitly retains its own strict contact bound. Detailed arguments are in reports/V3ProtectedFrontUniformPump.md 和 reports/V3ProtectedFrontReturnChain.md.
 
-## Source-complete extension awaiting its separate gate
-
-UniformPump.lean (source blob3548cc2e9c2b5c3507ab842456c4dc467d837c1a) adds two endpoints consuming ReturnTiming. For T≤a, an actual return between outer indicesa,b forces T%88=0 和 b+T/88=a. It also excludes a fixedT>0 nondecreasing return uniformly over any taila≥cutoff, with all stocks 和 suffix choices varying. reports/V3ProtectedFrontUniformPump.md contains the argument 和 source mapping. Independent semantic review passed; compilation/replay are pending this extension's own gate. The accepted60/327 receipt above does not include these two declarations.
-
-ReturnChain.lean (source blob19e7661da14afe390c8ca2baaff2ded06ee7a344) adds the independently reviewed variable-duration consequence. Each actual return has its own positive duration 和 strict before-contact bound. For n segments, elapsed+88*outerIndex(n)=88*outerIndex(0) 和 n≤outerIndex(0); hence no infinite such chain. Actual exterior equals outerIndex+1. The two endpoints consume only accepted ReturnTiming. Their source 和 full argument are saved in reports/V3ProtectedFrontReturnChain.md. Compilation/replay remain pending; no late-return exclusion is supplied.
+Later post-contact leading-clock 和 selected-inlet-prefix-cycle work is tracked on the separate research branch. It is not included in this62-module receipt or frozen intake. reports/V3ProtectedFrontW20InterfaceAudit.md pins the external assembly obligations without claiming a new W20 exclusion.

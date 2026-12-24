@@ -1,10 +1,10 @@
 # Actual V3 protected-front obstruction
 
-**LEAN-VERIFIED at source `180769d9d2749fa77b8ae7711dadb7da11f83234`. P196 remains unresolved.**
+**LEAN-VERIFIED at source `a104fe9ebe5e3962c75490cfafc6a6e0d8844cb5`. P196 remains unresolved.**
 
-[Run 51534837092](https://github.com/taco-jpg/p196-algorithm/actions/runs/51534837092), job159269536807, passed60 module builds,50 fresh official lean4checker replays,10 unchanged source-bound accepted modules, 和327 endpoint axiom audits. This is the changed-file gate against `f0226331937874c910faa84d6bf48c4f426e94a3`, not a full-main build. The owned50 modules contain259 endpoints; the10 unchanged P8ReturnReachability modules contribute68 reused endpoints.
+[Run51537812490](https://github.com/taco-jpg/p196-algorithm/actions/runs/51537812490), job159282054527, passed62 module builds,1 fresh official lean4checker replay,61 unchanged source-bound accepted modules, 和331 endpoint audits. The owned52 modules contain263 endpoints; unchanged P8ReturnReachability10 modules contribute68 reused endpoints. This changed-file gate is against `f0226331937874c910faa84d6bf48c4f426e94a3`, not a whole-repository/main build.
 
-The [receipt](../reports/verification/V3ProtectedFront_180769d.json) 和 [complete original artifact](../reports/verification/V3ProtectedFront_180769d_full.zip) preserve the source, dependency 和 replay bindings. Lean4.19.0, the canonical verifier 和 resource/axiom rules are unchanged. The earlier29-module receipt remains a separate historical checkpoint.
+The [readable receipt](../reports/verification/V3ProtectedFront_a104fe9.json) 和 [unchanged original artifact](../reports/verification/V3ProtectedFront_a104fe9_full.zip) preserve exact source, dependency 和 accepted replay bindings. The preceding source180769d gate supplied50 fresh replays plus10 unchanged accepted modules for the60-module physical package; its full artifact remains preserved. UniformPump subsequently passed atd9e2e1, 和 ReturnChain passed ata104fe9. The canonical verifier, Lean4.19.0 和 resource/axiom rules remain unchanged.
 
 ## Same ordinary source throughout
 
@@ -45,6 +45,20 @@ ReturnTiming derives phase equality from the published cap-prefix injectivity th
 
 This excludes neither arbitrary rec0 caps nor the independent W20ScalarT240 head9 branch, which lies outside the captured component. No actual196 ancestry or all-time P196 verdict is supplied.
 
+## Uniform pumps 和 variable-duration renewal chains
+
+Write a_i+1 for the actual exterior reserve. UniformPump.original_large_return_decrement shows that an actual return of fixed durationT from any indexa≥T forces
+
+    T % 88 = 0,   b + T/88 = a.
+
+UniformPump.no_uniform_nondecreasing_original_pump therefore excludes a fixed positive-time return with nondecreasing exterior uniformly over ANY taila≥cutoff. Source 和 target neutral/inner stocks 和 suffix choices may all vary witha. The proof choosesa=cutoff+T; it does not reprove the physical capture.
+
+ReturnChain.finite_original_return_chain permits changing durationsT_i 和 source parameters. Each edge retains its own conditions0<T_i<88*(a_i+1)+79 和 its actual ordinary equality. For n edges:
+
+    elapsed(n) + 88*a_n = 88*a_0,   n <= a_0.
+
+The proof retains the stronger intermediate count boundn+a_n≤a_0. ReturnChain.no_infinite_original_return_chain excludes an infinite sequence satisfying those premises. Segments at or after their source's contact are outside this obstruction.
+
 ## Where the proofs 和 evidence live
 
 All Lean paths below are relative to lean/P196/.
@@ -60,6 +74,7 @@ All Lean paths below are relative to lean/P196/.
 | Complete subsequent normalization | V3ProtectedFront/AfterContact.lean: original_cap_changed |
 | Nonpalindromicity through cap change | V3ProtectedFront/FiniteSafety.lean |
 | Exact return timing 和240 exclusion | V3ProtectedFront/ReturnTiming.lean; SourceNoReturn.lean |
+| Uniform pump 和 variable-duration chain obstructions | V3ProtectedFront/UniformPump.lean; ReturnChain.lean |
 
 Registered endpoints are in lean/registry.d/V3ProtectedFront.json 和 V3LateRefill.json. Canonical P8ReturnReachability sources are reused unchanged; reports/research/V3ProtectedFront/P8PhaseReuseManifest.json pins their published source 和 replay evidence.
 

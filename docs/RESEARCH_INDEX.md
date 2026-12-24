@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-469 registered groups; 6,387 distinct active Lean modules; 10,671 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+472 registered groups; 6,449 distinct active Lean modules; 11,002 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -2008,6 +2008,16 @@ An explicit total executable function of a cutoff and two finite lists reconstru
 
 **Root modules:** [P196.OriginalStreamSuccessor.Controls](<../lean/P196/OriginalStreamSuccessor/Controls.lean>).
 
+## P8ReturnReachability
+
+**registered-result** — Exact rec0 numerical returns, finite-trajectory lifting, and necessary clocks
+
+Complete literal rec0 returns fix the ordinary seed modulo 9. Return times nonzero modulo 6 force divisibility by 3 and complete ordinary-orbit disjointness from 196; this includes every 160-step return at arbitrary reserve and natural gain. A positive-time raw return supplies its own centre coefficient bound. Under conservative reserve or an actual RawShield, the returned exterior forces phase closure and exact centre length forces T=80e, with no separate bound or phase assumption in the strongest endpoints. An actual ordinary-orbit intersection with 196 forces 240 dividing T and 3 dividing e. Existing physical semantics, shields and residue foundations are credited and reused. No returned centre, actual intersection, decimal Lychrel instance or P196 verdict is supplied. See the source-bound verification receipt for actual checked status. Positive-time literal returns also force centre symmetry. A per-seed TraceShield suffices for all-width lifting, the necessary clock, and conditional all-time ordinary safety. For bounded symmetric centres, actual terminal protection and positive target reserve make ordinary numerical return equivalent to literal return; no clock or phase premise is assumed. A universal RawShield supplies those conditions and the fixed-length existential search equivalence. A complete finite re-entry example refutes backward invariance of the protected-template class, not complete returned cycles. The source-bound receipt records exact checked coverage. A finite executable checker validates each actual intermediate row and the complete numerical endpoint, and its soundness yields the literal return and all-time consequence. The executable predicate is also complete for the stated bounded symmetric positive-time actual protected raw-return specification; this is not a proof that terminal return alone supplies intermediate protection. Existing ordinary six-step modulo11 divisibility and word-charge algebra yield the rec0-specific alternatingSum(C)%11=4 restriction for odd-length centres in actual returns of at least six steps. It needs no shield or symmetry and is not applied to even centres.
+
+**Endpoint registry:** [lean/registry.d/P8ReturnReachability.json](<../lean/registry.d/P8ReturnReachability.json>). **Modules:** 10. **Endpoint registrations:** 68.
+
+**Root modules:** [P196.P8ReturnReachability.Check](<../lean/P196/P8ReturnReachability/Check.lean>), [P196.P8ReturnReachability.Reentry](<../lean/P196/P8ReturnReachability/Reentry.lean>), [P196.P8ReturnReachability.Charge](<../lean/P196/P8ReturnReachability/Charge.lean>).
+
 ## P8SharpShield
 
 **registered-result** — Exact two-inlet rec0 shield and sharp 160-step raw-return equivalence
@@ -3600,6 +3610,16 @@ For the imported rec0/W20/V3 background and every natural phase, derives exact o
 
 **Result documentation:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>).
 
+## V3LateRefill
+
+**registered-result** — Actual later V3 refill
+
+LEAN-VERIFIED ata104fe9ebe5e3962c75490cfafc6a6e0d8844cb5: complete later-refill equations, carried source guards, supplied943-state closed certificate, exact physical shape/path/contact classification. Part of52owned modules/263endpoints plus10unchanged reused modules/68endpoints; run51537812490 changed-only againstf022633. No all-time result; P196 unresolved.
+
+**Endpoint registry:** [lean/registry.d/V3LateRefill.json](<../lean/registry.d/V3LateRefill.json>). **Modules:** 34. **Endpoint registrations:** 178.
+
+**Root modules:** [P196.V3LateRefill.LeftPacket](<../lean/P196/V3LateRefill/LeftPacket.lean>), [P196.V3LateRefill.RightRefund](<../lean/P196/V3LateRefill/RightRefund.lean>), [P196.V3LateRefill.LeftPort](<../lean/P196/V3LateRefill/LeftPort.lean>), [P196.V3LateRefill.OriginalRefund](<../lean/P196/V3LateRefill/OriginalRefund.lean>), [P196.V3LateRefill.SourceRefund](<../lean/P196/V3LateRefill/SourceRefund.lean>), [P196.V3LateRefill.Absorption](<../lean/P196/V3LateRefill/Absorption.lean>), [P196.V3LateRefill.AfterRefundPort](<../lean/P196/V3LateRefill/AfterRefundPort.lean>), [P196.V3LateRefill.LaterPort](<../lean/P196/V3LateRefill/LaterPort.lean>), [P196.V3LateRefill.RightRun](<../lean/P196/V3LateRefill/RightRun.lean>), [P196.V3LateRefill.Continuation](<../lean/P196/V3LateRefill/Continuation.lean>), [P196.V3LateRefill.PacketFourteen](<../lean/P196/V3LateRefill/PacketFourteen.lean>), [P196.V3LateRefill.SourceContinuation](<../lean/P196/V3LateRefill/SourceContinuation.lean>), [P196.V3LateRefill.SuffixSupply](<../lean/P196/V3LateRefill/SuffixSupply.lean>), [P196.V3LateRefill.CounterLedger](<../lean/P196/V3LateRefill/CounterLedger.lean>), [P196.V3LateRefill.SourceReentry](<../lean/P196/V3LateRefill/SourceReentry.lean>), [P196.V3LateRefill.OriginalSuffixFrame](<../lean/P196/V3LateRefill/OriginalSuffixFrame.lean>), [P196.V3LateRefill.OriginalSupply](<../lean/P196/V3LateRefill/OriginalSupply.lean>), [P196.V3LateRefill.PhaseFourteenJoin](<../lean/P196/V3LateRefill/PhaseFourteenJoin.lean>), [P196.V3LateRefill.OriginalEleven](<../lean/P196/V3LateRefill/OriginalEleven.lean>), [P196.V3LateRefill.InternalRelocation](<../lean/P196/V3LateRefill/InternalRelocation.lean>), [P196.V3LateRefill.EighteenBarrier](<../lean/P196/V3LateRefill/EighteenBarrier.lean>), [P196.V3LateRefill.TerminalRoute](<../lean/P196/V3LateRefill/TerminalRoute.lean>), [P196.V3LateRefill.UnopposedChannel](<../lean/P196/V3LateRefill/UnopposedChannel.lean>), [P196.V3LateRefill.AbsorbingChannel](<../lean/P196/V3LateRefill/AbsorbingChannel.lean>), [P196.V3LateRefill.SourceTerminalData](<../lean/P196/V3LateRefill/SourceTerminalData.lean>), [P196.V3LateRefill.SourceTerminalSemantics](<../lean/P196/V3LateRefill/SourceTerminalSemantics.lean>), [P196.V3LateRefill.OriginalTerminal15](<../lean/P196/V3LateRefill/OriginalTerminal15.lean>), [P196.V3LateRefill.SourceGuardCollapse](<../lean/P196/V3LateRefill/SourceGuardCollapse.lean>), [P196.V3LateRefill.OriginalBarrier](<../lean/P196/V3LateRefill/OriginalBarrier.lean>), [P196.V3LateRefill.ProtectedFrontData](<../lean/P196/V3LateRefill/ProtectedFrontData.lean>), [P196.V3LateRefill.ProtectedFrontCertificate](<../lean/P196/V3LateRefill/ProtectedFrontCertificate.lean>), [P196.V3LateRefill.ProtectedFrontTrace](<../lean/P196/V3LateRefill/ProtectedFrontTrace.lean>), [P196.V3LateRefill.ProtectedFrontShape](<../lean/P196/V3LateRefill/ProtectedFrontShape.lean>), [P196.V3LateRefill.ContactStates](<../lean/P196/V3LateRefill/ContactStates.lean>).
+
 ## V3MovingCarryFailure
 
 **registered-result** — Actual phase14 equal-inlet failure of the returned pairing
@@ -3685,6 +3705,18 @@ The actual canonical phase0 core and linked LEFT packet are derived from the pri
 **Root modules:** [P196.V3PostRefillContinuation.FiveEdges](<../lean/P196/V3PostRefillContinuation/FiveEdges.lean>), [P196.V3PostRefillContinuation.ReturnCuts](<../lean/P196/V3PostRefillContinuation/ReturnCuts.lean>).
 
 **Result documentation:** [reports/V3PostRefillContinuation.md](<../reports/V3PostRefillContinuation.md>), [results/V3PostRefillContinuation.md](<../results/V3PostRefillContinuation.md>).
+
+## V3ProtectedFront
+
+**registered-result** — Actual V3 protected-front capture
+
+LEAN-VERIFIED ata104fe9ebe5e3962c75490cfafc6a6e0d8844cb5/run51537812490: exact actual contact88*outer+79; finite nonpalindromicity and cap change through88*outer+87; protected return timing; time240 exclusion; uniform nondecreasing-pump and infinite positive-precontact-chain obstructions. Part of52ownedmodules263endpoints+10unchangedreusedmodules68endpoints, changed-only againstf022633. No late-return, original196 ancestry or all-time P196 conclusion.
+
+**Endpoint registry:** [lean/registry.d/V3ProtectedFront.json](<../lean/registry.d/V3ProtectedFront.json>). **Modules:** 18. **Endpoint registrations:** 85.
+
+**Root modules:** [P196.V3ProtectedFront.Window](<../lean/P196/V3ProtectedFront/Window.lean>), [P196.V3ProtectedFront.PrefixLift](<../lean/P196/V3ProtectedFront/PrefixLift.lean>), [P196.V3ProtectedFront.PrefixPreservation](<../lean/P196/V3ProtectedFront/PrefixPreservation.lean>), [P196.V3ProtectedFront.SourceCapture](<../lean/P196/V3ProtectedFront/SourceCapture.lean>), [P196.V3ProtectedFront.Observation](<../lean/P196/V3ProtectedFront/Observation.lean>), [P196.V3ProtectedFront.ExceptionalHead](<../lean/P196/V3ProtectedFront/ExceptionalHead.lean>), [P196.V3ProtectedFront.Advance](<../lean/P196/V3ProtectedFront/Advance.lean>), [P196.V3ProtectedFront.Horizon](<../lean/P196/V3ProtectedFront/Horizon.lean>), [P196.V3ProtectedFront.Uniqueness](<../lean/P196/V3ProtectedFront/Uniqueness.lean>), [P196.V3ProtectedFront.ExactContact](<../lean/P196/V3ProtectedFront/ExactContact.lean>), [P196.V3ProtectedFront.Safety](<../lean/P196/V3ProtectedFront/Safety.lean>), [P196.V3ProtectedFront.SourceNoReturn](<../lean/P196/V3ProtectedFront/SourceNoReturn.lean>), [P196.V3ProtectedFront.FiniteSafety](<../lean/P196/V3ProtectedFront/FiniteSafety.lean>), [P196.V3ProtectedFront.AfterContactData](<../lean/P196/V3ProtectedFront/AfterContactData.lean>), [P196.V3ProtectedFront.AfterContact](<../lean/P196/V3ProtectedFront/AfterContact.lean>), [P196.V3ProtectedFront.ReturnTiming](<../lean/P196/V3ProtectedFront/ReturnTiming.lean>), [P196.V3ProtectedFront.UniformPump](<../lean/P196/V3ProtectedFront/UniformPump.lean>), [P196.V3ProtectedFront.ReturnChain](<../lean/P196/V3ProtectedFront/ReturnChain.lean>).
+
+**Result documentation:** [results/V3ProtectedFront.md](<../results/V3ProtectedFront.md>).
 
 ## V3RefillCompatibility
 

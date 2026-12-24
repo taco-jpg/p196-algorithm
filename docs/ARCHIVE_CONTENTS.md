@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **35 compressed files** with **42,066 entries**, of which **41,954 are regular file members**, including **34,867 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **44 compressed files** with **42,086 entries**, of which **41,974 are regular file members**, including **34,867 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -44,6 +44,15 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [calculation/math_v6.zip](<../calculation/math_v6.zip>) | 6 | 0 | 7,908 |
 | [calculation/math_v7.zip](<../calculation/math_v7.zip>) | 34,887 | 34,867 | 240,950,194 |
 | [calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz](<../calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz>) | 1 | 0 | 2,476,099 |
+| [calculation/v3_late_refill/correlated_recut_scout.json.gz](<../calculation/v3_late_refill/correlated_recut_scout.json.gz>) | 1 | 0 | 444,828 |
+| [calculation/v3_late_refill/literal_template_trace_outer2.json.gz](<../calculation/v3_late_refill/literal_template_trace_outer2.json.gz>) | 1 | 0 | 6,109,356 |
+| [calculation/v3_late_refill/literal_template_trace_outer4.json.gz](<../calculation/v3_late_refill/literal_template_trace_outer4.json.gz>) | 1 | 0 | 7,327,749 |
+| [calculation/v3_late_refill/literal_template_trace_outer8.json.gz](<../calculation/v3_late_refill/literal_template_trace_outer8.json.gz>) | 1 | 0 | 7,327,685 |
+| [calculation/v3_late_refill/recovered_capture_audit.json.gz](<../calculation/v3_late_refill/recovered_capture_audit.json.gz>) | 1 | 0 | 402,680 |
+| [reports/verification/V3LateRefill_20211e3_full.zip](<../reports/verification/V3LateRefill_20211e3_full.zip>) | 1 | 0 | 774,028 |
+| [reports/verification/V3ProtectedFront_180769d_full.zip](<../reports/verification/V3ProtectedFront_180769d_full.zip>) | 1 | 0 | 816,082 |
+| [reports/verification/V3ProtectedFront_a104fe9_full.zip](<../reports/verification/V3ProtectedFront_a104fe9_full.zip>) | 1 | 0 | 817,543 |
+| [research/checkpoints/v3-protected-front-e764/PRO-R06-d-ac36.zip](<../research/checkpoints/v3-protected-front-e764/PRO-R06-d-ac36.zip>) | 12 | 0 | 316,158 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |
 
 ## Reading the offline math package

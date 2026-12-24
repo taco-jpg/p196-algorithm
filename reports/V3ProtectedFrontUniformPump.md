@@ -1,8 +1,8 @@
 # Fixed-time original-family pump obstruction
 
-## Status and exact dependency
+## Verification status 和 exact dependency
 
-The source-complete draft is `lean/P196/V3ProtectedFront/UniformPump.lean`, blob `3548cc2e9c2b5c3507ab842456c4dc467d837c1a`. It awaits the parent-owned compile, official replay, and endpoint audit. No new compiler run or finite-state computation was launched for this draft.
+The source `lean/P196/V3ProtectedFront/UniformPump.lean`, blob `3548cc2e9c2b5c3507ab842456c4dc467d837c1a`, passed compilation, official replay 和 both endpoint audits. It is included unchanged in accepted sourcea104fe9, run51537812490. Exact complete receipt: reports/verification/V3ProtectedFront_a104fe9_full.zip. No new finite-state computation was needed.
 
 Its sole import is `P196.V3ProtectedFront.ReturnTiming`, unchanged from accepted source `180769d9d2749fa77b8ae7711dadb7da11f83234` (gate23, run51534837092). That source already proves actual ordinary source-family timing and excludes a nondecreasing exterior before the exact protected contact time.
 
@@ -54,7 +54,7 @@ A fixed nonnegative outer shift is already the instance \(b(a)=a+g\). No separat
 
 ## Integration endpoints
 
-Add the module to the existing protected-front registry and audit exactly:
+The protected-front registry audits these exact endpoints:
 
 1. `V3ProtectedFront.UniformPump.original_large_return_decrement`
 2. `V3ProtectedFront.UniformPump.no_uniform_nondecreasing_original_pump`
