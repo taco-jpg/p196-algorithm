@@ -24,6 +24,10 @@ P196.Foundations.LychrelDigitSums: source SHA256 ca5f46523b7cff02c00918b6466a979
 
 Original acceptance report: commit92af573a93dc23479019fd189ca711318fb086a1, docs/audit/active_full_92af_verification.json, SHA2568a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d.
 
-## Resume
+## Verification packet and exact continuation
 
-Complete the new four-step source; independently review all literal rows and finite-index canonical bindings. Execute only the new targets under strict Lean4.19, then official SAME-object lean4checker, then explicit imported endpoint type/axiom audit. Reuse the exact accepted dependency. Preserve any actual failed diagnostics and corrected variants. The shared finite local request was posted as Serotine1952; no native process has started. Update this checkpoint with exact source, object, commands, logs, and verification status.
+All three source modules are complete but still uncompiled. The ThreeStepControl comment was corrected without changing any theorem. Independent static source review matched all literal tables and all31 public declarations to the saved traces and original APIs. This is not native acceptance.
+
+The unused shared-host request1952 was withdrawn explicitly at Serotine2260. The sole new route is the isolated branch research/serotine89-prefix10171-verify-20261224. gate.py restores only the accepted Foundation from the already-existing immutable researcher73 carrier, checks its original92af acceptance, then compiles each new target, replays that SAME object with the pinned official checker, and imports it into an audit containing explicit expected-type examples and axiom checks for all31 endpoints. Each proof process has one CPU,2GiB,60s; aggregate native budget180s. Sources/audits and dependency/runtime inputs are hash-pinned. No accepted P196 dependency is rebuilt or replayed. This is target-only evidence; canonical changed-source verification and main integration remain separate.
+
+The source/controller review caught and repaired the checker module-root issue, incomplete type validation, verbose replay scope receipt, and runtime/shared-library provenance checks before launch. Exact actual gate output, including any failure, must be preserved. If Lean rejects a proof, retain the original error and fix that proof without broadening its statement. No branch/run has launched as of this checkpoint.
