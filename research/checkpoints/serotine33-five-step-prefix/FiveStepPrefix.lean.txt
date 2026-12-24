@@ -1,0 +1,163 @@
+import P196.Direct196History100.PredecessorCompletion
+import P196.Direct196Nongrowth.IncomingNineNine
+import P196.Direct196Nongrowth.IncomingNineHigh
+
+/-!
+UNCOMPILED SOURCE: five-step original-source restrictions for 01100 和 11100.
+
+The existing 1100 consumer is applied to the actual first successor. Its
+outer nine 和 six-value second alphabet are pulled back using the already
+accepted complete-word nine-nine 和 nine-high inverses. Every carry below
+belongs to the same original source. These are necessary conditions; no
+orbit-entry, first-hit, all-time avoidance, or seed196 verdict is asserted.
+
+The overflow zero branch has no inner-carry condition. Only its nine
+branch requires inner carry one, as in the accepted IncomingNineNine API.
+-/
+
+namespace Direct196History100
+
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def Nine1100Second (a : Nat) : Prop :=
+  a = 9 ∨ a = 10 ∨ a = 11 ∨ a = 12 ∨ a = 13 ∨ a = 18
+
+def Prefix01100Source (p : Nat → Nat) (L : Nat) : Prop :=
+  p 0 = 4 ∧
+    (((p 1 = 9 ∨ p 1 = 14) ∧ carry p (L - 2) = 1) ∨
+      p 1 = 15 ∨ p 1 = 16)
+
+def Prefix11100Source (p : Nat → Nat) (L : Nat) : Prop :=
+  p 0 = 18 ∧
+    (p 1 = 0 ∨ (p 1 = 9 ∧ carry p (L - 2) = 1) ∨
+      (1 ≤ p 1 ∧ p 1 ≤ 4) ∨ (10 ≤ p 1 ∧ p 1 ≤ 13) ∨ p 1 = 18)
+
+def Clock01100 (p : Nat → Nat) (L : Nat) : Prop :=
+  carry p L = 0 ∧ Clock1100 (nextColumns p L) L
+
+def Clock11100 (p : Nat → Nat) (L : Nat) : Prop :=
+  carry p L = 1 ∧ Clock1100 (nextColumns p L) (L + 1)
+
+/-- Pull back the exact 1100 prefix through an actual nongrowth step. -/
+theorem nongrowth_nine1100_prefix_pullback (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (hL2 : 2 ≤ L) (hc : carry p L = 0)
+    (hhead : nextColumns p L 0 = 9)
+    (hsecond : Nine1100Second (nextColumns p L 1)) :
+    Prefix01100Source p L := by
+  unfold Nine1100Second at hsecond
+  by_cases h9 : nextColumns p L 1 = 9
+  · have h := incoming_nine_nine p L ha hL2 hhead h9
+    rcases h.2 with hg | hg
+    · exact ⟨hg.2.1, Or.inl ⟨hg.2.2.1, hg.2.2.2⟩⟩
+    · omega
+  · have hlo : 10 ≤ nextColumns p L 1 := by omega
+    have hhi : nextColumns p L 1 ≤ 18 := by omega
+    have h := incoming_nine_high p L (nextColumns p L 1)
+      ha hL2 hlo hhi hhead rfl
+    rcases h with ⟨hc0, hp0, hp1, hinner, hsmall⟩ | ⟨hc1, hp0, hp1⟩
+    · exact ⟨hp0, Or.inr (by omega)⟩
+    · omega
+
+/-- Pull back the exact 1100 prefix through an actual overflow step.
+The source coefficient zero does not constrain the actual inner carry. -/
+theorem overflow_nine1100_prefix_pullback (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (hL2 : 2 ≤ L) (hc : carry p L = 1)
+    (hhead : nextColumns p L 0 = 9)
+    (hsecond : Nine1100Second (nextColumns p L 1)) :
+    Prefix11100Source p L := by
+  unfold Nine1100Second at hsecond
+  by_cases h9 : nextColumns p L 1 = 9
+  · have h := incoming_nine_nine p L ha hL2 hhead h9
+    rcases h.2 with hg | hg
+    · omega
+    · rcases hg.2.2 with hz | hn
+      · exact ⟨hg.2.1, Or.inl hz⟩
+      · exact ⟨hg.2.1, Or.inr (Or.inl hn)⟩
+  · have hlo : 10 ≤ nextColumns p L 1 := by omega
+    have hhi : nextColumns p L 1 ≤ 18 := by omega
+    have h := incoming_nine_high p L (nextColumns p L 1)
+      ha hL2 hlo hhi hhead rfl
+    rcases h with ⟨hc0, hp0, hp1, hinner, hsmall⟩ | ⟨hc1, hp0, hp1⟩
+    · omega
+    · exact ⟨hp0, Or.inr (Or.inr (by omega))⟩
+
+/-- Widths L,L,L+1,L+2,L+2,L+2; final palindrome at ordinary time five. -/
+theorem canonical_01100_prefix (n L : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L) (hL2 : 2 ≤ L)
+    (hclock : Clock01100 (columnSum d L) L)
+    (hpal : Palindrome (orbit n 5)) :
+    Prefix01100Source (columnSum d L) L := by
+  rcases hclock with ⟨hprior, hrestClock⟩
+  let p := columnSum d L
+  have hq : nextColumns p L = columnSum (output p) L := by
+    funext i
+    simp only [nextColumns, show carry p L = 0 from hprior, if_true]
+  have hcan1 : Canonical (orbit n 1) (output p) L :=
+    canonical_next_no_overflow n d L hcan hprior
+  have hclock1 : Clock1100 (columnSum (output p) L) L := by
+    rw [← hq]
+    exact hrestClock
+  have hpal1 : Palindrome (orbit (orbit n 1) 4) := by
+    simpa only [← LychrelCertificates.orbit_add] using hpal
+  have hprefix := canonical_1100_prefix (orbit n 1) L (output p)
+    hcan1 hL2 hclock1 hpal1
+  have hpre : nextColumns p L 0 = 9 ∧ Nine1100Second (nextColumns p L 1) := by
+    simpa only [Nine1100Second, ← hq] using hprefix
+  exact nongrowth_nine1100_prefix_pullback p L
+    (NormalizationBridge.canonical_admissible n d L hcan)
+    hL2 hprior hpre.1 hpre.2
+
+/-- Widths L,L+1,L+2,L+3,L+3,L+3; final palindrome at ordinary time five. -/
+theorem canonical_11100_prefix (n L : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L) (hL2 : 2 ≤ L)
+    (hclock : Clock11100 (columnSum d L) L)
+    (hpal : Palindrome (orbit n 5)) :
+    Prefix11100Source (columnSum d L) L := by
+  rcases hclock with ⟨hprior, hrestClock⟩
+  let p := columnSum d L
+  have hq : nextColumns p L = columnSum (extended p L) (L + 1) :=
+    overflow_eq_columns p L hprior
+  have hcan1 : Canonical (orbit n 1) (extended p L) (L + 1) :=
+    canonical_next_overflow n d L hcan hprior
+  have hclock1 : Clock1100 (columnSum (extended p L) (L + 1)) (L + 1) := by
+    rw [← hq]
+    exact hrestClock
+  have hpal1 : Palindrome (orbit (orbit n 1) 4) := by
+    simpa only [← LychrelCertificates.orbit_add] using hpal
+  have hprefix := canonical_1100_prefix (orbit n 1) (L + 1) (extended p L)
+    hcan1 (by omega) hclock1 hpal1
+  have hpre : nextColumns p L 0 = 9 ∧ Nine1100Second (nextColumns p L 1) := by
+    simpa only [Nine1100Second, ← hq] using hprefix
+  exact overflow_nine1100_prefix_pullback p L
+    (NormalizationBridge.canonical_admissible n d L hcan)
+    hL2 hprior hpre.1 hpre.2
+
+theorem actual196_01100_prefix (t L : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L) (hL2 : 2 ≤ L)
+    (hclock : Clock01100 (columnSum d L) L)
+    (hpal : Palindrome (orbit 196 (t + 5))) :
+    Prefix01100Source (columnSum d L) L := by
+  apply canonical_01100_prefix (orbit 196 t) L d hcan hL2 hclock
+  simpa only [← LychrelCertificates.orbit_add] using hpal
+
+theorem actual196_11100_prefix (t L : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L) (hL2 : 2 ≤ L)
+    (hclock : Clock11100 (columnSum d L) L)
+    (hpal : Palindrome (orbit 196 (t + 5))) :
+    Prefix11100Source (columnSum d L) L := by
+  apply canonical_11100_prefix (orbit 196 t) L d hcan hL2 hclock
+  simpa only [← LychrelCertificates.orbit_add] using hpal
+
+#print axioms nongrowth_nine1100_prefix_pullback
+#print axioms overflow_nine1100_prefix_pullback
+#print axioms canonical_01100_prefix
+#print axioms canonical_11100_prefix
+#print axioms actual196_01100_prefix
+#print axioms actual196_11100_prefix
+
+end Direct196History100
