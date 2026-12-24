@@ -1,0 +1,8 @@
+import P196.UniformSixRelaxationProbe.SixRejectedPorts
+#print axioms UniformSixRelaxationProbe.SixRejectedPorts.ports0_unsupported
+#print axioms UniformSixRelaxationProbe.SixRejectedPorts.ports1_unsupported
+#print axioms UniformSixRelaxationProbe.SixRejectedPorts.ports2_unsupported
+#print axioms UniformSixRelaxationProbe.SixRejectedPorts.ports3_unsupported
+#print axioms UniformSixRelaxationProbe.SixRejectedPorts.ports4_unsupported
+#print axioms UniformSixRelaxationProbe.SixRejectedPorts.ports5_unsupported
+#print axioms UniformSixRelaxationProbe.SixRejectedPorts.ports6_unsupported
