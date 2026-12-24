@@ -1,0 +1,125 @@
+name: research-ffba-root-third-arithmetic
+on:
+  push:
+    branches: [research/ffba-root-third-arithmetic-20261224-0933]
+permissions:
+  contents: read
+concurrency:
+  group: research-ffba-root-third-arithmetic
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "18"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check isolated validation scope
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "research/ffba-root-third-arithmetic-20261224-0933"
+          python3 - <<'PY'
+          import subprocess
+          base = "0faa425d19e6612eb0f43cb04fcd23527f03d94b"
+          changed = set(subprocess.check_output(["git", "diff", "--name-only", "--no-renames", base, "HEAD"], text=True).splitlines())
+          required = {"lean/P196/UniformCapLeftTailDynamics/RootThirdArithmetic.lean", "lean/registry.d/UniformCapRootThirdArithmetic.json"}
+          allowed = required | {".github/workflows/research-ffba-root-third-arithmetic.yml", "reports/UniformCapRootThirdArithmetic.md"}
+          assert required <= changed <= allowed, sorted(changed)
+          PY
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound verification cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run unchanged repository tooling tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Run unchanged exact source verification gate
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 tools/verify.py --changed 0faa425d19e6612eb0f43cb04fcd23527f03d94b --report-json "$RUNNER_TEMP/ffba-root-third-arithmetic-verification.json" 2>&1 | tee "$RUNNER_TEMP/ffba-root-third-arithmetic-verification.log"
+      - name: Regenerate catalogs and check references without publishing
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          git diff --binary > "$RUNNER_TEMP/ffba-generated-catalogs.patch"
+      - name: Print complete receipt and exact source identity
+        if: always()
+        shell: bash
+        run: |
+          sha256sum lean/P196/UniformCapLeftTailDynamics/RootThirdArithmetic.lean
+          python3 - "$RUNNER_TEMP/ffba-RootThirdArithmetic.olean" <<'PYOBJECT'
+          import hashlib, pathlib, shutil, sys
+          matches = sorted(p for p in pathlib.Path("lean").rglob("RootThirdArithmetic.olean") if p.is_file())
+          if len(matches) > 1:
+              raise SystemExit("Ambiguous target object paths: " + repr([str(p) for p in matches]))
+          if matches:
+              src, dst = matches[0], pathlib.Path(sys.argv[1])
+              shutil.copyfile(src, dst)
+              digest = hashlib.sha256(dst.read_bytes()).hexdigest()
+              if hashlib.sha256(src.read_bytes()).hexdigest() != digest:
+                  raise SystemExit("Object changed during export")
+              print("TARGET_OBJECT_SHA256 " + digest + " " + str(dst))
+              print("OBJECT_EXPORT_EXISTS_IS_NOT_PASS: use the complete verification receipt.")
+          else:
+              print("NO_TARGET_OBJECT: the gate did not produce an exportable object.")
+          PYOBJECT
+          if [ -f "$RUNNER_TEMP/ffba-root-third-arithmetic-verification.json" ]; then
+            python3 - "$RUNNER_TEMP/ffba-root-third-arithmetic-verification.json" <<'PY'
+          import json, pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          r = json.loads(p.read_text())
+          m = "P196.UniformCapLeftTailDynamics.RootThirdArithmetic"
+          print("FFBA_VERIFICATION_SUMMARY")
+          print(json.dumps({"status": r.get("status"), "mode": r.get("mode"), "source_commit": r.get("source_commit"), "source_sha256": r.get("source_modules_sha256", {}).get(m), "phases": r.get("phases"), "endpoint_audits": r.get("endpoint_audits"), "errors": r.get("errors")}, sort_keys=True))
+          print("BEGIN_FULL_VERIFICATION_JSON")
+          print(p.read_text(), end="")
+          print("END_FULL_VERIFICATION_JSON")
+          PY
+          else
+            echo "NO_VERIFICATION_RECEIPT: the gate did not produce a durable result."
+          fi
+      - name: Retain exact verification and generated catalog evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffba-root-third-arithmetic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ffba-root-third-arithmetic-verification.json
+            ${{ runner.temp }}/ffba-root-third-arithmetic-verification.log
+            ${{ runner.temp }}/ffba-RootThirdArithmetic.olean
+            ${{ runner.temp }}/ffba-generated-catalogs.patch
+            lean/P196/UniformCapLeftTailDynamics/RootThirdArithmetic.lean
+            lean/registry.d/UniformCapRootThirdArithmetic.json
+            docs/catalog/
+            docs/RESEARCH_INDEX.md
+            docs/DRAFT_INDEX.md
+            docs/FORMALIZATION_BACKLOG.md
+            docs/FILE_INDEX.md
+            docs/ARCHIVE_CONTENTS.md
+            docs/COMPUTATION_INDEX.md
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve verified dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
