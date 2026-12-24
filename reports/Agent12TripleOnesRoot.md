@@ -1,5 +1,9 @@
 # Triple-ones root obstruction for all zero-run lengths and repetitions
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperTripleOnes](../lean/registry.d/PaperTripleOnes.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF** for canonical-root first-coordinate time recurrence of the decimal exterior position automaton; **COMPUTED** independent finite checks. No complete decimal exterior, centre, or Lychrel number is claimed.
 
 Let `g=(111 0^r)^k`, `r>=1`, `k>=1`, and let the temporal root coefficient take values `x_t in {0,...,18}` with guessed high carries `h_t in {0,1}`. The exact position-zero equation inherited from `bauto3.cpp` is

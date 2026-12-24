@@ -1,4 +1,9 @@
 # Canonical-root obstruction for fixed overflow schedules
+
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRootRun](../lean/registry.d/PaperRootRun.json). See the [statement-level coverage evidence](../reports/PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** In the `bauto3`/`bauto5` position automaton, a time-rooted overflow word beginning `11 0^r 1` with `r >= 1` has no outgoing edge from the canonical initial state for any base `b > 2^(r+1)`.
 At the canonical root `L=0`, `H=g`, `Y=1` on overflow positions; its first-column sequence satisfies `floor((x_t+h_t)/b)=g_t`, `h_t in {0,1}`, `x_(t+1)=x_t%b+(1 if g_t else (x_t+h_t)%b)`, `1<=x_0<=2b-2`.
 The first two ones allow only `(x_0,x_1,x_2)=(b-1,b,1)` or `(2b-2,b-1,b)`; the next zero forbids `x_2=b`. Starting at `x_2=1`, each of the `r` zeros gives `x_(t+1)=2x_t+h_t` and therefore `x_(r+2)<=2^(r+1)-1`. The following one would require `b<=x_(r+2)+h_(r+2)<=2^(r+1)`, a contradiction.

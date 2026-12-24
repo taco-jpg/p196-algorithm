@@ -1,5 +1,9 @@
 # Sharp phase-aligned starting gap for a finite-core signed cycle
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [CertificateBounds208](../lean/registry.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** Fix a nonempty, accepted, closed cycle of the finite mirrored-core Boolean edge checker already committed under calculation/decimal_frontier/finite_core_pumping. Every edge has the same nonzero spatial period m, with signed length shift delta_i = up_i - down_i. The checker requires that each SOURCE band gap be at least 2m and have the prescribed phase modulo m. This result optimizes the required starting gap for an ALREADY ACCEPTED certificate; it is not a new base-10 certificate.
 
 Let p>=1 be the edge count, s_0=0, s_j=sum(delta_i for i<j), Delta=s_p, and s_min=min(s_0,...,s_(p-1)). The cycle closure ensures Delta is divisible by m; nonshrinking cycle acceptance also requires Delta>=0. Define

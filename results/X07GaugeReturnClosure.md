@@ -1,5 +1,9 @@
 # X07 gauges 和 known-family compatibility
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [X07FiveReturnGauge](../lean/registry.d/X07FiveReturnGauge.json). See the [statement-level coverage evidence](../docs/FORMALIZATION_BACKLOG.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 - **PAPER PROOF:** every guarded source with signed word $(1,5,0^{h-4},-5,-1)$ shares the five-step return, for every $h\ge5$.
 - The explicit gauge $q=575\cdot10^{h-3}+525$ works for $h\ge6$ 和 is divisible by eleven at every odd width; at every odd $h\ge7$ it has an actual guarded predecessor also divisible by eleven.
 - Every even-width gauge of that five-step family has quotient $5\pmod{11}$.

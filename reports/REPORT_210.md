@@ -1,5 +1,9 @@
 # Agent 210 — Direction 0: exact band algebra
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent105NormalizeReview](../lean/registry.json), [Agent2SaturatedProfile](../lean/registry.json), [PaperSharpReserves](../lean/registry.d/PaperSharpReserves.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Date: 2026-10-22. Source snapshot: `c6902ac6c366ce018e68a810f58b400dda07145a`.
 
 ## Answer in one paragraph

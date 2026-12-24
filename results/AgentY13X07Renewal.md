@@ -1,5 +1,9 @@
 # AgentY13X07Renewal
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperX07NextExit](../lean/registry.d/PaperX07NextExit.json), [PaperX07PalindromicSources](../lean/registry.d/PaperX07PalindromicSources.json), [PaperX07Predecessors](../lean/registry.d/PaperX07Predecessors.json), [PaperX07Renewal](../lean/registry.d/PaperX07Renewal.json), [PaperX07Rigidity](../lean/registry.d/PaperX07Rigidity.json), [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF · base 10.** Use the [X07 guard](AgentX07RepunitQuotient.md) with $M_h=10^h-1$, $0<q<10^h$, $q\equiv2\pmod9$. Count the exit addition in each palindrome-free return to a larger guarded exponent.
 
 - For every even $h\ge42$, the construction gives $S^{11}(M_hq)=17039\,M_{2h}$. Two repeatable digit blocks suffice. The smallest constructed width is 14.

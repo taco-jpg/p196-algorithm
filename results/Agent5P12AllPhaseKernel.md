@@ -1,5 +1,9 @@
 # Agent5P12AllPhaseKernel
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../lean/registry.d/K1Finite.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** Complete single-symmetric-site response kernel for the
 published decimal p=12, m=9 lattice, all 12 temporal phases, both input
 length parities, and every sufficiently interior site (any band length).

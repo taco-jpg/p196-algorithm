@@ -1,3 +1,5 @@
+> Citation recovery (2026-12-23): the former CoCalc PDF address now redirects to an application page. The paper citation below points to the original publisher's archive, whose PDF and TeX members were checked. The historical mathematical claims are unchanged.
+
 # AA51 report: base-transfer variant 1
 
 **Status: PARTIAL (3/4 requested bases structurally compared; 0/1 decimal transfer lemmas closed).**  
@@ -11,7 +13,7 @@ A decimal carry/seam regeneration lemma: a finite state σ encoding the rooted W
 
 The published base-2 construction is a four-step symbolic recurrence. The pairword/run-length state has four phase types; exact carry identities map the designated phase back to the same family with the run parameter incremented. Intermediate phase forms are explicitly tracked and guarded against palindromes. This is stronger than observing many numerical iterations: the repeated-run parameter is an inductive invariant, and each boundary's carry behavior is part of the proof.
 
-The classification paper reports that this construction generalizes to bases that are powers of two, including bases 4 and 8. The transferable abstraction is therefore not a literal digit string or a fixed neutral band; it is a finite phase-indexed template family with a proved symbolic transition at its moving boundaries. Sources: [ProofWiki's base-2 proof](https://proofwiki.org/wiki/Non-Palindromes_in_Base_2_by_Reverse-and-Add_Process), [OEIS A058042](https://oeis.org/A058042), and [Search for and classification of Lychrel numbers](https://cocalc.com/share/download/00ae14310fa0520ec7b59482b0807d8082d2c891/ReverseAndAddPDF.pdf).
+The classification paper reports that this construction generalizes to bases that are powers of two, including bases 4 and 8. The transferable abstraction is therefore not a literal digit string or a fixed neutral band; it is a finite phase-indexed template family with a proved symbolic transition at its moving boundaries. Sources: [ProofWiki's base-2 proof](https://proofwiki.org/wiki/Non-Palindromes_in_Base_2_by_Reverse-and-Add_Process), [OEIS A058042](https://oeis.org/A058042), and [Search for and classification of Lychrel numbers](https://www.p196.creationeer.co.uk/files/lychrel842.zip).
 
 ## Comparison with decimal T*
 

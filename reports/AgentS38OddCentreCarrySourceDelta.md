@@ -1,5 +1,9 @@
 # Agent S38: parity-complete mod-101 carry-source delta
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhysical101](../lean/registry.d/PaperPhysical101.json). See the [statement-level coverage evidence](PaperProofRecentAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **Label: PAPER PROOF.** This extends the all-width physical carry-source identity used by S12 to odd-length palindromic centres. It is a necessary checksum, not a return or certificate.
 
 Let A = B ++ W^q ++ J, V = reverse(U), and

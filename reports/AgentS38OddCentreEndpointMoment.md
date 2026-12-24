@@ -1,5 +1,9 @@
 # Agent S38: odd-centre folded endpoint moment and epoch target
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhysical101](../lean/registry.d/PaperPhysical101.json). See the [statement-level coverage evidence](PaperProofRecentAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **Label: PAPER PROOF.** This supplies the endpoint residue formula needed to apply the physical mod-101 carry cocycle when the T* coefficient centre has odd length. It does not prove a seam return.
 
 Let C = D ++ [c] ++ reverse(D), let A = B ++ W^q ++ J, and set

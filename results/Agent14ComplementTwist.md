@@ -1,5 +1,9 @@
 # Agent14ComplementTwist
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../lean/registry.d/K1Finite.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** In the four stored reachable decimal non-self-mirror lattices
 (p8 rec0/rec1 m=20, rec2 m=48; p12 m=9), no starting time phase and no
 positive parity-preserving time advance can align the whole periodic bulk

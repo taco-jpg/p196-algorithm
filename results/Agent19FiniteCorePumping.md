@@ -1,5 +1,9 @@
 # Agent19FiniteCorePumping
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [MovingWall](../lean/registry.d/MovingWall.json), [MultiCounterJunction](../lean/registry.d/MultiCounterJunction.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** A base-generic finite commuting-strip criterion is sufficient for a periodic mirrored band with an arbitrary finite palindromic core to propagate by ordinary reverse-and-add at every band repetition count `k>=0`, with a finite-cycle palindrome-avoidance corollary under explicit phase, signed-length, and nondecreasing-cycle checks.
 The result extends the centreless/neutral-only template settings; it provides a finite-source checking mechanism, **not** a Lean-verified theorem or a base-10 certificate.
 Positive controls: original b26 four-edge neutral-band orbit and the known b9 spatial-period-4, exterior-width-61 lattice rewritten as 20 cyclic finite-core edges (including a variant with maximal core length 1).

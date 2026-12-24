@@ -1,5 +1,9 @@
 # Agent-X28: binary carry-gauge lift and a 20-step decimal band phase change
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperCarryBaseChange](../lean/registry.d/PaperCarryBaseChange.json). See the [statement-level coverage evidence](../docs/FORMALIZATION_BACKLOG.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **Current coverage.** Section 1's exact carry-coboundary formula, all-length carry history, final carry, canonical input scaling and ordinary one-step numeric bridge are formalized in [PaperCarryBaseChange](../lean/registry.d/PaperCarryBaseChange.json); see the scoped [paper-proof coverage audit](PaperProofCoverage.md). The affine run-length checker semantics retain **PAPER PROOF** status, and the concrete 20,000-step run and independent controls are **COMPUTED**. No infinite decimal Lychrel certificate is claimed. The paper argument below is preserved, with the `k=1` caveat made explicit.
 
 ## 1. A carry-preserving but *not* digit-preserving base change

@@ -82,11 +82,8 @@ validate the mathematical claims on those sites.
 The retrieval tool could not establish reachability for these retained external
 resources. This is a retrieval limitation, not evidence that a resource is gone:
 
-- [OEIS A058042](https://oeis.org/A058042).
-- [The CoCalc reverse-and-add PDF](https://cocalc.com/share/download/00ae14310fa0520ec7b59482b0807d8082d2c891/ReverseAndAddPDF.pdf).
 - [DOI 10.1016/j.entcs.2005.01.044](https://doi.org/10.1016/j.entcs.2005.01.044).
 - [DOI 10.1142/S0129183111016348](https://doi.org/10.1142/S0129183111016348).
-- [The historical lychrel842.zip download](https://www.p196.creationeer.co.uk/files/lychrel842.zip).
 
 The [ProofWiki article](https://proofwiki.org/wiki/Non-Palindromes_in_Base_2_by_Reverse-and-Add_Process)
 was found at its corrected URL in search, although direct retrieval was blocked.
@@ -98,3 +95,14 @@ Search also confirmed the canonical OEIS entry and the two DOI identifiers on
 and [the cellular-automaton paper author's bibliography](https://www.comunidad.escom.ipn.mx/genaro/Papers/Papers_on_CA.html).
 These corroborate citation identity; direct DOI retrieval was still unavailable
 through the audit tool.
+
+## Additional direct checks and citation recovery
+
+A subsequent direct HTTP check retrieved OEIS A058042 successfully and downloaded
+the original publisher's `lychrel842.zip`. The ZIP contains
+`ReverseAndAdd-ver3.pdf`, `ReverseAndAdd-ver3.tex` and `search.hs`; its code was not
+executed. The former CoCalc PDF address returned HTML after redirecting to an
+application page, rather than the cited PDF. Both AA51 sources now point to the
+verified original publication archive. The [direct check record](audit/external_citations.json)
+preserves the old URL, response types, archive hash and exact member list. These
+checks establish citation availability and identity, not the truth of a proof.

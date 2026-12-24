@@ -1,5 +1,9 @@
 # Moving-Wall Certificate Format, Base-9/13 Controls, All-Time Base-10 Wire/W0 Impossibility, and Deep SAT Search (Task F1-A)
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [MovingWall](../lean/registry.d/MovingWall.json). See the [statement-level coverage evidence](PaperProofRecentAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 ## 1. Executive Summary (Conclusions First)
 
 **Bottom line for Base 10:** No base-10 moving-wall Lychrel certificate was found (**UNDECIDED** for base-10 Lychrel existence). However, we have:

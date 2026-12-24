@@ -15,6 +15,11 @@
    no native_decide).
 Exit status 0 means everything passed.
 
+Add --report-json <path> to write source hashes and separate rule, build, kernel
+replay and endpoint-audit outcomes. Interrupted runs remain explicitly incomplete.
+--rules-only runs only the source/registry checks and explicitly reports that no
+Lean compilation, kernel replay, or endpoint audit was performed.
+
 Faster check of only what changed (what agents run before pushing):
 
     python3 tools/verify.py --changed            # compared with origin/main
@@ -25,13 +30,42 @@ Lean files that are new or changed, every file that imports them, and the import
 by the selected axiom audits (Lake also builds their dependencies). Step 3 audits only
 the projects that contain changed files or their importers, or whose registry entry changed.
 """
-import collections, hashlib, json, os, re, subprocess, sys, tempfile
+import atexit, collections, datetime, hashlib, json, os, re, subprocess, sys, tempfile
+from lean_source import banned_matches, meta_matches, strip
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAN = os.path.join(ROOT, "lean")
+print("[rules] reading registries and source files", flush=True)
 REG = json.load(open(os.path.join(LEAN, "registry.json")))
 ALLOWED = set(REG["allowed_axioms"])
 fail = []
+
+# Optional durable evidence for the repository index. A report records the exact
+# source snapshot and separates compilation, kernel replay, and endpoint audits;
+# a partial or failed run must never be presented as a verified result.
+REPORT_PATH = None
+if "--report-json" in sys.argv:
+    _i = sys.argv.index("--report-json")
+    if len(sys.argv) <= _i + 1 or sys.argv[_i + 1].startswith("-"):
+        sys.exit("--report-json requires an output path")
+    REPORT_PATH = os.path.abspath(sys.argv[_i + 1])
+REPORT = {
+    "schema": 1,
+    "started_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    "status": "incomplete",
+    "phases": {},
+}
+def save_report():
+    if REPORT_PATH is None: return
+    REPORT["updated_at_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    REPORT["errors"] = list(fail)
+    os.makedirs(os.path.dirname(REPORT_PATH), exist_ok=True)
+    tmp = REPORT_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(REPORT, f, indent=2, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, REPORT_PATH)
+atexit.register(save_report)
 
 # Registry fragments: lean/registry.d/<Name>.json holds {"<Name>": {project entry}}.  New results go there, so that
 # parallel contributors never edit the same file (lean/registry.json is the frozen legacy part).
@@ -55,6 +89,9 @@ for _k, _v in load_fragments(lambda n: open(n, encoding="utf-8").read(), _names)
     REG["projects"][_k] = _v
 
 CHANGED = "--changed" in sys.argv
+RULES_ONLY = "--rules-only" in sys.argv
+if CHANGED and RULES_ONLY:
+    sys.exit("--changed and --rules-only are separate verification modes")
 BASE = None
 if CHANGED:
     i = sys.argv.index("--changed")
@@ -72,6 +109,8 @@ for dp, _, fns in os.walk(os.path.join(LEAN, "P196")):
             p = os.path.join(dp, fn)
             mod = os.path.relpath(p, LEAN)[:-5].replace(os.sep, ".")
             files[mod] = hashlib.sha256(open(p, "rb").read()).hexdigest()
+            if len(files) % 1000 == 0:
+                print(f"[rules] hashed {len(files)} source files", flush=True)
 registered = {m for p in REG["projects"].values() for m in p["modules"]}
 for m in sorted(set(files) - registered):
     fail.append(f"unregistered Lean file: {m} (add it to a project in lean/registry.json or remove it)")
@@ -82,38 +121,48 @@ for m, h in files.items():
     if h in seen:
         fail.append(f"duplicate content: {m} == {seen[h]}")
     seen[h] = m
-def strip(src):
-    out, i, n, depth = [], 0, len(src), 0
-    while i < n:
-        c = src[i]
-        if depth == 0 and c == '"':
-            j = i + 1
-            while j < n and src[j] != '"': j += 2 if src[j] == "\\" else 1
-            out.append('""'); i = j + 1; continue
-        if src.startswith("/-", i): depth += 1; i += 2; continue
-        if depth and src.startswith("-/", i): depth -= 1; i += 2; continue
-        if depth: out.append("\n" if c == "\n" else ""); i += 1; continue
-        if src.startswith("--", i):
-            j = src.find("\n", i); i = n if j < 0 else j; continue
-        out.append(c); i += 1
-    return "".join(out)
-BANNED = re.compile(r"(?<![\w.'])(sorry|admit|native_decide)(?![\w'])|^\s*(?:@\[[^\]]*\]\s*)*(?:private\s+|protected\s+)?axiom\s", re.M)
-# Meta-programming that can put declarations into the environment without the kernel checking them
-# (e.g. `set_option debug.skipKernelTC true` + `addDecl`), or replace code at run time. Step 2b
-# (lean4checker) is the real guard; this catches the obvious forms early and with a line number.
-META = re.compile(r"set_option\s+debug\.|(?<![\w.'])(run_cmd|run_elab|run_meta|addDecl|addAndCompile|"
-                  r"implemented_by|unsafe|modifyEnv|setEnv|initialize|builtin_initialize|elab_rules|elab|#eval)"
-                  r"(?![\w'])|@\[\s*extern", re.M)
-for m in sorted(files):
+for _scan_index, m in enumerate(sorted(files), 1):
     src = strip(open(os.path.join(LEAN, *m.split(".")) + ".lean", encoding="utf-8").read())
-    for hit in BANNED.finditer(src):
+    for hit in banned_matches(src):
         line = src.count("\n", 0, hit.start()) + 1
         fail.append(f"{m}:{line}: forbidden '{hit.group(0).strip()}'")
-    for hit in META.finditer(src):
+    for hit in meta_matches(src):
         line = src.count("\n", 0, hit.start()) + 1
         fail.append(f"{m}:{line}: forbidden meta-programming '{hit.group(0).strip()}'")
+    if _scan_index % 1000 == 0:
+        print(f"[rules] scanned {_scan_index}/{len(files)} source files", flush=True)
 print(f"[rules] {len(files)} Lean files, {len(REG['projects'])} projects, "
       f"{'OK' if not fail else str(len(fail)) + ' problem(s)'}", flush=True)
+REPORT.update({
+    "mode": "rules-only" if RULES_ONLY else ("changed" if CHANGED else "full"),
+    "base": BASE,
+    "toolchain": open(os.path.join(LEAN, "lean-toolchain")).read().strip(),
+    "source_modules_sha256": dict(sorted(files.items())),
+    "registry_sha256": hashlib.sha256(json.dumps(REG, sort_keys=True).encode()).hexdigest(),
+    "registered_projects": len(REG["projects"]),
+    "registered_endpoint_entries": sum(len(p["endpoints"]) for p in REG["projects"].values()),
+    "allowed_axioms": sorted(ALLOWED),
+})
+REPORT["source_commit"] = subprocess.run(
+    ["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+REPORT["verification_script_sha256"] = hashlib.sha256(open(__file__, "rb").read()).hexdigest()
+REPORT["verification_support_sha256"] = {
+    "lean_source.py": hashlib.sha256(open(os.path.join(ROOT, "tools", "lean_source.py"), "rb").read()).hexdigest()
+}
+REPORT["source_tree_sha256"] = hashlib.sha256(json.dumps({
+    "modules": REPORT["source_modules_sha256"], "registry": REPORT["registry_sha256"],
+    "toolchain": REPORT["toolchain"],
+}, sort_keys=True).encode()).hexdigest()
+REPORT["phases"]["rules"] = {"status": "failed" if fail else "passed", "errors": list(fail)}
+save_report()
+if RULES_ONLY:
+    REPORT["status"] = "failed" if fail else "passed"
+    for phase in ("build", "kernel_replay", "axioms"):
+        REPORT["phases"][phase] = {"status": "not-run", "reason": "rules-only mode"}
+    if fail:
+        print("FAILED:\n  " + "\n  ".join(fail)); sys.exit(1)
+    print("REPOSITORY RULES PASSED (Lean build, kernel replay, and endpoint audits not run)")
+    sys.exit(0)
 
 def audit_batches(project):
     """The exact imports used by each endpoint audit, also needed by the build."""
@@ -171,6 +220,11 @@ def ram_gb():
         return 8
 os.environ.setdefault("LEAN_NUM_THREADS", str(max(1, min(os.cpu_count() or 1, int(ram_gb() // 8)))))
 print(f"[build] up to {os.environ['LEAN_NUM_THREADS']} Lean file(s) at a time", flush=True)
+REPORT["requested_build_modules"] = sorted(targets) if targets is not None else sorted(files)
+REPORT["requested_audit_projects"] = sorted(audit_projects) if audit_projects is not None else sorted(REG["projects"])
+if REPORT_PATH:
+    REPORT["compiler_version"] = subprocess.run(
+        ["lake", "env", "lean", "--version"], cwd=LEAN, capture_output=True, text=True).stdout.strip()
 if targets is not None and not targets:
     r = subprocess.CompletedProcess([], 0, "", "")
 else:
@@ -180,8 +234,14 @@ if "declaration uses 'sorry'" in r.stdout + r.stderr:
     fail.append("build reports a declaration that uses sorry")
 if r.returncode != 0:
     fail.append("lake build failed")
+    REPORT["status"] = "failed"
+    REPORT["phases"]["build"] = {"status": "failed", "returncode": r.returncode,
+                                  "diagnostic_tail": (r.stdout + r.stderr)[-8000:]}
     print("\n".join(fail)); sys.exit(1)
 print("[build] OK", flush=True)
+REPORT["phases"]["build"] = {"status": "passed", "returncode": r.returncode,
+                              "selected_module_count": len(REPORT["requested_build_modules"])}
+save_report()
 
 # 2b. kernel replay: lean4checker re-checks every declaration stored in each built module with the
 # kernel, so a declaration that was added without kernel checking (a meta-programming trick that
@@ -235,6 +295,7 @@ except Exception:
     ledger = {}
 keys = {m: replay_key(m) for m in check_mods}
 todo_mods = [m for m in check_mods if keys[m] is None or ledger.get(m) != keys[m]]
+_replay_fail_before = len(fail)
 replay_incomplete = 0
 if check_mods:
     print(f"[kernel replay] {len(check_mods)} module(s); {len(check_mods) - len(todo_mods)} unchanged since "
@@ -289,11 +350,23 @@ if todo_mods:
                         f"{budget / 60:g}-minute budget; progress is saved in lean/.lake and the next run continues")
         print(f"[kernel replay] {len(todo_mods) - replay_incomplete} module(s) re-checked by lean4checker "
               f"in {(time.time() - t0) / 60:.1f} min", flush=True)
+REPORT["phases"]["kernel_replay"] = {
+    "status": "failed" if len(fail) > _replay_fail_before else "passed",
+    "module_count": len(check_mods),
+    "accepted_unchanged_count": len(check_mods) - len(todo_mods),
+    "requested_replay_count": len(todo_mods),
+    "incomplete_count": replay_incomplete,
+    "accepted_module_keys": {m: keys[m] for m in check_mods if keys[m] and ledger.get(m) == keys[m]},
+    "errors": fail[_replay_fail_before:],
+}
+save_report()
 
 # 3. axiom audit
 # names may contain ' (e.g. value_lt'), so match up to the last "' depends" / "' does not" on the line
 AX = re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", re.M)
 total = 0
+_axiom_fail_before = len(fail)
+REPORT["endpoint_audits"] = {}
 with tempfile.TemporaryDirectory() as td:
     for name, p in sorted(REG["projects"].items()):
         if audit_projects is not None and name not in audit_projects: continue
@@ -319,9 +392,14 @@ with tempfile.TemporaryDirectory() as td:
                 fail.append(f"{name}: endpoint {e} not found"); continue
             bad = [a for a in got[e] if a not in ALLOWED]
             if bad: fail.append(f"{name}: {e} uses {bad}")
+        REPORT["endpoint_audits"][name] = {"requested": eps, "observed_axioms": got}
         total += len(eps)
 print(f"[axioms] {total} endpoints checked", flush=True)
+REPORT["phases"]["axioms"] = {"status": "failed" if len(fail) > _axiom_fail_before else "passed",
+                               "endpoint_entries_checked": total, "errors": fail[_axiom_fail_before:]}
 
 if fail:
+    REPORT["status"] = "failed"
     print("FAILED:\n  " + "\n  ".join(fail)); sys.exit(1)
+REPORT["status"] = "passed"
 print("ALL CHECKS PASSED" + (f" (changed files only, against {BASE})" if CHANGED else ""))

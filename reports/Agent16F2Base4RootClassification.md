@@ -1,5 +1,9 @@
 # Exact all-base canonical-root F1 classification for `101100`
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100](../lean/registry.d/PaperRepeated101100.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** This concerns *only* a possible first spatial-column transition
 from `bauto3.cpp`'s canonical root `L=0, H=g, Y=1`, with a closed
 period-six time trajectory. It does not assert a reachable exterior cycle.

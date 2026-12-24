@@ -1,5 +1,9 @@
 # REPORT_203 — Seal constructions, exact carries, 和 the decimal obstruction
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../lean/registry.json), [Paper213](../lean/registry.d/Paper213.json), [PaperRegularFamily](../lean/registry.d/PaperRegularFamily.json), [PaperSealFamilies](../lean/registry.d/PaperSealFamilies.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Agent **203**, direction **3**. Date: **2026-10-22**. Manuscript proofs; Lean verification: absent.
 
 ## Answer in one paragraph

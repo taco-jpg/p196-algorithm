@@ -56,13 +56,14 @@ The [existing statement-level paper audit](reports/PaperProofCoverage.md) is reu
 | `docs/` | Current navigation, checkpoint, generated catalogs and marked historical coordination records. |
 | `tools/` | Verification and index maintenance. |
 
-The [legacy results narrative](RESULTS.md) preserves earlier theorem statements and explanations. The complete current registry view is generated in [RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md). The [file catalog](docs/catalog/files.csv) accounts for every current source file; [archive member records](docs/catalog/archives.csv) additionally account for content inside compressed releases.
+The [legacy results narrative](RESULTS.md) preserves earlier theorem statements and explanations. The complete current registry view is generated in [RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md). The [file catalog](docs/catalog/files.csv) accounts for every current source file; [compressed archive member records](docs/catalog/archives.csv.gz) additionally account for content inside releases. The [maintenance guide](docs/MAINTENANCE.md) explains how the catalog, curated coverage and verification evidence stay synchronized.
 
 ## Verify and maintain
 
 Requirements: Python 3, Git and the pinned Lean 4.19.0 toolchain. The Lean project does not require Mathlib.
 
 ```bash
+python3 -m unittest discover -s tools -p 'test_*.py'
 python3 tools/research_catalog.py --check
 python3 tools/check_references.py --check
 python3 tools/verify.py
@@ -80,3 +81,8 @@ python3 tools/verify.py --changed origin/main
 ```
 
 A changed-files pass is not a full-build pass. The verification record must say which was run and retain incomplete or failed outcomes. All unique historical research stays recoverable through current sources, frozen releases or the [documented archive tags](ARCHIVE.md).
+
+The [organizational audit](docs/audit/ORGANIZATION_2026-12-23.md) records the
+independent preservation review, tested code consolidations, recovered replay
+scripts, and the separate status of archived Lean sources. These records do not
+upgrade finite computations or unresolved paper mappings to proved results.

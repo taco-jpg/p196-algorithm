@@ -1,5 +1,9 @@
 # Agent16F2ParametricRootFamily
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricRoot](../lean/registry.d/PaperParametricRoot.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** For each integer `r>=1`, let the binary overflow schedule be
 `g_r = 1 0^r 11 0^(r+1)` (temporal length `2r+4`, or any cyclic rotation).
 The `bauto3` canonical-root first-spatial-column map has a closed time path

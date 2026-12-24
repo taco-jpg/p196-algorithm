@@ -1,4 +1,9 @@
 # Agent9F1AllPeriodRecurrence
+
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [F1Semigroup](../lean/registry.d/F1Semigroup.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF + exact finite-state integer check.** Let a(n) be the number of
 length-n time-rooted base-10 overflow words accepted by the first-coordinate F1 NFA.
 For all n>=10, a(n)=a(n-2)+a(n-3)+a(n-4)+a(n-5)+a(n-7)+2a(n-9).

@@ -1,5 +1,9 @@
 # All-repetition sixth-column obstruction in the decimal position automaton
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentOnes](../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF (every integer k>=1).** Complete **COMPUTED** finite transition check, independently confirmed by whole-time arithmetic. This excludes all spatially periodic exteriors with **time-rooted overflow schedule g=(11000)^k** for any repetition count `k`. It is *not* a decimal Lychrel certificate, not a proof about the orbit of 196, and not a statement about any other overflow schedule.
 
 ## 1. Exact column recurrence and prerequisites

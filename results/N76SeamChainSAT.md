@@ -1,5 +1,9 @@
 # N76SeamChainSAT — accepted-edge chains of the original N76 seam checker
 
+<!-- organization:coverage start -->
+> **Later scoped findings:** [N76SeamChainWidth17](N76SeamChainWidth17.md). The original observations and bounds below are retained as history; their proof status is not upgraded.
+<!-- organization:coverage end -->
+
 Labels: COMPUTED (CaDiCaL on a carry-explicit encoding of `nextSeam`/`seamGuards`; UNSAT answers carry no proof certificate; nothing here is Lean-checked) or UNDECIDED, as marked.
 Scope: original N76 fixture of `N76DeterministicSuccessor`, seam width W (entries 0..18), consecutive accepted edges counted from original phase 0.
 COMPUTED, width 18: an explicit seam has 37 consecutive accepted edges (phases 0..36); the guard at phase 37 fails for it. Witness `calculation/n76_seam_sat/witnesses.json`, replayed by a literal Python port of the Lean checker and by exact big-integer reverse-and-add (296 checks, 0 failures).

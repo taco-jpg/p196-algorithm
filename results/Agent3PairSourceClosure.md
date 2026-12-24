@@ -1,5 +1,9 @@
 # Agent3PairSourceClosure
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPairSourceClosure](../lean/registry.d/PaperPairSourceClosure.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** Exact correlated-carry two-step midpoint-source alphabets
 for decimal p=8, spatial-period-48 rec2: 10 residues for even-start pairs,
 20 for odd-start pairs. Their relaxed mod-99 closure has 99 or 90 residues

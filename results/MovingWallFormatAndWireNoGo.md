@@ -1,5 +1,9 @@
 # MovingWallFormatAndWireNoGo
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [MovingWall](../lean/registry.d/MovingWall.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **Labels:** LEAN-VERIFIED (format soundness, base-9/13 controls, base-10 p11/p12 9-wire all-time no-go); COMPUTED + PAPER PROOF (W0 all-velocity moving-wall no-go, rec0 stationary-orbit no-go, Theorem M9 mod-9 flux, base-10 SAT exclusions); UNDECIDED (existence of a decimal Lychrel number or a wider/longer base-10 moving wall on rec0/rec2).
 - **Moving-wall format (LEAN-VERIFIED):** `mwtm B U J V C a k` (`B ++ U^a ++ J ++ V^b ++ C ++ mirror`) with kernel-checked `mwcycleOK` and `lychrel_of_mwcycle` (`alpha, beta >= 0`, not both 0) in `lean/P196/MovingWall/{Norm,Step,Cert}.lean`; positive controls in Base 9 (`40` edges, `(1,1)`, `Base9Control.exists_lychrel`) and Base 13 (`20` edges, `(1,2)`, `Base13Control.exists_lychrel`) with negative-control rejections.
 - **All-time base-10 p11/p12 9-wire impossibility (LEAN-VERIFIED):** CEGAR adaptive-depth 19-ary decision-trie certificates (`NineWireCore.no_sustained_wire_of_strict`, `wireCertOK`) prove `no_sustained_wire : False` on genuine base-10 orbits for `p11` `scc0` (`K=5`, `3/11 > 2/11`, `3,989` leaves, `P11WireNoGo.lean`) and ALL three cyclic-shift `p12` 9-wires `scc1/2/3` (`K=6`, `13/96 > 1/8`, `4,062` leaves, `P12WireNoGo.lean`, universal in `tau0`). Closes every period, wall width, inner band, and centre; solves the open 48-step+ neutral p11/p12 gap.

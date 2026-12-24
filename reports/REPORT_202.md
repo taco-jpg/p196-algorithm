@@ -1,5 +1,9 @@
 # REPORT_202 — Arithmetic conditions for complementary bands
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent1PeriodicPhaseCatalog](../lean/registry.json), [Agent2SaturatedProfile](../lean/registry.json), [PaperBulkArithmetic](../lean/registry.d/PaperBulkArithmetic.json), [PaperPureProfiles](../lean/registry.d/PaperPureProfiles.json), [PaperRegularFamily](../lean/registry.d/PaperRegularFamily.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Agent #202 · Direction 2 · 2026-10-22
 
 ## Answer in one paragraph

@@ -1,4 +1,9 @@
 # AgentY09TwoCellOverflowCollapse
+
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperTwoCell](../lean/registry.d/PaperTwoCell.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF** (all integer bases `b>=2`, every overflow sequence containing `gamma=1`): in the exact two-sided stationary-carry periodic bulk map for reverse-and-add, any spatial-period-2 coefficient block becomes spatially uniform on the first overflow, and the uniform class is forward invariant for every later overflow choice.
 Consequently no **primitive spatial-period-2 periodic absorbing bulk** can recur after a positive-overflow temporal cycle, whatever its temporal period or centre width; a single primitive two-cell bank cannot be the self-renewing growing band in a decimal certificate.
 The sharp algebraic identity is `W=(a,d)` and `W'=(s,s)` for `gamma=1`, `s=a+d-(b-1)(c0+c1)` with `(c0,c1)` its unique cyclic ascending carries unless `W=(b-1,b-1)` (the neutral case also produces a uniform row).

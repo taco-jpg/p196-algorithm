@@ -1,5 +1,9 @@
 # REPORT_219 — Global renormalization 和 the finite-center obstruction
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../lean/registry.json), [PaperCentreEndpoints](../lean/registry.d/PaperCentreEndpoints.json), [PaperSaturatedReturn](../lean/registry.d/PaperSaturatedReturn.json), [PaperTwoEndedBoundary](../lean/registry.d/PaperTwoEndedBoundary.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Agent: 219. Direction: 9 (wildcard). Date: 2026-10-22.
 
 ## Answer — one paragraph

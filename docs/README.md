@@ -10,6 +10,8 @@ Start with the [research guide](RESEARCH_GUIDE.md) and [current state](CURRENT_S
 | What was actually verified? | [Verification evidence](VERIFICATION.md) |
 | What is inside a frozen release? | [Archive contents](ARCHIVE_CONTENTS.md) |
 | Where is older research preserved? | [Archive history](../ARCHIVE.md) |
+| How is the catalog maintained? | [Maintenance guide](MAINTENANCE.md) |
+| What did the organizational audit actually change and check? | [Integration and audit record](audit/ORGANIZATION_2026-12-23.md) |
 
 Generated catalogs use the actual repository and existing registries. Update the source, then run `python3 tools/research_catalog.py --write`; do not hand-edit generated indexes. Run `python3 tools/check_references.py --check` for local links and heading references.
 

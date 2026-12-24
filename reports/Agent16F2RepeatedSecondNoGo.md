@@ -1,5 +1,9 @@
 # All-period rooted spatial-cycle classification for `(101100)^k`
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100Exterior](../lean/registry.d/PaperRepeated101100Exterior.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF + COMPUTED, exhaustive exact finite relations.** This result
 concerns the position automaton implemented in the repository's
 `calculation/decimal_frontier/lattice_formats/code/bauto3.cpp` (pair

@@ -1,5 +1,9 @@
 # Exact integer-interval backward feasibility for the position automaton
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperIntervalPreimage](../lean/registry.d/PaperIntervalPreimage.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** Fix an arbitrary base `b>=2`, binary temporal overflow word `g` of period `p>=1`, and any cut state `L_t,H_t in {0,1}` with partner coefficients `Y_t in [0,b−1]` at times `g_t=1`. A one-position temporal trajectory has `x_t in {0,...,2b−2}`, outgoing carry bits `c_t in {0,1}`, and is required to satisfy
 
 `floor((x_t+c_t)/b)=H_t`,

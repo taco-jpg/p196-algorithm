@@ -1,5 +1,9 @@
 # REPORT_218 — Return-certificate satisfiability audit
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent218CertificateAudit](../lean/registry.json), [Agent2SaturatedProfile](../lean/registry.json), [CertificateToLychrel](../lean/registry.json), [Core](../lean/registry.json), [PaperSaturated612](../lean/registry.d/PaperSaturated612.json), [PaperSignedCycleSoundness](../lean/registry.d/PaperSignedCycleSoundness.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Agent #218; direction 8. Source snapshot: `c6902ac6c366ce018e68a810f58b400dda07145a`. Toolchain: Lean 4.19.0, core + Std, without Mathlib.
 
 ## Answer in one paragraph

@@ -1,4 +1,9 @@
 # Base-10 cyclic forbidden factors and density-admissible necklaces, p<=32
+
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRootRun](../lean/registry.d/PaperRootRun.json). See the [statement-level coverage evidence](../reports/PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF:** a time-periodic first-column root transition for a base-10 overflow word cannot contain the cyclic factor `1101` or `11001`. Re-root its period at the factor; the rotated initial x is positive because the first factor bit is 1 (forcing x>=b-1). The canonical-root equations are time-translation invariant, and the previously proved `11 0^r 1` obstruction gives b<=2^(r+1), contrary to b=10 for r=1 or 2.
 **COMPUTED (exhaustive, no state cap):** for each period p=1..32, count density-admissible (2*G<=p) binary necklaces removed by the two cyclic factors, separately for all and primitive necklaces; complete counts in `calculation/decimal_frontier/lattice_formats/agent12_forbidden_necklaces_32.csv`.
 At p=16, total 2,463; excluded 1,839; surviving 624. At p=24, total 405,986; excluded 362,755; surviving 43,231.

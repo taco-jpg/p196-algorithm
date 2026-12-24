@@ -71,11 +71,13 @@ The [predecessor package](../lean/registry.d/PaperX07Predecessors.json) proves t
 
 The [N76 bridge](../lean/registry.d/N76CycleLift.json) derives all 456 original edge checks from the first 76 accepted checks. The [N152 bridge](../lean/registry.d/N152CycleLift.json) does so from a genuinely 152-indexed seam family without identifying different lap words. Both reuse the complete cycle ledger, minimum counters `(2,2)` and gains `(3,18)`.
 
-The [N228 bridge](../lean/registry.d/N228CycleLift.json) retains three independently indexed 76-phase laps, including the actual last-to-first seam. Its accepted first-228 premise yields the ordinary 456-step growing return and conditional Lychrel seeds. The scalar mass path `2 -> 5 -> 8 -> 2`, the [modulo-11 rows](../lean/registry.d/N228Mod11Rows.json), and [whole-lap normalization](../lean/registry.d/N228LapRotation.json) are necessary constraints or equivalent normalizations, not accepted seams.
+The [N228 bridge](../lean/registry.d/N228CycleLift.json) retains three independently indexed 76-phase laps, including the actual last-to-first seam. Its accepted first-228 premise yields the ordinary 456-step growing return and conditional Lychrel seeds. The general accepted root residues are `m, 7m, 4m` modulo 9. The selected root-mass-2 branch follows `2 -> 5 -> 8 -> 2`; [whole-lap normalization](../lean/registry.d/N228LapRotation.json) makes that representative sufficient within the accepted width-18 class-2-modulo-3 branch. The [modulo-11 rows](../lean/registry.d/N228Mod11Rows.json) retain their own width and prefix hypotheses. These results supply constraints or a scoped normalization, not an accepted seam or ordinary-orbit identity.
 
 The [N152 reachability theorem](../results/N152SeedReachability.md) proves that every accepted N152 seed orbit is disjoint from every iterate of 196: the former is divisible by 3, the latter never is. Thus a future N152 witness could establish decimal existence while still having no bearing on the 196 orbit. The N228 congruence-compatible seed selection removes that particular elementary obstruction but supplies no reachability proof.
 
 **Role:** accepted-seam-to-ordinary-orbit soundness is formalized. The outstanding positive task is to construct and check one complete accepted seam family. No accepted N228 family, decimal witness or decision of 196 is present in these bridge results.
+
+The [width-at-most-17 N76 exclusion](../results/N76SeamChainWidth17.md) is a bounded computation using uncertified UNSAT answers. Its hand port and solver encoder are not a complete Lean certificate. Widths at least 18 remain undecided by that result; its bounds cannot be transferred to N152, N228 or T72. [N76TenEdgeChain](../reports/N76TenEdgeChain.md) and [N76TerminalFourChain](../reports/N76TerminalFourChain.md) prove specified connected local blocks, with their missing entry/next-edge/closure obligations retained. Neither block is an all-time return.
 
 ### 7. General arithmetic and paper-proof conversion
 
@@ -85,9 +87,37 @@ The existing [source inventory](../reports/PaperProofCoverage.md), [legacy audit
 
 **Role:** these results supply constraints and reusable proof machinery. A local identity does not become a decimal existence theorem without the physical realization and repeated-return argument required by the chosen format.
 
+### 8. W20/V3 literal finite return
+
+[V3JunctionClosure](../lean/registry.d/V3JunctionClosure.json) proves the original 72-edge cycle criterion. [V3FiniteReturnBridge](../lean/registry.d/V3FiniteReturnBridge.json) closes the previously separate finite-return-to-splice implication for the fixed rec0/W20 exterior, `V=[10,10,4]`, `C=[10,10]`, and a bounded length-24 junction. Its premise is equality of the **complete raw word** after 72 steps: outer count 8 remains fixed, inner count 32 becomes 38, and the same J24 returns.
+
+The proof derives all intermediate factorizations, original local splices and the closing junction, then supplies a positive ordinary decimal Lychrel seed. It also reuses cycle soundness for the expanded junction at every permitted counter choice. Numeric endpoint equality is not the premise, and the report provides neither a concrete returning junction nor a formal SAT encoder equivalence. Exact endpoints are in [Bridge.lean](../lean/P196/V3FiniteReturnBridge/Bridge.lean).
+
+**Role:** this is a completed conditional reduction of a precise finite raw return to an all-time cycle. Constructing the returning junction remains open mathematics, rather than a missing proof of the already formalized implication.
+
+## Canonical records for overlapping claims
+
+The source presentations remain as provenance. Shared statements should be cited through these existing packages; repeated reports are not independent discoveries. The complete twelve overlap groups, including distinct N76/N152/N228 hypotheses and the V3 bridge reuse, are maintained in [coverage_annotations.json](catalog/coverage_annotations.json) and included in the catalog metadata.
+
+| Overlapping presentations | Canonical shared records | Boundary to preserve |
+| --- | --- | --- |
+| REPORT_204 / REPORT_214 aligned fixed points and period-two bulk | [PaperBulkFixedPoints](../lean/registry.d/PaperBulkFixedPoints.json), [PaperTwoCell](../lean/registry.d/PaperTwoCell.json), [PaperUniformCycles](../lean/registry.d/PaperUniformCycles.json), [PaperPeriodicCarry](../lean/registry.d/PaperPeriodicCarry.json) | Fixed points, temporal cycles and finite-word embedding are different claims. |
+| REPORT_205 / REPORT_215 affine returns | [PaperAffineRuns](../lean/registry.d/PaperAffineRuns.json), [PaperAffineDynamics](../lean/registry.d/PaperAffineDynamics.json), [PaperPermutationReturns](../lean/registry.d/PaperPermutationReturns.json), [PaperLeastCyclePeriods](../lean/registry.d/PaperLeastCyclePeriods.json) | The simple cycle-sum formula requires a global permutation; transient coordinates can contribute forcing. |
+| REPORT_205 / REPORT_215 multiband budgets | [PaperMultiBand](../lean/registry.d/PaperMultiBand.json), [PaperAdjacentModuli](../lean/registry.d/PaperAdjacentModuli.json), [PaperSuffixBudgets](../lean/registry.d/PaperSuffixBudgets.json) | Necessary arithmetic optima are not necessarily attained by an accepted physical cycle. |
+| REPORT_202 / REPORT_203 / REPORT_212 regular family | [PaperRegularFamily](../lean/registry.d/PaperRegularFamily.json) and the shared [bulk arithmetic](../lean/registry.d/PaperBulkArithmetic.json) | REPORT_212's specific fixed-time nonreturn is separately [PaperRegularNoReturn](../lean/registry.d/PaperRegularNoReturn.json). |
+| REPORT_207 / REPORT_220 consecutive even profiles | [PaperEvenProfiles](../lean/registry.d/PaperEvenProfiles.json) | The neighboring low-center, run and spacer-budget theorems remain distinct. |
+| REPORT_209 / REPORT_219 binary block-code obstruction | One [open legacy claim cluster](../reports/PaperProofLegacyAudit.md) | No complete Lean mapping is established; duplicating the paper presentation does not close it. |
+| Y13 first-exit and X07 renewal reports | [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json), [PaperX07Rigidity](../lean/registry.d/PaperX07Rigidity.json), [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json), [PaperX07NextExit](../lean/registry.d/PaperX07NextExit.json) | Use repaired actual-exit hypotheses. The old broad interval claim is refuted. |
+| Agent12 root/three/four/five/six-column reports | [PaperAdjacentCounts](../lean/registry.d/PaperAdjacentCounts.json), [PaperAdjacentOnes](../lean/registry.d/PaperAdjacentOnes.json), [PaperAdjacentTransferCounts](../lean/registry.d/PaperAdjacentTransferCounts.json) | Share history semantics; retain the distinct exact count/exclusion endpoints and separate numerical census totals. |
+
+
 ## Reading failed work and computational outcomes
 
 The [renewal synthesis](../reports/RenewalSynthesis20261221.md) and [continuation](../reports/RenewalContinuation20261221.md) reports preserve exact models, finite results, positive controls and unresolved solver outcomes. An UNSAT claim is limited to its input predicate and reference widths; UNKNOWN, a time limit or process exit 137 establishes no nonexistence theorem. Re-running identical predicates is not new mathematical coverage.
+
+The [GPU computation preprint](../calculation/paper/preprint/p196_computation.tex), its compiled PDF and two figure PDFs describe finite production/replay evidence. The preprint explicitly claims no formal verification. Its pair-sum arithmetic, bit-sliced carries, certified intervals and replay implementation still need exact implementation-to-mathematics correspondence; measured checkpoints establish no all-time conclusion. All four artifacts are accounted for, with the TeX source represented in the same [central backlog](FORMALIZATION_BACKLOG.md) as Markdown research.
+
+The [U32 recovery record](../calculation/new_structures/U32/RECOVERY.md) distinguishes the restored finite row-map/48-phase/CSV checks from the missing anchored comparison and 64 ordinary-integer controls. Its digit-count and measured-overflow CSV fields are not replayed. The all-width charge argument still lacks a complete Lean mapping, and periods divisible by 144 remain outside that particular obstruction. The exact damaged original is preserved; the historical reproduction description is not a new successful replay of the missing controls.
 
 Historical reports, notes, scripts and checkpoints remain useful for avoiding duplicate work. The [archive catalog](../ARCHIVE.md) records material consolidated out of main, including rejected or too-heavy Lean drafts. A historical archived file is not a current registered source or a current passing build. Original dates and provenance should remain visible when newer indexes link to it.
 

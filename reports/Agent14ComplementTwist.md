@@ -1,5 +1,9 @@
 # Agent-14: a no-go for physically aligned complement-twisted centre returns
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../lean/registry.d/K1Finite.json), [PaperCarryCentralizer](../lean/registry.d/PaperCarryCentralizer.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** Scope: precisely the four stored reachable base-10 absorbing
 lattice SCCs (period-8 `10101010`, rec0 and rec1 with spatial period 20,
 rec2 with spatial period 48; period-12 `100010001000` with spatial period 9).

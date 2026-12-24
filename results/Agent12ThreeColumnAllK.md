@@ -1,4 +1,9 @@
 # Agent12ThreeColumnAllK
+
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentCounts](../lean/registry.d/PaperAdjacentCounts.json), [PaperAdjacentOnes](../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF:** For every integer k>=1, the canonical-root base-10 bauto3 position automaton under g=(11000)^k has exactly 4^k time-closed **first-three-spatial-column histories**, before any fourth-column requirement.
 The forced temporal coefficient blocks are x0=(9,10,1,2,4), x1=(13,3,4,8,16), x2=(15,10,4,8,17), each repeated k times; all first/second-column boundary carries are forced by three-column closure, while each 5-step block has four freely chosen third-column outgoing carry words (a,b,0,1,0).
 Proof: the exact first-column 8-edge, second-column 19-edge and third-column 12-edge 5-step transfer graphs have a unique viable self-loop at each layer (and multiplicity 4 at the third).

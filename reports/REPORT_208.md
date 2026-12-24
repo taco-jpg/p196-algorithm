@@ -1,5 +1,9 @@
 # REPORT_208 — return-certificate satisfiability audit
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../lean/registry.json), [Agent6CertificateCoordinateAudit](../lean/registry.json), [CertificateBounds208](../lean/registry.json), [CertificateInterface208](../lean/registry.json), [CertificateToLychrel](../lean/registry.json), [PaperCyclicMinima](../lean/registry.d/PaperCyclicMinima.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Agent 208 · direction 8 · 2026-10-22
 
 Inspected revision: `c6902ac6c366ce018e68a810f58b400dda07145a`.

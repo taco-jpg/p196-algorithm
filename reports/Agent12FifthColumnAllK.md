@@ -1,5 +1,9 @@
 # PAPER PROOF: Fifth spatial-column obstruction for decimal repeated overflow word (11000)^k
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](PaperAdjacentTransferCountsCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **Status: PAPER PROOF** for all integers `k>=1`; the finite graph and independent controls are **COMPUTED** without state caps. This concerns only the first **five** spatial coefficients of the exact position automaton at **time period `p=5k`**; it does not prove or disprove a base-10 Lychrel number.
 
 ## Prerequisite and exact arithmetic

@@ -10,7 +10,7 @@ Run from the repository root:
 python3 tools/verify.py
 ```
 
-This checks active registration, source restrictions, build, kernel replay and endpoint axioms. It does not build sources hidden inside release ZIPs or old Git tags. [Verification evidence](../docs/VERIFICATION.md) records the full check matching the organizational baseline, including previously accepted kernel-replay keys.
+This checks active registration, source restrictions, build, kernel replay and endpoint axioms. Add `--report-json /tmp/p196-verification.json` to keep separate, explicit outcomes for each stage. It does not build sources hidden inside release ZIPs or old Git tags. [Verification evidence](../docs/VERIFICATION.md) records the full check matching the organizational baseline, including previously accepted kernel-replay keys.
 
 For a change:
 
@@ -22,3 +22,9 @@ python3 tools/check_references.py --check
 ```
 
 A changed-only run scans all active source rules but builds and audits only affected dependencies. A paper is not formalized merely because it links to a compiling module: its actual hypotheses and conclusion must match the endpoint.
+
+For a source-policy check without compilation, use `python3 tools/verify.py --rules-only`.
+Its output is explicitly limited to source rules. `python3 tools/check_lean_evidence.py`
+compares all active mathematical input bytes with the recorded full CI receipt; it
+also does not run Lean. Historical sources have a separate [archive audit and
+isolated build guide](../docs/audit/ARCHIVED_LEAN.md).

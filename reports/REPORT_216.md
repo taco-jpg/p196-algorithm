@@ -1,5 +1,9 @@
 # REPORT_216 — Palindrome conditions, center obstructions, 和 exact run renewal
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent1PeriodicEighteenReturn](../lean/registry.json), [LowDigitSumTermination](../lean/registry.json), [PaperCentreAbstraction](../lean/registry.d/PaperCentreAbstraction.json), [PaperCompanionRuns](../lean/registry.d/PaperCompanionRuns.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Agent: **216**. Direction: **6**. Date: **2026-10-22**. Repository baseline: `c6902ac6c366ce018e68a810f58b400dda07145a`.
 
 ## Answer in 1 paragraph

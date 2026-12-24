@@ -1,4 +1,9 @@
 # Complete decimal first-column forbidden-factor basis
+
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRootFactorBasis](../lean/registry.d/PaperRootFactorBasis.json). See the [statement-level coverage evidence](../reports/PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **COMPUTED (exact finite graph, no cap reached):** The base-10 canonical-root coefficient automaton has exactly 13 substring-minimal words with no legal trajectory from any starting coefficient in 0..18:
 `1101`, `1111`, `11001`, `100000`, `10000100`, `10000110`, `11000111`, `1000010100`, `1000010110`, `1100010111`, `11000101010`, `100001010110`, `110001010111`.
 **PAPER PROOF of exhaustiveness:** A word is substring-minimal dead precisely when its proper prefix and suffix are both live. The finite subset-pair transition graph for those two conditions has 42 reachable nodes, with 8 killing edges. Exactly 21 nodes can reach a killing edge, and their induced directed graph is acyclic. Enumerating all paths from the initial two nodes to killing edges gives exactly the 13 words, at every length.

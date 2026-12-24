@@ -1,5 +1,9 @@
 # REPORT_201 — bounded template decidability
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent102AffineRuns](../lean/registry.json), [Agent105UniformSafeReturn](../lean/registry.json), [Agent205InterfaceGrowth](../lean/registry.json), [Agent218CertificateAudit](../lean/registry.json), [Agent2SaturatedProfile](../lean/registry.json), [CertificateBounds208](../lean/registry.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Agent **201**; direction **1**, 因为 \((201-200)\bmod 10=1\).
 
 ## Answer

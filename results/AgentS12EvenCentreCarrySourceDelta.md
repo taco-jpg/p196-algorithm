@@ -1,4 +1,9 @@
 # AgentS12EvenCentreCarrySourceDelta
+
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhysical101](../lean/registry.d/PaperPhysical101.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** For every fixed rooted prefix/suffix, even palindromic centre, and charge-zero U3 motif, the exact mod-101 physical carry source changes by the formula in calculation/new_structures/S12/NOTES.md under k→k+5.
 The proof uses carry reset on U and reverse(U), together with (-10)^4=1 mod 101; it is uniform for all q and k≥1.
 The induced two-epoch checksum condition is stated in NOTES.md and can be used as a phase-interface constraint for the epoch-map search.

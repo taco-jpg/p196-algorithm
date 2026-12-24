@@ -1,5 +1,9 @@
 # AgentY13FirstExitRepunitRigidity
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperX07NextExit](../lean/registry.d/PaperX07NextExit.json), [PaperX07Predecessors](../lean/registry.d/PaperX07Predecessors.json), [PaperX07Rigidity](../lean/registry.d/PaperX07Rigidity.json), [PaperX07SecondDivisors](../lean/registry.d/PaperX07SecondDivisors.json), [PaperX07ShortReturns](../lean/registry.d/PaperX07ShortReturns.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF · all decimal widths · [#478](https://github.com/taco-jpg/p196-algorithm/issues/478).** Put `M_j=10^j-1`, `H=10^h`. Start at the last [X07](AgentX07RepunitQuotient.md) input `M_h*q` before exit, with `0<q<H`, `q≡2 (mod 9)`. An exit means the next quotient at exponent `h` reaches or exceeds `H`.
 
 - The broad interval claim was false. For `g=gcd(h,k)`, multiplying `M_k/M_g` by `M_h` gives `M_k*(M_h/M_g)`. For example, `99*111=999*11=10989`.

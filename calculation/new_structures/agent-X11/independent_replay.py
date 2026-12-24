@@ -78,5 +78,5 @@ def main():
       'all_nonpalindromic':all(x['first_palindrome'] is None for x in results),
       'all_fail_rooted_prefix':all(x['first_mismatch'] is not None for x in results),
       'first_mismatch_range':[min(x['first_mismatch'] for x in results),max(x['first_mismatch'] for x in results)],
-      'mismatch_histogram':hist,'details':results},separators=(',',':'))
+      'mismatch_histogram':hist,'details':results},separators=(',',':')))
 if __name__=='__main__':main()

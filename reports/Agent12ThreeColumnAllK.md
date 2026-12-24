@@ -1,5 +1,9 @@
 # All-repetition three-column decimal exterior rigidity
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentCounts](../lean/registry.d/PaperAdjacentCounts.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF** (conditional only on the elementary position-column recurrence stated below), with **COMPUTED** exhaustive finite transfer tables. This does **not** give a base-10 reverse-and-add certificate.
 
 ## Exact question

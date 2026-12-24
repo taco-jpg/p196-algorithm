@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Reproduce the U32 base-10 p16/m4 three-cycle charge obstruction.
+"""Replay the surviving U32 finite census and its published cut-charge CSV.
 
-Pure Python standard library. This checks the exact cyclic carry row map by a
-second carry solver, exhausts all 19**4 rows for the 16-step map, checks the
-48-phase mod-9 cut charge on all primitive reflection-symmetric 3-cycles, and
-cross-checks the row dynamics against two independent ordinary-integer
-reverse-and-add engines at band widths q=20,40,80,160.
+Recovered during the repository organization audit: the committed source had
+an indentation error and a non-UTF-8 truncated tail. Its exact bytes are kept in
+history/verify_p16_m4_48cycle.py.original.bin. The functions below survive in
+that source; the explicit CSV-checking driver at the end is new recovery code.
 
-The bigint runs are controls for the bulk row map only. Their actual overflow
-clock is measured, not assumed to be (01)^24; they are not Lychrel evidence.
+This checks the exhaustive 19**4 row graph and all 16 published 48-phase cycles.
+It does not reproduce the lost anchored-carry comparison or the 64 historical
+bigint controls. See RECOVERY.md for the exact verified and unrecovered scope.
 """
 from collections import Counter
 
@@ -107,7 +107,7 @@ def enumerate_functional_graph():
         else:
             next_state[code] = encode(row)
             valid += 1
-             continue
+            continue
         dead += 1
 
     status = [0] * size
@@ -197,4 +197,63 @@ def tonum_lsd(digits):
     return value
 
 
-]yúZŠ¼(­Ó
+
+def canonical_cycle(cycle):
+    """Identify a cycle up to its starting epoch, preserving orientation."""
+    rows = tuple(tuple(row) for row in cycle)
+    return min(rows[i:] + rows[:i] for i in range(len(rows)))
+
+
+def main():
+    """Recovered driver: exhaust the surviving graph and check the source CSV."""
+    import csv
+    import hashlib
+    import json
+    from pathlib import Path
+
+    cycles, fixed, census = enumerate_functional_graph()
+    csv_path = Path(__file__).with_name('cycle_data.csv')
+    csv_bytes = csv_path.read_bytes()
+    with csv_path.open(newline='') as f:
+        published = list(csv.DictReader(f))
+    assert len(published) == len(cycles) == 16
+    actual = {}
+    charges = Counter()
+    for cycle in cycles:
+        rows = phase48(cycle)
+        q = [charge9(cut_state(rows, k)) for k in range(M)]
+        assert len(set(q)) == 1 and q[0] in (3, 6), (cycle, q)
+        key = canonical_cycle(cycle)
+        assert key not in actual
+        actual[key] = q[0]
+        charges[q[0]] += 1
+    assert charges == Counter({3: 8, 6: 8})
+    seen = set()
+    for record in published:
+        cycle = [tuple(map(int, record[f'row{i}'].split())) for i in range(3)]
+        key = canonical_cycle(cycle)
+        assert key not in seen and key in actual, record
+        seen.add(key)
+        q = [charge9(cut_state(phase48(cycle), k)) for k in range(M)]
+        assert q == list(map(int, record['Q_all_cuts'].split())), record
+        assert q == [int(record['Q_mod9'])] * M, record
+        assert actual[key] == q[0], record
+    assert seen == set(actual)
+    print(json.dumps({
+        'status': 'passed',
+        'scope': 'surviving finite row census and all published CSV cut charges',
+        'rows': census[0], 'valid_rows': census[1], 'dead_rows': census[2],
+        'functional_graph_cycles': census[3],
+        'primitive_reflection_symmetric_fixed_cycles': len(fixed),
+        'primitive_reflection_symmetric_three_cycles': len(cycles),
+        'charge_counts': dict(sorted(charges.items())),
+        'csv_rows_checked': len(published),
+        'csv_sha256': hashlib.sha256(csv_bytes).hexdigest(),
+        'not_replayed': ['lost anchored-carry comparison',
+                         '64 historical ordinary-integer controls'],
+        'lean_formalization_claimed': False,
+    }, indent=2))
+
+
+if __name__ == '__main__':
+    main()

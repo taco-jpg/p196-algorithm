@@ -1,5 +1,9 @@
 # Agent3FourStepSource
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperFourStepCentreSource](../lean/registry.d/PaperFourStepCentreSource.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** For any genuine decimal reverse-and-add orbit starting
 at even digit length with four overflow bits `1010`, the physically
 correlated four-step midpoint source `22(2Z0+Z1)+2Z2+Z3` is `0 mod 9`,

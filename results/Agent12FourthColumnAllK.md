@@ -1,4 +1,9 @@
 # Agent12FourthColumnAllK
+
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](../reports/PaperAdjacentTransferCountsCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF:** For every k>=1, canonical-root base-10 position-automaton prefix g=(11000)^k has exactly F_k=4^k+(4+2√10)^k+(4−2√10)^k time-closed **first-four-spatial-column** coefficient/carry histories.
 Based on the existing all-k first-three-column lemma (`Agent12ThreeColumnAllK`): the exhaustive five-step fourth-column transfer has 51 labeled edges and a unique eight-state cyclic SCC, with integer characteristic polynomial x^5(x−4)(x²−8x−24).
 **COMPUTED controls (complete finite graphs):** independent transfer enumerator checks all 19 starts, four carry-labels and all 32 outgoing carry words per start without caps. The independent whole-time DFS/DP checks k=1..8: 12,128,1152,11648,118272,1215488,12521472,129179648; full-SCC b9/b13 controls reproduce 956310/250302 reachable states and 7/5 SCCs.

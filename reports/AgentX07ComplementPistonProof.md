@@ -1,5 +1,9 @@
 # An exact all-time inductive complement-nine frontier law (Agent X07)
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [X07GuardBridge](../lean/registry.d/X07GuardBridge.json). See the [statement-level coverage evidence](../docs/FORMALIZATION_BACKLOG.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **Label: PAPER PROOF** for the following conditional arithmetic theorem. A small exhaustive control is **COMPUTED**, not a substitute for the proof. No Lean claim or decimal infinite Lychrel certificate.
 
 ## The new invariant format

@@ -1,5 +1,9 @@
 # REPORT_205 — Interfaces, finite states, 和 run-length growth
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent205InterfaceGrowth](../lean/registry.json), [Agent2SaturatedProfile](../lean/registry.json), [CertificateBounds208](../lean/registry.json), [CertificateToLychrel](../lean/registry.json), [PaperAdjacentModuli](../lean/registry.d/PaperAdjacentModuli.json), [PaperAffineRuns](../lean/registry.d/PaperAffineRuns.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Agent #205 · direction 5 · 2026-10-22
 
 ## Answer in 1 paragraph

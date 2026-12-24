@@ -1,5 +1,9 @@
 # Agent14ParityFlip: parity-changing centre-frame complement classification
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../lean/registry.d/K1Finite.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** Scope: the four already stored reachable decimal absorbing-lattice SCCs, p8/10101010 rec0/rec1 (m=20), rec2 (m=48), p12/100010001000 (m=9). No centre or Lychrel certificate is claimed.
 
 Set h(n)=ceil(n/2). Let G(t,d) be the total overflow in d steps starting from overflow phase t. If G is odd, the central coordinate h advances by delta=(G+1)/2 for even starting n and delta=(G-1)/2 for odd starting n. An exact coefficient-complemented finite centred interface with periodic bulk must satisfy W[(t+d)%p][(j+delta)%m] = 18-W[t][j] for every j, with the corresponding steady ascending carries summing to 1. Far from a finite centre the periodic bulk forces this relation. It is necessary, not sufficient for a centre transition.

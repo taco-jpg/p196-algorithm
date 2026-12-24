@@ -1,5 +1,9 @@
 # REPORT_204 — Periodic bands: exact maps 和 obstructions
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent1PeriodicPhaseCatalog](../lean/registry.json), [PaperBulkExamples](../lean/registry.d/PaperBulkExamples.json), [PaperBulkFixedPoints](../lean/registry.d/PaperBulkFixedPoints.json), [PaperMixedCarries](../lean/registry.d/PaperMixedCarries.json), [PaperPeriodTwoBound](../lean/registry.d/PaperPeriodTwoBound.json), [PaperPeriodicCarry](../lean/registry.d/PaperPeriodicCarry.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Agent #204 · Direction 4 · 2026-10-22
 
 ## Answer in one paragraph

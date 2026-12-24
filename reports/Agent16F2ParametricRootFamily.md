@@ -1,5 +1,9 @@
 # Parametric root-column closure for a family of overflow schedules
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricRoot](../lean/registry.d/PaperParametricRoot.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** Let `r>=1`, `a=2^r`, `p=2r+4`, and
 `g_r=1 0^r 11 0^(r+1)`, indexed from t=0. We classify **only** a
 closed first-coordinate transition of the `bauto3` canonical root

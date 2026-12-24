@@ -1,5 +1,9 @@
 # PAPER PROOF: no decimal canonical-root exterior cycles for (11 0^r)^k, all r,k>=1
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentCounts](../lean/registry.d/PaperAdjacentCounts.json), [PaperAdjacentOnes](../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF** for all integers `r>=1` and `k>=1`. This is an all-spatial-width exclusion in the exact `bauto3`/`bauto5` canonical-root position automaton for the *specific* time-rooted overflow family `g=(11 0^r)^k`. It does **not** settle the Lychrel problem in decimal or the orbit of 196. No Lean theorem is claimed.
 
 ## 1. Exact temporal first-column arithmetic

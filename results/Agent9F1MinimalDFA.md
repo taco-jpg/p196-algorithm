@@ -1,4 +1,9 @@
 # Agent9F1MinimalDFA
+
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [F1Semigroup](../lean/registry.d/F1Semigroup.json). See the [statement-level coverage evidence](../reports/PaperProofCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF / exact finite-state computation.** The base-10 first-coordinate
 F1 language of time-rooted cyclic overflow words is recognized by a minimal
 241-state deterministic finite automaton (104 accepting states), starting

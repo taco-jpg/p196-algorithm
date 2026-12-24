@@ -1,4 +1,9 @@
 # N76SeamChainDepth — no N76 seam family of width at most 14 closes a cycle
+
+<!-- organization:coverage start -->
+> **Later scoped findings:** [N76SeamChainWidth17](N76SeamChainWidth17.md). The original observations and bounds below are retained as history; their proof status is not upgraded.
+<!-- organization:coverage end -->
+
 Label: COMPUTED. Exhaustive C++ search for seam width <= 6; CaDiCaL (python-sat) for widths 3..14, UNSAT answers without checked proof certificates. Not Lean.
 Scope: the decimal N76 fixture of `lean/P196/N76AssemblyMod11/Data.lean` (rec0/U20/V3, displacement 10), original phases t = 0, 1, ...; seam width = `(Q 0).length`, coefficients 0..18.
 Setup: by `N76DeterministicSuccessor` a seam's successor is determined and keeps its width, so D(w) = the largest number of consecutive original edges t = 0, 1, ... that `mwedgeOK 10` accepts for some seam of width w (19^w candidates).

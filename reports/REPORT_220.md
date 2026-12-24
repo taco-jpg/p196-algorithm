@@ -1,5 +1,9 @@
 # REPORT_220 — Exact constant-band algebra
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../lean/registry.json), [PaperBandBudgets](../lean/registry.d/PaperBandBudgets.json), [PaperEvenProfiles](../lean/registry.d/PaperEvenProfiles.json). See the [statement-level coverage evidence](PaperProofLegacyAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **Agent:** 220. **Direction:** 0. **Date:** 2026-10-22.
 
 **Answer — THEOREM, with scope.** The exact decimal band dynamics admit a complete carry calculation: regular symbols follow the bulk map \(F(s)=2s\) for \(s<9\), \(F(s)=2s-18\) for \(s>9\); their only cycles have lengths \(1,2,6\). A band of length \(\ell\) retains a certified core of length \(\ell-2m+K_m\) after \(m\) steps, where \(K_m\) counts overflows. The resulting obstructions exclude an infinite palindrome-avoiding orbit whose consecutive column words remain entirely even, 和 exclude every fixed-time return family with an unbounded central \(9\)-band. An internal \(9\)-spacer with opposite carry classes at its flanks loses exactly one position on overflow, giving an explicit absorption budget for growth. Initial complementary flanks alone fail to preserve that condition; an exact counterexample reaches a palindrome at step \(2\). These are scoped obstruction 和 bookkeeping results. Decimal Lychrel existence remains unresolved by this report: an actual growing, palindrome-avoiding finite-interface return remains missing. The executable appendix checks the identities 和 six specified integer trajectories for \(1000\) steps each.

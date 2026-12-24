@@ -1,5 +1,9 @@
 # Four-column all-period transfer for the decimal time-rooted overflow schedule (11000)^k
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](PaperAdjacentTransferCountsCoverage.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF** (for *every* integer `k>=1`), with complete small **COMPUTED** transfer enumeration and independent whole-time checks. This is a classification of **time-closed first-four spatial columns in the exact `bauto3` position automaton**, not a decimal Lychrel number, centre certificate, or even an accepting exterior SCC.
 
 ## Exact recurrence and prerequisite

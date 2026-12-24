@@ -12,7 +12,9 @@ organization session.
 | --- | ---: |
 | Active Lean modules under `lean/P196/` | 6,387 |
 | Registry project groups | 469 |
-| Registered theorem endpoints audited | 10,671 |
+| Registered theorem endpoint entries audited | 10,671 |
+| Distinct registered declaration names | 10,074 |
+| Explicitly marked draft registry groups | 139 |
 | Modules freshly kernel-replayed in the cited full run | 6 |
 | Unchanged modules with previously accepted replay-ledger keys | 6,381 |
 
@@ -46,22 +48,30 @@ source identity rather than relying on similar filenames, unchanged file counts,
 or an unsupported label in a report.
 
 These subtree IDs compare the two pinned historical revisions above. The
-organizational change adds `lean/README.md`, so its final `lean/` directory tree
+organizational changes add `lean/README.md`, so the final `lean/` directory tree
 has a different object ID even though the compilable proof files are unchanged.
 The publication check therefore preserves and compares the actual proof inputs:
 `lean/P196/`, `lean/registry.json`, `lean/registry.d/`, `lean/lakefile.toml`,
-`lean/lean-toolchain`, and `tools/verify.py`. Documentation and catalog additions
+`lean/lake-manifest.json`, and `lean/lean-toolchain`. Documentation and catalog additions
 are not treated as changes to theorem source. The local receipt records this
 scope explicitly; it does not claim that the final whole-directory tree is
-unchanged.
+unchanged. The additional verification-tool improvements described below are
+tested separately; the historical CI receipt does not claim to have executed
+those later tool revisions.
 
 The [push check at the audited revision](https://github.com/taco-jpg/p196-algorithm/actions/runs/51493454617)
 also passed, but correctly reports zero changed Lean modules and zero endpoints
 requiring a new audit. It supplements the earlier full receipt; it is not described
 as a new full verification.
 
-The machine-readable receipt, source identities, exact log excerpts, and scope
-limitations are in [verification_evidence.json](verification_evidence.json).
+The original organizational receipt, source identities, exact log excerpts, and
+scope limitations remain in [verification_evidence.json](verification_evidence.json).
+Its statements about an unchanged verifier describe that earlier organizational
+revision. The [detailed CI receipt](audit/lean_ci_verification.json) and the
+[per-file mathematical input manifest](audit/lean_input_manifest.json) distinguish
+that historical verifier from the added tooling. All 6,558 mathematical input files
+are checked individually against the verified baseline; the unchanged source
+claim does not depend on a count or a whole-directory tree containing new guides.
 
 ## What the verifier establishes
 
@@ -80,6 +90,10 @@ Compilation and axiom checking do not constitute independent mathematical review
 of a paper's interpretation of a theorem. A conditional theorem remains
 conditional. A verified obstruction can rule out one mechanism without resolving
 P196. See [CURRENT_STATE.md](CURRENT_STATE.md) for the research conclusions.
+The 139 draft groups are explicitly unreviewed even though their sources pass the
+same verification gates. Endpoint entries can repeat a declaration name, and
+isolated draft modules can reuse namespaces; neither 10,671 entries nor 10,074
+distinct names is a count of independently reviewed mathematical results.
 
 ## Reproduce the active checks
 
@@ -91,6 +105,19 @@ been supplied. From the repository root:
 ```sh
 python3 tools/verify.py
 ```
+
+To save a report with separate rule, build, replay and endpoint outcomes:
+
+```sh
+python3 tools/verify.py --report-json /tmp/p196-verification.json
+```
+
+To confirm only that the current proof inputs still match the recorded successful
+CI run, use `python3 tools/check_lean_evidence.py`. This compares every recorded
+input's bytes, rejects new or missing inputs, and explicitly reports that Lean was
+not run. A separate source-policy check is available as
+`python3 tools/verify.py --rules-only --report-json /tmp/p196-source-rules.json`.
+That mode does not compile, replay or audit endpoints and is labeled accordingly.
 
 For a machine with limited RAM, explicitly control parallelism:
 
@@ -111,13 +138,33 @@ labeled **changed-only**. A fresh full build was started during the organization
 audit, then stopped after the exact-source successful full CI receipt was found;
 that interrupted attempt is not used as verification evidence.
 
-The local publication attempt completed the repository-wide rules check
+The earlier local publication attempt completed the repository-wide rules check
 (`6387 Lean files, 469 projects, OK`), then was interrupted during a period of
 severe shared-host load before a complete changed-only result was available.
 It is recorded as **interrupted**, not passed, in the JSON receipt. The normal
 GitHub push workflow checks the organizational commit after publication; its run
 must be assessed separately from this local attempt. The successful full CI
 receipt above continues to cover the unchanged actual proof inputs.
+
+The later tooling audit also completed every active source rule, then stopped its
+fresh full build after workspace storage was exhausted. Its
+[local report](audit/lean_verification.json) remains **incomplete**. It is not a
+second full-build receipt. The successful CI result and byte identity provide
+the active mathematical evidence; local interruption is recorded separately.
+
+## Verification-tool improvements and their checks
+
+The integrated verifier preserves the full build, kernel replay and exact endpoint
+axiom gates. It adds atomic JSON reports, explicit source-only mode, progress
+messages and faster comment/string scanning with the same source-policy rules.
+Reports keep incomplete or failed stages visible instead of implying a full pass.
+
+[Regression evidence](audit/verifier_regression.json) records actual Lean 4.19.0
+fixtures for a valid proof, missing endpoint, forbidden axiom, compilation failure
+and the source-only mode. Source-identity rejection cases and lexical boundary
+tests are separate software checks. These fixtures validate the changed tooling;
+they do not establish a new P196 research result or substitute for a full run on
+changed mathematical inputs.
 
 A later Lean, registry, toolchain, or verifier change requires appropriate new
 verification; this document is a pinned receipt, not a perpetual assertion about
@@ -139,5 +186,26 @@ nor evidence that the sources are mathematically false. The archive's historical
 axiom-grep command is not a substitute for the repository's complete endpoint and
 kernel checks. Archive extraction must account for the leading `math_v7/` path
 component before creating a separate build workspace.
+
+The additional archive audit checked all 34,867 archived modules and the complete
+16-module active dependency closure. The
+[source-only archive report](audit/archived_source_rules.json) records no forbidden
+constructs, exact duplicates, missing final roots or unresolved `P196` imports.
+It explicitly records compilation, kernel replay and endpoint audits as **not
+run**. Those source checks are useful evidence of an intact bundle, not a current
+proof-verification receipt.
+
+The [isolated archive guide](audit/ARCHIVED_LEAN.md) and
+[archive runner](../tools/verify_archive.py) provide correct extraction, dependency
+closure, all-module registration and the normal exact axiom audit. Reproduce the
+in-memory source audit with:
+
+```sh
+python3 tools/verify_archive.py --audit-only --report-json /tmp/p196-archive-rules.json
+```
+
+The guide also gives a resource-limited isolated rebuild command. A full historical
+archive rebuild remains unverified in this organization session; no memory-heavy
+module has been silently counted as built.
 
 See [ARCHIVE.md](../ARCHIVE.md) for the history boundaries and archive navigation.

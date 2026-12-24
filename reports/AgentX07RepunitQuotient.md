@@ -1,5 +1,9 @@
 # X07: an exact scalar repunit-quotient renewal format
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [X07GuardBridge](../lean/registry.d/X07GuardBridge.json). See the [statement-level coverage evidence](../docs/FORMALIZATION_BACKLOG.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 Labels: **PAPER PROOF** for the arbitrary-`h` scalar recurrence and nonpalindrome safety domain; **COMPUTED** for exhaustive ordinary-integer controls (`h<=6`), the shared `31988` quotient, and all 136 previously discovered renewal bridges. **UNDECIDED** for a self-replicating renewal ladder. Not Lean-verified and not a fixed-seed infinite Lychrel certificate.
 
 ## Base-10 arithmetic format (no pairword transducer required)

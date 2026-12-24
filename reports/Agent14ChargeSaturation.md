@@ -1,5 +1,9 @@
 # Agent14ChargeSaturation: mod-3/9/11 filters cannot exclude a width-three complementary centre
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperChargeSaturation](../lean/registry.d/PaperChargeSaturation.json). See the [statement-level coverage evidence](PaperProofAutomatonAudit.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **PAPER PROOF.** Scope: necessary modular conditions on an even-length base-10 rec0/rec1 (p8/m20, overflow 10101010) centre whose pair coefficients are complemented after 18 steps and return after 80 steps. This is modular *feasibility*, not a centre transition or a certificate. It holds for all sufficiently long exterior bands and all half-widths w>=3.
 
 For a decimal integer with digits d and palindromic pairword P[i]=d[i]+d[n-1-i], sum(P)=2 digitSum(N). Begin at even length n0=2h with lower half X0 followed by w free centre coefficients C. An imagined 18-step complemented state has odd length n18=n0+9 and lower half X18 followed by 18-C; X0 and X18 are the fixed rec0/rec1 exterior prefixes at time phases t and t+18. Write A0=sum(X0), A18=sum(X18), and choose C=[0,...,0,u,v,2r], 0<=u,v<=18 and 0<=r<=9. The centre coefficient 18-2r is even and legal at the odd length.

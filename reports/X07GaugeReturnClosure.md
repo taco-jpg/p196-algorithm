@@ -1,5 +1,9 @@
 # X07 gauges 和 compatibility of the five specified bridge families
 
+<!-- organization:coverage start -->
+> **Coverage cross-reference:** Mapped subsets and supporting results: [X07FiveReturn](../lean/registry.d/X07FiveReturn.json), [X07FiveReturnGauge](../lean/registry.d/X07FiveReturnGauge.json). See the [statement-level coverage evidence](../docs/FORMALIZATION_BACKLOG.md) and [remaining obligations](../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+<!-- organization:coverage end -->
+
 **LEAN-VERIFIED** for the explicit gauge source, its five-step return, nonpalindromicity, source residues, 和 equality of its complete orbit after step one with the original source. **PAPER PROOF** for the arbitrary-gauge extension, guarded predecessors, residue-reset example, 和 five-family compatibility theorem.
 
 The five-addition return has odd-width gauges inside the scalar multiple-of-eleven invariant, including actual guarded predecessors in that invariant. Nevertheless, the five specified bridge families have an empty direct compatibility graph after completing their intervening guarded stages. This concerns the displayed families; decimal Lychrel existence remains **UNDECIDED**.
