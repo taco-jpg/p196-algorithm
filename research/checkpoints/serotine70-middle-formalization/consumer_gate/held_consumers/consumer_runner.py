@@ -181,10 +181,27 @@ class Gate(ComponentImports, LegacyRecovery, ReviewedGate):
                 'every previous workflow execution explicitly reviewed')
         for pin in reviewed:
             found = next(r for r in prior if r['id'] == pin['run_id'])
-            require(pin['role'] == 'accepted_generic_gate' and pin['run_id'] == 51661571083 and
-                    found['head_sha'] == pin['source_commit'] == 'dc53c700088e861fd5e5075306cfb2ef75238595' and
-                    found['status'] == 'completed' and found['conclusion'] == 'success' and
-                    found['run_attempt'] == 1, 'reuse only the actual accepted generic predecessor')
+            require(found['head_sha'] == pin['source_commit'] and
+                    found['status'] == pin['status'] == 'completed' and
+                    found['conclusion'] == pin['conclusion'] and
+                    found['run_attempt'] == pin['run_attempt'] == 1,
+                    'exact reviewed previous workflow identity and outcome')
+            if pin['role'] == 'accepted_generic_gate':
+                require(pin['run_id'] == 51661571083 and
+                        pin['source_commit'] == 'dc53c700088e861fd5e5075306cfb2ef75238595' and
+                        pin['conclusion'] == 'success',
+                        'reuse only the actual accepted generic predecessor')
+            elif pin['role'] == 'workflow_parse_failure_no_jobs':
+                require(pin['run_id'] == 51667256112 and
+                        pin['source_commit'] == '98cf45c67e8b52f0ba2dcfea8c55ca08088b05bb' and
+                        pin['conclusion'] == 'failure', 'exact original pre-job clock failure')
+                jobs = self.api('/actions/runs/51667256112/jobs?per_page=100')
+                artifacts = self.api('/actions/runs/51667256112/artifacts?per_page=100')
+                require(jobs['total_count'] == 0 and jobs['jobs'] == [] and
+                        artifacts['total_count'] == 0 and artifacts['artifacts'] == [],
+                        'the original workflow rejection created no job or proof artifact')
+            else:
+                raise RuntimeError('unreviewed prior workflow role')
         self.report['dedup'] = {'current_run': current, 'reviewed_previous_runs': reviewed}
         self.save()
 
