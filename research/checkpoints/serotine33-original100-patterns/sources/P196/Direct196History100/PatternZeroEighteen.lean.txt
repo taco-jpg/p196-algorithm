@@ -1,0 +1,147 @@
+import P196.Direct196History100.RunCompletion
+
+/-! SOURCE-ONLY proof attempt, pending the serialized verification queue.
+
+A finite original-word obstruction to the complete 100 history. The pattern
+0,0,18,9,9 passes the previously accepted projected adjacent-pair relation,
+but its actual first successor supplies carry zero to a long nine-run
+boundary whose original left flank eighteen requires carry one.
+All coefficients, maximal-run witnesses and carries belong to the same q.
+-/
+namespace Direct196History100
+
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def ZeroZeroEighteenNineNineAt (q : Nat → Nat) (j : Nat) : Prop :=
+  q j = 0 ∧ q (j + 1) = 0 ∧ q (j + 2) = 18 ∧
+    q (j + 3) = 9 ∧ q (j + 4) = 9
+
+/-- Literal reuse of the accepted local projection. These four compatible
+    edges do not supply a coherent original 100 history. -/
+theorem zero_zero_eighteen_projected_pairs :
+    AllowedPair 0 0 ∧ AllowedPair 0 18 ∧
+      AllowedPair 18 9 ∧ AllowedPair 9 9 := by decide
+
+/-- The first three original coefficients force successor coefficients
+    zero then nine, so their actual outgoing successor carry is zero. -/
+private theorem zero_zero_eighteen_prefix_resets (q : Nat → Nat) (L j : Nat)
+    (hbound : ∀ i, i < L → q i ≤ 18)
+    (hs : ∀ i, i < L → q i = q (L - 1 - i))
+    (hc0 : carry q L = 1) (hj : j + 2 < L)
+    (h0 : q j = 0) (h1 : q (j + 1) = 0) (h2 : q (j + 2) = 18) :
+    carry (nextColumns q L) (j + 3) = 0 := by
+  have hr0 : nextColumns q L (j + 1) = 0 := by
+    rw [overflow_interior_eq_mix q L (j + 1) (by omega) (by omega) hs hc0]
+    have he : j + 1 - 1 = j := by omega
+    rw [he, h0, h1]
+    rw [mix_ordinary 0 0 (carry q j) (carry q (L - 1 - (j + 1)))
+      (by decide) (by decide)
+      (carry_bounded q L hbound j (by omega))
+      (carry_bounded q L hbound (L - 1 - (j + 1)) (by omega))
+      (by decide) (by decide)]
+    decide
+  have hr9 : nextColumns q L (j + 2) = 9 := by
+    rw [overflow_interior_eq_mix q L (j + 2) (by omega) hj hs hc0]
+    have he : j + 2 - 1 = j + 1 := by omega
+    rw [he, h1, h2]
+    rw [mix_ordinary 0 18 (carry q (j + 1)) (carry q (L - 1 - (j + 2)))
+      (by decide) (by decide)
+      (carry_bounded q L hbound (j + 1) (by omega))
+      (carry_bounded q L hbound (L - 1 - (j + 2)) (by omega))
+      (by decide) (by decide)]
+    decide
+  have hcBound := carry_bounded (nextColumns q L) (L + 1)
+    (overflow_bound q L hc0) (j + 1) (by omega)
+  have hreset : carry (nextColumns q L) (j + 2) = 0 := by
+    change (nextColumns q L (j + 1) + carry (nextColumns q L) (j + 1)) / 10 = 0
+    rw [hr0]
+    omega
+  change (nextColumns q L (j + 2) + carry (nextColumns q L) (j + 2)) / 10 = 0
+  rw [hr9, hreset]
+  decide
+
+/-- Original bounded symmetric words with overflow, then nongrowth to a
+    completely small second successor, exclude this five-coefficient pattern. -/
+theorem hundred_no_zero_zero_eighteen_nine_nine (q : Nat → Nat) (L j : Nat)
+    (hbound : ∀ i, i < L → q i ≤ 18)
+    (hs : ∀ i, i < L → q i = q (L - 1 - i))
+    (hc0 : carry q L = 1)
+    (hc1 : carry (nextColumns q L) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 → nextColumns (nextColumns q L) (L + 1) i ≤ 9)
+    (hj : j + 4 < L) : ¬ ZeroZeroEighteenNineNineAt q j := by
+  rintro ⟨h0, h1, h2, h3, h4⟩
+  have hL : 0 < L := by omega
+  have houter := hundred_outer q L hL hbound hs hc0 hc1 hsmall
+  have hfirst : q 0 ≠ 9 := by omega
+  have hlastEq : q (L - 1) = q 0 := by
+    simpa only [Nat.sub_zero] using (hs 0 hL).symm
+  have hlast : q (L - 1) ≠ 9 := by
+    rw [hlastEq]
+    exact hfirst
+  obtain ⟨a, b, ha0, haj, hjb, hb, hrun, hu9, hv9⟩ :=
+    maximal_nine_run_exists q L (j + 3) (by omega) h3 hfirst hlast
+  have hstart : a = j + 3 := by
+    by_cases he : a = j + 3
+    · exact he
+    · have hbad := hrun (j + 2) (by omega) (by omega)
+      omega
+  subst a
+  have hlong : j + 3 + 1 < b := by
+    by_cases he : b = j + 4
+    · have hbad : q b = 9 := by rw [he]; exact h4
+      exact False.elim (hv9 hbad)
+    · omega
+  have hleft18 : q (j + 3 - 1) = 18 := by
+    have he : j + 3 - 1 = j + 2 := by omega
+    simpa only [he] using h2
+  have hguard := (overflow_long_run_second_iff q L (j + 3) b
+    hbound hs hc0 hc1 ha0 hlong hb hrun hu9 hv9).mp
+    (fun i _ hib => hsmall i (by omega))
+  have hreset := zero_zero_eighteen_prefix_resets q L j hbound hs hc0
+    (by omega) h0 h1 h2
+  rw [hleft18, hreset] at hguard
+  unfold LongRunGuard at hguard
+  omega
+
+/-- Complete original canonical 100 histories cannot end in a palindrome
+    when this five-coefficient pattern occurs anywhere in their source. -/
+theorem canonical_zero_zero_eighteen_nine_nine_obstruction
+    (n L j : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hj : j + 4 < L)
+    (hpattern : ZeroZeroEighteenNineNineAt (columnSum d L) j) :
+    ¬ Palindrome (orbit n 3) := by
+  intro hpal
+  have hsmall := (canonical_hundred_palindrome_iff_small n L d hcan hc0 hc1 hc2).mp hpal
+  exact hundred_no_zero_zero_eighteen_nine_nine (columnSum d L) L j
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L)
+    hc0 hc1 hsmall hj hpattern
+
+/-- The same obstruction at an arbitrary actual196 source time. -/
+theorem actual196_zero_zero_eighteen_nine_nine_obstruction
+    (t L j : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hj : j + 4 < L)
+    (hpattern : ZeroZeroEighteenNineNineAt (columnSum d L) j) :
+    ¬ Palindrome (orbit 196 (t + 3)) := by
+  have h := canonical_zero_zero_eighteen_nine_nine_obstruction
+    (orbit 196 t) L j d hcan hc0 hc1 hc2 hj hpattern
+  simpa only [← LychrelCertificates.orbit_add] using h
+
+#print axioms zero_zero_eighteen_projected_pairs
+#print axioms hundred_no_zero_zero_eighteen_nine_nine
+#print axioms canonical_zero_zero_eighteen_nine_nine_obstruction
+#print axioms actual196_zero_zero_eighteen_nine_nine_obstruction
+
+end Direct196History100
