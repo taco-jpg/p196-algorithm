@@ -199,6 +199,7 @@ theorem odd_one_one_inverse (A B C m x : Nat)
     · have hB9 : B=9 := by omega
       have hp1 : p=1 := by omega
       simp only [hB9,hp1,Nat.reduceAdd,Nat.reduceMod] at hsecond'
+      omega
     · have hm0 : B%10=B-10 := by omega
       have hm1 : (B+p)%10=B+p-10 := by omega
       omega

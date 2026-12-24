@@ -1,0 +1,116 @@
+{
+  "schema": "p196.eight_bulk_opening_third_ten.independent_source_api_review.v1",
+  "status": "SOURCE_SEMANTIC_API_REVIEW_PASS_STRICT_PENDING",
+  "reviewer": "orbit_route",
+  "module": "P196.NeutralNineCap.EightBulkOpeningThirdTen",
+  "source": {
+    "blob": "6d88aff8329b4b3223dee4d310bff70b15a969b8",
+    "sha256": "0da0966bc35c4dfac3d6770792127ed19468427464a9f3058f995740d082ccb0",
+    "bytes": 6080,
+    "text": "import P196.NeutralNineCap.EightBulkSevenTail\n\n/-! Complete-window transport for the third-coefficient-ten branch.\nThe old seven-window Root114 certificate is reused unchanged. Only an\nauxiliary first row is replaced; later rows stay the actual rows.\nCoefficient9 is retained because its high normalization carry changes.\nNo finite table or normalizer is recomputed. -/\nnamespace NeutralNineCap.EightBulkOpeningThirdTen\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76RootSuffixObstruction N76RootSuffixCarry.Root114Windows\nopen NeutralNineCap.EightBulkRotation\n\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nprivate theorem complete_window_third_one_ten\n    (P : List Nat) (x l j : Nat) (hx : x≤18) (h9 : x≠9)\n    (hc : exitCarry P l≤1) :\n    window (P++[x,1,1,4]) l 1 [exitCarry (P++[x,1,1,4]) l] [j] [] =\n    window (P++[x,10,1,4]) l 1 [exitCarry (P++[x,10,1,4]) l] [j] [] := by\n  let c := exitCarry P l\n  let p := (x+c)/10\n  have hp : p≤1 := by dsimp only [p,c]; omega\n  have hpmod : (1+p)%10=1+p := Nat.mod_eq_of_lt (by omega)\n  have hpdiv : (1+p)/10=0 := Nat.div_eq_of_lt (by omega)\n  have h10mod : (10+p)%10=p := by omega\n  have h10div : (10+p)/10=1 := by omega\n  have hxm : (x+1)%10=x%10+1 := by omega\n  have hxd : (x+1)/10=x/10 := by omega\n  let D := digits P l++[(x+c)%10]\n  let H := [j]++(digits P.reverse (x/10)).reverse\n  have hlen : D.length=H.length := by simp [D,H,digits_length]\n  have h1 :\n      window (P++[x,1,1,4]) l 1 [exitCarry (P++[x,1,1,4]) l] [j] [] =\n        List.zipWith (fun a b : Nat => a+b) D H++[1+p+x%10,2,5,5] := by\n    calc\n      _ = List.zipWith (fun a b : Nat => a+b)\n          (D++[1+p,1,4,0]) (H++[x%10,1,1,5]) := by\n            simp [D,H,c,p,window,digits_append,exit_append,List.reverse_append,\n              digits,exitCarry,hpmod,hpdiv,List.append_assoc]\n      _ = List.zipWith (fun a b : Nat => a+b) D H++[1+p+x%10,2,5,5] := by\n        have hz := List.zipWith_append (f := fun a b : Nat => a+b)\n          (l₁ := D) (l₂ := H) (l₁' := [1+p,1,4,0]) (l₂' := [x%10,1,1,5]) hlen\n        simpa only [List.zipWith_cons_cons,List.zipWith_nil_left,Nat.reduceAdd] using hz\n  have h10 :\n      window (P++[x,10,1,4]) l 1 [exitCarry (P++[x,10,1,4]) l] [j] [] =\n        List.zipWith (fun a b : Nat => a+b) D H++[p+(x+1)%10,2,5,5] := by\n    calc\n      _ = List.zipWith (fun a b : Nat => a+b)\n          (D++[p,2,4,0]) (H++[(x+1)%10,0,1,5]) := by\n            simp [D,H,c,p,window,digits_append,exit_append,List.reverse_append,\n              digits,exitCarry,h10mod,h10div,hxd,List.append_assoc]\n      _ = List.zipWith (fun a b : Nat => a+b) D H++[p+(x+1)%10,2,5,5] := by\n        have hz := List.zipWith_append (f := fun a b : Nat => a+b)\n          (l₁ := D) (l₂ := H) (l₁' := [p,2,4,0]) (l₂' := [(x+1)%10,0,1,5]) hlen\n        simpa only [List.zipWith_cons_cons,List.zipWith_nil_left,Nat.reduceAdd] using hz\n  have he : 1+p+x%10=p+(x+1)%10 := by omega\n  exact h1.trans ((congrArg (fun a : Nat =>\n    List.zipWith (fun a b : Nat => a+b) D H++[a,2,5,5]) he).trans h10.symm)\n\nprivate theorem one_opening_windows\n    (X : Nat → List Nat) (C J : Nat → Nat) (h : OpeningWindows X C J)\n    (P : List Nat) (x : Nat) (h9 : x≠9) (hroot : X 0=P++[x,10,1,4]) :\n    OpeningWindows (fun t => if t=0 then P++[x,1,1,4] else X t) C J := by\n  have hbP : bounded P := by\n    intro a ha\n    apply h.source_bounded 0 (by decide) a\n    rw [hroot]\n    exact List.mem_append_left [x,10,1,4] ha\n  have hx : x≤18 := h.source_bounded 0 (by decide) x (by rw [hroot]; simp)\n  have hc : exitCarry P (C 0)≤1 :=\n    exit_bound P (C 0) (h.low_binary 0 (by decide)) hbP\n  refine {\n    source_bounded := ?_\n    low_binary := h.low_binary\n    window0 := ?_\n    window1 := by simpa using h.window1\n    window2 := by simpa using h.window2\n    window3 := by simpa using h.window3\n    window4 := by simpa using h.window4\n    window5 := by simpa using h.window5\n    window6 := by simpa using h.window6 }\n  · intro t ht\n    by_cases hz : t=0\n    · simp only [hz,ite_true]\n      intro a ha\n      rcases List.mem_append.mp ha with ha|ha\n      · exact hbP a ha\n      · simp only [List.mem_cons,List.mem_nil_iff,or_false] at ha\n        omega\n    · simpa only [hz,ite_false] using h.source_bounded t ht\n  · have he := (complete_window_third_one_ten P x (C 0) (J 0) hx h9 hc).trans\n      (by simpa only [hroot] using h.window0)\n    simpa using he\n\n/-- The old Root114 certificate applies away from the explicitly retained\ncoefficient9. Every later window and prefix carry is unchanged. -/\ntheorem opening_third_ten_fourth_options\n    (X : Nat → List Nat) (C J : Nat → Nat) (h : OpeningWindows X C J)\n    (P : List Nat) (x : Nat) (hroot : X 0=P++[x,10,1,4]) :\n    x=9 ∨ x∈[0,4,5,13,14] := by\n  by_cases h9 : x=9\n  · exact Or.inl h9\n  · exact Or.inr (seven_window_options _ C J\n      (one_opening_windows X C J h P x h9 hroot) P x (by simp))\n\n/-- The original positive304*k return supplies all seven actual windows.\nNo modified returned family is assumed. -/\ntheorem returning_full_third_ten_fourth_options\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (P : List Nat) (x : Nat) (hroot : word 0++R 0=P++[x,10,1,4]) :\n    x=9 ∨ x∈[0,4,5,13,14] :=\n  opening_third_ten_fourth_options (fun t => word t++R t)\n    (fun t => if t%2=0 then 1 else 0) (fun _ => 9)\n    (existingSevenTailOpeningWindows k R hk h) P x hroot\n\ntheorem returning_cap_third_ten_fourth_options\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (P : List Nat) (x : Nat) (hroot : R 0=P++[x,10,1,4]) :\n    x=9 ∨ x∈[0,4,5,13,14] := by\n  apply returning_full_third_ten_fourth_options k R hk h (word 0++P) x\n  simp only [hroot,List.append_assoc]\n\n#print axioms opening_third_ten_fourth_options\n#print axioms returning_full_third_ten_fourth_options\n#print axioms returning_cap_third_ten_fourth_options\nend NeutralNineCap.EightBulkOpeningThirdTen\n"
+  },
+  "direct_imports": [
+    "P196.NeutralNineCap.EightBulkSevenTail"
+  ],
+  "endpoints": [
+    "NeutralNineCap.EightBulkOpeningThirdTen.opening_third_ten_fourth_options",
+    "NeutralNineCap.EightBulkOpeningThirdTen.returning_full_third_ten_fourth_options",
+    "NeutralNineCap.EightBulkOpeningThirdTen.returning_cap_third_ten_fourth_options"
+  ],
+  "accepted_dependency_bindings": [
+    {
+      "module": "P196.NeutralNineCap.EightBulkSevenTail",
+      "source": "sources/P196/NeutralNineCap/EightBulkSevenTail.lean",
+      "object": "lib/P196/NeutralNineCap/EightBulkSevenTail.olean",
+      "source_sha256": "1c8ec481837b455e75de74cfdb706d9be273c0b1ef981005e899ff92974f5f37",
+      "object_sha256": "37b5aa93073eb6f553dc8bd9bc85c33ecc0152a4a5105a46963fce28a1814c01",
+      "imports": [
+        "P196.NeutralNineCap.EightBulkPreCropCarry",
+        "P196.NeutralNineCap.Root114Gate"
+      ],
+      "source_bytes": 9629,
+      "object_bytes": 623232
+    },
+    {
+      "module": "P196.NeutralNineCap.Root114Gate",
+      "source": "sources/P196/NeutralNineCap/Root114Gate.lean",
+      "object": "lib/P196/NeutralNineCap/Root114Gate.olean",
+      "source_sha256": "67a4c6d3783df5dffa01bb1373afa288e7d247a32049d4eee1606e9dbfd77267",
+      "object_sha256": "4de7d675cb269945c9c5f79e7db5cf472120aebb8556ec62b9b871af60733d9c",
+      "imports": [
+        "P196.N228RootSuffixCarry.Root114Windows",
+        "P196.NeutralNineCap.RootOneGate",
+        "P196.N76LiteralBridge.PeriodicAdapter"
+      ],
+      "source_bytes": 10279,
+      "object_bytes": 388400
+    },
+    {
+      "module": "P196.N228RootSuffixCarry.Root114Windows",
+      "source": "sources/P196/N228RootSuffixCarry/Root114Windows.lean",
+      "object": "lib/P196/N228RootSuffixCarry/Root114Windows.olean",
+      "source_sha256": "e433b3d577be586fa3b45c747115abc0892c66b6a5aaedc7ba8fdcf88abfa157",
+      "object_sha256": "1f2bd9fe223167e21ac528531399ab5b3496caf0fbad309709b0f3cc0a2d313a",
+      "imports": [
+        "P196.N228RootSuffixCarry.Root114Finite"
+      ],
+      "source_bytes": 4296,
+      "object_bytes": 171280
+    },
+    {
+      "module": "P196.N228RootSuffixObstruction.Bridge",
+      "source": "sources/P196/N228RootSuffixObstruction/Bridge.lean",
+      "object": "lib/P196/N228RootSuffixObstruction/Bridge.olean",
+      "source_sha256": "7cb18c14a76de20d9c9abbe19b0c0407836aadd7be6f655620d4f3f5e9aea977",
+      "object_sha256": "105b25413c9405c613156a0f5881e3227b667a2f94783c2562ef333983f18eb9",
+      "imports": [
+        "P196.N76LiteralBridge.Adapter"
+      ],
+      "source_bytes": 4431,
+      "object_bytes": 153272
+    }
+  ],
+  "dependency_inventory_plan_sha256": "e020bf3d28752a568d966e0d457bc9eefe008098402e69874f4b34db56e8bbeb",
+  "checks": {
+    "exact_target_source_readback": true,
+    "four_imported_source_object_pairs_rehashed": true,
+    "complete_window_identity_retains_original_prefix": true,
+    "same_actual_low_prefix_exit_used_for_both_suffixes": true,
+    "physical_low_pad_is_full_source_exit": true,
+    "original_high_inlet_one_preserved": true,
+    "high_left_digit_j_retained_without_extra_bound": true,
+    "high_reverse_prefix_carry_equal_only_under_x_ne_9": true,
+    "excluded_x_9_explicitly_retained_in_conclusion": true,
+    "actual_later_rows_1_through_7_unchanged": true,
+    "all_seven_window_fields_preserved": true,
+    "old_seven_window_options_reused_without_table": true,
+    "actual_full_return_supplies_opening_windows": true,
+    "free_cap_wrapper_preserves_word0_prefix": true,
+    "no_modified_return_assumption": true,
+    "no_width_or_shorter_period_assumption": true,
+    "original_source_not_edited": true
+  },
+  "findings": [
+    "For x<=18, x!=9 is sufficient for (x+1)%10=x%10+1 和 (x+1)/10=x/10. The complete windows for [x,1,1,4] 和 [x,10,1,4] therefore share the same entire prefix contribution, including its reflected carry.",
+    "Both low normalizations end with exit0. The displayed complete-window identity retains that physical low pad 和 arbitrary high-left j; it does not equate only a projected suffix.",
+    "The auxiliary OpeningWindows family changes only row0. The original C,J, rows1..7, source bounds, binary inlets 和 all seven complete equations remain in scope.",
+    "The existingSevenTailOpeningWindows macro resolves to the exact imported Root114Gate.eight_opening_windows signature over the original positive304*k ReturningRightCaps family.",
+    "All public conclusions retain x=9 or membership in [0,4,5,13,14]. The full/free consumers concern the actual cut-zero root; no all-cut or all-return impossibility is claimed."
+  ],
+  "validation_boundary": {
+    "new_source_lean_compiled": false,
+    "new_source_official_replayed": false,
+    "new_imported_endpoint_audit": false,
+    "source_review_only": true,
+    "no_novelty_claim": true,
+    "no_enumeration_or_transition_evaluation": true,
+    "no_accepted_proof_rebuild": true
+  },
+  "execution": {
+    "compiler_invocations": 0,
+    "official_replays": 0,
+    "imported_audits": 0,
+    "research_queries": 0,
+    "workflow_invocations": 0
+  }
+}
