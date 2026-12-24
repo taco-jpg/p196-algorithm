@@ -1,0 +1,71 @@
+--- a/controller/run_joint16.py
++++ b/controller/run_joint16.py
+@@ -231,11 +231,30 @@
+     def runtime_inventory(self, label):
+         expected = {row['path']: row for row in self.runtime_manifest['files']}
+         require(len(expected) == len(self.runtime_manifest['files']) == 5145, 'Original full runtime manifest count differs')
++        implicit = self.contract['runtime']['implicit_parent_directories']
++        require(implicit == sorted(set(implicit)), 'Implicit runtime parents must be unique and sorted')
++        parents = {parent.as_posix() for relative in expected for parent in Path(relative).parents
++                   if parent.as_posix() not in {'.', 'runtime'}}
++        require(set(implicit) == parents - set(expected), 'Implicit runtime parents differ from manifest ancestry')
+         tree = RUNTIME_ROOT / 'runtime'
++        require(tree.is_dir() and not tree.is_symlink(), 'Runtime inventory root is not an ordinary directory')
+         actual = {p.relative_to(RUNTIME_ROOT).as_posix(): p for p in tree.rglob('*')}
+         if 'runtime' in expected:
+             actual['runtime'] = tree
+-        require(set(actual) == set(expected), 'Full runtime inventory has missing or extra entries')
++        expected_paths = set(expected) | set(implicit)
++        require(set(actual) == expected_paths,
++                f'Full runtime inventory differs: missing={sorted(expected_paths - set(actual))}; '
++                f'extra={sorted(set(actual) - expected_paths)}')
++        implicit_records = {}
++        for relative in implicit:
++            path = actual[relative]
++            require(path.is_dir() and not path.is_symlink(), f'Implicit runtime parent is not an ordinary directory: {relative}')
++            implicit_records[relative] = {'type': 'directory', 'mode': path.stat().st_mode & 0o7777}
++        if label == 'before':
++            self.runtime_implicit_before = implicit_records
++        else:
++            require(implicit_records == getattr(self, 'runtime_implicit_before', None),
++                    'Implicit runtime parent metadata changed after native scope')
+         files = links = directories = size = 0
+         for relative, pin in expected.items():
+             self.budget()
+@@ -258,7 +277,9 @@
+                 raise Failure(f'Unsupported runtime inventory entry: {relative}')
+         require(files == 4672 and size == 1832847521, 'Full runtime file/byte count differs')
+         write(self.evidence / ('runtime-' + label + '.json'),
+-            {'status': 'PASS', 'entries': len(expected), 'regular_files': files, 'directories': directories,
++            {'status': 'PASS', 'entries': len(expected), 'filesystem_entries': len(actual),
++             'implicit_parent_directories': implicit_records,
++             'regular_files': files, 'directories': directories,
+              'symlinks': links, 'file_bytes': size, 'manifest_sha256': MANIFEST_SHA})
+ 
+     def preflight(self):
+--- a/controller/gate_contract.json
++++ b/controller/gate_contract.json
+@@ -415,7 +415,7 @@
+     "cpu_count": 1,
+     "native_parallelism": 1
+   },
+-  "runner_sha256": "fda4e3dfebe444c4825c3079a0c6b1335c8d2c175572d74d4c759ae0147d059c",
++  "runner_sha256": "e5ebba8224e22e3eca9723338fd32232e4340a6acaa2d17167869b8ea0fc34d9",
+   "runtime": {
+     "checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+     "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+@@ -424,6 +424,14 @@
+     "export_receipt_sha256": "76a4a340850940a6bd4ef6577dbeb1638fa9bcdf0a860d86e433cdbd905fb0be",
+     "fresh_hydration_receipt": "Required absolute --runtime-receipt argument; exact semantic pins checked and actual bytes recorded.",
+     "full_runtime_entries": 5145,
++    "implicit_parent_directories": [
++      "runtime/checker",
++      "runtime/system-libraries",
++      "runtime/system-libraries/usr",
++      "runtime/system-libraries/usr/lib",
++      "runtime/system-libraries/usr/lib/x86_64-linux-gnu",
++      "runtime/toolchain"
++    ],
+     "original_bundle": {
+       "bytes": 561113965,
+       "sha256": "0afe2758510887ad4ed57fbe0e38e7be76732d550f2a0fc3e4ec44f650d87f80"

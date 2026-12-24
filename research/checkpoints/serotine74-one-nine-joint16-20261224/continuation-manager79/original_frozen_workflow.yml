@@ -1,0 +1,67 @@
+name: Verify original one-nine composition
+on:
+  push:
+    branches: [research/serotine74-incoming1000-cores-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r74-incoming1000-cores
+  cancel-in-progress: false
+jobs:
+  joint16:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      PACKET: research/checkpoints/serotine74-one-nine-joint16-20261224/gate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: research/checkpoints/serotine74-one-nine-joint16-20261224/gate
+      - name: Validate frozen source packet
+        run: |
+          mkdir -p "$RUNNER_TEMP/r74-joint16-transport"
+          python3 "$PACKET/bootstrap.py" --input "$PACKET" --output "$RUNNER_TEMP/r74-joint16-packet" --expected-manifest 386d085b555fb84da54c63b015737d733a4dd8d9a411b0a74a7a74300a2b1fff \
+            2>&1 | tee "$RUNNER_TEMP/r74-joint16-transport/bootstrap.log"
+      - name: Restore original accepted runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --location --retry 2 --max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            'https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip' \
+            -o "$RUNNER_TEMP/r74-runtime-original.zip" \
+            2>&1 | tee "$RUNNER_TEMP/r74-joint16-transport/runtime-download.log"
+          sudo mkdir -p /workspace/scratch/ffba608bf883
+          sudo chown "$USER" /workspace/scratch/ffba608bf883
+          python3 "$RUNNER_TEMP/r74-joint16-packet/transport/consumer_runtime_hydrate.py" \
+            --artifact-zip "$RUNNER_TEMP/r74-runtime-original.zip" \
+            --receipt "$RUNNER_TEMP/r74-joint16-runtime-receipt.json" \
+            2>&1 | tee "$RUNNER_TEMP/r74-joint16-transport/runtime-hydration.log"
+      - name: Compile replay and audit the exact sixteen endpoints
+        run: |
+          python3 "$RUNNER_TEMP/r74-joint16-packet/controller/run_joint16.py" \
+            --packet-root "$RUNNER_TEMP/r74-joint16-packet" \
+            --contract "$RUNNER_TEMP/r74-joint16-packet/controller/gate_contract.json" \
+            --evidence "$RUNNER_TEMP/r74-joint16-evidence" \
+            --runtime-receipt "$RUNNER_TEMP/r74-joint16-runtime-receipt.json"
+      - name: Preserve actual inputs outputs and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r74-one-nine-joint16-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            ${{ github.workspace }}/research/checkpoints/serotine74-one-nine-joint16-20261224/gate
+            ${{ runner.temp }}/r74-joint16-transport
+            ${{ runner.temp }}/r74-joint16-evidence
+            ${{ runner.temp }}/r74-joint16-packet
+            ${{ runner.temp }}/r74-joint16-runtime-receipt.json
+            /workspace/scratch/ffba608bf883/native_runtime/export_evidence
