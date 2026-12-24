@@ -1,0 +1,7 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SignedRenaming
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.eval_signedClause
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.eval_signedCNF
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.unsat_signedCNF
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.eval_clause_perm
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.unsat_of_clausewise_perm
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.unsat_of_mapped_clause_perms

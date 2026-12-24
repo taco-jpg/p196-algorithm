@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.Native22Refutation.ChunkedLookup
+#print axioms Agent104.DFASafety.Native22Refutation.LookupRepair.chunkedLookup_eq_flatMap
+#print axioms Agent104.DFASafety.Native22Refutation.LookupRepair.flatMap_length_eq_widths
+#print axioms Agent104.DFASafety.Native22Refutation.LookupRepair.chunkedLookup_getD_mem

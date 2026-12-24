@@ -1,0 +1,2 @@
+import P196.FoldedDFAMonitor.Native22Refutation.LiteralClause
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.literalClause_list

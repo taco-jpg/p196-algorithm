@@ -1,0 +1,6 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedRupControl31111
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep31111.local_rup_check
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep31111.local_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep31111.renamed_local_formula
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep31111.saved_local_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep31111.saved_clause_entailment

@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.Native22Refutation.RupSequence
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.rup_sequence_entails
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.rup_sequence_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.local_unsat_of_renamed_formula

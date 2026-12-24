@@ -11,6 +11,12 @@ TARGETS={
 'SignedRenaming':('RupComposition',['eval_signedClause','eval_signedCNF','unsat_signedCNF','eval_clause_perm','unsat_of_clausewise_perm','unsat_of_mapped_clause_perms'],'c965d28d4760e8e81a94a60f101231be7b506b4f99e8a99e4c2f050eb0f1c377','eab462dfd2377f91427934585727cd5377e7ae59be45efbeac108bd4353582d3'),
 'RupSequence':('RupComposition',['rup_sequence_entails','rup_sequence_unsat','local_unsat_of_renamed_formula'],'34c1e46e813d2af74606cc2567d01a3fbc2eeeafeada72c8e1b7c1fd0ec10e19','bed8dba0dcc9ac8db22b0acb6f418ed7fdf7e55c1cde3c043c63e443eb02c5ec'),
 'FirstSavedConsequence':('FirstSavedConsequence',['first_literal_binding','first_saved_local_unsat','first_learned_consequence'],'0133cbf955508f9549bf74925fca2de23cb7ff188726943be6c2d348e9bba5ea','982ace4ea1f0d95fd9bfb91a414cd60e376637e6caf15ad9506e562ba45a6739')}
+TARGETS.update({
+'LiteralRup':('RupComposition',['literal_clause_sat','literal_formula_sat','literal_rup_unsat','first_literal_rup_check','first_literal_unsat'],'986b7bf1065d4b8abbedefe41975615f6e7b2bdd107b31ec6f1b3cb236c407b2','ee3c8e0dae0257fffe3bd34c5a39205052af58cf06aa2ced8529d7439df1a9e4'),
+'LiteralClause':('RupComposition',['literalClause_list'],'0b68a1a514432ce7adc5b0092862481980c267a1af6fc96576ebde0da7173d1a','ae43061fd88ca77ca7dbc8e96108010fc21d4873ad3f0ef8ecaa53d2532d7641'),
+'SavedRupControl31111':('RupComposition.SavedStep31111',['local_rup_check','local_unsat','renamed_local_formula','saved_local_unsat','saved_clause_entailment'],'bd29b000b074216cff325085bfe117a1f1f72a4d2e2bcb60d0c20b633f2769ed','7c493ab824ed714de0970d52112cdbd74c4272e1f06f02349fc0947d239377fc')
+})
+TARGETS['FirstPatternReuse']=('RupComposition',['first_pattern_signed_binding','first_pattern_unsat','first_pattern_signed_instance'],'b6e2a50c426c34ccb0db7bb5e16c1bc4eaf80fde41d79255a251ddf05fd6b1f9','9dc7ce333c246cea617056b4e2d85aaa84746585e8b0066cf37928ca317df663')
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def save(p,x):

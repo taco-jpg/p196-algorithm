@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.Native22Refutation.FirstSavedConsequence
+#print axioms Agent104.DFASafety.Native22Refutation.FirstSavedConsequence.first_literal_binding
+#print axioms Agent104.DFASafety.Native22Refutation.FirstSavedConsequence.first_saved_local_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.FirstSavedConsequence.first_learned_consequence

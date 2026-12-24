@@ -1,0 +1,6 @@
+import P196.FoldedDFAMonitor.Native22Refutation.InitialClauseTransport
+#print axioms Agent104.DFASafety.Native22Refutation.InitialClauseTransport.initialChunks_valid
+#print axioms Agent104.DFASafety.Native22Refutation.InitialClauseTransport.initial_width_sum
+#print axioms Agent104.DFASafety.Native22Refutation.InitialClauseTransport.initial_flatMap_exact
+#print axioms Agent104.DFASafety.Native22Refutation.InitialClauseTransport.initialClause_mem
+#print axioms Agent104.DFASafety.Native22Refutation.InitialClauseTransport.initialClause_entailed

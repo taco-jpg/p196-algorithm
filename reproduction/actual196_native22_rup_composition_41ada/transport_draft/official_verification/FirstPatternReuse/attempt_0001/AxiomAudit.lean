@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.Native22Refutation.FirstPatternReuse
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.first_pattern_signed_binding
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.first_pattern_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.RupComposition.first_pattern_signed_instance
