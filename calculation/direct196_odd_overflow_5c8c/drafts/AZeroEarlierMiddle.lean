@@ -7,7 +7,7 @@ forces source11 and bounds the next emitted coefficient by11.
 -/
 namespace Direct196Overflow.AZeroEarlierMiddle
 
-open DecimalDigits FoldedDecimal SevenColumnProjection
+open DecimalDigits FoldedDecimal
 
 set_option autoImplicit false
 set_option Elab.async false
