@@ -1,0 +1,51 @@
+name: W20 T240 isolated research checkpoint
+on:
+  push:
+    branches: [research/4363-w20-scalar-t240]
+permissions:
+  contents: read
+concurrency:
+  group: research-4363-w20-t240
+  cancel-in-progress: false
+jobs:
+  exact-construction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile the incomplete research specification
+        working-directory: research/checkpoints/4363-w20-t240
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          timeout 1200s lake build T240Spec 2>&1 | tee lean-build.log
+      - name: Replay the specification through the official kernel checker
+        working-directory: research/checkpoints/4363-w20-t240
+        run: |
+          set -o pipefail
+          git -c advice.detachedHead=false clone -q --depth 1 --branch v4.19.0 https://github.com/leanprover/lean4checker _checker
+          (cd _checker && lake build lean4checker)
+          timeout 1200s lake env _checker/.lake/build/bin/lean4checker T240Spec 2>&1 | tee lean-replay.log
+      - name: Install the retained solver version
+        run: python3 -m pip install z3-solver==5.5.0.0
+      - name: Continue the exact finite-domain cursor once
+        run: node research/checkpoints/4363-w20-t240/csp.js
+      - name: Solve the new width11 T240 formula
+        run: python3 research/checkpoints/4363-w20-t240/solve.py --width 11 --timeout 120 --out research/checkpoints/4363-w20-t240/run-width11.json
+      - name: Solve the distinct width16 T240 formula
+        run: python3 research/checkpoints/4363-w20-t240/solve.py --width 16 --timeout 600 --out research/checkpoints/4363-w20-t240/run-width16.json
+      - name: Preserve exact inputs and verification receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w20-t240-research-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            research/checkpoints/4363-w20-t240/*.log
+            research/checkpoints/4363-w20-t240/*.json
+            research/checkpoints/4363-w20-t240/*.smt2
+          retention-days: 30
+          if-no-files-found: warn
