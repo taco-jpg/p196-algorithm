@@ -1,3 +1,5 @@
+> Current completed work: **13 checked modules / 43 endpoints**. See [LATEST.json](LATEST.json) and the exact per-module receipts. The five-module description below is retained from the earlier checkpoint; expanded aggregate documentation is being finalized. P196 remains unresolved.
+
 # Actual196 checked global frontier checkpoint
 
 **P196 remains unresolved.** Five source-bound checkpoint modules contain 19 public endpoints. Each target compiled with pinned Lean 4.19.0, passed official same-object kernel replay, 和 passed an imported endpoint axiom audit. The aggregate record is [checked-five-module-manifest.json](verification/checked-five-module-manifest.json).
