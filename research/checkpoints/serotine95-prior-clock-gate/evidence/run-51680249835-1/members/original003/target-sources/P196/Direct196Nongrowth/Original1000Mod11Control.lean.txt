@@ -1,0 +1,129 @@
+import P196.Direct196Nongrowth.IncomingFourControl
+
+/-!
+One fixed original-number1000 control for the modulo11 question about
+the complete postgrowth frame [1,9^15,15,14,15,9^15,1]. All source digits,
+terminal carries, and orbit states refer to the same displayed integer.
+
+Only this constructed instance is checked; no seed census or generic
+padding, construction, or all-odd-k theorem is supplied. Matching coarse
+width and residue constraints does not establish actual196 membership.
+At preparation this is SOURCE ONLY, outside the sealed five-target plan.
+-/
+namespace Direct196Nongrowth.Original1000Mod11Control
+
+open Lychrel196 DecimalDigits
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 6000000
+
+def seed : Nat := 5858585859595959888585858595959595
+
+def traceValue : Nat → Nat
+  | 0 => seed
+  | 1 => 11818181818181818778181818181818180
+  | 2 => 20000000000000006559999999999999991
+  | 3 => 40000000000000002119999999999999993
+  | _ => 79999999999999993239999999999999997
+
+def traceWidth (k : Nat) : Nat := if k = 0 then 34 else 35
+
+def traceResidue : Nat → Nat
+  | 0 => 88
+  | 1 => 77
+  | 2 => 55
+  | 3 => 11
+  | _ => 22
+
+def postgrowthFrame : List Nat :=
+  [1] ++ List.replicate 15 9 ++ [15, 14, 15] ++ List.replicate 15 9 ++ [1]
+
+/-- The five exact states of the original reverse-and-add orbit. -/
+theorem trace (k : Nat) (hk : k ≤ 4) : orbit seed k = traceValue k := by
+  have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 := by omega
+  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- Canonical digits of those SAME states, at widths34,35,35,35,35. -/
+theorem canonical_trace (k : Nat) (hk : k ≤ 4) :
+    Canonical (orbit seed k) (IncomingFourControl.decimalDigit (orbit seed k))
+      (traceWidth k) := by
+  rw [trace k hk]
+  have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 := by omega
+  rcases h with rfl | rfl | rfl | rfl | rfl <;>
+    refine ⟨by decide, ?_, by decide, by decide⟩
+  all_goals
+    intro i _
+    exact Nat.le_of_lt_succ (Nat.mod_lt _ (by decide : 0 < 10))
+
+/-- Actual terminal carries of the four additions give the clock1000. -/
+theorem carry_clock (k : Nat) (hk : k < 4) :
+    carry
+      (columnSum (IncomingFourControl.decimalDigit (orbit seed k)) (traceWidth k))
+      (traceWidth k) = if k = 0 then 1 else 0 := by
+  rw [trace k (by omega)]
+  have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases h with rfl | rfl | rfl | rfl <;> decide
+
+/-- The first palindrome occurs exactly at addition four, including
+nonpalindromicity of the initial state. -/
+theorem first_hit :
+    Palindrome (orbit seed 4) ∧ ∀ k, k < 4 → ¬ Palindrome (orbit seed k) := by
+  constructor
+  · rw [trace 4 (by decide)]
+    decide
+  · intro k hk
+    rw [trace k (by omega)]
+    have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+    rcases h with rfl | rfl | rfl | rfl <;> decide
+
+/-- This is the FULL paired word of the canonical postgrowth source:
+the range covers every one of its35 physical columns. -/
+theorem postgrowth_full_frame :
+    Canonical (orbit seed 1) (IncomingFourControl.decimalDigit (orbit seed 1)) 35 ∧
+    (List.range 35).map (fun i =>
+      columnSum (IncomingFourControl.decimalDigit (orbit seed 1)) 35 i) =
+      postgrowthFrame := by
+  refine ⟨canonical_trace 1 (by decide), ?_⟩
+  rw [trace 1 (by decide)]
+  decide
+
+/-- The SAME canonical widths meet both existing coarse196 bounds at
+comparison clocks120 through124. -/
+theorem width_bounds (k : Nat) (hk : k ≤ 4) :
+    120 + k + 11 ≤ 4 * traceWidth k ∧
+      2 * traceWidth k ≤ 120 + k + 7 := by
+  have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 := by omega
+  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- All five original integers are divisible by11 and match actual196
+modulo99 at clocks120..124, with phase table88,77,55,11,22. -/
+theorem residue_matches (k : Nat) (hk : k ≤ 4) :
+    orbit seed k % 99 = traceResidue k ∧
+      orbit seed k % 99 = orbit 196 (120 + k) % 99 ∧
+      orbit seed k % 11 = 0 ∧
+      orbit seed k % 11 = orbit 196 (120 + k) % 11 ∧
+      orbit seed k % 9 = orbit 196 (120 + k) % 9 := by
+  have hbase : orbit seed k % 99 = traceResidue k ∧
+      orbit seed k % 99 = orbit 196 (120 + k) % 99 ∧
+      orbit seed k % 11 = 0 := by
+    rw [trace k hk]
+    have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 := by omega
+    rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
+  obtain ⟨hresidue, h99, hzero⟩ := hbase
+  have h11 := congrArg (fun n : Nat => n % 11) h99
+  have h9 := congrArg (fun n : Nat => n % 9) h99
+  simp only [Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] at h11
+  simp only [Nat.mod_mod_of_dvd _ (by decide : 9 ∣ 99)] at h9
+  exact ⟨hresidue, h99, hzero, h11, h9⟩
+
+#print axioms trace
+#print axioms canonical_trace
+#print axioms carry_clock
+#print axioms first_hit
+#print axioms postgrowth_full_frame
+#print axioms width_bounds
+#print axioms residue_matches
+
+end Direct196Nongrowth.Original1000Mod11Control

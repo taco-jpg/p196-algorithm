@@ -1,0 +1,175 @@
+import P196.Direct196Nongrowth.IncomingFourControl
+
+/-!
+One fixed original reverse-and-add control with terminal-carry clock
+110000 and first palindrome at addition six. Its stage-one 10000 control
+has the explicit positive ordinary predecessor retained in the same trace.
+
+The repetition factor has exactly eleven terms at stride eight. All
+numeric trace statements are direct finite original-orbit checks; no
+generic padding or repetition theorem is assumed. Comparison clocks are
+167 through 173. No actual196 orbit membership is asserted.
+
+SOURCE-ONLY CHECKPOINT: native compilation, official replay, and imported
+axiom audit are pending allocation in the coordinated native queue.
+-/
+namespace Direct196Nongrowth.IncomingFourPredecessorControl
+
+open Lychrel196 DecimalDigits
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 6000000
+
+def repetitionFactor : Nat :=
+  (List.range 11).foldl (fun total j => total + 10 ^ (8 * j)) 0
+
+def seed : Nat := 46165 * repetitionFactor
+
+def entrySeed : Nat := 102329 * repetitionFactor
+
+def traceCoefficient : Nat → Nat
+  | 0 => 46165
+  | 1 => 102329
+  | 2 => 1025530
+  | 3 => 1380731
+  | 4 => 2751562
+  | 5 => 5403134
+  | _ => 9716179
+
+def traceWidth (k : Nat) : Nat :=
+  if k = 0 then 85 else if k = 1 then 86 else 87
+
+def traceResidue : Nat → Nat
+  | 0 => 44
+  | 1 => 88
+  | 2 => 77
+  | 3 => 55
+  | 4 => 11
+  | 5 => 22
+  | _ => 44
+
+/-- Exact arithmetic of this one fixed eleven-term factor. -/
+theorem factor_residues :
+    repetitionFactor % 99 = 11 ∧ repetitionFactor % 11 = 0 ∧
+      repetitionFactor % 9 = 2 := by decide
+
+/-- All seven displayed states belong to the same original ordinary orbit.
+This checks the fixed instance directly, including both initial growths. -/
+theorem trace (k : Nat) (hk : k ≤ 6) :
+    orbit seed k = traceCoefficient k * repetitionFactor := by
+  have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by omega
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- The canonical widths of those exact states are85,86,87,87,87,87,87. -/
+theorem canonical_trace (k : Nat) (hk : k ≤ 6) :
+    Canonical (orbit seed k) (IncomingFourControl.decimalDigit (orbit seed k))
+      (traceWidth k) := by
+  rw [trace k hk]
+  have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by omega
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    refine ⟨by decide, ?_, by decide, by decide⟩
+  all_goals
+    intro i _
+    exact Nat.le_of_lt_succ (Nat.mod_lt _ (by decide : 0 < 10))
+
+/-- Recursively calculated terminal carries are1,1,0,0,0,0 at sources0..5.
+No carry at the final palindrome source6 is asserted. -/
+theorem carry_clock (k : Nat) (hk : k < 6) :
+    carry
+      (columnSum (IncomingFourControl.decimalDigit (orbit seed k)) (traceWidth k))
+      (traceWidth k) = if k < 2 then 1 else 0 := by
+  rw [trace k (by omega)]
+  have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- The first palindrome is exactly at addition six, including exclusion
+of the initial state and of every positive earlier iterate. -/
+theorem first_hit :
+    Palindrome (orbit seed 6) ∧
+      ∀ k, k < 6 → ¬ Palindrome (orbit seed k) := by
+  constructor
+  · rw [trace 6 (by decide)]
+    decide
+  · intro k hk
+    rw [trace k (by omega)]
+    have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- The canonical widths obey both existing coarse196 inequalities when
+these seven concrete states are placed at comparison clocks167..173. -/
+theorem width_bounds (k : Nat) (hk : k ≤ 6) :
+    167 + k + 11 ≤ 4 * traceWidth k ∧
+      2 * traceWidth k ≤ 167 + k + 7 := by
+  have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by omega
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- Exact modulo99 residues and comparison with actual196 clocks167..173.
+All seven states are also0 modulo11; the modulo9 comparison is retained. -/
+theorem residue_matches (k : Nat) (hk : k ≤ 6) :
+    orbit seed k % 99 = traceResidue k ∧
+      orbit seed k % 99 = orbit 196 (167 + k) % 99 ∧
+      orbit seed k % 11 = 0 ∧
+      orbit seed k % 11 = orbit 196 (167 + k) % 11 ∧
+      orbit seed k % 9 = orbit 196 (167 + k) % 9 := by
+  have hbase : orbit seed k % 99 = traceResidue k ∧
+      orbit seed k % 99 = orbit 196 (167 + k) % 99 ∧
+      orbit seed k % 11 = 0 := by
+    rw [trace k hk]
+    have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by omega
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  obtain ⟨hresidue, h99, hzero⟩ := hbase
+  have h11 := congrArg (fun n : Nat => n % 11) h99
+  have h9 := congrArg (fun n : Nat => n % 9) h99
+  simp only [Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] at h11
+  simp only [Nat.mod_mod_of_dvd _ (by decide : 9 ∣ 99)] at h9
+  exact ⟨hresidue, h99, hzero, h11, h9⟩
+
+/-- The stage-one 10000 control has this genuine positive ordinary
+predecessor. Its canonical states and carries are shifted from the SAME
+seven-state history, and its first palindrome is exactly addition five. -/
+theorem entry_has_genuine_predecessor :
+    0 < seed ∧ step seed = entrySeed ∧ entrySeed % 11 = 0 ∧
+      Palindrome (orbit entrySeed 5) ∧
+      (∀ k, k < 5 → ¬ Palindrome (orbit entrySeed k)) ∧
+      ∀ k, k < 5 →
+        Canonical (orbit entrySeed k)
+          (IncomingFourControl.decimalDigit (orbit entrySeed k)) (traceWidth (k + 1)) ∧
+        carry
+          (columnSum (IncomingFourControl.decimalDigit (orbit entrySeed k))
+            (traceWidth (k + 1)))
+          (traceWidth (k + 1)) = if k = 0 then 1 else 0 := by
+  have hentryvalue : orbit seed 1 = entrySeed := by
+    simpa only [traceCoefficient, entrySeed] using trace 1 (by decide)
+  have hentry : step seed = entrySeed := hentryvalue
+  have hshift (k : Nat) : orbit entrySeed k = orbit seed (k + 1) := by
+    rw [← hentry]
+    exact orbit_from_step seed k
+  have hzero := (residue_matches 1 (by decide)).2.2.1
+  rw [hentryvalue] at hzero
+  refine ⟨by decide, hentry, hzero, ?_, ?_, ?_⟩
+  · rw [hshift 5]
+    exact first_hit.1
+  · intro k hk hp
+    apply first_hit.2 (k + 1) (by omega)
+    rw [← hshift k]
+    exact hp
+  · intro k hk
+    have hcan := canonical_trace (k + 1) (by omega)
+    have hcarry := carry_clock (k + 1) (by omega)
+    rw [← hshift k] at hcan hcarry
+    have hcondition : k + 1 < 2 ↔ k = 0 := by omega
+    refine ⟨hcan, ?_⟩
+    simpa only [hcondition] using hcarry
+
+#print axioms factor_residues
+#print axioms trace
+#print axioms canonical_trace
+#print axioms carry_clock
+#print axioms first_hit
+#print axioms width_bounds
+#print axioms residue_matches
+#print axioms entry_has_genuine_predecessor
+
+end Direct196Nongrowth.IncomingFourPredecessorControl
