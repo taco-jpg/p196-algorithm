@@ -1,0 +1,5 @@
+import P196.Direct196Nongrowth.Actual
+#print axioms Direct196Nongrowth.Actual.two_nongrowth_palindrome_profile
+#print axioms Direct196Nongrowth.Actual.three_nongrowth_palindrome_iff
+#print axioms Direct196Nongrowth.Actual.three_nongrowth_palindrome_profile
+#print axioms Direct196Nongrowth.Actual.three_nongrowth_forbidden_impossible
