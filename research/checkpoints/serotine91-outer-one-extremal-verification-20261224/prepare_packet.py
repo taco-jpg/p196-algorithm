@@ -353,40 +353,74 @@ def prepare(args):
     if os.environ.get("GITHUB_ACTIONS") == "true":
         require(os.environ.get("GITHUB_REF_NAME") == BRANCH, "Wrong execution branch")
     source = file_bytes(directory / spec["source"]["path"])
-    require(len(source) == spec["source"]["bytes"] == 8842
+    require(len(source) == spec["source"]["bytes"] == 8849
             and digest(source) == spec["source"]["sha256"]
-            == "d63178c3300364aac990c45d5e029d9f507f3afdf43e63082cab895f0097e527",
-            "Exact one-site repaired Extremal source differs")
-    repair_raw = file_bytes(directory / "repair1.json")
-    require(spec["proof_repair"]["path"] == "repair1.json"
+            == "ef84a610cc70a67a4f0748c0adea57b5aa84e3c6ed91091180a835c56f982ccc",
+            "Exact two-site repaired Extremal source differs")
+    repair_raw = file_bytes(directory / "repair2.json")
+    require(spec["proof_repair"]["path"] == "repair2.json"
             and len(repair_raw) == spec["proof_repair"]["bytes"]
-            and digest(repair_raw) == spec["proof_repair"]["sha256"], "Exact proof-repair metadata differs")
+            and digest(repair_raw) == spec["proof_repair"]["sha256"], "Exact repair-chain metadata differs")
     repair = json.loads(repair_raw)
+    previous_pin = repair["previous_repair_metadata"]
+    previous_raw = file_bytes(directory / "repair1.json")
+    require(previous_pin["path"] == "repair1.json"
+            and len(previous_raw) == previous_pin["bytes"] == 1600
+            and digest(previous_raw) == previous_pin["sha256"]
+            == "73e73f86baf85431807e2fb7d9fdbf7b2b19f1e1ed79dce267fc58ee343c03bd",
+            "First proof-repair record must remain unchanged")
+    previous = json.loads(previous_raw)
     owner_source = git_file(args.repo, spec["source"]["original_commit"], spec["source"]["original_path"])
     require(owner_source == file_bytes(directory / "sources/OuterOneExtremal.original.lean.txt")
             and len(owner_source) == repair["original_source"]["bytes"] == 8823
             and digest(owner_source) == repair["original_source"]["sha256"]
             == "acf8e56761a236e570711aaa07dd203c2f8174eaa9c35929e972e6d86267bcb2"
+            and repair["original_source"] == previous["original_source"]
             and repair["original_source"]["commit"] == spec["source"]["original_commit"]
             and repair["original_source"]["path"] == spec["source"]["original_path"],
             "Original reviewed source identity differs")
+    intermediate_pin = repair["intermediate_source"]
+    intermediate = file_bytes(directory / "sources/OuterOneExtremal.r1.lean.txt")
+    require(intermediate_pin["preserved_path"] == "sources/OuterOneExtremal.r1.lean.txt"
+            and len(intermediate) == intermediate_pin["bytes"] == 8842
+            and digest(intermediate) == intermediate_pin["sha256"]
+            == "d63178c3300364aac990c45d5e029d9f507f3afdf43e63082cab895f0097e527"
+            and previous["repaired_source"]["sha256"] == intermediate_pin["sha256"]
+            and intermediate_pin["commit"] == "788a4307d4baf032984df14cc0459a06225ee1e6"
+            and intermediate == git_file(args.repo, intermediate_pin["commit"], intermediate_pin["path"]),
+            "Exact intermediate failed source must remain intact")
     old_line = "  · unfold scalarFirst scalarSecond at he ⊢"
     new_lines = "  · unfold scalarFirst scalarSecond at he\n    unfold scalarFirst"
-    require(repair["proof_delta"] == {"before": old_line, "after": new_lines}
+    old_refine = "        refine ⟨rfl, ?_, hten, ?_⟩"
+    new_refine = "        refine ⟨True.intro, ?_, hten, ?_⟩"
+    require(repair["proof_deltas"] == [{"before": old_line, "after": new_lines},
+                                      {"before": old_refine, "after": new_refine}]
+            and previous["proof_delta"] == repair["proof_deltas"][0]
             and owner_source.decode().count(old_line) == 1
-            and source == owner_source.decode().replace(old_line, new_lines, 1).encode()
+            and intermediate == owner_source.decode().replace(old_line, new_lines, 1).encode()
+            and intermediate.decode().count(old_refine) == 1
+            and source == intermediate.decode().replace(old_refine, new_refine, 1).encode()
             and repair["repaired_source"]["path"] == spec["source"]["path"]
             and repair["repaired_source"]["bytes"] == spec["source"]["bytes"]
             and repair["repaired_source"]["sha256"] == spec["source"]["sha256"],
-            "Only the actual-error one-site unfold repair is allowed")
-    failure = repair["actual_failure"]
-    diagnostic = file_bytes(directory / "actual-failure.log")
-    require(len(diagnostic) == failure["log_bytes"] == 978
-            and digest(diagnostic) == failure["log_sha256"]
-            == "cf5cdb351f8f4afade2059d3df14366edf6515de38cf5e44074f2c5bbb6f61cc"
-            and failure["commit"] == "2776bc8fdc6a1fec49c28e7203d44d60697cdec8"
-            and diagnostic == git_file(args.repo, failure["commit"], failure["log_path"]),
-            "Actual original failure must remain intact")
+            "Only the two reported proof-site repairs are allowed")
+    failures = repair["actual_failures"]
+    require(len(failures) == 2 and failures[0] == previous["actual_failure"],
+            "Both actual failure records are required")
+    diagnostics = {}
+    expected_failures = [
+        ("actual-failure.log", "2776bc8fdc6a1fec49c28e7203d44d60697cdec8", 978,
+         "cf5cdb351f8f4afade2059d3df14366edf6515de38cf5e44074f2c5bbb6f61cc"),
+        ("actual-failure2.log", "62a774a3905c5ae7b39f836103f8116bf4cfd443", 952,
+         "52cf56f777c176c0f89c549f754ab42d169e6c270996025b70385aee135a6c0c")]
+    for (name, commit, size, expected_hash), failure in zip(expected_failures, failures):
+        diagnostic = file_bytes(directory / name)
+        require(len(diagnostic) == failure["log_bytes"] == size
+                and digest(diagnostic) == failure["log_sha256"] == expected_hash
+                and failure["commit"] == commit
+                and diagnostic == git_file(args.repo, commit, failure["log_path"]),
+                "Actual failed diagnostic must remain intact: " + name)
+        diagnostics[name] = diagnostic
     audit = file_bytes(directory / "ImportedAudit.lean.txt")
     audit_pin = spec["imported_audit"]
     require(audit_pin["path"] == "ImportedAudit.lean.txt"
@@ -409,9 +443,12 @@ def prepare(args):
     packet.mkdir()
     repair_dir = packet / "provenance/target-proof-repair"
     repair_dir.mkdir(parents=True)
-    (repair_dir / "repair1.json").write_bytes(repair_raw)
-    (repair_dir / "actual-failure.log").write_bytes(diagnostic)
+    (repair_dir / "repair2.json").write_bytes(repair_raw)
+    (repair_dir / "repair1.json").write_bytes(previous_raw)
     (repair_dir / "original-source.lean").write_bytes(owner_source)
+    (repair_dir / "intermediate-source.lean").write_bytes(intermediate)
+    for name, raw in diagnostics.items():
+        (repair_dir / name).write_bytes(raw)
     for name in ["extremal_gate.py", "successor_gate.py", "lean_source.py", "consumer_runtime_hydrate.py",
                  "ImportedAudit.lean.txt"]:
         shutil.copyfile(directory / name, packet / name)
