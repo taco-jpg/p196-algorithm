@@ -1,0 +1,50 @@
+name: P196 spatial-three research
+on:
+  push:
+    branches: ["research/periodic-bulk-29b06170619e"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: p196-spatial-three-29b06170619e
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Update and check research indexes
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+      - name: Compile, replay kernel, audit axioms
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed f0226331937874c910faa84d6bf48c4f426e94a3 --report-json research/checkpoints/agent-29b06170619e/verification.json
+      - name: Preserve exact source and receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-spatial-three-${{ github.sha }}
+          path: |
+            research/checkpoints/agent-29b06170619e
+            lean/P196/N228SpatialThreeBulk
+            lean/registry.d/N228SpatialThreeBulk.json
+          retention-days: 30
