@@ -1,6 +1,6 @@
 # Actual196 positive sample provenance
 
-The five exact Lean sources in this packet await the unchanged canonical repository gate. Their51 printed endpoints, nine untouched direct canonical dependencies, and complete source hashes are pinned in the publication manifest. Offline source recovery matched every frozen source SHA256. Compilation or replay completion is not inferred from an interrupted local session.
+The five exact Lean sources passed the unchanged canonical repository gate: compilation, official kernel replay, 和 all51 endpoint axiom audits. [The source-bound receipt](verification.json) records the exact source commit 和 checks. This is changed-source verification. The source manifest preserves the pending status at packet creation. P196 remains unresolved.
 
 The generic bridge uses the already proved numerical orbit representation, canonical digit uniqueness, 和 the original folded `Closed` interface. Closure plus acceptance of `⟨[7], some18⟩` forces acceptance of each represented actual196 orbit word. No safety premise is required for this acceptance statement.
 
