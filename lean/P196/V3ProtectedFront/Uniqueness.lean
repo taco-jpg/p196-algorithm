@@ -89,7 +89,8 @@ theorem view_position_unique (N q q' : Nat) (s z : State)
     (hsr : s.residue<20) (hsm : s.value≠bulk s.phase s.residue)
     (hzr : z.residue<20) (hzm : z.value≠bulk z.phase z.residue) :
     position q s=position q' z := by
-  by_contra hn
+  apply Classical.byContradiction
+  intro hn
   have hh : position q s<position q' z ∨ position q' z<position q s := by omega
   rcases hh with hlt|hlt
   · have hc := view_clean N q' z hz (position q s) (by have := position_lower q s; omega) hlt

@@ -45,6 +45,7 @@ private theorem position_residue (q : Nat) (s : State) (hr : s.residue<20) :
   unfold position observedPrefix
   rw [prefix_length]
   simp only [start]
+  change (39+20*q+(s.residue+18)%20+2-39)%20=s.residue
   omega
 
 /-- A return observed before protected contact loses exactly one outer

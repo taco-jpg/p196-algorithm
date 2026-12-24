@@ -109,8 +109,9 @@ private theorem frame_terminal (P D : List Nat) (hP : P∈levels 8) :
   obtain ⟨hlen,hpre,hvalue⟩ := level_eight_data P hP
   have ht : (frame P D).take 38=P.take 38 := by
     have hh : 38≤P.length := by omega
-    simp only [frame,List.append_assoc,List.take_append,
-      Nat.sub_eq_zero_of_le hh,List.take_zero,List.append_nil]
+    unfold frame
+    rw [List.append_assoc]
+    exact List.take_append_of_le_length hh
   have hv : (frame P D).getD 38 0=P.getD 38 0 := by
     change gv (frame P D) 38=gv P 38
     unfold frame
@@ -122,6 +123,7 @@ private theorem frame_terminal (P D : List Nat) (hP : P∈levels 8) :
   intro hprefix
   obtain ⟨R,hR⟩ := hprefix
   have hh := congrArg (fun L : List Nat => gv L 38) hR
+  dsimp only at hh
   rw [gv_append_left _ _ _ (by decide)] at hh
   have hcap : gv (cap ⟨4,by decide⟩) 38=1 := by decide +kernel
   rw [hcap] at hh
