@@ -1,0 +1,444 @@
+name: research-e8-runtime-artifact-parts
+on:
+  push:
+    branches: [research/e8-runtime-artifact-parts]
+    paths:
+      - 'research/ci/e8_runtime_artifact_parts/**'
+      - '.github/workflows/research-e8-runtime-artifact-parts.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-e8-runtime-artifact-parts
+  cancel-in-progress: false
+jobs:
+  partition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      PINS_SHA256: de5a50dd7a066582ed393677579a8e4333f65cd09b761f40459d235cb9d63183
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONNOUSERSITE: "1"
+    steps:
+      - name: Initialize small failure evidence
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,os
+          root=Path(os.environ["RUNNER_TEMP"])/"e8-runtime-artifact-parts"
+          assert not root.exists()
+          (root/"evidence").mkdir(parents=True)
+          record={"status":"INITIALIZED","run_id":os.environ["GITHUB_RUN_ID"],
+                  "attempt":os.environ["GITHUB_RUN_ATTEMPT"],"source_commit":os.environ["GITHUB_SHA"],
+                  "archive_interpreted":False,"runtime_or_proof_rebuilt":False}
+          (root/"evidence/BOOTSTRAP.json").write_text(json.dumps(record,indent=2)+"\n")
+          PY
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 10
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Freeze exact partition controls
+        id: preflight
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/e8-runtime-artifact-parts/evidence"
+          set +e
+          python3 - <<'PY' > "$evidence/preflight.log" 2>&1
+          from pathlib import Path
+          import ast,hashlib,json,os,shutil,subprocess
+          assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+          assert os.environ["GITHUB_REF_NAME"]=="research/e8-runtime-artifact-parts"
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==os.environ["GITHUB_SHA"]
+          subprocess.run(["git","merge-base","--is-ancestor",
+              "64b33f91b1209f786f9252980b3fabf8b201c6f8",os.environ["GITHUB_SHA"]],check=True)
+          pins=Path("research/ci/e8_runtime_artifact_parts/source_pins.json")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest(pins)==os.environ["PINS_SHA256"]
+          plan=json.loads(pins.read_text())
+          source=Path(plan["controller_path"])
+          assert digest(source)==plan["controller_sha256"] and source.stat().st_size==plan["controller_bytes"]
+          ast.parse(source.read_text())
+          evidence=Path(os.environ["RUNNER_TEMP"])/"e8-runtime-artifact-parts/evidence"
+          for src,name in [(pins,"source_pins.json"),(source,"partition.py"),
+                           (Path(plan["workflow_path"]),"workflow.yml")]:
+              shutil.copyfile(src,evidence/name)
+          record={"status":"PREFLIGHT_PASS","plan_sha256":digest(pins),
+                  "controller_sha256":digest(source),"workflow_sha256":digest(Path(plan["workflow_path"])),
+                  "source_commit":os.environ["GITHUB_SHA"],"first_attempt":True,
+                  "original_bytes":plan["original"]["bytes"],"original_sha256":plan["original"]["sha256"]}
+          (evidence/"PREFLIGHT.json").write_text(json.dumps(record,indent=2)+"\n")
+          print(json.dumps(record,sort_keys=True))
+          PY
+          code=$?
+          set -e
+          cat "$evidence/preflight.log"
+          exit "$code"
+      - name: Download once and partition opaque bytes
+        id: partition
+        timeout-minutes: 23
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -c 0
+          root="$RUNNER_TEMP/e8-runtime-artifact-parts"
+          set +e
+          timeout --signal=TERM --kill-after=10s 1320s python3 -u research/ci/e8_runtime_artifact_parts/partition.py --pins research/ci/e8_runtime_artifact_parts/source_pins.json --root "$root" > "$root/evidence/driver.log" 2>&1
+          code=$?
+          set -e
+          python3 - "$code" <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,sys
+          evidence=Path(os.environ["RUNNER_TEMP"])/"e8-runtime-artifact-parts/evidence"
+          record={"exit_code":int(sys.argv[1]),"outer_wall_seconds":1320,"download_wall_seconds":600,
+                  "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
+                  "attempt":os.environ["GITHUB_RUN_ATTEMPT"],"archive_interpretation":False}
+          (evidence/"DRIVER_EXIT.json").write_text(json.dumps(record,indent=2)+"\n")
+          if record["exit_code"]==0:
+              receipt=json.loads((evidence/"PARTITION_RECEIPT.json").read_text())
+              assert receipt["status"]=="OPAQUE_BYTES_PARTITION_PASS"
+              assert receipt["chunks"]==15 and receipt["archive_download_requests"]==1
+              assert hashlib.sha256((evidence/"PARTS.json").read_bytes()).hexdigest()==receipt["parts_manifest_sha256"]
+          PY
+          cat "$root/evidence/driver.log"
+          exit "$code"
+      - name: Preserve opaque part 00
+        id: part00
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-00-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/00'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 01
+        id: part01
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-01-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/01'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 02
+        id: part02
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-02-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/02'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 03
+        id: part03
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-03-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/03'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 04
+        id: part04
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/04'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 05
+        id: part05
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-05-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/05'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 06
+        id: part06
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-06-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/06'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 07
+        id: part07
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-07-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/07'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 08
+        id: part08
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-08-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/08'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 09
+        id: part09
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-09-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/09'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 10
+        id: part10
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-10-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/10'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 11
+        id: part11
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-11-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/11'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 12
+        id: part12
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-12-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/12'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 13
+        id: part13
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-13-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/13'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve opaque part 14
+        id: part14
+        if: ${{ always() && steps.partition.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: e8-runtime-part-14-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/parts/14'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Bind every separate upload and actual wrapper size
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        env:
+          PARTITION_OUTCOME: ${{ steps.partition.outcome }}
+          PART00_ID: ${{ steps.part00.outputs.artifact-id }}
+          PART00_DIGEST: ${{ steps.part00.outputs.artifact-digest }}
+          PART00_OUTCOME: ${{ steps.part00.outcome }}
+          PART01_ID: ${{ steps.part01.outputs.artifact-id }}
+          PART01_DIGEST: ${{ steps.part01.outputs.artifact-digest }}
+          PART01_OUTCOME: ${{ steps.part01.outcome }}
+          PART02_ID: ${{ steps.part02.outputs.artifact-id }}
+          PART02_DIGEST: ${{ steps.part02.outputs.artifact-digest }}
+          PART02_OUTCOME: ${{ steps.part02.outcome }}
+          PART03_ID: ${{ steps.part03.outputs.artifact-id }}
+          PART03_DIGEST: ${{ steps.part03.outputs.artifact-digest }}
+          PART03_OUTCOME: ${{ steps.part03.outcome }}
+          PART04_ID: ${{ steps.part04.outputs.artifact-id }}
+          PART04_DIGEST: ${{ steps.part04.outputs.artifact-digest }}
+          PART04_OUTCOME: ${{ steps.part04.outcome }}
+          PART05_ID: ${{ steps.part05.outputs.artifact-id }}
+          PART05_DIGEST: ${{ steps.part05.outputs.artifact-digest }}
+          PART05_OUTCOME: ${{ steps.part05.outcome }}
+          PART06_ID: ${{ steps.part06.outputs.artifact-id }}
+          PART06_DIGEST: ${{ steps.part06.outputs.artifact-digest }}
+          PART06_OUTCOME: ${{ steps.part06.outcome }}
+          PART07_ID: ${{ steps.part07.outputs.artifact-id }}
+          PART07_DIGEST: ${{ steps.part07.outputs.artifact-digest }}
+          PART07_OUTCOME: ${{ steps.part07.outcome }}
+          PART08_ID: ${{ steps.part08.outputs.artifact-id }}
+          PART08_DIGEST: ${{ steps.part08.outputs.artifact-digest }}
+          PART08_OUTCOME: ${{ steps.part08.outcome }}
+          PART09_ID: ${{ steps.part09.outputs.artifact-id }}
+          PART09_DIGEST: ${{ steps.part09.outputs.artifact-digest }}
+          PART09_OUTCOME: ${{ steps.part09.outcome }}
+          PART10_ID: ${{ steps.part10.outputs.artifact-id }}
+          PART10_DIGEST: ${{ steps.part10.outputs.artifact-digest }}
+          PART10_OUTCOME: ${{ steps.part10.outcome }}
+          PART11_ID: ${{ steps.part11.outputs.artifact-id }}
+          PART11_DIGEST: ${{ steps.part11.outputs.artifact-digest }}
+          PART11_OUTCOME: ${{ steps.part11.outcome }}
+          PART12_ID: ${{ steps.part12.outputs.artifact-id }}
+          PART12_DIGEST: ${{ steps.part12.outputs.artifact-digest }}
+          PART12_OUTCOME: ${{ steps.part12.outcome }}
+          PART13_ID: ${{ steps.part13.outputs.artifact-id }}
+          PART13_DIGEST: ${{ steps.part13.outputs.artifact-digest }}
+          PART13_OUTCOME: ${{ steps.part13.outcome }}
+          PART14_ID: ${{ steps.part14.outputs.artifact-id }}
+          PART14_DIGEST: ${{ steps.part14.outputs.artifact-digest }}
+          PART14_OUTCOME: ${{ steps.part14.outcome }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,re,urllib.request,urllib.error
+          evidence=Path(os.environ["RUNNER_TEMP"])/"e8-runtime-artifact-parts/evidence"
+          manifest_path=evidence/"PARTS.json"
+          manifest=json.loads(manifest_path.read_text()) if manifest_path.is_file() else None
+          rows=[]
+          for i in range(15):
+              tag="%02d"%i
+              row={"index":i,"upload_outcome":os.environ["PART"+tag+"_OUTCOME"],
+                   "artifact_id":None,"artifact_sha256":None,"wrapper_bytes":None}
+              if row["upload_outcome"]=="success":
+                  try:
+                      ident=os.environ["PART"+tag+"_ID"]
+                      value=os.environ["PART"+tag+"_DIGEST"].removeprefix("sha256:")
+                      assert ident.isdecimal() and int(ident)>0 and re.fullmatch(r"[0-9a-f]{64}",value)
+                      row.update(artifact_id=int(ident),artifact_sha256=value)
+                      assert manifest and manifest["status"]=="OPAQUE_BYTES_PARTITION_PASS"
+                      part=manifest["chunks"][i]
+                      row.update(chunk_payload_bytes=part["length"],chunk_sha256=part["sha256"],
+                                 parts_manifest_sha256=hashlib.sha256(manifest_path.read_bytes()).hexdigest())
+                      # This public read uses no GH_TOKEN and downloads no archive.
+                      request=urllib.request.Request(
+                          "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/"+ident,
+                          headers={"Accept":"application/vnd.github+json","User-Agent":"p196-opaque-runtime-parts"})
+                      with urllib.request.urlopen(request,timeout=15) as response:
+                          raw=response.read(1048577)
+                      assert len(raw)<=1048576
+                      meta=json.loads(raw)
+                      assert meta["id"]==int(ident) and meta["digest"]=="sha256:"+value
+                      assert meta["workflow_run"]["id"]==int(os.environ["GITHUB_RUN_ID"])
+                      assert meta["workflow_run"]["head_sha"]==os.environ["GITHUB_SHA"]
+                      assert meta["name"]=="e8-runtime-part-"+tag+"-"+os.environ["GITHUB_RUN_ID"]+"-1"
+                      assert type(meta["size_in_bytes"]) is int and meta["size_in_bytes"]>0
+                      row.update(wrapper_bytes=meta["size_in_bytes"],binding_status="PASS",
+                                 wrapper_overhead_bytes=meta["size_in_bytes"]-part["length"])
+                  except BaseException as error:
+                      row["binding_status"]="METADATA_OR_OUTPUT_BINDING_FAILED"
+                      row["failure_type"]=type(error).__name__
+                      if isinstance(error,urllib.error.HTTPError):
+                          row["http_status"]=error.code
+              rows.append(row)
+              pending={"status":"BINDING_IN_PROGRESS","run_id":os.environ["GITHUB_RUN_ID"],"parts":rows}
+              temporary=evidence/"PART_UPLOADS.json.tmp"
+              temporary.write_text(json.dumps(pending,indent=2)+"\n")
+              temporary.replace(evidence/"PART_UPLOADS.json")
+          complete=all(r.get("binding_status")=="PASS" for r in rows)
+          record={"schema":"p196-opaque-runtime-parts-upload-bindings-v1",
+                  "status":"ALL15_ARTIFACTS_BOUND" if complete else "INCOMPLETE_UPLOAD_BINDINGS",
+                  "partition_outcome":os.environ["PARTITION_OUTCOME"],
+                  "run_id":os.environ["GITHUB_RUN_ID"],"source_commit":os.environ["GITHUB_SHA"],
+                  "original_artifact_id":17787232837,
+                  "original_sha256":"2f1439952fabfd420096a1392c1466d1e2dea76d3ee9e5858f9f94559d5041e0",
+                  "parts_manifest_sha256":hashlib.sha256(manifest_path.read_bytes()).hexdigest() if manifest else None,
+                  "parts":rows,"original_archive_reuploaded":False,"archive_interpreted":False}
+          (evidence/"PART_UPLOADS.json").write_text(json.dumps(record,indent=2)+"\n")
+          print(json.dumps(record,sort_keys=True))
+          if os.environ["PARTITION_OUTCOME"]=="success" and not complete:
+              raise SystemExit(1)
+          PY
+      - name: Always preserve small controls logs and receipts
+        id: controls
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 5
+        with:
+          name: e8-runtime-parts-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-artifact-parts/evidence'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Report the separate control artifact binding
+        if: always() && steps.controls.outcome == 'success'
+        timeout-minutes: 2
+        shell: bash
+        env:
+          CONTROLS_ID: ${{ steps.controls.outputs.artifact-id }}
+          CONTROLS_DIGEST: ${{ steps.controls.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,re
+          ident=os.environ["CONTROLS_ID"]
+          value=os.environ["CONTROLS_DIGEST"].removeprefix("sha256:")
+          assert ident.isdecimal() and int(ident)>0 and re.fullmatch(r"[0-9a-f]{64}",value)
+          root=Path(os.environ["RUNNER_TEMP"])/"e8-runtime-artifact-parts/evidence"
+          uploads=root/"PART_UPLOADS.json"
+          record={"control_artifact_id":int(ident),"control_artifact_sha256":value,
+                  "run_id":os.environ["GITHUB_RUN_ID"],"source_commit":os.environ["GITHUB_SHA"],
+                  "upload_bindings_sha256":hashlib.sha256(uploads.read_bytes()).hexdigest() if uploads.is_file() else None,
+                  "record_location":"job log and summary after control upload; not inside that already uploaded artifact"}
+          text=json.dumps(record,indent=2)+"\n"
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as stream:
+              stream.write("## Opaque runtime byte transfer\n\n"+text)
+          PY
