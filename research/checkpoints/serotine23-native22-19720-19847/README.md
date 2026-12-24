@@ -2,9 +2,9 @@
 
 **Snapshot: 15 actions accepted through individual objects; 0 additional actions accepted through grouped local objects; 113 local actions pending.**
 
-Separately, 0 selected original-core consequences are accepted through the grouped core gate; 128 remain unverified. Trace-binding drafts have zero acceptance credit in this snapshot.
+Separately, 0 selected original-core consequences are accepted through the grouped core gate; 128 remain unverified. The trace-binding gate has 0 accepted module(s) covering 0 endpoints; 1 trace module(s) remain pending.
 
-An accepted target proves that its exact original ordered saved hint clauses entail its original learned clause. Acceptance binds strict Lean 4.19 compilation, official replay of the SAME compiled object, and an imported audit of both `saved_local_unsat` and `saved_clause_entailment`. The allowed axioms are `propext`, `Classical.choice`, and `Quot.sound`.
+An accepted local target proves that its exact original ordered saved hint clauses entail its original learned clause. Acceptance binds strict Lean 4.19 compilation, official replay of the SAME compiled object, and an imported audit of both `saved_local_unsat` and `saved_clause_entailment`. The allowed axioms are `propext`, `Classical.choice`, and `Quot.sound`.
 
 Local gate acceptance alone supplies no original-core consequence. A separate accepted grouped core gate is required for those selected consequences. Neither category establishes a compactCore refutation, a P196 verdict, or canonical integration. The acceptance sets were frozen before packaging; later completions enter a later snapshot.
 
@@ -16,7 +16,7 @@ Local gate acceptance alone supplies no original-core consequence. A separate ac
 - `programs/` retains the generators, gate runner, and packaging script. The original absolute paths remain exact provenance; adapt runtime/input locations explicitly when restoring elsewhere.
 - `reviews/` contains independent review material observed at snapshot time, including historical direct-source review.
 - `grouped/` preserves 3 current native targets, exact body correspondence, accepted-prefix and upstream pins, source variants, reviews, history, and independent local/core gate statuses. Actual accepted grouped objects require exact compile/replay/audit and dependency-manifest bindings.
-- `trace_binding/` preserves 1 uncompiled owned trace-binding draft plus generator, original action mapping, dependency pins, and available review. No Part000 or CoreData object copies are included.
+- `trace_binding/` preserves 1 owned trace-binding source snapshot, both generators, original action mapping, all accepted-accessor import evidence, original-384 history, available reviews, and actual gate status. A trace object is included only after the complete canonical packet binds exact compilation/replay/audit to the current trace source, manifests, and accepted grouped/import dependencies. Incomplete promotion remains pending. No Part000 or CoreData object copies are included.
 - `core_binding/` separately preserves 130 UNCOMPILED core-binding drafts, their generator, metadata, exact dependency pins, reviews, and superseded source history. These drafts have zero acceptance credit in this checkpoint. Their sources use `.lean.txt`; binary history archives use base64 of unchanged original archive bytes. Dependency object copies are excluded. Original dependency observations retain their dated scope and are not upgraded by packaging.
 - `dependency/` retains the exact `RupComposition` source and inherited actual official replay receipt/log. Its accepted object hash and original publication remain referenced; this packaging operation performs no dependency build or replay.
 - `logs/<saved_id>.json` is a byte-preserving per-module bundle. Each entry gives an original relative path, exact UTF-8 content, byte count, and SHA256. Re-encode `content_utf8` as UTF-8 to recover every actual receipt/log and audit input exactly. `RUNNING` logs are explicitly partial and never acceptance evidence.
