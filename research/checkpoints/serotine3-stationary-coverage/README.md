@@ -50,7 +50,7 @@ The intended savedRow_exact endpoint identifies strip(savedRow n) with computedR
 
 ## Reviewed isolated continuation
 
-The exact hosted continuation is preserved in hosted/HOSTED_DRAFT_BINDINGS.json. Its controller, immutable input manifest, restored-stage runner 和 workflow passed independent static contract review; evidence/hosted_review/FINAL_REVIEW.json binds the exact reviewed bytes. The first plan contains six previously accepted dependency modules,114 selected data modules, the5-endpoint aggregate 和11-endpoint Coverage module. It reuses completed strict/replay stages only at exact source/object identities.
+The exact hosted continuation is preserved in hosted/HOSTED_DRAFT_BINDINGS.json. Its controller, immutable input manifest, restored-stage runner 和 initial workflow passed independent static contract review; evidence/hosted_review/FINAL_REVIEW.json binds that original packet. The separate attempt02 repair review below binds the corrected workflow. The first plan contains six previously accepted dependency modules,114 selected data modules, the5-endpoint aggregate 和11-endpoint Coverage module. It reuses completed strict/replay stages only at exact source/object identities.
 
 Each900-second batch binds actual outputs 和 uploads an immutable checkpoint artifact before the successor may execute. The terminal gate requires114 leaf audits +5 aggregate endpoints +11 Coverage endpoints. An incomplete artifact, timeout, failed command or conditional harness cannot satisfy that gate. This checkpoint records reviewed inputs; actual CI outcomes require their separate real receipts.
 
@@ -61,3 +61,14 @@ The isolated workflow activates only on the existing temporary publisher branch 
 The new source snapshot drafts/StationarySavedFiniteLift.lean.txt composes Coverage with researcher4's accepted finite_edge_lift_to. Its six endpoints include finite_rawEdge_lift_to, finite_rawEdge_lift 和 saved_path_iff_realizes. A saved path requires the initial vertex valid even with zero edges; its realization retains the exact encoded vertices, all original Row validity/Step constraints 和 the actual next-phase clock. A supplied compatible terminal Row is preserved.
 
 Independent source review passed for SHA256591030b84330ac88dc03bb89f8723079e6852a6c6d8c3a7f6122a9d9aad55b38; this is **uncompiled pending research**, excluded from the first hosted run. It makes no claim about hidden fourth-column evolution or a physical196 orbit. The actual source 和 review are both retained, so a subsequent execution can complete its real gate without reconstructing the argument.
+
+
+## Observed launch failure 和 narrow repair
+
+Actual GitHub run51647215793 at8befdaa8085f97551656158437787450fac07030 failed workflow validation before any job: the job-level environment used runner.temp, an unavailable context at that location. No compiler/checker ran. attempt01 retains the original workflow/manifest/reviews, actual jobs response 和 raw annotation HTML.
+
+The corrected workflow initializes P196_WORK_ROOT from RUNNER_TEMP through GITHUB_ENV in an initial shell step. All66 prior steps,20 continuation guard chains, pinned actions, execution limits 和 terminal acceptance assertions remain unchanged. The controller, runner, archive, mathematical inputs 和 previously accepted source/object pairs are byte-identical. Workflow SHA256 c7154da27f9e156a962ac6d4097d3136759ce0ac1baeed94002cf419b37690e1; input manifest SHA2566849146e697a5af1fbb3fe19741abf2976c15c3d45dcba1206b8ba5d9722902e. evidence/hosted_review/attempt02/FRONTIER_REPAIR_REVIEW.json records the independent source-only PASS. Actual repaired execution remains a separate required outcome.
+
+## Retired duplicate fixture proposal
+
+The exploratory original six-cycle fourth-update obstruction is redundant for the physical objective. Accepted EvenSmallJumpSeed.first228_no_even_small_jump atf9e2e996a4497457446f234c490ce034a146a69e already excludes the fixture's triple2,12,5 at even phase2, with middle immediate-right value6≤8, under its explicit original width/origin premises. It does not need the fourth observed row. The proposed additional proof was retired before any native gate or graph query. It supplies zero new theorem credit; the existing accepted result is reused.
