@@ -1,0 +1,236 @@
+name: research-3dd-left-tail-completeness
+# Isolated proof recovery. This workflow and the CI prerequisite registry stay off main.
+on:
+  push:
+    branches: [research/3dd-left-tail-completeness]
+permissions:
+  contents: read
+concurrency:
+  group: research-3dd-left-tail-completeness
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BEFORE: 8acd235335dcbef1475cc3ecaa8909ad76d57525
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "40"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore built modules
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run repository tooling regression tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Run U44 alert-checker regression tests
+        run: python3 calculation/new_structures/U44/test_alert_check.py
+      - name: Confirm exact frozen source and registry footprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e "$BEFORE^{commit}"
+          git diff --exit-code "$BEFORE" -- tools/verify.py tools/lean_source.py lean/lean-toolchain lean/lakefile.toml lean/lakefile.lean lean/lake-manifest.json lean/registry.json .github/workflows/verify.yml .github/workflows/verify-archives.yml .github/workflows/research-4363-t72-publication.yml .github/workflows/research-p8-return.yml .github/workflows/research-w20-outer-head.yml
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, subprocess
+          directory = Path('reports/research/UniformCapLeftTailCompleteness')
+          source = directory/'ci_plan.json'
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == '3d130a095efeb023af532d99b2b8226d7c2530e9ec2a47b237151726a7332cf3'
+          plan = json.loads(source.read_text())
+          assert plan['base_commit'] == os.environ['BEFORE']
+          expected = sorted('lean/'+m.replace('.','/')+'.lean' for m in plan['expected_build_modules'])
+          changed = subprocess.check_output(['git','diff','--name-only',os.environ['BEFORE'],'--','lean/P196'],text=True).splitlines()
+          assert sorted(changed) == expected
+          for row in plan['source_records']:
+              assert hashlib.sha256(Path(row['path']).read_bytes()).hexdigest() == row['source_sha256'], row['path']
+          registry_changed = subprocess.check_output(['git','diff','--name-only',os.environ['BEFORE'],'--','lean/registry.d'],text=True).splitlines()
+          assert sorted(registry_changed) == sorted(plan['registry_files'])
+          for path, record in plan['registry_files'].items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == record['sha256']
+          for name, digest in plan['frozen_metadata_sha256'].items():
+              assert hashlib.sha256((directory/name).read_bytes()).hexdigest() == digest
+          print('Frozen 140-source closure, 77 additions, 19 owned modules and 342 endpoint contracts match.')
+          PY
+      - name: Verify
+        id: verify
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 tools/verify.py --changed "$BEFORE" --report-json "$RUNNER_TEMP/p196-active-verification.json"
+      - name: Preserve canonical evidence and exact replay ledger
+        if: always()
+        env:
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          directory = Path('reports/research/UniformCapLeftTailCompleteness')
+          plan = json.loads((directory/'ci_plan.json').read_text())
+          target = Path(os.environ['RUNNER_TEMP'])/'concrete-verification-evidence'
+          target.mkdir(parents=True,exist_ok=True)
+          report_path = Path(os.environ['RUNNER_TEMP'])/'p196-active-verification.json'
+          report = {}
+          if report_path.exists():
+              shutil.copyfile(report_path,target/'verification.json')
+              report = json.loads(report_path.read_text())
+          ledger_path = Path('lean/.lake/kernel-replay-ok.json')
+          ledger = {}
+          if ledger_path.exists():
+              shutil.copyfile(ledger_path,target/'kernel-replay-ok.json')
+              ledger = json.loads(ledger_path.read_text())
+          def write(name,data):
+              (target/name).write_text(json.dumps(data,indent=2,sort_keys=True)+'\n')
+          def sha(path):
+              h=hashlib.sha256()
+              with path.open('rb') as stream:
+                  for block in iter(lambda:stream.read(1048576),b''):h.update(block)
+              return h.hexdigest()
+          for name in ['ci_plan.json','frozen_source_manifest.json','printed_endpoint_locations.json','private_print_exclusions.json']:
+              shutil.copyfile(directory/name,target/name)
+          registry_rows=[]
+          for path in [Path('lean/registry.json'),*sorted(Path('lean/registry.d').glob('*.json'))]:
+              registry_rows.append({'path':str(path),'sha256':sha(path),'bytes':path.stat().st_size})
+          write('registry_manifest.json',registry_rows)
+          (target/'registry').mkdir(exist_ok=True)
+          for path in plan['registry_files']:
+              shutil.copyfile(path,target/'registry'/Path(path).name)
+          contract={}
+          for name in ['tools/verify.py','tools/lean_source.py','lean/registry.json','lean/lean-toolchain','lean/lakefile.toml','lean/lakefile.lean','lean/lake-manifest.json']:
+              path=Path(name)
+              if path.exists():contract[name]={'sha256':sha(path),'bytes':path.stat().st_size}
+          write('verification_contract.json',contract)
+          write('endpoint_audits.json',{'phase':report.get('phases',{}).get('axioms',{'status':'not-recorded'}),'endpoint_audits':report.get('endpoint_audits',{})})
+          toolchain=Path('lean/lean-toolchain').read_text().strip()
+          bindings=[]
+          for row in plan['source_records']:
+              module=row['module']; path=Path('lean/.lake/build/lib/lean').joinpath(*module.split('.'))
+              olean=path.with_suffix('.olean'); trace=path.with_suffix('.trace')
+              record={'module':module,'source_sha256':sha(Path(row['path'])),'owned':module in plan['owned_modules'],'olean_present':olean.exists()}
+              if olean.exists():
+                  record['olean_sha256']=sha(olean);record['olean_bytes']=olean.stat().st_size
+                  h=hashlib.sha256(toolchain.encode())
+                  with olean.open('rb') as stream:
+                      for block in iter(lambda:stream.read(1048576),b''):h.update(block)
+                  if trace.exists():h.update(trace.read_bytes());record['trace_sha256']=sha(trace)
+                  record['computed_replay_key']=h.hexdigest()
+                  record['canonical_ledger_key']=ledger.get(module)
+                  record['ledger_key_matches']=ledger.get(module)==h.hexdigest()
+              bindings.append(record)
+          write('source_object_bindings.json',{'scope':'Observed bytes and canonical ledger matches only; incomplete runs do not become successful local proof receipts.','canonical_build_phase':report.get('phases',{}).get('build',{'status':'not-recorded'}),'bindings':bindings})
+          write('run_metadata.json',{'repository':os.environ['GITHUB_REPOSITORY'],'head_sha':os.environ['GITHUB_SHA'],'ref':os.environ['GITHUB_REF'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'workflow':os.environ['GITHUB_WORKFLOW'],'verify_step_outcome':os.environ.get('VERIFY_OUTCOME'),'base_commit':os.environ['BEFORE'],'canonical_report_status':report.get('status','not-recorded'),'canonical_source_commit':report.get('source_commit'),'workflow_run_url':os.environ['GITHUB_SERVER_URL']+'/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID'],'main_publication_performed':False})
+          files=[{'path':str(p.relative_to(target)),'sha256':sha(p),'bytes':p.stat().st_size} for p in sorted(target.rglob('*')) if p.is_file()]
+          write('artifact_manifest.json',{'status':'EVIDENCE_SNAPSHOT; consult canonical report and actual workflow conclusion','files':files})
+          PY
+      - name: Save canonical evidence even after failure or timeout
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: concrete-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/concrete-verification-evidence
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Bind successful branch closure receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,shutil
+          directory=Path('reports/research/UniformCapLeftTailCompleteness')
+          plan=json.loads((directory/'ci_plan.json').read_text())
+          report_path=Path(os.environ['RUNNER_TEMP'])/'p196-active-verification.json'
+          report=json.loads(report_path.read_text())
+          assert report['status']=='passed' and report['mode']=='changed'
+          assert report['base']==os.environ['BEFORE'] and report['source_commit']==os.environ['GITHUB_SHA']
+          assert report['requested_build_modules']==plan['expected_build_modules']
+          assert report['requested_audit_projects']==plan['expected_audit_projects']
+          assert all(report['phases'][p]['status']=='passed' for p in ['rules','build','kernel_replay','axioms'])
+          assert report['phases']['axioms']['endpoint_entries_checked']==plan['expected_endpoint_entries']
+          replay=report['phases']['kernel_replay']
+          assert replay['module_count']==77 and replay['incomplete_count']==0
+          assert set(replay['accepted_module_keys'])==set(plan['expected_build_modules'])
+          assert report['verification_script_sha256']==plan['verification_script_sha256']
+          assert report['verification_support_sha256']==plan['verification_support_sha256']
+          for row in plan['source_records']:assert report['source_modules_sha256'][row['module']]==row['source_sha256']
+          allowed={'propext','Classical.choice','Quot.sound'}
+          assert set(report['allowed_axioms'])==allowed
+          for project,expected in [('UniformCapLeftTailCompleteness',plan['owned_endpoint_modules']),('CI3ddUniformCapLeftTailPrerequisites',plan['prerequisite_endpoint_modules'])]:
+              audit=report['endpoint_audits'][project]
+              assert set(audit['requested'])==set(expected)
+              assert set(expected)<=set(audit['observed_axioms'])
+              assert all(set(audit['observed_axioms'][e])<=allowed for e in expected)
+          for path,row in plan['registry_files'].items():assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==row['sha256']
+          shutil.copyfile(report_path,directory/'verification.json')
+          observed=Path(os.environ['RUNNER_TEMP'])/'concrete-verification-evidence'
+          for name in ['endpoint_audits.json','run_metadata.json','verification_contract.json','registry_manifest.json','source_object_bindings.json']:
+              shutil.copyfile(observed/name,directory/name)
+          receipt={'status':'CANONICAL_CHANGED_ONLY_BRANCH_CLOSURE_PASS; MAIN_PREREQUISITE_INTEGRATION_PENDING','source_commit':os.environ['GITHUB_SHA'],'base_commit':os.environ['BEFORE'],'report_sha256':hashlib.sha256(report_path.read_bytes()).hexdigest(),'workflow_run_url':os.environ['GITHUB_SERVER_URL']+'/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID'],'owned_modules':plan['owned_modules'],'owned_endpoint_count':46,'ci_prerequisite_module_count':58,'ci_prerequisite_endpoint_count':296,'selected_replay_module_count':replay['module_count'],'fresh_replay_count':replay['requested_replay_count'],'accepted_unchanged_count':replay['accepted_unchanged_count'],'main_publication_performed':False,'shared_prerequisites_in_main_intake':False,'full_repository_build_claimed':False}
+          (directory/'publication_verification.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          note=Path('results/UniformCapLeftTailCompleteness.md')
+          body=note.read_text().split('## Exact mathematical scope',1)[1]
+          intro='# Anchored scalar one-tail completeness and sharpness\n\n**Status: CANONICAL CI VERIFIED; MAIN PREREQUISITE INTEGRATION PENDING.**\n\nThe unchanged repository verifier passed source rules, compilation, official\nkernel replay and all selected endpoint audits for the exact frozen branch\nclosure. The owned result contains 19 concrete modules and 46 audited endpoints;\nthe CI-only prerequisite context adds 58 existing modules and 296 audited\nendpoints. The source bytes and registry contracts remained fixed. This is\na changed-only branch result; it makes no whole-repository build claim.\n\nSee the [canonical report](../reports/research/UniformCapLeftTailCompleteness/verification.json)\nand [publication receipt](../reports/research/UniformCapLeftTailCompleteness/publication_verification.json).\nHistorical local receipts remain separate from this successful remote method.\nShared prerequisites have not been published to main by this workflow.\n\n## Exact mathematical scope'
+          body=body.replace('| Intended statement |','| Theorem |').replace('Its intended new contribution is','Its new contribution is')
+          body=body.replace('Final integration requires source-matched Lean 4.19 compilation, official\nkernel replay, endpoint axiom audits, compatible verified prerequisites,\nthe authorized repository gate and generated catalog checks. Update this\nnote from collected receipts before labeling the package verified.', 'The branch gate establishes source-matched Lean 4.19 compilation, official\nkernel replay and endpoint axiom audits in the frozen prerequisite context.\nMain integration still requires compatible canonical prerequisites, a\nreconciled repository gate and regenerated catalog checks against current main.')
+          note.write_text(intro+body)
+          PY
+          git diff --exit-code -- lean tools
+      - name: Regenerate and check research catalog and local references
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Export owned intake with no shared prerequisite sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,shutil
+          directory=Path('reports/research/UniformCapLeftTailCompleteness')
+          plan=json.loads((directory/'ci_plan.json').read_text())
+          report=json.loads((directory/'verification.json').read_text())
+          assert report['status']=='passed'
+          paths=set(plan['owned_intake_paths'])
+          paths.update(str(p) for p in directory.rglob('*') if p.is_file())
+          assert sorted(p for p in paths if p.endswith('.lean'))==sorted('lean/'+m.replace('.','/')+'.lean' for m in plan['owned_modules'])
+          assert not any(p.startswith('.github/') or 'CI3ddUniformCapLeftTailPrerequisites' in p for p in paths)
+          packet=Path(os.environ['RUNNER_TEMP'])/'concrete-owned-intake'
+          files=[]
+          for path in sorted(paths):
+              source=Path(path);assert source.is_file() and not source.is_symlink()
+              data=source.read_bytes();target=packet/'payload'/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
+              files.append({'path':path,'mode':'100644','type':'blob','sha':hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(),'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
+          manifest={'status':'CANONICAL_CI_PASS; MAIN_PREREQUISITE_INTEGRATION_PENDING','base_commit':os.environ['BEFORE'],'source_commit':os.environ['GITHUB_SHA'],'owned_modules':19,'owned_endpoints':46,'ci_prerequisite_modules':58,'selected_replay_modules':77,'selected_endpoint_entries':342,'main_publication_performed':False,'shared_prerequisite_sources_excluded':True,'ci_only_registry_excluded':True,'temporary_workflow_excluded':True,'generated_branch_catalogs_excluded':True,'full_repository_build_claimed':False,'files':files}
+          (packet/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          print(json.dumps({k:v for k,v in manifest.items() if k!='files'},indent=2))
+          PY
+      - name: Save owned-source intake packet
+        uses: actions/upload-artifact@v4
+        with:
+          name: concrete-owned-intake-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/concrete-owned-intake
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save built modules even after failure or timeout
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
