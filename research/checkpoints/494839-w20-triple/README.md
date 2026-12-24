@@ -1,5 +1,20 @@
 # Coherent three-column projection of the original W20 T240 cap predicate
 
+> **Verification reconciliation (2026-12-23).** The two canonical finite modules now have the verified [W20OuterTriple report](../../../reports/W20OuterTriple.md), [six-endpoint registry](../../../lean/registry.d/W20OuterTriple.json), and [source-bound receipt](../../../reports/research/W20OuterTriple/verification.json). The pending-build text below and [STATUS.json](STATUS.json) describe the initial checkpoint. The general physical-necessity adapter remains outside the finite proof scope; none of the eight projected traces is a full accepted cap.
+
+## Current source map
+
+| Material | Retained location |
+| --- | --- |
+| Specification | [Archived Spec.lean.txt](P196/W20ScalarT240/Spec.lean.txt) and byte-identical [canonical Spec.lean](../../../lean/P196/W20ScalarT240/Spec.lean) |
+| Finite traces | [Archived TripleWitness.lean.txt](P196/W20ScalarT240/TripleWitness.lean.txt) and [registered TripleWitness.lean](../../../lean/P196/W20ScalarT240/TripleWitness.lean) |
+| Interface limitations | [Archived TripleInterface.lean.txt](P196/W20ScalarT240/TripleInterface.lean.txt) and [registered TripleInterface.lean](../../../lean/P196/W20ScalarT240/TripleInterface.lean) |
+| Original local identities | [LOCAL_SOURCE_SHA256.json](LOCAL_SOURCE_SHA256.json), retaining filenames before the `.txt` packaging suffix; its README digest refers to the [original d96e2ecd README](https://github.com/taco-jpg/p196-algorithm/blob/d96e2ecdf2d3f3df2d2356a574acba162714f756/research/checkpoints/494839-w20-triple/README.md), before packaging and reconciliation notices |
+
+The saved search inputs and witnesses remain computational provenance. The current Lean checker verifies the stated explicit projected relation without assuming the search pruning. Use the [recovery instructions](REPRODUCE.md) for an isolated reproduction; archived `.lean.txt` files are not additional active modules.
+
+## Historical checkpoint and scope
+
 Archive packaging: Lean source copies in this directory use the suffix `.lean.txt` so the repository catalog does not classify them as additional active modules. Their contents are unchanged. Restore the `.lean` suffix only in an isolated scratch build; current registered sources live under `lean/P196/W20ScalarT240`. Frozen commit d96e2ecd retains the original checkpoint filenames and hashes.
 
 This checkpoint investigates the remaining outer-head defect at time residues

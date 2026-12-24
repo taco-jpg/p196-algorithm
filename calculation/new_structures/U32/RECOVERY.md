@@ -17,29 +17,65 @@ only the already-damaged version of this file.
 
 ## Working entry point
 
-From the repository root:
-
 ```sh
 python3 calculation/new_structures/U32/verify_p16_m4_48cycle.py
 ```
 
-The surviving mathematical functions are unchanged except for the indentation
-repair. A clearly identified recovery driver now runs the existing exhaustive
-`19**4` row graph, the 48-phase lift and cut-charge calculation, and comparison
-with every row of the published CSV, allowing only rotation of a cycle's
-starting epoch. Original assertions remain in force. The driver emits a JSON
-summary and exits unsuccessfully if any assertion or CSV comparison fails.
+The published recovery driver has been extended into one implementation using
+its surviving mathematical helpers. New independent carry comparisons, local
+equation checks and fixed-point lift controls supplement the recovered finite
+census and CSV checks. This is newly written verification code, not a claim that
+the missing historical tail was recovered. Python's standard library suffices.
+The driver rejects `python -O`, exits nonzero on failed checks, writes progress
+to standard error, and emits JSON to standard output.
 
-The CSV's digit-count and measured-overflow fields are retained historical
-data. This driver does **not** replay those fields. The missing tail's
-anchored-carry comparison and 64 ordinary-integer controls have not been
-recovered. This limitation is also printed in the JSON result.
+The [completed execution receipt](reproduction_receipt.json) records its exact
+source, original damaged-source and unchanged historical CSV hashes. The run
+reproduces the following finite results without changing historical numbers.
 
-## Mathematical and formalization status
+## Reproduced checks
 
-The paper argument in [IDEAS.md](IDEAS.md) concerns the mod-9 obstruction to
-these particular rooted 48-period templates. A finite Python replay is not a
-Lean proof of the charge invariant or of the general exclusion. The original
-notes explicitly leave periods divisible by 144 unresolved by this charge.
-See the [central formalization ledger](../../../docs/FORMALIZATION_BACKLOG.md)
-for the repository-wide status distinctions.
+| Check | Observed result |
+| --- | --- |
+| Complete four-cell row space | 130,321 starting rows |
+| Independent carry-map comparisons | 260,640: every non-neutral row, both overflow bits |
+| Prescribed 16-step map | 128,126 complete; 2,195 encounter the neutral row |
+| Functional-graph cycles | 110: 60 fixed points and 50 three-cycles |
+| Primitive reflected components | 48 fixed points; 16 three-cycles |
+| Historical CSV cycles | All 16 matched, including directed successor order |
+| Target cuts | All 64 checked; eight cycles of charge 3 and eight of charge 6 modulo 9 |
+| Local column/phase equations | 3,072 instances checked |
+| Fixed-point 48-phase lifts | All 48 have zero charge on every cut |
+| Canonical-root charge | 0 |
+
+The bounds remain base 10, spatial period 4, epoch length 16, and clock `(01)^8`.
+Three-cycles are lifted to 48 phases; this does not assert minimal period 48.
+The historical helper tries both initial carry bits. A new independent solver
+starts at a non-9 coefficient, which forces an outgoing carry, and propagates
+around the ring in both directions. Their outputs and carry arrays agree over
+the complete stated domain. The retained exhaustive graph routine is reused.
+
+The reproduced CSV fields are `row0`, `row1`, `row2`, `Q_mod9`, and `Q_all_cuts`.
+Execution does not rewrite its source or [cycle_data.csv](cycle_data.csv).
+These are **COMPUTED** checks. The general charge lemma remains the paper
+argument in [IDEAS.md](IDEAS.md); no Lean formalization or new proof of that
+general lemma is supplied. No decimal Lychrel witness, general-clock exclusion,
+or exclusion of periods divisible by 144 follows from this driver.
+
+## Historical bigint controls remain unreproduced
+
+The reports describe 64 real-bigint controls, for 16 cycles and
+`q=20,40,80,160`, but the retained U32 material does not specify:
+
+- The initial decimal digits, digit-splitting rule, and seed construction.
+- Band alignment, end padding, and boundary conventions.
+- The interior extraction and removal of boundary effects over 48 steps.
+- Which `q` corresponds to the single recorded overflow stream per cycle.
+
+Accordingly, `q20_digits`, `q40_digits`, `q80_digits`, `q160_digits`,
+`measured_overflow_48steps`, and `matches_target_g` were not regenerated or
+changed. The receipt explicitly labels those controls `not_reproduced`.
+No substitute seed construction was invented.
+
+The original report bodies in [IDEAS.md](IDEAS.md), [NOTES.md](NOTES.md), and
+[TARGET.md](TARGET.md) remain below updated status banners. The historical command now invokes the single bounded driver above.

@@ -10,6 +10,8 @@ Each group appears once. The registry scope and exact endpoints define its forma
 
 The [draft groups](DRAFT_INDEX.md) have their own page. The linked registry and [projects.json](catalog/projects.json) contain every exact endpoint without repeating thousands of declaration names here.
 
+The [unique endpoint lookup](catalog/endpoints.csv) lists each declaration once, with all registered owners, explicitly declared definition modules and root entry modules. Missing definition assignments are left empty. Use python3 tools/research_catalog.py --query NAME to search existing source, endpoint, scope and correction records without rescanning archives.
+
 ## AbsorbingBand
 
 **registered-result** — Absorbing-band certificates and a base-13 Lychrel number
@@ -19,6 +21,8 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 12.
 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
+
+**Sources recorded in registry origin metadata:** [reports/REPORT_ABSORBING_BAND.md](<../reports/REPORT_ABSORBING_BAND.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## AdaptiveCarryDecoding
 
@@ -1258,6 +1262,8 @@ LEAN-VERIFIED statements about the first-coordinate NFA filter of EXTERIOR.md 2.
 
 **Sources named by the registry scope:** [OPEN_PROBLEMS.md](<../OPEN_PROBLEMS.md>), [calculation/decimal_frontier/exterior_census/EXTERIOR.md](<../calculation/decimal_frontier/exterior_census/EXTERIOR.md>). The scope still determines the covered subset.
 
+**Sources recorded in registry origin metadata:** [results/Agent9F1AllPeriodRecurrence.md](<../results/Agent9F1AllPeriodRecurrence.md>), [results/Agent9F1MinimalDFA.md](<../results/Agent9F1MinimalDFA.md>), [results/Agent9F1PowerClosure.md](<../results/Agent9F1PowerClosure.md>). This is a scoped correspondence, not full-paper coverage.
+
 ## FibonacciRateCriterion
 
 **registered-result** — Finite tests for exact rational Fibonacci growth criteria
@@ -1334,6 +1340,8 @@ LEAN-VERIFIED finite statements about the K1 results of Agents 2, 3, 5 and 14, e
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>), [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/audit_2026-10-28/FORMALIZATION_K1.md](<../reports/audit_2026-10-28/FORMALIZATION_K1.md>). The scope still determines the covered subset.
 
+**Sources recorded in registry origin metadata:** [reports/audit_2026-10-28/AUDIT_K1.md](<../reports/audit_2026-10-28/AUDIT_K1.md>). This is a scoped correspondence, not full-paper coverage.
+
 ## LatticeBand
 
 **registered-result** — Periodic-lattice absorbing-band certificates and a base-9 Lychrel number
@@ -1345,6 +1353,8 @@ A third certificate format, proved sound for every base: templates B ++ band(W, 
 **Root modules:** [P196.LatticeBand.Base9](<../lean/P196/LatticeBand/Base9.lean>), [P196.LatticeBand.Base9b](<../lean/P196/LatticeBand/Base9b.lean>).
 
 **Result documentation:** [results/LatticeBand.md](<../results/LatticeBand.md>).
+
+**Sources recorded in registry origin metadata:** [reports/REPORT_LATTICE_BAND.md](<../reports/REPORT_LATTICE_BAND.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## LayeredDomainCompleteness
 
@@ -1409,6 +1419,8 @@ Defines a unified two-band moving-wall template mwtm B U J V C a k (outer exteri
 **Endpoint registry:** [lean/registry.d/MovingWall.json](<../lean/registry.d/MovingWall.json>). **Modules:** 8. **Endpoint registrations:** 18.
 
 **Root modules:** [P196.MovingWall.Base9Control](<../lean/P196/MovingWall/Base9Control.lean>), [P196.MovingWall.Base13Control](<../lean/P196/MovingWall/Base13Control.lean>), [P196.MovingWall.P11WireNoGo](<../lean/P196/MovingWall/P11WireNoGo.lean>), [P196.MovingWall.P12WireNoGo](<../lean/P196/MovingWall/P12WireNoGo.lean>).
+
+**Sources recorded in registry origin metadata:** [reports/MovingWallFormatAndWireNoGo.md](<../reports/MovingWallFormatAndWireNoGo.md>), [results/MovingWallFormatAndWireNoGo.md](<../results/MovingWallFormatAndWireNoGo.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## MovingWallLeftPort
 

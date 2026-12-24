@@ -324,5 +324,162 @@ class InventoryCoverage(unittest.TestCase):
         self.assertIsNone(catalog.computation_bundle("reports/Case.md"))
 
 
+    def test_every_source_hash_uses_original_bytes_including_unextracted_pdf(self):
+        pdf = 'calculation/new_structures/Case/paper.pdf'
+        raw = b'%PDF-1.4\n\xff\x00binary source bytes\n'
+        (self.root / pdf).write_bytes(raw); self.paths.append(pdf)
+        crlf = 'calculation/new_structures/Case/original.txt'
+        (self.root / crlf).write_bytes(b'First line\r\nSecond line\r\n'); self.paths.append(crlf)
+        files, _, sources, *_ = catalog.inventory()
+        by_path = {row['path']: row for row in files}
+        for source in sources:
+            with self.subTest(source=source['path']):
+                self.assertEqual(source['source_sha256'], by_path[source['path']]['sha256'])
+                self.assertEqual(source['source_sha256'],
+                                 hashlib.sha256((self.root / source['path']).read_bytes()).hexdigest())
+        record = next(row for row in sources if row['path'] == pdf)
+        self.assertFalse(record['text_extracted'])
+        self.assertEqual(record['status'], 'unextracted-paper-needs-review')
+        self.assertNotEqual(record['source_sha256'], hashlib.sha256(b'').hexdigest())
+
+    def test_registry_counts_do_not_create_a_source_coverage_assessment(self):
+        self.write('results/PaperA.md', '# PaperA\nLEAN-VERIFIED.\n')
+        self.write('reports/PaperProofCoverage.md',
+                   '# Bundles\n| Bundle | Lean modules | Registered endpoints |\n'
+                   '| --- | ---: | ---: |\n'
+                   '| [PaperA](../lean/registry.d/PaperA.json) | 7 | 24 |\n'
+                   '\n# Statements\n| [Case](../results/Case.md) | **Computed source**: finite experiment. | Separate scope. |\n')
+        mapping = catalog.existing_coverage()
+        self.assertNotIn('results/PaperA.md', mapping)
+        self.assertIn('finite experiment', mapping['results/Case.md']['assessment'])
+
+    def test_metadata_is_not_a_missing_theorem_and_recovery_context_is_retained(self):
+        self.write('docs/audit/reference_audit.json', '{"errors":[]}\n')
+        self.write('calculation/new_structures/Case/reproduction_receipt.json', '{"bounded":true}\n')
+        self.write('calculation/new_structures/Case/RECOVERY.md', '# Recovery\nCOMPUTED finite replay.\n')
+        files, *_ = catalog.inventory()
+        rows = {row['path']: row for row in files}
+        self.assertEqual(rows['docs/audit/reference_audit.json']['evidence_status'],
+                         'maintenance-or-build-input')
+        raw = rows['calculation/new_structures/Case/reproduction_receipt.json']
+        self.assertEqual(raw['evidence_status'], 'artifact-needs-statement-mapping')
+        self.assertIn('calculation/new_structures/Case/RECOVERY.md', raw['context_documents'].split(';'))
+
+    def test_canonical_proof_redirect_has_one_underlying_source(self):
+        self.write('calculation/new_structures/Case/PROOF.md', '# Canonical\nPAPER PROOF.\n')
+        alias = 'calculation/alias/PROOF.md'
+        self.write(alias, '# Redirect\nSee the canonical proof.\n')
+        canonical = 'calculation/new_structures/Case/PROOF.md'
+        self.write('docs/consolidation.json', json.dumps({'aliases': [
+            {'alias': alias, 'canonical': canonical, 'kind': 'proof-redirect'}]}))
+        files, _, sources, *_ = catalog.inventory()
+        source = next(row for row in sources if row['path'] == alias)
+        self.assertEqual(source['status'], 'source-cross-reference')
+        self.assertEqual(source['canonical_source'], canonical)
+        self.assertEqual(next(row for row in files if row['path'] == alias)['canonical_alias'], canonical)
+
+    def test_four_table_rows_preserve_secondary_source_and_primary_review(self):
+        self.write('reports/Case.md', '# Case companion\nPAPER PROOF.\n')
+        self.write('reports/PaperProofCoverage.md',
+                   '| [Case](../results/Case.md) / [report](Case.md) | **Formalized subset**: PaperA proves the finite claim. | Controls remain computational. |\n')
+        self.write('reports/PaperProofLegacyAudit.md',
+                   '# Existing coverage\n| Source and paper claims | Formal coverage | Scope |\n'
+                   '| --- | --- | --- |\n| Case | PaperA finite endpoint. | No decimal witness is claimed. |\n')
+        mapping = catalog.existing_coverage()
+        self.assertEqual(len(mapping['reports/Case.md']['audit_rows']), 2)
+        self.assertEqual(len(mapping['results/Case.md']['audit_rows']), 2)
+        self.assertIn('Formalized subset', mapping['reports/Case.md']['assessment'])
+        rows = catalog.all_audit_rows([
+            {'audit_rows': mapping['reports/Case.md']['audit_rows']},
+            {'audit_rows': mapping['results/Case.md']['audit_rows']}])
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]['sources'], ['reports/Case.md', 'results/Case.md'])
+
+
+class RecoveredCatalogScopeTests(unittest.TestCase):
+    def test_research_checkpoints_and_verification_evidence_keep_distinct_roles(self):
+        status, _ = catalog.source_status('research/Case/NOTES.md', 'A proposed construction.', set(), {}, {})
+        self.assertEqual(status, 'unclassified-research-needs-review')
+        self.assertEqual(catalog.context_documents('research/Case/run.log',
+                         {'research/Case/CHECKPOINT.md'}), ['research/Case/CHECKPOINT.md'])
+        for path in ('reports/research/P8ReturnReachability/verification.json',
+                     'reports/research/V3NumericalReturn/verification.json',
+                     'research/4363-t72-numeric-return/verification-excerpt.log',
+                     'reports/research/W20ScalarT240/source_manifest.json',
+                     'reports/research/W20OuterTriple/verification.json',
+                     'reports/research/LayeredDomainCompleteness/semantic_review.json',
+                     'reports/research/W20ScalarT240InnerColumns/source-migration.json',
+                     'reports/research/W20Charge/source_manifest.json',
+                     'reports/research/W20Joint44/precompile-manifest.json',
+                     'reports/research/W20ScalarT240ScalarSuffix/repair-history.json',
+                     'reports/research/W20PrefixPhysical/source_manifest.json',
+                     'reports/research/W20ScalarT240PhaseMass/canonical-policy-failure.json',
+                     'reports/research/W20Assembly/source_manifest.json',
+                     'research/checkpoints/494839-w20-support/manifest.json',
+                     'research/checkpoints/494839-w20-outer-head/verification/build1_Tail.log'):
+            self.assertEqual(catalog.file_evidence_status(path, {'kind': 'data-or-support'}, set(), {}),
+                             'maintenance-or-build-input')
+        self.assertEqual(catalog.file_evidence_status('research/Case/raw_results.json',
+                         {'kind': 'data-or-support'}, set(), {}), 'artifact-needs-statement-mapping')
+        self.assertEqual(catalog.file_evidence_status(
+                         'research/checkpoints/494839-w20-outer-head/outer_pair_profiles.json',
+                         {'kind': 'data-or-support'}, set(), {}), 'artifact-needs-statement-mapping')
+        self.assertEqual(catalog.file_evidence_status(
+                         'reports/research/W20Joint44/input-row239.json',
+                         {'kind': 'data-or-support'}, set(), {}), 'artifact-needs-statement-mapping')
+
+    def test_manual_pdf_assessment_does_not_remain_labeled_unread(self):
+        source = {'path': 'paper.pdf', 'status': 'computation-without-lean-mapping',
+                  'text_extracted': False, 'curated_review': {'manual_review': True}}
+        description = catalog.source_review_description(source)
+        self.assertIn('manual source review', description)
+        self.assertNotIn('not been extracted or statement-reviewed', description)
+
+    def test_audit_open_and_excluded_source_claims_are_not_promoted(self):
+        examples = [
+            ('**Open.** Need the complete path theorem.', '', 'open'),
+            ('PaperA proves the flux law.', 'Factorial counts are not separately formalized.', 'partial'),
+            ('PaperA proves the crossing law.', 'RLE semantics and finite-horizon experiments are outside the bundle.', 'partial'),
+            ('PaperA proves the conditional checker.', 'No decimal witness is claimed.', 'scoped'),
+            ('Relevant framework exists; compare the exact source statement.', '', 'review'),
+        ]
+        for mapping, qualification, expected in examples:
+            with self.subTest(mapping=mapping, qualification=qualification):
+                self.assertEqual(catalog.audit_state(mapping, qualification, {'PaperA'}), expected)
+
+    def test_registry_origins_resolve_current_documents_and_preserve_historical_pairs(self):
+        projects = {
+            'Band': {'scope': 'Exact conditional band statement.',
+                     'origin': {'source': ['reports/Band.md']}},
+            'Named': {'scope': 'A finite theorem.', 'origin': {'source': ['REPORT_213.md']}},
+            'Old': {'scope': 'Historical theorem.',
+                    'origin': {'source': [['archive/ref', 'proofs/Old.lean']]}},
+        }
+        origins = {key: 'lean/registry.json' for key in projects}
+        links = catalog.registry_origin_links(projects, origins, {'reports/Band.md', 'reports/REPORT_213.md'})
+        self.assertEqual(links['reports/Band.md'][0]['project'], 'Band')
+        self.assertEqual(links['reports/REPORT_213.md'][0]['project'], 'Named')
+        self.assertEqual(links['reports/Band.md'][0]['scope'], projects['Band']['scope'])
+        self.assertEqual(len(links), 2)
+        projects['Band']['origin']['source'] = ['reports/Missing.md']
+        with self.assertRaisesRegex(ValueError, 'Missing registry origin document'):
+            catalog.registry_origin_links(projects, origins, {'reports/Band.md'})
+
+    def test_unique_endpoint_index_retains_all_owners_without_guessing_definitions(self):
+        projects = [
+            {'name': 'One', 'registry': 'lean/registry.json', 'roots': ['P196.One.Root'],
+             'endpoints': ['Shared.theorem', 'One.only'],
+             'endpoint_modules': {'One.only': 'P196.One.Definition'}},
+            {'name': 'Two', 'registry': 'lean/registry.d/Two.json', 'roots': ['P196.Two.Root'],
+             'endpoints': ['Shared.theorem'], 'endpoint_modules': {}},
+        ]
+        rows = {row['endpoint']: row for row in catalog.endpoint_index(projects)}
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows['Shared.theorem']['registered_projects'], 'One;Two')
+        self.assertEqual(rows['Shared.theorem']['declared_definition_modules'], '')
+        self.assertEqual(rows['One.only']['declared_definition_modules'], 'P196.One.Definition')
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,8 +1,15 @@
 from pathlib import Path
+import argparse
 import json, hashlib
 
 root = Path(__file__).resolve().parent
-certificate = json.loads((root / 'row239-certificate.json').read_text())
+parser = argparse.ArgumentParser(description='Regenerate the retained row239 certificate in an explicit scratch directory; this does not compile Lean.')
+parser.add_argument('--input', type=Path, default=root / 'input-row239.json')
+parser.add_argument('--output-dir', type=Path, required=True)
+args = parser.parse_args()
+input_file = args.input.resolve()
+output_dir = args.output_dir.resolve()
+certificate = json.loads(input_file.read_text())
 cells = certificate['cells']
 assert len(cells) == 23
 assert certificate['sourceRow'] == 239
@@ -314,13 +321,13 @@ theorem target_bindings_checked :
 end W20ScalarT240.Row239JointCertificate
 '''
 parts.append(proofs)
-source_file = root / 'P196/W20ScalarT240/Row239JointCertificate.lean'
+source_file = output_dir / 'P196/W20ScalarT240/Row239JointCertificate.lean'
 source_file.parent.mkdir(parents=True, exist_ok=True)
 source_file.write_text('\n'.join(parts))
 record = {
     'source': str(source_file),
     'source_sha256': hashlib.sha256(source_file.read_bytes()).hexdigest(),
-    'input_sha256': hashlib.sha256((root/'row239-certificate.json').read_bytes()).hexdigest(),
+    'input_sha256': hashlib.sha256(input_file.read_bytes()).hexdigest(),
     'status': 'UNCOMPILED Lean source; concrete cache targets independently match frozen JSON set masks',
     'forward_lengths': list(map(len, forward)),
     'backward_lengths': list(map(len, backward)),
@@ -328,5 +335,5 @@ record = {
     'kernel_checks': '46 cache steps plus boundaries,184 output masks, exact target exclusions',
     'new_search': False,
 }
-(root/'manifest.json').write_text(json.dumps(record, indent=2)+'\n')
+(output_dir/'manifest.json').write_text(json.dumps(record, indent=2)+'\n')
 print(json.dumps(record, indent=2))

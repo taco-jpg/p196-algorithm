@@ -37,7 +37,7 @@ Reproduction from the repository root, using pinned Lean 4.19.0 and the official
 ```bash
 python3 tools/research_catalog.py --write
 python3 tools/research_catalog.py --check
-python3 tools/verify.py --changed 3fb3653c53ff1d628d3a7a3dfb9a0cc1c810a218 --report-json /tmp/layered-domain-verification.json
+python3 tools/verify.py --changed e90b4aa665b53ed9d215c5327150278fee803a95 --report-json /tmp/layered-domain-verification.json
 ```
 
 The candidate mathematical source bytes are unchanged from the original successful targeted receipts. Verification policy, toolchain, and Lake configuration are unchanged.
