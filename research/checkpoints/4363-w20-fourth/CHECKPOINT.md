@@ -1,3 +1,9 @@
+# Verified canonical publication
+
+Both exact Lean sources are now published at main commit 7ecde82274b2655effdda373f6751d84b83120c6. The source-bound receipt at reports/research/W20ScalarT240FourthPhysical/verification.json records two builds, two fresh official kernel replays, four endpoint audits, and no errors. Canonical files byte-match this checkpoint. The source hashes below are unchanged. The prior draft status is preserved historically below; the finite/closed-walk layer remains a separate coordinated package.
+
+---
+
 # W20/T240 fourth-column projection
 
 Status: DRAFT_UNVERIFIED. Complete Lean proof terms are preserved; no compiler, kernel replay, or solver was launched by this lane. Root owns the combined gate.
