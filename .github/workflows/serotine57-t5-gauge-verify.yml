@@ -1,4 +1,4 @@
-name: P196 Serotine57 full T5 gauge continuation verification
+name: P196 Serotine57 full T5 fast absorption verification
 'on':
   push:
     branches:
@@ -7,6 +7,7 @@ name: P196 Serotine57 full T5 gauge continuation verification
       - 'lean/P196/X07FiveReturnFullGauge/**'
       - 'lean/registry.d/X07FiveReturnFullGauge.json'
       - 'lean/registry.d/X07FiveReturnFullGaugeExit.json'
+      - 'lean/registry.d/X07FiveReturnFullGaugeFastAbsorption.json'
       - 'research/ci/serotine57_t5_canonical/**'
       - '.github/workflows/serotine57-t5-gauge-verify.yml'
 permissions:
@@ -27,7 +28,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE: '1'
       P196_PACKET_PATH: research/ci/serotine57_t5_canonical
       P196_BASE_COMMIT: aac9239b7408b7cf26e9f2349c2da48ac94bc526
-      P196_EXPECTED_MANIFEST_SHA256: 4fb3ccdc2261f649b6f7a8a64df1c4ab6d8ad8d9ebbf6e29f1f611ae1673bb19
+      P196_EXPECTED_MANIFEST_SHA256: 422acfba50582f5d0f5deb0357caac55955bb42669738a238361da814a9c9de6
     steps:
       - name: Initialize runner-local evidence paths
         id: initialize
@@ -81,13 +82,13 @@ jobs:
               data=path.read_bytes()
               if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Frozen input mismatch: '+str(path))
           changed=subprocess.check_output(['git','diff','--name-only',os.environ['P196_BASE_COMMIT'],'HEAD','--','lean'],text=True).splitlines()
-          required=set(manifest['selected_source_paths'])|{'lean/registry.d/X07FiveReturnFullGauge.json','lean/registry.d/X07FiveReturnFullGaugeExit.json'}
-          if set(changed)!=required:raise SystemExit('The Lean diff is not exactly six selected sources and two registries')
+          required=set(manifest['selected_source_paths'])|{'lean/registry.d/X07FiveReturnFullGauge.json','lean/registry.d/X07FiveReturnFullGaugeExit.json','lean/registry.d/X07FiveReturnFullGaugeFastAbsorption.json'}
+          if set(changed)!=required:raise SystemExit('The Lean diff is not exactly seven selected sources and three registries')
           workflow=pathlib.Path('.github/workflows/serotine57-t5-gauge-verify.yml').read_text()
           if workflow.count(expected)!=1:raise SystemExit('Unexpected manifest binding count')
           template=workflow.replace(expected,'__P196_MANIFEST_SHA256__')
           if hashlib.sha256(template.encode()).hexdigest()!=manifest['workflow_template_sha256']:raise SystemExit('Workflow provenance mismatch')
-          record={'status':'SOURCE_SCOPE_BOUND','commit':os.environ['GITHUB_SHA'],'base':manifest['base_commit'],'manifest_sha256':expected,'new_modules':manifest['new_module_order'],'unchanged_import_count':42,'native_proof_executions':0}
+          record={'status':'SOURCE_SCOPE_BOUND','commit':os.environ['GITHUB_SHA'],'base':manifest['base_commit'],'manifest_sha256':expected,'new_modules':manifest['new_module_order'],'unchanged_import_count':44,'native_proof_executions':0}
           (pathlib.Path(os.environ['P196_EVIDENCE'])/'source-scope.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
       - name: Bind the immutable accepted import artifact
@@ -118,8 +119,8 @@ jobs:
           github-token: ${{ github.token }}
           merge-multiple: true
           path: ${{ runner.temp }}/serotine57-accepted-imports
-      - name: Bind the immutable accepted four-module artifact
-        id: four_donor
+      - name: Bind the immutable accepted six-module artifact
+        id: six_donor
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -127,25 +128,25 @@ jobs:
           set -euo pipefail
           python3 -B - <<'PY'
           import json,os,pathlib,urllib.request
-          donor=json.loads((pathlib.Path(os.environ['P196_PACKET_PATH'])/'accepted-four-donor.json').read_text())
-          request=urllib.request.Request('https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17796852190',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          donor=json.loads((pathlib.Path(os.environ['P196_PACKET_PATH'])/'accepted-six-donor.json').read_text())
+          request=urllib.request.Request('https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17798605579',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
           with urllib.request.urlopen(request,timeout=30) as response:raw=response.read(2097153)
           if len(raw)>2097152:raise SystemExit('Artifact API response too large')
           artifact=json.loads(raw)
-          if artifact['id']!=17796852190 or artifact['expired'] or artifact['name']!=donor['artifact_name'] or artifact['size_in_bytes']!=donor['artifact_bytes'] or artifact['digest']!='sha256:'+donor['artifact_zip_sha256']:raise SystemExit('Artifact identity mismatch')
-          if artifact['workflow_run']['id']!=51656466944 or artifact['workflow_run']['head_sha']!=donor['source_commit']:raise SystemExit('Donor source identity mismatch')
-          (pathlib.Path(os.environ['P196_EVIDENCE'])/'four-donor-metadata.json').write_text(json.dumps(artifact,indent=2)+'\n')
+          if artifact['id']!=17798605579 or artifact['expired'] or artifact['name']!=donor['artifact_name'] or artifact['size_in_bytes']!=donor['artifact_bytes'] or artifact['digest']!='sha256:'+donor['artifact_zip_sha256']:raise SystemExit('Artifact identity mismatch')
+          if artifact['workflow_run']['id']!=51659479459 or artifact['workflow_run']['head_sha']!=donor['source_commit']:raise SystemExit('Donor source identity mismatch')
+          (pathlib.Path(os.environ['P196_EVIDENCE'])/'six-donor-metadata.json').write_text(json.dumps(artifact,indent=2)+'\n')
           PY
-      - name: Download the immutable accepted four-module artifact
-        id: four_download
+      - name: Download the immutable accepted six-module artifact
+        id: six_download
         uses: actions/download-artifact@v4
         with:
-          artifact-ids: 17796852190
-          run-id: 51656466944
+          artifact-ids: 17798605579
+          run-id: 51659479459
           repository: taco-jpg/p196-algorithm
           github-token: ${{ github.token }}
           merge-multiple: true
-          path: ${{ runner.temp }}/serotine57-accepted-four
+          path: ${{ runner.temp }}/serotine57-accepted-six
       - name: Install the pinned official Lean 4.19.0 release
         id: toolchain
         timeout-minutes: 15
@@ -225,20 +226,20 @@ jobs:
             --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
             --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
             --output "$P196_EVIDENCE/import-intake" 2>&1 | tee "$P196_EVIDENCE/import-intake.log"
-      - name: Install the four accepted canonical modules without proof execution
-        id: four_intake
+      - name: Install the six accepted canonical modules without proof execution
+        id: six_intake
         timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B "$P196_PACKET_PATH/reuse_four.py" \
+          python3 -B "$P196_PACKET_PATH/reuse_six.py" \
             --repo "$GITHUB_WORKSPACE" \
-            --artifact-root "$RUNNER_TEMP/serotine57-accepted-four" \
+            --artifact-root "$RUNNER_TEMP/serotine57-accepted-six" \
             --manifest "$P196_PACKET_PATH/input-manifest.json" \
             --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
             --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
             --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
-            --output "$P196_EVIDENCE/four-intake" 2>&1 | tee "$P196_EVIDENCE/four-intake.log"
+            --output "$P196_EVIDENCE/six-intake" 2>&1 | tee "$P196_EVIDENCE/six-intake.log"
       - name: Run the unchanged canonical scoped verifier
         id: gate
         timeout-minutes: 21
@@ -256,17 +257,17 @@ jobs:
           if report.get('status')!='passed' or report.get('errors'):raise SystemExit('Canonical verification did not pass')
           if report.get('mode')!='changed' or report.get('base')!=os.environ['P196_BASE_COMMIT']:raise SystemExit('Canonical scope changed')
           if report.get('requested_build_modules')!=sorted(manifest['selected_module_order']):raise SystemExit('Unexpected canonical build scope')
-          if report.get('requested_audit_projects')!=['X07FiveReturnFullGauge','X07FiveReturnFullGaugeExit']:raise SystemExit('Unexpected canonical audit scope')
+          if report.get('requested_audit_projects')!=['X07FiveReturnFullGauge','X07FiveReturnFullGaugeExit','X07FiveReturnFullGaugeFastAbsorption']:raise SystemExit('Unexpected canonical audit scope')
           phases=report['phases']
-          if phases['build']['selected_module_count']!=6 or phases['kernel_replay']['module_count']!=6:raise SystemExit('Six-module verification scope required')
-          if phases['kernel_replay']['incomplete_count']!=0 or len(phases['kernel_replay']['accepted_module_keys'])!=6:raise SystemExit('Incomplete official replay')
-          if phases['kernel_replay']['accepted_unchanged_count']!=4 or phases['kernel_replay']['requested_replay_count']!=2:raise SystemExit('Exactly two fresh replays and four unchanged acceptances required')
-          donor=json.loads((pathlib.Path(os.environ['P196_PACKET_PATH'])/'accepted-four-donor.json').read_text())
-          if any(phases['kernel_replay']['accepted_module_keys'].get(m)!=k for m,k in donor['accepted_four_keys'].items()):raise SystemExit('An accepted four-module key changed')
-          if phases['axioms']['endpoint_entries_checked']!=36:raise SystemExit('Thirty-six theorem endpoints required')
+          if phases['build']['selected_module_count']!=7 or phases['kernel_replay']['module_count']!=7:raise SystemExit('Seven-module verification scope required')
+          if phases['kernel_replay']['incomplete_count']!=0 or len(phases['kernel_replay']['accepted_module_keys'])!=7:raise SystemExit('Incomplete official replay')
+          if phases['kernel_replay']['accepted_unchanged_count']!=6 or phases['kernel_replay']['requested_replay_count']!=1:raise SystemExit('Exactly one fresh replay and six unchanged acceptances required')
+          donor=json.loads((pathlib.Path(os.environ['P196_PACKET_PATH'])/'accepted-six-donor.json').read_text())
+          if any(phases['kernel_replay']['accepted_module_keys'].get(m)!=k for m,k in donor['accepted_six_keys'].items()):raise SystemExit('An accepted six-module key changed')
+          if phases['axioms']['endpoint_entries_checked']!=43:raise SystemExit('Forty-three theorem endpoints required')
           for phase in ['build','kernel_replay','axioms']:
               if phases[phase]['status']!='passed':raise SystemExit('Failed canonical phase: '+phase)
-          record={'status':'SCOPED_CANONICAL_REPORT_BOUND','report_sha256':hashlib.sha256(raw).hexdigest(),'selected_module_count':6,'new_module_count':2,'accepted_unchanged_count':4,'theorem_endpoints':36,'scope':'Changed-only verification. No all-time P196 conclusion or full-repository build is asserted.'}
+          record={'status':'SCOPED_CANONICAL_REPORT_BOUND','report_sha256':hashlib.sha256(raw).hexdigest(),'selected_module_count':7,'new_module_count':1,'accepted_unchanged_count':6,'theorem_endpoints':43,'scope':'Changed-only verification. No all-time P196 conclusion or full-repository build is asserted.'}
           (out/'scoped-report-binding.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
       - name: Check accepted import identities after the proof attempt
@@ -286,21 +287,21 @@ jobs:
             --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
             --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
             --check-installed --output "$P196_EVIDENCE/import-postcheck" 2>&1 | tee "$P196_EVIDENCE/import-postcheck.log"
-      - name: Check the four accepted canonical module identities after the proof attempt
-        id: four_identity
-        if: always() && steps.four_intake.outcome == 'success'
+      - name: Check the six accepted canonical module identities after the proof attempt
+        id: six_identity
+        if: always() && steps.six_intake.outcome == 'success'
         timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B "$P196_PACKET_PATH/reuse_four.py" \
+          python3 -B "$P196_PACKET_PATH/reuse_six.py" \
             --repo "$GITHUB_WORKSPACE" \
-            --artifact-root "$RUNNER_TEMP/serotine57-accepted-four" \
+            --artifact-root "$RUNNER_TEMP/serotine57-accepted-six" \
             --manifest "$P196_PACKET_PATH/input-manifest.json" \
             --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
             --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
             --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
-            --check-installed --output "$P196_EVIDENCE/four-postcheck" 2>&1 | tee "$P196_EVIDENCE/four-postcheck.log"
+            --check-installed --output "$P196_EVIDENCE/six-postcheck" 2>&1 | tee "$P196_EVIDENCE/six-postcheck.log"
       - name: Retain actual step outcomes and proof progress
         if: always()
         shell: bash
@@ -315,10 +316,10 @@ jobs:
           INTAKE_OUTCOME: ${{ steps.intake.outcome }}
           IDENTITY_OUTCOME: ${{ steps.identity.outcome }}
           GATE_OUTCOME: ${{ steps.gate.outcome }}
-          FOUR_DONOR_OUTCOME: ${{ steps.four_donor.outcome }}
-          FOUR_DOWNLOAD_OUTCOME: ${{ steps.four_download.outcome }}
-          FOUR_INTAKE_OUTCOME: ${{ steps.four_intake.outcome }}
-          FOUR_IDENTITY_OUTCOME: ${{ steps.four_identity.outcome }}
+          SIX_DONOR_OUTCOME: ${{ steps.six_donor.outcome }}
+          SIX_DOWNLOAD_OUTCOME: ${{ steps.six_download.outcome }}
+          SIX_INTAKE_OUTCOME: ${{ steps.six_intake.outcome }}
+          SIX_IDENTITY_OUTCOME: ${{ steps.six_identity.outcome }}
         run: |
           set -euo pipefail
           python3 -B - <<'PY'
@@ -327,12 +328,12 @@ jobs:
           controls=out/'controls';controls.mkdir(exist_ok=True)
           packet=pathlib.Path(os.environ['P196_PACKET_PATH'])
           if packet.is_dir():shutil.copytree(packet,controls/'packet',dirs_exist_ok=True)
-          for name in ['.github/workflows/serotine57-t5-gauge-verify.yml','lean/registry.d/X07FiveReturnFullGauge.json','lean/registry.d/X07FiveReturnFullGaugeExit.json','tools/verify.py','tools/lean_source.py']:
+          for name in ['.github/workflows/serotine57-t5-gauge-verify.yml','lean/registry.d/X07FiveReturnFullGauge.json','lean/registry.d/X07FiveReturnFullGaugeExit.json','lean/registry.d/X07FiveReturnFullGaugeFastAbsorption.json','tools/verify.py','tools/lean_source.py']:
               src=pathlib.Path(name)
               if src.is_file():
                   dest=controls/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dest)
-          outcomes={k:os.environ[k] for k in ['INITIALIZE_OUTCOME','CHECKOUT_OUTCOME','SCOPE_OUTCOME','TOOLCHAIN_OUTCOME','CHECKER_OUTCOME','DONOR_OUTCOME','DOWNLOAD_OUTCOME','INTAKE_OUTCOME','GATE_OUTCOME','IDENTITY_OUTCOME','FOUR_DONOR_OUTCOME','FOUR_DOWNLOAD_OUTCOME','FOUR_INTAKE_OUTCOME','FOUR_IDENTITY_OUTCOME']}
-          record={'status':'ACTUAL_JOB_OUTCOMES_ONLY','commit':os.environ['GITHUB_SHA'],'base':os.environ['P196_BASE_COMMIT'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'outcomes':outcomes,'scope':'Two new source modules use 42 previously accepted imports from two immutable artifacts. Six modules and 36 endpoints are selected; only two fresh official replays are permitted. Canonical report controls new proof status.'}
+          outcomes={k:os.environ[k] for k in ['INITIALIZE_OUTCOME','CHECKOUT_OUTCOME','SCOPE_OUTCOME','TOOLCHAIN_OUTCOME','CHECKER_OUTCOME','DONOR_OUTCOME','DOWNLOAD_OUTCOME','INTAKE_OUTCOME','GATE_OUTCOME','IDENTITY_OUTCOME','SIX_DONOR_OUTCOME','SIX_DOWNLOAD_OUTCOME','SIX_INTAKE_OUTCOME','SIX_IDENTITY_OUTCOME']}
+          record={'status':'ACTUAL_JOB_OUTCOMES_ONLY','commit':os.environ['GITHUB_SHA'],'base':os.environ['P196_BASE_COMMIT'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'outcomes':outcomes,'scope':'One new source module uses 44 previously accepted imports from two immutable artifacts. Seven modules and 43 endpoints are selected; only one fresh official replay is permitted. Canonical report controls new proof status.'}
           (out/'job-outcomes.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
       - name: Upload controls sources objects logs and partial outcomes
@@ -356,4 +357,4 @@ jobs:
         run: |
           test "${{ steps.gate.outcome }}" = success
           test "${{ steps.identity.outcome }}" = success
-          test "${{ steps.four_identity.outcome }}" = success
+          test "${{ steps.six_identity.outcome }}" = success
