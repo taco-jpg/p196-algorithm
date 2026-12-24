@@ -220,11 +220,20 @@ class Gate:
         previous = self.m["previous_workflow"]
         need(self.git("rev-list", "--parents", "-n", "1", "HEAD").split()
              == [commit, previous["commit"], self.base],
-             "Corrective C3 must have exactly the ordered pinned C and fresh-main parents")
-        need(previous["base_commit"] == "e8a9f3dc37d6edb9a1e6b8ff240dd79fc0eec16e"
+             "Corrective workflow must have exactly the ordered pinned C3 and fresh-main parents")
+        original = self.m["original_workflow"]
+        need(previous["base_commit"] == "325dc8fc6c5a8b07e940c768f3a8f82e3245f450"
              and self.git("rev-list", "--parents", "-n", "1", previous["commit"]).split()
-             == [previous["commit"], previous["base_commit"]],
+             == [previous["commit"], original["commit"], previous["base_commit"]],
+             "Pinned C3 must retain exactly its ordered original-C and base325 parents")
+        need(original["base_commit"] == "e8a9f3dc37d6edb9a1e6b8ff240dd79fc0eec16e"
+             and self.git("rev-list", "--parents", "-n", "1", original["commit"]).split()
+             == [original["commit"], original["base_commit"]],
              "Original pinned C must retain exactly its original E8 base parent")
+        need(self.git("rev-parse", original["commit"] + "^{tree}") == original["tree"],
+             "Original workflow tree differs")
+        need(sha(self.git("show", original["commit"] + ":" + PACKET + "/gate-manifest.json", binary=True))
+             == original["manifest_sha256"], "Original workflow manifest differs")
         need(self.git("rev-parse", previous["commit"] + "^{tree}") == previous["tree"],
              "Previous workflow tree differs")
         need(sha(self.git("show", previous["commit"] + ":" + PACKET + "/gate-manifest.json", binary=True))
@@ -561,15 +570,16 @@ class Gate:
             "f53d96cfc8711d27bf2c3088667bcd0af26a66ed",
             "e879d8e8ca113534f8f0ad56649d1719d42c3b74",
             "c479ac69d22ef7313c70b64769ce94ab1021c59f",
+            "3f9c7b11fd03445bef34094afc33fdd6512778e1",
         }
         checked_commit_inventory(sorted(additional),
-            [row["commit"] for row in policy["additional"]], "seven pinned additions")
+            [row["commit"] for row in policy["additional"]], "eight pinned additions")
         need(policy["auditor_sha256"] == self.m["canonical_inputs"]["tools/audit_checkpoints.py"]["sha256"],
              "Historical intake must retain the canonical auditor pin")
-        need(len(previous) == 14 and len(additional) == 7 and not previous & additional,
-             "Historical intake must extend exactly fourteen revisions by seven")
-        commits = checked_commit_inventory(sorted(previous | additional), policy["required"], "reviewed twenty-one")
-        need(len(commits) == 21 and policy["total_fetch_budget_seconds"] == 1200
+        need(len(previous) == 14 and len(additional) == 8 and not previous & additional,
+             "Historical intake must extend exactly fourteen revisions by eight")
+        commits = checked_commit_inventory(sorted(previous | additional), policy["required"], "reviewed twenty-two")
+        need(len(commits) == 22 and policy["total_fetch_budget_seconds"] == 1200
              and policy["per_commit_fetch_timeout_seconds"] == 120 and policy["full_history_fetch"] is False,
              "Historical intake budget or scope differs")
         token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
