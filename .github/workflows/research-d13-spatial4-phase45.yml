@@ -1,0 +1,130 @@
+name: research-d13-spatial4-phase45
+on:
+  push:
+    branches: [research/d13-spatial4-phase45-ci]
+    paths:
+      - 'lean/P196/SpatialFourRigidity/**'
+      - 'lean/registry.d/SpatialFourRigidityPhase45.json'
+      - 'research/ci/d13_spatial4_phase45/**'
+      - '.github/workflows/research-d13-spatial4-phase45.yml'
+permissions:
+  contents: write
+concurrency:
+  group: research-d13-spatial4-phase45
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "90"
+      EXPECTED_BRANCH: research/d13-spatial4-phase45-ci
+      BASE_COMMIT: 7ecde82274b2655effdda373f6751d84b83120c6
+      PINS_SHA256: dfc1da1b286fd19e3d3b4318cbf51f9edd650e314db1f7b29257a39dabdeb77f
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check exact source and unchanged verifier pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-phase45"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os
+          path = Path("research/ci/d13_spatial4_phase45/source_pins.json")
+          digest = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+          assert digest(path) == os.environ["PINS_SHA256"], "manifest hash mismatch"
+          config = json.loads(path.read_text())
+          assert config["branch"] == os.environ["GITHUB_REF_NAME"]
+          assert config["base_commit"] == os.environ["BASE_COMMIT"]
+          observed = {}
+          for name, expected in config["file_sha256"].items():
+              observed[name] = digest(name)
+              assert observed[name] == expected, ("source/gate hash mismatch", name)
+          evidence = {"status": "passed", "manifest_sha256": digest(path),
+                      "source_commit": os.environ["GITHUB_SHA"], "observed_sha256": observed}
+          Path(os.environ["RUNNER_TEMP"], "d13-phase45", "preflight.json").write_text(json.dumps(evidence, indent=2) + "\n")
+          PY
+          git diff --exit-code "$BASE_COMMIT" -- tools/verify.py tools/lean_source.py lean/lean-toolchain lean/lakefile.toml lean/lake-manifest.json lean/registry.json
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound canonical cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-phase45-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run unchanged canonical source compilation replay and axiom gate
+        timeout-minutes: 105
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/d13-phase45/canonical.json" 2>&1 | tee "$RUNNER_TEMP/d13-phase45/canonical.log"
+      - name: Bind strict compilation to exact overlay objects and official replay
+        timeout-minutes: 60
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_spatial4_phase45/gate.py "$RUNNER_TEMP/d13-phase45" "$PINS_SHA256" 2>&1 | tee "$RUNNER_TEMP/d13-phase45/strict-driver.log"
+      - name: Preserve successful receipts on isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code -- lean tools .github research/ci/d13_spatial4_phase45
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          source = Path(os.environ["RUNNER_TEMP"]) / "d13-phase45"
+          target = Path("reports/research/SpatialFourRigidityPhase45")
+          target.mkdir(parents=True, exist_ok=True)
+          for name in ("canonical.json", "strict-object-verification.json", "preflight.json"):
+              data = json.loads((source / name).read_text())
+              assert data["status"] == "passed", name
+              shutil.copyfile(source / name, target / name)
+          pins = Path("research/ci/d13_spatial4_phase45/source_pins.json")
+          shutil.copyfile(pins, target / "source_pins.json")
+          payload = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in target.iterdir() if p.is_file()}
+          (target / "receipt_manifest.json").write_text(json.dumps({
+              "source_commit": os.environ["GITHUB_SHA"], "status": "passed",
+              "scope": "Existing phase4/phase5 finite RankEdge endpoints only; P196 remains unresolved.",
+              "sha256": payload}, indent=2) + "\n")
+          report = Path("reports/SpatialFourRigidityPhase45.md")
+          report.write_text(report.read_text().replace("Status: PENDING HOSTED VERIFICATION.",
+              "Status: LEAN-VERIFIED by exact canonical and strict-object receipts. P196 remains unresolved."))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/SpatialFourRigidityPhase45.md reports/research/SpatialFourRigidityPhase45
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record exact phase4/phase5 canonical and strict-object verification'
+            git push origin HEAD:refs/heads/research/d13-spatial4-phase45-ci
+          fi
+      - name: Preserve actual source objects logs and partial outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-spatial4-phase45-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-phase45/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve canonical source-bound build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: d13-phase45-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
