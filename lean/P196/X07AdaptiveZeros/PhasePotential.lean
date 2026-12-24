@@ -35,6 +35,7 @@ theorem regular_front_values (r : Nat) (hr : 20≤r) :
     rw [digitAt_append_right [7,2,9,6,6,5,2] _ (2*r+2+j) (by
       simp only [List.length_cons,List.length_nil,List.length_replicate]
       omega)]
+    simp only [List.length_cons,List.length_nil,Nat.reduceAdd]
     rw [digitAt_append_right (List.replicate (r-7) 0) _ (2*r+2+j-7) (by
       simp only [List.length_cons,List.length_nil,List.length_replicate]
       omega)]
@@ -42,6 +43,7 @@ theorem regular_front_values (r : Nat) (hr : 20≤r) :
     rw [digitAt_append_right [5,8,5,5,5,4,5,8,5] _ (2*r+2+j-7-(r-7)) (by
       simp only [List.length_cons,List.length_nil,List.length_replicate]
       omega)]
+    simp only [List.length_cons,List.length_nil,Nat.reduceAdd]
     rw [digitAt_append_right (List.replicate (r-7) 0) _
         (2*r+2+j-7-(r-7)-9) (by
       simp only [List.length_cons,List.length_nil,List.length_replicate]
@@ -53,6 +55,7 @@ theorem regular_front_values (r : Nat) (hr : 20≤r) :
     rw [digitAt_append_right [7,2,9,6,6,5,2] _ r (by
       simp only [List.length_cons,List.length_nil,List.length_replicate]
       omega)]
+    simp only [List.length_cons,List.length_nil,Nat.reduceAdd]
     rw [digitAt_append_right (List.replicate (r-7) 0) _ (r-7) (by
       simp only [List.length_cons,List.length_nil,List.length_replicate]
       omega)]

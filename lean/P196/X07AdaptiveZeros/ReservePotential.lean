@@ -16,8 +16,8 @@ theorem zero_gap_potential_reserve (q : Nat → Nat) (L lo hi h : Nat)
       outerPotential (q 0)+5≤4*hi) :
     ∀ t, t≤h → (gapBounds q L lo hi t).1+2≤(gapBounds q L lo hi t).2 := by
   intro t
-  induction t using Nat.strong_induction_on with
-  | h t ih =>
+  induction t using Nat.strongRecOn with
+  | ind t ih =>
       intro ht
       have hp := gap_potential_trajectory q L lo hi t ha hlo hhi hr (by
         intro j hj

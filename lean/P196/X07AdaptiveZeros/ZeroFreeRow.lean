@@ -38,8 +38,10 @@ theorem no_zero_column_at_39 (d : Nat → Nat) (L : Nat)
   intro i hi hz
   have he : DecimalDigits.columnSum d L i=DecimalDigits.columnSum zeroFreeDigits 61 i := by
     simpa only [Agent422DecimalCompatibility.columnSum_eq] using hu.2 i hi
-  have hp := zeroFree_columns_positive ⟨i,by omega⟩
-  omega
+  have hp : 0<DecimalDigits.columnSum zeroFreeDigits 61 i :=
+    zeroFree_columns_positive ⟨i,by omega⟩
+  rw [←he,hz] at hp
+  exact Nat.lt_irrefl 0 hp
 
 theorem not_alltime_zero_criterion :
     ¬(∀ t, 16≤t → ∃ d L,
