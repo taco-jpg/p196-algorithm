@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-566 registered groups; 6,910 distinct active Lean modules; 12,266 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+568 registered groups; 6,916 distinct active Lean modules; 12,277 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3659,6 +3659,30 @@ Necessary boundary domains for the original full 684-row spatial-three RightCaps
 **Root modules:** [P196.PeriodicCapReturn.RightExterior](<../lean/P196/PeriodicCapReturn/RightExterior.lean>), [P196.PeriodicCapReturn.RightRoot114](<../lean/P196/PeriodicCapReturn/RightRoot114.lean>).
 
 **Result documentation:** [results/PeriodicCapRightExterior.md](<../results/PeriodicCapRightExterior.md>).
+
+## PeriodicCapRightRootEight
+
+**registered-result** — Original684 spatial-three RIGHT cap eight-edge root heads
+
+Necessary head constraints for the original684 independently indexed RIGHT cap rows with a nonempty phase-zero root. Reuses accepted physical phases0–3 and derives actual phases4–7, keeping the same arbitrary remaining word and its actual reverse carry. Root head sets are [6,15], [4,6,8,9,13,15,17], and [2,3,4,6,7,9,11,12,13,15,16,18] for cuts0,1,2. Phase7 source head is10,14,12 respectively and its actual remaining-tail carry is1. The original683-to0 edge stays in the premise. No width bound, periodic row identification, cap witness, full exclusion or P196 conclusion is claimed.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapRightRootEight.json](<../lean/registry.d/PeriodicCapRightRootEight.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.PeriodicCapReturn.RightRootEight](<../lean/P196/PeriodicCapReturn/RightRootEight.lean>).
+
+**Result documentation:** [results/PeriodicCapRightRootEight.md](<../results/PeriodicCapRightRootEight.md>).
+
+## PeriodicCapRightRootSixteen
+
+**registered-result** — Original684 spatial-three RIGHT cap sixteen-edge root pairs
+
+Necessary first-two-cell constraints for original684 independently indexed RIGHT cap rows with root x::y::T. Actual edges0–15 transport the same arbitrary source suffix and its physical reverse carry. Constant width follows from accepted width preservation. The three cuts allow respectively27,62,4 root pairs; cut2 gives x in [4,13] and y in [6,15]. All original684 premises and the genuine683-to0 edge remain. No shorter temporal period, full cap witness, arbitrary-width exclusion or P196 conclusion is claimed.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapRightRootSixteen.json](<../lean/registry.d/PeriodicCapRightRootSixteen.json>). **Modules:** 5. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.PeriodicCapReturn.RightRootSixteen.Core](<../lean/P196/PeriodicCapReturn/RightRootSixteen/Core.lean>).
+
+**Result documentation:** [results/PeriodicCapRightRootSixteen.md](<../results/PeriodicCapRightRootSixteen.md>).
 
 ## PeriodicCapRootRestrictions
 
