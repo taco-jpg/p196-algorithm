@@ -1,0 +1,190 @@
+name: research-w20-lightlimit-diagnostic
+'on':
+  push:
+    branches:
+    - research/494839-w20-downstream
+    paths:
+    - .github/workflows/research-w20-lightlimit-diagnostic.yml
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: w20-494839-lightlimit-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      FAILED_SOURCE: f9da4a58bdec3b01dab879d8ba728ea1543eb884
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: f9da4a58bdec3b01dab879d8ba728ea1543eb884
+        fetch-depth: 0
+    - name: Prepare exact historical source and unchanged accepted-artifact helper
+      id: accepted21_plan
+      run: |
+        python3 - <<'PY'
+        import hashlib, json, os, pathlib, runpy, subprocess
+        root = pathlib.Path.cwd().resolve()
+        assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == os.environ["FAILED_SOURCE"]
+        helper = root / "research/checkpoints/494839-w20-downstream-gate/gate/w20_accepted_cache.py.txt"
+        assert hashlib.sha256(helper.read_bytes()).hexdigest() == "684e51cb4ca20e8c48f8aa9ceb04396e8a1997e1e9031ade20a593e1b3c41084"
+        history = pathlib.Path(os.environ["RUNNER_TEMP"]) / "w20-light-history"
+        assert not history.exists()
+        subprocess.run(["git", "worktree", "add", "--detach", str(history),
+                        "205219b2fab52535a9e99432fc9f080757d4a296"], check=True)
+        assert not (history / "lean/.lake").exists()
+        plan = {"current_source": os.environ["FAILED_SOURCE"], "historical_receipt_commit":
+                "205219b2fab52535a9e99432fc9f080757d4a296", "root": str(root),
+                "history": str(history), "helper": str(helper)}
+        (pathlib.Path(os.environ["RUNNER_TEMP"]) / "w20-light-plan.json").write_text(json.dumps(plan, indent=2) + "\n")
+        os.chdir(history)
+        api = runpy.run_path(str(helper))
+        receipt, manifest, binding, record, source = api["evidence"]()
+        assert record["artifact_id"] == 17764716771 and record["run_id"] == 51570179554
+        assert record["source_commit"] == "2769d8645037f2d0a459ef804a2adb72b68ef66d"
+        assert str(record["artifact_digest"]).removeprefix("sha256:") == "ddb506164df94a3b3180ee56256b8a53740181dda55dd4c416ce3e3c00674db2"
+        assert source["archive_sha256"] == "eb6c5db62e3565e70502f5106ed709443c74395bc01ff309d820e06725aa0485"
+        api["plan"]()
+        PY
+    - name: Require the exact immutable accepted artifact
+      env:
+        NEED_ARTIFACT: ${{ steps.accepted21_plan.outputs.required }}
+      run: |
+        test "$NEED_ARTIFACT" = true
+    - name: Download exact immutable accepted21 dependencies
+      uses: actions/download-artifact@v4
+      with:
+        artifact-ids: 17764716771
+        run-id: 51570179554
+        repository: ${{ github.repository }}
+        github-token: ${{ github.token }}
+        merge-multiple: true
+        path: ${{ runner.temp }}/w20-light-accepted-download
+    - name: Authenticate the historical cache and bind the unchanged target dependencies
+      run: |
+        python3 - <<'PY'
+        import hashlib, importlib.util, json, os, pathlib, runpy
+        tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
+        plan = json.loads((tmp / "w20-light-plan.json").read_text())
+        root, history, helper = (pathlib.Path(plan[k]) for k in ("root", "history", "helper"))
+        assert hashlib.sha256(helper.read_bytes()).hexdigest() == "684e51cb4ca20e8c48f8aa9ceb04396e8a1997e1e9031ade20a593e1b3c41084"
+        os.chdir(history)
+        api = runpy.run_path(str(helper))
+        api["install"](str(tmp / "w20-light-accepted-download"))
+        source = history / "lean/.lake"
+        destination = root / "lean/.lake"
+        assert source.is_dir() and not source.is_symlink() and not destination.exists()
+        assert source.stat().st_dev == destination.parent.stat().st_dev
+        source.rename(destination)
+        os.chdir(root)
+        target = root / "lean/P196/W20ScalarT240/Outer51LightLimit.lean"
+        raw = target.read_bytes()
+        assert len(raw) == 1361
+        assert hashlib.sha256(raw).hexdigest() == "6bf639ec21243e5b57f5887e336c948eee78a720834195ad394789e2fc0268b4"
+        parser_path = root / "tools/lean_source.py"
+        assert hashlib.sha256(parser_path.read_bytes()).hexdigest() == "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+        spec = importlib.util.spec_from_file_location("pinned_lean_source", parser_path)
+        parser = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(parser)
+        todo, dependencies = list(parser.imports(raw.decode())), {}
+        while todo:
+            module = todo.pop()
+            if module in dependencies:
+                continue
+            path = pathlib.Path("lean/" + module.replace(".", "/") + ".lean")
+            if not (root / path).is_file():
+                assert not module.startswith("P196."), module
+                continue
+            content = (root / path).read_bytes()
+            assert (history / path).read_bytes() == content, module
+            obj = root / "lean/.lake/build/lib/lean" / (module.replace(".", "/") + ".olean")
+            assert obj.is_file(), "Restore missing accepted import before any compiler call: " + module
+            dependencies[module] = {"source_sha256": hashlib.sha256(content).hexdigest(),
+                                    "olean_sha256": hashlib.sha256(obj.read_bytes()).hexdigest()}
+            todo.extend(parser.imports(content.decode()))
+        ledger = root / "lean/.lake/kernel-replay-ok.json"
+        evidence = {
+            "status": "UNCHANGED_TARGET_DIAGNOSTIC_INPUTS_BOUND_NO_ACCEPTANCE",
+            "failed_source_commit": plan["current_source"], "target_git_blob": "d30fe35409f1b38ee8c303b54de4fd36ff1e002c",
+            "target_sha256": hashlib.sha256(raw).hexdigest(), "dependencies": dependencies,
+            "actual_imported_ledger_sha256": hashlib.sha256(ledger.read_bytes()).hexdigest(),
+            "artifact_id": 17764716771, "artifact_run_id": 51570179554,
+            "helper_sha256": "684e51cb4ca20e8c48f8aa9ceb04396e8a1997e1e9031ade20a593e1b3c41084",
+        }
+        (tmp / "w20-light-inputs.json").write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
+        print(json.dumps(evidence, sort_keys=True))
+        PY
+    - name: Install pinned Lean launcher
+      run: |
+        curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+    - name: Run only the unchanged failed target and preserve its complete output
+      working-directory: lean
+      timeout-minutes: 22
+      env:
+        LEAN_NUM_THREADS: '1'
+      run: |
+        set -o pipefail
+        ulimit -v 6291456
+        python3 - <<'PY'
+        import json, os, pathlib, time
+        assert pathlib.Path("lean-toolchain").read_text().strip() == "leanprover/lean4:v4.19.0"
+        pathlib.Path(os.environ["RUNNER_TEMP"], "w20-light-start.json").write_text(json.dumps({
+            "monotonic_start": time.monotonic(), "wall_start": time.time(),
+            "command": ["lake", "env", "lean", "-j1", "P196/W20ScalarT240/Outer51LightLimit.lean"],
+            "virtual_memory_bytes": 6442450944, "timeout_seconds": 1200}) + "\n")
+        PY
+        set +e
+        timeout --signal=TERM --kill-after=5s 1200s lake env lean -j1 P196/W20ScalarT240/Outer51LightLimit.lean 2>&1 | tee "$RUNNER_TEMP/w20-light-full-output.log"
+        LIGHT_PIPE_STATUS=("${PIPESTATUS[@]}")
+        LIGHT_COMPILER_EXIT="${LIGHT_PIPE_STATUS[0]}"
+        LIGHT_LOG_EXIT="${LIGHT_PIPE_STATUS[1]}"
+        set -e
+        export LIGHT_COMPILER_EXIT LIGHT_LOG_EXIT
+        python3 - <<'PY'
+        import hashlib, json, os, pathlib, time
+        tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
+        result = json.loads((tmp / "w20-light-start.json").read_text())
+        inputs = json.loads((tmp / "w20-light-inputs.json").read_text())
+        target = pathlib.Path("P196/W20ScalarT240/Outer51LightLimit.lean")
+        assert hashlib.sha256(target.read_bytes()).hexdigest() == inputs["target_sha256"]
+        ledger = pathlib.Path(".lake/kernel-replay-ok.json")
+        assert hashlib.sha256(ledger.read_bytes()).hexdigest() == inputs["actual_imported_ledger_sha256"]
+        result.update({
+            "status": "DIAGNOSTIC_ONLY_NO_CANONICAL_ACCEPTANCE",
+            "actual_compiler_exit_code": int(os.environ["LIGHT_COMPILER_EXIT"]),
+            "logging_exit_code": int(os.environ["LIGHT_LOG_EXIT"]),
+            "elapsed_seconds": time.monotonic() - result["monotonic_start"],
+            "wall_end": time.time(), "source_sha256": inputs["target_sha256"],
+            "replay_invoked": False, "replay_ledger_changed_by_compiler_step": False,
+            "output_sha256": (hashlib.sha256((tmp / "w20-light-full-output.log").read_bytes()).hexdigest()
+                              if (tmp / "w20-light-full-output.log").is_file() else None),
+            "output_persistence_complete": int(os.environ["LIGHT_LOG_EXIT"]) == 0
+                                           and (tmp / "w20-light-full-output.log").is_file(),
+        })
+        (tmp / "w20-light-result.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+        print(json.dumps(result, sort_keys=True))
+        PY
+        if [ "$LIGHT_LOG_EXIT" -ne 0 ]; then
+          exit "$LIGHT_LOG_EXIT"
+        fi
+        exit "$LIGHT_COMPILER_EXIT"
+    - name: Preserve complete single-target diagnostics
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: w20-lightlimit-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/w20-light-plan.json
+          ${{ runner.temp }}/w20-main-cache-intake.json
+          ${{ runner.temp }}/w20-light-inputs.json
+          ${{ runner.temp }}/w20-light-start.json
+          ${{ runner.temp }}/w20-light-full-output.log
+          ${{ runner.temp }}/w20-light-result.json
+        if-no-files-found: warn
+        retention-days: 30
