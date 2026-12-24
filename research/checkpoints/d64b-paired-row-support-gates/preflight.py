@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, traceback
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 MANIFEST=HERE/'manifest.json'
-EXPECTED_MANIFEST='b77226e009383be1cd5b383f5e22ec698a8c090af4a0d0bf0ba7eae12fce272c'
+EXPECTED_MANIFEST='452d9d44031a3db09f1299a22711290cb73d5a60ff62c055cdf018ba12c5e261'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def git(*args):
     return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()
@@ -34,12 +34,16 @@ try:
     expected_sources={m['modules'][x]['path'] for x in m['new_modules']}
     expected_registry=set(m['registry_fragments'])
     workflow='.github/workflows/research-d64b-paired-row-support.yml'
+    assert sha(ROOT/workflow)==m['workflow_sha256']
+    for path,row in m['retained_diagnostic_files'].items():
+        assert sha(ROOT/path)==row['sha256'],path
+        assert git('hash-object',path)==row['git_blob'],path
     changed=git('diff','--name-only',m['base_commit'],'HEAD').splitlines()
     assert expected_sources<=set(changed)
     assert expected_registry<=set(changed)
     assert workflow in changed
     for path in changed:
-        assert path in expected_sources|expected_registry|{workflow} or path.startswith(m['control_path']+'/'),path
+        assert path in expected_sources|expected_registry|{workflow} or path.startswith(m['control_path']+'/') or path in m['retained_diagnostic_files'],path
     record.update(status='PASS_EXACT_SOURCE_AND_BRANCH_BINDING',
         source_commit=os.environ['GITHUB_SHA'],base_commit=m['base_commit'],
         branch=m['branch'],manifest_sha256=sha(MANIFEST),

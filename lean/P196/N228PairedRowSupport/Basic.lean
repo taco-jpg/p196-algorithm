@@ -64,9 +64,12 @@ theorem makeCell_original (q l h p a b : Nat)
   have hr : (q+l)%10+p<19 := by omega
   have hd2 : ((q+l)%10+p+a)%10<10 := Nat.mod_lt _ (by decide)
   have he2 : ((q+l)%10+p+b)%10<10 := Nat.mod_lt _ (by decide)
-  simp only [OriginalCell,makeCell,normalization_mem_iff,sum_mem_iff]
-  exact ⟨⟨hq,hl,rfl,rfl⟩,⟨hq,hh,rfl,rfl⟩,⟨hd,hp,rfl⟩,
-    ⟨hr,ha,rfl,rfl⟩,⟨hr,hb,rfl,rfl⟩,⟨hd2,he2,rfl⟩⟩
+  exact ⟨(normalization_mem_iff _ _ _ _).mpr ⟨hq,hl,rfl,rfl⟩,
+    (normalization_mem_iff _ _ _ _).mpr ⟨hq,hh,rfl,rfl⟩,
+    (sum_mem_iff _ _ _).mpr ⟨hd,hp,rfl⟩,
+    (normalization_mem_iff _ _ _ _).mpr ⟨hr,ha,rfl,rfl⟩,
+    (normalization_mem_iff _ _ _ _).mpr ⟨hr,hb,rfl,rfl⟩,
+    (sum_mem_iff _ _ _).mpr ⟨hd2,he2,rfl⟩⟩
 
 theorem mem_pairedRows_iff_original (c : Cell) :
     c∈pairedRows ↔ OriginalCell c := by
