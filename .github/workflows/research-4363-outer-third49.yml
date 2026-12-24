@@ -1,0 +1,164 @@
+name: research-4363-outer-third49
+on:
+  push:
+    branches: [research/4363-outer-third49]
+permissions:
+  contents: write
+concurrency:
+  group: research-4363-outer-third49
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "140"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound verification cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-aaab426de4f383290b624764ef166af89de76c98-51571293540-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-1c163053f3a759d09aeb169ad8045d210017c242-51563529008-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Check exact accepted sources and cached kernel evidence
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('.')
+          receipt_path=root/'reports/research/W20ScalarT240OuterThird49/verification.json'
+          raw=receipt_path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='352224e44b350589e3d4bdbb92ce3124d27e36e7b227fcd5ac8f0b5812d1bbe2'
+          original=json.loads(raw)
+          assert original['source_commit']=='aaab426de4f383290b624764ef166af89de76c98'
+          assert original['status']=='passed' and original['errors']==[]
+          expected={
+            'P196.W20ScalarT240.OuterThird49':'25f6a055f79d0b77965748efd934e7db5438d0b74ca32557f930b3fb0dfcb63c',
+            'P196.W20ScalarT240.OuterThird49Finite':'3c2f22896a43dd5f756bcb9ee418d8d65951af75f3ca07752ecccc29466abc85'}
+          assert original['phases']['kernel_replay']['accepted_module_keys']==expected
+          ledger=json.loads((root/'lean/.lake/kernel-replay-ok.json').read_text())
+          toolchain=(root/'lean/lean-toolchain').read_text().strip()
+          for module,key in expected.items():
+            source=root/'lean'/pathlib.Path(*module.split('.')).with_suffix('.lean')
+            assert hashlib.sha256(source.read_bytes()).hexdigest()==original['source_modules_sha256'][module],module
+            obj=root/'lean/.lake/build/lib/lean'/pathlib.Path(*module.split('.'))
+            digest=hashlib.sha256(toolchain.encode())
+            with obj.with_suffix('.olean').open('rb') as stream:
+              for block in iter(lambda:stream.read(1<<20),b''):digest.update(block)
+            trace=obj.with_suffix('.trace')
+            if trace.exists():digest.update(trace.read_bytes())
+            assert digest.hexdigest()==key and ledger.get(module)==key,module
+          print('Exact two-module source/object/trace/accepted-ledger preflight passed')
+          PY
+      - name: Run unchanged source verification gate
+        timeout-minutes: 155
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed dc10e2473f67a1036dd4ae8b387e51621dd0a0ff --report-json "$RUNNER_TEMP/outer-third49-integration-verification.json" 2>&1 | tee "$RUNNER_TEMP/outer-third49-integration-verification.log"
+      - name: Preserve separate accepted integration receipt
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil
+          directory=pathlib.Path('reports/research/W20ScalarT240OuterThird49')
+          original_bytes=(directory/'verification.json').read_bytes()
+          assert hashlib.sha256(original_bytes).hexdigest()=='352224e44b350589e3d4bdbb92ce3124d27e36e7b227fcd5ac8f0b5812d1bbe2'
+          original=json.loads(original_bytes)
+          source=pathlib.Path(os.environ['RUNNER_TEMP'])/'outer-third49-integration-verification.json'
+          current=json.loads(source.read_text())
+          assert current['status']=='passed' and current['errors']==[]
+          assert current['base']=='dc10e2473f67a1036dd4ae8b387e51621dd0a0ff'
+          assert set(current['requested_build_modules'])==set(original['requested_build_modules'])
+          replay=current['phases']['kernel_replay']
+          assert replay['accepted_module_keys']==original['phases']['kernel_replay']['accepted_module_keys']
+          assert replay['accepted_unchanged_count']==2 and replay['requested_replay_count']==0
+          assert replay['incomplete_count']==0 and replay['errors']==[]
+          assert current['phases']['build']['selected_module_count']==2
+          assert current['phases']['axioms']['endpoint_entries_checked']==2
+          shutil.copyfile(source,directory/'integration-verification.json')
+          print('Integration passed with both original accepted keys; original fresh-replay receipt preserved')
+          PY
+      - name: Regenerate catalogs and check local references
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+      - name: Commit verified receipt and generated catalogs to isolated branch
+        env:
+          EXPECTED_PUBLICATION_BRANCH: research/4363-outer-third49
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240OuterThird49/integration-verification.json reports/W20ScalarT240OuterThird49.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record exact Outer49 integration and regenerated research catalogs [skip ci]'
+            git push origin HEAD:refs/heads/research/4363-outer-third49
+          fi
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          git rev-parse HEAD
+      - name: Preserve new compiled object evidence
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,tarfile
+          root=pathlib.Path('.')
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'outer-third49-objects.tar.gz'
+          files=[]
+          for name in ['OuterThird49Finite','OuterThird49']:
+            source=root/'lean/P196/W20ScalarT240'/f'{name}.lean'
+            if source.is_file():files.append(source)
+            for suffix in ['.olean','.ilean','.trace']:
+              p=root/'lean/.lake/build/lib/lean/P196/W20ScalarT240'/f'{name}{suffix}'
+              if p.is_file():files.append(p)
+          manifest=out.with_suffix('.json')
+          manifest.write_text(json.dumps({'source_commit':os.environ['GITHUB_SHA'],'files':[{'path':str(p),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in files]},indent=2)+'\n')
+          with tarfile.open(out,'w:gz') as tf:
+            for p in files:tf.add(p,arcname=str(p))
+            tf.add(manifest,arcname='manifest.json')
+          print(json.dumps({'archive':str(out),'bytes':out.stat().st_size,'sha256':hashlib.sha256(out.read_bytes()).hexdigest(),'file_count':len(files)}))
+          PY
+      - name: Retain exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: outer-third49-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/outer-third49-integration-verification.json
+            ${{ runner.temp }}/outer-third49-integration-verification.log
+            reports/research/W20ScalarT240OuterThird49/verification.json
+            reports/research/W20ScalarT240OuterThird49/integration-verification.json
+            ${{ runner.temp }}/outer-third49-objects.tar.gz
+            ${{ runner.temp }}/outer-third49-objects.tar.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve verified dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
