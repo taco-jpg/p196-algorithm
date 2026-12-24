@@ -94,7 +94,7 @@ theorem rowCheckB_sound (r : Row) (k M : Nat) (S T : Labels)
     (potential S (p++[a.val])=M → p++[a.val] ∈ S.kept) := by
   have hc0 := List.all_eq_true.mp hc p hp
   have hc1 := List.all_eq_true.mp hc0 a.val (List.mem_range.mpr a.isLt)
-  have hn := Bool.and_eq_true.mp hc1
+  have hn := Bool.and_eq_true_iff.mp hc1
   have hk : potential S (p++[a.val])=M → p++[a.val] ∈ S.kept :=
     of_decide_eq_true hn.1
   have hz := List.all_eq_true.mp hn.2 z.val (List.mem_range.mpr z.isLt)

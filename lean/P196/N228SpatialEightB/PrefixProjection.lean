@@ -40,11 +40,6 @@ def RightPrefixEdge (k t s : Nat) (A B : List Nat) : Prop :=
         ((rightFrameAt t s).targetLeft.length+8+k) =
           (rightFrameAt t s).targetLeft++word (t+1) s++B
 
-instance (k t s : Nat) (A B : List Nat) :
-    Decidable (RightPrefixEdge k t s A B) := by
-  unfold RightPrefixEdge
-  infer_instance
-
 /-- A complete physical edge supplies the exact projected equation, with
 the real reverse carry of the arbitrary remaining suffix. No free-cell
 reset assumption is made, and both target crop geometries are retained. -/
@@ -65,6 +60,7 @@ theorem right_prefix_equation_of_accept (k t s z : Nat)
       (List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_reverse.mp hx))))
   have hf := N76UniformCapGluing.table_shape (t%76) (Nat.mod_lt _ (by decide))
   have hb := exit_bound T.reverse (tableFrame (t%76)).highIn hf.highIn hT
+  have hhi : (rightFrameAt t s).highIn=(tableFrame (t%76)).highIn := rfl
   refine ⟨hz,hb,?_⟩
   have hc : (rightFrameAt t s).targetLeft.length≤1 := by
     have hs := hf.targetSum
@@ -78,6 +74,7 @@ theorem right_prefix_equation_of_accept (k t s z : Nat)
     omega
   have hp' := congrArg
     (fun W : List Nat => W.take ((rightFrameAt t s).targetLeft.length+8+k)) hp
+  dsimp only at hp'
   rw [List.take_take,Nat.min_eq_left hn] at hp'
   have hsrc : word t s++(A++z::T)=(word t s++A++[z])++T := by
     simp only [List.append_assoc,List.cons_append,List.nil_append]
@@ -94,7 +91,7 @@ theorem right_prefix_equation_of_accept (k t s z : Nat)
       (rightFrameAt t s).targetLeft.length+8+k := by
     simp only [List.length_append,word_length,hB,Nat.add_assoc]
   rw [htgt,← hlen,List.take_left] at hp'
-  simpa only [hlen,rightPrefixRaw] using hp'.symm
+  simpa only [hlen,rightPrefixRaw,hhi] using hp'.symm
 
 /-- The existential finite edge has witnesses taken from the physical
 source, rather than freely assigned normalization carries. -/

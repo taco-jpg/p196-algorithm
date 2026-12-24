@@ -56,8 +56,8 @@ theorem indexedRowB_sound (r : Row) (k M : Nat) (S T : Labels)
   have h0 := List.all_eq_true.mp h p hp
   apply List.all_eq_true.mpr
   intro a ha
-  have h1 := Bool.and_eq_true.mp (List.all_eq_true.mp h0 a ha)
-  apply Bool.and_eq_true.mpr
+  have h1 := Bool.and_eq_true_iff.mp (List.all_eq_true.mp h0 a ha)
+  apply Bool.and_eq_true_iff.mpr
   refine ⟨h1.1,?_⟩
   apply List.all_eq_true.mpr
   intro z hz

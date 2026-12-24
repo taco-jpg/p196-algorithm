@@ -44,8 +44,8 @@ theorem shortIndexedRowB_sound (r : Row) (k M : Nat) (S T : Labels)
   have h1 := List.all_eq_true.mp h p hp
   apply List.all_eq_true.mpr
   intro a ha
-  have h2 := Bool.and_eq_true.mp (List.all_eq_true.mp h1 a ha)
-  apply Bool.and_eq_true.mpr
+  have h2 := Bool.and_eq_true_iff.mp (List.all_eq_true.mp h1 a ha)
+  apply Bool.and_eq_true_iff.mpr
   refine ⟨h2.1,?_⟩
   apply List.all_eq_true.mpr
   intro z hz
@@ -73,7 +73,7 @@ theorem optimizedRowB_sound (r : Row) (k M : Nat) (S T : Labels)
   by_cases h0 : r.target.length=r.source.length
   · have hs : priorLengthB S k && shortIndexedRowB r k M S T I=true := by
       simpa only [optimizedRowB,h0,ite_true] using h
-    have hs' := Bool.and_eq_true.mp hs
+    have hs' := Bool.and_eq_true_iff.mp hs
     exact shortIndexedRowB_sound r k M S T I hs'.1 h0 hs'.2
   · simpa only [optimizedRowB,h0,ite_false] using h
 
