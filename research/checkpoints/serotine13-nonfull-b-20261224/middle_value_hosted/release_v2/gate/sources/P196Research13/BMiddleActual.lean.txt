@@ -1,0 +1,80 @@
+import P196Research13.BMiddleProjection
+import P196Research13.BDeltaOneFullWord
+
+/-! Pending actual196 contract for an arbitrary middle inside a nonfull
+B shell. The original predecessor and every full successor coefficient are
+retained. Its middle is padded, and is never asserted to be canonical. -/
+namespace P196Research13.BMiddleActual
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open Direct196Overflow
+
+set_option autoImplicit false
+set_option Elab.async false
+
+structure MiddleHistory (t m c : Nat) (d : Nat → Nat) where
+  source : Nat → Nat
+  canonical_source : Canonical (orbit 196 (t - 1)) source (2 * (m + 4) + c)
+  full_carry : carry (columnSum source (2 * (m + 4) + c)) (2 * (m + 4) + c) = 0
+  source_prefix : wordPrefix (columnSum source (2 * (m + 4) + c)) (m + 4) =
+    ZeroGapB.source m
+  full_join : ∀ i, i < 2 * (m + 4) + c →
+    nextColumns (columnSum source (2 * (m + 4) + c)) (2 * (m + 4) + c) i =
+      columnSum d (2 * (m + 4) + c) i
+  left_boundary : carry (columnSum source (2 * (m + 4) + c)) (m + 4) = 0
+  right_boundary : carry (columnSum source (2 * (m + 4) + c)) (m + 4 + c) = 0
+  middle_carry : carry (fun i => columnSum source (2 * (m + 4) + c) (m + 4 + i)) c = 0
+  middle_width : nextWidth
+    (fun i => columnSum source (2 * (m + 4) + c) (m + 4 + i)) c = c
+  same_middle_input : ∀ i, i < c →
+    columnSum source (2 * (m + 4) + c) (m + 4 + i) =
+      columnSum (fun j => source (m + 4 + j)) c i
+  middle_join : ∀ i, i < c →
+    nextColumns (fun j => columnSum source (2 * (m + 4) + c) (m + 4 + j)) c i =
+      columnSum d (2 * (m + 4) + c) (m + 4 + i)
+
+theorem actual_B_middle_contract (t m c : Nat) (d : Nat → Nat)
+    (ht : 0 < t) (hc : 1 ≤ c)
+    (hcan : Canonical (orbit 196 t) d (2 * (m + 4) + c))
+    (hp : wordPrefix (columnSum d (2 * (m + 4) + c)) (m + 4) =
+      ZeroGapB.target m 11) : Nonempty (MiddleHistory t m c d) := by
+  let L := 2 * (m + 4) + c
+  obtain ⟨_,e,he,hce,hS,_⟩ :=
+    ZeroGap196.previous_B_prefix t L m 11 d ht hcan (Or.inr rfl)
+      (by dsimp [L]; omega) hp
+  let q := columnSum e L
+  have hcarry : carry q L = 0 := hce
+  have hnext := canonical_next_no_overflow (orbit 196 (t - 1)) e L he hce
+  change Canonical (orbit 196 (t - 1 + 1)) (output q) L at hnext
+  rw [show t - 1 + 1 = t by omega] at hnext
+  obtain ⟨_,hdigits⟩ := SevenColumnKernel.PalindromeBridge.canonical_unique hnext hcan
+  have hcols : ∀ i, i < L → nextColumns q L i = columnSum d L i := by
+    intro i hi
+    simp only [nextColumns,hcarry,if_true,columnSum,reflected]
+    rw [hdigits i hi,hdigits (L - 1 - i) (by omega)]
+  have hproject := Agent124.PrefixK.projectK_congr (m + 4)
+    (nextColumns q L) (columnSum d L) L hcols
+  have hprefix : wordPrefix (nextColumns q L) (m + 4) =
+      wordPrefix (columnSum d L) (m + 4) := by
+    simpa only [Agent124.PrefixK.projectK_long (m + 4) (nextColumns q L) L
+      (by dsimp [L]; omega),
+      Agent124.PrefixK.projectK_long (m + 4) (columnSum d L) L
+      (by dsimp [L]; omega)] using hproject
+  obtain ⟨hleft,hright⟩ := BDeltaOneFullWord.source_shell_boundaries q L m
+    (NormalizationBridge.canonical_admissible _ _ _ he) (by dsimp [L]; omega) hcarry hS (hprefix.trans hp)
+  have hright' : carry q (m + 4 + c) = 0 := by
+    simpa only [show L - (m + 4) = m + 4 + c by dsimp [L]; omega] using hright
+  obtain ⟨hcore,hwidth,hcorecols⟩ := BMiddleProjection.zero_boundary_middle
+    q (m + 4) c hcarry hleft hright'
+  refine ⟨{ source := e, canonical_source := he, full_carry := hce,
+    source_prefix := hS, full_join := hcols, left_boundary := hleft,
+    right_boundary := hright', middle_carry := hcore, middle_width := hwidth,
+    same_middle_input := ?_, middle_join := ?_ }⟩
+  · intro i hi
+    exact BMiddleProjection.same_middle_column_sum e (m + 4) c i hi
+  · intro i hi
+    exact (hcorecols i hi).trans (hcols (m + 4 + i) (by dsimp [L]; omega))
+
+#print axioms actual_B_middle_contract
+
+end P196Research13.BMiddleActual
