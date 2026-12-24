@@ -1,0 +1,86 @@
+name: research-4363-outer-third51
+on:
+  push:
+    branches: [research/4363-outer-third51]
+permissions:
+  contents: write
+concurrency:
+  group: research-4363-outer-third51
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "140"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound verification cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-92b132fd24e822fe66b126212211f4af77851e6e-51561725820-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run unchanged source verification gate
+        timeout-minutes: 155
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed fb4abfdf4e63f6650a273a033c53ba3655593bf0 --report-json "$RUNNER_TEMP/outer-third51-verification.json" 2>&1 | tee "$RUNNER_TEMP/outer-third51-verification.log"
+      - name: Preserve successful source-bound receipt
+        shell: bash
+        run: |
+          mkdir -p reports/research/W20ScalarT240OuterThird51
+          cp "$RUNNER_TEMP/outer-third51-verification.json" reports/research/W20ScalarT240OuterThird51/verification.json
+          python3 -c 'from pathlib import Path; p=Path("reports/W20ScalarT240OuterThird51.md"); p.write_text(p.read_text().replace("Status: PENDING VERIFICATION.", "Status: LEAN-VERIFIED by the exact canonical receipt."))'
+      - name: Regenerate catalogs and check local references
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Commit verified receipt and generated catalogs to isolated branch
+        env:
+          EXPECTED_PUBLICATION_BRANCH: research/4363-outer-third51
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240OuterThird51/verification.json reports/W20ScalarT240OuterThird51.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record exact outer-third51 verification and regenerated research catalogs'
+            git push origin HEAD:refs/heads/research/4363-outer-third51
+          fi
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          git rev-parse HEAD
+      - name: Retain exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: outer-third51-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/outer-third51-verification.json
+            ${{ runner.temp }}/outer-third51-verification.log
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve verified dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
