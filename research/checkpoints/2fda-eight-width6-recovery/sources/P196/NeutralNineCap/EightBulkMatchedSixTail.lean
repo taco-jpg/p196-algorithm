@@ -121,7 +121,7 @@ theorem no_returning_copies_zero_one_one_four (k n : Nat) (R : Nat → List Nat)
     (hroot : R 0=copies (word 0) n++[b,c,0,1,1,4]) : False := by
   have hc9 := (returning_full_five_tail_gate k R hk h
     (word 0++copies (word 0) n++[b]) c (by
-      simpa only [hroot,List.append_assoc,List.cons_append,List.nil_append])).1
+      simp only [hroot,List.append_assoc,List.cons_append,List.nil_append])).1
   subst c
   have h0 := h 0 (by omega)
   have hb : b≤18 := by

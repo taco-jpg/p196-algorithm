@@ -26,6 +26,45 @@ def atomic(p,v):
 def query(args,cwd=REPO): return subprocess.check_output(args,cwd=cwd,text=True).strip()
 def imports(p): return re.findall(r"^\s*import\s+([A-Za-z0-9_.]+)\s*$",Path(p).read_text(),re.M)
 
+def verified_cached_receipt(directory,name,b,plan,previous_objects,util):
+    manifest=directory/"files.json"
+    assert manifest.is_file() and not manifest.is_symlink()
+    files=json.loads(manifest.read_text())
+    assert set(files)=={"source.lean","object.olean","receipt.json","build.log","replay.log","audit.log"}
+    for filename,h in files.items():
+        p=directory/filename
+        assert p.is_file() and not p.is_symlink() and sha(p)==h
+    r=json.loads((directory/"receipt.json").read_text())
+    assert r["module"]==name and r["status"]=="passed" and r["stage"]=="complete"
+    assert r["source_sha256"]==b["source_sha256"] and r["endpoints"]==b["endpoints"]
+    assert r["source_unchanged"] and r["object_unchanged"] and r["object_unchanged_after_replay"]
+    assert r["strict_object_and_replayed_object_identical"]
+    assert r["recovery_compiler_sha256"]==CS and r["recovery_checker_sha256"]==KS
+    assert r["recovery_previous_objects"]==previous_objects
+    assert r["recovery_cache_identity"]==cache_identity(name,b,plan)
+    assert sha(directory/"source.lean")==b["source_sha256"]
+    assert sha(directory/"object.olean")==r["object_sha256"]
+    for key,log in (("build","build.log"),("replay","replay.log"),("endpoint_audit","audit.log")):
+        assert r[key]["status"]=="passed" and r[key]["exit_code"]==0 and not r[key]["wall_timeout"]
+        assert sha(directory/log)==r[key]["log_sha256"]
+    assert util.audit_axioms((directory/"build.log").read_text(),b["endpoints"])==r["build_axioms"]
+    assert util.audit_axioms((directory/"audit.log").read_text(),b["endpoints"])==r["axioms"]
+    return r
+
+def require_verified_prefix(plan,cache,util):
+    required=plan["required_verified_prefix"]
+    assert required and len(required)<=len(plan["order"])
+    assert [b["module"] for b in required]==plan["order"][:len(required)]
+    previous={}
+    for bound in required:
+        name=bound["module"]; b=plan["modules"][name]
+        assert b["source_sha256"]==bound["source_sha256"]
+        directory=cache/name.replace(".","_")/b["source_sha256"]
+        r=verified_cached_receipt(directory,name,b,plan,previous,util)
+        assert r["object_sha256"]==bound["object_sha256"]
+        previous[name]=r["object_sha256"]
+    return previous
+
 def main():
     out=Path(sys.argv[1]).resolve(); assert not out.exists(); out.mkdir(parents=True)
     record={"status":"running","source_commit":os.environ["GITHUB_SHA"],"actions":[],
@@ -44,6 +83,10 @@ def main():
         util_path=REPO/plan["utility_path"]; assert sha(util_path)==plan["utility_sha256"]
         spec=importlib.util.spec_from_file_location("old_gate_util",util_path)
         util=importlib.util.module_from_spec(spec); spec.loader.exec_module(util)
+        # Abort before any compiler or checker build if a previously accepted object is missing.
+        mandatory_objects=require_verified_prefix(plan,cache,util)
+        record["required_verified_prefix_preflight"]={"status":"passed","objects":mandatory_objects}
+        atomic(receipt,record)
         assert query(["git","rev-parse","HEAD"])==os.environ["GITHUB_SHA"]
         subprocess.run(["git","merge-base","--is-ancestor",plan["base_commit"],os.environ["GITHUB_SHA"]],check=True)
         pins=REPO/plan["base_pins_path"]; assert sha(pins)==BP
@@ -104,20 +147,7 @@ def main():
             manifest=directory/"files.json"
             if not manifest.exists(): break
             try:
-                files=json.loads(manifest.read_text())
-                assert set(files)=={"source.lean","object.olean","receipt.json","build.log","replay.log","audit.log"}
-                for filename,h in files.items(): assert sha(directory/filename)==h
-                r=json.loads((directory/"receipt.json").read_text())
-                assert r["status"]=="passed" and r["source_sha256"]==b["source_sha256"]
-                assert r["strict_object_and_replayed_object_identical"]
-                assert r["recovery_compiler_sha256"]==CS and r["recovery_checker_sha256"]==KS
-                assert r["recovery_previous_objects"]==previous_objects and r["endpoints"]==b["endpoints"]
-                assert r["recovery_cache_identity"]==cache_identity(name,b,plan)
-                assert sha(directory/"source.lean")==b["source_sha256"] and sha(directory/"object.olean")==r["object_sha256"]
-                for key,log in (("build","build.log"),("replay","replay.log"),("endpoint_audit","audit.log")):
-                    assert r[key]["status"]=="passed" and r[key]["exit_code"]==0 and not r[key]["wall_timeout"]
-                    assert sha(directory/log)==r[key]["log_sha256"]
-                assert util.audit_axioms((directory/"audit.log").read_text(),b["endpoints"])==r["axioms"]
+                r=verified_cached_receipt(directory,name,b,plan,previous_objects,util)
             except (AssertionError,KeyError,ValueError,OSError): break
             obj=payload/b["object"]; obj.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(directory/"object.olean",obj); obj.chmod(0o444)
@@ -125,6 +155,7 @@ def main():
             c["modules"][name]=dict(b,object_sha256=r["object_sha256"])
             del c["targets"][name]; c["target_order"].remove(name)
             dest=out/"reused"/name.replace(".","_"); shutil.copytree(directory,dest)
+        assert all(n in cached and cached[n]["object_sha256"]==h for n,h in mandatory_objects.items())
         record.update(cached_verified_modules=cached,roles={n:b["role"] for n,b in plan["modules"].items()},
           new_target_names=plan["new_targets"],source_plan_sha256=sha(PLAN),
           compiler_sha256=CS,checker_sha256=KS,checker_commit=KC,base_pins_sha256=BP,base_zip_sha256=BZ)
