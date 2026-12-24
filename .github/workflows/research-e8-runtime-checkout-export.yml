@@ -1,0 +1,134 @@
+name: research-e8-runtime-checkout-export
+on:
+  push:
+    branches: [research/e8-runtime-checkout-export]
+    paths:
+      - 'research/ci/e8_runtime_checkout_export/**'
+      - '.github/workflows/research-e8-runtime-checkout-export.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-e8-runtime-checkout-export
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/e8-runtime-checkout-export
+      PINS_SHA256: a28b87a8b3fb645f6b15b4a006b2e18d9e0fb752f0081fc0ee346bdd70938d00
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 10
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Freeze exact export controls
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast,hashlib,json,os
+          assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+          assert os.environ["GITHUB_REF_NAME"]==os.environ["EXPECTED_BRANCH"]
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          pins=Path("research/ci/e8_runtime_checkout_export/source_pins.json")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest(pins)==os.environ["PINS_SHA256"]
+          plan=json.loads(pins.read_text())
+          source=Path(plan["controller_path"])
+          assert digest(source)==plan["controller_sha256"]
+          ast.parse(source.read_text())
+          out=Path(os.environ["RUNNER_TEMP"])/"e8-runtime-checkout-export-evidence"
+          out.mkdir()
+          record={"status":"passed","source_commit":os.environ["GITHUB_SHA"],"plan_sha256":digest(pins),
+                  "controller_sha256":digest(source),"workflow_sha256":digest(Path(plan["workflow_path"])),
+                  "scope":"Official tools and exact public Git bundles only; no P196 proof or data query."}
+          (out/"preflight.json").write_text(json.dumps(record,indent=2)+"\n")
+          PY
+      - name: Restore the existing official checker cache
+        id: checker_cache
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: lean/.lake/lean4checker
+          key: e8-runtime-checker-e11f65c6-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            e8-prefix-certificate-checker-e11f65c6-${{ runner.os }}-
+            e8-prefix-lift-checker-e11f65c6-${{ runner.os }}-
+            e8-prefix304-checker-e11f65c6-${{ runner.os }}-
+      - name: Export the official runtime and standalone source bundles
+        id: runtime_export
+        timeout-minutes: 47
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -c 0
+          evidence="$RUNNER_TEMP/e8-runtime-checkout-export-evidence"
+          set +e
+          timeout --signal=TERM --kill-after=20s 2700s python3 -u research/ci/e8_runtime_checkout_export/export.py --pins research/ci/e8_runtime_checkout_export/source_pins.json --out "$evidence/export" > "$evidence/driver.log" 2>&1
+          code=$?
+          set -e
+          python3 - "$code" <<'PY'
+          from pathlib import Path
+          import json,os,sys
+          root=Path(os.environ["RUNNER_TEMP"])/"e8-runtime-checkout-export-evidence"
+          record={"exit_code":int(sys.argv[1]),"outer_wall_seconds":2700,"source_commit":os.environ["GITHUB_SHA"],
+                  "run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+                  "P196_proof_or_query_invocation":False}
+          (root/"driver-exit.json").write_text(json.dumps(record,indent=2)+"\n")
+          PY
+          cat "$evidence/driver.log"
+          exit "$code"
+      - name: Preserve exact export and failure evidence
+        id: exported_artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 15
+        with:
+          name: e8-runtime-checkout-export-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/e8-runtime-checkout-export-evidence'
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 90
+      - name: Record the actual uploaded artifact binding
+        if: always() && steps.exported_artifact.outcome == 'success'
+        timeout-minutes: 2
+        shell: bash
+        env:
+          EXPORTED_ARTIFACT_ID: ${{ steps.exported_artifact.outputs.artifact-id }}
+          EXPORTED_ARTIFACT_DIGEST: ${{ steps.exported_artifact.outputs.artifact-digest }}
+          EXPORT_STEP_OUTCOME: ${{ steps.runtime_export.outcome }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,re
+          artifact_id=os.environ["EXPORTED_ARTIFACT_ID"]
+          digest=os.environ["EXPORTED_ARTIFACT_DIGEST"]
+          assert artifact_id.isdigit() and int(artifact_id)>0
+          assert re.fullmatch(r"[0-9a-f]{64}",digest)
+          root=Path(os.environ["RUNNER_TEMP"])/"e8-runtime-checkout-export-evidence"
+          receipt=root/"export/execution.json"
+          observed=json.loads(receipt.read_text()) if receipt.is_file() else {"status":"not_observed"}
+          manifest=root/"export/MANIFEST.json"
+          record={"artifact_id":int(artifact_id),"artifact_sha256":digest,"run_id":os.environ["GITHUB_RUN_ID"],
+                  "source_commit":os.environ["GITHUB_SHA"],"export_step":os.environ["EXPORT_STEP_OUTCOME"],
+                  "observed_status":observed["status"],
+                  "manifest_sha256":hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.is_file() else None,
+                  "P196_mathematical_acceptance":"UNCHANGED"}
+          if os.environ["EXPORT_STEP_OUTCOME"]=="success":
+              assert observed["status"]=="OFFICIAL_RUNTIME_AND_SOURCE_EXPORT_PASSED"
+              assert observed["P196_proof_builds"]==observed["P196_replays"]==observed["data_queries"]==0
+          text=json.dumps(record,indent=2)+"\n"
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("## Exact runtime export artifact\n\n"+text)
+          PY
