@@ -36,13 +36,20 @@ jobs:
         shell: bash
         run: |
           ulimit -v 8388608
-          python3 tools/verify.py --changed eba64e897dfb1bfb0e63c1fc039566e5d51a4da3 --report-json "$RUNNER_TEMP/t240-scalar-suffix-verification.json" 2>&1 | tee "$RUNNER_TEMP/t240-scalar-suffix-verification.log"
+          python3 tools/verify.py --changed 7da82f805fb6e812cc713d81e3aacfa6a2245534 --report-json "$RUNNER_TEMP/t240-scalar-suffix-verification.json" 2>&1 | tee "$RUNNER_TEMP/t240-scalar-suffix-verification.log"
       - name: Preserve successful source-bound receipt
         shell: bash
         run: |
           mkdir -p reports/research/W20ScalarT240ScalarSuffix
           cp "$RUNNER_TEMP/t240-scalar-suffix-verification.json" reports/research/W20ScalarT240ScalarSuffix/verification.json
           python3 -c 'from pathlib import Path; p=Path("reports/W20ScalarT240ScalarSuffix.md"); p.write_text(p.read_text().replace("Status: PENDING VERIFICATION.", "Status: LEAN-VERIFIED by the exact canonical receipt."))'
+      - name: Recheck accepted paired-domain export after reconciliation
+        shell: bash
+        run: |
+          cp reports/research/W20ScalarT240PairedDomains/ExportDomains.lean.txt "$RUNNER_TEMP/W20ExportDomains.lean"
+          cd lean
+          lake env lean --run "$RUNNER_TEMP/W20ExportDomains.lean" > "$RUNNER_TEMP/t240-paired-domains.json"
+          python3 -c 'import json,sys; from pathlib import Path; assert json.loads(Path(sys.argv[1]).read_text()) == json.loads(Path(sys.argv[2]).read_text())' "$RUNNER_TEMP/t240-paired-domains.json" ../reports/research/W20ScalarT240PairedDomains/domains.json
       - name: Regenerate catalogs and check local references
         shell: bash
         run: |
@@ -60,7 +67,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240ScalarSuffix/verification.json reports/W20ScalarT240ScalarSuffix.md
           if ! git diff --cached --quiet; then
-            git commit -m 'Record exact T240 scalar-suffix verification and regenerated research catalogs'
+            git commit -m 'Record combined T240 pair and suffix verification and regenerated research catalogs'
             git push origin HEAD:refs/heads/research/4363-t240-scalar-suffix
           fi
           python3 tools/research_catalog.py --check
