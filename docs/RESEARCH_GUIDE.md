@@ -6,7 +6,7 @@ This guide describes the mathematical roles of the main research families. The e
 
 The original [preservation baseline](PRESERVATION.md) and [checkpoint audit](CHECKPOINTS.md) remain intact. The earlier [eleven-module intake](audit/pending_intake_binding.json), [fifteen-module pending binding](audit/post_review_binding.json) and [concurrent-source ledger](audit/post_review_intake.json) preserve their pre-binding observations. Their pending labels are historical; the accepted current receipt above now includes those exact sources.
 
-The concurrent `0917dc08` [publication ledger](audit/publication_current_sources.json) 和 [evidence binding](audit/publication_current_binding.json) are retained with the [parallel verification crosswalk](VERIFICATION.md#parallel-published-evidence-through-0917). Its complete original navigation remains in [the exact historical snapshot](audit/history/navigation_0917.json); the current claim map retains all 859 reviews without duplicating result ownership.
+The concurrent `0917dc08` [publication ledger](audit/publication_current_sources.json) 和 [evidence binding](audit/publication_current_binding.json) are retained with the [parallel verification crosswalk](VERIFICATION.md#parallel-published-evidence-through-0917). Its complete original navigation remains in [the exact historical snapshot](audit/history/navigation_0917.json); the current claim map retains all 885 reviews without duplicating result ownership.
 
 ## Completed LEFT5 exclusion 和 RIGHT24 candidate interface
 
@@ -434,7 +434,7 @@ These records preserve their original intake/verification stages; the current re
 
 ## Canonical records for overlapping claims
 
-The single curated input now contains 859 reviewed source records. Its nineteen navigation clusters retain the five narrower W20 groups as explicit children of the existing lineage group; a repeated exposition is not counted as a new theorem. Exact additional obligations remain in each source record. [Statement audit rows](catalog/audits.json), [endpoint owners](catalog/endpoints.csv) and `python3 tools/research_catalog.py --query NAME` provide complementary views of the same canonical catalog.
+The single curated input now contains 885 reviewed source records. The additional 26 reviews classify already inventoried sources 和 improve existing-result correspondence; they do not add a mathematical result or change proof coverage. Its nineteen navigation clusters retain the five narrower W20 groups as explicit children of the existing lineage group; a repeated exposition is not counted as a new theorem. Exact additional obligations remain in each source record. [Statement audit rows](catalog/audits.json), [endpoint owners](catalog/endpoints.csv) and `python3 tools/research_catalog.py --query NAME` provide complementary views of the same canonical catalog.
 The source presentations remain as provenance. Shared statements should be cited through these existing packages; repeated reports are not independent discoveries. The complete twelve overlap groups, including distinct N76/N152/N228 hypotheses and the V3 bridge reuse, are maintained in [coverage_annotations.json](catalog/coverage_annotations.json) and included in the catalog metadata.
 
 | Overlapping presentations | Canonical shared records | Boundary to preserve |

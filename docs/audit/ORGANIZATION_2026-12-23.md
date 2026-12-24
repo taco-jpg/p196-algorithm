@@ -10,7 +10,13 @@ additional coverage review, tested repairs and verification improvements into
 that organization. It does not introduce a second competing research index or
 claim a new resolution of P196.
 
-## Current integrated organization and research snapshot
+## Current source-classification follow-up
+
+The mathematical snapshot remains `e879d8e8ca113534f8f0ad56649d1719d42c3b74`, with the same accepted [6,905-module proof composition](../VERIFICATION.md#current-active-verification). The maintained map now contains **885 reviewed source records / 19 navigation clusters / 153 source-correction paths**. Twenty-six already inventoried sources receive explicit classifications 和 existing-result correspondence; all preceding 859 source records, all 153 correction rows 和 every proof input remain unchanged. This adds no theorem or mathematical experiment.
+
+[The first e879 organization attempt](history/organization_e879_first_attempt.json), run51618050757 / job159546648787, passed 452 maintenance tests, all 7,177 proof-input identities, catalogs, 15,678 references with zero errors, original-file preservation 和 source/payload checks. It stopped at the checkpoint gate: one historical source-review filename matched the checkpoint-manifest detector. Renaming that history file preserves its exact bytes 和 leaves the validator unchanged. No whole-e879 acceptance or publication is claimed for that attempt. [Its exact nine navigation bodies](history/navigation_e879859.json) remain preserved; the current preservation guards stay at accepted whole-f53 `63de91c7`. A complete retry is required.
+
+## Historical reviewed e879859-source intake
 
 The reviewed mathematical snapshot is `e879d8e8ca113534f8f0ad56649d1719d42c3b74`. [Exact-source verification](../VERIFICATION.md#current-active-verification) binds **6,905 modules, 570 groups, 12,300 endpoint registrations, 11,703 distinct names 和 7,177 mathematical inputs** through fourteen original executions. The new research contributes ten LEFT5 certificate modules/eleven endpoints 和 one RIGHT24 interface/three endpoints. The final same-base 43-module gate replaces the earlier 31-module RIGHT gate 和 independent Padding gate in the current union; both original receipts remain preserved. Metadata binding repeats no Lean execution.
 

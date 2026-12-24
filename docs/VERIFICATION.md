@@ -27,6 +27,10 @@ The accepted metadata-only binder at `a33f63496df9be7928a920ac789d782f4cac7cd7`,
 
 [The earlier RIGHT24 original report](../reports/research/PeriodicCapSpatialThreeRight24/verification.json) passed 33 selected modules/seven groups/41 entries with 33 fresh replays. Its subsequent native query is retained separately inside [the original artifact](audit/history/right24_279435e_artifact.zip), under `query/`. A query output is not a kernel-accepted candidate: the current interface proves soundness only when its literal checker returns true. The [LEFT5 original artifact](audit/history/left_five_e879d8e_artifact.zip) retains the final combined proof scope. No native-query result is inferred here.
 
+### Source-classification follow-up
+
+The source map now records 885 reviewed documents, retaining all preceding 859 records exactly. This 26-record classification follow-up changes no mathematical input, original execution scope or accepted proof count. [The first e879 organization attempt](audit/history/organization_e879_first_attempt.json) passed 452 maintenance tests, exact proof identity, catalogs, references, preservation 和 source/payload checks, then failed the checkpoint gate because a historical organization-review filename was mistaken for a checkpoint manifest. The exact historical body is retained under its corrected filename; validator logic is unchanged. That attempt did not publish or establish a complete whole-tree pass. The complete retry remains a separate gate.
+
 ### Preceding f53 proof 和 whole-organization acceptance (preserved)
 
 | Historical original execution | Exact scope |
