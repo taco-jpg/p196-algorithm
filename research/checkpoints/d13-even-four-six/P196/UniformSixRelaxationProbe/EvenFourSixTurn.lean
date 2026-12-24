@@ -18,7 +18,22 @@ private theorem first_hidden_choices (w k a : Nat)
     (hk : k<=1) (ha : a<=1) (hin : a=(w+k)/10)
     (he : 6=(4+a)%10+w%10) :
     (w=2 ∧ a=0) ∨ (w=11 ∧ a=1) := by
-  omega
+  have hm : (4+a)%10=4+a := Nat.mod_eq_of_lt (by omega)
+  rw [hm] at he
+  have hs := Nat.mod_add_div (w+k) 10
+  rw [← hin] at hs
+  have hr : (w+k)%10<10 := Nat.mod_lt _ (by decide)
+  have ha_cases : a=0 ∨ a=1 := by omega
+  rcases ha_cases with h0 | h1
+  · have hwlt : w<10 := by omega
+    rw [Nat.mod_eq_of_lt hwlt] at he
+    exact Or.inl ⟨by omega,h0⟩
+  · have hwlo : 9<=w := by omega
+    have hwhi : w<=19 := by omega
+    have hwrem : w%10=1 := by omega
+    have hsw := Nat.mod_add_div w 10
+    rw [hwrem] at hsw
+    exact Or.inr ⟨by omega,h1⟩
 
 private theorem middle_hidden_shape (w1 w2 k1 k2 : Nat)
     (hw1 : w1<=12) (hk1 : k1<=1) (hk2 : k2<=1)
@@ -26,9 +41,26 @@ private theorem middle_hidden_shape (w1 w2 k1 k2 : Nat)
     (he : w2=(w1+k1)%10+w1%10)
     (hz : 10=(14+(w2+k2)/10)%10+(w2+1)%10) :
     w1=12 ∧ w2=5 := by
-  have hw2b : w2<=9 := by omega
-  have ha2 : (w2+k2)/10<=1 := by omega
-  constructor <;> omega
+  have hs := Nat.mod_add_div (w1+k1) 10
+  rw [hin1] at hs
+  have hlo : 9<=w1 := by omega
+  by_cases h9 : w1=9
+  · have hk : k1=1 := by omega
+    have hw2 : w2=9 := by simpa only [h9,hk] using he
+    have hr : (14+(w2+k2)/10)%10<10 := Nat.mod_lt _ (by decide)
+    rw [hw2] at hz hr
+    exfalso
+    omega
+  · have h10 : 10<=w1 := by omega
+    have hq : w1/10=1 := Nat.div_eq_of_lt_le (by omega) (by omega)
+    have hsw := Nat.mod_add_div w1 10
+    rw [hq] at hsw
+    have hlinear : w2+20=2*w1+k1 := by omega
+    have hw2b : w2<=5 := by omega
+    have hq2 : (w2+k2)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hm2 : (w2+1)%10=w2+1 := Nat.mod_eq_of_lt (by omega)
+    rw [hq2,hm2] at hz
+    constructor <;> omega
 
 /-- At an even start, an actual same-column trace4,6,14,10 has
 a fifth value at most1. The extra origin margin permits application of
