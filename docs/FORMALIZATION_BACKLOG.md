@@ -8,15 +8,15 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,811 research/guide documents and 760 plain-text records; 2,411 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,813 research/guide documents and 760 plain-text records; 2,413 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 35,322 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 35,481 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 Review flags such as “remaining” are not semantic judgments. Explicit source reviews can establish that a phrase is only a scope restriction. A registered theorem remains limited to its exact hypotheses and conclusion.
 
 ## Queue overview
 
-Each of the **2,411 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
+Each of the **2,413 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -29,11 +29,11 @@ Each of the **2,411 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 118 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 2 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 306 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 308 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 2 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 760 |
-| **[Total](#source-queue)** | **2,411** |
+| **[Total](#source-queue)** | **2,413** |
 
 ## Status meanings
 
@@ -1494,7 +1494,7 @@ Each of the **2,411 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 306.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 308.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -1804,6 +1804,8 @@ Each of the **2,411 source records** appears in exactly one section below. These
 | [reports/research/EightPrefixCertificateNative/e8-native-0005/completed/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0005/completed/README.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 | [reports/research/EightPrefixCertificateNative/e8-native-0006-51661624825/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0006-51661624825/README.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 | [reports/research/EightPrefixCertificateNative/e8-native-0007-51669797786/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0007-51669797786/README.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/README.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
+| [reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/publication_preparation/pre_scope_clarification/README.md](<../reports/research/EightPrefixCertificateNative/e8-native-0008-51676832276/publication_preparation/pre_scope_clarification/README.md>) | unclassified-research-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | No registered counterpart located |
 
 [Back to queue overview](#queue-overview)
 
