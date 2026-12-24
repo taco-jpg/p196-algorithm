@@ -1,0 +1,203 @@
+--- baseline/run_discovery_repair_bundle.py
++++ run_width3_gate.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Exactly three frozen targets, one owned child at a time, one 60s bundle deadline.
++"""Exactly one frozen target, one owned child at a time, one 60s bundle deadline.
+ 
+ Source preparation does not claim a native lease. The owner coordinates the lease
+ and independent review before invoking this controller with a fresh run identifier.
+@@ -17,13 +17,14 @@
+ import time
+ 
+ B = Path('/workspace/scratch/ac321dc2a3e3')
+-OUTPUT_BASE = Path('/tmp/p196-r2-short-gates')
+-PLAN = B / 'runtime/native009_discovery_repair/DISCOVERY_REPAIR_PLAN.json'
+-PLAN_SHA256 = '1db87628be865c252d42c5a96c64c012e26026efcf43d8262f51e42022418a16'
++OUTPUT_BASE = Path('/tmp/p196-r2-width3-gates')
++PLAN = Path('/tmp/p196-r2-width3-gate-candidate-20261224-ac321dc2a3e3/WIDTH3_PLAN.json')
++PLAN_SHA256 = '6b3948040847b849b85d807f94991543ba6b00bae2044c90fbc825e73b68b93c'
+ S = Path('/workspace/scratch/41adaf5a294f/toolchains/lean-4.19.0-linux')
+ L = S / 'bin/lean'
+ C = Path('/workspace/scratch/aaec22e94ece/lean4checker/.lake/build/bin/lean4checker')
+-MODULES = ['P196.NeutralNineCap.TransparentFourthScc' + x for x in ('CountAlgebra', 'Count', 'Cycle')]
++MODULES = ['P196.NeutralNineCap.TransparentThirdExceptionalPairs']
++ENDPOINTS = ['NeutralNineCap.TransparentThirdExceptionalPairs.pair_exceptional_inverse', 'NeutralNineCap.TransparentThirdExceptionalPairs.exceptional_target_cases', 'NeutralNineCap.TransparentThirdExceptionalPairs.cycle_third_pair_transition', 'NeutralNineCap.TransparentThirdExceptionalPairs.cycle_exceptional_target_cases', 'NeutralNineCap.TransparentThirdExceptionalPairs.cycle_exceptional_pair_dichotomy', 'NeutralNineCap.TransparentThirdExceptionalPairs.cycle_exceptional_pair_alternation', 'NeutralNineCap.TransparentThirdExceptionalPairs.width_three_exceptional_exit', 'NeutralNineCap.TransparentThirdExceptionalPairs.cycle_width_three_nonexceptional']
+ PASS = 'PASS_LOCAL_STRICT_BUILD_OFFICIAL_REPLAY_IMPORTED_AUDIT'
+ AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+ WALL, RESERVE, MEMORY, FREE = 60.0, 4.0, 2 * 1024**3, 64 * 1024**2
+@@ -235,19 +236,21 @@
+     run_id = sys.argv[1]
+     pin(PLAN, PLAN_SHA256)
+     plan = read(PLAN)
+-    pointer = B / 'runtime/native009_discovery_repair/DISCOVERY_REPAIR_OUTPUT_POINTER.json'
++    pointer = Path('/tmp/p196-r2-width3-gate-candidate-20261224-ac321dc2a3e3/WIDTH3_OUTPUT_POINTER.json')
+     if plan.get('output_base') != str(OUTPUT_BASE) or plan.get('workspace_pointer') != str(pointer):
+         raise RuntimeError('Output location differs from the declared plan')
+     if pointer.exists():
+         raise RuntimeError('Existing output pointer preserved; this plan is single-use')
+     if [t['module'] for t in plan['targets']] != MODULES:
+-        raise RuntimeError('Exactly Algebra, bundled Count, bundled Cycle required')
++        raise RuntimeError('Exactly TransparentThirdExceptionalPairs is required')
++    if plan['targets'][0]['endpoints'] != ENDPOINTS:
++        raise RuntimeError('Exactly the eight frozen public endpoints are required')
+     if OUTPUT_BASE.is_symlink():
+         raise RuntimeError('Output base must not be a symlink')
+     root = OUTPUT_BASE / run_id
+     if root.exists():
+         raise RuntimeError('Existing bundle preserved')
+-    dirs = [root / 'scc_gate' / m.rsplit('.', 1)[1] / run_id for m in MODULES]
++    dirs = [root / 'width3_gate' / m.rsplit('.', 1)[1] / run_id for m in MODULES]
+     if any(d.exists() for d in dirs):
+         raise RuntimeError('Existing attempts preserved')
+     guard(deadline - RESERVE)
+@@ -255,43 +258,33 @@
+         for path, digest in plan[group].items():
+             pin(path, digest)
+     closure = read(plan['dependency_manifest'])
+-    if len(closure['modules']) != 63:
+-        raise RuntimeError('The exact 63-dependency closure is required')
++    if len(closure['modules']) != 26:
++        raise RuntimeError('The exact 26-dependency original Third closure is required')
++    if any('Fourth' in item['module'] or 'Scc' in item['module'] or item['module'] in MODULES for item in closure['modules']):
++        raise RuntimeError('No SCC candidate or target may enter the original Third dependency closure')
+     for item in closure['modules']:
+         for kind in ('source', 'object'):
+             pin(item[kind]['path'], item[kind]['sha256'])
+     for target in plan['targets']:
+         pin(target['source_path'], target['source_sha256'])
+-    for accepted in plan['accepted_prerequisites']:
+-        pin(accepted['receipt'], accepted['receipt_sha256'])
+-        r = read(accepted['receipt'])
+-        if r['status'] != PASS or r['module'] != accepted['module'] or r['source_sha256'] != accepted['source_sha256'] or r['object_sha256'] != accepted['object_sha256']:
+-            raise RuntimeError('Accepted prerequisite receipt mismatch')
+-        if len(r['phases']) != 3 or any(p['status'] != 'PASS' or p['returncode'] != 0 for p in r['phases']):
+-            raise RuntimeError('Prerequisite lacks three successful stages')
+-    algebra = plan['targets'][0]
+-    prior_path = Path(algebra['prior_receipt'])
+-    pin(prior_path, algebra['prior_receipt_sha256'])
+-    prior = read(prior_path)
+-    builds = [p for p in prior['phases'] if p['phase'] == 'build']
+-    if prior['module'] != MODULES[0] or len(builds) != 1 or builds[0]['status'] != 'PASS' or builds[0]['returncode'] != 0:
+-        raise RuntimeError('Missing exact successful Algebra build')
+-    if any(p['phase'] in ('replay', 'audit') and p['status'] == 'PASS' for p in prior['phases']):
+-        raise RuntimeError('Never repeat a completed prior replay/audit')
+-    if prior['source_sha256'] != algebra['source_sha256'] or prior['object_sha256'] != algebra['object_sha256'] or prior['endpoints'] != algebra['endpoints']:
+-        raise RuntimeError('Algebra source/object/endpoint receipt mismatch')
+-    pin(prior_path.parent / 'source.lean', algebra['source_sha256'])
+-    pin(prior_path.parent / 'build.log', builds[0]['log_sha256'])
+-    if read(prior_path.parent / 'build.json') != builds[0]:
+-        raise RuntimeError('Prior build sidecar mismatch')
+-    expected = 'import ' + MODULES[0] + '\n' + ''.join('#print axioms ' + e + '\n' for e in algebra['endpoints'])
+-    if (prior_path.parent / 'ImportedAudit.lean').read_text() != expected:
+-        raise RuntimeError('Prior audit source differs from recorded endpoints')
++    accepted = plan['accepted_original_receipt']
++    pin(accepted['path'], accepted['sha256'])
++    original_receipt = read(accepted['path'])
++    if original_receipt['status'] != accepted['expected_status']:
++        raise RuntimeError('Original Third acceptance receipt status mismatch')
++    for item in closure['modules']:
++        for kind, ext in (('source', '.lean'), ('object', '.olean')):
++            relative = 'lean_env/' + item['module'].replace('.', '/') + ext
++            expected = original_receipt['new_source_object_hashes'].get(relative)
++            if expected is None:
++                expected = original_receipt['dependency_payloads'][relative]['sha256']
++            if expected != item[kind]['sha256']:
++                raise RuntimeError('Original accepted dependency identity mismatch: ' + relative)
+     guard(deadline - RESERVE)
+     envroot = root / 'lean_env'
+     envroot.mkdir(parents=True)
+-    summary = root / 'SHORT_BUNDLE_RECEIPT.json'
+-    pointer_record = {'status': 'PREPARING_ISOLATED_SHORT_BUNDLE', 'run_id': run_id,
++    summary = root / 'WIDTH3_BUNDLE_RECEIPT.json'
++    pointer_record = {'status': 'PREPARING_ISOLATED_WIDTH3_GATE', 'run_id': run_id,
+         'output_root': str(root), 'bundle_receipt': str(summary),
+         'target_receipts': [str(d / 'receipt.json') for d in dirs],
+         'plan_sha256': PLAN_SHA256, 'controller_sha256': sha(__file__),
+@@ -304,19 +297,6 @@
+             p = envroot / Path(*item['module'].split('.')).with_suffix(ext)
+             p.parent.mkdir(parents=True, exist_ok=True)
+             p.symlink_to(item[kind]['path'])
+-    for path in plan['protected_pins']:
+-        original = Path(path)
+-        rel = original.relative_to(B / 'scc_analysis/lean_env')
+-        p = envroot / rel
+-        p.parent.mkdir(parents=True, exist_ok=True)
+-        if original == Path(algebra['source_path']).with_suffix('.olean'):
+-            with original.open('rb') as source_file, p.open('xb') as target_file:
+-                shutil.copyfileobj(source_file, target_file)
+-            if p.is_symlink() or not p.is_file():
+-                raise RuntimeError('Reused Algebra target must be a regular file')
+-            pin(p, algebra['object_sha256'])
+-        else:
+-            p.symlink_to(original)
+     env = dict(os.environ)
+     env.update(LEAN_SYSROOT=str(S), LEAN_NUM_THREADS='1', LEAN_PATH=str(envroot), PATH=str(S / 'bin') + ':' + env.get('PATH', ''))
+     bundle = {'status': 'STARTED', 'run_id': run_id, 'controller_sha256': sha(__file__),
+@@ -329,8 +309,12 @@
+         directory = dirs[index]
+         directory.mkdir(parents=True)
+         source = envroot / Path(*target['module'].split('.')).with_suffix('.lean')
+-        if index:
+-            shutil.copyfile(target['source_path'], source)
++        source.parent.mkdir(parents=True, exist_ok=True)
++        with Path(target['source_path']).open('rb') as source_file, source.open('xb') as target_file:
++            shutil.copyfileobj(source_file, target_file)
++        if source.is_symlink() or not source.is_file():
++            raise RuntimeError('The target source must be a regular file inside LEAN_PATH')
++        pin(source, target['source_sha256'])
+         shutil.copyfile(target['source_path'], directory / 'source.lean')
+         audit = directory / 'ImportedAudit.lean'
+         audit.write_text('import ' + target['module'] + '\n' + ''.join('#print axioms ' + e + '\n' for e in target['endpoints']))
+@@ -340,15 +324,8 @@
+             'bundle_receipt': str(summary), 'object_path': str(source.with_suffix('.olean')),
+             'tool_pins': plan['tool_pins'], 'environment': {k: env[k] for k in ('LEAN_SYSROOT', 'LEAN_NUM_THREADS', 'LEAN_PATH')},
+             'limits': {'address_space_bytes': MEMORY, 'cpus': 1, 'affinity_cpu': cpu, 'whole_bundle_wall_seconds': WALL},
+-            'limits_scope': 'New native stages only; reused build retains its original recorded limits.',
++            'limits_scope': 'Preparation, strict build, official replay, and imported audit share one global 60-second deadline.',
+             'new_module_source_builds': 0, 'canonical_repository_gate': False, 'phases': []}
+-        if index == 0:
+-            for name in ('build.log', 'build.json'):
+-                shutil.copyfile(prior_path.parent / name, directory / name)
+-            r.update(object_sha256=algebra['object_sha256'], phases=[builds[0]],
+-                build_evidence_reuse={'receipt': str(prior_path), 'receipt_sha256': algebra['prior_receipt_sha256'],
+-                    'build_phase_sha256': sha(prior_path.parent / 'build.json'), 'original_limits': prior['limits'],
+-                    'new_module_source_builds': 0, 'reused_phases': ['build']})
+         save(directory / 'receipt.json', r)
+         contexts.append((target, directory, source, audit, r))
+     failure = None
+@@ -358,18 +335,24 @@
+             save(directory / 'receipt.json', r)
+             continue
+         obj = source.with_suffix('.olean')
+-        stages = ([] if index == 0 else [('build', [str(L), '-j1', '-DElab.async=false', '-DwarningAsError=true', '-o', str(obj), str(source)])])
++        if obj.exists() or obj.is_symlink():
++            raise RuntimeError('The target object must not preexist in the fresh environment')
++        stages = [('build', [str(L), '-j1', '-DElab.async=false', '-DwarningAsError=true', '-o', str(obj), str(source)])]
+         stages += [('replay', [str(C), target['module']]), ('audit', [str(L), '-j1', '-DElab.async=false', '-DwarningAsError=true', str(audit)])]
+         try:
+             for name, argv in stages:
+                 guard(deadline - RESERVE)
+                 pin(source, r['source_sha256'])
+                 if name != 'build':
++                    if obj.is_symlink() or not obj.is_file():
++                        raise RuntimeError('The target object must be a regular file inside LEAN_PATH')
+                     pin(obj, r['object_sha256'])
+                 p = phase(name, argv, directory, env, cpu, started, deadline)
+                 r['phases'].append(p)
+                 if name == 'build' and 'pid' in p:
+                     r['new_module_source_builds'] += 1
++                if obj.is_symlink():
++                    raise RuntimeError('Generated target object is not a regular local file')
+                 if obj.is_file():
+                     observed_object = sha(obj)
+                     r['observed_object_sha256'] = observed_object
+@@ -403,7 +386,7 @@
+         save(directory / 'receipt.json', r)
+     if time.monotonic() > deadline:
+         failure = failure or 'Whole-bundle deadline exceeded during finalization'
+-    bundle.update(status='FAILED_FIRST_STOP' if failure else 'PASS_ALL_THREE_LOCAL_TARGETS',
++    bundle.update(status='FAILED_FIRST_STOP' if failure else 'PASS_ONE_LOCAL_TARGET',
+         stop_reason=failure, elapsed_seconds=time.monotonic() - started, ended_unix=time.time(),
+         target_receipts=[str(d / 'receipt.json') for d in dirs],
+         new_module_source_builds=sum(ctx[4]['new_module_source_builds'] for ctx in contexts))
