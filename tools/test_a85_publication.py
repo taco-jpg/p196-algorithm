@@ -3,6 +3,9 @@ import copy
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+import subprocess
+import tempfile
 
 PATH = Path(__file__).resolve().parents[1] / "calculation/direct196_odd_overflow_5c8c/publication/publish_checked_catalog.py"
 spec = importlib.util.spec_from_file_location("a85_publication_test", PATH)
@@ -71,6 +74,51 @@ class PublicationReceiptTests(unittest.TestCase):
             bad["phases"]["kernel_replay"][key] = value
             with self.assertRaises(ValueError):
                 publication.check_proof(bad)
+
+
+    def test_written_tree_detects_after_check_mutation_and_unrelated_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            def local(*args):
+                return subprocess.check_output(["git", *args], cwd=root)
+            paths = ["out" + str(i) for i in range(14)]
+            for path in paths:
+                (root / path).write_bytes(b"old")
+            (root / "source.txt").write_bytes(b"checked source")
+            local("add", ".")
+            local("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                  "commit", "-qm", "fixture")
+            source = local("rev-parse", "HEAD").decode().strip()
+            after = {}
+            for path in paths:
+                raw = ("checked " + path).encode()
+                (root / path).write_bytes(raw)
+                after[path] = publication.digest(raw)
+            local("add", ".")
+            tree = local("write-tree").decode().strip()
+            with patch.object(publication, "ROOT", root):
+                publication.check_written_tree(tree, source, paths, ["obsolete"], after, set(paths))
+                # A mutation after a prior worktree hash must not be published.
+                (root / paths[0]).write_bytes(b"unchecked late mutation")
+                local("add", paths[0])
+                mutated = local("write-tree").decode().strip()
+                with self.assertRaises(ValueError):
+                    publication.check_written_tree(mutated, source, paths, ["obsolete"], after, set(paths))
+                local("read-tree", tree)
+                (root / "source.txt").write_bytes(b"unchecked source mutation")
+                local("add", "source.txt")
+                mutated = local("write-tree").decode().strip()
+                with self.assertRaises(ValueError):
+                    publication.check_written_tree(mutated, source, paths, ["obsolete"], after, set(paths))
+                local("read-tree", tree)
+                (root / "obsolete").write_bytes(b"obsolete")
+                local("add", "obsolete")
+                mutated = local("write-tree").decode().strip()
+                with self.assertRaises(ValueError):
+                    publication.check_written_tree(mutated, source, paths, ["obsolete"], after,
+                                                   set(paths) | {"obsolete"})
+
 
 
 if __name__ == "__main__":

@@ -68,6 +68,22 @@ def check_proof(report):
          and replay["incomplete_count"] == 0, "original 85/172/reuse scope")
 
 
+def check_written_tree(tree, source, outputs, obsolete, after, changed):
+    """Bind immutable Git-tree blobs, not just mutable worktree paths."""
+    actual = set(filter(None, git("diff", "--name-only", "-z", source, tree).decode().split("\0")))
+    need(actual == changed and actual <= set(outputs) | set(obsolete),
+         "written tree changes an unchecked non-output path")
+    for path in outputs:
+        entry = git("ls-tree", tree, "--", path).decode().split("\t")[0].split()
+        need(len(entry) == 3 and entry[:2] == ["100644", "blob"],
+             "written output is not a regular Git blob: " + path)
+        need(digest(git("cat-file", "blob", tree + ":" + path)) == after[path],
+             "written output bytes differ from the checked receipt: " + path)
+    if obsolete:
+        need(not git("ls-tree", "-r", "--name-only", "-z", tree, "--", *obsolete),
+             "obsolete output remains in the written tree")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--plan", type=Path, required=True)
@@ -156,6 +172,7 @@ def main():
     need(staged == changed, "unexpected staged file")
     tree = git("write-tree").decode().strip()
     need(git("rev-parse", tree + ":lean").decode().strip() == LEAN_TREE, "generated tree changed Lean")
+    check_written_tree(tree, source, outputs, obsolete, maintenance["after"], changed)
     message = ("Publish accepted A85 sources and canonical catalog outputs\n\n"
                "Source gate: " + PROOF_SOURCE + " (85 exact reuses, 172 audits, 0 fresh replays).\n"
                "Checked candidate: " + source + ".\n"
@@ -167,18 +184,31 @@ def main():
     save()
     # The exact expected-object lease publishes only the checked descendant.
     # No history rewrite or unchecked fallback is permitted.
+    receipt.update(status="PUSH_OUTCOME_UNCONFIRMED", main_update_attempts=1, main_updates=None)
+    save()
     pushed = subprocess.run(
         ["git", "push", "--porcelain", "--force-with-lease=refs/heads/main:" + expected_main,
          remote, commit + ":refs/heads/main"], cwd=ROOT, env=environment,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
     (args.out.parent / "main-push.original.log").write_bytes(pushed.stdout)
     receipt["push_returncode"] = pushed.returncode
-    if pushed.returncode == 0:
+    confirmed = pushed.returncode == 0
+    if confirmed:
         receipt.update(status="PUBLISHED_EXACT_FAST_FORWARD_LEASE", main_updates=1)
     else:
-        receipt["status"] = "LEASE_REJECTED_NO_PUBLICATION"
+        # A transport error can follow server acceptance. Never infer that the
+        # update did not happen and never retry the write automatically.
+        try:
+            observed_main = git("ls-remote", "--exit-code", remote, "refs/heads/main",
+                                environment=environment).decode().split()
+            receipt["main_readback_after_push_error"] = observed_main
+            confirmed = observed_main == [commit, "refs/heads/main"]
+            if confirmed:
+                receipt.update(status="PUBLISHED_CONFIRMED_AFTER_TRANSPORT_ERROR", main_updates=1)
+        except (OSError, subprocess.SubprocessError) as error:
+            receipt["readback_error_type"] = type(error).__name__
     save()
-    need(pushed.returncode == 0, "exact main lease rejected")
+    need(confirmed, "push outcome unconfirmed; read-only reconciliation is required")
     print(json.dumps(receipt, sort_keys=True), flush=True)
 
 
