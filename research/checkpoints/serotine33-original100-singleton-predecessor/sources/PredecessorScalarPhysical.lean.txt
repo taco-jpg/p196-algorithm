@@ -1,0 +1,102 @@
+import P196.Direct196History100.Actual
+import P196.Direct196History100.Physical
+
+/-! SOURCE-ONLY proof attempt, pending the serialized verification queue.
+
+Actual preceding-row restrictions obtained by pulling back the established
+100 outer alphabet and its adjacent-pair relation. Every transition and
+carry belongs to the same preceding word p. Only accepted Actual, Physical,
+Scalar, and Foundation interfaces are used; no pending run module is imported.
+-/
+
+namespace Direct196History100
+
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Before a nongrowth step into the100 outer range, the original outer
+    coefficient must be five or six. The preceding terminal carry is actual. -/
+theorem nongrowth_predecessor_outer_five_or_six (p : Nat → Nat) (L : Nat)
+    (hL : 0 < L)
+    (hbound : ∀ i, i < L → p i ≤ 18)
+    (hs : ∀ i, i < L → p i = p (L - 1 - i))
+    (hc : carry p L = 0)
+    (houter : 10 ≤ nextColumns p L 0 ∧ nextColumns p L 0 ≤ 13) :
+    p 0 = 5 ∨ p 0 = 6 := by
+  have hlastBound := carry_bounded p L hbound (L - 1) (by omega)
+  have hterminal : carry p L = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using (folded_carry_transition p L 0 hL hs).2
+  rw [hc] at hterminal
+  have hpSmall : p 0 ≤ 9 := by omega
+  have hfirst : carry p 1 = 0 := by
+    change (p 0 + 0) / 10 = 0
+    omega
+  have hzero : carry p 0 = 0 := rfl
+  have hnext : nextColumns p L 0 = 2 * p 0 + carry p (L - 1) := by
+    have h := next_column_no_overflow p L 0 hL hs hc
+    simpa only [Nat.zero_add, Nat.sub_zero, hfirst, hc, hzero,
+      Nat.add_zero, Nat.zero_mul, Nat.mul_zero] using h
+  omega
+
+/-- Before an overflow step into the100 outer range, the original outer
+    coefficient is nine and the actual next outer coefficient is ten. -/
+theorem overflow_predecessor_outer_nine (p : Nat → Nat) (L : Nat)
+    (hL : 0 < L)
+    (hbound : ∀ i, i < L → p i ≤ 18)
+    (hc : carry p L = 1)
+    (houter : 10 ≤ nextColumns p L 0 ∧ nextColumns p L 0 ≤ 13) :
+    p 0 = 9 ∧ nextColumns p L 0 = 10 := by
+  have hpBound := hbound 0 hL
+  have hfirst : carry p 1 = p 0 / 10 := by
+    simp only [carry, Nat.add_zero]
+  have hnext := next_column_overflow_outer p L hL hc
+  rw [hfirst] at hnext
+  omega
+
+/-- The established adjacent-pair restriction at the first two actual
+    successor coefficients pulls back to this six-value preceding alphabet. -/
+theorem overflow_predecessor_second_alphabet (p : Nat → Nat) (L : Nat)
+    (hL2 : 2 ≤ L)
+    (hbound : ∀ i, i < L → p i ≤ 18)
+    (hs : ∀ i, i < L → p i = p (L - 1 - i))
+    (hc : carry p L = 1)
+    (hp0 : p 0 = 9) (hnext0 : nextColumns p L 0 = 10)
+    (hpair : AllowedPair (nextColumns p L 0) (nextColumns p L 1)) :
+    p 1 = 9 ∨ p 1 = 10 ∨ p 1 = 11 ∨ p 1 = 12 ∨ p 1 = 13 ∨ p 1 = 18 := by
+  have hL : 0 < L := by omega
+  have hlastBound := carry_bounded p L hbound (L - 1) (by omega)
+  have hterminal : carry p L = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using (folded_carry_transition p L 0 hL hs).2
+  rw [hc, hp0] at hterminal
+  have hlast : carry p (L - 1) = 1 := by omega
+  have hbeforeBound := carry_bounded p L hbound (L - 1 - 1) (by omega)
+  have hprevious := (folded_carry_transition p L 1 (by omega) hs).2
+  rw [hlast] at hprevious
+  have hpLower : 9 ≤ p 1 := by omega
+  have hpBound := hbound 1 (by omega)
+  by_cases hp9 : p 1 = 9
+  · exact Or.inl hp9
+  · have hpHigh : 10 ≤ p 1 := by omega
+    have hphysical := overflow_interior_eq_mix p L 1 (by decide) (by omega) hs hc
+    have hzero : carry p 0 = 0 := rfl
+    have hmix : nextColumns p L 1 = mix 9 (p 1) 0 (carry p (L - 1 - 1)) := by
+      simpa only [Nat.sub_self, hp0, hzero] using hphysical
+    have hquot : (p 1 + carry p (L - 1 - 1)) / 10 = 1 := by omega
+    have hnext : nextColumns p L 1 = p 1 - 10 := by
+      rw [hmix]
+      simp only [mix, Nat.add_zero, hquot]
+      omega
+    have hallowed := hpair
+    rw [hnext0, hnext] at hallowed
+    unfold AllowedPair NinePartner digitWeight LowSource at hallowed
+    omega
+
+#print axioms nongrowth_predecessor_outer_five_or_six
+#print axioms overflow_predecessor_outer_nine
+#print axioms overflow_predecessor_second_alphabet
+
+end Direct196History100
