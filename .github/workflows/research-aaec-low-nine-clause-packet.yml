@@ -1,0 +1,51 @@
+name: aaec low-nine standalone clause packet
+on:
+  push:
+    branches: [research/aaec-spatial-coherence-recovery-20261224]
+    paths:
+      - 'reports/research/AAECLowNineClausePacket/**'
+      - '.github/workflows/research-aaec-low-nine-clause-packet.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: aaec-low-nine-standalone-clause-packet
+  cancel-in-progress: false
+jobs:
+  emit-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify proof bytes, emit once, and audit independent original-ID correspondence
+        shell: bash
+        timeout-minutes: 12
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 reports/research/AAECLowNineClausePacket/run_packet.py \
+            --manifest reports/research/AAECLowNineClausePacket/execution_manifest.json \
+            --expected-manifest-sha256 d89964de66000fbabbd6d049d1d086f56d9270757f865305e78a3011fb85c6c5 \
+            --output "$RUNNER_TEMP/aaec-low-nine-clause-data"
+      - name: Export bounded actual receipts and audited byte payloads
+        if: always()
+        shell: bash
+        timeout-minutes: 3
+        run: |
+          timeout 120 python3 reports/research/AAECLowNineClausePacket/export_packet.py \
+            --manifest reports/research/AAECLowNineClausePacket/execution_manifest.json \
+            --output "$RUNNER_TEMP/aaec-low-nine-clause-data"
+      - name: Preserve exact inputs, raw emission, audit, and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-low9-clauses-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+          path: |
+            ${{ runner.temp }}/aaec-low-nine-clause-data
+            reports/research/AAECLowNineClausePacket
