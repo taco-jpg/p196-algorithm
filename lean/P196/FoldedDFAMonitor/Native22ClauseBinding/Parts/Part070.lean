@@ -1,3 +1,6 @@
+import P196.FoldedDFAMonitor.Native22ClauseBinding.NumericBindings
+import P196.FoldedDFAMonitor.Native22ClauseBinding.Facts
+import P196.FoldedDFAMonitor.Native22Refutation.CoreData
 import P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules
 
 namespace Agent104.DFASafety.Native22ClauseBinding
@@ -265,4 +268,14 @@ def rules070 : List (Rule 22) := [
   Rule.closureShort ⟨8, by decide⟩ ⟨0, by decide⟩ ⟨7, by decide⟩ ⟨19, by decide⟩ ⟨0, by decide⟩
 ]
 
+
+theorem rules070_checked : rules070.all (Rule.check coreFacts) = true := by
+  decide +kernel
+
+theorem block070_matches :
+    Native22Refutation.selectedBlock070.relabel label = rules070.map Rule.clause := by
+  decide +kernel
+
+#print axioms rules070_checked
+#print axioms block070_matches
 end Agent104.DFASafety.Native22ClauseBinding
