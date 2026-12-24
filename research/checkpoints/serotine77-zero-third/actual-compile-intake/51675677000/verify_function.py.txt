@@ -1,0 +1,66 @@
+def verify():
+    c = config()
+    imports_unchanged()
+    ledger_path = LEAN / ".lake/kernel-replay-ok.json"
+    assert sha(ledger_path.read_bytes()) == LEDGER_SHA
+    assert all(key(m) is None for m in c["modules"])
+    target_keys = {}
+    for target in c["modules"]:
+        raw = run("target-build-" + target.rsplit(".", 1)[-1],
+                  ["lake", "build", target], cwd=LEAN)
+        reject_old_builds(raw)
+        imports_unchanged()
+        assert all(key(m) == value for m, value in target_keys.items())
+        target_keys[target] = key(target)
+        assert target_keys[target] is not None
+        assert sha(ledger_path.read_bytes()) == LEDGER_SHA
+    raw = run("canonical-verifier", ["python3", "tools/verify.py", "--changed",
+                                    c["base_commit"], "--report-json", str(OUT / "verification.json")])
+    reject_old_builds(raw)
+    imports_unchanged()
+    assert all(key(m) == value for m, value in target_keys.items())
+    report = json.loads((OUT / "verification.json").read_text())
+    head = capture("verified-source-head", ["git", "rev-parse", "HEAD"]).decode().strip()
+    assert report["status"] == "passed" and not report["errors"] and report["mode"] == "changed"
+    assert report["base"] == c["base_commit"] and report["source_commit"] == head
+    for m in c["modules"]:
+        assert report["source_modules_sha256"][m] == c["sources"][m]["source_sha256"]
+    for m, expected in DEPS.items():
+        assert report["source_modules_sha256"][m] == expected["source_sha256"]
+    assert report["requested_build_modules"] == sorted(c["modules"])
+    assert report["requested_audit_projects"] == [c["project"]]
+    assert report["phases"]["rules"]["status"] == "passed" and not report["phases"]["rules"]["errors"]
+    build = report["phases"]["build"]
+    assert build["status"] == "passed" and build["returncode"] == 0 and build["selected_module_count"] == 2
+    replay = report["phases"]["kernel_replay"]
+    assert replay["status"] == "passed" and not replay["errors"] and replay["incomplete_count"] == 0
+    assert replay["module_count"] == 2 and replay["requested_replay_count"] == 2
+    assert replay["accepted_unchanged_count"] == 0 and replay["accepted_module_keys"] == target_keys
+    phase = report["phases"]["axioms"]
+    assert phase["status"] == "passed" and not phase["errors"] and phase["endpoint_entries_checked"] == 2
+    audit = report["endpoint_audits"][c["project"]]
+    assert audit["requested"] == c["endpoints"] and set(audit["observed_axioms"]) == set(c["endpoints"])
+    assert all(set(a) <= ALLOWED for a in audit["observed_axioms"].values())
+    observed = axiom_audit(c)
+    assert observed == audit["observed_axioms"]
+    imports_unchanged()
+    for m in c["modules"]:
+        assert key(m) == target_keys[m] and sha(source_path(m).read_bytes()) == c["sources"][m]["source_sha256"]
+    checker_clean("after-verification")
+    identity = json.loads((OUT / "official-checker-identity.json").read_text())
+    executable = LEAN / ".lake/lean4checker/.lake/build/bin/lean4checker"
+    assert sha(executable.read_bytes()) == identity["executable_sha256"]
+    original_ledger = json.loads((OUT / "original-kernel-replay-ok.json").read_text())
+    actual_ledger = json.loads(ledger_path.read_text())
+    assert sha((OUT / "original-kernel-replay-ok.json").read_bytes()) == LEDGER_SHA
+    assert actual_ledger == {**original_ledger, **target_keys}
+    save("acceptance.json", {"status": "passed", "source_commit": head,
+         "comparison_base": c["base_commit"], "accepted_ancestry_base": CAPSULE_COMMIT,
+         "original_source_commits": {m: c["sources"][m]["original_source_commit"] for m in c["modules"]},
+         "source_modules_sha256": {m: c["sources"][m]["source_sha256"] for m in c["modules"]},
+         "target_keys": target_keys, "endpoints": c["endpoints"], "axioms": observed,
+         "reused_import_keys": {module: key(module) for module in DEPS},
+         "accepted_history_forward_receipt_commit": CAPSULE_COMMIT,
+         "old_modules_built": [], "old_modules_replayed": [], "ledger_manually_changed": False,
+         "mathematical_author": c["mathematical_author"], "source_api_reviewer": c["source_api_reviewer"],
+         "native_executor": c["native_executor"], "p196": "UNRESOLVED"})

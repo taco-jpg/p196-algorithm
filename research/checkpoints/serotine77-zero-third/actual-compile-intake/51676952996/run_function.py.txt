@@ -1,0 +1,46 @@
+def run(name, command, cwd=ROOT, timeout=1200, echo=True, check=True):
+    rec = {"command": command, "cwd": str(cwd), "started_at": time.time()}
+    save(name + ".started.json", rec)
+    log = OUT / (name + ".log")
+    start = time.monotonic()
+    timed = False
+    publication = {"publication-source-head", "publication-stage", "publication-commit",
+                   "publication-committed-head", "publication-remote-head", "publication-push"}
+    phase = "publication" if name in publication else (
+        "metadata" if name.startswith(("publication-", "poststate-")) or name == "canonical-snapshot-fetch" else "native")
+    limits = {"native": 30 * 60, "metadata": 40 * 60, "publication": 45 * 60}
+    began = float(os.environ.get("R92_JOB_STARTED_AT", rec["started_at"]))
+    remaining = began + limits[phase] - time.time()
+    timeout = min(timeout, max(0.01, remaining))
+    rec.update(deadline_phase=phase, effective_timeout_seconds=timeout)
+    try:
+        if remaining <= 0:
+            log.write_bytes(b"Shared execution deadline reached; cleanup time reserved.\n")
+            raise RuntimeError(phase + " deadline reached; preserve available evidence")
+        with log.open("wb") as stream:
+            process = subprocess.Popen(command, cwd=cwd, stdout=stream,
+                                       stderr=subprocess.STDOUT, start_new_session=True)
+            try:
+                code = process.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                code = process.wait()
+                timed = True
+        output = log.read_bytes()
+        rec.update(returncode=code, timeout=timed,
+                   elapsed_seconds=time.monotonic() - start, log_sha256=sha(output),
+                   cumulative_child_maxrss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+        save(name + ".json", rec)
+        if echo:
+            print(output.decode(errors="replace"), flush=True)
+        print(json.dumps({"stage": name, **rec}), flush=True)
+        if check and (code != 0 or timed):
+            raise RuntimeError(name + " failed; original output preserved")
+        return output.decode(errors="replace")
+    except BaseException as error:
+        if not (OUT / (name + ".json")).exists():
+            rec.update(exception=repr(error), elapsed_seconds=time.monotonic() - start,
+                       log_sha256=sha(log.read_bytes()) if log.exists() else None)
+            save(name + ".json", rec)
+        raise
+
