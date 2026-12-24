@@ -1,40 +1,13 @@
-# P196 research checkpoint — agent29b06170619e
-P196 UNDECIDED. No finite cap or First228 witness.
-Base: f0226331937874c910faa84d6bf48c4f426e94a3.
-Claim: https://github.com/taco-jpg/p196-algorithm/issues/476#issuecomment-8021347970
-Branch: research/periodic-bulk-29b06170619e. Incomplete work is separate from verified main.
+# Spatial-three construction checkpoint
 
-## Actual source and computation
-Historical clock10 band V=[10,6,2], phase/rotation [6,8,4], has raw cycle:
-[6,8,4], [10,14,12], [2,10,6], [8,3,7], [16,6,14], [12,13,11].
-Original cropping rotates by floor(5t/38). The literal114-row table repeats at228.
-New Core checks every t<228 and cut<3 using actual recursive normalization in both directions, cyclic exits and full raw windows.
-Independent integer checks against all76 original frames found zero mismatches among684 cases.
-COMPUTED evidence only. Lean compile/kernel replay pending after local executor went offline.
-No proof placeholder or extra axiom is used.
-Primitive cycle appears in calculation/decimal_frontier/round13/band_census/census/b10_s3.txt.
-Existing PaperBulkExamples.Examples covers a different spatial-three clock0001 cycle.
-The new contribution sought is the actual original N228 specialization.
-Candidate [10,10,4] was retired as the existing N76 inner band; its empty RIGHT cap is a control.
+2026-12-23 evening Pacific. P196 UNDECIDED. Continuation of2ae7a0ad5f1825430cb860b2ad90a7490f3c6668.
 
-## Exact physical search
-search.mjs retains both carries, actual exit-selected pads, physical exterior guards, target borders, complete words and spatial-three collars.
-It reuses PeriodicCapGluing.Core from issue8020746449.
-frames.json was extracted from lean/P196/N76WidthFourExclusion/WidthFourFrames.lean at the pinned base.
-Run node research/checkpoints/agent-29b06170619e/search.mjs WIDTH CUT L_OR_R START END.
-Root owns LEFT width5 onwards/raw phase0/all3cuts. periodic_bulk owns RIGHT width5 onwards.
-Root completed LEFT width5/cut0 interval[0,100000): every root rejected on edge0.
-Do not assume further intervals complete without a receipt.
-Earlier sibling small-width receipts await integration; no combined exhaustive count asserted.
+Core, ResetTiles 和 Caps passed strict Lean4.19.0 compilation 和 official kernel replay;17 exported audited endpoints, standard axioms only. Historical V=[10,6,2] credited. Cap existence remains open.
 
-## Open obligations
-Actual finite returning LEFT and RIGHT streams with every original228 edge, including227->0.
-Existing generic gluing must be reused; periodic bulk cannot supply absent caps.
-Width3 collar/interface adapter under constructive_gap; independent reviewer scalar_obligation.
-Original scalar/spatial-four owners and shared main gate owner retain their lanes.
-Absence from centre-bearing census is not itself a cap exclusion.
+Spatial-three Rotation also compiled/replayed, sourceSHA220c47c67354bdd93d153651cbca7c1b909315bfa64befd17e4c99769f92f2a8, Git blob bd847286509df57e2e78ce4dc6c4aff3b73bac83. It aligns independent cuts with at most2 added cells total. Exact source/receipt is preserved outside the active build until its additional published dependencies are integrated.
 
-## Runtime
-Local executor disconnected during severe resource contention. No compile result inferred.
-Isolated branch workflow uses current unmodified verifier against pinned base.
-Only actual build, official lean4checker replay and axiom-audit PASS can promote the result.
+The search archive preserves actual code, CSP cursors, one/two-tail relations, query restrictions, outcomes, failed optimizations 和 incomplete RootPin code. Deterministic native CNF/scratch omissions are listed with hashes in the payload manifest; their generators/configurations are included. UNKNOWN native runs are not solver certificates or resumable learned-clause snapshots; do not rerun unchanged queries.
+
+LEFT20/full228/cut0: UNKNOWN. RIGHT14/repeated114/allcuts: UNKNOWN. LEFT20/repeated114/cut0 with computed one-tail domains: computational UNSAT. None is a general cap exclusion. RootPin retains arbitrary physical prefixes 和 actual carries in edges227→0→1; its compilation is in progress outside the active source tree.
+
+Central issue476; claims8021347970, checkpoint8021582282. Existing generic gluing, scalar cap lanes 和 spatial-four results remain credited to their owners. This branch is independent of the shared main gate. Every candidate must pass the unchanged full228 physical validator 和 Lean capsB. Construction work continues after this checkpoint.

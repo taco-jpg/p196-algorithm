@@ -199,3 +199,4 @@ theorem three_distinct_rotations :
 #print axioms word_period228
 #print axioms three_distinct_rotations
 end N228SpatialThreeBulk
+
