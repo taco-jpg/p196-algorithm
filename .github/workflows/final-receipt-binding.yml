@@ -1,0 +1,53 @@
+name: P196 final seven-module receipt binding
+on:
+  push:
+    branches:
+      - 'organize/p196-proof-receipt-7-7c962da3eee9'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-proof-receipt-7
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: candidate
+    steps:
+      - name: Checkout receipt-only controller
+        uses: actions/checkout@v4
+        with:
+          path: controller
+          persist-credentials: false
+      - name: Checkout the frozen final research cutoff
+        uses: actions/checkout@v4
+        with:
+          ref: ebecf62e083034c8faae625e69c190530974ed38
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind seven source additions and existing fresh replay without compiling
+        run: |
+          set -euo pipefail
+          python3 -B -c 'import ast,pathlib; [ast.parse(p.read_bytes(),filename=str(p)) for p in pathlib.Path("../controller/audit").glob("*.py")]'
+          python3 -B ../controller/audit/prepare_merge.py "$PWD" ../controller "$RUNNER_TEMP/merge.json"
+          python3 -B ../controller/audit/bind_final_intake.py --root "$PWD" --evidence-dir "$RUNNER_TEMP/proof-receipts" 2>&1 | tee "$RUNNER_TEMP/receipt-binding.log"
+          python3 -B ../controller/audit/upload_binding.py "$PWD" "$RUNNER_TEMP/proof-receipts"
+      - name: Retain exact artifacts and binding result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-final-receipt-binding-7
+          if-no-files-found: error
+          retention-days: 90
+          path: |
+            ${{ runner.temp }}/receipt-binding.log
+            ${{ runner.temp }}/proof-receipts/*
