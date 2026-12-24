@@ -15,3 +15,9 @@ Forward5 passed the actual native step in run51673994948 at89c248142d; permanent
 Remaining concrete obligations: inspect77's source/audit and match the exact API; obtain genuine Forward acceptance and original products; compile only these two new modules; fresh-replay the SAME objects; audit complete types and axioms. Preserve and repair every actual error. No fake dependency receipt, custom axiom, sorry, admit, native_decide, or weakened gate is used.
 
 Actual196 controls9/422 atd228e61d demonstrate that local0001000 conditions occur but the seventh next rows are not palindromes. This projection narrows necessary coefficients. It does not exclude the zero branch or resolve P196.
+
+## Actual scalar handoff and namespace binding
+
+77 delivered the unchanged scalar module OuterElevenZeroThird atcf60f8e5d809758af7b77ae0d7acd2072129ac19. Its actual declaration is OuterElevenThirdColumn.zero_third_scalar_restriction. Root read the full original source and full explicit audit, including the linearization proof. Source SHA05cbacc0ed9817cfebde61362a2f9c45c19b0045f623722bea16bf02d3fcab9f, Gitf875828a99dd367a324d7fd7cb6b8a96ffc0a1b1; audit SHA9128f81cd78fc34cc39862a589ba775ef1be3bd9e2675c3d8e70e25bfbf76078, Gitdf0452dfd431b36c60e21f64ed7b464ed2a621af.
+
+To preserve77's original source/audit, root physical module is now OuterElevenZeroThirdProjection and calls that actual declaration. No mathematical hypothesis/conclusion or proof argument changed. Both old root draft3def and original77 source are retained. This combined two-module/two-endpoint cohort remains UNCOMPILED, with no native activation yet. The scalar audit uses an explicitly bound example, which must be counted faithfully without editing its original bytes.
