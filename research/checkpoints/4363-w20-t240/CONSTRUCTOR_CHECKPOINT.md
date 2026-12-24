@@ -27,3 +27,11 @@ Physical source review fec1e2095b32e55846aa71fd639541ba74e26533 passed all36760 
 Any SAT candidate requires original-equation/physical replay 和 a complete Lean return. Existing P8SharpShield240.sharp240_numeric_return_suffices accepts the independent240-step reserve11→14 return for C=J0++[8,8]++J0.reverse. capsB alone is not that endpoint.
 
 Verified pair theorem W20ScalarT240.caps_third_domains supports the142-pair filter. Actual Mass endpoints are canonical. W20ScalarT240.caps_mass_track is now MAIN1102350db5ca16b0b680ef6a19a97270f796dd0c; import P196.W20ScalarT240.PhaseMass. Gate51538428144/job159281224401 passed fresh official replay, endpoint audit 和 all2649 exported values. Standalone source/receipt/archive remain at4d4dd7f7. Optional finite closure is not claimed. No new mass cut is active.
+
+## Controlled recovery implementation
+
+recover-rup.py reuses installed Boolean propagation, validates each addition before insertion, ignores deletions, and saves hash-bound raw/addition prefixes after flush+fsync. A failed line never advances the accepted cursor. Source SHA9e07388921187ce702ab81ff35ed9089188777be3b70991f3375c3faf706a3fc passed independent source review; replay is pending. recovery-api-controls passed270 sequential propagation cases with an independent truth-table oracle and rollback/invalid/binary/root controls; zero search calls.
+
+run-recovered.py requires a successful source-bound RUP receipt, composes the explicit augmented CNF, streams1MiB proof chunks, and retains two complete immutable proof snapshots. New proof output is relative to that augmented CNF, never raw concatenation of the old deleted trace. Two tiny2-variable snapshot controls match get_proof and preserve subsequent append. No P196 replay or continuation has run at this source checkpoint.
+
+Independent complete remote transport binding: c542833e1b41251b3504bb4dddcf6f31bb86b877, research/checkpoints/4363-w23-recovery-review/REMOTE_RECOVERY_AVAILABILITY.json. No proof validation or Lean verdict follows merely from this transport check.
