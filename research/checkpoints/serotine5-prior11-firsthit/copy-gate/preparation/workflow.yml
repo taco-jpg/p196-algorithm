@@ -1,0 +1,147 @@
+name: serotine5 canonical copied rows and carries
+on:
+  push:
+    branches: [research/serotine5-rank-certificate]
+    paths:
+      - 'research/ci/serotine5_rank_certificate/prior11/**'
+      - '.github/workflows/research-serotine5-rank-certificate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: serotine5-stationary-rank-certificate
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 260
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/serotine5-rank-certificate
+      PACKET_REL: research/ci/serotine5_rank_certificate/prior11
+      INPUTS_SHA256: 6337e4d78488383b52eb2538b98754595d410784b2face484f5afef61cc5fa41
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 3
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Bind the finite source packet
+        id: bind
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,re
+          packet=Path(os.environ['GITHUB_WORKSPACE'])/os.environ['PACKET_REL']
+          expected=os.environ['INPUTS_SHA256']
+          assert re.fullmatch(r'[0-9a-f]{64}',expected)
+          raw=(packet/'inputs.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==expected
+          plan=json.loads(raw)
+          assert plan['schema']=='p196-copy-gate-inputs-v1'
+          assert plan['preparation_status']=='READY', 'PREPARATION_HOLD: original accepted transport is incomplete'
+          assert set(plan['control_files'])=={'strict_gate.py','runtime_setup.sh','lean_source.py'}
+          for name,pin in plan['control_files'].items():
+              data=(packet/name).read_bytes()
+              assert len(data)==pin['bytes'] and hashlib.sha256(data).hexdigest()==pin['sha256']
+          token=os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+          temp=Path(os.environ['RUNNER_TEMP'])
+          evidence=temp/('serotine5-prior11-'+token)
+          assert not evidence.exists()
+          evidence.mkdir()
+          values={'P196_EVIDENCE':str(evidence),
+                  'P196_TOOLCHAIN_ROOT':str(temp/('serotine5-prior11-toolchain-'+token)/'lean-4.19.0-linux'),
+                  'P196_CHECKER_SOURCE':str(temp/('serotine5-prior11-checker-'+token)),
+                  'P196_RUN_CPU':str(min(os.sched_getaffinity(0)))}
+          with open(os.environ['GITHUB_ENV'],'a') as stream:
+              for name,value in values.items():stream.write(name+'='+value+'\n')
+          PY
+      - name: Bind twelve accepted imports without proof execution
+        id: preflight
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B "$PACKET_REL/strict_gate.py" \
+            --packet "$GITHUB_WORKSPACE/$PACKET_REL" \
+            --source-root "$GITHUB_WORKSPACE" --carrier-root "$GITHUB_WORKSPACE" \
+            --output "$P196_EVIDENCE/preflight" --expected-inputs "$INPUTS_SHA256" \
+            --prepare-only
+      - name: Build and bind the official pinned runtime
+        id: runtime
+        timeout-minutes: 40
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$P196_EVIDENCE/runtime"
+          P196_EVIDENCE="$P196_EVIDENCE/runtime" \
+            taskset -c "$P196_RUN_CPU" bash "$PACKET_REL/runtime_setup.sh" \
+              2>&1 | tee "$P196_EVIDENCE/runtime/setup.log"
+      - name: Run exactly nine new native stages
+        id: proof
+        timeout-minutes: 185
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B "$PACKET_REL/strict_gate.py" \
+            --packet "$GITHUB_WORKSPACE/$PACKET_REL" \
+            --source-root "$GITHUB_WORKSPACE" --carrier-root "$GITHUB_WORKSPACE" \
+            --output "$P196_EVIDENCE/proof" --expected-inputs "$INPUTS_SHA256" \
+            --lean "$P196_TOOLCHAIN_ROOT/bin/lean" \
+            --checker "$P196_CHECKER_SOURCE/.lake/build/bin/lean4checker" \
+            --runtime-receipt "$P196_EVIDENCE/runtime/runtime-receipt.json" \
+            --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
+            2>&1 | tee "$P196_EVIDENCE/driver.log"
+      - name: Preserve actual controls receipts logs and object bytes
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,shutil
+          token=os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+          out=Path(os.environ['RUNNER_TEMP'])/('serotine5-prior11-'+token)
+          out.mkdir(parents=True,exist_ok=True)
+          packet=Path(os.environ['GITHUB_WORKSPACE'])/os.environ['PACKET_REL']
+          controls=out/'checkout-controls'
+          controls.mkdir(exist_ok=True)
+          for name in ('inputs.json','accepted_inputs.json','generic_original_binding.json','strict_gate.py','runtime_setup.sh','lean_source.py'):
+              source=packet/name
+              if source.is_file() and not source.is_symlink():shutil.copyfile(source,controls/name)
+          result_path=out/'proof/result.json'
+          observed=None
+          if result_path.is_file():
+              try:observed=json.loads(result_path.read_text()).get('status')
+              except Exception as error:observed='UNREADABLE: '+repr(error)
+          provenance={'schema':1,'source_commit':os.environ['GITHUB_SHA'],
+                      'workflow_run':os.environ['GITHUB_RUN_ID'],
+                      'workflow_attempt':os.environ['GITHUB_RUN_ATTEMPT'],
+                      'expected_inputs_sha256':os.environ['INPUTS_SHA256'],
+                      'observed_original_gate_status':observed,
+                      'snapshot_is_acceptance':False,'p196_status':'UNDECIDED'}
+          (out/'artifact_provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
+          files={}
+          for path in sorted(out.rglob('*')):
+              if path.is_symlink():raise RuntimeError('Unexpected artifact symlink')
+              if path.is_file() and path.name!='artifact_files.json':
+                  raw=path.read_bytes()
+                  files[path.relative_to(out).as_posix()]={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+          (out/'artifact_files.json').write_text(json.dumps({'schema':1,'files':files},indent=2,sort_keys=True)+'\n')
+          PY
+      - name: Upload original evidence on every outcome
+        if: always()
+        timeout-minutes: 8
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine5-prior11-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine5-prior11-${{ github.run_id }}-${{ github.run_attempt }}/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90

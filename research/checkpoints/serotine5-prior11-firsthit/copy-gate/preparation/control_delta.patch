@@ -1,0 +1,2510 @@
+--- baseline/strict_gate.py
++++ copy-gate/strict_gate.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Finite prior11 continuation: three accepted imports, two new modules, four endpoints."""
++"""Fixed canonical-copy gate: twelve accepted imports, three new modules, five endpoints."""
+ import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time
+ from pathlib import Path,PurePosixPath
+ SOURCE_COMMIT=os.environ["GITHUB_SHA"]
+@@ -10,7 +10,7 @@
+ POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+ AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
+ ALLOWED={"propext","Classical.choice","Quot.sound"}
+-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport","source":"research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/BoundedReverseProductTransport.lean.txt","sha256":"ba74c9ad7c0a85867d7d24156cf9fc43120c8e450afa4b5f347db5f2e2405b7e","bytes":2953,"audit":{"path":"audits/BoundedReverseProductTransport.lean","sha256":"66e1bf8f9bc77d20ed2d38e6d191f0f6a1c4b4c54627033c7533185d4ecba471","bytes":1900},"endpoints":["P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.orbit_mul_of_reverse_product","P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.palindrome_iff_of_reverse_product","P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.first_hit_iff_of_reverse_product"]},{"module":"P196.Actual196NongrowthAdjacency.PriorElevenDivisibleActual196Boundary","source":"research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/PriorElevenDivisibleActual196Boundary.lean.txt","sha256":"45d871f5010274c51153002c64965ec1c99d39fd7068fa664a294f2103509224","bytes":2601,"audit":{"path":"audits/PriorElevenDivisibleActual196Boundary.lean","sha256":"cb32ab769e234b1b822dcb7da028ef0520698146d0eac23d139b84b105a21b63","bytes":439},"endpoints":["P196.Actual196NongrowthAdjacency.PriorElevenDivisibleActual196Boundary.witness_not_in_actual196_orbit"]}]''')
++CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.CanonicalCopyRow","source":"research/ci/serotine5_rank_certificate/prior11/sources/P196/Actual196NongrowthAdjacency/CanonicalCopyRow.lean.txt","sha256":"868711514591b11a4bd7e5e99103fafdd7ab9c05b8f20a943e84f2a867673480","bytes":2979,"audit":{"path":"audits/CanonicalCopyRow.lean","sha256":"d24a3f5a62b27d27b56e2407197ca4e67fc824ce624ad44819f3aa337a5127b0","bytes":870},"endpoints":["P196.Actual196NongrowthAdjacency.CanonicalCopyRow.canonical_copyDigits"]},{"module":"P196.Actual196NongrowthAdjacency.CanonicalCopyCarry","source":"research/ci/serotine5_rank_certificate/prior11/sources/P196/Actual196NongrowthAdjacency/CanonicalCopyCarry.lean.txt","sha256":"f36f561a601cdd75276c15c063665a2c5cce7afd4b13532512b98de2a233e090","bytes":4830,"audit":{"path":"audits/CanonicalCopyCarry.lean","sha256":"aefbb0455e4448c64a83de87d8699af912cc0ab708c62beeccf80a919f1a6d31","bytes":1628},"endpoints":["P196.Actual196NongrowthAdjacency.CanonicalCopyCarry.column_copies","P196.Actual196NongrowthAdjacency.CanonicalCopyCarry.carry_copies"]},{"module":"P196.Actual196NongrowthAdjacency.CanonicalSeparatedCopyTransport","source":"research/ci/serotine5_rank_certificate/prior11/sources/P196/Actual196NongrowthAdjacency/CanonicalSeparatedCopyTransport.lean.txt","sha256":"da04c84aa680b37dc8d413e764c64be367a21e5e0249fd395c0e7a5ff505540b","bytes":3420,"audit":{"path":"audits/CanonicalSeparatedCopyTransport.lean","sha256":"c835eeee486321ceadf99ec0a7f24a01fa755dd976ea1c5016ae19d8555d69e0","bytes":1601},"endpoints":["P196.Actual196NongrowthAdjacency.CanonicalSeparatedCopyTransport.reverse_mul_ten_pow_add_one","P196.Actual196NongrowthAdjacency.CanonicalSeparatedCopyTransport.first_hit_mul_ten_pow_add_one_of_canonical"]}]''')
+ def need(ok,message):
+     if not ok: raise ValueError(message)
+ def sha(raw): return hashlib.sha256(raw).hexdigest()
+@@ -83,91 +83,99 @@
+             "status":"PASS" if p.returncode==0 and not timeout and gone else "FAIL"}
+ 
+ FOUNDATION="P196.Foundations.LychrelDigitSums"
+-CONTROL="P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-DIVISIBLE="P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample"
+-DIVISIBLE_RECEIPT="423951edbf079d139a4b8b20adde13dbdb5befd8"
+-ORIGINAL_RECEIPT="d9b015e6b58fcb8f48b3b1677c2a6cbb1d71a4f7"
+-EXPECTED_IMPORTS={
+- FOUNDATION:("ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+-             "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"),
+- CONTROL:("868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f",
+-          "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"),
+- DIVISIBLE:("7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1",
+-            "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b")}
++GENERIC="P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport"
++GENERIC_RECEIPT="5c1357cbe16ca80989d6a856b02c2377d7a341c4"
++GENERIC_HELPER_SHA="79d96b9536c404f4e463e1580b2c675a51da81c97d4f7dcf3aa62e9589a26458"
++OLD_SOURCE_COMMIT="92af573a93dc23479019fd189ca711318fb086a1"
++OLD_REPORT_SHA="8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++OLD_CLOSURE_INPUTS_SHA="7bf39a53295223acd5dcea0919489e57e50f161817c7d28cfe96cda46f37e8c1"
++OLD_VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
++OLD_MODULES=json.loads(r'''{"P196.Foundations.LychrelDigitSums":{"source_sha256":"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57","source_bytes":218799,"accepted_key":"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7","imports":["Std"]},"P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits":{"source_sha256":"e83d9f1015c1c2192665f14557c27978b9dcb003d72db981242b072bd45237cb","source_bytes":13011,"accepted_key":"3ac10098545ebe516db280643eb8457db46a48266989e574b55f2cdd7442f840","imports":["P196.Foundations.LychrelDigitSums"]},"P196.X07GuardBridge.Digits":{"source_sha256":"78dce8b76e9de7e3802b9721928ff9cbda59b101834cdd52c3cd8fcce1b2476b","source_bytes":4274,"accepted_key":"9f1ec1842663b2e55a9c69bbbf568ebb22ae01b8b792de9775c2717b40870145","imports":["P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits"]},"P196.Drafts.Agent108ModularAutonomy.AutonomyDefs":{"source_sha256":"edb75ef9ac626499ba318fd2304905e382f7b48dbd0bf242bda0c18da1b9bb4d","source_bytes":960,"accepted_key":"06f53bf977e786d314c627c74b01e0bcf37125433f7ca113158ea0ea02b00e09","imports":["P196.Foundations.LychrelDigitSums"]},"P196.Drafts.Agent108ModularAutonomy.LeadingWitness":{"source_sha256":"1e1470acaaf5b380912f1be5a78e5a02031b2a488dc9d99d41d2c45dce1f0aa8","source_bytes":5524,"accepted_key":"1d7f24182b0159412de5bec4082f7e5a3dd56a55dc24638c3ba9413b97e76c20","imports":["P196.Drafts.Agent108ModularAutonomy.AutonomyDefs"]},"P196.X07GuardBridge.Padding":{"source_sha256":"e9116e7a8f64fce49cad2eee03e6acd5464057c037cc9ccd1b77ec5db30176f7","source_bytes":2281,"accepted_key":"19655701a6889d8c2120343159ced1db50bc233b72fec0c6c39e3c635c102eb7","imports":["P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits","P196.Drafts.Agent108ModularAutonomy.LeadingWitness"]},"P196.X07GuardBridge.Basic":{"source_sha256":"cc7f5054028492d9ca4ff70f06f18d921ada7efe85170667d47183e9d83c3ed0","source_bytes":4587,"accepted_key":"e2bcd13bce22c9a924e9a306dd93a15baa0d28a921cf833c16fdebd44b8512dd","imports":["P196.X07GuardBridge.Digits","P196.X07GuardBridge.Padding"]},"P196.X07GuardBridge.Guard":{"source_sha256":"5004262dc5bf0d0f2257d1ea7193df4b5b6d5eb7db1626c27900c5a9c4663b23","source_bytes":5103,"accepted_key":"bd63bf715f527964dedec69252561a5661124e921dd213814912fffdad214e7f","imports":["P196.X07GuardBridge.Basic"]},"P196.X07GuardBridge.Complement":{"source_sha256":"a5d621fe6782ad855929bd03abedaa81ced182d75912ddc90713db29a108acd5","source_bytes":3125,"accepted_key":"7f08da7de9e6860223330b29c6ed1be1bc3c0d4c60a11f8f690200598b787df8","imports":["P196.Foundations.LychrelDigitSums"]},"P196.X07GuardBridge.Exit":{"source_sha256":"6526f93597369cc74beaac14aa02d8dbe3eb9d14a181469e82005cb895d5d77a","source_bytes":6185,"accepted_key":"279ac29163ef362862c67c3c90560ca273346052596c2b1d37610a0494a68a3d","imports":["P196.X07GuardBridge.Basic","P196.X07GuardBridge.Complement"]},"P196.PaperX07Rigidity.Padded":{"source_sha256":"3ba44cc4a1b5f051a4467c53050e5b3595b6c07345c17093985f547d787d887f","source_bytes":8615,"accepted_key":"7720269e90bd9b99eea57793b43ad6caaa5a195993a1c5999b5f40a039599c93","imports":["P196.X07GuardBridge.Guard","P196.X07GuardBridge.Exit"]}}''')
+ FOUNDATION_TRACE="9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+-FOUNDATION_KEY="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
+-
+-def original_receipt(raw):
++FOUNDATION_OBJECT="a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
++GENERIC_SOURCE="ba74c9ad7c0a85867d7d24156cf9fc43120c8e450afa4b5f347db5f2e2405b7e"
++GENERIC_OBJECT="0749f56f1470f77b799f833dc7b1029a81725d5320e893e49250edb095adebea"
++GENERIC_AUDIT="66e1bf8f9bc77d20ed2d38e6d191f0f6a1c4b4c54627033c7533185d4ecba471"
++EXPECTED_SOURCES={m:r["source_sha256"] for m,r in OLD_MODULES.items()}
++EXPECTED_SOURCES[GENERIC]=GENERIC_SOURCE
++EXPECTED_DIRECT_IMPORTS={m:r["imports"] for m,r in OLD_MODULES.items()}
++EXPECTED_DIRECT_IMPORTS[GENERIC]=[FOUNDATION]
++
++def historical_report(raw):
++    need(sha(raw)==OLD_REPORT_SHA,"Exact original report required")
++    doc=js(raw)
++    need(doc["status"]=="passed" and doc["source_commit"]==OLD_SOURCE_COMMIT and
++         doc["errors"]==[] and doc["toolchain"]==TOOLCHAIN,"Original report acceptance mismatch")
++    need(doc["verification_script_sha256"]==OLD_VERIFIER_SHA and
++         doc["verification_support_sha256"]["lean_source.py"]==POLICY_SHA,"Original policy binding mismatch")
++    need(all(doc["phases"][p]["status"]=="passed" for p in ("rules","build","kernel_replay","axioms")) and
++         doc["phases"]["kernel_replay"]["incomplete_count"]==0 and
++         set(doc["allowed_axioms"])==ALLOWED,"Original proof phases incomplete")
++    for module,expected in OLD_MODULES.items():
++        need(doc["source_modules_sha256"][module]==expected["source_sha256"] and
++             doc["phases"]["kernel_replay"]["accepted_module_keys"][module]==expected["accepted_key"],
++             "Original module/source/key mismatch: "+module)
++    return doc
++
++def historical_copy_receipt(raw,expected_inputs_sha):
++    need(isinstance(expected_inputs_sha,str) and re.fullmatch(r"[0-9a-f]{64}",expected_inputs_sha) is not None,
++         "Actual exporter input identity required")
++    doc=js(raw)
++    need(doc["schema"]=="p196-original-cache-export-result-v1" and
++         doc["status"]=="ORIGINAL_ACCEPTED_CLOSURE_COPIED" and doc["accepted_transport"] is True and
++         doc["original_source_commit"]==OLD_SOURCE_COMMIT and doc["inputs_sha256"]==expected_inputs_sha and
++         doc["errors"]==[],"Original cache-copy receipt mismatch")
++    need(doc["proof_invocations"]==doc["compiler_invocations"]==doc["checker_invocations"]==0 and
++         doc["cache_records_fabricated"] is False and doc["cache_ledger_unchanged"] is True,
++         "Old proof action or fabricated cache record")
++    need(set(doc["accepted_modules"])==set(OLD_MODULES),"Original cache-copy scope mismatch")
++    for module,expected in OLD_MODULES.items():
++        row=doc["accepted_modules"][module]
++        need(row["source"]["sha256"]==expected["source_sha256"] and
++             row["source"]["bytes"]==expected["source_bytes"] and
++             row["accepted_key"]==expected["accepted_key"] and row["imports"]==expected["imports"] and
++             row["original_report_sha256"]==OLD_REPORT_SHA and row["original_source_commit"]==OLD_SOURCE_COMMIT,
++             "Copied original module identity mismatch")
++    return doc
++
++def generic_receipt(raw,binding):
+     blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+-    if blob!=ORIGINAL_RECEIPT:return False
+-    doc=js(raw)
+-    need(doc["status"]=="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS",
+-         "Original acceptance status mismatch")
+-    need(doc["source_commit"]=="e3db666bf83aaca3e7da4b6cb17d04968a7b1229" and
+-         doc["native_proof_invocations"]==3 and doc["expected_endpoint_count"]==4 and
+-         doc["old_dependency_builds"]==0 and doc["old_dependency_replays"]==0 and
+-         doc["errors"]==[],"Original acceptance scope mismatch")
+-    bound=doc["imports"][FOUNDATION]
+-    need((bound["source_sha256"],bound["object_sha256"])==EXPECTED_IMPORTS[FOUNDATION] and
+-         bound["trace_sha256"]==FOUNDATION_TRACE and bound["accepted_key"]==FOUNDATION_KEY,
+-         "Original Foundation binding mismatch")
+-    records=doc["records"]
+-    need([r["stage"] for r in records]==["compile","replay","audit"],"Original stage order mismatch")
+-    for r in records:
+-        need(r["module"]==CONTROL and r["status"]=="PASS" and r["exit_code"]==0 and
+-             r["timed_out"] is False and r["parent_reaped"] is True and
+-             r["process_group_gone"] is True,"Original native result mismatch")
+-        need((r["source_sha256"],r["object_sha256"])==EXPECTED_IMPORTS[CONTROL] and
+-             r["object_bytes"]==178576,"Original Control object binding mismatch")
+-        if r["stage"]!="compile":
+-            need(r["input_object_sha256"]==r["object_sha256"],"Original same-object binding mismatch")
+-    expected={CONTROL+"."+x for x in ("trace","canonical_clock","first_hit","late_prefix_and_postgrowth_word")}
+-    need(set(doc["axioms"])==expected and
+-         all(set(v)<=ALLOWED for v in doc["axioms"].values()),"Original axiom evidence mismatch")
+-    return True
+-
+-
+-
+-def divisible_receipt(raw):
+-    blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+-    if blob!=DIVISIBLE_RECEIPT:return False
+-    doc=js(raw)
++    need(blob==GENERIC_RECEIPT,"Exact full generic producer receipt required")
++    pin(raw,binding["original_primary"]);doc=js(raw)
++    for field,value in binding["original_top_level_assertions"].items():
++        need(type(doc[field]) is type(value) and doc[field]==value,"Generic original top-level binding mismatch")
+     need(doc["status"]=="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS" and
+-         doc["source_commit"]=="5ff8402188a34b0a00ea4d8a0f5868776bb6bab0" and
++         doc["source_commit"]=="4952393957165e1c882c190f874db55feed2acee" and
+          doc["native_proof_invocations"]==6 and len(doc["records"])==6 and
+-         doc["expected_endpoint_count"]==4 and doc["old_dependency_builds"]==0 and
+-         doc["old_dependency_replays"]==0 and doc["errors"]==[],
+-         "Original Divisible producer acceptance mismatch")
+-    need(set(doc["imports"])=={FOUNDATION,CONTROL},"Original producer import scope mismatch")
+-    for module in (FOUNDATION,CONTROL):
+-        bound=doc["imports"][module]
+-        need((bound["source_sha256"],bound["object_sha256"])==EXPECTED_IMPORTS[module],
+-             "Original producer passive import changed")
+-    foundation=doc["imports"][FOUNDATION]
+-    need(foundation["trace_sha256"]==FOUNDATION_TRACE and foundation["accepted_key"]==FOUNDATION_KEY,
+-         "Original producer Foundation trace/key changed")
+-    records=[r for r in doc["records"] if r["module"]==DIVISIBLE]
+-    need([r["stage"] for r in records]==["compile","replay","audit"],"Original Divisible stage order mismatch")
+-    for r in records:
+-        need(r["status"]=="PASS" and r["exit_code"]==0 and r["timed_out"] is False and
+-             r["parent_reaped"] is True and r["process_group_gone"] is True,
+-             "Original Divisible native result mismatch")
+-        need((r["source_sha256"],r["object_sha256"])==EXPECTED_IMPORTS[DIVISIBLE] and
+-             r["object_bytes"]==207560 and
+-             r["audit_source_sha256"]=="9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e",
+-             "Original Divisible source/object/audit binding mismatch")
+-        if r["stage"]!="compile":
+-            need(r["input_object_sha256"]==r["object_sha256"],"Original Divisible same-object binding mismatch")
+-    target=doc["accepted_targets"][DIVISIBLE]
+-    endpoints={DIVISIBLE+"."+x for x in ("counterexample","not_eleven_divisible_universal_pullback")}
+-    need(target["status"]=="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS" and
+-         (target["source_sha256"],target["object_sha256"])==EXPECTED_IMPORTS[DIVISIBLE] and
+-         target["object_bytes"]==207560 and
+-         target["audit_source_sha256"]=="9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e" and
+-         set(target["axioms"])==endpoints and
++         doc["expected_endpoint_count"]==4 and len(doc["axioms"])==4 and
++         doc["old_dependency_builds"]==doc["old_dependency_replays"]==0 and doc["errors"]==[],
++         "Generic original producer acceptance mismatch")
++    need(doc["imports"]==binding["original_broader_import_context"],
++         "Original broader import receipt was rewritten")
++    need(binding["actual_direct_imports"]==[FOUNDATION] and
++         doc["imports"][FOUNDATION]==binding["required_shared_foundation"],
++         "Generic actual Foundation dependency mismatch")
++    rows=binding["original_record_pointers"]
++    need([r["pointer"] for r in rows]==["/records/0","/records/1","/records/2"] and
++         [r["stage"] for r in rows]==["compile","replay","audit"],"Generic original record selection")
++    for expected in rows:
++        rec=pointer(doc,expected["pointer"])
++        need(rec==expected["record"] and rec["module"]==GENERIC and rec["stage"]==expected["stage"] and
++             rec["status"]=="PASS" and rec["exit_code"]==0 and rec["timed_out"] is False and
++             rec["parent_reaped"] is True and rec["process_group_gone"] is True,
++             "Generic original stage evidence mismatch")
++        need(rec["source_sha256"]==GENERIC_SOURCE and rec["object_sha256"]==GENERIC_OBJECT and
++             rec["object_bytes"]==67952 and rec["audit_source_sha256"]==GENERIC_AUDIT,
++             "Generic original source/object/audit binding mismatch")
++        need(rec["input_object_sha256"]==(None if rec["stage"]=="compile" else GENERIC_OBJECT),
++             "Generic original same-object binding mismatch")
++    target=doc["accepted_targets"][GENERIC]
++    endpoints={GENERIC+"."+n for n in ("orbit_mul_of_reverse_product",
++        "palindrome_iff_of_reverse_product","first_hit_iff_of_reverse_product")}
++    need(target==binding["accepted_target"] and set(target["axioms"])==endpoints and
+          all(doc["axioms"].get(ep)==values and set(values)<=ALLOWED for ep,values in target["axioms"].items()),
+-         "Original Divisible accepted endpoint evidence mismatch")
+-    return True
++         "Generic original imported endpoint audit mismatch")
++    return doc
+ 
+ def main():
+     parser=argparse.ArgumentParser(description=__doc__)
+@@ -184,17 +192,24 @@
+     need(not out.exists() and not out.is_symlink() and all(not p.is_symlink() for p in out.parents) and
+          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
+     out.mkdir(parents=True);frozen={};carriers={}
+-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":4,
++    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":5,
+             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
+             "records":[],"axioms":{},"accepted_targets":{},"errors":[],
+-            "scope":"Bounded reverse-product transport and actual196 witness boundary; six new native stages only. Three accepted imports are never built or replayed. P196 remains undecided."}
++            "scope":"Canonical copied rows, exact carry cuts, and separated-copy first-hit transport; nine new native stages only. Twelve reachable accepted imports are never built or replayed. P196 remains undecided."}
+     try:
+         def remember(path,raw):frozen[path]=sha(raw);return raw
+         def snapshot():
+             for path,digest in frozen.items():need(sha(read(path))==digest,"Bound file changed: "+str(path))
+         raw=remember(a.packet/"inputs.json",read(a.packet/"inputs.json"))
+         need(sha(raw)==a.expected_inputs,"Input manifest identity mismatch");control=js(raw)
+-        need(control["schema"]=="r93-archival-inputs-v1" and len(control["import_manifests"])==1,"Input scope mismatch")
++        need(control["schema"]=="p196-copy-gate-inputs-v1" and len(control["import_manifests"])==1,"Input scope mismatch")
++        need(control["preparation_status"]=="READY","PREPARATION_HOLD: original accepted carrier pins are incomplete")
++        need(control["expected_new_modules"]==3 and control["expected_new_endpoints"]==5 and
++             control["expected_new_native_stages"]==9 and control["expected_passive_imports"]==12,
++             "Fixed three-module/five-endpoint scope changed")
++        need(set(control["carriers"])=={"padded","generic"},"Exact two archival carriers required")
++        need(control["historical_closure_inputs_sha256"]==OLD_CLOSURE_INPUTS_SHA,
++             "Frozen original source/key closure changed")
+         result["inputs_sha256"]=sha(raw);result["controller_sha256"]=sha(read(Path(__file__)))
+         need(set(control["control_files"])=={"strict_gate.py","runtime_setup.sh","lean_source.py"},
+              "Exact controller/runtime/policy bindings required")
+@@ -230,11 +245,54 @@
+             tar,inventory=carriers[row["carrier"]];item=inventory[safe(row["member"])]
+             need(item.isfile(),"Referenced member is not regular")
+             return pin(tar.extractfile(item).read(256*1024**2+1),row)
+-        imported={};original_receipt_seen=False;divisible_receipt_seen=False
++        helper_path=a.packet/safe(control["generic_binding"]["path"])
++        helper_raw=pin(remember(helper_path,read(helper_path)),control["generic_binding"])
++        need(sha(helper_raw)==GENERIC_HELPER_SHA,"Exact generic original-binding helper required")
++        binding=js(helper_raw)
++        write(out/"controls/generic_original_binding.json",helper_raw)
++        old_report_raw=input_file(control["padded_original_report"])
++        historical_report(old_report_raw)
++        old_copy_raw=input_file(control["padded_copy_receipt"])
++        old_copy=historical_copy_receipt(old_copy_raw,control["padded_export_inputs_sha256"])
++        old_ledger_raw=input_file(control["padded_cache_ledger"]);old_ledger=js(old_ledger_raw)
++        need(isinstance(old_ledger,dict),"Original cache ledger must be an object")
++        for module,expected in OLD_MODULES.items():
++            need(old_ledger.get(module)==expected["accepted_key"],"Original cache ledger key mismatch")
++        for eraw in (old_report_raw,old_copy_raw,old_ledger_raw):
++            ep=out/"evidence"/(sha(eraw)+".json")
++            if ep not in evidence_written:write(ep,eraw);evidence_written[ep]=True
++        generic_files={}
++        for member,expected in binding["files"].items():
++            eraw=input_file({"carrier":"generic","member":member,**expected})
++            generic_files[member]=eraw;write(out/"original-generic"/safe(member),eraw)
++        generic_manifest=input_file({"carrier":"generic","member":"manifest.json",**binding["carrier_member_manifest"]})
++        write(out/"original-generic/manifest.json",generic_manifest)
++        need({n for n,i in carriers["generic"][1].items() if i.isfile()}==
++             set(binding["files"])|{"manifest.json"},"Generic carrier member set changed")
++        generic_doc=generic_receipt(generic_files["proof/result.json"],binding)
++        need(js(generic_files["runtime/runtime-receipt.json"])["workflow_commit"]==
++             generic_doc["source_commit"],"Generic original runtime source mismatch")
++        generic_audit=generic_files["audits/BoundedReverseProductTransport.lean"].decode("utf-8")
++        generic_endpoints=[GENERIC+"."+n for n in ("orbit_mul_of_reverse_product",
++            "palindrome_iff_of_reverse_product","first_hit_iff_of_reverse_product")]
++        need(re.findall(r"(?m)^#print axioms (\S+)\s*$",generic_audit)==generic_endpoints and
++             generic_audit.count("#check (")==3 and list(policy.imports(generic_audit))==[GENERIC],
++             "Generic original literal type audit changed")
++        generic_axioms={}
++        for ep,values in AX.findall(generic_files["proof/BoundedReverseProductTransport-audit.log"].decode().replace("\n "," ")):
++            need(ep not in generic_axioms,"Repeated original generic axiom endpoint")
++            generic_axioms[ep]=[v.strip() for v in values.split(",") if v.strip()]
++        need(generic_axioms==binding["accepted_target"]["axioms"] and
++             all(set(v)<=ALLOWED for v in generic_axioms.values()),"Generic original imported audit evidence changed")
++        need(re.findall(r"(?m)^replaying\s+(\S+)\s*$",
++             generic_files["proof/BoundedReverseProductTransport-replay.log"].decode())==[GENERIC],
++             "Generic original official replay marker mismatch")
++        imported={}
+         for entry in control["import_manifests"]:
+             path=a.packet/safe(entry["path"]);raw=pin(remember(path,read(path)),entry)
+             write(out/"controls"/safe(entry["path"]),raw);manifest=js(raw)
+-            need(manifest["schema"]=="r93-accepted-imports-v1" and manifest["modules"],"Invalid import manifest")
++            need(manifest["schema"]=="p196-copy-accepted-imports-v1" and manifest["preparation_status"]=="READY" and
++                 len(manifest["modules"])==12,"Invalid or incomplete import manifest")
+             for row in manifest["modules"]:
+                 module=row["module"];need(re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+",module) is not None,"Invalid module")
+                 stem=module.replace(".","/")
+@@ -247,8 +305,6 @@
+                 need(row.get("evidence"),"Original acceptance evidence required");assertion_values=[]
+                 for evidence in row["evidence"]:
+                     eraw=input_file(evidence["file"]);document=js(eraw)
+-                    original_receipt_seen=original_receipt(eraw) or original_receipt_seen
+-                    divisible_receipt_seen=divisible_receipt(eraw) or divisible_receipt_seen
+                     need(evidence["assertions"],"Empty evidence assertions")
+                     for check in evidence["assertions"]:
+                         value=pointer(document,check["pointer"])
+@@ -260,18 +316,32 @@
+                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
+                 else:imported[module]={"source":source,"object":obj,"trace":trace,
+                                       "identity":identity,"accepted_key":row.get("accepted_key")}
+-        need(set(imported)==set(EXPECTED_IMPORTS),"Exactly the three accepted imports are required")
+-        need(original_receipt_seen,"Exact original Control receipt was not bound")
+-        need(divisible_receipt_seen,"Exact original Divisible producer receipt was not bound")
+-        for module,expected in EXPECTED_IMPORTS.items():
+-            need(imported[module]["identity"][:2]==expected,"Frozen accepted source/object changed")
+-        need(imported[FOUNDATION]["identity"][2]==FOUNDATION_TRACE and
+-             imported[FOUNDATION]["accepted_key"]==FOUNDATION_KEY,"Original Foundation trace/key changed")
+-        for module in (CONTROL,DIVISIBLE):
+-            need(imported[module]["trace"] is None and imported[module]["accepted_key"] is None,
+-                 "Unexpected synthetic accepted cache record")
+-        result["original_receipt_git_blob"]=ORIGINAL_RECEIPT
+-        result["divisible_receipt_git_blob"]=DIVISIBLE_RECEIPT
++        need(set(imported)==set(EXPECTED_SOURCES),"Exactly the twelve reachable accepted imports are required")
++        for module,expected in EXPECTED_SOURCES.items():
++            item=imported[module]
++            need(item["identity"][0]==expected,"Frozen accepted source changed")
++            need(list(policy.imports(item["source"].decode("utf-8")))==EXPECTED_DIRECT_IMPORTS[module],
++                 "Accepted direct import map changed")
++            if module in OLD_MODULES:
++                old=old_copy["accepted_modules"][module]
++                need(item["trace"] is not None and item["accepted_key"]==OLD_MODULES[module]["accepted_key"],
++                     "Missing original object/trace acceptance key")
++                need(item["identity"]==(old["source"]["sha256"],old["object"]["sha256"],old["trace"]["sha256"]) and
++                     len(item["source"])==old["source"]["bytes"] and len(item["object"])==old["object"]["bytes"] and
++                     len(item["trace"])==old["trace"]["bytes"],"Original copied tuple changed")
++            else:
++                need(item["identity"]==(GENERIC_SOURCE,GENERIC_OBJECT,None) and
++                     len(item["object"])==67952 and item["accepted_key"] is None,
++                     "Generic object changed or synthetic cache record supplied")
++        need(imported[FOUNDATION]["identity"][1:]==(FOUNDATION_OBJECT,FOUNDATION_TRACE) and
++             imported[FOUNDATION]["accepted_key"]==OLD_MODULES[FOUNDATION]["accepted_key"],
++             "Shared Foundation source/object/trace/key changed")
++        result["original_report_sha256"]=OLD_REPORT_SHA
++        result["historical_copy_receipt_sha256"]=sha(old_copy_raw)
++        result["original_cache_ledger_sha256"]=sha(old_ledger_raw)
++        result["generic_receipt_git_blob"]=GENERIC_RECEIPT
++        result["generic_original_broader_imports"]=binding["original_broader_import_context"]
++        result["passive_import_count"]=12
+         new={}
+         for row in CANDIDATES:
+             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
+@@ -284,6 +354,12 @@
+             need(audit.decode().count("#check (")==len(row["endpoints"]),"Expected type count mismatch")
+             need(list(policy.imports(audit.decode("utf-8")))==[row["module"]],"Audit must import exactly its target")
+             new[row["module"]]={"source":src,"audit":audit}
++        available=set(imported)
++        for row in CANDIDATES:
++            deps=list(policy.imports(new[row["module"]]["source"].decode("utf-8")))
++            need(all(not d.startswith("P196.") or d in available for d in deps),
++                 "New targets are not in dependency order")
++            available.add(row["module"])
+         sources={n:r["source"] for n,r in imported.items()};sources.update({n:r["source"] for n,r in new.items()})
+         work=out/"work";work.mkdir();external=set()
+         for module,src in sources.items():
+@@ -364,7 +440,7 @@
+                         "object_bytes":rec["object_bytes"],"audit_source_sha256":row["audit"]["sha256"],
+                         "axioms":found,"status":"STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"}
+                 save(out/"result.json",result)
+-        snapshot();need(result["native_proof_invocations"]==6 and len(result["axioms"])==4 and
++        snapshot();need(result["native_proof_invocations"]==9 and len(result["axioms"])==5 and
+                         set(result["accepted_targets"])=={r["module"] for r in CANDIDATES},"Incomplete gate scope")
+         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
+         save(out/"result.json",result);return 0
+--- baseline/accepted_inputs.json
++++ copy-gate/accepted_inputs.json
+@@ -1,23 +1,27 @@
+ {
+-  "schema": "r93-accepted-imports-v1",
++  "schema": "p196-copy-accepted-imports-v1",
++  "preparation_status": "PREPARATION_HOLD_ORIGINAL_PADDED_TRANSPORT_PENDING",
++  "original_source_commit": "92af573a93dc23479019fd189ca711318fb086a1",
++  "original_report_sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d",
++  "original_generic_receipt_git_blob": "5c1357cbe16ca80989d6a856b02c2377d7a341c4",
+   "modules": [
+     {
+       "module": "P196.Foundations.LychrelDigitSums",
+       "source": {
+-        "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.lean",
++        "carrier": "padded",
++        "member": "payload/sources/P196/Foundations/LychrelDigitSums.lean",
+         "bytes": 218799,
+         "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+       },
+       "object": {
+-        "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.olean",
++        "carrier": "padded",
++        "member": "payload/objects/P196/Foundations/LychrelDigitSums.olean",
+         "bytes": 13922984,
+         "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+       },
+       "trace": {
+-        "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Foundations/LychrelDigitSums.trace",
++        "carrier": "padded",
++        "member": "payload/objects/P196/Foundations/LychrelDigitSums.trace",
+         "bytes": 24198,
+         "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+       },
+@@ -25,8 +29,8 @@
+       "evidence": [
+         {
+           "file": {
+-            "carrier": "r93",
+-            "member": "r93-evidence/gate/evidence/8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d.json",
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
+             "bytes": 4009636,
+             "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
+           },
+@@ -40,372 +44,1089 @@
+               "equals": "92af573a93dc23479019fd189ca711318fb086a1"
+             },
+             {
++              "pointer": "/source_modules_sha256/P196.Foundations.LychrelDigitSums",
++              "equals": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
++            },
++            {
+               "pointer": "/phases/kernel_replay/accepted_module_keys/P196.Foundations.LychrelDigitSums",
+               "equals": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
+-            },
+-            {
+-              "pointer": "/source_modules_sha256/P196.Foundations.LychrelDigitSums",
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.Foundations.LychrelDigitSums/source/sha256",
+               "equals": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
++            },
++            {
++              "pointer": "/accepted_modules/P196.Foundations.LychrelDigitSums/object/sha256",
++              "equals": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
++            },
++            {
++              "pointer": "/accepted_modules/P196.Foundations.LychrelDigitSums/trace/sha256",
++              "equals": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
++            },
++            {
++              "pointer": "/accepted_modules/P196.Foundations.LychrelDigitSums/accepted_key",
++              "equals": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.Foundations.LychrelDigitSums",
++              "equals": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
+             }
+           ]
+         }
+       ]
+     },
+     {
+-      "module": "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl",
++      "module": "P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits",
+       "source": {
+-        "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenFirstHitControl.lean",
+-        "bytes": 5207,
+-        "sha256": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f"
++        "carrier": "padded",
++        "member": "payload/sources/P196/Drafts/Agent1CeilhalfVerification/PalindromeDigits.lean",
++        "bytes": 13011,
++        "sha256": "e83d9f1015c1c2192665f14557c27978b9dcb003d72db981242b072bd45237cb"
+       },
+       "object": {
+-        "carrier": "r93",
+-        "member": "r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenFirstHitControl.olean",
+-        "bytes": 178576,
+-        "sha256": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-      },
++        "carrier": "padded",
++        "member": "payload/objects/P196/Drafts/Agent1CeilhalfVerification/PalindromeDigits.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/Drafts/Agent1CeilhalfVerification/PalindromeDigits.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "3ac10098545ebe516db280643eb8457db46a48266989e574b55f2cdd7442f840",
+       "evidence": [
+         {
+           "file": {
+-            "carrier": "r93",
+-            "member": "r93-evidence/gate/result.json",
+-            "bytes": 5920,
+-            "sha256": "60c88d5614c08b4a37d2339be5a3d1378c4783e5fe1653c9252e49a67f45199a"
+-          },
+-          "assertions": [
+-            {
+-              "pointer": "/status",
+-              "equals": "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
+             },
+             {
+               "pointer": "/source_commit",
+-              "equals": "e3db666bf83aaca3e7da4b6cb17d04968a7b1229"
+-            },
+-            {
+-              "pointer": "/expected_endpoint_count",
+-              "equals": 4
+-            },
+-            {
+-              "pointer": "/native_proof_invocations",
+-              "equals": 3
+-            },
+-            {
+-              "pointer": "/old_dependency_builds",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/old_dependency_replays",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/errors",
+-              "equals": []
+-            },
+-            {
+-              "pointer": "/records/0/module",
+-              "equals": "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-            },
+-            {
+-              "pointer": "/records/0/stage",
+-              "equals": "compile"
+-            },
+-            {
+-              "pointer": "/records/0/source_sha256",
+-              "equals": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f"
+-            },
+-            {
+-              "pointer": "/records/0/object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/0/object_bytes",
+-              "equals": 178576
+-            },
+-            {
+-              "pointer": "/records/0/input_object_sha256",
+-              "equals": null
+-            },
+-            {
+-              "pointer": "/records/0/status",
+-              "equals": "PASS"
+-            },
+-            {
+-              "pointer": "/records/0/exit_code",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/records/0/timed_out",
+-              "equals": false
+-            },
+-            {
+-              "pointer": "/records/0/parent_reaped",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits",
++              "equals": "e83d9f1015c1c2192665f14557c27978b9dcb003d72db981242b072bd45237cb"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits",
++              "equals": "3ac10098545ebe516db280643eb8457db46a48266989e574b55f2cdd7442f840"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
+               "equals": true
+             },
+             {
+-              "pointer": "/records/0/process_group_gone",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/0/log_sha256",
+-              "equals": "68fa4e01c38e8f35f444ea93720b4226e0500c54bb14d51af8ea127a531588bd"
+-            },
+-            {
+-              "pointer": "/records/0/log_bytes",
+-              "equals": 477
+-            },
+-            {
+-              "pointer": "/records/0/memory_bytes",
+-              "equals": 8589934592
+-            },
+-            {
+-              "pointer": "/records/0/cpu_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/0/wall_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/0/command",
+-              "equals": [
+-                "/home/runner/work/_temp/serotine93-toolchain/lean-4.19.0-linux/bin/lean",
+-                "-DwarningAsError=true",
+-                "-DautoImplicit=false",
+-                "-DElab.async=false",
+-                "-j1",
+-                "-o",
+-                "/home/runner/work/_temp/r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenFirstHitControl.olean",
+-                "/home/runner/work/_temp/r93-evidence/gate/work/P196/Actual196NongrowthAdjacency/TenEightTenFirstHitControl.lean"
+-              ]
+-            },
+-            {
+-              "pointer": "/records/1/module",
+-              "equals": "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-            },
+-            {
+-              "pointer": "/records/1/stage",
+-              "equals": "replay"
+-            },
+-            {
+-              "pointer": "/records/1/source_sha256",
+-              "equals": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f"
+-            },
+-            {
+-              "pointer": "/records/1/object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/1/object_bytes",
+-              "equals": 178576
+-            },
+-            {
+-              "pointer": "/records/1/input_object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/1/status",
+-              "equals": "PASS"
+-            },
+-            {
+-              "pointer": "/records/1/exit_code",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/records/1/timed_out",
+-              "equals": false
+-            },
+-            {
+-              "pointer": "/records/1/parent_reaped",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/1/process_group_gone",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/1/log_sha256",
+-              "equals": "a7515f367526a7d4d9036d12bc084352b2cb30d824fcc7b52305404c0c55b1b2"
+-            },
+-            {
+-              "pointer": "/records/1/log_bytes",
+-              "equals": 70
+-            },
+-            {
+-              "pointer": "/records/1/memory_bytes",
+-              "equals": 8589934592
+-            },
+-            {
+-              "pointer": "/records/1/cpu_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/1/wall_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/1/command",
+-              "equals": [
+-                "/home/runner/work/_temp/serotine93-official-checker/.lake/build/bin/lean4checker",
+-                "-v",
+-                "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-              ]
+-            },
+-            {
+-              "pointer": "/records/2/module",
+-              "equals": "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl"
+-            },
+-            {
+-              "pointer": "/records/2/stage",
+-              "equals": "audit"
+-            },
+-            {
+-              "pointer": "/records/2/source_sha256",
+-              "equals": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f"
+-            },
+-            {
+-              "pointer": "/records/2/object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/2/object_bytes",
+-              "equals": 178576
+-            },
+-            {
+-              "pointer": "/records/2/input_object_sha256",
+-              "equals": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8"
+-            },
+-            {
+-              "pointer": "/records/2/status",
+-              "equals": "PASS"
+-            },
+-            {
+-              "pointer": "/records/2/exit_code",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/records/2/timed_out",
+-              "equals": false
+-            },
+-            {
+-              "pointer": "/records/2/parent_reaped",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/2/process_group_gone",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/2/log_sha256",
+-              "equals": "42e1acd3816d774046d45f6ecc9b0898cdb211109948f0474c806cf337443450"
+-            },
+-            {
+-              "pointer": "/records/2/log_bytes",
+-              "equals": 1312
+-            },
+-            {
+-              "pointer": "/records/2/memory_bytes",
+-              "equals": 8589934592
+-            },
+-            {
+-              "pointer": "/records/2/cpu_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/2/wall_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/2/command",
+-              "equals": [
+-                "/home/runner/work/_temp/serotine93-toolchain/lean-4.19.0-linux/bin/lean",
+-                "-DwarningAsError=true",
+-                "-DautoImplicit=false",
+-                "-DElab.async=false",
+-                "-j1",
+-                "/home/runner/work/_temp/r93-evidence/gate/audits/FirstHitControl.lean"
+-              ]
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.canonical_clock",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.first_hit",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.late_prefix_and_postgrowth_word",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl.trace",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
++              "pointer": "/accepted_modules/P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits/source/sha256",
++              "equals": "e83d9f1015c1c2192665f14557c27978b9dcb003d72db981242b072bd45237cb"
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits/accepted_key",
++              "equals": "3ac10098545ebe516db280643eb8457db46a48266989e574b55f2cdd7442f840"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits",
++              "equals": "3ac10098545ebe516db280643eb8457db46a48266989e574b55f2cdd7442f840"
+             }
+           ]
+         }
+       ]
+     },
+     {
+-      "module": "P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample",
++      "module": "P196.X07GuardBridge.Digits",
+       "source": {
+-        "carrier": "prior11divisible",
+-        "member": "P196/Actual196NongrowthAdjacency/PriorElevenDivisibleFirstHitCounterexample.lean",
+-        "bytes": 8437,
+-        "sha256": "7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1"
++        "carrier": "padded",
++        "member": "payload/sources/P196/X07GuardBridge/Digits.lean",
++        "bytes": 4274,
++        "sha256": "78dce8b76e9de7e3802b9721928ff9cbda59b101834cdd52c3cd8fcce1b2476b"
+       },
+       "object": {
+-        "carrier": "prior11divisible",
+-        "member": "P196/Actual196NongrowthAdjacency/PriorElevenDivisibleFirstHitCounterexample.olean",
+-        "bytes": 207560,
+-        "sha256": "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b"
+-      },
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Digits.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Digits.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "9f1ec1842663b2e55a9c69bbbf568ebb22ae01b8b792de9775c2717b40870145",
+       "evidence": [
+         {
+           "file": {
+-            "carrier": "prior11divisible",
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
++            },
++            {
++              "pointer": "/source_commit",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.X07GuardBridge.Digits",
++              "equals": "78dce8b76e9de7e3802b9721928ff9cbda59b101834cdd52c3cd8fcce1b2476b"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.X07GuardBridge.Digits",
++              "equals": "9f1ec1842663b2e55a9c69bbbf568ebb22ae01b8b792de9775c2717b40870145"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Digits/source/sha256",
++              "equals": "78dce8b76e9de7e3802b9721928ff9cbda59b101834cdd52c3cd8fcce1b2476b"
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Digits/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Digits/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Digits/accepted_key",
++              "equals": "9f1ec1842663b2e55a9c69bbbf568ebb22ae01b8b792de9775c2717b40870145"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.X07GuardBridge.Digits",
++              "equals": "9f1ec1842663b2e55a9c69bbbf568ebb22ae01b8b792de9775c2717b40870145"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "module": "P196.Drafts.Agent108ModularAutonomy.AutonomyDefs",
++      "source": {
++        "carrier": "padded",
++        "member": "payload/sources/P196/Drafts/Agent108ModularAutonomy/AutonomyDefs.lean",
++        "bytes": 960,
++        "sha256": "edb75ef9ac626499ba318fd2304905e382f7b48dbd0bf242bda0c18da1b9bb4d"
++      },
++      "object": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/Drafts/Agent108ModularAutonomy/AutonomyDefs.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/Drafts/Agent108ModularAutonomy/AutonomyDefs.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "06f53bf977e786d314c627c74b01e0bcf37125433f7ca113158ea0ea02b00e09",
++      "evidence": [
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
++            },
++            {
++              "pointer": "/source_commit",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.Drafts.Agent108ModularAutonomy.AutonomyDefs",
++              "equals": "edb75ef9ac626499ba318fd2304905e382f7b48dbd0bf242bda0c18da1b9bb4d"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.Drafts.Agent108ModularAutonomy.AutonomyDefs",
++              "equals": "06f53bf977e786d314c627c74b01e0bcf37125433f7ca113158ea0ea02b00e09"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent108ModularAutonomy.AutonomyDefs/source/sha256",
++              "equals": "edb75ef9ac626499ba318fd2304905e382f7b48dbd0bf242bda0c18da1b9bb4d"
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent108ModularAutonomy.AutonomyDefs/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent108ModularAutonomy.AutonomyDefs/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent108ModularAutonomy.AutonomyDefs/accepted_key",
++              "equals": "06f53bf977e786d314c627c74b01e0bcf37125433f7ca113158ea0ea02b00e09"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.Drafts.Agent108ModularAutonomy.AutonomyDefs",
++              "equals": "06f53bf977e786d314c627c74b01e0bcf37125433f7ca113158ea0ea02b00e09"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "module": "P196.Drafts.Agent108ModularAutonomy.LeadingWitness",
++      "source": {
++        "carrier": "padded",
++        "member": "payload/sources/P196/Drafts/Agent108ModularAutonomy/LeadingWitness.lean",
++        "bytes": 5524,
++        "sha256": "1e1470acaaf5b380912f1be5a78e5a02031b2a488dc9d99d41d2c45dce1f0aa8"
++      },
++      "object": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/Drafts/Agent108ModularAutonomy/LeadingWitness.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/Drafts/Agent108ModularAutonomy/LeadingWitness.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "1d7f24182b0159412de5bec4082f7e5a3dd56a55dc24638c3ba9413b97e76c20",
++      "evidence": [
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
++            },
++            {
++              "pointer": "/source_commit",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.Drafts.Agent108ModularAutonomy.LeadingWitness",
++              "equals": "1e1470acaaf5b380912f1be5a78e5a02031b2a488dc9d99d41d2c45dce1f0aa8"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.Drafts.Agent108ModularAutonomy.LeadingWitness",
++              "equals": "1d7f24182b0159412de5bec4082f7e5a3dd56a55dc24638c3ba9413b97e76c20"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent108ModularAutonomy.LeadingWitness/source/sha256",
++              "equals": "1e1470acaaf5b380912f1be5a78e5a02031b2a488dc9d99d41d2c45dce1f0aa8"
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent108ModularAutonomy.LeadingWitness/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent108ModularAutonomy.LeadingWitness/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.Drafts.Agent108ModularAutonomy.LeadingWitness/accepted_key",
++              "equals": "1d7f24182b0159412de5bec4082f7e5a3dd56a55dc24638c3ba9413b97e76c20"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.Drafts.Agent108ModularAutonomy.LeadingWitness",
++              "equals": "1d7f24182b0159412de5bec4082f7e5a3dd56a55dc24638c3ba9413b97e76c20"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "module": "P196.X07GuardBridge.Padding",
++      "source": {
++        "carrier": "padded",
++        "member": "payload/sources/P196/X07GuardBridge/Padding.lean",
++        "bytes": 2281,
++        "sha256": "e9116e7a8f64fce49cad2eee03e6acd5464057c037cc9ccd1b77ec5db30176f7"
++      },
++      "object": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Padding.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Padding.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "19655701a6889d8c2120343159ced1db50bc233b72fec0c6c39e3c635c102eb7",
++      "evidence": [
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
++            },
++            {
++              "pointer": "/source_commit",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.X07GuardBridge.Padding",
++              "equals": "e9116e7a8f64fce49cad2eee03e6acd5464057c037cc9ccd1b77ec5db30176f7"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.X07GuardBridge.Padding",
++              "equals": "19655701a6889d8c2120343159ced1db50bc233b72fec0c6c39e3c635c102eb7"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Padding/source/sha256",
++              "equals": "e9116e7a8f64fce49cad2eee03e6acd5464057c037cc9ccd1b77ec5db30176f7"
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Padding/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Padding/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Padding/accepted_key",
++              "equals": "19655701a6889d8c2120343159ced1db50bc233b72fec0c6c39e3c635c102eb7"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.X07GuardBridge.Padding",
++              "equals": "19655701a6889d8c2120343159ced1db50bc233b72fec0c6c39e3c635c102eb7"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "module": "P196.X07GuardBridge.Basic",
++      "source": {
++        "carrier": "padded",
++        "member": "payload/sources/P196/X07GuardBridge/Basic.lean",
++        "bytes": 4587,
++        "sha256": "cc7f5054028492d9ca4ff70f06f18d921ada7efe85170667d47183e9d83c3ed0"
++      },
++      "object": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Basic.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Basic.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "e2bcd13bce22c9a924e9a306dd93a15baa0d28a921cf833c16fdebd44b8512dd",
++      "evidence": [
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
++            },
++            {
++              "pointer": "/source_commit",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.X07GuardBridge.Basic",
++              "equals": "cc7f5054028492d9ca4ff70f06f18d921ada7efe85170667d47183e9d83c3ed0"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.X07GuardBridge.Basic",
++              "equals": "e2bcd13bce22c9a924e9a306dd93a15baa0d28a921cf833c16fdebd44b8512dd"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Basic/source/sha256",
++              "equals": "cc7f5054028492d9ca4ff70f06f18d921ada7efe85170667d47183e9d83c3ed0"
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Basic/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Basic/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Basic/accepted_key",
++              "equals": "e2bcd13bce22c9a924e9a306dd93a15baa0d28a921cf833c16fdebd44b8512dd"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.X07GuardBridge.Basic",
++              "equals": "e2bcd13bce22c9a924e9a306dd93a15baa0d28a921cf833c16fdebd44b8512dd"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "module": "P196.X07GuardBridge.Guard",
++      "source": {
++        "carrier": "padded",
++        "member": "payload/sources/P196/X07GuardBridge/Guard.lean",
++        "bytes": 5103,
++        "sha256": "5004262dc5bf0d0f2257d1ea7193df4b5b6d5eb7db1626c27900c5a9c4663b23"
++      },
++      "object": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Guard.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Guard.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "bd63bf715f527964dedec69252561a5661124e921dd213814912fffdad214e7f",
++      "evidence": [
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
++            },
++            {
++              "pointer": "/source_commit",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.X07GuardBridge.Guard",
++              "equals": "5004262dc5bf0d0f2257d1ea7193df4b5b6d5eb7db1626c27900c5a9c4663b23"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.X07GuardBridge.Guard",
++              "equals": "bd63bf715f527964dedec69252561a5661124e921dd213814912fffdad214e7f"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Guard/source/sha256",
++              "equals": "5004262dc5bf0d0f2257d1ea7193df4b5b6d5eb7db1626c27900c5a9c4663b23"
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Guard/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Guard/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Guard/accepted_key",
++              "equals": "bd63bf715f527964dedec69252561a5661124e921dd213814912fffdad214e7f"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.X07GuardBridge.Guard",
++              "equals": "bd63bf715f527964dedec69252561a5661124e921dd213814912fffdad214e7f"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "module": "P196.X07GuardBridge.Complement",
++      "source": {
++        "carrier": "padded",
++        "member": "payload/sources/P196/X07GuardBridge/Complement.lean",
++        "bytes": 3125,
++        "sha256": "a5d621fe6782ad855929bd03abedaa81ced182d75912ddc90713db29a108acd5"
++      },
++      "object": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Complement.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Complement.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "7f08da7de9e6860223330b29c6ed1be1bc3c0d4c60a11f8f690200598b787df8",
++      "evidence": [
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
++            },
++            {
++              "pointer": "/source_commit",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.X07GuardBridge.Complement",
++              "equals": "a5d621fe6782ad855929bd03abedaa81ced182d75912ddc90713db29a108acd5"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.X07GuardBridge.Complement",
++              "equals": "7f08da7de9e6860223330b29c6ed1be1bc3c0d4c60a11f8f690200598b787df8"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Complement/source/sha256",
++              "equals": "a5d621fe6782ad855929bd03abedaa81ced182d75912ddc90713db29a108acd5"
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Complement/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Complement/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Complement/accepted_key",
++              "equals": "7f08da7de9e6860223330b29c6ed1be1bc3c0d4c60a11f8f690200598b787df8"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.X07GuardBridge.Complement",
++              "equals": "7f08da7de9e6860223330b29c6ed1be1bc3c0d4c60a11f8f690200598b787df8"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "module": "P196.X07GuardBridge.Exit",
++      "source": {
++        "carrier": "padded",
++        "member": "payload/sources/P196/X07GuardBridge/Exit.lean",
++        "bytes": 6185,
++        "sha256": "6526f93597369cc74beaac14aa02d8dbe3eb9d14a181469e82005cb895d5d77a"
++      },
++      "object": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Exit.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/X07GuardBridge/Exit.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "279ac29163ef362862c67c3c90560ca273346052596c2b1d37610a0494a68a3d",
++      "evidence": [
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
++            },
++            {
++              "pointer": "/source_commit",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.X07GuardBridge.Exit",
++              "equals": "6526f93597369cc74beaac14aa02d8dbe3eb9d14a181469e82005cb895d5d77a"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.X07GuardBridge.Exit",
++              "equals": "279ac29163ef362862c67c3c90560ca273346052596c2b1d37610a0494a68a3d"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Exit/source/sha256",
++              "equals": "6526f93597369cc74beaac14aa02d8dbe3eb9d14a181469e82005cb895d5d77a"
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Exit/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Exit/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.X07GuardBridge.Exit/accepted_key",
++              "equals": "279ac29163ef362862c67c3c90560ca273346052596c2b1d37610a0494a68a3d"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.X07GuardBridge.Exit",
++              "equals": "279ac29163ef362862c67c3c90560ca273346052596c2b1d37610a0494a68a3d"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "module": "P196.PaperX07Rigidity.Padded",
++      "source": {
++        "carrier": "padded",
++        "member": "payload/sources/P196/PaperX07Rigidity/Padded.lean",
++        "bytes": 8615,
++        "sha256": "3ba44cc4a1b5f051a4467c53050e5b3595b6c07345c17093985f547d787d887f"
++      },
++      "object": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/PaperX07Rigidity/Padded.olean",
++        "bytes": null,
++        "sha256": null
++      },
++      "trace": {
++        "carrier": "padded",
++        "member": "payload/objects/P196/PaperX07Rigidity/Padded.trace",
++        "bytes": null,
++        "sha256": null
++      },
++      "accepted_key": "7720269e90bd9b99eea57793b43ad6caaa5a195993a1c5999b5f40a039599c93",
++      "evidence": [
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original_92af_verification.json",
++            "bytes": 4009636,
++            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "passed"
++            },
++            {
++              "pointer": "/source_commit",
++              "equals": "92af573a93dc23479019fd189ca711318fb086a1"
++            },
++            {
++              "pointer": "/source_modules_sha256/P196.PaperX07Rigidity.Padded",
++              "equals": "3ba44cc4a1b5f051a4467c53050e5b3595b6c07345c17093985f547d787d887f"
++            },
++            {
++              "pointer": "/phases/kernel_replay/accepted_module_keys/P196.PaperX07Rigidity.Padded",
++              "equals": "7720269e90bd9b99eea57793b43ad6caaa5a195993a1c5999b5f40a039599c93"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/result.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/status",
++              "equals": "ORIGINAL_ACCEPTED_CLOSURE_COPIED"
++            },
++            {
++              "pointer": "/accepted_transport",
++              "equals": true
++            },
++            {
++              "pointer": "/accepted_modules/P196.PaperX07Rigidity.Padded/source/sha256",
++              "equals": "3ba44cc4a1b5f051a4467c53050e5b3595b6c07345c17093985f547d787d887f"
++            },
++            {
++              "pointer": "/accepted_modules/P196.PaperX07Rigidity.Padded/object/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.PaperX07Rigidity.Padded/trace/sha256",
++              "equals": null
++            },
++            {
++              "pointer": "/accepted_modules/P196.PaperX07Rigidity.Padded/accepted_key",
++              "equals": "7720269e90bd9b99eea57793b43ad6caaa5a195993a1c5999b5f40a039599c93"
++            }
++          ]
++        },
++        {
++          "file": {
++            "carrier": "padded",
++            "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++            "bytes": null,
++            "sha256": null
++          },
++          "assertions": [
++            {
++              "pointer": "/P196.PaperX07Rigidity.Padded",
++              "equals": "7720269e90bd9b99eea57793b43ad6caaa5a195993a1c5999b5f40a039599c93"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "module": "P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport",
++      "source": {
++        "carrier": "generic",
++        "member": "P196/Actual196NongrowthAdjacency/BoundedReverseProductTransport.lean",
++        "bytes": 2953,
++        "sha256": "ba74c9ad7c0a85867d7d24156cf9fc43120c8e450afa4b5f347db5f2e2405b7e"
++      },
++      "object": {
++        "carrier": "generic",
++        "member": "P196/Actual196NongrowthAdjacency/BoundedReverseProductTransport.olean",
++        "bytes": 67952,
++        "sha256": "0749f56f1470f77b799f833dc7b1029a81725d5320e893e49250edb095adebea"
++      },
++      "evidence": [
++        {
++          "file": {
++            "carrier": "generic",
+             "member": "proof/result.json",
+-            "bytes": 13746,
+-            "sha256": "d3b9d76a30c4b7b2f64c06089b586d0a39642659cdc4a1282bfc551e7f5f8978"
+-          },
+-          "assertions": [
++            "bytes": 14130,
++            "sha256": "d047e175e5834b731a2f19ea24d659b0741a5bd69a95843ff7cb7dd58a0b9e08"
++          },
++          "assertions": [
++            {
++              "pointer": "/source_commit",
++              "equals": "4952393957165e1c882c190f874db55feed2acee"
++            },
+             {
+               "pointer": "/status",
+               "equals": "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
+             },
+             {
+-              "pointer": "/source_commit",
+-              "equals": "5ff8402188a34b0a00ea4d8a0f5868776bb6bab0"
+-            },
+-            {
+-              "pointer": "/inputs_sha256",
+-              "equals": "7f00e3d9026e35cdde1b2d9b15d7f415387d24270ebdb155b81e6e269f247347"
+-            },
+-            {
+-              "pointer": "/controller_sha256",
+-              "equals": "5a4275ffe3049de5fe3b3207f0be492997fd3ef4dc891f71f62e0fc2d30a87f4"
++              "pointer": "/errors",
++              "equals": []
++            },
++            {
++              "pointer": "/expected_endpoint_count",
++              "equals": 4
+             },
+             {
+               "pointer": "/native_proof_invocations",
+               "equals": 6
+             },
+             {
+-              "pointer": "/expected_endpoint_count",
+-              "equals": 4
+-            },
+-            {
+               "pointer": "/old_dependency_builds",
+               "equals": 0
+             },
+@@ -414,378 +1135,180 @@
+               "equals": 0
+             },
+             {
+-              "pointer": "/original_receipt_git_blob",
+-              "equals": "d9b015e6b58fcb8f48b3b1677c2a6cbb1d71a4f7"
+-            },
+-            {
+-              "pointer": "/errors",
+-              "equals": []
+-            },
+-            {
+-              "pointer": "/imports/P196.Foundations.LychrelDigitSums",
++              "pointer": "/controller_sha256",
++              "equals": "34bcaa2e3628d7818a75b755c06b488e47558c17fb64b1bf732c5e881a3db770"
++            },
++            {
++              "pointer": "/inputs_sha256",
++              "equals": "87a482bb479f907666d2c536befefc787699547205e68a506109cef0a277acac"
++            },
++            {
++              "pointer": "/runtime_receipt_sha256",
++              "equals": "00f88fc61d4e56e40221cff823e6555f972825b2f0638a5e8f1257014531c4a6"
++            },
++            {
++              "pointer": "/accepted_targets/P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport",
+               "equals": {
+-                "accepted_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+-                "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+-                "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+-                "trace_sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+-              }
+-            },
+-            {
+-              "pointer": "/imports/P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl",
+-              "equals": {
+-                "accepted_key": null,
+-                "object_sha256": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8",
+-                "source_sha256": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f",
+-                "trace_sha256": null
+-              }
+-            },
+-            {
+-              "pointer": "/accepted_targets/P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample",
+-              "equals": {
+-                "audit_source_sha256": "9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e",
++                "audit_source_sha256": "66e1bf8f9bc77d20ed2d38e6d191f0f6a1c4b4c54627033c7533185d4ecba471",
+                 "axioms": {
+-                  "P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample.counterexample": [
++                  "P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.first_hit_iff_of_reverse_product": [
+                     "propext",
+                     "Quot.sound"
+                   ],
+-                  "P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample.not_eleven_divisible_universal_pullback": [
++                  "P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.orbit_mul_of_reverse_product": [
++                    "propext",
++                    "Quot.sound"
++                  ],
++                  "P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.palindrome_iff_of_reverse_product": [
+                     "propext",
+                     "Quot.sound"
+                   ]
+                 },
+-                "object_bytes": 207560,
+-                "object_sha256": "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b",
+-                "source_sha256": "7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1",
++                "object_bytes": 67952,
++                "object_sha256": "0749f56f1470f77b799f833dc7b1029a81725d5320e893e49250edb095adebea",
++                "source_sha256": "ba74c9ad7c0a85867d7d24156cf9fc43120c8e450afa4b5f347db5f2e2405b7e",
+                 "status": "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
+               }
+             },
+             {
+-              "pointer": "/records/3/module",
+-              "equals": "P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample"
+-            },
+-            {
+-              "pointer": "/records/3/stage",
+-              "equals": "compile"
+-            },
+-            {
+-              "pointer": "/records/3/status",
+-              "equals": "PASS"
+-            },
+-            {
+-              "pointer": "/records/3/exit_code",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/records/3/timed_out",
+-              "equals": false
+-            },
+-            {
+-              "pointer": "/records/3/parent_reaped",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/3/process_group_gone",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/3/source_sha256",
+-              "equals": "7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1"
+-            },
+-            {
+-              "pointer": "/records/3/object_sha256",
+-              "equals": "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b"
+-            },
+-            {
+-              "pointer": "/records/3/object_bytes",
+-              "equals": 207560
+-            },
+-            {
+-              "pointer": "/records/3/audit_source_sha256",
+-              "equals": "9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e"
+-            },
+-            {
+-              "pointer": "/records/3/input_object_sha256",
+-              "equals": null
+-            },
+-            {
+-              "pointer": "/records/3/command",
+-              "equals": [
+-                "/home/runner/work/_temp/serotine5-prior11-toolchain-51672522868-1/lean-4.19.0-linux/bin/lean",
+-                "-DwarningAsError=true",
+-                "-DautoImplicit=false",
+-                "-DElab.async=false",
+-                "-j1",
+-                "-o",
+-                "/home/runner/work/_temp/serotine5-prior11-51672522868-1/proof/work/P196/Actual196NongrowthAdjacency/PriorElevenDivisibleFirstHitCounterexample.olean",
+-                "/home/runner/work/_temp/serotine5-prior11-51672522868-1/proof/work/P196/Actual196NongrowthAdjacency/PriorElevenDivisibleFirstHitCounterexample.lean"
+-              ]
+-            },
+-            {
+-              "pointer": "/records/3/cwd",
+-              "equals": "/home/runner/work/_temp/serotine5-prior11-51672522868-1/proof/work"
+-            },
+-            {
+-              "pointer": "/records/3/LEAN_PATH",
+-              "equals": "/home/runner/work/_temp/serotine5-prior11-51672522868-1/proof/work"
+-            },
+-            {
+-              "pointer": "/records/3/LEAN_NUM_THREADS",
+-              "equals": "1"
+-            },
+-            {
+-              "pointer": "/records/3/memory_bytes",
+-              "equals": 8589934592
+-            },
+-            {
+-              "pointer": "/records/3/cpu_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/3/wall_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/3/cpu_affinity",
+-              "equals": [
+-                0
+-              ]
+-            },
+-            {
+-              "pointer": "/records/3/log",
+-              "equals": "PriorElevenDivisibleFirstHitCounterexample-compile.log"
+-            },
+-            {
+-              "pointer": "/records/3/log_sha256",
+-              "equals": "49ee1a47b2c9c568bc1178efa5c3652d8b384f7e6ac29619bebcc5b58e7c3c23"
+-            },
+-            {
+-              "pointer": "/records/3/log_bytes",
+-              "equals": 295
+-            },
+-            {
+-              "pointer": "/records/4/module",
+-              "equals": "P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample"
+-            },
+-            {
+-              "pointer": "/records/4/stage",
+-              "equals": "replay"
+-            },
+-            {
+-              "pointer": "/records/4/status",
+-              "equals": "PASS"
+-            },
+-            {
+-              "pointer": "/records/4/exit_code",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/records/4/timed_out",
+-              "equals": false
+-            },
+-            {
+-              "pointer": "/records/4/parent_reaped",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/4/process_group_gone",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/4/source_sha256",
+-              "equals": "7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1"
+-            },
+-            {
+-              "pointer": "/records/4/object_sha256",
+-              "equals": "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b"
+-            },
+-            {
+-              "pointer": "/records/4/object_bytes",
+-              "equals": 207560
+-            },
+-            {
+-              "pointer": "/records/4/audit_source_sha256",
+-              "equals": "9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e"
+-            },
+-            {
+-              "pointer": "/records/4/input_object_sha256",
+-              "equals": "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b"
+-            },
+-            {
+-              "pointer": "/records/4/command",
+-              "equals": [
+-                "/home/runner/work/_temp/serotine5-prior11-checker-51672522868-1/.lake/build/bin/lean4checker",
+-                "-v",
+-                "P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample"
+-              ]
+-            },
+-            {
+-              "pointer": "/records/4/cwd",
+-              "equals": "/home/runner/work/_temp/serotine5-prior11-51672522868-1/proof/work"
+-            },
+-            {
+-              "pointer": "/records/4/LEAN_PATH",
+-              "equals": "/home/runner/work/_temp/serotine5-prior11-51672522868-1/proof/work"
+-            },
+-            {
+-              "pointer": "/records/4/LEAN_NUM_THREADS",
+-              "equals": "1"
+-            },
+-            {
+-              "pointer": "/records/4/memory_bytes",
+-              "equals": 8589934592
+-            },
+-            {
+-              "pointer": "/records/4/cpu_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/4/wall_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/4/cpu_affinity",
+-              "equals": [
+-                0
+-              ]
+-            },
+-            {
+-              "pointer": "/records/4/log",
+-              "equals": "PriorElevenDivisibleFirstHitCounterexample-replay.log"
+-            },
+-            {
+-              "pointer": "/records/4/log_sha256",
+-              "equals": "3d29ac2382702b04487f0f5b6a1078ca02c9fe2ee22f9553b7573f29c42bc72e"
+-            },
+-            {
+-              "pointer": "/records/4/log_bytes",
+-              "equals": 86
+-            },
+-            {
+-              "pointer": "/records/5/module",
+-              "equals": "P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample"
+-            },
+-            {
+-              "pointer": "/records/5/stage",
+-              "equals": "audit"
+-            },
+-            {
+-              "pointer": "/records/5/status",
+-              "equals": "PASS"
+-            },
+-            {
+-              "pointer": "/records/5/exit_code",
+-              "equals": 0
+-            },
+-            {
+-              "pointer": "/records/5/timed_out",
+-              "equals": false
+-            },
+-            {
+-              "pointer": "/records/5/parent_reaped",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/5/process_group_gone",
+-              "equals": true
+-            },
+-            {
+-              "pointer": "/records/5/source_sha256",
+-              "equals": "7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1"
+-            },
+-            {
+-              "pointer": "/records/5/object_sha256",
+-              "equals": "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b"
+-            },
+-            {
+-              "pointer": "/records/5/object_bytes",
+-              "equals": 207560
+-            },
+-            {
+-              "pointer": "/records/5/audit_source_sha256",
+-              "equals": "9feb561339ec1c24345dc2206df5e4e1cefe78f92c0f871263726977047c8d6e"
+-            },
+-            {
+-              "pointer": "/records/5/input_object_sha256",
+-              "equals": "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b"
+-            },
+-            {
+-              "pointer": "/records/5/command",
+-              "equals": [
+-                "/home/runner/work/_temp/serotine5-prior11-toolchain-51672522868-1/lean-4.19.0-linux/bin/lean",
+-                "-DwarningAsError=true",
+-                "-DautoImplicit=false",
+-                "-DElab.async=false",
+-                "-j1",
+-                "/home/runner/work/_temp/serotine5-prior11-51672522868-1/proof/audits/PriorElevenDivisibleFirstHitCounterexample.lean"
+-              ]
+-            },
+-            {
+-              "pointer": "/records/5/cwd",
+-              "equals": "/home/runner/work/_temp/serotine5-prior11-51672522868-1/proof/work"
+-            },
+-            {
+-              "pointer": "/records/5/LEAN_PATH",
+-              "equals": "/home/runner/work/_temp/serotine5-prior11-51672522868-1/proof/work"
+-            },
+-            {
+-              "pointer": "/records/5/LEAN_NUM_THREADS",
+-              "equals": "1"
+-            },
+-            {
+-              "pointer": "/records/5/memory_bytes",
+-              "equals": 8589934592
+-            },
+-            {
+-              "pointer": "/records/5/cpu_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/5/wall_seconds",
+-              "equals": 1200
+-            },
+-            {
+-              "pointer": "/records/5/cpu_affinity",
+-              "equals": [
+-                0
+-              ]
+-            },
+-            {
+-              "pointer": "/records/5/log",
+-              "equals": "PriorElevenDivisibleFirstHitCounterexample-audit.log"
+-            },
+-            {
+-              "pointer": "/records/5/log_sha256",
+-              "equals": "ccef8892578b40706ce64deaedf9ebc36d93afc6c61fd486d89bc9f9d360e05d"
+-            },
+-            {
+-              "pointer": "/records/5/log_bytes",
+-              "equals": 4213
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample.counterexample",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
+-            },
+-            {
+-              "pointer": "/axioms/P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample.not_eleven_divisible_universal_pullback",
+-              "equals": [
+-                "propext",
+-                "Quot.sound"
+-              ]
++              "pointer": "/imports",
++              "equals": {
++                "P196.Actual196NongrowthAdjacency.PriorElevenDivisibleFirstHitCounterexample": {
++                  "accepted_key": null,
++                  "object_sha256": "cd7b3c2306b446e175494d3efd32555a9f1f8c7426ac753a04280d11796edd5b",
++                  "source_sha256": "7fcc69350c58a5ecd5815086da16138cd6790729dda03dcfa7847e2d8985a5e1",
++                  "trace_sha256": null
++                },
++                "P196.Actual196NongrowthAdjacency.TenEightTenFirstHitControl": {
++                  "accepted_key": null,
++                  "object_sha256": "d76d92737531e7400b3bbadf643c6508bcaf21875fdd92044a852c23a5f5aad8",
++                  "source_sha256": "868e75ffea6bcc05405d21a0b2ab3f90c5abe75c7858167fafc3b235b15bcd5f",
++                  "trace_sha256": null
++                },
++                "P196.Foundations.LychrelDigitSums": {
++                  "accepted_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
++                  "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
++                  "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
++                  "trace_sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
++                }
++              }
++            },
++            {
++              "pointer": "/records/0",
++              "equals": {
++                "LEAN_NUM_THREADS": "1",
++                "LEAN_PATH": "/home/runner/work/_temp/serotine5-prior11-51675628732-1/proof/work",
++                "audit_source_sha256": "66e1bf8f9bc77d20ed2d38e6d191f0f6a1c4b4c54627033c7533185d4ecba471",
++                "command": [
++                  "/home/runner/work/_temp/serotine5-prior11-toolchain-51675628732-1/lean-4.19.0-linux/bin/lean",
++                  "-DwarningAsError=true",
++                  "-DautoImplicit=false",
++                  "-DElab.async=false",
++                  "-j1",
++                  "-o",
++                  "/home/runner/work/_temp/serotine5-prior11-51675628732-1/proof/work/P196/Actual196NongrowthAdjacency/BoundedReverseProductTransport.olean",
++                  "/home/runner/work/_temp/serotine5-prior11-51675628732-1/proof/work/P196/Actual196NongrowthAdjacency/BoundedReverseProductTransport.lean"
++                ],
++                "cpu_affinity": [
++                  0
++                ],
++                "cpu_seconds": 1200,
++                "cwd": "/home/runner/work/_temp/serotine5-prior11-51675628732-1/proof/work",
++                "exit_code": 0,
++                "input_object_sha256": null,
++                "log": "BoundedReverseProductTransport-compile.log",
++                "log_bytes": 420,
++                "log_sha256": "4c01da0e8b00ca78dbb855d71661da557c4dc56aa4a340c0870d0ade665bf60b",
++                "memory_bytes": 8589934592,
++                "module": "P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport",
++                "object_bytes": 67952,
++                "object_sha256": "0749f56f1470f77b799f833dc7b1029a81725d5320e893e49250edb095adebea",
++                "parent_reaped": true,
++                "process_group_gone": true,
++                "seconds": 0.32567509599999767,
++                "source_sha256": "ba74c9ad7c0a85867d7d24156cf9fc43120c8e450afa4b5f347db5f2e2405b7e",
++                "stage": "compile",
++                "status": "PASS",
++                "timed_out": false,
++                "wall_seconds": 1200
++              }
++            },
++            {
++              "pointer": "/records/1",
++              "equals": {
++                "LEAN_NUM_THREADS": "1",
++                "LEAN_PATH": "/home/runner/work/_temp/serotine5-prior11-51675628732-1/proof/work",
++                "audit_source_sha256": "66e1bf8f9bc77d20ed2d38e6d191f0f6a1c4b4c54627033c7533185d4ecba471",
++                "command": [
++                  "/home/runner/work/_temp/serotine5-prior11-checker-51675628732-1/.lake/build/bin/lean4checker",
++                  "-v",
++                  "P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport"
++                ],
++                "cpu_affinity": [
++                  0
++                ],
++                "cpu_seconds": 1200,
++                "cwd": "/home/runner/work/_temp/serotine5-prior11-51675628732-1/proof/work",
++                "exit_code": 0,
++                "input_object_sha256": "0749f56f1470f77b799f833dc7b1029a81725d5320e893e49250edb095adebea",
++                "log": "BoundedReverseProductTransport-replay.log",
++                "log_bytes": 74,
++                "log_sha256": "8179f3efd669c38088946b2edd1978c8861ae6d85c5b220cc6b77b45591e5c25",
++                "memory_bytes": 8589934592,
++                "module": "P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport",
++                "object_bytes": 67952,
++                "object_sha256": "0749f56f1470f77b799f833dc7b1029a81725d5320e893e49250edb095adebea",
++                "parent_reaped": true,
++                "process_group_gone": true,
++                "seconds": 0.27540534699999597,
++                "source_sha256": "ba74c9ad7c0a85867d7d24156cf9fc43120c8e450afa4b5f347db5f2e2405b7e",
++                "stage": "replay",
++                "status": "PASS",
++                "timed_out": false,
++                "wall_seconds": 1200
++              }
++            },
++            {
++              "pointer": "/records/2",
++              "equals": {
++                "LEAN_NUM_THREADS": "1",
++                "LEAN_PATH": "/home/runner/work/_temp/serotine5-prior11-51675628732-1/proof/work",
++                "audit_source_sha256": "66e1bf8f9bc77d20ed2d38e6d191f0f6a1c4b4c54627033c7533185d4ecba471",
++                "command": [
++                  "/home/runner/work/_temp/serotine5-prior11-toolchain-51675628732-1/lean-4.19.0-linux/bin/lean",
++                  "-DwarningAsError=true",
++                  "-DautoImplicit=false",
++                  "-DElab.async=false",
++                  "-j1",
++                  "/home/runner/work/_temp/serotine5-prior11-51675628732-1/proof/audits/BoundedReverseProductTransport.lean"
++                ],
++                "cpu_affinity": [
++                  0
++                ],
++                "cpu_seconds": 1200,
++                "cwd": "/home/runner/work/_temp/serotine5-prior11-51675628732-1/proof/work",
++                "exit_code": 0,
++                "input_object_sha256": "0749f56f1470f77b799f833dc7b1029a81725d5320e893e49250edb095adebea",
++                "log": "BoundedReverseProductTransport-audit.log",
++                "log_bytes": 1740,
++                "log_sha256": "0a9e6413bc6186583124a5c34ea18825cf7ed335a492abdc997644d0f738225f",
++                "memory_bytes": 8589934592,
++                "module": "P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport",
++                "object_bytes": 67952,
++                "object_sha256": "0749f56f1470f77b799f833dc7b1029a81725d5320e893e49250edb095adebea",
++                "parent_reaped": true,
++                "process_group_gone": true,
++                "seconds": 0.27422808099999685,
++                "source_sha256": "ba74c9ad7c0a85867d7d24156cf9fc43120c8e450afa4b5f347db5f2e2405b7e",
++                "stage": "audit",
++                "status": "PASS",
++                "timed_out": false,
++                "wall_seconds": 1200
++              }
+             }
+           ]
+         }
+       ]
+     }
+-  ],
+-  "provenance": {
+-    "original_control_source_commit": "e3db666bf83aaca3e7da4b6cb17d04968a7b1229",
+-    "original_control_evidence_commit": "bbf2b5fecc870a922eaf0a12e64f16d829fcf2d7",
+-    "original_control_run": 51665790594,
+-    "accepted_dependency_builds_requested": 0,
+-    "accepted_dependency_replays_requested": 0,
+-    "note": "Control uses original compile/replay/imported-audit receipts and has no Lake trace or accepted key; no synthetic trace or key is introduced."
+-  }
++  ]
+ }
+--- baseline/inputs.json
++++ copy-gate/inputs.json
+@@ -1,30 +1,59 @@
+ {
+-  "schema": "r93-archival-inputs-v1",
++  "schema": "p196-copy-gate-inputs-v1",
++  "preparation_status": "PREPARATION_HOLD_ORIGINAL_PADDED_TRANSPORT_PENDING",
+   "branch": "research/serotine5-rank-certificate",
+-  "source_checkpoint": "78e6573112f9ab6318d30d6eeb4a03f2674174f5",
++  "source_checkpoint": "cd8813b319833483f14540978cc92203bf345a3f",
++  "baseline_commit": "4952393957165e1c882c190f874db55feed2acee",
++  "expected_new_modules": 3,
++  "expected_new_endpoints": 5,
++  "expected_new_native_stages": 9,
++  "expected_passive_imports": 12,
+   "carriers": {
+-    "r93": {
+-      "path": "research/checkpoints/serotine5-prior11-firsthit/accepted/r93-original-control-evidence.tar.gz",
+-      "bytes": 11842707,
+-      "sha256": "077fa01907d2756231b8b3b13c14178699da47ea00afb1e28e4423bb696fe518"
++    "padded": {
++      "path": "research/ci/serotine5_rank_certificate/prior11/carriers/padded-original-accepted-dependencies.tar.gz",
++      "bytes": null,
++      "sha256": null
+     },
+-    "prior11divisible": {
+-      "path": "research/checkpoints/serotine5-prior11-firsthit/accepted/run51672522868/new-divisible-accepted-dependency.tar.gz",
+-      "bytes": 75059,
+-      "sha256": "4f3b16b9ce76bf4dbb78fbb5fd401f12b564dc2fb7884d869b61d2f32f86b645"
++    "generic": {
++      "path": "research/ci/serotine5_rank_certificate/prior11/carriers/bounded-reverse-product-accepted-dependency.tar.gz",
++      "bytes": 28101,
++      "sha256": "778035c094229e4af9c5b6eb3723a59e7eb93da3bcf7e816890e7ee7e4172f18"
+     }
+   },
+   "import_manifests": [
+     {
+       "path": "accepted_inputs.json",
+-      "bytes": 28138,
+-      "sha256": "87c97881a51ce784dd4ae8e3f978e207a34ada00f23c80634e8552c132b434a5"
++      "bytes": 48826,
++      "sha256": "b9923476d1e5aa7f30196942a134fc38189bc432bef05ca60a2af55a76da419c"
+     }
+   ],
++  "generic_binding": {
++    "path": "generic_original_binding.json",
++    "bytes": 12737,
++    "sha256": "79d96b9536c404f4e463e1580b2c675a51da81c97d4f7dcf3aa62e9589a26458"
++  },
++  "padded_original_report": {
++    "carrier": "padded",
++    "member": "payload/evidence/original_92af_verification.json",
++    "bytes": 4009636,
++    "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
++  },
++  "padded_copy_receipt": {
++    "carrier": "padded",
++    "member": "payload/result.json",
++    "bytes": null,
++    "sha256": null
++  },
++  "padded_cache_ledger": {
++    "carrier": "padded",
++    "member": "payload/evidence/original-cache-kernel-replay-ok.json",
++    "bytes": null,
++    "sha256": null
++  },
+   "control_files": {
+     "strict_gate.py": {
+-      "bytes": 26882,
+-      "sha256": "34bcaa2e3628d7818a75b755c06b488e47558c17fb64b1bf732c5e881a3db770"
++      "bytes": 36375,
++      "sha256": "b7fc4434f53cf29daf068bede2d17735ebace990ce09d6481a315c7f8218571f"
+     },
+     "runtime_setup.sh": {
+       "bytes": 5230,
+@@ -35,6 +64,6 @@
+       "sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+     }
+   },
+-  "accepted_producer_commit": "5ff8402188a34b0a00ea4d8a0f5868776bb6bab0",
+-  "accepted_receipt_git_blob": "423951edbf079d139a4b8b20adde13dbdb5befd8"
++  "padded_export_inputs_sha256": null,
++  "historical_closure_inputs_sha256": "7bf39a53295223acd5dcea0919489e57e50f161817c7d28cfe96cda46f37e8c1"
+ }
+--- baseline/workflow.yml
++++ copy-gate/workflow.yml
+@@ -1,11 +1,9 @@
+-name: serotine5 prior11 transport and boundary
++name: serotine5 canonical copied rows and carries
+ on:
+   push:
+     branches: [research/serotine5-rank-certificate]
+     paths:
+       - 'research/ci/serotine5_rank_certificate/prior11/**'
+-      - 'research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/BoundedReverseProductTransport.lean.txt'
+-      - 'research/checkpoints/serotine5-prior11-firsthit/source-packet/P196/Actual196NongrowthAdjacency/PriorElevenDivisibleActual196Boundary.lean.txt'
+       - '.github/workflows/research-serotine5-rank-certificate.yml'
+ permissions:
+   contents: read
+@@ -15,12 +13,12 @@
+ jobs:
+   verify:
+     runs-on: ubuntu-latest
+-    timeout-minutes: 190
++    timeout-minutes: 260
+     env:
+       LEAN_NUM_THREADS: "1"
+       EXPECTED_BRANCH: research/serotine5-rank-certificate
+       PACKET_REL: research/ci/serotine5_rank_certificate/prior11
+-      INPUTS_SHA256: 87a482bb479f907666d2c536befefc787699547205e68a506109cef0a277acac
++      INPUTS_SHA256: 6337e4d78488383b52eb2538b98754595d410784b2face484f5afef61cc5fa41
+     steps:
+       - uses: actions/checkout@v4
+         timeout-minutes: 3
+@@ -45,7 +43,8 @@
+           raw=(packet/'inputs.json').read_bytes()
+           assert hashlib.sha256(raw).hexdigest()==expected
+           plan=json.loads(raw)
+-          assert plan['schema']=='r93-archival-inputs-v1'
++          assert plan['schema']=='p196-copy-gate-inputs-v1'
++          assert plan['preparation_status']=='READY', 'PREPARATION_HOLD: original accepted transport is incomplete'
+           assert set(plan['control_files'])=={'strict_gate.py','runtime_setup.sh','lean_source.py'}
+           for name,pin in plan['control_files'].items():
+               data=(packet/name).read_bytes()
+@@ -62,7 +61,7 @@
+           with open(os.environ['GITHUB_ENV'],'a') as stream:
+               for name,value in values.items():stream.write(name+'='+value+'\n')
+           PY
+-      - name: Bind three accepted imports without proof execution
++      - name: Bind twelve accepted imports without proof execution
+         id: preflight
+         timeout-minutes: 8
+         shell: bash
+@@ -83,9 +82,9 @@
+           P196_EVIDENCE="$P196_EVIDENCE/runtime" \
+             taskset -c "$P196_RUN_CPU" bash "$PACKET_REL/runtime_setup.sh" \
+               2>&1 | tee "$P196_EVIDENCE/runtime/setup.log"
+-      - name: Run exactly six new native stages
++      - name: Run exactly nine new native stages
+         id: proof
+-        timeout-minutes: 125
++        timeout-minutes: 185
+         shell: bash
+         run: |
+           set -euo pipefail
+@@ -113,7 +112,7 @@
+           packet=Path(os.environ['GITHUB_WORKSPACE'])/os.environ['PACKET_REL']
+           controls=out/'checkout-controls'
+           controls.mkdir(exist_ok=True)
+-          for name in ('inputs.json','accepted_inputs.json','strict_gate.py','runtime_setup.sh','lean_source.py'):
++          for name in ('inputs.json','accepted_inputs.json','generic_original_binding.json','strict_gate.py','runtime_setup.sh','lean_source.py'):
+               source=packet/name
+               if source.is_file() and not source.is_symlink():shutil.copyfile(source,controls/name)
+           result_path=out/'proof/result.json'

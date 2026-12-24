@@ -1,0 +1,75 @@
+import P196.PaperX07Rigidity.Padded
+import P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport
+
+/-!
+Separated decimal copies with one fixed exponent over a finite orbit window.
+These are thin compositions of existing width bounds, block reversal, and
+bounded fixed-factor transport. No digit algorithm or trajectory is evaluated.
+This source is uncompiled; dependency acceptance is tracked in the handoff.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.CanonicalSeparatedCopyTransport
+
+open DecimalDigits Lychrel196 X07GuardBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A canonical width at most g permits two copies at exponent g.
+Trailing zeros and the adjacent case g = L are permitted. -/
+theorem reverse_mul_ten_pow_add_one (n : Nat) (d : Nat → Nat) (L g : Nat)
+    (hc : Canonical n d L) (hLg : L ≤ g) :
+    reverse10 (n * (10 ^ g + 1)) = reverse10 n * (10 ^ g + 1) := by
+  obtain ⟨hlo, hhi⟩ := ModularAutonomy.canonical_pow_bounds n d L hc
+  have hng : n < 10 ^ g :=
+    Nat.lt_of_lt_of_le hhi (Nat.pow_le_pow_right (by decide : 0 < 10) hLg)
+  have hsplit : L + (g - L) = g := by omega
+  have hpow : 10 ^ L * 10 ^ (g - L) = 10 ^ g := by
+    rw [← Nat.pow_add, hsplit]
+  have hsmall : paddedReverse L n = reverse10 n :=
+    (PaperX07Rigidity.reverse_canonical L n hc.1 hlo hhi).symm
+  have hpadding := PaperX07Rigidity.reverse_high_zeros L (g - L) n hhi
+  rw [hsplit] at hpadding
+  have hlarge : paddedReverse g n = 10 ^ (g - L) * reverse10 n := by
+    rw [hpadding, hsmall]
+  have hblocks := PaperX07Rigidity.ordinary_reverse_three_blocks
+    g 0 L n 0 n hng (by decide) hhi hc.1 hlo
+  have hzero : paddedReverse 0 0 = 0 := rfl
+  simp only [Nat.pow_zero, Nat.one_mul, Nat.zero_add, hzero] at hblocks
+  have hexpand : n * (10 ^ g + 1) = n + 10 ^ g * n := by
+    rw [Nat.mul_add, Nat.mul_one]
+    ac_rfl
+  calc
+    reverse10 (n * (10 ^ g + 1)) = reverse10 (n + 10 ^ g * n) :=
+      congrArg reverse10 hexpand
+    _ = paddedReverse L n + 10 ^ L * paddedReverse g n := hblocks
+    _ = reverse10 n + 10 ^ L * (10 ^ (g - L) * reverse10 n) := by
+      rw [hsmall, hlarge]
+    _ = reverse10 n + 10 ^ g * reverse10 n := by
+      rw [← Nat.mul_assoc, hpow]
+    _ = reverse10 n * (10 ^ g + 1) := by
+      rw [Nat.mul_add, Nat.mul_one]
+      ac_rfl
+
+/-- A fixed exponent covering every canonical row through the inclusive
+horizon transports an exact first palindrome at that same time. -/
+theorem first_hit_mul_ten_pow_add_one_of_canonical (n g T : Nat)
+    (hrows : ∀ j : Nat, j ≤ T →
+      ∃ (d : Nat → Nat) (L : Nat), Canonical (orbit n j) d L ∧ L ≤ g)
+    (hfirst : Palindrome (orbit n T) ∧
+      ∀ j : Nat, j < T → ¬ Palindrome (orbit n j)) :
+    Palindrome (orbit (n * (10 ^ g + 1)) T) ∧
+      ∀ j : Nat, j < T → ¬ Palindrome (orbit (n * (10 ^ g + 1)) j) := by
+  have hrev : ∀ j : Nat, j ≤ T →
+      reverse10 (orbit n j * (10 ^ g + 1)) =
+        reverse10 (orbit n j) * (10 ^ g + 1) := by
+    intro j hj
+    obtain ⟨d, L, hc, hLg⟩ := hrows j hj
+    exact reverse_mul_ten_pow_add_one (orbit n j) d L g hc hLg
+  exact (P196.Actual196NongrowthAdjacency.BoundedReverseProductTransport.first_hit_iff_of_reverse_product
+    n (10 ^ g + 1) T hrev (by omega)).2 hfirst
+
+#print axioms reverse_mul_ten_pow_add_one
+#print axioms first_hit_mul_ten_pow_add_one_of_canonical
+
+end P196.Actual196NongrowthAdjacency.CanonicalSeparatedCopyTransport

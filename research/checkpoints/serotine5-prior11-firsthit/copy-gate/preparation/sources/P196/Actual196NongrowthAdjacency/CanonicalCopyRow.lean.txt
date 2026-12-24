@@ -1,0 +1,72 @@
+import P196.X07GuardBridge.Digits
+
+/-!
+An explicit canonical row for two copies separated at a fixed exponent.
+Finite-value identities reuse existing concatenation and Foundation scaling.
+No new digit algorithm or orbit is evaluated. This source is uncompiled.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.CanonicalCopyRow
+
+open DecimalDigits X07GuardBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Low copy, zero gap, high copy. Values outside the used width are unrestricted. -/
+def copyDigits (d : Nat → Nat) (L g i : Nat) : Nat :=
+  if i < L then d i else if g ≤ i then d (i - g) else 0
+
+/-- The same physical row represents the duplicated number at exact width g + L. -/
+theorem canonical_copyDigits (n : Nat) (d : Nat → Nat) (L g : Nat)
+    (hc : Canonical n d L) (hLg : L ≤ g) :
+    Canonical (n * (10 ^ g + 1)) (copyDigits d L g) (g + L) := by
+  obtain ⟨hL, hd, hlead, hvalue⟩ := hc
+  let zeroDigits : Nat → Nat := fun _ => 0
+  let padded : Nat → Nat := joinDigits d L zeroDigits
+  have hsplit : L + (g - L) = g := by omega
+  have hzero : value zeroDigits (g - L) = 0 := by
+    simpa only [zeroDigits, Nat.zero_mul] using
+      (AstraModular.value_scale 0 d (g - L))
+  have hpad : value padded g = n := by
+    have h := value_joinDigits d zeroDigits L (g - L)
+    rw [hsplit, hzero, hvalue] at h
+    simpa only [padded, Nat.mul_zero, Nat.add_zero] using h
+  have hrow : value (copyDigits d L g) (g + L) =
+      value (joinDigits padded g d) (g + L) := by
+    apply value_congr
+    intro i _hi
+    by_cases hiL : i < L
+    · have hig : i < g := by omega
+      simp only [copyDigits, joinDigits, padded, hiL, hig, if_true]
+    · by_cases hgi : g ≤ i
+      · have hig : ¬ i < g := by omega
+        simp only [copyDigits, joinDigits, hiL, hgi, hig, if_false, if_true]
+      · have hig : i < g := by omega
+        simp only [copyDigits, joinDigits, padded, zeroDigits,
+          hiL, hgi, hig, if_false, if_true]
+  refine ⟨by omega, ?_, ?_, ?_⟩
+  · intro i hi
+    by_cases hiL : i < L
+    · simpa only [copyDigits, hiL, if_true] using hd i hiL
+    · by_cases hgi : g ≤ i
+      · have hindex : i - g < L := by omega
+        simpa only [copyDigits, hiL, hgi, if_false, if_true] using
+          hd (i - g) hindex
+      · simpa only [copyDigits, hiL, hgi, if_false] using
+          (show (0 : Nat) ≤ 9 by decide)
+  · have hnotlow : ¬ g + L - 1 < L := by omega
+    have hhigh : g ≤ g + L - 1 := by omega
+    have hindex : g + L - 1 - g = L - 1 := by omega
+    simpa only [copyDigits, hnotlow, hhigh, hindex, if_false, if_true] using hlead
+  · calc
+      value (copyDigits d L g) (g + L) =
+          value (joinDigits padded g d) (g + L) := hrow
+      _ = value padded g + 10 ^ g * value d L := value_joinDigits padded d g L
+      _ = n * (10 ^ g + 1) := by
+        rw [hpad, hvalue, Nat.mul_add, Nat.mul_one]
+        ac_rfl
+
+#print axioms canonical_copyDigits
+
+end P196.Actual196NongrowthAdjacency.CanonicalCopyRow

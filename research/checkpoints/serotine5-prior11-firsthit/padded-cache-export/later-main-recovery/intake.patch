@@ -1,0 +1,59 @@
+--- previous/intake.patch
++++ later-main/intake.patch
+@@ -10,21 +10,23 @@
+ 
+ SOURCE = '92af573a93dc23479019fd189ca711318fb086a1'
+ TOOLCHAIN = 'leanprover/lean4:v4.19.0'
+-INPUTS_SHA = '7bf39a53295223acd5dcea0919489e57e50f161817c7d28cfe96cda46f37e8c1'
+-EXPORTER_SHA = 'dcb9c6dc969512b9ce559725f426d8c68dca71d564c82b34dbbaa080a69b8e9c'
+-WORKFLOW_SHA = '080779bd6cf410b7ab8ccbc49ef8047e5f2b30ade9ba19641dc6bf82fc2e1925'
+-WORKFLOW_BLOB = '0277a104820f91569470170fb90dd2171e173110'
++INPUTS_SHA = 'bd11b4725ab24db29aca72130e2057647264975468f4978a56055f1d5435ea85'
++EXPORTER_SHA = '79e5393d73111e0d8e7d5de3bc5627a74445fc4f6b9797578fec680507fa917a'
++WORKFLOW_SHA = '928c0a8d0fd5873d54a2d2b50315a923742f57c6c2faa34767e6ad3a3b7d63a8'
++WORKFLOW_BLOB = '3accd6b4850196decff5ccbfb90a26637cf6948b'
+ REPORT_SHA = '8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d'
+ VERIFIER_SHA = '825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9'
+ POLICY_SHA = '95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764'
+-CACHE_KEY = 'lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1'
++ORIGINAL_CACHE_KEY = 'lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1'
++CACHE_KEY = 'lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-4d219dbfe530d4063d786e89e74e37b2c4582076-51602517348-1'
++TRANSPORT_SOURCE = '4d219dbfe530d4063d786e89e74e37b2c4582076'
+ BRANCH = 'research/serotine5-rank-certificate'
+ WORKFLOW_PATH = '.github/workflows/research-serotine5-rank-certificate.yml'
+ ROOT_MODULE = 'P196.PaperX07Rigidity.Padded'
+ MAX_FILE, MAX_TOTAL, MAX_MEMBERS = 128 << 20, 512 << 20, 4096
+ SUCCESS_STEPS = (
+     'Validate frozen controls before cache access',
+-    'Restore only the exact original default-branch cache',
++    'Restore only the exact later main cache',
+     'Copy and authenticate the original eleven-module closure',
+     'Preserve actual outcomes and partial-copy evidence',
+     'Preserve original bytes and failed-copy diagnostics',
+@@ -161,7 +163,17 @@
+     tc=raw(plan['toolchain_file']['path']);need(tc.decode().strip()==TOOLCHAIN,'Original stripped toolchain text')
+     origin=js(plan['original_cache_origin']['run_metadata']['path'])
+     need(origin['id']==51571338698 and origin['run_attempt']==1 and origin['head_branch']=='main' and origin['head_sha']==SOURCE,'Original default-branch cache scope')
+-    need(('Cache saved with key: '+CACHE_KEY) in raw(plan['original_cache_origin']['verify_job_log']['path']).decode(),'Original cache-save provenance')
++    need(('Cache saved with key: '+ORIGINAL_CACHE_KEY) in raw(plan['original_cache_origin']['verify_job_log']['path']).decode(),'Original cache-save provenance')
++    need(plan['proof_acceptance_origin']=={'source_commit': '92af573a93dc23479019fd189ca711318fb086a1', 'canonical_run': 51571338698, 'canonical_attempt': 1, 'report_sha256': '8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d', 'report_git_blob': 'fe957dc781a172e73ced728f21e2f10a62d5a337'} and result['proof_acceptance_origin']==plan['proof_acceptance_origin'],'Original proof origin unchanged')
++    transport=plan['transport_cache_origin']
++    need(result['transport_cache_origin']==transport,'Later transport provenance binding')
++    expected_transport={'source_commit':TRANSPORT_SOURCE,'workflow_run':51602517348,'workflow_attempt':1,'verify_job':159494527693,'head_branch':'main','event':'push','cache_key':CACHE_KEY}
++    need(all(transport[k]==v for k,v in expected_transport.items()),'Expected later transport identity')
++    for p in transport.values():
++        if isinstance(p,dict) and 'path' in p:expect(p['path'],{'bytes':p['bytes'],'sha256':p['sha256']})
++    later=js(transport['run_metadata']['path'])
++    need(later['id']==51602517348 and later['run_attempt']==1 and later['head_branch']=='main' and later['head_sha']==TRANSPORT_SOURCE and later['event']=='push' and later['status']=='completed' and later['conclusion']=='success','Later main cache origin')
++    need(('Cache saved with key: '+CACHE_KEY) in raw(transport['verify_job_log']['path']).decode(),'Later cache-save provenance')
+     ledger_name='evidence/original-cache-kernel-replay-ok.json'
+     ledger_pin=result['original_ledger'];need(ledger_pin['path']==ledger_name,'Original ledger path')
+     expect(ledger_name,{'bytes':ledger_pin['bytes'],'sha256':ledger_pin['sha256']});ledger=js(ledger_name)
+@@ -194,6 +206,7 @@
+ def create_carrier(out, original, members, plan, accepted, meta):
+     carrier={'schema':'p196-original-accepted-dependency-carrier-v1','status':'HISTORICAL_ACCEPTED_BYTES_VALIDATED',
+              'original_source_commit':SOURCE,'original_report_sha256':REPORT_SHA,'new_mathematical_credit':False,
++             'proof_acceptance_origin':plan['proof_acceptance_origin'],'transport_cache_origin':plan['transport_cache_origin'],
+              'proof_invocations':0,'compiler_invocations':0,'checker_invocations':0,
+              'modules':accepted,'import_order':plan['import_order'],
+              'member_root':'payload','payload_members':members,

@@ -1,0 +1,78 @@
+--- first-adapter/strict_gate.py
++++ copy-gate/strict_gate.py
+@@ -88,7 +88,7 @@
+ GENERIC_HELPER_SHA="79d96b9536c404f4e463e1580b2c675a51da81c97d4f7dcf3aa62e9589a26458"
+ OLD_SOURCE_COMMIT="92af573a93dc23479019fd189ca711318fb086a1"
+ OLD_REPORT_SHA="8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d"
+-OLD_INPUTS_SHA="7bf39a53295223acd5dcea0919489e57e50f161817c7d28cfe96cda46f37e8c1"
++OLD_CLOSURE_INPUTS_SHA="7bf39a53295223acd5dcea0919489e57e50f161817c7d28cfe96cda46f37e8c1"
+ OLD_VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
+ OLD_MODULES=json.loads(r'''{"P196.Foundations.LychrelDigitSums":{"source_sha256":"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57","source_bytes":218799,"accepted_key":"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7","imports":["Std"]},"P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits":{"source_sha256":"e83d9f1015c1c2192665f14557c27978b9dcb003d72db981242b072bd45237cb","source_bytes":13011,"accepted_key":"3ac10098545ebe516db280643eb8457db46a48266989e574b55f2cdd7442f840","imports":["P196.Foundations.LychrelDigitSums"]},"P196.X07GuardBridge.Digits":{"source_sha256":"78dce8b76e9de7e3802b9721928ff9cbda59b101834cdd52c3cd8fcce1b2476b","source_bytes":4274,"accepted_key":"9f1ec1842663b2e55a9c69bbbf568ebb22ae01b8b792de9775c2717b40870145","imports":["P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits"]},"P196.Drafts.Agent108ModularAutonomy.AutonomyDefs":{"source_sha256":"edb75ef9ac626499ba318fd2304905e382f7b48dbd0bf242bda0c18da1b9bb4d","source_bytes":960,"accepted_key":"06f53bf977e786d314c627c74b01e0bcf37125433f7ca113158ea0ea02b00e09","imports":["P196.Foundations.LychrelDigitSums"]},"P196.Drafts.Agent108ModularAutonomy.LeadingWitness":{"source_sha256":"1e1470acaaf5b380912f1be5a78e5a02031b2a488dc9d99d41d2c45dce1f0aa8","source_bytes":5524,"accepted_key":"1d7f24182b0159412de5bec4082f7e5a3dd56a55dc24638c3ba9413b97e76c20","imports":["P196.Drafts.Agent108ModularAutonomy.AutonomyDefs"]},"P196.X07GuardBridge.Padding":{"source_sha256":"e9116e7a8f64fce49cad2eee03e6acd5464057c037cc9ccd1b77ec5db30176f7","source_bytes":2281,"accepted_key":"19655701a6889d8c2120343159ced1db50bc233b72fec0c6c39e3c635c102eb7","imports":["P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits","P196.Drafts.Agent108ModularAutonomy.LeadingWitness"]},"P196.X07GuardBridge.Basic":{"source_sha256":"cc7f5054028492d9ca4ff70f06f18d921ada7efe85170667d47183e9d83c3ed0","source_bytes":4587,"accepted_key":"e2bcd13bce22c9a924e9a306dd93a15baa0d28a921cf833c16fdebd44b8512dd","imports":["P196.X07GuardBridge.Digits","P196.X07GuardBridge.Padding"]},"P196.X07GuardBridge.Guard":{"source_sha256":"5004262dc5bf0d0f2257d1ea7193df4b5b6d5eb7db1626c27900c5a9c4663b23","source_bytes":5103,"accepted_key":"bd63bf715f527964dedec69252561a5661124e921dd213814912fffdad214e7f","imports":["P196.X07GuardBridge.Basic"]},"P196.X07GuardBridge.Complement":{"source_sha256":"a5d621fe6782ad855929bd03abedaa81ced182d75912ddc90713db29a108acd5","source_bytes":3125,"accepted_key":"7f08da7de9e6860223330b29c6ed1be1bc3c0d4c60a11f8f690200598b787df8","imports":["P196.Foundations.LychrelDigitSums"]},"P196.X07GuardBridge.Exit":{"source_sha256":"6526f93597369cc74beaac14aa02d8dbe3eb9d14a181469e82005cb895d5d77a","source_bytes":6185,"accepted_key":"279ac29163ef362862c67c3c90560ca273346052596c2b1d37610a0494a68a3d","imports":["P196.X07GuardBridge.Basic","P196.X07GuardBridge.Complement"]},"P196.PaperX07Rigidity.Padded":{"source_sha256":"3ba44cc4a1b5f051a4467c53050e5b3595b6c07345c17093985f547d787d887f","source_bytes":8615,"accepted_key":"7720269e90bd9b99eea57793b43ad6caaa5a195993a1c5999b5f40a039599c93","imports":["P196.X07GuardBridge.Guard","P196.X07GuardBridge.Exit"]}}''')
+ FOUNDATION_TRACE="9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"
+@@ -117,11 +117,13 @@
+              "Original module/source/key mismatch: "+module)
+     return doc
+ 
+-def historical_copy_receipt(raw):
++def historical_copy_receipt(raw,expected_inputs_sha):
++    need(isinstance(expected_inputs_sha,str) and re.fullmatch(r"[0-9a-f]{64}",expected_inputs_sha) is not None,
++         "Actual exporter input identity required")
+     doc=js(raw)
+     need(doc["schema"]=="p196-original-cache-export-result-v1" and
+          doc["status"]=="ORIGINAL_ACCEPTED_CLOSURE_COPIED" and doc["accepted_transport"] is True and
+-         doc["original_source_commit"]==OLD_SOURCE_COMMIT and doc["inputs_sha256"]==OLD_INPUTS_SHA and
++         doc["original_source_commit"]==OLD_SOURCE_COMMIT and doc["inputs_sha256"]==expected_inputs_sha and
+          doc["errors"]==[],"Original cache-copy receipt mismatch")
+     need(doc["proof_invocations"]==doc["compiler_invocations"]==doc["checker_invocations"]==0 and
+          doc["cache_records_fabricated"] is False and doc["cache_ledger_unchanged"] is True,
+@@ -206,6 +208,8 @@
+              control["expected_new_native_stages"]==9 and control["expected_passive_imports"]==12,
+              "Fixed three-module/five-endpoint scope changed")
+         need(set(control["carriers"])=={"padded","generic"},"Exact two archival carriers required")
++        need(control["historical_closure_inputs_sha256"]==OLD_CLOSURE_INPUTS_SHA,
++             "Frozen original source/key closure changed")
+         result["inputs_sha256"]=sha(raw);result["controller_sha256"]=sha(read(Path(__file__)))
+         need(set(control["control_files"])=={"strict_gate.py","runtime_setup.sh","lean_source.py"},
+              "Exact controller/runtime/policy bindings required")
+@@ -249,7 +253,7 @@
+         old_report_raw=input_file(control["padded_original_report"])
+         historical_report(old_report_raw)
+         old_copy_raw=input_file(control["padded_copy_receipt"])
+-        old_copy=historical_copy_receipt(old_copy_raw)
++        old_copy=historical_copy_receipt(old_copy_raw,control["padded_export_inputs_sha256"])
+         old_ledger_raw=input_file(control["padded_cache_ledger"]);old_ledger=js(old_ledger_raw)
+         need(isinstance(old_ledger,dict),"Original cache ledger must be an object")
+         for module,expected in OLD_MODULES.items():
+--- first-adapter/inputs.json
++++ copy-gate/inputs.json
+@@ -52,8 +52,8 @@
+   },
+   "control_files": {
+     "strict_gate.py": {
+-      "bytes": 35998,
+-      "sha256": "0e887b7edd3e4467f9d334d6043e94b272a798fca554ea311462de851914afb0"
++      "bytes": 36375,
++      "sha256": "b7fc4434f53cf29daf068bede2d17735ebace990ce09d6481a315c7f8218571f"
+     },
+     "runtime_setup.sh": {
+       "bytes": 5230,
+@@ -63,5 +63,7 @@
+       "bytes": 2359,
+       "sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+     }
+-  }
++  },
++  "padded_export_inputs_sha256": null,
++  "historical_closure_inputs_sha256": "7bf39a53295223acd5dcea0919489e57e50f161817c7d28cfe96cda46f37e8c1"
+ }
+--- first-adapter/workflow.yml
++++ copy-gate/workflow.yml
+@@ -18,7 +18,7 @@
+       LEAN_NUM_THREADS: "1"
+       EXPECTED_BRANCH: research/serotine5-rank-certificate
+       PACKET_REL: research/ci/serotine5_rank_certificate/prior11
+-      INPUTS_SHA256: faa7cc251cee37b49385725fe5518f38107bedc5e11e057608f7f0407e275992
++      INPUTS_SHA256: 6337e4d78488383b52eb2538b98754595d410784b2face484f5afef61cc5fa41
+     steps:
+       - uses: actions/checkout@v4
+         timeout-minutes: 3
