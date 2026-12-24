@@ -16,8 +16,8 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 100000
 
-def forbiddenClosedThirds : List Nat := [9,10,11,12,16,17,18]
-def remainingClosedThirds : List Nat := [13,14,15]
+def forbiddenClosedThirds : List Nat := [9,10,11,12,17,18]
+def remainingClosedThirds : List Nat := [13,14,15,16]
 
 theorem closed_third_cover : ∀ z : Fin 19, 9≤z.val →
     z.val ∈ forbiddenClosedThirds ∨ z.val ∈ remainingClosedThirds := by
@@ -26,12 +26,11 @@ theorem closed_third_cover : ∀ z : Fin 19, 9≤z.val →
 theorem forbidden_third_exhausted (z : Nat)
     (hz : z ∈ forbiddenClosedThirds) : layers [[17,4,z]] 45 = [] := by
   simp only [forbiddenClosedThirds,List.mem_cons,List.mem_singleton] at hz
-  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl
   · exact third09_exhausted
   · exact third10_exhausted
   · exact third11_exhausted
   · exact third12_exhausted
-  · exact third16_exhausted
   · exact third17_exhausted
   · exact third18_exhausted
 
@@ -60,7 +59,7 @@ theorem first228_no_forbidden_third (Q : Nat → List Nat)
   exact List.not_mem_nil hP
 
 /-- Incoming physical carries and the opening certificate leave only
-13,14,15. This statement does not assert any surviving word exists. -/
+13,14,15,16. This statement does not assert any surviving word exists. -/
 theorem first228_third_mem (Q : Nat → List Nat)
     (h : N228Construction.First228 Q) (k : Fin 3) (z : Nat) (T : List Nat)
     (hroot : Q (76*k.val)=[17,4,z]++T) :

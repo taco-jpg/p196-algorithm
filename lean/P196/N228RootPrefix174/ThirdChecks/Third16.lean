@@ -6,9 +6,9 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 100000
 
-/-- A proof-only singleton certificate for the original frame table. -/
-theorem third16_exhausted : layers [[17,4,16]] 45 = [] := by
+/-- The finite relaxed opening survives; this is not an actual First228 witness. -/
+theorem third16_survives_relaxed_opening : layers [[17,4,16]] 45 ≠ [] := by
   decide +kernel
 
-#print axioms third16_exhausted
+#print axioms third16_survives_relaxed_opening
 end N228RootPrefix174
