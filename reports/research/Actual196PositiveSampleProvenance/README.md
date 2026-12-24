@@ -1,5 +1,7 @@
 # Actual196 positive sample provenance
 
+> **Current source map.** The [canonical module directory](../../../lean/P196/FoldedDFAMonitor/ActualPositiveSamples/) and [51 registered endpoint entries](../../../lean/registry.d/Actual196PositiveSampleProvenance.json) are tied to the retained canonical gate by the [final intake binding](../../../docs/audit/final_intake_binding.json). The recovery records below preserve their original pending labels and failed attempts.
+
 The five exact Lean sources passed the unchanged canonical repository gate: compilation, official kernel replay, 和 all51 endpoint axiom audits. [The source-bound receipt](verification.json) records the exact source commit 和 checks. This is changed-source verification. The source manifest preserves the pending status at packet creation. P196 remains unresolved.
 
 The generic bridge uses the already proved numerical orbit representation, canonical digit uniqueness, 和 the original folded `Closed` interface. Closure plus acceptance of `⟨[7], some18⟩` forces acceptance of each represented actual196 orbit word. No safety premise is required for this acceptance statement.
