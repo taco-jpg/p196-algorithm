@@ -1,0 +1,64 @@
+name: Verify original R10 successor16410 under R92
+on:
+  push:
+    branches: [research/serotine92-successor16410-verify-20261224]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-r92-original-successor16410
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      BASE_COMMIT: d4982b5b054caa0bbbe40864c5596a0e57d27648
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Fetch immutable comparison base
+        run: git fetch --no-tags --depth=1 origin "$BASE_COMMIT"
+      - name: Exact original source and policy preflight
+        run: python3 research/checkpoints/serotine92-successor16410/gate.py preflight
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Reuse authenticated original Foundation and Prefix objects
+        run: python3 research/checkpoints/serotine92-successor16410/gate.py restore
+      - name: Build fresh pinned official checker with clean tracked sources
+        run: |
+          ulimit -v 8388608
+          ulimit -s 65536
+          python3 research/checkpoints/serotine92-successor16410/gate.py official_checker
+      - name: Compile and verify original five-endpoint successor source
+        run: |
+          ulimit -v 8388608
+          ulimit -s 65536
+          python3 research/checkpoints/serotine92-successor16410/gate.py verify
+      - name: Fetch original canonical checkpoint snapshots
+        if: always()
+        run: python3 research/checkpoints/serotine92-successor16410/gate.py fetch_snapshots
+      - name: Collect actual source objects traces and failure logs
+        if: always()
+        run: python3 research/checkpoints/serotine92-successor16410/gate.py collect
+      - name: Run canonical metadata gates and preserve actual evidence in Git history
+        if: always()
+        run: python3 research/checkpoints/serotine92-successor16410/persist.py
+      - name: Refresh artifact manifest after publication
+        if: always()
+        run: python3 research/checkpoints/serotine92-successor16410/gate.py collect
+      - name: Upload complete actual evidence including publication failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r92-successor16410-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r92-successor16410-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
