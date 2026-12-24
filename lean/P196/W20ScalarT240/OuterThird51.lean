@@ -72,12 +72,22 @@ theorem caps_outer_third_ne_nine (width : Nat) (rows : List (List Nat))
                 simp only [hrow, List.length_cons, List.length_nil] at hlen
                 omega
             | cons c zs =>
-                have ha : a=6 := by simpa [hrow] using hhead
-                have hc : c=9 := by simpa [hrow] using h9
-                have hb : b≤18 := of_decide_eq_true
-                  ((List.all_eq_true.mp hb0) b (by simp [hrow]))
+                have ha : a=6 := by
+                  have hh := hhead
+                  rw [hrow] at hh
+                  exact hh
+                have hc : c=9 := by
+                  have hh := h9
+                  rw [hrow] at hh
+                  exact hh
+                have hb : b≤18 := by
+                  have hh := hb0
+                  rw [hrow] at hh
+                  exact of_decide_eq_true
+                    ((List.all_eq_true.mp hh) b (by simp))
                 refine ⟨b,hb,?_⟩
-                simp [hrow,ha,hc]
+                rw [hrow]
+                simp [ha,hc]
   let p1 : List Nat := (rows.getD (52+80*k.val) []).take 3
   let p2 : List Nat := (rows.getD (53+80*k.val) []).take 2
   let p3 : List Nat := (rows.getD (54+80*k.val) []).take 2
