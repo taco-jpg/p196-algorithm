@@ -1,0 +1,7 @@
+function filterSaved(prior,future){
+const old=prior.earlier_histories.map((v,i)=>({index:i,...v})).filter(v=>v.case==="010a");
+const filtered=old.filter(v=>[9,17,18].includes(v.rows[0][2])),links=[];
+for(const a of filtered)for(let j=0;j<future.leaves.length;j++){const f=future.leaves[j];if(a.rows.at(-1).join(",")===f.rows[0].join(","))links.push({earlier_index:a.index,future_index:j,S2:a.rows[0][2],U2:f.rows[0][2],Q2:f.rows[3][2],earlier_rows:a.rows,future_rows:f.rows,earlier_stages:a.stages,future_stages:f.stages});}
+const u=a=>[...new Set(a)].sort((x,y)=>x-y);
+return {status:"COMPUTATIONAL_FILTER_ONLY_NO_PHYSICAL_LEAN_BINDING",premise_source:"Serotine21 event5297, proposed and native pending",original_010a_histories:old.length,original_future_histories:future.leaves.length,source_reenumeration:false,allowed_S2:[9,17,18],original_S2:u(old.map(x=>x.rows[0][2])),retained_earlier_histories:filtered.length,retained_S2:u(filtered.map(x=>x.rows[0][2])),retained_U2:u(filtered.map(x=>x.rows.at(-1)[2])),join_pairs:links.length,distinct_future_histories:u(links.map(x=>x.future_index)).length,retained_Q2:u(links.map(x=>x.Q2)),by_U2:u(links.map(x=>x.U2)).map(a=>({U2:a,pairs:links.filter(x=>x.U2===a).length,future_histories:u(links.filter(x=>x.U2===a).map(x=>x.future_index)).length,Q2:u(links.filter(x=>x.U2===a).map(x=>x.Q2))})),retained_earlier:filtered,links,conclusion:"Necessary scalar relaxation survives; no physical existence or P196 conclusion."};
+}

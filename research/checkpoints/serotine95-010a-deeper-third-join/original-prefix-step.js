@@ -1,0 +1,1 @@
+function prefixStep(q,g,beta){const hi=[0,0,0,beta];for(let j=2;j>=0;j--)hi[j]=Math.floor((q[j]+hi[j+1])/10);if(hi[0]!==g)return null;const low=[0,0,0,0];for(let j=0;j<3;j++)low[j+1]=Math.floor((q[j]+low[j])/10);const d=q.map((v,j)=>(v+low[j])%10);const next=g===0?q.map((v,j)=>d[j]+(v+hi[j+1])%10):[1+d[0],d[1]+(q[0]+hi[1])%10,d[2]+(q[1]+hi[2])%10];return{next,hi,low};}
