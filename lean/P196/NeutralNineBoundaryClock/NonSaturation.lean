@@ -82,8 +82,8 @@ theorem no_nine_row (P : Nat → List Nat)
   intro hall
   have hcharge := left20_charge_rows P hw hL t ht
   rw [hall] at hcharge
-  have hz : alternatingSum (List.replicate 20 9)%11=0 := by decide
-  have hzero : rho t=0 := hcharge.symm.trans hz
+  rw [all_nine_charge] at hcharge
+  have hzero : rho t=0 := by omega
   have hphase : rho (t%76)=0 := by
     simpa only [rho,Nat.mod_mod] using hzero
   have hdead := closed_nine_paths ⟨t%76,Nat.mod_lt _ (by decide)⟩ hphase
