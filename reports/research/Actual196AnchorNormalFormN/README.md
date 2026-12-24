@@ -1,6 +1,6 @@
 # Actual196 anchor normalization at arbitrary state count
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checks, and all four owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved.
 
 The original folded DFA has start state zero. Existing verified prefix distinctions give twenty distinct anchor states. Two finite injections are extended to mutually inverse state permutations by successive transpositions. The empty anchor fixes zero, so the already verified relabeling lemmas transfer the accepted language, closure, safety, 和 actual196 seed acceptance.
 
