@@ -16,7 +16,7 @@ theorem chunkedLookup_eq_flatMap {α : Type u} (chunks : List (Nat × List α)) 
   | cons part rest ih =>
     intro h
     rcases part with ⟨width, values⟩
-    have hw : width = values.length := h _ (by simp)
+    have hw : width = values.length := h (width, values) (by simp)
     have ht : ∀ c ∈ rest, c.1 = c.2.length := by
       intro c hc
       exact h c (by simp [hc])
@@ -32,7 +32,7 @@ theorem flatMap_length_eq_widths {α : Type u} (chunks : List (Nat × List α))
     (chunks.flatMap Prod.snd).length = (chunks.map Prod.fst).sum := by
   rw [List.length_flatMap]
   congr 1
-  apply List.map_congr_left.mpr
+  apply List.map_congr_left
   intro c hc
   exact (h c hc).symm
 

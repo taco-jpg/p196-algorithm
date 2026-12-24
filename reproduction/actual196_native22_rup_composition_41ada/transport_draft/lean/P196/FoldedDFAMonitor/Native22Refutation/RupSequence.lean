@@ -23,8 +23,8 @@ theorem rup_sequence_entails
       CNF.Unsat ((hints j).map clause ++ negUnits (clause (initialCount + j)))) :
     ∀ i, i < initialCount + learnedCount → EntailsClause base (clause i) := by
   intro i
-  induction i using Nat.strong_induction_on with
-  | h i ih =>
+  induction i using Nat.strongRecOn with
+  | ind i ih =>
     intro hi
     by_cases hbase : i < initialCount
     · exact hinit i hbase

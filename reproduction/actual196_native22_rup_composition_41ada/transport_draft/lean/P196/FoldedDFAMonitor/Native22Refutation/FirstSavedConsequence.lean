@@ -33,14 +33,14 @@ private theorem hint272_in_core : hint272 ∈ compactCore := by
   apply List.mem_flatten.mpr
   refine ⟨compactBlock001, ?_, hint272_in_block⟩
   simp only [List.mem_cons]
-  exact Or.inr (Or.inl rfl)
+  exact Or.inr (Or.inl True.intro)
 
 private theorem hint620_in_core : hint620 ∈ compactCore := by
   unfold compactCore
   apply List.mem_flatten.mpr
   refine ⟨compactBlock002, ?_, hint620_in_block⟩
   simp only [List.mem_cons]
-  exact Or.inr (Or.inr (Or.inl rfl))
+  exact Or.inr (Or.inr (Or.inl True.intro))
 
 private theorem original_clause_entailed {c : CNF.Clause Nat}
     (hc : c ∈ compactCore) : EntailsClause compactCore c := by

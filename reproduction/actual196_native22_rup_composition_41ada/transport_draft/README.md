@@ -1,9 +1,9 @@
-# Saved native22 RUP transport drafts
+# Saved native22 RUP transport
 
-Status: **UNCOMPILED**. The five source files received independent semantic review, with actual Lean compilation and complete refutation still pending.
+Three modules now have source-bound local Lean4.19 compiler PASS receipts and nine printed axiom audits: ChunkedLookup, RupSequence, and FirstSavedConsequence. The first saved learned clause19463 is now proved to follow from the exact accepted compact initial core. The original local RUP check is reused, not rerun.
 
-The sources connect chunked access to the unchanged accepted CoreData and TraceData, derive initial-clause consequences, reuse the locally checked first RUP control, and state sound strong-induction composition under explicit earlier-hint and local-unsatisfiability premises. No new checker is introduced.
+InitialClauseTransport and SavedTraceAccess remain UNCOMPILED. Every earlier failed source and compiler diagnostic is retained. Proof-only API repairs preserve the reviewed definitions and theorem statements.
 
-All learned-clause local proofs, exact hint-index bindings, final composition, official kernel replay and canonical acceptance remain open obligations. The previously published four-module packet remains locally verified under its own receipts; this draft adds no accepted theorem or state bound.
+The full saved22 refutation remains UNPROVED. All remaining learned local proofs, exact hint-index binding, final composition, official kernel replay and canonical acceptance are outstanding. No new state lower bound or P196 conclusion is asserted.
 
-The recorded source-block parser matched all 22118 actions and 11649 learned positions to the exact saved LRAT normalized action digest. Its source, accepted archive pins, module hashes and exact position table are preserved. This is syntactic correspondence, not a proof-checking verdict.
+The trace-access draft references all87 accepted blocks without copying their actions. Its source parser, exact accepted archive/module pins, and11649-position table are preserved under trace_source_reuse/. That correspondence is syntactic, not a global proof verdict.
