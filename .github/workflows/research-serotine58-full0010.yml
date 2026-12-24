@@ -1,0 +1,138 @@
+name: Serotine58 full0010 neutral control
+on:
+  push:
+    branches: [research/serotine58-full0010-verify-20261224]
+    paths:
+      - 'research/ci/serotine58_full0010/**'
+      - '.github/workflows/research-serotine58-full0010.yml'
+permissions:
+  contents: write
+concurrency:
+  group: serotine58-full0010
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/serotine58-full0010-verify-20261224
+      PINS_SHA256: c694c6f90c6b21c265ebdeaac8a667074cd4497faf60ac6683e3199ac8e4c8d3
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 3
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Bind exact new source and restore one accepted import
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pins=Path('research/ci/serotine58_full0010/source_pins.json')
+          assert digest(pins)==os.environ['PINS_SHA256']
+          plan=json.loads(pins.read_text())
+          assert plan['branch']==os.environ['GITHUB_REF_NAME']
+          assert digest(Path(plan['control_path'])/'controller.py')==plan['controller_sha256']
+          assert plan['scope']['accepted_inputs']==1
+          assert plan['scope']['pending_new_targets']==1
+          assert sum(len(t['endpoints']) for t in plan['targets'].values())==3
+          PY
+          python3 research/ci/serotine58_full0010/controller.py --prepare-only --pins research/ci/serotine58_full0010/source_pins.json --out "$RUNNER_TEMP/serotine58-full0010"
+      - name: Install the pinned Lean release
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker cache
+        timeout-minutes: 2
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake/lean4checker
+          key: serotine5-checker-e11f65c6-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            serotine5-checker-e11f65c6-${{ runner.os }}-
+            e8-prefix-certificate-checker-e11f65c6-${{ runner.os }}-
+      - name: Bind official checker source and exact compiler
+        id: runtime_bind
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,importlib.util,json,os,subprocess,traceback
+          out=Path(os.environ['RUNNER_TEMP'])/'serotine58-full0010'
+          root=Path('lean/.lake/lean4checker').resolve()
+          record={'status':'started'}
+          def query(argv,cwd=None):
+              return subprocess.check_output(argv,cwd=cwd,text=True,timeout=600).strip()
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          try:
+              if not root.exists():
+                  root.parent.mkdir(parents=True,exist_ok=True)
+                  query(['git','clone','--depth','1','--branch','v4.19.0','https://github.com/leanprover/lean4checker',str(root)])
+              assert query(['git','rev-parse','HEAD'],root)=='e11f65c651edd58d68ba260015d2bfde5102cd7f'
+              assert query(['git','remote','get-url','origin'],root).removesuffix('.git')=='https://github.com/leanprover/lean4checker'
+              assert query(['git','status','--porcelain','--untracked-files=no'],root)==''
+              checker=root/'.lake/build/bin/lean4checker'
+              record['checker_build_required']=not checker.is_file()
+              if not checker.is_file():
+                  utility=Path('research/ci/serotine58_full0010/gate_utility.py').resolve()
+                  assert digest(utility)=='3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9'
+                  spec=importlib.util.spec_from_file_location('unchanged_bootstrap_gate',utility)
+                  gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
+                  build_env=dict(os.environ,LEAN_NUM_THREADS='1')
+                  for key in list(build_env):
+                      if key.startswith(('GIT_','ACTIONS_')) or key in ('GITHUB_TOKEN','GH_TOKEN','PYTHONPATH','PYTHONHOME','LEAN_PATH','LEAN_SYSROOT'):build_env.pop(key)
+                  record['checker_bootstrap']=gate.run('checker-bootstrap',
+                      ['elan','run','leanprover/lean4:v4.19.0','lake','build','lean4checker'],out,build_env,root,wall=600)
+                  assert record['checker_bootstrap']['status']=='passed'
+              assert digest(checker)=='4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
+              compiler=Path(query(['elan','run','leanprover/lean4:v4.19.0','lean','--print-prefix']))/'bin/lean'
+              assert digest(compiler)=='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
+              record.update(status='passed',compiler=str(compiler),compiler_sha256=digest(compiler),checker=str(checker),checker_sha256=digest(checker))
+              with open(os.environ['GITHUB_ENV'],'a') as stream:
+                  stream.write('S5_COMPILER='+str(compiler)+'\nS5_CHECKER='+str(checker)+'\n')
+          except BaseException as error:
+              record.update(status='failed',error=repr(error),traceback=traceback.format_exc());raise
+          finally:
+              (out/'runtime.json').write_text(json.dumps(record,indent=2)+'\n')
+          PY
+      - name: Verify new targets and preserve meaningful remote checkpoints
+        timeout-minutes: 110
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -c 0
+          python3 -u research/ci/serotine58_full0010/controller.py --pins research/ci/serotine58_full0010/source_pins.json --out "$RUNNER_TEMP/serotine58-full0010" --compiler "$S5_COMPILER" --checker "$S5_CHECKER" 2>&1 | tee "$RUNNER_TEMP/serotine58-full0010/driver.log"
+      - name: Preserve all exact inputs objects logs and intermediate receipts
+        if: always()
+        timeout-minutes: 8
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine58-full0010-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/serotine58-full0010/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+      - name: Preserve the already bound official checker cache
+        timeout-minutes: 2
+        if: always() && steps.runtime_bind.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake/lean4checker
+          key: serotine5-checker-e11f65c6-${{ runner.os }}-${{ github.sha }}
