@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-568 registered groups; 6,916 distinct active Lean modules; 12,277 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+570 registered groups; 6,919 distinct active Lean modules; 12,283 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -63,6 +63,16 @@ For the original full folded-coefficient DFA, acceptance of the canonical 196 se
 **Endpoint registry:** [lean/registry.d/Actual196FoldedDFAMinimumStates.json](<../lean/registry.d/Actual196FoldedDFAMinimumStates.json>). **Modules:** 15. **Endpoint registrations:** 48.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.GenericMinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Negative](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean>).
+
+## Actual196Native22Refutation
+
+**registered-result** — Exact saved native22 CNF refutation
+
+Kernel-check the exact extracted saved native22 LRAT trace using the existing Std4.19 LRAT checker, then transport unsatisfiability to the exact selected original-variable core. The original DFA-to-selected-CNF semantic implication is separate. No state bound, invariant existence or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196Native22Refutation.json](<../lean/registry.d/Actual196Native22Refutation.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.FoldedDFAMonitor.Native22Refutation.Checked](<../lean/P196/FoldedDFAMonitor/Native22Refutation/Checked.lean>).
 
 ## Actual196Native22TraceData
 
@@ -2225,6 +2235,16 @@ For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of nat
 **Result documentation:** [reports/N76WidthFourExclusion.md](<../reports/N76WidthFourExclusion.md>), [results/N76WidthFourExclusion.md](<../results/N76WidthFourExclusion.md>).
 
 **Sources named by the registry scope:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>). The scope still determines the covered subset.
+
+## Native22SharedData
+
+**registered-result** — Exact shared selected native22 data
+
+Exact shared typed data and finite list counts only. This gate establishes no CNF refutation, semantic facts, DFA state bound, or P196 result.
+
+**Endpoint registry:** [lean/registry.d/Native22SharedData.json](<../lean/registry.d/Native22SharedData.json>). **Modules:** 2. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.FoldedDFAMonitor.Native22CoreFacts.SelectedData](<../lean/P196/FoldedDFAMonitor/Native22CoreFacts/SelectedData.lean>), [P196.FoldedDFAMonitor.Native22Refutation.CoreData](<../lean/P196/FoldedDFAMonitor/Native22Refutation/CoreData.lean>).
 
 ## NativeCNFClauseCompleteness
 
