@@ -1,0 +1,60 @@
+import P196.Foundations.LychrelDigitSums
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+namespace P196.Actual196NongrowthAdjacency.Actual196Continuation429To2000
+
+open Lychrel196 DecimalDigits
+
+/-- Actual least-significant-first digit, paired with the reflected position
+in the ordinary decimal width of the same number. -/
+def pairedDigit (n i : Nat) : Nat :=
+  (n / 10 ^ i) % 10 +
+    (n / 10 ^ (DecimalQuantitativeMass.decimalLength n - 1 - i)) % 10
+
+private def safe (n : Nat) : Bool :=
+  decide (¬ (pairedDigit n 0 = 1 ∧ pairedDigit n 1 = 7 ∧
+    pairedDigit n 2 = 15 ∧
+    (pairedDigit n 3 = 10 ∨ pairedDigit n 3 = 11 ∨ pairedDigit n 3 = 14)))
+
+private def traceLast (a : Nat) : List Nat → Nat
+  | [] => a
+  | b :: bs => traceLast b bs
+
+private def traceCheck (p : Nat → Bool) (a : Nat) : List Nat → Bool
+  | [] => true
+  | b :: bs => (decide (step a = b) && p b) && traceCheck p b bs
+
+private theorem traceCheck_append (p : Nat → Bool) (a : Nat) (xs ys : List Nat) :
+    traceCheck p a (xs ++ ys) =
+      (traceCheck p a xs && traceCheck p (traceLast a xs) ys) := by
+  induction xs generalizing a with
+  | nil => simp only [List.nil_append, traceCheck, traceLast, Bool.true_and]
+  | cons b bs ih =>
+    simp only [List.cons_append, traceCheck, traceLast, ih, Bool.and_assoc]
+
+private theorem orbit_step_shift (a k : Nat) :
+    orbit a (k + 1) = orbit (step a) k := by
+  calc
+    orbit a (k + 1) = orbit a (1 + k) := congrArg (orbit a) (Nat.add_comm k 1)
+    _ = orbit (orbit a 1) k := LychrelCertificates.orbit_add a 1 k
+    _ = orbit (step a) k := rfl
+
+private theorem traceCheck_sound (p : Nat → Bool) (a : Nat) (xs : List Nat)
+    (h : traceCheck p a xs = true) (j : Nat) (hj : j < xs.length) :
+    p (orbit a (j + 1)) = true := by
+  induction xs generalizing a j with
+  | nil => simp only [List.length_nil] at hj; omega
+  | cons b bs ih =>
+    change (decide (step a = b) && p b) && traceCheck p b bs = true at h
+    rcases Bool.and_eq_true.mp h with ⟨hhead, htail⟩
+    rcases Bool.and_eq_true.mp hhead with ⟨heq, hp⟩
+    have hstep : step a = b := of_decide_eq_true heq
+    cases j with
+    | zero => simpa only [Nat.zero_add, orbit, hstep] using hp
+    | succ j =>
+      have hj' : j < bs.length := by simpa only [List.length_cons, Nat.succ_lt_succ_iff] using hj
+      have ht := ih (a := b) (j := j) htail hj'
+      rw [orbit_step_shift, hstep]
+      exact ht
