@@ -1,3 +1,5 @@
+> **Reproducibility audit (2026-12-23):** the new [bounded reproducer](verify_p16_m4_48cycle.py) checks the complete row-map census, recorded three-cycles, all 64 target cut charges, and fixed-point lift charges. Historical bigint controls remain unreproduced because their seed construction and interior-comparison conventions were not retained. See [checked coverage and remaining gap](RECOVERY.md). The historical report is preserved below.
+
 # U32 target: base-10 p16 / spatial period 4
 
 ## Route adjustment

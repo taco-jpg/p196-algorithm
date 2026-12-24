@@ -1,3 +1,5 @@
+> **Reproducibility audit (2026-12-23):** the new [bounded reproducer](verify_p16_m4_48cycle.py) checks the complete row-map census, recorded three-cycles, all 64 target cut charges, and fixed-point lift charges. Historical bigint controls remain unreproduced because their seed construction and interior-comparison conventions were not retained. See [checked coverage and remaining gap](RECOVERY.md). The historical report is preserved below.
+
 # U32 running notes
 
 - Read the binding project instructions and the current lattice-format/neutral-band material. Registered the initial zero-drift-band route in issue #475, then broke that broad route because U30 already owns the cross-base classification.

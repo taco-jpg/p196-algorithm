@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
-"""Replay the surviving U32 finite census and its published cut-charge CSV.
+"""Reproduce the bounded U32 census, carry comparisons and cut-charge checks.
 
-Recovered during the repository organization audit: the committed source had
-an indentation error and a non-UTF-8 truncated tail. Its exact bytes are kept in
-history/verify_p16_m4_48cycle.py.original.bin. The functions below survive in
-that source; the explicit CSV-checking driver at the end is new recovery code.
-
-This checks the exhaustive 19**4 row graph and all 16 published 48-phase cycles.
-It does not reproduce the lost anchored-carry comparison or the 64 historical
-bigint controls. See RECOVERY.md for the exact verified and unrecovered scope.
+The original source was damaged and incomplete; its exact bytes are preserved
+in history/verify_p16_m4_48cycle.py.original.bin. The surviving mathematical
+helpers below are retained. This single driver extends the published recovery
+entry point with a new independent carry solver, local-equation checks and
+fixed-point lift controls. It does not recover the historical bigint controls
+or prove the general paper lemma. See RECOVERY.md for exact coverage.
 """
+import argparse
 from collections import Counter
+import csv
+from functools import lru_cache
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
 
 B = 10
 M = 4
@@ -197,63 +204,201 @@ def tonum_lsd(digits):
     return value
 
 
+def require(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def anchored_carries(row):
+    """A newly implemented second solver for the documented carry recurrences.
+
+    A coefficient below 9 forces outgoing carry 0; one above 9 forces carry 1,
+    independently of the incoming bit. Start at that coefficient and propagate
+    once around the four-cell ring, in each direction. The all-9 row has no such
+    anchor and is excluded by the historical map.
+    """
+    m = len(row)
+    anchor = next((i for i, x in enumerate(row) if x != 9), None)
+    if anchor is None:
+        return None
+    forced = int(row[anchor] >= 10)
+    low, high = [None] * m, [None] * m
+    low[(anchor + 1) % m] = forced
+    high[(anchor - 1) % m] = forced
+    for offset in range(1, m):
+        i = (anchor + offset) % m
+        low[(i + 1) % m] = (row[i] + low[i]) // 10
+        i = (anchor - offset) % m
+        high[(i - 1) % m] = (row[i] + high[i]) // 10
+    for i in range(m):
+        require(low[(i + 1) % m] == (row[i] + low[i]) // 10,
+                f"Anchored low-carry closure failed: {row}")
+        require(high[(i - 1) % m] == (row[i] + high[i]) // 10,
+                f"Anchored high-carry closure failed: {row}")
+    return low, high
+
+
+def check_carry_maps():
+    checked = 0
+    for code in range(19 ** 4):
+        row = decode(code)
+        carries = anchored_carries(row)
+        if carries is None:
+            require(row == (9, 9, 9, 9), "Unexpected neutral row")
+            require(all(phi(row, g) is None for g in (0, 1)),
+                    "The neutral row must be undefined")
+            continue
+        low_carry, high_carry = carries
+        low_digit = [(row[i] + low_carry[i]) % 10 for i in range(4)]
+        high_digit = [(row[i] + high_carry[i]) % 10 for i in range(4)]
+        for gamma in (0, 1):
+            output = tuple(low_digit[i] + high_digit[(i - gamma) % 4]
+                           for i in range(4))
+            expected = (output, low_carry, high_carry)
+            require(phi(row, gamma) == expected,
+                    f"Carry solvers disagree: row={row}, gamma={gamma}")
+            require(all(0 <= x <= 18 for x in output), "Output leaves row space")
+            checked += 1
+    require(checked == 260640, f"Incomplete carry-map comparison: {checked}")
+    return checked
+
 
 def canonical_cycle(cycle):
-    """Identify a cycle up to its starting epoch, preserving orientation."""
-    rows = tuple(tuple(row) for row in cycle)
-    return min(rows[i:] + rows[:i] for i in range(len(rows)))
+    """Ignore a directed cycle's starting point, without reversing its order."""
+    cycle = tuple(tuple(row) for row in cycle)
+    return min(cycle[i:] + cycle[:i] for i in range(len(cycle)))
+
+
+def parse_row(text):
+    row = tuple(int(x) for x in text.split())
+    require(len(row) == 4 and all(0 <= x <= 18 for x in row),
+            f"Invalid recorded coefficient row: {text!r}")
+    return row
+
+
+def check_local_relations(rows):
+    """Check the paper's four local equations on these finite orbit instances."""
+    checked = 0
+    for t, row in enumerate(rows):
+        gamma = t & 1
+        output, low, high = phi(row, gamma)
+        require(tuple(output) == tuple(rows[(t + 1) % len(rows)]),
+                f"Incorrect phase successor at phase {t}")
+        for k in range(4):
+            x = row[k]
+            left = low[k]
+            next_left = low[(k + 1) % 4]
+            passed_high = (x + high[k]) // 10
+            next_high = (row[(k + 1) % 4] + high[(k + 1) % 4]) // 10
+            a = (x + left) % 10
+            b = (x + next_high) % 10
+            y = (row[(k - 1) % 4] + high[(k - 1) % 4]) % 10
+            require(x + left == a + 10 * next_left, "Low-side equation failed")
+            require(x + next_high == b + 10 * passed_high, "High-side equation failed")
+            require(output[k] == a + gamma * y + (1 - gamma) * b,
+                    "Coefficient transition equation failed")
+            if gamma:
+                next_y = (row[k] + high[k]) % 10
+                require(next_y == b, "Overflow partner equation failed")
+            checked += 1
+    return checked
+
+
+def check_recorded_cycles(cycles):
+    with (HERE / "cycle_data.csv").open(newline="", encoding="utf-8") as handle:
+        records = list(csv.DictReader(handle))
+    require(len(records) == 16, "Historical CSV must contain 16 target cycles")
+    require({int(r["cycle_id"]) for r in records} == set(range(16)),
+            "Historical cycle IDs must be unique and cover 0..15")
+    recorded = [tuple(parse_row(r[f"row{i}"]) for i in range(3)) for r in records]
+    recorded_keys = [canonical_cycle(c) for c in recorded]
+    require(len(set(recorded_keys)) == 16, "Duplicate directed three-cycle in CSV")
+    require(set(recorded_keys) == {canonical_cycle(c) for c in cycles},
+            "Historical CSV does not match the exhaustive target-cycle census")
+
+    charges = Counter()
+    local_instances = 0
+    for record, cycle in zip(records, recorded):
+        rows = phase48(cycle)
+        local_instances += check_local_relations(rows)
+        actual = tuple(charge9(cut_state(rows, k))
+                       for k in range(4))
+        saved = tuple(int(x) for x in record["Q_all_cuts"].split())
+        require(actual == saved, f"Recorded cut charges differ for cycle {record['cycle_id']}")
+        require(len(set(actual)) == 1, "Charge changes across a target's spatial cuts")
+        require(actual[0] == int(record["Q_mod9"]), "Recorded summary charge differs")
+        charges[actual[0]] += 1
+    require(charges == Counter({3: 8, 6: 8}), f"Unexpected target charges: {charges}")
+    return charges, local_instances
 
 
 def main():
-    """Recovered driver: exhaust the surviving graph and check the source CSV."""
-    import csv
-    import hashlib
-    import json
-    from pathlib import Path
+    global phi
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    require(__debug__, "Run without -O: the retained helper contains essential census assertions")
+    require((B, M, P) == (10, 4, 16),
+            "This driver is restricted to the documented base10/p16/m4 instance")
+    require(CLOCK == tuple(t & 1 for t in range(16)),
+            "Historical overflow clock differs from (01)^8")
 
+    # Reuse the retained census and phase helpers. Memoize their deterministic
+    # row map over its explicitly bounded domain; do not change the helper file.
+    phi = lru_cache(maxsize=2 * 19 ** 4)(phi)
+    print("Checking both carry solvers on all non-neutral four-cell rows...", file=sys.stderr, flush=True)
+    map_checks = check_carry_maps()
+    print("Running the retained exhaustive 16-step functional-graph census...", file=sys.stderr, flush=True)
     cycles, fixed, census = enumerate_functional_graph()
-    csv_path = Path(__file__).with_name('cycle_data.csv')
-    csv_bytes = csv_path.read_bytes()
-    with csv_path.open(newline='') as f:
-        published = list(csv.DictReader(f))
-    assert len(published) == len(cycles) == 16
-    actual = {}
-    charges = Counter()
-    for cycle in cycles:
-        rows = phase48(cycle)
-        q = [charge9(cut_state(rows, k)) for k in range(M)]
-        assert len(set(q)) == 1 and q[0] in (3, 6), (cycle, q)
-        key = canonical_cycle(cycle)
-        assert key not in actual
-        actual[key] = q[0]
-        charges[q[0]] += 1
-    assert charges == Counter({3: 8, 6: 8})
-    seen = set()
-    for record in published:
-        cycle = [tuple(map(int, record[f'row{i}'].split())) for i in range(3)]
-        key = canonical_cycle(cycle)
-        assert key not in seen and key in actual, record
-        seen.add(key)
-        q = [charge9(cut_state(phase48(cycle), k)) for k in range(M)]
-        assert q == list(map(int, record['Q_all_cuts'].split())), record
-        assert q == [int(record['Q_mod9'])] * M, record
-        assert actual[key] == q[0], record
-    assert seen == set(actual)
-    print(json.dumps({
-        'status': 'passed',
-        'scope': 'surviving finite row census and all published CSV cut charges',
-        'rows': census[0], 'valid_rows': census[1], 'dead_rows': census[2],
-        'functional_graph_cycles': census[3],
-        'primitive_reflection_symmetric_fixed_cycles': len(fixed),
-        'primitive_reflection_symmetric_three_cycles': len(cycles),
-        'charge_counts': dict(sorted(charges.items())),
-        'csv_rows_checked': len(published),
-        'csv_sha256': hashlib.sha256(csv_bytes).hexdigest(),
-        'not_replayed': ['lost anchored-carry comparison',
-                         '64 historical ordinary-integer controls'],
-        'lean_formalization_claimed': False,
-    }, indent=2))
+    print("Checking the recorded three-cycles, local equations, and cut charges...", file=sys.stderr, flush=True)
+    charges, local_instances = check_recorded_cycles(cycles)
+
+    fixed_charges = Counter()
+    for component in fixed:
+        rows = phase48([component[0]] * 3)
+        cuts = [charge9(cut_state(rows, k)) for k in range(4)]
+        require(cuts == [0] * 4, f"Nonzero fixed-point lift charge: {component[0]}")
+        fixed_charges[cuts[0]] += 1
+    require(fixed_charges == Counter({0: 48}), "Incomplete fixed-point charge check")
+
+    root = ([0] * 48, [t & 1 for t in range(48)], [1] * 24)
+    require(charge9(root) == 0, "Canonical-root charge must be zero")
+    inputs = {name: hashlib.sha256((HERE / name).read_bytes()).hexdigest()
+              for name in ("verify_p16_m4_48cycle.py", "cycle_data.csv",
+                           "history/verify_p16_m4_48cycle.py.original.bin")}
+    result = {
+        "status": "bounded_census_and_charge_checks_passed",
+        "driver_provenance": "Extended published recovery driver using surviving historical helpers and new independent finite checks; not recovered historical code",
+        "bounds": {"base": 10, "spatial_period": 4, "epoch_steps": 16,
+                   "clock": "01" * 8, "target_phases": 48},
+        "independent_carry_map_comparisons": map_checks,
+        "census": {"starting_rows": census[0], "complete_16_step_maps": census[1],
+                   "neutral_row_hits": census[2], "functional_graph_cycles": census[3],
+                   "cycle_length_counts_checked_by_retained_assertions": {"1": 60, "3": 50},
+                   "primitive_reflected_fixed_points": len(fixed),
+                   "primitive_reflected_three_cycles": len(cycles)},
+        "historical_csv_cycles_matched": 16,
+        "historical_csv_fields_reproduced": ["row0", "row1", "row2", "Q_mod9", "Q_all_cuts"],
+        "target_cut_checks": 64,
+        "local_column_phase_instances_checked": local_instances,
+        "target_charge_histogram": dict(sorted(charges.items())),
+        "fixed_point_48_phase_charge_histogram": dict(sorted(fixed_charges.items())),
+        "canonical_root_charge": 0,
+        "historical_bigint_controls": {
+            "status": "not_reproduced",
+            "missing_specification": ["initial digit splitting and seed construction",
+                                      "band alignment, padding, and boundary convention",
+                                      "interior extraction and boundary erosion over 48 steps",
+                                      "which q corresponds to the one recorded overflow stream per cycle"],
+            "columns_not_reproduced": ["q20_digits", "q40_digits", "q80_digits", "q160_digits",
+                                       "measured_overflow_48steps", "matches_target_g"]},
+        "scope": "Finite computed checks only. The general cut-charge lemma remains a paper argument; no Lean formalization, rooted-template certificate, or Lychrel result is supplied.",
+        "input_sha256": inputs,
+    }
+    print(json.dumps(result, indent=2, sort_keys=True))
 
 
-if __name__ == '__main__':
-    main()
+if __name__ == "__main__":
+    try:
+        main()
+    except (AssertionError, OSError, ValueError, KeyError) as error:
+        print(f"U32 reproduction failed: {error}", file=sys.stderr)
+        sys.exit(1)

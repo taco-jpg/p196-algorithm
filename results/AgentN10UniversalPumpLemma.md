@@ -1,4 +1,7 @@
 # Agent N10: universal one-step decimal insertion lemma
+
+> **Formalization update (2026-12-23): PARTIALLY FORMALIZED.** The existing [P8UniversalPump registry](../lean/registry.d/P8UniversalPump.json) and [proof map](../reports/P8UniversalPump.md) cover the exact actual one-step normalization/pairword theorem and a conditional raw-return lift. Finite control counts remain computational, and no returning centre is supplied. The original pre-conversion note below is retained as history; its statement that no Lean formalization was committed is superseded for this exact subset.
+
 - **Label: PAPER PROOF** (finite boundary arithmetic audited by COMPUTED symbolic/real-integer checkers).
 - New quotient soundness rule for the known decimal p8/m20 rec0 exterior, with phases `(B_t,W_t)`, `|B|=39`, `|W|=20`.
 - For every phase `t mod 8`, every integer `r>=1` and every palindromic centre `C` of arbitrary length, define `P=B_t ++ W_t^r ++ C ++ reverse(W_t^r) ++ reverse(B_t)`.

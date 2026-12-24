@@ -1,5 +1,11 @@
 # Independent audit of the W20 assembly control
 
+## Current source correspondence
+
+The canonical [Assembly report](../../../../reports/W20Assembly.md), [AssemblyData](../../../../lean/P196/W20ScalarT240/AssemblyData.lean), [AssemblyStep](../../../../lean/P196/W20ScalarT240/AssemblyStep.lean), and [ScalarPairing](../../../../lean/P196/W20ScalarT240/ScalarPairing.lean) now have a separate [successful Lean receipt](../../../../reports/research/W20Assembly/verification.json). The draft/pending wording below records this computational audit's earlier context. Its 1,920 saved single-edge checks and 240 exterior checks remain computational evidence and are not a complete cap or a compiler receipt.
+
+## Preserved computational audit
+
 Computational/source audit: PASS. This is not a Lean verification claim.
 
 The original control script and its fixture/sample files were left unchanged.
@@ -43,3 +49,43 @@ this audit does not replace it.
 coverage, and boundary rows. `frozen-source-values.json` preserves the values
 extracted from the pinned source so the comparison can be repeated without
 trusting the original fixture alone.
+
+## Replay the retained control
+
+Run this from the repository root. The original auditor retains its historical absolute input path and original receipt hash. This recipe checks the retained input/script hashes, decodes the saved payloads, and adapts only that one path in a temporary copy. It leaves every repository input, source, and receipt unchanged.
+
+```bash
+python3 - <<'PY'
+from pathlib import Path
+import base64, gzip, hashlib, json, shutil, subprocess, sys, tempfile
+
+saved = Path("research/checkpoints/494839-w20-assembly").resolve()
+scratch = Path(tempfile.mkdtemp(prefix="p196-assembly-replay-"))
+control, audit = scratch / "control", scratch / "audit"
+control.mkdir()
+audit.mkdir()
+for name in ("assembly-control.cjs", "fixture.json"):
+    shutil.copy2(saved / "control" / name, control / name)
+for name in ("samples", "receipt"):
+    encoded = (saved / "control" / (name + ".json.gz.b64")).read_bytes()
+    (control / (name + ".json")).write_bytes(gzip.decompress(base64.b64decode(encoded)))
+shutil.copy2(saved / "independent_audit/frozen-source-values.json", audit)
+original = json.loads((saved / "independent_audit/audit-receipt.json").read_text())
+for old_path, expected in original["files"].items():
+    name = Path(old_path).name
+    retained = (saved / "independent_audit" / name
+                if name in ("audit.py", "frozen-source-values.json") else control / name)
+    assert hashlib.sha256(retained.read_bytes()).hexdigest() == expected, name
+text = (saved / "independent_audit/audit.py").read_text()
+old = "ROOT = Path('/dev/shm/p196_494839_assembly_control')"
+assert text.count(old) == 1
+(audit / "audit.py").write_text(text.replace(old, f"ROOT = Path({str(control)!r})"))
+subprocess.run([sys.executable, str(audit / "audit.py")], check=True)
+replayed = json.loads((audit / "audit-receipt.json").read_text())
+assert {k: v for k, v in replayed.items() if k != "files"} == {
+    k: v for k, v in original.items() if k != "files"}
+print("Replayed the retained 1920 edges and 240 exterior cases:", scratch)
+PY
+```
+
+This recipe was executed successfully during the organization pass. Every non-file field in its output matched the historical audit receipt, including all 1,920 samples, 240 exterior configurations, and boundary cases. Only scratch paths and the temporary auditor's path-adaptation hash differ. The four pinned source Git blobs recorded by the original audit were also checked against their exact `becb5246` snapshot. The replay uses the retained extracted source values; it does not introduce new samples, rerun the original sample generator, or replace Lean verification.

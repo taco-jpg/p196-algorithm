@@ -1,5 +1,13 @@
 # Complete paired end blocks in the existing W20 joint support
 
+## Current canonical map
+
+The [PairedEndSupport report](../../../reports/W20PairedEndSupport.md), [canonical module](../../../lean/P196/W20ScalarT240/PairedEndSupport.lean), and [registry](../../../lean/registry.d/W20PairedEndSupport.json) now have successful canonical evidence. The [fresh receipt](../../../reports/research/W20PairedEndSupport/verification-fresh-c9b315c5.json) records one fresh replay and four endpoint audits at `c9b315c52c128e0e3260dada8becd9733a11281e`; the [merged receipt](../../../reports/research/W20PairedEndSupport/verification.json) records one accepted unchanged key and four endpoint audits at `8c5dc0244a1106a1f4a543fb109d75f07477cebf`. The [retained text snapshot](P196/W20ScalarT240/PairedEndSupport.lean.txt) matches the canonical source byte for byte.
+
+The [first failed gate](../../../reports/research/W20PairedEndSupport/failed-59aa99a4.log), [source-only review](INDEPENDENT_SOURCE_REVIEW.json), and original [manifest](MANIFEST.json) remain unchanged. The manifest's pending status and original README digest describe the pre-verification checkpoint below; the checkpoint validator resolves that original README from the exact merged source revision. Its old `.lean` filename maps only to the identical retained `.lean.txt` snapshot. The [cost estimates](cost_from_existing_tables.json) remain literal-table arithmetic, without a new support run or measured pruning claim. The separately pending outer-profile and FourthGraph table-membership obligations are not discharged by this generic paired-end theorem.
+
+## Preserved source and computational checkpoint
+
 Status: syntax-only Boolean API repair; canonical compilation/replay pending.
 The first hosted build failed only on Bool.and_eq_true.mpr. Two rewrites replace
 those applications; all theorem statements remain unchanged. The original
@@ -213,4 +221,3 @@ Parent's narrow coupling reservation:481/8026826312.
 
 No cap witness, SAT/UNSAT result, global cap exclusion, or P196 verdict is
 asserted by this work.
-
