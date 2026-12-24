@@ -1,0 +1,40 @@
+--- intake_content_transport.py
++++ intake_content_transport_v2.py
+@@ -91,6 +91,7 @@
+     assert inv["schema"] == "e8-exact-intake-content-inventory-v1" and inv["reused_pairs"] == 243
+     assert Path(inv["input_root"]).resolve() == source
+     files, dirs = tree(source); assert files == inv["files"] and dirs == inv["directories"]
++    assert stat.S_IMODE(source.stat().st_mode) == inv["input_root_mode"]
+     assert len(json.loads((source / "modules.json").read_text())) == 243
+     first = {}
+     for p, b in sorted(files.items()): first.setdefault(b["sha256"], p)
+@@ -98,7 +99,10 @@
+          "files": files, "directories": dirs, "objects": {h: files[p]["bytes"] for h, p in first.items()},
+          "input_pins": inv["input_pins"], "inventory_sha256": a.inventory_sha256}
+     validate(m); raw = encoded(m); mh = hashlib.sha256(raw).hexdigest()
+-    out = Path(a.output).absolute(); assert not os.path.lexists(out); out.mkdir(parents=True)
++    out = Path(a.output).absolute(); assert out == out.resolve()
++    assert not os.path.lexists(out)
++    assert not out.is_relative_to(source) and not source.is_relative_to(out)
++    out.mkdir(parents=True)
+     record(out / "started.json", {"status": "PACK_STARTED", "inventory_sha256": a.inventory_sha256})
+     started = time.monotonic()
+     try:
+@@ -118,6 +122,7 @@
+             for h, n in m["objects"].items():
+                 with z.open(obj(h)) as stream: stream_check(stream, n, h)
+         assert tree(source) == (files, dirs)
++        assert stat.S_IMODE(source.stat().st_mode) == inv["input_root_mode"]
+         (out / "MANIFEST.json").write_bytes(raw)
+         result = {"status": "EXACT_CONTENT_TRANSPORT_PACK_PASS", "archive": archive.name,
+                   "archive_sha256": sha(archive), "archive_bytes": archive.stat().st_size,
+@@ -135,7 +140,8 @@
+ def restore(a):
+     archive = Path(a.archive).resolve()
+     assert archive.stat().st_size == a.archive_bytes and sha(archive) == a.archive_sha256
+-    out = Path(a.output).absolute(); assert not os.path.lexists(out); out.mkdir(parents=True)
++    out = Path(a.output).absolute(); assert out == out.resolve()
++    assert not os.path.lexists(out); out.mkdir(parents=True)
+     started = time.monotonic()
+     try:
+         with zipfile.ZipFile(archive) as z:

@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkBaseDomain
+#print axioms NeutralNineCap.EightBulkBaseDomain.lookup_vertex
+#print axioms NeutralNineCap.EightBulkBaseDomain.vertex_shape
+#print axioms NeutralNineCap.EightBulkBaseDomain.base_covers
