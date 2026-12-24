@@ -40,7 +40,7 @@ def main():
     spec = importlib.util.spec_from_file_location("accepted_transfer", helper_path)
     helper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helper)
-    record = {"schema": "p196-genuine-import-cache-transfer-v1", "status": "STARTED",
+    record = {"schema": "p196-genuine-import-cache-transfer-v2", "status": "STARTED",
               "mode": args.mode, "lean_invocations": 0, "official_kernel_replays": 0,
               "ledger_writes": 0, "new_proof_acceptance": False, "actions": []}
     helper.write_receipt(args.receipt, record)
@@ -48,7 +48,7 @@ def main():
         raw = helper.confined(bundle_root, args.bundle_json).read_bytes()
         need(helper.sha_bytes(raw) == args.bundle_sha256, "Bundle metadata changed")
         data = json.loads(raw)
-        need(data["schema"] == "p196-canonical-import-cache-repair-v1" and
+        need(data["schema"] == "p196-canonical-import-cache-repair-v2" and
              data["status"] in ("FACTORING_PREFIX_READY", "FULL_IMPORT_CLOSURE_READY") and
              data["cache_only"] is True and data["new_proof_acceptance"] is False and
              data["official_kernel_replays"] == data["ledger_writes"] == 0, "Incomplete/non-cache bundle")
@@ -102,19 +102,28 @@ def main():
                      old["byte_for_byte_retained_olean_equality"] is True, "Retained acceptance binding differs")
                 rel = "files/lean/.lake/build/lib/lean/" + module.replace(".", "/")
                 olean = helper.confined(bundle_root, rel + ".olean")
-                trace = helper.confined(bundle_root, rel + ".trace")
+                live_trace = helper.confined(bundle_root, rel + ".trace")
+                evidence_member = "historical_acceptance/" + module.replace(".", "/") + ".trace"
+                need(old["historical_trace_artifact_member"] == evidence_member and
+                     old["live_trace_acceptance_not_inferred"] is True,
+                     "Historical and live trace roles are not explicit")
+                trace = helper.confined(bundle_root, evidence_member)
                 need(helper.replay_key(toolchain, olean, trace) == old["accepted_key"] and
                      helper.sha_file(olean) == old["original_olean_sha256"] and
-                     helper.sha_file(trace) == old["original_trace_sha256"], "Accepted original object differs")
+                     helper.sha_file(trace) == old["original_trace_sha256"] and
+                     helper.sha_file(live_trace) == old["generated_trace_sha256"],
+                     "Historical acceptance or genuine live trace differs")
             modules[module] = row
         need(set(args.required_root) <= set(modules), "Required root missing from genuine bundle")
         for row in modules.values():
             need({m for m in row["imports"] if m.startswith("P196.")} <= set(modules),
                  "Bundle is not closed under P196 imports")
         record["validated_modules"] = list(modules)
-        record["retained_official_keys"] = {m: row["prior_acceptance"]["accepted_key"]
+        record["historical_official_keys"] = {m: row["prior_acceptance"]["accepted_key"]
                                              for m, row in modules.items() if row["prior_acceptance"] is not None}
         record["cache_only_module_count"] = sum(row["prior_acceptance"] is None for row in modules.values())
+        record["live_trace_acceptance_not_inferred"] = True
+        record["historical_evidence_root"] = str(bundle_root)
         helper.write_receipt(args.receipt, record)
 
         backup_root = args.receipt.with_name(args.receipt.stem + ".prior")
@@ -151,8 +160,10 @@ def main():
             old = row["prior_acceptance"]
             if old is not None:
                 paths = helper.object_paths(root, module)
-                need(helper.replay_key(toolchain, paths[".olean"], paths[".trace"]) == old["accepted_key"],
-                     "Original accepted identity changed")
+                historical_trace = helper.confined(bundle_root, old["historical_trace_artifact_member"])
+                need(helper.replay_key(toolchain, paths[".olean"], historical_trace) == old["accepted_key"] and
+                     helper.sha_file(paths[".trace"]) == old["generated_trace_sha256"],
+                     "Historical proof object or genuine live build trace changed")
         need((helper.sha_file(ledger) if ledger.exists() else None) == ledger_before,
              "This cache-only transfer changed an acceptance ledger")
         record["ledger_sha256_before_and_after"] = ledger_before

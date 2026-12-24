@@ -39,7 +39,8 @@ def main():
     metadata = bundle_root / pin["bundle_filename"]
     need(sha(metadata) == pin["bundle_sha256"], "Completed prefix metadata differs")
     bundle = json.loads(metadata.read_text())
-    need(bundle["status"] == "FACTORING_PREFIX_READY" and bundle["cache_only"] is True and
+    need(bundle["schema"] == "p196-canonical-import-cache-repair-v2" and
+         bundle["status"] == "FACTORING_PREFIX_READY" and bundle["cache_only"] is True and
          bundle["official_kernel_replays"] == bundle["ledger_writes"] == bundle["solver_calls"] == 0 and
          bundle["new_proof_acceptance"] is False, "Incomplete or differently scoped prefix")
     for key in ("source_base", "inventory_sha256", "plan_sha256", "producer_sha256", "producer_commit"):
@@ -64,13 +65,14 @@ def main():
          "leanprover/lean4:v4.19.0", "Toolchain differs")
     output = Path(sys.argv[1])
     need(not output.exists(), "Use a fresh prefix binding receipt")
-    record = {"schema": "p196-factoring-genuine-prefix-binding-v1",
+    record = {"schema": "p196-factoring-genuine-prefix-binding-v2",
               "status": "PASS_COMPLETED_PREFIX_SOURCE_AND_RUNTIME_BINDING",
               "bundle_sha256": pin["bundle_sha256"], "artifact_id": pin["artifact_id"],
               "producer_run": pin["run_id"], "producer_commit": pin["producer_commit"],
               "compiler_sha256": bundle["compiler_sha256"], "lake_sha256": bundle["lake_sha256"],
               "compiler_version": version, "llvm_backend": bundle["llvm_backend"],
-              "module_count": 20, "original_accepted_keys": retained,
+              "module_count": 20, "historical_official_keys": retained,
+              "live_trace_acceptance_not_inferred": True, "active_ledger_imports": 0,
               "p196_compilations": 0, "official_kernel_replays": 0, "solver_calls": 0,
               "ledger_writes": 0, "new_proof_acceptance": False,
               "outer_zip_digest_recomputed": False}
@@ -79,3 +81,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
