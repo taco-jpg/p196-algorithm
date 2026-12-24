@@ -1,0 +1,69 @@
+import P196.N228Head1816.Opening
+import P196.N76WidthFourExclusion.WidthFourBlock18
+
+namespace N228Head1816
+open MovingWall N76CycleLift N76LiteralBridge
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+
+/-- Reuse the established exact width-four block18 and seven-edge execution.
+The known four-cell prefix supplies the lower width bound; this is only a
+consumer of the existing width-four exclusion, not a new finite search. -/
+theorem first228_head1816_width_five (Q : Nat → List Nat)
+    (h : N228Construction.First228 Q) (k : Fin 3) (a b : Nat) (T : List Nat)
+    (hroot : Q (76*k.val) = [18,16,a,b] ++ T) :
+    5 ≤ (Q (76*k.val)).length := by
+  have hw4 : 4 ≤ (Q (76*k.val)).length := by rw [hroot]; simp
+  by_cases hn : 5 ≤ (Q (76*k.val)).length
+  · exact hn
+  apply False.elim
+  have hw : (Q (76*k.val)).length = 4 := by omega
+  have hnil : T = [] := by
+    apply List.eq_nil_of_length_eq_zero
+    rw [hroot] at hw
+    simp only [List.length_append, List.length_cons, List.length_nil] at hw
+    omega
+  have hr : Q (76*k.val) = [18,16,a,b] := by simpa only [hnil,List.append_nil] using hroot
+  have hl := (literal_first228_iff_original Q).mpr h
+  have hs : ∀ i, i < 7 →
+      Accept (tableFrame i) (Q (76*k.val+i)) (Q (76*k.val+(i+1))) := by
+    intro i hi
+    have ht : 76*k.val+i < 228 := by omega
+    have hm : (76*k.val+i)%76 = i := by omega
+    have hz : (76*k.val+i+1)%228 = 76*k.val+(i+1) := by omega
+    simpa only [hm,Nat.mod_eq_of_lt ht,hz] using hl (76*k.val+i) ht
+  have ha : a < 19 := by
+    have hb := (hs 0 (by decide)).1 a
+      (by simpa only [Nat.add_zero,hr] using (by simp : a ∈ [18,16,a,b]))
+    omega
+  have hb : b < 19 := by
+    have hb := (hs 0 (by decide)).1 b
+      (by simpa only [Nat.add_zero,hr] using (by simp : b ∈ [18,16,a,b]))
+    omega
+  have he := N76Construction.WidthFour.seven_steps_execute
+    (fun i => Q (76*k.val+i)) (by simpa only [Nat.add_zero] using hw)
+    (fun i hi => (table_accept_iff_original i (by omega) _ _).mp (hs i hi))
+  have hbad := N76Construction.WidthFour.block18
+    (⟨16,by decide⟩ : Fin 19) ⟨a,ha⟩ ⟨b,hb⟩
+  simp only [Nat.add_zero,hr] at he
+  rw [hbad] at he
+  contradiction
+
+/-- Unconditional original First228 restriction at each independent lap root.
+No additional width, periodicity or independently chosen carry is assumed. -/
+theorem first228_allowed_pairs_unconditional (Q : Nat → List Nat)
+    (h : N228Construction.First228 Q) (k : Fin 3) (a b : Nat) (T : List Nat)
+    (hroot : Q (76*k.val) = [18,16,a,b] ++ T) : (a,b) ∈ allowedPairs :=
+  first228_allowed_pairs Q h k a b T
+    (first228_head1816_width_five Q h k a b T hroot) hroot
+
+theorem first228_third_zero_or_nine_unconditional (Q : Nat → List Nat)
+    (h : N228Construction.First228 Q) (k : Fin 3) (a b : Nat) (T : List Nat)
+    (hroot : Q (76*k.val) = [18,16,a,b] ++ T) : a=0 ∨ a=9 :=
+  allowed_third a b (first228_allowed_pairs_unconditional Q h k a b T hroot)
+
+#print axioms first228_head1816_width_five
+#print axioms first228_allowed_pairs_unconditional
+#print axioms first228_third_zero_or_nine_unconditional
+end N228Head1816
