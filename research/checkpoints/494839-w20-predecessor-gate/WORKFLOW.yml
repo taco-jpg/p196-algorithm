@@ -34,7 +34,48 @@ jobs:
       run: |
         set -euo pipefail
         ulimit -v 2097152
-        timeout --kill-after=5s 120s python3 -B "$GATE_ROOT/gate/test_ports_cache.py" 2>&1 | tee "$RUNNER_TEMP/w20-ports-cache-fixtures.log"
+        python3 - <<'PY'
+        import hashlib, json, os, resource, subprocess, time
+        from pathlib import Path
+        cfg = json.loads((Path(os.environ["GATE_ROOT"]) / "INPUTS.json").read_text())
+        ref = cfg["ports"]["source_commit"]
+        relative = "tools/verify.py"
+        options = ["-c", "core.packedGitWindowSize=16m", "-c", "core.packedGitLimit=64m"]
+        def probe(arguments):
+            started = time.monotonic()
+            try:
+                result = subprocess.run(["git"] + arguments + ["ls-tree", "-z", ref, "--", relative],
+                                        capture_output=True, timeout=30)
+                return {"arguments": arguments, "returncode": result.returncode,
+                        "stdout": result.stdout.decode("utf-8", "replace"),
+                        "stderr": result.stderr.decode("utf-8", "replace"),
+                        "elapsed_seconds": time.monotonic() - started, "timed_out": False}
+            except subprocess.TimeoutExpired as error:
+                decode = lambda x: x.decode("utf-8", "replace") if isinstance(x, bytes) else (x or "")
+                return {"arguments": arguments, "returncode": None,
+                        "stdout": decode(error.stdout), "stderr": decode(error.stderr),
+                        "elapsed_seconds": time.monotonic() - started, "timed_out": True}
+        original = probe([])
+        bounded = probe(options)
+        record = {
+            "schema": "p196-ports-git-read-diagnostic-v1",
+            "source_commit": os.environ["GITHUB_SHA"],
+            "inputs_sha256": os.environ["INPUTS_SHA256"],
+            "historical_source_commit": ref, "path": relative,
+            "inherited_virtual_memory_limit_bytes": resource.getrlimit(resource.RLIMIT_AS)[0],
+            "original_settings_probe": original, "bounded_pack_settings_probe": bounded,
+            "previous_failed_run": 51623208464,
+            "previous_failure_stderr_available": False,
+            "git_configuration_files_modified": False,
+            "compiler_or_checker_executed": False
+        }
+        path = Path(os.environ["RUNNER_TEMP"], "w20-ports-git-read-diagnostics.json")
+        path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+        print(json.dumps(record, indent=2, sort_keys=True))
+        assert record["inherited_virtual_memory_limit_bytes"] == 2147483648
+        assert bounded["returncode"] == 0 and bounded["stdout"], "Bounded immutable Git read failed; exact stderr is preserved."
+        PY
+        timeout --kill-after=5s 120s env GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.packedGitWindowSize GIT_CONFIG_VALUE_0=16m GIT_CONFIG_KEY_1=core.packedGitLimit GIT_CONFIG_VALUE_1=64m python3 -B "$GATE_ROOT/gate/test_ports_cache.py" 2>&1 | tee "$RUNNER_TEMP/w20-ports-cache-fixtures.log"
         python3 - <<'PY'
         import hashlib, json, os, re, subprocess
         from pathlib import Path
@@ -56,7 +97,9 @@ jobs:
             "fixture_log_sha256": sha(log), "compiler_or_checker_executed": False,
             "live_cache_or_ledger_modified": False,
             "process_virtual_memory_limit_bytes": 2147483648,
-            "command_wall_limit_seconds": 120
+            "command_wall_limit_seconds": 120,
+            "git_read_diagnostics_sha256": sha(temp / "w20-ports-git-read-diagnostics.json"),
+            "git_packed_window_bytes": 16777216, "git_packed_limit_bytes": 67108864
         }
         (temp / "w20-ports-cache-fixtures.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
         PY
@@ -244,6 +287,7 @@ jobs:
           ${{ runner.temp }}/w20-ports-cache-intake.json
           ${{ runner.temp }}/w20-ports-cache-fixtures.json
           ${{ runner.temp }}/w20-ports-cache-fixtures.log
+          ${{ runner.temp }}/w20-ports-git-read-diagnostics.json
           ${{ runner.temp }}/w20-dependency21-plan.json
           ${{ runner.temp }}/w20-dependency21-intake.json
           ${{ runner.temp }}/w20-main-cache-intake.json

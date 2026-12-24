@@ -1,6 +1,6 @@
 # Combined50 canonical integration
 
-Status: SOURCE-COMPLETE; the first hosted attempt failed during bootstrap, before fixtures or canonical compilation. The source-discovery repair is pending its sole successor run.
+Status: SOURCE-COMPLETE; repaired bootstrap passed in the second hosted attempt. Its19 fixtures yielded18 passes and one Git-read error before any Lean invocation. The bounded Git diagnostic/fixture retry is source-reviewed but has not run.
 
 This checkpoint preserves all50 Lean source files,19 registry fragments and133 registered endpoints from source stage `290654db9ab6a13dedd0c756e68ce3bdd62ffb7c`, based on main `f53d96cfc8711d27bf2c3088667bcd0af26a66ed`. The original37 selected modules, the independently accepted MovingNineTail module and the two accepted Ports modules have exact prior object identities. The remaining10 selected modules still need the unchanged canonical verifier.
 
@@ -26,7 +26,7 @@ Actual partial outputs, ledger and evidence are packaged immediately after canon
 
 The exact machine-readable bindings are in [GATE_PACKET.json](GATE_PACKET.json), [SOURCE_IDENTITY.json](SOURCE_IDENTITY.json) and [INPUTS.json](INPUTS.json). The workflow preview is [WORKFLOW.yml](WORKFLOW.yml). New executable files are [ports_cache.py](gate/ports_cache.py) and [test_ports_cache.py](gate/test_ports_cache.py); the original complete resource log is [original-job.log](ports-evidence/original-job.log).
 
-The root agent alone may advance the owned research branch from expected parent `a19e37ff2a8b7c41dc03c32f681abc910ad90c28`. Preparation creates only Git objects. The reviewed workflow must be installed at the configured isolated workflow path to activate the single canonical run. No main branch, native constructor input, solver query or owner branch is modified.
+The root agent alone may advance the owned research branch from expected parent `7dbe2a9f741059e357d50d0a71d35c1fdebb6f14`. Preparation creates only Git objects. The reviewed workflow must be installed at the configured isolated workflow path to activate the single canonical run. No main branch, native constructor input, solver query or owner branch is modified.
 
 No cap witness, actual196 entry or P196 decision is claimed.
 
@@ -37,3 +37,11 @@ Run51621773635/job159559140844 stopped in bootstrap before the nineteen fixtures
 The repaired bootstrap uses the unchanged current main workflow's source-snapshot discovery: files named `source_manifest.json`, using only their top-level `verified_source_commit` or `source_commit`. All explicitly configured proof/intake refs, both fixed historical snapshots, strict fetch checks, fixtures, canonical tools and maintenance audits remain unchanged. The unrelated failure record and its complete retained archive are preserved.
 
 The complete actual log and attempt identity are retained under `attempts/51621773635/`. The repair changes no Lean or registry bytes and does not claim a fixture or mathematical verification result.
+
+## Actual second-attempt fixture failure
+
+Run51623208464/job159563919791 passed bootstrap and ran all19 fixtures. Eighteen passed; the original archive/receipt fixture failed when its Git reader could not execute `ls-tree` for the pinned owner source. The earlier commit-existence check had passed. The helper captured but did not emit Git stderr, so the cause is not asserted.
+
+The source-reviewed workflow adds two30-second read-only probes under the same2GiB fixture process limit: original Git settings, then16MiB pack windows with a64MiB mapping budget. Both results preserve stdout, stderr, exit code and elapsed time. The bounded read must pass, and the unchanged19 fixtures then run with those pack settings scoped to their subprocesses. Git configuration files, test/helper bytes,120-second fixture timeout and all acceptance assertions remain unchanged.
+
+Full job output and the complete fixture section extracted from that output are retained under `attempts/51623208464/`. The original raw fixture artifact is17782164923, ZIP SHA256 `d55411bcb662848690ca5cb37ac8a6aac2606e5431b403a8fd7b6e98b26e7a96`. The archive was downloaded through the cloud connector; local decompression was unavailable. The extracted text is not mislabeled as an independently checked copy of the raw artifact member.
