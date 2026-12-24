@@ -141,7 +141,9 @@ theorem actual_entering_predecessor (P : Nat → List Nat)
         simpa only [hD0,hz,List.nil_append,List.cons_append] using hD
       have hA : Accept (leftFrameAt t (leftCarry (P t) t))
           (P t++[9,9]) ((v::z.defect::List.replicate 18 9)++[9,9]) := by
-        simpa only [htarget] using hL t ht
+        have hA0 : Accept (leftFrameAt t (leftCarry (P t) t))
+            (P t++[9,9]) (P j++[9,9]) := hL t ht
+        simpa only [htarget] using hA0
       have hv := even_entry_coefficient (P t)
         (z.defect::List.replicate 18 9) s.defect v t hsource he hm hA
       refine ⟨?_,?_⟩
