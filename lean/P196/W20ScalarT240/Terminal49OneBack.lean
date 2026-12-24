@@ -90,8 +90,9 @@ theorem caps_phase49_four_one_large_fifth_impossible
   obtain ⟨hshape,hyc⟩ := phase48_four_one_predecessor
     q y c5 hprofile hybound g5.2 e5
   by_cases hw : width=5
-  · subst width
-    have ht := caps_scalar_tail 5 rows hc (b+48) (by omega)
+  · have hc5 : capsB 5 rows = true := by
+      simpa only [hw] using hc
+    have ht := caps_scalar_tail 5 rows hc5 (b+48) (by omega)
     change y=scalar (b+48) at ht
     have hs : scalar (b+48)=8 ∨ scalar (b+48)=14 ∨ scalar (b+48)=2 := by
       rcases hb with rfl | rfl | rfl <;> decide

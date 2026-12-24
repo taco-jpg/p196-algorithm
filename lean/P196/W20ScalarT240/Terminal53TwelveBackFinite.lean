@@ -104,24 +104,34 @@ theorem phase50_bad_four_impossible (q dst : List Nat) (x y c : Nat)
       (dst.getD 2 0=11 ∧ dst.getD 3 0=1)) : False := by
   have hin : (y+c)/10≤1 := by omega
   have hnear : (x+(y+c)/10)/10≤1 := by omega
+  have hnear_bits : (x+(y+c)/10)/10=0 ∨
+      (x+(y+c)/10)/10=1 := by omega
   simp only [terminalDomain,List.mem_cons,List.not_mem_nil,or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · obtain ⟨h2,h3,h4⟩ := coordinates50 8 9 x y c dst he
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at h2 h3 hbad <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 13 9 x y c dst he
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at h2 h3 hbad <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 13 10 x y c dst he
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at h2 h3 hbad <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 13 12 x y c dst he
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at h2 h3 hbad <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 12 x y c dst he
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at h2 h3 hbad <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 14 x y c dst he
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at h2 h3 hbad <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 16 x y c dst he
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at h2 h3 hbad <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 18 x y c dst he
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at h2 h3 hbad <;> omega
 
 /-- For source52 prefix[13,17,11,13] and fifth8/17, the SAME51 inlet
 is fixed together with its fifth coefficient. -/
@@ -168,11 +178,15 @@ theorem phase50_small_fifth_source (q dst : List Nat) (x y c : Nat)
     q=[0,17,16] ∧ x=18 ∧ y=9 ∧ c=0 ∧ dst.getD 4 0=8 := by
   have hin : (y+c)/10≤1 := by omega
   have hnear : (x+(y+c)/10)/10≤1 := by omega
+  have hbits : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+  have hnear_bits : (x+(y+c)/10)/10=0 ∨
+      (x+(y+c)/10)/10=1 := by omega
   simp only [terminalDomain,List.mem_cons,List.not_mem_nil,or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · obtain ⟨e2,e3,e4⟩ := coordinates50 8 9 x y c dst he
     exfalso
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at e2 h2 <;> omega
   · obtain ⟨e2,e3,e4⟩ := coordinates50 13 9 x y c dst he
     exfalso
     omega
@@ -189,14 +203,22 @@ theorem phase50_small_fifth_source (q dst : List Nat) (x y c : Nat)
     exfalso
     omega
   · obtain ⟨e2,e3,e4⟩ := coordinates50 17 16 x y c dst he
-    have hx18 : x=18 := by omega
-    have hy9 : y=9 := by omega
-    have hc0 : c=0 := by omega
-    have h48 : dst.getD 4 0=8 := by omega
+    have hx18 : x=18 := by
+      rcases hnear_bits with hn | hn <;>
+        simp [hn] at e3 h3 <;> omega
+    rw [hx18] at e4
+    change dst.getD 4 0=(y+1)%10+(18+(y+c)/10)%10 at e4
+    have hy9 : y=9 := by
+      rcases hbits with hb | hb <;> simp [hb] at e4 h4 <;> omega
+    have hc0 : c=0 := by
+      rcases hbits with hb | hb <;> simp [hb] at e4 h4 <;> omega
+    have h48 : dst.getD 4 0=8 := by
+      simpa [hy9,hc0] using e4
     exact ⟨rfl,hx18,hy9,hc0,h48⟩
   · obtain ⟨e2,e3,e4⟩ := coordinates50 17 18 x y c dst he
     exfalso
-    omega
+    rcases hnear_bits with hn | hn <;>
+      simp [hn] at e2 h2 <;> omega
 
 /-- Exact target fourth12 fixes the preceding fifth to8 or17.
 The existing min12 theorem's lower bound comes only from explicit equality12. -/

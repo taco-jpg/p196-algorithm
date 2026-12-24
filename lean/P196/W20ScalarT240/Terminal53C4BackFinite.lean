@@ -168,6 +168,9 @@ theorem phase49_thirteen_eighteen_impossible
   · obtain ⟨e2,e3,e4⟩ := coordinates49 8 7 x y c dst he
     omega
   · obtain ⟨e2,e3,e4⟩ := coordinates49 8 8 x y c dst he
+    rw [h2] at e2
+    rw [h3] at e3
+    rw [h4] at e4
     have hn0 : (x+(y+c)/10)/10=0 := by
       have hnear_bits : (x+(y+c)/10)/10=0 ∨
           (x+(y+c)/10)/10=1 := by omega

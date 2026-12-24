@@ -69,8 +69,12 @@ theorem phase50_fifth (x Y y c : Nat)
       (Y=8 ∧ (y=5 ∨ y=14)) ∨ (Y=9 ∧ (y=6 ∨ y=15)) := by
   have hin : (y+c)/10≤1 := by omega
   obtain ⟨e2,e3,e4⟩ := coordinates50 17 12 x y c [6,8,11,6,Y] he
+  change 6=(x+(12+17/10)/10)%10+(12+(x+(y+c)/10)/10)%10 at e3
   change Y=(y+(x+(12+17/10)/10)/10)%10+(x+(y+c)/10)%10 at e4
-  rcases hx with rfl | rfl <;> omega
+  have hbits : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+  rcases hx with rfl | rfl <;>
+    rcases hbits with hbit | hbit <;>
+    simp [hbit] at e3 e4 <;> omega
 
 /-- The phase49 fourth1 branch has fifth at least10; equality fixes its
 same original depth-five high inlet to1. -/

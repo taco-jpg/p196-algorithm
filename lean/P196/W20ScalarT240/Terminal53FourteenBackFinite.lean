@@ -121,50 +121,72 @@ theorem phase50_source (q dst : List Nat) (x y c : Nat)
       (dst.getD 2 0=11 ∧ dst.getD 3 0=1) ∨
       (dst.getD 2 0=15 ∧ dst.getD 3 0=11 ∧ dst.getD 4 0=14)) :
     q=[0,17,16] ∧ x=4 ∧ y=9 ∧ c=1 := by
-  have hin : (y+c)/10 ≤ 1 := by omega
-  have hnear : (x+(y+c)/10)/10 ≤ 1 := by omega
+  have hin : (y+c)/10≤1 := by omega
+  have hnear : (x+(y+c)/10)/10≤1 := by omega
+  have bits : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
   simp only [terminalDomain,List.mem_cons,List.not_mem_nil,or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · obtain ⟨h2,h3,h4⟩ := coordinates50 8 9 x y c dst he
-    exfalso
-    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
-    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
+    have ht : dst.getD 2 0=17 ∨ dst.getD 2 0=18 := by
+      rcases bits with hn | hn
+      · left
+        simpa only [hn] using h2
+      · right
+        simpa only [hn] using h2
+    omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 13 9 x y c dst he
-    exfalso
-    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
-    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
+    have ht : dst.getD 2 0=3 ∨ dst.getD 2 0=4 := by
+      rcases bits with hn | hn
+      · left
+        simpa only [hn] using h2
+      · right
+        simpa only [hn] using h2
+    omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 13 10 x y c dst he
-    exfalso
-    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
-    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
+    have hn : (10+(x+(y+c)/10)/10)/10=1 := by omega
+    have ht : dst.getD 2 0=5 := by simpa only [hn] using h2
+    have hlo : (x+1)%10<10 := Nat.mod_lt _ (by decide)
+    have hhi : (10+(x+(y+c)/10)/10)%10≤1 := by omega
+    change dst.getD 3 0=(x+1)%10+(10+(x+(y+c)/10)/10)%10 at h3
+    omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 13 12 x y c dst he
-    exfalso
-    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
-    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
+    have hn : (12+(x+(y+c)/10)/10)/10=1 := by omega
+    have ht : dst.getD 2 0=7 := by simpa only [hn] using h2
+    omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 12 x y c dst he
-    exfalso
-    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
-    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
+    have hn : (12+(x+(y+c)/10)/10)/10=1 := by omega
+    have ht : dst.getD 2 0=11 := by simpa only [hn] using h2
+    have hhi : 2≤(12+(x+(y+c)/10)/10)%10 := by omega
+    change dst.getD 3 0=(x+1)%10+(12+(x+(y+c)/10)/10)%10 at h3
+    omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 14 x y c dst he
-    exfalso
-    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
-    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
+    have hn : (14+(x+(y+c)/10)/10)/10=1 := by omega
+    have ht : dst.getD 2 0=13 := by simpa only [hn] using h2
+    omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 16 x y c dst he
-    have hcases : x=4 ∨ x=13 := by
-      have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
-      rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
-    rcases hcases with rfl | rfl
-    · have hy9 : y=9 := by
-        have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
-        rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 h4 <;> omega
-      have hc1 : c=1 := by omega
-      exact ⟨rfl,rfl,hy9,hc1⟩
-    · exfalso
+    have hn : (16+(x+(y+c)/10)/10)/10=1 := by omega
+    have ht : dst.getD 2 0=15 := by simpa only [hn] using h2
+    have ht3 : dst.getD 3 0=11 := by omega
+    have ht4 : dst.getD 4 0=14 := by omega
+    have hfour : 11=(x+1)%10+(16+(x+(y+c)/10)/10)%10 := by
+      simpa only [ht3] using h3
+    have choices : x=4 ∨ x=13 := by
+      rcases bits with hn | hn <;> rw [hn] at hfour <;> omega
+    rcases choices with rfl | rfl
+    · have hf : 14=y%10+(4+(y+c)/10)%10 := by
+        simpa only [ht4] using h4
+      have fixed : y=9 ∧ c=1 := by
+        have hb : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+        rcases hb with hb | hb <;> rw [hb] at hf <;> omega
+      exact ⟨rfl,rfl,fixed.1,fixed.2⟩
+    · have hlo : (y+1)%10<10 := Nat.mod_lt _ (by decide)
+      have hhi : (13+(y+c)/10)%10≤4 := by omega
+      change dst.getD 4 0=(y+1)%10+(13+(y+c)/10)%10 at h4
       omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 18 x y c dst he
-    exfalso
-    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
-    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
+    have hn : (18+(x+(y+c)/10)/10)/10=1 := by omega
+    have ht : dst.getD 2 0=17 := by simpa only [hn] using h2
+    omega
 
 /-- The actual row49 prefix and depth4 high inlet are both fixed. -/
 theorem phase49_source (q dst : List Nat) (x c : Nat)
