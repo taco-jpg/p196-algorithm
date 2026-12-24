@@ -184,11 +184,37 @@ def prepare(args):
     require(spec["state"] == "READY_FOR_ISOLATED_GATE", "Packet activation state is pending")
     if os.environ.get("GITHUB_ACTIONS") == "true":
         require(os.environ.get("GITHUB_REF_NAME") == BRANCH, "Wrong execution branch")
-    source = file_bytes(directory / spec["source"]["path"])
-    require(len(source) == spec["source"]["bytes"] == 9000
-            and digest(source) == spec["source"]["sha256"], "Original owner source differs")
-    owner_source = git_file(args.repo, spec["source"]["original_commit"], spec["source"]["original_path"])
-    require(owner_source == source, "Owner source byte correspondence failed")
+    source_pin = spec["source"]
+    source = file_bytes(directory / source_pin["path"])
+    require(len(source) == source_pin["bytes"] == source_pin["repaired"]["bytes"]
+            and digest(source) == source_pin["sha256"] == source_pin["repaired"]["sha256"],
+            "Frozen repaired target source differs")
+    owner_source = descriptor(args.repo, source_pin["original"])
+    require(len(owner_source) == 9000 and digest(owner_source) ==
+            "00067a389ce984b8df1042246cbba456c014ce6b79c96d079b62b6274d4c95d8",
+            "Original owner source identity differs")
+    require(file_bytes(directory / "sources/MixedPredecessorPrefix.original.lean.txt") == owner_source,
+            "Preserved original source differs")
+    require(descriptor(args.repo, source_pin["repaired"]) == source, "Immutable repaired source differs")
+    repair_raw = descriptor(args.repo, source_pin["proof_diff"])
+    require(file_bytes(directory / "repair1.json") == repair_raw, "Frozen proof-diff record differs")
+    repair = json.loads(repair_raw)
+    require(repair["schema"] == "p196-r91-mixed-six-proof-repair-v1"
+            and repair["original_source_commit"] == source_pin["original"]["commit"]
+            and repair["original_source_sha256"] == source_pin["original"]["sha256"]
+            and repair["original_statement_count"] == 6
+            and repair["statements_changed"] == repair["imports_changed"] == 0
+            and repair["changed_endpoint"] == "no_output_prefix_five_four_zero"
+            and repair["original_line"] == 64, "Unexpected proof-repair scope")
+    owner_text = owner_source.decode()
+    require(owner_text.splitlines()[63] == repair["before"] and owner_text.count(repair["before"]) == 1
+            and owner_text.replace(repair["before"], repair["after"], 1).encode() == source,
+            "Repaired source is not exactly the recorded single proof-block replacement")
+    failed_log = descriptor(args.repo, source_pin["failure_log"])
+    require(repair["failure_commit"] == source_pin["failure_log"]["commit"]
+            and repair["failure_log"] == source_pin["failure_log"]["path"]
+            and repair["compile_exit_code"] == 1 and repair["accepted_endpoint_count"] == 0,
+            "Original failed verification provenance differs")
     report_pin = spec["original_report"]
     report_raw = git_file(args.repo, report_pin["commit"], report_pin["path"])
     require(len(report_raw) == report_pin["bytes"] and digest(report_raw) == report_pin["sha256"],
@@ -203,6 +229,11 @@ def prepare(args):
     restore_original73(args.repo, spec["original73"], original73)
     packet = args.output / "packet"
     packet.mkdir()
+    for filename, body in {"owner10-MixedPredecessorPrefix.lean.txt": owner_source,
+                           "repair1.json": repair_raw, "original-compile-failure.log": failed_log}.items():
+        dest = packet / "provenance" / filename
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(body)
     for name in ["prefix_gate.py", "successor_gate.py", "lean_source.py", "consumer_runtime_hydrate.py",
                  "ImportedAudit.lean.txt"]:
         shutil.copyfile(directory / name, packet / name)
@@ -239,7 +270,8 @@ def prepare(args):
                "dependencies": dependencies, "dependency_compilations": 0, "dependency_replays": 0}
     save(packet / "provenance" / "original92af-reuse.json", excerpt)
     control = {"module": MODULE, "source_sha256": spec["source"]["sha256"],
-               "original_source_commit": spec["source"]["original_commit"],
+               "original_source_commit": spec["source"]["original"]["commit"],
+               "source_provenance": spec["source"], "imported_audit": spec["imported_audit"],
                "source_bytes": spec["source"]["bytes"], "imports": spec["imports"],
                "endpoints": spec["endpoints"], "dependencies": dependencies,
                "toolchain": spec["toolchain"], "checker_commit": spec["checker_commit"],

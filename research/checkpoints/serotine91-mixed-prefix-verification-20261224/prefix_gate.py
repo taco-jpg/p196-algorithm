@@ -52,11 +52,18 @@ def main():
     name = control['module']
     relsource = Path('work') / (name.replace('.', '/')+'.lean')
     source_raw = (packet/relsource).read_bytes()
-    h.require(digest(packet/relsource) == control['source_sha256'], 'Original source identity mismatch')
+    h.require(digest(packet/relsource) == control['source_sha256'], 'Frozen target source identity mismatch')
     h.validate_source(source_raw, policy, control['imports'])
     audit_raw = (packet/'ImportedAudit.lean.txt').read_bytes()
-    expected_audit = 'import '+name+'\n'+''.join('#print axioms '+n+'\n' for n in control['endpoints'])
-    h.require(audit_raw.decode() == expected_audit, 'Imported audit mismatch')
+    audit_pin = control['imported_audit']
+    h.require(audit_pin['path'] == 'ImportedAudit.lean.txt'
+              and audit_pin['full_type_examples'] == 6
+              and audit_pin['axiom_endpoints'] == control['endpoints'], 'Full-type audit scope mismatch')
+    h.require(len(audit_raw) == audit_pin['bytes']
+              and digest(packet/'ImportedAudit.lean.txt') == audit_pin['sha256'], 'Frozen imported audit mismatch')
+    h.validate_source(audit_raw, policy, [name])
+    h.require(sum(line.startswith('example :') for line in policy.strip(audit_raw.decode()).splitlines()) == 6,
+              'Six literal full-type examples required')
     h.require(len(control['endpoints']) == len(set(control['endpoints'])) == 6, 'Six exact endpoints required')
     sources = {name:source_raw}
     for dep, pin in control['dependencies'].items():
@@ -142,7 +149,8 @@ def main():
                       'source_commit':os.environ.get('GITHUB_SHA'),'workflow_run':os.environ.get('GITHUB_RUN_ID'),
                       'records':records,'dependency_replay_records':dependency_records,
                       'endpoints':control['endpoints'],'axioms':axioms,'native_processes':h.NATIVE_PROCESSES,
-                      'scope':'One original MixedPredecessorPrefix module/six endpoints; no whole-repository or P196 verdict'}
+                      'imported_audit_sha256':digest(audit),'full_type_examples':6,
+                      'scope':'One owner10/25 MixedPredecessorPrefix module/six unchanged statements with a pinned proof repair; no whole-repository or P196 verdict'}
         h.save(output/'result.json',result)
         print(json.dumps({k:v for k,v in result.items() if k in ['status','source_sha256','object_sha256','native_processes']}))
         return 0

@@ -51,7 +51,8 @@ def main():
     target.mkdir(parents=True)
     for name in ["input.json", "payload_manifest.json", "controller_delta.json", "ImportedAudit.lean.txt",
                  "prefix_gate.py", "prepare_packet.py", "publish_evidence.py",
-                 "sources/MixedPredecessorPrefix.lean.txt"]:
+                 "sources/MixedPredecessorPrefix.lean.txt", "sources/MixedPredecessorPrefix.original.lean.txt",
+                 "repair1.json"]:
         copy(repo / ROOT / name, target / "frozen-input" / name)
     copy(temp / "r91-prepare/preparation.json", target / "preparation.json")
     copy(temp / "r91-prepare/packet/control.json", target / "prepared-control.json")
@@ -78,6 +79,10 @@ def main():
         require(result["endpoints"] == spec["endpoints"] and len(result["endpoints"]) == 6,
                 "Exact six endpoints differ")
         require(result["source_sha256"] == spec["source"]["sha256"], "Target source differs")
+        require(result["full_type_examples"] == spec["imported_audit"]["full_type_examples"] == 6
+                and result["imported_audit_sha256"] == spec["imported_audit"]["sha256"]
+                and sha(actual / "ImportedAudit.lean") == spec["imported_audit"]["sha256"],
+                "Frozen full-type imported audit differs")
         require(result["native_processes"] == 3 and result["dependency_replay_records"] == [],
                 "Unexpected additional proof processes")
         require(len(result["records"]) == 3, "Three actual new-target stages required")
@@ -97,7 +102,7 @@ def main():
         "schema": "p196-r91-mixed-prefix-actual-publication-v1",
         "status": status, "source_commit": source, "workflow_run": int(run), "workflow_attempt": int(attempt),
         "branch": BRANCH, "accepted_endpoints": accepted,
-        "scope": "Original owner10/25 MixedPredecessorPrefix only. Existing imports reused; no P196 verdict.",
+        "scope": "Owner10/25 MixedPredecessorPrefix with one pinned proof repair and six unchanged statements. Existing imports reused; no P196 verdict.",
         "files": {str(path.relative_to(target)): {"bytes": path.stat().st_size, "sha256": sha(path)}
                   for path in sorted(target.rglob("*")) if path.is_file()},
     }
