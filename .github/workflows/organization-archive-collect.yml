@@ -1,0 +1,54 @@
+name: Collect complete archived Lean verification
+on:
+  push:
+    branches: [maintenance/archive-aggregate-20261223]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: archive-receipt-collection-20261223
+  cancel-in-progress: false
+jobs:
+  aggregate:
+    name: Require all 31 original package receipts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the exact verified archive contract
+        uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          persist-credentials: false
+      - name: Prepare receipt directory
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/archive-receipts"
+      - name: Collect the 30 independently executed package receipts
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51531667591
+          pattern: archive-package-*
+          path: ${{ runner.temp }}/archive-receipts
+          merge-multiple: false
+      - name: Collect the original pilot receipt
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51513534539
+          name: archive-pilot-K8C010
+          path: ${{ runner.temp }}/archive-receipts/archive-package-K8C010
+      - name: Require complete exact source, build, kernel and axiom coverage
+        if: always()
+        shell: bash
+        run: |
+          python3 tools/verify_archive.py --aggregate "$RUNNER_TEMP/archive-receipts" --report-json "$RUNNER_TEMP/archive-aggregate.json"
+      - name: Preserve this collection attempt's complete or incomplete outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-aggregate-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/archive-aggregate.json
+          if-no-files-found: error
+          retention-days: 14
