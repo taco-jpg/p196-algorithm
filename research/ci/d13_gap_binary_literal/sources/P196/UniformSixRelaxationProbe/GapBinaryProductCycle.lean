@@ -41,7 +41,7 @@ def window (t : Nat) : Nat → Row := fun i => cycle (t+i)
 def BinaryInterval (a l : Nat → Nat) : Prop :=
   a 0=8 → a 1=16 → a 2=14 → a 3=9 → a 4=0 → a 5=0 → a 6=0 →
     2+4*l 6≤a 7 ∧ a 7≤6+2*l 6
-instance (a l : Nat → Nat) : Decidable (BinaryInterval a l) := by
+noncomputable instance (a l : Nat → Nat) : Decidable (BinaryInterval a l) := by
   unfold BinaryInterval
   infer_instance
 
@@ -57,7 +57,7 @@ def GapSupport (p : Phase) (W : Nat → Row) (c : Column) : Prop :=
 def LocalChecks (p : Phase) (W : Nat → Row) : Prop :=
   TwelveHiddenProductCycle.LocalChecks p W ∧
     ∀ c : Column, p.val%2=0 → BinaryInterval (A W c) (L W c)
-instance (p : Phase) (W : Nat → Row) : Decidable (LocalChecks p W) := by
+noncomputable instance (p : Phase) (W : Nat → Row) : Decidable (LocalChecks p W) := by
   unfold LocalChecks
   infer_instance
 
