@@ -13,6 +13,21 @@ heading fragments, explicit HTML ids, and source-line anchors. Code examples and
 TeX mathematics are not interpreted as hyperlinks. External URLs are counted;
 this command does not claim that every external website is reachable.
 
+## Current maintained status
+
+The latest source inventory is the `final_source_inventory` section of the
+[complete citation audit](audit/external_citations.json). Its later closure
+records include the concurrent W20, uniform-cap 和 actual196 integrations,
+the exact historical source files, issue-comment parent identities, and CI
+run/job identities. Earlier numbered inventories below remain historical.
+The four retained publisher/author-site access limitations are explicitly
+listed; none has been relabeled as a missing research source.
+
+Repository references are also checked after catalog regeneration. A successful
+local check establishes current file and anchor targets; a successful external
+resource check establishes the destination's identity and availability at that
+observation. Neither substitutes for the separate Lean verification records.
+
 ## Repairs and consolidation
 
 - Nine links in the historical reports now resolve relative to their containing
@@ -106,3 +121,39 @@ application page, rather than the cited PDF. Both AA51 sources now point to the
 verified original publication archive. The [direct check record](audit/external_citations.json)
 preserves the old URL, response types, archive hash and exact member list. These
 checks establish citation availability and identity, not the truth of a proof.
+
+## Complete external destination audit (2026-12-23)
+
+A fresh independent audit accounts for every actual external destination in the
+published f022633 inventory: 121 distinct destinations and 195 occurrences.
+The former 135-key/212-occurrence inventory contained 14 malformed keys representing
+17 duplicate extractions. Every such extra key was punctuation from an already
+parsed inline Markdown link; the reference checker now masks that syntax before
+the bare-URL pass, with a regression test preserving valid bare URLs.
+
+| Destination class | Checked outcome |
+| --- | --- |
+| 100 GitHub destinations | All resolved, including 72 historical file URLs, both source/heading anchors, three issue-comment parent identities and both job/run identities |
+| 15 other content destinations | Resolved through direct or explicitly identified primary metadata retrieval |
+| 2 font preconnect origins | Valid transport hints; the stylesheet and a representative font asset returned HTTP 200 |
+| 4 retained access limitations | Elsevier DOI target: 403; World Scientific DOI target: 403; ScienceDirect article: 403; author bibliography: 503 |
+| Confirmed missing destinations | 0 |
+
+The [complete machine-readable audit](audit/external_citations.json) preserves all
+ten earlier checks, exact observations, identity evidence and the original
+publisher ZIP receipt. Its current byte count and digest match the original
+receipt. ProofWiki now returned HTTP 200; the earlier blocked observation remains
+historical. Waterloo's direct HTTP 200 was an anti-bot challenge, while a separate
+institutional metadata retrieval identified the thesis; those observations are
+recorded separately.
+
+R7 now identifies *Cellular automaton supercolliders* by title. Its
+[author-submitted arXiv record](https://arxiv.org/abs/1105.4332) explicitly lists the
+same existing publisher DOI. The DOI and the older author-bibliography observation
+are retained. Access blocks are unresolved reachability observations and do not
+establish that a cited work is gone.
+
+These counts pin the independently reviewed source inventory. Newly added
+verification-receipt links and the R7 record are checked in the follow-up closure
+inside the same machine-readable audit; the local reference checker continues to
+check repository paths without pretending to perform a network audit.

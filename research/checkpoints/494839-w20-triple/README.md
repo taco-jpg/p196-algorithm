@@ -1,5 +1,24 @@
 # Coherent three-column projection of the original W20 T240 cap predicate
 
+## Current canonical verification
+
+The exact [W20OuterTriple package](../../../reports/W20OuterTriple.md) is now
+registered 和 verified: two active modules 和 six endpoints, with the
+[source-bound receipt](../../../reports/research/W20OuterTriple/verification.json)
+recording compilation, official replay 和 endpoint audits. The canonical
+[TripleWitness.lean](../../../lean/P196/W20ScalarT240/TripleWitness.lean) 和
+[TripleInterface.lean](../../../lean/P196/W20ScalarT240/TripleInterface.lean) are
+byte-identical to their saved `.lean.txt` copies. All eight explicit projected
+traces 和 the four interface controls are covered; the generic physical-cap
+necessity adapter, external search/exporter equivalence 和 exhaustive search
+statistics remain separate. No accepted `capsB` trajectory is supplied.
+
+Current physical follow-through: [W20PrefixPhysical](../../../reports/W20PrefixPhysical.md) now supplies the actual-edge partial-prefix projection. [W20SavedPrefixCap](../../../reports/W20SavedPrefixCap.md) uses the same actual coefficients 和 suffix carries to exclude the specified phases47..53 prefixes, hence exactly eight saved traceFor representatives, at every width>=5. The weaker finite certificates remain valid; this does not exclude their head masks, other triple paths, smaller widths or all caps. The generic necessity adapter for the particular tripleEdgeB/traceB checker remains a distinct statement; the new projection targets partialEdgeB.
+
+The pending compilation statements below describe the frozen local checkpoint,
+whose failed attempt 和 original status are preserved in `STATUS.json` 和 logs.
+
+
 Archive packaging: Lean source copies in this directory use the suffix `.lean.txt` so the repository catalog does not classify them as additional active modules. Their contents are unchanged. Restore the `.lean` suffix only in an isolated scratch build; current registered sources live under `lean/P196/W20ScalarT240`. Frozen commit d96e2ecd retains the original checkpoint filenames and hashes.
 
 This checkpoint investigates the remaining outer-head defect at time residues
@@ -75,7 +94,7 @@ phases. At time12 the head equals bulk3, the projected actual inward carry
 is0, and the nominal next high port is1. This refutes peeling based only on
 the projected assumptions; it is not a full-cap counterexample.
 
-## Lean artifacts and current verification
+## Lean artifacts 和 historical local verification
 
 `export_lean.py` reproduces `P196/W20ScalarT240/TripleWitness.lean` directly
 from the saved JSON. That module uses the original `norm` and original

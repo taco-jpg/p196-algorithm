@@ -130,6 +130,7 @@ def destinations(text: str):
     url_prose = prose_only(text, preserve_inline=True)
     text = prose_only(text)
     hits = []
+    inline_link_spans = []
     for match in re.finditer(r'^ {0,3}\[(?!\^)[^\]\n]+\]:\s*(?:<([^>\n]+)>|(\S+))', text, re.M):
         hits.append((match.start(), match.group(1) or match.group(2), 'reference'))
     for match in re.finditer(r'(?<!\\)!?\[[^\]\n]*\]\(', text):
@@ -154,12 +155,19 @@ def destinations(text: str):
             destination = re.split(r'\s+[\"\']', raw, maxsplit=1)[0].strip()
         if destination:
             hits.append((match.start(), destination, 'inline'))
+            inline_link_spans.append((match.start(), index))
     found = {}
     for position, destination, kind in sorted(set(hits)):
         number = text.count('\n', 0, position) + 1
         found[number, destination] = (number, destination, kind)
     for record in html_references(text).links:
         found.setdefault(record[:2], record)
+    # Actual inline destinations were parsed above. Mask their complete syntax
+    # before the bare-URL pass so a following colon or Markdown emphasis cannot
+    # create a second, malformed destination such as "paper):" or "issue).**".
+    # Blanking keeps source line numbers and genuine bare/code URLs unchanged.
+    for start, end in inline_link_spans:
+        url_prose = url_prose[:start] + blank(url_prose[start:end]) + url_prose[end:]
     for record in bare_urls(url_prose):
         found.setdefault(record[:2], record)
     yield from sorted(found.values())

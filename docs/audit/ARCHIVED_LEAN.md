@@ -6,7 +6,7 @@ not look inside ZIP files. The historical archive is preserved byte for byte.
 
 | Source | Lean source files | Status and scope |
 | --- | ---: | --- |
-| Active `lean/P196/` | 6,387 | The exact mathematical inputs match a successful full CI run; see [CI evidence](lean_ci_verification.json) and [input manifest](lean_input_manifest.json). |
+| Active `lean/P196/` | 6,661 candidate | Accepted 4caf coverage binds 6,660 modules through the successful full a717 base 和 three exact extensions. The last Acceptance packet passed its own gate; final fb4 composed binding remains pending. Earlier accepted scopes, original e891 failures 和 recovery remain preserved. See the [active verification record](../VERIFICATION.md#current-active-verification). |
 | [`calculation/math_v7.zip`](../../calculation/math_v7.zip) | 34,867 | Historical width-7/8 prefix certificates, outside the active-project registry and build. Their archive README reports successful offline builds in October 2026. That historical claim is distinct from a fresh audit. |
 
 The archive contains 19 width-7 packages (5,711 modules) and 12 width-8 packages
@@ -25,6 +25,12 @@ that inexpensive source audit without extracting tens of thousands of files:
 ```bash
 python3 tools/verify_archive.py --audit-only --report-json /tmp/p196-archive-source-rules.json
 ```
+
+## Current package receipts 和 recovery
+
+Eight width-7 packages have artifact-validated successful receipts covering 1,132 unique archived modules 和 16 final endpoints. The original K8C010 pilot 和 earlier K7 attempts retain their failed outcomes. K7C003 failed under a 16 GiB address-space cap; its explicit out-of-memory diagnostic distinguishes sampled virtual size from resident memory without establishing the failure's cause. Its subsequent 32 GiB cold retry also failed at `K7C003Branch` with an out-of-memory panic, with the proof fingerprint unchanged. Replay 和 final endpoint audit did not run.
+
+K7C013, K7C016 和 K7C018 are included after their completed independent artifact checks. The [current archive status](archive_parallel_continuation.json) 和 [consolidated artifact history](history/historical_archive_ci_f022_20261224.tar.gz) retain exact receipt validation 和 failed attempts. The [current continuation guide](../ARCHIVE_VERIFICATION.md#current-continuation-和-failed-build-recovery) preserves measured resource evidence 和 historical launch status. Complete archive acceptance still requires all 31 matching successful package receipts. These partial results do not upgrade the whole archive or the separate active candidate.
 
 ## Canonical verification workflow
 

@@ -1,5 +1,7 @@
 # Uniform cap construction: checked contribution integration
 
+**Current navigation at a71788e:** the source-bound gate narratives below preserve earlier integration stages. Their future-tense publication sentences are historical. The [current verification record](../docs/VERIFICATION.md#current-active-verification) separately binds the active tree; the [research index](../docs/RESEARCH_INDEX.md) links the individual canonical scopes. No accepted finite cap pair is supplied by this intake.
+
 The missing object remains an accepted pair of finite physical caps. The contributed Lean implications do not construct that pair, an original First228 witness, a decimal Lychrel witness, or a proof about seed196.
 
 This integration preserves 43 previously compiled historical modules, incorporates 58 attributed additional modules, and repairs the proof implementation of the existing WidthFourFrames result while retaining its exact 76 data rows and statement. These 101 new repository files are not 101 independent discoveries. Original provenance and statement-level scope remain in their individual project notes and registry fragments.

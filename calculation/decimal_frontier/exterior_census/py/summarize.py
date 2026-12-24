@@ -18,7 +18,10 @@ for f in files:
         if o and r['status'].startswith('CAPPED') and o[5]>r.get('cap',0): continue
         db[k]=(r['status'],r['G'],r['states'],r['depth'],r['secs'],r.get('cap',0),r.get('wdone'),r.get('m'),tuple(r.get('acc',[])))
 F1={}; byG={}
-for l in open(f'{ROOT}/out/fc_counts_b{b}.txt'):
+# Prefer run-generated counts; otherwise read the preserved repository table.
+count_file=f'{ROOT}/out/fc_counts_b{b}.txt'
+if not os.path.exists(count_file): count_file=f'{ROOT}/fc_counts_b{b}.txt'
+for l in open(count_file):
     m=re.match(r'p=(\d+) total_necklaces=(\d+)\s+byG:(.*)',l)
     if m:
         F1[int(m[1])]=int(m[2]); byG[int(m[1])]={int(a):int(c) for a,c in re.findall(r'(\d+):(\d+)',m[3])}

@@ -59,12 +59,20 @@ The budget is explicit: `incoming_junction_budget` proves `length(J2)+3=length(J
 
 `V3RefillSources.refill_predecessor_complete_splice` supplies the original RIGHT producer but leaves source low1 和 its odd LEFT port as premises. `V3NineRefill` supplies the refill target, its complete two-tile splice, 和 ordinary single-step semantics. This result supplies one actual common LEFT family, proves its required next-phase inlet, 和 composes both original edges without those free boundary premises.
 
-The source S(r), refund source E+, cap map F, terminal gauge, band resets, original checker, 和 ordinary soundness are all imported. The complement-buffer outside-prefix invariant 和 the complete internal refund-gauge classification remain separate workers' tasks; neither is rederived here.
+The source S(r), refund source E+, cap map F, terminal gauge, band resets, original checker, 和 ordinary soundness are all imported.
+
+Historical task boundary (retained): The complement-buffer outside-prefix invariant 和 the complete internal refund-gauge classification remain separate workers' tasks; neither is rederived here.
+
+Current correspondence: [V3RefillFibre](V3RefillFibre.md) supplies the complete bounded width9 gauge classification 和 its conditional buffered pair. [V3SourceConnection](V3SourceConnection.md) supplies source attainment, weak-buffer repair 和 actual LEFT-port constructions for a different gauge representative. A persistent outside-prefix return class is still not established.
 
 ## Verification 和 remaining obligation
 
 Two frozen Lean4.19.0 modules expose seven printed endpoints. Both compiled 和 passed fresh official `lean4checker` replay under one pinned CPU,8GiB address space, 和1200-second CPU/wall limits. Only propext, Classical.choice, 和 Quot.sound occur. One elaboration failure in each new module is retained separately. Sixteen missing unchanged public dependency objects were built into a private cache; existing objects were reused, 和 no old independent replay was repeated.
 
-No solver, numerical-input change, frozen-checkpoint edit, public-source edit, or horizon measurement occurred. A repeating construction still needs a later physically compatible transition that restores the producer class 和 its consumed junction budget. Decimal Lychrel existence 和196 remain unresolved.
+No solver, numerical-input change, frozen-checkpoint edit, public-source edit, or horizon measurement occurred.
+
+Historical proposed continuation (retained): A repeating construction still needs a later physically compatible transition that restores the producer class 和 its consumed junction budget. Decimal Lychrel existence 和196 remain unresolved.
+
+Current status: [V3RefillReturn](V3RefillReturn.md) proves `no_incoming_return_any_cuts`, excluding regeneration of this exact terminal13 incoming family through an original phase4 splice from any bounded source, even with arbitrary natural outer 和 inner cuts. The positive two-step construction remains valid. Other internal gauges 和 different actual constructions remain outside that exclusion.
 
 The unchanged `python3 tools/verify.py --changed e87a9a061f41d30d81d670d1065cd27bac39a85b` gate passed both builds, both fresh official kernel replays, 和 all seven endpoint axiom audits: 86.112932 seconds wall time, 74.686882 CPU seconds, 和 557940 KiB peak child memory. Subsequent upstream V3SourceConnection additions were retained; package 和 existing dependency files were unchanged.

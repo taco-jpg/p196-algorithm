@@ -57,7 +57,7 @@ Record interrupted or resource-limited runs as incomplete. A Lake build alone
 is not the complete trust audit. The [verification guide](VERIFICATION.md) separates
 actual build/replay/axiom outcomes from source identity and static checks.
 `python3 tools/check_lean_evidence.py` checks whether current mathematical inputs
-still match the recorded full-CI source snapshot; it does not run Lean or certify
+still match the recorded verification input manifest; it does not run Lean or certify
 changed inputs. Use the [isolated archive runner](audit/ARCHIVED_LEAN.md) for the
 historical math bundle, respecting its separate memory and verification scope.
 

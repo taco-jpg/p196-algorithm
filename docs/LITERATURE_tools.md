@@ -57,5 +57,5 @@ The code independently reconstructs canonical decimal integers, applies actual a
 - [R4] Habermehl and Vojnar, Regular Model Checking Using Inference of Regular Languages, https://doi.org/10.1016/j.entcs.2005.01.044
 - [R5] Rogalewicz et al., Abstract Regular (Tree) Model Checking, https://www.fit.vut.cz/research/result/c91492/
 - [R6] Legay and Wolper, On (Omega-)Regular Model Checking, https://arxiv.org/abs/0809.2214
-- [R7] Glider collision analysis, https://doi.org/10.1142/S0129183111016348
+- [R7] Genaro J. Martinez et al., Cellular automaton supercolliders (2011), https://doi.org/10.1142/S0129183111016348; author-submitted record: https://arxiv.org/abs/1105.4332
 - [R8] Walton and Whittaker, Self-similarity and limit spaces of substitution tiling semigroups, https://doi.org/10.4171/ggd/807

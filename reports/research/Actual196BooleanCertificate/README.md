@@ -11,3 +11,22 @@ Canonical dependencies remain untouched. `Agent104DFABadMonitor`, `Agent107DFAHo
 The two borrowed generic minimum-state endpoints printed by `MinimumStates.lean` are excluded from this registry to avoid registering them twice. The exact source/registry mapping and dependency equivalence checks are in the accompanying manifests. P196 remains unresolved.
 
 ShortExtension19 reuses the existing time10 acceptance certificate and checks only the nine additional saved transitions through time19. Its five endpoints are new to this registry. The source manifest records the first failed attempt and exact proof-only repairs.
+
+## Canonical source map
+
+| Active source | Registered endpoints | Scope |
+| --- | --- | --- |
+| [Correspondence.lean](../../../lean/P196/FoldedDFAMonitor/Correspondence.lean) | 1 | The original four-state monitor recognizes exactly the two original forbidden admissible full-word patterns, including one-digit 和 optional-center boundaries. |
+| [SafetyRows.lean](../../../lean/P196/FoldedDFAMonitor/SafetyRows.lean) | 1 | The finite safety rows imply rejection of every forbidden admissible word under the original one-hot requirement. |
+| [Actual196Certificate.lean](../../../lean/P196/FoldedDFAMonitor/Actual196Certificate.lean) | 4 | Exact seed encoding 和 conditional soundness for the original `Lychrel196.Decimal196Conjecture`. |
+| [MinimumStates.lean](../../../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/MinimumStates.lean) | 2 | Reused generic lower bound: any satisfying Boolean certificate needs at least 20 total states, including any rejecting sink. |
+| [Candidate110Closure.lean](../../../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Closure.lean) | 8 | The exact saved candidate accepts the seed but violates full admissible-word successor closure. |
+| [ShortExtension19.lean](../../../lean/P196/FoldedDFAMonitor/ActualPositiveSamples/ShortExtension19.lean) | 5 | Nine exact saved steps from time 10 through time 19 和 forced acceptance by any closed seed-accepting DFA. |
+
+[The registry](../../../lean/registry.d/Actual196BooleanCertificate.json) maps every endpoint to its defining module. [The earlier generic 20-state certificate](../Actual196FoldedDFAMinimumStates/README.md) remains the source of that lower bound; its two borrowed printed endpoints are not registered again here. The seed uses coefficient word `([7], some 18)`; the Boolean center alphabet puts `some 18` at slot 10, while `none` 和 `some 0` remain distinct. The soundness proof connects this seed to `step 196 = 887` 和 handles the initial value 196 separately. This is a conditional proof about 196 itself, not merely an existence statement about some other decimal seed.
+
+The candidate's accepted input is not asserted to lie on the actual 196 orbit. Its explicit closure failure supplies no general nonexistence theorem for larger or different DFA models. ShortExtension19 extends only a finite saved prefix; it supplies no all-time invariant.
+
+## Preserved verification history
+
+[The source manifest](source_manifest.json), [publication manifest](publication_manifest.json) 和 [canonical dependency comparison](canonical_dependency_equivalence.json) preserve exact source identities 和 the unchanged canonical dependencies. The [first](first_attempt_repair_receipt.json), [second](second_attempt_repair_receipt.json) 和 [third](third_attempt_repair_receipt.json) attempt records retain the original failed gates 和 proof-only repairs. Their pending labels describe those stages. The successful receipt at `41df88515639f3ce8e5b6cc07602ce235885f15f` selects these six modules against base `ea9e7f0847c2bcb7d2a96fc129c85890b084a721`, with six fresh official replays 和 21 endpoint audits. [The publication summary](canonical_publication_summary.json) records that exact changed-source result; [current whole-tree coverage](../../../docs/VERIFICATION.md#current-active-verification) is tracked separately.

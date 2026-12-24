@@ -34,9 +34,9 @@ At reviewed main commit `df040211b2bfb2d518ac6ef309928368ec0a9bc9`, the canonica
 
 ## Files 和 provenance
 
-- `source_manifest.json` records every staged source hash, original verified source/object hash, exact receipt hash, audited declaration, 和 direct import.
-- `canonical_source_comparison.json` records the pinned main-source comparisons.
-- `lean/registry.d/Actual196FoldedDFAMinimumStates.json` maps all 48 endpoints to their 15 modules.
-- The complete original verification archive is preserved separately as `portable_generic20_verified.tar.gz`, SHA-256 `028835ee10bcc8e1182de0a8c2631d12f5103ca1361d02ba8f2b05d8877e389b`.
+- [source_manifest.json](source_manifest.json) records every staged source hash, original verified source/object hash, exact receipt hash, audited declaration, 和 direct import.
+- [canonical_source_comparison.json](canonical_source_comparison.json) records the pinned main-source comparisons; [the local receipts](local_receipts/) retain the original isolated checks.
+- [The canonical registry](../../../lean/registry.d/Actual196FoldedDFAMinimumStates.json) maps all 48 endpoints to their 15 modules. [The generic certificate](../../../lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Certificate.lean) supplies the reusable implication; [GenericMinimumStates.lean](../../../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean) instantiates the 20-state bound; [Candidate110Negative.lean](../../../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean) contains the separate finite negative example.
+- The original off-repository verification archive was retained separately as `portable_generic20_verified.tar.gz`, SHA-256 `028835ee10bcc8e1182de0a8c2631d12f5103ca1361d02ba8f2b05d8877e389b`. It is historical external provenance, not a file in this checkout. The source manifest, local receipts 和 canonical source-bound receipt linked above are available here.
 
 P196 remains unresolved.

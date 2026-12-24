@@ -1,4 +1,19 @@
-# Exceptional W20 prefix: finite extension through the unseen neighbor
+# W20 saved-prefix control 和 obstruction
+
+## Current canonical follow-through
+
+[W20ExceptionalPrefix](../../../reports/W20ExceptionalPrefix.md) now has ten registered endpoints 和 a [passed canonical receipt](../../../reports/research/W20Joint44/verification.json). The archived `ExceptionalPrefix.lean.txt` is byte-identical to the active [module](../../../lean/P196/W20ScalarT240/ExceptionalPrefix.lean): current SHA256 `f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a`.
+
+Earlier finite-only follow-through (retained): The isolated48-to53 partial-prefix control below is valid. The later backward theorems force fourth coefficient18 at48 和 exclude the required saved47 predecessor; `no_shared_saved_prefix_chain` rules out the specified47-to53 shared equations. This does not supply a generic full-cap projection, all-mask obstruction or all-width exclusion. Full low exits, scalar boundaries 和 deeper temporal binding remain outside the partial relation.
+
+Current follow-through: [W20PrefixPhysical](../../../reports/W20PrefixPhysical.md) now supplies the actual-edge partial-prefix projection. [W20SavedPrefixCap](../../../reports/W20SavedPrefixCap.md) uses the same actual coefficients 和 suffix carries to exclude the specified phases47..53 prefixes, hence exactly eight saved traceFor representatives, at every width>=5. The weaker finite certificates remain valid; this does not exclude their head masks, other triple paths, smaller widths or all caps.
+
+## Historical two-endpoint checkpoint
+
+The pending status, two-endpoint listing 和 earlier README-reported hash below describe the previous checkpoint stage. They are preserved as history, rather than current canonical identity.
+
+Original heading: `Exceptional W20 prefix: finite extension through the unseen neighbor`.
+
 
 Status: complete Lean source draft; canonical compilation/replay pending.
 

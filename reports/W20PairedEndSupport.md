@@ -1,5 +1,3 @@
-Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 8c5dc0244a1106a1f4a543fb109d75f07477cebf. P196 remains unresolved.
-
 # Complete paired end blocks in the existing W20 joint support
 
 Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 8c5dc0244a1106a1f4a543fb109d75f07477cebf. P196 remains unresolved.
@@ -7,6 +5,8 @@ The first hosted build failed only on Bool.and_eq_true.mpr. Two rewrites replace
 those applications; all theorem statements remain unchanged. The original
 70a232e3 source review remains a semantic review, not a successful compiler run.
 The parent owns the canonical gate and publication.
+
+**Coverage boundary:** the four generic support endpoints are formalized. The concrete table-membership application 和 cost estimates remain separate. [Active Lean source](../lean/P196/W20ScalarT240/PairedEndSupport.lean), [registry](../lean/registry.d/W20PairedEndSupport.json), [fresh receipt](research/W20PairedEndSupport/verification-fresh-c9b315c5.json) 和 [later receipt](research/W20PairedEndSupport/verification.json) give exact correspondence. Prefix/suffix lengths are at most the source width; empty or overlapping blocks are allowed.
 
 ## Exact new source
 
@@ -32,6 +32,7 @@ coefficient already used by both the physical cell and residue transition.
 Overlap between the two blocks is allowed; both conditions are intersected.
 
 Public endpoints:
+
 - edge_pinned_values_survive: fixed actual prefix/suffix, all actual fields.
 - edge_paired_branch_survives: one pair from the two tables, shared by all fields.
 - edge_paired_branch_survives_actual_ports: singleton original boundary states.
@@ -44,6 +45,7 @@ the actual low/high codes. The singleton wrapper pins both codes exactly.
 ## Specific W23 instantiation
 
 For each actual odd t in {45,47,49,51,53}+{0,80,160}, take:
+
 - a = profileWidth(t % 80), outer table = profileDomain(t % 80);
 - b = 4, suffixes = fourthDomain 8 (t % 12), decoded as
   [code % 19, code / 19 % 19, code / 361, scalar t];
@@ -64,121 +66,32 @@ propagation. No new 440-state relation is introduced.
 The final inner phase counts are:
 [86,31,37,57,65,27,35,48,59,24,29,63].
 
-Raw paired branches for the fifteen odd rows:
-[
-  {
-    "t": 45,
-    "outerCount": 106,
-    "innerPhase": 9,
-    "innerCount": 24,
-    "pairs": 2544
-  },
-  {
-    "t": 47,
-    "outerCount": 51,
-    "innerPhase": 11,
-    "innerCount": 63,
-    "pairs": 3213
-  },
-  {
-    "t": 49,
-    "outerCount": 33,
-    "innerPhase": 1,
-    "innerCount": 31,
-    "pairs": 1023
-  },
-  {
-    "t": 51,
-    "outerCount": 20,
-    "innerPhase": 3,
-    "innerCount": 57,
-    "pairs": 1140
-  },
-  {
-    "t": 53,
-    "outerCount": 19,
-    "innerPhase": 5,
-    "innerCount": 27,
-    "pairs": 513
-  },
-  {
-    "t": 125,
-    "outerCount": 106,
-    "innerPhase": 5,
-    "innerCount": 27,
-    "pairs": 2862
-  },
-  {
-    "t": 127,
-    "outerCount": 51,
-    "innerPhase": 7,
-    "innerCount": 48,
-    "pairs": 2448
-  },
-  {
-    "t": 129,
-    "outerCount": 33,
-    "innerPhase": 9,
-    "innerCount": 24,
-    "pairs": 792
-  },
-  {
-    "t": 131,
-    "outerCount": 20,
-    "innerPhase": 11,
-    "innerCount": 63,
-    "pairs": 1260
-  },
-  {
-    "t": 133,
-    "outerCount": 19,
-    "innerPhase": 1,
-    "innerCount": 31,
-    "pairs": 589
-  },
-  {
-    "t": 205,
-    "outerCount": 106,
-    "innerPhase": 1,
-    "innerCount": 31,
-    "pairs": 3286
-  },
-  {
-    "t": 207,
-    "outerCount": 51,
-    "innerPhase": 3,
-    "innerCount": 57,
-    "pairs": 2907
-  },
-  {
-    "t": 209,
-    "outerCount": 33,
-    "innerPhase": 5,
-    "innerCount": 27,
-    "pairs": 891
-  },
-  {
-    "t": 211,
-    "outerCount": 20,
-    "innerPhase": 7,
-    "innerCount": 48,
-    "pairs": 960
-  },
-  {
-    "t": 213,
-    "outerCount": 19,
-    "innerPhase": 9,
-    "innerCount": 24,
-    "pairs": 456
-  }
-]
+Raw paired branches for the fifteen odd rows are retained in the [original cost JSON](../research/checkpoints/494839-w20-paired-ends/cost_from_existing_tables.json).
 
-There are 24884 raw pairs per snapshot, with maximum3286 at actual phase205.
+| Actual phase | Outer rows | Inner phase | Inner rows | Pairs |
+| ---: | ---: | ---: | ---: | ---: |
+| 45 | 106 | 9 | 24 | 2544 |
+| 47 | 51 | 11 | 63 | 3213 |
+| 49 | 33 | 1 | 31 | 1023 |
+| 51 | 20 | 3 | 57 | 1140 |
+| 53 | 19 | 5 | 27 | 513 |
+| 125 | 106 | 5 | 27 | 2862 |
+| 127 | 51 | 7 | 48 | 2448 |
+| 129 | 33 | 9 | 24 | 792 |
+| 131 | 20 | 11 | 63 | 1260 |
+| 133 | 19 | 1 | 31 | 589 |
+| 205 | 106 | 1 | 31 | 3286 |
+| 207 | 51 | 3 | 57 | 2907 |
+| 209 | 33 | 5 | 27 | 891 |
+| 211 | 20 | 7 | 48 | 960 |
+| 213 | 19 | 9 | 24 | 456 |
+
+There are 24884 raw pairs per snapshot, with maximum 3286 at actual phase 205.
 These counts are list-length arithmetic on existing literal tables, not a new
 census, graph computation, support run, or measured pruning result.
 
-A naive scan over23 columns and76 physical tuples times11 residues for each
-pair visits478469552 candidate entries per snapshot. Tuple rejection against
+A naive scan over 23 columns 和 76 physical tuples times 11 residues for each
+pair visits 478469552 candidate entries per snapshot. Tuple rejection against
 the supplied old masks and reuse of unchanged middle layers can reduce this
 cost. Any optimized application must retain the exact specified full-branch
 support relation; no such optimization is claimed verified here.

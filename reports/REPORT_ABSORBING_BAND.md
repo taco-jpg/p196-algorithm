@@ -62,8 +62,14 @@ Independent of the proof, a plain digit-arithmetic replay of both seeds ran for 
 the predicted template at every step, the band grew from 1 to 6001 coefficients, and no palindrome occurred.
 
 How it was found: a search over generalized (lattice) exterior cycles over bases 2–16. Base 13 has no
-neutral-band exterior cycle at all, yet it has this absorbing one. A similar candidate in base 9 (band of spatial
-period 4, `p = 10`, overflow word `1100011000`) is computed only (3,000-step replay) and not formalized.
+neutral-band exterior cycle at all, yet it has this absorbing one. At the time of this report, a similar candidate in base 9 (band of spatial
+period 4, `p = 10`, overflow word `1100011000`) was recorded as computed only
+(3,000-step replay). The later [lattice-band report](REPORT_LATTICE_BAND.md) 和
+[LatticeBand registry](../lean/registry.d/LatticeBand.json) contain two formal base-9
+certificates, `LatticeBand.Base9.exists_lychrel9` 和 `LatticeBand.Base9b.exists_lychrel9`,
+with that band period 和 clock. This historical paragraph does not identify its
+original seed or block, so the old replay is retained as separate computational
+provenance rather than identified with either later certificate.
 
 Novelty: as far as Wikipedia and OEIS A060382 record, Lychrel existence was known only for bases 11, 17, 20, 26
 and powers of two. No literature search beyond that was done.

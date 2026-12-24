@@ -21,6 +21,17 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual([u for _, u, _ in references.destinations(text)],
                          ['https://example.org/paper', 'https://example.org/(paper)', 'https://example.org/code'])
 
+    def test_inline_punctuation_does_not_create_phantom_external_urls(self):
+        text = ('[Root](https://example.org/root): '
+                '**[Issue](https://example.org/issue).**\n'
+                '[Paper](https://example.org/(paper)):\n'
+                'Bare: https://example.org/x:y\n'
+                '`https://example.org/code`')
+        self.assertEqual([url for _, url, _ in references.destinations(text)],
+                         ['https://example.org/issue', 'https://example.org/root',
+                          'https://example.org/(paper)', 'https://example.org/x:y',
+                          'https://example.org/code'])
+
     def test_dotted_registry_keys_use_actual_heading_slug(self):
         for key in ('Drafts.Agent100GroupIIOverflowSharpness', 'Sprint.Agent05', 'Word_With_Underscores'):
             self.assertIn(catalog.anchor(key), references.heading_anchors('## ' + key))

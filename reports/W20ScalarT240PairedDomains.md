@@ -28,6 +28,8 @@ The underlying scalar-tail, outer-head, penultimate and coherent third-column ph
 
 ## Verification and ownership
 
+The current [canonical receipt](research/W20ScalarT240PairedDomains/verification.json) passed for source `f129c1594f83a21ca1305f9746be2cfb8e7ef2db`. The source-only readiness procedure 和 earlier gates below are preserved as publication history; they do not leave the current paired-domain theorem pending.
+
 Root owns ThirdFinite.lean, copied byte-for-byte from382323d37ac148b6fd1135fb0ac3149df1a4d298. Route owns ThirdGraph.lean from8fbaa5e0787402bb2711929cb41b0a8421e54639. Root independently reviewed the complete consumer; its source-bound review is retained alongside this report. All source versions and failed compiler attempts remain in research history.
 
 The unchanged canonical gate runs against maina65672f05b346e41bc05ef7fe42642670a380780 with the pinned Lean4.19 toolchain,8GiB and20CPU-minute per-file limits. It must compile the two modules, perform official kernel replay, audit all12 registered endpoints, export the exact domains from Lean, regenerate catalogs and check references. No sorry, admit, custom axiom or native_decide is allowed.

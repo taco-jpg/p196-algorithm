@@ -5,3 +5,30 @@ LEAN-VERIFIED at source e5c5b8dbd26e0ab169cf107d7ea92827ede586bb: canonical5-mod
 The proof retains actual centre normalization, canonical full-frame digits, marker-aligned pairing, complete window crops and all240 original rows. Initial centreQ0++[8,8]++Q0.reverse; stock2/1/1/2; exteriorgain3; core243tiles. Direct within-block safety retains a positive exterior even fromq1. The separate conservativeq240 consequence is also retained. None of these conditional statements decides the orbit of196.
 
 The fixture is pinned to mainbecb5246. The control and its independent Python audit check1920 saved accepted SINGLE edges and240 exterior configurations. No temporal-cycle search or producer edit occurred. Decode .gz.b64 with base64 then gzip for original JSON. Source repairs must retain failed diagnostics and new source hashes; failed gates are not verification.
+
+
+## Canonical source map
+
+| Active module | Endpoints | Exact scope | Preserved copy |
+|---|---:|---|---|
+| [ScalarPairing.lean](../../../lean/P196/W20ScalarT240/ScalarPairing.lean) | 6 | Direct list pairing identities | [ScalarPairing.lean.txt](source/P196/W20ScalarT240/ScalarPairing.lean.txt) |
+| [AssemblyData.lean](../../../lean/P196/W20ScalarT240/AssemblyData.lean) | 14 | All240 exterior/stock facts 和 geometry | [AssemblyData.lean.txt](source/P196/W20ScalarT240/AssemblyData.lean.txt) |
+| [AssemblyStep.lean](../../../lean/P196/W20ScalarT240/AssemblyStep.lean) | 8 | One actual edge to a complete raw-word step | [AssemblyStep.lean.txt](source/P196/W20ScalarT240/AssemblyStep.lean.txt) |
+| [Assembly.lean](../../../lean/P196/W20ScalarT240/Assembly.lean) | 11 | T240 gain3,243-tile core 和 conservative q240 implication | [Assembly.lean.txt](source/P196/W20ScalarT240/Assembly.lean.txt) |
+| [AssemblySafety.lean](../../../lean/P196/W20ScalarT240/AssemblySafety.lean) | 4 | All ordinary times safe for every q>=1, including q1 | [AssemblySafety.lean.txt](source/P196/W20ScalarT240/AssemblySafety.lean.txt) |
+
+The [Assembly](../../../lean/registry.d/W20Assembly.json) 和 [ScalarPairing](../../../lean/registry.d/W20ScalarPairing.json) registries contain37 和6 endpoints respectively. All five saved copies match active bytes. The [fresh source-bound receipt](../../../reports/research/W20Assembly/verification-fresh-e5c5b8d.json) covers those exact inputs; [the later receipt](../../../reports/research/W20Assembly/verification.json) records accepted replay reuse.
+
+## Reproduce only the saved audit
+
+The frozen Python audit retains its original absolute input path. [replay_saved.py](replay_saved.py) copies the checkpoint into a new working directory, decodes the two saved compressed JSON files, verifies their recorded input digests, 和 retargets only the copied audit path. It preserves the original scripts, receipts, sources 和 samples.
+
+From the repository root, prepare the inputs without executing the audit:
+
+```sh
+python3 research/checkpoints/494839-w20-assembly/replay_saved.py --prepare-only
+```
+
+Remove `--prepare-only` to run the preserved Python audit against those saved1920 samples. This does not run the sample-generating JavaScript, search for a cap cycle or compile Lean. The command prints its isolated working directory 和 writes `replay-provenance.json` there; an optional `--work-dir PATH` selects another directory whose `checkpoint` subdirectory must not already exist. The new audit receipt stays in the isolated copy. This distinguishes a replay from the original frozen evidence.
+
+The [independent audit notes](independent_audit/README.md) retain the computational limits. Its earlier draft/pending paragraph 和 the [historical source review](../../../reports/research/W20Assembly/source-specification-review.json) predate the passed canonical gate; neither overrides the current exact proof status.

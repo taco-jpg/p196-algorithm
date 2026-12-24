@@ -1,3 +1,16 @@
-# Exact row-support application: incomplete source checkpoint
+# Exact row-support application
+
+## Current canonical follow-through
+
+Earlier canonical follow-through (retained): [W20ChargeSupport](../../../reports/W20ChargeSupport.md) now has nine registered endpoints 和 a [passed canonical receipt](../../../reports/research/W20ChargeSupport/verification.json). The original five-endpoint draft retains the same mathematical statements 和 proof bodies; four formerly private prefix facts are now public. The public-api support, Paths 和 CellJoin copies match active sources byte-for-byte. The later [clock-zero joint binder](../../../reports/W20JointChargeSupport.md) 和 [width23 row239 certificate](../../../reports/W20Row239Certificate.md) now prove the ten direct exclusions under explicit frozen-domain membership. Seven downstream deletions, clock-one440 support 和 JavaScript correspondence remain separate.
+
+Current follow-through: [W20Row239Downstream](../../../reports/W20Row239Downstream.md) now proves the seven downstream exclusions under exactly capsB 23 rows=true 和 Row239Application.DomainsFit rows. Together with the ten direct closing-edge cuts, all17 measured deletions have conditional physical formalizations. Frozen masks remain explicit hypotheses; producer compatibility, external JavaScript/serialization provenance 和 clock-one440 support are separate.
+
+The archived `.lean.txt` inputs remain outside active module registration. Their development stages are preserved below; use the canonical links for current proof status.
+
+## Historical checkpoint status
+
+Original heading: `Exact row-support application: incomplete source checkpoint`.
+
 
 ChargeSupport.lean.txt is actual new proof source with five endpoints, no placeholders, but uncompiled. Paths.lean.txt is the unchanged previously verified generic dependency from d64b issue481/8022504958, SHA4c64fc44e6599cb422d0679209109073876ddb569a0104c671b18cc8f8869bb6. Do not reprove its generic path theorem. The concrete row binder uses exact alternating charge and positionwise coefficient domains; W20 wrappers instantiate the original capsB and its actual phase. No JS correspondence, returned cap or P196 verdict is claimed. Restore the .lean suffix only in a scratch build or canonical registered integration.

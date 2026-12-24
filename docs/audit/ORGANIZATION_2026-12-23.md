@@ -10,6 +10,78 @@ additional coverage review, tested repairs and verification improvements into
 that organization. It does not introduce a second competing research index or
 claim a new resolution of P196.
 
+## Current continuation checkpoint: fb4abfdf
+
+The publication candidate integrates `fb4abfdf4e63f6650a273a033c53ba3655593bf0` 和 the documented ScalarPairing/PeriodicCapGluing scope corrections: **6,661 active modules, 536 groups, 11,693 endpoint entries 和 6,899 mathematical inputs**. The installed accepted composition remains the exact 4caf universe of 6,660 modules 和 6,897 inputs. The final one-module/three-endpoint Acceptance packet passed its own gate with one matching accepted replay key; final strict composition was interrupted by workspace disconnection before its result could be collected or installed. [Verification](../VERIFICATION.md#current-active-verification) records that pending integration explicitly. Original reports 和 earlier accepted scopes remain unchanged.
+
+The curated review covers **647 source records in 14 canonical claim clusters**. The one new Acceptance note maps all three original-predicate composition endpoints 和 links both its original fresh receipt 和 later checked-context receipt. One guarded documentation correction adds source navigation without altering Lean, the emitter or the physical checks. Exact 240-row length 和 twelve 20-edge blocks suffice for original cap acceptance; the source provides no accepted rows. Missing witnesses remain open research, distinct from the completed conditional theorem.
+
+The preceding 4caf source/correction record remains below. Final independent source identities, preservation, evidence references, endpoint mappings, navigation 和 regenerated-catalog comparison are recorded in [independent_review.json](independent_review.json). All original f022 paths 和 archives remain subject to that check, with the sole separately documented upstream WidthFourFrames repair. Further unreviewed incoming work cannot silently enlarge this pinned accepted snapshot.
+
+## Historical accepted continuation checkpoint: 4caf3a4c
+
+The publication candidate integrates `4caf3a4c0df09ee679f38b08d32ac9ecd78cfc13` 和 the documented ScalarPairing/PeriodicCapGluing scope corrections: **6,660 active modules, 535 groups, 11,690 endpoint entries 和 6,897 mathematical inputs**. [Exact-source verification](../VERIFICATION.md#current-active-verification) combines the full 755 base, the 62-module cumulative extension, the retained 15-module FourthDomains packet 和 the retained six-module BooleanCertificate packet. All four canonical verifier jobs passed. The original later reports keep their older scope prose; the narrowly pinned context record binds only two already-audited corrections without rewriting report bytes or rerunning Lean.
+
+The curated source review covers **646 records in 14 canonical claim clusters**. Three new records map the two narratives 和 the exact raw data export; five earlier records receive current follow-through. Six guarded documentation corrections preserve original identities, failed stages 和 raw saved proof text. The Fourth certificate now proves all eight pruning rounds 和 the actual width-at-least-4 consumer, with final 561/130/12 counts. The full Fifth graph certificate remains open. The Boolean interface conditionally implies the original conjecture about 196; it supplies no satisfying invariant. Its 20-state wrappers reuse the prior theorem, while the candidate counterexample 和 finite positive prefix retain their exact separate scopes.
+
+The earlier whole-tree preservation checks remain pinned below. All original f022 paths 和 research archives must remain present; the only changed original Lean file is the separate upstream WidthFourFrames repair. The current source identities, exact remaining obligations, navigation links 和 regenerated catalogs receive the final independent check in [independent_review.json](independent_review.json). Historical source hashes remain distinct from corrected-current hashes. Accepted active proof coverage does not complete the separate 31-package archive audit.
+
+## Historical accepted continuation checkpoint: 56820e91
+
+The publication candidate integrates `56820e91df06aeb21b2b03c57011c094828f2862` 和 the documented ScalarPairing/PeriodicCapGluing contract corrections: **6,639 active modules, 533 groups, 11,646 endpoint entries 和 6,874 mathematical inputs**. The [latest cumulative exact-source gate](../VERIFICATION.md#current-active-verification) passed on the same full 755 base: 62 selected modules, 17 contracts 和 175 endpoint entries, with 61 matching accepted replay keys 和 one fresh replay. Strict input binding gives complete current coverage; this is a full base plus cumulative extension, not one full execution of the final tree.
+
+The curated review covers **643 source records in 14 canonical claim clusters**. Two new notes 和 two existing-source updates account for five added Lean modules. Four guarded documentation corrections retain all prior text/provenance 和 merge the unique new RootThird section with the organized note. FifthSupport proves the generic rank implication, successor necessity 和 two 19-slot checks; it leaves the complete packed-table/actual 240-row consumer open. MiddleLap proves a necessary phase-76 restriction for rotation 0 with root width at least 3. Its 65-state/195-occurrence frozen frontier count is computational, so the combined result note is deliberately classified as partial source coverage.
+
+The independently completed cfa whole-tree audit preserved all 13,440 f022 paths 和 35 original research archives. Its 641 current reviews, 108 historical identity checks, 2,509 evidence references, 1,786 endpoint references 和 450 prepared-navigation links passed. The only changed original Lean file is the separately documented upstream WidthFourFrames repair covered by the full 755 gate. The two earlier historical-hash interpretation flags remain resolved without rewriting provenance. The current small delta 和 final generated indexes are checked separately in [the independent review record](independent_review.json).
+
+## Historical accepted continuation checkpoint: cfa00c67
+
+The publication candidate integrates `cfa00c67e5e1b5a1f9fb4f27080346676916f114` 和 the documented ScalarPairing/PeriodicCapGluing contract corrections: **6,634 active modules, 532 groups, 11,638 endpoint entries 和 6,868 mathematical inputs**. The accepted df040 full-plus-extension proof universe remains preserved below. At the source-intake review the corrected-contract union gate was pending. It subsequently passed at `0ffcb018`, selecting 57 modules 和 167 endpoint entries with 54 fresh replays; [the verification history](../VERIFICATION.md#historical-accepted-active-coverage-at-cfa00c67) preserves that exact accepted universe.
+
+The curated source review now covers **641 records in 14 canonical claim clusters**. Six new narratives map the 55 new Lean modules 和 related current interfaces; two existing narratives now describe Right114 和 the separately completed actual196/FrontFailure packages. Eight guarded documentation corrections preserve their exact original revisions. The spatial-eight conditional exclusion keeps both missing hypotheses explicit. The spatial-three theorem excludes exactly 228-step right return for its specified bulk. The actual196 20-state bound needs a globally closed safe seed-accepting full-word DFA. The Fifth physical projection is separate from its computed finite graph 和 missing finite certificates. These scopes supply no accepted all-time decimal cap.
+
+The completed df040 independent whole-tree review remains below as a pinned historical audit. The current cfa incremental scope/identity review 和 final generated-catalog/reference closure are tracked in [the independent review record](independent_review.json). Original failures, proof provenance 和 source revisions remain recoverable.
+
+## Historical accepted continuation checkpoint: df040211
+
+The publication candidate integrates research snapshot `df040211b2bfb2d518ac6ef309928368ec0a9bc9` 和 the documented ScalarPairing contract correction: **6,579 active modules, 518 registered groups, 11,492 endpoint entries 和 6,799 mathematical inputs**. The successful [full a717 verifier plus exact PairedEndSupport extension](../VERIFICATION.md#current-active-verification) provide complete exact-source coverage. The full base freshly replayed 281 modules 和 reused 6,297 accepted keys; the extension reused one accepted key 和 audited four endpoints. Both outer jobs passed. This remains a full base plus one extension, with exact current-input binding.
+
+The curated review now accounts for **635 source records in 14 canonical claim clusters**: the earlier 607 plus 25 a717 records 和 three paired-end records. The paired cost JSON remains data evidence, not an extra narrative source. Canonical reports retain exact conditional theorem scope; saved aliases, duplicated checkpoint exposition, incidental computations 和 unformalized finite certificates are distinguished. The three paired sources share one canonical result. Its duplicate checkpoint body is consolidated through the full report while the original revision, unique failed/pre-gate status, exact saved Lean source 和 raw cost data remain preserved.
+
+The new UniformCaps family completes gluing, aligned converse, symmetry 和 necessary physical accounting without supplying a true cap certificate. Actual-196 observation collisions exclude specified globally sound classifiers or closed invariants, not every invariant or P196 itself. W20 fourth-from-tail physical projection is active; the saved FourthGraph consumer still imports an absent finite certificate. Paired-end support retains its exact clock-zero, charge, all-field fit, boundary 和 actual block-membership premises. It does not make the pending concrete candidate tables accepted.
+
+One pre-existing Lean implementation changed upstream: `N76WidthFourExclusion/WidthFourFrames.lean`. Its literal frame data, definition 和 public theorem statement are unchanged; small private kernel checks replace one monolithic proof. The organizer did not make that mathematical edit. The earlier claim that all original active Lean bytes were identical remains correct only at its explicitly pinned historical stage below. The current full gate verifies this changed implementation. Final independent whole-tree preservation, current/historical source identities 和 reference closure are recorded in [independent_review.json](independent_review.json); incomplete gates are not promoted to success.
+
+The completed independent physical review retained all **13,440 original f022 paths** 和 all **35 original research archives**. Exactly 6,386 original Lean files remain byte-identical; the single upstream frame-proof repair is accounted for above. All 635 current source identities, 100 historical identity checks, 2,378 evidence references, 1,561 endpoint references 和 427 navigation links passed. The two earlier hash interpretation flags are resolved against exact original/current bytes; no provenance was rewritten. Five intermediate documentation variants were reproduced exactly from their original Git blobs 和 preserved reviewed patches. The full proof gate subsequently passed with its exact additive extension. Final generated-catalog freshness 和 external-reference closure remain separate checks.
+
+## Historical continuation checkpoint: e89197c
+
+The following section retains the accepted e891 snapshot 和 the recovery state observed at that checkpoint. Its pending tasks 和 counts are historical; the final independent review records subsequent completion.
+
+That historical publication candidate incorporated research snapshot `e89197caefb9cf582d85de68a9eca6712e29a28f` 和 the documented ScalarPairing registry-scope correction. Its target inventory is **6,459 active modules, 496 registered groups, 10,978 endpoint entries 和 6,657 mathematical inputs**. The [full corrected-scope verifier 和 compatible ChargeQuotient extension](../VERIFICATION.md#current-active-verification) now provide complete exact-source coverage. Both original overall jobs failed afterward in order-sensitive receipt binders; the successful independent collector validated the retained bytes, contracts 和 complete phase scopes without rerunning Lean. Their failed job outcomes remain preserved in [original artifacts](history/scope_binder_original_artifacts.tar.gz), with the accepted binding in [the recovery record](active_ci_artifact_recovery.json). This is a full baseline plus one extension, not one full execution of the final tree. Older evidence below retains its original scope.
+
+Curated coverage progressed from 453 records through 28 new source reviews 和 50 plain records to 531, then 60 further reviews to 591, six physical-prefix/phase-mass records to 597, nine assembly records to 606 和 the ChargeQuotient source to **607**. The same 14 canonical claim clusters retain overlapping sources without treating aliases or projected certificates as independent discoveries.
+
+The W20 full accepted-cap assembly is complete, including ordinary all-time safety at every exterior reserve >= 1. An actual accepted cap is still missing. Exact current restrictions distinguish eight specified saved representatives excluded at width >= 5, all 17 frozen-domain cuts conditional on width-23 `capsB` 和 exact `DomainsFit`, the actual single-root PhaseMass theorem from its 2,649-entry runtime export, 和 the width-23 bounded charge quotient `k < 38` from external encoder correctness. Historical uncompiled or partial stages remain preserved with current counterpart links.
+
+The five saved assembly Lean copies retain exact canonical source identities. The new replay wrapper preserves the original independent audit script 和 compressed input records, creates an isolated copy, checks the recorded decoded hashes 和 retargets only the copied historical root. Two deterministic fixtures 和 preparation of the actual saved inputs passed. The organizer did not rerun the original audit, original searches or Lean as part of that replay-helper check.
+
+### Independent physical review pinned at 606 records
+
+The last completed physical scan before the host interruption accounted for all 13,440 original f022633 paths. All 6,387 original active Lean files 和 all 35 original research archives remained byte-identical. The scan checked 606 current source identities, 2,319 evidence-reference occurrences, 1,118 endpoint references 和 343 navigation links, finding no missing current source reference or unknown endpoint. It kept 44 historical identity entries separate from current content.
+
+Two historical-hash field interpretations still require adjudication: `calculation/new_structures/Z10/TARGET_slice6.md` 和 `calculation/new_structures/Z53/NOTES.md`. The audit script must distinguish a preserved historical hash from `corrected_source_sha256`; these are unresolved interpretation flags, not established source defects. The compact [completed-check record](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/be0f232b03983cf3d2f26279c2f28994f71295cc) retains the pinned results.
+
+The later ChargeQuotient review adds one precisely scoped record. Final whole-catalog regeneration, the recovered-navigation link check 和 the post-recovery external-reference inventory remain pending at this checkpoint. Recovered documentation is a reviewable continuation, not a claim that unfinished final gates passed.
+
+### Historical archive continuation
+
+Eight artifact-confirmed width-7 packages cover 1,132 unique archived modules 和 16 final endpoints. The K8C010 pilot 和 earlier K7 attempts retain their failed outcomes. K7C003's 32 GiB cold retry was pending at this historical checkpoint after controller tests 和 preparation passed. It subsequently failed at the build stage with an out-of-memory panic; replay 和 final endpoint audit did not run. The current archive status preserves that later outcome. K7C013, K7C016 和 K7C018 now have completed independent artifact validation. The [archive continuation record](../ARCHIVE_VERIFICATION.md#current-continuation-和-failed-build-recovery) keeps these outcomes distinct from complete acceptance of all 31 packages.
+
+## Preserved organization history
+
+The sections below retain earlier organization, correction 和 verification stages. Counts, claims described as current 和 pending statuses within each dated or pinned stage refer to that stage, not the current continuation checkpoint.
+
 ## Organization and coverage
 
 The README leads to the existing [research guide](../RESEARCH_GUIDE.md),
@@ -68,8 +140,8 @@ records all 188 archive tags, with the snapshot's branch heads clearly dated.
 | [Paper artifacts](paper_artifacts.json) | Internal preprint references, figure existence and PDF readability. |
 | [Reference review](../REFERENCE_AUDIT.md) | Repaired live references and explicit historical availability limits. |
 | [Verifier regression evidence](verifier_regression.json) | Actual valid/invalid Lean fixtures, source-identity cases and lexical checks. |
-| [Full CI evidence](lean_ci_verification.json) | Successful whole-active-tree build, kernel acceptance and 10,671 endpoint audits on matching mathematical inputs. |
-| [Input manifest](lean_input_manifest.json) | Historical identity of all 6,558 mathematical build and registry inputs at the recorded verification baseline. |
+| [Current composed CI receipt](lean_ci_verification.json) | Exact current source/registry identity and complete coverage from the full baseline plus the checked extension. Every run retains its actual build/replay/endpoint scope. |
+| [Current input manifest](lean_input_manifest.json) | Every mathematical source, registry and configuration input matched to the current baseline/extension evidence. Earlier manifests are preserved with their original receipts. |
 | [Local verification](lean_verification.json) | Local source checks passed; the attempted fresh build is explicitly incomplete after a storage limit. |
 | [Archived source audit](archived_source_rules.json) | Static checks of all 34,867 archived Lean modules and 16 active dependencies. |
 
@@ -100,7 +172,7 @@ an organizational “verified” label.
 
 ## Independent continuation after the concurrent publication
 
-The continuation incorporated commits `c63dd067a6698c343d3526dec378ae9a2616ccd0` and `2de0a982ec56a503789a2a48948ef2e91a6e9d01` before publication. Every one of the c63dd067 baseline's 13,429 paths remains present. All 6,387 active Lean sources and all 35 source archives are byte-identical. The only registry-value change corrects the obsolete `SprintAgent04.note`; the original note remains in the preserved sprint submission. The historical input manifest therefore no longer matches the registry byte for byte, and its strict identity checker correctly flags that metadata change until a fresh full-CI receipt is recorded. Exact checks are appended to the [independent review](independent_review.json).
+The continuation incorporated commits `c63dd067a6698c343d3526dec378ae9a2616ccd0` and `2de0a982ec56a503789a2a48948ef2e91a6e9d01` before publication. Every one of the c63dd067 baseline's 13,429 paths remains present. All 6,387 active Lean sources and all 35 source archives are byte-identical. The only registry-value change corrects the obsolete `SprintAgent04.note`; the original note remains in the preserved sprint submission. At that pre-publication checkpoint, the older input manifest no longer matched the corrected registry metadata. The subsequent full f022633 gate resolved that verification requirement; its exact receipt and manifest are now preserved in the verification-history archive. Exact checks are appended to the [independent review](independent_review.json).
 
 The existing catalog now also covers all 732 plain-text records, groups every calculation/sprint file into a reproduction folder, and follows source names explicitly cited by registry scopes. Explicit reviewed result scopes remain distinct from missing constructions. The combined paper assessments preserve 15 reviewed mixed sources and 13 scope-only reviews, while additional source candidates retain their exact audit or registry provenance. Seven stale unmatched entries now identify their existing registered subsets without discarding the remaining obligations.
 
@@ -108,4 +180,139 @@ Both tracked Lean templates reproduce their registered outputs byte for byte. Th
 
 Before the additional 2de0a982 integration, the merged maintenance suite passed 75 regression tests. That snapshot's static reference pass checked 8,962 local links across 1,756 Markdown documents and one HTML document with no broken navigation links. Literal historical paths and remote-site availability remain explicitly scoped evidence. The verifier now forces the full gate when its implementation, import parser, toolchain, Lake configuration or global axiom policy changes; surviving importers of deleted or renamed modules are checked.
 
-Archive preparation has one implementation, with a compatibility CLI for older commands. A separate resumable workflow checks all 34,867 archived modules and their 16 active dependencies, while the ordinary full gate checks all 6,387 active modules. The workflows retain phase reports and exact outcomes. Prepared sources, running jobs and incomplete replay caches are never reported as successful full verification.
+Archive preparation has one implementation, with a compatibility CLI for older commands. A separate resumable workflow checks all 34,867 archived modules and their 16 active dependencies, while the ordinary full gate checks the active source tree (6,387 modules at that historical checkpoint). The workflows retain phase reports and exact outcomes. Prepared sources, running jobs and incomplete replay caches are never reported as successful full verification.
+
+## Second independent source review and the f022633 full gate
+
+The full active gate at f022633 passed in [run 51513534482](https://github.com/taco-jpg/p196-algorithm/actions/runs/51513534482): all 6,387 modules, 469 registry groups and 10,671 endpoint entries. Its 6,387 unchanged kernel-replay keys were accepted; no fresh replay was needed. That exact phase report and its refreshed input manifest are preserved in [active_ci_f022633.tar.gz](history/active_ci_f022633.tar.gz). The original receipt and incomplete local attempts remain preserved.
+
+All 300 previously unclassified source documents received an independent scoped review, with no overlap against the 59 existing curated records. One additional corrected W38 report brings the canonical input to 360 curated sources. Each review retains concrete bounds, actual package scope, evidence paths, original source identity and remaining obligations. Fourteen historical targets point to already completed companion work. The review adds no new mathematical result or experiment.
+
+The corrections retain original wording and computation scope: X24's mirrored U6 gain is corrected from 10 to 5; Z10's slice 5 includes omitted rank 29 and links the existing Z11 completion; X05's ambiguous phase wording is reconciled with its actual rooted phase 0; AC37's 120 steps are distinguished from 30 overflows; W38's odd-centre alternating sum retains both mirrored halves, while its recorded junction computation and unverified all-width lift stay separate. The exact edits and prior source hashes are in [independent_review.json](independent_review.json).
+
+The complete external audit checked 121 actual destinations: 115 content targets resolved, two valid font preconnect origins were accounted for, and four access blocks remain explicitly unresolved. No destination was confirmed missing. The reference parser's 14 phantom URL keys were fixed with a regression test. The [external audit](external_citations.json) retains the original ten checks and exact historical GitHub anchors.
+
+The separate 31-package archive run still requires a complete successful aggregate receipt. Active verification, archive source rules and the in-flight archive build remain distinct.
+
+## Intermediate e47 research integration and its full active gate
+
+The exact incorporated source is main commit `e47c3180505ac0ad3ed3631dd84dff006c4610b7`. The eight-module `P8ReturnReachability` package and single-module `V3NumericalReturn` package add nine Lean modules relative to the f022633 organization baseline; their 58 endpoint entries are mapped in the existing catalog. All upstream mathematical sources, result reports, checkpoint and verification receipts are retained. Concurrent README, current-state and research-guide changes were merged with the organizational navigation. No upstream proof body was changed by this integration.
+
+At that intermediate snapshot, the curated input contained 363 source reviews. The 300 formerly unclassified documents retain their exact scoped assessments. That snapshot's P8 review mapped the 55 endpoints, including the numerical/trace distinctions and re-entry counterexample. Two new V3 source reviews and the updated original-bridge review reuse the existing overlap group. A missing returning centre or junction is recorded as open research, not a missing formalization of the completed conditional theorem.
+
+The [new complete active gate](https://github.com/taco-jpg/p196-algorithm/actions/runs/51520324012) passed for 6,396 modules, 471 groups and 10,729 endpoint entries. It freshly replayed six modules and reused 6,390 accepted prior keys. That exact full report and 6,569-input manifest matched the e47 main proof inputs. A temporary branch-only workflow invoked the unchanged canonical verifier; that workflow is not added to main. The f022633, a91e7be and e47 full reports, receipts and input manifests remain preserved in three verification-history archives.
+
+The follow-up maintenance suite passed 101 tests, including the external-link parser regression. W38's C++ changes passed a syntax check; independent reversal of only approved comments and diagnostic labels recovered the original computation code byte for byte. The Z53 audit now distinguishes its original two-hazard prefilter check from W38's corrected centre reduction and unresolved uniform lift. Exact old/new source fingerprints and passages remain in the central independent-review record.
+
+The external supplements account for new receipt links, exact job/run and issue-comment parent identities, the original T72 artifact and the same-work arXiv record. They extend the same canonical external audit without overwriting its earlier observations. The historical archive's 31-package compilation/replay/endpoint gate still requires a complete accepted aggregate receipt; active verification does not establish archived compilation.
+
+## Intermediate 176aec integration and composed verification evidence
+
+The incorporated research snapshot is `176aec86de8fc458671e44bfc73cbb11d6b70888`.
+Relative to the original f022633 baseline, it adds 24 Lean modules and three
+registry groups while preserving all 6,387 original Lean sources. The latest
+additions include the complete T240/q11 shield, executable finite-trajectory
+checker and necessary odd-centre charge law. Exact source-scope reviews map the
+68 Reachability endpoints and 11 Shield240 endpoints, retaining the missing
+returning centre as open research. The rec0 reuse group links the original
+shield, general return interfaces and T240 extension without duplicating their
+mathematical contributions.
+
+The P8 report's stale unverified Charge footer is corrected against its exact
+successful source-bound receipt, and its source map now includes Check.lean
+and Charge.lean. The earlier pending and failed checkpoint history remains
+preserved. The Z53 scope table's nine literal absolute-value expressions are
+escaped so Markdown retains its three columns; no bound or historical finding
+was changed by that rendering repair.
+
+At this intermediate stage, the verification receipt combined the full
+f022633 baseline with the successful 906458d extension.
+All original Lean sources, global policy, pinned compiler/Lake inputs and core
+verification helpers are unchanged. The later gate covers every added module
+and every changed/new contract. The resulting coverage is 6,411 modules, 472
+groups and 10,753 endpoint entries, with a 6,585-input identity manifest.
+The extension itself built/replay-checked 25 modules, reused 24 matching prior
+keys, freshly replayed one module and audited 114 endpoint entries. No source
+report is relabelled as a single full run over the larger tree.
+
+The [composition validator](../../tools/check_composed_evidence.py) makes those
+identity and coverage requirements reproducible. The source-identity CLI now
+describes its manifest check without implying a newly executed full gate.
+All three completed full-run reports, receipts and manifests are preserved
+byte for byte in the verification-history archives. The exact current extension
+report is linked at its existing upstream path, avoiding a second report copy.
+
+The canonical catalog, formalization backlog, source reviews and external
+reference audit are updated together. Further independent source reviews retain
+their selected paths, exact evidence and corrections in the central preservation
+record. The separate 31-package archived-Lean run still needs its complete
+accepted aggregate; no source-only check or active proof receipt is substituted
+for that outstanding compilation/replay obligation.
+
+## Intermediate 3fb3653 integration and complete active coverage
+
+The latest incorporated research snapshot is `3fb3653c53ff1d628d3a7a3dfb9a0cc1c810a218`.
+Its seven W20ScalarT240 modules and 26 endpoint entries are preserved unchanged.
+At this intermediate stage the receipt combined the full f022633 baseline
+with the exact P8 and W20 extension reports. All 6,418 active
+modules, 473 groups and 10,779 endpoint entries are covered by those successful
+runs; the complete 6,593-input manifest was recomputed against current bytes.
+This record distinguishes the P8 gate's 24 accepted prior keys and one fresh
+replay from the W20 gate's seven fresh replays.
+
+The independent source reviews now cover 447 source documents and 14 canonical
+overlap groups. The additional 30-document and 50-document reviews preserve
+their exact source identities, endpoint mappings and corrections in
+[independent_review.json](independent_review.json). Existing lattice-band,
+transfer-count and physical-bridge theorems now replace stale unfinished-work
+labels. Separate computational censuses and missing physical constructions
+remain explicit obligations. Document counts are not theorem counts.
+
+The W20 checkpoint now points to the actual canonical proof files and separates
+its historical computed/draft stage from the later formalization. Its two old
+source SHA-256 values were checked against the pinned historical Git commit,
+corrected, and preserved under a historical field. The current canonical Spec
+is byte-identical to its original, and the Tail changes are exactly the retained
+API patch. The original computational payload hashes remain labeled as
+historical snapshot identities. No proof body or experiment was changed.
+
+The ordered evidence checker validates nested source snapshots, each changed
+contract, exact base-context bindings, all global build inputs and every
+uncovered addition. Its focused regression suite includes 30 passing cases.
+The full maintenance suite, generated catalogs, references and final source
+preservation are checked separately before publication. The archived-Lean
+aggregate remains a separate outstanding verification obligation.
+
+## Historical 8acd235 integration and active-source review
+
+This preserved subsection describes the 8acd235 snapshot. The phase-charge continuation described below as uncompiled was formalized later; the current section above retains its exact updated scope.
+
+The incorporated source snapshot is `8acd235335dcbef1475cc3ecaa8909ad76d57525`.
+The current evidence covers 6,422 active Lean modules, 475 groups and 10,787
+endpoint entries, with all 6,599 mathematical inputs recomputed from current
+bytes. Four checked extensions preserve their actual scopes alongside the
+unchanged full baseline. The final checked source and published main have
+divergent Git history but identical complete Lean and verifier-tool trees;
+the receipt records that distinction explicitly.
+
+The six new source reviews and three updated W20 reviews bring the curated
+total to 453 documents while retaining 14 canonical overlap groups. Projected
+three-column witnesses, generic layered-relation completeness and the
+uncompiled phase-charge continuation now have separate exact proof maps.
+Historical compiler-pending checkpoints retain their old status and logs with
+current verification links. Archived Lean filenames and reproduction steps
+are corrected; the missing draft Charge dependency has an immutable recovery
+link. No mathematical source, saved witness or experimental result was changed.
+
+Independent preservation checks retain all 13,440 original f022 paths,
+all 6,387 original Lean sources and all 35 original source archives.
+The complete current Lean subtree matches upstream exactly. The independent
+source review also repaired a mistyped theorem identifier and the previously
+missed slice6 rank30 omission while retaining both existing census records.
+The maintenance suite passed 132 tests; all 31 focused composition cases passed.
+
+The separate [archive continuation](archive_parallel_continuation.json) now
+runs the 30 independent packages alongside the original K8C010 pilot using
+the unchanged canonical verifier. The 31-package aggregate still requires
+every complete source-bound receipt. Its plan passed; archive compilation and
+replay remain distinct from the completed active-source coverage.
