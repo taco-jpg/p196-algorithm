@@ -29,8 +29,8 @@ private theorem wordPrefix_three (q : Nat → Nat) :
   rw [wordPrefix_eq_range_map]
   rfl
 
-/-- Two exact lookups in the previously checked forward invariant. -/
 set_option maxHeartbeats 0 in
+/-- Two exact lookups in the previously checked forward invariant. -/
 theorem excluded_pair_prefixes :
     lookupC Agent124.FwdW3.fset (wordCode [11,0,0]) = none ∧
     lookupC Agent124.FwdW3.fset (wordCode [11,11,11]) = none := by

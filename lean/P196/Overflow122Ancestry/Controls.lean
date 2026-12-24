@@ -41,10 +41,18 @@ theorem four_step_first_overflow_palindrome :
     11 ∣ seed ∧ seed%3=1 := by
   have hfinite : ∀ t : Fin 4, ¬Palindrome (orbit seed t.val) := by
     decide +kernel
-  refine ⟨by decide +kernel,?_,by decide +kernel,
-    by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel⟩
-  intro t ht
-  exact hfinite ⟨t,ht⟩
+  have h3 : orbit seed 3=66556655 := by decide +kernel
+  have h4 : orbit seed 4=step 66556655 := by decide +kernel
+  have hnext := FoldedDecimal.canonical_next_overflow
+    66556655 lastDigits 8 last_profile.1 (by decide +kernel)
+  refine ⟨by decide +kernel,?_,by decide +kernel,?_,?_,
+    by decide +kernel,by decide +kernel⟩
+  · intro t ht
+    exact hfinite ⟨t,ht⟩
+  · rw [h3]
+    exact decimalLength_of_canonical 66556655 lastDigits 8 last_profile.1
+  · rw [h4]
+    exact decimalLength_of_canonical _ _ _ hnext
 
 #print axioms four_step_chain
 #print axioms last_profile
