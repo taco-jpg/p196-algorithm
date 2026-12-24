@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.EvenSixRowHiddenTurn
+#print axioms UniformSixRelaxationProbe.EvenSixRowHiddenTurn.no_even_fifteen_five_eleven_two_four_four
+#print axioms UniformSixRelaxationProbe.EvenSixRowHiddenTurn.first228_no_even_fifteen_five_eleven_two_four_four

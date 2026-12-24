@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.SharedPredecessorSix
+#print axioms UniformSixRelaxationProbe.SharedPredecessorSix.supportedDecidable
+#print axioms UniformSixRelaxationProbe.SharedPredecessorSix.fields_supported
+#print axioms UniformSixRelaxationProbe.SharedPredecessorSix.first228_supported
