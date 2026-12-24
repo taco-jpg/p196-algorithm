@@ -21,6 +21,9 @@ theorem remaining_four_prefixes (t L : Nat) (d : Nat → Nat)
   have hLW : L = W := (canonical_unique hcan he).1
   have hL : 4 ≤ L := by omega
   let q := columnSum d L
+  change wordPrefix q 4 = [11,0,11,0] ∨
+    wordPrefix q 4 = [11,0,11,11] ∨
+    wordPrefix q 4 = [11,11,0,0]
   have hpvalue : Palindrome (step (value d L)) := by
     rw [hcan.2.2.2]
     exact hpal
