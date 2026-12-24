@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-517 registered groups; 6,578 distinct active Lean modules; 11,488 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+532 registered groups; 6,634 distinct active Lean modules; 11,638 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -19,6 +19,16 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 12.
 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
+
+## Actual196FoldedDFAMinimumStates
+
+**registered-result** — Actual 196 folded invariant needs at least 20 total DFA states
+
+For the original full folded-coefficient DFA, acceptance of the canonical 196 seed, closure under every admissible actual column update, and rejection of both original BadWord patterns imply at least 20 TOTAL pair-reading states, including any sink. The recovered eleven-state paper result is subsumed, not a separate discovery. The separate candidate 110 module verifies a saved three-addition palindrome hit from 69950, without asserting membership in the orbit of 196. No invariant witness or solution of P196 is supplied. This packet changes only Core's import to the existing canonical DFA. The accompanying source-bound canonical receipt records verification status.
+
+**Endpoint registry:** [lean/registry.d/Actual196FoldedDFAMinimumStates.json](<../lean/registry.d/Actual196FoldedDFAMinimumStates.json>). **Modules:** 15. **Endpoint registrations:** 48.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.GenericMinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Negative](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean>).
 
 ## Actual196ObservationObstructions
 
@@ -1670,6 +1680,16 @@ Unchanged established generic path module by d64b, issue481/8022504958. Complete
 
 **Result documentation:** [reports/N228OddRowSupportPaths.md](<../reports/N228OddRowSupportPaths.md>).
 
+## N228SpatialEightB
+
+**registered-result** — Historical spatial-eight B original-clock collars and physical cap-root charges
+
+Original228-clock literal reset collars for historical band [16,5,6,2,14,1,16,0], selected profile [15,5,3,17,14,12,16,14]. Complete accepted caps give the existing decimal assembly conditionally. Every actual returning RIGHTcut1 cap has root alternating charge2/6 modulo11 at even/odd width; LEFTcut5 has3/1. Both original226-to227 and227-to0 edges, actual carries and guards, and automatic width are retained. No cap witness, numeric prefix-graph theorem, all-width exclusion or P196 verdict is asserted. Exact114-time/four-cell covariance and complete RIGHT cap reindexing are verified; cap words114 apart remain independent.
+
+**Endpoint registry:** [lean/registry.d/N228SpatialEightB.json](<../lean/registry.d/N228SpatialEightB.json>). **Modules:** 10. **Endpoint registrations:** 19.
+
+**Root modules:** [P196.N228SpatialEightB.Caps](<../lean/P196/N228SpatialEightB/Caps.lean>), [P196.N228SpatialEightB.RootCharge](<../lean/P196/N228SpatialEightB/RootCharge.lean>), [P196.N228SpatialEightB.Peeling](<../lean/P196/N228SpatialEightB/Peeling.lean>), [P196.N228SpatialEightB.HalfShift](<../lean/P196/N228SpatialEightB/HalfShift.lean>), [P196.N228SpatialEightB.Covariance](<../lean/P196/N228SpatialEightB/Covariance.lean>).
+
 ## N228SpatialFourBulk
 
 **registered-result** — Original N76 clock and crop specialization of the existing spatial-four bulk
@@ -1681,6 +1701,18 @@ Existing mixed-clock spatial4 mechanism specialized to original N76 crop/high cl
 **Root modules:** [P196.N228SpatialFourBulk.Core](<../lean/P196/N228SpatialFourBulk/Core.lean>).
 
 **Result documentation:** [results/N228SpatialFourBulk.md](<../results/N228SpatialFourBulk.md>).
+
+## N228SpatialThreeBulk
+
+**registered-result** — Original-clock spatial-three caps and all-width 228-return obstruction
+
+Historical spatial-three bulk with the exact original clock and crops. Existing positive accepted-collar assembly and independent spatial cut alignment are preserved. Every finite RIGHT cap stream with exact228 return is excluded by the physical modulo-nine recurrence and separately checked original-clock arithmetic. No width, nonemptiness, phase pin, or repeated114 assumption is imposed. This excludes the stated cap family and its checked data at every spatial cut. It does not resolve P196 or exclude every longer return period.
+
+**Endpoint registry:** [lean/registry.d/N228SpatialThreeBulk.json](<../lean/registry.d/N228SpatialThreeBulk.json>). **Modules:** 11. **Endpoint registrations:** 37.
+
+**Root modules:** [P196.N228SpatialThreeBulk.PeriodObstruction](<../lean/P196/N228SpatialThreeBulk/PeriodObstruction.lean>), [P196.N228SpatialThreeBulk.MassObstruction](<../lean/P196/N228SpatialThreeBulk/MassObstruction.lean>), [P196.N228SpatialThreeBulk.RootPin](<../lean/P196/N228SpatialThreeBulk/RootPin.lean>).
+
+**Result documentation:** [results/N228SpatialThreeBulk.md](<../results/N228SpatialThreeBulk.md>).
 
 ## N76AdjustableEntry
 
@@ -3406,6 +3438,26 @@ Formalizes the unbounded theorem and sharpness in reports/Agent16F2ZeroPartnerRe
 
 **Sources named by the registry scope:** [reports/Agent16F2ZeroPartnerReset.md](<../reports/Agent16F2ZeroPartnerReset.md>), [results/Agent16F2ZeroPartnerReset.md](<../results/Agent16F2ZeroPartnerReset.md>). The scope still determines the covered subset.
 
+## PeriodicCapGluing
+
+**registered-result** — Reused canonical prerequisite subset: Exact nonconstant cap separation and spatial-cut alignment
+
+Exact previously published prerequisite sources reused for the spatial-three research branch. No new proof or source novelty claimed here. Exact nonconstant finite-cap factorization for complete original frames, with actual directional normalization exits, distinct boundary digits, preserved physical guards and an aligned-cut converse. The existing spatial-four bulk supplies the concrete collars and shared output; this yields original First228 iff independent cap cycles under left-cut alignment. One-cell spatial extensions align independently found caps to any cut with at most three added coefficients per side, retaining phase227-to0 and all independently indexed laps. The original ordinary all-time assembly is reused conditionally. At unshifted advancing phases the actual first right-cap coefficient and inward tail carry are pinned by the bulk. No returning cap, accepted First228 instance, decimal Lychrel witness, general exclusion,196 reachability or P196 verdict is asserted. Existing uniform gluing, periodic bulk and normalization results retain their original attribution. New generic physical modulo-nine mass balance retains both actual terminal carries and original pads. Canonical path verification is pending at this checkpoint. Reuses the generic actual right-cap peeling converse.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapGluing.json](<../lean/registry.d/PeriodicCapGluing.json>). **Modules:** 5. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.PeriodicCapGluing.Core](<../lean/P196/PeriodicCapGluing/Core.lean>), [P196.PeriodicCapGluing.Boundary](<../lean/P196/PeriodicCapGluing/Boundary.lean>), [P196.PeriodicCapGluing.Rotation](<../lean/P196/PeriodicCapGluing/Rotation.lean>), [P196.PeriodicCapGluing.FrameMass](<../lean/P196/PeriodicCapGluing/FrameMass.lean>), [P196.PeriodicCapGluing.RightPeel](<../lean/P196/PeriodicCapGluing/RightPeel.lean>).
+
+## PeriodicResetTiles
+
+**registered-result** — Finite reset-tile cap assembly
+
+LEAN-VERIFIED collar interface reusing periodic gluing 和 original decimal assembly. Positive sufficiency only; no cap pair or actual Lychrel instance supplied.
+
+**Endpoint registry:** [lean/registry.d/PeriodicResetTiles.json](<../lean/registry.d/PeriodicResetTiles.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.PeriodicCapGluing.ResetTiles](<../lean/P196/PeriodicCapGluing/ResetTiles.lean>).
+
 ## PhaseEighteenIsolation
 
 **registered-result** — Finite original observations isolate the upper exterior boundary
@@ -3764,15 +3816,25 @@ For an original literal frame with the canonical shape and a resetting uniform c
 
 **Sources named by the registry scope:** [results/UniformCapGluing.md](<../results/UniformCapGluing.md>). The scope still determines the covered subset.
 
+## UniformCapDefect
+
+**registered-result** — Physical cap front-retreat obstructions
+
+Necessary front-retreat and gauge-collision identities for the original cap equations. This preserves the exact previously compiled and replayed FrontFailure source; it does not produce an accepted cap pair or decide P196.
+
+**Endpoint registry:** [lean/registry.d/UniformCapDefect.json](<../lean/registry.d/UniformCapDefect.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.UniformCapDefect.FrontFailure](<../lean/P196/UniformCapDefect/FrontFailure.lean>).
+
 ## UniformCapGluing
 
 **registered-result** — Exact uniform finite-cap gluing for the original 228-edge seam
 
-For the unchanged literal original N76 frames, two compatible accepted synthetic two-cell caps glue across every uniform interior of length at least four. Both actual normalization exits, physical prefix/suffix guards, complete target borders, and both bulk alignments are preserved. Caps228 enforces all 228 temporal edges with three independent 76-phase laps and the genuine phase227-to-phase0 return. first228_of_caps supplies the original N228Construction.First228 witness from these exact cap obligations for every middle length; lychrel_of_caps reuses the existing ordinary all-time assembly. SixChecker reflects the exact cap checks into capsB over two finite 228-row lists with one shared rotation of the already published six-cycle. A kernel proof of capsB=true is the sole remaining certificate premise for first228_of_checked and lychrel_of_checked; row counts and the actual 227-to-0 references are checked. This proves the previously paper-only cap-gluing interface, not existence of a cap pair, a concrete First228 witness, a decimal Lychrel instance, or a claim about the orbit of196.
+For the unchanged literal original N76 frames, two compatible accepted synthetic two-cell caps glue across every uniform interior of length at least four. Both actual normalization exits, physical prefix/suffix guards, complete target borders, and both bulk alignments are preserved. Caps228 enforces all 228 temporal edges with three independent 76-phase laps and the genuine phase227-to-phase0 return. first228_of_caps supplies the original N228Construction.First228 witness from these exact cap obligations for every middle length; lychrel_of_caps reuses the existing ordinary all-time assembly. SixChecker reflects the exact cap checks into capsB over two finite 228-row lists with one shared rotation of the already published six-cycle. A kernel proof of capsB=true is the sole remaining certificate premise for first228_of_checked and lychrel_of_checked; row counts and the actual 227-to-0 references are checked. This proves the previously paper-only cap-gluing interface, not existence of a cap pair, a concrete First228 witness, a decimal Lychrel instance, or a claim about the orbit of196. Additive verified physical RIGHT38-period API at arbitrary collar data is supplied by Right114; no LEFT periodicity, cap existence, or completeness of the shorter right-return subclass is asserted.
 
-**Endpoint registry:** [lean/registry.d/UniformCapGluing.json](<../lean/registry.d/UniformCapGluing.json>). **Modules:** 4. **Endpoint registrations:** 17.
+**Endpoint registry:** [lean/registry.d/UniformCapGluing.json](<../lean/registry.d/UniformCapGluing.json>). **Modules:** 5. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.UniformCapGluing.SixChecker](<../lean/P196/UniformCapGluing/SixChecker.lean>).
+**Root modules:** [P196.UniformCapGluing.SixChecker](<../lean/P196/UniformCapGluing/SixChecker.lean>), [P196.UniformCapGluing.Right114](<../lean/P196/UniformCapGluing/Right114.lean>).
 
 **Result documentation:** [results/UniformCapGluing.md](<../results/UniformCapGluing.md>).
 
@@ -3787,6 +3849,16 @@ Previously published exact source from issue476 comment8019463158. Necessary con
 **Root modules:** [P196.UniformCapGluing.LeftTail](<../lean/P196/UniformCapGluing/LeftTail.lean>).
 
 **Result documentation:** [results/UniformCapLeftTail.md](<../results/UniformCapLeftTail.md>).
+
+## UniformCapLeftTailDynamics
+
+**registered-result** — Physical LEFT tail dynamics
+
+Physical moving and stationary tail identities with retained inward carries. Necessary constraints only; no complete cap existence or P196 conclusion.
+
+**Endpoint registry:** [lean/registry.d/UniformCapLeftTailDynamics.json](<../lean/registry.d/UniformCapLeftTailDynamics.json>). **Modules:** 1. **Endpoint registrations:** 7.
+
+**Root modules:** [P196.UniformCapLeftTailDynamics.Basic](<../lean/P196/UniformCapLeftTailDynamics/Basic.lean>).
 
 ## UniformCapRightHeadAdvance
 
@@ -3845,6 +3917,68 @@ A nonnegative linear-profile comparison bounds initial decimal digit sum by weig
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 16. **Endpoint registrations:** 9.
 
 **Root modules:** [P196.UniformCarryWindows.UniformEscape](<../lean/P196/UniformCarryWindows/UniformEscape.lean>).
+
+## UniformLeftLapDomains
+
+**registered-result** — Physical LEFT root domains at all three independent lap roots
+
+Necessary root-pair domains at phases0,76,152 derived by exact whole-lap reindexing of original ReturningLeftCap. The rows remain independent; no cap witness or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/UniformLeftLapDomains.json](<../lean/registry.d/UniformLeftLapDomains.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.UniformLeftTemporal.LapDomains](<../lean/P196/UniformLeftTemporal/LapDomains.lean>).
+
+## UniformLeftRootDomains
+
+**registered-result** — Five physical LEFT edges force the six root pair domains
+
+Every actual returning LEFT cap with root width at least3 satisfies the stated penultimate/last root domain, retaining the physical227-to0 edge and actual prefix carries. Necessary conditions only; no cap witness or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/UniformLeftRootDomains.json](<../lean/registry.d/UniformLeftRootDomains.json>). **Modules:** 2. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.UniformLeftTemporal.PhysicalDomains](<../lean/P196/UniformLeftTemporal/PhysicalDomains.lean>).
+
+## UniformLeftRootThird
+
+**registered-result** — Actual rotation-one LEFT root third coefficient
+
+Necessary third-from-last coefficient restriction for original ReturningLeftCap 1 Q at arbitrary finite width at least three, inheriting genuine 227-to-0 closure; no cap existence or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/UniformLeftRootThird.json](<../lean/registry.d/UniformLeftRootThird.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.UniformLeftRootThird.RotationOne](<../lean/P196/UniformLeftRootThird/RotationOne.lean>).
+
+**Result documentation:** [results/UniformLeftRootThird.md](<../results/UniformLeftRootThird.md>).
+
+## UniformLeftTailTemporalCountermodel
+
+**registered-result** — Original-clock two-tail countermodel to uniform-suffix descent
+
+An explicit two-coefficient tail relaxation follows all228 original high-alignment/target-border phases, including227-to0 closure, but has a nonuniform intermediate last coefficient and a nonuniform preceding root coefficient. The third predecessor and its inward carry are per-edge free data. Physical source interpretation requires cap width at least3; full prefix temporal consistency and actual exterior guards are absent. No complete cap, First228 witness, decimal Lychrel witness, or P196 verdict is claimed.
+
+**Endpoint registry:** [lean/registry.d/UniformLeftTailTemporalCountermodel.json](<../lean/registry.d/UniformLeftTailTemporalCountermodel.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.UniformLeftTailTemporal.Countermodel](<../lean/P196/UniformLeftTailTemporal/Countermodel.lean>).
+
+## UniformLeftTemporalExtraction
+
+**registered-result** — Actual LEFT acceptance implies the two-tail relation
+
+Necessary implication from full physical LEFT acceptance with at least three source cap cells to the exact last-two coefficient relation. The inward carry equals exitCarry of the actual remaining prefix. No converse, full cap witness or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/UniformLeftTemporalExtraction.json](<../lean/registry.d/UniformLeftTemporalExtraction.json>). **Modules:** 2. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.UniformLeftTemporal.Relation](<../lean/P196/UniformLeftTemporal/Relation.lean>).
+
+## UniformLeftTemporalReturning
+
+**registered-result** — Actual returning LEFT caps supply coherent two-tail streams
+
+Every actual228-row ReturningLeftCap of root width at least3 satisfies TwoTailStep at every phase, with its actual third coefficient and inward prefix carry. The genuine227-to0 edge remains present. Necessary implication only; no cap existence or P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/UniformLeftTemporalReturning.json](<../lean/registry.d/UniformLeftTemporalReturning.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.UniformLeftTemporal.Returning](<../lean/P196/UniformLeftTemporal/Returning.lean>).
 
 ## UniformZeroCap
 
@@ -4208,6 +4342,20 @@ Eight explicit 240-edge traces satisfy only the coherent three-column projection
 
 **Result documentation:** [reports/W20OuterTriple.md](<../reports/W20OuterTriple.md>).
 
+## W20PairedEndSupport
+
+**registered-result** — Complete paired end blocks in W20 joint physical-charge support
+
+Accepted clock-zero edge, actual source charge, fitting eight-field masks 和 actual prefix/suffix membership select ONE complete block pair whose44-state supports preserve every actual field. Specific outer/inner table certificates 和 SAT serialization are separate.
+
+**Endpoint registry:** [lean/registry.d/W20PairedEndSupport.json](<../lean/registry.d/W20PairedEndSupport.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.W20ScalarT240.PairedEndSupport](<../lean/P196/W20ScalarT240/PairedEndSupport.lean>).
+
+**Result documentation:** [reports/W20PairedEndSupport.md](<../reports/W20PairedEndSupport.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
 ## W20PrefixPhysical
 
 **registered-result** — Actual accepted W20 edges imply partial-prefix equations
@@ -4307,6 +4455,18 @@ Translate the existing complete phase-charge necessity into E+198=O+11*k+q with 
 **Root modules:** [P196.W20ScalarT240.ChargeQuotient](<../lean/P196/W20ScalarT240/ChargeQuotient.lean>).
 
 **Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
+
+## W20ScalarT240FifthPhysical
+
+**registered-result** — Actual W20 T240 fifth-from-tail projection
+
+Necessary coupled w/y/z/x projection of original capsB at width>=5, including real width5 exterior predecessor and all240 rows. No cap or shortened temporal word period.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FifthPhysical.json](<../lean/registry.d/W20ScalarT240FifthPhysical.json>). **Modules:** 2. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.FifthPhysical](<../lean/P196/W20ScalarT240/FifthPhysical.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthPhysical.md](<../reports/W20ScalarT240FifthPhysical.md>).
 
 ## W20ScalarT240FourthPhysical
 
