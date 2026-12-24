@@ -16,7 +16,9 @@ private theorem split_pair (W : List Nat) (j : Nat) (hw : j+2≤W.length) :
     ∃ P T, W=P++coeff W j::coeff W (j+1)::T ∧ P.length=j := by
   have hl : 2≤(W.drop j).length := by simp only [List.length_drop]; omega
   obtain ⟨a,A,ha⟩ := List.exists_cons_of_length_pos (by omega : 0<(W.drop j).length)
-  have hlA : 0<A.length := by simpa only [ha,List.length_cons] using hl
+  have hlA : 0<A.length := by
+    rw [ha,List.length_cons] at hl
+    omega
   obtain ⟨q,T,hq⟩ := List.exists_cons_of_length_pos hlA
   have hd : W.drop j=a::q::T := by rw [ha,hq]
   have h0 : coeff W j=a := by simp only [coeff,hd,List.headD_cons]
