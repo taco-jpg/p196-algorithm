@@ -1,0 +1,68 @@
+name: Extract cut0 and cut1 certificates from retained quad graphs
+on:
+  push:
+    branches: [research/f86-othercut-scc-hosted-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-othercut-scc-hosted-20261224
+  cancel-in-progress: false
+jobs:
+  retained_scc:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cut: 0
+            artifact: 17794265801
+          - cut: 1
+            artifact: 17793331854
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Refuse automatic reruns before artifact intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/research/f86-othercut-scc-hosted-20261224
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 1c4dfef56959e4f436f1221d32048849f8aea7d0
+      - name: Download the exact original cut artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: taco-jpg/p196-algorithm
+          artifact-ids: ${{ matrix.artifact }}
+          run-id: 51648296506
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/f86-othercut-scc/cut${{ matrix.cut }}/original
+      - name: Invoke the unchanged retained-only adapter once
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B research/checkpoints/f86-othercut-scc-hosted-20261224/run.py run \
+            --cut "${{ matrix.cut }}" \
+            --original "$RUNNER_TEMP/f86-othercut-scc/cut${{ matrix.cut }}/original" \
+            --work "$RUNNER_TEMP/f86-othercut-scc/cut${{ matrix.cut }}"
+      - name: Print exact bounded receipts without executing retained data
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B research/checkpoints/f86-othercut-scc-hosted-20261224/run.py report \
+            --work "$RUNNER_TEMP/f86-othercut-scc/cut${{ matrix.cut }}"
+      - name: Preserve original members, candidate labels and real execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-othercut-scc-cut${{ matrix.cut }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-othercut-scc/cut${{ matrix.cut }}/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
