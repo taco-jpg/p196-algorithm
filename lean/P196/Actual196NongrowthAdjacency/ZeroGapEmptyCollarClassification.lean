@@ -49,11 +49,26 @@ theorem coupled_neighbours
       omega
     have hports : G = 9 ∧ b = 0 ∧ v = 0 := by
       clear hA hub hrb hp ht hu hg hv hd hvv hf hGx
-      omega
+      have finite_ports :
+          ∀ (g : Fin 14) (v' : Fin 2),
+            3+10*((g.val+1)/10) = g.val+3+1+(g.val+v'.val)/10 →
+              g.val = 9 ∧ (g.val+v'.val)/10 = 0 ∧ v'.val = 0 := by
+        decide
+      have hh := finite_ports
+        ⟨G, Nat.lt_succ_iff.mpr hg13⟩ ⟨v, Nat.lt_succ_iff.mpr hvb⟩
+        (by simpa only [he3, hx3, hc, hb] using he)
+      exact ⟨hh.1, hb.trans hh.2.1, hh.2.2⟩
     rcases hports with ⟨hg9, hb0, hv0⟩
     have hA' : A = 6 ∨ A = 15 := by
       clear hub hvb ht hv hc hd hb hvv he hf hGx he3 hg13 hb0 hv0
-      omega
+      have finite_source :
+          ∀ (a : Fin 19) (r' : Fin 2),
+            9+10*(a.val/10) = a.val+3+(a.val+r'.val)/10 →
+              a.val = 6 ∨ a.val = 15 := by
+        decide
+      exact finite_source
+        ⟨A, Nat.lt_succ_iff.mpr hA⟩ ⟨r, Nat.lt_succ_iff.mpr hrb⟩
+        (by simpa only [hg9, hx3, hp, hu] using hg)
     have hvlo : 5 ≤ V := by
       clear hA hub hvb hg hc hd hb hvv he hf hGx hx3 he3 hg13 hg9 hb0 hv0
       rcases hA' with ha | ha <;> omega
@@ -329,7 +344,7 @@ theorem three_low_columns_exclude
       (by simpa only [hb] using hbb.symm)
       (by simpa only [ha, Nat.add_zero] using hemH6)
     have hE8 : 8 ≤ E := by simpa only [hx8] using hlo
-    exact (by decide : ¬ (8 ≤ 4)) (hE8.trans hE4)
+    exact (by decide : ¬ (8 ≤ 4)) (Nat.le_trans hE8 hE4)
 
 /-- Decode the accepted prefix on the original physical state construction. -/
 private theorem actual_tail_low_ports
@@ -503,6 +518,8 @@ theorem physical_empty_collar_marker_restriction
   have eqE : e 6+10*carry g 7 = g 6+q 5+1+carry g (W-6) := by
     have hh := next_column_overflow_interior g W 6 (by decide) (by omega)
       ga.2.2.2.1 hcg
+    change e 6+10*(carry g 7+carry g (W-6+1)) =
+      g 6+g 5+carry g 6+carry g (W-6) at hh
     have hi : W-6+1 = W-5 := by omega
     rw [hi, ghi5, glo6, hg5] at hh
     omega
@@ -594,8 +611,13 @@ theorem physical_empty_collar_marker_restriction
       next_column_no_overflow e N 7 (by omega) ea.2.2.2.1 hc0
   have emitK : k 5+10*(carry h 6+(h 5+carry h (N-6))/10) =
       2*h 5+carry h (N-6) := by
-    simpa only [Nat.sub_sub, hback5, hlo5, Nat.add_zero] using
-      next_column_no_overflow h N 5 (by omega) ha'.2.2.2.1 hc1
+    have hh := next_column_no_overflow h N 5 (by omega) ha'.2.2.2.1 hc1
+    simp only [Nat.sub_sub] at hh
+    change k 5+10*(carry h 6+carry h (N-5)) =
+      2*h 5+carry h 5+carry h (N-6) at hh
+    change carry h 5 = 0 at hlo5
+    rw [hback5, hlo5, Nat.add_zero] at hh
+    exact hh
   have emitK6 : k 6+10*(carry h 7+carry h (N-6)) =
       2*h 6+carry h 6+carry h (N-7) := by
     simpa only [Nat.sub_sub] using
@@ -606,8 +628,13 @@ theorem physical_empty_collar_marker_restriction
       next_column_no_overflow h N 7 (by omega) ha'.2.2.2.1 hc1
   have emitM : m 5+10*(carry k 6+(k 5+carry k (N-6))/10) =
       2*k 5+carry k (N-6) := by
-    simpa only [Nat.sub_sub, kback5, klo5, Nat.add_zero] using
-      next_column_no_overflow k N 5 (by omega) ka.2.2.2.1 hc2
+    have hh := next_column_no_overflow k N 5 (by omega) ka.2.2.2.1 hc2
+    simp only [Nat.sub_sub] at hh
+    change m 5+10*(carry k 6+carry k (N-5)) =
+      2*k 5+carry k 5+carry k (N-6) at hh
+    change carry k 5 = 0 at klo5
+    rw [kback5, klo5, Nat.add_zero] at hh
+    exact hh
   have emitM6 : m 6+10*(carry k 7+carry k (N-6)) =
       2*k 6+carry k 6+carry k (N-7) := by
     simpa only [Nat.sub_sub] using

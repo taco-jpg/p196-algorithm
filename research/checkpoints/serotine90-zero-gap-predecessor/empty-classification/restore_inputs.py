@@ -33,7 +33,7 @@ LOWEXIT = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerLowExit"
 COLLAR = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleCollar"
 BOUNDARY = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerTripleBoundary"
 TARGET = "P196.Actual196NongrowthAdjacency.ZeroGapEmptyCollarClassification"
-TARGET_BLOB = "284c0ba4bcb218972b50b405dd3cceb74a10d0dd"
+TARGET_BLOB = "c15529094cf30ac8e84143c1d015814a6262989e"
 TARGET_IMPORTS = [SECOND, COLLAR, "P196.Direct196Nongrowth.TripleProductProfiles"]
 TARGET_ENDPOINTS = [
     TARGET + ".coupled_neighbours",

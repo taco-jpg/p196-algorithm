@@ -17,7 +17,7 @@ assert os.environ["BASE_COMMIT"]==base
 assert git("rev-parse","HEAD^")==os.environ["EXPECTED_PARENT"]==base
 changed=set(git("diff","--name-only",base,"HEAD").splitlines())
 active={name for name in changed if name.startswith("lean/")}
-expected={t["source_path"] for t in targets}|{manifest["registry_path"]}
+expected={t["source_path"] for t in targets}
 assert active==expected,sorted(active)
 for name in changed:
  assert (name in active or name==manifest["workflow_path"] or
