@@ -2,7 +2,7 @@
 
 # Complete file inventory
 
-Every current source file is listed in [files.csv](catalog/files.csv): **14,305 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
+Every current source file is listed in [files.csv](catalog/files.csv): **14,327 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
 
 Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).
 
@@ -12,28 +12,28 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 | --- | ---: |
 | archive | 35 |
 | checkpoint-or-ledger | 10 |
-| computation-source | 2,732 |
-| data-or-support | 1,855 |
-| endpoint-registry | 239 |
+| computation-source | 2,733 |
+| data-or-support | 1,865 |
+| endpoint-registry | 241 |
 | engine-or-web-document | 1 |
 | figure-export | 2 |
 | generated-index | 14 |
-| lean-source | 6,780 |
+| lean-source | 6,784 |
 | lean-source-template | 2 |
 | paper-export | 1 |
 | plain-text-record | 759 |
-| project-configuration | 40 |
-| project-guide | 96 |
+| project-configuration | 42 |
+| project-guide | 98 |
 | report | 563 |
 | research-document | 486 |
-| result-note | 681 |
+| result-note | 682 |
 | verification-tool | 23 |
 
 ## Evidence and provenance
 
 Evidence roles distinguish registered Lean inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.
 
-The nongenerated source-tree fingerprint is 509c6b57bc72f651f96eb153425ac8db6f4bfc7e3da894c04347a5035a3168fa. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
+The nongenerated source-tree fingerprint is 5d8a2977fdb0787295034e8f04dabb6ac774f4d817ffeff7965a02c74153971c. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
 
 
 ## Directory responsibilities
@@ -63,4 +63,4 @@ python3 tools/research_catalog.py --check
 python3 tools/verify.py --changed
 ```
 
-Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved repository imports (14,129 checked edges). External toolchain imports remain the compiler's responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.
+Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved repository imports (14,137 checked edges). External toolchain imports remain the compiler's responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.

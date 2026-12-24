@@ -14,6 +14,59 @@ import audit_checkpoints
 
 
 class NamedSourceManifestTests(unittest.TestCase):
+    def test_universal_state_packets_require_exact_gate_and_dependency_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            folder = root / "reports/research/Actual196UniversalStateConstraint"
+            folder.mkdir(parents=True)
+            source = root / "lean/P196/Universal.lean"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"-- universal constraint fixture\n")
+            dependency = root / "lean/P196/Minimum.lean"
+            dependency.write_bytes(b"-- pinned minimum-state fixture\n")
+            registry = root / "lean/registry.d/Actual196UniversalStateConstraint.json"
+            registry.parent.mkdir()
+            registry.write_text("{}\n")
+            def digest(path):
+                return hashlib.sha256(path.read_bytes()).hexdigest()
+            raw = source.read_bytes()
+            blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            intake = {"schema": "p196-universal-state-canonical-intake-v1",
+                      "status": "PENDING_CANONICAL_GATE", "source_count": 1, "endpoint_count": 1,
+                      "sources": [{"path": "lean/P196/Universal.lean", "sha256": digest(source),
+                                   "imports": ["P196.Minimum"]}],
+                      "direct_dependency_source_pin": {"P196.Minimum": digest(dependency)},
+                      "registry_path": "lean/registry.d/Actual196UniversalStateConstraint.json"}
+            publication = {"schema": "p196-universal-state-constraint-publication-v1",
+                           "project": "Actual196UniversalStateConstraint", "source_count": 1,
+                           "audited_endpoint_count": 1, "modules": [{"module": "P196.Universal",
+                           "source_sha256": digest(source), "git_blob": blob, "endpoints": ["constraint"]}]}
+            gate = {"status": "passed", "source_commit": "0" * 40,
+                    "source_modules_sha256": {"P196.Universal": digest(source), "P196.Minimum": digest(dependency)},
+                    "endpoint_audits": {"Actual196UniversalStateConstraint": {"observed_axioms": {"constraint": []}}}}
+            (folder / "source_manifest.json").write_text(json.dumps(intake))
+            published = folder / "publication_manifest.json"
+            published.write_text(json.dumps(publication))
+            gate_path = folder / "verification.json"
+            gate_path.write_text(json.dumps(gate))
+            with patch.object(audit_checkpoints, "ROOT", root), patch.object(audit_checkpoints, "DATA", root / "docs/audit"):
+                valid = audit_checkpoints.run()
+                self.assertEqual(valid["failure_count"], 0)
+                self.assertEqual(valid["manifest_count"], 2)
+                self.assertEqual(valid["file_record_count"], 6)
+                dependency.write_bytes(b"-- changed dependency\n")
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+                dependency.write_bytes(b"-- pinned minimum-state fixture\n")
+                gate["endpoint_audits"]["Actual196UniversalStateConstraint"]["observed_axioms"] = {}
+                gate_path.write_text(json.dumps(gate))
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+                gate["endpoint_audits"]["Actual196UniversalStateConstraint"]["observed_axioms"] = {"constraint": []}
+                gate_path.write_text(json.dumps(gate))
+                publication["modules"][0]["source_sha256"] = "0" * 64
+                published.write_text(json.dumps(publication))
+                self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
     def test_compact21_keeps_pre_repair_negatives_and_canonical_gate_distinct(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

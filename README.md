@@ -4,9 +4,9 @@
 
 The ordinary operation is `n → n + reverse_decimal(n)`: `196 → 887 → 1675 → 7436 → …`. Two questions must stay separate: whether **196** ever reaches a palindrome, and whether **some** decimal Lychrel number exists. A witness to the second question need not answer the first.
 
-**Organization review at 3ba5c2c9:** 6,780 active Lean modules, 540 groups, 12,012 endpoint registrations and 11,415 distinct names. Completed exact-source proof evidence covers the preserved 6,769-module 0409 snapshot. The eleven newer modules and 29 registrations are [pending independent proof-evidence binding](docs/audit/pending_intake_binding.json). Later additions are outside this review until the indexes are refreshed. See the [verification record](docs/VERIFICATION.md); historical archive compilation remains incomplete.
+**Organization inventory reconciled through 485abd03:** 6,784 active Lean modules, 542 groups, 12,031 endpoint registrations and 11,434 distinct names. Completed exact-source proof evidence covers the preserved 6,769-module 0409 snapshot. The fifteen newer modules and 48 registrations are [pending independent proof-evidence binding](docs/audit/post_review_binding.json). The earlier eleven-module review remains [immutable](docs/audit/pending_intake_binding.json). Later additions are outside this dated inventory until refreshed. See the [verification record](docs/VERIFICATION.md); historical archive compilation remains incomplete.
 
-**Concurrent-source intake:** the [post-review ledger](docs/audit/post_review_intake.json) records every source arriving after the reviewed snapshot. Those files are preserved byte-for-byte; the generated indexes are being reconciled separately. This notice does not extend the completed Lean evidence.
+**Reconciled concurrent-source intake:** the [post-review ledger](docs/audit/post_review_intake.json) preserves all nineteen sources added before publication at 92af573a and records their exact upstream identities. The canonical indexes now include that intake. This inventory reconciliation does not extend the completed Lean evidence.
 
 ## Start here
 

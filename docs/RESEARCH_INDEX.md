@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-540 registered groups; 6,780 distinct active Lean modules; 12,012 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+542 registered groups; 6,784 distinct active Lean modules; 12,031 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -73,6 +73,16 @@ Original Closed/Safe/actual196-seed hypotheses; no invariant existence or P196 r
 **Endpoint registry:** [lean/registry.d/Actual196TwentyOneStateLowerBound.json](<../lean/registry.d/Actual196TwentyOneStateLowerBound.json>). **Modules:** 8. **Endpoint registrations:** 24.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.MinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/MinimumStates.lean>).
+
+## Actual196UniversalStateConstraint
+
+**registered-result** — A necessary state disjunction for every actual196 folded invariant
+
+For every finite state count N, original full-word Closed/Safe and accepted actual196 seed imply run([13]) differs from run([9,16]) or run([6,10,4,4,6]) differs from run([18,7]). Neither disjunct alone, invariant existence, optimality, nor P196 is resolved. The proof reuses the verified time19 transfer and finite negative from the21-state lower bound.
+
+**Endpoint registry:** [lean/registry.d/Actual196UniversalStateConstraint.json](<../lean/registry.d/Actual196UniversalStateConstraint.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.UniversalConstraint](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/UniversalConstraint.lean>).
 
 ## AdaptiveCarryDecoding
 
@@ -3489,6 +3499,18 @@ Exact previously published prerequisite sources reused for the spatial-three res
 **Endpoint registry:** [lean/registry.d/PeriodicCapGluing.json](<../lean/registry.d/PeriodicCapGluing.json>). **Modules:** 5. **Endpoint registrations:** 3.
 
 **Root modules:** [P196.PeriodicCapGluing.Core](<../lean/P196/PeriodicCapGluing/Core.lean>), [P196.PeriodicCapGluing.Boundary](<../lean/P196/PeriodicCapGluing/Boundary.lean>), [P196.PeriodicCapGluing.Rotation](<../lean/P196/PeriodicCapGluing/Rotation.lean>), [P196.PeriodicCapGluing.FrameMass](<../lean/P196/PeriodicCapGluing/FrameMass.lean>), [P196.PeriodicCapGluing.RightPeel](<../lean/P196/PeriodicCapGluing/RightPeel.lean>).
+
+## PeriodicCapReturn
+
+**registered-result** — Longer physical cap returns and spatial-three lap constraints
+
+LEAN-VERIFIED open 456-step fixture blocks transport their actual final seams. Every positive finite literal return period divisible by76 gives the original ordinary all-time Lychrel conclusion. Existing resetting-tile collar gluing extends to these periods with every closing edge retained. The published spatial-three mass certificates imply exact lap residues r+3*j modulo9 and require3 to divide the number of228-step laps, at all cap widths and each of the three canonical spatial cuts. Complete684-row cap certificates have a checked ordinary all-time handoff. No actual cap, Lychrel instance, new primitive bulk, or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapReturn.json](<../lean/registry.d/PeriodicCapReturn.json>). **Modules:** 3. **Endpoint registrations:** 17.
+
+**Root modules:** [P196.PeriodicCapReturn.SpatialThree](<../lean/P196/PeriodicCapReturn/SpatialThree.lean>).
+
+**Result documentation:** [results/PeriodicCapReturn.md](<../results/PeriodicCapReturn.md>).
 
 ## PeriodicResetTiles
 

@@ -257,6 +257,60 @@ def run(verify_generated=False):
                 schema = "intake Git blobs, source hashes and endpoint correspondence"
             else:
                 schema = "unsupported"
+        elif isinstance(value, dict) and value.get("schema") in {
+                "p196-universal-state-canonical-intake-v1",
+                "p196-universal-state-constraint-publication-v1"}:
+            folder = ROOT / Path(name).parent
+            def packet(filename):
+                path = folder / filename
+                return json.loads(path.read_text()) if path.is_file() else {}
+            intake, publication, gate = (packet("source_manifest.json"),
+                                        packet("publication_manifest.json"), packet("verification.json"))
+            entries = publication.get("modules", [])
+            sources = intake.get("sources", [])
+            dependencies = intake.get("direct_dependency_source_pin", {})
+            valid = (intake.get("schema") == "p196-universal-state-canonical-intake-v1"
+                     and publication.get("schema") == "p196-universal-state-constraint-publication-v1"
+                     and publication.get("project") == "Actual196UniversalStateConstraint"
+                     and gate.get("status") == "passed"
+                     and isinstance(entries, list) and bool(entries)
+                     and isinstance(sources, list) and len(sources) == len(entries)
+                     and publication.get("source_count") == intake.get("source_count") == len(entries)
+                     and all(isinstance(e, dict) and isinstance(e.get("module"), str)
+                         and isinstance(e.get("source_sha256"), str)
+                         and re.fullmatch(r"[0-9a-f]{64}", e["source_sha256"])
+                         and isinstance(e.get("git_blob"), str) and re.fullmatch(r"[0-9a-f]{40}", e["git_blob"])
+                         and isinstance(e.get("endpoints"), list)
+                         and all(isinstance(endpoint, str) for endpoint in e["endpoints"]) for e in entries)
+                     and all(isinstance(e, dict) and isinstance(e.get("path"), str)
+                         and isinstance(e.get("sha256"), str)
+                         and isinstance(e.get("imports"), list)
+                         and all(isinstance(module, str) for module in e["imports"]) for e in sources)
+                     and isinstance(dependencies, dict) and bool(dependencies)
+                     and all(isinstance(module, str) and isinstance(digest, str)
+                         and re.fullmatch(r"[0-9a-f]{64}", digest) for module, digest in dependencies.items()))
+            if valid:
+                paths = {"lean/" + e["module"].replace(".", "/") + ".lean": e["source_sha256"] for e in entries}
+                endpoints = [endpoint for e in entries for endpoint in e["endpoints"]]
+                observed = gate.get("endpoint_audits", {}).get("Actual196UniversalStateConstraint", {}).get("observed_axioms", {})
+                valid = (len(paths) == len(entries)
+                         and paths == {e["path"]: e["sha256"] for e in sources}
+                         and len(endpoints) == len(set(endpoints))
+                         and publication.get("audited_endpoint_count") == intake.get("endpoint_count") == len(endpoints)
+                         and set(endpoints) == set(observed)
+                         and set(dependencies) == {module for e in sources for module in e["imports"]}
+                         and all(gate.get("source_modules_sha256", {}).get(e["module"]) == e["source_sha256"] for e in entries)
+                         and all(gate.get("source_modules_sha256", {}).get(module) == digest for module, digest in dependencies.items())
+                         and intake.get("registry_path") == "lean/registry.d/Actual196UniversalStateConstraint.json")
+            if valid:
+                for entry in entries:
+                    check(name, "lean/" + entry["module"].replace(".", "/") + ".lean", entry["source_sha256"],
+                          snapshot=gate.get("source_commit"), expected_git_blob=entry["git_blob"], role="canonical-intake-source")
+                for module, digest in dependencies.items():
+                    check(name, "lean/" + module.replace(".", "/") + ".lean", digest,
+                          snapshot=gate.get("source_commit"), role="canonical-dependency-comparison")
+                check(name, intake["registry_path"], role="recorded-registry")
+            schema = "universal-state source, publication, dependency and endpoint correspondence" if valid else "unsupported"
         elif isinstance(value, dict) and value.get("schema") == "p196-compact21-negative-sources-v1":
             entries = value.get("sources", [])
             source_path = ROOT / Path(name).parent / "source_manifest.json"
