@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-495 registered groups; 6,458 distinct active Lean modules; 10,974 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+496 registered groups; 6,459 distinct active Lean modules; 10,978 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4051,6 +4051,18 @@ The prior W20/scalar-start8 mask1000 capsB predicate remains byte-identical. All
 **Result documentation:** [reports/W20ScalarT240.md](<../reports/W20ScalarT240.md>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## W20ScalarT240ChargeQuotient
+
+**registered-result** — Bounded whole-row quotient for the original W23 phase charge
+
+Translate the existing complete phase-charge necessity into E+198=O+11*k+q with k<38 for each actual width23 row. Reuses caps_phase_charge_table, preserves all240 rows and actual capsB. No new recurrence, solver verdict, cap existence, raw return, or SAT-encoder correctness is asserted.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240ChargeQuotient.json](<../lean/registry.d/W20ScalarT240ChargeQuotient.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.W20ScalarT240.ChargeQuotient](<../lean/P196/W20ScalarT240/ChargeQuotient.lean>).
+
+**Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
 
 ## W20ScalarT240InnerColumns
 
