@@ -1,0 +1,242 @@
+name: research-4363-outer-joint53-61
+on:
+  push:
+    branches: [research/4363-outer-joint53-61]
+permissions:
+  contents: write
+concurrency:
+  group: research-4363-outer-joint53-61
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "140"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore verified dependency cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-8b53201f568e7384503caf5695a8753b372d1d34-51579569667-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-6a38fd47827958cdb56e84e84193ee3860acf9be-51577645546-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Bind and restore only exact accepted dependencies
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,pathlib,tarfile
+          root=pathlib.Path('.')
+          evidence=root/'reports/research/W20ScalarT240OuterSecondDomains'
+          raw=(evidence/'verification.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='daaddc544174d4e73cacda3cc4d3a271888efac880259e7e1d406de3259913dc'
+          r=json.loads(raw)
+          expected={'P196.W20ScalarT240.OuterSecond53Finite','P196.W20ScalarT240.OuterSecond53','P196.W20ScalarT240.OuterSecond57'}
+          assert r['source_commit']=='6a38fd47827958cdb56e84e84193ee3860acf9be'
+          assert r['status']=='passed' and r['errors']==[]
+          kr=r['phases']['kernel_replay']
+          assert set(kr['accepted_module_keys'])==expected
+          assert kr['requested_replay_count']==3 and kr['accepted_unchanged_count']==0
+          assert r['phases']['axioms']['endpoint_entries_checked']==9
+          archive=(evidence/'accepted-objects.tar.gz').read_bytes()
+          assert len(archive)==436319
+          assert hashlib.sha256(archive).hexdigest()=='0f4c882d6cd029b72aca3103f4e5af962d00ce8418d617f7308215d39dfbf423'
+          needed=set()
+          for module in expected:
+              stem=module.replace('.','/')
+              needed.add('lean/'+stem+'.lean')
+              for suffix in ['.olean','.ilean','.trace']:
+                  needed.add('lean/.lake/build/lib/lean/'+stem+suffix)
+          with tarfile.open(fileobj=io.BytesIO(archive),mode='r:gz') as tf:
+              assert set(tf.getnames())==needed|{'manifest.json'}
+              meta=json.loads(tf.extractfile('manifest.json').read())
+              assert meta['source_commit']==r['source_commit']
+              declared={e['path']:e for e in meta['files']}
+              assert set(declared)==needed and len(meta['files'])==12
+              data={name:tf.extractfile(name).read() for name in needed}
+          for name,blob in data.items():
+              assert len(blob)==declared[name]['bytes'],name
+              assert hashlib.sha256(blob).hexdigest()==declared[name]['sha256'],name
+          toolchain=(root/'lean/lean-toolchain').read_text().strip()
+          restore={}
+          for module,key in kr['accepted_module_keys'].items():
+              stem=module.replace('.','/')
+              src='lean/'+stem+'.lean'
+              assert (root/src).read_bytes()==data[src],module
+              assert hashlib.sha256(data[src]).hexdigest()==r['source_modules_sha256'][module],module
+              obj='lean/.lake/build/lib/lean/'+stem
+              assert hashlib.sha256(toolchain.encode()+data[obj+'.olean']+data[obj+'.trace']).hexdigest()==key,module
+              for suffix in ['.olean','.ilean','.trace']:
+                  restore[obj+suffix]=data[obj+suffix]
+          ledger_path=root/'lean/.lake/kernel-replay-ok.json'
+          ledger=json.loads(ledger_path.read_text()) if ledger_path.exists() else {}
+          for name,blob in restore.items():
+              dst=root/name
+              if not dst.exists() or dst.read_bytes()!=blob:
+                  dst.parent.mkdir(parents=True,exist_ok=True)
+                  dst.write_bytes(blob)
+          ledger.update(kr['accepted_module_keys'])
+          ledger_path.parent.mkdir(parents=True,exist_ok=True)
+          ledger_path.write_text(json.dumps(ledger,sort_keys=True)+'\n')
+          print('Restored only the three exact accepted Outer53/57 object keys')
+          PY
+      - name: Build each new module within the unchanged resource budget
+        timeout-minutes: 43
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          cd lean
+          for module in P196.W20ScalarT240.OuterJoint53To61Finite P196.W20ScalarT240.OuterJoint53To61
+          do
+            /usr/bin/time -f 'BUILD_ELAPSED_SECONDS=%e BUILD_MAX_RSS_KIB=%M' timeout --kill-after=30s 1200s lake build "$module" 2>&1 | tee "$RUNNER_TEMP/outer-joint53-61-build.$module.log"
+          done
+      - name: Require unchanged accepted dependency keys
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('.')
+          r=json.loads((root/'reports/research/W20ScalarT240OuterSecondDomains/verification.json').read_text())
+          ledger=json.loads((root/'lean/.lake/kernel-replay-ok.json').read_text())
+          toolchain=(root/'lean/lean-toolchain').read_text().strip()
+          for module,key in r['phases']['kernel_replay']['accepted_module_keys'].items():
+              stem=root/'lean/.lake/build/lib/lean'/pathlib.Path(*module.split('.'))
+              digest=hashlib.sha256(toolchain.encode()+stem.with_suffix('.olean').read_bytes()+stem.with_suffix('.trace').read_bytes()).hexdigest()
+              assert digest==key and ledger.get(module)==key,module
+          print('All original accepted dependency keys remain unchanged')
+          PY
+      - name: Run unchanged source verification gate
+        timeout-minutes: 21
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          timeout --kill-after=30s 1200s python3 tools/verify.py --changed 98c2dca674c1df7e57efb8b83bea8198954536ff --report-json "$RUNNER_TEMP/outer-joint53-61-verification.json" 2>&1 | tee "$RUNNER_TEMP/outer-joint53-61-verification.log"
+      - name: Preserve original acceptance and exact compiled objects
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil,tarfile
+          root=pathlib.Path('.')
+          source=pathlib.Path(os.environ['RUNNER_TEMP'])/'outer-joint53-61-verification.json'
+          raw=source.read_bytes();r=json.loads(raw)
+          expected={'P196.W20ScalarT240.OuterJoint53To61Finite','P196.W20ScalarT240.OuterJoint53To61'}
+          assert r['source_commit']==os.environ['GITHUB_SHA']
+          assert r['status']=='passed' and r['errors']==[]
+          assert set(r['requested_build_modules'])==expected
+          kr=r['phases']['kernel_replay']
+          assert set(kr['accepted_module_keys'])==expected
+          assert kr['incomplete_count']==0 and kr['errors']==[]
+          assert kr['requested_replay_count']==2 and kr['accepted_unchanged_count']==0
+          assert r['phases']['axioms']['endpoint_entries_checked']==3
+          out=root/'reports/research/W20ScalarT240OuterJoint53To61'
+          out.mkdir(parents=True,exist_ok=True)
+          (out/'verification.json').write_bytes(raw)
+          files=[]
+          for module in sorted(expected):
+              stem=module.replace('.','/')
+              p=root/('lean/'+stem+'.lean')
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==r['source_modules_sha256'][module]
+              files.append(p)
+              for suffix in ['.olean','.ilean','.trace']:
+                  files.append(root/('lean/.lake/build/lib/lean/'+stem+suffix))
+          toolchain=(root/'lean/lean-toolchain').read_text().strip()
+          for module,key in kr['accepted_module_keys'].items():
+              stem=root/'lean/.lake/build/lib/lean'/pathlib.Path(*module.split('.'))
+              assert hashlib.sha256(toolchain.encode()+stem.with_suffix('.olean').read_bytes()+stem.with_suffix('.trace').read_bytes()).hexdigest()==key
+          manifest=pathlib.Path(os.environ['RUNNER_TEMP'])/'outer-joint53-61-accepted-manifest.json'
+          manifest.write_text(json.dumps({'source_commit':r['source_commit'],'files':[{'path':str(p),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in files]},indent=2)+'\n')
+          archive=out/'accepted-objects.tar.gz'
+          with tarfile.open(archive,'w:gz') as tf:
+              for p in files:tf.add(p,arcname=str(p))
+              tf.add(manifest,arcname='manifest.json')
+          summary={'source_commit':r['source_commit'],'receipt_sha256':hashlib.sha256(raw).hexdigest(),'archive_sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'archive_bytes':archive.stat().st_size,'accepted_module_keys':kr['accepted_module_keys'],'endpoint_count':3,'file_count':len(files)}
+          (out/'accepted-objects.hashes.json').write_text(json.dumps(summary,indent=2)+'\n')
+          for name in ['reports/W20ScalarT240OuterJoint53To61.md','research/checkpoints/4363-outer-joint53-61/CHECKPOINT.md']:
+              p=root/name
+              p.write_text(p.read_text().replace('Status: PENDING VERIFICATION.','Status: LEAN-VERIFIED by the exact canonical receipt.'))
+          print(json.dumps(summary,sort_keys=True))
+          PY
+      - name: Regenerate catalogs and check current repository obligations
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+      - name: Commit accepted receipt and catalogs to the isolated branch
+        env:
+          EXPECTED_PUBLICATION_BRANCH: research/4363-outer-joint53-61
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240OuterJoint53To61/verification.json reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.hashes.json reports/W20ScalarT240OuterJoint53To61.md research/checkpoints/4363-outer-joint53-61/CHECKPOINT.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record exact joint53 through61 verification and research catalogs [skip ci]'
+            git push origin HEAD:refs/heads/research/4363-outer-joint53-61
+          fi
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          git rev-parse HEAD
+      - name: Preserve partial object evidence on every outcome
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,tarfile
+          root=pathlib.Path('.')
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'outer-joint53-61-partial-objects.tar.gz'
+          files=[]
+          for name in ['OuterJoint53To61Finite','OuterJoint53To61']:
+              source=root/'lean/P196/W20ScalarT240'/f'{name}.lean'
+              if source.is_file():files.append(source)
+              for suffix in ['.olean','.ilean','.trace']:
+                  p=root/'lean/.lake/build/lib/lean/P196/W20ScalarT240'/f'{name}{suffix}'
+                  if p.is_file():files.append(p)
+          manifest=out.with_suffix('.json')
+          manifest.write_text(json.dumps({'source_commit':os.environ['GITHUB_SHA'],'status':'PARTIAL_OR_ACCEPTED_SEE_CANONICAL_RECEIPT','files':[{'path':str(p),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in files]},indent=2)+'\n')
+          with tarfile.open(out,'w:gz') as tf:
+              for p in files:tf.add(p,arcname=str(p))
+              tf.add(manifest,arcname='manifest.json')
+          print(json.dumps({'archive_bytes':out.stat().st_size,'sha256':hashlib.sha256(out.read_bytes()).hexdigest(),'file_count':len(files)}))
+          PY
+      - name: Retain exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: outer-joint53-61-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/outer-joint53-61-verification.json
+            ${{ runner.temp }}/outer-joint53-61-verification.log
+            ${{ runner.temp }}/outer-joint53-61-build.*.log
+            ${{ runner.temp }}/outer-joint53-61-partial-objects.tar.gz
+            ${{ runner.temp }}/outer-joint53-61-partial-objects.tar.json
+            reports/research/W20ScalarT240OuterJoint53To61/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
