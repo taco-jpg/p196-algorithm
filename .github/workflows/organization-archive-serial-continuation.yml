@@ -1,0 +1,291 @@
+name: Continue only uncovered original archive packages
+on:
+  push:
+    branches: [maintenance/archive-parallel-20261223]
+    paths:
+      - .github/workflows/organization-archive-serial-continuation.yml
+      - tools/archive_continuation.py
+      - tools/archive_continuation_plan.py
+      - tools/archive_serial_continuation.py
+      - tools/test_archive_continuation.py
+      - tools/test_archive_continuation_plan.py
+      - tools/test_archive_serial_continuation.py
+      - tools/archive_k7c003_diagnostic.py
+      - tools/test_archive_k7c003_diagnostic.py
+      - tools/archive_progress.py
+      - tools/test_archive_progress.py
+      - tools/archive_serial_profile.py
+      - tools/test_archive_serial_profile.py
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: Enable the guarded original-source retry
+        type: boolean
+        required: true
+        default: false
+      packages:
+        description: Comma-separated original package names; accepted and live-owned scopes are excluded
+        type: string
+        required: true
+        default: K8C004
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: guarded-archive-serial-continuation-20261224
+  cancel-in-progress: false
+jobs:
+  plan:
+    name: Validate retained receipts and observe all archive owners
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      packages: ${{ steps.plan.outputs.packages }}
+      package-count: ${{ steps.plan.outputs.package-count }}
+      execute: ${{ steps.plan.outputs.execute }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Test one scheduling policy, original receipt selection, typed progress and observer
+        working-directory: tools
+        run: |
+          python3 -B -m py_compile archive_continuation.py archive_continuation_plan.py archive_serial_continuation.py
+          python3 -B -m unittest -q test_archive_k7c003_diagnostic.py test_archive_serial_profile.py test_archive_progress.py test_archive_continuation.py test_archive_continuation_plan.py test_archive_serial_continuation.py
+      - name: Reuse accepted receipts and select only the requested uncovered scope
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_REQUESTED_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || 'K8C004' }}
+          ARCHIVE_EXECUTION: ${{ github.event_name == 'push' && false || github.event_name == 'workflow_dispatch' && inputs.execute }}
+        shell: bash
+        run: |
+          requested=()
+          IFS=',' read -r -a names <<< "$ARCHIVE_REQUESTED_PACKAGES"
+          for package in "${names[@]}"; do requested+=(--requested-package "$package"); done
+          test "${#requested[@]}" -gt 0
+          python3 -B tools/archive_continuation.py plan \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --output "$RUNNER_TEMP/archive-continuation-selection" "${requested[@]}"
+          printf 'execute=%s\n' "$ARCHIVE_EXECUTION" >> "$GITHUB_OUTPUT"
+      - name: Retain exact accepted evidence, failures and scheduling observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-continuation-selection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/archive-continuation-selection*
+          if-no-files-found: error
+          retention-days: 30
+  retry:
+    name: Retry original ${{ matrix.package }}
+    needs: plan
+    if: needs.plan.outputs.execute == 'true' && needs.plan.outputs.package-count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        package: ${{ fromJSON(needs.plan.outputs.packages || '[]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Revalidate receipts and all live owners before preparation
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          python3 -B tools/archive_continuation.py plan \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" --requested-package "$PACKAGE" \
+            --output "$RUNNER_TEMP/$PACKAGE-before-prepare"
+      - name: Verify exact package profile and retained progress transport
+        id: selected
+        if: steps.guard.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package }}
+          SELECTION_SHA256: ${{ steps.guard.outputs.selection-sha256 }}
+        run: |
+          python3 -B tools/archive_continuation.py materialize \
+            --selection-dir "$RUNNER_TEMP/$PACKAGE-before-prepare" \
+            --selection-sha256 "$SELECTION_SHA256" --package "$PACKAGE" \
+            --output "$RUNNER_TEMP/archive-selected-progress-$PACKAGE"
+      - name: Install Lean launcher for the unchanged pinned toolchain
+        if: steps.selected.outcome == 'success'
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Prepare exact original source and canonical gate inputs
+        id: prepare
+        if: steps.selected.outcome == 'success'
+        env:
+          PACKAGE: ${{ matrix.package }}
+          PROFILE: ${{ steps.selected.outputs.profile }}
+          PROFILE_SHA256: ${{ steps.selected.outputs.profile-sha256 }}
+        run: |
+          python3 -B tools/archive_k7c003_diagnostic.py --phase prepare \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --work-dir "$RUNNER_TEMP/p196-archive-$PACKAGE" \
+            --diagnostics-dir "$RUNNER_TEMP/p196-$PACKAGE-complete-diagnostics" \
+            --package-profile "$PROFILE" --profile-sha256 "$PROFILE_SHA256" --serial-elaboration
+      - name: Observe exact same-input cache if no retained progress artifact exists
+        id: inspect-cache
+        if: steps.prepare.outcome == 'success' && steps.selected.outputs.has-progress != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORK: ${{ steps.prepare.outputs.work-dir }}
+          DIAGNOSTICS: ${{ steps.prepare.outputs.diagnostics-dir }}
+          PROFILE: ${{ steps.selected.outputs.profile }}
+          PROFILE_SHA256: ${{ steps.selected.outputs.profile-sha256 }}
+        run: |
+          python3 -B tools/archive_k7c003_diagnostic.py --phase observe-cache \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" --work-dir "$WORK" \
+            --diagnostics-dir "$DIAGNOSTICS" --package-profile "$PROFILE" --profile-sha256 "$PROFILE_SHA256"
+      - name: Restore only a metadata-confirmed exact cache
+        id: restore
+        if: steps.inspect-cache.outputs.cache-available == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake
+          key: ${{ steps.prepare.outputs.cache-key }}
+          fail-on-cache-miss: true
+      - name: Refresh canonical receipts and live ownership immediately before compiler execution
+        id: launch
+        if: steps.prepare.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          python3 -B tools/archive_continuation.py plan \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" --requested-package "$PACKAGE" \
+            --output "$RUNNER_TEMP/$PACKAGE-before-compiler"
+      - name: Run unchanged canonical gates with serial elaboration and a 16 GiB per-process limit
+        id: verify
+        if: steps.launch.outputs.eligible == 'true'
+        timeout-minutes: 330
+        shell: bash
+        env:
+          WORK: ${{ steps.prepare.outputs.work-dir }}
+          DIAGNOSTICS: ${{ steps.prepare.outputs.diagnostics-dir }}
+          PROFILE: ${{ steps.selected.outputs.profile }}
+          PROFILE_SHA256: ${{ steps.selected.outputs.profile-sha256 }}
+          HAS_PROGRESS: ${{ steps.selected.outputs.has-progress }}
+          PROGRESS_BUNDLE: ${{ steps.selected.outputs.progress-bundle }}
+          PROGRESS_SHA256: ${{ steps.selected.outputs.progress-manifest-sha256 }}
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+          CACHE_MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: |
+          transport=()
+          if [ "$HAS_PROGRESS" = true ]; then
+            transport=(--progress-bundle "$PROGRESS_BUNDLE" --progress-manifest-sha256 "$PROGRESS_SHA256")
+          else
+            transport=(--cache-hit "$CACHE_HIT" --cache-matched-key "$CACHE_MATCHED_KEY" --allow-cold-start)
+          fi
+          python3 -B tools/archive_k7c003_diagnostic.py --phase resume \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" --work-dir "$WORK" \
+            --diagnostics-dir "$DIAGNOSTICS" --package-profile "$PROFILE" --profile-sha256 "$PROFILE_SHA256" \
+            --serial-elaboration "${transport[@]}"
+      - name: Preserve exact current-attempt progress after any executed gate outcome
+        id: progress
+        if: always() && steps.prepare.outcome == 'success' && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure' || steps.verify.outcome == 'cancelled')
+        env:
+          WORK: ${{ steps.prepare.outputs.work-dir }}
+          PACKAGE: ${{ matrix.package }}
+          SELECTION_SHA256: ${{ steps.guard.outputs.selection-sha256 }}
+        run: |
+          python3 -B tools/archive_continuation.py preserve \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" --work "$WORK" \
+            --selection-dir "$RUNNER_TEMP/$PACKAGE-before-prepare" \
+            --selection-sha256 "$SELECTION_SHA256" --package "$PACKAGE" \
+            --output "$RUNNER_TEMP/p196-$PACKAGE-retained-progress"
+      - name: Retain progress independently of cache eviction
+        if: always() && steps.progress.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.package }}-source-bound-progress-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-${{ matrix.package }}-retained-progress
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve canonical receipt, report, log and progress sidecars
+        if: always() && steps.prepare.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-package-${{ matrix.package }}-continuation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.prepare.outputs.work-dir }}/archive-preparation.json
+            ${{ steps.prepare.outputs.work-dir }}/verification.json
+            ${{ steps.prepare.outputs.work-dir }}/verification.log
+            ${{ steps.prepare.outputs.work-dir }}/receipt.json
+            ${{ steps.prepare.outputs.work-dir }}/runner-resources.json
+            ${{ steps.prepare.outputs.work-dir }}/progress-manifest.json
+            ${{ steps.prepare.outputs.work-dir }}/progress-preservation.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve complete independent diagnostics and actual process samples
+        if: always() && steps.prepare.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.package }}-complete-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.prepare.outputs.diagnostics-dir }}
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain both fresh launch decisions including no-build outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-serial-launch-guards-${{ matrix.package }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/${{ matrix.package }}-before-prepare*
+            ${{ runner.temp }}/${{ matrix.package }}-before-compiler*
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save progress under a new immutable same-input cache key
+        if: always() && steps.prepare.outcome == 'success' && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure' || steps.verify.outcome == 'cancelled')
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.prepare.outputs.work-dir }}/lean/.lake
+          key: ${{ steps.prepare.outputs.cache-prefix }}${{ github.run_id }}-${{ github.run_attempt }}-diagnostic
+  aggregate:
+    name: Keep complete-archive acceptance pending until all 31 packages pass
+    if: always() && needs.plan.result == 'success'
+    needs: [plan, retry]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Reconcile exact receipt history through the original canonical aggregator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B tools/archive_continuation.py aggregate \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --output "$RUNNER_TEMP/archive-continuation-aggregate"
+      - name: Preserve the actual complete or incomplete union result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-continuation-aggregate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/archive-continuation-aggregate*
+          if-no-files-found: error
+          retention-days: 30

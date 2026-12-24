@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Schedule and transport original archive work; the pinned runner alone accepts proofs."""
 from __future__ import annotations
-import argparse, base64, datetime, hashlib, importlib.util, io, json, os, re, stat, sys, tarfile, types
+import argparse, base64, datetime, hashlib, importlib.util, io, json, os, re, stat, sys, tarfile, time, types
 from pathlib import Path, PurePosixPath
 import urllib.error, urllib.parse, urllib.request, zipfile
 import archive_k7c003_diagnostic as diagnostic
+import archive_continuation_plan as scheduling
+import archive_serial_continuation as receipt_selection
 
 REPO, REF, CONTRACT = diagnostic.REPOSITORY, diagnostic.CACHE_REF, diagnostic.CONTRACT_COMMIT
 BASE_STATUS_BLOB = "b9c798c4413418126e83fb90eeb2d24fb3683044"
@@ -19,6 +21,9 @@ SERIAL_FILES = {
     "verification.log":"9a7d2ae0d119aa1737a4b07bdc5342e8134d4296"}
 KNOWN_HEADS = {51531667591:"8f74b0faa15016e999e880152963ba12d4020610",
                51513534539:CONTRACT, SERIAL_RUN:SERIAL_HEAD}
+RETAINED_MANIFEST = "d85034ab12fdfd6d0ff5a655c82158ed72a90d27"
+RETAINED_MANIFEST_SHA256 = "c9cbe1856b37844c0786bae15585e62dffb62417582d9fa42f727fec2295bf12"
+RETAINED_PROGRESS = json.loads("{\"K8C001\":{\"artifact\":{\"id\":17768238964,\"node_id\":\"MDg6QXJ0aWZhY3QxNzc2ODIzODk2NA==\",\"name\":\"archive-cache-preservation-K8C001-51588382337-1\",\"size_in_bytes\":166614632,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17768238964\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17768238964/zip\",\"expired\":false,\"digest\":\"sha256:2bd8428da86e7506116982e5b31acb20b4ee7e3ea601e9d60d238acab9cc1c64\",\"created_at\":\"2026-12-24T12:50:26Z\",\"updated_at\":\"2026-12-24T12:50:26Z\",\"expires_at\":\"2027-01-23T12:50:22Z\",\"workflow_run\":{\"id\":51588382337,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"maintenance/archive-parallel-20261223\",\"head_sha\":\"a308392774a2697cc223f6aa67cc958d0beb93a4\"}},\"run\":{\"id\":51588382337,\"head_sha\":\"a308392774a2697cc223f6aa67cc958d0beb93a4\",\"head_branch\":\"maintenance/archive-parallel-20261223\",\"run_attempt\":1},\"capture_job_id\":159447359784,\"manifest_sha256\":\"0d4568af3feb4d6cce591508cc9a26ae98345889dbb2f90c95e35f67d51597ee\",\"manifest_source\":\"Hash emitted by source-bound archive_progress.py pack in the successful authenticated capture-job log; bundle restore must verify it before use.\",\"bundle_prefix\":\"progress/\",\"source_kind\":\"exact-restored-cache\"},\"K8C002\":{\"artifact\":{\"id\":17767879842,\"node_id\":\"MDg6QXJ0aWZhY3QxNzc2Nzg3OTg0Mg==\",\"name\":\"archive-cache-preservation-K8C002-51588382337-1\",\"size_in_bytes\":989373,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17767879842\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17767879842/zip\",\"expired\":false,\"digest\":\"sha256:58c36b87688af993a9860776455ad57fa0fe03bfcf3acfc2f5383b15ce3ddf82\",\"created_at\":\"2026-12-24T12:50:04Z\",\"updated_at\":\"2026-12-24T12:50:04Z\",\"expires_at\":\"2027-01-23T12:50:03Z\",\"workflow_run\":{\"id\":51588382337,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"maintenance/archive-parallel-20261223\",\"head_sha\":\"a308392774a2697cc223f6aa67cc958d0beb93a4\"}},\"run\":{\"id\":51588382337,\"head_sha\":\"a308392774a2697cc223f6aa67cc958d0beb93a4\",\"head_branch\":\"maintenance/archive-parallel-20261223\",\"run_attempt\":1},\"capture_job_id\":159447360432,\"manifest_sha256\":\"bf7c9302c90cd1667c409df8a0cedf16562a6ae2f3cfecb891485eff91961707\",\"manifest_source\":\"Hash emitted by source-bound archive_progress.py pack in the successful authenticated capture-job log; bundle restore must verify it before use.\",\"bundle_prefix\":\"progress/\",\"source_kind\":\"exact-restored-cache\"}}")
 CORE_FILES = {"archive-preparation.json","receipt.json","verification.json","verification.log"}
 
 def require(condition, message):
@@ -106,24 +111,19 @@ def canonical(root):
     return runner,archive,runner.read_bundle(archive)
 
 def selected_packages(known,accepted,jobs,current_run):
-    """Job success means await a receipt; it is never acceptance."""
-    busy,awaiting=set(),set()
+    """Compatibility view; all future-scope policy belongs to the existing planner."""
+    failures=[{"name":"Verify "+p,"status":"completed","conclusion":"failure"} for p in known]
     for run,rows in jobs:
-        if run["id"]==current_run: continue
-        seen=set()
         for job in rows:
-            match=re.fullmatch(r"Verify (K[78]C\d{3})",job["name"])
-            package=match.group(1) if match else ("K7C003" if run["id"]==SERIAL_RUN else
-                "K8C010" if run["id"]==51513534539 and "K8C010" in job["name"] else None)
-            if package is None: continue
-            require(package in known and job["run_id"]==run["id"] and job["head_sha"]==run["head_sha"],
+            match=scheduling.PACKAGE_JOB.fullmatch(job["name"])
+            if not match: continue
+            require(match[1] in known and job["run_id"]==run["id"] and job["head_sha"]==run["head_sha"],
                     "live job binding differs")
-            seen.add(package)
-            if job["status"]!="completed": busy.add(package)
-            elif job.get("conclusion")=="success": awaiting.add(package)
-        if run["status"]!="completed" and not seen and run["id"] not in (51513534539,SERIAL_RUN):
-            busy.update(known-accepted)
-    return sorted(known-accepted-busy-awaiting),sorted(busy-accepted),sorted(awaiting-accepted-busy)
+            failures.append(job)
+    plan=scheduling.make_plan(failures,[r for r,_ in jobs],{r["id"]:j for r,j in jobs},
+                              current_run,accepted,known)
+    return plan["eligible_packages"],plan["blocked_candidates"],plan["deferred_success_awaiting_receipt"]
+
 
 def record(files,origin,specs):
     require(CORE_FILES<=set(files),"canonical artifact lacks required files")
@@ -138,25 +138,100 @@ def record(files,origin,specs):
 def source_origin(run,job_id,artifact_id,files):
     return {"repository":REPO,"ref":"refs/heads/"+run["head_branch"],"contract_commit":CONTRACT,
         "run_id":run["id"],"run_attempt":run["run_attempt"],"head_sha":run["head_sha"],
-        "job_id":job_id,"artifact_id":artifact_id,"receipt_sha256":sha(files["receipt.json"]),
+        "job_id":job_id,"artifact_id":artifact_id,
+        "cache_key_suffix":"" if run["id"] in (51531667591,51513534539) or
+            run.get("path","").split("@",1)[0].endswith("/verify-archives.yml") else "-diagnostic",
+        "receipt_sha256":sha(files["receipt.json"]),
         "verification_report_sha256":sha(files["verification.json"]),"status":json.loads(files["receipt.json"])["status"]}
 
 def artifact_attempt(run,name):
-    """Rerun artifacts retain their exact producing attempt, not the newest job."""
-    match=re.fullmatch(r"archive-package-K[78]C\d{3}-continuation-(\d+)-([1-9]\d*)",name)
+    """Bind each historical artifact to its producing attempt, not the latest job."""
+    match=re.fullmatch(r"archive-package-K[78]C\d{3}-(?:continuation|recovery)-(\d+)-([1-9]\d*)",name)
+    if match is None:
+        match=re.fullmatch(r"archive-serial-retry-package-K[78]C\d{3}-(\d+)-([1-9]\d*)",name)
     if match:
         require(int(match.group(1))==run["id"] and int(match.group(2))<=run["run_attempt"],
                 "artifact name differs from producing run/attempt")
         return int(match.group(2))
-    require(run["id"] in (51531667591,51513534539) and
+    workflow=run.get("path","").split("@",1)[0].rsplit("/",1)[-1]
+    require((run["id"] in (51531667591,51513534539)
+             or (workflow=="verify-archives.yml" and run["run_attempt"]==1)) and
             (re.fullmatch(r"archive-package-K[78]C\d{3}",name) or name=="archive-pilot-K8C010"),
-            "unrecognized canonical artifact identity")
+            "unrecognized or ambiguous canonical artifact identity")
     return 1
 
-def collect(root,destination):
+def canonical_artifact(artifact):
+    return bool(re.fullmatch(r"archive-package-K[78]C\d{3}(?:-(?:continuation|recovery)-\d+-[1-9]\d*)?",
+                             artifact.get("name","")) or
+                artifact.get("name")=="archive-pilot-K8C010" or
+                re.fullmatch(r"archive-serial-retry-package-K[78]C\d{3}-\d+-[1-9]\d*",artifact.get("name","")))
+
+def package_job(run,job):
+    match=scheduling.PACKAGE_JOB.fullmatch(job.get("name",""))
+    if match: return match[1]
+    if (run.get("path","").split("@",1)[0].endswith("/verify-archives.yml")
+            and job.get("name")=="Pilot high-memory package K8C010"):
+        return "K8C010"
+    if run["id"]==SERIAL_RUN and job.get("id")==159342615915:
+        return "K7C003"
+    return None
+
+def canonical_members(files):
+    if CORE_FILES<=set(files): return files
+    selected={}
+    for name in CORE_FILES:
+        matches=[raw for path,raw in files.items() if PurePosixPath(path).name==name]
+        if len(matches)!=1: return files
+        selected[name]=matches[0]
+    return selected
+
+def seed_retained_receipts(destination,specs):
+    """Reuse immutable accepted evidence even after Actions artifact expiration."""
+    manifest=json.loads(git_blob(RETAINED_MANIFEST,RETAINED_MANIFEST_SHA256))
+    require(manifest["source_contract_commit"]==CONTRACT and
+            len(manifest["accepted_packages"])==17 and manifest["verified_archive_modules"]==5053,"retained accepted manifest differs")
+    pin=manifest["aggregate_artifact"]
+    files=None
+    try:
+        metadata=api("/actions/artifacts/"+str(pin["id"]))
+    except urllib.error.HTTPError as error:
+        if error.code not in (404,410): raise
+        metadata=None
+    if metadata and not metadata.get("expired"):
+        require(metadata["name"]==pin["name"] and metadata["size_in_bytes"]==pin["bytes"]
+                and metadata["digest"]=="sha256:"+pin["sha256"],"retained aggregate transport differs")
+        run=api("/actions/runs/"+str(pin["run"]))
+        require(run["head_sha"]==pin["head"],"retained aggregate run differs")
+        files=artifact_members(metadata,run)
+    for package,entries in sorted(manifest["canonical_package_files"].items()):
+        raw_files={}
+        for name in sorted(CORE_FILES):
+            entry=entries[name]
+            raw=files["accepted/"+package+"/"+name] if files is not None else git_blob(entry["git_blob_sha1"],entry["sha256"])
+            identity=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+            require(len(raw)==entry["bytes"] and sha(raw)==entry["sha256"]
+                    and identity==entry["git_blob_sha1"],"retained accepted member differs")
+            raw_files[name]=raw
+        record(raw_files,{"retained_manifest":RETAINED_MANIFEST},specs)
+        folder=destination/"history/retained17"/package
+        folder.mkdir(parents=True)
+        for name,raw in raw_files.items(): (folder/name).write_bytes(raw)
+    write(destination/"retained-acceptance-input.json",{
+        "manifest_blob":RETAINED_MANIFEST,"manifest_sha256":RETAINED_MANIFEST_SHA256,
+        "accepted_packages":manifest["accepted_packages"],
+        "transport":"digest-checked-original-aggregate-artifact" if files is not None else "exact-retained-git-blobs",
+        "acceptance_requires_fresh_canonical_receipt_aggregation":True})
+    return set(manifest["accepted_packages"])
+
+def collect(root,destination,requested=None):
     runner,archive,bundle=canonical(root)
     known={stem for _,stem in bundle[1]}
+    require(known==set(scheduling.PACKAGES),"planner package universe differs from original archive")
+    requested=known if requested is None else set(requested)
+    require(requested<=known,"requested package is outside original archive")
     specs={p:runner.specification(archive,[p],bundle) for p in sorted(known)}
+    destination.mkdir(parents=True,exist_ok=False)
+    retained=seed_retained_receipts(destination,specs)
     base=json.loads(git_blob(BASE_STATUS_BLOB,BASE_STATUS_SHA))
     history=git_blob(HISTORY_BLOB,HISTORY_SHA)
     records,seeded=[],set()
@@ -174,30 +249,40 @@ def collect(root,destination):
             records.append(record(files,source_origin(run,attempt["job_id"],attempt["artifact_id"],files),specs))
             seeded.add(attempt["artifact_id"])
     serial={name:git_blob(identity) for name,identity in SERIAL_FILES.items()}
-    run={"id":SERIAL_RUN,"run_attempt":1,"head_sha":SERIAL_HEAD,"head_branch":REF.removeprefix("refs/heads/")}
-    records.append(record(serial,source_origin(run,159342615915,17759265905,serial),specs))
+    serial_run={"id":SERIAL_RUN,"run_attempt":1,"head_sha":SERIAL_HEAD,"head_branch":REF.removeprefix("refs/heads/")}
+    records.append(record(serial,source_origin(serial_run,159342615915,17759265905,serial),specs))
     seeded.add(17759265905)
     current=int(os.environ.get("GITHUB_RUN_ID","0"))
-    run_list={key:api("/actions/runs/"+str(key)) for key in KNOWN_HEADS}
-    for run in pages("/actions/workflows/organization-archive-parallel.yml/runs?branch="+
-                     urllib.parse.quote(REF.removeprefix("refs/heads/"),safe=""),"workflow_runs"):
-        run_list.setdefault(run["id"],run)
+    inventory=pages("/actions/artifacts","artifacts")
+    relevant=[artifact for artifact in inventory if canonical_artifact(artifact)]
+    run_ids=set(KNOWN_HEADS)|{artifact["workflow_run"]["id"] for artifact in relevant}
+    run_list={key:api("/actions/runs/"+str(key)) for key in sorted(run_ids)}
+    for status in scheduling.LIVE_STATUSES:
+        for run in pages("/actions/runs?status="+status,"workflow_runs"):
+            if run.get("status")!="completed" and scheduling.archive_run(run):
+                run_list[run["id"]]=run
     snapshots,progress,unavailable=[],{},[]
     for run_id,run in sorted(run_list.items()):
         require(run.get("repository",{}).get("full_name")==REPO,"run repository differs")
         if run_id in KNOWN_HEADS: require(run["head_sha"]==KNOWN_HEADS[run_id],"original run head differs")
         jobs=pages("/actions/runs/"+str(run_id)+"/jobs","jobs")
         attempt_jobs={run["run_attempt"]:jobs}
-        snapshots.append((run,jobs))
-        artifacts=pages("/actions/runs/"+str(run_id)+"/artifacts","artifacts")
+        normalized=[]
+        for job in jobs:
+            package=package_job(run,job)
+            if package:
+                require(package in known and job["run_id"]==run_id and job["head_sha"]==run["head_sha"],
+                        "live job binding differs")
+                normalized.append(dict(job,name="Verify "+package))
+            else: normalized.append(job)
+        snapshots.append((run,normalized))
+        artifacts=[artifact for artifact in inventory if artifact["workflow_run"]["id"]==run_id]
         for artifact in artifacts:
-            if artifact["id"] in seeded or not (artifact["name"].startswith("archive-package-")
-                                                or artifact["name"]=="archive-pilot-K8C010"):
-                continue
+            if artifact["id"] in seeded or not canonical_artifact(artifact): continue
             if artifact["expired"]:
                 unavailable.append({"artifact_id":artifact["id"],"reason":"expired; no acceptance inferred"})
                 continue
-            files=artifact_members(artifact,run)
+            files=canonical_members(artifact_members(artifact,run))
             if not CORE_FILES<=set(files):
                 unavailable.append({"artifact_id":artifact["id"],"reason":"incomplete canonical attempt; no acceptance inferred",
                                     "missing_files":sorted(CORE_FILES-set(files))})
@@ -207,12 +292,18 @@ def collect(root,destination):
                 unavailable.append({"artifact_id":artifact["id"],"reason":"different canonical proof-input fingerprint"})
                 continue
             package=chosen[0]
-            attempt=artifact_attempt(run,artifact["name"])
+            try:
+                attempt=artifact_attempt(run,artifact["name"])
+            except ValueError as error:
+                unavailable.append({"artifact_id":artifact["id"],"reason":str(error)})
+                continue
             if attempt not in attempt_jobs:
                 attempt_jobs[attempt]=pages("/actions/runs/"+str(run_id)+"/attempts/"+str(attempt)+"/jobs","jobs")
             producing_run=dict(run,run_attempt=attempt)
-            matching=[j for j in attempt_jobs[attempt] if j["name"]=="Verify "+package]
-            require(len(matching)==1,"package artifact lacks an exact producing job")
+            matching=[j for j in attempt_jobs[attempt] if package_job(run,j)==package]
+            if len(matching)!=1:
+                unavailable.append({"artifact_id":artifact["id"],"reason":"canonical artifact lacks one exact producing job"})
+                continue
             require(matching[0]["run_id"]==run_id and matching[0]["head_sha"]==run["head_sha"],
                     "producing job input binding differs")
             item=record(files,source_origin(producing_run,matching[0]["id"],artifact["id"],files),specs)
@@ -227,31 +318,54 @@ def collect(root,destination):
                 names=[a for a in artifacts if a["name"]=="archive-"+package+"-source-bound-progress-"+
                        str(run_id)+"-"+str(attempt)]
                 if len(names)==1 and not names[0]["expired"]:
-                    candidate={"artifact":names[0],"run":producing_run,"manifest_sha256":meta["manifest_sha256"]}
+                    candidate={"artifact":names[0],"run":producing_run,"manifest_sha256":meta["manifest_sha256"],
+                               "bundle_prefix":"progress/","source_kind":"current-canonical-attempt"}
                     previous=progress.get(package,{}).get("run",{})
                     if (run_id,attempt)>(previous.get("id",0),previous.get("run_attempt",0)): progress[package]=candidate
-    accepted,latest={},{}
+    latest,origins={},{}
     for item in records:
         package,origin=item["package"],item["origin"]
+        relative="runs/"+str(origin["run_id"])+"/"+str(origin["run_attempt"])+"/"+str(origin["artifact_id"])+"/"+package
+        folder=destination/"history"/relative
+        folder.mkdir(parents=True,exist_ok=True)
+        for name in CORE_FILES:
+            target=folder/name
+            require(not target.exists() or target.read_bytes()==item["files"][name],"same origin has conflicting retained bytes")
+            target.write_bytes(item["files"][name])
+        origins[relative+"/receipt.json"]=origin
         previous=latest.get(package,{}).get("origin",{})
-        if (origin["run_id"],origin["run_attempt"])>(previous.get("run_id",0),previous.get("run_attempt",0)): latest[package]=item
-        if item["receipt"]["status"]=="passed": accepted.setdefault(package,item)
-    require(set(base["coverage"]["accepted_packages"])|{"K7C003"}<=set(accepted),
-            "previous nine accepted receipts were not recovered")
-    destination.mkdir(parents=True,exist_ok=False)
-    accepted_dir=destination/"accepted"
-    for package,item in accepted.items():
-        folder=accepted_dir/package; folder.mkdir(parents=True)
-        for name in CORE_FILES: (folder/name).write_bytes(item["files"][name])
+        # Artifacts from a sibling branch may establish acceptance but its branch cache is invisible here.
+        if origin["ref"] in {REF,"refs/heads/main"} and (origin["run_id"],origin["run_attempt"])>(previous.get("run_id",0),previous.get("run_attempt",0)):
+            latest[package]=item
+    write(destination/"receipt-origins.json",origins)
     aggregate_path=destination/"accepted-receipt-audit.json"
-    code=runner.aggregate(archive,accepted_dir,aggregate_path,bundle)
+    accepted_dir=destination/"accepted"
+    code=receipt_selection.select_receipts(runner,archive,destination/"history",accepted_dir,aggregate_path)
+    selected=json.loads(aggregate_path.with_name("receipt-selection.json").read_bytes())["selected_receipts"]
+    accepted=set(selected)
+    for package,relative in selected.items():
+        preparation=destination/"history"/Path(relative).with_name("archive-preparation.json")
+        (accepted_dir/package/"archive-preparation.json").write_bytes(preparation.read_bytes())
     aggregate=json.loads(aggregate_path.read_bytes())
-    missing=sorted(known-set(accepted))
+    missing=sorted(known-accepted)
     errors=(["missing or unverified packages: "+", ".join(missing),
              "verified source union does not equal every Lean member of the ZIP"] if missing else [])
-    require(aggregate["verified_packages"]==sorted(accepted) and aggregate["errors"]==errors
+    require(retained<=accepted and aggregate["verified_packages"]==sorted(accepted) and aggregate["errors"]==errors
             and code==(1 if missing else 0),"canonical prior receipt validation failed")
-    eligible,busy,awaiting=selected_packages(known,set(accepted),snapshots,current)
+    for package,candidate in RETAINED_PROGRESS.items():
+        prior=progress.get(package,{}).get("run",{})
+        if (candidate["run"]["id"],candidate["run"]["run_attempt"])>(prior.get("id",0),prior.get("run_attempt",0)):
+            progress[package]=candidate
+    # A new canonical artifact appearing during this observation requires a fresh pass.
+    refreshed=[a for a in pages("/actions/artifacts","artifacts") if canonical_artifact(a)]
+    if {a["id"] for a in refreshed}-{a["id"] for a in relevant}:
+        raise ValueError("archive evidence changed during observation; repeat before any execution")
+    failure_jobs=[job for _,jobs in snapshots for job in jobs]
+    plan=scheduling.live_plan(current,getter=api,accepted=accepted,requested=requested,
+                              extra_failure_jobs=failure_jobs)
+    eligible=plan["eligible_packages"]
+    busy=plan["blocked_candidates"]
+    awaiting=plan["deferred_success_awaiting_receipt"]
     profiles={}
     for package in eligible:
         require(package in latest,"unaccepted package lacks original attempt identity; no unexplained cold work")
@@ -268,7 +382,7 @@ def collect(root,destination):
             "original_cache_key":"archive-v1-"+package+"-"+fingerprint+"-"+str(original_run)+"-1",
             "selected_cache_source":origin,
             "selected_cache_key":"archive-v1-"+package+"-"+fingerprint+"-"+str(origin["run_id"])+"-"+
-                str(origin["run_attempt"])+("" if origin["run_id"] in (51531667591,51513534539) else "-diagnostic")}
+                str(origin["run_attempt"])+origin["cache_key_suffix"]}
         path=destination/"profiles"/(package+".json")
         write(path,profile); diagnostic.load_profile(path,sha(path.read_bytes()))
         profiles[package]={"path":"profiles/"+package+".json","sha256":sha(path.read_bytes()),
@@ -277,18 +391,22 @@ def collect(root,destination):
         "archive_sha256":diagnostic.ARCHIVE_SHA256,"accepted_prior_receipts":sorted(accepted),
         "eligible_unaccepted_packages":eligible,"deferred_live_packages":busy,
         "deferred_success_awaiting_receipt":awaiting,"profiles":profiles,"unavailable":unavailable,
+        "requested_packages":sorted(requested),"live_plan":plan,
         "observed_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "full_archive_aggregate_status":aggregate["status"],"compiler_invoked":False,
         "source_run_id":current,"source_head_sha":os.environ.get("GITHUB_SHA"),
         "source_run_attempt":int(os.environ.get("GITHUB_RUN_ATTEMPT","0")),
-        "accepted_receipt_audit_sha256":sha(aggregate_path.read_bytes())}
+        "accepted_receipt_audit_sha256":sha(aggregate_path.read_bytes()),
+        "scheduling_race_scope":"Fresh receipt and live-job observations precede launch; GitHub provides no atomic cross-workflow claim."}
     write(destination/"selection.json",selection)
     write(destination/"observed-jobs.json",[{"run":r,"jobs":j} for r,j in snapshots])
     output({"packages":json.dumps(eligible,separators=(",",":")),"package-count":len(eligible),
-            "selection-dir":str(destination),"selection-sha256":sha((destination/"selection.json").read_bytes())})
+            "selection-dir":str(destination),"selection-sha256":sha((destination/"selection.json").read_bytes()),
+            "eligible":"true" if eligible else "false"})
     print(json.dumps({k:selection[k] for k in ("accepted_prior_receipts","eligible_unaccepted_packages",
                      "deferred_live_packages","deferred_success_awaiting_receipt")},sort_keys=True))
     return selection
+
 
 def read_selection(directory,expected,package):
     raw=(directory/"selection.json").read_bytes()
@@ -306,6 +424,48 @@ def read_selection(directory,expected,package):
     require(data["package"]==package and data["input_fingerprint"]==profile["input_fingerprint"],"profile selection differs")
     return value,profile,path,data
 
+def unpack_progress_members(files,progress,profile,bundle):
+    prefix=progress.get("bundle_prefix","progress/")
+    require(prefix=="progress/","unsupported progress bundle prefix")
+    raw=files[prefix+"progress-manifest.json"]
+    require(sha(raw)==progress["manifest_sha256"],"progress manifest changed")
+    manifest=json.loads(raw)
+    provenance=manifest.get("provenance",{})
+    kind=provenance.get("source_kind","exact-restored-cache")
+    require(kind in {"current-canonical-attempt","exact-restored-cache"}
+            and kind==progress.get("source_kind","current-canonical-attempt"),"progress origin kind differs")
+    binding=manifest.get("binding",{})
+    require(binding.get("source_contract_commit")==CONTRACT
+            and binding.get("archive_sha256")==diagnostic.ARCHIVE_SHA256
+            and binding.get("input_fingerprint")==profile["input_fingerprint"]
+            and binding.get("selected_packages")==[profile["package"]],"progress binds different source inputs")
+    capture=provenance.get("capture",{})
+    origin=progress["run"]
+    require(capture.get("run_id")==origin["id"] and capture.get("run_attempt")==origin["run_attempt"]
+            and capture.get("head_sha")==origin["head_sha"] and capture.get("repository")==REPO
+            and capture.get("ref")=="refs/heads/"+origin["head_branch"],"progress capture identity differs")
+    names={"progress-manifest.json","archive-preparation.json","lake-progress.tar.gz"}
+    if kind=="current-canonical-attempt":
+        names.add("origin-attempt-receipt.json")
+    actual={path[len(prefix):] for path in files if path.startswith(prefix)}
+    require(actual==names,"progress bundle member set differs from its declared origin kind")
+    require(sha(files[prefix+"archive-preparation.json"])==binding["preparation_sha256"],
+            "retained preparation bytes differ")
+    payload=manifest.get("payload",{})
+    require(payload.get("path")=="lake-progress.tar.gz"
+            and payload.get("bytes")==len(files[prefix+"lake-progress.tar.gz"])
+            and payload.get("sha256")==sha(files[prefix+"lake-progress.tar.gz"]),"progress payload differs")
+    if kind=="current-canonical-attempt":
+        require(sha(files[prefix+"origin-attempt-receipt.json"])==
+                provenance["canonical_attempt"]["receipt_sha256"],"retained attempt receipt differs")
+    else:
+        cache=provenance.get("cache_restore",{})
+        require(cache.get("exact_hit") is True and cache.get("matched_key")==provenance.get("origin",{}).get("cache_key"),
+                "cache-derived progress lacks an exact observed restore")
+    bundle.mkdir(parents=True,exist_ok=False)
+    for name in sorted(names): (bundle/name).write_bytes(files[prefix+name])
+    return kind
+
 def materialize(args):
     value,profile,path,data=read_selection(args.selection_dir,args.selection_sha256,args.package)
     progress=profile["progress"]
@@ -313,18 +473,35 @@ def materialize(args):
             "progress-bundle":"","progress-manifest-sha256":"","has-progress":"false"}
     if progress:
         current=api("/actions/runs/"+str(progress["run"]["id"]))
-        require(current["head_sha"]==progress["run"]["head_sha"],"progress producing run changed")
+        require(current["head_sha"]==progress["run"]["head_sha"]
+                and current["head_branch"]==progress["run"]["head_branch"],"progress producing run changed")
         artifacts=pages("/actions/runs/"+str(current["id"])+"/artifacts","artifacts")
         matched=[a for a in artifacts if a["id"]==progress["artifact"]["id"]]
-        require(len(matched)==1 and matched[0]["digest"]==progress["artifact"]["digest"],"progress artifact changed")
+        require(len(matched)==1 and all(matched[0].get(k)==progress["artifact"].get(k)
+                for k in ("name","digest","size_in_bytes")),"progress artifact changed")
         files=artifact_members(matched[0],current,512*1024**2)
-        bundle=args.output/"bundle"; bundle.mkdir(parents=True,exist_ok=False)
-        for name in ("progress-manifest.json","archive-preparation.json","origin-attempt-receipt.json","lake-progress.tar.gz"):
-            (bundle/name).write_bytes(files["progress/"+name])
-        require(sha((bundle/"progress-manifest.json").read_bytes())==progress["manifest_sha256"],"progress manifest changed")
+        bundle=args.output/"bundle"
+        unpack_progress_members(files,progress,data,bundle)
         values.update({"progress-bundle":str(bundle),"progress-manifest-sha256":progress["manifest_sha256"],"has-progress":"true"})
     output(values)
     return values
+
+def collect_fresh(root,destination,requested=None):
+    # These are incomplete read observations, never authorization to execute.
+    transient=("archive evidence changed during observation", "incomplete pagination",
+               "duplicate paginated identity", "GitHub pagination ended before total_count")
+    for attempt in range(1,4):
+        try:
+            return collect(root,destination,requested)
+        except ValueError as error:
+            if not str(error).startswith(transient) or attempt==3: raise
+            retained=destination.with_name(destination.name+".incomplete-"+str(attempt))
+            if destination.exists(): destination.rename(retained)
+            write(retained/"observation-failure.json",{"status":"incomplete-observation-no-execution",
+                  "error":str(error),"attempt":attempt,"compiler_invoked":False})
+            time.sleep(5)
+    raise AssertionError("unreachable observation retry")
+
 
 def preserve_attempt(args):
     from archive_progress import pack
@@ -366,12 +543,13 @@ def main():
     parser.add_argument("--selection-sha256")
     parser.add_argument("--package")
     parser.add_argument("--work",type=Path)
+    parser.add_argument("--requested-package",choices=scheduling.PACKAGES,action="append")
     args=parser.parse_args()
     require(os.environ.get("GITHUB_REPOSITORY")==REPO and os.environ.get("GITHUB_REF")==REF,
             "continuation requires original cache-owning repository/branch")
     if args.phase in ("plan","aggregate"):
         require(args.contract_root is not None,"canonical checkout required")
-        value=collect(args.contract_root.resolve(),args.output.resolve())
+        value=collect_fresh(args.contract_root.resolve(),args.output.resolve(),args.requested_package)
         return 1 if args.phase=="aggregate" and value["full_archive_aggregate_status"]!="passed" else 0
     require(args.selection_dir is not None and args.selection_sha256 and args.package,"exact selection/package required")
     if args.phase=="materialize": materialize(args)

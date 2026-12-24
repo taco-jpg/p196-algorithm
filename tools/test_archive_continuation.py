@@ -9,7 +9,8 @@ class SelectionTests(unittest.TestCase):
     def setUp(self):
         self.known={"K7C000","K7C003","K7C006","K8C001","K8C010"}
         self.accepted={"K7C000","K7C003"}
-        self.run={"id":51531667591,"head_sha":"a"*40,"status":"in_progress"}
+        self.run={"id":51531667591,"head_sha":"a"*40,"status":"in_progress",
+                  "path":".github/workflows/organization-archive-parallel.yml"}
     def job(self,package,status="completed",conclusion="failure"):
         return {"id":len(package),"run_id":self.run["id"],"head_sha":self.run["head_sha"],
                 "name":"Verify "+package,"status":status,"conclusion":conclusion}
@@ -41,6 +42,13 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(continuation.artifact_attempt(run,"archive-package-K7C006-continuation-1234-2"),2)
         with self.assertRaises(ValueError): continuation.artifact_attempt(run,"archive-package-K7C006-continuation-1234-3")
         with self.assertRaises(ValueError): continuation.artifact_attempt(run,"archive-package-K7C006-continuation-9999-1")
+    def test_exact_default_branch_first_attempt_uses_plain_canonical_artifact(self):
+        row={"id":555,"run_attempt":1,"path":".github/workflows/verify-archives.yml"}
+        self.assertEqual(continuation.artifact_attempt(row,"archive-pilot-K8C010"),1)
+        row["run_attempt"]=2
+        with self.assertRaises(ValueError):
+            continuation.artifact_attempt(row,"archive-pilot-K8C010")
+
     def test_original_unsuffixed_artifact_is_first_attempt_only(self):
         run={"id":51531667591,"run_attempt":2}
         self.assertEqual(continuation.artifact_attempt(run,"archive-package-K7C006"),1)
@@ -96,5 +104,78 @@ class ProfileTests(unittest.TestCase):
             self.assertIn("ref=refs/heads/main",call.call_args.args[0])
             self.assertEqual(diagnostic.select_cache_mode(observed,"","",True,self.profile),"cold-after-confirmed-cache-absence")
             with self.assertRaises(ValueError): diagnostic.select_cache_mode(observed,"","",True)
+
+class ProgressTransportTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name)
+        self.profile={"package":"K8C001","input_fingerprint":"f"*64}
+        self.run={"id":123,"run_attempt":1,"head_sha":"a"*40,"head_branch":"maintenance/archive-parallel-20261223"}
+    def fixture(self,kind):
+        prep=b'{"immutable":"preparation"}'
+        payload=b"synthetic gzip bytes; payload extraction is covered by archive_progress tests"
+        receipt=b'{"status":"failed"}'
+        manifest={"schema":1,"binding":{
+            "source_contract_commit":continuation.CONTRACT,
+            "archive_sha256":diagnostic.ARCHIVE_SHA256,
+            "input_fingerprint":self.profile["input_fingerprint"],
+            "selected_packages":["K8C001"],"preparation_sha256":continuation.sha(prep)},
+            "provenance":{"source_kind":kind,
+                "capture":{"run_id":123,"run_attempt":1,"head_sha":"a"*40,
+                    "repository":continuation.REPO,"ref":"refs/heads/"+self.run["head_branch"]},
+                "origin":{"cache_key":"exact-key"},
+                "cache_restore":{"exact_hit":True,"matched_key":"exact-key"},
+                "canonical_attempt":{"receipt_sha256":continuation.sha(receipt)}},
+            "payload":{"path":"lake-progress.tar.gz","bytes":len(payload),"sha256":continuation.sha(payload)}}
+        files={"progress/archive-preparation.json":prep,"progress/lake-progress.tar.gz":payload,
+               "progress/progress-manifest.json":continuation.encode(manifest)}
+        if kind=="current-canonical-attempt": files["progress/origin-attempt-receipt.json"]=receipt
+        candidate={"run":self.run,"source_kind":kind,"bundle_prefix":"progress/",
+                   "manifest_sha256":continuation.sha(files["progress/progress-manifest.json"])}
+        return files,candidate
+    def unpack(self,files,candidate):
+        return continuation.unpack_progress_members(files,candidate,self.profile,self.root/"bundle")
+    def test_exact_restored_cache_has_three_members(self):
+        files,candidate=self.fixture("exact-restored-cache")
+        self.assertEqual(self.unpack(files,candidate),"exact-restored-cache")
+        self.assertEqual(len(list((self.root/"bundle").iterdir())),3)
+    def test_current_attempt_requires_and_preserves_receipt(self):
+        files,candidate=self.fixture("current-canonical-attempt")
+        self.assertEqual(self.unpack(files,candidate),"current-canonical-attempt")
+        self.assertEqual(len(list((self.root/"bundle").iterdir())),4)
+    def test_current_attempt_without_receipt_is_rejected(self):
+        files,candidate=self.fixture("current-canonical-attempt")
+        files.pop("progress/origin-attempt-receipt.json")
+        with self.assertRaisesRegex(ValueError,"member set"): self.unpack(files,candidate)
+    def test_changed_manifest_is_rejected_before_writes(self):
+        files,candidate=self.fixture("exact-restored-cache")
+        files["progress/progress-manifest.json"]+=b" "
+        with self.assertRaisesRegex(ValueError,"manifest changed"): self.unpack(files,candidate)
+        self.assertFalse((self.root/"bundle").exists())
+    def test_same_package_different_source_fingerprint_is_rejected(self):
+        files,candidate=self.fixture("exact-restored-cache")
+        self.profile["input_fingerprint"]="0"*64
+        with self.assertRaisesRegex(ValueError,"different source"): self.unpack(files,candidate)
+    def test_capture_head_must_match_artifact_source(self):
+        files,candidate=self.fixture("exact-restored-cache")
+        candidate["run"]=dict(self.run,head_sha="b"*40)
+        with self.assertRaisesRegex(ValueError,"capture identity"): self.unpack(files,candidate)
+    def test_kind_cannot_hide_a_missing_receipt(self):
+        files,candidate=self.fixture("current-canonical-attempt")
+        candidate["source_kind"]="exact-restored-cache"
+        with self.assertRaisesRegex(ValueError,"origin kind"): self.unpack(files,candidate)
+    def test_unsafe_prefix_is_rejected(self):
+        files,candidate=self.fixture("exact-restored-cache")
+        candidate["bundle_prefix"]="../"
+        with self.assertRaisesRegex(ValueError,"bundle prefix"): self.unpack(files,candidate)
+    def test_modified_payload_is_rejected(self):
+        files,candidate=self.fixture("exact-restored-cache")
+        files["progress/lake-progress.tar.gz"]+=b"x"
+        with self.assertRaisesRegex(ValueError,"payload differs"): self.unpack(files,candidate)
+    def test_extra_progress_file_is_rejected(self):
+        files,candidate=self.fixture("exact-restored-cache")
+        files["progress/unbound.olean"]=b"not retained"
+        with self.assertRaisesRegex(ValueError,"member set"): self.unpack(files,candidate)
 
 if __name__=="__main__": unittest.main()
