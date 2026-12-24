@@ -1,3 +1,11 @@
+# Current continuation: actual37 gate 和 branch16 obstruction
+
+Active canonical gate: f9da4a58bdec3b01dab879d8ba728ea1543eb884, run51587257354/job159443631579. Cache restoration repair passed; unchanged verifier now running. Full failed first intake log 和 confined permission-only repair are preserved on that branch. Do not launch a duplicate gate.
+
+Complete phase52 fourth-domain2-module/5-endpoint source 和 independent reviews are in ../494839-predecessor52/. New five-cell computation 和 finite Lean are in its five/ subdirectory. The new unconditional target is third53=16=>fourth53<=9; owner's pending forward law gives fourth>=11. Preserve its ordinary premise until accepted. Semantic owns the actual adapter. Source work is excluded from the running37 gate; native input unchanged.
+
+--- Historical continuation ---
+
 # Current continuation: active37 gate 和 predecessor52 draft
 
 Hosted gate:16a0f29706a7b3de8e17d470c4e65fd66aea4e38, run51585918817/job159439154141. Independent source/evidence/maintenance preflight passed; compilation/replay still pending. Exact frozen13-file package 和 activation record are on research/494839-w20-downstream. Do not expand or duplicate the running gate.

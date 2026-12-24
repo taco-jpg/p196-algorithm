@@ -1,0 +1,28 @@
+function derivePre52Five(input) {
+  const assert=(p,m)=>{if(!p)throw Error(m);};
+  const norm=(a,c)=>{const d=[];for(const x of a){d.push((x+c)%10);c=Math.floor((x+c)/10);}return[d,c];};
+  const rows=input.leftRows,row=t=>rows[t%8],cut=t=>Math.floor((t+3)/4);
+  const low=(t,j)=>{const r=row(t);return norm(r.slice(0,j%20),norm([...r,...r],0)[1])[1];};
+  const high=(t,j)=>{const r=row(t),v=[...r].reverse();return norm(r.slice(j%20).reverse(),norm([...v,...v],0)[1])[1];};
+  const digit=(t,j)=>(row(t)[j%20]+high(t,j+1))%10;
+  const p={t:52,low:low(52,cut(52)),high:high(52,cut(52)),highDigit:digit(52,cut(52)+19),consumed:row(53)[cut(52)%20]};
+  const joint=(y,z)=>(y===10&&input.third10.includes(z))||(y===14&&input.third14.includes(z));
+  const fourth=(z,x)=>z===6?input.targetFourth6.includes(x):z===16?input.targetFourth16.includes(x):true;
+  const oldKeys=new Set(input.oldRetained.map(v=>JSON.stringify([v.src,v.inward])));
+  const records=[],retained=[];
+  for(const q of input.fourPrefixes)for(let x=0;x<19;x++)for(let c=0;c<2;c++){
+    const src=[...q,x],c4=Math.floor((x+c)/10);
+    assert(oldKeys.has(JSON.stringify([q,c4])),"actual old inlet absent");
+    const l=norm(src,p.low),h=norm([...src].reverse(),c),hd=[...h[0]].reverse();
+    const raw=src.map((_,i)=>l[0][i]+(i===0?p.highDigit:hd[i-1])),dst=raw.slice(1);
+    const guards={source_bound:src.every(v=>v<=18),target_bound:dst.every(v=>v<=18),high_exit:h[1]===p.high,consumed:raw[0]===p.consumed,head:dst[0]===12,joint:joint(dst[1],dst[2]),target_fourth:fourth(dst[2],dst[3])};
+    const physical=guards.source_bound&&guards.target_bound&&guards.high_exit&&guards.consumed;
+    const keep=physical&&guards.head&&guards.joint&&guards.target_fourth;
+    const r={src,inward5:c,derived_inward4:c4,low_digits:l[0],high_digits:hd,raw,dst,guards,physical,retained:keep};
+    records.push(r);if(keep)retained.push({src,inward5:c,derived_inward4:c4,dst});
+  }
+  const byTarget={};
+  for(const r of records){const z=r.dst[2];if(!byTarget[z])byTarget[z]={before:0,after:0};byTarget[z].before++;byTarget[z].after+=Number(r.retained);}
+  const grouped=input.fourPrefixes.map(q=>({prefix:q,allowed_fifth_inlet:retained.filter(r=>r.src.slice(0,4).join()===q.join()).map(r=>[r.src[4],r.inward5]),removed:records.filter(r=>r.src.slice(0,4).join()===q.join()&&!r.retained).map(r=>[r.src[4],r.inward5,r.dst])}));
+  return {schema:"w20-pre52-five-conditional-v1",status:"COMPUTATIONAL_EVIDENCE_CONDITIONAL_ON_UNCOMPILED_TARGET_FOURTH_LAW",ports:p,attempts:records.length,physical_count:records.filter(r=>r.physical).length,old_joint_count:records.filter(r=>r.guards.joint).length,retained_count:retained.length,by_target_third:byTarget,grouped,retained,records,scope:"New five-cell52-to53 extension only; actual depth4 inlet derived through same fifth cell. No target-inlet uniqueness or cap realization."};
+}
