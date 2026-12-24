@@ -1,0 +1,214 @@
+-- Exact excerpts from b22aec9e3fb24a372f956535e3ce1804ea1648ae
+-- lean/P196/Foundations/LychrelDigitSums.lean
+-- Git blob 8a865176625283648a8a20dd2411ed77670eb0a2
+-- First excerpt is in namespace CarryHistory; second in DecimalWidthGrowth.
+
+def outerPotential : Nat → Nat
+  | 4 | 6 | 7 | 8 | 10 | 11 | 12 | 14 => 1
+  | 9 | 13 | 15 | 16 | 17 => 2
+  | 18 => 3
+  | _ => 0
+
+theorem outerPotential_bounded (a : Nat) : outerPotential a ≤ 3 := by
+  unfold outerPotential
+  split <;> omega
+
+private theorem finite_no_overflow :
+    ∀ a ∈ List.range 19, ∀ b ∈ [0,1], 0<a → a+b<10 →
+      outerPotential (2*a+b)+1 ≤ outerPotential a+2 := by decide
+
+private theorem finite_overflow :
+    ∀ a ∈ List.range 19, ∀ b ∈ [0,1], 0<a → 10≤a+b →
+      outerPotential (a+1-10*(a/10))+1 ≤ outerPotential a := by decide
+
+/-- Every exact step satisfies the potential inequality, including the
+neutral outer symbol9 and both possible incoming carries from the interior. -/
+theorem outer_potential_step (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :
+    outerPotential (nextColumns q L 0)+1 ≤ outerPotential (q 0)+
+      2*(if carry q L=0 then 1 else 0) := by
+  have hL := ha.1
+  have houter := ha.2.1
+  have hbound := ha.2.2.1 0 hL
+  have hs := ha.2.2.2.1 0 hL
+  simp only [Nat.sub_zero] at hs
+  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)
+  have hfinal := carry_bounded q L ha.2.2.1 L (by omega)
+  have hind : L=(L-1)+1 := by omega
+  have hlast : carry q L=(q 0+carry q (L-1))/10 := by
+    calc
+      carry q L = carry q ((L-1)+1) := congrArg (carry q) hind
+      _ = (q (L-1)+carry q (L-1))/10 := rfl
+      _ = (q 0+carry q (L-1))/10 := by rw [←hs]
+  have hmem : q 0 ∈ List.range 19 := by simp; omega
+  have hbmem : carry q (L-1) ∈ [0,1] := by simp; omega
+  by_cases hover : carry q L=0
+  · have hsmall : q 0+carry q (L-1)<10 := by omega
+    have hfirst : carry q 1=0 := by simp only [carry]; omega
+    have he := next_column_no_overflow q L 0 hL ha.2.2.2.1 hover
+    simp only [Nat.zero_add,Nat.sub_zero,carry,hover,hfirst] at he
+    have hv := finite_no_overflow (q 0) hmem (carry q (L-1)) hbmem houter hsmall
+    have hout : nextColumns q L 0=2*q 0+carry q (L-1) := by omega
+    simpa only [hout,hover,if_true] using hv
+  · have hsmall : 10≤q 0+carry q (L-1) := by omega
+    have hc : carry q L=1 := by omega
+    have he := next_column_overflow_outer q L hL hc
+    have hf : carry q 1=q 0/10 := by simp [carry]
+    rw [hf] at he
+    have hout : nextColumns q L 0=q 0+1-10*(q 0/10) := by omega
+    have hv := finite_overflow (q 0) hmem (carry q (L-1)) hbmem houter hsmall
+    simpa only [hout,hover,if_false,Nat.mul_zero,Nat.add_zero] using hv
+
+
+
+def lowerPotential : Nat → Nat
+  | 1 => 4
+  | 2 => 3
+  | 3 | 4 | 5 => 2
+  | 6 | 7 | 8 | 9 | 10 => 1
+  | _ => 0
+
+theorem lowerPotential_bounded (a : Nat) : lowerPotential a ≤ 4 := by
+  unfold lowerPotential
+  split <;> omega
+
+private theorem finite_no_overflow :
+    ∀ a ∈ List.range 19, ∀ b ∈ [0,1], 0<a → a+b<10 →
+      lowerPotential (2*a+b)+1 ≤ lowerPotential a := by decide
+
+private theorem finite_overflow :
+    ∀ a ∈ List.range 19, ∀ b ∈ [0,1], 0<a → 10≤a+b →
+      lowerPotential (a+1-10*(a/10))+1 ≤ lowerPotential a+4 := by decide
+
+/-- Every actual addition pays for one unit of time with four units per overflow. -/
+theorem lower_potential_step (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :
+    lowerPotential (nextColumns q L 0)+1+4*L ≤
+      lowerPotential (q 0)+4*nextWidth q L := by
+  have hL := ha.1
+  have houter := ha.2.1
+  have hbound := ha.2.2.1 0 hL
+  have hs := ha.2.2.2.1 0 hL
+  simp only [Nat.sub_zero] at hs
+  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)
+  have hfinal := carry_bounded q L ha.2.2.1 L (by omega)
+  have hind : L=(L-1)+1 := by omega
+  have hlast : carry q L=(q 0+carry q (L-1))/10 := by
+    calc
+      carry q L = carry q ((L-1)+1) := congrArg (carry q) hind
+      _ = (q (L-1)+carry q (L-1))/10 := rfl
+      _ = (q 0+carry q (L-1))/10 := by rw [←hs]
+  have hmem : q 0 ∈ List.range 19 := by simp; omega
+  have hbmem : carry q (L-1) ∈ [0,1] := by simp; omega
+  by_cases hover : carry q L=0
+  · have hsmall : q 0+carry q (L-1)<10 := by omega
+    have hfirst : carry q 1=0 := by simp only [carry]; omega
+    have he := next_column_no_overflow q L 0 hL ha.2.2.2.1 hover
+    simp only [Nat.zero_add,Nat.sub_zero,carry,hover,hfirst] at he
+    have hv := finite_no_overflow (q 0) hmem (carry q (L-1)) hbmem houter hsmall
+    have hout : nextColumns q L 0=2*q 0+carry q (L-1) := by omega
+    rw [hout, nextWidth, if_pos hover]
+    omega
+  · have hsmall : 10≤q 0+carry q (L-1) := by omega
+    have hc : carry q L=1 := by omega
+    have he := next_column_overflow_outer q L hL hc
+    have hf : carry q 1=q 0/10 := by simp [carry]
+    rw [hf] at he
+    have hout : nextColumns q L 0=q 0+1-10*(q 0/10) := by omega
+    have hv := finite_overflow (q 0) hmem (carry q (L-1)) hbmem houter hsmall
+    rw [hout, nextWidth, if_neg hover]
+    omega
+
+/-- The sharper lower bound retains the initial outer-column potential. -/
+theorem width_lower_potential (q : Nat → Nat) (L K : Nat) (ha : Admissible L q) :
+    K+4*L ≤ 4*(iterPairs q L K).1+lowerPotential (q 0) := by
+  have hp : ∀ k : Nat,
+      lowerPotential ((iterPairs q L k).2 0)+k+4*L ≤
+        lowerPotential (q 0)+4*(iterPairs q L k).1 := by
+    intro k
+    induction k with
+    | zero => simp [iterPairs]
+    | succ k ih =>
+      have hs := lower_potential_step (iterPairs q L k).2
+        (iterPairs q L k).1 (iterPairs_admissible q L k ha)
+      simp only [iterPairs]
+      omega
+  have h := hp K
+  omega
+
+/-- A uniform all-time lower bound: width increases at least (K-4)/4. -/
+theorem width_lower_bound (q : Nat → Nat) (L K : Nat) (ha : Admissible L q) :
+    K+4*L ≤ 4*(iterPairs q L K).1+4 := by
+  have h := width_lower_potential q L K ha
+  have hb := lowerPotential_bounded (q 0)
+  omega
+
+theorem width_count_identity (q : Nat → Nat) (L K : Nat) :
+    (iterPairs q L K).1+
+      noOverflowCount (fun t => (iterPairs q L t).2)
+        (fun t => (iterPairs q L t).1) K = L+K := by
+  induction K with
+  | zero => simp [iterPairs,noOverflowCount]
+  | succ K ih =>
+    simp only [iterPairs,noOverflowCount,nextWidth]
+    split <;> omega
+
+/-- The pre-existing nonoverflow potential gives the matching upper bound. -/
+theorem width_upper_bound (q : Nat → Nat) (L K : Nat) (ha : Admissible L q) :
+    2*(iterPairs q L K).1 ≤ 2*L+K+3 := by
+  have hc := width_count_identity q L K
+  have hn := nonoverflow_growth_bound q L K ha
+  omega
+
+/-- The sharper upper bound retains the initial outer-column potential. -/
+theorem width_upper_potential (q : Nat → Nat) (L K : Nat) (ha : Admissible L q) :
+    2*(iterPairs q L K).1 ≤ 2*L+K+outerPotential (q 0) := by
+  have hp : ∀ k : Nat,
+      outerPotential ((iterPairs q L k).2 0)+k ≤ outerPotential (q 0)+
+        2*noOverflowCount (fun t => (iterPairs q L t).2)
+          (fun t => (iterPairs q L t).1) k := by
+    intro k
+    induction k with
+    | zero => simp [iterPairs,noOverflowCount]
+    | succ k ih =>
+      have hs := outer_potential_step (iterPairs q L k).2
+        (iterPairs q L k).1 (iterPairs_admissible q L k ha)
+      simp only [iterPairs,noOverflowCount]
+      omega
+  have h := hp K
+  have hc := width_count_identity q L K
+  omega
+
+/-- Numeric orbit version, with W the actual canonical decimal width. -/
+theorem numeric_width_bounds (n : Nat) (d : Nat → Nat) (L K : Nat)
+    (hc : Canonical n d L) :
+    ∃ e W, Canonical (Lychrel196.orbit n K) e W ∧
+      K+4*L ≤ 4*W+4 ∧ 2*W ≤ 2*L+K+3 := by
+  have ha := NormalizationBridge.canonical_admissible n d L hc
+  obtain ⟨e, he, _⟩ := iterPairs_representation n d (columnSum d L) L K hc
+    (fun _ _ => rfl)
+  exact ⟨e, (iterPairs (columnSum d L) L K).1, he,
+    width_lower_bound (columnSum d L) L K ha,
+    width_upper_bound (columnSum d L) L K ha⟩
+
+def digits196 (i : Nat) : Nat := if i=0 then 6 else if i=1 then 9 else 1
+
+private theorem canonical196 : Canonical 196 digits196 3 := by
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  have he : i=0 ∨ i=1 ∨ i=2 := by omega
+  rcases he with rfl | rfl | rfl <;> decide
+
+/-- For 196 specifically, the actual decimal width W satisfies
+    (K+11)/4 ≤ W ≤ (K+7)/2 for every K. These are growth bounds only. -/
+theorem numeric196_width_bounds (K : Nat) :
+    ∃ e W, Canonical (Lychrel196.orbit 196 K) e W ∧
+      K+11 ≤ 4*W ∧ 2*W ≤ K+7 := by
+  let q := columnSum digits196 3
+  have ha : Admissible 3 q := NormalizationBridge.canonical_admissible
+    196 digits196 3 canonical196
+  obtain ⟨e, he, _⟩ := iterPairs_representation 196 digits196 q 3 K canonical196
+    (fun _ _ => rfl)
+  have hl := width_lower_potential q 3 K ha
+  have hu := width_upper_potential q 3 K ha
+  have hlp : lowerPotential (q 0)=1 := by decide
+  have hup : outerPotential (q 0)=1 := by decide
+  refine ⟨e, (iterPairs q 3 K).1, he, ?_, ?_⟩ <;> omega
