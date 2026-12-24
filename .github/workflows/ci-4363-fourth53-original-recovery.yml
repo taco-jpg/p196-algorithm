@@ -1,0 +1,196 @@
+name: Recover original Fourth53 acceptance without replay
+on:
+  push:
+    branches: [ci/4363-fourth53-original-recovery-20261224]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: fourth53-original-recovery-20261224
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: ea260a2412f0c3f4a9020ee1436dffc15879547c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download exact original artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/17786740234/zip" -o "$RUNNER_TEMP/fourth53.zip"
+          test "$(wc -c < "$RUNNER_TEMP/fourth53.zip")" = 1381532
+          echo "7fb0f0ed0b3b26c74451da8024eb7e3e555383ca0648c7d653db157dc9bd5b16  $RUNNER_TEMP/fourth53.zip" | sha256sum -c -
+      - name: Reconcile exact acceptance and run maintenance only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/recover.py" <<'PY'
+          import hashlib,io,json,os,subprocess,sys,tarfile,zipfile
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          blob=lambda b:hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
+          source=os.environ["SOURCE"]
+          project="W20ScalarT240OuterFourth53"
+          root=Path("reports/research")/project
+          cp=Path("research/checkpoints/4363-outer-fourth53")
+          prefix="p196-algorithm/p196-algorithm/"
+          keys={"P196.W20ScalarT240.OuterFourth53":"165a1d01cf8c6b359fbadca903833a224ba90c168f13e1edd723f2e6519ddd74","P196.W20ScalarT240.OuterFourth53Finite":"17cbee37368dc3a857bba207038e26722989d69cbe969cc6cbe19272837b320b"}
+          blobs={"P196.W20ScalarT240.OuterFourth53":"e590da25338f2229b47672628ac4614bff89fb11","P196.W20ScalarT240.OuterFourth53Finite":"947a202298450fc9089c30866a90d16cc1a3c262"}
+          endpoints={"W20ScalarT240.OuterFourth53.six_fourth_arithmetic","W20ScalarT240.OuterFourth53.two_prefix_formula","W20ScalarT240.OuterFourth53.caps_six_fourth_domain"}
+          z=zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"fourth53.zip")
+          assert z.testzip() is None
+          rp=root/"verification.json"; ap=root/"accepted-objects.tar.gz"; sp=root/"accepted-objects.hashes.json"
+          raw=z.read(prefix+str(rp)); a=z.read(prefix+str(ap)); sr=z.read(prefix+str(sp))
+          r=json.loads(raw); s=json.loads(sr)
+          assert raw==z.read("_temp/outer-fourth53-verification.json")
+          assert sha(raw)==s["receipt_sha256"]=="b67531c32e47f48ea14b3c87f3f6d8ae6489f7e1341d2cd46553564412c5eabb"
+          assert len(a)==s["archive_bytes"]==351797
+          assert sha(a)==s["archive_sha256"]=="da85b7722feee31e98994cb013249567542f9d6eecb39458caf5951c728e679f"
+          assert r["source_commit"]==s["source_commit"]==source and str(s["run_id"])=="51629654292"
+          assert r["toolchain"]=="leanprover/lean4:v4.19.0" and r["status"]=="passed" and not r["errors"]
+          assert all(v["status"]=="passed" for v in r["phases"].values())
+          assert set(r["requested_build_modules"])==set(keys) and r["requested_audit_projects"]==[project]
+          assert r["phases"]["build"]["selected_module_count"]==2 and r["phases"]["build"]["returncode"]==0
+          k=r["phases"]["kernel_replay"]
+          assert k["accepted_module_keys"]==s["accepted_module_keys"]==keys and not k["errors"]
+          assert k["module_count"]==k["requested_replay_count"]==2 and k["accepted_unchanged_count"]==k["incomplete_count"]==0
+          audit=r["endpoint_audits"][project]; allowed={"propext","Classical.choice","Quot.sound"}
+          assert set(r["allowed_axioms"])==allowed and r["phases"]["axioms"]["endpoint_entries_checked"]==3
+          assert set(audit["requested"])==set(audit["observed_axioms"])==endpoints and all(set(v)<=allowed for v in audit["observed_axioms"].values())
+          t=tarfile.open(fileobj=io.BytesIO(a)); pt=tarfile.open(fileobj=io.BytesIO(z.read("_temp/outer-fourth53-partial-objects.tar.gz")))
+          m=json.load(t.extractfile("manifest.json")); pm=json.load(pt.extractfile("manifest.json"))
+          expected=set()
+          for module in keys:
+              stem=module.replace(".","/")
+              expected.add("lean/"+stem+".lean")
+              expected.update("lean/.lake/build/lib/lean/"+stem+ext for ext in [".olean",".ilean",".trace"])
+          assert m["source_commit"]==pm["source_commit"]==source
+          assert len(m["files"])==len(pm["files"])==8 and set(t.getnames())==set(pt.getnames())==expected|{"manifest.json"}
+          assert all(x.isfile() for x in t.getmembers()+pt.getmembers())
+          data={}
+          for rec in m["files"]:
+              p=rec["path"]; b=t.extractfile(p).read()
+              assert p in expected and p not in data and len(b)==rec["bytes"] and sha(b)==rec["sha256"] and b==pt.extractfile(p).read()
+              data[p]=b
+          for module,key in keys.items():
+              stem=module.replace(".","/"); p="lean/"+stem+".lean"; b=data[p]
+              assert blob(b)==blobs[module] and sha(b)==r["source_modules_sha256"][module]==s["source_sha256"][module] and Path(p).read_bytes()==b
+              obj="lean/.lake/build/lib/lean/"+stem
+              assert sha(r["toolchain"].encode()+data[obj+".olean"]+data[obj+".trace"])==key
+          assert sha(Path("tools/verify.py").read_bytes())==r["verification_script_sha256"]
+          assert sha(Path("tools/lean_source.py").read_bytes())==r["verification_support_sha256"]["lean_source.py"]
+          assert Path("lean/lean-toolchain").read_text().strip()==r["toolchain"]
+          assert set(json.loads(Path("lean/registry.json").read_text())["allowed_axioms"])==allowed
+          for p in ["lean/lean-toolchain","lean/lakefile.lean","lean/lakefile.toml","lean/lake-manifest.json"]:
+              old=subprocess.run(["git","show",source+":"+p],capture_output=True)
+              if old.returncode==0: assert Path(p).is_file() and Path(p).read_bytes()==old.stdout,p
+              else: assert not Path(p).exists(),p
+          sys.path.insert(0,str(Path("tools").resolve()))
+          from lean_source import imports
+          seen=set(); pending=list(keys)
+          while pending:
+              module=pending.pop()
+              if module in seen: continue
+              p=Path("lean")/(module.replace(".","/")+".lean")
+              if not p.exists():
+                  assert not module.startswith("P196."),module
+                  continue
+              b=p.read_bytes()
+              assert module in r["source_modules_sha256"] and sha(b)==r["source_modules_sha256"][module],module
+              seen.add(module); pending.extend(imports(b.decode()))
+          reg=json.loads(Path("lean/registry.d/"+project+".json").read_text())[project]
+          assert set(reg["endpoints"])==endpoints and set(reg["modules"])==set(keys)
+          def put(p,b):
+              assert not p.exists(),p
+              p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(b)
+          for p,b in [(rp,raw),(ap,a),(sp,sr),(cp/"acceptance.json",z.read(prefix+str(cp/"acceptance.json")))]:
+              put(p,b)
+          for p in ["outer-fourth53-verification.log","outer-fourth53-dependencies.json","outer-fourth53-build.P196.W20ScalarT240.OuterFourth53.log","outer-fourth53-build.P196.W20ScalarT240.OuterFourth53Finite.log","outer-fourth53-partial-objects.json"]:
+              put(cp/("original-"+p),z.read("_temp/"+p))
+          report=Path("reports/"+project+".md")
+          old=report.read_text(); marker="Status: PENDING FIRST CANONICAL GATE."
+          assert old.count(marker)==1
+          report.write_text(old.replace(marker,"Status: LEAN-VERIFIED by the original canonical receipt. Maintenance recovery is distinct from mathematical verification."))
+          helper=cp/"gate-support.py"
+          old=helper.read_text(); wrong='report = ROOT / "reports/W20ScalarT240Outer53Consequences.md"'
+          assert old.count(wrong)==1
+          helper.write_text(old.replace(wrong,'report = ROOT / "reports/W20ScalarT240OuterFourth53.md"'))
+          rec={"status":"ORIGINAL_ACCEPTANCE_RECOVERED_NO_LEAN_RERUN","source_commit":source,"original_run":51629654292,"original_job":159585542209,"original_artifact":17786740234,"zip_sha256":"7fb0f0ed0b3b26c74451da8024eb7e3e555383ca0648c7d653db157dc9bd5b16","receipt_sha256":sha(raw),"archive_sha256":sha(a),"accepted_module_keys":keys,"source_closure":sorted(seen),"reconciliation_base":os.environ["RECOVERY_BASE"],"recovery_run":os.environ["GITHUB_RUN_ID"],"maintenance":"Publication requires current-main rules-only and all canonical maintenance gates; original Lean verification is not repeated.","constructor_calls":0,"new_lean_builds":0,"new_lean_replays":0,"p196_verdict":"UNDECIDED"}
+          put(cp/"RECOVERY.json",(json.dumps(rec,indent=2,sort_keys=True)+"\n").encode())
+          print(json.dumps(rec,sort_keys=True))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch origin refs/heads/main:refs/remotes/origin/main
+            base=$(git rev-parse refs/remotes/origin/main)
+            git checkout --detach "$base"
+            git reset --hard "$base"
+            git merge-base --is-ancestor "$SOURCE" "$base"
+            git merge --no-ff --no-commit -s ours "$GITHUB_SHA"
+            export RECOVERY_BASE="$base"
+            mapfile -t gate_paths < <(git ls-tree -r --name-only "$SOURCE" -- research/checkpoints/4363-outer-fourth53)
+            paths=(lean/P196/W20ScalarT240/OuterFourth53.lean lean/P196/W20ScalarT240/OuterFourth53Finite.lean lean/registry.d/W20ScalarT240OuterFourth53.json reports/W20ScalarT240OuterFourth53.md "${gate_paths[@]}")
+            for p in "${paths[@]}"; do
+              if git cat-file -e "$base:$p" 2>/dev/null; then
+                echo "Refusing to overwrite current-main path $p"; exit 1
+              fi
+            done
+            git checkout "$SOURCE" -- "${paths[@]}"
+            python3 "$RUNNER_TEMP/recover.py" | tee "$RUNNER_TEMP/fourth53-recovery.log"
+            git add -f -- "${paths[@]}" reports/research/W20ScalarT240OuterFourth53 research/checkpoints/4363-outer-fourth53
+            python3 tools/verify.py --rules-only
+            python3 tools/research_catalog.py --write
+            python3 tools/research_catalog.py --check
+            python3 tools/check_references.py --check
+            python3 tools/audit_checkpoints.py --check
+            python3 tools/audit_preservation.py --check
+            mapfile -t outputs < <(python3 -c 'import sys;sys.path.insert(0,"tools");import research_catalog;print("\n".join(map(str,research_catalog.OUTPUTS)))')
+            test "${#outputs[@]}" -eq 14
+            git add -- "${outputs[@]}"
+            python3 - <<'PY'
+          import subprocess,sys
+          sys.path.insert(0,"tools")
+          import research_catalog
+          allowed=set(map(str,research_catalog.OUTPUTS))
+          allowed.update(["lean/P196/W20ScalarT240/OuterFourth53.lean","lean/P196/W20ScalarT240/OuterFourth53Finite.lean","lean/registry.d/W20ScalarT240OuterFourth53.json","reports/W20ScalarT240OuterFourth53.md"])
+          paths=subprocess.check_output(["git","diff","--cached","--name-only"],text=True).splitlines()
+          assert paths and all(p in allowed or p.startswith(("research/checkpoints/4363-outer-fourth53/","reports/research/W20ScalarT240OuterFourth53/")) for p in paths),paths
+          PY
+            git diff --exit-code
+            git commit -m 'Recover original Fourth53 verified acceptance and canonical catalogs [skip ci]'
+            if test "$(git ls-remote --heads origin refs/heads/main | cut -f1)" = "$base" && git push origin HEAD:refs/heads/main; then
+              git rev-parse HEAD | tee "$RUNNER_TEMP/fourth53-published-head.txt"
+              exit 0
+            fi
+            echo "Main advanced; retrying against fresh head without force."
+          done
+          exit 1
+      - name: Retain recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth53-original-recovery-evidence
+          path: |
+            ${{ runner.temp }}/fourth53-recovery.log
+            ${{ runner.temp }}/fourth53-published-head.txt
+          if-no-files-found: warn
+      - name: Retire isolated ref after publication and ancestry check
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/main:refs/remotes/origin/main
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+          ref="refs/heads/$GITHUB_REF_NAME"
+          remote=$(git ls-remote --heads origin "$ref" | cut -f1)
+          if test -n "$remote"; then
+            test "$remote" = "$GITHUB_SHA"
+            git push --force-with-lease="$ref:$GITHUB_SHA" origin ":$ref"
+          fi
