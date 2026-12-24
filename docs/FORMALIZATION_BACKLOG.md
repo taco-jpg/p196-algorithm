@@ -1819,7 +1819,7 @@ Each of the **2,449 source records** appears in exactly one section below. These
 | [reports/research/Actual196PositiveSampleProvenance/README.md](<../reports/research/Actual196PositiveSampleProvenance/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 11. | No candidate located |
 | [reports/research/Actual196TwentyOneQueryAssignments/README.md](<../reports/research/Actual196TwentyOneQueryAssignments/README.md>) | Scope/open passages at source lines 3, 7, 18. | No candidate located |
 | [reports/research/CanonicalBooleanCertificateCompleteness/README.md](<../reports/research/CanonicalBooleanCertificateCompleteness/README.md>) | Scope/open passages at source lines 3, 7. | No candidate located |
-| [reports/research/NativeCNFClauseCompleteness/README.md](<../reports/research/NativeCNFClauseCompleteness/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [reports/research/NativeCNFClauseCompleteness/README.md](<../reports/research/NativeCNFClauseCompleteness/README.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [reports/research/NativeEncodingClosureCompleteness/README.md](<../reports/research/NativeEncodingClosureCompleteness/README.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [reports/research/NativeEncodingSafetyCompleteness/README.md](<../reports/research/NativeEncodingSafetyCompleteness/README.md>) | Scope/open passages at source lines 3, 9. | No candidate located |
 | [reports/research/NativeVendorClosureCompleteness/README.md](<../reports/research/NativeVendorClosureCompleteness/README.md>) | Scope/open passages at source lines 3, 9. | No candidate located |
