@@ -38,11 +38,12 @@ Source rules only (no compilation, kernel replay or endpoint audit):
 """
 import atexit, collections, datetime, hashlib, json, os, re, subprocess, sys, tempfile
 from lean_source import banned_matches, imports as source_imports, meta_matches, strip
+from registry_fragments import RegistryError, decode_registry, fragment_paths, parse_fragment
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAN = os.path.join(ROOT, "lean")
 print("[rules] reading registries and source files", flush=True)
-REG = json.load(open(os.path.join(LEAN, "registry.json")))
+REG = decode_registry(open(os.path.join(LEAN, "registry.json"), encoding="utf-8").read(), "lean/registry.json")
 ALLOWED = set(REG["allowed_axioms"])
 fail = []
 
@@ -73,22 +74,24 @@ def save_report():
     os.replace(tmp, REPORT_PATH)
 atexit.register(save_report)
 
-# Registry fragments: lean/registry.d/<Name>.json holds {"<Name>": {project entry}}.  New results go there, so that
-# parallel contributors never edit the same file (lean/registry.json is the frozen legacy part).
+# Registry fragments may be grouped by mathematical subject under registry.d/.
+# Each has one explicit project contract; the legacy registry remains readable.
 def load_fragments(read_text, names):
     out = {}
     for n in names:
-        stem = os.path.basename(n)[:-5]
         try:
-            frag = json.loads(read_text(n))
+            stem, entry = parse_fragment(read_text(n), n)
         except Exception as e:
-            fail.append(f"{n}: not valid JSON ({e})"); continue
-        if list(frag) != [stem]:
-            fail.append(f"{n}: must contain exactly one project named {stem!r}"); continue
-        out[stem] = frag[stem]
+            fail.append(str(e)); continue
+        if stem in out:
+            fail.append(f"Duplicate registered project: {stem} ({n})"); continue
+        out[stem] = entry
     return out
 _rd = os.path.join(LEAN, "registry.d")
-_names = sorted(os.path.join(_rd, f) for f in os.listdir(_rd) if f.endswith(".json")) if os.path.isdir(_rd) else []
+try:
+    _names = fragment_paths(_rd)
+except RegistryError as e:
+    fail.append(str(e)); _names = []
 for _k, _v in load_fragments(lambda n: open(n, encoding="utf-8").read(), _names).items():
     if _k in REG["projects"]:
         fail.append(f"project {_k!r} is in both lean/registry.json and lean/registry.d/")
@@ -173,7 +176,8 @@ REPORT["source_commit"] = subprocess.run(
     ["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 REPORT["verification_script_sha256"] = hashlib.sha256(open(__file__, "rb").read()).hexdigest()
 REPORT["verification_support_sha256"] = {
-    "lean_source.py": hashlib.sha256(open(os.path.join(ROOT, "tools", "lean_source.py"), "rb").read()).hexdigest()
+    name: hashlib.sha256(open(os.path.join(ROOT, "tools", name), "rb").read()).hexdigest()
+    for name in ("lean_source.py", "registry_fragments.py")
 }
 REPORT["source_tree_sha256"] = hashlib.sha256(json.dumps({
     "modules": REPORT["source_modules_sha256"], "registry": REPORT["registry_sha256"],
@@ -213,11 +217,11 @@ if CHANGED:
     if delta.returncode or untracked.returncode:
         sys.exit("--changed: cannot determine the complete changed file set")
     paths = set(filter(None, (delta.stdout + untracked.stdout).split("\0")))
-    full_inputs = {"tools/verify.py", "tools/lean_source.py", "lean/lean-toolchain", "lean/lakefile.toml",
+    full_inputs = {"tools/verify.py", "tools/lean_source.py", "tools/registry_fragments.py", "lean/lean-toolchain", "lean/lakefile.toml",
                    "lean/lakefile.lean", "lean/lake-manifest.json"}
     full_reasons = sorted(paths & full_inputs)
     try:
-        old_registry = json.loads(git("show", f"{BASE}:lean/registry.json").stdout)
+        old_registry = decode_registry(git("show", f"{BASE}:lean/registry.json").stdout, f"{BASE}:lean/registry.json")
         old_reg = old_registry["projects"]
         if {k: v for k, v in old_registry.items() if k != "projects"} != \
            {k: v for k, v in REG.items() if k != "projects"}:

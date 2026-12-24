@@ -13,6 +13,7 @@ import warnings
 import zipfile
 
 import audit_checkpoints
+from physical_migration import load_migration
 
 
 class Serotine11ThirteenModuleArchiveTests(unittest.TestCase):
@@ -22,13 +23,22 @@ class Serotine11ThirteenModuleArchiveTests(unittest.TestCase):
     FIVE = PREFIX + "/verification/checked-five-module-manifest.json"
     UPSTREAM = "research/checkpoints/serotine1-nongrowth"
 
+    @classmethod
+    def setUpClass(cls):
+        cls.origin = Path(os.environ.get("P196_SEROTINE11_FIXTURE_ROOT", str(audit_checkpoints.ROOT)))
+        cls.migration = load_migration(cls.origin)
+
+    @classmethod
+    def original_bytes(cls, relative):
+        return cls.migration.read_before(relative) if cls.migration.present else (cls.origin / relative).read_bytes()
+
     def setUp(self):
-        origin = Path(os.environ.get("P196_SEROTINE11_FIXTURE_ROOT", str(audit_checkpoints.ROOT)))
+        origin = self.origin
         self.temp = tempfile.TemporaryDirectory(prefix="p196-serotine11-v2-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.value = json.loads((origin / self.FROZEN).read_text())
-        old = json.loads((origin / self.FIVE).read_text())
+        self.value = json.loads(self.original_bytes(self.FROZEN))
+        old = json.loads(self.original_bytes(self.FIVE))
         wanted = set(old["files"]) | {self.CURRENT[len(self.PREFIX) + 1:],
             self.FROZEN[len(self.PREFIX) + 1:], self.FIVE[len(self.PREFIX) + 1:]}
 
@@ -56,7 +66,7 @@ class Serotine11ThirteenModuleArchiveTests(unittest.TestCase):
     def copy_file(self, origin, relative):
         target = self.root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(origin / relative, target)
+        target.write_bytes(self.original_bytes(relative))
 
     @staticmethod
     def digest(raw):

@@ -8,6 +8,38 @@ import source_coverage as coverage
 
 
 class SourceCoverageTests(unittest.TestCase):
+    def test_migrated_references_use_registered_modules_and_actual_registry_origins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            annotation = root / coverage.ANNOTATION_PATH
+            annotation.parent.mkdir(parents=True)
+            annotation.write_text(json.dumps({"coverage_documents": [], "reviewed_sources": {}}))
+            project = {"HistoricalAgent57": {
+                "modules": ["P196.Dynamics.Carries.Transition"],
+                "endpoints": ["OriginalNamespace.transition_sound"]}}
+            origins = {"HistoricalAgent57": "lean/registry.d/dynamics/carry-transition.json"}
+            for reference in ("lean/P196/Dynamics/Carries/Transition.lean",
+                              "P196.Dynamics.Carries.Transition",
+                              "../lean/registry.d/dynamics/carry-transition.json",
+                              "registry.d/dynamics/carry-transition.json",
+                              "OriginalNamespace.transition_sound"):
+                with self.subTest(reference=reference):
+                    source = {"path": "reports/Claim.md", "status": "linked-lean-coverage-needs-review",
+                              "candidate_projects": [], "coverage_assessment": {}}
+                    coverage.enrich_sources(root, [source], {source["path"]: reference}, project, origins)
+                    self.assertEqual(source["explicit_registry_references"], ["HistoricalAgent57"])
+                    self.assertFalse(source["complete_document_formalization_asserted"])
+
+    def test_project_id_does_not_invent_a_module_path_or_claim_the_whole_legacy_registry(self):
+        matcher, owners = coverage.project_reference_index(
+            {"HistoricalAgent57": {"modules": ["P196.Dynamics.Carries.Transition"]}},
+            {"HistoricalAgent57": "lean/registry.json"})
+        for text in ("P196.HistoricalAgent57.Main", "lean/P196/HistoricalAgent57/Main.lean",
+                     "lean/registry.json"):
+            with self.subTest(text=text):
+                self.assertEqual(matcher.findall(text), [])
+        self.assertEqual(owners["P196.Dynamics.Carries.Transition"], {"HistoricalAgent57"})
+
     def test_negative_or_incidental_labels_do_not_claim_formalization(self):
         for text in ("Not Lean-verified. No new Lean-verified theorem.",
                      "The conjecture remains open."):
@@ -107,7 +139,7 @@ class SourceCoverageTests(unittest.TestCase):
                     source = {"path": "reports/Context.md", "status": "linked-lean-coverage-needs-review",
                               "author_labels": [], "candidate_projects": [], "coverage_assessment": {}}
                     coverage.enrich_sources(root, [source], {"reports/Context.md": reference},
-                                            {"Drafts.Agent100": {}})
+                                            {"Drafts.Agent100": {"modules": ["P196.Drafts.Agent100.Main"]}})
                     self.assertEqual(source["explicit_registry_references"], ["Drafts.Agent100"])
                     self.assertEqual(source["candidate_projects"], ["Drafts.Agent100"])
 
@@ -168,7 +200,8 @@ class SourceCoverageTests(unittest.TestCase):
                       "author_labels": [], "coverage_assessment": {}, "candidate_projects": ["Existing"],
                       "candidate_project_evidence": {"Existing": ["registry-scope-names-source"]}}
             coverage.enrich_sources(root, [source], texts,
-                                    {key: {} for key in ["Audited", "Curated", "Direct", "Existing"]})
+                                    {key: {"modules": [f"P196.{key}.Main"]}
+                                     for key in ["Audited", "Curated", "Direct", "Existing"]})
             self.assertEqual(source["candidate_projects"], ["Audited", "Curated", "Direct", "Existing"])
             self.assertEqual(source["candidate_project_evidence"], {
                 "Existing": ["registry-scope-names-source"],
@@ -251,7 +284,7 @@ class RecoveredScopeTests(unittest.TestCase):
             ]
             texts = {'results/Own.md': '# Own\nSee lean/P196/Own/Main.lean for the exact theorem.\n',
                      'reports/HistoricalName.md': '# Historical name\n'}
-            coverage.enrich_sources(root, sources, texts, {'Own': {}})
+            coverage.enrich_sources(root, sources, texts, {'Own': {'modules': ['P196.Own.Main']}})
             self.assertEqual(sources[0]['status'], 'registered-result')
             self.assertEqual(sources[1]['status'], 'registered-source-scope')
 

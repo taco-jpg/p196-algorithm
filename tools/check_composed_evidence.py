@@ -20,6 +20,7 @@ from pathlib import Path
 import re
 import sys
 import tarfile
+from registry_fragments import RegistryError, decode_registry, fragment_paths, parse_fragment
 
 
 DEFAULT_BASELINE = "docs/audit/history/active_ci_7550153.tar.gz"
@@ -144,7 +145,9 @@ def is_module_input(path):
 
 
 def is_registry_fragment(path):
-    return Path(path).parent.as_posix() == "lean/registry.d" and path.endswith(".json")
+    parts = Path(path).parts
+    return (parts[:2] == ("lean", "registry.d") and len(parts) >= 3
+            and ".lake" not in parts and ".." not in parts and path.endswith(".json"))
 
 
 def mathematical_input_paths(root):
@@ -310,7 +313,10 @@ def snapshot(root):
     require(lakefiles, "No Lake project configuration exists")
     for name in ("lean-toolchain", "lake-manifest.json", "registry.json"):
         require((lean / name).is_file(), f"Missing required input: lean/{name}")
-    fragments = sorted((lean / "registry.d").glob("*.json"))
+    try:
+        fragments = fragment_paths(lean / "registry.d")
+    except RegistryError as error:
+        raise EvidenceError(str(error)) from error
     blobs, source_hashes, data = {}, {}, {}
     for path in mathematical_input_paths(root):
         require(path.is_file() and not path.is_symlink(), f"Not a regular input: {path}")
@@ -324,17 +330,22 @@ def snapshot(root):
         else:
             data[relative] = body
     require(source_hashes, "No active Lean sources exist")
-    registry = json.loads(data["lean/registry.json"])
+    try:
+        registry = decode_registry(data["lean/registry.json"], "lean/registry.json")
+    except RegistryError as error:
+        raise EvidenceError(str(error)) from error
     require(isinstance(registry.get("projects"), dict), "Invalid legacy registry")
     require(isinstance(registry.get("allowed_axioms"), list), "Invalid axiom policy")
     origins = {name: "lean/registry.json" for name in registry["projects"]}
     for path in fragments:
         relative = path.relative_to(root).as_posix()
-        fragment = json.loads(data[relative])
-        require(list(fragment) == [path.stem], f"Invalid registry fragment: {relative}")
-        require(path.stem not in registry["projects"], f"Duplicate project: {path.stem}")
-        registry["projects"].update(fragment)
-        origins[path.stem] = relative
+        try:
+            name, entry = parse_fragment(data[relative], relative)
+        except RegistryError as error:
+            raise EvidenceError(str(error)) from error
+        require(name not in registry["projects"], f"Duplicate project: {name}")
+        registry["projects"][name] = entry
+        origins[name] = relative
     return {
         "input_git_blob_sha1": dict(sorted(blobs.items())),
         "source_modules_sha256": dict(sorted(source_hashes.items())),

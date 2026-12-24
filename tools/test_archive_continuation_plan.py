@@ -15,6 +15,16 @@ def run(identifier, workflow, status="in_progress"):
 
 
 class SchedulingTests(unittest.TestCase):
+    def test_current_and_original_serial_names_preserve_identical_live_scope(self):
+        observed = [job("K7C004"), job("K7C005", "in_progress", None)]
+        for workflow in (planner.RETRY_WORKFLOW, "continue-uncovered-archive-verification.yml"):
+            with self.subTest(workflow=workflow):
+                occupied = planner.occupied_packages(run(10, workflow, "queued"), observed)
+                self.assertNotIn("K7C004", occupied)
+                self.assertIn("K7C005", occupied)
+                self.assertIn("K7C006", occupied)
+                self.assertIn("K8C010", occupied)
+
     def test_pending_whole_matrix_blocks_every_failed_candidate_without_jobs(self):
         pending = run(51566867541, "verify-archives.yml", "pending")
         result = planner.make_plan([job("K7C004"), job("K7C005")], [pending], {})
