@@ -1,0 +1,60 @@
+name: P196 spatial-eight framework diagnostics
+on:
+  push:
+    branches: ["research/periodic-bulk-29b06170619e-validation"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: p196-spatial-eight-framework-29b06170619e
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: lean-cache
+        with:
+          path: lean/.lake
+          key: p196-spatial-eight-framework-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            p196-spatial-eight-framework-${{ hashFiles('lean/lean-toolchain') }}-
+            p196-spatial-eight-${{ hashFiles('lean/lean-toolchain') }}-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Compile framework and bounded numerical pilot with complete diagnostics
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          set -o pipefail
+          cd lean
+          lake build P196.N228SpatialEightB.PrefixCertificates.Orbit P196.N228SpatialEightB.PrefixCertificates.CompressedCheck P196.N228SpatialEightB.PrefixCertificates.Cut1Actual P196.N228SpatialEightB.PrefixCertificates.Cut1Depth7.Phase084.Chunk000 P196.N228SpatialEightB.HeadFromDomains 2>&1 | tee ../research/checkpoints/agent-29b06170619e/framework_build.log
+      - uses: actions/cache/save@v4
+        if: always() && steps.lean-cache.outputs.cache-primary-key != ''
+        with:
+          path: lean/.lake
+          key: ${{ steps.lean-cache.outputs.cache-primary-key }}
+      - name: Preserve diagnostic source and objects
+        if: always()
+        run: python3 research/checkpoints/agent-29b06170619e/collect_validation_objects.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p196-spatial-eight-framework-diagnostics-${{ github.sha }}
+          path: |
+            research/checkpoints/agent-29b06170619e/framework_build.log
+            research/checkpoints/agent-29b06170619e/validation_objects.json
+            research/checkpoints/agent-29b06170619e/validation_oleans
+            research/checkpoints/agent-29b06170619e/validation_traces
+            lean/P196/N228SpatialEightB/PrefixCertificates
+            lean/P196/N228SpatialEightB/HeadFromDomains.lean
+          retention-days: 30

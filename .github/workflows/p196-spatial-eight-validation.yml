@@ -26,10 +26,13 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - uses: actions/cache/restore@v4
+        id: lean-cache
         with:
           path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+          key: p196-spatial-eight-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            p196-spatial-eight-${{ hashFiles('lean/lean-toolchain') }}-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
       - name: Update and check research indexes
         run: |
           python3 tools/research_catalog.py --write
@@ -41,6 +44,11 @@ jobs:
       - name: Preserve complete failed-module diagnostics
         if: failure()
         run: python3 research/checkpoints/agent-29b06170619e/diagnose_failed_validation.py
+      - uses: actions/cache/save@v4
+        if: always() && steps.lean-cache.outputs.cache-primary-key != ''
+        with:
+          path: lean/.lake
+          key: ${{ steps.lean-cache.outputs.cache-primary-key }}
       - name: Preserve selected import objects and hashes
         if: always()
         run: python3 research/checkpoints/agent-29b06170619e/collect_validation_objects.py
