@@ -12,6 +12,20 @@ claim a new resolution of P196.
 
 ## Current integrated organization and research snapshot
 
+The reviewed mathematical snapshot is `1f25df2be667bbc9b971016fb356514ea62d5dd8`. [Current exact-source verification](../VERIFICATION.md#current-active-verification) covers **6,824 modules, 553 groups, 12,174 endpoint entries, 11,577 distinct names 和 7,079 inputs** through fourteen retained original execution scopes. The new [canonical Boolean/safety receipt](../../reports/research/NativeEncodingSafetyCompleteness/verification.json) adds three selected modules, three fresh official replays 和 fourteen endpoint audits. Metadata-only binding at `98c0d75213c929e0918086e9a4872b7058f43bd3` performs no new Lean execution; no single full final-tree run is claimed.
+
+The maintained source map contains **718 reviewed records in 19 unchanged navigation clusters**. Six new records cover the safety README, three exact failed source variants 和 two complete compile logs. Two existing closure/anchor records link the completed canonical safety-witness component; all 710 other prior 712 reviews remain unchanged. Three guarded Markdown corrections extend the preserved source-correction union from 120 to 121 distinct paths, with original 和 organized intermediate identities retained.
+
+The canonical Boolean representation is exact for the valid nineteen-symbol pair alphabet 和 eleven center slots. Acceptance equivalence retains those premises; it is separate from the earlier arbitrary-`Word` state-renaming equivalence. Original `Safe` at arbitrary state count now supplies every canonical four-state safety row by actual finite-prefix reachability 和 admissible completion, without a finite-width cutoff. Canonical `Closed`/Horn-witness equivalence remains separately proved. No combined native encoding theorem, vendor INIT/sentinel/table map, exact CNF identifier correspondence, actual invariant, labelled refutation or P196 verdict is supplied.
+
+Exact comparison reproduces all three saved failed inputs from their active counterparts using only the listed local proof-fragment changes; definitions, statements 和 endpoint names are unchanged. Both unsuccessful elaborations 和 their `sorryAx` diagnostics remain historical source-bound failures. Preparation manifests remain unchanged.
+
+The separately accepted archive scope remains **17 packages/5,053 modules/34 endpoints**, with 14 of 31 packages outside accepted coverage. The [final organization workflow](../../.github/workflows/organization-final-audit.yml) requires independent source, payload, reference, checkpoint, preservation 和 proof-identity gates before publication. The earlier complete 1ee organization audit remains preserved separately from this later source intake.
+
+## Historical reviewed 865 scope integration
+
+The following block retains the preceding reviewed source/navigation scope. Its proof composition was accepted; it does not assert that a later whole-organization gate had already passed. Later safety-witness completion supersedes only the explicitly open canonical safety component.
+
 The reviewed mathematical snapshot is `8653bd568362d4fd2a7a24b14aee5a7453086685`. [Current exact-source verification](../VERIFICATION.md#current-active-verification) covers **6,821 modules, 552 groups, 12,160 endpoint entries, 11,563 distinct names 和 7,075 inputs** through thirteen retained original execution scopes. The three packets after 1ee each retain their original two-fresh-replay receipt; their endpoint scopes are nine, four 和 nine. Organization checks the evidence without rerunning Lean 和 claims no single full final-tree run.
 
 The maintained source map contains **712 reviewed records in 19 unchanged navigation clusters**. Four new records cover both new README files, the exact failed ProductWitness source 和 its complete compile log. One existing 21-state normal-form review links the later generalization 和 canonical closure-witness converse; all 707 other prior 708 reviews remain unchanged. Three guarded Markdown additions extend the preserved source-correction union from 118 to 120 distinct paths.

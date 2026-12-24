@@ -22,6 +22,17 @@ def at(ref,path):
  return r.stdout if r.returncode==0 else None
 def identity(path):
  raw=(ROOT/path).read_bytes();return {'git_blob':blob(raw),'sha256':sha(raw),'bytes':len(raw)}
+def retain_recovered_archive(root,data):
+ directory=root/'docs/audit/history'
+ directory.mkdir(parents=True,exist_ok=True)
+ original=directory/'organization_merge_historical_sources.tar.gz'
+ target=original
+ if original.exists():
+  if original.read_bytes()==data:return original
+  target=directory/('organization_merge_historical_sources_'+sha(data)+'.tar.gz')
+ if target.exists():require(target.read_bytes()==data,'Historical recovery archive has conflicting bytes')
+ else:target.write_bytes(data)
+ return target
 def current_proof():
  r=readj('docs/audit/lean_ci_verification.json')
  m=readj('docs/audit/lean_input_manifest.json')
@@ -133,10 +144,9 @@ else:
    for name,raw in data:
     info=tarfile.TarInfo(name);info.size=len(raw);info.mode=0o644;info.mtime=0
     tf.addfile(info,io.BytesIO(raw))
-  target=ROOT/'docs/audit/history/organization_merge_historical_sources.tar.gz'
   data=gzip.compress(content.getvalue(),mtime=0)
-  if target.exists():require(target.read_bytes()==data,'Historical recovery archive already has different bytes')
-  else:target.write_bytes(data)
+  target=retain_recovered_archive(ROOT,data)
+  record['recovered_history_archive']={'path':target.relative_to(ROOT).as_posix(),'sha256':sha(data),'bytes':len(data)}
  record.update({'stage':'first-complete-independent-pass-retained','status':'passed-before-final-regeneration','current_proof_counts':receipt['counts'],'mathematical_snapshot':receipt['audited_commit'],'maintenance_tests':int(matched[1]),'maintenance_seconds':float(matched[2]),'maintenance_log_sha256':sha(tests),'scope_audit':{'status':scope['status'],'counts':scope['counts'],'raw_sha256':sha((OUT/'scope-first/physical_source_audit.json').read_bytes())},'payload_audit':{'status':payload['status'],'counts':payload['counts'],'raw_sha256':sha((OUT/'payload-first.json').read_bytes())},'references':{'documents':references['document_count'],'references':references['reference_count'],'errors':0,'unresolved_literal_paths':0,'raw_sha256':sha((OUT/'references-first.json').read_bytes())},'recovered_history':historical,'final_audit_claimed':False,'final_audit_policy':'The enclosing workflow regenerates all outputs and repeats independent audits after this record is written. Its immutable artifact and resulting commit bind the final tree.','workflow_run_id':os.environ.get('GITHUB_RUN_ID'),'workflow_head':os.environ.get('GITHUB_SHA'),'workflow_conclusion_at_write':'not claimed; enclosing workflow is still running','no_new_lean_execution':True,'single_full_ci_run_claimed':False})
  put('docs/audit/organization_merge_validation.json',record)
  evidence=readj('docs/verification_evidence.json')
