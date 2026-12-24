@@ -160,7 +160,8 @@ theorem canonical_sevens_incoming_overflow (t K L : Nat)
     have honecarry := actual_sevens_successor_overflow t K f ht (by omega)
       hsource he0 he1
     exact honecarry
-  · have hb := DecimalDigits.carry_bounded q K ha.2.2.1 K (Nat.le_refl K)
+  · change DecimalDigits.carry q K = 1
+    have hb := DecimalDigits.carry_bounded q K ha.2.2.1 K (Nat.le_refl K)
     omega
 
 #print axioms nongrowth_sevens_source
