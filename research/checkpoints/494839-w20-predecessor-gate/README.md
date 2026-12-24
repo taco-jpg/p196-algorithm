@@ -1,6 +1,6 @@
 # Combined50 canonical integration
 
-Status: SOURCE-COMPLETE; the combined canonical workflow has not run.
+Status: SOURCE-COMPLETE; the first hosted attempt failed during bootstrap, before fixtures or canonical compilation. The source-discovery repair is pending its sole successor run.
 
 This checkpoint preserves all50 Lean source files,19 registry fragments and133 registered endpoints from source stage `290654db9ab6a13dedd0c756e68ce3bdd62ffb7c`, based on main `f53d96cfc8711d27bf2c3088667bcd0af26a66ed`. The original37 selected modules, the independently accepted MovingNineTail module and the two accepted Ports modules have exact prior object identities. The remaining10 selected modules still need the unchanged canonical verifier.
 
@@ -26,6 +26,14 @@ Actual partial outputs, ledger and evidence are packaged immediately after canon
 
 The exact machine-readable bindings are in [GATE_PACKET.json](GATE_PACKET.json), [SOURCE_IDENTITY.json](SOURCE_IDENTITY.json) and [INPUTS.json](INPUTS.json). The workflow preview is [WORKFLOW.yml](WORKFLOW.yml). New executable files are [ports_cache.py](gate/ports_cache.py) and [test_ports_cache.py](gate/test_ports_cache.py); the original complete resource log is [original-job.log](ports-evidence/original-job.log).
 
-The root agent alone may advance the owned research branch from expected parent `b8d42402fd185c53c447ca03edf9ccc500f48b36`. Preparation creates only Git objects. The reviewed workflow must be installed at the configured isolated workflow path to activate the single canonical run. No main branch, native constructor input, solver query or owner branch is modified.
+The root agent alone may advance the owned research branch from expected parent `a19e37ff2a8b7c41dc03c32f681abc910ad90c28`. Preparation creates only Git objects. The reviewed workflow must be installed at the configured isolated workflow path to activate the single canonical run. No main branch, native constructor input, solver query or owner branch is modified.
 
 No cap witness, actual196 entry or P196 decision is claimed.
+
+## Actual first-attempt failure and bounded repair
+
+Run51621773635/job159559140844 stopped in bootstrap before the nineteen fixtures or any Lean invocation. Recursive inspection of arbitrary manifest fields had promoted a failed-build commit stored inside an unrelated archived Git bundle into a required remote ref. Git correctly reported that remote ref unavailable.
+
+The repaired bootstrap uses the unchanged current main workflow's source-snapshot discovery: files named `source_manifest.json`, using only their top-level `verified_source_commit` or `source_commit`. All explicitly configured proof/intake refs, both fixed historical snapshots, strict fetch checks, fixtures, canonical tools and maintenance audits remain unchanged. The unrelated failure record and its complete retained archive are preserved.
+
+The complete actual log and attempt identity are retained under `attempts/51621773635/`. The repair changes no Lean or registry bytes and does not claim a fixture or mathematical verification result.

@@ -206,20 +206,20 @@ def bootstrap():
                cfg["ports"]["source_commit"], cfg["ports"]["receipt_commit"],
                "4d4dd7f7a6b7310187c28fd19a79ecd81b584b27",
                "ac6c154bdc8d5c9a4dafc08ffba9e34579f28476"}
-    # Dated source_manifest variants also need their actual historical snapshots.
-    def collect(value):
-        if isinstance(value, dict):
-            for key, item in value.items():
-                if key in ("source_commit", "verified_source_commit") and isinstance(item, str) and re.fullmatch(r"[0-9a-f]{40}", item):
-                    commits.add(item)
-                collect(item)
-        elif isinstance(value, list):
-            for item in value:
-                collect(item)
+    # Match the current main workflow's pinned source_manifest discovery.
+    # Embedded failed-run metadata may name commits retained only inside archives;
+    # those fields are not remote source prerequisites for the checkpoint audit.
     for name in git("ls-files", "-z").stdout.decode().split("\0"):
         path = Path(name)
-        if name and path.suffix == ".json" and "manifest" in path.name.lower():
-            collect(read_json(path))
+        if not name or path.name != "source_manifest.json":
+            continue
+        manifest = read_json(path)
+        source = manifest.get("verified_source_commit") or manifest.get("source_commit")
+        if source is None:
+            continue
+        require(isinstance(source, str) and re.fullmatch(r"[0-9a-f]{40}", source),
+                "Invalid pinned source commit in " + name)
+        commits.add(source)
     for source in sorted(commits):
         if git("cat-file", "-e", source + "^{commit}", check=False).returncode != 0:
             subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", source], check=True)
