@@ -1,0 +1,102 @@
+name: research-d13-spatial4-local-replay
+on:
+  push:
+    branches: [research/d13-spatial4-local-replay]
+    paths:
+      - 'research/ci/d13_spatial4_local_replay/**'
+      - '.github/workflows/research-d13-spatial4-local-replay.yml'
+permissions:
+  contents: write
+concurrency:
+  group: research-d13-spatial4-local-replay
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-spatial4-local-replay
+      PINS_SHA256: 73d995e54913444f8198468f72a07e0fc3b5b566549c78a7313e478ee688e1ce
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check exact source object and receipt payload pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-local-replay"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          root = Path("research/ci/d13_spatial4_local_replay")
+          digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          pins = root / "source_pins.json"
+          assert digest(pins) == os.environ["PINS_SHA256"]
+          c = json.loads(pins.read_text())
+          assert c["branch"] == os.environ["GITHUB_REF_NAME"]
+          assert digest(root / "gate.py") == c["controller_sha256"]
+          assert digest(Path(c["payload_path"])) == c["payload_sha256"]
+          shutil.copyfile(pins, Path(os.environ["RUNNER_TEMP"], "d13-local-replay", "source_pins.json"))
+          PY
+      - name: Install exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-local-replay-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Replay unchanged strict Local object and audit imported endpoints
+        timeout-minutes: 45
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_spatial4_local_replay/gate.py "$RUNNER_TEMP/d13-local-replay" "$PINS_SHA256" 2>&1 | tee "$RUNNER_TEMP/d13-local-replay/driver.log"
+      - name: Preserve successful exact-object receipt on isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code HEAD -- lean tools .github research/ci/d13_spatial4_local_replay
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          source = Path(os.environ["RUNNER_TEMP"]) / "d13-local-replay"
+          target = Path("reports/research/SpatialFourRigidityLocal")
+          target.mkdir(parents=True, exist_ok=True)
+          r = json.loads((source / "remote-replay-verification.json").read_text())
+          assert r["status"] == "passed" and r["strict_object_and_replayed_object_identical"]
+          assert r["target_object_sha256"] == "9590446f0306affd4b7b932287a872dee65580762522a5f4c5f81e48f0dc7302"
+          for name in ("remote-replay-verification.json", "preflight.json", "source_pins.json"):
+              shutil.copyfile(source / name, target / name)
+          payload = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in target.iterdir() if p.is_file()}
+          (target / "receipt_manifest.json").write_text(json.dumps({
+              "status": "passed", "source_commit": os.environ["GITHUB_SHA"], "sha256": payload,
+              "scope": "Local finite rank assembly only; physical cap binding and P196 remain separate."}, indent=2) + "\n")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/SpatialFourRigidityLocal
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record exact strict Local object official replay and endpoint audits'
+            git push origin HEAD:refs/heads/research/d13-spatial4-local-replay
+          fi
+      - name: Preserve exact objects logs prior failures and actual outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-spatial4-local-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-local-replay/
+          if-no-files-found: warn
+          retention-days: 30
