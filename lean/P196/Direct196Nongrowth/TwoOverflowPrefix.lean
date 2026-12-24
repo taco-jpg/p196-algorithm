@@ -33,7 +33,8 @@ theorem overflow_before_small_grammar_prefix (q : Nat → Nat) (L : Nat)
   have hbL := hr.2.1
   have hlow : carry q b = 0 := by
     have h := band_carry q L 0 b 9 ha hbpos hbL hr.2.2.1 b hbpos (Nat.le_refl b)
-    change carry q b = 0 at h
+    rw [show carry q 0 = 0 from rfl,
+      (run_nine_arithmetic 0 (by decide)).1] at h
     exact h
   have hbLt : b < L := by
     apply Classical.byContradiction
