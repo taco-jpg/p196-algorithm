@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-492 registered groups; 6,452 distinct active Lean modules; 10,930 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+493 registered groups; 6,453 distinct active Lean modules; 10,931 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4067,6 +4067,18 @@ Four kernel-checked incoming/outgoing pruning rounds on the existing physically 
 **Result documentation:** [reports/W20ScalarT240PairedDomains.md](<../reports/W20ScalarT240PairedDomains.md>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## W20ScalarT240PhaseMass
+
+**registered-result** — One coherent modulo-nine mass track for every actual W20 T240 cap
+
+Thin consumer of the established W20ScalarT240.caps_mass_mod9 physical law. For every original capsB width rows=true and n<=240, the actual sum of row(n mod240) modulo9 equals massTrack of the actual row0 residue at n. All independent240 rows and the actual239-to0 edge remain; one root residue selects a coherent full trace. No generic mass theorem is reproved. The exact debit/credit/nine-track export is runtime evidence, not a separate kernel theorem that all nine hypothetical tracks close. No accepted cap, activated producer cut, unsatisfiability result or P196 decision is supplied.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240PhaseMass.json](<../lean/registry.d/W20ScalarT240PhaseMass.json>). **Modules:** 1. **Endpoint registrations:** 1.
+
+**Root modules:** [P196.W20ScalarT240.PhaseMass](<../lean/P196/W20ScalarT240/PhaseMass.lean>).
+
+**Result documentation:** [reports/W20ScalarT240PhaseMass.md](<../reports/W20ScalarT240PhaseMass.md>).
 
 ## W20ScalarT240ScalarSuffix
 

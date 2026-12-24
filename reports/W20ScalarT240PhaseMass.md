@@ -1,6 +1,6 @@
 # One coherent mass track for the actual W20/T240 cap
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 The original research source is already Lean-verified at 4d4dd7f7a6b7310187c28fd19a79ecd81b584b27. This note tracks its canonical migration and the required changed-source gate.
 
