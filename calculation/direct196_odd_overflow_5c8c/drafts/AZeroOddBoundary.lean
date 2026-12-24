@@ -113,7 +113,7 @@ private theorem tail_entries (q : Nat → Nat) (m a b : Nat)
       change (List.replicate (m + 1) 0 ++ [a,b]).getD m 0 = 0
       rw [List.getD_eq_getElem?_getD,
         List.getElem?_append_left (by simp),
-        List.getElem?_replicate_of_lt (by omega)]
+        List.getElem?_replicate_of_lt (by omega),Option.getD_some]
     exact hv.trans he
   have ha : q (m + 3) = a := by
     have hv := ZeroGapBWhole.prefix_value q (m + 5)
@@ -499,7 +499,8 @@ theorem actual_zero_follower_thirteen_width
       ((DecimalDigits.step_palindrome_iff_overflow d (2 * m + 12)
         hcan.1 hcan.2.1 hcan.2.2.1 hc).mp hpalStep).2
     rw [(ASecondZeroSurvivors.zero_survivors_explicit m).1] at hrow
-    simp only [List.map_cons,List.map_nil,List.mem_cons,List.mem_singleton] at hrow
+    simp only [List.map_cons,List.map_nil,List.mem_cons,List.mem_singleton,
+      List.not_mem_nil,or_false] at hrow
     rcases hrow with h55 | h514 | h145 | h1414
     · exact False.elim (actual_three_tail_boundary_impossible t m 5 5 d e f ht
         hcan he hf hce hcf hp hsource h55 (Or.inl ⟨rfl,rfl⟩) hbinary)
