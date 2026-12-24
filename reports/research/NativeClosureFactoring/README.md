@@ -1,6 +1,6 @@
 # Exact native closure factoring
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checks, and all 35 owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved.
 
 This packet contains five Lean sources and 35 owned endpoints. All original public definitions and theorem statements are unchanged; private bounded certificates repair two finite table proofs. Its statements preserve the original DFA and native closure relation while sharing intermediate predicates. It contains no candidate DFA and no new native query; P196 remains unresolved.
 
