@@ -25,6 +25,8 @@ import tarfile
 import zipfile
 import zlib
 
+from audit_a85_export import inspect_a85_export
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs/audit"
 GENERATED_MANIFEST = "calculation/decimal_frontier/lattice_kinks/agent3_threecell_boolean/manifest.json"
@@ -2284,7 +2286,8 @@ def run(verify_generated=False):
                 continue
             for target, row in mapping.items():
                 check(name, target, row["sha256"], row["bytes"], role="additive-compatibility-map")
-        extra = (inspect_serotine4_uncompiled_sources(name, value, check)
+        extra = (inspect_a85_export(name, value, rows, root=ROOT)
+                 or inspect_serotine4_uncompiled_sources(name, value, check)
                  or inspect_serotine4_object_archive(name, value, check, rows)
                  or inspect_serotine5_and10_archival_manifests(name, value, check)
                  or inspect_serotine13_minimum_width_archive(name, value, check, rows)
