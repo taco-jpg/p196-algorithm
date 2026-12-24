@@ -5,26 +5,39 @@ on:
 permissions:
   contents: read
 jobs:
-  inspect:
+  full-active:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Inspect published tree without the temporary runner
+      - name: Install pinned Lean tooling
         run: |
-          git rm .github/workflows/organization-recovery.yml
-          test "$(git write-tree)" = "fc2e3c14b3539f76115a518d171b429b98326d11"
-          python3 tools/research_catalog.py --check
-          python3 tools/check_references.py --json "$RUNNER_TEMP/p196-references.json"
-          python3 - <<'PY'
-          import collections, json, os
-          from pathlib import Path
-          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "p196-references.json").read_text())
-          grouped = collections.defaultdict(list)
-          for row in report["external_urls"]:
-              grouped[row["url"]].append({"source": row["source"], "line": row["line"]})
-          print("RECOVERY_EXTERNAL_URLS_JSON=" + json.dumps(dict(sorted(grouped.items())), separators=(",", ":")))
-          print("RECOVERY_REFERENCE_COUNTS=" + json.dumps({k: v for k, v in report.items() if k not in ("external_urls", "unresolved_literal_paths")}, separators=(",", ":")))
-          PY
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore built modules
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify the complete current active project
+        timeout-minutes: 330
+        env:
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: python3 tools/verify.py --report-json "$RUNNER_TEMP/p196-current-full.json"
+      - name: Preserve exact full verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: current-full-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-current-full.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve accepted build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
