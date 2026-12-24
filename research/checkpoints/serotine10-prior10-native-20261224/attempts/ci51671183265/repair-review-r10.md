@@ -1,0 +1,9 @@
+# Root review of actual PriorClockTen compilation repair
+
+Source review PASS, native acceptance still pending. Original failed run51671183265/source4863 is retained at c97c1c652fd11ba4f9fe5884810784bd162350f8 with the complete original artifact and full compiler log. The source changes from b6fe0162 to ecaa2c0621c9c9d8d11d1e996326251e0aa0e99cb7f241b7022ee5aa47798f50 in exactly three proof-body hunks.
+
+The first hunk uses definitional change to expose the already-assumed next-row carry and both output coefficients through local r and s names. This supplies the exact hypotheses to nextWidth simplification and the short-width symmetry contradiction. The second hunk exposes r(0) in the already established original outer relation r(0)+10*carry(q,1)=q(0)+1; it introduces no new assumption or equation. The third replaces ambiguous subst W by rewriting the proved W=L+1 at the supplied canonical row, its carry, its full column equality and the goal. It preserves the independent original width argument while selecting the intended equality.
+
+Root independently read every patch hunk and compared all six original public theorem headers byte for byte against the repaired source; all six match. Imports, original NoEight source272f7cbd, original nine-type audit5f5f834a, registry25/152, verifier825200eb and all accepted dependency inputs remain unchanged. No axiom, sorry, admit or native_decide is introduced. Frozen-source pins are updated only for PriorClockTen, in both module maps, and the corresponding current source snapshot matches the active file. Original failed source and error logs remain separately preserved.
+
+No source-level review is counted as a successful Lean compilation. The same sole finite2-module/9-endpoint gate must compile both new modules, perform two fresh official same-object replays and compile all nine original intended imported types before any acceptance claim.

@@ -57,6 +57,9 @@ theorem growth_nongrowth_head (q : Nat → Nat) (L : Nat)
     3 ≤ L ∧ Heads q (nextColumns q L) (afterGrowthThenZero q L) := by
   let r := nextColumns q L
   let s := afterGrowthThenZero q L
+  change carry r (L+1) = 0 at hz
+  change s 0 = 10 at hQ0
+  change s 1 = 8 ∨ s 1 = 17 at hQ1
   have hr : Admissible (L+1) r := by
     have h := NormalizationBridge.admissible_next q L ha
     simpa only [nextWidth, hg, Nat.one_ne_zero, if_false] using h
@@ -75,6 +78,7 @@ theorem growth_nongrowth_head (q : Nat → Nat) (L : Nat)
   have hrhigh : carry r ((L+1)-1) = 0 := by
     simpa only [Nat.sub_zero] using hr0.2.2
   have houter := next_column_overflow_outer q L ha.1 hg
+  change r 0 + 10 * carry q 1 = q 0 + 1 at houter
   have hc1b := carry_bounded q L ha.2.2.1 1 (by omega)
   have hhb := carry_bounded q L ha.2.2.1 (L-1) (by omega)
   have ht0 := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2
@@ -196,7 +200,7 @@ theorem canonical_growth_nongrowth_head
   obtain ⟨hw, hcolsR⟩ := canonical_next_link n d e L W hd he
   have hw' : W = L+1 := by
     simpa only [nextWidth, hg, Nat.one_ne_zero, if_false] using hw.symm
-  subst W
+  rw [hw'] at he hz hcolsR ⊢
   let r := nextColumns (columnSum d L) L
   have hzR : carry r (L+1) = 0 :=
     (carry_congr_upto r (columnSum e (L+1)) (L+1)
