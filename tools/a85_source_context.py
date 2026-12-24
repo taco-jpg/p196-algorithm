@@ -34,7 +34,7 @@ def read_json(root, source, path):
 def expected_plan(original, workflow, main, tree, intervening):
     answer=dict(original)
     answer.update(expected_main=main,expected_main_tree=tree,
-                  workflow_source_commit=workflow,prepared_after_serialization=True,
+                  workflow_source_commit=workflow,prepared_at_job_start=True,
                   intervening_main_paths=sorted(intervening),no_intervening_owned_overlap=True)
     return answer
 

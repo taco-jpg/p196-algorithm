@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare one exact current-main descendant after the shared publication lock.
+"""Prepare one exact current-main descendant at the publication job's start.
 
 Only immutable Git blobs, a tree and a commit are created remotely. No remote
 ref is changed, no generated catalog is copied, and no proof or gate is run.
@@ -25,7 +25,7 @@ from research_catalog import OUTPUTS
 import publish_checked_catalog as P
 
 REPOSITORY="taco-jpg/p196-algorithm"
-BRANCH="research/direct196-a-publish-serialized-5c8c105226cc"
+BRANCH="research/direct196-a-publish-runtime1-5c8c105226cc"
 RESTORER_SHA="b273c59a22028db0eb28eea855e3b1abfd294a002f6d4cd94a1aef0daba8a11b"
 
 def encoded(value):
@@ -138,7 +138,7 @@ def main():
     C.require(result["sha"]==plan_blob,"remote prepared plan blob differs")
     result=post(reader,"trees",{"base_tree":current_tree,"tree":entries})
     C.require(result["sha"]==predicted_tree,"remote exact overlay tree differs")
-    message=("Prepare checked A85 source on fresh serialized main\n\n"
+    message=("Prepare checked A85 source on fresh observed main\n\n"
              "Workflow source: "+workflow+"\nFresh main: "+current+"\n"
              "Original accepted 85 sources/172 audits; no proof or maintenance run here.\n")
     result=post(reader,"commits",{"message":message,"tree":predicted_tree,

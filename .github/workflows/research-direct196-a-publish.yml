@@ -1,13 +1,14 @@
 name: Publish checked Direct196 A85 source and catalog
 on:
   push:
-    branches: [research/direct196-a-publish-serialized-5c8c105226cc]
+    branches: [research/direct196-a-publish-runtime1-5c8c105226cc]
     paths: [calculation/direct196_odd_overflow_5c8c/publication/lease_publication_plan.json]
 permissions:
   contents: write
+  actions: write
 concurrency:
-  # Both writers use the reviewed queue policy. Source is prepared after this lock.
-  group: p196-branch-retirement
+  # Serialize this owner's attempts; every concurrent main writer is checked by the exact lease.
+  group: p196-a85-runtime-publication-5c8c105226cc
   queue: max
   cancel-in-progress: false
 env:
@@ -30,7 +31,29 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Prepare one immutable source from fresh main after serialization
+      - name: Check only the exact own pending-run cancellation guard
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path(".")
+          directory=root/"calculation/direct196_odd_overflow_5c8c/publication"
+          plan=json.loads((directory/"lease_publication_plan.json").read_text())
+          paths=[
+              "calculation/direct196_odd_overflow_5c8c/publication/cancel_waiting_publication.py",
+              "calculation/direct196_odd_overflow_5c8c/publication/test_cancel_waiting_publication.py",
+              "calculation/direct196_odd_overflow_5c8c/publication/publish_checked_catalog.py",
+              "tools/a85_source_context.py",
+          ]
+          for path in paths:
+              assert hashlib.sha256((root/path).read_bytes()).hexdigest()==plan["checked_input_sha256"][path]
+          PY
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/test_cancel_waiting_publication.py
+      - name: Supersede only the exact own zero-job pending attempt
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: timeout 90s python3 -B calculation/direct196_odd_overflow_5c8c/publication/cancel_waiting_publication.py
+      - name: Prepare one immutable source from fresh main at job start
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
