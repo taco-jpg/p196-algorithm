@@ -1,0 +1,109 @@
+name: research-d13-native-recovery-parallel-ci
+on:
+  push:
+    branches: [research/d13-native-recovery-parallel-ci]
+    paths:
+      - 'research/ci/d13_native_recovery_parallel/**'
+      - 'research/checkpoints/d13-native-recovery-parallel/**'
+      - '.github/workflows/research-d13-native-recovery-parallel-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-native-recovery-parallel-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: last_binary
+            pins: '678f6bf58a30917a3f6f161ee36b56bf307a56a09a8c19cec4189af8b465607a'
+          - lane: terminal
+            pins: 'b5a1c09ae65c52f036d4480ccded810d72938ef3f1daa22fbc6297c700dbcb90'
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-native-recovery-parallel-ci
+      P196_LANE: ${{ matrix.lane }}
+      PINS_SHA256: ${{ matrix.pins }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify all frozen inputs before restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-native-recovery-$P196_LANE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_native_recovery_parallel")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pinfile=root/("source_pins_"+os.environ["P196_LANE"]+".json")
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"] and c["lane"]==os.environ["P196_LANE"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          assert digest(root/"make_report.py")=="4986aa5b21c460817c97d511604b0154f62e16cda3bb39122863392e3ddd925f"
+          assert digest(root/"publish_lane.py")=="67ac2912d8fdf1ac6e8e0e95c7b2b31eaef415c12ea56cd86d7c8ff193e505be"
+          assert digest(root/"CONTROLLER_DELTA.json")=="cec9e450123aecb135869c7947c5efec19a664d0d521d89c815ab3b2450540f6"
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-native-recovery-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify only the new targets in this independent lane
+        timeout-minutes: 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_native_recovery_parallel/gate.py \
+            "$P196_LANE" "$RUNNER_TEMP/d13-native-recovery-$P196_LANE" "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/d13-native-recovery-$P196_LANE/driver.log"
+      - name: Preserve completed and failed target records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/d13_native_recovery_parallel/make_report.py
+      - name: Publish this lane without waiting for the other lane
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/d13_native_recovery_parallel/publish_lane.py
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-native-recovery-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-native-recovery-${{ matrix.lane }}/
+          if-no-files-found: warn
+          retention-days: 30
