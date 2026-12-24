@@ -1,6 +1,6 @@
 # Exact mixed-source grammar before a two-step palindrome
 
-**Status: 19 modules passed canonical Lean verification 和 45 endpoint audits; the exact incoming nine-nine inverse awaits verification. P196 remains unresolved.**
+**Status: canonical Lean compilation, official same-object kernel replay 和 all 47 endpoint axiom audits passed. P196 remains unresolved.**
 
 Let S(n) be ordinary decimal reverse-and-add. For a positive canonical decimal word d of width L, let q(i)=d(i)+d(L−1−i). Define base(s)=s when s≤8, 和 base(s)=s−9 when 10≤s≤18. The value9 is treated by the separate neutral condition.
 
@@ -26,7 +26,7 @@ The proof imports existing PaperBandBudgets reset/run/boundary formulas, maximal
 
 ## Files 和 evidence
 
-The registry fragment contains20 modules 和47 endpoint mappings. The accepted19-module baseline has45 audited endpoints at source b4ecd24e4efed2aeeb13fe465fd86a732c3428d4, with original receipt b0eb9317bad27bc4736e7201840eb21cb7fd3e7d. Its seven fresh official replays 和12 accepted reuses passed; original evidence is retained in source_history/accepted_gate_08. The additional IncomingNineNine module 和2 endpoints remain pending. Earlier5,8 和12-module receipts remain in their original source_history directories. Exact sources, dependencies 和 endpoint mappings are pinned in the current manifests.
+The registry fragment contains20 modules 和47 endpoint mappings. The accepted19-module baseline has45 audited endpoints at source b4ecd24e4efed2aeeb13fe465fd86a732c3428d4, with original receipt b0eb9317bad27bc4736e7201840eb21cb7fd3e7d. Its seven fresh official replays 和12 accepted reuses passed; original evidence is retained in source_history/accepted_gate_08. The additional IncomingNineNine module 和2 endpoints passed this canonical gate. Earlier5,8 和12-module receipts remain in their original source_history directories. Exact sources, dependencies 和 endpoint mappings are pinned in the current manifests.
 
 Source checkpoint c6a5dac2adb59f1ceec62191ba5b5154dc247159 preserves the first four complete modules before compilation; later source variants 和 failed diagnostics will be retained. This source history is retained separately from the subsequent verification record.
 
@@ -50,4 +50,4 @@ The new general inverse classifies every actual predecessor of prefix(9,a),10≤
 
 ## Exceptional nine-nine inverse
 
-The new source reuses the accepted scalar decoder classification. Every actual9,9 successor has a complete source of width at least3. Its nongrowing source starts4,9 or4,14 with actual reflected inner carry1. Its growing source starts18,0 with either actual inner carry, or18,9 with actual inner carry1. The iff retains the full same source. Independent source review passed; this20th module still requires its own native gate. The third9911 consequence 和100/0100 consumers remain with their original owners.
+The new source reuses the accepted scalar decoder classification. Every actual9,9 successor has a complete source of width at least3. Its nongrowing source starts4,9 or4,14 with actual reflected inner carry1. Its growing source starts18,0 with either actual inner carry, or18,9 with actual inner carry1. The iff retains the full same source. The20th module passed strict compilation, official same-object replay 和 imported endpoint audits in the current gate. The third9911 consequence 和100/0100 consumers remain with their original owners.
