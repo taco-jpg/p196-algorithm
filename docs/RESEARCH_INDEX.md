@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-478 registered groups; 6,435 distinct active Lean modules; 10,846 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+478 registered groups; 6,434 distinct active Lean modules; 10,837 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3896,19 +3896,19 @@ Necessary all-width restrictions on the original capsB predicate, with all240 in
 
 **Result documentation:** [reports/W20ScalarT240InnerColumns.md](<../reports/W20ScalarT240InnerColumns.md>).
 
-## W20ScalarT240PairedDomains
+## W20ScalarT240Mass
 
-**registered-result** — Actual240 coupled third/penultimate phase domains
+**registered-result** — Exact mass balance of actual W20 T240 cap edges
 
-Four kernel-checked incoming/outgoing pruning rounds on the existing physically coherent ThirdStep relation. For every original capsB width rows=true, without a separate width premise, pairCode(third,penult)=19*penult+third lies in the certified clock-indexed domain. All240 rows and the actual239-to0 edge stay independent; modulo12 applies only to coefficients, not cap-word identities. Existing head and penultimate theorems exclude width2; the existing width>=2 theorem handles smaller widths. The final table totals142 phase-labelled pairs: a necessary restriction, not an SCC classification or count of physical caps. The third coefficient is nonnine and carry-resetting only at clock phases5,6,10. No cap, scalar peeling, general exclusion or P196 decision.
+Thin physical adapter from the established PaperMultiBand normalization conservation theorem and GaugeLists full-window identity to the original complete W20 edgeB. Retains both actual normalized exits, exact carry masses, moving/stationary crops, all independent240 rows and the literal239-to0 edge. For t<240, dst.sum+massDebit(t)+9*edgeCarryMass(t,src)=2*src.sum+massCredit(t); its balanced modulo9 consequence holds at every accepted original cap row. No new generic ledger, independent residue choices, accepted cap, unsatisfiability result or P196 decision is asserted.
 
-**Endpoint registry:** [lean/registry.d/W20ScalarT240PairedDomains.json](<../lean/registry.d/W20ScalarT240PairedDomains.json>). **Modules:** 2. **Endpoint registrations:** 12.
+**Endpoint registry:** [lean/registry.d/W20ScalarT240Mass.json](<../lean/registry.d/W20ScalarT240Mass.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.W20ScalarT240.ThirdGraph](<../lean/P196/W20ScalarT240/ThirdGraph.lean>).
+**Root modules:** [P196.W20ScalarT240.Mass](<../lean/P196/W20ScalarT240/Mass.lean>).
 
-**Result documentation:** [reports/W20ScalarT240PairedDomains.md](<../reports/W20ScalarT240PairedDomains.md>).
+**Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
 
 ## X07FiveReturn
 
