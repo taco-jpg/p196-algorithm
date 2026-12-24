@@ -139,7 +139,9 @@ theorem three_transition_zero_prefix
     simpa [emit, hv1, hl1, hd1] using ho1
   have he2 : (c + (b + a / 10) / 10) % 10 +
       (b + s2.high) % 10 = 0 := by
-    simpa [emit, hv2, hl2, hd2] using ho2
+    unfold emit at ho2
+    rw [hv2, hl2, hd2] at ho2
+    exact ho2
   exact scalar_zero_prefix a b c s1.high s2.high s3.high
     h0.1 h1.1 h2.1 h0.2.2.1 h1.2.2.1 h2.2.2.1
     hh0 h1.2.2.2.1 h2.2.2.2.1 he0 he1 he2
