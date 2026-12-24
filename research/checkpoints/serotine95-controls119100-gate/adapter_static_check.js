@@ -1,5 +1,5 @@
-// Pure V8 static integrity validator; inputs are the exact immutable Head117 baseline, packet source, original Temporal TAR members and shared SHA256/UTF8 helpers. No Python, Lean, checker or workflow is run.
-function reviewControl4Adapter(H,enc,baseline,candidate,deltas,workflow,scope,closure,intake,originalTar,source,audit,provider){
+// Pure V8 static integrity validator. Inputs are exact immutable controller/source/evidence bytes; no Python, Lean, checker or workflow is run. Independent mathematical review is consumed unchanged.
+function reviewControl4Adapter(H,enc,baseline,candidate,deltas,workflow,scope,closure,intake,originalTar,source,audit,provider,reviewRaw){
  const checks=[];function check(name,passed,details){checks.push({name,passed:!!passed,...(details===undefined?{}:{details})});}
  const sha=s=>H.sha256(enc(s)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  check("exact reviewed Head117 controller baseline",sha(baseline)==="7033b880b434b7c720c8d7602958e3cafac1917af5627b5707f35f6ac26a404a");
@@ -62,5 +62,13 @@ function reviewControl4Adapter(H,enc,baseline,candidate,deltas,workflow,scope,cl
  check("Temporal helper starts no subprocess",!/(subprocess|Popen|NativeGate|\.stage\(|provider\.|\.execute\()/.test(helper));
  check("Temporal original provenance not relabeled standalone",helper.includes('"canonical_provenance_reinterpreted_as_standalone":False')&&helper.includes('"status":"REUSED_ORIGINAL_CANONICAL_TEMPORAL_ACCEPTANCE"'));
  check("same original2 restoration plus exact Temporal, no f9 import",candidate.includes('old=restore_original_imports(original_two,intake)')&&candidate.includes('old.update(restore_original_temporal(closure,intake))')&&candidate.includes('assert set(old)=={FOUNDATION,PREFIX,TEMPORAL}'));
+ if(scope.source_api_review==="SOURCE_API_PASS_NATIVE_PENDING"){
+  const r=JSON.parse(reviewRaw),pin=scope.original_source_review,target=scope.targets[0];
+  check("authentic independent review bytes and hash",enc(reviewRaw).length===pin.bytes&&sha(reviewRaw)===pin.sha256);
+  check("authentic independent review exact original commit/blob",pin.commit==="b19a0239340eb9a3bc8381553a593420e0cd532d"&&pin.git_blob==="2902517fe35a9256b1f17d02a363675b80ab2df8"&&pin.sha256==="60394cd2bfb762afb155af7e72f7058d978b5a2fd6761eae6413400238c39fa3");
+  check("independent review status and exact source packet",r.status==="SOURCE_API_PASS_NATIVE_PENDING"&&r.reviewed_commit===scope.source_commit&&r.module===target.module&&eq(r.pending119_imports,[]));
+  for(const role of ["source","audit"])check("independent review "+role+" pins",r[role].bytes===target[role+"_bytes"]&&r[role].sha256===target[role+"_sha256"]&&r[role].git_blob_sha1===target[role+"_git_blob"]);
+  check("source review bound without reperforming mathematical review",pin.new_review_required===false&&pin.review_owner==="root/gate_prepare");
+ }
  return {schema:"p196-r126-control4-adapter-static-v1",status:checks.every(x=>x.passed)?"STATIC_ORIGINAL_INPUT_AND_DELTA_PASS_NATIVE_UNEXECUTED":"STATIC_REVIEW_FAILED",check_count:checks.length,checks,failures:checks.filter(c=>!c.passed),python_syntax_executed:false,native_commands_executed:0,mathematical_source_changed:false,active_workflow_ref_main_changed:false,source_review_pending:scope.source_api_review!=="SOURCE_API_PASS_NATIVE_PENDING"};
 }
