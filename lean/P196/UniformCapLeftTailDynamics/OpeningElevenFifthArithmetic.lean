@@ -69,18 +69,18 @@ theorem fifth_values (n v a v5 : Nat)
     (hn : n≤18) (ha : a≤1) (hv : v=7 ∨ v=16)
     (hout : v5=(v+(n+a)/10)%10+(n+(v+1)/10)%10)
     (hvalues : v5=9 ∨ v5=14) : n∈[2,7,11,16] := by
-  have hb : (n+a)/10≤1 := by omega
-  rcases hv with rfl|rfl
-  · change v5=(7+(n+a)/10)%10+n%10 at hout
-    have hm : (7+(n+a)/10)%10=7+(n+a)/10 := by omega
-    rw [hm] at hout
-    simp only [List.mem_cons,List.mem_nil_iff,or_false]
-    omega
-  · change v5=(16+(n+a)/10)%10+(n+1)%10 at hout
-    have hm : (16+(n+a)/10)%10=6+(n+a)/10 := by omega
-    rw [hm] at hout
-    simp only [List.mem_cons,List.mem_nil_iff,or_false]
-    omega
+  have hf : ∀ nn vv : Fin 19, ∀ aa : Fin 2,
+      (vv.val=7 ∨ vv.val=16) →
+      ((vv.val+(nn.val+aa.val)/10)%10+(nn.val+(vv.val+1)/10)%10=9 ∨
+       (vv.val+(nn.val+aa.val)/10)%10+(nn.val+(vv.val+1)/10)%10=14) →
+      nn.val∈[2,7,11,16] := by
+    decide +kernel
+  have hvb : v<19 := by rcases hv with hv|hv <;> omega
+  apply hf ⟨n,by omega⟩ ⟨v,hvb⟩ ⟨a,by omega⟩ hv
+  change (v+(n+a)/10)%10+(n+(v+1)/10)%10=9 ∨
+    (v+(n+a)/10)%10+(n+(v+1)/10)%10=14
+  rw [←hout]
+  exact hvalues
 
 #print axioms third_inlet_one
 #print axioms late_fourth_nine

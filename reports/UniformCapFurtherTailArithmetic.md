@@ -1,3 +1,9 @@
+## Second observed failure 和 exact kernel proof successor
+
+The first repair at `29879045c2c42b20b4408d5a9bc2dd8f5597dd77`, run51586028021/job159439523166, failed in the final `fifth_values` omega proof. Exact failed receipt SHA256 `5f590f7260d05801347db07171fe2f73c4a9731b659294f96e2db48ea5894ae8` 和 all changed sources are preserved in [1256666d](https://github.com/taco-jpg/p196-algorithm/tree/1256666d68aee0ceb3c2124e572d61bc1ed78cb2/research/checkpoints/ffba-left-tail-verified52/failed-arithmetic4-298790). The other three targets compiled; the batch did not reach official kernel replay. No target acceptance is inferred from cached Lake build labels.
+
+Only the final proof of `OpeningElevenFifthArithmetic.fifth_values` changes. All four public headers 和 the first three proofs are byte-identical. The same bounded implication is checked by `decide +kernel` over Fin19, Fin19 和 Fin2, then instantiated with the original Nat hypotheses. Source SHA256 `26bcdd0cdab5bb5fb45ea82c8da397f73435392cbab6567f0b65b3b6aec70c16`. Registry, other target sources, verification implementation 和 resource limits remain unchanged. [Complete source8033350576](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8033350576). Actual acceptance is pending.
+
 ## Exact repair after the observed compile failure
 
 The original source3f0a6dc8, full failed receipt7e402c27, and diagnostics are preserved in [e899e6c3](https://github.com/taco-jpg/p196-algorithm/tree/e899e6c3f7e6c68f43b2ae0c9be3048c0533fc82/research/checkpoints/ffba-left-tail-verified52/failed-arithmetic4-3f0a). No official replay occurred; RootFifteenBackwardArithmetic compiled only and is still pending.
