@@ -1,0 +1,29 @@
+--- verify_bundle.before.py
++++ verify_bundle.after.py
+@@ -126,10 +126,14 @@
+         audit = ROOT/'audits'/(module.rsplit('.',1)[-1]+'.lean')
+         audit.parent.mkdir(exist_ok=True)
+         audit.write_text('import '+module+'\n'+'\n'.join('#print axioms '+n for n in names)+'\n')
+-        command = [str(TOOLCHAIN/'bin/lean'), '-j1', '-DwarningAsError=true', str(audit)]
++        command = [str(TOOLCHAIN/'bin/lean'), '-j1', '-s65536', '-DwarningAsError=true', str(audit)]
+     limit = args.memory_gib * 1024**3
++    stack_limit = 64 * 1024**2
+     def limits():
+         resource.setrlimit(resource.RLIMIT_AS, (limit,limit))
++        resource.setrlimit(resource.RLIMIT_STACK, (stack_limit,stack_limit))
++        if resource.getrlimit(resource.RLIMIT_STACK) != (stack_limit,stack_limit):
++            raise RuntimeError('Child OS stack limit mismatch')
+     receipt = {
+         'schema':'p196-serotine31-saved-batch-verification-v1', 'status':'RUNNING',
+         'stage':stage,'module':module,'command':command,'cwd':str(LEAN_ROOT),
+@@ -158,6 +162,10 @@
+             receipt.update(status='TIMEOUT',returncode=None)
+     receipt['seconds'] = time.monotonic()-start
+     receipt['finished_at'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
++    receipt['os_stack_limit_bytes'] = {'soft':stack_limit,'hard':stack_limit}
++    receipt['os_stack_limit_verification'] = 'child_preexec_resource.getrlimit'
++    if stage in ['compile','audit']:
++        receipt['lean_worker_stack_cli_arg'] = '-s65536'
+     receipt['log_sha256'] = sha(log)
+     if object_path.exists():
+         receipt['object_sha256'] = sha(object_path)
