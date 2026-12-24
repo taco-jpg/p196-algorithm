@@ -76,6 +76,7 @@ theorem canonical_growth_head_ten_eight
     W = L+1 ∧ 3 ≤ L ∧ columnSum d L 0 = 9 ∧
       columnSum d L 1 = 18 ∧ columnSum e W 1 = 8 := by
   let r := columnSum d L
+  change carry r L = 1 at hg
   have ha := NormalizationBridge.canonical_admissible n d L hd
   have hcan := canonical_next_overflow n d L hd hg
   obtain ⟨hw, hcols⟩ := DecimalPrefixObstruction.canonical_columns_agree
