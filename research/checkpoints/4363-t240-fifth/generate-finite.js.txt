@@ -1,0 +1,64 @@
+function(packed){
+  const files={};
+  for(let p=0;p<12;p++){
+    const codes=packed[p].map(x=>x.fourth_code);
+    let s=`import P196.W20ScalarT240.FifthFiniteData
+
+/-! Each declaration checks one complete nineteen-value coefficient fiber.
+The final theorem covers exactly the retained Fourth seed list at phase ${p}. -/
+namespace W20ScalarT240.FifthCertificates.P${p}
+set_option autoImplicit false
+set_option maxHeartbeats 256000000
+set_option maxRecDepth 20000
+set_option Elab.async false
+
+`;
+    for(const a of codes)s+=`private theorem node_${a} : ∀ w : Fin 19,
+    fifthNodeCertified ${p} (19*${a}+w.val)=true := by decide +kernel
+
+`;
+    s+=`theorem seed_checked (a : Nat) (ha : a∈fourthDomain 8 ${p}) :
+    ∀ w : Fin 19, fifthNodeCertified ${p} (19*a+w.val)=true := by
+  change a∈${JSON.stringify(codes)} at ha
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at ha
+  rcases ha with ${codes.map(()=>"rfl").join(" | ")}
+${codes.map(a=>`  · exact node_${a}`).join("\n")}
+
+#print axioms seed_checked
+end W20ScalarT240.FifthCertificates.P${p}
+`;
+    files[`lean/P196/W20ScalarT240/FifthCertificates/P${p}.lean`]=s;
+  }
+  let s=Array.from({length:12},(_,p)=>`import P196.W20ScalarT240.FifthCertificates.P${p}`).join("\n")+`
+
+namespace W20ScalarT240
+set_option autoImplicit false
+set_option maxHeartbeats 256000000
+set_option maxRecDepth 20000
+set_option Elab.async false
+
+theorem fifth_nodes_certified (p : Fin 12) (a : Nat)
+    (ha : a∈fourthDomain 8 p.val) (w : Fin 19) :
+    fifthNodeCertified p.val (19*a+w.val)=true := by
+  have hp : ${Array.from({length:12},(_,p)=>`p.val=${p}`).join(" ∨ ")} := by omega
+  rcases hp with ${Array.from({length:12},()=>"hp").join("|")}
+${Array.from({length:12},(_,p)=>`  · rw [hp] at ha ⊢\n    exact FifthCertificates.P${p}.seed_checked a ha w`).join("\n")}
+
+theorem fifth_nodes_checked (p : Fin 12) (a : Nat)
+    (ha : a∈fourthDomain 8 p.val) (w : Fin 19) :
+    fifthNodeOK p.val (19*a+w.val)=true :=
+  fifthNodeCertified_node _ _ (fifth_nodes_certified p a ha w)
+
+theorem fifth_rank_zero_final_checked (p : Fin 12) (a : Nat)
+    (ha : a∈fourthDomain 8 p.val) (w : Fin 19)
+    (hr : fifthDeletionRank p.val (19*a+w.val)=0) :
+    19*a+w.val∈fifthDomain p.val :=
+  fifthNodeCertified_final _ _ (fifth_nodes_certified p a ha w) hr
+
+#print axioms fifth_nodes_certified
+#print axioms fifth_nodes_checked
+#print axioms fifth_rank_zero_final_checked
+end W20ScalarT240
+`;
+  files["lean/P196/W20ScalarT240/FifthFinite.lean"]=s;return files;
+}
