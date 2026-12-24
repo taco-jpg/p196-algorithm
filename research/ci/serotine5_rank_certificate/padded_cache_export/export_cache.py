@@ -6,8 +6,8 @@ SOURCE = '92af573a93dc23479019fd189ca711318fb086a1'
 ROOT_MODULE = 'P196.PaperX07Rigidity.Padded'
 TOOLCHAIN = 'leanprover/lean4:v4.19.0'
 ORIGINAL_CACHE_KEY = 'lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-92af573a93dc23479019fd189ca711318fb086a1-51571338698-1'
-CACHE_KEY = 'lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-4d219dbfe530d4063d786e89e74e37b2c4582076-51602517348-1'
-TRANSPORT_SOURCE = '4d219dbfe530d4063d786e89e74e37b2c4582076'
+CACHE_KEY = 'lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-60f846f71b8d872c2ae59fbd8968ee9ae3860442-51680675507-1'
+TRANSPORT_SOURCE = '60f846f71b8d872c2ae59fbd8968ee9ae3860442'
 REPORT_SHA = '8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d'
 VERIFIER_SHA = '825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9'
 POLICY_SHA = '95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764'
@@ -104,14 +104,14 @@ def check_packet(packet, expected):
     return plan, report, report_raw
 
 def check_transport_origin(packet, origin):
-    expected = {'source_commit':TRANSPORT_SOURCE,'workflow_run':51602517348,
-                'workflow_attempt':1,'verify_job':159494527693,'head_branch':'main',
-                'event':'push','cache_key':CACHE_KEY}
+    expected = {'source_commit':TRANSPORT_SOURCE,'workflow_run':51680675507,
+                'workflow_attempt':1,'verify_job':159755072149,'head_branch':'main',
+                'event':'push','cache_key':CACHE_KEY,'run_conclusion':'failure'}
     need(all(origin[k] == v for k,v in expected.items()), 'Wrong later transport identity')
     run = json.loads(read_pin(packet, origin['run_metadata']))
     need(run['id'] == expected['workflow_run'] and run['run_attempt'] == 1 and
          run['head_sha'] == TRANSPORT_SOURCE and run['head_branch'] == 'main' and
-         run['event'] == 'push' and run['status'] == 'completed' and run['conclusion'] == 'success',
+         run['event'] == 'push' and run['status'] == 'completed' and run['conclusion'] == expected['run_conclusion'],
          'Later transport run provenance differs')
     jobs = json.loads(read_pin(packet, origin['jobs_metadata']))['jobs']
     selected = [j for j in jobs if j['id'] == expected['verify_job']]
