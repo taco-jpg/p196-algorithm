@@ -34,7 +34,11 @@ private theorem scalar_orbit_add (q a b : Nat) :
   induction b with
   | zero => simp only [Nat.add_zero, X07GuardBridge.quotientOrbit]
   | succ b ih =>
-    simp only [Nat.add_succ, X07GuardBridge.quotientOrbit, ih]
+    rw [Nat.add_succ]
+    change X07GuardBridge.quotientStep (X07GuardBridge.quotientOrbit q (a+b)) =
+      X07GuardBridge.quotientStep
+        (X07GuardBridge.quotientOrbit (X07GuardBridge.quotientOrbit q a) b)
+    exact congrArg X07GuardBridge.quotientStep ih
 
 /-- The actual first scalar successor crosses exactly one decimal-width
 boundary. The lower bound is supplied by the full-fibre ordinary exit;
