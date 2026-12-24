@@ -67,7 +67,17 @@ theorem overflow_before_small_grammar_next_third_ne_nine (q : Nat → Nat) (L : 
   have hemit := next_overflow_pos q L 2 ha hg (by decide) (by omega)
   simp only [Nat.reduceSub] at hemit
   rw [hc2, honeTen, hnine] at hemit
-  have hsourceCases : q 2 = 8 ∨ q 2 = 17 := by omega
+  have hsourceCases : q 2 = 8 ∨ q 2 = 17 := by
+    have hmod : (10 + carry q (L - 2)) % 10 = carry q (L - 2) := by omega
+    rw [hmod] at hemit
+    have hbit : carry q (L - 2) = 0 ∨ carry q (L - 2) = 1 := by omega
+    rcases hbit with hzeroCarry | honeCarry
+    · left
+      rw [hzeroCarry] at hemit hreflected
+      omega
+    · right
+      rw [honeCarry] at hemit hreflected
+      omega
   by_cases hthree : L = 3
   · subst L
     have hphysical := next_overflow_top q 3 ha hg
