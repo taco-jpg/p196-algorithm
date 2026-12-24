@@ -52,7 +52,7 @@ theorem nextCap_of_accept (t : Nat) (P P' : List Nat)
   rw [he,List.append_assoc,List.drop_left]
   change (P'++(frameAt t (inlet P t)).targetRight).take 4=P'
   rw [← hw]
-  exact List.take_left
+  exact @List.take_left Nat P' (frameAt t (inlet P t)).targetRight
 
 private theorem nonempty_four (P : List Nat) (hw : P.length=4) :
     P≠[] := by
