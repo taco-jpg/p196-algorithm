@@ -12,7 +12,12 @@ set_option Elab.async false
 /-- A bundle of hypotheses about six complete, coherent actual rows. -/
 structure ActualRows where
   s : Nat
-  q7 q6 q5 q4 q3 q2 : Nat → Nat
+  q7 : Nat → Nat
+  q6 : Nat → Nat
+  q5 : Nat → Nat
+  q4 : Nat → Nat
+  q3 : Nat → Nat
+  q2 : Nat → Nat
   hs : 2≤s
   ha7 : Admissible (2*s+1) q7
   ha6 : Admissible (2*s+2) q6
@@ -138,15 +143,15 @@ private theorem completed_no_bad (r : ActualRows) (lo n phase finalPhase : Nat)
     have heq : lo=r.s := by omega
     subst lo
     have hc := ExceptionalFifth.actual_centre r.q5 r.q4 r.q3 r.q2
-      (2*r.s+2) (2*r.s+3) r.s phase r.hs rfl rfl
+      (2*r.s+2) (2*r.s+3) r.s finalPhase r.hs rfl rfl
       r.ha5 r.ha4 r.ha3 r.he4 r.he3 r.he2 r.hg5 r.hg4 r.hg3 hend
-    have hf := ExceptionalFifth.centre (r.baseAt r.s phase) (r.q5 r.s) hz
+    have hf := ExceptionalFifth.centre (r.baseAt r.s finalPhase) (r.q5 r.s) hz
       (r.ha5.2.2.1 r.s (by omega)) hc
     have hhc := actual_higher_centre r.q7 r.q6 r.q5 r.q4 r.q3 r.q2
-      (2*r.s+1) (2*r.s+2) (2*r.s+3) r.s phase r.hs rfl rfl rfl
+      (2*r.s+1) (2*r.s+2) (2*r.s+3) r.s finalPhase r.hs rfl rfl rfl
       r.ha7 r.ha6 r.ha5 r.ha4 r.ha3 r.he6 r.he5 r.he4 r.he3 r.he2
       r.hg7 r.hg6 r.hg5 r.hg4 r.hg3 hend
-    exact ⟨hf.1,fun hbad => bad_centre (r.higherAt r.s phase) (r.q7 r.s)
+    exact ⟨hf.1,fun hbad => bad_centre (r.higherAt r.s finalPhase) (r.q7 r.s)
       hbad (r.ha7.2.2.1 r.s (by omega)) hhc⟩
   | succ n ih =>
     change Route phase (r.q2 lo::interval r.q2 (lo+1) n) finalPhase at hr
