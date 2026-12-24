@@ -1,0 +1,64 @@
+import P196.W20ScalarT240.AssemblyData
+import P196.W20ScalarT240.ScalarPairing
+import P196.V3FiniteReturnBridge.CentralIteration
+
+/-! Exact complete-word consequence of one original W20 physical edge.
+All carries in this module are the carries already computed by edgeB. -/
+namespace W20ScalarT240.Assembly
+open Agent120.Neutral LatticeBand P8UniversalPump P8SharpShield
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def capLow (t : Nat) (Q : List Nat) : List Nat :=
+  (W20ScalarT240.norm Q (leftLow t (cut t))).1
+def capHigh (t : Nat) (Q : List Nat) : List Nat :=
+  (W20ScalarT240.norm Q.reverse (scalarCarry t)).1
+def centreDigits (t : Nat) (Q : List Nat) : List Nat :=
+  capLow t Q ++ List.replicate (stockLength t) (scalarDigit t) ++ capHigh t Q
+def alignedCentreDigits (t : Nat) (Q : List Nat) : List Nat :=
+  centreDigits t Q ++
+    if clock t = 0 then [] else [leftHighDigit t (cut t + 19)]
+
+theorem edge_source_bound (width t : Nat) (Q R : List Nat)
+    (he : edgeB width t Q R = true) : ∀ v ∈ Q, v ≤ 18 := by
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  rcases he with ⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, hb⟩, _⟩, _⟩, _⟩, _⟩
+  intro v hv
+  exact of_decide_eq_true (List.all_eq_true.mp hb v hv)
+
+theorem edge_centre_norm (width t : Nat) (Q R : List Nat)
+    (ht : t < 240) (he : edgeB width t Q R = true) :
+    Agent120.Neutral.norm 10 (stockCentre t Q) (leftLow t (cut t)) =
+      (centreDigits t Q, leftHigh t (cut t)) := by
+  have hs := (stock_facts t ht).2.2.1
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  rcases he with ⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, _⟩, _⟩, hlo⟩, hhi⟩, _⟩
+  rw [W20ScalarGauge.norm_eq_repository] at hlo hhi
+  simp only [stockCentre, centreDigits, capLow, capHigh,
+    W20ScalarGauge.norm_eq_repository, Agent120.Neutral.norm_append, hlo, hs, hhi]
+
+theorem cap_digits_length (t : Nat) (Q : List Nat) :
+    (capLow t Q).length = (capHigh t Q).length := by
+  simp only [capLow, capHigh, W20ScalarGauge.norm_length, List.length_reverse]
+
+theorem edge_window (width t : Nat) (Q R : List Nat)
+    (he : edgeB width t Q R = true) :
+    W20ScalarGauge.window (clock t) (leftHighDigit t (cut t + 19))
+      (scalarDigit t) (capLow t Q) (capHigh t Q).reverse =
+      if advance t = 1 then
+        (leftRow ((t + 1) % 240)).getD (cut t % 20) 0 :: R
+      else R ++ [scalar ((t + 1) % 240)] := by
+  have hd := he
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at hd
+  rcases hd with ⟨⟨⟨⟨⟨⟨⟨hw, hlen⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩
+  have hr : W20ScalarGauge.edgeR 0 width t Q R = true := by
+    simpa only [W20ScalarGauge.edgeR_zero] using he
+  have heq := W20ScalarGauge.edge_raw_eq 0 width t Q R hr
+  rw [W20ScalarGauge.rawR_window 0 width t Q hw hlen] at heq
+  simpa only [W20ScalarGauge.carryR, W20ScalarGauge.digitR,
+    W20ScalarGauge.scalarR, Nat.add_zero, capLow, capHigh,
+    scalarCarry, scalarDigit] using heq
+
+end W20ScalarT240.Assembly
