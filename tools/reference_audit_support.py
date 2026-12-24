@@ -237,6 +237,8 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     skipped_prose_files = [{"path": name, "reason": reason} for name, (_, reason) in decoded.items() if reason is not None]
     docs = list(document_texts)
     dispositions = load_dispositions()
+    from reference_snapshot_context import load_contexts, historical_target
+    snapshot_contexts = load_contexts(ROOT)
     online_checks = load_online_checks(ROOT)
     archive_members = defaultdict(list)
     archive_documents = []
@@ -438,7 +440,11 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             found = next((name for name in candidates if name in available), None)
             row = {"source": source, "line": line, "kind": "archived-" + kind, "target": target}
             if found is None:
-                row.update(status="missing-archive-path", detail="No matching path in the original unpacked release; archive bytes are preserved.")
+                historical = historical_target(snapshot_contexts, archive, candidates)
+                if historical is not None:
+                    row.update(historical)
+                else:
+                    row.update(status="missing-archive-path", detail="No matching path in the original unpacked release; archive bytes are preserved.")
             elif parts.fragment and (archive, found) in archived_text and unquote(parts.fragment) not in text_anchors(archived_text[archive, found], Path(found).suffix.lower()):
                 row.update(status="missing-anchor", detail="Archived destination exists, but its local heading fragment does not.")
             else:
