@@ -1789,7 +1789,7 @@ Each of the **3,065 source records** appears in exactly one section below. These
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
-| [docs/history/BRANCH_CONSOLIDATION_2026-12-24.md](<../docs/history/BRANCH_CONSOLIDATION_2026-12-24.md>) | Failure/correction mentions at source lines 5, 391, 447. | No candidate located |
+| [docs/history/BRANCH_CONSOLIDATION_2026-12-24.md](<../docs/history/BRANCH_CONSOLIDATION_2026-12-24.md>) | Failure/correction mentions at source lines 5, 392, 449. | No candidate located |
 | [reports/research/AAECCanonicalRightGate/README.md](<../reports/research/AAECCanonicalRightGate/README.md>) | Failure/correction mentions at source lines 7, 11, 15. | No candidate located |
 | [reports/research/AAECCanonicalRightRestoration/README.md](<../reports/research/AAECCanonicalRightRestoration/README.md>) | Failure/correction mentions at source lines 25, 27, 29, 37. | No candidate located |
 | [reports/research/AAECCombinedLowNineTerminal/README.md](<../reports/research/AAECCombinedLowNineTerminal/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 14. | No candidate located |
