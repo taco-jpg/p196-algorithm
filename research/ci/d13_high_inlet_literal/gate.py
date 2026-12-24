@@ -10,10 +10,12 @@ MANIFEST = DIR / 'source_pins.json'
 BASE_PINS_SHA = '71bc134d455e91cf9077a48503d01c9d176a8b69fbc52407f981bdb9502ea064'
 BASE_ZIP_SHA = '50e7544f928e9f3213806897c73702b6a66afb7cb9d87690c86866a4c40287cc'
 TARGET_SOURCE_PINS = {
-    'P196.UniformSixRelaxationProbe.IntervalProductTwelveCycle': '1439c7b259e0e19e061712c2b52728601e82f54501bf2db929d30be375ba3c65',
+    'P196.UniformSixRelaxationProbe.IntervalProductTwelveCycle': 'dd897608834505cc0386c0448bbf7dc09bcc96a296350d4a812702c9375f7b23',
+    'P196.UniformSixRelaxationProbe.HighInletProductTwelveCycle': '0c042651739da4b85bdd21b9ec4f152569c68ed1b0802f5eacc9920bd98fa69c',
 }
 TARGET_ENDPOINTS = {
     'P196.UniformSixRelaxationProbe.IntervalProductTwelveCycle': ["literal_certificate","infinite_certificate","infinite_recorded_inlets","cycle_periodic","recurrent_nonreference","recurrent_relaxation_witness"],
+    'P196.UniformSixRelaxationProbe.HighInletProductTwelveCycle': ["literal_certificate","infinite_certificate","infinite_recorded_inlets","cycle_periodic","recurrent_nonreference","recurrent_relaxation_witness"],
 }
 
 FIELDS_MODULE = 'P196.SpatialFourRigidity.PeriodFree.Fields'
@@ -89,14 +91,14 @@ def audit_axioms(text, endpoints):
 
 def validate_plan(c, read_bytes):
     modules, targets = c['modules'], c['targets']
-    assert len(modules) == c['verified_dependency_count'] == 138
+    assert len(modules) == c['verified_dependency_count'] == 139
     assert [r['artifact_id'] for r in c['artifact_recovery']] == [17758566087, 17762538196]
     assert [r['module'] for r in c['artifact_recovery']] == [
         'P196.SpatialFourRigidity.PeriodFree.Physical', 'P196.UniformSixRelaxationProbe.First228Fields']
     assert [k for k, v in c['files'].items() if v.get('bytes') is None] == [
         'lib/P196/SpatialFourRigidity/PeriodFree/Physical.olean',
         'lib/P196/UniformSixRelaxationProbe/StationaryTripleCycle.olean']
-    assert len(targets) == 1 and not set(modules) & set(targets)
+    assert len(targets) == 2 and not set(modules) & set(targets)
     assert c['target_order'] == list(TARGET_SOURCE_PINS)
     assert set(targets) == set(TARGET_SOURCE_PINS)
     assert modules[FIELDS_MODULE]['source_sha256'] == FIELDS_SOURCE_SHA
@@ -127,13 +129,16 @@ def validate_plan(c, read_bytes):
     reached = set()
     def visit(name):
         if not name.startswith('P196.') or name in reached: return
+        if name in targets:
+            for dependency in targets[name]['imports']: visit(dependency)
+            return
         assert name in modules
         reached.add(name)
         for dependency in modules[name]['imports']: visit(dependency)
     for binding in targets.values():
         for dependency in binding['imports']: visit(dependency)
     assert sorted(reached) == c['target_reachable_project_dependencies']
-    assert len(reached) == c['target_reachable_project_dependency_count'] == 124
+    assert len(reached) == c['target_reachable_project_dependency_count'] == 125
 
 def download_pinned_artifact(spec, destination):
     assert not destination.exists(), 'Never overwrite an artifact-recovery attempt'

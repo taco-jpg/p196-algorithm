@@ -122,8 +122,35 @@ def ExtraEven (p : Phase) (W : Nat → Row) (c : Column) : Prop :=
 
 instance (p : Phase) (W : Nat → Row) (c : Column) :
     Decidable (ExtraEven p W c) := by
-  unfold ExtraEven SmallJump OuterFourSix NoNineSeed NoSmallJumpSeed ZeroEnvelope
-    EightInterval EightSixteenInterval
+  letI : Decidable
+      (SmallJump (A W c 0) (A W c 1) (A W c 2) (A W c 3) (R p W c 1)) := by
+    unfold SmallJump
+    infer_instance
+  letI : Decidable
+      (OuterFourSix (A W c 0) (A W c 1) (A W c 2) (A W c 3) (A W c 4)) := by
+    unfold OuterFourSix
+    infer_instance
+  letI : Decidable
+      (NoNineSeed (A W c 0) (A W c 1) (L W c 0) (L W c 1)
+        (H p W c 0) (H p W c 1)) := by
+    unfold NoNineSeed
+    infer_instance
+  letI : Decidable
+      (NoSmallJumpSeed (A W c 0) (A W c 1) (A W c 2) (R p W c 1)) := by
+    unfold NoSmallJumpSeed
+    infer_instance
+  letI : Decidable
+      (ZeroEnvelope (A W c 0) (A W c 1) (A W c 2) (A W c 3)
+        (L W c 0) (L W c 1) (L W c 2)) := by
+    unfold ZeroEnvelope
+    infer_instance
+  letI : Decidable (EightInterval (A W c) (L W c)) := by
+    unfold EightInterval
+    infer_instance
+  letI : Decidable (EightSixteenInterval (A W c) (L W c)) := by
+    unfold EightSixteenInterval
+    infer_instance
+  unfold ExtraEven
   dsimp only
   infer_instance
 
