@@ -4,7 +4,7 @@ P196 remains unresolved. Accepted results here constrain candidate eight-cell pe
 
 ## Accepted mathematical increment
 
-Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **52 modules /128 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. The next continuation starts from212 pairs.
+Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **54 modules /134 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. Native attempt04 then accepted ZeroFourteenTenTail 和 TenSuffixTransport (six endpoints), reusing212 pairs. The next continuation starts from214 pairs.
 
 | New module | Conditional result |
 | --- | --- |
@@ -15,6 +15,8 @@ Native attempt01 completed ten strict module checks: five new mathematical modul
 | EightBulkCorridorPredecessors | Restricts the actual phase3 predecessor 和 the same-prefix carries/ranges before root coefficients12 和16. |
 | EightBulkDoubleNineTail | Excludes full 和 free roots ending[9,9,0,1,1,4] with arbitrary preceding prefix under the unchanged positive304*k return. |
 | EightBulkFourteenPredecessors | Full 和 free roots ending[a,14,9,0,1,1,4] force a=18 under that same return, with arbitrary preceding prefix. |
+| EightBulkZeroFourteenTenTail | Excludes full 和 free root suffix[0,14,9,0,1,10,4] under the original positive304*k return, with arbitrary preceding prefix. |
+| EightBulkTenSuffixTransport | Seven opening windows force d in[0,4,5,13,14] before[1,10,4]; before[0,1,10,4], coefficient9 和 the actual prefix exit1 are forced. Physical consumers retain the original returned stream. |
 
 The additional width-seven domain theorem is separately accepted in `width7_domain/`. Width7 enumeration remains unrun.
 
@@ -33,6 +35,12 @@ Complete recoverable package: `accepted01/strict_increment.json`, SHA256776ae4e1
 `accepted03/acceptance_index.json` records the strict FourteenPredecessors source9f1e069d, emitted objectd5abb641, original receipt1a7c5561, two endpoints 和 standard axiom sets. Complete exact recovery package `accepted03/strict_increment.json` SHA2569f6aa1ae54c21c0adda2d79b79c0b55348c7b49b723ca44f57ba6318211306f7 preserves60 exact files. Independent final binding, frozen controls 和 invocation are retained alongside it.
 
 The whole batch finished failed at CorridorAdvance's arithmetic step142. Five later targets were blocked. That failed source24048 is preserved in the exact package; repaired source11ca5639 is independently reviewed 和 still pending strict verification. No accepted pair was rebuilt 和 no research query was rerun.
+
+## Native attempt04
+
+`accepted04/acceptance_index.json` records two new strict source/object pairs 和 all six imported endpoint audits. Exact74-file package `accepted04/strict_increment.json` SHA256cdab5458c606344c4d5d90728773440941b04ea1b151c78987d084925ecce45e preserves the frozen controls, both accepted objects, all actual stage logs 和 receipts, plus the incomplete target 和 six blocked leaves.
+
+Advance source11ca's compiler process exited-9 after68.883 seconds, with wall_timeout=false 和 an empty log. The cause is unknown; this provides no Lean arithmetic diagnostic. A later source-only revisiond52 isolates five scalar arguments while preserving all existing theorem statements. Native03's explicit omega failure in the older24048 source remains separate evidence.
 
 ## Failed 和 pending work
 

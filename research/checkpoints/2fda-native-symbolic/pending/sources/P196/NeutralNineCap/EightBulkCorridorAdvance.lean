@@ -45,6 +45,61 @@ private theorem terminal_two_options (z e : Nat) (hz : z≤18) (he : e≤1)
       have hd : (z+e)/10=1 := by omega
       exact Or.inr (by omega)
 
+private theorem phase10_input_one (u c b d : Nat)
+    (hu : u≤9) (hc : c≤1) (hd : d≤1)
+    (hb : b=3+(u+c)/10+(u+1)%10)
+    (ht : 2*b+d=1 ∨ 2*b+d=10) : u=1 := by
+  have hb3 : 3≤b := by omega
+  have hb5 : b=5 := by rcases ht with ht|ht <;> omega
+  rw [hb] at hb5
+  by_cases hu9 : u=9
+  · have hm : (u+1)%10=0 := by omega
+    have hq : (u+c)/10≤1 := by omega
+    omega
+  · have hq : (u+c)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hm : (u+1)%10=u+1 := Nat.mod_eq_of_lt (by omega)
+    omega
+
+private theorem phase9_output_le (z f : Nat) (hz : z≤14) (hf : f≤1)
+    (hq : (z+f)/10=1) : (z+f)%10+z%10≤9 := by
+  by_cases hzl : z<10
+  · have hz9 : z=9 := by omega
+    have hf1 : f=1 := by omega
+    rw [hz9,hf1] <;> decide
+  · have hm : z%10=z-10 := by omega
+    have hm' : (z+f)%10=z+f-10 := by omega
+    omega
+
+private theorem phase9_one_options (z f : Nat) (hz : z≤14) (hf : f≤1)
+    (hq : (z+f)/10=1) (hu : (z+f)%10+z%10=1) :
+    z=10 ∧ f=1 := by
+  by_cases hzl : z<10
+  · have hz9 : z=9 := by omega
+    have hf1 : f=1 := by omega
+    rw [hz9,hf1] at hu
+    omega
+  · have hm : z%10=z-10 := by omega
+    have hm' : (z+f)%10=z+f-10 := by omega
+    omega
+
+private theorem phase8_input_options (y c : Nat) (hy : y≤18) (hc : c≤1)
+    (h : 4+(y+c)/10+(y+1)%10=10) : y=5 ∨ y=14 := by
+  by_cases hy9 : y=9
+  · have hm : (y+1)%10=0 := by omega
+    have hq : (y+c)/10≤1 := by omega
+    omega
+  · by_cases hylo : y<9
+    · have hm : (y+1)%10=y+1 := Nat.mod_eq_of_lt (by omega)
+      have hq : (y+c)/10=0 := Nat.div_eq_of_lt (by omega)
+      exact Or.inl (by omega)
+    · have hm : (y+1)%10=y-9 := by omega
+      have hq : (y+c)/10=1 := by omega
+      exact Or.inr (by omega)
+
+private theorem terminal_thirteen_carry (q : Nat)
+    (h : 12+q=4 ∨ 12+q=13) : q=1 := by
+  rcases h with h|h <;> omega
+
 private theorem window10 (r : Nat) (X Z : List Nat)
     (h : Accept (rightFrameAtCut r 10) X Z) :
     window X (lowInAt r 10) 1 [exitCarry X (lowInAt r 10)]
@@ -102,7 +157,6 @@ private theorem phase10_small_thirteen (r : Nat) (P : List Nat) (u : Nat)
   have hc : c≤1 := exit_bound P (lowInAt r 10) (lowInAt_le r 10)
     (fun a ha => h10.1 a (List.mem_append_left [u,13] ha))
   let b := 3+(u+c)/10+(u+1)%10
-  have hb3 : 3≤b := by dsimp only [b]; omega
   have hw10 := window10 r (P++[u,13]) X11 h10
   obtain ⟨W,hW⟩ := even_window_split P [13] u (lowInAt r 10) 1 0 (highAAt r 10)
   have hX11 : X11=W++[b] := by
@@ -155,15 +209,7 @@ private theorem phase10_small_thirteen (r : Nat) (P : List Nat) (u : Nat)
       exit_append,exitCarry,e] using hl
   have ht : 2*b+d=1 ∨ 2*b+d=10 :=
     terminal_two_options (2*b+d) e hv he hterminal
-  have hb5 : b=5 := by rcases ht with ht|ht <;> omega
-  dsimp only [b] at hb5
-  by_cases hu9 : u=9
-  · have hm : (u+1)%10=0 := by omega
-    have hq : (u+c)/10≤1 := by omega
-    omega
-  · have hq : (u+c)/10=0 := Nat.div_eq_of_lt (by omega)
-    have hm : (u+1)%10=u+1 := Nat.mod_eq_of_lt (by omega)
-    omega
+  exact phase10_input_one u c b d hu hc hd rfl ht
 
 /-- The same actual prefix at phase9 has carry1. The phase10 suffix
 is fixed using edges10 through12, rather than an assumed terminal table. -/
@@ -218,37 +264,16 @@ private theorem phase8_fourteen_chain (r : Nat) (P : List Nat) (y : Nat)
         simpa only [List.append_assoc,List.singleton_append] using hX10
       rw [←hs]
       exact h10)
-  have hq1 : q=1 := by rcases hterminal with ht|ht <;> omega
-  have hz9 : 9≤z := by dsimp only [q] at hq1; omega
-  have hu9 : u≤9 := by
-    dsimp only [u]
-    dsimp only [q] at hq1
-    omega
+  have hq1 : q=1 := terminal_thirteen_carry q hterminal
+  have hu9 : u≤9 := phase9_output_le z f hz14 hf hq1
   have hX10' : X10=P10++[u,13] := by
     simpa only [hq1,Nat.reduceAdd] using hX10
   have hu1 : u=1 := phase10_small_thirteen r P10 u hu9 X11 X12 X13
     (by rw [←hX10']; exact h10) h11 h12
-  have hz10 : z=10 := by
-    dsimp only [u] at hu1
-    dsimp only [q] at hq1
-    omega
-  have hf1 : f=1 := by
-    dsimp only [u] at hu1
-    rw [hz10] at hu1
-    omega
-  have hyopt : y=5 ∨ y=14 := by
-    dsimp only [z] at hz10
-    by_cases hy9 : y=9
-    · have hm : (y+1)%10=0 := by omega
-      have hq : (y+c)/10≤1 := by omega
-      omega
-    · by_cases hylo : y<9
-      · have hm : (y+1)%10=y+1 := Nat.mod_eq_of_lt (by omega)
-        have hq : (y+c)/10=0 := Nat.div_eq_of_lt (by omega)
-        omega
-      · have hm : (y+1)%10=y-9 := by omega
-        have hq : (y+c)/10=1 := by omega
-        omega
+  have hzpair := phase9_one_options z f hz14 hf hq1 hu1
+  have hz10 : z=10 := hzpair.1
+  have hf1 : f=1 := hzpair.2
+  have hyopt : y=5 ∨ y=14 := phase8_input_options y c hy hc hz10
   refine ⟨hyopt,P9,P10,?_,hf1,?_⟩
   · simpa only [hz10] using hX9
   · simpa only [hu1] using hX10'
