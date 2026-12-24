@@ -2,8 +2,10 @@
 
 Status: uncompiled source; canonical gate pending.
 
-Exact existential factoring of original native45 closure predicates for every DFA state count. Shared edge targets and one-letter final observations preserve NativeClosureRows. Singleton targets reuse their existing X literal. Sources remain uncompiled; P196 remains unresolved.
+Two exact existential factorizations of the same original native45 closure condition. Input-first preserves fixed rc/x; output-first preserves fixed rc and existentially reconstructs x. The preferred output-first representation has572*N^3+1139*N^2+1 clauses after three singleton aliases. All three source modules and19 endpoints remain uncompiled; P196 remains unresolved.
 
-The872 native transition rows have510 distinct target/output pairs:167 singleton groups 和343 shared groups. The205 long finishes have19 output-final targets. The proposed closure formula is `1+968*N^3+975*N^2`; at29 states this is24,428,528 clauses. These are computational table counts until the supplied Lean finite certificate passes its own gate.
+The original block has `1+1535*N^3+46*N^2` clauses. Input-first sharing gives `1+968*N^3+975*N^2`. Output-first sharing gives `1+572*N^3+1139*N^2`:492 source/output pairs,80 target/input pairs,77 shared collectors 和3 singleton aliases. The205 long finishes share19 output-final predicates in both representations. At29 states the preferred block has14,908,408 clauses, compared with37,475,802 originally.
 
-The semantic source constructs both directions of existential equivalence for the SAME original DFA. The table source checks complete group coverage, singleton aliasing 和 counts. No29 query, solver call or arithmetic trajectory runs in this preparation. Any later model retains the original independent closure 和 safety checks. The prior27 timeout remains UNKNOWN.
+The supplied Lean sources retain the same DFA, original native bounds, complete transition membership 和 original terminal behavior. The table source includes exact membership, singleton-alias 和 count statements for both orders. Their canonical compilation, official kernel replay 和 axiom audits are still pending. No constructor query or new trajectory has run.
+
+The input-first source has an independent semantic review; its optimized count additionally depends on the explicit singleton aliases checked in the table/encoder. Output-first sources require their own review 和 gate. The real Lake auxiliary files are being recovered from the accepted owner caches before compilation so prior proof objects can be reused faithfully.
