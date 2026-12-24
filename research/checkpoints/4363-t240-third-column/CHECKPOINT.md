@@ -1,13 +1,17 @@
-# Current P196 continuation checkpoint — 2026-12-24 11:36 UTC
+# P196 T240 continuation — 2026-12-24 12:00 UTC
 
-P196 remains UNDECIDED. This current state supersedes older live statuses; complete earlier files and states remain in Git history. Actual new computation is adjacent in4363-joint-prefix53; actual pending Lean source/gate is pinned at89a0. Do not recreate saved work or mutate another active owner's branch/query.
+P196 remains **UNDECIDED**. No actual cap or SAT/UNSAT verdict is established. Assembly would yield some positive decimal Lychrel seed from a genuine cap, not specifically196.
+
+The phase53/57 mathematical gate passed three fresh official kernel replays and nine endpoint audits at6a38fd47. Exact accepted objects, original receipt, and separate3-key-reuse publication receipt are permanently preserved at98c2dca6. Fifth is now mainc326b932. The next new mathematical source is the joint53..61 two-module, three-endpoint draft1405717e; it is not yet compiled.
+
+All source/data paths below identify actual remotely saved work. Earlier actual diagnostic input, source, result and mask comparison remain in this branch under `research/checkpoints/4363-joint-prefix53/`. The complete joint Lean drafts are also retained in this tree. Failed53/57 attempts and their full logs remain on the named immutable research branch. No proof status is inferred from a draft or native search prefix.
 
 ```json
 {
-  "captured_utc": "2026-12-24T11:36:00Z",
+  "captured_utc": "2026-12-24T12:00:00Z",
   "p196": "UNDECIDED",
-  "host": "ONLINE read-only probe,221MiB free; no root local compiler/search",
-  "main": "120654292790a5aa424a0a1052594cfe6ac83430",
+  "host": "OFFLINE; no local compiler or native query",
+  "main": "c326b93216cd8674fe71f18b1da9e65af77b9a14",
   "outer49": {
     "status": "VERIFIED_MAIN",
     "main": "40851a9c3ef23e775739a109646ff48a26d58b90",
@@ -37,39 +41,76 @@ P196 remains UNDECIDED. This current state supersedes older live statuses; compl
     "comment": 8029230318
   },
   "outer53": {
-    "status": "SOLE_CANONICAL_GATE_ACTIVE_NOT_ACCEPTED",
-    "source": "89a0f53400543133afba7b4dc679cf3592083790",
-    "tree": "3dff707c6c7b8b3ad6e76c630fd853c837f52100",
-    "run": 51576352459,
+    "status": "LEAN_VERIFIED_RECEIPT_PRESERVED_MAIN_RECONCILIATION_PENDING",
+    "source": "6a38fd47827958cdb56e84e84193ee3860acf9be",
     "branch": "research/4363-outer-second53",
+    "receipt": "98c2dca674c1df7e57efb8b83bea8198954536ff",
+    "run": 51577645546,
+    "job": 159411539256,
+    "fresh_replays": 3,
+    "audits": 9,
     "modules": 3,
     "endpoints": 9,
-    "review": "e71b9e6908b5ac702434f2b6a798d4227b690b2f",
-    "claim": 8030977999,
-    "scope": "Original capsB width>=2, independentk:Fin3; actualsecond53 in{10,14}; jointactual55carry0, actual53(second,inlet)=(10,0)or(14,1), actual55prefix[7,6], actual56prefix[14,12].",
+    "keys": {
+      "P196.W20ScalarT240.OuterSecond53": "86ab3be907131ad6108522c8fea5e12406db135258eeb94bd529392aefa17942",
+      "P196.W20ScalarT240.OuterSecond53Finite": "6222d9f315550b2ff905727d038d7218f1100d72725bf03a2a2c105933aff57d",
+      "P196.W20ScalarT240.OuterSecond57": "4e8778352f3b2c4c19fa9410021205cfb5cc88d5cd8a465aa39efd4980a86415"
+    },
+    "scope": "Original capsB width>=2, independentk:Fin3. At t=53+80*k the actual second belongs to{10,14}; with C_s=norm((rows_s.drop2).reverse,scalarCarry(s)).2, C_(t+2)=0, (second_t,C_t)=(10,0)or(14,1), row_(t+2).take2=[7,6], row_(t+3).take2=[14,12].",
     "endpoint": "W20ScalarT240.OuterSecond53.caps_second_trace",
     "projection": "W20ScalarT240.OuterSecond53.caps_second_domain",
-    "finite": "trace_domain_four_edges,second_domain_four_edges,middle_prefixes_four_edges,two_relaxed_witnesses",
-    "carry_control": "54 and56 inlets independently FREE; rejected c1=c2=c3=0 draft and counterexample saved, no falseclause emitted.",
-    "budget": "3serial1200s/8GiB builds, then unchanged canonicalverifier with stricter1200s TOTAL hardbound; sameobjectofficialreplay/standardaxioms stillrequired",
-    "diagnostic": "19,19,20,16,2 prefixes /148attempts peroffset, runonce",
-    "applicability": "Original frozen model already contains all53..57unarydomains, so no new unary pruning is claimed."
+    "carry_control": "54 and56 inlets independently FREE; rejected all-zero draft and counterexample preserved; no falseclause emitted.",
+    "claim": 8030977999,
+    "accepted_archive": {
+      "source_commit": "6a38fd47827958cdb56e84e84193ee3860acf9be",
+      "artifact_id": 17762999631,
+      "artifact_zip_sha256": "83bfc705e1bfac6581beaaba614a976eee0e77f1957ef51836b0bc09d12e8ae6",
+      "receipt_sha256": "daaddc544174d4e73cacda3cc4d3a271888efac880259e7e1d406de3259913dc",
+      "archive_sha256": "0f4c882d6cd029b72aca3103f4e5af962d00ce8418d617f7308215d39dfbf423",
+      "archive_bytes": 436319,
+      "accepted_module_keys": {
+        "P196.W20ScalarT240.OuterSecond53": "86ab3be907131ad6108522c8fea5e12406db135258eeb94bd529392aefa17942",
+        "P196.W20ScalarT240.OuterSecond53Finite": "6222d9f315550b2ff905727d038d7218f1100d72725bf03a2a2c105933aff57d",
+        "P196.W20ScalarT240.OuterSecond57": "4e8778352f3b2c4c19fa9410021205cfb5cc88d5cd8a465aa39efd4980a86415"
+      },
+      "endpoint_count": 9
+    },
+    "publication_recovery": {
+      "source": "8b53201f568e7384503caf5695a8753b372d1d34",
+      "run": 51579569667,
+      "job": 159417973110,
+      "status": "FULL_SUCCESS",
+      "reused": 3,
+      "fresh": 0,
+      "audits": 9,
+      "review": "58069c0088b617379e93d644d77f508ffc1a0131"
+    },
+    "failed_attempts": [
+      {
+        "source": "89a0f53400543133afba7b4dc679cf3592083790",
+        "run": 51576352459,
+        "error": "Free hk in decide+kernel; repaired by reverting all finite parameters."
+      },
+      {
+        "source": "11fbaf1dbd071eaddcc69fcd79a9bb4aae08aa09",
+        "run": 51576949560,
+        "error": "Outer57 simp normalized nested getD before hrow; repaired with congrArg. Both53modules compiled, but not accepted until6a."
+      }
+    ],
+    "applicability": "Original frozen model already contains53..57unarydomains; no new unary pruning claimed."
   },
   "outer57": {
-    "status": "IN_SAME_ACTIVE89a0_GATE_NOT_ACCEPTED",
-    "owner": "scheduled4363 continuation authored; root accepts combined-gate ownership; route reviews",
-    "source": "e659856c863e058c05c4670d3aeaad9031c293d9",
-    "checkpoint": "5e10d26d126e7c19fb3a3a5d639d77859c4428a0",
-    "blob": "84d9fe2c786cc516de00424de6c629d6e09249f4",
-    "comment": 8031041149,
-    "scope": "Original capsB width>=2, actual outer second at57/137/217 in{2,7,9}",
+    "status": "LEAN_VERIFIED_SAME6a_GATE",
+    "source": "6a38fd47827958cdb56e84e84193ee3860acf9be",
+    "receipt": "98c2dca674c1df7e57efb8b83bea8198954536ff",
+    "scope": "Original capsB width>=2, actual second57/137/217 in{2,7,9}",
     "endpoint": "W20ScalarT240.OuterSecond57.caps_outer_second57",
-    "no_query": "One172-transition-per-lap diagnostic saved; do not repeat.",
-    "run": 51576352459,
-    "review": "ad0c3930c749ee333cf558ce1a8a5deae7333bd8"
+    "diagnostic_attempts_per_lap": 172,
+    "review": "ad0c3930c749ee333cf558ce1a8a5deae7333bd8",
+    "claim": 8031041149
   },
   "fifth": {
-    "status": "RECOVERY_COMPLETE_IDENTICAL_ACCEPTED_KEYS_MAIN_RECONCILIATION_ACTIVE",
+    "status": "VERIFIED_MAIN",
     "owner": "orbit_research",
     "branch": "research/4363-t240-fifth-domains",
     "original_source": "234593c4c7680d431285ab55ec7b127e7001437c",
@@ -98,22 +139,28 @@ P196 remains UNDECIDED. This current state supersedes older live statuses; compl
       "sha256": "49a10f215adaa2e5f48c7f6583014ba99a4538a7fe2ac89e2e4c9ee703f33161"
     },
     "integration": {
-      "source": "a560131ce92ceb8b4218f28a5d7495d44d3cbfcf",
-      "run": 51575594110,
-      "job": 159404717884,
-      "status": "Lean16reuse0fresh31audits+exports+catalogs+referencesPASS; inheritedActual196PositiveSampleProvenance manifest unsupported schema blocked audit_checkpoints. Orbit repairing accurate metadata with source hashes, without changing auditor/verifier.",
-      "previous_complete_gate": "eb86dcf3/run51575001692/receipt910175f6",
-      "owner": "orbit_research"
-    }
+      "source": "631bb87d82940cb2db5496fb870db0f3d8a76182",
+      "run": 51579468855,
+      "job": 159417634576,
+      "status": "FULL_SUCCESS",
+      "reused": 16,
+      "fresh": 0,
+      "audits": 31,
+      "maintenance": "14 catalogs,13089 references,checkpoint/preservation allPASS",
+      "metadata": "Five supported manifest adapters preserve all original fields and historical failure identities; both independent binders actuallyPASS",
+      "main": "c326b93216cd8674fe71f18b1da9e65af77b9a14",
+      "publication_blob": "5e47746e"
+    },
+    "main": "c326b93216cd8674fe71f18b1da9e65af77b9a14"
   },
   "native": {
-    "status": "SINGLE_GENERATION3_RUNNING_UNKNOWN",
+    "status": "GENERATION3_EXITED_UNKNOWN_GENERATION4_PREPARING",
     "owner": "constructive_research",
     "source": "fa3d56f590df2f90078dd4e1c35c735a30186c4e",
     "run": 51567716016,
     "job": 159378421692,
-    "checkpoint": "9cadc61fe7d96b5a97c4a65c2a240874d80adeb2",
-    "path": "research/checkpoints/4363-w20-cloud-progress/runs/51567716016-1/checkpoint-00002",
+    "checkpoint": "332ab0c357c683cb2cd480a22edbf884f54d33d5",
+    "path": "research/checkpoints/4363-w20-cloud-progress/runs/51567716016-1/checkpoint-00004",
     "old_generation2_checkpoint": "bf19ab69c8a73463b94289b2e70c0fe5f292a5ca",
     "old_proof_records": 9392773,
     "old_proof_raw_bytes": 1904119079,
@@ -153,24 +200,37 @@ P196 remains UNDECIDED. This current state supersedes older live statuses; compl
     "initial_checkpoint": "e6d87a66776af06c4f753b5292228abc22240caf",
     "latest_native_snapshot": {
       "answer": "UNKNOWN",
-      "state": "RUNNING",
-      "same_instance": true,
-      "slices": 105,
-      "conflicts": 2171168,
-      "decisions": 4530982,
-      "propagations": 1363551230,
-      "records": 4440386,
-      "raw_bytes": 1287147244,
-      "raw_sha256": "3ea9372190d82f05bfe0c51e881eee9de8c8fc5e87ae2c1ae8ec33e3bdad359e",
-      "gzip_bytes": 328734295,
-      "gzip_sha256": "9947b49fcc356502c4f68b63764af5b8415ece734c7a25c64cf62fcfcb33f5bb",
-      "parts": 110,
-      "proof_status": "UNTRUSTED prefix relative to exact163a base; no alltime or UNSAT claim",
-      "solve_seconds": 789.221,
-      "capture_seconds": 214.56,
-      "preceding_publication_seconds": 31.884,
-      "peak_rss_kib": 2050944,
-      "free_bytes": 84512399360
+      "state": "PAUSED_PROOF_GUARD",
+      "snapshot_label": "ENDING_AFTER_SAVED_CHECKPOINT",
+      "slices": 179,
+      "conflicts": 3703947,
+      "decisions": 7641496,
+      "propagations": 2333500819,
+      "records": 7465780,
+      "raw_bytes": 2174108523,
+      "raw_sha256": "8e6ac83f149f2a5c1733d5f0863e7b1df024f0f1a4de0be3b6a08218b57373da",
+      "gzip_bytes": 570003888,
+      "gzip_sha256": "7a5fe0caef2ed70a9ae2be8110458f745565b331318f634f89f8086f7cfa1887",
+      "parts": 191,
+      "solve_seconds": 1246.795,
+      "capture_seconds": 627.349,
+      "preceding_publication_seconds": 78.116,
+      "peak_rss_kib": 2055164,
+      "proof_status": "UNTRUSTED fullprefix against exact163a base; no SAT/UNSAT or candidate"
+    },
+    "job_conclusion": "FULL_SUCCESS; native step ended2026-12-24T11:46:41Z",
+    "generation4": {
+      "owner": "constructive_research",
+      "prepared_checkpoint_prefix": "4343c487",
+      "status": "SOURCE_PREPARATION_REVIEW_NO_QUERY",
+      "base": {
+        "clauses": 6839555,
+        "variables": 306606,
+        "raw_sha256": "163a1cb51855b5fe02dd7426e98cfa9107737f83a77b1959518549daec022afb",
+        "gzip_sha256": "7904c98f9f2ef28807761aeb96e724e832db00e0ee01f05d03a60cb5113a4039"
+      },
+      "requirement": "Validate all7465780records against exact163a CNF before append; no second concurrent query; immutable original IDs/frontier/equations/blockers; unchanged RUP loop and budgets",
+      "review_owner": "orbit_research"
     }
   },
   "payloads": {
@@ -190,7 +250,16 @@ P196 remains UNDECIDED. This current state supersedes older live statuses; compl
       "review": "4765bd3213f5e4baa6176d3a93be3028e096f717",
       "extra_variables": 0
     },
-    "comment": 8028316981
+    "comment": 8028316981,
+    "outer49": {
+      "status": "REVIEWED_INACTIVE",
+      "source_prefix": "e5c7b9f7",
+      "clauses": 3,
+      "bytes": 228,
+      "extra_variables": 0,
+      "review": "58069c0088b617379e93d644d77f508ffc1a0131",
+      "basis": "W20ScalarT240.OuterThird49.caps_phase49_prefix_ne_10_6_2"
+    }
   },
   "coordination": {
     "external494839": "Owns phase49 globalthird2 and conditionalbackward45..53profile501be15c; root replied that proposed54/56zero carries arefalse and is providing actualjointtrace. No repeatedcensus.",
@@ -208,7 +277,7 @@ P196 remains UNDECIDED. This current state supersedes older live statuses; compl
     "assembly_scope": "Any original closed cap implies some positive decimal Lychrel number. Not specifically196. No cap found."
   },
   "history": {
-    "previous_checkpoint": "e12483290d74a0ee471995b3597ae674e4277023",
+    "previous_checkpoint": "4f8106ac8ba9d300bbbd34c9d5cc3cf3a2425827",
     "full_prior_state": "research/checkpoints/4363-t240-third-column/CHECKPOINT.md at that commit",
     "original_native_input_archive": "78cd3c9cd9c5133d743ef1934547c9212242af65",
     "no_repetition": [
@@ -219,9 +288,9 @@ P196 remains UNDECIDED. This current state supersedes older live statuses; compl
       "phase45 generic merger already TripleWitness"
     ]
   },
-  "resume": "Collect sole89a0 gate; repair only exact observed Lean failures, preserve logs. Publish accepted53/57 after currentmain reconciliation/maintenance. Route prepares NEW joint53 finite/actualsource from savedone-time diagnostic. Orbit owns Fifthmain metadata blocker. Constructive owns singlelivegeneration3 plus inactiveOuter49packet. No new nativequery or activeinput mutation.",
+  "resume": "Root owns53/57 main reconciliation and one joint53..61 bounded gate; reuse exact accepted53keys, then publish on fresh main with14catalogs/current audits. Constructive owns sole generation4 exact163a fullprefix validation/composition. Orbit reviews generation4. Route investigates direct nonduplicative consequence of joint53. No theorem/quasi-proof counted before canonical replay. Continue mathematical work; P196 undecided.",
   "joint53to61": {
-    "status": "NEW_COMPUTATION_COMPLETE_LEAN_DRAFT_ASSIGNED_NO_GATE",
+    "status": "COMPLETE_LEAN_DRAFT_INDEPENDENTLY_REVIEWED_NO_GATE",
     "owner": "route_audit source; root diagnostic/gate",
     "scope": "Original8edgeprefix53..61, actual independent53/133/213, initial[12,y,z],y10or14,z0..18. Widths3,3,3,3,2,2,2,2,1.",
     "counts": [
@@ -339,7 +408,21 @@ P196 remains UNDECIDED. This current state supersedes older live statuses; compl
       ],
       "scope": "Read-only comparison; no query or propagation and no change to constructor"
     },
-    "warning": "No new unarycut to oldroot;12crosspairs/lap excluded from its unaryproduct. No satisfiability, implied-network-independence or pruning outcome asserted. Representative carrywitnesses are not unique."
+    "warning": "No new unarycut to oldroot;12crosspairs/lap excluded from its unaryproduct. No satisfiability, implied-network-independence or pruning outcome asserted. Representative carrywitnesses are not unique.",
+    "source": "1405717ee1a8f2e88939227dfc4a68d95c7856ab",
+    "source_directory": "research/checkpoints/4363-outer-joint53-61",
+    "source_blobs": {
+      "finite": "ae7b81180deec639b0587f19f175cecf372621d2",
+      "actual": "e8fee89168202d7866830cb62a05ab4c34824af5",
+      "registry": "a102e2cb74f1acb470e96bc3f702d4d720ac0c24"
+    },
+    "endpoints": [
+      "W20ScalarT240.OuterJoint53To61.pair_of_chain",
+      "W20ScalarT240.OuterJoint53To61.pair_domain_eight_edges",
+      "W20ScalarT240.OuterJoint53To61.caps_pair_domain"
+    ],
+    "review": "Root read both complete sources; accepted Outer49 scaffold and accepted53 dependency; no concrete source blocker. Compiler/replay still required.",
+    "claim": 8031612083
   },
   "outer49_original_incidence": {
     "checkpoint": "7782652b364be5950204d568008a54386f206c0f",
