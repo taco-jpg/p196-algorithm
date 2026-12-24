@@ -1,6 +1,6 @@
 # Existing spatial-four phase4 and phase5 rank obligations
 
-Status: PENDING HOSTED VERIFICATION.
+Status: LEAN-VERIFIED by exact canonical and strict-object receipts. P196 remains unresolved.
 
 This isolated package retains the original finite RankEdge propositions and their full state, carry, and digit domains. It does not establish Local, Physical, Cone, Main, any cap nonexistence statement, or P196.
 
