@@ -1,3 +1,184 @@
+# Current continuation — 2026-12-24 10:18 UTC
+
+This section supersedes all earlier status. P196 UNDECIDED. FullFourth and Acceptance acceptedmain. FullFifth pending. Newfive-edge outer51 argument is a separate obligation, not innerthirdDigit. Actualfinite source and original diagnostic are saved with thischeckpoint. Orbit owns the originalcapsB lift using actualsuffixcarries/takes3,3,2,2,2,2. No oldgraph/GAC/nativequery was repeated. Do not assume a computed globalmask as a Lean premise. Sourcebound wholeproof gating remains required. Hostoffline does not stop remoteGitHub tools or alreadyrunningcloudgates.
+
+```json
+{
+  "captured_utc": "2026-12-24T10:18:00Z",
+  "p196": "UNDECIDED",
+  "main": "fb4abfdf4e63f6650a273a033c53ba3655593bf0",
+  "support": {
+    "source": "73c2db21d61428176b4a497601b05394e5972325",
+    "original_receipt": "1d8e751efe8ebbfd021501336e46572fdeb8efcc",
+    "builds": 4,
+    "fresh_replays": 4,
+    "audits": 5,
+    "errors": [],
+    "reconcile_source": "21402bdbf1ab72240f3431bc9163489790b10709",
+    "reconcile_run": 51555251638,
+    "unchanged_keys_reused": 4,
+    "probe_axioms": [],
+    "generic_axioms": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "fourth": {
+    "source": "cf919770128ead79475e4d0338d8d035ab9d7f07",
+    "branch": "research/4363-t240-fourth-column",
+    "run": 51554427435,
+    "job": 159334038544,
+    "module_builds_passed": 15,
+    "phase": "VERIFIED AND PUBLISHED",
+    "fix": "single unfold→dsimp only [fourthCode,pairCode] at actual-row lambda",
+    "export_binder": "ec37e24b27a576dc6058ec40c634c738c1667638/research/checkpoints/4363-fourth-export-binding/bind_fourth_export.py",
+    "supplement": "IndependentPASS51469682; safe-epoch activation alreadyauthorized",
+    "original_fresh_replays": 15,
+    "original_audits": 23,
+    "export_source": "ce08abdc8fb38df160bf546bd282d8dcaf24864a",
+    "export_run": 51559172798,
+    "published_main": "ea9e7f0847c2bcb7d2a96fc129c85890b084a721",
+    "exact_three_export_arrays": "PASS",
+    "supplement_source": "e8e2a3e649f5b9c587283009d7cb2e11abc2bdec",
+    "supplement_sha256": "79dae1c8c995cccbfb1a27b18471dc7f25268f27d9575816037560d0550891ef",
+    "supplement_clauses": 1240,
+    "supplement_bytes": 45729,
+    "new_ids": 0
+  },
+  "fifth": {
+    "source": "234593c4c7680d431285ab55ec7b127e7001437c",
+    "context": "81dfc987224f2d2aaceca859d73a26458f28d748",
+    "branch": "research/4363-t240-fifth-domains",
+    "run": 51559298106,
+    "job": 159352385530,
+    "status": "Consumer,FiniteData,P0..P9 compiled;P10active;fullreplay/audit/exportPENDING",
+    "modules": 16,
+    "audits": 31,
+    "fibers": 561,
+    "values_per_fiber": 19,
+    "full_domain": 2067,
+    "fourth_projection": 469,
+    "pair_projection": 120,
+    "consumer_source": "8395be548010115108631403f9ab338fdf117afa",
+    "consumer_review": "46055bfb09aba9a8d72f76a382f204a841144571",
+    "optional_cut": "INACTIVE",
+    "old_run": 51556280587,
+    "old_result": "exit124 while building Fourth dependencies; never reached FifthRankConsumer. Full actual log retained.",
+    "bool_helper_repair": "3c6defa11b751db8d3b920c193f6b89b56996d6a; simp only [fifthNodeCertified, Bool.and_eq_true] at hh",
+    "assembly_review": "22411d786ce03a1ac757b11f78dee8895493b00c;106 binding controls PASS; no compile claim"
+  },
+  "constructor": {
+    "owner": "constructive_research ONLY",
+    "source": "7a7360effde764cd53a763310981a87b307576d0",
+    "run": 51554029790,
+    "job": 159332725266,
+    "latest_observed_complete_checkpoint": "ab9b518d298c0e01a38eda1e50ed0b250ff7cd47",
+    "path": "research/checkpoints/4363-w20-cloud-progress/runs/51554029790-1/checkpoint-00016",
+    "progress_branch": "research/4363-w20-cloud-progress",
+    "status": "Captured PAUSED_WALL_BUDGET/UNKNOWN;244slices/5066011conflicts/1904119079rawbytes/9392773records/503909093gzip. Oldworkflowfinalizing; confirmsuccessorownership/exit.",
+    "rup2": {
+      "records": 611864,
+      "additions": 312586,
+      "ignored_deletions": 299278,
+      "solves": 0,
+      "decisions": 0,
+      "seconds": 73.659
+    },
+    "base": {
+      "clauses": 1771009,
+      "sha256": "f19e4d38f7c1174b31cbb8e1adf0c4b6e310e952910e85adb330cb9a6af92bfe"
+    },
+    "measured_min_free_bytes": 91356135424,
+    "raw_proof_cap_bytes": 2147483648,
+    "observed_capture": {
+      "slices": 218,
+      "conflicts": 4527539,
+      "decisions": 9817795,
+      "propagations": 2022845010,
+      "internal_cdcl_restarts": 9204,
+      "elapsed_seconds": 1955.669,
+      "raw_bytes": 1657539343,
+      "records": 8296347,
+      "peak_rss_kib": 523608,
+      "raw_sha256": "787b41f46edcea9998039d93c27526aeccb97929e57547612807f67eb4968bed",
+      "gzip_bytes": 435073156,
+      "gzip_sha256": "0399aa4ed8a037fbb277bb38b8c70c3fcd1c0a4dd9ed28ac5e74375d7ca5fe7a"
+    },
+    "prepared_emitter": {
+      "source": "2d9b650d4d024e70538c92f19e7246cd2fa02533",
+      "review": "abf563826b19fb6782f0717da4783ea8df2c6213",
+      "status": "SOURCE REVIEW PASS and generic dispatch compiled/replayed; no actual cap",
+      "active_live_source": "unchanged7a7360"
+    }
+  },
+  "coordination": {
+    "fourth_comment": 8026096299,
+    "fifth_comment": 8027366115,
+    "producer_comment": 8026128399,
+    "scheduled_transfer_owner": 8028006063,
+    "outer_tuple_owner": 8027730792,
+    "outer5_owner": 8027803879,
+    "acceptance_comment": 8028577245
+  },
+  "automation": "Automation_badbb58f83ac819191dff64cab25e4d2",
+  "acceptance": {
+    "source": "6cca38612291d8f5efe97f81e18256e9c7e668c3",
+    "original_run": 51558549576,
+    "receipt_commit": "884c0d1deb61714df4c3d0179a36243568b24f49",
+    "fresh_replays": 1,
+    "audits": 3,
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "integration_source": "164de778656264973207818e63ffa01100a4ad90",
+    "integration_run": 51560034293,
+    "integration_receipt": "5571473b71a5acc582edf1880394802b5ecf49f3",
+    "integration_status": "PUBLISHED mainfb4, source92b132fd/run51561725820;1unchangedkey/3audits;preserves4caf",
+    "accepted_key": "3659af18632a4d2d1aa79841881c0e1c090b52af95ff6626474c84861dd12e5c",
+    "endpoints": [
+      "capsB_of_edges",
+      "edgeBlockB_at",
+      "capsB_of_twenty_edge_blocks"
+    ]
+  },
+  "environment": "Localhost offline; remoteGitHub/cloudgates continue",
+  "outer51": {
+    "source": "1c163053f3a759d09aeb169ad8045d210017c242",
+    "branch": "research/4363-outer-third51",
+    "run": 51563529008,
+    "status": "Complete finiteLean source/gatePENDING; actualcapsconsumer inprogress",
+    "finite_module": "P196.W20ScalarT240.OuterThird51Finite",
+    "finite_endpoint": "W20ScalarT240.OuterThird51.no_third_nine_five_edges",
+    "actual_owner": "orbit_research",
+    "intended_actual_endpoint": "W20ScalarT240.OuterThird51.caps_outer_third_ne_nine",
+    "scope": "OriginalcapsB width>=3, outergetD2 at51+80*k≠9; no rootmask/rowperiod premise",
+    "computed_counts": [
+      19,
+      19,
+      4,
+      4,
+      8,
+      0
+    ],
+    "computed_only": true,
+    "prefix_lengths": [
+      3,
+      3,
+      2,
+      2,
+      2,
+      2
+    ],
+    "comment": 8029230318,
+    "dependent_comment": 8028717352,
+    "source_review": "route_audit PASS; immutable review pending"
+  }
+}
+```
+
+## Prior checkpoint history (newer status above overrides)
+
 # Current continuation — 2026-12-24 10:03 UTC
 
 This section supersedes every earlier status below. P196 remains UNDECIDED. No cap, SAT/UNSAT result, or actual196 claim. Fourth complete finite containment is accepted on main. Fifth complete containment is PENDING. The constructor continues the SAME single native process; saved learned clauses are proof material, not a mathematical verdict.
