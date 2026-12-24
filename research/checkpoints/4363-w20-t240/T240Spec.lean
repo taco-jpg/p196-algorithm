@@ -85,7 +85,25 @@ def capsB (width : Nat) (rows : List (List Nat)) : Bool :=
 
 /-- The outstanding finite construction, including the actual 239-to-0 edge. -/
 def Construction : Prop :=
-  ∃ width rows, 11 ≤ width ∧ capsB width rows = true
+  ∃ width rows, 23 ≤ width ∧ capsB width rows = true
+
+/-- Exact fold geometry for the fixed scalar stock used in this target.
+This proves the scope connection to prior depth censuses, not their outcomes. -/
+theorem fixed_stock_half_length (A J : List Nat) (L s : Nat)
+    (hL : L = 1 ∨ L = 2) :
+    ((A ++ J ++ List.replicate L s ++ J.reverse ++ A.reverse).length + 1) / 2 =
+      A.length + J.length + 1 := by
+  simp only [List.length_append, List.length_replicate, List.length_reverse]
+  rcases hL with rfl | rfl <;> omega
+
+theorem fixed_stock_front_depth (A J : List Nat) (L s front : Nat)
+    (hL : L = 1 ∨ L = 2) (hfront : A.length ≤ front) :
+    ((A ++ J ++ List.replicate L s ++ J.reverse ++ A.reverse).length + 1) / 2 -
+      front ≤ J.length + 1 := by
+  rw [fixed_stock_half_length A J L s hL]
+  omega
 
 #print axioms capsB
+#print axioms fixed_stock_half_length
+#print axioms fixed_stock_front_depth
 end W20ScalarT240

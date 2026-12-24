@@ -86,6 +86,7 @@ if(typeof require!=='undefined'&&require.main===module){
  const fs=require('fs'),path=require('path');
  const fixture=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../../calculation/renewal_synthesis_20261221/resume_certificate/w20_scalar_fixture.json'),'utf8'));
  const cp=JSON.parse(fs.readFileSync(path.join(__dirname,'checkpoint.json'),'utf8'));
+ if(cp.status==='RETIRED_OVERLAP')throw Error('This cursor overlaps P8CentreDepthBound; resume is retired. Active construction width is 23.');
  const P=capCSP(cp.scope.width,fixture),state=restore(P,cp);
  const result=solveChunk(P,state,50000,15000);console.log(JSON.stringify(result));
  cp.nodes=state.nodes;cp.contradictions=state.failures;cp.depth=state.stack.length;
