@@ -1,0 +1,110 @@
+--- frozen430dd_controls/restore_inputs.py
++++ repair01_controls/restore_inputs.py
+@@ -27,7 +27,10 @@
+ INPUT_PREFIX = 'research/checkpoints/serotine21-native22-734-inputs-20261224'
+ BRANCH = 'refs/heads/research/serotine21-native22-trace734-20261224'
+ MODULE = 'P196.FoldedDFAMonitor.Native22Refutation.SavedRup19528_19591OriginalTrace'
+-SOURCE_PIN = '430dd03685808ef327e9a62d6e67a2902cbc57769ed1e3eaf117a71772f8f771'
++PACKET_SOURCE_PIN = '430dd03685808ef327e9a62d6e67a2902cbc57769ed1e3eaf117a71772f8f771'
++PACKET_SOURCE_BYTES = 620934
++SOURCE_PIN = '03af4f1ee39a41dfc309c9069df7563af035829800da4d4887ddae794d2a791d'
++SOURCE_BYTES = 625861
+ PACKET_PIN = '35e27359877e0d50b90eafef25d2cba5cac638d93316b50bd25c28e884ec76dc'
+ MAP_PIN = '5d8a69084855299556edf0ccddabdd379fcc2a8bef7a04d4bf931ff32a7a57f3'
+ 
+@@ -113,8 +116,9 @@
+     download(plan['input']['manifest_url'], packet_path, 791107, PACKET_PIN)
+     packet = json.loads(packet_path.read_text())
+     assert packet['accepted_import_count'] == 99 and packet['accepted_import_file_count'] == 198
+-    assert packet['target']['module'] == MODULE and packet['target']['source_sha256'] == SOURCE_PIN
+-    assert packet['target']['endpoint_count'] == 734 and packet['target']['source_bytes'] == 620934
++    assert packet['target'] == plan['original_archive_target']
++    assert packet['target']['module'] == MODULE and packet['target']['source_sha256'] == PACKET_SOURCE_PIN
++    assert packet['target']['endpoint_count'] == 734 and packet['target']['source_bytes'] == PACKET_SOURCE_BYTES
+     assert packet['expected_import_map']['sha256'] == MAP_PIN
+     assert len(packet['modules']) == 99 and MODULE not in packet['modules']
+     parts = plan['input']['parts']
+@@ -204,25 +208,79 @@
+             assert not p.is_symlink() and stat.S_ISREG(p.lstat().st_mode)
+             assert sha(p) == pins[kind + '_sha256']
+     target_source = unpacked / packet['target']['archive_source']
+-    assert sha(target_source) == SOURCE_PIN and target_source.stat().st_size == 620934
++    assert not target_source.is_symlink() and stat.S_ISREG(target_source.lstat().st_mode)
++    assert sha(target_source) == PACKET_SOURCE_PIN and target_source.stat().st_size == PACKET_SOURCE_BYTES
++    assert plan['source_sha256'] == SOURCE_PIN and plan['source_bytes'] == SOURCE_BYTES
++    active = plan['target']
++    assert active['module'] == MODULE and active['endpoint_count'] == 734
++    assert active['source_sha256'] == SOURCE_PIN and active['source_bytes'] == SOURCE_BYTES
++    assert active['control_source'] == 'target_repair.lean.txt'
++    repair_source = CONTROL / safe_name(active['control_source'])
++    assert not repair_source.is_symlink() and stat.S_ISREG(repair_source.lstat().st_mode)
++    assert sha(repair_source) == SOURCE_PIN and repair_source.stat().st_size == SOURCE_BYTES
++    repair = plan['source_repair']
++    assert repair['failed_run_id'] == 51667493872
++    assert repair['failed_head_sha'] == '4b0d88bf7a5f57563233c53427da2748ae4d2b7a'
++    review_path = CONTROL / 'final_source_review.json'
++    assert not review_path.is_symlink() and stat.S_ISREG(review_path.lstat().st_mode)
++    assert sha(review_path) == repair['source_review_sha256'] == 'dbb7b6f3d9fdd91e0231f133e7d2f8c110dff20b9c5381b1cb7d7043576eb5a1'
++    review = json.loads(review_path.read_text())
++    assert review['status'] == 'PASS_STATIC_SOURCE_REPAIR_REVIEW' and review['original_run_id'] == 51667493872
++    assert review['original_source']['sha256'] == PACKET_SOURCE_PIN and review['original_source']['bytes'] == PACKET_SOURCE_BYTES
++    assert review['candidate_source']['sha256'] == SOURCE_PIN and review['candidate_source']['bytes'] == SOURCE_BYTES
++    failed_context_path = CONTROL / 'failed_workflow_context.json'
++    failed_result_path = CONTROL / 'failed_gate_result.json'
++    assert sha(failed_context_path) == repair['failed_workflow_context_sha256'] == '20289fb5470f5452530d4b7eda2bbad3515476ef26d9d28c219950e69b0e416e'
++    assert sha(failed_result_path) == repair['failed_gate_result_sha256'] == '9471aa66d82f9d5f73479fb6792eba1c1e57b2f41827770a5e7fd8fe054c5767'
++    failed_context = json.loads(failed_context_path.read_text())
++    failed_result = json.loads(failed_result_path.read_text())
++    assert failed_context['GITHUB_RUN_ID'] == '51667493872' and failed_context['GITHUB_SHA'] == repair['failed_head_sha']
++    assert failed_result['module'] == MODULE and failed_result['source_sha256'] == PACKET_SOURCE_PIN
++    assert failed_result['status'] == 'FAILED' and failed_result['accepted'] is False
+     gate = work / 'gate'
+     gate.mkdir()
+     os.rename(unpacked / 'lean', gate / 'lean')
+     os.rename(unpacked / 'provenance', gate / 'provenance')
+     dest = gate / 'lean' / Path(MODULE.replace('.', '/')).with_suffix('.lean')
+     assert not dest.exists()
+-    os.link(target_source, dest)
++    # Separate immutable source inode: never overwrite the extracted original.
++    with repair_source.open('rb') as source, dest.open('xb') as out:
++        shutil.copyfileobj(source, out, 1024 * 1024)
++    os.chmod(dest, 0o444)
++    assert not dest.is_symlink() and stat.S_ISREG(dest.lstat().st_mode)
++    assert not os.path.samefile(target_source, dest) and not os.path.samefile(repair_source, dest)
++    assert sha(target_source) == PACKET_SOURCE_PIN and target_source.stat().st_size == PACKET_SOURCE_BYTES
++    assert sha(dest) == SOURCE_PIN and dest.stat().st_size == SOURCE_BYTES
+     assert not dest.with_suffix('.olean').exists(), 'No target object is inherited'
+     assert not (gate / 'objects').exists()
+     source_output = results / 'sources'
+     source_output.mkdir()
+     shutil.copyfile(dest, source_output / (dest.name + '.txt'))
++    original_output = source_output / (dest.stem + '.original430dd036.lean.txt')
++    shutil.copyfile(target_source, original_output)
++    assert sha(original_output) == PACKET_SOURCE_PIN and sha(source_output / (dest.name + '.txt')) == SOURCE_PIN
++    source_repair = {'schema': 'p196-r21-trace734-source-repair-restoration-v1',
++        'status': 'RESTORED_REVIEWED_SOURCE_REPAIR_NO_NATIVE',
++        'failed_run_id': repair['failed_run_id'], 'failed_head_sha': repair['failed_head_sha'],
++        'source_review_sha256': repair['source_review_sha256'],
++        'original_archive_target': packet['target'], 'active_target': active,
++        'original_source_output': original_output.relative_to(results).as_posix(),
++        'active_source_output': (source_output / (dest.name + '.txt')).relative_to(results).as_posix(),
++        'original_source_sha256_after_copy': sha(target_source),
++        'active_source_sha256_after_copy': sha(dest), 'same_inode': os.path.samefile(target_source, dest),
++        'candidate_manifest_role': 'UNCHANGED_ORIGINAL430DD_PROVENANCE',
++        'target_object_inherited': False, 'native_invocations': 0, 'new_acceptance': False}
++    save(results / 'source_repair.json', source_repair)
+     for name in ['candidate_manifest.json', 'final_expected_imports.json']:
+         shutil.copyfile(gate / 'provenance' / name, results / name)
+-    summary = {'status': 'RESTORED_EXACT_ACCEPTED_INPUT_BYTES', 'input_commit': INPUT_COMMIT,
++    summary = {'status': 'RESTORED_EXACT_ACCEPTED_INPUTS_WITH_REVIEWED_SOURCE_REPAIR', 'input_commit': INPUT_COMMIT,
+                'archive_bytes': total, 'archive_sha256': whole.hexdigest(), 'members': 656,
+                'hardlinks': hardlinks, 'accepted_import_count': 99, 'accepted_import_files': 198,
+-               'target_source_sha256': SOURCE_PIN, 'target_object_inherited': False,
++               'target_source_sha256': SOURCE_PIN, 'target_source_bytes': SOURCE_BYTES,
++               'original_archive_target_source_sha256': PACKET_SOURCE_PIN,
++               'original_archive_target_source_bytes': PACKET_SOURCE_BYTES,
++               'source_repair_sha256': sha(results / 'source_repair.json'),
++               'target_object_inherited': False,
+                'origin_stat_metadata_used_for_identity': False, 'native_invocations': 0}
+     save(results / 'input_restoration.json', summary)
+     return gate, summary

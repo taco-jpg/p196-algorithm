@@ -28,7 +28,7 @@ OBJECT_ROOT = ROOT / 'objects'
 TOOLCHAIN = Path(os.environ['P196_R21_TOOLCHAIN']).resolve()
 CHECKER = Path(os.environ['P196_R21_CHECKER']).resolve()
 EXACT_MODULE = 'P196.FoldedDFAMonitor.Native22Refutation.SavedRup19528_19591OriginalTrace'
-EXACT_SOURCE = '430dd03685808ef327e9a62d6e67a2902cbc57769ed1e3eaf117a71772f8f771'
+EXACT_SOURCE = '03af4f1ee39a41dfc309c9069df7563af035829800da4d4887ddae794d2a791d'
 COMPILER_PIN = '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
 CHECKER_PIN = '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
 CHECKER_COMMIT = 'e11f65c651edd58d68ba260015d2bfde5102cd7f'
@@ -262,7 +262,7 @@ def run_stage(stage, source, object_path, names, lean_version):
                'runtime_version_receipt_sha256': sha(ROOT / 'logs/runtime_version.json')}
     write_json(receipt_path, receipt)
     try:
-        assert regular(source) and sha(source) == EXACT_SOURCE and source.stat().st_size == 620934
+        assert regular(source) and sha(source) == EXACT_SOURCE and source.stat().st_size == 625861
         assert sha(TOOLCHAIN / 'bin/lean') == COMPILER_PIN and sha(CHECKER) == CHECKER_PIN
         dependencies = import_closure(source)
         receipt['import_closure'] = dependencies
