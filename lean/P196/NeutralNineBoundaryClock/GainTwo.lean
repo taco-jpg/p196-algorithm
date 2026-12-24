@@ -153,14 +153,28 @@ private theorem preceding_scalar (w x a e c : Nat) (hw : w≤18)
     have he0 : e=0 := by omega
     subst c
     subst e
-    omega
+    have hd01 : (w+a)/10=0 ∨ (w+a)/10=1 := by omega
+    rcases hd01 with hd0 | hd1
+    · rw [hd0] at hval
+      change 14=4+w%10 at hval
+      omega
+    · rw [hd1] at hval
+      change 14=5+w%10 at hval
+      omega
   · have hc0 : c=0 := by
       simp only [oppositeBand,if_neg (by decide : ¬14<9)] at hspecial
       omega
     have he1 : e=1 := by omega
     subst c
     subst e
-    omega
+    have hd01 : (w+a)/10=0 ∨ (w+a)/10=1 := by omega
+    rcases hd01 with hd0 | hd1
+    · rw [hd0] at hval
+      change 4=4+(w+1)%10 at hval
+      omega
+    · rw [hd1] at hval
+      change 4=5+(w+1)%10 at hval
+      omega
 
 /-- A second absorbed cell has its two actual carry ports specified.
 The permitted9 holds elsewhere in the existing inverse Route are not
