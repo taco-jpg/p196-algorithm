@@ -16,22 +16,22 @@ set_option Elab.async false
 set_option maxRecDepth 10000
 set_option maxHeartbeats 4000000
 
-def prefixGuard (f : Frame) (A : List Nat) (e : Nat) : Bool :=
+def prefixGuard (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (A : List Nat) (e : Nat) : Bool :=
   if exitCarry A.reverse e=0 then f.prefix0 else f.prefix1
 
-def targetPrefix (f : Frame) (B : List Nat) : List Nat :=
+def targetPrefix (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (B : List Nat) : List Nat :=
   f.targetLeft++B
 
 /-- The high-exit guard is part of the necessary finite edge relation.
 The extra coefficient and reverse carry are witnesses of the same source. -/
-def Edge (f : Frame) (A B : List Nat) : Prop :=
+def Edge (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (A B : List Nat) : Prop :=
   ∃ d : Fin 19, ∃ e : Fin 2,
     prefixGuard f (A++[d.val]) e.val=true ∧
     (prefixFrame f (A++[d.val]) e.val).take (targetPrefix f B).length =
       targetPrefix f B
 
 /-- Splitting an actual word preserves the original selected prefix guard. -/
-theorem prefix_guard_of_accept (f : Frame) (A T Z : List Nat)
+theorem prefix_guard_of_accept (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (A T Z : List Nat)
     (h : Accept f (A++T) Z) :
     prefixGuard f A (exitCarry T.reverse f.highIn)=true := by
   have hg := h.2.1
@@ -39,7 +39,7 @@ theorem prefix_guard_of_accept (f : Frame) (A T Z : List Nat)
 
 /-- No omitted suffix is enumerated. Both finite witnesses are extracted
 from the same complete accepted physical source word. -/
-theorem edge_of_accept (f : Frame) (hf : N76UniformCapGluing.Shape f)
+theorem edge_of_accept (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (hf : N76UniformCapGluing.Shape f)
     (A B : List Nat) (d : Nat) (T U : List Nat)
     (hlen : A.length=B.length)
     (h : Accept f (A++(d::T)) (B++U)) : Edge f A B := by
@@ -73,7 +73,7 @@ theorem edge_of_accept (f : Frame) (hf : N76UniformCapGluing.Shape f)
 
 /-- Vertices are shared by adjacent original edges. The final-to-first
 edge uses the full requested period, with no equality between shorter laps. -/
-def Cycle (period n : Nat) (F : Nat → Frame) (p : Nat → List Nat) : Prop :=
+def Cycle (period n : Nat) (F : Nat → N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (p : Nat → List Nat) : Prop :=
   (∀ t, t<period → (p t).length=n ∧ bounded (p t)) ∧
     ∀ t, t<period → Edge (F t) (p t) (p ((t+1)%period))
 

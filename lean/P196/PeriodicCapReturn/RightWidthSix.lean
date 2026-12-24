@@ -36,6 +36,8 @@ private theorem no_two (R : Nat → List Nat)
   have hb := (RightExterior.returning_right_root_terminal684 2 R h [a] b hz).1
   have hc := SpatialThreeCharge.returning_right_root_charge684 2 R h
   rw [hz,hb] at hc
+  simp only [hz,List.length_cons,List.length_nil,
+    show SpatialThreeCharge.rootResidue 2 2=1 from rfl] at hc
   change alternatingSum [a,4]%11=1 at hc
   simp only [alternatingSum,Int.sub_zero] at hc
   rcases ha with rfl | rfl <;> omega
@@ -68,6 +70,8 @@ private theorem no_five (R : Nat → List Nat)
   subst e
   have hcharge := SpatialThreeCharge.returning_right_root_charge684 2 R h
   rw [hz] at hcharge
+  simp only [hz,List.length_cons,List.length_nil,
+    show SpatialThreeCharge.rootResidue 5 2=5 from rfl] at hcharge
   change alternatingSum [a,b,c,d,4]%11=5 at hcharge
   simp only [alternatingSum,Int.sub_zero] at hcharge
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hc

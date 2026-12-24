@@ -726,12 +726,12 @@ theorem abstract_cycle : Cycle684 4 2 candidate := by
     refine ⟨rfl,?_⟩
     intro v hv
     change v∈[(row t).getD 0 0,(row t).getD 1 0,(row t).getD 2 0,(row t).getD 3 0] at hv
-    simp only [List.mem_cons,List.mem_singleton] at hv
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hv
     have h0 := hc.2.1
     have h1 := hc.2.2.1
     have h2 := hc.2.2.2.1
     have h3 := hc.2.2.2.2.1
-    omega
+    rcases hv with rfl | rfl | rfl | rfl <;> omega
   · intro t ht
     have hs : Check t := checked_rows ⟨t,ht⟩
     have hd := hs.2.2.2.2.2.1

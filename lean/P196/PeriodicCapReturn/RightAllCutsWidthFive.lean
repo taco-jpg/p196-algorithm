@@ -39,6 +39,8 @@ private theorem no_cut_one_four (R : Nat → List Nat)
   subst d
   have hcharge := SpatialThreeCharge.returning_right_root_charge684 1 R h
   rw [hz] at hcharge
+  simp only [hz,List.length_cons,List.length_nil,
+    show SpatialThreeCharge.rootResidue 4 1=3 from rfl] at hcharge
   change alternatingSum [a,b,c,4]%11=3 at hcharge
   simp only [alternatingSum,Int.sub_zero] at hcharge
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hb

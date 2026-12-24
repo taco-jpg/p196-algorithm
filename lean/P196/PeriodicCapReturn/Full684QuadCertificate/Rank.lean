@@ -33,7 +33,7 @@ theorem closed_rank_constant (n : Nat) (r : Nat → Nat)
         exact Nat.le_trans h0 h1
   intro t ht
   have hl : r 0≤r t := by
-    simpa only [Nat.zero_add] using hspan t 0 ht
+    simpa only [Nat.zero_add] using hspan t 0 (by simpa only [Nat.zero_add] using ht)
   have hu := hspan (n-t) t (by omega)
   have he : t+(n-t)=n := by omega
   rw [he,hc] at hu
