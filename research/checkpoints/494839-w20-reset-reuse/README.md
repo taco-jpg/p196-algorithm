@@ -1,0 +1,3 @@
+# Shared temporal-reset reuse: uncompiled consumer draft
+
+PhaseCharge.lean.txt replaces only the concrete temporal proof with the now published EvenPeriodAffineReset.scalar_reset. Original definitions, public statements and all tables remain. Core.lean.txt is byte-identical to the verified Std-only source616138cc7e36f267e43e1ac97b2e163d40e8c055a315ab81e09259ace4d5bd18 in481/8023934659. The consumer is not yet compiled; the current canonical PhaseCharge remains the separately verified version. No new mathematics or P196 verdict is asserted. Files retain .lean.txt suffix to stay outside active source registration.
