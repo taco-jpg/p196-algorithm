@@ -23,6 +23,12 @@ def RootPrefixAllowed (a b c d e : Nat) : Prop :=
     d≠2 ∧ d≠3 ∧ (d=5 → e≠9))
 
 instance (a b c d e : Nat) : Decidable (RootPrefixAllowed a b c d e) := by
+  letI : Decidable ((c,d) ∈ N228RootPrefix173Third.allowedPairs) := inferInstance
+  letI : Decidable ((c,d)≠(1,17)) := inferInstance
+  letI : Decidable (a=17 → b=3 →
+    (c,d) ∈ N228RootPrefix173Third.allowedPairs ∧ (c,d)≠(1,17)) := inferInstance
+  letI : Decidable (a=17 → b=4 → c=13 →
+    d≠2 ∧ d≠3 ∧ (d=5 → e≠9)) := inferInstance
   unfold RootPrefixAllowed
   infer_instance
 
