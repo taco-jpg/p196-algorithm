@@ -53,7 +53,6 @@ theorem select_of_lookup {n k : Nat} (T : Tree n k) :
             apply Fin.ext
             change (select L v).val=i.val
             rw [ihL u v hL]
-            rfl
       · let u : Fin nr := ⟨i.val-nl,by have := i.isLt; omega⟩
         have hm : (lookup R u).map (rightIn kl)=some j := by
           simpa only [lookup,dif_neg hi] using h
@@ -95,7 +94,9 @@ theorem certifiedRank_eq_lookup {n k : Nat} (T : Tree n k)
         | none => 1
         | some _ => 0
       else rawRank i := by
-  simp only [certifiedRank,checkedLookup_eq_lookup]
+  unfold certifiedRank
+  rw [checkedLookup_eq_lookup]
+  cases hlookup : lookup T i <;> rfl
 
 #print axioms select_of_lookup
 #print axioms checkedLookup_eq_lookup
