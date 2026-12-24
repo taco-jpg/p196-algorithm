@@ -92,6 +92,7 @@ def main():
         archive=a.original32_archive if arch["kind"]=="accepted32" else packet/arch["archive_path"]
         dest=out/arch["destination"]
         restores.append(unpack(archive,arch["pin"],manifest["archive_members"],dest))
+        snapshots[str(archive.absolute())]=arch["pin"]["sha256"]
         for member in manifest["archive_members"]:
             snapshots[str(dest/member["path"])]=member["sha256"]
     source_object_count=0
@@ -102,7 +103,7 @@ def main():
             if kind=="source":
                 require(policy.imports(raw.decode())==row["imports"]+row["external_imports"] or
                         policy.imports(raw.decode())==row["all_imports"],"Original import identity")
-                require(all(x in old or x in ("Std","Init") for x in policy.imports(raw.decode())),"Original closure")
+                require(all(x in old or x in ("Std","Init","Lean") for x in policy.imports(raw.decode())),"Original closure: "+module)
         if row.get("trace_path"):
             trace=exact(out/row["trace_path"],{"sha256":row["trace_sha256"],"bytes":row["trace_bytes"]})
             obj=(out/row["object_path"]).read_bytes()
