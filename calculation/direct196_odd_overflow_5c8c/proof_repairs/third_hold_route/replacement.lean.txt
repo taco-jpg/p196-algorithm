@@ -1,0 +1,65 @@
+private theorem route_head_one (a : Nat) (w : List Nat) (finish : Nat)
+    (hr : Route 1 (a :: w) finish) :
+    (a = 9 ∧ Route 1 w finish) ∨ (a = 14 ∧ Route 2 w finish) := by
+  cases hr with
+  | hold _ htail => exact Or.inl ⟨rfl,htail⟩
+  | move htail => exact Or.inr ⟨rfl,htail⟩
+
+private theorem route_head_two (a : Nat) (w : List Nat) (finish : Nat)
+    (hr : Route 2 (a :: w) finish) :
+    a = 14 ∧ Route 3 w finish := by
+  cases hr with
+  | hold hs _ => simp [canHold] at hs
+  | move htail => exact ⟨rfl,htail⟩
+
+private theorem route_head_three (a : Nat) (w : List Nat) (finish : Nat)
+    (hr : Route 3 (a :: w) finish) : a = 9 ∨ a = 4 := by
+  cases hr with
+  | hold _ _ => exact Or.inl rfl
+  | move _ => exact Or.inr rfl
+
+private theorem route_after_two_holds (q : Nat → Nat) (n finish : Nat)
+    (hr : Route 1 (interval q 2 (n + 7)) finish)
+    (h2 : q 2 = 9) (h3 : q 3 = 9) :
+    q 4 = 9 ∨ (q 4 = 14 ∧ q 5 = 14) := by
+  have hr' : Route 1 (q 4 :: q 5 :: interval q 6 (n + 3)) finish :=
+    route_nine_tail (q 3) _ finish
+      (route_nine_tail (q 2) _ finish hr h2) h3
+  rcases route_head_one (q 4) (q 5 :: interval q 6 (n + 3)) finish hr'
+    with hhold | hmove
+  · exact Or.inl hhold.1
+  · have hnext := route_head_two (q 5) (interval q 6 (n + 3)) finish hmove.2
+    exact Or.inr ⟨hmove.1,hnext.1⟩
+
+private theorem route_after_three_holds (q : Nat → Nat) (n finish : Nat)
+    (hr : Route 1 (interval q 2 (n + 7)) finish)
+    (h2 : q 2 = 9) (h3 : q 3 = 9) (h4 : q 4 = 9) :
+    (q 5 = 14 ∧ q 6 = 14) ∨
+      (q 5 = 9 ∧
+        ((q 6 = 14 ∧ q 7 = 14 ∧ (q 8 = 9 ∨ q 8 = 4)) ∨
+         (q 6 = 9 ∧ (q 7 = 9 ∨ q 7 = 14)))) := by
+  have hr' : Route 1 (q 5 :: q 6 :: q 7 :: q 8 :: interval q 9 n) finish :=
+    route_nine_tail (q 4) _ finish
+      (route_nine_tail (q 3) _ finish
+        (route_nine_tail (q 2) _ finish hr h2) h3) h4
+  rcases route_head_one (q 5) (q 6 :: q 7 :: q 8 :: interval q 9 n) finish hr'
+    with hhold | hmove
+  · right
+    refine ⟨hhold.1,?_⟩
+    rcases route_head_one (q 6) (q 7 :: q 8 :: interval q 9 n) finish hhold.2
+      with hhold' | hmove'
+    · right
+      refine ⟨hhold'.1,?_⟩
+      rcases route_head_one (q 7) (q 8 :: interval q 9 n) finish hhold'.2
+        with hhold'' | hmove''
+      · exact Or.inl hhold''.1
+      · exact Or.inr hmove''.1
+    · left
+      obtain ⟨h7,htail⟩ :=
+        route_head_two (q 7) (q 8 :: interval q 9 n) finish hmove'.2
+      exact ⟨hmove'.1,h7,route_head_three (q 8) (interval q 9 n) finish htail⟩
+  · left
+    have hnext :=
+      route_head_two (q 6) (q 7 :: q 8 :: interval q 9 n) finish hmove.2
+    exact ⟨hmove.1,hnext.1⟩
+
