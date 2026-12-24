@@ -46,8 +46,11 @@ The endpoint `finite_return_lychrel` proves
 
 The `Lychrel` predicate is the existing ordinary-base10 all-time predicate.
 Every ordinary reverse-and-add step is covered by the original MovingWall
-soundness theorem. Equality of integer values is not treated as injective on
-coefficient lists: a numeric endpoint equality alone does not satisfy premise3.
+soundness theorem. These original endpoints use the literal-list premise3.
+The later [V3NumericalReturn](../results/V3NumericalReturn.md) specialization
+proves that the exact ordinary numerical endpoint equality implies premise3
+for this protected J24 family: it derives equal raw lengths 和 symmetry before
+applying the existing bounded symmetric valuation injectivity theorem.
 
 ## Exact central protection
 
