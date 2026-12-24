@@ -1,0 +1,254 @@
+--- inspect_clock_retry1_actual.py
++++ inspect_absolute_visible_cycle_actual.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Inspect only the reviewed two-clock-consumer retry artifact; data-only, no proof action."""
++"""Inspect the first frozen Absolute visible-cycle artifact; data only, no proof action."""
+ from datetime import datetime
+ from pathlib import Path, PurePosixPath
+ import gzip
+@@ -9,22 +9,17 @@
+ import sys
+ import zipfile
+ 
+-REVIEWED_HELD_PIN_SHA256 = '2d2c9fc64df4a810dedfc4024f594667309bc35c50c008702cc2c56ba8840c6a'
+-HELD_PIN_CANONICAL_HASH = 'a17e148b0da3dbf48544cdf5fbaa4f052d06b110bbaaf5a27dc5c0a71ee1dca5'
+-CONTROLLER_HASH = '523921df34e4f3582607893b13ae83175948a2a5229d47f97075afab2ccca18d'
++REVIEWED_HELD_PIN_SHA256 = '3dad963ea87cd07c142c067ef3d9944d46da44eb1350f63e1bd5200604ebaa80'
++HELD_PIN_CANONICAL_HASH = '33807f9ce9e2e629da61221bf809b17fc2e7fed32495b0853399ce0e1a9fc9f9'
++HELD_SOURCE_CHECKPOINT = '27fcd2fc054882df23ee201ff1103c5a83b53313'
++CONTROLLER_HASH = 'cb9e40fd624ae97fcea5cc1828a8fc301b739a79489f9bdf2f8ee493664862b0'
+ NATIVE_HASH = 'd97e51a84a2e9cb800ee76281fe7e3ffd109fb9b7bc9e75b935f9c67f7aea38b'
+-WORKFLOW_HASH = 'd447beed2f49684e6226f355f9b498f55c4b8ea1f1290cf505d536734d964bd2'
++WORKFLOW_HASH = '1e5684133aaeb666059c0bedd73197feb79c5bbeb9bdaaf336d359c6e0571388'
+ PREFIX = 'P196.UniformSixRelaxationProbe.'
+-MODULES = [PREFIX+x for x in ['StationaryClockComplement','StationaryClockCore']]
+-SOURCE_PINS = dict(zip(MODULES, [
+-    (10699,'c5d7ba81b388ad503414a9fd4864d9a2b30597392f606451335eef5ac4803306'),
+-    (4379,'7dcb81c0d15d991b722eb6b65dda23e97835955fe3c087cd3d97c3bb8c1ec220')]))
+-AUDIT_PINS = dict(zip(MODULES, [
+-    (2342,'c3cbf4e6de50d7166248e4a9e0d8cc4747968122cb5c1e85b8e314f1ac17f411'),
+-    (2008,'dd0aeac7b8ff311748a569471f0bdf05e93621dc3ff52716831b30cbd14a48e7')]))
+-ENDPOINTS = {m:[m.removeprefix('P196.')+'.'+n for n in ns] for m,ns in zip(MODULES,[
+-    ['three_tail_complement','normalized_three_tail','normalized_step','normalized_project'],
+-    ['finite_three_tail_in_saved_core','finite_three_tail_in_saved_core_with_terminal_edge']])}
++MODULES = [PREFIX+'StationaryClockVisibleCycleCoreAbsolute']
++SOURCE_PINS = {MODULES[0]:(7372,'05c059925d1d6adf9a8b74e0678f9017f3afaa7d98842d847aa2fb0994a21bc5')}
++AUDIT_PINS = {MODULES[0]:(1479,'1a9c827c2e754e43b658169813d428671271080ead783a988aad020296988e91')}
++ENDPOINTS = {MODULES[0]:['UniformSixRelaxationProbe.StationaryClockVisibleCycleCoreAbsolute.three_visible_return_in_saved_core']}
+ STAGES = ['strict_compile','official_same_object_replay','imported_endpoint_audit']
+ LIMITS = {'address_space_bytes':8589934592,'cpu_seconds':1200,'kernel_processes':1,'wall_seconds':1200}
+ ALLOWED_AXIOMS = {'propext','Classical.choice','Quot.sound'}
+@@ -143,20 +138,34 @@
+ 
+ 
+ def main():
+-    require(len(sys.argv) == 7, 'Usage: inspector ZIP EXPECTED_RUN EXPECTED_ZIP_SHA256 EXPECTED_ZIP_BYTES EXPECTED_COMMIT EXPECTED_RELEASE_PIN_SHA256')
+-    archive = Path(sys.argv[1])
+-    expected_run, expected_hash, expected_bytes = int(sys.argv[2]),sys.argv[3],int(sys.argv[4])
+-    expected_commit, expected_release_pin_hash = sys.argv[5],sys.argv[6]
+-    require(expected_run > 0 and expected_run != 51677682805 and
++    require(len(sys.argv) == 9, 'Usage: inspector ZIP ARTIFACTS_JSON EXPECTED_RUN EXPECTED_ARTIFACT_ID EXPECTED_ZIP_SHA256 EXPECTED_ZIP_BYTES EXPECTED_COMMIT EXPECTED_RELEASE_PIN_SHA256')
++    archive, artifact_metadata_path = Path(sys.argv[1]),Path(sys.argv[2])
++    expected_run, expected_artifact_id = int(sys.argv[3]),int(sys.argv[4])
++    expected_hash, expected_bytes = sys.argv[5],int(sys.argv[6])
++    expected_commit, expected_release_pin_hash = sys.argv[7],sys.argv[8]
++    require(expected_run > 0 and expected_artifact_id > 0 and
+             re.fullmatch('[0-9a-f]{64}',expected_hash) and expected_bytes > 0 and
+             re.fullmatch('[0-9a-f]{40}',expected_commit) and
+             re.fullmatch('[0-9a-f]{64}',expected_release_pin_hash),
+-            'Exact retry artifact, source commit and released pins identities are required')
++            'Exact first Absolute artifact, source commit and released pins identities are required')
++    metadata_raw = artifact_metadata_path.read_bytes()
++    metadata = json.loads(metadata_raw)
++    matches = [x for x in metadata['artifacts'] if x['id'] == expected_artifact_id]
++    require(len(matches) == 1, 'One exact artifact in saved original provider metadata')
++    artifact_entry = matches[0]
++    require(artifact_entry['size_in_bytes'] == expected_bytes and
++            artifact_entry['digest'] == 'sha256:'+expected_hash and
++            artifact_entry['workflow_run']['id'] == expected_run and
++            artifact_entry['workflow_run']['head_sha'] == expected_commit,
++            'Saved provider artifact identity differs from the supplied exact run and bytes')
+     blob = archive.read_bytes()
+     require(len(blob) == expected_bytes and sha(blob) == expected_hash, 'Actual downloaded artifact differs')
+-    evidence = {'schema':'p196-two-clock-consumers-actual-artifact-intake-v1',
++    evidence = {'schema':'p196-first-absolute-visible-cycle-actual-artifact-intake-v1',
+                 'archive_bytes':len(blob),'archive_sha256':sha(blob),'native_calls':0,
+-                'retry_revision':1,'expected_commit':expected_commit,
++                'gate_kind':'FIRST_ABSOLUTE_ONE_ENDPOINT','expected_commit':expected_commit,
++                'expected_artifact_id':expected_artifact_id,
++                'artifact_metadata_sha256':sha(metadata_raw),
++                'original_provider_artifact_metadata':artifact_entry,
+                 'expected_released_pins_sha256':expected_release_pin_hash,
+                 'reviewed_held_pins_sha256':REVIEWED_HELD_PIN_SHA256,
+                 'new_replay_performed':False,'source_control_mutations':0,'accepted_modules':[],
+@@ -173,23 +182,11 @@
+         raw = z.read('receipt.json')
+         r = json.loads(raw)
+         require(int(r['workflow_run']) == expected_run and int(r['workflow_attempt']) == 1 and
+-                r['workflow_commit'] == expected_commit and
++                r['workflow_commit'] == expected_commit and r['pins_sha256'] == expected_release_pin_hash and
+                 r['runner_sha256'] == CONTROLLER_HASH and r['reviewed_native_controller_sha256'] == NATIVE_HASH,
+                 'Actual run or frozen controls differ')
+         require(r['target_modules'] == MODULES and r['dependency_compilations'] == r['dependency_replays'] == 0,
+                 'Wrong new target scope or repeated accepted proof work')
+-        if r['native_processes_started'] > 0:
+-            prior = r['reviewed_prior_failure']
+-            require(prior['run_id'] == 51677682805 and
+-                    prior['source_commit'] == '83c6021376b102e4700bfb85e8d1dd7215b9c216' and
+-                    prior['checkpoint_commit'] == 'de71635c953704e0f92cd7d6727ab61226c60704' and
+-                    prior['status'] == 'FAILED' and prior['accepted_endpoints'] == 0 and
+-                    prior['object_present'] is False and prior['core_attempted'] is False and
+-                    prior['retry_release_authorized'] is True and
+-                    prior['live_original_failed_run_confirmed'] is True and
+-                    prior['current_retry_run'] == expected_run,
+-                    'Actual retry lacks the exact reviewed prior-failure release record')
+-            evidence['actual_reviewed_prior_failure'] = prior
+         evidence.update(receipt_sha256=sha(raw),receipt_bytes=len(raw),workflow_run=r['workflow_run'],
+                         workflow_commit=r['workflow_commit'],actual_overall_status=r['status'],
+                         actual_global_endpoint_count=r['accepted_endpoint_count'])
+@@ -203,7 +200,7 @@
+                 if 'log_sha256' in step:
+                     require(sha(data) == step['log_sha256'], 'Actual native log hash differs')
+                 evidence['actual_logs'][member] = {'bytes':len(data),'sha256':sha(data),'text':data.decode()}
+-        require([m['module'] for m in r['modules']] == MODULES[:len(r['modules'])] and len(r['modules']) <= 2,
++        require([m['module'] for m in r['modules']] == MODULES[:len(r['modules'])] and len(r['modules']) <= 1,
+                 'Attempted modules are not an ordered frozen prefix')
+         if 'pins.json' not in names:
+             require(not r['completed_modules'] and not r['modules'] and r['accepted_endpoint_count'] == 0,
+@@ -214,20 +211,22 @@
+             return
+         pin_raw = z.read('pins.json')
+         require(sha(pin_raw) == r['pins_sha256'] == expected_release_pin_hash,
+-                'Actual released pins bytes differ from the supplied final retry identity')
++                'Actual released pins bytes differ from the supplied final Absolute identity')
+         p = json.loads(pin_raw)
+         require(isinstance(p['source_checkpoint_commit'],str) and
+                 re.fullmatch('[0-9a-f]{40}',p['source_checkpoint_commit']),
+                 'Actual release lacks its explicit source checkpoint commit')
+         held = dict(p);held['preparation_hold'] = True;held['release_reference'] = None
+-        held['source_checkpoint_commit'] = None
++        held['source_checkpoint_commit'] = HELD_SOURCE_CHECKPOINT
+         require(sha((json.dumps(held,indent=2,sort_keys=True)+'\n').encode()) == HELD_PIN_CANONICAL_HASH,
+-                'Actual pins changed beyond hold, release reference and source checkpoint commit')
++                'Actual pins changed beyond the three reviewed readiness fields')
+         evidence['release_source_checkpoint_commit'] = p['source_checkpoint_commit']
+-        require(p['preparation_hold'] is False and p['module_count'] == 2 and p['endpoint_count'] == 6 and
++        require(p['preparation_hold'] is False and p['module_count'] == 1 and p['endpoint_count'] == 1 and
+                 isinstance(p['release_reference'],str) and
+                 p['release_reference'].startswith('https://github.com/taco-jpg/p196-algorithm/issues/') and
+                 [x['module'] for x in p['modules']] == MODULES, 'Wrong actual released scope')
++        require(len(p['prepared_files']) == 71 and p['accepted_dependency_pairs'] == 346 and
++                p['pending_accepted_dependency_pairs'] == 0, 'Exact71 frozen files and346 accepted inputs')
+         for file, expected in p['prepared_files'].items():
+             require(sha(z.read('frozen_packet/'+file)) == expected, 'Frozen packet member changed: '+file)
+         require(sha(z.read('frozen_packet/controller.py')) == CONTROLLER_HASH and
+@@ -246,7 +245,18 @@
+                 'Original prior acceptance evidence changed')
+         words = json.loads(z.read('frozen_packet/words_transport.json'))
+         context = dict(manifest['dependencies']);context.update(words['dependencies'])
+-        require(len(context) == 393, 'Original context plus the two exact Words inputs differs')
++        periodic_raw = z.read('frozen_packet/periodic_transport.json')
++        clock_raw = z.read('frozen_packet/clock_transport.json')
++        require(sha(periodic_raw) == '462c9f4328785318717101e1b46f7787b6aae7376742ef56b188f911e5ffafa9' and
++                sha(clock_raw) == 'a7d351b3fdda2da13a36594dc3e579bb6ed0c4194f33a9cd0417d98eeed532ac',
++                'Exact original PeriodicSegment and accepted Complement transport bindings')
++        periodic, clock = json.loads(periodic_raw),json.loads(clock_raw)
++        for transport in [periodic,clock]:
++            row = transport['dependency']
++            require(row['module'] not in context and row['olean'] is not None,
++                    'One genuine extra accepted pair without context replacement')
++            context[row['module']] = row
++        require(len(context) == 395, 'Original context plus the exact four added accepted inputs differs')
+         selection = json.loads(z.read('frozen_packet/dependency_selection.json'))
+         seen, active, order = set(), set(), []
+         def visit(module):
+@@ -257,15 +267,19 @@
+             active.remove(module);seen.add(module);order.append(module)
+         for row in p['modules']:
+             for child in row['imports']:visit(child)
+-        require(len(seen) == 344 and order == selection['dependency_order'] and
+-                selection['dependency_count'] == 344 and not set(MODULES)&seen,
+-                'Actual exact344 dependency selection differs')
++        require(len(seen) == 346 and order == selection['dependency_order'] and
++                selection['dependency_count'] == 346 and not set(MODULES)&seen and
++                PREFIX+'StationaryClockCore' not in seen and
++                all(context[m]['olean'] is not None for m in seen),
++                'Actual exact346 accepted dependency selection differs')
+         groups = {g:sum(context[m]['group']==g for m in seen) for g in
+-                  ['COHERENT128','RANK_OLD55','RANK_NEW199','TAILBRIDGE1','WORDS_ACCEPTED2']}
+-        require(groups == {'COHERENT128':87,'RANK_OLD55':55,'RANK_NEW199':199,'TAILBRIDGE1':1,'WORDS_ACCEPTED2':2},
++                  ['COHERENT128','RANK_OLD55','RANK_NEW199','TAILBRIDGE1','WORDS_ACCEPTED2',
++                   'PERIODIC_SEGMENT_ACCEPTED1','CLOCK_COMPLEMENT_INPUT1']}
++        require(groups == {'COHERENT128':87,'RANK_OLD55':55,'RANK_NEW199':199,'TAILBRIDGE1':1,
++                           'WORDS_ACCEPTED2':2,'PERIODIC_SEGMENT_ACCEPTED1':1,'CLOCK_COMPLEMENT_INPUT1':1},
+                 'Actual selected reuse groups differ')
+-        evidence['exact_dependency_selection'] = {'count':344,'full_source_count':346,
+-            'context_count':393,'unused_context_count':49,'groups':groups,'order_matches':True}
++        evidence['exact_dependency_selection'] = {'count':346,'full_source_count':347,
++            'context_count':395,'unused_context_count':49,'groups':groups,'order_matches':True}
+         for index, record in enumerate(r['modules']):
+             row = p['modules'][index]
+             module_raw = z.read('module_receipts/'+row['module'].split('.')[-1]+'.json')
+@@ -294,8 +308,8 @@
+         evidence['not_verified_modules'] = MODULES[len(completed):]
+         evidence['completed_modules'] = completed
+         if completed:
+-            require(r['verified_dependency_pairs'] == r['restored_dependency_pairs'] == 344 and
+-                    r['complete_source_closure_count'] == 346 and r['accepted_dependency_tree_materialized'] is True and
++            require(r['verified_dependency_pairs'] == r['restored_dependency_pairs'] == 346 and
++                    r['complete_source_closure_count'] == 347 and r['accepted_dependency_tree_materialized'] is True and
+                     r['source_preflight_passed'] is True, 'The full accepted context was not actually restored')
+             reuse = r['accepted_proof_reuse']
+             require(reuse['original_context_pairs'] == 391 and reuse['selected_pairs'] == 342 and
+@@ -314,6 +328,25 @@
+                     word_reuse['dependency_compilations'] == word_reuse['dependency_replays'] == 0,
+                     'Original Words acceptance or failed recovery-cohort qualification changed')
+             evidence['words_input_reuse'] = word_reuse
++            additional = r['additional_accepted_input_reuse']
++            require(set(additional) == {PREFIX+'PeriodicSegment',PREFIX+'StationaryClockComplement'},
++                    'Only the two exact extra accepted dependencies were reused')
++            for transport,full_types in [(periodic,False),(clock,True)]:
++                module = transport['dependency']['module'];entry = additional[module]
++                origin = transport['expected_original'];files = transport['files']
++                require(entry['original_run'] == origin['run_id'] and
++                        entry['original_source_commit'] == origin['source_commit'] and
++                        entry['original_master_status'] == origin['master_status'] and
++                        entry['original_module_status'] == 'STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_AUDIT_PASSED' and
++                        entry['source_sha256'] == transport['dependency']['lean']['sha256'] and
++                        entry['object_sha256'] == transport['dependency']['olean']['sha256'] and
++                        entry['original_master_sha256'] == files['master']['sha256'] and
++                        entry['original_module_receipt_sha256'] == files['module_receipt']['sha256'] and
++                        entry['original_imported_full_type_assertions'] is full_types and
++                        entry['dependency_compilations'] == entry['dependency_replays'] == 0 and
++                        entry['original_receipts_rewritten'] is False,
++                        'Original additional acceptance or historical audit scope changed')
++            evidence['additional_accepted_input_reuse'] = additional
+             version = steps['runtime_identity']
+             require(version['status'] == 'PASSED' and version['exit_code'] == 0 and version['child_reaped'] is True and
+                     not version['wall_timeout'] and not version['control_errors'] and not version['cleanup_errors'] and
+@@ -323,16 +356,15 @@
+                     'Actual original runtime identity differs')
+             evidence['accepted_dependency_reuse'] = reuse
+             evidence['dependency_archival_qualifications'] = r.get('dependency_reuse',{})
+-        if len(completed) == 2:
+-            require(r['status'] == 'TWO_CLOCK_CONSUMERS_SIX_ENDPOINTS_PASSED' and
+-                    r['all_target_endpoints_verified'] is True and r['accepted_endpoint_count'] == 6 and
+-                    r['target_compilations'] == r['target_replays'] == r['imported_audits'] == 2 and
+-                    r['native_processes_started'] == len(r['steps']) == 7 and r['dependency_bytes_unchanged'] is True and
+-                    r['imported_full_type_assertions_verified'] == 6,
+-                    'Original aggregate success does not match all six accepted endpoints')
+-            evidence['status'] = 'ACTUAL_TWO_MODULES_SIX_ENDPOINTS_VERIFIED'
++        if len(completed) == 1 and r['status'] == 'ABSOLUTE_VISIBLE_CYCLE_ONE_ENDPOINT_PASSED':
++            require(r['all_target_endpoints_verified'] is True and r['accepted_endpoint_count'] == 1 and
++                    r['target_compilations'] == r['target_replays'] == r['imported_audits'] == 1 and
++                    r['native_processes_started'] == len(r['steps']) == 4 and r['dependency_bytes_unchanged'] is True and
++                    r['imported_full_type_assertions_verified'] == 1,
++                    'Original aggregate success does not match the one accepted endpoint')
++            evidence['status'] = 'ACTUAL_ABSOLUTE_ONE_MODULE_ONE_ENDPOINT_VERIFIED'
+         elif completed:
+-            evidence['status'] = 'ACTUAL_VERIFIED_PREFIX_PRESERVED_LATER_WORK_NOT_ACCEPTED'
++            evidence['status'] = 'ACTUAL_VERIFIED_TARGET_PRESERVED_WITH_NON_SUCCESS_ENCLOSING_OUTCOME'
+         else:
+             evidence['status'] = 'ACTUAL_ATTEMPT_NO_ACCEPTED_NEW_MODULE'
+         require(r['canonical_whole_project_pass'] is False and r['p196_proved_or_disproved'] is False,
