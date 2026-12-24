@@ -16,7 +16,7 @@ The 52425-node / 47464-contradiction original cursor retains all20 frames. The C
 receipts/native-checkpoint.json supersedes the worker's historical RUNNING receipt. Last complete checkpoint: batch12,245312 conflicts,599630 decisions,762 restarts,77016086 propagations,291.6241732720009 seconds. Work after it is unknown 和 is not claimed recovered.
 
 Saved emitted prefix:424739 lines,50964625 raw bytes, SHA256 cbcfd8fa4014eca4aace38c93efdf4559713069509858613c13330a6e92415d6. Gzip:13889093 bytes,SHA256 a4331c77cc15df5098471be260dbb5ef0f4fba013cf3ed64cd3029e837225a30.
-receipts/native-proof-parts.json records four parts. At this metadata checkpoint those binary parts are STILL TRANSFERRING; the manifest alone is not the proof. Local immutable copy: /tmp/4363-t240-producer/research/checkpoints/4363-w20-t240/native-checkpoint.drup.gz.
+receipts/native-proof-parts.json records four parts. All four binary parts are now committed beside the manifest. receipts/restore-native-proof.py reconstructs the exact gzip and checks every part, whole-file hash, raw hash and line count; it performs no logical proof validation. Local immutable copy: /tmp/4363-t240-producer/research/checkpoints/4363-w20-t240/native-checkpoint.drup.gz.
 
 The proof prefix is untrusted solver output, not a refutation or Lean theorem. get_proof reads a complete prefix; native trail/heuristics were not serialized. Validate reusable additions before recovery. RUP suffices for monotone reuse; generic RAT preservation alone does not. The old runner refuses to overwrite native-search.json. Do not bypass its guard to restart a fresh query. A streaming snapshot writer is being prepared; exit137's cause is undiagnosed.
 
