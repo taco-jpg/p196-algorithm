@@ -85,6 +85,34 @@ class CachedGitHubReader:
             raise
 
 
+
+def retryable_observation_error(error):
+    """Only transient transport/pagination failures may defer a read."""
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in {408, 429, 500, 502, 503, 504}
+    if isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError)):
+        return True
+    return (isinstance(error, ValueError)
+            and str(error).startswith("GitHub pagination ended before total_count:"))
+
+
+def guarded_observation(read, reader, ledger, output, stage):
+    """Return no decision for an incomplete snapshot; preserve prior action evidence."""
+    try:
+        return read()
+    except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as error:
+        if not retryable_observation_error(error):
+            raise
+        failure = {"observed_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                   "stage": stage, "error_type": type(error).__name__, "error": str(error),
+                   "mutation_permitted": False, "stale_snapshot_reused": False}
+        ledger.setdefault("incomplete_observations", []).append(failure)
+        reader.cache.clear()
+        write(output / "decision.json", ledger)
+        print(json.dumps({"incomplete_observation": failure, "proofs_launched": False}), flush=True)
+        return None
+
+
 def source_equivalent(comparison):
     return (comparison.get("should_verify") is False
             and comparison.get("changed_consumed_inputs") == []
@@ -319,19 +347,29 @@ def main():
     next_live_inventory = 0
     live_inventory = None
     while True:
-        runs = {run_id: reader("/actions/runs/" + str(run_id)) for run_id in EXPECTED}
-        for run_id, run in runs.items():
-            bound_run(run, EXPECTED[run_id])
-        jobs = {run_id: scheduling.pages("/actions/runs/" + str(run_id) + "/jobs", "jobs", reader) for run_id in EXPECTED}
-        artifacts = {run_id: scheduling.pages("/actions/runs/" + str(run_id) + "/artifacts", "artifacts", reader) for run_id in EXPECTED}
-        for run_id in (SERIAL_RUN, PILOT_RUN):
-            preserve(runs[run_id], artifacts[run_id], args.output, ledger["retained_artifacts"])
-        pilot_accepted = accepted_pilot(runner, archive, bundle, runs[PILOT_RUN], artifacts[PILOT_RUN], args.output, ledger["retained_artifacts"])
-        reasons = cancellation_reasons(runs, jobs, equivalent, pilot_accepted)
-        if time.monotonic() >= next_live_inventory:
-            live_inventory = scheduling.live_plan(int(os.environ.get("GITHUB_RUN_ID", "0")), getter=reader)
-            write(args.output / "all-live-archive-plan.json", live_inventory)
-            next_live_inventory = time.monotonic() + 60
+        def complete_observation():
+            nonlocal live_inventory, next_live_inventory
+            runs = {run_id: reader("/actions/runs/" + str(run_id)) for run_id in EXPECTED}
+            for run_id, run in runs.items():
+                bound_run(run, EXPECTED[run_id])
+            jobs = {run_id: scheduling.pages("/actions/runs/" + str(run_id) + "/jobs", "jobs", reader) for run_id in EXPECTED}
+            artifacts = {run_id: scheduling.pages("/actions/runs/" + str(run_id) + "/artifacts", "artifacts", reader) for run_id in EXPECTED}
+            for run_id in (SERIAL_RUN, PILOT_RUN):
+                preserve(runs[run_id], artifacts[run_id], args.output, ledger["retained_artifacts"])
+            pilot_accepted = accepted_pilot(runner, archive, bundle, runs[PILOT_RUN], artifacts[PILOT_RUN], args.output, ledger["retained_artifacts"])
+            reasons = cancellation_reasons(runs, jobs, equivalent, pilot_accepted)
+            if time.monotonic() >= next_live_inventory:
+                live_inventory = scheduling.live_plan(int(os.environ.get("GITHUB_RUN_ID", "0")), getter=reader)
+                write(args.output / "all-live-archive-plan.json", live_inventory)
+                next_live_inventory = time.monotonic() + 60
+            return runs, jobs, artifacts, pilot_accepted, reasons
+        observed = guarded_observation(complete_observation, reader, ledger, args.output, "complete-live-snapshot")
+        if observed is None:
+            if not args.execute or time.monotonic() >= end:
+                return 1
+            time.sleep(args.interval_seconds)
+            continue
+        runs, jobs, artifacts, pilot_accepted, reasons = observed
         state = {"all_live_coverage": live_inventory.get("coverage_observations", []), "runs": {str(key): {field: run.get(field) for field in ("id", "head_sha", "status", "conclusion", "path", "head_branch")} for key, run in runs.items()},
             "jobs": {str(key): [{field: job.get(field) for field in ("id", "name", "status", "conclusion", "started_at", "completed_at", "steps")} for job in values] for key, values in jobs.items()},
             "source_equivalent": {str(key): value for key, value in equivalent.items()},
@@ -358,7 +396,13 @@ def main():
                     fresh_artifacts = scheduling.pages("/actions/runs/" + str(PILOT_RUN) + "/artifacts", "artifacts")
                     preserve(fresh_run, fresh_artifacts, args.output, ledger["retained_artifacts"])
                     return accepted_pilot(runner, archive, bundle, fresh_run, fresh_artifacts, args.output, ledger["retained_artifacts"])
-                fresh = fresh_cancellation_decision(run_id, equivalent, pilot_probe)
+                fresh = guarded_observation(
+                    lambda: fresh_cancellation_decision(run_id, equivalent, pilot_probe),
+                    reader, ledger, args.output, "final-pre-mutation-check")
+                if fresh is None:
+                    action["state"] = "deferred-incomplete-refresh-no-mutation"
+                    ledger["actions"].append(action)
+                    continue
                 action["final_pre_mutation_check"] = fresh
                 if not fresh["eligible"]:
                     action["state"] = "ownership-changed-no-mutation"

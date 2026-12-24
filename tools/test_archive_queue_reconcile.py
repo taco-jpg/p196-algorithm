@@ -226,5 +226,62 @@ class ArtifactTests(unittest.TestCase):
             self.assertEqual(get.call_args.args[0].get_header("If-none-match"), '"exact-version"')
 
 
+
+class ObservationRecoveryTests(unittest.TestCase):
+    def observation(self, callback, reader=None, ledger=None):
+        import tempfile
+        reader = reader or queue.CachedGitHubReader()
+        ledger = ledger if ledger is not None else {"actions": [{"run_id": queue.PENDING_RUN, "state": "cancellation-requested"}]}
+        with tempfile.TemporaryDirectory() as directory:
+            result = queue.guarded_observation(callback, reader, ledger, Path(directory), "unit-observation")
+            saved = Path(directory) / "decision.json"
+            receipt = json.loads(saved.read_text()) if saved.exists() else None
+        return result, reader, ledger, receipt
+
+    def test_incomplete_pagination_defers_without_reusing_cache_or_losing_actions(self):
+        reader = queue.CachedGitHubReader()
+        reader.cache["/actions/runs"] = ('"old"', {"total_count": 2})
+        def incomplete():
+            raise ValueError("GitHub pagination ended before total_count: /actions/runs?status=in_progress")
+        result, reader, ledger, receipt = self.observation(incomplete, reader)
+        self.assertIsNone(result)
+        self.assertEqual(reader.cache, {})
+        self.assertEqual(receipt["actions"][0]["run_id"], queue.PENDING_RUN)
+        self.assertFalse(receipt["incomplete_observations"][0]["mutation_permitted"])
+        self.assertFalse(ledger["incomplete_observations"][0]["stale_snapshot_reused"])
+
+    def test_new_complete_observation_can_follow_incomplete_observation(self):
+        ledger = {"actions": []}
+        def incomplete():
+            raise ValueError("GitHub pagination ended before total_count: /jobs")
+        _, reader, _, _ = self.observation(incomplete, ledger=ledger)
+        current = {"run_id": queue.SERIAL_RUN, "status": "in_progress"}
+        result, _, retained, _ = self.observation(lambda: current, reader, ledger)
+        self.assertIs(result, current)
+        self.assertEqual(len(retained["incomplete_observations"]), 1)
+
+    def test_source_binding_error_is_not_treated_as_transient(self):
+        def wrong_identity():
+            raise ValueError("Exact authorized run/head/workflow/attempt binding differs")
+        with self.assertRaisesRegex(ValueError, "binding differs"):
+            self.observation(wrong_identity)
+
+    def test_transient_http_error_defers_but_authorization_failure_does_not(self):
+        def unavailable():
+            raise urllib.error.HTTPError("https://api.github.com/example", 503, "Unavailable", {}, None)
+        self.assertIsNone(self.observation(unavailable)[0])
+        def forbidden():
+            raise urllib.error.HTTPError("https://api.github.com/example", 403, "Forbidden", {}, None)
+        with self.assertRaises(urllib.error.HTTPError):
+            self.observation(forbidden)
+
+    def test_incomplete_final_refresh_never_returns_an_eligible_decision(self):
+        def incomplete():
+            raise ValueError("GitHub pagination ended before total_count: /actions/runs/1/jobs")
+        result, _, _, receipt = self.observation(incomplete)
+        self.assertIsNone(result)
+        self.assertEqual(receipt["incomplete_observations"][0]["stage"], "unit-observation")
+
+
 if __name__ == "__main__":
     unittest.main()
