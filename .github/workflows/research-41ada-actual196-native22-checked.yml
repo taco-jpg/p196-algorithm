@@ -90,6 +90,16 @@ jobs:
           supervisor = source["supervisor_source_pin"]
           if hashlib.sha256(Path(supervisor["path"]).read_bytes()).hexdigest() != supervisor["sha256"]:
               raise SystemExit("The reviewed per-file supervisor changed")
+          for item in source["auxiliary_helper_source_pins"]:
+              if hashlib.sha256(Path(item["path"]).read_bytes()).hexdigest() != item["sha256"]:
+                  raise SystemExit("A reviewed auxiliary helper changed: " + item["path"])
+          auxiliary = source["auxiliary_supplements_plan_pin"]
+          if hashlib.sha256(Path(auxiliary["path"]).read_bytes()).hexdigest() != auxiliary["sha256"]:
+              raise SystemExit("The genuine auxiliary input plan changed")
+          auxiliary_plan = json.loads(Path(auxiliary["path"]).read_text())
+          supplied = [m for s in auxiliary_plan["supplements"] for m in s["modules"]]
+          if len(supplied) != 24 or set(supplied) != expected_imports:
+              raise SystemExit("Genuine auxiliary inputs must cover exactly the24 accepted imports")
           PYPINS
           python3 tools/research_catalog.py --write
           python3 tools/research_catalog.py --check
@@ -118,11 +128,72 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/native22-shared-data-import
           merge-multiple: true
+      - name: Download genuine trace Lake auxiliary supplement
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17783130583"
+          run-id: "51618686715"
+          repository: taco-jpg/p196-algorithm
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/native22-trace-lake-auxiliary-import
+          merge-multiple: true
+      - name: Download genuine core Lake auxiliary supplement
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17782476454"
+          run-id: "51618824126"
+          repository: taco-jpg/p196-algorithm
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/native22-core-lake-auxiliary-import
+          merge-multiple: true
       - name: Restore and bind only exact previously accepted imported objects
         shell: bash
         run: |
           python3 reports/research/Actual196Native22Refutation/restore_accepted_dependencies.py restore --manifest reports/research/Actual196Native22Refutation/source_manifest.json --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/actual196-native22-checked-dependency-restoration.json"
           python3 reports/research/Actual196Native22Refutation/restore_accepted_dependencies.py check --manifest reports/research/Actual196Native22Refutation/source_manifest.json --receipt "$RUNNER_TEMP/actual196-native22-checked-dependency-preflight.json"
+      - name: Restore and verify all24 genuine imported Lake auxiliary sets
+        shell: bash
+        run: |
+          python3 reports/research/Actual196Native22Refutation/restore_lake_auxiliaries.py restore --manifest reports/research/Actual196Native22Refutation/source_manifest.json --supplements-plan reports/research/Actual196Native22Refutation/auxiliary_supplements.json --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/actual196-native22-checked-auxiliary-restoration.json"
+          python3 reports/research/Actual196Native22Refutation/restore_lake_auxiliaries.py check --manifest reports/research/Actual196Native22Refutation/source_manifest.json --supplements-plan reports/research/Actual196Native22Refutation/auxiliary_supplements.json --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/actual196-native22-checked-auxiliary-preflight.json"
+      - name: Check the pinned toolchain backend before Lake reuse
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/native22_llvm_probe.lean" <<'LEANPROBE'
+          import Lean
+          def main : IO Unit := IO.println (Lean.Internal.hasLLVMBackend ())
+          LEANPROBE
+          (
+            cd lean
+            lake env lean --run "$RUNNER_TEMP/native22_llvm_probe.lean"
+          ) > "$RUNNER_TEMP/native22_llvm_probe.txt"
+          python3 - <<'PYBACKEND'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path.cwd()
+          tmp = Path(os.environ["RUNNER_TEMP"])
+          value = (tmp / "native22_llvm_probe.txt").read_text().strip()
+          if value not in ("true", "false"):
+              raise SystemExit("Unexpected LLVM backend probe output")
+          manifest = json.loads(Path("reports/research/Actual196Native22Refutation/source_manifest.json").read_text())
+          modules = [r["module"] for g in manifest["accepted_dependency_receipts"] for r in g["required_modules"]]
+          if len(modules) != 24 or len(set(modules)) != 24:
+              raise SystemExit("Unexpected imported backend-check scope")
+          if value == "true":
+              for module in modules:
+                  path = root / "lean/.lake/build/ir" / (module.replace(".", "/") + ".bc")
+                  if not path.is_file():
+                      raise SystemExit("Pinned backend requires genuine missing .bc: " + module)
+          record = {
+              "schema": "p196-lake-backend-readonly-preflight-v1",
+              "status": "PASS",
+              "llvm_backend": value == "true",
+              "required_modules": modules,
+              "probe_source_sha256": hashlib.sha256((tmp / "native22_llvm_probe.lean").read_bytes()).hexdigest(),
+              "scope": "One toolchain-only runtime probe. No P196 module build, dependency proof replay, or artifact mutation."
+          }
+          (tmp / "actual196-native22-checked-backend-preflight.json").write_text(json.dumps(record, indent=2) + "\n")
+          PYBACKEND
       - name: Verify exact saved-input literal reproduction
         run: node reproduction/actual196_native22_kernel_41ada/reproduce_checked.js --check
       - name: Run repository tooling regression tests
@@ -148,6 +219,8 @@ jobs:
               raise SystemExit("Canonical verification did not pass")
           audited = "Actual196Native22Refutation" in report.get("requested_audit_projects", [])
           name = "verification.json" if audited else "maintenance_verification.json"
+          if audited and (destination / "verification.json").is_file():
+              name = "publication_reconciliation_verification.json"
           def require_proof_receipt(proof):
               if proof.get("status") != "passed" or proof.get("errors"):
                   raise SystemExit("The source-bound proof receipt did not pass")
@@ -172,6 +245,14 @@ jobs:
                   raise SystemExit("Official kernel replay incomplete")
           if audited:
               require_proof_receipt(report)
+              if name == "verification.json":
+                  if report["phases"]["kernel_replay"]["requested_replay_count"] != 1:
+                      raise SystemExit("Initial primary proof evidence must contain the one fresh replay")
+              else:
+                  primary = json.loads((destination / "verification.json").read_text())
+                  require_proof_receipt(primary)
+                  if primary["phases"]["kernel_replay"]["accepted_module_keys"] != report["phases"]["kernel_replay"]["accepted_module_keys"]:
+                      raise SystemExit("Maintenance cannot replace the accepted primary object identity")
               phases = report["phases"]
               summary = {
                   "status": "passed", "mode": report["mode"],
@@ -181,7 +262,8 @@ jobs:
                   "phases": phases,
                   "scope": "One new Checked source verified against 25 previously accepted data sources. This workflow publishes evidence only to its owned branch; aggregate main publication is separate. The original DFA semantic implication and P196 remain separate obligations."
               }
-              (destination / "canonical_proof_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+              summary_name = "canonical_proof_summary.json" if name == "verification.json" else "canonical_reconciliation_summary.json"
+              (destination / summary_name).write_text(json.dumps(summary, indent=2) + "\n")
               readme = destination / "README.md"
               paragraph = "Status: source ready, Lean verification pending."
               replacement = "Status: canonical compilation, complete source-bound kernel checking, and all four owned endpoint axiom audits passed on the isolated proof branch. The exact selected original-variable CNF is unsatisfiable. Aggregate main publication and the DFA semantic implication are separate. P196 remains unresolved."
@@ -195,6 +277,7 @@ jobs:
                   raise SystemExit("A maintenance-only run cannot establish initial proof verification")
               require_proof_receipt(json.loads(prior_path.read_text()))
           shutil.copyfile(source, destination / name)
+          shutil.copyfile(destination / "verification.json", Path(os.environ["RUNNER_TEMP"]) / "actual196-native22-checked-primary-verification.json")
           if audited:
               output = Path(os.environ["RUNNER_TEMP"]) / "accepted-native22-checked-objects"
               output.mkdir()
@@ -237,6 +320,33 @@ jobs:
                   "scope": "Exact accepted compiled objects retained separately from an evictable cache."
               }
               (output / "accepted_objects.json").write_text(json.dumps(record, indent=2) + "\n")
+              auxiliary_plan = {
+                  "schema": "p196-accepted-lake-auxiliary-export-v1",
+                  "accepted_source_base": report["source_commit"],
+                  "required_cache_key": "LIVE_NEWLY_ACCEPTED_BUILD_NO_CACHE_RESTORE",
+                  "input_kind": "newly accepted live build, not a cache reconstruction",
+                  "helper_sha256": "70af44bf223aef377d65a04277f4379218e14b21b8d04099b3d172bd9c62f060",
+                  "groups": [{
+                      "id": "checked",
+                      "required": True,
+                      "report_path": str(destination / name),
+                      "report_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+                      "source_commit": report["source_commit"],
+                      "required_modules": [{
+                          "module": row["module"],
+                          "source_sha256": row["source_sha256"],
+                          "accepted_key": report["phases"]["kernel_replay"]["accepted_module_keys"][row["module"]]
+                      } for row in manifest["modules"]]
+                  }]
+              }
+              auxiliary_plan_path = Path(os.environ["RUNNER_TEMP"]) / "actual196-native22-checked-own-auxiliary-plan.json"
+              auxiliary_plan_path.write_text(json.dumps(auxiliary_plan, indent=2) + "\n")
+              import subprocess
+              subprocess.run([
+                  "python3", str(destination / "export_lake_aux.py"),
+                  "--plan", str(auxiliary_plan_path),
+                  "--output", str(Path(os.environ["RUNNER_TEMP"]) / "accepted-native22-checked-auxiliaries")
+              ], check=True)
           PYREPORT
       - name: Regenerate catalogs and check local references
         shell: bash
@@ -286,10 +396,19 @@ jobs:
           path: |
             ${{ runner.temp }}/actual196-native22-checked-verification.json
             ${{ runner.temp }}/actual196-native22-checked-verification.log
+            ${{ runner.temp }}/actual196-native22-checked-primary-verification.json
             ${{ runner.temp }}/actual196-native22-checked-per-file-budget.json
             ${{ runner.temp }}/actual196-native22-checked-dependency-restoration.json
             ${{ runner.temp }}/actual196-native22-checked-dependency-preflight.json
+            ${{ runner.temp }}/actual196-native22-checked-auxiliary-restoration.json
+            ${{ runner.temp }}/actual196-native22-checked-auxiliary-preflight.json
+            ${{ runner.temp }}/actual196-native22-checked-backend-preflight.json
+            ${{ runner.temp }}/native22_llvm_probe.lean
+            ${{ runner.temp }}/native22_llvm_probe.txt
             ${{ runner.temp }}/accepted-native22-checked-objects
+            ${{ runner.temp }}/accepted-native22-checked-auxiliaries
+            ${{ runner.temp }}/actual196-native22-checked-own-auxiliary-plan.json
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
       - name: Preserve verified dependency cache
