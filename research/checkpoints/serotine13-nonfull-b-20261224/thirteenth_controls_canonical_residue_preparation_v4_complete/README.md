@@ -1,0 +1,7 @@
+# Complete selective12/50 verification packet
+
+This child repairs only the packet manifest from a7a947a0d0d0b704cf88d4387cb128a4aac98228. The original held source/controller review remains valid for its mathematical content. The first unactivated release failed a Python source preflight because three original nested pins.json files were omitted by a basename exclusion. That failure is preserved verbatim under ci/original_release_preflight_failure. No new Lean process ran.
+
+The corrected held archive includes all114 hash-bound prepared inputs plus its root pins.json and MANIFEST.json:116 members. The only changed pin field is prepared_files, with exactly three added original historical pin identities. All111 previous prepared files, twelve candidate sources, fifty full-type public audits, runtime, helpers, and runner are byte-identical to the preceding held packet. A fresh extraction of this exact archive passed the actual source preflight with no external gate fallback and zero native processes.
+
+All readable mathematical sources, original failure evidence, accepted Signature object, and independent proof/controller reviews remain in the parent ancestry. This archive is a complete independently materializable copy. Native scope remains twelve fresh modules and fifty public endpoints. The accepted Signature object is reused; its successful compilation, official replay, and full-type audit are never repeated. No P196 resolution or general branch exclusion is asserted.

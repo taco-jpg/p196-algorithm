@@ -1,0 +1,75 @@
+--- executed_v3/accepted_research.py
++++ held_v4/accepted_research.py
+@@ -1,10 +1,43 @@
+ """Restore exact accepted research objects and genuine evidence, without native replay."""
+ import json
++import re
+ from pathlib import Path
+ from runtime_reuse import digest, require
+ 
+ 
+ class AcceptedResearch:
++    def check_original_full_type_audit(self, row, target, audit):
++        binding = row['full_type_audit']
++        require(isinstance(binding, dict) and set(binding) == {
++                    'schema', 'file', 'bytes', 'sha256', 'typed_examples'},
++                'explicit complete full-type audit identity')
++        require(binding['schema'] == 'original-full-type-audit-v1',
++                'only the reviewed full-type audit format')
++        require(isinstance(binding['file'], str) and binding['file'] and
++                not Path(binding['file']).is_absolute() and
++                '..' not in Path(binding['file']).parts and
++                Path(binding['file']).parts[0] == 'accepted_research_audits',
++                'current frozen accepted-audit reference')
++        require(target['module'] == row['module'] and
++                target['audited_endpoints'] == row['audited_endpoints'] and
++                len(row['audited_endpoints']) == len(set(row['audited_endpoints'])),
++                'same original full-type module and ordered unique endpoints')
++        require(len(audit) == target['audit_bytes'] == binding['bytes'] and
++                digest(audit) == target['audit_sha256'] == binding['sha256'] and
++                self.p['prepared_files'].get(binding['file']) == binding['sha256'],
++                'original target audit bytes and hash match the current frozen identity')
++        require(self.source_file(binding['file']).read_bytes() == audit,
++                'byte-identical original and current frozen full-type audit')
++        require(target['typed_examples'] == binding['typed_examples'] ==
++                len(row['audited_endpoints']) and binding['typed_examples'] > 0,
++                'one original complete-type example per exact public endpoint')
++        text = audit.decode('utf-8')
++        require(re.findall(r'^import[ \t]+([^\r\n]+)', text, flags=re.M) == [row['module']] and
++                re.findall(r'^#print axioms ([A-Za-z0-9_.]+)[ \t]*$', text, flags=re.M) ==
++                    row['audited_endpoints'] and
++                len(re.findall(r'^example\b', text, flags=re.M)) == binding['typed_examples'],
++                'unchanged original import, complete-type examples and printed targets')
++
+     def check_original_dependency_provenance(self, label, pin, original_pins):
+         current = {row['module']: row for row in self.p['dependencies']}
+         original = {row['module']: row for row in original_pins['dependencies']}
+@@ -86,10 +119,13 @@
+                             'exact accepted research object: ' + module)
+                     require(state['status'] == row['module_status'], 'actual selected module status')
+                     audit = z.read('frozen_packet/' + target['audit_file'])
+-                    expected_audit = 'import ' + module + '\n' + ''.join(
+-                        '#print axioms ' + name + '\n' for name in row['audited_endpoints'])
+-                    require(audit.decode() == expected_audit and
+-                            target['audited_endpoints'] == row['audited_endpoints'], 'exact original imported audit')
++                    if 'full_type_audit' in row:
++                        self.check_original_full_type_audit(row, target, audit)
++                    else:
++                        expected_audit = 'import ' + module + '\n' + ''.join(
++                            '#print axioms ' + name + '\n' for name in row['audited_endpoints'])
++                        require(audit.decode() == expected_audit and
++                                target['audited_endpoints'] == row['audited_endpoints'], 'exact original imported audit')
+                     if state['status'] == 'COMPILE_REPLAY_IMPORTED_AUDIT_PASSED':
+                         require(state['same_object'] is True and all(state[k] == object_hash for k in [
+                             'object_sha256_before_replay', 'object_sha256_after_replay', 'object_sha256_after_audit']),
+@@ -173,8 +209,8 @@
+                         'object_sha256': object_hash, 'original_run_id': pin['run_id'],
+                         'original_aggregate_status': report['status'], 'original_module_status': state['status'],
+                         'current_native_stages': 0})
+-        require(len(restored) == len({r['module'] for r in restored}) == 61, 'exact61 accepted research objects')
++        require(len(restored) == len({r['module'] for r in restored}) == 62, 'exact62 accepted research objects')
+         self.report['accepted_research_objects'] = restored
+         self.report['accepted_research_native_stages_repeated'] = 0
+-        self.report['prior_compilations_reused'] = 61
++        self.report['prior_compilations_reused'] = 62
+         self.save()
