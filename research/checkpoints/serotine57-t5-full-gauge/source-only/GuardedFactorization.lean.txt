@@ -1,0 +1,105 @@
+import P196.X07FiveReturnFullGauge.IncomingFourCore
+import P196.X07FiveReturnMinimality.Scalar
+
+/-!
+Guarded factorization uniqueness is an existing paper-level fact. This
+consumer obtains its formal interface directly from researcher71's accepted
+small-multiplier exclusion, without repeating that arithmetic proof.
+
+The physical consumers retain the same integer, both complete guarded
+factorizations, and the full original T4/T5 source predicates. They supply
+no trajectory occurrence or global reverse-and-add conclusion.
+-/
+
+namespace X07FiveReturnFullGauge
+
+/-- Two guarded repunit factorizations of the same integer have the same
+exponent and quotient. The accepted scalar bound is applied in both orders. -/
+theorem guarded_factorization_unique (h k q Q : Nat)
+    (hq : X07GuardBridge.Guarded h q) (hQ : X07GuardBridge.Guarded k Q)
+    (he : (10 ^ h - 1) * q = (10 ^ k - 1) * Q) :
+    h = k ∧ q = Q := by
+  have hh : 0 < h := by
+    by_cases hp : 0 < h
+    · exact hp
+    · have hz : h = 0 := by omega
+      have hq0 := hq.1
+      have hu := hq.2.1
+      simp only [hz, Nat.pow_zero] at hu
+      omega
+  have hk : 0 < k := by
+    by_cases hp : 0 < k
+    · exact hp
+    · have hz : k = 0 := by omega
+      have hQ0 := hQ.1
+      have hu := hQ.2.1
+      simp only [hz, Nat.pow_zero] at hu
+      omega
+  have hq9 : q < 9 * 10 ^ h := by
+    have hu := hq.2.1
+    omega
+  have hQ9 : Q < 9 * 10 ^ k := by
+    have hu := hQ.2.1
+    omega
+  have hw : h = k := by
+    by_cases hlt : h < k
+    · exact False.elim
+        ((X07FiveReturnMinimality.no_larger_guard_for_small_multiplier
+          h k q Q hh hlt hq.1 hq9 hq.2.2 hQ.1 hQ.2.2) he)
+    · by_cases hgt : k < h
+      · exact False.elim
+          ((X07FiveReturnMinimality.no_larger_guard_for_small_multiplier
+            k h Q q hk hgt hQ.1 hQ9 hQ.2.2 hq.1 hq.2.2) he.symm)
+      · omega
+  refine ⟨hw, ?_⟩
+  rw [← hw] at he
+  exact Nat.eq_of_mul_eq_mul_left (X07GuardBridge.repunit_pos h hh) he
+
+private theorem commonExitGuard (h : Nat) (hh : 3 ≤ h) :
+    X07GuardBridge.Guarded (h+1) (88 * 10 ^ (h-1) + 22) := by
+  have hp : 100 ≤ 10 ^ (h-1) :=
+    Nat.pow_le_pow_right (by decide : 0 < 10) (by omega : 2 ≤ h-1)
+  have hpow : 10 ^ (h+1) = 100 * 10 ^ (h-1) := by
+    calc
+      10 ^ (h+1) = 10 ^ ((h-1)+2) :=
+        congrArg (fun t : Nat => (10 : Nat)^t) (by omega)
+      _ = 100 * 10 ^ (h-1) := by
+        rw [Nat.pow_add]
+        simp only [show 10^2 = 100 by decide, Nat.mul_comm]
+  have hm := X07GuardBridge.ten_pow_mod9 (h-1)
+  exact ⟨by omega, by omega, by omega⟩
+
+/-- The same common physical integer cannot be a full T5 source at any
+other exponent or quotient; neither equality is supplied as a premise. -/
+theorem common_exit_state_no_full_five_source (h k Q : Nat)
+    (hh : 3 ≤ h) (hs : FamilySource k Q) :
+    (10 ^ (h+1) - 1) * (88 * 10 ^ (h-1) + 22) ≠
+      (10 ^ k - 1) * Q := by
+  intro he
+  obtain ⟨hw, hq⟩ := guarded_factorization_unique
+    (h+1) k (88 * 10 ^ (h-1) + 22) Q (commonExitGuard h hh) hs.2.1 he
+  apply next_exit_no_full_five_source_from_word h hh
+  simpa only [← hw, ← hq] using hs
+
+/-- The same common physical integer cannot be a source in either full
+original T4 signed-word family, for any original parameter or quotient. -/
+theorem common_exit_state_no_four_family_source (h : Nat)
+    (family : Bool) (m Q : Nat) (hh : 3 ≤ h)
+    (hs : FourFamilySource family m Q) :
+    (10 ^ (h+1) - 1) * (88 * 10 ^ (h-1) + 22) ≠
+      (10 ^ X07FourStep.originalWidth family m - 1) * Q := by
+  intro he
+  have hQ : X07GuardBridge.Guarded (X07FourStep.originalWidth family m) Q := by
+    obtain ⟨_, _, _, _, hg⟩ := hs
+    exact hg
+  obtain ⟨hw, hq⟩ := guarded_factorization_unique
+    (h+1) (X07FourStep.originalWidth family m) (88 * 10 ^ (h-1) + 22) Q
+    (commonExitGuard h hh) hQ he
+  apply next_exit_no_four_family_source h family m hw.symm
+  simpa only [← hq] using hs
+
+end X07FiveReturnFullGauge
+
+#print axioms X07FiveReturnFullGauge.guarded_factorization_unique
+#print axioms X07FiveReturnFullGauge.common_exit_state_no_full_five_source
+#print axioms X07FiveReturnFullGauge.common_exit_state_no_four_family_source
