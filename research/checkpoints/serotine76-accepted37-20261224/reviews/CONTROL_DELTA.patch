@@ -1,0 +1,195 @@
+--- second_gate/controller_tail.py
++++ edge_only/controller_tail.py
+@@ -1,4 +1,4 @@
+-# Exact W29 continuation gate after the failed XOR-parsing attempt51660401729.
++# Exact Edge-only gate after run51661989327; accepted targets are reused.
+ # The restoration helpers above are unchanged reviewed r11 code; this narrow
+ # tail adapts the reviewed native21 serial stage/evidence protocol.
+ import resource
+@@ -8,12 +8,9 @@
+ FLAGS = ['-j1', '-s65536', '-DwarningAsError=true', '-DautoImplicit=false', '-DElab.async=false']
+ ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+ TARGET_ORDER = [
+-    'P196.CarrySpectrum.HistogramWord',
+-    'P196.CarrySpectrum.Histogram',
+-    'P196.CarrySpectrum.EdgeWord',
+     'P196.CarrySpectrum.Edge',
+ ]
+-EXPECTED_ENDPOINT_COUNTS = [6, 11, 5, 8]
++EXPECTED_ENDPOINT_COUNTS = [8]
+ LIMITS = {'address_space_bytes': 2 * 1024**3, 'wall_seconds': 1200,
+           'cpu_seconds': 1200, 'cpu_count': 1, 'threads': 1,
+           'stack_bytes': 64 * 1024**2, 'file_bytes': 256 * 1024**2}
+@@ -61,12 +58,12 @@
+             destination.chmod(0o444)
+             relocation.append({'archive_member': name, 'original_path': spec['original_path'],
+                                'relocated_path': str(destination), 'sha256': spec['sha256']})
+-    for role, count in [('dependency-source', 5), ('dependency-object', 5),
+-                        ('target-source', 4), ('audit-source', 4)]:
++    for role, count in [('dependency-source', 6), ('dependency-object', 6),
++                        ('target-source', 1), ('audit-source', 1)]:
+         require(sum(x['role'] == role for x in expected.values()) == count,
+                 'Sealed input role count changed: ' + role)
+     require(config['target_order'] == TARGET_ORDER and set(config['targets']) == set(TARGET_ORDER),
+-            'Fixed four-target scope changed')
++            'Fixed Edge-only scope changed')
+     for module, count in zip(TARGET_ORDER, EXPECTED_ENDPOINT_COUNTS):
+         spec = config['targets'][module]
+         require(not (overlay / relative(spec['object_path'])).exists(),
+@@ -286,10 +283,10 @@
+             summary['accepted_targets'].append({'module': module, 'object': compiled[module],
+                 'source_sha256': spec['source_sha256'], 'audit_sha256': spec['audit_sha256'],
+                 'endpoint_count': len(spec['endpoints'])})
+-        require(len(summary['stages']) == 12 and summary['native_processes_started'] == 12,
+-                'Incomplete fixed twelve-stage gate')
++        require(len(summary['stages']) == 3 and summary['native_processes_started'] == 3,
++                'Incomplete fixed three-stage Edge gate')
+         summary['status'] = 'passed'
+-        summary['endpoint_count'] = 30
++        summary['endpoint_count'] = 8
+     except Exception as exc:
+         summary['errors'].append(str(exc))
+     finally:
+@@ -315,11 +312,11 @@
+     run_id = os.environ['GITHUB_RUN_ID']
+     require(args.attempt == 'github-' + run_id + '-1' and args.allocation == 'github-actions:' + run_id + ':1',
+             'Attempt or allocation does not match actual hosted run')
+-    work = Path(os.environ['RUNNER_TEMP']) / 'p196-r76-w29-continuation'
++    work = Path(os.environ['RUNNER_TEMP']) / 'p196-r76-w29-edge'
+     work.mkdir(exist_ok=True)
+     export = work / 'export'
+     export.mkdir(exist_ok=True)
+-    receipt = {'schema': 'p196-r76-w29-continuation-hosted-v1', 'status': 'failed', 'errors': [],
++    receipt = {'schema': 'p196-r76-w29-edge-hosted-v1', 'status': 'failed', 'errors': [],
+                'run_id': run_id, 'run_attempt': 1, 'attempt': args.attempt,
+                'allocation': args.allocation, 'started_at_utc': now(),
+                'native_processes_started': 0, 'dependency_rebuilds': 0, 'dependency_replays': 0}
+@@ -375,7 +372,7 @@
+         receipt['native_processes_started'] = result['native_processes_started']
+         receipt['accepted_targets'] = result['accepted_targets']
+         require(result['status'] == 'passed' and result['errors'] == [] and
+-                result['native_processes_started'] == 12, 'W29 continuation target gate incomplete')
++                result['native_processes_started'] == 3, 'W29 continuation target gate incomplete')
+         receipt['status'] = 'passed'
+     except Exception as exc:
+         receipt['errors'].append(str(exc))
+--- second_gate/workflow.yml.in
++++ edge_only/workflow.yml.in
+@@ -1,4 +1,4 @@
+-name: P196 isolated W29 continuation after XOR parsing repair
++name: P196 isolated Edge continuation after reserved binder repair
+ 'on':
+   push:
+     branches:
+@@ -9,13 +9,13 @@
+   contents: read
+   actions: read
+ concurrency:
+-  group: p196-r76-w29-continuation-20261224
++  group: p196-r76-w29-edge-20261224
+   cancel-in-progress: false
+ jobs:
+-  fixed-four-targets:
++  edge-only:
+     if: github.run_attempt == 1
+     runs-on: ubuntu-latest
+-    timeout-minutes: 285
++    timeout-minutes: 105
+     env:
+       P196_HOSTED_PACKET: '@PREFIX@'
+       LEAN_NUM_THREADS: '1'
+@@ -36,14 +36,14 @@
+         shell: bash
+         run: |
+           set -euo pipefail
+-          mkdir -p "$RUNNER_TEMP/p196-r76-w29-continuation/export"
++          mkdir -p "$RUNNER_TEMP/p196-r76-w29-edge/export"
+           python3 - <<'PYCONTROLS'
+           import hashlib, json, os, pathlib
+           packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+-          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-w29-continuation/export'
++          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-w29-edge/export'
+           expected = {
+               'hosted-config.json.txt': '@CONFIG_HASH@',
+-              'hosted_w29_continuation.py': '@CONTROLLER_HASH@',
++              'hosted_edge.py': '@CONTROLLER_HASH@',
+               'input-manifest.json.txt': '@MANIFEST_HASH@',
+           }
+           status = {'status': 'failed', 'native_processes_started': 0, 'expected': expected,
+@@ -67,20 +67,20 @@
+               raise SystemExit('CONTROL_VALIDATION_FAILED; NO_NATIVE_PROCESS_STARTED')
+           print('CONTROLS_EXACT; NO_NATIVE_PROCESS_STARTED')
+           PYCONTROLS
+-      - name: Restore once and verify the exact four W29 targets serially
++      - name: Restore once and verify the one Edge target serially
+         id: gate
+-        timeout-minutes: 270
++        timeout-minutes: 90
+         shell: bash
+         env:
+           GITHUB_TOKEN: ${{ github.token }}
+         run: |
+           set -euo pipefail
+-          python3 "$P196_HOSTED_PACKET/hosted_w29_continuation.py" \
++          python3 "$P196_HOSTED_PACKET/hosted_edge.py" \
+             --execute \
+             --attempt "github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+             --allocation "github-actions:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}" \
+             --config-sha256 '@CONFIG_HASH@' \
+-            2>&1 | tee "$RUNNER_TEMP/p196-r76-w29-continuation/export/bootstrap.raw.log"
++            2>&1 | tee "$RUNNER_TEMP/p196-r76-w29-edge/export/bootstrap.raw.log"
+       - name: Preserve actual outcomes and every produced target object
+         if: always()
+         shell: bash
+@@ -90,13 +90,13 @@
+         run: |
+           python3 - <<'PYOUTCOMES'
+           import hashlib, json, os, pathlib, shutil
+-          work = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-w29-continuation'
++          work = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-r76-w29-edge'
+           out = work / 'export'
+           out.mkdir(parents=True, exist_ok=True)
+           packet = pathlib.Path(os.environ['P196_HOSTED_PACKET'])
+           kept = out / 'workflow-controls'
+           kept.mkdir(exist_ok=False)
+-          files = [packet / 'hosted-config.json.txt', packet / 'hosted_w29_continuation.py',
++          files = [packet / 'hosted-config.json.txt', packet / 'hosted_edge.py',
+                    packet / 'input-manifest.json.txt', packet / 'README.md',
+                    pathlib.Path('@WORKFLOW@')]
+           controls = []
+@@ -109,8 +109,7 @@
+           if archive.is_file() and not (out / 'sealed-inputs.zip').exists():
+               shutil.copyfile(archive, out / 'sealed-inputs.zip')
+           produced = []
+-          modules = ['P196.CarrySpectrum.HistogramWord', 'P196.CarrySpectrum.Histogram',
+-                     'P196.CarrySpectrum.EdgeWord', 'P196.CarrySpectrum.Edge']
++          modules = ['P196.CarrySpectrum.Edge']
+           for module in modules:
+               relative = pathlib.Path(module.replace('.', '/') + '.olean')
+               source = work / 'lean' / relative
+@@ -120,12 +119,12 @@
+                   shutil.copyfile(source, dest)
+                   produced.append({'module': module, 'sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+                                    'bytes': source.stat().st_size, 'acceptance_inferred': False})
+-          status = {'schema': 'p196-r76-w29-continuation-workflow-outcomes-v1',
++          status = {'schema': 'p196-r76-w29-edge-workflow-outcomes-v1',
+                     'carrier_commit': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
+                     'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+                     'controls_outcome': os.environ['CONTROLS_OUTCOME'], 'gate_outcome': os.environ['GATE_OUTCOME'],
+                     'controls': controls, 'produced_objects': produced,
+-                    'acceptance_requires': 'passed hosted and native terminal receipts, all twelve successful serial stages, same-object replay and all 30 imported endpoint axiom audits',
++                    'acceptance_requires': 'passed hosted and native terminal receipts, all three successful serial stages, same-object replay and all 8 imported endpoint axiom audits',
+                     'dependency_rebuilds_permitted': False, 'dependency_replays_permitted': False,
+                     'automatic_native_retry_permitted': False}
+           with (out / 'workflow-outcomes.json').open('x') as stream:
+@@ -146,8 +145,8 @@
+         if: always()
+         uses: actions/upload-artifact@v4
+         with:
+-          name: p196-r76-w29-continuation-${{ github.run_id }}-${{ github.run_attempt }}
+-          path: ${{ runner.temp }}/p196-r76-w29-continuation/export
++          name: p196-r76-w29-edge-${{ github.run_id }}-${{ github.run_attempt }}
++          path: ${{ runner.temp }}/p196-r76-w29-edge/export
+           if-no-files-found: error
+           compression-level: 6
+           retention-days: 90
