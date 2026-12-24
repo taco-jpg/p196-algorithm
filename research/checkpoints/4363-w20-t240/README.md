@@ -208,8 +208,8 @@ by next indices. Git blob pins bind row-support.js 和 unchanged csp.js.
 Restoration reconstructs saved domains directly, preserving the explored
 tree. A terminal empty stack is never reinterpreted as a fresh root.
 
-The latest saved frontier has8963 charged decisions,7819 contradictions,
-depth21, statusUNKNOWN. No candidate. Branching prefers the actual initial
+The authoritative current counters and active frames are in joined-frontier.json.
+The current producer status isUNKNOWN. No candidate. Branching prefers the actual initial
 row, then has a fallback over every original variable. Every full assignment
 must satisfy all16800 original tables before export, then pass the original
 integer/rooted validators 和 a compiled complete Lean raw-return proof.
@@ -235,3 +235,14 @@ see MASS_CHECKPOINT.md for actual derivation, unchanged dependencies and pending
 It is excluded from the verified build and from the live constructor. The later
 penultimate domains/no9/reset certificate passed its owner's gate and confirms
 restrictions already derived by the current whole-row propagator; no new cut was added.
+
+
+A DISPOSABLE pair-domain diagnostic reduces4120 currently supported source pairs
+to2840 using root's pending142-pair table. It removes pairs in180 rows, tightens
+third-last marginals in120 rows, and removes380 scalar values after propagation.
+The model remains consistent with24358 free variables. All16800 original
+constraints remain, and NO pending pair cut entered the live frontier.
+Actual code/supports/disposable masks: pair-analysis.js, pair-comparison.json,
+pair-propagation.json. Supply the exact graph-result.json from139a0b896e467eb9cf0a05b67270ee58ac141cc4
+when running the diagnostic. This is computed application evidence, not a new
+Lean theorem, live search result, or exclusion.
