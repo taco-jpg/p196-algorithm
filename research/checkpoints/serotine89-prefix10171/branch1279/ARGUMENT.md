@@ -1,13 +1,16 @@
 # Fourth-column obstruction for the 12,7,9 branch
 
-Status: independent scalar/source review; new Lean source is UNCOMPILED.
+Status: complete scalar, transport, and consumer source; all new Lean
+theorems remain SOURCE_ONLY_UNCOMPILED pending the separate targeted gate.
 No native proof process, seed enumeration, or external publication was run.
 Researcher94 retains the universal inverse and temporal classifications.
 
 ## Exact physical hypotheses for a consumer
 
 Let B,C,D,E,F,G be one complete trajectory of admissible symmetric decimal
-pairwords. Their widths are L,L+1,L+1,L+1,L+2,L+2, with L>=4. Every edge
+pairwords. Their widths are L,L+1,L+1,L+1,L+2,L+2, initially with L>=3.
+Admissibility and the prefix (12,7,9) imply L>=6: symmetry excludes widths
+3 and 4, and the odd middle coefficient excludes width 5. Every edge
 is the original nextColumns edge at its stated source width. The actual
 terminal carry clock is 1,0,0,1,0. Their first three coefficients are:
 
@@ -59,20 +62,55 @@ directly from these equations; no search was performed.
 
 ## Formal source and boundary
 
-Scalar.lean.txt imports only P196.Foundations.LychrelDigitSums and contains:
+Scalar.lean.txt imports only P196.Foundations.LychrelDigitSums and contains
+the original three public statements, with their statements unchanged:
 
 - P196.Prefix10171.Branch1279.forced_fourth_columns
 - P196.Prefix10171.Branch1279.final_third_zero
 - P196.Prefix10171.Branch1279.no_target_third_one
 
-The exact physical adapter is still required: instantiate each record
-field with its same-row actual carry, derive the forward carries from the
-fixed prefixes, and transport all displayed successor equations at indices
-2 and3. Widths L,L+1,L+2 must not be identified. L>=4 ensures every source
-fourth coefficient is physical; smaller admissible widths can instead be
-discharged by existing symmetry/width lemmas without changing this scalar
-source. A generic conclusion about the entire 10,17,1 branch does not follow:
-the other incoming branches remain with researcher94.
+It now factors the common arithmetic through two additional public lemmas:
+
+- `incoming_1279_forces_nine`: the first six scalar equations force
+  B(3)=0 and C(3)=9. It uses only the five corresponding B/C carry bounds.
+- `nine_fourth_forces_tail`: C(3)=9 and the eight C/D/E continuation
+  equations force D(3)=9, E(3)=0, F(3)=7. It requires no incoming B row.
+
+PhysicalTransport.lean.txt, authored separately by the environment agent,
+attaches all physical column equations to the accepted Foundation APIs.
+Its namespace is `P196.Prefix10171.Branch1279Transport`. Its canonical
+adapter identifies the original successor and its actual width through
+full canonical representations. Infinite tails outside the physical
+width are irrelevant; no zero padding or independent inverse word is used.
+
+Consumer.lean.txt imports the scalar and transport modules and exports:
+
+- `P196.Prefix10171.Branch1279.physical_nine_fourth_third_zero`: for SAME
+  C,D,E,F,G with widths W,W,W,W+1,W+1, W>3, C admissible, clock 0,0,1,0,
+  the fixed C/D/E/F prefixes and C(3)=9 force G(2)=0. The proof derives
+  all ten tail equations from those actual physical rows and carries.
+- `P196.Prefix10171.Branch1279.no_physical_1279_chain`: for SAME B through
+  G with the complete stated widths and clock 1,0,0,1,0, B admissible and
+  L>=3, the fixed B/C/D/E/F prefixes cannot end with G(2)=1. It derives
+  the six incoming equations, forces C(3)=9, and applies the shared tail.
+  The incoming/tail derivations cover all fourteen distinct scalar
+  equations; their two common C equations refer to the same C row.
+- `P196.Prefix10171.Branch1279.canonical_orbit_nine_fourth_third_zero`:
+  the shared tail on five full canonical representations of consecutive
+  values of the original `Lychrel196.orbit n t` through time t+4.
+- `P196.Prefix10171.Branch1279.no_canonical_orbit_1279_chain`: the full
+  forbidden chain on six full canonical representations of one original
+  orbit at times t through t+5. Specialization to n=196 is direct.
+
+Every used scalar carry in Consumer is instantiated with its same-row
+actual carry. All bounds come from `carry_bounded`, all forward carries
+from the fixed physical prefixes, and all inward recurrences from
+`local_facts.high_eq`. Admissibility propagates along the actual edges.
+The source contains complete proof terms and no pending mathematical hole;
+Lean elaboration, accepted object production, replay, and dependency audit
+remain unperformed. A generic exclusion of the entire 10,17,1 branch does
+not follow: the other incoming branches remain with researcher94. The
+shared tail is the exact reusable result requested for that separate work.
 
 The current three-control hosted gate is a separate frozen scope. These
 new scalar sources are not claimed checked by it.

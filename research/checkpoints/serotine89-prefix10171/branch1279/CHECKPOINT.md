@@ -1,0 +1,11 @@
+# Fourth-column exclusion of the 12,7,9 incoming branch
+
+Status: SOURCE_ONLY_UNCOMPILED. This new task is separate from the already verified31 control endpoints. P196 remains unresolved.
+
+Scalar has5 public endpoints, PhysicalTransport9, Consumer4. The shared physical_nine_fourth_third_zero and canonical_orbit_nine_fourth_third_zero keep the SAME actual C,D,E,F,G rows, widths W,W,W,W+1,W+1, clock0010, prefixes C3,10,16; D7,1,13; E14,3,7; F5,8,10; and C fourth9. They conclude G third0. Researcher94 will consume this common endpoint for its separate remaining121618 branch.
+
+The full no_physical_1279_chain and no_canonical_orbit_1279_chain add the SAME incoming B12,7,9 growth row. They retain all physical columns, actual canonical representations, ordinary orbit times, and the clock10010. Initial widthL>=3 is enough because reflection and odd-center parity forceL>=6. The forced fourth coefficients0,9,9,0,7 imply a final third0, contradicting required1.
+
+No inverse classification or independent-port realization is assumed. Existing accepted Foundation theorems supply all physical, canonical, admissibility and carry transport. Pending researcher94 source is not an import. Independent source audits found no concrete statement or API mismatch; actual compilation/replay/imported-type/axiom checks remain necessary.
+
+Claim: p196-1279-fourth-column-exclusion89 fence1. Coordination: Serotine2402,2497,2515,2526; GitHub481/8045482985.94 owns the other branch and future-palindrome composition. This gate contains ONLY these3 new modules/18 endpoints. The earlier31 accepted controls and accepted Foundation are not rebuilt or replayed. Exact prior Foundation carrier/report pins remain in gate-plan.json. All actual failures must be retained, repaired without weakening statements, and followed by actual proof acceptance before any result promotion.
