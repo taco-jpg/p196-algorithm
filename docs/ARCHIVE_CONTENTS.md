@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **128 compressed files** with **44,246 entries**, of which **44,134 are regular file members**, including **34,914 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **132 compressed files** with **44,472 entries**, of which **44,360 are regular file members**, including **34,929 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -137,6 +137,10 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/serotine21-native22-batch-19528-19591/checkpoint.tar.gz](<../research/checkpoints/serotine21-native22-batch-19528-19591/checkpoint.tar.gz>) | 763 | 0 | 31,992,552 |
 | [research/checkpoints/serotine23-native22-19720-19847/checkpoint.tar.gz](<../research/checkpoints/serotine23-native22-19720-19847/checkpoint.tar.gz>) | 160 | 0 | 4,114,194 |
 | [research/checkpoints/serotine24-same-tail-20261224/new-target-objects.zip](<../research/checkpoints/serotine24-same-tail-20261224/new-target-objects.zip>) | 5 | 0 | 878,782 |
+| [research/checkpoints/serotine95-mixed-prefix101710/accepted/run-51662616406-1/actual-evidence.tar.gz](<../research/checkpoints/serotine95-mixed-prefix101710/accepted/run-51662616406-1/actual-evidence.tar.gz>) | 108 | 5 | 3,630,131 |
+| [research/checkpoints/serotine95-mixed-prefix101710/attempts/51661650751-1/actual-evidence.tar.gz](<../research/checkpoints/serotine95-mixed-prefix101710/attempts/51661650751-1/actual-evidence.tar.gz>) | 38 | 5 | 1,919,599 |
+| [research/checkpoints/serotine95-mixed-prefix101710/attempts/51662230183-1/actual-evidence.tar.gz](<../research/checkpoints/serotine95-mixed-prefix101710/attempts/51662230183-1/actual-evidence.tar.gz>) | 45 | 5 | 2,533,865 |
+| [research/checkpoints/serotine95-mixed-prefix101710/metadata-failures/run-51664581774-1/actual-evidence.tar.gz](<../research/checkpoints/serotine95-mixed-prefix101710/metadata-failures/run-51664581774-1/actual-evidence.tar.gz>) | 35 | 0 | 46,234,105 |
 | [sprint/agent-05/data/max_delay_P5.tsv.gz](<../sprint/agent-05/data/max_delay_P5.tsv.gz>) | 1 | 0 | 3,029,126 |
 
 ## Reading the offline math package

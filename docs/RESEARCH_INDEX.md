@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-590 registered groups; 6,956 distinct active Lean modules; 12,439 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+592 registered groups; 6,962 distinct active Lean modules; 12,461 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -73,6 +73,16 @@ For the original full folded-coefficient DFA, acceptance of the canonical 196 se
 **Endpoint registry:** [lean/registry.d/Actual196FoldedDFAMinimumStates.json](<../lean/registry.d/Actual196FoldedDFAMinimumStates.json>). **Modules:** 15. **Endpoint registrations:** 48.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.GenericMinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Negative](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean>).
+
+## Actual196IncomingPredecessorPrefix
+
+**registered-result** — Canonical predecessor prefix bound for actual successors
+
+Every positive ordinary decimal reverse-and-add successor of canonical width at least three 和 outer pair coefficient one has second coefficient at most third plus two. All six statements retain the same actual source 和 successor. The result excludes prefixes (1,b,c) with b>=6,c<=3 at positive orbit times. It supplies a dependency for original0001 ancestry exclusions; P196 remains unresolved.
+
+**Endpoint registry:** [lean/registry.d/Actual196IncomingPredecessorPrefix.json](<../lean/registry.d/Actual196IncomingPredecessorPrefix.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix](<../lean/P196/Actual196NongrowthAdjacency/IncomingPredecessorPrefix.lean>).
 
 ## Actual196NativeSamples
 
@@ -1551,6 +1561,16 @@ For 0 < j and 2*j <= L in the unchanged Agent124.PrefixK.symWords enumeration, c
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 22. **Endpoint registrations:** 3.
 
 **Root modules:** [P196.MirroredCarryCensus.Census](<../lean/P196/MirroredCarryCensus/Census.lean>).
+
+## MixedPrefix101710
+
+**registered-result** — Sharp all-history obstruction for decimal pair prefix (10,17,10)
+
+All positive canonical decimal orbits after four steps; all-time original196 invariant; actual mixed-width predecessor reconstruction; exact ordinary three-step sharpness witness. P196 remains unresolved.
+
+**Endpoint registry:** [lean/registry.d/MixedPrefix101710.json](<../lean/registry.d/MixedPrefix101710.json>). **Modules:** 5. **Endpoint registrations:** 16.
+
+**Root modules:** [P196.Actual196NongrowthAdjacency.MixedPrefix101710.Orbit](<../lean/P196/Actual196NongrowthAdjacency/MixedPrefix101710/Orbit.lean>), [P196.Actual196NongrowthAdjacency.MixedPrefix101710.Sharpness](<../lean/P196/Actual196NongrowthAdjacency/MixedPrefix101710/Sharpness.lean>).
 
 ## MovingCorridorFlux
 
