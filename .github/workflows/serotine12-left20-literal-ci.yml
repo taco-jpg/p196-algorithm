@@ -1,0 +1,74 @@
+name: Serotine12 exact literal boundary proof gate
+on:
+  pull_request:
+    branches: [research/serotine9-neutral-left20-leaving-ci-20261224]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: serotine12-left20-literal-2e663c31
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install exact official Lean 4.19.0 distribution
+        run: |
+          curl --fail --location --retry 2 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output "$RUNNER_TEMP/lean-4.19.0-linux.tar.zst"
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "lean-4.19.0-linux.tar.zst"
+          assert p.stat().st_size == 343842845, "official asset size mismatch"
+          assert hashlib.sha256(p.read_bytes()).hexdigest() == "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe", "official asset hash mismatch"
+          PY
+          tar --zstd -xf "$RUNNER_TEMP/lean-4.19.0-linux.tar.zst" -C "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          with Path(os.environ["GITHUB_PATH"]).open("a") as f:
+              f.write(str(Path(os.environ["RUNNER_TEMP"]) / "lean-4.19.0-linux/bin") + "\n")
+          PY
+      - name: Restore authentic Lake cache and replay progress
+        id: accepted_r9_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-ba9a47fb894c45e41265878235980cf599aeb4d9-51639850264-1
+          fail-on-cache-miss: true
+      - name: Run unchanged official contribution verifier with exact input checks
+        timeout-minutes: 65
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "20"
+        run: python3 research/checkpoints/serotine12-left20-literal-ci/run_verification.py
+      - name: Regenerate catalog and check references
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Run unchanged checkpoint and preservation gates
+        run: |
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+      - name: Preserve exact source, objects, complete or incomplete proof evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine12-left20-literal-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine12-left20-literal/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve authentic build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
