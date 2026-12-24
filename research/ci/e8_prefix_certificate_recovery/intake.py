@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore 127 exact accepted import pairs. No compiler or graph is invoked."""
+"""Restore 129 exact accepted import pairs. No compiler or graph is invoked."""
 from pathlib import Path, PurePosixPath
 import argparse, hashlib, importlib.util, json, os, re, shutil, stat, sys, traceback, zipfile
 sys.dont_write_bytecode = True
@@ -59,136 +59,105 @@ def utility(repo, plan):
     spec.loader.exec_module(module)
     return module
 
-def verify_target(root, index, name, binding, receipt, previous, manifest, util):
-    target_path = root / ("target-" + str(index) + ".json")
-    assert sha(target_path) == manifest[target_path.name]
-    assert read_json(target_path) == receipt
-    assert receipt["status"] == "passed" and receipt["stage"] == "complete"
-    assert receipt["module"] == name and receipt["source_sha256"] == binding["source_sha256"]
-    assert receipt["object_sha256"] == binding["object_sha256"]
-    assert receipt["completed_predecessors"] == list(previous)
-    assert receipt["predecessor_objects"] == previous
-    assert receipt["source_unchanged"] is True and receipt["object_unchanged"] is True
-    assert receipt["object_unchanged_after_replay"] is True
-    assert receipt["strict_object_and_replayed_object_identical"] is True
-    endpoints = binding["endpoints"]
-    assert receipt["endpoints"] == endpoints and len(endpoints) == len(set(endpoints))
-    logs = {}
-    for key in ("build", "replay", "endpoint_audit"):
-        action = receipt[key]
-        assert action["status"] == "passed" and action["exit_code"] == 0
-        assert action["wall_timeout"] is False
-        assert action["cpu_limit_seconds"] == 1200 and action["wall_limit_seconds"] == 1210
-        assert action["address_space_limit_bytes"] == 8 * 1024**3
-        assert len(action["cpu_affinity"]) == 1 and action["LEAN_NUM_THREADS"] == "1"
-        log = root / Path(action["log"]).name
-        assert sha(log) == action["log_sha256"] == manifest[log.name]
-        stage_path = root / (action["name"] + ".json")
-        assert read_json(stage_path) == action and sha(stage_path) == manifest[stage_path.name]
-        logs[key] = log
-    assert "-j1" in receipt["build"]["command"]
-    assert "-DwarningAsError=true" in receipt["build"]["command"]
-    assert "-j1" in receipt["endpoint_audit"]["command"]
-    assert "-DwarningAsError=true" in receipt["endpoint_audit"]["command"]
-    assert receipt["build"]["command"][-1] == receipt["source"]
-    out_index = receipt["build"]["command"].index("-o") + 1
-    assert receipt["build"]["command"][out_index] == receipt["object"]
-    assert receipt["replay"]["command"][-1] == name
-    audit_file = root / Path(receipt["endpoint_audit"]["command"][-1]).name
-    assert sha(audit_file) == receipt["audit_source_sha256"] == manifest[audit_file.name]
-    assert audit_file.read_text() == "import " + name + "\n" + "".join(
-        "#print axioms " + endpoint + "\n" for endpoint in endpoints)
-    build_axioms = util.audit_axioms(logs["build"].read_text(), endpoints)
-    audit_axioms = util.audit_axioms(logs["endpoint_audit"].read_text(), endpoints)
-    assert build_axioms == audit_axioms == receipt["build_axioms"] == receipt["axioms"]
-    assert all(set(value) <= ALLOWED_AXIOMS for value in audit_axioms.values())
+LEGACY_SHA = "b14881ea74706348060100944cd7b7d4deef5258837c20432b1ade0a6874ae95"
 
-def bind_modules(original, plan, util):
-    accepted = plan["accepted_artifact"]
-    root = file_at(original, accepted["gate_prefix"])
-    manifest_path = file_at(original, accepted["gate_manifest"])
-    assert sha(manifest_path) == accepted["gate_manifest_sha256"]
+def legacy(repo, plan):
+    path = file_at(repo, plan["legacy_intake_path"])
+    assert sha(path) == plan["legacy_intake_sha256"] == LEGACY_SHA
+    spec = importlib.util.spec_from_file_location("accepted127_unchanged_intake", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+def bind129(original, plan, util):
+    artifact = plan["transport_artifact"]
+    gate = file_at(original, artifact["gate_prefix"])
+    manifest_path = file_at(original, artifact["gate_manifest"])
+    assert sha(manifest_path) == artifact["gate_manifest_sha256"]
     manifest = read_json(manifest_path)
-    assert len(manifest) == accepted["gate_manifest_entries"] == 949
-    master_path = root / "execution.json"
-    old_plan_path = root / "source_pins.json"
-    assert sha(master_path) == accepted["execution_sha256"] == manifest["execution.json"]
-    assert sha(old_plan_path) == accepted["source_plan_sha256"] == manifest["source_pins.json"]
+    assert len(manifest) == 302
+    master_path, old_plan_path = gate / "execution.json", gate / "source_pins.json"
+    assert sha(master_path) == artifact["execution_sha256"] == manifest["execution.json"]
+    assert sha(old_plan_path) == artifact["source_plan_sha256"] == manifest["source_pins.json"]
     master, old_plan = read_json(master_path), read_json(old_plan_path)
-    assert master["status"] == "passed" and master["proof_gate_status"] == "passed"
-    assert master["source_commit"] == accepted["source_commit"]
-    assert master["workflow_run"] == str(accepted["run_id"])
-    assert master["workflow_attempt"] == "1"
-    assert master["source_plan_sha256"] == accepted["source_plan_sha256"]
-    for field in ("dependency_compilation", "dependency_replay", "old_proofs_rebuilt", "old_proofs_replayed"):
-        assert master[field] is False
-    assert master["reused_source_object_pairs"] == 124
+    assert master["source_commit"] == artifact["source_commit"]
+    assert master["workflow_run"] == str(artifact["run_id"]) and master["workflow_attempt"] == "1"
+    assert master["status"] == "failed" and master["proof_gate_status"] == "failed"
+    assert master["source_plan_sha256"] == artifact["source_plan_sha256"]
+    assert master["accepted127_compilation"] is False and master["accepted127_replay"] is False
+    assert master["graph_query_invoked"] is False and master["normalization_export_invoked"] is False
+    assert master["reused_source_object_pairs"] == 127
+    assert old_plan["accepted_artifact"] == plan["accepted_artifact"]
     for field in ("compiler_sha256", "checker_sha256", "checker_commit"):
-        assert master[field] == plan["runtime"][field] == old_plan["runtime"][field]
-    old_bindings = master["verified_import_bindings"]
-    assert len(old_bindings) == 124
-    modules = {}
-    payload = root / "payload"
-    for name, binding in old_bindings.items():
-        if name in accepted["legacy_cached_modules"]:
-            assert "status" not in binding and "new_compilation" not in binding
-        else:
-            assert binding["status"] == "EXISTING_VERIFIED_EXACT_PAIR_REUSED"
-            assert binding["new_compilation"] is False
-        modules[name] = {key: binding[key] for key in IDENTITY_KEYS}
-        modules[name]["provenance"] = {
-            "kind": "EXACT_EXISTING_PAIR_FROM_ACCEPTED_MASTER",
-            "execution_sha256": accepted["execution_sha256"],
-            "original_binding": binding,
-        }
-    assert old_plan["target_order"] == accepted["target_order"]
-    assert master["completed_targets"] == accepted["target_order"]
-    assert set(master["targets"]) == set(accepted["target_order"])
+        assert master[field] == old_plan["runtime"][field] == plan["runtime"][field]
+    old = legacy(Path.cwd().resolve(), plan)
+    original_intake = file_at(original, artifact["original127_intake"])
+    recovered127 = old.recovered(original_intake, old_plan, util)
+    assert recovered127["receipt"]["source_plan_sha256"] == artifact["source_plan_sha256"]
+    assert sha(recovered127["receipt_path"]) == artifact["original127_intake_receipt_sha256"]
+    assert sha(gate / "accepted127_intake_receipt.json") == artifact["original127_intake_receipt_sha256"]
+    assert sha(original_intake / "modules.json") == artifact["original127_modules_sha256"]
+    assert sha(gate / "accepted127_modules.json") == artifact["original127_modules_sha256"]
+    modules = dict(recovered127["modules"])
+    assert modules == master["verified_import_bindings"] and len(modules) == 127
+    eligible = artifact["accepted_helper_order"]
+    failed = artifact["failed_target"]["module"]
+    assert master["completed_targets"] == eligible and len(eligible) == 2
+    assert list(master["targets"]) == eligible + [failed]
+    assert old_plan["target_order"][:2] == eligible and old_plan["target_order"][2] == failed
     previous = {}
-    for index, name in enumerate(accepted["target_order"]):
+    for index, name in enumerate(eligible):
         assert name not in modules
-        binding = old_plan["modules"][name]
-        actual = master["targets"][name]
-        expected = accepted["targets"][name]
-        assert binding["sha256"] == actual["source_sha256"] == expected["source_sha256"]
-        assert actual["object_sha256"] == expected["object_sha256"]
-        assert manifest["target-" + str(index) + ".json"] == expected["receipt_sha256"]
+        source_binding = old_plan["modules"][name]
+        target = master["targets"][name]
+        pinned = artifact["accepted_helpers"][name]
+        assert target["source_sha256"] == source_binding["sha256"] == pinned["source_sha256"]
+        assert target["object_sha256"] == pinned["object_sha256"]
+        assert manifest["target-" + str(index) + ".json"] == pinned["receipt_sha256"]
         entry = {
             "source": "sources/" + name.replace(".", "/") + ".lean",
-            "source_sha256": binding["sha256"],
+            "source_sha256": pinned["source_sha256"],
             "object": "lib/" + name.replace(".", "/") + ".olean",
-            "object_sha256": actual["object_sha256"],
-            "imports": binding["imports"],
-            "endpoints": binding["endpoints"],
+            "object_sha256": pinned["object_sha256"],
+            "imports": source_binding["imports"], "endpoints": source_binding["endpoints"],
         }
-        verify_target(root, index, name, entry, actual, previous, manifest, util)
+        old.verify_target(gate, index, name, entry, target, previous, manifest, util)
         entry["provenance"] = {
-            "kind": "EXACT_ACCEPTED_TARGET_PAIR",
-            "execution_sha256": accepted["execution_sha256"],
-            "receipt_member": accepted["gate_prefix"] + "/target-" + str(index) + ".json",
-            "receipt_sha256": expected["receipt_sha256"],
+            "kind": "INDIVIDUALLY_ACCEPTED_HELPER_FROM_FAILED_BATCH",
+            "parent_master_status": "failed", "target_status": "passed",
+            "source_commit": artifact["source_commit"], "run_id": artifact["run_id"],
+            "receipt_sha256": pinned["receipt_sha256"], "new_mathematical_credit": 0,
         }
         modules[name] = entry
         previous[name] = entry["object_sha256"]
-    assert len(modules) == 127
-    expected_sources, expected_objects = set(), set()
+    rejected = master["targets"][failed]
+    bad_pin = artifact["failed_target"]
+    assert rejected["status"] == "failed" and rejected["build"]["exit_code"] == 1
+    assert rejected["stage"] == "strict_compile"
+    assert rejected["source_sha256"] == bad_pin["source_sha256"]
+    assert manifest["target-2.json"] == bad_pin["receipt_sha256"]
+    assert read_json(gate / "target-2.json") == rejected
+    assert sha(gate / "target-2.json") == bad_pin["receipt_sha256"]
+    assert "replay" not in rejected and "endpoint_audit" not in rejected
+    assert "object_sha256" not in rejected
+    assert not (gate / "payload/lib" / (failed.replace(".", "/") + ".olean")).exists()
+    assert failed not in modules
+    payload = gate / "payload"
+    expected_objects = set()
     for name, binding in modules.items():
-        assert re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+", name)
-        source = "sources/" + name.replace(".", "/") + ".lean"
-        obj = "lib/" + name.replace(".", "/") + ".olean"
-        assert binding["source"] == source and binding["object"] == obj
-        assert sha(file_at(payload, source)) == binding["source_sha256"] == manifest["payload/" + source]
-        assert sha(file_at(payload, obj)) == binding["object_sha256"] == manifest["payload/" + obj]
-        assert imports(file_at(payload, source)) == binding["imports"]
+        assert binding["source"] == "sources/" + name.replace(".", "/") + ".lean"
+        assert binding["object"] == "lib/" + name.replace(".", "/") + ".olean"
+        assert sha(file_at(payload, binding["source"])) == binding["source_sha256"] == manifest["payload/" + binding["source"]]
+        assert sha(file_at(payload, binding["object"])) == binding["object_sha256"] == manifest["payload/" + binding["object"]]
+        assert imports(file_at(payload, binding["source"])) == binding["imports"]
         assert all(dep in modules for dep in binding["imports"] if dep.startswith("P196."))
-        assert source not in expected_sources and obj not in expected_objects
-        expected_sources.add(source); expected_objects.add(obj)
-    actual_objects = {p.relative_to(payload).as_posix() for p in (payload / "lib").rglob("*.olean")}
-    assert actual_objects == expected_objects
+        expected_objects.add(binding["object"])
+    assert len(modules) == len(expected_objects) == 129
+    assert {p.relative_to(payload).as_posix() for p in (payload / "lib").rglob("*.olean")} == expected_objects
     return modules, master
 
 def extract(archive_path, original, plan):
-    accepted = plan["accepted_artifact"]
+    accepted = plan["transport_artifact"]
     assert archive_path.is_file()
     assert archive_path.stat().st_size == accepted["bytes"] and sha(archive_path) == accepted["sha256"]
     original.mkdir()
@@ -209,7 +178,7 @@ def extract(archive_path, original, plan):
         raw = archive.read(accepted["gate_manifest"])
         assert hashlib.sha256(raw).hexdigest() == accepted["gate_manifest_sha256"]
         manifest = parse(raw)
-        assert len(manifest) == accepted["gate_manifest_entries"] == 949
+        assert len(manifest) == accepted["gate_manifest_entries"] == 302
         prefix = accepted["gate_prefix"] + "/"
         expected = {prefix + relative(name).as_posix(): digest for name, digest in manifest.items()}
         assert all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in expected.values())
@@ -234,12 +203,12 @@ def extract(archive_path, original, plan):
 def recovered(directory, plan, util):
     directory = Path(directory)
     receipt = read_json(directory / "intake_receipt.json")
-    assert receipt["status"] == "EXACT_127_ACCEPTED_PAIRS_RESTORED_NO_EXECUTION"
-    assert receipt["artifact"] == plan["accepted_artifact"]
-    modules, master = bind_modules(directory / "original", plan, util)
+    assert receipt["status"] == "EXACT_129_ACCEPTED_PAIRS_RESTORED_NO_EXECUTION"
+    assert receipt["artifact"] == plan["transport_artifact"]
+    modules, master = bind129(directory / "original", plan, util)
     assert read_json(directory / "modules.json") == modules
     assert sha(directory / "modules.json") == receipt["modules_sha256"]
-    assert len(modules) == receipt["pairs"] == 127
+    assert len(modules) == receipt["pairs"] == 129
     payload = directory / "payload"
     expected = set()
     for binding in modules.values():
@@ -276,27 +245,47 @@ def main():
         assert os.environ["GITHUB_REF_NAME"] == plan["branch"] == "research/e8-prefix-certificate-recovery"
         util = utility(repo, plan)
         shutil.copyfile(pins, out / "source_pins.json")
-        record.update(source_plan_sha256=sha(pins), artifact=plan["accepted_artifact"],
+        record.update(source_plan_sha256=sha(pins), artifact=plan["transport_artifact"],
                       workflow_run=os.environ.get("GITHUB_RUN_ID"), workflow_attempt="1")
         atomic(receipt, record)
         inventory = extract(Path(args.artifact).resolve(), out / "original", plan)
         atomic(out / "outer_files.json", inventory)
-        modules, master = bind_modules(out / "original", plan, util)
+        modules, master = bind129(out / "original", plan, util)
         payload = out / "payload"
         payload.mkdir()
         for binding in modules.values():
             for path_key, digest_key in (("source", "source_sha256"), ("object", "object_sha256")):
                 relative_path = binding[path_key]
-                source = file_at(out / "original" / plan["accepted_artifact"]["gate_prefix"] / "payload", relative_path)
+                source = file_at(out / "original" / plan["transport_artifact"]["gate_prefix"] / "payload", relative_path)
                 target = file_at(payload, relative_path)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target); target.chmod(0o444)
                 assert sha(target) == binding[digest_key]
         atomic(out / "modules.json", modules)
-        record.update(status="EXACT_127_ACCEPTED_PAIRS_RESTORED_NO_EXECUTION", pairs=127,
+        # Preserve receipts and failures separately from the large extraction tree.
+        parent_gate = out / "original" / plan["transport_artifact"]["gate_prefix"]
+        evidence = out / "accepted_helper_evidence"
+        evidence.mkdir()
+        evidence_files = {}
+        for source in sorted(parent_gate.iterdir()):
+            if source.is_file() and source.suffix in (".json", ".log", ".lean", ".py"):
+                target = evidence / source.name
+                shutil.copyfile(source, target); target.chmod(0o444)
+                assert sha(target) == sha(source)
+                evidence_files[source.name] = {"bytes": target.stat().st_size, "sha256": sha(target)}
+        failed_name = plan["transport_artifact"]["failed_target"]["module"]
+        failed_source = parent_gate / "payload/sources" / (failed_name.replace(".", "/") + ".lean")
+        target = evidence / "failed_frame_source.lean"
+        shutil.copyfile(failed_source, target); target.chmod(0o444)
+        assert sha(target) == plan["transport_artifact"]["failed_target"]["source_sha256"]
+        evidence_files[target.name] = {"bytes": target.stat().st_size, "sha256": sha(target)}
+        atomic(evidence / "files.json", evidence_files)
+        record["accepted_helper_evidence_manifest_sha256"] = sha(evidence / "files.json")
+        record["parent_master_status"] = "failed_with_two_individually_accepted_helpers"
+        record.update(status="EXACT_129_ACCEPTED_PAIRS_RESTORED_NO_EXECUTION", pairs=129,
                       modules_sha256=sha(out / "modules.json"), outer_files_sha256=sha(out / "outer_files.json"),
-                      source_commit=master["source_commit"], accepted_target_count=3,
-                      reused_existing_pair_count=124, all_original_bytes_unchanged=True)
+                      source_commit=master["source_commit"], accepted_target_count=2,
+                      reused_existing_pair_count=127, all_original_bytes_unchanged=True)
         atomic(receipt, record)
         recovered(out, plan, util)
     except BaseException as error:

@@ -18,7 +18,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: "1"
       EXPECTED_BRANCH: research/e8-prefix-certificate-recovery
-      PINS_SHA256: a1f2d1bb6aaaef93f4eebf3c1deecfd7bd0fd9d5e347f50b3d483ac8dc307ae8
+      PINS_SHA256: a20c4b289fe6627ccb249614ab2c780372927469d4ef2e747380b517b3ad4d41
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,7 +61,7 @@ jobs:
           record={"status":"passed","source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":1,"pins_sha256":digest(pins),"workflow_sha256":digest(workflow),"scope":"Exact saved-input proof certificate recovery; no graph or normalization query."}
           (evidence/"preflight.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Download exact already accepted127-pair artifact
+      - name: Download exact prior artifact for its129 accepted pairs
         timeout-minutes: 10
         shell: bash
         env:
@@ -73,12 +73,14 @@ jobs:
           import hashlib,json,os,subprocess,time,traceback
           out=Path(os.environ["RUNNER_TEMP"])/"e8-prefix-certificate-recovery-evidence"/"transport"
           out.mkdir()
-          archive=out/"accepted-prefix-lift.zip"
-          record={"status":"started","artifact_id":17772283014,"run_id":51595276499,"expected_bytes":109013004,"expected_sha256":"0b6816ade32644f70aa7d2cc5351f77843575138c86ea160f2943c419dcf7754"}
+          archive=out/"accepted-imports.zip"
+          proposal=json.loads(Path("research/ci/e8_prefix_certificate_recovery/source_pins.json").read_text())
+          transport=proposal["transport_artifact"]
+          record={"status":"started","artifact_id":transport["artifact_id"],"run_id":transport["run_id"],"expected_bytes":transport["bytes"],"expected_sha256":transport["sha256"]}
           start=time.monotonic()
           try:
               with archive.open("xb") as target,(out/"gh.stderr.log").open("xb") as err:
-                  result=subprocess.run(["gh","api","repos/taco-jpg/p196-algorithm/actions/artifacts/17772283014/zip"],stdout=target,stderr=err,timeout=300)
+                  result=subprocess.run(["gh","api","repos/taco-jpg/p196-algorithm/actions/artifacts/"+str(record["artifact_id"])+"/zip"],stdout=target,stderr=err,timeout=300)
               record["exit_code"]=result.returncode
               assert result.returncode==0
               h=hashlib.sha256()
@@ -100,7 +102,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 research/ci/e8_prefix_certificate_recovery/intake.py --artifact "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/transport/accepted-prefix-lift.zip" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted127" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json
+          python3 research/ci/e8_prefix_certificate_recovery/intake.py --artifact "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/transport/accepted-imports.zip" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted_imports" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json
       - name: Install the pinned Lean release
         timeout-minutes: 15
         shell: bash
@@ -175,7 +177,7 @@ jobs:
           ulimit -v 8388608
           ulimit -c 0
           set +e
-          timeout --signal=TERM --kill-after=20s 135m python3 -u research/ci/e8_prefix_certificate_recovery/gate.py --intake "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted127" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json --compiler "$E8_COMPILER" --checker "$E8_CHECKER" --source-commit "$GITHUB_SHA" 2>&1 | tee "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate-driver.log"
+          timeout --signal=TERM --kill-after=20s 135m python3 -u research/ci/e8_prefix_certificate_recovery/gate.py --intake "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/accepted_imports" --out "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate" --pins research/ci/e8_prefix_certificate_recovery/source_pins.json --compiler "$E8_COMPILER" --checker "$E8_CHECKER" --source-commit "$GITHUB_SHA" 2>&1 | tee "$RUNNER_TEMP/e8-prefix-certificate-recovery-evidence/gate-driver.log"
           code=${PIPESTATUS[0]}
           python3 - "$code" <<'PY'
           from pathlib import Path
@@ -184,12 +186,15 @@ jobs:
           (out/"driver-exit.json").write_text(json.dumps({"exit_code":int(sys.argv[1]),"outer_wall_limit_minutes":135,"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"]},indent=2)+"\n")
           PY
           exit "$code"
-      - name: Preserve all inputs objects and proof evidence before report maintenance
+      - name: Preserve accepted import closure and current proof evidence before report maintenance
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e8-prefix-certificate-recovery-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/e8-prefix-certificate-recovery-evidence
+          path: |
+            ${{ runner.temp }}/e8-prefix-certificate-recovery-evidence
+            !${{ runner.temp }}/e8-prefix-certificate-recovery-evidence/transport/*.zip
+            !${{ runner.temp }}/e8-prefix-certificate-recovery-evidence/accepted_imports/original/**
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90
@@ -209,16 +214,16 @@ jobs:
           for source in root.rglob("*"):
               if source.is_file() and source.suffix in (".json",".log") and source.stat().st_size<=8*1024*1024:
                   rel=source.relative_to(root)
-                  if rel.parts[0] in ("accepted127","source-inputs"):continue
+                  if rel.parts[0] in ("accepted_imports","source-inputs"):continue
                   target=report/rel
                   target.parent.mkdir(parents=True,exist_ok=True)
                   shutil.copyfile(source,target)
-          for source in (root/"accepted127").glob("*"):
+          for source in (root/"accepted_imports").glob("*"):
               if source.is_file() and source.suffix in (".json",".log"):
-                  target=report/"accepted127"/source.name
+                  target=report/"accepted_imports"/source.name
                   target.parent.mkdir(parents=True,exist_ok=True)
                   shutil.copyfile(source,target)
-          context={"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"artifact_name":"e8-prefix-certificate-recovery-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],"scope":"127 prior pairs restored unchanged; two accepted-source object restorations receive zero new mathematical credit. Only completed new target gates can establish new theorems. HeadRigid7 and P196 remain unproved by this packet."}
+          context={"source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"artifact_name":"e8-prefix-certificate-recovery-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],"scope":"129 accepted pairs restored unchanged. The failed preceding target is not an accepted dependency. Only completed new target gates can establish new theorems. The prior complete archive remains separately hash-pinned; repeated ZIP and extracted history are omitted from this artifact, while the complete accepted source/object import payload and current proofs/logs remain included. HeadRigid7 and P196 remain unproved by this packet."}
           (report/"run-context.json").write_text(json.dumps(context,indent=2)+"\n")
           manifest={p.relative_to(report).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in report.rglob("*") if p.is_file()}
           (report/"report-files.json").write_text(json.dumps(manifest,indent=2)+"\n")
