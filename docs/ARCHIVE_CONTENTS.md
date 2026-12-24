@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **133 compressed files** with **44,285 entries**, of which **44,173 are regular file members**, including **34,914 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **128 compressed files** with **44,246 entries**, of which **44,134 are regular file members**, including **34,914 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -114,11 +114,6 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [docs/audit/history/structural_cap_696a4dd_artifact.zip](<../docs/audit/history/structural_cap_696a4dd_artifact.zip>) | 10 | 0 | 4,260,208 |
 | [docs/audit/history/suffix_49e7e0d_artifact.zip](<../docs/audit/history/suffix_49e7e0d_artifact.zip>) | 8 | 1 | 844,097 |
 | [docs/audit/history/vendor_94fdb0b_artifact.zip](<../docs/audit/history/vendor_94fdb0b_artifact.zip>) | 10 | 2 | 1,229,687 |
-| [reports/research/AAECCanonicalRightGate/history/hosted01/artifact.zip](<../reports/research/AAECCanonicalRightGate/history/hosted01/artifact.zip>) | 19 | 0 | 191,541 |
-| [reports/research/AAECCanonicalRightRestoration/history/historical_input_manifests.zip](<../reports/research/AAECCanonicalRightRestoration/history/historical_input_manifests.zip>) | 2 | 0 | 88,669 |
-| [reports/research/AAECCanonicalRightRestoration/history/restoration_attempt01/artifact.zip](<../reports/research/AAECCanonicalRightRestoration/history/restoration_attempt01/artifact.zip>) | 9 | 0 | 33,872 |
-| [reports/research/AAECCanonicalRightRestoration/history/restoration_attempt02/artifact.zip](<../reports/research/AAECCanonicalRightRestoration/history/restoration_attempt02/artifact.zip>) | 8 | 0 | 33,639 |
-| [reports/research/AAECCombinedLowNineTerminal/model02/model.cnf.gz](<../reports/research/AAECCombinedLowNineTerminal/model02/model.cnf.gz>) | 1 | 0 | 50,061,596 |
 | [reports/research/W20ScalarT240FifthDomains/accepted-objects.zip](<../reports/research/W20ScalarT240FifthDomains/accepted-objects.zip>) | 117 | 0 | 10,925,152 |
 | [reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz](<../reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz>) | 13 | 3 | 1,305,262 |
 | [reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz](<../reports/research/W20ScalarT240OuterJoint53To61/accepted-objects.tar.gz>) | 9 | 2 | 883,821 |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Restore accepted source files on current main and refresh its metadata.
-Only the named temporary publication branch is written. Main is never written.
+Retain a local unreferenced candidate and exact object pack; write no remote refs.
 """
 from __future__ import annotations
 import hashlib, json, os, pathlib, re, resource, subprocess, sys, time
@@ -206,6 +206,41 @@ def run_gate(index, command):
         raise RuntimeError("Metadata gate " + str(index) + " failed, exit " + str(p.returncode))
     return row
 
+def retain_candidate_pack(candidate, main_head, head):
+    assert SHA.fullmatch(candidate) and SHA.fullmatch(main_head) and SHA.fullmatch(head)
+    assert git("rev-parse", candidate + "^1").stdout.strip() == main_head
+    assert git("rev-parse", candidate + "^2").stdout.strip() == head
+    pack = EVIDENCE / "candidate.pack"
+    error_log = EVIDENCE / "candidate-pack.log"
+    remaining = 1500 - (time.monotonic() - START)
+    if remaining <= 0:
+        raise RuntimeError("Metadata job wall budget exhausted before candidate retention")
+    with pack.open("xb") as out, error_log.open("xb") as err:
+        process = subprocess.run(
+            ["git", "pack-objects", "--revs", "--stdout"],
+            input=(candidate + "\n^" + main_head + "\n^" + head + "\n").encode("ascii"),
+            cwd=ROOT, stdout=out, stderr=err, timeout=min(180, remaining))
+    assert process.returncode == 0, "Candidate pack creation failed"
+    assert 0 < pack.stat().st_size <= 32 * 1024**2, "Candidate pack exceeds its retention bound"
+    remaining = 1500 - (time.monotonic() - START)
+    if remaining <= 0:
+        raise RuntimeError("Metadata job wall budget exhausted before candidate pack validation")
+    verified = subprocess.run(
+        ["git", "index-pack", "--strict", str(pack)], cwd=ROOT,
+        capture_output=True, text=True, timeout=min(180, remaining))
+    assert verified.returncode == 0, "Candidate pack validation failed"
+    assert SHA.fullmatch(verified.stdout.strip()), "Unexpected candidate pack identity"
+    index = pack.with_suffix(".idx")
+    assert index.is_file() and not index.is_symlink() and index.stat().st_size <= 1024**2
+    return {
+        "status":"PASS", "native_pack_returncode":process.returncode,
+        "native_index_returncode":verified.returncode,
+        "pack_sha1":verified.stdout.strip(),
+        "pack":{"file":pack.name,"sha256":digest(pack.read_bytes()),"bytes":pack.stat().st_size},
+        "index":{"file":index.name,"sha256":digest(index.read_bytes()),"bytes":index.stat().st_size},
+        "excluded_existing_parents":[main_head,head], "remote_ref_mutations":0
+    }
+
 def main():
     EVIDENCE.mkdir(parents=True, exist_ok=False)
     result = {"schema":"p196.canonical_restoration.metadata_result.v1",
@@ -248,7 +283,9 @@ def main():
         initial_delta = names("diff", "--name-only", m["main_snapshot"], head, "--")
         allowed_payload = set(m["restored_files"]) | set(m["publication_files"]) | {m["preservation_metadata_path"]}
         assert initial_delta <= allowed_payload, sorted(initial_delta-allowed_payload)
-        assert remote_head(BRANCH) == head
+        assert m["publication_mode"] == "local_unreferenced_candidate"
+        assert m["temporary_branch_write"] is False and m["main_ref_mutations"] == 0
+        assert m["input_commit_selection"] == "reviewed_exact_GITHUB_SHA_in_native_launcher"
 
         main_head = remote_head("main")
         git("fetch", "--no-tags", "origin", main_head)
@@ -333,37 +370,26 @@ def main():
         assert SHA.fullmatch(candidate)
         assert git("rev-parse",candidate+"^1").stdout.strip() == main_head
         git("merge-base","--is-ancestor",head,candidate)
-        hooks=EVIDENCE/"push-hooks";hooks.mkdir()
-        hook=hooks/"pre-push"
-        hook.write_text("#!/usr/bin/env python3\nimport sys\nrows=[x.split() for x in sys.stdin]\n"
-            +"expected="+repr(head)+"\nref="+repr("refs/heads/"+BRANCH)+"\n"
-            +"sys.exit(0 if len(rows)==1 and len(rows[0])==4 and rows[0][2]==ref and rows[0][3]==expected else 1)\n")
-        hook.chmod(0o700)
-        assert remote_head(BRANCH)==head
-        result.update(status="TEMP_BRANCH_PUSH_IN_FLIGHT", candidate_commit=candidate,
+        pack = retain_candidate_pack(candidate, main_head, head)
+        observed_main_after = remote_head("main")
+        result.update(status="VERIFIED_UNREFERENCED_CANDIDATE", candidate_commit=candidate,
             candidate_tree=tree, observed_main=main_head, draft_commit=head,
             steps=steps, complete_accepted_source_union_unchanged=True, current_owner_tools_unchanged=True,
             accepted_AAEC_Lean_tree=m["accepted_Lean_tree"], reconciled_Lean_tree=m["reconciled_Lean_tree"],
             metadata_comparison_commit=head, combined_native_acceptance_claimed=False,
             current_research_preserved=True, changed_from_main=sorted(publication_delta),
-            generated_catalog={p:{"sha256":digest((ROOT/p).read_bytes()),"bytes":(ROOT/p).stat().st_size} for p in outputs})
-        write("RESULT.json",result)
-        pushed=git("-c","core.hooksPath="+str(hooks),"push","--porcelain","origin",
-                   candidate+":refs/heads/"+BRANCH,check=False)
-        observed=remote_head(BRANCH)
-        result.update(push_native_returncode=pushed.returncode, observed_temporary_head=observed)
-        if observed!=candidate:
-            raise RuntimeError("Temporary-branch publication not confirmed; no automatic retry")
-        observed_main_after=remote_head("main")
-        result.update(status="RESTORED_CATALOG_CANDIDATE_ON_TEMP_BRANCH",
+            generated_catalog={p:{"sha256":digest((ROOT/p).read_bytes()),"bytes":(ROOT/p).stat().st_size} for p in outputs},
+            candidate_pack=pack, remote_ref_mutations=0, git_push_invocations=0,
             main_snapshot_still_current=observed_main_after==main_head,
             observed_main_after=observed_main_after,
             main_ref_update_requires_final_expected_head_review=True,
+            candidate_commit_is_local_until_exact_object_export=True,
             wall_seconds=time.monotonic()-START)
         write("STEPS.json",{"status":"PASS","steps":steps})
         write("RESULT.json",result)
-        print(json.dumps({k:result[k] for k in ["status","candidate_commit","observed_main",
-            "main_snapshot_still_current","main_modified","new_Lean_compiles","new_kernel_replays"]},sort_keys=True))
+        print(json.dumps({k:result[k] for k in ["status","candidate_commit","candidate_tree","observed_main",
+            "main_snapshot_still_current","main_modified","new_Lean_compiles","new_kernel_replays",
+            "remote_ref_mutations"]},sort_keys=True), flush=True)
         return 0
     except Exception as exc:
         result.update(status="FAILED_OR_UNCONFIRMED", error=type(exc).__name__+": "+str(exc),
