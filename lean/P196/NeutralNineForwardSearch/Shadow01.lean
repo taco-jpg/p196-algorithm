@@ -56,7 +56,7 @@ theorem all_rejected : boxes.all boxRejected=true := by
   intro Ds hm
   change Ds ∈ [box0,box1,box2,box3,box4,box5,box6,box7] at hm
   simp only [List.mem_cons, List.mem_singleton] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | hnil
   · exact rejected_box0
   · exact rejected_box1
   · exact rejected_box2
@@ -65,6 +65,7 @@ theorem all_rejected : boxes.all boxRejected=true := by
   · exact rejected_box5
   · exact rejected_box6
   · exact rejected_box7
+  · cases hnil
 
 theorem no_cap_for_member (Ds : List (List Nat)) (hm : Ds∈boxes)
     (P : Nat → List Nat)
