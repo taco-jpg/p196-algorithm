@@ -1,0 +1,99 @@
+name: Complete independent archived Lean packages
+on:
+  push:
+    branches: [maintenance/archive-parallel-20261223]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: archive-independent-packages-20261223
+  cancel-in-progress: false
+jobs:
+  plan:
+    name: Retain exact archive contract and select remaining packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      packages: ${{ steps.plan.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the unchanged canonical plan
+        id: plan
+        shell: bash
+        run: |
+          python3 tools/verify_archive.py --plan-json "$RUNNER_TEMP/archive-plan.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          plan = json.loads((Path(os.environ["RUNNER_TEMP"]) / "archive-plan.json").read_text())
+          assert len(plan["packages"]) == 31
+          assert plan["archive_lean_members"] == 34867
+          assert plan["archive_final_theorems"] == 62
+          assert plan["package_inputs"]["K8C010"]["input_fingerprint"] == "969a4ed23bf7908bd538960a9cf493c2bf80bf403f1da42557dd33e8893b0b72"
+          packages = [p for p in plan["packages"] if p != "K8C010"]
+          assert len(packages) == 30 and len(set(packages)) == 30
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("packages=" + json.dumps(packages, separators=(",", ":")), file=output)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-plan
+          path: ${{ runner.temp }}/archive-plan.json
+          if-no-files-found: error
+          retention-days: 14
+  packages:
+    name: Verify ${{ matrix.package }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        package: ${{ fromJSON(needs.plan.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/verify-archive
+        timeout-minutes: 350
+        with:
+          package: ${{ matrix.package }}
+          artifact-name: archive-package-${{ matrix.package }}
+  aggregate:
+    name: Require all 31 exact package receipts
+    if: always()
+    needs: [plan, packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare receipt directory
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/archive-receipts"
+      - name: Download the 30 independent package receipts
+        if: ${{ needs.packages.result != 'skipped' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: archive-package-*
+          path: ${{ runner.temp }}/archive-receipts
+          merge-multiple: false
+      - name: Download the original pilot receipt
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51513534539
+          name: archive-pilot-K8C010
+          path: ${{ runner.temp }}/archive-receipts/archive-package-K8C010
+      - name: Check full source, build, kernel and axiom coverage
+        if: always()
+        shell: bash
+        run: |
+          python3 tools/verify_archive.py --aggregate "$RUNNER_TEMP/archive-receipts" --report-json "$RUNNER_TEMP/archive-aggregate.json"
+      - name: Preserve the complete or incomplete aggregate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-aggregate
+          path: ${{ runner.temp }}/archive-aggregate.json
+          if-no-files-found: error
+          retention-days: 14
