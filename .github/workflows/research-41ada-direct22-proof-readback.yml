@@ -1,0 +1,64 @@
+name: P196 saved22 native proof readback
+on:
+  push:
+    branches: [research/41ada-direct22-proof-readback]
+    paths: ['reproduction/actual196_saved_direct22_41ada/dispatch.json', '.github/workflows/research-41ada-direct22-proof-readback.yml']
+permissions: {contents: read, actions: read}
+concurrency: {group: p196-41ada-direct22-proof-readback, cancel-in-progress: false}
+jobs:
+  readback:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      P196_WORKSPACE: /workspace/scratch/41adaf5a294f
+      P196_ANALYSIS: reproduction/actual196_saved_direct22_41ada
+      P196_READBACK_MANIFEST_BLOB: 0beed97ab01d9c776988294dae0ee4f3b8de08e8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            reproduction/actual196_ice21_continuation_41ada
+            reproduction/actual196_direct_closure_41ada/packet
+            reproduction/actual196_direct22_41ada
+            reproduction/actual196_saved_direct22_41ada
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12', architecture: x64}
+      - name: Restore exact sources without invoking a constructor
+        shell: bash
+        run: |
+          test ! -e "$P196_WORKSPACE"
+          sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" "$P196_WORKSPACE"
+          python3 -B "$P196_ANALYSIS/prepare_readback.py" --root "$P196_WORKSPACE"
+      - name: Download the one completed native artifact
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/17768712357/zip > "$RUNNER_TEMP/native22.zip"
+      - name: Validate saved query and binary DRAT without a SAT solver
+        timeout-minutes: 38
+        shell: bash
+        run: |
+          ulimit -v 6291456
+          python3 -u -B "$P196_ANALYSIS/audit_saved_direct22.py" \
+            --artifact "$RUNNER_TEMP/native22.zip" \
+            --output "$RUNNER_TEMP/direct22-readback" \
+            --drat-source "$P196_ANALYSIS/vendor/drat-trim.c" \
+            2>&1 | tee "$RUNNER_TEMP/direct22-readback.log"
+      - name: Preserve exact input and every completed or partial proof-check output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-saved-direct22-proof-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/native22.zip
+            ${{ runner.temp }}/direct22-readback.log
+            ${{ runner.temp }}/direct22-readback/*.json
+            ${{ runner.temp }}/direct22-readback/records/
+            ${{ runner.temp }}/direct22-readback/work/
+            ${{ runner.temp }}/direct22-readback/proof_check/
+            /workspace/scratch/41adaf5a294f/direct22_readback_preparation.json
+            reproduction/actual196_saved_direct22_41ada/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 30
