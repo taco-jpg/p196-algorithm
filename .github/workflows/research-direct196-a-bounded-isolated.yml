@@ -1,7 +1,7 @@
 name: Direct196 bounded A gap isolated proof gate
 on:
   push:
-    branches: [research/direct196-a-strip-isolated3-5c8c105226cc]
+    branches: [research/direct196-a-strip-isolated4-5c8c105226cc]
 permissions:
   contents: read
   actions: read
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAN_NUM_THREADS: "1"
-      PINS_SHA256: 2c9d116b27bc6731fc29fdb01e360659f7925a4c1e54ac1a0f5e53aab155b7a0
+      PINS_SHA256: 6f83ac7d6b01f9458697ceced065d9e0837c6af4a8f3d75314ab42367b411478
       CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/bounded
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +48,7 @@ jobs:
               assert digest(root/t["audit_file"])==t["audit_sha256"]
           PY
           python3 -B "$CONTROL/test_provenance.py"
+          python3 -B "$CONTROL/test_native_resume.py"
       - name: Run unchanged protected source and registry rules only
         timeout-minutes: 3
         shell: bash
@@ -68,6 +69,17 @@ jobs:
           ulimit -t 300
           ulimit -c 0
           python3 -B "$CONTROL/prepare.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/bounded-isolated" 2>&1 | tee "$RUNNER_TEMP/bounded-intake.log"
+      - name: Stage exact original passed native phases without running Lean
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          python3 -B "$CONTROL/resume_native.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/bounded-isolated" 2>&1 | tee "$RUNNER_TEMP/bounded-resume-intake.log"
       - name: Install the original pinned Lean release
         timeout-minutes: 8
         shell: bash
@@ -138,7 +150,7 @@ jobs:
           finally:
               (out/"runtime.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Strict fresh four-source compile replay and complete type audits
+      - name: Run three fresh native leaves and four complete type audits
         timeout-minutes: 25
         shell: bash
         run: |
@@ -159,7 +171,13 @@ jobs:
           p=json.loads((Path(os.environ["CONTROL"])/"policy.json").read_bytes())
           assert r["status"]=="ISOLATED_ACCEPTANCE"
           assert r["completed_targets"]==p["target_order"] and len(r["targets"])==4
-          assert r["fresh_modules"]==4 and r["endpoint_count"]==11
+          assert r["fresh_modules"]==3 and r["resumed_modules"]==1 and r["endpoint_count"]==11
+          assert r["reused_native_modules"]==[p["resume_native"]["module"]]
+          assert r["fresh_native_modules"]==p["target_order"][1:]
+          assert r["completed_full_type_audits"]==p["target_order"] and r["full_type_audit_count"]==4
+          assert r["resumed_native"]["receipt_sha256"]==p["resume_native"]["files"][p["resume_native"]["target_receipt"]]["sha256"]
+          assert not r["resumed_native"]["three_native_phases_repeated"]
+          assert r["targets"][p["target_order"][0]]["object_sha256"]==p["resume_native"]["object_sha256"]
           assert not r["canonical_full_gate_pass"] and not r["old_compilation"] and not r["old_replay"]
           assert not r["native_ledger_entries_created"]
           assert not Path("lean/.lake/kernel-replay-ok.json").exists()
@@ -168,6 +186,7 @@ jobs:
           assert rules["phases"]["rules"]["status"]=="passed"
           assert all(rules["phases"][k]["status"]=="not-run" for k in ("build","kernel_replay","axioms"))
           print(json.dumps({"status":"ISOLATED_ACCEPTANCE","new_modules":4,"endpoints":11,
+             "fresh_native_modules":3,"reused_native_modules":1,"current_full_type_audits":4,
              "accepted_inputs":287,"canonical_full_gate_pass":False},sort_keys=True))
           PY
       - name: Preserve all original inputs new objects logs and partial receipts
@@ -181,6 +200,7 @@ jobs:
             ${{ runner.temp }}/bounded-rules.json
             ${{ runner.temp }}/bounded-rules.log
             ${{ runner.temp }}/bounded-intake.log
+            ${{ runner.temp }}/bounded-resume-intake.log
             ${{ runner.temp }}/bounded-proof.log
           include-hidden-files: true
           if-no-files-found: error
