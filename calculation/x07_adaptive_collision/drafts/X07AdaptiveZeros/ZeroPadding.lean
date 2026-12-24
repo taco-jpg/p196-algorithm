@@ -132,7 +132,7 @@ private theorem pad_output (q : Nat → Nat) (L p d : Nat)
     insertZeros (insertZeros (output q) p d) (L-p+d) d
   rw [insert_output_all _ (L-p+d) d hc,insert_output_all q p d hleft]
 
-private theorem pad_congr_upto (f g : Nat → Nat) (L p d : Nat)
+theorem pad_congr_upto (f g : Nat → Nat) (L p d : Nat)
     (hsep : 2*p≤L) (he : ∀ i, i<L → f i=g i)
     (i : Nat) (hi : i<L+2*d) :
     symmetricPad f L p d i=symmetricPad g L p d i := by
@@ -153,7 +153,7 @@ private theorem pad_congr_upto (f g : Nat → Nat) (L p d : Nat)
     pad_high_index g L p d i hsep (by omega)]
   exact he (i-2*d) (by omega)
 
-private theorem column_sum_pad (f : Nat → Nat) (L p d : Nat)
+theorem column_sum_pad (f : Nat → Nat) (L p d : Nat)
     (hsep : 2*p≤L) (i : Nat) (hi : i<L+2*d) :
     columnSum (symmetricPad f L p d) (L+2*d) i=
       symmetricPad (columnSum f L) L p d i := by
