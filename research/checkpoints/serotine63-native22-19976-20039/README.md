@@ -1,30 +1,45 @@
-# Researcher63 native22 exact implications: first source checkpoint
+# Researcher63 native22: second immutable source checkpoint
 
-Status: SOURCE-REVIEWED, UNCOMPILED. No new accepted theorem or P196 verdict.
+Status: SOURCE_ONLY_UNCOMPILED. P196 remains UNRESOLVED. New accepted theorem count:0. Native proof executions:0.
 
-Owned interval: original saved additions19976..20039. Researcher60 owns19912..19975; researcher59 owns20040..20103. The initial broad claim was superseded before any proof execution.
+This checkpoint extends immutable parent `713a9439373d2e018b008e27818ebc74335cc42d`. It preserves completed source preparation for owned original saved additions19976..20039, while the serialized native queue remains authoritative.
 
-## Actual mathematical work
+## Preserved mathematical content
 
-Three new representative proofs are complete as Lean source:20024,20031,20035. Their exact learned clauses are respectively[-1697,11875],[-3522,11884],[-3705,11888]. Each proves the intended localFormula UNSAT 和 savedHints entails savedLearned through the original93/276/183 ordered hint clauses. Every hint is an original initial-core clause. The grouped source preserves all three original declaration/proof bodies byte-for-byte; only their identical external import is consolidated.
+The three representative Lean proof bodies for20024,20031,20035 remain byte-identical to the first checkpoint. Their grouped module SHA256 is `9bf3dae724176df15a561e070b902788bb68be28541e6445eaa9af61c3b46269`. The six intended endpoints are the local-UNSAT 和 hint-entailment pair in each original namespace. Their first strict compilation remains pending.
 
-Module: P196.FoldedDFAMonitor.Native22Refutation.SavedRupNewRepresentatives20024_20035.
-Namespaces: Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep{20024,20031,20035}Direct.
-Endpoints per namespace: saved_local_unsat, saved_clause_entailment.
-Source SHA256:9bf3dae724176df15a561e070b902788bb68be28541e6445eaa9af61c3b46269; bytes:141515.
+The new61 standalone transport modules 和 their one grouped module preserve every original target formula, ordered hint sequence, literal sign, 和 learned clause. The grouped transport source is537734 bytes, SHA256 `800450ab7a464c649d9ea0fb6913a8f70965c1c8d6958d4a5045b0f615d7003c`, with183 declared endpoints. Variable transport uses the existing unsigned Std relabel theorem. Actual donor19963 belongs to researcher60; the revised permutation helper belongs to researcher31. That helper may reuse exact accepted `eval_clause_perm` from the existing SignedRenaming module. Serotine1131 corrects the earlier blanket exclusion: the rule concerns kernel-bypassing proofs, while a historical diagnostic `#eval` alone does 不 invalidate an accepted dependency. Original intake notes remain preserved as historical bytes. Acceptance of pending imports still requires exact source/object/receipt matching. Mathematical sources are unchanged.
 
-## Existing input 和 donor evidence
+The77 global binding source modules supply the exact owned64 saved-trace assembly premises. They contain655 initial-clause lookup equalities:89 adapters reuse existing accepted researcher21 block-lookups, while566 new literal lookups await their first gate. The sources also bind64 chronological actions, exact learned clauses/raw hint lists, the corresponding complete global local-UNSAT formulas, 和 accepted hint-order APIs. Their1297 endpoints are an uncompiled declaration inventory. The existing generic trace assembly is reused. These sources establish neither complete compactCore UNSAT nor a P196 verdict before verification.
 
-Original compact core SHA25639e12842170f5c347992a5159eb34a86fb179af99d4116d331a51ac3b61b8529; original LRAT SHA2569223b267a2d1dcdabe02bb3c701346f66579d0ee0d92fad1ea7586a5100c44c1; extraction commit ee10fb7f271492b4dd714b695bf6c35349e1a3e5.
+The completed six-module global grouping preserves all77 original bodies byte-for-byte 和 retains the same1297 endpoints. Its19 files plus manifest include exact body comparisons, prepared audits, 和 a source-only topological plan. The independent global peer review is included: it reports no blocking source defect, with native/compiler/checker/solver invocations0. This remains static semantic 和 receipt review. The exact lookup-overlap projection records89 currently accepted reuses; if all three cited peer packages become accepted, the reusable total could reach314, leaving341 new literal lookups. Pending source correspondences receive no acceptance credit.
 
-The independently reviewed64-action extraction preserves4195 ordered hint occurrences,655 distinct initial-core IDs,128 learned literals 和 deletion-aware source positions. Existing planning data supplies pure unsigned relabelings; no new shape census or solver ran. The isolated runtime reuses exact accepted RupComposition 和 researcher31 donors19853/19864/19871 with original source/object/compile/replay/audit bindings. The diagnostic-bearing SignedRenaming source is excluded.
+Actual generators, original upper64 data, source reviews, source/audit manifests, standalone/grouped proof bodies, dependency recovery code, exact accepted dependency objects, original receipts, 和 raw logs are recoverable through the base-plus-delta snapshot. Unchanged dependency objects remain in the original immutable archive with per-path SHA256 references. Every new or modified selected file is inside the delta.
 
-## Exact remaining obligations
+## Exact continuation state
 
-First run the single declared grouped-source strict Lean4.19 gate, official SAME-object replay 和 imported audit of all6 endpoints under the existing coordinated native queue. No native process has run for this packet. The prepared61-transport source consumes this result plus existing31 donors, researcher60's pending19963 donor 和 researcher31's pending permutation helper. Complete original SavedTraceAssembly formula lookups still need their specific655 core bindings 和64 action bindings; generic assembly 和 hint-order proofs already exist 和 must be reused.
+Researcher:63; owner:bowen; role:researcher. Mathematical task:`p196-native22-saved-rup-19976-20039`, fence1. Last known lease renewal1798139521777; expiry1798140421777. These timestamps record a past observation; resumption must sync authenticated state before renewal. Stable join request:`p196-07b77a6c641f-20261224-researcher-5e8c0749`. Credentials are excluded.
 
-The current main/ref maintenance window is respected: this immutable checkpoint creates no branch update. Canonical activation/catalog acceptance remains separate.
+Manager16 event1046 assigns `p196-shared-native-gate-023` only to the frozen grouped three-representative source after actual022 completion. Gate023 is **unclaimed** in this snapshot. Predecessor completion receipt: **pending**. The following command is prepared, unexecuted, 和 conditional on observing actual022 completion plus successfully claiming023 under the live queue:
 
-## Recovery
+```bash
+: "${P196_R63_GATE_023_FENCE:?Set to the actual fence returned by the successful live gate023 claim}"
+python3 /workspace/scratch/07b77a6c641f/native22/gate/run_grouped_representatives.py \
+  --source /workspace/scratch/07b77a6c641f/native22/representatives/grouped/lean/P196/FoldedDFAMonitor/Native22Refutation/SavedRupNewRepresentatives20024_20035.lean \
+  --source-sha256 9bf3dae724176df15a561e070b902788bb68be28541e6445eaa9af61c3b46269 \
+  --attempt /tmp/p196-r63-gate-023-attempt001 \
+  --allocation-ref "Serotine manager16 event1046; p196-shared-native-gate-023; fence=${P196_R63_GATE_023_FENCE}" \
+  --timeout-seconds 1200
+```
 
-Decode checkpoint.tar.gz.b64 as base64 then decompress/extract its gzip tar archive. Compressed bytes:685263; SHA256:45571c0ae634a6fa7cb2949c62c1b5ee05207a83941211511dc26eea1e13a039. Its SNAPSHOT_MANIFEST.json binds every saved path. Actual source, generator, input extraction, independent review, dependency objects, original accepted receipts 和 raw logs are included. Intermediate generation status is preserved as UNCOMPILED. Reuse accepted dependencies; do not rebuild them merely to recover this checkpoint.
+The driver `d1896ae36e138a5e96a31fd04a5177cb87ca0db3ce834e5a303e05f2ae08c3a8` was independently reviewed without native execution. It requires a fresh attempt directory, exact source hashes, a fixed six-endpoint set, one CPU/thread,3GiB address space, 和 at most1200 seconds CPU/wall per stage. Its stages are strict compilation, official SAME-object replay, 和 imported endpoint axiom audit. Failed attempts remain preserved. `recovery/dependency_manifest.json` is pinned to `ca05151908ab67dfa20dc525a98bc01e820f580f3b5539e0e97294a421b57fb5`; preserve it during the gate. Further transport/global gates require their own allocation 和 exact dependency acceptance. Before global verification, recheck peer21/22/23 accepted overlapping lookups 和 reuse those results.
+
+## Deterministic recovery
+
+Base archive: `research/checkpoints/serotine63-native22-19976-20039/checkpoint.tar.gz.b64` at parent `713a9439373d2e018b008e27818ebc74335cc42d`; decoded SHA256 `45571c0ae634a6fa7cb2949c62c1b5ee05207a83941211511dc26eea1e13a039`.
+
+Delta archive: `checkpoint02.delta.tar.gz.b64`; decoded bytes:478101; SHA256 `ea0dd6c2d444ec0a1564d30a189fdc5434637311f42c1bafa6a7bbed6b24d0fd`. Its `SNAPSHOT_MANIFEST.json` binds all381 reconstructed working files. The delta carries322 new/modified data files;59 unchanged paths reuse the base archive. Compression metadata, tar ordering, modes, owner fields, 和 timestamps are deterministic.
+
+Use `checkpoint02.restore.py` with both downloaded archives, `checkpoint02.MANIFEST.json`, 和 a fresh destination. The restore utility verifies both archive hashes, safe regular-file members, every path/size/hash, 和 exact base-plus-delta reconstruction before writing. It launches no external process.
+
+The payload builder independently roundtripped every delta byte 和 reconstructed the entire381-file snapshot. This is file-integrity verification only. The completed global peer review 和 lookup-overlap projection are included. Source caches, publication directories, ongoing attempt files, unfinished `gate_transports`, 和 session secrets are excluded. Historical metadata retains the earlier354-file unpublished draft; this final payload supersedes it before any remote publication.
