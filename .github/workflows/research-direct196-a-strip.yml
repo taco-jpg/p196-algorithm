@@ -1,0 +1,169 @@
+name: Direct196 same-history bounded A gap verification
+on:
+  push:
+    branches: [research/direct196-a-history4-5c8c105226cc]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-direct196-a-history-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      P196_BASE_COMMIT: 5489657dad776ea2b8241b3f4adad6cfe9c4189a
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "20"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check trusted verification inputs
+        run: |
+          git diff --exit-code f0226331937874c910faa84d6bf48c4f426e94a3 -- tools/verify.py tools/lean_source.py lean/lean-toolchain lean/lakefile.toml lean/lakefile.lean lean/lake-manifest.json
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: exact_previous_cache
+        with:
+          path: lean/.lake
+          key: research-x07-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-5489657dad776ea2b8241b3f4adad6cfe9c4189a-51672306143
+          fail-on-cache-miss: true
+      - name: Check exact new source and original validator identities
+        run: |
+          python3 -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          files = {
+            "lean/P196/Direct196Overflow/AZeroSecondHold.lean": "e3779fa543489dd669c5b3f182d2a8e6927b39fe46c292839cbba8b808a96566",
+            "lean/P196/Direct196Overflow/AZeroThirdHold.lean": "d8ef4d91053263b01c7d48bfb19a3ecf7a84dbd1171f1ae30eb47aa7487a8a0b",
+            "lean/P196/Direct196Overflow/AZeroFiveLayerStrip.lean": "a05990a3053772f6e5e474042be8afc12b4372e8ea0e240f00f213bc4d42bf10",
+            "lean/P196/Direct196Overflow/AZeroBoundedGap.lean": "2423c35db72db8d93c1282c54a3f688eae8e831ed810c7e50544d6acb9ca7865",
+            "calculation/direct196_odd_overflow_5c8c/recovery/history289/validate_original_cache.py": "b7a9dff0b2cf4de7680c3a1551fd2f8c25203b758188d7e6cf994deb6fcdd219",
+            "calculation/direct196_odd_overflow_5c8c/recovery/history289/policy.json": "36a4b588b24e97dc42072ad70c21e44342d06b5961ffb289b8ff1fc7ccdb3dea",
+            "calculation/x07_adaptive_collision/restore_accepted_objects.py": "b273c59a22028db0eb28eea855e3b1abfd294a002f6d4cd94a1aef0daba8a11b"
+          }
+          for path, expected in files.items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == expected, path
+          PY
+      - name: Authenticate original History289 archive and exact existing cache
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CACHE_HIT: ${{ steps.exact_previous_cache.outputs.cache-hit }}
+          CACHE_MATCHED_KEY: ${{ steps.exact_previous_cache.outputs.cache-matched-key }}
+        run: |
+          ulimit -v 2097152
+          ulimit -t 300
+          python3 -B calculation/direct196_odd_overflow_5c8c/recovery/history289/validate_original_cache.py --policy calculation/direct196_odd_overflow_5c8c/recovery/history289/policy.json --output-dir "$RUNNER_TEMP/history289-original"
+      - name: Official changed-source gate
+        id: official_gate
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 tools/verify.py --changed "$P196_BASE_COMMIT" --report-json "$RUNNER_TEMP/x07.json" 2>&1 | tee "$RUNNER_TEMP/x07.log"
+      - name: Require exact new proof scope
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ["RUNNER_TEMP"])/"x07.json").read_text())
+          assert r["status"]=="passed"
+          assert r["source_commit"]==os.environ["GITHUB_SHA"]
+          p=json.loads(Path("lean/registry.d/Direct196ABoundedGap.json").read_text())["Direct196ABoundedGap"]
+          assert set(r["requested_build_modules"]) == set(p["modules"])
+          for phase in ("rules","build","kernel_replay","axioms"):
+              assert r["phases"][phase]["status"]=="passed",phase
+          assert set(r["endpoint_audits"]["Direct196ABoundedGap"]["requested"]) == set(p["endpoints"])
+          assert set(r["requested_audit_projects"]) == {"Direct196ABoundedGap"}
+          assert len(r["requested_build_modules"]) == 4
+          assert sum(len(x["requested"]) for x in r["endpoint_audits"].values()) == 11
+          assert r["phases"]["kernel_replay"]["requested_replay_count"] == 4
+          assert r["phases"]["kernel_replay"]["accepted_unchanged_count"] == 0
+          print((Path(os.environ["RUNNER_TEMP"])/"x07.json").read_text(),end="")
+          PY
+      - name: Preserve failed-leaf compiler diagnostics
+        if: failure() && steps.official_gate.outcome == 'failure'
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 - <<'PY'
+          import json,os,subprocess,time
+          from pathlib import Path
+          modules=json.loads(Path("lean/registry.d/Direct196ABoundedGap.json").read_text())["Direct196ABoundedGap"]["modules"]
+          deadline=time.monotonic()+180
+          for module in modules:
+              obj=Path("lean/.lake/build/lib/lean").joinpath(*module.split(".")).with_suffix(".olean")
+              if obj.exists(): continue
+              remaining=deadline-time.monotonic()
+              if remaining<=0:
+                  print(json.dumps({"diagnostic_budget_exhausted":True,"unexamined_module":module}),flush=True)
+                  break
+              source=Path(*module.split(".")).with_suffix(".lean")
+              try:
+                  result=subprocess.run(["lake","env","lean","-j1","-D","Elab.async=false",str(source)],cwd="lean",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=min(45,remaining))
+                  output=result.stdout
+                  code=result.returncode
+              except subprocess.TimeoutExpired as exc:
+                  captured=exc.stdout or b""
+                  output=captured.decode(errors="replace") if isinstance(captured,bytes) else captured
+                  output+="\nDIAGNOSTIC_ONLY_TIMEOUT; original gate result is unchanged.\n"
+                  code="timeout"
+              log=Path(os.environ["RUNNER_TEMP"])/("x07-compile-"+module+".log")
+              log.write_text(output)
+              print(json.dumps({"diagnostic_only":module,"returncode":code,"log":str(log)}),flush=True)
+              print(output,flush=True)
+          PY
+      - name: Export exact available dependency closure
+        if: always()
+        run: |
+          python3 -B calculation/x07_adaptive_collision/package_dependency_artifact.py --project Direct196ABoundedGap --report "$RUNNER_TEMP/x07.json" --output "$RUNNER_TEMP/x07-dependency-closure"
+      - name: Preserve the exact official replay ledger
+        if: success()
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,shutil
+          from pathlib import Path
+          output=Path(os.environ["RUNNER_TEMP"])/"x07-dependency-closure"
+          report=json.loads((Path(os.environ["RUNNER_TEMP"])/"x07.json").read_text())
+          source=Path("lean/.lake/kernel-replay-ok.json")
+          ledger=json.loads(source.read_text())
+          accepted=report["phases"]["kernel_replay"]["accepted_module_keys"]
+          assert report["status"]=="passed"
+          assert accepted and all(ledger.get(m)==k for m,k in accepted.items())
+          target=output/"kernel-replay-ok.json"
+          shutil.copyfile(source,target)
+          binding={"status":"EXACT_OFFICIAL_LEDGER_COPY","source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"ledger_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"report_sha256":hashlib.sha256((output/"verification.json").read_bytes()).hexdigest(),"accepted_selected_modules":len(accepted),"entries_created_or_modified":False}
+          (output/"native_replay_ledger_binding.json").write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n")
+          PY
+      - name: Upload exact dependency recovery material
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-a-bounded-gap-dependency-closure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/x07-dependency-closure
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct196-a-bounded-gap-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/x07.json
+            ${{ runner.temp }}/x07.log
+            ${{ runner.temp }}/history289-original
+            ${{ runner.temp }}/x07-compile-*.log
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: lean/.lake
+          key: research-x07-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}
