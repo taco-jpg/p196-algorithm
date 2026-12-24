@@ -28,10 +28,20 @@ def fake_members():
     return result
 
 
-def archive(members, extra=None, symlink=None):
+def archive_manifest(members):
+    return {"source_commit": ports.PINS["source_commit"],
+            "files": [{"path": name, "bytes": len(raw), "sha256": ports.digest(raw)}
+                      for name, raw in members.items()]}
+
+
+def archive(members, extra=None, symlink=None, include_manifest=True, manifest=None):
     out = io.BytesIO()
+    entries = dict(members)
+    if include_manifest:
+        metadata = archive_manifest(members) if manifest is None else manifest
+        entries["manifest.json"] = ports.json_bytes(metadata)
     with tarfile.open(fileobj=out, mode="w:gz") as tf:
-        for name, raw in members.items():
+        for name, raw in entries.items():
             info = tarfile.TarInfo(name)
             info.size = len(raw)
             if name == symlink:
@@ -45,7 +55,6 @@ def archive(members, extra=None, symlink=None):
             tf.addfile(info, io.BytesIO(b"x"))
     return out.getvalue()
 
-
 def put(root, name, raw):
     path = root / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -53,7 +62,7 @@ def put(root, name, raw):
 
 
 class TarFixtures(unittest.TestCase):
-    def test_exact_twelve_members(self):
+    def test_exact_twelve_data_with_manifest(self):
         files = fake_members()
         self.assertEqual(ports.read_archive(archive(files)), files)
 
@@ -65,7 +74,7 @@ class TarFixtures(unittest.TestCase):
 
     def test_extra_member_rejected(self):
         with self.assertRaises(Error):
-            ports.read_archive(archive(fake_members(), extra="manifest.json"))
+            ports.read_archive(archive(fake_members(), extra="unexpected.json"))
 
     def test_duplicate_member_rejected(self):
         files = fake_members()
@@ -74,8 +83,46 @@ class TarFixtures(unittest.TestCase):
 
     def test_symbolic_link_rejected(self):
         files = fake_members()
+        for name in (next(iter(files)), "manifest.json"):
+            with self.subTest(name=name), self.assertRaises(Error):
+                ports.read_archive(archive(files, symlink=name))
+
+    def test_missing_manifest_rejected(self):
         with self.assertRaises(Error):
-            ports.read_archive(archive(files, symlink=next(iter(files))))
+            ports.read_archive(archive(fake_members(), include_manifest=False))
+
+    def test_wrong_manifest_source_rejected(self):
+        files = fake_members()
+        meta = archive_manifest(files)
+        meta["source_commit"] = "0" * 40
+        with self.assertRaises(Error):
+            ports.read_archive(archive(files, manifest=meta))
+
+    def test_manifest_inventory_rejected(self):
+        files = fake_members()
+        for fault in ("missing", "duplicate", "unknown", "schema"):
+            meta = archive_manifest(files)
+            if fault == "missing":
+                meta["files"].pop()
+            elif fault == "duplicate":
+                meta["files"][-1] = copy.deepcopy(meta["files"][0])
+            elif fault == "unknown":
+                meta["files"][0]["path"] = "unexpected.json"
+            else:
+                meta["unexpected"] = True
+            with self.subTest(fault=fault), self.assertRaises(Error):
+                ports.read_archive(archive(files, manifest=meta))
+
+    def test_manifest_member_bytes_rejected(self):
+        files = fake_members()
+        for fault in ("bytes", "sha256"):
+            meta = archive_manifest(files)
+            if fault == "bytes":
+                meta["files"][0]["bytes"] += 1
+            else:
+                meta["files"][0]["sha256"] = "0" * 64
+            with self.subTest(fault=fault), self.assertRaises(Error):
+                ports.read_archive(archive(files, manifest=meta))
 
 
 class InstallationFixtures(unittest.TestCase):

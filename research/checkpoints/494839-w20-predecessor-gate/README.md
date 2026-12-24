@@ -1,6 +1,6 @@
 # Combined50 canonical integration
 
-Status: SOURCE-COMPLETE; repaired bootstrap passed in the second hosted attempt. Its19 fixtures yielded18 passes and one Git-read error before any Lean invocation. The bounded Git diagnostic/fixture retry is source-reviewed but has not run.
+Status: SOURCE-COMPLETE; the third hosted attempt passed both bounded Git probes and reached all19 original fixtures, then exposed an exact archive-membership mismatch. The corrected13-member reader and23-fixture preflight are source-reviewed but have not run.
 
 This checkpoint preserves all50 Lean source files,19 registry fragments and133 registered endpoints from source stage `290654db9ab6a13dedd0c756e68ce3bdd62ffb7c`, based on main `f53d96cfc8711d27bf2c3088667bcd0af26a66ed`. The original37 selected modules, the independently accepted MovingNineTail module and the two accepted Ports modules have exact prior object identities. The remaining10 selected modules still need the unchanged canonical verifier.
 
@@ -14,7 +14,7 @@ Owner Ports run51612533937 passed canonical mathematics before later maintenance
 
 ## Required execution order
 
-The workflow first fetches immutable source refs, then runs all19 bounded Python fixture cases with a120-second command limit and2GiB virtual memory. A failure stops the workflow before any Lean invocation. These fixture results are implementation evidence only.
+The workflow first fetches immutable source refs, then runs all23 bounded Python fixture cases with a120-second command limit and2GiB virtual memory. A failure stops the workflow before any Lean invocation. These fixture results are implementation evidence only.
 
 The cache sequence is immutable21 full dependencies, paired37 outputs and actual ledger, unchanged peer objects, Ports receipt-authenticated pairs, then the Generic actual archived entry. The gate checks the resulting ledger chain and requires all40 selected prior keys to remain exact.
 
@@ -26,7 +26,7 @@ Actual partial outputs, ledger and evidence are packaged immediately after canon
 
 The exact machine-readable bindings are in [GATE_PACKET.json](GATE_PACKET.json), [SOURCE_IDENTITY.json](SOURCE_IDENTITY.json) and [INPUTS.json](INPUTS.json). The workflow preview is [WORKFLOW.yml](WORKFLOW.yml). New executable files are [ports_cache.py](gate/ports_cache.py) and [test_ports_cache.py](gate/test_ports_cache.py); the original complete resource log is [original-job.log](ports-evidence/original-job.log).
 
-The root agent alone may advance the owned research branch from expected parent `7dbe2a9f741059e357d50d0a71d35c1fdebb6f14`. Preparation creates only Git objects. The reviewed workflow must be installed at the configured isolated workflow path to activate the single canonical run. No main branch, native constructor input, solver query or owner branch is modified.
+The root agent alone may advance the owned research branch from expected parent `d798164e0ed3cfa10e6310c27d2b2de224934aab`. Preparation creates only Git objects. The reviewed workflow must be installed at the configured isolated workflow path to activate the single canonical run. No main branch, native constructor input, solver query or owner branch is modified.
 
 No cap witness, actual196 entry or P196 decision is claimed.
 
@@ -45,3 +45,13 @@ Run51623208464/job159563919791 passed bootstrap and ran all19 fixtures. Eighteen
 The source-reviewed workflow adds two30-second read-only probes under the same2GiB fixture process limit: original Git settings, then16MiB pack windows with a64MiB mapping budget. Both results preserve stdout, stderr, exit code and elapsed time. The bounded read must pass, and the unchanged19 fixtures then run with those pack settings scoped to their subprocesses. Git configuration files, test/helper bytes,120-second fixture timeout and all acceptance assertions remain unchanged.
 
 Full job output and the complete fixture section extracted from that output are retained under `attempts/51623208464/`. The original raw fixture artifact is17782164923, ZIP SHA256 `d55411bcb662848690ca5cb37ac8a6aac2606e5431b403a8fd7b6e98b26e7a96`. The archive was downloaded through the cloud connector; local decompression was unavailable. The extracted text is not mislabeled as an independently checked copy of the raw artifact member.
+
+## Actual third-attempt archive failure
+
+Run51625350400/job159571133291 passed both read-only Git probes under the2GiB fixture limit. Both returned the same pinned verifier blob, with exit0 and empty stderr. This does not establish the earlier Git error's cause. Eighteen fixtures then passed; the positive original-archive fixture rejected the original archive's thirteenth member, `manifest.json`. No cache intake, Lean compiler or replay ran.
+
+The immutable owner archive contains12 source/object data files plus one metadata file. The repaired reader requires exactly13 bounded regular members, validates the metadata's original source commit and complete unique12-path byte/hash map, and returns the same12 data files to the unchanged selective installer. Only six selected outputs and two exact original accepted pairs can be installed. The receipt records13 total,12 data and1 metadata member.
+
+The original19 fixture checks remain, including the real retained-archive/receipt/key check. Four metadata rejection tests bring the required total to23. The original workflow probes, scoped Git settings,120-second command limit,2GiB fixture limit, canonical command and all mathematical source/registry bytes are unchanged. All23 fixtures must actually pass before any Lean invocation.
+
+The full third job log, exact printed probe JSON and complete fixture section are retained under `attempts/51625350400/`. The independent source review and exact original archive inventory are retained beside the gate inputs. Source review is not a substitute for the mandatory hosted fixture run.

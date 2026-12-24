@@ -204,14 +204,15 @@ def original_run():
 
 
 def read_archive(raw):
-    expected = {source_path(m) for m in PINS["original_module_keys"]}
-    expected |= {object_stem(m) + s for m in PINS["original_module_keys"]
-                 for s in SUFFIXES}
+    data_paths = {source_path(m) for m in PINS["original_module_keys"]}
+    data_paths |= {object_stem(m) + s for m in PINS["original_module_keys"]
+                   for s in SUFFIXES}
+    expected = data_paths | {"manifest.json"}
     result = {}
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as archive:
         entries = archive.getmembers()
-        require(len(entries) == 12 and {e.name for e in entries} == expected
-                and len({e.name.casefold() for e in entries}) == 12,
+        require(len(entries) == 13 and {e.name for e in entries} == expected
+                and len({e.name.casefold() for e in entries}) == 13,
                 "Ports archive membership differs")
         require(sum(e.size for e in entries) <= 64 * 1024 * 1024,
                 "Unexpected expanded Ports archive size")
@@ -223,8 +224,28 @@ def read_archive(raw):
             data = archive.extractfile(entry).read()
             require(len(data) == entry.size, "Ports archive member size differs")
             result[entry.name] = data
+    # The original writer counted twelve data files separately from this
+    # thirteenth metadata member. Keep the original archive bytes unchanged.
+    manifest = json_data(result.pop("manifest.json"))
+    require(isinstance(manifest, dict)
+            and set(manifest) == {"source_commit", "files"}
+            and manifest["source_commit"] == PINS["source_commit"]
+            and isinstance(manifest["files"], list) and len(manifest["files"]) == 12,
+            "Original Ports archive manifest scope differs")
+    declared = {}
+    for item in manifest["files"]:
+        require(isinstance(item, dict) and set(item) == {"path", "bytes", "sha256"},
+                "Original Ports manifest entry schema differs")
+        path = item["path"]
+        require(isinstance(path, str) and path in data_paths and path not in declared,
+                "Original Ports manifest path inventory differs")
+        require(type(item["bytes"]) is int and item["bytes"] == len(result[path])
+                and isinstance(item["sha256"], str)
+                and item["sha256"] == digest(result[path]),
+                "Original Ports manifest member bytes differ: " + path)
+        declared[path] = item
+    require(set(declared) == data_paths, "Original Ports manifest is incomplete")
     return result
-
 
 def authenticate(reader, repo):
     root, commit = PINS["report_root"], PINS["receipt_commit"]
@@ -457,7 +478,8 @@ def main():
             historical_source_commit=PINS["source_commit"], receipt_commit=PINS["receipt_commit"],
             source_binding=sources, accepted_module_keys=PINS["accepted_module_keys"],
             objects={m: bundle["objects"][m] for m in PINS["modules"]},
-            archived_member_count_verified=12, installed_member_count=6,
+            archived_member_count_verified=13, archived_data_member_count_verified=12,
+            archived_metadata_member_count_verified=1, installed_member_count=6,
             installation=installation, prior_resource=prior,
             canonical_verifier_unchanged=True, original_maintenance_failure_preserved=True)
         U["write_receipt"](runner, REPORT, report)

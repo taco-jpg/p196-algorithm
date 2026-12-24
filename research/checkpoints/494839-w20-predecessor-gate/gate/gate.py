@@ -360,7 +360,9 @@ def bind_ports_intake(cfg, root, bound, ledger, api, toolchain, generic):
             and intake["combined_canonical_acceptance_claimed"] is False
             and intake["canonical_verifier_unchanged"] is True
             and intake["original_maintenance_failure_preserved"] is True
-            and intake["archived_member_count_verified"] == 12
+            and intake["archived_member_count_verified"] == 13
+            and intake["archived_data_member_count_verified"] == 12
+            and intake["archived_metadata_member_count_verified"] == 1
             and intake["installed_member_count"] == 6,
             "Ports receipt-origin reuse must remain distinct from an archived-ledger restoration.")
     require(intake["historical_source_commit"] == pins["source_commit"]
@@ -448,7 +450,7 @@ def bind_ports_intake(cfg, root, bound, ledger, api, toolchain, generic):
     fixture_path = Path(os.environ["RUNNER_TEMP"], "w20-ports-cache-fixtures.json")
     fixtures = read_json(fixture_path)
     require(fixtures["schema"] == "p196-ports-python-fixtures-v1"
-            and fixtures["status"] == "passed" and fixtures["tests_run"] == 19
+            and fixtures["status"] == "passed" and fixtures["tests_run"] == 23
             and fixtures["source_commit"] == os.environ["GITHUB_SHA"]
             and fixtures["inputs_sha256"] == os.environ["INPUTS_SHA256"]
             and fixtures["helper_sha256"] == sha(root / "gate/ports_cache.py")
@@ -457,7 +459,7 @@ def bind_ports_intake(cfg, root, bound, ledger, api, toolchain, generic):
                 == sha(Path(os.environ["RUNNER_TEMP"], "w20-ports-cache-fixtures.log"))
             and fixtures["compiler_or_checker_executed"] is False
             and fixtures["live_cache_or_ledger_modified"] is False,
-            "All nineteen bounded Python fixtures must pass before canonical compilation.")
+            "All twenty-three bounded Python fixtures must pass before canonical compilation.")
     bound["ports_receipt_authenticated_intake"] = intake
     bound["ports_receipt_authenticated_intake_sha256"] = sha(path)
     bound["ports_accepted_module_keys"] = pins["accepted_module_keys"]
