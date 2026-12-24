@@ -1,0 +1,207 @@
+name: research-41ada-actual196-boolean-certificate
+on:
+  push:
+    branches: [research/41ada-actual196-boolean-certificate]
+permissions:
+  contents: write
+concurrency:
+  group: research-41ada-actual196-boolean-certificate
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "270"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: research/41ada-actual196-boolean-certificate
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound verification cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Reconcile current main without changing verified source bytes
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          P196_MAIN_BASE=$(git rev-parse origin/main)
+          echo "P196_MAIN_BASE=$P196_MAIN_BASE" >> "$GITHUB_ENV"
+          if git merge --no-ff --no-commit "$P196_MAIN_BASE"; then
+            :
+          else
+            python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          allowed = set(["docs/catalog/files.csv","docs/catalog/sources.json","docs/catalog/projects.json","docs/catalog/archives.csv.gz","docs/catalog/duplicates.json","docs/catalog/summary.json","docs/RESEARCH_INDEX.md","docs/DRAFT_INDEX.md","docs/FORMALIZATION_BACKLOG.md","docs/FILE_INDEX.md","docs/ARCHIVE_CONTENTS.md","docs/COMPUTATION_INDEX.md"])
+          conflicts = subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=U", "-z"]).decode().split("\0")
+          conflicts = [p for p in conflicts if p]
+          if not conflicts:
+              raise SystemExit("Merge failed without generated-file conflicts; stop for review")
+          if set(conflicts) - allowed:
+              raise SystemExit("Non-generated merge conflicts require review: " + repr(sorted(set(conflicts) - allowed)))
+          for path in conflicts:
+              subprocess.run(["git", "checkout", "--theirs", "--", path], check=True)
+              subprocess.run(["git", "add", "--", path], check=True)
+          PY
+          fi
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          manifest = json.loads(Path("reports/research/Actual196BooleanCertificate/publication_manifest.json").read_text())
+          if manifest["source_count"] != 5 or manifest["audited_endpoint_count"] != 16:
+              raise SystemExit("Unexpected intake scope")
+          for row in manifest["modules"]:
+              path = "lean/" + row["module"].replace(".", "/") + ".lean"
+              actual = subprocess.check_output(["git", "hash-object", path], text=True).strip()
+              if actual != row["git_blob"]:
+                  raise SystemExit("Exact source changed: " + path)
+          PY
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md
+          if test -f "$(git rev-parse --git-path MERGE_HEAD)"; then
+            git commit -m 'Reconcile current main before actual196 Boolean certificate publication'
+          elif ! git diff --cached --quiet; then
+            git commit -m 'Refresh actual196 Boolean certificate catalog before canonical gate'
+          fi
+      - name: Run repository tooling regression tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Run unchanged source verification gate
+        timeout-minutes: 330
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed "$P196_MAIN_BASE" --report-json "$RUNNER_TEMP/actual196-boolean-certificate-verification.json" 2>&1 | tee "$RUNNER_TEMP/actual196-boolean-certificate-verification.log"
+      - name: Preserve successful source-bound receipt
+        shell: bash
+        run: |
+          mkdir -p reports/research/Actual196BooleanCertificate
+          python3 - <<'PYREPORT'
+          import json, os, shutil
+          from pathlib import Path
+          destination = Path("reports/research/Actual196BooleanCertificate")
+          source = Path(os.environ["RUNNER_TEMP"]) / "actual196-boolean-certificate-verification.json"
+          report = json.loads(source.read_text())
+          manifest = json.loads((destination / "publication_manifest.json").read_text())
+          if report.get("status") != "passed" or report.get("errors"):
+              raise SystemExit("Canonical verification did not pass")
+          audited = "Actual196BooleanCertificate" in report.get("requested_audit_projects", [])
+          name = "verification.json" if audited else "maintenance_verification.json"
+          def require_proof_receipt(proof):
+              if proof.get("status") != "passed" or proof.get("errors"):
+                  raise SystemExit("The source-bound proof receipt did not pass")
+              if "Actual196BooleanCertificate" not in proof.get("requested_audit_projects", []):
+                  raise SystemExit("The source-bound proof receipt omitted the project")
+              for row in manifest["modules"]:
+                  if proof["source_modules_sha256"].get(row["module"]) != row["source_sha256"]:
+                      raise SystemExit("Report source pin mismatch: " + row["module"])
+              phases = proof["phases"]
+              if phases["axioms"]["status"] != "passed" or phases["axioms"]["endpoint_entries_checked"] != 16:
+                  raise SystemExit("Unexpected endpoint audit scope")
+              if phases["build"]["status"] != "passed":
+                  raise SystemExit("Canonical source build incomplete")
+              if phases["kernel_replay"]["status"] != "passed" or phases["kernel_replay"]["incomplete_count"] != 0:
+                  raise SystemExit("Official kernel replay incomplete")
+          if audited:
+              require_proof_receipt(report)
+              phases = report["phases"]
+              summary = {
+                  "status": "passed", "mode": report["mode"],
+                  "source_commit": report["source_commit"],
+                  "workflow_run_id": os.environ["GITHUB_RUN_ID"],
+                  "source_count": 5, "audited_endpoint_count": 16,
+                  "phases": phases,
+                  "scope": "Changed-source verification only. P196 remains unresolved."
+              }
+              (destination / "canonical_publication_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+              readme = destination / "README.md"
+              paragraph = "This packet supplies five exact Lean sources with16 new audit endpoints. All source bytes, import lines, theorem statements, proof bodies, and literal data match the frozen local sources. Local compilation remains pending at packet creation; the unchanged canonical repository gate must establish each result before publication as verified."
+              replacement = "The five exact Lean sources passed the unchanged canonical repository gate: compilation, fresh official kernel replay, 和 all 16 endpoint axiom audits. [The source-bound receipt](verification.json) records the exact source commit 和 checks. This is changed-source verification; it is not a full-repository build claim. The source manifest preserves the status at packet creation. No satisfying invariant certificate is supplied, 和 P196 remains unresolved."
+              text = readme.read_text()
+              if paragraph not in text and replacement not in text:
+                  raise SystemExit("Unexpected README verification paragraph")
+              readme.write_text(text.replace(paragraph, replacement))
+          else:
+              prior_path = destination / "verification.json"
+              if not prior_path.is_file():
+                  raise SystemExit("A maintenance-only run cannot establish initial proof verification")
+              require_proof_receipt(json.loads(prior_path.read_text()))
+          shutil.copyfile(source, destination / name)
+          PYREPORT
+      - name: Regenerate catalogs and check local references
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Commit verified receipt and generated catalogs to isolated branch
+        env:
+          EXPECTED_PUBLICATION_BRANCH: research/41ada-actual196-boolean-certificate
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/Actual196BooleanCertificate
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record actual196 Boolean certificate verification and regenerated research catalogs'
+          fi
+          P196_VERIFIED_HEAD=$(git rev-parse HEAD)
+          python3 - "$P196_VERIFIED_HEAD" <<'PYTREE'
+          import json, subprocess, sys
+          head = sys.argv[1]
+          manifest = json.loads(subprocess.check_output(["git", "show", head + ":reports/research/Actual196BooleanCertificate/publication_manifest.json"]))
+          if len(manifest["modules"]) != 5:
+              raise SystemExit("Unexpected final source count")
+          for row in manifest["modules"]:
+              path = "lean/" + row["module"].replace(".", "/") + ".lean"
+              actual = subprocess.check_output(["git", "rev-parse", head + ":" + path], text=True).strip()
+              if actual != row["git_blob"]:
+                  raise SystemExit("Final committed source differs: " + path)
+          PYTREE
+          echo "P196_VERIFIED_HEAD=$P196_VERIFIED_HEAD" >> "$GITHUB_ENV"
+          git push origin "$P196_VERIFIED_HEAD":refs/heads/research/41ada-actual196-boolean-certificate
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          git rev-parse HEAD
+      - name: Publish verified reconciliation to main without force
+        shell: bash
+        run: |
+          git merge-base --is-ancestor "$P196_MAIN_BASE" "$P196_VERIFIED_HEAD"
+          git diff --exit-code
+          git diff --cached --exit-code
+          git push origin "$P196_VERIFIED_HEAD":refs/heads/main
+          git rev-parse HEAD
+      - name: Retain exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual196-boolean-certificate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/actual196-boolean-certificate-verification.json
+            ${{ runner.temp }}/actual196-boolean-certificate-verification.log
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve verified dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
