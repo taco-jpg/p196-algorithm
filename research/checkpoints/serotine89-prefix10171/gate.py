@@ -169,12 +169,27 @@ for index, target in enumerate(plan['targets']):
     obj.parent.mkdir(parents=True, exist_ok=True)
     source.write_bytes(body)
     prefix = str(index).zfill(2)
-    run(prefix+'-compile', [str(args.lean), '-j1', '-s65536', '-DwarningAsError=true',
-                           '--root='+str(sources), '-o', str(obj), str(source)])
+    if 'reuse_compiled' in target:
+        reuse = target['reuse_compiled']
+        receipt_bytes = (packet/reuse['receipt']).read_bytes()
+        assert sha(receipt_bytes) == reuse['receipt_sha256']
+        receipt = json.loads(receipt_bytes)
+        assert receipt['returncode'] == 0
+        assert '-DwarningAsError=true' in receipt['command']
+        assert receipt['command'][-1].endswith(target['module'].replace('.', '/')+'.lean')
+        previous_source = (packet/reuse['source']).read_bytes()
+        assert sha(previous_source) == target['sha256']
+        compiled = git_blob(reuse['blob'])
+        assert sha(compiled) == reuse['sha256']
+        obj.write_bytes(compiled)
+        write_json(evidence/(prefix+'-compile-reused.json'), reuse)
+    else:
+        run(prefix+'-compile', [str(args.lean), '-j1', '-s65536', '-DwarningAsError=true',
+                               '--root='+str(sources), '-o', str(obj), str(source)])
     object_sha = sha(obj.read_bytes())
     replay_stdout = run(prefix+'-replay', [str(args.lean), '-j1', '-s65536',
                           '--root='+str(args.checker), '--run',
-                          str(args.checker/'Main.lean'), '--verbose', target['module']])
+                          str(args.checker/'Main.lean'), '--', '--verbose', target['module']])
     assert re.findall(r'^replaying (\S+)$', replay_stdout, re.M) == [target['module']]
     assert sha(obj.read_bytes()) == object_sha
     audit = sources/('Audit'+prefix+'.lean')

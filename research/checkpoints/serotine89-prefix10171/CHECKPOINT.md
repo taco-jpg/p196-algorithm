@@ -35,3 +35,7 @@ The source/controller review caught and repaired the checker module-root issue, 
 ## Actual first attempt and parser-only repair
 
 Run51661282855/job159690860200 at1923466f failed its first strict compilation after0.366s. Lean rejected the mixed untyped/typed existential binder at FixedControl line111. No target was accepted. All three existential declarations now use explicit nested Nat/function/Nat binders; the intended proposition and witness are unchanged. Imported expected-type examples and source hashes were updated accordingly. The exact original failure, run metadata, input/runtime receipts, and complete archive member hashes are retained under attempts/01. The accepted Foundation was neither rebuilt nor replayed. The same gate is retried on this one actual syntax correction.
+
+## Actual second attempt and checker invocation repair
+
+Run51661566823/job159691819620 at77d5145a compiled FixedControl successfully in0.316s. The checker command then exited1 before replay because Lean parsed --verbose as its own command-line option. The invocation now inserts the standard -- argument separator before checker arguments. No mathematical source changes are made. The exact previously compiled FixedControl object136240B/SHA9c2da63a is preserved as Git bloba56a1425 with its original strict compile receipt/source and reused; it will not be recompiled. The remaining2 uncompiled targets retain their first compilation. All original failed evidence is under attempts/02.
