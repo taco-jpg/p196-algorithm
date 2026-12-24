@@ -1,0 +1,98 @@
+name: research-e8-saved-rank-source-export
+on:
+  push:
+    branches: [research/e8-saved-rank-source-export]
+    paths:
+      - 'research/ci/e8_saved_rank_export/**'
+      - '.github/workflows/research-e8-saved-rank-source-export.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-e8-saved-rank-source-export
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      E8_EXPORT_PINS_SHA256: 34985f140b1e2e277fd07793c6f9324479c87d0077874203b78a737aa0a29876
+      E8_EXPORT_ROOT: research/checkpoints/e8-prefix-certificate-recovery/recovered-rank-data
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify frozen source export controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import ast,hashlib,json,os
+          p=Path("research/ci/e8_saved_rank_export/source_pins.json")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==os.environ["E8_EXPORT_PINS_SHA256"]
+          plan=json.loads(p.read_text())
+          assert os.environ["GITHUB_REF_NAME"]==plan["branch"] and os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          s=Path(plan["controller"]["path"])
+          assert s.stat().st_size==plan["controller"]["bytes"]
+          assert hashlib.sha256(s.read_bytes()).hexdigest()==plan["controller"]["sha256"]
+          assert plan["output_path"]==os.environ["E8_EXPORT_ROOT"]
+          ast.parse(s.read_text())
+          PY
+      - name: Download the completed saved-value artifact
+        timeout-minutes: 6
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout 300 gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17783286425/zip > "$RUNNER_TEMP/e8-rank-values.zip"
+      - name: Export the six exact existing Lean sources
+        id: export
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I research/ci/e8_saved_rank_export/export_sources.py --archive "$RUNNER_TEMP/e8-rank-values.zip" --pins research/ci/e8_saved_rank_export/source_pins.json --out "$E8_EXPORT_ROOT"
+      - name: Preserve source bytes and any incomplete export
+        if: always()
+        id: archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: e8-rank-source-export-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            research/ci/e8_saved_rank_export/**
+            research/checkpoints/e8-prefix-certificate-recovery/recovered-rank-data/**
+            .github/workflows/research-e8-saved-rank-source-export.yml
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+      - name: Commit validated sources after durable archive
+        if: ${{ always() && steps.export.outcome == 'success' && steps.archive.outcome == 'success' }}
+        shell: bash
+        env:
+          EXPORT_ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}
+          EXPORT_ARTIFACT_DIGEST: ${{ steps.archive.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,re
+          artifact_id=os.environ["EXPORT_ARTIFACT_ID"]
+          artifact_digest=os.environ["EXPORT_ARTIFACT_DIGEST"]
+          assert artifact_id.isdecimal() and int(artifact_id)>0
+          assert re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}",artifact_digest)
+          root=Path(os.environ["E8_EXPORT_ROOT"])
+          record=json.loads((root/"SOURCE_EXPORT.json").read_text())
+          assert record["status"]=="PASS_EXACT_PREVIOUSLY_GENERATED_SOURCES" and len(record["files"])==6
+          for name,binding in record["files"].items():
+              p=root/name
+              assert p.stat().st_size==binding["bytes"] and hashlib.sha256(p.read_bytes()).hexdigest()==binding["sha256"]
+          p={"source_commit":os.environ["GITHUB_SHA"],"run":os.environ["GITHUB_RUN_ID"],"artifact_id":artifact_id,"artifact_digest":artifact_digest,"Lean_status":"NOT_RUN","producer_reexecuted":False}
+          (root/"PUBLICATION.json").write_text(json.dumps(p,indent=2)+"\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$E8_EXPORT_ROOT"
+          git commit -m "Publish exact recovered prefix-rank literal sources"
+          git push origin HEAD:research/e8-saved-rank-source-export
