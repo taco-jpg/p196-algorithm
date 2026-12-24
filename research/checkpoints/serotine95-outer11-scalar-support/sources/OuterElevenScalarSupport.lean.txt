@@ -47,6 +47,7 @@ def Support (a b c z h k j : Nat) : Prop :=
   (a = 9 ∧ b = 18 ∧ c = 16 ∧ z = 13 ∧ h = 0 ∧ k = 0 ∧ j = 1) ∨
   (a = 9 ∧ b = 18 ∧ c = 17 ∧ z = 14 ∧ h = 0 ∧ k = 1 ∧ j = 0)
 
+set_option synthInstance.maxSize 4096 in
 instance (a b c z h k j : Nat) : Decidable (Support a b c z h k j) := by
   unfold Support
   infer_instance
