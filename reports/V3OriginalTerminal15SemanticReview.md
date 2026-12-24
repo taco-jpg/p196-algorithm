@@ -82,3 +82,11 @@ SourceGuardCollapse.original_linked_iff_first_carry proves that, in this same or
 This is an all-width obstruction to terminal16 within the guarded original construction. It does not assert the first exit universally, actual later odd LEFT ports, a sustainable return, impossibility of other recuts or arbitrary ordinary continuation, or P196.
 
 No semantic defect was found in the exact reviewed sources. Compilation remains pending.
+
+## SourceTerminalData memory repair review
+
+Replacement dc6ed6bff2d98accd0e76f96ade8320b6599bc2f preserves the table, operation and Guard definitions exactly. The public endpoints are unchanged. Successor indices are witness data only: checkEntry proves pick(nextTable,index)=some(operation) under each guard; mem_of_pick derives genuine membership, so out-of-range or default entries cannot establish an edge.
+
+Each entries list is the zip of source rows and successor pairs. A separate exact equality entries.map Prod.fst=table proves complete row coverage and prevents silent truncation. all_from_slice joins each checked32-row slice with its checked remaining suffix via take_append_drop; final suffix checks are retained.
+
+Independent recomputation checked all5924 labelled cases, including5574 active guards and350 vacuous guards, with zero invalid witnesses or missing source rows. This is a review of the memory repair, not a Lean compilation claim.

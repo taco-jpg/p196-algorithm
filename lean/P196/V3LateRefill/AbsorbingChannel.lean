@@ -102,13 +102,13 @@ theorem odd_middle_reset (t q s : Nat) (A R : List Nat)
       ([highFirst t s R]++(norm 10 R.reverse (rightCarry t)).1.reverse)=
       [digit s]++(List.replicate q (digit s)++
         ([highFirst t s R]++(norm 10 R.reverse (rightCarry t)).1.reverse)) := by
-    simp only [List.replicate_succ,List.singleton_append,List.cons_append]
+    simp only [List.replicate_succ,List.singleton_append,List.cons_append,List.nil_append]
   rw [hl,hh,List.zipWith_append (by rfl),List.zipWith_append (by simp)]
   simp only [List.zipWith_replicate,Nat.min_self,List.zipWith_cons_cons,
     List.zipWith_nil_left,List.append_nil]
   have hy : digit s+digit s=2*digit s := by omega
   simp only [hy,bandWord,oddLeft,oddRight,leftOdd,capOdd,List.append_assoc,
-    List.singleton_append,List.cons_append,List.zipWith_cons_cons]
+    List.singleton_append,List.cons_append,List.zipWith_cons_cons,List.nil_append]
 
 theorem odd_raw_reset (t q s : Nat) (A R : List Nat)
     (ht : t%2=1) (hs : s≤18) (hn : s≠9)

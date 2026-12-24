@@ -925,11 +925,15 @@ theorem nonempty (i : Nat) (S : List Nat) (hi : i<17) (hS : S∈table i) : S≠[
   intro he
   rw [he] at hl
   simp only [List.length_nil,width] at hl
-  split_ifs at hl <;> omega
+  by_cases hi0 : i=0
+  · simp only [if_pos hi0] at hl <;> omega
+  · by_cases hi10 : i<10
+    · simp only [if_neg hi0,if_pos hi10] at hl <;> omega
+    · simp only [if_neg hi0,if_neg hi10] at hl <;> omega
 
 private theorem source_cut_checked :
     (table 9).all (fun S => decide
-      (S=(S.take 1++(S.drop 1).take 3)++[12,13,16])))=true := by
+      (S=(S.take 1++(S.drop 1).take 3)++[12,13,16]))=true := by
   decide +kernel
 
 theorem source_cut (S : List Nat) (hS : S∈table 9) :
