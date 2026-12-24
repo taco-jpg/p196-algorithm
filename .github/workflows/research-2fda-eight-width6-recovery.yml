@@ -1,0 +1,154 @@
+name: research-2fda-eight-width6-recovery
+on:
+  push:
+    branches: [research/2fda-eight-width6-recovery]
+    paths:
+      - 'research/ci/2fda_eight_width6_recovery/**'
+      - 'research/checkpoints/2fda-eight-width6-recovery/**'
+      - '.github/workflows/research-2fda-eight-width6-recovery.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-2fda-eight-width6-recovery
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/2fda-eight-width6-recovery
+      PINS_SHA256: e843aec30ad8f99539ed0cffede1e174a74f786d750c3af52534006010904799
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact source closure and parse recovery scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast, hashlib, json, os
+          root=Path("research/ci/2fda_eight_width6_recovery")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          plan_path=root/"source_pins.json"
+          assert digest(plan_path)==os.environ["PINS_SHA256"]
+          plan=json.loads(plan_path.read_text())
+          assert plan["branch"]==os.environ["GITHUB_REF_NAME"]
+          assert plan["new_targets"]==["P196.NeutralNineCap.EightBulkWidthSixDomain"]
+          assert digest(root/"gate.py")==plan["controller_sha256"]
+          assert digest(root/"seed_cache.py")==plan["seed_script_sha256"]
+          assert digest(Path(plan["utility_path"]))==plan["utility_sha256"]
+          assert digest(Path(plan["base_pins_path"]))==plan["base_pins_sha256"]
+          for b in plan["modules"].values():
+              assert digest(Path(b["public_source_path"]))==b["source_sha256"]
+          ast.parse((root/"gate.py").read_text())
+          ast.parse((root/"seed_cache.py").read_text())
+          PY
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker and previously completed recovery objects
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: 2fda-eight-width6-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            2fda-eight-width6-
+            e8-eight-head-
+            d13-periodfree-
+            d13-left-main-
+            d13-local-replay-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Reuse three exact completed hosted objects
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api /repos/taco-jpg/p196-algorithm/actions/artifacts/17762454519/zip > "$RUNNER_TEMP/2fda-e8-seed.zip"
+          python3 research/ci/2fda_eight_width6_recovery/seed_cache.py "$RUNNER_TEMP/2fda-e8-seed.zip" 2>&1 | tee "$RUNNER_TEMP/2fda-seed.log"
+      - name: Restore missing dependencies and verify the new Domain object
+        timeout-minutes: 150
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/2fda_eight_width6_recovery/gate.py "$RUNNER_TEMP/2fda-width6" 2>&1 | tee "$RUNNER_TEMP/2fda-width6-driver.log"
+      - name: Preserve exact sources objects logs and actual outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2fda-eight-width6-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/2fda-width6/
+            ${{ runner.temp }}/2fda-width6-driver.log
+            ${{ runner.temp }}/2fda-seed.log
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Publish actual receipts and any completed new proof on this isolated branch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code HEAD -- lean tools .github research/ci/2fda_eight_width6_recovery research/checkpoints/2fda-eight-width6-recovery
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          src=Path(os.environ["RUNNER_TEMP"])/"2fda-width6"
+          target=Path("reports/research/TwoFdaWidthSixRecovery")/(os.environ["GITHUB_RUN_ID"]+"_"+os.environ["GITHUB_RUN_ATTEMPT"])
+          assert not target.exists()
+          target.mkdir(parents=True)
+          plan=json.loads(Path("research/ci/2fda_eight_width6_recovery/source_pins.json").read_text())
+          master=src/"strict-object-verification.json"
+          result=json.loads(master.read_text()) if master.exists() else {
+              "status":"gate_not_started","targets":{},"completed_targets":[],"p196_status":"UNRESOLVED"}
+          if src.exists():
+              for p in src.iterdir():
+                  if p.is_file() and p.suffix==".json":
+                      shutil.copyfile(p,target/p.name)
+          for name in ("2fda-width6-driver.log","2fda-seed.log"):
+              p=Path(os.environ["RUNNER_TEMP"])/name
+              if p.is_file(): shutil.copyfile(p,target/name)
+          for module in plan["new_targets"]:
+              r=result.get("targets",{}).get(module) or result.get("cached_verified_modules",{}).get(module)
+              if not r or r.get("status")!="passed": continue
+              assert r["strict_object_and_replayed_object_identical"]
+              b=plan["modules"][module]
+              dest=target/"new-proofs"/module.replace(".","_")
+              dest.mkdir(parents=True)
+              source=src/"payload"/b["source"]
+              obj=src/"payload"/b["object"]
+              assert hashlib.sha256(source.read_bytes()).hexdigest()==b["source_sha256"]==r["source_sha256"]
+              assert hashlib.sha256(obj.read_bytes()).hexdigest()==r["object_sha256"]
+              shutil.copyfile(source,dest/"source.lean")
+              shutil.copyfile(obj,dest/"object.olean")
+              (dest/"receipt.json").write_text(json.dumps(r,indent=2)+"\n")
+          (target/"receipt_manifest.json").write_text(json.dumps({
+            "status":result["status"],"source_commit":os.environ["GITHUB_SHA"],
+            "run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+            "sha256":{p.relative_to(target).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in target.rglob("*") if p.is_file()},
+            "scope":"New WidthSixDomain only; exact dependency restoration is not new mathematics. No census or solver. Native2315 remains unobserved. P196 unresolved."},indent=2)+"\n")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/TwoFdaWidthSixRecovery
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve actual width-six Domain verification and restoration receipts'
+            git push origin HEAD:refs/heads/research/2fda-eight-width6-recovery
+          fi
+      - name: Save complete verified object cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: 2fda-eight-width6-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
