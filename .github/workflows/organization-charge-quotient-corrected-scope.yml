@@ -1,0 +1,174 @@
+name: Charge quotient verification over corrected scope
+'on':
+  push:
+    branches:
+    - maintenance/charge-quotient-corrected-scope-20261223
+  workflow_dispatch: null
+permissions:
+  contents: read
+concurrency:
+  group: charge-quotient-corrected-scope-20261223
+  cancel-in-progress: false
+jobs:
+  changed-extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 100
+    - name: Require exact corrected baseline plus two added inputs
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import hashlib, json, os, subprocess
+        from pathlib import Path
+        C = json.loads(r'''{"base_commit":"55bc77544ec2d0e22f327e8c07747779175149b5","upstream_source_commit":"e89197caefb9cf582d85de68a9eca6712e29a28f","branch":"maintenance/charge-quotient-corrected-scope-20261223","workflow_path":".github/workflows/organization-charge-quotient-corrected-scope.yml","new_input_blobs":{"lean/P196/W20ScalarT240/ChargeQuotient.lean":"8a01141be3b6c8598cc94df9f6b4927a79d25ab7","lean/registry.d/W20ScalarT240ChargeQuotient.json":"e3d0f02eeb8dbb5a926c10cf38f125af6419bfcc"},"module":"P196.W20ScalarT240.ChargeQuotient","project":"W20ScalarT240ChargeQuotient","input_count":6657,"module_count":6459,"registered_projects":496,"endpoint_entries":10978,"extension_endpoint_entries":4,"corrected_scalar_pairing_blob":"5d60774a36d26722d20946eacbf24e900e12d250","toolchain":"leanprover/lean4:v4.19.0","verification_tools_sha256":{"verify.py":"825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9","lean_source.py":"95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"}}''')
+        root=Path.cwd(); git=lambda *args: subprocess.check_output(['git',*args])
+        head=git('rev-parse','HEAD').decode().strip()
+        assert head==os.environ['GITHUB_SHA']
+        subprocess.run(['git','merge-base','--is-ancestor',C['base_commit'],head],check=True)
+        changed={p.decode() for p in git('diff','--name-only','-z',C['base_commit'],head).split(b'\0') if p}
+        assert changed==set(C['new_input_blobs'])|{C['workflow_path']}, sorted(changed)
+        expected={}
+        for entry in git('ls-tree','-rz',C['base_commit'],'--','lean').split(b'\0'):
+            if not entry: continue
+            metadata,raw_path=entry.split(b'\t',1); path=raw_path.decode()
+            if '.lake' not in Path(path).parts and (path.endswith(('.lean','.json','.toml')) or Path(path).name=='lean-toolchain'):
+                expected[path]=metadata.split()[2].decode()
+        assert not set(C['new_input_blobs'])&set(expected), 'Extension must contain only added mathematical inputs'
+        expected.update(C['new_input_blobs'])
+        blob=lambda body: hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest()
+        inputs,sources={},{}
+        for directory,dirs,names in os.walk(root/'lean'):
+            dirs[:]=[d for d in dirs if d!='.lake']
+            for name in names:
+                if not (name.endswith(('.lean','.json','.toml')) or name=='lean-toolchain'): continue
+                path=Path(directory)/name
+                assert path.is_file() and not path.is_symlink(), str(path)
+                body=path.read_bytes(); relative=path.relative_to(root).as_posix(); inputs[relative]=blob(body)
+                if relative.startswith('lean/P196/') and relative.endswith('.lean'):
+                    sources[relative[5:-5].replace('/','.')]=hashlib.sha256(body).hexdigest()
+        assert inputs==expected, 'Inputs differ from the exact corrected-scope baseline plus two pinned added blobs'
+        assert inputs['lean/registry.d/W20ScalarPairing.json']==C['corrected_scalar_pairing_blob']
+        assert len(inputs)==C['input_count'] and len(sources)==C['module_count']
+        assert C['module'] in sources
+        helpers={name:hashlib.sha256((root/'tools'/name).read_bytes()).hexdigest() for name in C['verification_tools_sha256']}
+        assert helpers==C['verification_tools_sha256']
+        assert (root/'lean/lean-toolchain').read_text().strip()==C['toolchain']
+        registry=json.loads((root/'lean/registry.json').read_bytes())
+        for path in sorted((root/'lean/registry.d').glob('*.json')):
+            chunk=json.loads(path.read_bytes()); assert not set(chunk)&set(registry['projects']), str(path)
+            registry['projects'].update(chunk)
+        assert len(registry['projects'])==C['registered_projects']
+        assert sum(len(p['endpoints']) for p in registry['projects'].values())==C['endpoint_entries']
+        assert len(registry['projects'][C['project']]['endpoints'])==C['extension_endpoint_entries']
+        registry_sha=hashlib.sha256(json.dumps(registry,sort_keys=True).encode()).hexdigest()
+        source_fp=hashlib.sha256(json.dumps({'modules':sources,'registry':registry_sha,'toolchain':C['toolchain']},sort_keys=True).encode()).hexdigest()
+        payload={'schema':1,'status':'source-identity-only','checked_out_commit':head,'verification_base_commit':C['base_commit'],
+                 'upstream_extension_source':C['upstream_source_commit'],'lean_git_tree':git('rev-parse','HEAD:lean').decode().strip(),
+                 'input_count':len(inputs),'input_git_blob_sha1':dict(sorted(inputs.items())),
+                 'source_modules_sha256':dict(sorted(sources.items())),
+                 'inputs_fingerprint_sha256':hashlib.sha256(json.dumps(inputs,sort_keys=True,separators=(',',':')).encode()).hexdigest(),
+                 'registry_sha256':registry_sha,'source_tree_sha256':source_fp,'verification_tools_sha256':helpers,
+                 'working_copy_matches_pinned_git_tree':True,'extension_contract':C,'exact_changed_paths':sorted(changed),
+                 'observed_runner_memory_bytes':os.sysconf('SC_PAGE_SIZE')*os.sysconf('SC_PHYS_PAGES')}
+        (Path(os.environ['RUNNER_TEMP'])/'p196-extension-inputs.json').write_text(json.dumps(payload,indent=2,sort_keys=True)+'\n')
+        print(json.dumps({'source_commit':head,'base_commit':C['base_commit'],'mode':'changed','mathematical_inputs':len(inputs),'all_source_modules':len(sources),'selected_modules':1,'selected_endpoints':C['extension_endpoint_entries']}))
+        PY
+    - name: Install pinned Lean tooling
+      run: |
+        curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+    - name: Restore exact-cache build and accepted replay progress
+      uses: actions/cache/restore@v4
+      with:
+        path: lean/.lake
+        key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+    - name: Run the unchanged verifier for the exact added module
+      timeout-minutes: 330
+      env:
+        KERNEL_REPLAY_BUDGET_MIN: '270'
+        LEAN_NUM_THREADS: '1'
+        KERNEL_REPLAY_JOBS: '1'
+        KERNEL_REPLAY_BATCH_SIZE: '1'
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 tools/verify.py --changed 55bc77544ec2d0e22f327e8c07747779175149b5 --report-json "$RUNNER_TEMP/p196-extension.json" 2>&1 | tee "$RUNNER_TEMP/p196-extension.log"
+    - name: Bind the changed-source report without a full-run claim
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import hashlib, json, os
+        from pathlib import Path
+        root=Path.cwd(); temp=Path(os.environ['RUNNER_TEMP'])
+        raw=(temp/'p196-extension.json').read_bytes(); report=json.loads(raw)
+        identity_path=temp/'p196-extension-inputs.json'; identity=json.loads(identity_path.read_bytes()); C=identity['extension_contract']
+        assert report['status']=='passed' and report['mode']=='changed' and not report['errors']
+        assert report['base']==C['base_commit']
+        assert report['source_commit']==identity['checked_out_commit']==os.environ['GITHUB_SHA']
+        assert report['source_modules_sha256']==identity['source_modules_sha256']
+        assert report['registry_sha256']==identity['registry_sha256'] and report['source_tree_sha256']==identity['source_tree_sha256']
+        assert report['verification_script_sha256']==C['verification_tools_sha256']['verify.py']
+        assert report['verification_support_sha256']=={'lean_source.py':C['verification_tools_sha256']['lean_source.py']}
+        assert report['toolchain']==C['toolchain']
+        assert set(report['phases'])=={'rules','build','kernel_replay','axioms'}
+        assert all(p['status']=='passed' and not p.get('errors',[]) for p in report['phases'].values())
+        assert report['phases']['build']['returncode']==0
+        assert report['requested_build_modules']==[C['module']]
+        assert report['phases']['build']['selected_module_count']==1
+        replay=report['phases']['kernel_replay']
+        assert replay['module_count']==1 and replay['incomplete_count']==0
+        assert set(replay['accepted_module_keys'])=={C['module']}
+        assert replay['accepted_unchanged_count']+replay['requested_replay_count']==1
+        registry=json.loads((root/'lean/registry.json').read_bytes())
+        for path in sorted((root/'lean/registry.d').glob('*.json')): registry['projects'].update(json.loads(path.read_bytes()))
+        assert report['allowed_axioms']==registry['allowed_axioms']
+        assert report['requested_audit_projects']==[C['project']] and set(report['endpoint_audits'])=={C['project']}
+        assert report['registered_projects']==len(registry['projects'])==C['registered_projects']
+        assert report['registered_endpoint_entries']==sum(len(p['endpoints']) for p in registry['projects'].values())==C['endpoint_entries']
+        audit=report['endpoint_audits'][C['project']]; endpoints=registry['projects'][C['project']]['endpoints']
+        assert set(audit['requested'])==set(endpoints) and len(audit['requested'])==len(endpoints)==C['extension_endpoint_entries']
+        assert set(audit['observed_axioms'])==set(endpoints)
+        assert all(set(axioms)<=set(registry['allowed_axioms']) for axioms in audit['observed_axioms'].values())
+        assert report['phases']['axioms']['endpoint_entries_checked']==len(endpoints)
+        actual={}
+        for directory,dirs,names in os.walk(root/'lean'):
+            dirs[:]=[d for d in dirs if d!='.lake']
+            for name in names:
+                if not (name.endswith(('.lean','.json','.toml')) or name=='lean-toolchain'): continue
+                path=Path(directory)/name; body=path.read_bytes()
+                actual[path.relative_to(root).as_posix()]=hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest()
+        assert actual==identity['input_git_blob_sha1'], 'Inputs changed during the gate'
+        log=(temp/'p196-extension.log').read_bytes()
+        marker='ALL CHECKS PASSED (changed files only, against '+C['base_commit']+')'
+        assert marker in log.decode().splitlines(), 'Exact changed-scope completion marker missing'
+        identity.update({'status':'matches-changed-verification-report','report_sha256':hashlib.sha256(raw).hexdigest(),
+                         'verification_log_sha256':hashlib.sha256(log).hexdigest(),'all_four_phases_passed':True,
+                         'requested_build_modules':1,'audited_projects':1,'endpoint_entries':len(endpoints),
+                         'accepted_prior_replay_keys':replay['accepted_unchanged_count'],'fresh_replays':replay['requested_replay_count'],
+                         'completion_marker_found':True,'working_copy_unchanged_after_verification':True,
+                         'full_build_performed':False,'coverage_requires_retained_full_baseline':C['base_commit']})
+        identity_path.write_text(json.dumps(identity,indent=2,sort_keys=True)+'\n')
+        print(json.dumps({'mode':'changed','status':'passed','source_commit':report['source_commit'],'base_commit':C['base_commit'],'modules_built':1,'projects_audited':1,'endpoints_audited':len(endpoints),'full_build_performed':False,'report_sha256':identity['report_sha256']}))
+        PY
+    - name: Preserve exact changed-gate evidence even after failure
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: charge-quotient-corrected-scope-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |-
+          ${{ runner.temp }}/p196-extension.json
+          ${{ runner.temp }}/p196-extension-inputs.json
+          ${{ runner.temp }}/p196-extension.log
+        if-no-files-found: error
+        retention-days: 30
+    - name: Preserve accepted progress even after failure
+      if: always()
+      uses: actions/cache/save@v4
+      with:
+        path: lean/.lake
+        key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
