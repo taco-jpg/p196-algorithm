@@ -10,9 +10,9 @@ Status: inactive immutable candidate. The three mathematical sources 和 seven f
 | NeighborFivePortCycles | 3 | A finite 21-edge local prefix-inverse cycle, paths into it from nine remaining roots, 和 impossibility of storing those roots in a strict checked-rank tree for the complete local predecessor relation. |
 | FivePrefixCarryCouplingControl | 1 | Two genuine two-step positive ordinary trajectories share all three five-column prefixes but have different high-carry traces. One trajectory also has unequal adjacent high carries at the displayed common index. |
 
-The local cycle certificates concern the finite prefix model. They do not assert an infinite ordinary orbit, a physically realized cycle, or a counterexample to P196. The ordinary literal controls do not assert membership in the orbit of 196. No mathematical source, statement, imported type, or saved computation is changed or rerun by this packet.
+The local cycle certificates concern the finite prefix model. They do not assert an infinite ordinary orbit, a physically realized cycle, or a counterexample to P196. The ordinary literal controls do not assert membership in the orbit of 196. The only source change is the recorded preventive proof repair: exactly 69 local-cycle membership premises explicitly unfold Edge before ordinary decide. All statements, literal data, imported types, other proof terms, 和 saved computations remain unchanged. The source-only repair is not a native acceptance.
 
-The exact source commits are 7cce331ffcfd4f1734b250c431bc7764de1461fa, eea53ce488b9568f7c1c1db82cde9e3e37325d8a, 和 a20ff05fcff2ff4d47eacab825522d18c3077499. Every original source 和 audit path, byte count, digest, endpoint, 和 complete intended-type example appears in input.json.
+The exact executed source commits are 7cce331ffcfd4f1734b250c431bc7764de1461fa, 74ae2ed133036dc02ee2642ef4f8ec5bc906a073, 和 a20ff05fcff2ff4d47eacab825522d18c3077499. The unchanged original cycle source at eea53ce488b9568f7c1c1db82cde9e3e37325d8a 和 the actual analogous rank failure are retained in the proof-repair metadata and commit ancestry. Every original source 和 audit path, byte count, digest, endpoint, 和 complete intended-type example appears in input.json.
 
 ## Original accepted imports
 
@@ -43,3 +43,7 @@ Only research/serotine91-five-prefix-controls-verify-20261224 matches the added 
 The added workflow is .github/workflows/serotine91-five-prefix-controls.yml. Inherited workflows are not modified; this packet does not claim a blanket review of all inherited trigger bodies.
 
 Actual outcomes, once run, are published under reports/research/Serotine91FivePrefixControls/<run>_<attempt>. The source-only checkpoint is not a substitute for those future actual records.
+
+## Preventive membership-proof repair
+
+The actual separate rank run 51684310637 failed to synthesize Decidable for the regular proposition definition CheckedRows. The cycle source similarly used ordinary decide at 69 premises whose goal is the regular definition Edge. The exact repair is `(by decide) tail_` → `(by unfold Edge; decide) tail_` at those 69 membership terms. Nine numeric bound decisions are untouched. The preparation guard reconstructs the repaired source from the frozen original and checks the actual sibling log/receipt bytes. There has been no native attempt for this cycle module. The original driver, publisher, audits, runtime, and dependency restoration functions are unchanged.

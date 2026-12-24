@@ -280,8 +280,8 @@ def prepare(args):
     require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
             [("7cce331ffcfd4f1734b250c431bc7764de1461fa",
               "53cb5b8b14a91d197a90737a303e8c85049e760f8c6c5a330100e21c3fbb1b98"),
-             ("eea53ce488b9568f7c1c1db82cde9e3e37325d8a",
-              "e1caa3c0a776bf5b562c500dc2d984f27e25e791b330825c3c29778e97c5a543"),
+             ("74ae2ed133036dc02ee2642ef4f8ec5bc906a073",
+              "c103ed71dfc459b500eda9b38e1af682d1094e6042d9f0feeb1c3cf94e41b2a4"),
              ("a20ff05fcff2ff4d47eacab825522d18c3077499",
               "5c9bb09780aba4fcc0cab87fe97509f152a02636f00df94f08406b0cda75a68c")],
             "All three independently frozen sources must remain unchanged")
@@ -306,6 +306,43 @@ def prepare(args):
         owner_audit = git_file(args.repo, row["audit"]["original_commit"], row["audit"]["original_path"])
         require(audit == owner_audit, "Original full-type audit byte correspondence failed")
         sources[row["module"]] = source
+    repair = json.loads(file_bytes(directory / "repairs/NeighborFivePortCycles.r1.json"))
+    require(repair["status"] == "PREVENTIVE_SOURCE_ONLY_UNCOMPILED"
+            and repair["module"] == MODULES[1] and repair["native_attempts_for_this_module"] == 0,
+            "Exact preventive Edge proof repair required")
+    original = repair["original"]
+    require(original["commit"] == "eea53ce488b9568f7c1c1db82cde9e3e37325d8a"
+            and original["sha256"] == "e1caa3c0a776bf5b562c500dc2d984f27e25e791b330825c3c29778e97c5a543"
+            and original["bytes"] == 11679,
+            "Original unmodified local-cycle source identity differs")
+    old_source = git_file(args.repo, original["commit"], original["path"])
+    require(len(old_source) == original["bytes"] and digest(old_source) == original["sha256"],
+            "Original source retention differs")
+    replacement = repair["exact_replacement"]
+    require(replacement["before"] == "(by decide) tail_"
+            and replacement["after"] == "(by unfold Edge; decide) tail_"
+            and replacement["occurrences"] == 69
+            and old_source.count(replacement["before"].encode()) == 69,
+            "Only the exact 69 Edge membership proof sites may change")
+    require(old_source.replace(replacement["before"].encode(), replacement["after"].encode()) ==
+            sources[MODULES[1]], "Statements, data, and other proof terms must remain unchanged")
+    sibling = repair["analogous_actual_failure"]
+    require(sibling["carrier"] == "ff8831f7eb564c5ff6b8131f873979b639cf0548"
+            and sibling["workflow_run"] == 51684310637
+            and sibling["status"] == "FAILED_NO_ACCEPTED_ENDPOINTS",
+            "The actual sibling failure must remain a failure")
+    log = file_bytes(directory / "repairs/SiblingRankCompile.log")
+    receipt_raw = file_bytes(directory / "repairs/SiblingRankCompile.json")
+    receipt = json.loads(receipt_raw)
+    require(len(log) == sibling["log"]["bytes"] == 690
+            and digest(log) == sibling["log"]["sha256"] ==
+                "871e8b582cc41a2ca53e00284d0ed62cd19e2ab4e0288427db2d8f75371e7fc0"
+            and len(receipt_raw) == sibling["receipt"]["bytes"] == 1062
+            and digest(receipt_raw) == sibling["receipt"]["sha256"] ==
+                "7a6bc1272cc9a4409550c0eaa888dfa4e308001249512bf6b75ceee36dbe5338"
+            and receipt["status"] == "FAIL" and receipt["exit_code"] == 1
+            and receipt["log_sha256"] == digest(log),
+            "Actual analogous rank diagnostic/receipt retention differs")
     report_pin = spec["original_report"]
     report_raw = git_file(args.repo, report_pin["commit"], report_pin["path"])
     require(len(report_raw) == report_pin["bytes"] and digest(report_raw) == report_pin["sha256"],
