@@ -1,0 +1,80 @@
+import P196.X07FiveReturnFullGauge.FastAbsorption
+
+/-!
+Exact initial-residue and time constraints for an even-width full T5
+source on the same positive charge-two scalar orbit. The accepted
+before-five ancestry bound supplies the time restriction; the accepted
+one-step modulo-eleven equation supplies the modular transport.
+
+These statements concern X07GuardBridge.quotientOrbit. They make no
+identification with an ordinary orbit after its guard exits.
+-/
+
+namespace X07FiveReturnFullGauge
+
+private theorem scalar_orbit_mod11_dichotomy (u t : Nat) (hu : 0 < u) :
+    X07GuardBridge.quotientOrbit u t % 11 = 0 ∨
+      X07GuardBridge.quotientOrbit u t % 11 = (2^t * (u%11)) % 11 := by
+  induction t with
+  | zero =>
+    right
+    simp only [X07GuardBridge.quotientOrbit, Nat.pow_zero, Nat.one_mul, Nat.mod_mod]
+  | succ t ih =>
+    have hg := X07GuardBridge.quotientOrbit_growth u t
+    have hp : 0 < X07GuardBridge.quotientOrbit u t := by omega
+    have hm := X07QuotientMod11.quotientStep_mod11
+      (X07GuardBridge.quotientOrbit u t) hp
+    rw [X07QuotientAbsorption.quotientStep_eq_guard _ hp] at hm
+    change X07GuardBridge.quotientStep (X07GuardBridge.quotientOrbit u t) % 11 = 0 ∨
+      X07GuardBridge.quotientStep (X07GuardBridge.quotientOrbit u t) % 11 =
+        (2^(t+1) * (u%11)) % 11
+    by_cases heven :
+        DecimalQuantitativeMass.decimalLength
+          (X07GuardBridge.quotientOrbit u t) % 2 = 0
+    · simp only [if_pos heven] at hm
+      rcases ih with hz | hr
+      · left
+        omega
+      · right
+        have hpower : 2^(t+1) * (u%11) = 2 * (2^t * (u%11)) := by
+          rw [Nat.pow_succ, Nat.mul_comm (2^t) 2, Nat.mul_assoc]
+        rw [hpower]
+        omega
+    · left
+      simpa only [if_neg heven] using hm
+
+/-- Every even-width full T5 occurrence fixes the initial scalar residue
+and its time to one of these five exact pairs. -/
+theorem even_family_source_time_residue_cases (u t k : Nat)
+    (hu : 0 < u) (h9 : u % 9 = 2) (heven : k % 2 = 0)
+    (hs : FamilySource k (X07GuardBridge.quotientOrbit u t)) :
+    (t = 0 ∧ u % 11 = 5) ∨
+    (t = 1 ∧ u % 11 = 8) ∨
+    (t = 2 ∧ u % 11 = 4) ∨
+    (t = 3 ∧ u % 11 = 2) ∨
+    (t = 4 ∧ u % 11 = 1) := by
+  have ht := full_even_source_ancestry_bound_five u t k hu h9 heven hs
+  have hf := familySource_even_mod11 k
+    (X07GuardBridge.quotientOrbit u t) hs heven
+  have hr : (2^t * (u%11)) % 11 = 5 := by
+    rcases scalar_orbit_mod11_dichotomy u t hu with hz | hm
+    · omega
+    · omega
+  have hcases : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl | rfl <;>
+    simp only [Nat.pow_zero, Nat.pow_succ, Nat.one_mul] at hr <;> omega
+
+/-- Initial scalar residues nine and ten exclude every even-width full
+T5 source at every later scalar time, including time zero. -/
+theorem residue_nine_ten_no_even_family_source (u t k : Nat)
+    (hu : 0 < u) (h9 : u % 9 = 2)
+    (hres : u % 11 = 9 ∨ u % 11 = 10) (heven : k % 2 = 0) :
+    ¬ FamilySource k (X07GuardBridge.quotientOrbit u t) := by
+  intro hs
+  have hc := even_family_source_time_residue_cases u t k hu h9 heven hs
+  omega
+
+end X07FiveReturnFullGauge
+
+#print axioms X07FiveReturnFullGauge.even_family_source_time_residue_cases
+#print axioms X07FiveReturnFullGauge.residue_nine_ten_no_even_family_source
