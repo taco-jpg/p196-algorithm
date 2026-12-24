@@ -26,18 +26,48 @@ theorem critical_front_nongrowth_predecessor (p f t v u : Nat)
   have heBit : (v+u)/10≤1 := by omega
   have hcBit : (t+(v+u)/10)/10≤1 := by omega
   have hdBit : (f+(t+(v+u)/10)/10)/10≤1 := by omega
-  have hpBit : p/10≤1 := by omega
-  have hrBit : (f+p/10)/10≤1 := by omega
-  have hsBit : (t+(f+p/10)/10)/10≤1 := by omega
+  have hbBit : (p+(f+(t+(v+u)/10)/10)/10)/10≤1 := by omega
+  have hnear := congrArg (fun z : Nat×Nat×Nat×Nat => z.1) he
+  have hfar := congrArg (fun z : Nat×Nat×Nat×Nat => z.2.1) he
+  have hthird := congrArg (fun z : Nat×Nat×Nat×Nat => z.2.2.1) he
+  have hfourth := congrArg (fun z : Nat×Nat×Nat×Nat => z.2.2.2) he
   by_cases hb : (p+(f+(t+(v+u)/10)/10)/10)/10=1
-  · left
-    simp [frontFourStep,frontTripleStep,frontPairStep,frontThirdStep,
-      frontFourthStep,hb] at he
-    omega
-  · right
-    simp [frontFourStep,frontTripleStep,frontPairStep,frontThirdStep,
-      frontFourthStep,hb] at he
-    omega
+  · have hA : (p+(f+(t+(v+u)/10)/10)/10)%10+p%10=6 := by
+      simpa [frontFourStep,frontTripleStep,frontPairStep,frontThirdStep,
+        frontFourthStep,hb] using hfar
+    have hp13 : p=13 := by omega
+    have hd0 : (f+(t+(v+u)/10)/10)/10=0 := by omega
+    have hC : (f+(t+(v+u)/10)/10)%10+(f+p/10)%10=1 := by
+      simpa [frontFourStep,frontTripleStep,frontPairStep,frontThirdStep,
+        frontFourthStep,hb] using hthird
+    have hf0 : f=0 := by omega
+    have hc0 : (t+(v+u)/10)/10=0 := by omega
+    have hD : (t+(v+u)/10)%10+(t+(f+p/10)/10)%10=0 := by
+      simpa [frontFourStep,frontTripleStep,frontPairStep,frontThirdStep,
+        frontFourthStep,hb] using hfourth
+    have ht0 : t=0 := by omega
+    exact Or.inl ⟨hp13,hf0,ht0⟩
+  · have hb0 : (p+(f+(t+(v+u)/10)/10)/10)/10=0 := by omega
+    have hA : (p+(f+(t+(v+u)/10)/10)/10)%10+p%10=1 := by
+      simpa [frontFourStep,frontTripleStep,frontPairStep,frontThirdStep,
+        frontFourthStep,hb] using hnear
+    have hp0 : p=0 := by omega
+    have hd1 : (f+(t+(v+u)/10)/10)/10=1 := by omega
+    have hC : (f+(t+(v+u)/10)/10)%10+(f+p/10)%10=6 := by
+      simpa [frontFourStep,frontTripleStep,frontPairStep,frontThirdStep,
+        frontFourthStep,hb] using hfar
+    have hf13 : f=13 := by omega
+    have hc0 : (t+(v+u)/10)/10=0 := by omega
+    have hD : (t+(v+u)/10)%10+(t+(f+p/10)/10)%10=1 := by
+      simpa [frontFourStep,frontTripleStep,frontPairStep,frontThirdStep,
+        frontFourthStep,hb] using hthird
+    have ht0 : t=0 := by omega
+    have he0 : (v+u)/10=0 := by omega
+    have hV : (v+u)%10+(v+(t+(f+p/10)/10)/10)%10=0 := by
+      simpa [frontFourStep,frontTripleStep,frontPairStep,frontThirdStep,
+        frontFourthStep,hb] using hfourth
+    have hv0 : v=0 := by omega
+    exact Or.inr ⟨hp0,hf13,ht0,hv0⟩
 
 private theorem image_outer_twelve_forces_nongrowth (q : Nat → Nat) (L : Nat)
     (ha : Admissible L q) (houter : nextColumns q L 0=12) :
