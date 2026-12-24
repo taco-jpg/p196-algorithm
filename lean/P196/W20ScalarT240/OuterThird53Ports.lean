@@ -195,6 +195,9 @@ theorem caps_fourth_obstructions (width : Nat) (rows : List (List Nat))
     (caps_head_data width rows h (53+80*k.val) (by omega)).source_length
   have hs := high_step (53+80*k.val)
     (rows.getD (53+80*k.val) []) 3 (by omega)
+  change highCarry (53+80*k.val) (rows.getD (53+80*k.val) []) 3 =
+    ((rows.getD (53+80*k.val) []).getD 3 0 +
+      highCarry (53+80*k.val) (rows.getD (53+80*k.val) []) 4) / 10 at hs
   have all_edges := h
   simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at all_edges
   have he := (List.all_eq_true.mp all_edges.2) (53+80*k.val)
