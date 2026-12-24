@@ -1,6 +1,6 @@
 """Restore only authentic accepted imports for the excluded consumer8 gate."""
 from pathlib import Path
-import json, re, tarfile
+import json, re, stat, tarfile, zipfile
 
 KNOWN = [
  "P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix",
@@ -32,6 +32,8 @@ def require_ready(g, scope):
     for key in ("source_commit","evidence_commit"):
         assert g.is_hex(c[key],40), "BLOCKED: original classifier acceptance is not pinned"
     a = c["archive"]
+    assert a["format"] == "zip" and a["artifact_id"] == 17807250910
+    assert isinstance(a["uncompressed_bytes"],int) and a["uncompressed_bytes"] > 0
     g.relative(a["file"])
     assert g.is_hex(a["git_blob"],40) and g.is_hex(a["sha256"],64)
     assert isinstance(a["bytes"],int) and a["bytes"] > 0
@@ -65,14 +67,36 @@ def read_archive(g, label, spec, style):
     g.check(path,spec["sha256"],spec["bytes"])
     assert g.git("rev-parse","HEAD:"+str(path.relative_to(g.ROOT))).decode().strip() == spec["git_blob"]
     bodies = {}
-    with tarfile.open(path,"r:gz") as tar:
-        members = tar.getmembers()
-        assert len(members) == len({m.name for m in members}) == spec["member_count"]
-        assert sum(m.size for m in members) < 256*1024**2
-        for member in members:
-            g.relative(member.name)
-            assert member.isfile() and member.size < 64*1024**2
-            bodies[member.name] = tar.extractfile(member).read()
+    if style == "classifier5":
+        assert spec["format"] == "zip"
+        with zipfile.ZipFile(path,"r") as archive:
+            members = archive.infolist()
+            assert len(members) == len({m.filename for m in members}) == spec["member_count"]
+            assert sum(m.file_size for m in members) == spec["uncompressed_bytes"] < 256*1024**2
+            for member in members:
+                relative = g.relative(member.filename)
+                assert str(relative) == member.filename == member.orig_filename
+                assert not member.is_dir() and not (member.external_attr & 0x10)
+                assert stat.S_IFMT(member.external_attr >> 16) in (0,stat.S_IFREG)
+                assert member.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)
+                assert not (member.flag_bits & 1), "encrypted original artifact is unsupported"
+                assert 0 <= member.file_size < 64*1024**2
+                assert 0 <= member.compress_size <= spec["bytes"] and member.header_offset >= 0
+            assert archive.testzip() is None, "original ZIP CRC check failed"
+            for member in members:
+                data = archive.read(member)
+                assert len(data) == member.file_size
+                bodies[member.filename] = data
+    else:
+        assert style in ("support92","automatic95")
+        with tarfile.open(path,"r:gz") as tar:
+            members = tar.getmembers()
+            assert len(members) == len({m.name for m in members}) == spec["member_count"]
+            assert sum(m.size for m in members) < 256*1024**2
+            for member in members:
+                g.relative(member.name)
+                assert member.isfile() and member.size < 64*1024**2
+                bodies[member.name] = tar.extractfile(member).read()
     manifest_data = bodies[spec["manifest_member"]]
     assert g.sha(manifest_data) == spec["manifest_sha256"]
     manifest = json.loads(manifest_data)
@@ -291,6 +315,8 @@ def restore_classifier(g, x, old):
             raw_stage = b["stages/"+stage["name"]+".json"]
             assert g.sha(raw_stage) == stage["sha256"]
             r = json.loads(raw_stage)
+            expected_kind = stage["name"].split("-",1)[1]
+            assert r["kind"] == expected_kind
             assert r["status"] == "PASS" and r["returncode"] == 0
             assert r["module"] == module and r["warning_seen"] is False
             assert r["timed_out"] is False and r["interrupted"] is False and r["failure"] is None
@@ -304,6 +330,9 @@ def restore_classifier(g, x, old):
             log = b["logs/"+stage["name"]+".log"]
             assert g.sha(log) == r["log_sha256"]
             command = r["command"]
+            expected_tool = "checker" if expected_kind == "replay" else "lean"
+            assert isinstance(command,list) and command
+            assert command[0] == previous["toolchain"][expected_tool]["path"]
             if r["kind"] == "replay":
                 assert command[-2:] == ["-v",module]
                 assert r["object_hashes_before"] == r["object_hashes_after"]
