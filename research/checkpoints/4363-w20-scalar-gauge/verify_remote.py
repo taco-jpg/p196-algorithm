@@ -16,7 +16,7 @@ for module,expected in pins.items():
  assert sha(src)==expected,(module,'prerequisite source mismatch')
  dst=deps/rel;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dst)
 spec=root.parent/'4363-w20-t240'/'T240Spec.lean'
-assert sha(spec)=='8887fc97c019bd6fcbe68ca5e8c27487746b3aff6dab4bb31246bacf83e040dd'
+assert sha(spec)=='5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424'
 shutil.copyfile(spec,root/'T240Spec.lean')
 env=os.environ.copy();env['LEAN_NUM_THREADS']='1';env['LEAN_PATH']=str(root)+':'+str(deps)
 version=subprocess.check_output(['lean','--version'],cwd=root,env=env,text=True)
