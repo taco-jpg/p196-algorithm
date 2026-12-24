@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingControlWordObstruction","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/GrowingControlWordObstruction.lean.txt","bytes":10006,"sha256":"5a40c53e7d887395aef91b67ca4053409b99daa575d5a6c5d4d8a654d8df4156","audit":{"path":"audits/GrowingControlWordObstruction.lean","bytes":923,"sha256":"dd3cf0c8d2ee8337ec15e82c612984b19fbe6670c8797e330599dd84c89c14f3"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingControlWordObstruction.numeric_positive_time_excludes_growing_control_word"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenPositiveTimeControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/sources/GrowingNineNineZeroSeventeenPositiveTimeControl.lean.txt","bytes":15804,"sha256":"bdde3301e329661710df3876112e0dbb3c003b76cbce338bc132460599c4b560","audit":{"path":"audits/GrowingNineNineZeroSeventeenPositiveTimeControl.lean","bytes":9492,"sha256":"9f2773d4d1f9235383730e5b163b8cae9f6d88763c9b59a71e62f08ae68678c9"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenPositiveTimeControl.full_positive_time_control"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -96,7 +96,7 @@ def main():
     result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module positive-time obstruction for the exact Growing2 width12 paired word; no arbitrary-width or P196 verdict."}
+            "scope":"Archival one-module Foundation-only full positive-time control, one endpoint; no P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -181,10 +181,15 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        need(len(imported)==2,"Exactly two accepted imports required")
-        incoming="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
-        need(imported[incoming]["identity"][0]=="16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
-             "Frozen PrefixObstruction source changed")
+        foundation="P196.Foundations.LychrelDigitSums"
+        need(set(imported)=={foundation},"Exactly one accepted Foundation import required")
+        need(imported[foundation]["identity"]==(
+             "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+             "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+             "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea"),
+             "Frozen Foundation source/object/trace changed")
+        need(imported[foundation]["accepted_key"]=="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+             "Frozen Foundation accepted key changed")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
