@@ -1,6 +1,6 @@
 # R94 canonical core gate — prepared, unexecuted
 
-This packet activates only `P196.Direct196Nongrowth.TenSeventeenOneInverse` with the four `Direct196TenSeventeenOne` endpoints. The source remains the 9475-byte Git blob `e7d83f570222b0401795ce5d19c9035ffe173687`; SHA256 `31b39fb381e4f772d9f726f1cc767f260efd0b7b060b5dd8177100541e591afd`.
+This packet activates only `P196.Direct196Nongrowth.TenSeventeenOneInverse` with the four `Direct196TenSeventeenOne` endpoints. The source remains the 10186-byte corrected Git blob `7a32f00da8774e77539fa0ea7e6ee086116e1f2c`; SHA256 `5c5ad5d13ce5fe0f354380eb80c6b1ca73ebbd8b0492a31a27e8e6d2c9bb74b6`.
 
 The comparison base is `20deb2832d44e1b60cbcd7b2d1f1fcb84b1c1a8d`. Its checkpoint variants remain inactive. The only Lean-tree changes are the core module 和 `registry.d/Direct196TenSeventeenOneInverse.json`.
 
@@ -34,7 +34,7 @@ R92's mathematical gate passed. Its later publication metadata check failed sepa
 
 The canonical verifier retains its existing build flags. The imported explicit-type audit uses `-j1 -s65536 -DwarningAsError=true -DautoImplicit=false -DElab.async=false`. The target source already sets `Elab.async false`. Native stages inherit one CPU affinity, `LEAN_NUM_THREADS=1`, an 8 GiB address-space limit, a 64 MiB stack, 和 a 1200-second wall/CPU bound.
 
-Logs are written during execution; failure collection preserves actual source, object, trace, audit, receipts, runtime identity, controller inputs 和 official checker binary. Success requires both mathematical acceptance 和 the final accepted-import identity check. The finite job grants repository contents-write permission for manifest-pinned evidence publication. Its publication step uses the GitHub Git-data API only on the same finite branch, requires the remote tip to equal the original workflow source commit, 和 requests a non-forced update. The commit changes only this run’s evidence directory outside `gate/`. An explicit workflow path filter 和 `[skip ci]` prevent an evidence-only commit from starting another proof run. Main is never a publication destination.
+Logs are written during execution; failure collection preserves actual source, object, trace, audit, receipts, runtime identity, controller inputs 和 official checker identity/build receipts. Success requires both mathematical acceptance 和 the final accepted-import identity check. The finite job grants repository contents-write permission for manifest-pinned evidence publication. Its publication step uses the GitHub Git-data API only on the same finite branch, requires the remote tip to equal the original workflow source commit, 和 requests a non-forced update. The commit changes only this run’s evidence directory outside `gate/`. An explicit workflow path filter 和 `[skip ci]` prevent an evidence-only commit from starting another proof run. Main is never a publication destination.
 
 ## Status 和 publication boundary
 
@@ -46,4 +46,14 @@ A successful mathematical receipt survives a later metadata-only failure. Fixing
 
 `persist.py` runs after collection 和 outcome recording, including when mathematical verification failed. It publishes a complete actual-evidence archive, directly readable JSON/log/type-audit receipts, 和 the exact gate controls under `research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-<id>-<attempt>/`. `PUBLICATION.json` records the archive’s immutable blob identity, bytes, SHA256, readable-file identities, original source commit, 和 the actual mathematical acceptance or explicit incomplete status. It performs no mathematical computation, dependency rebuild, or replay.
 
-The archive blob identity is logged before further API operations. If the finite ref advances, publication rejects the ref update; any already-created immutable archive or evidence commit stays recoverable from the logged identities. A later publication/metadata failure does not erase the mathematical receipt or authorize another proof run. The original packet passed independent source/JSON review; this persistence delta receives a separate review before activation.
+The archive’s single-blob identity or ordered chunk identities are logged before further API operations. If the finite ref advances, publication rejects the ref update; any already-created immutable archive or evidence commit stays recoverable from the logged identities. A later publication/metadata failure does not erase the mathematical receipt or authorize another proof run. The original packet passed independent source/JSON review; this persistence delta receives a separate review before activation.
+
+## Actual first attempt 和 transport repair
+
+Run `51663214478`, candidate `ad42eb5786f2c09b4d6bf42c0837de0ce4b64a5c`, passed the accepted-dependency no-build guard but failed the new core Lean build at lines 78, 125, 182, 和 184. The four statements are unchanged in the corrected source. The initial publisher received HTTP 422 on its first archive POST; an evidence commit was not created.
+
+The original ZIP remains Actions artifact `17800045547`, 54556130 bytes, SHA256 `5f64e2092d07ce3c1b52765efe8c362bcc0bf10262dfd8450afb6a6fd9caf64e`. Its ZIP bytes are **not claimed as Git-preserved**. Full raw job log blob `c603467701b4957c31e6a9c8038c7179fce4053f` 和 failure metadata are preserved in ancestry commit `9c69264e1b9aa6f67dba90468f246e26965cafd6`, the parent for this corrected candidate. Canonical comparison base remains `20deb2832d44e1b60cbcd7b2d1f1fcb84b1c1a8d`.
+
+Collection omits only the duplicate official checker executable from the evidence copy. `tooling-byte-omission.json` records its actual byte count/hash when available, the pinned source commit, 和 the identity/build receipts retained. All actual mathematical sources, objects, traces, logs, 和 receipts remain collected. This change does not reconstruct or replay a dependency.
+
+Transport bounds each individual Git blob to 8 MiB. Larger archives or readable files are split into ordered 4 MiB raw-byte parts with a `.parts.json` descriptor recording part paths, offsets, sizes, blob identities, SHA256 values, 和 the complete reconstructed-file size/hash. `PUBLICATION.json` identifies single-blob versus chunked storage. HTTP failures retain at most 4096 response-body bytes, with the token redacted if present; headers are not logged. Failed-proof recovery performs no proof execution.

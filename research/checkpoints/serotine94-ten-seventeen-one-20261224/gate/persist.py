@@ -9,6 +9,8 @@ HERE=pathlib.Path(__file__).resolve().parent
 OUT=pathlib.Path(os.environ["RUNNER_TEMP"])/"r94-evidence"
 SOURCE=os.environ["GITHUB_SHA"]
 PREFIX="research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence"
+SINGLE_BLOB_BYTES=8*1024**2
+CHUNK_BYTES=4*1024**2
 def require(ok,message):
     if not ok: raise RuntimeError(message)
 def sha(data): return hashlib.sha256(data).hexdigest()
@@ -31,7 +33,13 @@ def api(method,path,payload=None):
             require(len(raw)<=2*1024**2,"Oversized GitHub metadata response")
             return json.loads(raw)
     except urllib.error.HTTPError as exc:
-        raise RuntimeError("GitHub "+method+" failed with HTTP "+str(exc.code)+" at "+path) from None
+        body_bytes=exc.read(4096)
+        body=body_bytes.decode("utf-8",errors="replace")
+        token=os.environ.get("GH_TOKEN","")
+        if token: body=body.replace(token,"[REDACTED_TOKEN]")
+        # Response body only; authentication/request/response headers are never logged.
+        raise RuntimeError("GitHub "+method+" failed with HTTP "+str(exc.code)+" at "+path+
+          "; response_body_first_"+str(len(body_bytes))+"_bytes="+json.dumps(body,ensure_ascii=False)) from None
     except urllib.error.URLError:
         raise RuntimeError("GitHub "+method+" transport failed at "+path) from None
 def ref_sha():
@@ -39,10 +47,38 @@ def ref_sha():
     require(result["ref"]=="refs/heads/"+BRANCH and result["object"]["type"]=="commit","Unexpected finite ref")
     return result["object"]["sha"]
 def blob(data):
-    require(len(data)<95_000_000,"Git blob exceeds the explicit byte bound")
+    require(len(data)<=SINGLE_BLOB_BYTES,"Git blob exceeds the bounded transport part size")
     result=api("POST","/repos/"+REPO+"/git/blobs",{"content":base64.b64encode(data).decode("ascii"),"encoding":"base64"})
     require(re.fullmatch(r"[0-9a-f]{40}",result["sha"]) is not None,"Missing created blob identity")
     return result["sha"]
+def publish_file(entries,path,data):
+    """Retain exact bytes, splitting only the transport if one blob is too large."""
+    require(path.startswith(PREFIX+"/run-") and ".." not in path.split("/"),"Evidence path escaped its run directory")
+    record={"path":path,"bytes":len(data),"sha256":sha(data)}
+    if len(data)<=SINGLE_BLOB_BYTES:
+        object_sha=blob(data)
+        entries.append({"path":path,"mode":"100644","type":"blob","sha":object_sha})
+        record.update(storage="single_blob",blob_sha=object_sha)
+        return record
+    parts=[]
+    for index,offset in enumerate(range(0,len(data),CHUNK_BYTES)):
+        payload=data[offset:offset+CHUNK_BYTES]
+        part_path=path+".part-"+str(index).zfill(4)
+        object_sha=blob(payload)
+        entries.append({"path":part_path,"mode":"100644","type":"blob","sha":object_sha})
+        parts.append({"index":index,"offset":offset,"path":part_path,"blob_sha":object_sha,
+                      "bytes":len(payload),"sha256":sha(payload)})
+    descriptor={"schema":"p196-exact-file-chunks-v1","reconstructed_path":path,
+                "bytes":len(data),"sha256":sha(data),"parts":parts,
+                "reconstruction":"Concatenate parts in index order; verify each part and the complete byte count/SHA256 before use."}
+    descriptor_data=(json.dumps(descriptor,indent=2,sort_keys=True)+"\n").encode()
+    descriptor_path=path+".parts.json";descriptor_sha=blob(descriptor_data)
+    entries.append({"path":descriptor_path,"mode":"100644","type":"blob","sha":descriptor_sha})
+    record.update(storage="concatenated_chunks",blob_sha=None,parts=parts,
+                  parts_manifest_path=descriptor_path,parts_manifest_blob_sha=descriptor_sha,
+                  parts_manifest_sha256=sha(descriptor_data))
+    return record
+
 def main():
     require(os.environ["GITHUB_REPOSITORY"]==REPO and os.environ["GITHUB_REF_NAME"]==BRANCH,"Finite ref mismatch")
     require(re.fullmatch(r"[0-9a-f]{40}",SOURCE) is not None,"Invalid source commit")
@@ -70,31 +106,27 @@ def main():
     with tarfile.open(archive,"w:gz") as handle:
         for path in paths: handle.add(path,arcname=str(path.relative_to(OUT)),recursive=False)
     archive_data=archive.read_bytes()
-    require(len(archive_data)<95_000_000,"Evidence archive exceeds Git blob bound")
-    archive_sha=blob(archive_data)
-    carrier={"status":"ARCHIVE_BLOB_PRESERVED","blob_sha":archive_sha,"bytes":len(archive_data),
-             "sha256":sha(archive_data),"source_commit":SOURCE,"path":destination+"/actual-evidence.tar.gz"}
+    require(len(archive_data)<95_000_000,"Evidence archive exceeds the finite archive budget")
+    entries=[]
+    archive_record=publish_file(entries,destination+"/actual-evidence.tar.gz",archive_data)
+    carrier={"status":"ARCHIVE_BYTES_PRESERVED","source_commit":SOURCE,**archive_record}
     save(OUT/"persistence-carrier.json",carrier);print(json.dumps(carrier),flush=True)
-    entries=[{"path":destination+"/actual-evidence.tar.gz","mode":"100644","type":"blob","sha":archive_sha}]
     readable={}
     # The archive contains every source/object/log. Top-level receipts remain directly readable.
     for path in sorted(OUT.iterdir()):
         if path.is_file() and not path.is_symlink() and path.suffix in {".json",".log",".lean",".txt"}:
             data=path.read_bytes();data.decode("utf-8")
-            rel=path.name;object_sha=blob(data)
-            entries.append({"path":destination+"/"+rel,"mode":"100644","type":"blob","sha":object_sha})
-            readable[rel]={"blob_sha":object_sha,"bytes":len(data),"sha256":sha(data)}
+            rel=path.name
+            readable[rel]=publish_file(entries,destination+"/"+rel,data)
     for name in ["gate_manifest.json","dependency-carriers.json","ImportedAudit.lean.txt","run_gate.py","persist.py"]:
-        data=(HERE/name).read_bytes();object_sha=blob(data)
-        entries.append({"path":destination+"/controls/"+name,"mode":"100644","type":"blob","sha":object_sha})
-        readable["controls/"+name]={"blob_sha":object_sha,"bytes":len(data),"sha256":sha(data)}
+        data=(HERE/name).read_bytes()
+        readable["controls/"+name]=publish_file(entries,destination+"/controls/"+name,data)
     print(json.dumps({"status":"READABLE_BLOBS_PRESERVED","files":readable}),flush=True)
     acceptance_path=OUT/"acceptance.json"
     acceptance=json.loads(acceptance_path.read_text()) if acceptance_path.is_file() else None
     summary={"schema":"p196-r94-actual-evidence-publication-v1","status":"EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH",
         "source_commit":SOURCE,"branch":BRANCH,"run_id":int(run_id),"attempt":int(attempt),
-        "archive":{"path":destination+"/actual-evidence.tar.gz","blob_sha":archive_sha,
-                   "bytes":len(archive_data),"sha256":sha(archive_data)},
+        "archive":archive_record,
         "readable_files":readable,"mathematical_acceptance":acceptance,
         "mathematical_status":"passed" if acceptance and acceptance.get("status")=="passed" else "incomplete_or_failed",
         "scope":"Actual evidence only. No proof, dependency compilation, or kernel replay is executed by publication.",

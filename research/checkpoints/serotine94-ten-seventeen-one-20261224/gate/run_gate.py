@@ -9,7 +9,7 @@ OUT.mkdir(parents=True,exist_ok=True)
 TARGET="P196.Direct196Nongrowth.TenSeventeenOneInverse"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
-SOURCE_SHA="31b39fb381e4f772d9f726f1cc767f260efd0b7b060b5dd8177100541e591afd"
+SOURCE_SHA="5c5ad5d13ce5fe0f354380eb80c6b1ca73ebbd8b0492a31a27e8e6d2c9bb74b6"
 PKEY="f6bfa0ed8501ca1a0ae8cf7c14e50037993b3546423deef0e2d52b317625b0a9"
 FKEY="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -244,7 +244,7 @@ def collect():
                 dest=OUT/"actual-files"/path.relative_to(ROOT);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,dest)
     ledger=LEAN/".lake/kernel-replay-ok.json"
     if ledger.exists(): shutil.copy2(ledger,OUT/"actual-kernel-replay-ok.json")
-    controls=[HERE/"run_gate.py",HERE/"gate_manifest.json",HERE/"dependency-carriers.json",HERE/"ImportedAudit.lean.txt",
+    controls=[HERE/"run_gate.py",HERE/"persist.py",HERE/"gate_manifest.json",HERE/"dependency-carriers.json",HERE/"ImportedAudit.lean.txt",
       HERE/"original-accepted-report.json",ROOT/"lean/registry.d"/(PROJECT+".json"),
       ROOT/".github/workflows/serotine94-ten-seventeen-one.yml",ROOT/"tools/verify.py",
       ROOT/"tools/lean_source.py",LEAN/"lean-toolchain",LEAN/"lakefile.toml",LEAN/"lake-manifest.json"]
@@ -252,7 +252,16 @@ def collect():
         if path.is_file() and not path.is_symlink():
             dest=OUT/"actual-files"/path.relative_to(ROOT);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,dest)
     checker=LEAN/".lake/lean4checker/.lake/build/bin/lean4checker"
-    if checker.is_file(): shutil.copy2(checker,OUT/"actual-official-lean4checker")
+    omission={"status":"DUPLICATE_TOOLING_EXECUTABLE_NOT_COPIED","runtime_path":str(checker),
+      "expected_source_commit":CHECKER_COMMIT,"identity_receipt":"official-checker-identity.json",
+      "build_log":"official-checker-build.log","mathematical_files_omitted":[],
+      "scope":"Only duplicate official checker executable bytes are omitted. Mathematical source, object, trace, log and receipt files remain in the evidence."}
+    if checker.is_file():
+        omission.update(binary_bytes=checker.stat().st_size,binary_sha256=sha(checker.read_bytes()))
+    else: omission["status"]="TOOLING_EXECUTABLE_NOT_AVAILABLE"
+    identity=OUT/"official-checker-identity.json"
+    if identity.is_file(): omission["identity_receipt_sha256"]=sha(identity.read_bytes())
+    save("tooling-byte-omission.json",omission)
     if (OUT/"import-intake.json").exists():
         try:
             check_imports();save("import-postcheck.json",{"status":"passed","foundation_key":key(FOUNDATION),"prefix_key":key(PREFIX)})
