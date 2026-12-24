@@ -9,6 +9,33 @@ out.mkdir(parents=True,exist_ok=True)
 frozen=json.loads((packet/'frozen-gate.json').read_text())
 sha=lambda b:hashlib.sha256(b).hexdigest()
 after='--after' in sys.argv
+partial=frozen['partial_compile']
+partial_module=partial['module']
+assert partial['status']=='COMPILED_ONLY_NOT_ACCEPTED'
+assert partial_module=='P196.Actual196NongrowthAdjacency.PriorSeventeenThird'
+assert partial_module in frozen['new_modules'] and not frozen['new_modules'][partial_module]['previously_accepted']
+assert partial['fresh_official_replays_still_required']==frozen['new_official_replays_required']==2
+assert partial['full_intended_types_still_required']==len(frozen['new_endpoints'])==7
+partial_raw=(root/partial['manifest_path']).read_bytes()
+assert sha(partial_raw)==partial['manifest_sha256']
+partial_manifest=json.loads(partial_raw)
+partial_stem=partial_module.replace('.','/')
+partial_expected={'lean/'+partial_stem+'.lean'}
+partial_expected.update('lean/.lake/build/lib/lean/'+partial_stem+s for s in ['.olean','.olean.hash','.ilean','.ilean.hash','.trace'])
+partial_expected.update('lean/.lake/build/ir/'+partial_stem+s for s in ['.c','.c.hash'])
+assert set(partial_manifest)==partial_expected and len(partial_manifest)==8
+partial_actual={}
+for path,pin in partial_manifest.items():
+    b=(root/path).read_bytes()
+    assert len(b)==pin['bytes'] and sha(b)==pin['sha256'],('compiled-only input changed',path)
+    partial_actual[path]={'bytes':len(b),'sha256':sha(b)}
+partial_receipt=json.loads((Path(os.environ['RUNNER_TEMP'])/'r10-prior17-seven-partial-reuse/restore-receipt.json').read_text())
+assert partial_receipt['status']=='ORIGINAL_COMPILED_ONLY_EIGHT_RESTORED_NOT_ACCEPTED'
+assert partial_receipt['products']==partial_actual
+assert partial_receipt['original_artifact_sha256']==partial['archive_sha256']
+assert partial_receipt['carrier_commit']==partial['carrier_commit']
+assert partial_receipt['native_commands']==partial_receipt['new_acceptance_keys']==0
+assert not partial_receipt['ledger_modified']
 toolchain=(root/'lean/lean-toolchain').read_text().strip()
 assert toolchain=='leanprover/lean4:v4.19.0'
 assert sha((root/'tools/verify.py').read_bytes())==frozen['unchanged_verifier_sha256']
@@ -29,7 +56,11 @@ if not after:
     assert sha(ledger_raw)==frozen['original_ledger_sha256'] and len(ledger)==25
     for module in frozen['new_modules']:
         stem=module.replace('.','/')
-        assert not (root/('lean/.lake/build/lib/lean/'+stem+'.olean')).exists(),('new module already has object',module)
+        if module==partial_module:
+            path='lean/.lake/build/lib/lean/'+stem+'.olean'
+            assert sha((root/path).read_bytes())==partial_manifest[path]['sha256']
+        else:
+            assert not (root/('lean/.lake/build/lib/lean/'+stem+'.olean')).exists(),('new module already has object',module)
     assert set(ledger)==set(frozen['old_selected_modules'])
 extra_raw=(root/frozen['additional_old_receipt_path']).read_bytes()
 assert sha(extra_raw)==frozen['additional_old_receipt_sha256']
@@ -64,10 +95,13 @@ for module,row in records.items():
 assert len(old)==40 and len(frozen['old_selected_modules'])==25
 result={'status':'passed','stage':'after' if after else 'before',
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
-        'inherited_product_sets':old,'native_commands_by_checker':0,'ledger_modified_by_checker':False}
+        'inherited_product_sets':old,'native_commands_by_checker':0,'ledger_modified_by_checker':False,
+        'compiled_only_inputs':{'module':partial_module,'source_commit':partial['source_commit'],
+          'original_status':'COMPILED_ONLY_NOT_ACCEPTED','products':partial_actual}}
 if after:
     before=json.loads((out/'before.json').read_text())
     assert old==before['inherited_product_sets']
+    assert result['compiled_only_inputs']==before['compiled_only_inputs']
     (out/'after-original-inputs.json').write_text(json.dumps(result,indent=2)+'\n')
     report_bytes=(out/'verification.json').read_bytes();report=json.loads(report_bytes)
     assert report['status']=='passed' and not report['errors']
