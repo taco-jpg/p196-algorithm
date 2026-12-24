@@ -1,6 +1,6 @@
 # Exact mixed-source grammar before a two-step palindrome
 
-**Status: canonical Lean compilation, official same-object kernel replay 和 all 45 endpoint axiom audits passed. P196 remains unresolved.**
+**Status: 19 modules passed canonical Lean verification 和 45 endpoint audits; the exact incoming nine-nine inverse awaits verification. P196 remains unresolved.**
 
 Let S(n) be ordinary decimal reverse-and-add. For a positive canonical decimal word d of width L, let q(i)=d(i)+d(L−1−i). Define base(s)=s when s≤8, 和 base(s)=s−9 when 10≤s≤18. The value9 is treated by the separate neutral condition.
 
@@ -26,7 +26,7 @@ The proof imports existing PaperBandBudgets reset/run/boundary formulas, maximal
 
 ## Files 和 evidence
 
-The registry fragment contains19 modules 和45 endpoint mappings. The accepted12-module baseline has28 audited endpoints; its exact original evidence is retained in source_history/accepted_gate_07. The7 additional modules 和17 endpoints remain pending. Exact module/endpoint mappings 和 source/dependency hashes appear in source_manifest.json; publication_manifest.json pins the current candidate. Earlier5-module 和8-module receipts remain in source_history/accepted_gate_03 和 source_history/accepted_gate_06. The primary endpoint is `Direct196Nongrowth.canonical_overflow_second_palindrome_iff_local`.
+The registry fragment contains20 modules 和47 endpoint mappings. The accepted19-module baseline has45 audited endpoints at source b4ecd24e4efed2aeeb13fe465fd86a732c3428d4, with original receipt b0eb9317bad27bc4736e7201840eb21cb7fd3e7d. Its seven fresh official replays 和12 accepted reuses passed; original evidence is retained in source_history/accepted_gate_08. The additional IncomingNineNine module 和2 endpoints remain pending. Earlier5,8 和12-module receipts remain in their original source_history directories. Exact sources, dependencies 和 endpoint mappings are pinned in the current manifests.
 
 Source checkpoint c6a5dac2adb59f1ceec62191ba5b5154dc247159 preserves the first four complete modules before compilation; later source variants 和 failed diagnostics will be retained. This source history is retained separately from the subsequent verification record.
 
@@ -44,6 +44,10 @@ The exact symbolic family q=[9,18]++10^k++[18,9], k≥1, has literal successor [
 
 ## Incoming ancestry continuation
 
-Seven complete incoming-prefix/actual-clock modules are staged for the next exact19-module/45-endpoint gate. The accepted12-module proof receipt remains f38034a850439fab86fdc12de19f703a5a8d18e1; later sources receive no proof credit from that receipt. Exact source 和 review records are preserved in the continuation checkpoints.
+The seven incoming-prefix/actual-clock modules passed gate51655102618. Original receipt b0eb9317bad27bc4736e7201840eb21cb7fd3e7d records their strict compilation, official same-object replay 和 imported endpoint audits. Earlier receipt bytes are unchanged.
 
 The new general inverse classifies every actual predecessor of prefix(9,a),10≤a≤18. Nongrowth forces outer4, second10+a/2 和 reflected carrya%2, witha≤17. Growth forces outer18 和 second a or the low alternativea-9. The extreme18 branch has an additional two-step01 predecessor chain, a forced third coefficient10, 和 canonical fourth/fifth-output consumers at every196 clock. The fixed29091007 first-hit-five control shows that the finite ancestry restriction alone does not exclude the branch.
+
+## Exceptional nine-nine inverse
+
+The new source reuses the accepted scalar decoder classification. Every actual9,9 successor has a complete source of width at least3. Its nongrowing source starts4,9 or4,14 with actual reflected inner carry1. Its growing source starts18,0 with either actual inner carry, or18,9 with actual inner carry1. The iff retains the full same source. Independent source review passed; this20th module still requires its own native gate. The third9911 consequence 和100/0100 consumers remain with their original owners.
