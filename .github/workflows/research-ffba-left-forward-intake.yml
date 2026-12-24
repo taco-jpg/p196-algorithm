@@ -1,0 +1,159 @@
+name: research-ffba-left-forward-intake
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-ffba-left-forward-intake
+  cancel-in-progress: false
+'on':
+  push:
+    branches:
+      - research/ffba-left-forward-intake-20261224
+jobs:
+  recover-and-check-one-leaf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/hosted-left-forward-intake-20261224
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check exact checkpoint-only scope and frozen controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "research/ffba-left-forward-intake-20261224"
+          python3 - <<'PY'
+          import ast,hashlib,json,pathlib,subprocess
+          base="db6add3cd02cd57fa39f9b88c7e66af693bfc284"
+          subprocess.run(["git","merge-base","--is-ancestor",base,"HEAD"],check=True)
+          pins={"research/checkpoints/ffba-left-tail-verified52/hosted-left-forward-intake-20261224/runner.py":"d9e1d8fd1c4315bfa2313ea0f8b0a8b6a794571724b382b4a40a017d33efce99","research/checkpoints/ffba-left-tail-verified52/hosted-left-forward-intake-20261224/config.json":"6fd65f412fcfcce87af3ffc41d905739b157356f453bcc699737a1c07e3bea8a","research/checkpoints/ffba-left-tail-verified52/hosted-left-forward-intake-20261224/original_left_forward_receipt.json":"4b0ff48c9f419375603c1e1373954c1ba8a6330374f5b7f3c86998d4545ee825","research/checkpoints/ffba-left-tail-verified52/hosted-left-forward-intake-20261224/new_target_registry.json":"dcfe5fa00606f7fec3dd3d6ec4525e88fb76a65a4f9820895a2541d97b501480","research/checkpoints/ffba-left-tail-verified52/hosted-left-forward-intake-20261224/README.md":"90616fed2913f56d51969a5b18fe64519fc72ab77d206e3f9ea21a2b80c80585"}
+          changed=set(subprocess.check_output(["git","diff","--name-only","--no-renames",base,"HEAD"],text=True).splitlines())
+          assert changed==set(pins)|{".github/workflows/research-ffba-left-forward-intake.yml"},sorted(changed)
+          for name,wanted in pins.items():
+              assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()==wanted,name
+          for name,wanted in {
+            "tools/verify.py":"825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
+            "tools/lean_source.py":"95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764",
+            "lean/lean-toolchain":"55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+            "lean/lakefile.toml":"e9ea9a8bac505b92328460ea6d2c7dd9faf7266aeeef5768f5afb087c0db1647"}.items():
+              assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()==wanted,name
+          packet=pathlib.Path("research/checkpoints/ffba-left-tail-verified52/hosted-left-forward-intake-20261224")
+          c=json.loads((packet/"config.json").read_text())
+          assert hashlib.sha256(pathlib.Path(c["leaf"]["source_path"]).read_bytes()).hexdigest()==c["leaf"]["source_sha256"]
+          ast.parse((packet/"runner.py").read_text())
+          print("FROZEN_INTAKE_AND_NEW_LEAF_SCOPE_OK")
+          PY
+      - name: Download only the pinned existing artifact and origin metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ffba-left-forward-input"
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17763289254 > "$RUNNER_TEMP/ffba-left-forward-input/artifact.json"
+          gh api repos/taco-jpg/p196-algorithm/actions/runs/51577702217 > "$RUNNER_TEMP/ffba-left-forward-input/run.json"
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17763289254/zip > "$RUNNER_TEMP/ffba-left-forward-input/original.zip"
+      - name: Recover and validate exact95 source/object pairs without Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$P196_PACKET/runner.py" intake \
+            --config "$P196_PACKET/config.json" \
+            --original-receipt "$P196_PACKET/original_left_forward_receipt.json" \
+            --registry "$P196_PACKET/new_target_registry.json" \
+            --artifact-zip "$RUNNER_TEMP/ffba-left-forward-input/original.zip" \
+            --artifact-metadata "$RUNNER_TEMP/ffba-left-forward-input/artifact.json" \
+            --run-metadata "$RUNNER_TEMP/ffba-left-forward-input/run.json" \
+            --output "$RUNNER_TEMP/ffba-left-forward-recovered"
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build only the official pinned checker tool
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          git init "$RUNNER_TEMP/ffba-official-checker"
+          git -C "$RUNNER_TEMP/ffba-official-checker" remote add origin https://github.com/leanprover/lean4checker
+          git -C "$RUNNER_TEMP/ffba-official-checker" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+          git -C "$RUNNER_TEMP/ffba-official-checker" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ffba-official-checker" rev-parse HEAD)" = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+          cd "$RUNNER_TEMP/ffba-official-checker"
+          lake build Lean4Checker lean4checker 2>&1 | tee "$RUNNER_TEMP/ffba-left-forward-recovered/checker-build.log"
+      - name: Exactly one compatibility replay, then the one new leaf
+        timeout-minutes: 81
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_LEAN_EXE="$(cd "$RUNNER_TEMP/ffba-official-checker" && elan which lean)"
+          python3 "$P196_PACKET/runner.py" gate \
+            --config "$P196_PACKET/config.json" \
+            --output "$RUNNER_TEMP/ffba-left-forward-recovered" \
+            --lean "$P196_LEAN_EXE" \
+            --checker "$RUNNER_TEMP/ffba-official-checker/.lake/build/bin/lean4checker" \
+            --checker-source "$RUNNER_TEMP/ffba-official-checker"
+      - name: Run unchanged checkpoint-only repository checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 tools/verify.py --changed db6add3cd02cd57fa39f9b88c7e66af693bfc284 \
+            --report-json "$RUNNER_TEMP/ffba-left-forward-recovered/checkpoint-only-verification.json"
+          python3 - "$RUNNER_TEMP/ffba-left-forward-recovered/checkpoint-only-verification.json" <<'PY'
+          import json,pathlib,sys
+          r=json.loads(pathlib.Path(sys.argv[1]).read_text())
+          assert r["status"]=="passed" and r["mode"]=="changed"
+          assert r["requested_build_modules"]==[] and r["requested_audit_projects"]==[]
+          assert r["phases"]["kernel_replay"]["module_count"]==0
+          print("CHECKPOINT_ONLY_CANONICAL_SCOPE_ZERO_LEAN_TARGETS")
+          PY
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          git diff --binary > "$RUNNER_TEMP/ffba-left-forward-recovered/generated-catalogs.patch"
+      - name: Print durable receipts even after failure
+        if: always()
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/ffba-left-forward-recovered" <<'PY'
+          import hashlib,pathlib,sys
+          root=pathlib.Path(sys.argv[1])
+          paths=[root/"intake_status.json",root/"intake.json"]
+          paths+=sorted((root/"gate").glob("*/receipt.json"))
+          paths+=[root/"gate/verification.json"]
+          for p in paths:
+              if not p.is_file():
+                  print("MISSING_RECEIPT "+str(p));continue
+              raw=p.read_bytes()
+              print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+str(p))
+              print("BEGIN_FULL_RECEIPT "+str(p.relative_to(root)))
+              print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+              print("END_FULL_RECEIPT "+str(p.relative_to(root)))
+          print("OBJECT_EXISTENCE_IS_NOT_PASS")
+          PY
+      - name: Retain exact closure, source, object, receipts and failure history
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffba-left-forward-new-leaf-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ffba-left-forward-input/
+            ${{ runner.temp }}/ffba-left-forward-recovered/
+            research/checkpoints/ffba-left-tail-verified52/hosted-left-forward-intake-20261224/
+            research/checkpoints/ffba-left-tail-verified52/continuation-root8-width8-source-20261224/RootEightWidthSevenRejections.lean
+          if-no-files-found: warn
+          retention-days: 30
