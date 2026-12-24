@@ -1,14 +1,13 @@
 name: Publish checked Direct196 A85 source and catalog
 on:
   push:
-    branches: [research/direct196-a-publish-lease-5c8c105226cc]
+    branches: [research/direct196-a-publish-locked-5c8c105226cc]
     paths: [calculation/direct196_odd_overflow_5c8c/publication/lease_publication_plan.json]
 permissions:
   contents: write
 concurrency:
-  # Unrelated retirement arrivals cancelled both pending shared-group attempts.
-  # The exact-main preflight and atomic lease reject every concurrent advance.
-  group: p196-a85-checked-publication
+  # Both writers use the reviewed queue policy. Source is prepared after this lock.
+  group: p196-branch-retirement
   queue: max
   cancel-in-progress: false
 env:
@@ -31,6 +30,19 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Prepare one immutable source from fresh main after serialization
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          timeout 180s python3 -B calculation/direct196_odd_overflow_5c8c/publication/prepare_locked_source.py
+      - name: Preserve exact workflow and checked-source binding
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-source-preparation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/direct196-source-preparation
+          if-no-files-found: error
+          retention-days: 30
       - name: Recover pinned checkpoint source snapshots
         run: |
           python3 - <<'PY'

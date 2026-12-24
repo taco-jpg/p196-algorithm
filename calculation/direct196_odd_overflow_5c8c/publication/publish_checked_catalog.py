@@ -13,8 +13,10 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from a85_source_context import checked_source
 REPOSITORY = "taco-jpg/p196-algorithm"
-BRANCH = "research/direct196-a-publish-lease-5c8c105226cc"
+BRANCH = "research/direct196-a-publish-locked-5c8c105226cc"
 LEAN_TREE = "c5d160bead51a64715c8839c46f80cd4a821a5de"
 PROOF_SOURCE = "bc633b238527d1e581f5eb43c993ea895d99a79b"
 PROOF_SHA = "d21efa486f10258706d7c35e3519825d0658911729196d5fdf0df60cd3477ab1"
@@ -114,9 +116,11 @@ def main():
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     plan = json.loads(args.plan.read_text())
-    source = os.environ["GITHUB_SHA"]
+    source = checked_source(ROOT)
     head = git("rev-parse", "HEAD").decode().strip()
     receipt = {"schema": 1, "status": "STARTED", "source_commit": source,
+               "workflow_source_commit": os.environ["GITHUB_SHA"],
+               "source_preparation_sha256": os.environ.get("P196_PREPARED_SOURCE_SHA256"),
                "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
                "proof_calls": 0, "catalog_calls": 0, "main_updates": 0}
     def save():
@@ -168,6 +172,9 @@ def main():
     from research_catalog import OUTPUTS, OBSOLETE_OUTPUTS
     outputs, obsolete = list(OUTPUTS), sorted(OBSOLETE_OUTPUTS)
     check_receipt(maintenance, source, outputs, obsolete)
+    need(maintenance["workflow_source_commit"] == os.environ["GITHUB_SHA"]
+         and maintenance["source_preparation_sha256"] == os.environ.get("P196_PREPARED_SOURCE_SHA256"),
+         "maintenance belongs to another workflow or source preparation")
     for phase in maintenance["invocations"]:
         need(digest((directory / phase["log"]).read_bytes()) == phase["log_sha256"],
              "original gate log changed")
@@ -208,6 +215,7 @@ def main():
     message = ("Publish accepted A85 sources and canonical catalog outputs\n\n"
                "Source gate: " + PROOF_SOURCE + " (85 exact reuses, 172 audits, 0 fresh replays).\n"
                "Checked candidate: " + source + ".\n"
+               "Original workflow source: " + os.environ["GITHUB_SHA"] + ".\n"
                "Maintenance receipt SHA256: " + digest(raw) + ".\n"
                "All six original maintenance gates passed in run " + os.environ["GITHUB_RUN_ID"] + ".\n")
     commit = git("commit-tree", tree, "-p", source, data=message.encode(), environment=environment).decode().strip()

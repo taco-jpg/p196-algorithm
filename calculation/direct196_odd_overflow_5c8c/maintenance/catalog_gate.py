@@ -13,6 +13,8 @@ import zipfile
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from a85_source_context import checked_source
 OUT = Path(os.environ["RUNNER_TEMP"]) / "direct196-maintenance"
 BASE = "20e0cb35872ba24074577f4fdc81810820782273"
 CATALOG_SHA256 = "02669dfe3e1571d3486da0378ea289df8373bc1c2da9bce830532d915f900eab"
@@ -33,10 +35,12 @@ def save(receipt):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    expected = os.environ["GITHUB_SHA"]
+    expected = checked_source(ROOT)
     receipt = {
         "schema": 1, "status": "STARTED",
         "source_commit": expected,
+        "workflow_source_commit": os.environ["GITHUB_SHA"],
+        "source_preparation_sha256": os.environ.get("P196_PREPARED_SOURCE_SHA256"),
         "checked_out_commit": git("rev-parse", "HEAD").decode().strip(),
         "source_tree": git("rev-parse", "HEAD^{tree}").decode().strip(),
         "catalog_baseline_commit": BASE,
