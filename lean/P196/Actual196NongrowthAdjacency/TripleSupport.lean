@@ -41,6 +41,8 @@ def Support (x y z : Nat) : Prop :=
   ∃ a b u v : Fin 2, Small x y z a.val b.val u.val v.val
 
 instance (x y z : Nat) : Decidable (Support x y z) := by
+  letI (p : Fin 2 → Prop) [DecidablePred p] : Decidable (∃ i, p i) :=
+    decidable_of_iff (p 0 ∨ p 1) (Fin.exists_fin_two (p := p)).symm
   unfold Support
   infer_instance
 
