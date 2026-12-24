@@ -13,7 +13,7 @@ concurrency:
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 75
     env:
       LEAN_NUM_THREADS: "1"
       PYTHONUNBUFFERED: "1"
@@ -26,18 +26,21 @@ jobs:
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Restore only the exact failed-run partial build
+      - name: Restore available exact-source-compatible build progress
         id: cache
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: d64b-prefix818-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-d145243713997a74564ad1f1c2a27866aab58f8b-51578825036-1
-          fail-on-cache-miss: true
-      - name: Capture full errors from the two unfinished modules only
+          key: d64b-prefix818-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-dependency-recovery
+          restore-keys: |
+            d64b-prefix818-${{ hashFiles('lean/lean-toolchain') }}-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Recover missing prerequisites and capture the two unfinished targets
         env:
-          EXACT_CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          MATCHED_CACHE_KEY: ${{ steps.cache.outputs.cache-matched-key }}
         run: python3 research/checkpoints/d64b-prefix818-failed-module-diagnostics/diagnose.py
-      - name: Preserve diagnostic logs and actual exits
+      - name: Preserve exact logs, generated project objects, and actual exits
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -45,3 +48,9 @@ jobs:
           path: ${{ runner.temp }}/d64b-prefix818-failed-module-diagnostics
           if-no-files-found: error
           retention-days: 30
+      - name: Preserve recovered dependency cache under this branch
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: d64b-prefix818-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-dependency-recovery
