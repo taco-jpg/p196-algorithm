@@ -1,0 +1,81 @@
+name: P196 archive evidence status reconciliation
+on:
+  push:
+    branches:
+      - 'organize/p196-archive-evidence-17-7c962da3eee9'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-archive-evidence-17-7c962da3eee9
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: candidate
+    steps:
+      - name: Checkout isolated evidence controller
+        uses: actions/checkout@v4
+        with:
+          path: controller
+          persist-credentials: false
+      - name: Checkout published organization snapshot
+        uses: actions/checkout@v4
+        with:
+          ref: 0917dc08877b51075682104beba7dcd12ceeb643
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Apply only reviewed archive status and retained evidence
+        run: |
+          set -euo pipefail
+          python3 -B -c 'import ast,pathlib; [ast.parse(p.read_bytes(),filename=str(p)) for p in pathlib.Path("../controller/audit").glob("*.py")]'
+          python3 -B ../controller/audit/archive17_pins.py "$PWD" | tee "$RUNNER_TEMP/pinned-inputs.json"
+          python3 -B ../controller/audit/archive17_apply.py "$PWD" ../controller "$RUNNER_TEMP/applied-overlay.json" | tee "$RUNNER_TEMP/applied-overlay.log"
+      - name: Independently bind retained archive receipts without executing Lean
+        run: |
+          set -euo pipefail
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17770774736/zip > "$RUNNER_TEMP/archive17.zip"
+          python3 -B ../controller/audit/archive17_verify_retained.py --root "$PWD" --artifact "$RUNNER_TEMP/archive17.zip" --output "$RUNNER_TEMP/archive17-revalidated.json" | tee "$RUNNER_TEMP/archive17-validation.json"
+          cmp docs/audit/archive_collection_17.json "$RUNNER_TEMP/archive17-revalidated.json"
+      - name: Regenerate current inventory and source references
+        run: |
+          set -euo pipefail
+          python3 -B tools/research_catalog.py --write 2>&1 | tee "$RUNNER_TEMP/initial-catalog.log"
+          python3 -B tools/check_references.py --write --json "$RUNNER_TEMP/reference-refresh.json" 2>&1 | tee "$RUNNER_TEMP/reference-refresh.log"
+          python3 -B tools/audit_checkpoints.py --write 2>&1 | tee "$RUNNER_TEMP/checkpoint-refresh.log"
+          python3 -B tools/research_catalog.py --write 2>&1 | tee "$RUNNER_TEMP/final-catalog-write.log"
+          python3 -B ../controller/audit/archive17_finalize.py freeze "$PWD" "$RUNNER_TEMP" ../controller | tee "$RUNNER_TEMP/freeze.log"
+      - name: Check the settled catalog references checkpoints and preservation
+        run: |
+          set -euo pipefail
+          python3 -B tools/research_catalog.py --check 2>&1 | tee "$RUNNER_TEMP/final-catalog-audit.log"
+          python3 -B tools/check_references.py --check --json "$RUNNER_TEMP/final-reference-audit.json" 2>&1 | tee "$RUNNER_TEMP/final-reference-audit.log"
+          python3 -B tools/audit_checkpoints.py --check 2>&1 | tee "$RUNNER_TEMP/final-checkpoint-audit.log"
+          python3 -B tools/audit_preservation.py --check 2>&1 | tee "$RUNNER_TEMP/final-preservation-audit.log"
+      - name: Independently check every current file and exact prior proof identity
+        run: |
+          set -euo pipefail
+          python3 -B ../controller/audit/archive17_finalize.py review "$PWD" "$RUNNER_TEMP" ../controller | tee "$RUNNER_TEMP/independent-review.log"
+      - name: Upload immutable blobs and emit the exact publication manifest
+        run: |
+          set -euo pipefail
+          python3 -B ../controller/audit/archive17_finalize.py publish "$PWD" "$RUNNER_TEMP" ../controller | tee "$RUNNER_TEMP/publication.log"
+      - name: Retain evidence and all outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-archive-evidence-17
+          retention-days: 90
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/*.json
+            ${{ runner.temp }}/*.log
