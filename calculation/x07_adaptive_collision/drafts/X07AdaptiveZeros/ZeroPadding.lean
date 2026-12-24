@@ -170,7 +170,6 @@ theorem column_sum_pad (f : Nat → Nat) (L p d : Nat)
   · rw [pad_first_zero f L p d i hsep (by omega) h1,
       pad_second_zero f L p d j (by dsimp [j]; omega) (by dsimp [j]; omega),
       pad_first_zero (columnSum f L) L p d i hsep (by omega) h1]
-    rfl
   by_cases h2 : i<L-p+d
   · rw [pad_middle_index f L p d i hsep (by omega) h2,
       pad_middle_index f L p d j hsep (by dsimp [j]; omega) (by dsimp [j]; omega),
@@ -182,7 +181,6 @@ theorem column_sum_pad (f : Nat → Nat) (L p d : Nat)
   · rw [pad_second_zero f L p d i (by omega) h3,
       pad_first_zero f L p d j hsep (by dsimp [j]; omega) (by dsimp [j]; omega),
       pad_second_zero (columnSum f L) L p d i (by omega) h3]
-    rfl
   rw [pad_high_index f L p d i hsep (by omega),
     pad_low f L p d j hsep (by dsimp [j]; omega),
     pad_high_index (columnSum f L) L p d i hsep (by omega)]
@@ -291,10 +289,18 @@ theorem next_columns_of_cuts (q : Nat → Nat) (L p d : Nat)
       symmetricPad (nextColumns q L) (nextWidth q L) p d i := by
   have hc := carry_high q L p d L hsep hleft hright (by omega)
   by_cases hg : carry q L=0
-  · simp only [nextColumns,nextWidth,hc,hg,if_true] at hi ⊢
+  · have hold : nextColumns q L=columnSum (output q) L := by
+      funext j
+      simp only [nextColumns,hg,if_true]
+    rw [hold]
+    simp only [nextColumns,nextWidth,hc,hg,if_true] at hi ⊢
     rw [pad_output q L p d hsep hleft hright]
     exact column_sum_pad (output q) L p d hsep i hi
-  · have hz : extended q L (L-p)=0 := by
+  · have hold : nextColumns q L=columnSum (extended q L) (L+1) := by
+      funext j
+      simp only [nextColumns,hg,if_false]
+    rw [hold]
+    have hz : extended q L (L-p)=0 := by
       simp only [extended,if_pos (show L-p<L by omega),hslide hg]
     have he := (pad_extended q L p d hsep hleft hright).trans
       (pad_slide (extended q L) L p d hsep hz)
