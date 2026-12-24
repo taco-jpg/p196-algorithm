@@ -43,6 +43,11 @@ instance (t : Nat) (s : BoundaryState) : Decidable (GoodBoundary t s) := by
   unfold GoodBoundary
   infer_instance
 instance (t : Nat) (s z : BoundaryState) : Decidable (BoundaryEdge t s z) := by
+  let p : Fin 2 → Prop := fun a =>
+    (s.defect+a.val)/10=s.carry ∧
+      z.defect=(s.defect+a.val)%10+(s.defect+(1-s.carry))%10
+  letI : Decidable (∃ a : Fin 2, p a) :=
+    decidable_of_iff (p 0 ∨ p 1) (Fin.exists_fin_two (p:=p)).symm
   unfold BoundaryEdge
   infer_instance
 
@@ -130,7 +135,9 @@ theorem left20_boundary_trace (P : Nat → List Nat)
   · rw [if_neg he]
     have ho : t.val%2=1 := by omega
     have hSame : leftCarry (P j.val) (t.val+1)=leftCarry (P t.val) t.val := by
-      simpa only [leftCarry,hm] using hC t.val t.isLt ho
+      have hsame0 := hC t.val t.isLt ho
+      change leftCarry (P j.val) j.val=leftCarry (P t.val) t.val at hsame0
+      simpa only [leftCarry,hm] using hsame0
     have hNo := NonSaturation.no_nine_row P hw hL j.val j.isLt
     have hTrans := odd_defect_transition (P t.val) (P j.val) A
       (S t).defect (S t).run t.val (hw _ t.isLt) (hw _ j.isLt)
