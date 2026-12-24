@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-549 registered groups; 6,815 distinct active Lean modules; 12,138 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+550 registered groups; 6,817 distinct active Lean modules; 12,147 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -23,6 +23,16 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
 
 **Sources recorded in registry origin metadata:** [reports/REPORT_ABSORBING_BAND.md](<../reports/REPORT_ABSORBING_BAND.md>). This is a scoped correspondence, not full-paper coverage.
+
+## Actual196AnchorNormalForm
+
+**registered-result** — Actual196 anchor normal form for the original21-state DFA
+
+An original closed/safe DFA21 accepting the actual196 folded seed has a language-equivalent representative satisfying NativeAnchorLabels and one of the four existing constructor cases. Full-word acceptance is preserved; existing prefix distinctions and assignments are reused. The final22-state transfer retains an explicit labelled-refutation premise and does not establish it or any P196 resolution.
+
+**Endpoint registry:** [lean/registry.d/Actual196AnchorNormalForm.json](<../lean/registry.d/Actual196AnchorNormalForm.json>). **Modules:** 2. **Endpoint registrations:** 9.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.NativeAnchorNormalForm](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/NativeAnchorNormalForm.lean>).
 
 ## Actual196BooleanCertificate
 
