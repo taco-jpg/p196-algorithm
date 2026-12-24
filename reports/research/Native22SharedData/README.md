@@ -1,6 +1,6 @@
 # Exact shared selected native22 data
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checks, and all 2 owned endpoint axiom audits passed. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved.
 
 Exact shared typed data and finite list counts only. This gate establishes no CNF refutation, semantic facts, DFA state bound, or P196 result.
 
