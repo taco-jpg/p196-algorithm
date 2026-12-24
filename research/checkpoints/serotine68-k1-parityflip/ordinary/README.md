@@ -76,3 +76,48 @@ the ordinary-scan membership induction, singleton tuple simplification, the
 `half_shift_mod` specialization at parity 1, list-prefix coverage, all ten
 explicit endpoint contracts, and strict-linter risks. No native process was
 run by the reviewer.
+
+## Complete finite gate
+
+`run_ordinary_gate.py` is a complete controller adapted from the accepted
+glides controller. Its parent-controlled activation uses the exact accepted
+base `952375de0b3cda0161d4e798df36956a0e921729` and the actual cache
+`serotine68-glides-952375de0b3cda0161d4e798df36956a0e921729-51671308734-1`.
+The raw baseline receipts are published under the immutable checkpoint's
+`glides/accepted/run.json` and `glides/accepted/canonical.json` paths.
+
+The three manifests have distinct purposes. `source_manifest.json` records
+the seven-module proof import closure. `baseline_source_manifest.json` is the
+unchanged 52-module manifest from the accepted glides run.
+`gate_source_manifest.json` binds their 53-source union and records the actual
+seven-module import closure separately. All 52 accepted sources, replay keys,
+and seven product facets remain protected even though only six of them occur
+in the new proof's import closure.
+
+Before new native work, the controller checks pinned sources, raw acceptance
+receipts, all protected facets, actual object/trace keys, official checker
+source/binary identity, canonical verifier/support hashes, unchanged Lake and
+toolchain inputs, exact changed-file scope, and the explicit audit source pins.
+Missing accepted products cause a failure requiring exact product recovery.
+There is no old-source rebuild, dependency reconstruction, or old-proof replay
+fallback. A no-build freshness check covers all 52 protected modules.
+
+The only ordinary Lake build target is `P196.K1Finite.OrdinaryCentreReturns`.
+The controller then strictly elaborates that source without replacing build
+products, runs the unchanged canonical verifier with `--changed` at the exact
+accepted base, and imports the ten explicit type contracts. Canonical scope
+must be exactly one module, one project, and ten endpoint entries. Native
+stages retain the accepted one-CPU, one-Lean-thread, 8 GiB address-space,
+64 MiB stack, and 1200-second wall/CPU controls.
+
+Every outcome preserves actual diagnostics, partial products, and receipts.
+On a later retry, an ordinary acceptance is reused only if its source, all
+seven facets, actual key, strict-build logs, canonical receipt, and protected52
+provenance still match. A current accepted key without its receipt causes a
+failure for evidence recovery; it is never silently deleted and replayed.
+The accepted prior run's legitimate `02a_retained_new_freshness` skip is
+validated separately from its nine successful native stages.
+
+The complete workflow, registry, source, audits, manifest files, and input-pin
+map are packaged for the parent. No activation or native verification of this
+ordinary module has occurred during source preparation.

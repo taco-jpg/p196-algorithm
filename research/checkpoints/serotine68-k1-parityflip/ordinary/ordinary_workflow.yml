@@ -1,0 +1,78 @@
+name: Serotine68 ordinary centre-return verification
+on:
+  push:
+    branches: [research/serotine68-parityflip-verify-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine68-parityflip
+  cancel-in-progress: false
+jobs:
+  ordinary_returns:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            lean
+            tools
+            research/checkpoints/serotine68-k1-parityflip
+            .github/workflows/verify.yml
+            .github/workflows/research-serotine68-parityflip.yml
+          sparse-checkout-cone-mode: false
+      - name: Fetch exact accepted glides baseline
+        timeout-minutes: 5
+        env:
+          BASE: 952375de0b3cda0161d4e798df36956a0e921729
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE"
+          test "$(git rev-parse "$BASE^{commit}")" = "$BASE"
+      - name: Install official pinned Lean4.19 runtime
+        timeout-minutes: 10
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore actual partial ordinary-return progress
+        id: ordinary_cache
+        timeout-minutes: 10
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: serotine68-ordinary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: serotine68-ordinary-
+          fail-on-cache-miss: false
+      - name: Restore exact accepted glides cache when no ordinary cache exists
+        id: accepted_glides
+        if: ${{ steps.ordinary_cache.outputs.cache-matched-key == '' }}
+        timeout-minutes: 10
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: serotine68-glides-952375de0b3cda0161d4e798df36956a0e921729-51671308734-1
+          fail-on-cache-miss: true
+      - name: Verify ordinary-return source and imported contracts
+        env:
+          P196_ORDINARY_CACHE_KEY: ${{ steps.ordinary_cache.outputs.cache-matched-key || steps.accepted_glides.outputs.cache-matched-key }}
+        run: >-
+          python3 research/checkpoints/serotine68-k1-parityflip/ordinary/run_ordinary_gate.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/serotine68-ordinary-gate"
+      - name: Preserve actual receipts diagnostics and all partial products
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine68-ordinary-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine68-ordinary-gate
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve actual partial progress after every outcome
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: serotine68-ordinary-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
