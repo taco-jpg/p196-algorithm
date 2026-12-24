@@ -50,6 +50,7 @@ theorem regular_predecessor_output_data (q : Nat → Nat) (L s h : Nat)
     omega
   have hmirror := ha.2.2.2.1 0 ha.1
   simp only [Nat.sub_zero] at hmirror
+  have hL : 0<L := ha.1
   have hcolumn : output q (L-1) + 10*carry q L = q (L-1)+carry q (L-1) := by
     simpa only [show L-1+1=L by omega] using column_equation q (L-1)
   have houtput := output_bounded q (L-1)
