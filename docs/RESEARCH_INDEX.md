@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-552 registered groups; 6,821 distinct active Lean modules; 12,160 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+554 registered groups; 6,825 distinct active Lean modules; 12,179 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -1055,6 +1055,16 @@ An explicit total executable decoder takes arbitrary low and high input lists an
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 52. **Endpoint registrations:** 7.
 
 **Root modules:** [P196.BoundedStreamCandidates.Sharpness](<../lean/P196/BoundedStreamCandidates/Sharpness.lean>).
+
+## CanonicalBooleanCertificateCompleteness
+
+**registered-result** — Completeness of the original canonical Boolean certificate interface
+
+At the same state count, existence of an original Closed/Safe DFA accepting the actual196 folded seed is equivalent to existence of a witness accepted by the unchanged canonical checkBooleanCertificate196. Boolean extraction preserves the valid folded language, and existing soundness supplies the reverse implication. The native vendor/DIMACS mapping and SAT refutation remain separate; neither an invariant nor P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/CanonicalBooleanCertificateCompleteness.json](<../lean/registry.d/CanonicalBooleanCertificateCompleteness.json>). **Modules:** 1. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/CanonicalCertificate.lean>).
 
 ## CarryCountDecoding
 
@@ -2215,6 +2225,18 @@ Every original Closed DFA has a canonical reachable-product Horn witness, and co
 **Endpoint registry:** [lean/registry.d/NativeEncodingClosureCompleteness.json](<../lean/registry.d/NativeEncodingClosureCompleteness.json>). **Modules:** 2. **Endpoint registrations:** 9.
 
 **Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean>).
+
+## NativeEncodingSafetyCompleteness
+
+**registered-result** — Semantic Boolean and four-state safety witness completeness
+
+Every original DFA has an exact semantic assignment to the canonical19-symbol/11-center Boolean arrays and sample-prefix variables. Every original Safe DFA has a witness for all four-state safety rows, with every allowed complete prefix represented by an original admissible symmetric word. The separate native vendor closure table/CNF identifier mapping and native UNSAT proof are not asserted.
+
+**Endpoint registry:** [lean/registry.d/NativeEncodingSafetyCompleteness.json](<../lean/registry.d/NativeEncodingSafetyCompleteness.json>). **Modules:** 3. **Endpoint registrations:** 14.
+
+**Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.lean>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## NestedBand
 
