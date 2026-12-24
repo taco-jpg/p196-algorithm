@@ -27,3 +27,9 @@ The unchanged tools/verify.py performs repository source rules, Lake compilation
 - Dependency and x8 sources: https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8026287240.
 - Complete unchanged phase5 source: https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8026118970.
 - Exact phase5 failed attempt: https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8026501121.
+
+## Actual first hosted failure and narrow proof repair
+
+Run51547816682 passed repository source rules and compiled Defs, ArithmeticProbe, both fixed phase4 branches, and Certificate5. The full gate stopped at the phase4 wrapper: its two simp-only calls did not rewrite a structure-projection equality into the scalar x.val equality. No official replay or strict-overlay gate ran, and no complete gate PASS is credited.
+
+The repaired wrapper adds only `change x.val = 8 at hx` and `change x.val = 17 at hx` before the respective existing simp calls. Its full public proposition, classification lemma, and both finite certificates are unchanged. Original source7f4b918292dedb853a0ee9ef550a64754b12c61e9618220975e34ba35ac7f40a and failed evidence ZIP9ff5f4573a422c3850ecf6047d1d9f90e808512faca83f640de9ce7b3485e915 remain preserved. The next hosted source has its own exact pin and must pass the same full gate.

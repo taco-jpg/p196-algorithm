@@ -26,8 +26,10 @@ theorem checked_edges_4 :
   dsimp only
   intro hs d b
   rcases valid_phase4_x ⟨z.val,x.val,a.val⟩ hs with hx|hx
-  · simpa only [hx] using checked_edges_4_x8 z a (by simpa only [hx] using hs) d b
-  · simpa only [hx] using checked_edges_4_x17 z a (by simpa only [hx] using hs) d b
+  · change x.val = 8 at hx
+    simpa only [hx] using checked_edges_4_x8 z a (by simpa only [hx] using hs) d b
+  · change x.val = 17 at hx
+    simpa only [hx] using checked_edges_4_x17 z a (by simpa only [hx] using hs) d b
 
 #print axioms checked_edges_4
 end SpatialFourRigidity
