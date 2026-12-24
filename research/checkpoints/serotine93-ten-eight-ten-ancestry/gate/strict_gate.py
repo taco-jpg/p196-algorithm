@@ -10,7 +10,8 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/GrowingNineNineZeroSeventeenControl.lean.txt","bytes":15082,"sha256":"d483bc6a8e7215cc215c7954d561094ef1e2a9deceae85fb8562b4e07eb2da07","audit":{"path":"audits/GrowingNineNineZeroSeventeen.lean","bytes":9325,"sha256":"c4ec5c63f4ed15685306eaf8fecaaefc0b6a2b38f315a349e417e3d94f127a70"},"endpoints":["P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl.exact_numeric_history","P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl.full_growing_predecessor_control"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenThreeStepAncestry","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/NineNineZeroSeventeenThreeStepAncestry.lean.txt","bytes":6973,"sha256":"cfea92eb0f8ab28989d68705c162041ae32efdd92e1582e1dd76dc350506d682","audit":{"path":"audits/NineNineZeroSeventeenThreeStepAncestry.lean","bytes":3050,"sha256":"67de663887eb1faaebd580a63f4fdba5527655f45a0c77aaee275490d1f873d4"},"imports":["P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeenReachable","P196.Actual196NongrowthAdjacency.IncomingFourNineTenEight"],"endpoints":["P196.Actual196NongrowthAdjacency.NineNineZeroSeventeenThreeStepAncestry.numeric_after_three_nine_nine_zero_seventeen"]}]''')
+EXPECTED_IMPORTS=json.loads(r'''["P196.Agent104P620Witness.PrefixInverse","P196.Foundations.LychrelDigitSums","P196.Agent1PeriodicEighteenReturn.RunAncestry","P196.Agent105NumericDecoder.Agent105DecoderLocal9df76b","P196.Drafts.Agent19Session8ff2acAgent19Session8ff2ac.ResidualFivePredecessorFilter","P196.Direct196Nongrowth.IncomingNineNine","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen","P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeenReachable","P196.Actual196NongrowthAdjacency.IncomingFourNineTenEight"]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -93,10 +94,10 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module growing99017 predecessor control; no active-tree, canonical-ledger, or P196 verdict."}
+            "scope":"Archival one-module exact three-edge99017 ancestry composition; no assertion that the original196 orbit reaches this prefix or P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -181,10 +182,27 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        need(len(imported)==2,"Exactly two accepted imports required")
-        incoming="P196.Actual196NongrowthAdjacency.LongerNineNineZeroSeventeenControl"
-        need(imported[incoming]["identity"][0]=="db13e088e59c98c2fa4c43a81214e65e26818ce1b1a7e8f7e4204dd15e1d8025",
-             "Frozen Longer99017 source changed")
+        need(set(imported)==set(EXPECTED_IMPORTS) and len(imported)==10,"Exactly ten original accepted imports required")
+        incoming="P196.Direct196Nongrowth.IncomingNineNine"
+        need(imported[incoming]["identity"][0]=="62fdc89e93024996c820903a5fb0541b5bfe918e493a0b1c9fd5cee917a24238",
+             "Frozen IncomingNineNine source changed")
+        need(imported["P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen"]["identity"]==
+             ("e592297a6573196a0be6483897360c3c7f5986fe18eeb71b6fde4853499ca08c",
+              "6a754fc585c7e2a4d8119f96e63d4d220f9b1ea192bafc563b14f03655914ca8",None),
+             "Original three-stage IncomingNineNineZeroSeventeen source/object changed")
+        need(imported["P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"]["identity"]==
+             ("16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+              "d9d0de75de2312341174a403f67b2deedf7396f688b79fc5636dae7a69484e92",
+              "9e462fb842e38f60ae8793e0501dfdc8929e909ad5fa66d3c0d7f88b91ea7972"),
+             "Original PrefixObstruction source/object/trace changed")
+        need(imported["P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeenReachable"]["identity"]==
+             ("e1d9519859384e4c1e4dcfc3d37b60ac7903dc9b4e45c7f576f30e471dfd6dc7",
+              "b428c5590967e5ad054ab4a0fdeaef520d27a656b7ec8819d3ad2cebe0143220",None),
+             "Original three-stage reachable99017 source/object changed")
+        need(imported["P196.Actual196NongrowthAdjacency.IncomingFourNineTenEight"]["identity"]==
+             ("8c23f0684d5ee9ed6b45a3339fe5b9d365e4f866654b49937e2fcc581ba3ca95",
+              "05efa3020df7a274fe728e910d17677acefeffbee0e5ecba993738a9028a0ee8",None),
+             "Original three-stage incoming49108 source/object changed")
         new={}
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
@@ -195,6 +213,8 @@ def main():
                 need(not list(policy.banned_matches(clean)) and not list(policy.meta_matches(clean)),"Source-policy violation")
             need(re.findall(r"(?m)^#print axioms (\S+)\s*$",audit.decode())==row["endpoints"],"Audit endpoint mismatch")
             need(audit.decode().count("#check (")==len(row["endpoints"]),"Expected type count mismatch")
+            need(policy.imports(src.decode("utf-8"))==row["imports"],"Candidate direct import mismatch")
+            need(policy.imports(audit.decode("utf-8"))==[row["module"]],"Audit import scope mismatch")
             new[row["module"]]={"source":src,"audit":audit}
         sources={n:r["source"] for n,r in imported.items()};sources.update({n:r["source"] for n,r in new.items()})
         work=out/"work";work.mkdir();external=set()
@@ -264,7 +284,7 @@ def main():
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
                 save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==2,"Incomplete gate scope")
+        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==1,"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:

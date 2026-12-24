@@ -1,9 +1,9 @@
 import P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControl
 
 /-!
-UNCOMPILED EXPANDED-TYPE AUDIT. No new native acceptance is claimed.
-Source Git blob: ba54de3547b0dfdbc0081a356ab9cce24d5b15cb.
-Source SHA256: 405570e843f7aecbacc1a871a2c3ca80596494ab213248875da06085d62522ef.
+CORRECTED EXPANDED-TYPE AUDIT. Native intended-type acceptance remains pending.
+Source Git blob: 6311b2dad99983bfd7e2382a680f7a92889a2f6f.
+Source SHA256: d483bc6a8e7215cc215c7954d561094ef1e2a9deceae85fb8562b4e07eb2da07.
 Construction attribution: root researcher93.
 
 All local trace definitions and all imported trace literals used by the
@@ -14,7 +14,8 @@ all ten canonical rows, all nine complete physical transitions, the full
 clock 100111000, every residue, first palindrome at time 9, every S/R/U/Q
 word and reflected cut, and the same Q future1000 palindrome.
 There is no original 196 orbit-membership premise or conclusion.
-The new source and this audit remain pending native verification.
+The source passed strict compilation and same-object official replay in
+run51681322925. This corrected audit remains pending native verification.
 -/
 
 namespace P196.Actual196NongrowthAdjacency.GrowingNineNineZeroSeventeenControlAudit
@@ -51,11 +52,11 @@ set_option Elab.async false
       | 0 => 12
       | 1 => 13
       | k + 2 => priorTraceWidth (k + 3)
-  let traceDigits : Nat → Nat → Nat := fun t i =>
+  let traceDigits : Nat → Nat → Nat := (fun t i =>
     match t with
       | 0 => ([8,0,0,0,0,0,7,2,3,5,5,5] : List Nat).getD i 0
       | 1 => ([3,6,5,3,2,7,7,2,3,5,5,3,1] : List Nat).getD i 0
-      | k + 2 => priorTraceDigits (k + 3) i
+      | k + 2 => priorTraceDigits (k + 3) i);
     (∀ t : Fin 10, orbit 555327000008 t.val = traceValue t.val) ∧
       (∀ t : Fin 10,
         Canonical (orbit 555327000008 t.val) (traceDigits t.val) (traceWidth t.val)))
@@ -112,11 +113,11 @@ set_option Elab.async false
       | 0 => ([13,5,5,3,2,7,7,2,3,5,5,13] : List Nat).getD i 0
       | 1 => ([4,9,10,8,5,9,14,9,5,8,10,9,4] : List Nat).getD i 0
       | k + 2 => priorTracePairs (k + 3) i
-  let traceClock : Nat → Nat := fun t =>
+  let traceClock : Nat → Nat := (fun t =>
     match t with
       | 0 => 1
       | 1 => 0
-      | k + 2 => priorTraceClock (k + 3)
+      | k + 2 => priorTraceClock (k + 3));
     ((∀ t : Fin 10, orbit 555327000008 t.val = traceValue t.val) ∧
       (∀ t : Fin 10,
         Canonical (orbit 555327000008 t.val) (traceDigits t.val) (traceWidth t.val))) ∧
