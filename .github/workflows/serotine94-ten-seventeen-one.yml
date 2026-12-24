@@ -1,10 +1,11 @@
-name: P196 R94 core inverse canonical verification
+name: P196 R94 core audit recovery and ancestry verification
 'on':
   push:
     branches: [research/serotine94-ten-seventeen-one-verify-20261224]
     paths:
-      - 'lean/P196/Direct196Nongrowth/TenSeventeenOneInverse.lean'
-      - 'lean/registry.d/Direct196TenSeventeenOneInverse.json'
+      - 'lean/P196/Direct196Nongrowth/TenSeventeenOneAncestralInverse.lean'
+      - 'lean/P196/Direct196Nongrowth/TenSeventeenOneAncestralExtension.lean'
+      - 'lean/registry.d/Direct196TenSeventeenOneAncestralLayers.json'
       - 'research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/**'
       - '.github/workflows/serotine94-ten-seventeen-one.yml'
 permissions:
@@ -19,11 +20,11 @@ jobs:
       contents: write
       actions: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 95
+    timeout-minutes: 115
     env:
-      BASE_COMMIT: 20deb2832d44e1b60cbcd7b2d1f1fcb84b1c1a8d
+      BASE_COMMIT: bd283fb86571a2f697378c3b2975526687a85eb9
       P196_PACKET: research/checkpoints/serotine94-ten-seventeen-one-20261224/gate
-      P196_EXPECTED_MANIFEST_SHA256: fe4f01ddaae4e3def340c121a0e9ea0234f188916ee14a530efe3157c793a6aa
+      P196_EXPECTED_MANIFEST_SHA256: 8a96932c20aeb765130bca026daadf17c145f3e5814fa7280a59b82cb170f77f
       LEAN_NUM_THREADS: "1"
       KERNEL_REPLAY_JOBS: "1"
       KERNEL_REPLAY_BATCH_SIZE: "1"
@@ -64,10 +65,10 @@ jobs:
         id: base
         shell: bash
         run: git fetch --no-tags --depth=1 origin "$BASE_COMMIT"
-      - name: Validate one-module scope and unchanged canonical inputs
+      - name: Validate two-module scope and unchanged canonical inputs
         id: preflight
         run: python3 -B "$P196_PACKET/run_gate.py" preflight
-      - name: Restore the exact accepted dependency pair without a ledger
+      - name: Restore three exact accepted imports without a replay ledger
         id: intake
         run: python3 -B "$P196_PACKET/run_gate.py" restore
       - name: Install the pinned official Lean 4.19 release
@@ -111,9 +112,9 @@ jobs:
           set -euo pipefail
           python3 -B "$P196_PACKET/run_gate.py" official_checker
           printf 'LEAN4CHECKER=%s/lean/.lake/lean4checker/.lake/build/bin/lean4checker\n' "$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-      - name: Guard accepted imports then run the unchanged canonical verifier
+      - name: Complete the core type audit then canonically verify two new modules
         id: gate
-        timeout-minutes: 42
+        timeout-minutes: 62
         run: python3 -B "$P196_PACKET/run_gate.py" verify
       - name: Preserve actual sources objects receipts and diagnostics
         id: collect
@@ -137,7 +138,8 @@ jobs:
           fields=["BINDING_OUTCOME","PREFLIGHT_OUTCOME","INTAKE_OUTCOME","TOOLCHAIN_OUTCOME","CHECKER_OUTCOME","GATE_OUTCOME","COLLECT_OUTCOME"]
           record={"status":"ACTUAL_JOB_OUTCOMES_ONLY","run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],
                   "source_commit":os.environ["GITHUB_SHA"],"outcomes":{k:os.environ[k] for k in fields},
-                  "mathematical_acceptance_present":(out/"acceptance.json").is_file(),"p196":"UNRESOLVED"}
+                  "mathematical_acceptance_present":(out/"acceptance.json").is_file(),
+                  "core_supplemental_audit_completed":(out/"core-audit-completion.json").is_file(),"p196":"UNRESOLVED"}
           (out/"job-outcomes.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
       - name: Publish actual evidence on the same finite branch
@@ -151,7 +153,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: p196-serotine94-core-inverse-${{ github.run_id }}-${{ github.run_attempt }}
+          name: p196-serotine94-ancestral-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/r94-evidence
           include-hidden-files: true
           if-no-files-found: error
@@ -171,6 +173,7 @@ jobs:
           python3 -B - <<'PY'
           import json,os,pathlib
           out=pathlib.Path(os.environ["RUNNER_TEMP"])/"r94-evidence"
+          assert json.loads((out/"core-audit-completion.json").read_text())["status"]=="passed"
           assert json.loads((out/"acceptance.json").read_text())["status"]=="passed"
           assert json.loads((out/"import-postcheck.json").read_text())["status"]=="passed"
           PY

@@ -118,16 +118,19 @@ def main():
             data=path.read_bytes();data.decode("utf-8")
             rel=path.name
             readable[rel]=publish_file(entries,destination+"/"+rel,data)
-    for name in ["gate_manifest.json","dependency-carriers.json","ImportedAudit.lean.txt","run_gate.py","persist.py"]:
+    for name in ["gate_manifest.json","dependency-carriers.json","ImportedAudit.lean.txt","AncestralImportedAudit.lean.txt","accepted-core-verification.json","run_gate.py","persist.py"]:
         data=(HERE/name).read_bytes()
         readable["controls/"+name]=publish_file(entries,destination+"/controls/"+name,data)
     print(json.dumps({"status":"READABLE_BLOBS_PRESERVED","files":readable}),flush=True)
     acceptance_path=OUT/"acceptance.json"
     acceptance=json.loads(acceptance_path.read_text()) if acceptance_path.is_file() else None
+    core_path=OUT/"core-audit-completion.json"
+    core_audit=json.loads(core_path.read_text()) if core_path.is_file() else None
     summary={"schema":"p196-r94-actual-evidence-publication-v1","status":"EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH",
         "source_commit":SOURCE,"branch":BRANCH,"run_id":int(run_id),"attempt":int(attempt),
         "archive":archive_record,
         "readable_files":readable,"mathematical_acceptance":acceptance,
+        "core_supplemental_audit_completion":core_audit,
         "mathematical_status":"passed" if acceptance and acceptance.get("status")=="passed" else "incomplete_or_failed",
         "scope":"Actual evidence only. No proof, dependency compilation, or kernel replay is executed by publication.",
         "catalog_metadata":"Separate metadata-only updates may follow; preserved mathematical acceptance must be reused.",
@@ -141,7 +144,7 @@ def main():
     require(parent["sha"]==SOURCE,"Candidate commit identity mismatch")
     tree=api("POST","/repos/"+REPO+"/git/trees",{"base_tree":parent["tree"]["sha"],"tree":entries})
     commit=api("POST","/repos/"+REPO+"/git/commits",{
-        "message":"Preserve R94 core inverse actual evidence [skip ci]",
+        "message":"Preserve R94 ancestry and core audit actual evidence [skip ci]",
         "tree":tree["sha"],"parents":[SOURCE],
         "author":{"name":"github-actions[bot]","email":"41898282+github-actions[bot]@users.noreply.github.com"}})
     record={"status":"COMMIT_CREATED_REF_NOT_YET_UPDATED","source_commit":SOURCE,"evidence_commit":commit["sha"],
