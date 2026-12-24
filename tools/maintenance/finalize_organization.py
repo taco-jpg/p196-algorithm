@@ -53,10 +53,18 @@ if a.phase=='prepare':
   require(blob((ROOT/row['path']).read_bytes())==row['git_blob'],'Approved scope metadata changed')
  for row in readj('docs/audit/organization_merge_evidence_updates.json')['entries']:
   require(blob((ROOT/row['path']).read_bytes())==row['sha'],'Unreviewed evidence-ledger replacement')
- for manifest_path in ['docs/audit/archive_serial_integration_manifest.json','docs/audit/archive_continuation10_integration_manifest.json','docs/audit/archive_input_gate_integration.json']:
+ import sys
+ sys.path.insert(0,str(ROOT/'tools'))
+ from audit_checkpoints import archive17_status_bindings, ARCHIVE17_STATUS_PATH, ARCHIVE17_ACCEPTED10_PATH
+ ten_path='docs/audit/archive_continuation10_integration_manifest.json'
+ seventeen_path='docs/audit/archive_continuation17_integration_manifest.json'
+ ten,seventeen=readj(ten_path),readj(seventeen_path)
+ archive17_status_bindings(ten,seventeen)
+ for manifest_path in ['docs/audit/archive_serial_integration_manifest.json',ten_path,seventeen_path,'docs/audit/archive_input_gate_integration.json']:
   for row in readj(manifest_path)['entries']:
-   raw=(ROOT/row['path']).read_bytes()
-   require(blob(raw)==row['git_blob_sha1'] and sha(raw)==row['sha256'] and len(raw)==row['bytes'],'Archive evidence identity: '+row['path'])
+   target=ARCHIVE17_ACCEPTED10_PATH if manifest_path==ten_path and row['path']==ARCHIVE17_STATUS_PATH else row['path']
+   raw=(ROOT/target).read_bytes()
+   require(blob(raw)==row['git_blob_sha1'] and sha(raw)==row['sha256'] and len(raw)==row['bytes'],'Archive evidence identity: '+target)
  preservation=readj('docs/audit/preservation_changes.json')
  with (ROOT/'docs/audit/original-tree.tsv').open(newline='') as f:baseline=list(csv.DictReader(f,delimiter='\t'))
  original_to_current={}

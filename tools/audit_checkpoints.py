@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -197,6 +198,260 @@ def inspect_historical_lean_manifest(name, value):
             "historical_receipt": receipt_name, "errors": errors,
             "note": "Checks the retained map fingerprint and original receipt correspondence. "
                     "It does not compare historical inputs with today's source or assert current compilation."}
+
+
+# Original nested collector identities retain explicit local/external scope.
+ARCHIVE17_TRANSPORT_PATH = "docs/audit/collected/archive_continuation_51571092675/accepted-17-transport-manifest.json"
+ARCHIVE17_TRANSPORT_SHA256 = "c9cbe1856b37844c0786bae15585e62dffb62417582d9fa42f727fec2295bf12"
+ARCHIVE17_TRANSPORT_GIT_BLOB = "d85034ab12fdfd6d0ff5a655c82158ed72a90d27"
+ARCHIVE17_HISTORY_PATH = "docs/audit/history/historical_archive_ci_f022_20261224.tar.gz"
+ARCHIVE17_HISTORY_SHA256 = "4af8275aad2bf8cf5f3bc924c71e32a03f3b60fadf3f541a4b418734245a0179"
+ARCHIVE17_STATUS_PATH = "docs/audit/archive_parallel_continuation.json"
+ARCHIVE17_ACCEPTED10_PATH = "docs/audit/history/archive_parallel_continuation_accepted10_20261224.json"
+
+
+def _transport_identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob_sha1": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def archive17_status_bindings(ten, seventeen):
+    """Bind the old status to its exact retained copy and the new active status."""
+    def rows(value):
+        entries = value.get("entries", [])
+        if not isinstance(entries, list) or not entries or any(not isinstance(x, dict) for x in entries):
+            raise ValueError("Archive transition entries are malformed")
+        paths = [x.get("path") for x in entries]
+        if any(not _safe_relative(x) for x in paths) or len(set(paths)) != len(paths):
+            raise ValueError("Archive transition paths are unsafe or duplicated")
+        return {x["path"]: x for x in entries}
+    old, new = rows(ten), rows(seventeen)
+    if ARCHIVE17_STATUS_PATH not in old or not {ARCHIVE17_STATUS_PATH, ARCHIVE17_ACCEPTED10_PATH} <= set(new):
+        raise ValueError("Archive transition omits old status, retained history, or current status")
+    previous, retained, current = old[ARCHIVE17_STATUS_PATH], new[ARCHIVE17_ACCEPTED10_PATH], new[ARCHIVE17_STATUS_PATH]
+    for item in (previous, retained, current):
+        if not (_digest(item.get("sha256"), 64) and _digest(item.get("git_blob_sha1"), 40)
+                and _nonnegative_integer(item.get("bytes"))):
+            raise ValueError("Archive transition identity is malformed")
+    fields = ("sha256", "git_blob_sha1", "bytes")
+    if any(previous[k] != retained[k] for k in fields):
+        raise ValueError("Retained accepted10 status differs from its original transport row")
+    guard = seventeen.get("status_update_guard", {})
+    if (seventeen.get("mode") != "additive-evidence-and-guarded-status-update"
+            or guard.get("path") != ARCHIVE17_STATUS_PATH
+            or guard.get("expected_before_sha256") != previous["sha256"]
+            or guard.get("expected_before_git_blob_sha1") != previous["git_blob_sha1"]):
+        raise ValueError("Archive17 status-update guard differs from accepted10")
+    if all(current[k] == previous[k] for k in fields):
+        raise ValueError("Archive17 current status was not advanced")
+    return {"previous": previous, "retained": retained, "current": current}
+
+
+def inspect_archive17_transport(name, value, inventory, records):
+    if name != ARCHIVE17_TRANSPORT_PATH:
+        return None
+    errors, external = [], []
+    raw = (ROOT / name).read_bytes()
+    manifest_id = _transport_identity(raw)
+    if (manifest_id["sha256"] != ARCHIVE17_TRANSPORT_SHA256
+            or manifest_id["git_blob_sha1"] != ARCHIVE17_TRANSPORT_GIT_BLOB):
+        return {"path": name, "schema": "pinned archive17 transport",
+                "status": "needs-schema-review", "errors": ["Original collector manifest bytes changed"],
+                "verification_claimed": False}
+
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    def valid_identity(item):
+        return (isinstance(item, dict) and _nonnegative_integer(item.get("bytes"))
+                and _digest(item.get("sha256"), 64) and _digest(item.get("git_blob_sha1"), 40))
+
+    def identity_key(item):
+        require(valid_identity(item), "Malformed transported identity")
+        return item["sha256"], item["git_blob_sha1"], item["bytes"]
+
+    def record_bytes(item, label, body, location):
+        observed = _transport_identity(body)
+        ok = all(observed[k] == item[k] for k in ("sha256", "git_blob_sha1", "bytes"))
+        records.append({"manifest": name, "declared_path": label, "role": "archive-transport-byte-identity",
+                        "resolved_path": location, "expected_sha256": item["sha256"],
+                        "expected_git_blob_sha1": item["git_blob_sha1"], "expected_bytes": item["bytes"],
+                        "actual_sha256": observed["sha256"], "actual_git_blob_sha1": observed["git_blob_sha1"],
+                        "bytes": observed["bytes"], "status": "verified-archive-transport" if ok else "digest-mismatch"})
+        require(ok, "Transported bytes differ: " + label)
+        return body
+
+    def local(item, label, path):
+        identity_key(item)
+        require(_safe_relative(path), "Unsafe transported path: " + str(path))
+        p = ROOT / path
+        require(p.is_file() and not p.is_symlink(), "Missing transported file: " + path)
+        return record_bytes(item, label, p.read_bytes(), path)
+
+    def external_identity(item, label, artifact=None):
+        identity_key(item)
+        if artifact is not None:
+            require(item["sha256"] == artifact.get("sha256") and item["bytes"] == artifact.get("bytes"),
+                    "External diagnostic blob differs from original artifact metadata: " + label)
+        external.append({"declared_identity": dict(item), "role": label,
+                         "git_blob_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/" + item["git_blob_sha1"],
+                         "payload_bytes_rehashed_here": False, "verification_claimed": False})
+
+    def artifact(item, label):
+        require(isinstance(item, dict) and _nonnegative_integer(item.get("id")) and item["id"] > 0
+                and _nonnegative_integer(item.get("run")) and item["run"] > 0
+                and _digest(item.get("head"), 40) and _digest(item.get("sha256"), 64)
+                and _nonnegative_integer(item.get("bytes")) and item["bytes"] > 0
+                and isinstance(item.get("name"), str), "Malformed original artifact: " + label)
+
+    def decoded(body, label):
+        result = json.loads(body)
+        require(isinstance(result, dict), "Expected JSON object: " + label)
+        return result
+
+    try:
+        require(isinstance(value, dict) and value.get("schema") == 1
+                and value.get("source_contract_commit") == "f0226331937874c910faa84d6bf48c4f426e94a3"
+                and value.get("full_archive_accepted") is False and value.get("proofs_launched") is False,
+                "Transport scope or full-archive claim differs")
+        accepted, additive = value["accepted_packages"], value["additive_packages"]
+        require(isinstance(accepted, list) and accepted == sorted(set(accepted))
+                and all(re.fullmatch(r"K[78]C[0-9]{3}", p) for p in accepted)
+                and isinstance(additive, dict) and set(additive) <= set(accepted)
+                and len(accepted) - len(additive) == value["frozen_publication_accepted_count"],
+                "Accepted/additive package partition differs")
+        canonical = value["canonical_package_files"]
+        core = {"archive-preparation.json", "receipt.json", "verification.json", "verification.log"}
+        require(isinstance(canonical, dict) and set(canonical) == set(accepted)
+                and all(isinstance(x, dict) and set(x) == core for x in canonical.values()),
+                "Canonical package identity set differs")
+        desired = {identity_key(meta) for group in canonical.values() for meta in group.values()}
+        by_identity = {}
+        for path in inventory:
+            if not path.startswith("docs/audit/collected/") or Path(path).name not in core:
+                continue
+            p = ROOT / path
+            if p.is_file() and not p.is_symlink():
+                body = p.read_bytes()
+                key = identity_key(_transport_identity(body))
+                if key in desired:
+                    by_identity.setdefault(key, (body, path))
+        history_raw = (ROOT / ARCHIVE17_HISTORY_PATH).read_bytes()
+        require(hashlib.sha256(history_raw).hexdigest() == ARCHIVE17_HISTORY_SHA256,
+                "Frozen original archive evidence container changed")
+        with tarfile.open(fileobj=io.BytesIO(history_raw), mode="r:gz") as package:
+            for member in package.getmembers():
+                if not member.isfile() or Path(member.name).name not in core:
+                    continue
+                stream = package.extractfile(member)
+                require(stream is not None, "Unreadable historical evidence member")
+                body = stream.read()
+                key = identity_key(_transport_identity(body))
+                if key in desired:
+                    by_identity.setdefault(key, (body, ARCHIVE17_HISTORY_PATH + "!" + member.name))
+
+        base = str(Path(name).parent)
+        aggregate = decoded(local(value["aggregate_validation"], "aggregate",
+                                  base + "/accepted-17-aggregate.json"), "aggregate")
+        selection = decoded(local(value["receipt_selection"], "receipt-selection",
+                                  base + "/accepted-17-receipt-selection.json"), "receipt-selection")
+        validation = decoded((ROOT / (base + "/accepted-17-validation.json")).read_bytes(), "validation")
+        require(aggregate.get("status") == "failed" and aggregate.get("verified_packages") == accepted
+                and aggregate.get("verified_archive_modules") == value["verified_archive_modules"]
+                and aggregate.get("verified_final_theorems") == value["verified_final_theorems"],
+                "Partial aggregate scope differs")
+        require(validation.get("full_archive_acceptance") is False
+                and validation.get("proofs_rerun_by_this_review") is False
+                and validation.get("accepted_packages") == accepted
+                and validation.get("expected_incomplete_errors") == aggregate.get("errors")
+                and validation.get("receipt_validation_errors") == []
+                and validation.get("collector_manifest_git_blob_sha1") == manifest_id["git_blob_sha1"],
+                "Collector validation differs from original partial aggregate")
+        selected, candidates = selection.get("selected_receipts", {}), selection.get("retained_candidates", [])
+        require(selection.get("source_contract_commit") == value["source_contract_commit"]
+                and selection.get("canonical_aggregate_return_code") == 1
+                and selection.get("complete_acceptance_requires_unchanged_aggregate_pass") is True
+                and selection.get("original_history_edited") is False
+                and set(selected) == set(accepted) and len(candidates) == len(accepted),
+                "Original receipt selection scope differs")
+        fingerprints = aggregate["package_input_fingerprints"]
+        for p in accepted:
+            matches = [x for x in candidates if x.get("package") == p and x.get("selected") is True]
+            require(len(matches) == 1 and matches[0].get("path") == selected[p]
+                    and matches[0].get("receipt_sha256") == canonical[p]["receipt.json"]["sha256"]
+                    and matches[0].get("input_fingerprint") == fingerprints[p],
+                    "Selected package identity differs: " + p)
+            bodies = {}
+            for leaf, meta in canonical[p].items():
+                key = identity_key(meta)
+                require(key in by_identity, "Canonical original bytes are unavailable: " + p + "/" + leaf)
+                body, location = by_identity[key]
+                bodies[leaf] = record_bytes(meta, p + "/" + leaf, body, location)
+            receipt = decoded(bodies["receipt.json"], p)
+            require(receipt.get("selected_packages") == [p] and receipt.get("input_fingerprint") == fingerprints[p]
+                    and receipt.get("status") == "passed" and receipt.get("return_code") == 0
+                    and receipt.get("completion_marker_found") is True
+                    and receipt.get("validation_errors") == []
+                    and receipt.get("verification_report_sha256") == canonical[p]["verification.json"]["sha256"]
+                    and receipt.get("verification_log_sha256") == canonical[p]["verification.log"]["sha256"],
+                    "Retained package receipt differs: " + p)
+
+        for p, item in additive.items():
+            folder = "docs/audit/collected/archive_" + p + "_serial_51571092675"
+            sidecar = decoded((ROOT / (folder + "/validation.json")).read_bytes(), p + " sidecar")
+            require(sidecar.get("package") == p and sidecar.get("input_fingerprint") == fingerprints[p]
+                    and sidecar.get("complete_archive_acceptance") is False
+                    and sidecar.get("compiler_invoked_by_this_review") is False
+                    and sidecar.get("collector_manifest_git_blob_sha1") == manifest_id["git_blob_sha1"],
+                    "Package sidecar scope differs: " + p)
+            for kind in ("canonical", "diagnostic", "progress"):
+                expected = item[kind + "_artifact"]
+                artifact(expected, p + "/" + kind)
+                require(sidecar.get(kind + "_artifact") == expected, "Sidecar artifact differs: " + p + "/" + kind)
+            require(item.get("source_input_fingerprint") == fingerprints[p]
+                    and item.get("progress_payload_independently_downloaded") is False
+                    and sidecar.get("progress_payload_independently_downloaded") is False,
+                    "External progress scope differs: " + p)
+            for key, subdir in (("canonical_files", "canonical"), ("diagnostic_summary_files", "diagnostics")):
+                require(isinstance(item.get(key), dict) and bool(item[key]), "Missing local file map: " + p)
+                for leaf, meta in item[key].items():
+                    require(_safe_relative(leaf) and "/" not in leaf, "Unsafe archive filename")
+                    local(meta, p + "/" + subdir + "/" + leaf, folder + "/" + subdir + "/" + leaf)
+            require(all(item["canonical_files"].get(leaf) == canonical[p][leaf] for leaf in core),
+                    "Additive canonical files differ from selected receipts: " + p)
+            external_identity(item["independent_full_diagnostic_artifact"], p + "/full-diagnostics",
+                              item["diagnostic_artifact"])
+
+        failure = value["failed_K8C004"]
+        require(failure.get("status") == "failed; no acceptance inferred" and "K8C004" not in accepted,
+                "Original K8C004 failure was promoted")
+        artifact(failure["artifact"], "failed K8C004")
+        for leaf, meta in failure["files"].items():
+            require(_safe_relative(leaf) and "/" not in leaf, "Unsafe failed-attempt member")
+            local(meta, "failed K8C004/" + leaf, "docs/audit/collected/archive_K8C004_original_51531667591/canonical/" + leaf)
+        original = failure["original_branch_source"]
+        identity_key(original)
+        require(_safe_relative(original.get("member")), "Unsafe original archive source member")
+        with zipfile.ZipFile(ROOT / "calculation/math_v7.zip") as package:
+            record_bytes(original, "original K8C004 source", package.read(original["member"]),
+                         "calculation/math_v7.zip!" + original["member"])
+        artifact(value["aggregate_artifact"], "aggregate artifact")
+        external_identity(value["source_selection"], "original source selection")
+        external_identity(value["source_observed_jobs"], "original observed jobs")
+        prior = value["preserved_prior_queue_action"]
+        require(prior.get("original_monitor_later_failed_closed") is True, "Original queue failure was erased")
+        artifact(prior["artifact"], "prior queue action")
+        for leaf, meta in prior["files"].items():
+            require(_safe_relative(leaf) and "/" not in leaf, "Unsafe remote queue filename")
+            external_identity(meta, "prior queue action/" + leaf)
+    except (KeyError, TypeError, ValueError, OSError, tarfile.TarError, zipfile.BadZipFile) as error:
+        errors.append(str(error))
+    return {"path": name, "schema": "pinned archive17 local bytes and explicit external transport identities",
+            "status": "needs-schema-review" if errors else "inspected-archive-transport", "errors": errors,
+            "external_identity_records": external, "verification_claimed": False,
+            "remote_payloads_rehashed_here": False,
+            "note": "Local and retained-TAR bytes are checked. External Git/artifact identities remain explicitly external; original canonical package acceptance and incomplete whole-archive aggregate retain their scopes."}
 
 
 def inspect_transport_manifest(name, value, inventory, check):
@@ -561,6 +816,7 @@ def run(verify_generated=False):
                  or inspect_historical_lean_manifest(name, value)
                  or inspect_progress_manifest(name, value)
                  or inspect_positive_sample_manifest(name, value, check)
+                 or inspect_archive17_transport(name, value, inventory, rows)
                  or inspect_transport_manifest(name, value, inventory, check))
         if extra is not None:
             manifests.append(extra)

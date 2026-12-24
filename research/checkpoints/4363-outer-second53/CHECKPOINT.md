@@ -2,6 +2,8 @@
 
 Status: LEAN-VERIFIED. Original mathematical and separate successful publication receipts are preserved; this source reconciles them with mainc326b932.
 
+Current follow-through: the `mainc326b932` reconciliation wording below records the earlier publication stage. The same three canonical modules are included in pinned main `1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86`; the [current report](../../../reports/W20ScalarT240OuterSecondDomains.md) maps all nine endpoints and the [original](../../../reports/research/W20ScalarT240OuterSecondDomains/verification.json)/[integration](../../../reports/research/W20ScalarT240OuterSecondDomains/integration-verification.json) receipts. The [finite](OuterSecond53Finite.lean.txt), [actual53](OuterSecond53.lean.txt) and [actual57](../4363-outer-second57/OuterSecond57.lean.txt) saved sources are byte-identical to their active modules. The rejected source remains a separate failed approach.
+
 The exact source is staged in lean/P196/W20ScalarT240/OuterSecond53Finite.lean and OuterSecond53.lean. The actual endpoint caps_second_domain keeps original capsB width rows=true, width>=2, and independently indexed k:Fin3. Every omitted-suffix carry is computed from the same actual source row. The four observed lengths are2,2,2,2,1, including an empty omitted suffix when width=2.
 
 The finite bound covers y:Fin19 and four independent carries:Fin2. Diagnostic counts19,19,20,16,2 with148transition attempts per offset; exactly{10,14} survive. Reproduction: invoke inspectOuterSecond53 from inspect-prefix.js with source-leftRows.json. The saved diagnostic need not be repeated.
@@ -25,3 +27,21 @@ Actual second gate11fb/run51576949560/job159409200117 compiled both53modules suc
 Source6a38/run51577645546/job159411539256 passed3fresh official kernel replays and9endpoint audits. The remaining failure was exactly5 unresolved literal paths in the duplicate workflow preview. That preview is now a redirect to the real executable workflow, with full old bytes retained at6a38. Original artifact17762999631 and436319byte accepted-object archive are bound and preserved before the repair gate. The repair must reuse all3 accepted keys with0fresh repeats, while retaining separate original and integration receipts.
 
 Publication recovery8b53201f/run51579569667/job159417973110 passed every step. Receipt commit98c2dca674c1df7e57efb8b83bea8198954536ff preserves the original6a mathematical receipt and accepted-object archive, plus the separate integration receipt: exactly3accepted keys reused,0fresh repeated replays,9audits. Independent recovery review58069c0088b617379e93d644d77f508ffc1a0131 found no source-level blocker. The reconciliation changes no Lean source, toolchain, verifier or policy, retains all newly published Fifth and metadata work on mainc326b932, and reruns the current14catalog/reference/checkpoint/preservation gates.
+
+## Replay entry point
+
+The [input](source-leftRows.json), [function source](inspect-prefix.js) and [saved output](diagnostic-result.json) already exist. To reproduce deliberately from the repository root, load the saved function and pass that exact input; this documentation update did not execute it:
+
+```sh
+node - <<'JS'
+const fs = require('fs');
+const vm = require('vm');
+const folder = 'research/checkpoints/4363-outer-second53/';
+const context = {};
+vm.runInNewContext(fs.readFileSync(folder + 'inspect-prefix.js', 'utf8'), context);
+const rows = JSON.parse(fs.readFileSync(folder + 'source-leftRows.json', 'utf8'));
+process.stdout.write(JSON.stringify(context.inspectOuterSecond53(rows), null, 2) + '\n');
+JS
+```
+
+The saved counts and representative carries are computational provenance. The [rejected-inlet explanation](REJECTED_INLET_UNIQUENESS.md) identifies why representative carries cannot be promoted to forced physical carry clauses.

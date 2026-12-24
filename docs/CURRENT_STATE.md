@@ -1,6 +1,6 @@
 # Current research state
 
-**Reviewed research snapshot:** [`c326b93216cd8674fe71f18b1da9e65af77b9a14`](https://github.com/taco-jpg/p196-algorithm/tree/c326b93216cd8674fe71f18b1da9e65af77b9a14), reconciled with the reviewed organization union: **6,809 active Lean modules, 546 groups, 12,123 endpoint registrations 和 11,526 distinct names**. [Current verification](VERIFICATION.md#current-active-verification) binds all **7,057 mathematical inputs** to the successful full755 base 和 exact original changed-source gates. This is complete exact-source coverage, not one full execution of the final tree. The organization adds no theorem or accepted decimal certificate.
+**Reviewed research snapshot:** [`1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86`](https://github.com/taco-jpg/p196-algorithm/tree/1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86), reconciled with the reviewed organization union: **6,815 active Lean modules, 549 groups, 12,138 endpoint registrations 和 11,541 distinct names**. [Current verification](VERIFICATION.md#current-active-verification) binds all **7,066 mathematical inputs** to the successful full755 base 和 exact original changed-source gates. This is complete exact-source coverage, not one full execution of the final tree. The organization adds no theorem or accepted decimal certificate.
 
 **P196 is unresolved. No accepted decimal all-time certificate is supplied by the repository's current constructive bridges.** The question about the particular orbit of 196 is separate from existence of some decimal Lychrel number. The [research guide](RESEARCH_GUIDE.md) explains the distinction and the major families.
 
@@ -35,6 +35,10 @@ This conditional implication is complete, but no satisfying Boolean certificate 
 The 108-module packet reuses 183 existing negative witnesses 和 the original finite-prefix semantics. Its literal catalog lengths 和 conditional consequences are kernel theorems. The external input/generator projection, center conversion 和 chain/reuse accounting remain separately recorded computational provenance. The larger later dataset is outside the packet. No accepting invariant, exhausted query domain, native UNSAT result or future-196 orbit membership follows.
 
 
+## Actual196: reuse of checked rejected suffixes
+
+[Actual196NativeSuffixCore](../reports/research/Actual196NativeSuffixCore/README.md) completes three generic reuse steps for the existing negative chains: reject every member of a checked bad chain under original `Closed` 和 `Safe`; propagate rejection across an actual `Ready`/`stepWord` predecessor under `Closed`; 和 reject a checked forward segment's start when any stored member is rejected. The latter two retain explicit rejection evidence 和 need no separate seed or safety premise. This supplies reusable proof composition, without new graph data, numerical trajectories, invariant witnesses or state bounds. The later one-module fresh replay restored a missing accepted object; it is not another result.
+
 ## Actual196: positive-sample acceptance provenance
 
 [Actual196PositiveSampleProvenance](../reports/research/Actual196PositiveSampleProvenance/README.md) transfers the original full-word `Closed` premise 和 acceptance of `⟨[7], some 18⟩` to represented actual196 orbit words. The generic implication has no `Safe` premise. Its finite literal checks reuse numerical certificates at 105, 155, 205, 255, 305, 355, 405, 455, 505, 555 和 602; they do not repeat the trajectory calculation.
@@ -58,6 +62,12 @@ The [13-package intake map](../research/checkpoints/f86-spatial-bulk-20261224/RE
 This does not identify unknown rows 80 steps apart, substitute the inner third coefficient, assume a frozen-root mask, or supply an accepted cap. The checkpoint's intermediate JavaScript path counts remain computational. The separate phase-50 downstream implication is outside this two-endpoint packet; a stronger phase-49 third-value-2 exclusion is not inferred from the weaker Forward relations.
 
 The separate [OuterThird49](../reports/W20ScalarT240OuterThird49.md) packet now proves that original `capsB` 和 `width ≥ 3` exclude the full prefix `[10,6,2]` at actual 49/129/209. Its eight shared physical edges use prefix lengths 3/3/3/3/2/2/2/2/1, actual omitted-suffix carries 和 every target-head guard. The older five-cell OOM attempt remains unaccepted history. This closes the exact full-prefix obstruction; an unconditional third-value-2 projection still requires the separate implication forcing that entire prefix.
+
+## W20/scalar T240: original outer-second 和 joint support
+
+[OuterSecondDomains](../reports/W20ScalarT240OuterSecondDomains.md) proves original `capsB` width at least 2 forces actual outer-second domains `{10,14}` at 53/133/213 和 `{2,7,9}` at 57/137/217. Its stronger phase53 trace fixes the same-row inward55 carry to 0 和 prefixes55/56 to `[7,6]`/`[14,12]`. The phase54/56 inlets remain independently free in the finite relaxation; the rejected forced-zero draft is preserved.
+
+[OuterJoint53To61](../reports/W20ScalarT240OuterJoint53To61.md) then restricts the actual second/third pair at 53/133/213 for width at least 3: second10 permits third `{0,1,2,4,5,6,7}`; second14 permits `{10,11,12,14,15,16,17}`. Eight shared original edges use prefix lengths 3/3/3/3/2/2/2/2/1 和 actual omitted-tail carries. The physical consumer discharges the second-domain premise; depth3 carries are not substituted for the earlier depth2 carries. No cap-row periodicity, frozen-mask hypothesis or cap witness follows. Diagnostic survivor/census claims, external-program equivalence 和 any solver gain remain separate.
 
 ## W20/scalar T240: checked fourth-column domains
 
@@ -223,6 +233,6 @@ The [archive catalog](../ARCHIVE.md) preserves earlier commits, drafts and relea
 
 ## Organization history and lookup
 
-The initial organization began at `83dc1c40` and retained the successive source-bound contributions. The [parallel dc10 checkpoint](https://github.com/taco-jpg/p196-algorithm/blob/dc10e2473f67a1036dd4ae8b387e51621dd0a0ff/docs/CURRENT_STATE.md) preserves its complete earlier status narrative; current mathematical scopes above supersede only its older pending or weaker-status descriptions. [The formalization backlog](FORMALIZATION_BACKLOG.md) and its [683 curated source reviews](catalog/coverage_annotations.json) keep additional computations, partial mappings and missing constructions distinct. Nineteen navigation clusters include five explicitly related W20 subgroups; they are not nineteen independent discoveries.
+The initial organization began at `83dc1c40` and retained the successive source-bound contributions. The [parallel dc10 checkpoint](https://github.com/taco-jpg/p196-algorithm/blob/dc10e2473f67a1036dd4ae8b387e51621dd0a0ff/docs/CURRENT_STATE.md) preserves its complete earlier status narrative; current mathematical scopes above supersede only its older pending or weaker-status descriptions. [The formalization backlog](FORMALIZATION_BACKLOG.md) and its [705 curated source reviews](catalog/coverage_annotations.json) keep additional computations, partial mappings and missing constructions distinct. Nineteen navigation clusters include five explicitly related W20 subgroups; they are not nineteen independent discoveries.
 
 The [statement-audit catalog](catalog/audits.json) preserves exact table rows and qualifications. The [endpoint index](catalog/endpoints.csv) maps distinct endpoint names to all registered owners, with explicit defining modules where known. Use `python3 tools/research_catalog.py --query NAME` to search the existing generated catalogs without rescanning the archives.

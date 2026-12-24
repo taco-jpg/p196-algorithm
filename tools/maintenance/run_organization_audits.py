@@ -16,6 +16,11 @@ def run(name,args,allow_failure=False):
  print('GATE',name,'EXIT',p.returncode,flush=True)
  lines=data.decode('utf-8','replace').splitlines()
  print('\n'.join(lines[-60 if p.returncode else -8:]),flush=True)
+ if p.returncode and name.startswith('scope-'):
+  report=OUT/name/'physical_source_audit.json'
+  if report.is_file():
+   detail=json.loads(report.read_text())
+   print('SCOPE_FAILURE_DETAIL',json.dumps({k:detail.get(k) for k in ['status','errors','endpoint_package_mapping_warnings','counts']},sort_keys=True),flush=True)
  if p.returncode and not allow_failure:raise SystemExit(p.returncode)
  return p.returncode
 def python(name,path,*args,allow_failure=False):
@@ -41,6 +46,7 @@ failure |= scope('scope-first')
 failure |= python('payload-first','tools/audit_catalog_payloads.py','--output',OUT/'payload-first.json',allow_failure=True)
 if failure:raise SystemExit('An independent gate failed; no completion record or commit is produced.')
 python('record','tools/maintenance/finalize_organization.py','record')
+python('catalog-after-record','tools/research_catalog.py','--write')
 python('references-refresh','tools/check_references.py','--write')
 python('checkpoints-refresh','tools/audit_checkpoints.py','--write','--check')
 python('catalog-write-final','tools/research_catalog.py','--write')
@@ -48,6 +54,7 @@ python('catalog-check-final','tools/research_catalog.py','--check')
 python('composition-final','tools/check_composed_evidence.py','--include-inputs')
 python('identity-final','tools/check_lean_evidence.py')
 python('references-final','tools/check_references.py','--check','--json',OUT/'references-final.json')
+python('reference-inventory-current','-c',"import json,sys; from pathlib import Path; current=json.loads(Path('docs/audit/reference_audit.json').read_text()); final=json.loads(Path(sys.argv[1]).read_text()); assert current==final, 'Saved reference inventory differs from final scan'; print('Saved reference inventory exactly matches the final independent scan')",OUT/'references-final.json')
 python('checkpoints-final','tools/audit_checkpoints.py','--check')
 python('preservation-final','tools/audit_preservation.py','--check')
 scope('scope-final')

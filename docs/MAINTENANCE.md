@@ -75,13 +75,18 @@ repository so new audit files do not change the inventory being checked:
 ```sh
 python3 tools/check_lean_evidence.py
 python3 tools/check_composed_evidence.py
-python3 tools/audit_organization_snapshot.py --output /tmp/p196-organization-audit
+python3 tools/audit_organization_snapshot.py \
+  --output /tmp/p196-organization-audit \
+  --snapshot 1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86 \
+  --expected-reviews 705 --expected-clusters 19 \
+  --expected-modules 6815 --expected-projects 549 \
+  --expected-endpoint-entries 12138 --expected-inputs 7066
 python3 tools/audit_catalog_payloads.py --output /tmp/p196-catalog-payload-audit.json
 ```
 
 [The snapshot auditor](../tools/audit_organization_snapshot.py) pins a reviewed
 research snapshot, original preservation baseline 和 expected review/module/
-contract counts. Its defaults are a frozen review contract. Use explicit
+contract counts. Its no-override defaults remain an earlier frozen review contract; the example above explicitly selects the reviewed, accepted `1ee8e0cb` source union and its 705 source records. Use explicit
 `--snapshot` 和 `--expected-*` arguments only after reviewing the new source scope,
 updating the curated mappings 和 binding exact proof evidence; do not merely
 advance the expected numbers until a mismatch disappears. It checks current

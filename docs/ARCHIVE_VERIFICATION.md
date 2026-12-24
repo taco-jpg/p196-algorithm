@@ -13,6 +13,12 @@ content hash.
 
 ## Collected package receipts and serial continuation
 
+The [accepted partial aggregate](audit/collected/archive_continuation_51571092675/accepted-17-aggregate.json), [independent validation](audit/collected/archive_continuation_51571092675/accepted-17-validation.json) 和 [current continuation record](audit/archive_parallel_continuation.json) account for **17 passing packages, covering 5,053 of the 34,867 archived modules 和 34 of 62 final endpoints** under the original pinned `f0226331` verification contract. The accepted packages are `K7C000`, `K7C001`, `K7C002`, `K7C003`, `K7C004`, `K7C005`, `K7C006`, `K7C007`, `K7C008`, `K7C009`, `K7C010`, `K7C011`, `K7C012`, `K7C013`, `K7C014`, `K7C016` 和 `K7C018`. The unchanged canonical aggregator checked the exact collected receipts without rerunning Lean. Complete archive acceptance still requires the remaining 14 packages; original failures remain preserved separately from later successful receipts.
+
+### Historical ten-package observation
+
+The following paragraph preserves the earlier accepted scope 和 its then-current remainder; the 17-package scope above is current.
+
 The [accepted partial aggregate](audit/collected/archive_continuation_51571092675/accepted-10-aggregate.json) 和 [current continuation record](audit/archive_parallel_continuation.json) account for **ten passing packages, covering 2,110 of the 34,867 archived modules 和 20 of 62 final endpoints** under the original pinned `f0226331` verification contract. The passed packages are `K7C000`, `K7C001`, `K7C002`, `K7C003`, `K7C004`, `K7C007`, `K7C008`, `K7C013`, `K7C016` 和 `K7C018`. The independently validated K7C004 receipt adds 329 archived modules 和 two endpoints to the prior nine-package cohort. The [collection record](audit/archive_receipt_collection.json) retains the earlier nine-package observation; complete archive acceptance still needs the remaining 21 packages.
 
 The earlier nine-package [receipt collection run](https://github.com/taco-jpg/p196-algorithm/actions/runs/51568891893) passed its scheduling and collection job, including 26 controller regression tests. The unchanged canonical archive aggregator separately returned **failure**, because **22 packages were then missing or unverified** and the verified source union does not cover the ZIP. Its [retained collection artifact](https://github.com/taco-jpg/p196-algorithm/actions/runs/51568891893/artifacts/17761875203) keeps the accepted receipts together with the unsuccessful historical attempts. Workflow success is not a claim of complete archive verification.
@@ -63,7 +69,7 @@ The single [archive workflow](../.github/workflows/verify-archives.yml) runs
 independently of the active-project gate. Its [GitHub Actions page](https://github.com/taco-jpg/p196-algorithm/actions/workflows/verify-archives.yml)
 shows each attempt. Changes to the archive, verifier and support files, workflow,
 pinned configuration or active Lean sources trigger it; **Run workflow** also
-starts an attempt. The ordinary active universe has complete exact-source coverage for 6,809 modules through the successful full755 base 和 exact original changed-source gates. This does not verify the separate archive. See [current active verification](VERIFICATION.md#current-active-verification).
+starts an attempt. The ordinary active universe has complete exact-source coverage for 6,815 modules through the successful full755 base 和 exact original changed-source gates. This does not verify the separate archive. See [current active verification](VERIFICATION.md#current-active-verification).
 
 The archive workflow first produces an immutable plan for all **31 packages**.
 Its independent pilot is `K8C010`: 2,589 archived modules, including the
@@ -216,9 +222,9 @@ The later [serial run 51557017437](https://github.com/taco-jpg/p196-algorithm/ac
 
 The new serial diagnostic sampled at most seven OS threads overall 和 five for Branch, compared with the earlier sampled global 342/754-thread observations. These are sampled measurements, not guaranteed instantaneous bounds or a reassignment of earlier global peaks to Branch. The completed serial run's 4,742 progress files were restored 和 hash-validated from their exact transport. This newly recovered progress is distinct from the unavailable earlier failed-attempt cache; transport restoration itself makes no proof-acceptance claim.
 
-### Later accepted K7C004 receipt
+### Historical ten-package stage: accepted K7C004 receipt
 
-The independently validated K7C004 packet extends current acceptance by 329 archived modules 和 two endpoints. Its source-bound report/artifact checks are recorded in [the accepted ten-package aggregate](audit/collected/archive_continuation_51571092675/accepted-10-aggregate.json) 和 [current continuation evidence](audit/archive_parallel_continuation.json). This addition does not change the original ZIP, f022 input contract, the nine earlier package receipts, or any failed outcome. The ten-package total is 2,110 archived modules 和 20 endpoints; the full 31-package aggregate remains incomplete.
+At the ten-package stage, the independently validated K7C004 packet extended acceptance by 329 archived modules 和 two endpoints. Its source-bound report/artifact checks are recorded in [the accepted ten-package aggregate](audit/collected/archive_continuation_51571092675/accepted-10-aggregate.json) 和 [current continuation evidence](audit/archive_parallel_continuation.json). This addition does not change the original ZIP, f022 input contract, the nine earlier package receipts, or any failed outcome. The ten-package total is 2,110 archived modules 和 20 endpoints; the full 31-package aggregate remains incomplete.
 
 ### Earlier independent package receipts
 
@@ -227,6 +233,8 @@ Independent source/report validation also accepted K7C013, K7C016 和 K7C018. Th
 The [preserved resource measurement record](audit/archive_parallel_continuation.json) retains the earlier K7C003 diagnostic without replacing its original continuation report. Its SHA-256 is `dfefbe9a07a74a073551aa68d56a17d19db17a32c6174e43263baabd02300ef6`. Archive proof bytes, endpoint contracts 和 whole-package acceptance requirements remain unchanged. All 31 matching successful receipts, 34,867 source members 和 62 endpoint audits are still required for complete acceptance.
 
 ### Historical continuation launch
+
+The launch description below is retained as history. Its pilot-running wording records the observation at that launch; the pilot has since failed, 和 no K8C010 package is included in current accepted coverage.
 
 The following preserved launch record describes the earlier stage when the original pilot was running. Its progress statement is historical.
 
