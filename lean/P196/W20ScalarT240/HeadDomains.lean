@@ -69,8 +69,8 @@ theorem caps_head_domain (width : Nat) (rows : List (List Nat))
   have aux : ∀ n t, headAnchorDistance t = n → t < 240 →
       headDigit (rows.getD t []) ∈ headDomain t := by
     intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
         intro t hn ht
         apply head_domain_of_next width t (rows.getD t [])
           (rows.getD ((t + 1) % 240) []) ht (caps_head_data width rows h t ht)

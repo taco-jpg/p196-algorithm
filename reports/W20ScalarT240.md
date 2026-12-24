@@ -1,6 +1,6 @@
 # Coupled outer-head rigidity for the original W20 T240 cap
 
-Status: UNVERIFIED COMPLETE SOURCE CHECKPOINT. The physical adapters compiled locally and source review passed; the full canonical build, official replay and axiom audit are pending. P196 remains unresolved.
+Status: UNVERIFIED COMPLETE SOURCE CHECKPOINT. The physical adapters compiled locally and source review passed. Canonical run51525095025 rejected source7843d397e404ac53e92c74c42e8fb2ac365081cc because HeadDomains used the unavailable Std name Nat.strong_induction_on. The repaired source uses Nat.strongRecOn with its ind constructor. The full canonical build, official replay and axiom audit remain pending; downstream compiler-generated sorryAx in the rejected build is not an accepted result. P196 remains unresolved.
 
 ## Exact result and scope
 
