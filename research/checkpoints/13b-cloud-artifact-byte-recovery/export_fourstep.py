@@ -40,7 +40,7 @@ def api(path, value=None):
         headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/vnd.github+json",
                  "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json"},
         method="GET" if value is None else "POST")
-    with urllib.request.urlopen(request, timeout=90) as response:
+    with urllib.request.build_opener(NoRedirect).open(request, timeout=90) as response:
         return json.load(response)
 
 def download_zip():
