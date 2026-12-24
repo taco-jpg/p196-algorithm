@@ -1,11 +1,3 @@
-# Scalar-suffix adapter checkpoint
+# Scalar suffix — verified canonical result
 
-UNVERIFIED COMPLETE LEAN DRAFT. No compile or official kernel replay has run for this source. It contains no proof placeholders, custom axioms or kernel bypass, and remains outside canonical imports pending verification.
-
-Claim: #4818024117521. Root owns the same-clock suffix adapter. Gauge publication remains orbit_research; paired finite/consumer gate remains route_audit with root's certificate corrections; construction remains constructive_research.
-
-The actual preceding low exit matching scalarCarry(t) gives one extra scalar digit on both normalized sides and the raw-window append identity. Existing GaugeLists.rawR_window and GaugePhysical.edgeR_of_raw_eq are reused. Both actual exits, both crop branches, consumed outer border, coefficient bounds and actual239-to0 remain.
-
-Endpoints: rawWindow_scalar_suffix; edge_scalar_padding; edge_scalar_remove; caps_scalar_padding; caps_scalar_remove; minimal_caps_even_carry_defect. The final theorem assumes a cap minimal over all accepted widths and concludes an actual even-phase carry mismatch immediately before the known scalar tail. It does not assert cap existence or a P196 verdict.
-
-Dependencies: Gauge source55b9d8fc (full gate51529832744); canonical migrationeba64e89 pending. Tail.scalar_facts_all and ExceptionalHead.caps_width_two are canonical onmaina65672f0. Planned imports are P196.W20ScalarT240.GaugePhysical/Tail/ExceptionalHead. The dependency gates do not verify this new adapter.
+The six endpoints are now Lean-verified 和 published onmainbecb5246df580cdf1a108cacb4d5fcd212b1276e. This source copy equals accepted canonical blob294fb9bed3b267dd369a21731d9fa5427d6eaa30; canonical main imports are required. Fresh replay gate51532739883/job159262690100 passed. Full source-bound receipt, two failed attempts 和 repairs remain under reports/research/W20ScalarT240ScalarSuffix/ onmain. Current research context 和 unresolved obligations are in ../4363-t240-third-column/CHECKPOINT.md. P196 remains unresolved; removal requires actual pre-tail carries, 和 minimal_caps_even_carry_defect retains explicit width minimality.

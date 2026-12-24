@@ -31,12 +31,13 @@ private theorem window_scalar_suffix (g y d : Nat) (U H : List Nat)
     window g y d (U++[d]) (H++[d])=window g y d U H++[2*d] := by
   by_cases hg : g=0
   · simp only [window,hg,↓reduceIte]
-    rw [List.zipWith_append (by simpa only [List.length_append,List.length_singleton]
-      using congrArg (fun n => n+1) hLen)]
+    have hp : (U++[d]).length=(H++[d]).length := by
+      simp only [List.length_append,List.length_singleton,hLen]
+    rw [List.zipWith_append hp]
     simp only [List.zipWith_cons_cons,List.zipWith_nil_left,Nat.two_mul]
   · simp only [window,hg,↓reduceIte,←List.cons_append]
     rw [List.zipWith_append (by simp only [List.length_append,List.length_singleton,
-      List.length_cons,hLen])]
+      List.length_cons,List.length_nil,Nat.zero_add,hLen])]
     simp only [List.zipWith_cons_cons,List.zipWith_nil_left,Nat.two_mul]
 
 private theorem rawWindow_as_window (width t : Nat) (A : List Nat)
@@ -86,7 +87,8 @@ theorem edge_scalar_padding (width t : Nat) (A B : List Nat)
     (by simp only [List.length_append,List.length_singleton,hd]) hAp hBp
   · simpa only [carryR,scalarR,Nat.add_zero,scalarCarry] using
       congrArg Prod.snd (scalar_suffix_norm_low A t hL)
-  · simpa only [carryR,scalarR,Nat.add_zero,scalarCarry,scalar_suffix_norm_high,hH]
+  · change (norm (A++[scalar t]).reverse (scalarCarry t)).2=leftHigh t (cut t)
+    rw [scalar_suffix_norm_high,hH]
   · simp only [rawR_zero,scalarR,Nat.add_zero,borderCell]
     rw [rawWindow_scalar_suffix width t A hw hs hL,hr]
     by_cases ha : advance t=1 <;> simp only [ha,↓reduceIte,List.cons_append]
@@ -154,8 +156,8 @@ private theorem trimScalarRows_getD (width : Nat) (rows : List (List Nat))
 private theorem caps_edge_at (width : Nat) (rows : List (List Nat))
     (h : capsB width rows=true) (t : Nat) (ht : t<240) :
     edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true := by
-  have he := (Bool.and_eq_true.mp h).2
-  exact List.all_eq_true.mp he t (List.mem_range.mpr ht)
+  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at h
+  exact List.all_eq_true.mp h.2 t (List.mem_range.mpr ht)
 
 /-- Padding retains all240 independent rows and the actual closing edge. -/
 theorem caps_scalar_padding (width : Nat) (rows : List (List Nat))
@@ -179,8 +181,9 @@ private theorem caps_row_take_tail (width : Nat) (rows : List (List Nat))
   have hi : width-1<(rows.getD t []).length := by omega
   have htail := caps_scalar_tail width rows h t ht
   have hlast : (rows.getD t [])[width-1]=scalar t := by
-    simpa only [tailDigit,List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem hi,Option.getD_some] using htail
+    change (rows.getD t []).getD (width-1) 0=scalar t at htail
+    rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,Option.getD_some] at htail
+    exact htail
   have hsuc : width-1+1=width := by omega
   have hh := List.take_succ_eq_append_getElem hi
   rw [hsuc,hlast,List.take_of_length_le (by omega)] at hh
@@ -215,13 +218,15 @@ theorem minimal_caps_even_carry_defect (width : Nat) (rows : List (List Nat))
     ∃t,t<240 ∧ t%2=0 ∧
       tailLow width t (rows.getD t [])≠scalarCarry t := by
   classical
-  by_contra hn
+  apply Classical.byContradiction
+  intro hn
   have hL : ∀t,t<240 → tailLow width t (rows.getD t [])=scalarCarry t := by
     intro t ht
     by_cases ho : t%2=1
     · exact caps_odd_tail_carry width rows h t ht ho
     · have heven : t%2=0 := by omega
-      by_contra hc
+      apply Classical.byContradiction
+      intro hc
       exact hn ⟨t,ht,heven,hc⟩
   have hw := caps_width_two width rows h
   have hr := caps_scalar_remove width rows hw h hL
