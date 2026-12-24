@@ -1,0 +1,78 @@
+name: Strict Serotine89 correlated fourth columns
+
+on:
+  push:
+    branches:
+      - research/serotine69-predecessor-cycle-verify-20261224
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p196-r89-fourth-chain-strict
+  cancel-in-progress: false
+
+jobs:
+  strict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.19.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine89-prefix10176/new7114-fourth-chain/
+            /research/checkpoints/serotine89-prefix10176/7114-fourth-ancestry/
+            /research/checkpoints/serotine89-prefix10176/fourth-chain-gate/
+            /research/checkpoints/serotine89-prefix10176/nine-fourth/dependency-intake.json
+            /research/checkpoints/serotine89-prefix10176/accepted-51672763206/proof-evidence.zip
+            /research/checkpoints/serotine89-prefix10176/accepted-51673662590/proof-evidence.zip
+            /research/checkpoints/serotine89-prefix10171/branch1279/accepted/proof-evidence.zip
+            /research/checkpoints/serotine69-twozero-20261224/accepted-inputs.tar.gz
+            /research/checkpoints/serotine69-twozero-20261224/producing-checker-identity.json
+            /research/checkpoints/serotine69-twozero-20261224/lean_source.py
+            /.github/workflows/research-r89-fourth-chain-strict.yml
+            /.gitignore
+      - name: Bind exact sources and original accepted import receipts
+        run: python3 research/checkpoints/serotine89-prefix10176/fourth-chain-gate/verify_fourth_chain.py preflight
+      - name: Restore only the immutable producing checker cache
+        id: producing-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-5b334ea028bc39250d906c2248188b7db70b8539-51659011572-1
+          fail-on-cache-miss: true
+      - name: Install the exact Lean toolchain through elan
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r89-fourth-chain-evidence"
+          mkdir -p "$evidence"
+          exec > >(tee "$evidence/toolchain-setup.stdout.log") 2> >(tee "$evidence/toolchain-setup.stderr.log" >&2)
+          trap 'status=$?; printf "%s\n" "$status" > "$evidence/toolchain-setup.returncode"' EXIT
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          bash "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          lean_binary=$("$HOME/.elan/bin/elan" which lean)
+          printf 'P196_LEAN_BINARY=%s\n' "$lean_binary" >> "$GITHUB_ENV"
+      - name: Strict compile, same-object replay, and imported endpoint audit
+        env:
+          P196_CACHE_HIT: ${{ steps.producing-cache.outputs.cache-hit }}
+          P196_CACHE_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-5b334ea028bc39250d906c2248188b7db70b8539-51659011572-1
+        run: python3 research/checkpoints/serotine89-prefix10176/fourth-chain-gate/verify_fourth_chain.py run
+      - name: Preserve every available source, object, receipt, and raw stream
+        if: always()
+        run: python3 research/checkpoints/serotine89-prefix10176/fourth-chain-gate/verify_fourth_chain.py collect
+      - name: Publish complete attempt evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r89-fourth-chain-strict-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r89-fourth-chain-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
