@@ -26,7 +26,8 @@ theorem window_snoc (A : List Nat) (x l h L b : Nat) :
   | nil => rfl
   | cons a A ih =>
     simp only [List.cons_append,NeutralEvenBarrier.window_cons,ih,
-      List.reverse_append,List.reverse_singleton,List.singleton_append,exitCarry]
+      List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,
+      List.singleton_append,exitCarry]
 
 theorem inner_snoc (A : List Nat) (x l h L : Nat) :
     inner (A++[x]) l h L =
@@ -118,6 +119,7 @@ private theorem walk_reverse (R : List Nat) (l h L a e : Nat)
     have he' : (y+e)/10≤1 := by omega
     have hne := hn
     rw [hYZ,aligned_snoc] at hne
+    simp only [List.length_append,List.length_singleton] at hne
     change NeutralRunInverse.aligned Z a ((y+e)/10)++
       [(y+p)%10+(y+e)%10]=List.replicate (A.length+1) 9 at hne
     have hrep : List.replicate (A.length+1) 9 =
@@ -147,7 +149,8 @@ private theorem walk_reverse (R : List Nat) (l h L a e : Nat)
         hl hh' hL' ha he' hA hZ hnZ
     refine ⟨t,Walk.cons hs ht,tl,?_,tol,?_⟩
     · simpa only [exitCarry] using th
-    · rw [hYZ,List.reverse_append,List.reverse_singleton,List.singleton_append]
+    · rw [hYZ,List.reverse_append,List.reverse_cons,List.reverse_nil,
+        List.nil_append,List.singleton_append]
       simpa only [exitCarry] using toh
 
 /-- Exact right-to-left composition for an arbitrary-length original block.
@@ -162,6 +165,9 @@ theorem actual_inner_walk (A : List Nat) (l h L a e : Nat)
       t.lo=l ∧ t.hi=exitCarry A.reverse h ∧ t.oddLo=a ∧
       t.oddHi=exitCarry (inner A l h L).reverse e := by
   simpa only [List.reverse_reverse] using
-    walk_reverse A.reverse l h L a e hl hh hL ha he hA hY hn
+    walk_reverse A.reverse l h L a e hl hh hL ha he
+      (by simpa only [List.reverse_reverse] using hA)
+      (by simpa only [List.reverse_reverse] using hY)
+      (by simpa only [List.reverse_reverse] using hn)
 
 end NeutralNineBoundaryClock.AbsorbedPreimage
