@@ -29,21 +29,18 @@ def seal_native_proof(solver, run_dir, config_sha256, query_sha256, sat):
     native = solver.solver
     require(type(native).__name__ == 'Cadical195' and native.prfile is not None,
             'Proof stream changed')
-    getter = inspect.getsource(type(native).get_proof)
-    require('pysolvers.flushpr(self.prfp)' in getter
-            and hasattr(native, 'prfp'), 'Pinned proof getter has a different flush API')
-    import pysolvers
-    pysolvers.flushpr(native.prfp)
-    duplicate = os.dup(native.prfile.fileno())
+    getter = inspect.getsource(type(native).get_proof).encode()
+    require(hashlib.sha256(getter).hexdigest() == 'a252db05cb86a88d868ddffb994812d4297a9303d336e8fcf23649d15fa4daae',
+            'Pinned public proof getter changed')
     path = Path(run_dir) / 'native_proof.bin'
     digest = hashlib.sha256()
     size = 0
     try:
-        solver.delete()
-        os.lseek(duplicate, 0, os.SEEK_SET)
+        # Match the pinned public getter: seek/read before deleting the solver.
+        native.prfile.seek(0)
         with path.open('xb') as output:
             while True:
-                chunk = os.read(duplicate, 1 << 20)
+                chunk = native.prfile.read(1 << 20)
                 if not chunk:
                     break
                 output.write(chunk)
@@ -52,7 +49,7 @@ def seal_native_proof(solver, run_dir, config_sha256, query_sha256, sat):
             output.flush()
             os.fsync(output.fileno())
     finally:
-        os.close(duplicate)
+        solver.delete()
     result = dict(schema='p196-native-proof-capture-v1',
         status='NATIVE_BYTES_UNCHECKED', backend='cadical195',
         config_sha256=config_sha256, query_sha256=query_sha256,

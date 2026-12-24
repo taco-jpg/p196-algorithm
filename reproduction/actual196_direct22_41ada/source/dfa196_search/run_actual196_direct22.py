@@ -36,7 +36,7 @@ import native_proof_capture
 
 SOURCES = {
     'direct_bound_0': ('dfa196_search/direct_closure_adapter.py', '5ad2afbe9fa8932744ae2a80631a06fa7eea28f11782c43a38c41982fd7ecfe8'),
-    'direct_bound_1': ('dfa196_search/native_proof_capture.py', '9b787cbbb6816a42b23efb358857dc308733d19f0c65b705e5ff862b03c310c0'),
+    'direct_bound_1': ('dfa196_search/native_proof_capture.py', 'fcb18b770e3ce34b721d0b6da229b8c3e74ebcd9942475f46d9ed94e170812d4'),
     'direct_bound_2': ('dfa196_search/prefix_exclusion_direct22.py', 'bf5b2790da74e40e5ed08fd10af4d2f5458fe1bedc435a4c0f53027e5e3cceb4'),
     'direct_bound_3': ('dfa196_search/direct22_records.py', 'f13193278e5a2055e878f2289d1a4d169d89250fd09ddb8be477887ac1caa68a'),
     'direct_bound_4': ('dfa196_search/direct_query_stream.py', 'cd8705043569d198609f58cae9ca162191fb44b502f200a9da300ab1b1989df5'),
