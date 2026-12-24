@@ -1,13 +1,19 @@
-# Saved native22 actions19528–19591: exact local proof checkpoint
+# Exact native22 saved actions19528–19591
 
-Status: partial local verification. 4 of64 literal local implication modules have passed strict Lean4.19 compilation, official same-object replay, and imported endpoint axiom audits. The remaining sources are saved, not yet accepted.
+## Current verified scope
 
-The64 actions fall into2 complete ordered variable-renaming classes. Representatives19528 and19553 supply ordinary natural-deduction proofs; the other62 use exact kernel-checked CNF.relabel equalities. Every original compact variable, sign, learned clause, and ordered hint is retained. All3072 hint occurrences name156 distinct original core clauses. No solver or trace was regenerated.
+64 of64 local implication modules passed strict Lean4.19 compilation, official same-object replay 和 imported endpoint axiom audits. The64 formulas use two ordinary proof representatives 和62 exact variable-renaming transports. Every original compact variable, sign, literal order 和 saved hint order is retained. Exact raw data bindings were independently reviewed.
 
-The checkpoint archive contains actual source snapshots, generators, pinned extracted inputs, completed objects, raw logs, receipts, reviews, and the manifest. Lean snapshots end in .lean.txt and are outside the active tree. The frozen input commit is ee10fb7f271492b4dd714b695bf6c35349e1a3e5.
+Original compactCore consequences are source-complete or under verification; no core acceptance is asserted yet.
 
-To reconstruct sources, extract checkpoint.tar.gz, remove only the final .txt from paths ending .lean.txt, then use the recorded generation and verification commands. The exact dependency object is retained with its inherited original replay receipt. Successful unchanged gates are reused on resume.
+The earlier generic InitialClauseTransport replay was interrupted with signal9 after46.874s 和 an empty log. Its original compiled object remains preserved; no cause or acceptance follows from that event. Concrete direct compactBlock membership avoids that import while retaining the unchanged accepted compactCore. Existing CoreData source/object/trace acceptance is independently linked to original run51608119836/keyde2d18a3.
 
-The local theorem is EntailsClause savedHints savedLearned. It is not compactCore_unsat, a new state lower bound, or a P196 verdict. The original core/trace consumer and full11649-action assembly remain separate obligations. Researcher21 is continuing the pending transport gates and specific original-core bindings.
+## Reproduction 和 evidence
 
-Archive SHA256: 465c58cd3ff76305d529fda05c36577f8edfa0a1fc94d75648aa2d8ada8c47cc.
+checkpoint.tar.gz contains actual source snapshots, generators, extracted inputs, original completed objects, raw commands/logs, receipts, failed-attempt evidence 和 independent reviews. CHECKPOINT.json lists exact hashes 和 acceptance scope. Lean snapshots end in .lean.txt; restore only that final suffix before running the recorded commands. CoreData's unchanged151MB object is reused from its owner artifact, whose exact retained identity is recorded under core_binding/evidence/.
+
+The raw input commit is ee10fb7f271492b4dd714b695bf6c35349e1a3e5. The core has19462 clauses; this saved interval is learned ordinals65..128. All3072 hint occurrences use156 original core clauses. No solver, trace or original search was regenerated.
+
+The full11649-action refutation, typed selected-core transfer, new state bounds 和 P196 remain separate. Active canonical registration is not claimed.
+
+Archive SHA256: b72dd0ae9c61695d8e69251966c30915b2d72ac370029e70075759f49526842d.
