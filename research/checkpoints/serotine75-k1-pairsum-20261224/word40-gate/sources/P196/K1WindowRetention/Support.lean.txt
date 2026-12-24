@@ -1,0 +1,293 @@
+import P196.K1WindowRetention.Horizon
+import P196.K1MaskNormalization.Bounds
+
+/-!
+SOURCE-ONLY DRAFT. No compiler, replay, or endpoint acceptance is claimed.
+Support bounds for the literal Nat masks in the frozen K1 window model.
+Primitive normalization and sparse pairSum bounds are imported, not reproved.
+These bounds are independent of the existence of a physical continuation.
+
+Exact source inputs inspected:
+Scans:   49968977cb9a0cf1d771ceb1940e81ab640c1520b39a419945e2996456b4388d
+Step:    ac81970abf7f6b3601272e7dff67a8a19d5068923879164983d59b9d7284c887
+Horizon: 2d1e6939a0db6dd975f671e35b12c90dfac78fa22916b377768d5efd0f777ce8
+Bounds:  99808ccb588268633e2f8092f2b3c02b811bbcc1dbe7772fa183ed5e233a1c1c
+PairSum: 058e7e022d132e55f5f9dde63b8fc82e0d83679de20148ed5ca94b892feec479
+
+The three window-model source inputs still require their separate verifier.
+This module does not instantiate signed C++ coordinates, periodic tables,
+constructor lengths, DFS enumeration, output counters, or the orbit of 196.
+-/
+namespace P196.K1WindowRetention
+open P196.K1MaskNormalization
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Every coefficient mask has support only at coefficients 0 through 2*b-2.
+This is stronger than merely representing one bounded scalar row. -/
+def CoefficientMasks (b K : Nat) (S : Row) : Prop :=
+  ∀ j, j < K → S j < 2 ^ (2 * b - 1)
+
+theorem singleton_lt_pow {x n : Nat} (hx : x < n) :
+    singleton x < 2 ^ n := by
+  simp only [singleton, Nat.shiftLeft_eq, Nat.one_mul]
+  exact Nat.pow_lt_pow_of_lt (by decide) hx
+
+theorem singleton_coefficient_lt {b x : Nat}
+    (hb : 2 ≤ b) (hx : x ≤ 2 * b - 2) :
+    singleton x < 2 ^ (2 * b - 1) :=
+  singleton_lt_pow (by omega)
+
+theorem fullMask_lt (b : Nat) : fullMask b < 2 ^ (2 * b - 1) := by
+  have hp := Nat.two_pow_pos (2 * b - 1)
+  simp only [fullMask, Nat.shiftLeft_eq, Nat.one_mul]
+  omega
+
+theorem evenMask_lt (b : Nat) : evenMask b < 2 ^ (2 * b - 1) := by
+  induction b with
+  | zero => decide
+  | succ b ih =>
+      change evenMask b ||| singleton (2 * b) < 2 ^ (2 * (b + 1) - 1)
+      apply Nat.or_lt_two_pow
+      · exact Nat.lt_of_lt_of_le ih
+          (Nat.pow_le_pow_right Nat.zero_lt_two (by omega))
+      · exact singleton_lt_pow (by omega)
+
+theorem coefficientMask_lt_word {b p : Nat}
+    (hb32 : b ≤ 32) (hp : p < 2 ^ (2 * b - 1)) : p < 2 ^ 64 :=
+  Nat.lt_of_lt_of_le hp
+    (Nat.pow_le_pow_right Nat.zero_lt_two (by omega))
+
+theorem singleton_carry_le_three {c : Nat} (hc : c ≤ 1) :
+    singleton c ≤ 3 := by
+  have h : c = 0 ∨ c = 1 := by omega
+  rcases h with h | h <;> subst c <;> decide
+
+/-- The initial carry mask needs its own bound; every later carry mask is
+bounded by the primitive normalization theorem without a row hypothesis. -/
+theorem upMaskCarry_le_three (b : Nat) (S : Row) {cm i : Nat}
+    (hcm : cm ≤ 3) : upMaskCarry b S cm i ≤ 3 := by
+  cases i with
+  | zero => exact hcm
+  | succ i => exact normCarry_le_three b (S i) (upMaskCarry b S cm i)
+
+theorem upMaskDigit_lt {b K cm i : Nat} {S : Row}
+    (hb : 2 ≤ b) (hS : CoefficientMasks b K S) (hi : i < K) :
+    upMaskDigit b S cm i < 2 ^ b :=
+  normDigits_lt hb (hS i hi)
+
+theorem downMaskDigit_lt {b K cm i : Nat} {odd : Bool} {S : Row}
+    (hb : 2 ≤ b) (hS : CoefficientMasks b K S) (hi : i < K) :
+    downMaskDigit b K odd S cm i < 2 ^ b := by
+  by_cases hc : odd = true ∧ i = K - 1
+  · simp only [downMaskDigit, if_pos hc]
+    exact upMaskDigit_lt hb hS hi
+  · have hiD := noncentral_lt_downCount hi hc
+    have hDK := downCount_le K odd
+    have hrev : CoefficientMasks b (downCount K odd)
+        (reversedPrefix (downCount K odd) S) := by
+      intro j hj
+      apply hS
+      omega
+    have hindex : downCount K odd - 1 - i < downCount K odd := by omega
+    simp only [downMaskDigit, if_neg hc]
+    exact upMaskDigit_lt hb hrev hindex
+
+theorem maskUp_lt {F : Frame} {S : Row} {i : Nat}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hi : i < F.width) : maskUp F S i < 2 ^ F.base :=
+  upMaskDigit_lt hF.baseLower hS hi
+
+theorem maskDown_lt {F : Frame} {S : Row} {i : Nat}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hi : i < F.width) : maskDown F S i < 2 ^ F.base :=
+  downMaskDigit_lt hF.baseLower hS hi
+
+theorem maskUpCarry_le_three {F : Frame} (hF : FrameLegal F)
+    (S : Row) (i : Nat) :
+    upMaskCarry F.base S (singleton F.incoming) i ≤ 3 :=
+  upMaskCarry_le_three F.base S (singleton_carry_le_three hF.incomingBit)
+
+theorem maskDownCarry_le_three {F : Frame} (hF : FrameLegal F)
+    (S : Row) (i : Nat) :
+    upMaskCarry F.base (reversedPrefix (downCount F.width (isOdd F.length)) S)
+      (upMaskCarry F.base S (singleton F.incoming) F.width) i ≤ 3 :=
+  upMaskCarry_le_three F.base _ (maskUpCarry_le_three hF S F.width)
+
+/-- Both original source selections stay in the digit-mask support bound.
+The last-cell seam and the g=0/g=1 branches use their literal model indices. -/
+theorem selected_sources_lt {b K n g j : Nat} {U D : Row}
+    (hK : 0 < K) (hg : g ≤ 1) (hj2 : 2 ≤ j) (hjK : j < K)
+    (hU : ∀ i, i < K → U i < 2 ^ b)
+    (hD : ∀ i, i < K → D i < 2 ^ b) :
+    leftSource K n g U D j < 2 ^ b ∧
+    rightSource K n g U D j < 2 ^ b := by
+  by_cases hg0 : g = 0
+  · subst g
+    simp only [leftSource, rightSource, halfShift_zero, Nat.add_zero, if_pos rfl]
+    constructor
+    · exact hU j hjK
+    · by_cases hc : isOdd n = true ∧ j = K - 1
+      · simp only [if_pos hc]
+        exact hU j hjK
+      · simp only [if_neg hc]
+        exact hD j hjK
+  · have hs := halfShift_le_one (n := n) hg
+    have hi : j + halfShift n g ≤ K := by omega
+    have hiz : 0 < j + halfShift n g := by omega
+    simp only [leftSource, rightSource, if_neg hg0]
+    constructor
+    · by_cases hiK : j + halfShift n g < K
+      · simp only [if_pos hiK]
+        exact hU _ hiK
+      · simp only [if_neg hiK]
+        exact hD _ (by omega)
+    · exact hD _ (by omega)
+
+theorem selected_masks_lt {F : Frame} {S : Row} {j : Nat}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hj2 : 2 ≤ j) (hjK : j < F.width) :
+    leftSource F.width F.length F.growth (maskUp F S) (maskDown F S) j
+        < 2 ^ F.base ∧
+    rightSource F.width F.length F.growth (maskUp F S) (maskDown F S) j
+        < 2 ^ F.base := by
+  exact selected_sources_lt (by have := hF.widthLower; omega)
+    hF.growthBit hj2 hjK
+    (fun i hi => maskUp_lt hF hS hi)
+    (fun i hi => maskDown_lt hF hS hi)
+
+theorem possible_lt {F : Frame} {S : Row} {j : Nat}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hj2 : 2 ≤ j) (hjK : j < F.width) :
+    possible F S j < 2 ^ (2 * F.base - 1) := by
+  obtain ⟨hL, hR⟩ := selected_masks_lt hF hS hj2 hjK
+  exact PairSum.pairSum_lt (by have := hF.baseLower; omega) hL hR
+
+theorem rawNextMask_bounded {F : Frame} {S : Row}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S) :
+    CoefficientMasks F.base F.width (rawNextMask F S) := by
+  intro j hj
+  by_cases htwo : j < 2
+  · simp only [rawNextMask, if_pos htwo]
+    exact singleton_coefficient_lt hF.baseLower (hF.requiredBound j (by omega))
+  · by_cases hten : j < 10
+    · simp only [rawNextMask, if_neg htwo, if_pos hten]
+      exact singleton_coefficient_lt hF.baseLower (hF.requiredBound j hten)
+    · simp only [rawNextMask, if_neg htwo, if_neg hten]
+      exact possible_lt hF hS (by omega) hj
+
+/-- Support is preserved even when a guard rejects; no acceptance or concrete
+scalar continuation is used to derive the next mask's support bound. -/
+theorem nextMask_bounded {F : Frame} {S : Row}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S) :
+    CoefficientMasks F.base F.width (nextMask F S) := by
+  intro j hj
+  have hraw := rawNextMask_bounded hF hS j hj
+  by_cases hc : isOdd (F.length + F.growth) = true ∧ j = F.width - 1
+  · simp only [nextMask, if_pos hc]
+    exact Nat.lt_of_le_of_lt Nat.and_le_left hraw
+  · simpa only [nextMask, if_neg hc] using hraw
+
+theorem oneStep_some_eq {F : Frame} {S Q : Row}
+    (hone : oneStep F S = some Q) : Q = nextMask F S := by
+  unfold oneStep at hone
+  split at hone
+  · split at hone
+    · contradiction
+    · exact (Option.some.inj hone).symm
+  · contradiction
+
+theorem oneStep_bounded {F : Frame} {S Q : Row}
+    (hF : FrameLegal F) (hS : CoefficientMasks F.base F.width S)
+    (hone : oneStep F S = some Q) : CoefficientMasks F.base F.width Q := by
+  rw [oneStep_some_eq hone]
+  exact nextMask_bounded hF hS
+
+theorem initialRaw_bounded {E : Program} {assigned : Nat} {digits : Row}
+    (hb : 2 ≤ E.base)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : ∀ i, i < assigned → digits i ≤ 2 * E.base - 2) :
+    CoefficientMasks E.base (window E) (initialRaw E assigned digits) := by
+  intro j _
+  by_cases hlow : j < 10
+  · simp only [initialRaw, if_pos hlow]
+    exact singleton_coefficient_lt hb (hfrozen j hlow)
+  · by_cases hfix : j - 10 < assigned
+    · simp only [initialRaw, if_neg hlow, if_pos hfix]
+      exact singleton_coefficient_lt hb (hfixed (j - 10) hfix)
+    · simp only [initialRaw, if_neg hlow, if_neg hfix]
+      exact fullMask_lt E.base
+
+theorem initialMask_bounded {E : Program} {assigned : Nat} {digits : Row}
+    (hb : 2 ≤ E.base)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : ∀ i, i < assigned → digits i ≤ 2 * E.base - 2) :
+    CoefficientMasks E.base (window E) (initialMask E assigned digits) := by
+  intro j hj
+  have hraw := initialRaw_bounded hb hfrozen hfixed j hj
+  by_cases hc : isOdd E.initialLength = true ∧ j = window E - 1
+  · simp only [initialMask, if_pos hc]
+    exact Nat.lt_of_le_of_lt Nat.and_le_left hraw
+  · simpa only [initialMask, if_neg hc] using hraw
+
+/-- Compatibility with the existing stronger continuation contract. This
+corollary derives initialization's numeric bounds instead of assuming them. -/
+theorem initialMask_bounded_of_PrefixFits
+    {E : Program} {assigned : Nat} {digits X : Row}
+    (hb : 2 ≤ E.base) (hfit : PrefixFits E assigned digits X) :
+    CoefficientMasks E.base (window E) (initialMask E assigned digits) := by
+  apply initialMask_bounded hb
+  · intro j hj
+    rw [← hfit.frozen j hj]
+    exact hfit.values j (by unfold window; omega)
+  · intro i hi
+    rw [← hfit.fixed i hi]
+    apply hfit.values
+    have ha := hfit.assignedBound
+    unfold window
+    omega
+
+/-- Every successful finite run keeps the coefficient masks within their
+original exact support. Failure remains failure; neither rejection guard is
+removed or replaced by a mathematical existence assumption. -/
+theorem run_bounded {E : Program} {H t : Nat} {S Q : Row}
+    (hlegal : ∀ k, k < H → FrameLegal (frame E (t + k)))
+    (hS : CoefficientMasks E.base (window E) S)
+    (hrun : run E t H S = some Q) :
+    CoefficientMasks E.base (window E) Q := by
+  induction H generalizing t S with
+  | zero =>
+      have hSQ : S = Q := Option.some.inj hrun
+      rw [← hSQ]
+      exact hS
+  | succ H ih =>
+      have hF : FrameLegal (frame E t) := by
+        simpa using hlegal 0 (by omega)
+      cases hone : oneStep (frame E t) S with
+      | none =>
+          have hbad : (none : Option Row) = some Q := by
+            simpa only [run, hone] using hrun
+          cases hbad
+      | some R =>
+          have hR : CoefficientMasks E.base (window E) R :=
+            oneStep_bounded hF hS hone
+          have hlegal' : ∀ k, k < H → FrameLegal (frame E ((t + 1) + k)) := by
+            intro k hk
+            simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+              using hlegal (k + 1) (by omega)
+          have htail : run E (t + 1) H R = some Q := by
+            simpa only [run, hone] using hrun
+          exact ih hlegal' hR htail
+
+#print axioms evenMask_lt
+#print axioms upMaskCarry_le_three
+#print axioms upMaskDigit_lt
+#print axioms downMaskDigit_lt
+#print axioms selected_sources_lt
+#print axioms possible_lt
+#print axioms nextMask_bounded
+#print axioms oneStep_bounded
+#print axioms initialMask_bounded
+#print axioms initialMask_bounded_of_PrefixFits
+#print axioms run_bounded
+end P196.K1WindowRetention
