@@ -1,0 +1,110 @@
+name: Verify frozen prior10 six and no-eight three
+on:
+  push:
+    branches: [research/serotine10-prior10-nine-verify-20261224]
+permissions:
+  contents: read
+concurrency:
+  group: p196-r10-prior10-frozen-nine
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE_COMMIT: dc4f61b8b775373a7bf2e8e536dff2fb8868c5d1
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check exact baseline and frozen three-endpoint source
+        run: |
+          if ! git cat-file -e "$BASE_COMMIT^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$BASE_COMMIT"
+          fi
+          git cat-file -e "$BASE_COMMIT^{commit}"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          root=Path('.')
+          packet=root/'research/checkpoints/serotine10-prior10-native-20261224'
+          frozen=json.loads((packet/'frozen-gate.json').read_text())
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert frozen['base_commit']=='dc4f61b8b775373a7bf2e8e536dff2fb8868c5d1'
+          assert frozen['module_count']==25 and frozen['endpoint_count']==152
+          assert len(frozen['new_endpoints'])==9 and frozen['new_native_lean_modules']==2
+          for module,row in frozen['modules'].items():
+              assert sha(root/row['source_path'])==row['source_sha256'],module
+          assert sha(root/frozen['registry_target'])==frozen['registry_sha256']
+          assert sha(root/frozen['intended_audit']['snapshot'])==frozen['intended_audit']['source_sha256']
+          assert sha(root/'tools/verify.py')==frozen['unchanged_verifier_sha256']
+          for new in frozen['new_modules'].values():
+              assert sha(root/new['snapshot'])==new['source_sha256']
+          print('Frozen2sources,9types,25modules,152audits matched.')
+          PY
+      - name: Install the existing pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore pinned original products from permanent artifacts
+        run: python3 research/checkpoints/serotine10-prior10-native-20261224/restore-original-products.py
+      - name: Bind all original products and frozen new sources
+        run: python3 research/checkpoints/serotine10-prior10-native-20261224/check-bound-products.py
+      - name: Capture complete original Lake build transcripts
+        run: |
+          echo "P196_R17_REAL_LAKE=$(command -v lake)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/r17-observed-lake"
+          ln -s "$GITHUB_WORKSPACE/research/checkpoints/serotine10-000-adjacent-20261224/integration/capture-lake-build.py" "$RUNNER_TEMP/r17-observed-lake/lake"
+          echo "$RUNNER_TEMP/r17-observed-lake" >> "$GITHUB_PATH"
+      - name: Run unchanged canonical changed-source verifier
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,time,json
+          (Path(os.environ['RUNNER_TEMP'])/'r10-prior10-native-start.json').write_text(json.dumps({'monotonic':time.monotonic(),'utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}))
+          PY
+          timeout 1200 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r10-prior10-evidence/verification.json" 2>&1 | tee "$RUNNER_TEMP/r10-prior10-evidence/verification-original.log"
+      - name: Compile all nine original intended imported types
+        run: |
+          ulimit -v 8388608
+          python3 research/checkpoints/serotine10-prior10-native-20261224/run-intended-types.py
+      - name: Confirm every accepted import remains byte-identical
+        if: always()
+        run: python3 research/checkpoints/serotine10-prior10-native-20261224/check-bound-products.py --after
+      - name: Bind original accepted fourteen-import closure
+        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/check-original-dependencies.py
+      - name: Preserve exact verification and original reuse evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r10-prior10-nine-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r10-prior10-evidence
+            ${{ runner.temp }}/r10-prior10-native-start.json
+            ${{ runner.temp }}/r10-prior10-reuse/restore-receipt.json
+            ${{ runner.temp }}/r17-full-lake-build.log
+            ${{ runner.temp }}/r17-lake-build-invocations.jsonl
+            ${{ runner.temp }}/r17-original-dependency-bindings.json
+            research/checkpoints/serotine10-prior10-native-20261224
+            research/checkpoints/serotine18-prior-clock10-20261224
+            lean/registry.d/Actual196NongrowthAdjacency.json
+            lean/.lake/kernel-replay-ok.json
+            lean/P196/Actual196NongrowthAdjacency/PriorClockTen.lean
+            lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/PriorClockTen.*
+            lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/PriorClockTen.*
+            lean/P196/Actual196NongrowthAdjacency/PriorClockTenNoEight.lean
+            lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/PriorClockTenNoEight.*
+            lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/PriorClockTenNoEight.*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save exact cache for interruption recovery
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
