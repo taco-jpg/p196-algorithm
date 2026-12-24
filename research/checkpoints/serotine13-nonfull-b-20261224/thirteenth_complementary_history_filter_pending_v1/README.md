@@ -1,0 +1,7 @@
+# Complementary13 SAME-history filter: no pruning
+
+All140 correlated three-column paths satisfy the five SAME-row prefix predicates; all140 exact residue seeds remain. The original path counts are[1,8,64,140]. From these seeds, the completed saved-edge traversal contains321617 residue states and482693 transitions. It reaches49927 physical nodes, including25768 with incomplete physical expansions. The three recorded closing nodes occur only at depth12 (m10). No qualifying m>=12 residue-zero control was found; the global physical graph remains OPEN.
+
+The script reconstructs emit from recorded source/target ports and preserves complete paths through all history tests. It invokes neither nexts nor feed, adds no physical edge, and performs no W3 query. Every path test, residue state, parent, cursor, frontier, input hash and execution log is preserved in the26-member snapshot. The exact source physical graph is parent e0cb02318cc02c44445d0caf7186b64e49712208.
+
+The two-module/four-endpoint Lean packet gives physical-step trace completeness, conditional history retention, and a finite certificate asserting retainedThree=traceLayers3 with counts[1,8,64,140]. Its finite computation uses the original Lean feed rather than trusting Python records. Complete type/axiom audit harnesses are included. All new Lean endpoints remain NATIVE PENDING. The large saved-edge traversal remains numerical evidence; no global exclusion or resolution of P196 is asserted. No workflow, branch or native proof stage was changed.
