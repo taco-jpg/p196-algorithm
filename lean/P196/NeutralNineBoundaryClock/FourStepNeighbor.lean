@@ -351,6 +351,7 @@ private theorem next_neighbor (P : Nat → List Nat)
   rcases hnext with ⟨hx5,hy11⟩ | ⟨hx7,hy14⟩ | ⟨hx11,hy4⟩ | ⟨hx13,hy7⟩
   · have hroom := target_room P hw hL t r (r') he hr
       hR hRNext B y (Or.inr hy11) hout
+    change tailNines (P j)≤18 at hroom
     have hlen := congrArg List.length hout
     simp only [hw j hj,List.length_append,List.length_cons,List.length_nil,
       List.length_replicate] at hlen
@@ -361,8 +362,9 @@ private theorem next_neighbor (P : Nat → List Nat)
           simp only [hn,List.length_nil] at hlen
           omega
       | cons v R =>
-          exact ⟨R.reverse,v,by simpa only [List.reverse_reverse,List.reverse_cons]
-            using congrArg List.reverse hrev⟩
+          exact ⟨R.reverse,v,by
+            simpa only [List.reverse_reverse,List.reverse_cons] using
+              (congrArg List.reverse hrev)⟩
     have hpair2 : P j=B2++[v,y]++List.replicate (tailNines (P j)) 9 := by
       simpa only [hB,List.append_assoc,List.cons_append,List.nil_append] using hout
     have hrange := left20_nonabsorbing_predecessor P hw hL hC j hj hej B2 v y
@@ -376,6 +378,7 @@ private theorem next_neighbor (P : Nat → List Nat)
     exact ⟨B2,9,hpB,Or.inr (Or.inr (Or.inl ⟨hx11,rfl⟩))⟩
   · have hroom := target_room P hw hL t r (r') he hr
       hR hRNext B y (Or.inl hy7) hout
+    change tailNines (P j)≤18 at hroom
     have hlen := congrArg List.length hout
     simp only [hw j hj,List.length_append,List.length_cons,List.length_nil,
       List.length_replicate] at hlen
@@ -386,8 +389,9 @@ private theorem next_neighbor (P : Nat → List Nat)
           simp only [hn,List.length_nil] at hlen
           omega
       | cons v R =>
-          exact ⟨R.reverse,v,by simpa only [List.reverse_reverse,List.reverse_cons]
-            using congrArg List.reverse hrev⟩
+          exact ⟨R.reverse,v,by
+            simpa only [List.reverse_reverse,List.reverse_cons] using
+              (congrArg List.reverse hrev)⟩
     have hpair2 : P j=B2++[v,y]++List.replicate (tailNines (P j)) 9 := by
       simpa only [hB,List.append_assoc,List.cons_append,List.nil_append] using hout
     have hrange := left20_nonabsorbing_predecessor P hw hL hC j hj hej B2 v y
