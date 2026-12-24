@@ -309,6 +309,24 @@ def restore_original_temporal(closure,intake):
     assert original_report["source_commit"]==origin["source_commit"]
     assert original_report["status"]==spec["original_consumer_report_status"]=="failed"
     assert original_report["toolchain"]=="leanprover/lean4:v4.19.0"
+    assert sha(bodies[spec["import_context_member"]])==spec["import_context_sha256"]
+    original_imports=json.loads(bodies[spec["import_context_member"]])
+    assert original_imports["status"]=="PASS" and original_imports["head"]==origin["source_commit"]
+    assert original_imports["source_count"]==5 and original_imports["companion_count"]==35
+    assert original_imports["archive_sha256"]==intake["archive"]["sha256"]
+    assert original_imports["original_source_commit"]==intake["archive"]["source_commit"]
+    assert original_imports["ledger_generated"] is False
+    assert original_imports["temporal_native_verification_performed"] is True
+    assert original_imports["temporal_acceptance_sha256"]==spec["acceptance_sha256"]
+    for dependency in closure["modules"]:
+        module=dependency["module"]
+        assert original_imports["accepted_keys"][module]==dependency["original_accepted_key"]
+        assert original_report["source_modules_sha256"][module]==dependency["source_sha256"]
+        for role in ("source","object","trace"):
+            name=dependency[role+"_member"]
+            if name.startswith("actual-files/"): name=name[len("actual-files/"):]
+            assert original_imports["files"][name]=={
+                "bytes":dependency[role+"_bytes"],"sha256":dependency[role+"_sha256"]}
     assert sha(bodies[spec["acceptance_member"]])==spec["acceptance_sha256"]
     accepted=json.loads(bodies[spec["acceptance_member"]])
     assert accepted["status"]==spec["acceptance_status"]=="freshly-verified-proof-repaired-existing-dependency"
@@ -352,7 +370,8 @@ def restore_original_temporal(closure,intake):
     ledger=json.loads(bodies[spec["ledger_member"]])
     assert len(ledger)==2 and TEMPORAL not in ledger
     for name in (origin["manifest_member"],spec["acceptance_member"],
-                 spec["checker_member"],spec["ledger_member"],"r95-consumers-verification.json"):
+                 spec["checker_member"],spec["ledger_member"],spec["import_context_member"],
+                 "r95-consumers-verification.json"):
         put(EVIDENCE/"original-temporal"/relative(name),bodies[name])
     for role,suffix in (("source",".lean"),("object",".olean")):
         dest=CONTEXT/module_path(TEMPORAL,suffix)
@@ -369,12 +388,15 @@ def restore_original_temporal(closure,intake):
         "original_archive_bytes":origin["bytes"],"original_archive_sha256":digest(archive),
         "original_manifest_sha256":sha(manifest_raw),"original_members_checked":85,
         "original_receipt_sha256":spec["acceptance_sha256"],"original_canonical_key":key,
+        "original_import_context_sha256":spec["import_context_sha256"],
+        "original_source_object_trace_context_modules_matched":3,
         "canonical_provenance_reinterpreted_as_standalone":False,
         "source_object_files":2,"original_product_files_preserved":8,
         "original_native_stages_preserved":3,"new_compilations":0,"new_replays":0,
         "new_mathematical_credit":0,"new_trace_files":0,"new_ledger_entries":0,
         "original_trace_kept_as_evidence_only":True,"ledger_written":False})
     return {TEMPORAL:item}
+
 
 def prepare():
     scope=preflight()
