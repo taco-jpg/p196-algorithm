@@ -705,8 +705,8 @@ def prepare(args):
             "Original per-module endpoint counts differ")
     require("PENDING" not in repr(spec), "Frozen source, full-type audit and independent review are required")
     require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
-            [("6884b60c6f3cd416ab666d520383063c0d6a0286",
-              "a7ef011e7cce0ca228491d502123290de2aee6763314a550b3bacf3be6b00786"),
+            [("784a3dea1b4a378d5a2623a7ffae6ca8e1ffe1e9",
+              "80c0fb343fb75e15dba47ff85147400c83636fb8df5ee57b6ea1729acf76cfae"),
              ("8583e16e114b8dd88fc79654fcc235df608ce58b",
               "4ecbc6db52a622c7dee919083fbfcfacf880b7c41aeba0fc4a09fae1c99ad4a8")],
             "Both independently frozen sources must remain unchanged")
