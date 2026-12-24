@@ -74,7 +74,7 @@ theorem safety_rows_sound : safetyRowsSound := by
       (List.mem_ofFn.mpr ⟨B.toDFA.step a x.val, rfl⟩)
     apply (boolImplies_iff _ _).mp hb
     have hselected := B.transition_selected hone a x.val x.isLt
-    exact Bool.and_eq_true.mpr ⟨hraw, hselected⟩
+    exact Bool.and_eq_true_iff.mpr ⟨hraw, hselected⟩
   have hprefix : ∀ k, k ≤ L / 2 →
       raw
         (B.toDFA.run B.zero (List.ofFn (fun i : Fin k => q i.val)))
@@ -107,7 +107,7 @@ theorem safety_rows_sound : safetyRowsSound := by
   have hc := List.all_eq_true.mp hm c
     (center_valid_mem c (admissible_inputCenter_valid L q hAd))
   have hreject : (!(B.toDFA.final a c)) = true :=
-    (boolImplies_iff _ _).mp hc (Bool.and_eq_true.mpr ⟨hraw, hbadTerminal⟩)
+    (boolImplies_iff _ _).mp hc (Bool.and_eq_true_iff.mpr ⟨hraw, hbadTerminal⟩)
   have hfinal : B.toDFA.final a c = true := haccept
   simp only [hfinal, Bool.not_true] at hreject
   cases hreject
