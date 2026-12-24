@@ -32,6 +32,7 @@ jobs:
           path: lean/.lake
           key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-e60cc890aa0822be15cb1bf1264cee1715fec956-51601891310-1
             lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-e5429e10fbb1a608c631d5bdef8c71547724d5c9-51596117728-1
             lake-${{ hashFiles('lean/lean-toolchain') }}-
       - name: Reconcile current main without changing verified source bytes
@@ -48,7 +49,10 @@ jobs:
             python3 - <<'PY'
           import json, subprocess
           from pathlib import Path
-          allowed = set(["docs/catalog/files.csv","docs/catalog/sources.json","docs/catalog/projects.json","docs/catalog/archives.csv.gz","docs/catalog/duplicates.json","docs/catalog/summary.json","docs/catalog/audits.json","docs/catalog/endpoints.csv","docs/RESEARCH_INDEX.md","docs/DRAFT_INDEX.md","docs/FORMALIZATION_BACKLOG.md","docs/FILE_INDEX.md","docs/ARCHIVE_CONTENTS.md","docs/COMPUTATION_INDEX.md"])
+          import sys
+          sys.path.insert(0, "tools")
+          from research_catalog import OUTPUTS
+          allowed = set(OUTPUTS)
           conflicts = subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=U", "-z"]).decode().split("\0")
           conflicts = [p for p in conflicts if p]
           if not conflicts:
@@ -86,7 +90,12 @@ jobs:
           python3 tools/check_references.py --check
           python3 tools/audit_checkpoints.py --check
           python3 tools/audit_preservation.py --check
-          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md
+          python3 - <<'PYSTAGE'
+          import subprocess, sys
+          sys.path.insert(0, "tools")
+          from research_catalog import OUTPUTS
+          subprocess.run(["git", "add", "--", *OUTPUTS], check=True)
+          PYSTAGE
           if test -f "$(git rev-parse --git-path MERGE_HEAD)"; then
             git commit -m 'Reconcile current main before selected native22 clause binding publication'
           elif ! git diff --cached --quiet; then
@@ -261,7 +270,12 @@ jobs:
           git diff --exit-code -- lean tools .github
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/Native22ClauseBinding
+          python3 - <<'PYSTAGE'
+          import subprocess, sys
+          sys.path.insert(0, "tools")
+          from research_catalog import OUTPUTS
+          subprocess.run(["git", "add", "--", *OUTPUTS, "reports/research/Native22ClauseBinding"], check=True)
+          PYSTAGE
           if ! git diff --cached --quiet; then
             git commit -m 'Record selected native22 clause binding verification and regenerated research catalogs'
           fi
