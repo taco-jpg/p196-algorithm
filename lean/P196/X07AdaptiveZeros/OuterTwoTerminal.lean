@@ -59,7 +59,10 @@ theorem regular_model_return_predecessor_prefix (r h s : Nat) (hr : 20≤r)
   change (iterPairs q L (h+1)).1=(iterPairs q L h).1+
     carry (iterPairs q L h).2 (iterPairs q L h).1 at hwidth
   change (iterPairs q L (h+1)).1=2*s+4 at hw
-  exact ⟨hp0,hp1,by omega⟩
+  refine ⟨hp0,hp1,?_⟩
+  change (iterPairs q L h).1=2*s+3
+  rw [hg] at hwidth
+  omega
 
 /-- Conditional terminal refinement: the only additional physical input
 is exhaustion of the tracked gap one step before the actual return. -/

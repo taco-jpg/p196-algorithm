@@ -21,7 +21,7 @@ def PrefixOK (s : List Nat) : Prop :=
 
 theorem cycle_domains :
     PrefixOK p0 ∧ PrefixOK p1 ∧ PrefixOK p2 ∧ PrefixOK p3 := by
-  decide
+  simp [PrefixOK,p0,p1,p2,p3]
 
 theorem three_cycle_forward :
     forwardPrefix p0 1=p1 ∧ forwardPrefix p1 0=p2 ∧

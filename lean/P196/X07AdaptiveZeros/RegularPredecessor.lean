@@ -24,7 +24,8 @@ theorem regular_target_large_digit (s i : Nat) (hlo : s≤i) (hhi : i<2*s+2) :
   rw [digitAt_append_right (List.replicate s 0) _ i (by simp; omega)]
   simp only [List.length_replicate]
   by_cases hsmall : i-s<2
-  · have hcases : i-s=0 ∨ i-s=1 := by omega
+  · rw [digitAt_append_left [10-1,10-2] _ (i-s) (by simpa using hsmall)]
+    have hcases : i-s=0 ∨ i-s=1 := by omega
     rcases hcases with h | h <;> rw [h] <;> decide
   · rw [digitAt_append_right [10-1,10-2] _ (i-s) (by simp; omega)]
     simp only [List.length_cons,List.length_nil,Nat.reduceAdd]
@@ -49,10 +50,11 @@ theorem regular_predecessor_output_data (q : Nat → Nat) (L s h : Nat)
     omega
   have hmirror := ha.2.2.2.1 0 ha.1
   simp only [Nat.sub_zero] at hmirror
-  have hcolumn := column_equation q (L-1)
+  have hcolumn : output q (L-1) + 10*carry q L = q (L-1)+carry q (L-1) := by
+    simpa only [show L-1+1=L by omega] using column_equation q (L-1)
   have houtput := output_bounded q (L-1)
   have hcarryBound := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)
-  rw [show L-1+1=L by omega,←hmirror,houter] at hcolumn
+  rw [←hmirror,houter] at hcolumn
   have hcarry : carry q L=1 := by omega
   have hh : h=1 := hp.2.2.symm.trans hcarry
   have htargetLength := W_length s
