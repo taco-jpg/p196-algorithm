@@ -1,0 +1,169 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.Positive
+import P196.NeutralNineBoundaryClock.NineteenLiteral.Actual
+
+/-!
+Activate every retained-predecessor equation on the SAME supplied actual
+trace. The exact original-trajectory emptiness certificate remains an
+explicit premise. The original optional states and physical prefix
+inlets are preserved; the scalar readout never chooses a replacement.
+
+This is a source-only draft. It has not been elaborated, replayed, or
+accepted. It does not assert that a projected trace is a physical cap.
+-/
+namespace NeutralNineBoundaryClock.PredecessorTrace
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+/-- A readout of the existing state. Every use below proves that the
+original option is `some` of this value, so its default is never used. -/
+def coefficient (p : PredecessorState) : Nat := p.previous.getD 0
+
+/-- Nonvacuous scalar rules for the original source/target pair.
+The positive-gain clause is exactly the accepted Positive rule. -/
+structure TotalPredecessorRules (t : Nat) (s z : BoundaryState)
+    (p q : PredecessorState) : Prop where
+  source_some : p.previous = some (coefficient p)
+  target_some : q.previous = some (coefficient q)
+  source_bounds : coefficient p ≤ 18 ∧ s.run ≤ 18 ∧ p.inlet ≤ 1
+  target_bounds : coefficient q ≤ 18 ∧ z.run ≤ 18 ∧ q.inlet ≤ 1
+  source_carry : s.carry = (s.defect + (coefficient p + p.inlet) / 10) / 10
+  target_carry : z.carry = (z.defect + (coefficient q + q.inlet) / 10) / 10
+  pinned : t % 2 = 0 → NonabsorbingNeighbor.Selected s.defect →
+    FourStepNeighbor.PredecessorPin s.defect (coefficient p)
+  even_step : t % 2 = 0 →
+    coefficient q = (s.defect + (coefficient p + p.inlet) / 10) % 10 +
+      (coefficient p + s.carry) % 10
+  odd_zero_gain : t % 2 = 1 → z.run = s.run + move t →
+    z.defect = (s.defect + (coefficient p + p.inlet) / 10) % 10 +
+        (s.defect + (1 - s.carry)) % 10 ∧
+      coefficient q = (coefficient p + p.inlet) % 10 +
+        (coefficient p + (s.defect + (1 - s.carry)) / 10) % 10
+  odd_positive_gain : t % 2 = 1 → s.run + move t < z.run →
+    coefficient p = 4 + 10 * s.carry ∧ p.inlet = 1 - s.carry
+
+private theorem rules_of_present (t u : Nat) (s z : BoundaryState)
+    (p q : PredecessorState)
+    (hp : p.previous ≠ none) (hq : q.previous ≠ none)
+    (hgood : GoodPredecessor t s p) (hgood' : GoodPredecessor u z q)
+    (hpin : PinnedPredecessor t s p)
+    (hedge : PredecessorEdge t s z p q)
+    (hpositive : PositivePredecessorEdge t s z p) :
+    TotalPredecessorRules t s z p q := by
+  have hp' : p.previous = some (coefficient p) :=
+    (Option.getD_of_ne_none hp 0).symm
+  have hq' : q.previous = some (coefficient q) :=
+    (Option.getD_of_ne_none hq 0).symm
+  have hs : p.inlet ≤ 1 ∧ (coefficient p ≤ 18 ∧ s.run ≤ 18) ∧
+      s.carry = (s.defect + (coefficient p + p.inlet) / 10) / 10 := by
+    simpa only [GoodPredecessor, intoDefect, hp'] using hgood
+  have hz : q.inlet ≤ 1 ∧ (coefficient q ≤ 18 ∧ z.run ≤ 18) ∧
+      z.carry = (z.defect + (coefficient q + q.inlet) / 10) / 10 := by
+    simpa only [GoodPredecessor, intoDefect, hq'] using hgood'
+  refine
+    { source_some := hp'
+      target_some := hq'
+      source_bounds := ⟨hs.2.1.1, hs.2.1.2, hs.1⟩
+      target_bounds := ⟨hz.2.1.1, hz.2.1.2, hz.1⟩
+      source_carry := hs.2.2
+      target_carry := hz.2.2
+      pinned := ?_
+      even_step := ?_
+      odd_zero_gain := ?_
+      odd_positive_gain := ?_ }
+  · simpa only [PinnedPredecessor, hp'] using hpin
+  · intro he
+    simpa only [PredecessorEdge, if_pos he, hp', hq'] using hedge
+  · intro ho hr
+    have he : ¬t % 2 = 0 := by omega
+    simpa only [PredecessorEdge, if_neg he, if_pos hr, hp', hq', intoDefect]
+      using hedge
+  · intro ho hg
+    have h := hpositive ho hg
+    exact ⟨Option.some.inj (hp'.symm.trans h.1), h.2⟩
+
+/-- Remove the optional-state holes from any supplied actual trace.
+Both endpoints of each edge are the original states, including227-to0.
+No extra odd-carry hypothesis is inferred here: it is already required
+when constructing the supplied refined trace from actual cap rows. -/
+theorem total_rules_of_trace_of_empty (hempty : NineteenLiteral.survivors = [])
+    (P : Nat → List Nat)
+    (hw : ∀ t, t < 228 → (P t).length = 20) (hL : LeftCaps228 P)
+    (S : Fin 228 → BoundaryState) (N : Fin 228 → PredecessorState)
+    (hS : ∀ t : Fin 228,
+      RefinedGoodBoundary t.val (S t) ∧ RealizesBoundary P t.val (S t) ∧
+      RefinedBoundaryEdge t.val (S t)
+        (S ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩))
+    (hN : ∀ t : Fin 228,
+      GoodPredecessor t.val (S t) (N t) ∧
+      PinnedPredecessor t.val (S t) (N t) ∧
+      RealizesPredecessor (P t.val) t.val (S t) (N t) ∧
+      PredecessorEdge t.val (S t)
+        (S ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) (N t)
+        (N ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩)) :
+    ∀ t : Fin 228,
+      TotalPredecessorRules t.val (S t)
+        (S ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) (N t)
+        (N ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) := by
+  have hpositive := positive_edges_of_trace P hw hL S N hS
+    (fun t => ⟨(hN t).1, (hN t).2.2.1⟩)
+  intro t
+  let j : Fin 228 := ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩
+  have hp := NineteenLiteral.predecessor_ne_none_of_empty hempty P hw hL
+    t.val t.isLt (S t) (N t) (hN t).1 (hS t).2.1
+  have hq := NineteenLiteral.predecessor_ne_none_of_empty hempty P hw hL
+    j.val j.isLt (S j) (N j) (hN j).1 (hS j).2.1
+  exact rules_of_present t.val j.val (S t) (S j) (N t) (N j) hp hq
+    (hN t).1 (hN j).1 (hN t).2.1 (hN t).2.2.2 (hpositive t)
+
+/-- The original actual228 trace with all scalar predecessor equations
+active. The explicit odd same-carry clock is unchanged from Main.
+The finite survivor certificate remains a premise until checked. -/
+theorem left20_total_predecessor_trace_of_empty
+    (hempty : NineteenLiteral.survivors = []) (P : Nat → List Nat)
+    (hw : ∀ t, t < 228 → (P t).length = 20) (hL : LeftCaps228 P)
+    (hC : ∀ t, t < 228 → t % 2 = 1 →
+      leftCarry (P ((t + 1) % 228)) ((t + 1) % 228) = leftCarry (P t) t) :
+    ∃ S : Fin 228 → BoundaryState, ∃ N : Fin 228 → PredecessorState,
+      ∀ t : Fin 228,
+        RefinedGoodBoundary t.val (S t) ∧ RealizesBoundary P t.val (S t) ∧
+        RefinedBoundaryEdge t.val (S t)
+          (S ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) ∧
+        GoodPredecessor t.val (S t) (N t) ∧
+        PinnedPredecessor t.val (S t) (N t) ∧
+        RealizesPredecessor (P t.val) t.val (S t) (N t) ∧
+        PredecessorEdge t.val (S t)
+          (S ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) (N t)
+          (N ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) ∧
+        TotalPredecessorRules t.val (S t)
+          (S ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) (N t)
+          (N ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) := by
+  obtain ⟨S, N, h⟩ := left20_predecessor_trace P hw hL hC
+  have hS : ∀ t : Fin 228,
+      RefinedGoodBoundary t.val (S t) ∧ RealizesBoundary P t.val (S t) ∧
+      RefinedBoundaryEdge t.val (S t)
+        (S ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) :=
+    fun t => ⟨(h t).1, (h t).2.1, (h t).2.2.1⟩
+  have hN : ∀ t : Fin 228,
+      GoodPredecessor t.val (S t) (N t) ∧
+      PinnedPredecessor t.val (S t) (N t) ∧
+      RealizesPredecessor (P t.val) t.val (S t) (N t) ∧
+      PredecessorEdge t.val (S t)
+        (S ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) (N t)
+        (N ⟨(t.val + 1) % 228, Nat.mod_lt _ (by decide)⟩) :=
+    fun t => (h t).2.2.2
+  have htotal := total_rules_of_trace_of_empty hempty P hw hL S N hS hN
+  exact ⟨S, N, fun t =>
+    ⟨(hS t).1, (hS t).2.1, (hS t).2.2, (hN t).1, (hN t).2.1,
+      (hN t).2.2.1, (hN t).2.2.2, htotal t⟩⟩
+
+#print axioms total_rules_of_trace_of_empty
+#print axioms left20_total_predecessor_trace_of_empty
+
+end NeutralNineBoundaryClock.PredecessorTrace
