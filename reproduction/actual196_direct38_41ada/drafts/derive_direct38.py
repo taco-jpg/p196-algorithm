@@ -97,7 +97,8 @@ def derive(pin):
     for a,b,label in [
         ("direct35","direct38","owned_paths"),
         ("at35","at38","inapplicable_cut_label"),
-        ("default=35","default=38","default_state"),
+        ("parser.add_argument('--states', type=int, default=35)",
+         "parser.add_argument('--states', type=int, default=38)","default_state"),
         ("args.states == 35","args.states == 38","exact_state_guard"),
         ("17810276",str(CLOSURE),"closure_count"),
         ("source_union_adapter","incoming_profile_adapter","encoder_module"),
