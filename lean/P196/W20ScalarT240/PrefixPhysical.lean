@@ -38,6 +38,7 @@ private theorem partialRaw_getD (t : Nat) (A : List Nat) (c i : Nat)
          else (norm A.reverse c).1.reverse.getD (i - 1) 0) := by
   simp only [partialRaw, List.getD_eq_getElem?_getD, List.getElem?_map,
     List.getElem?_range hi, Option.map_some, Option.getD_some]
+  rfl
 
 /-- The observed raw cells use the actual omitted-suffix carry. -/
 theorem rawWindow_take_partialRaw (width t : Nat) (A B : List Nat)
