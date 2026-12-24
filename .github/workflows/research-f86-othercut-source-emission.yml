@@ -1,0 +1,72 @@
+name: Emit cut0 and cut1 Lean certificate data from retained SCC artifacts
+on:
+  push:
+    branches: [research/f86-othercut-source-emission-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-othercut-source-emission-20261224
+  cancel-in-progress: false
+jobs:
+  emit_sources:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - cut: 0
+            artifact_id: 17795039937
+          - cut: 1
+            artifact_id: 17796371080
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bind the exact first-attempt source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/research/f86-othercut-source-emission-20261224
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = d7b13d31fc3aeb038c7067877c0498e927790cbb
+      - name: Download the exact completed SCC artifact for this cut
+        uses: actions/download-artifact@v4
+        with:
+          repository: taco-jpg/p196-algorithm
+          artifact-ids: ${{ matrix.artifact_id }}
+          run-id: 51654922131
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/f86-othercut-emission-cut${{ matrix.cut }}/original
+      - name: Authenticate retained data and emit sources once
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B research/checkpoints/f86-othercut-source-emission-20261224/run.py run \
+            --cut ${{ matrix.cut }} \
+            --original "$RUNNER_TEMP/f86-othercut-emission-cut${{ matrix.cut }}/original" \
+            --work "$RUNNER_TEMP/f86-othercut-emission-cut${{ matrix.cut }}"
+      - name: Preserve exact bounded diagnostics and source readouts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B research/checkpoints/f86-othercut-source-emission-20261224/run.py report \
+            --cut ${{ matrix.cut }} \
+            --work "$RUNNER_TEMP/f86-othercut-emission-cut${{ matrix.cut }}"
+      - name: Save all original members, generated sources and actual receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-othercut-source-emission-cut${{ matrix.cut }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-othercut-emission-cut${{ matrix.cut }}/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6

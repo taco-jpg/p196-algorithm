@@ -1,0 +1,59 @@
+name: Emit cut2 Lean certificate sources from retained data
+on:
+  push:
+    branches: [research/f86-cut2-source-emission-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-cut2-source-emission-20261224
+  cancel-in-progress: false
+jobs:
+  emit_sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bind the exact first-attempt source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/research/f86-cut2-source-emission-20261224
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = d83dc8486f198f7a01a1a17ca53f9651984fc849
+      - name: Download the exact completed cut2 SCC artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: taco-jpg/p196-algorithm
+          artifact-ids: 17794663431
+          run-id: 51651243021
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/f86-cut2-emission/original
+      - name: Authenticate retained data and emit sources once
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B research/checkpoints/f86-cut2-source-emission-20261224/run.py run \
+            --original "$RUNNER_TEMP/f86-cut2-emission/original" \
+            --work "$RUNNER_TEMP/f86-cut2-emission"
+      - name: Preserve exact bounded source readouts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B research/checkpoints/f86-cut2-source-emission-20261224/run.py report \
+            --work "$RUNNER_TEMP/f86-cut2-emission"
+      - name: Save every generated source, input and actual receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-cut2-source-emission-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-cut2-emission/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6

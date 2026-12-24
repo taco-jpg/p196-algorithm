@@ -1,0 +1,156 @@
+{
+  "schema": "p196-source-emission-controller-mechanical-delta-v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "template": {
+    "commit": "cd85513409777cee8a13111b75889406680f0cc6",
+    "path": "research/checkpoints/f86-cut2-source-emission-20261224/run.py",
+    "sha256": "22e8984be4aab316ece842f234eae4ff642126d3bc698f3efd6a19441b2c1441",
+    "bytes": 10841
+  },
+  "current": {
+    "path": "research/checkpoints/f86-othercut-source-emission-20261224/run.py",
+    "sha256": "df21c14351fc166e97b927715a02236b2e61dea785bf4cd5fe65e4f01b3b4901",
+    "bytes": 14373
+  },
+  "edits": [
+    {
+      "old": "\"\"\"Authenticate retained cut2 certificate bytes and emit uncompiled Lean data once.\"\"\"",
+      "new": "\"\"\"Authenticate one completed cut0/1 SCC artifact and emit uncompiled data once.\"\"\"",
+      "occurrences": 1
+    },
+    {
+      "old": "def save(path, raw):",
+      "new": "def inventory(root, maximum_files=2048, maximum_bytes=1024 * 1024**2):\n    entries = []\n    total = 0\n    for path in sorted(root.rglob(\"*\")):\n        require(not path.is_symlink(), \"artifact or output symlink\")\n        if path.is_dir():\n            continue\n        relative = path.relative_to(root).as_posix()\n        raw = regular(root, relative).read_bytes()\n        total += len(raw)\n        require(len(entries) < maximum_files and total <= maximum_bytes,\n                \"artifact inventory bound\")\n        entries.append({\"path\": relative, \"bytes\": len(raw), \"sha256\": sha(raw),\n                        \"mode\": stat.S_IMODE(path.stat().st_mode)})\n    return entries\n\ndef save(path, raw):",
+      "occurrences": 1
+    },
+    {
+      "old": "def report(work):\n    names = ['receipts/INTENT.json', 'receipts/INPUTS.json', 'receipts/SOURCE_BINDINGS.json', 'receipts/CERTIFICATE_BINDINGS.json', 'receipts/EMISSION_RECEIPT.json', 'receipts/FAILURE.json', 'receipts/OUTPUT_READBACK.json', 'emitted/EMISSION_OUTCOME.json', 'emitted/FAILURE.json', 'emitted/source_manifest.json', 'emitted/SOURCE_INVENTORY.json', 'emitted/INPUT_BINDINGS.json', 'emitted/PILOT_SCOPE.json', 'emitted/REGISTRY_PILOT.json']\n    names += ['receipts/emitter.stdout', 'receipts/emitter.stderr', 'receipts/controller_failure.log', 'receipts/SUBPROCESS_INTENT.json']\n    prefix = 'emitted/sources/P196/PeriodicCapReturn/Full684QuadCertificate/Cut2/'\n    names += [prefix + name + '.lean.txt' for name in ('Lookup','Periods','Phase129','Phase130','Pilot129','PilotTransport129')]\n    for name in names:\n        emit(work / name, name)\n\ndef run(original, work):",
+      "new": "def report(work, cut):\n    names = ['receipts/INTENT.json', 'receipts/INPUTS.json', 'receipts/SOURCE_BINDINGS.json', 'receipts/CERTIFICATE_BINDINGS.json', 'receipts/ORIGINAL_MEMBERS_BEFORE.json', 'receipts/ORIGINAL_MEMBERS_AFTER.json', 'receipts/EMISSION_RECEIPT.json', 'receipts/FAILURE.json', 'receipts/OUTPUT_READBACK.json', 'emitted/EMISSION_OUTCOME.json', 'emitted/FAILURE.json', 'emitted/source_manifest.json', 'emitted/SOURCE_INVENTORY.json', 'emitted/INPUT_BINDINGS.json', 'emitted/REGISTRY_DATA.json']\n    names += ['receipts/emitter.stdout', 'receipts/emitter.stderr', 'receipts/controller_failure.log', 'receipts/SUBPROCESS_INTENT.json']\n    prefix = 'emitted/sources/P196/PeriodicCapReturn/Full684QuadCertificate/Cut%d/' % cut\n    names += [prefix + name + '.lean.txt' for name in ('Periods','Global')]\n    for name in names:\n        emit(work / name, name)\n\ndef run(cut, original, work):",
+      "occurrences": 1
+    },
+    {
+      "old": "        config = json.loads(config_raw)\n        repo = Path(os.environ['GITHUB_WORKSPACE']).resolve()",
+      "new": "        config = json.loads(config_raw)\n        require(config['schema'] == 'p196-othercut-source-emission-hosted-v1', 'configuration schema')\n        selected = config['cuts'][str(cut)]\n        require(selected['cut'] == cut, 'selected cut')\n        require(config['limits'] == {'address_space_gib':2, 'cpus':1, 'child_timeout_seconds':600, 'job_timeout_minutes':15}, 'unchanged bounded emission profile')\n        repo = Path(os.environ['GITHUB_WORKSPACE']).resolve()",
+      "occurrences": 1
+    },
+    {
+      "old": "        require(os.environ['GITHUB_REPOSITORY'] == config['repository'], 'repository')",
+      "new": "        require(os.environ['GITHUB_EVENT_NAME'] == 'push', 'push-only source emission')\n        require(os.environ['GITHUB_REPOSITORY'] == config['repository'], 'repository')",
+      "occurrences": 1
+    },
+    {
+      "old": "'original_artifact':config['artifact']",
+      "new": "'original_artifact':selected['artifact']",
+      "occurrences": 2
+    },
+    {
+      "old": "'source_emitter_maximum_invocations':1",
+      "new": "'cut':cut, 'native_initial_roots':selected['initial_roots'], 'native_closed_roots':selected['closed_roots'], 'source_emitter_maximum_invocations':1",
+      "occurrences": 1
+    },
+    {
+      "old": "        certificate_root = original / 'certificate'\n        cert_raw = checked(certificate_root, 'CERTIFICATE.json', config['certificate'])\n        cert = json.loads(cert_raw)\n        require(len(cert['phase_files']) == 228, 'all phase records required')",
+      "new": "        certificate_root = original / 'extraction'\n        cert_raw = checked(certificate_root, 'CERTIFICATE.json', selected['certificate'])\n        checked(certificate_root, 'OUTCOME.json', selected['outcome'])\n        cert = json.loads(cert_raw)\n        require(cert['cut'] == cut and cert['native_initial_root_count'] == selected['initial_roots']\n                and cert['native_closed_root_count'] == selected['closed_roots'], 'actual cut/root count identity')\n        require(len(cert['phase_files']) == 228, 'all phase records required')",
+      "occurrences": 1
+    },
+    {
+      "old": "        record(receipts / 'CERTIFICATE_BINDINGS.json', {'certificate':dict(config['certificate'], path='CERTIFICATE.json'), 'original_artifact':selected['artifact'], 'files':data_bindings, 'all_original_downloaded_members_retained':True, 'SCC_or_transition_execution':False})",
+      "new": "        record(receipts / 'CERTIFICATE_BINDINGS.json', {'cut':cut, 'certificate':dict(selected['certificate'], path='CERTIFICATE.json'), 'outcome':selected['outcome'], 'original_artifact':selected['artifact'], 'files':data_bindings, 'all_original_downloaded_members_retained':True, 'SCC_or_transition_execution':False})\n        original_before = inventory(original)\n        record(receipts / 'ORIGINAL_MEMBERS_BEFORE.json', {'files':original_before, 'complete_regular_member_inventory':True})",
+      "occurrences": 1
+    },
+    {
+      "old": "        command = [sys.executable, '-I', '-B', str(repo / config['emitter_path']), '--source-sha256', config['source_files'][config['emitter_path']]['sha256'], '--spec', str(repo / config['spec_path']), '--certificate-dir', str(certificate_root), '--checker-root', str(repo / config['checker_root']), '--out', str(work / 'emitted'), '--guard-root', str(work)]",
+      "new": "        command = [sys.executable, '-I', '-B', str(repo / config['emitter_path']), '--cut', str(cut), '--source-sha256', config['source_files'][config['emitter_path']]['sha256'], '--spec', str(repo / config['spec_path']), '--base-emitter', str(repo / config['base_emitter_path']), '--lookup-source', str(repo / config['shared_lookup_path']), '--certificate-dir', str(certificate_root), '--checker-root', str(repo / config['checker_root']), '--out', str(work / 'emitted'), '--guard-root', str(work)]",
+      "occurrences": 1
+    },
+    {
+      "old": "{'status':'SOURCE_EMISSION_EXIT_OBSERVED', 'source_commit':head",
+      "new": "{'status':'SOURCE_EMISSION_EXIT_OBSERVED', 'cut':cut, 'source_commit':head",
+      "occurrences": 1
+    },
+    {
+      "old": "print('F86_CUT2_EMISSION_TERMINAL '",
+      "new": "print('F86_OTHER_CUT_EMISSION_TERMINAL '",
+      "occurrences": 1
+    },
+    {
+      "old": "        require((ROOT / 'INPUTS.json').read_bytes() == config_raw, 'input record changed')",
+      "new": "        require((ROOT / 'INPUTS.json').read_bytes() == config_raw, 'input record changed')\n        original_after = inventory(original)\n        record(receipts / 'ORIGINAL_MEMBERS_AFTER.json', {'files':original_after, 'same_as_before':original_after == original_before})\n        require(original_after == original_before, 'downloaded original member bytes/modes changed')",
+      "occurrences": 1
+    },
+    {
+      "old": "require(outcome['status'] == 'SOURCE_EMISSION_COMPLETE_NO_LEAN_ACCEPTANCE' and outcome['source_modules'] == 233 and outcome['phase_files'] == 228, 'source-emission status mismatch')",
+      "new": "require(outcome['status'] == 'OTHER_CUT_SOURCE_EMISSION_COMPLETE_NO_LEAN_ACCEPTANCE' and outcome['cut'] == cut and outcome['source_modules'] == 230 and outcome['phase_files'] == 228, 'source-emission status mismatch')",
+      "occurrences": 1
+    },
+    {
+      "old": "            require(outcome['Lean_processes'] == 0 and outcome['new_physical_evaluations'] == 0 and outcome['new_SCC_traversals'] == 0 and outcome['P196_resolved'] is False, 'source-emission scope mismatch')",
+      "new": "            require(outcome['Lean_processes'] == 0 and outcome['new_physical_evaluations'] == 0 and outcome['new_SCC_traversals'] == 0 and outcome['P196_resolved'] is False, 'source-emission scope mismatch')\n            require(outcome['new_numerical_proofs'] == 0 and outcome['duplicated_lookup_modules'] == 0, 'no duplicated proof/pilot')",
+      "occurrences": 1
+    },
+    {
+      "old": "            record(receipts / 'OUTPUT_READBACK.json', {'status':'ALL_EMITTED_SOURCE_BYTES_MATCH_MANIFEST', 'files':len(manifest['files']), 'manifest_sha256':sha(manifest_raw), 'numerical_checks_proved':0, 'Lean_acceptance':False})",
+      "new": "            source_inventory = json.loads(regular(output, 'SOURCE_INVENTORY.json').read_bytes())\n            require(source_inventory['cut'] == cut and source_inventory['new_Lean_lemma_sources'] == []\n                    and source_inventory['numerical_checks_emitted'] == []\n                    and source_inventory['row129_pilot_repeated'] is False, 'data-only inventory scope')\n            expected_modules = {selected['module_prefix'] + '.' + name for name in\n                                ['Periods','Global'] + ['Phase%03d' % t for t in range(228)]}\n            sources = source_inventory['sources']\n            require(len(sources) == 230 and {item['module'] for item in sources} == expected_modules,\n                    'exact230 module inventory')\n            for item in sources:\n                checked(output, item['path'], item)\n                require(item['Lean_compiled'] is False, 'unexpected compile claim')\n            record(receipts / 'OUTPUT_READBACK.json', {'status':'ALL_EMITTED_SOURCE_BYTES_MATCH_MANIFEST', 'cut':cut, 'source_modules':230, 'files':len(manifest['files']), 'manifest_sha256':sha(manifest_raw), 'original_members_unchanged':True, 'numerical_checks_proved':0, 'duplicated_lookup_modules':0, 'Lean_acceptance':False})",
+      "occurrences": 1
+    },
+    {
+      "old": "{'status':'ACTUAL_SOURCE_EMISSION_FAILED', 'stage':stage",
+      "new": "{'status':'ACTUAL_SOURCE_EMISSION_FAILED', 'cut':cut, 'stage':stage",
+      "occurrences": 1
+    },
+    {
+      "old": "    parser.add_argument('--work', required=True, type=Path)",
+      "new": "    parser.add_argument('--cut', required=True, type=int, choices=(0,1))\n    parser.add_argument('--work', required=True, type=Path)",
+      "occurrences": 1
+    },
+    {
+      "old": "        report(work)",
+      "new": "        report(work, args.cut)",
+      "occurrences": 1
+    },
+    {
+      "old": "    return run(args.original.resolve(), work)",
+      "new": "    return run(args.cut, args.original.resolve(), work)",
+      "occurrences": 1
+    },
+    {
+      "old": "descriptors = [cert['root_components'], cert['roots']] + cert['phase_files']",
+      "new": "descriptors = [cert['root_components'], cert['roots'], cert['retained_input_bindings']] + cert['phase_files']",
+      "occurrences": 1
+    }
+  ],
+  "extra_inventory_origin": {
+    "commit": "3565c15432fcba8e2981a5dbe5640be2d4238a3e",
+    "path": "research/checkpoints/f86-othercut-scc-hosted-20261224/run.py",
+    "function": "inventory",
+    "bounds": {
+      "files": 2048,
+      "total_bytes": 1073741824
+    },
+    "note": "Identical data/member checks; the MIB constant expression is expanded in the byte-bound default."
+  },
+  "preserved_controller_guarantees": [
+    "Source/HEAD/sole-parent/additive-path checks",
+    "Read-only Git/repository permissions",
+    "First-attempt guard and fresh receipts",
+    "All original required member hashes",
+    "Exactly one source-emission subprocess per cut",
+    "2GiB/oneCPU/600-second limits",
+    "Actual exit/timeout/raw stdout/stderr and exception receipts",
+    "No-rewrite source preservation and post-exit source readback",
+    "Always diagnostics and complete artifact upload"
+  ],
+  "added_guarantees": [
+    "Explicit push-event check",
+    "Complete original artifact file/hash/mode inventory before and after emission",
+    "Exact230 data-module inventory and no duplicate Lookup/pilot/numerical-proof claims",
+    "Authenticate the certificate's retained_input_bindings descriptor as well as every mathematical data member."
+  ],
+  "workflow_changes": [
+    "Two independent matrix jobs with fail-fast=false",
+    "Per-cut exact artifact IDs from the same completed51654922131 SCC run",
+    "Fresh finite branch/concurrency/work directories/artifact names",
+    "include-hidden-files=true preserves any partial output members",
+    "No new math/checker policy, compiler, SCC/graph call, or remote write permission"
+  ]
+}
