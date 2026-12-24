@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,773 research/guide documents and 746 plain-text records; 2,367 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,778 research/guide documents and 747 plain-text records; 2,373 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,867 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -16,7 +16,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,367 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
+Each of the **2,373 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. A source can contain several claims with different evidence; its assessment retains those distinctions.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -24,7 +24,7 @@ Each of the **2,367 source records** appears in exactly one section below. These
 | [Claims left unmatched or open by statement audits](#coverage-unformalized-or-unmatched) | 241 |
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 74 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 16 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 276 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 281 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 295 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 112 |
@@ -32,8 +32,8 @@ Each of the **2,367 source records** appears in exactly one section below. These
 | [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 300 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 2 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 746 |
-| **[Total](#source-queue)** | **2,367** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 747 |
+| **[Total](#source-queue)** | **2,373** |
 
 ## Status meanings
 
@@ -729,7 +729,7 @@ Each of the **2,367 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 276.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 281.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -809,6 +809,7 @@ Each of the **2,367 source records** appears in exactly one section below. These
 | [reports/N228LapRotation.md](<../reports/N228LapRotation.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [CentreEndpointDensity](RESEARCH_INDEX.md#centreendpointdensity), [MovingWall](RESEARCH_INDEX.md#movingwall), [N228LapRotation](RESEARCH_INDEX.md#n228laprotation) |
 | [reports/N228Mod11Rows.md](<../reports/N228Mod11Rows.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [N228CycleLift](RESEARCH_INDEX.md#n228cyclelift), [N228Mod11Rows](RESEARCH_INDEX.md#n228mod11rows), [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift) |
 | [reports/N228OddCellJoin.md](<../reports/N228OddCellJoin.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [N228OddCellJoin](RESEARCH_INDEX.md#n228oddcelljoin), [W20ChargeSupport](RESEARCH_INDEX.md#w20chargesupport) |
+| [reports/N228OddRowSupportOriginal.md](<../reports/N228OddRowSupportOriginal.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [N228OddRowSupportOriginal](RESEARCH_INDEX.md#n228oddrowsupportoriginal) |
 | [reports/N228OddRowSupportPaths.md](<../reports/N228OddRowSupportPaths.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [N228OddRowSupportPaths](RESEARCH_INDEX.md#n228oddrowsupportpaths), [W20ChargeSupport](RESEARCH_INDEX.md#w20chargesupport) |
 | [reports/N76AdjustableEntry.md](<../reports/N76AdjustableEntry.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [N76AdjustableEntry](RESEARCH_INDEX.md#n76adjustableentry), [N76FlexibleCapChain](RESEARCH_INDEX.md#n76flexiblecapchain), [N76TailFiveChain](RESEARCH_INDEX.md#n76tailfivechain) |
 | [reports/N76AssemblyMod11.md](<../reports/N76AssemblyMod11.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [Core](RESEARCH_INDEX.md#core), [Drafts.D20261015Agent2ComplementarySearchAlternatingCharge](DRAFT_INDEX.md#draftsd20261015agent2complementarysearchalternatingcharge), [MovingWall](RESEARCH_INDEX.md#movingwall), [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [N76BoundaryControlCoverage](RESEARCH_INDEX.md#n76boundarycontrolcoverage), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift), [N76InternalR6Separator](RESEARCH_INDEX.md#n76internalr6separator), [N76LocalRestrictions](RESEARCH_INDEX.md#n76localrestrictions), [N76PhysicalBridge](RESEARCH_INDEX.md#n76physicalbridge), [PaperMod11](RESEARCH_INDEX.md#papermod11), [RootedAllPhaseMod11](RESEARCH_INDEX.md#rootedallphasemod11) |
@@ -949,7 +950,10 @@ Each of the **2,367 source records** appears in exactly one section below. These
 | [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [MovingWall](RESEARCH_INDEX.md#movingwall), [PaperCarryCentralizer](RESEARCH_INDEX.md#papercarrycentralizer), [V3ComplementBuffer](RESEARCH_INDEX.md#v3complementbuffer), [V3RefillFibre](RESEARCH_INDEX.md#v3refillfibre), [V3RefillSources](RESEARCH_INDEX.md#v3refillsources), [V3SourceConnection](RESEARCH_INDEX.md#v3sourceconnection) |
 | [reports/W20Charge.md](<../reports/W20Charge.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [EvenPeriodAffineReset](RESEARCH_INDEX.md#evenperiodaffinereset), [W20Charge](RESEARCH_INDEX.md#w20charge), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [reports/W20ChargeSupport.md](<../reports/W20ChargeSupport.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [N228OddCellJoin](RESEARCH_INDEX.md#n228oddcelljoin), [W20ChargeSupport](RESEARCH_INDEX.md#w20chargesupport), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [reports/W20ExceptionalPrefix.md](<../reports/W20ExceptionalPrefix.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20ExceptionalPrefix](RESEARCH_INDEX.md#w20exceptionalprefix), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [reports/W20JointChargeSupport.md](<../reports/W20JointChargeSupport.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20JointChargeSupport](RESEARCH_INDEX.md#w20jointchargesupport), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [reports/W20OuterTriple.md](<../reports/W20OuterTriple.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20OuterTriple](RESEARCH_INDEX.md#w20outertriple), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [reports/W20Row239Certificate.md](<../reports/W20Row239Certificate.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20Row239Certificate](RESEARCH_INDEX.md#w20row239certificate), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [reports/W20ScalarGauge.md](<../reports/W20ScalarGauge.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [PaperCarryCentralizer](RESEARCH_INDEX.md#papercarrycentralizer), [W20ScalarGauge](RESEARCH_INDEX.md#w20scalargauge), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [reports/W20ScalarT240.md](<../reports/W20ScalarT240.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [reports/W20ScalarT240InnerColumns.md](<../reports/W20ScalarT240InnerColumns.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [LayeredDomainCompleteness](RESEARCH_INDEX.md#layereddomaincompleteness), [W20OuterTriple](RESEARCH_INDEX.md#w20outertriple), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240InnerColumns](RESEARCH_INDEX.md#w20scalart240innercolumns) |
@@ -964,6 +968,7 @@ Each of the **2,367 source records** appears in exactly one section below. These
 | [reports/audit_2026-10-28/FORMALIZATION_K1.md](<../reports/audit_2026-10-28/FORMALIZATION_K1.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [K1Finite](RESEARCH_INDEX.md#k1finite) |
 | [reports/synthesis_2026-10-31/SYNTHESIS.md](<../reports/synthesis_2026-10-31/SYNTHESIS.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [CertificateBounds208](RESEARCH_INDEX.md#certificatebounds208), [Drafts.Agent112CertificateAdmissibility](DRAFT_INDEX.md#draftsagent112certificateadmissibility), [Drafts.Agent112EventualRealizability](DRAFT_INDEX.md#draftsagent112eventualrealizability), [Drafts.Agent317M99C317Uniformity](DRAFT_INDEX.md#draftsagent317m99c317uniformity) |
 | [research/4363-t72-numeric-return/CHECKPOINT.md](<../research/4363-t72-numeric-return/CHECKPOINT.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [P8UniversalPump](RESEARCH_INDEX.md#p8universalpump), [V3FiniteReturnBridge](RESEARCH_INDEX.md#v3finitereturnbridge), [V3NumericalReturn](RESEARCH_INDEX.md#v3numericalreturn) |
+| [research/checkpoints/494839-w20-prefix/README.md](<../research/checkpoints/494839-w20-prefix/README.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-reset-reuse/README.md](<../research/checkpoints/494839-w20-reset-reuse/README.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [Core](RESEARCH_INDEX.md#core), [EvenPeriodAffineReset](RESEARCH_INDEX.md#evenperiodaffinereset) |
 | [research/checkpoints/494839-w20-triple/README.md](<../research/checkpoints/494839-w20-triple/README.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-triple/REPRODUCE.md](<../research/checkpoints/494839-w20-triple/REPRODUCE.md>) | linked-lean-coverage-needs-review | Compare exact claims with registered endpoints; retain computation, conjecture and failure scope separately. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
@@ -1813,7 +1818,7 @@ Each of the **2,367 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** `plain-text-records`. Individual coverage statuses are retained in the table. **Records:** 746.
+**Record collection:** `plain-text-records`. Individual coverage statuses are retained in the table. **Records:** 747.
 
 | Source | Coverage status | Existing assessment / next obligation | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2521,6 +2526,7 @@ Each of the **2,367 source records** appears in exactly one section below. These
 | [reports/research/W20ScalarT240InnerColumns/ExportDomains.lean.txt](<../reports/research/W20ScalarT240InnerColumns/ExportDomains.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-charge/Charge.lean.txt](<../research/checkpoints/494839-w20-charge/Charge.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [Drafts.D20261015Agent2ComplementarySearchAlternatingCharge](DRAFT_INDEX.md#draftsd20261015agent2complementarysearchalternatingcharge), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-charge/PhaseCharge.lean.txt](<../research/checkpoints/494839-w20-charge/PhaseCharge.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [PaperMod11](RESEARCH_INDEX.md#papermod11), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [research/checkpoints/494839-w20-prefix/ExceptionalPrefix.lean.txt](<../research/checkpoints/494839-w20-prefix/ExceptionalPrefix.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-reset-reuse/Core.lean.txt](<../research/checkpoints/494839-w20-reset-reuse/Core.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [EvenPeriodAffineReset](RESEARCH_INDEX.md#evenperiodaffinereset) |
 | [research/checkpoints/494839-w20-reset-reuse/PhaseCharge.lean.txt](<../research/checkpoints/494839-w20-reset-reuse/PhaseCharge.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [Core](RESEARCH_INDEX.md#core), [EvenPeriodAffineReset](RESEARCH_INDEX.md#evenperiodaffinereset), [PaperMod11](RESEARCH_INDEX.md#papermod11), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-support/ChargeSupport.lean.txt](<../research/checkpoints/494839-w20-support/ChargeSupport.lean.txt>) | linked-lean-coverage-needs-review | Raw record: identify the bound, experiment or historical task and its report before treating output as a mathematical claim. | [PaperMod11](RESEARCH_INDEX.md#papermod11), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |

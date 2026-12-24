@@ -1,6 +1,6 @@
 # Established actual eight-field row support
 
-Status: PENDING canonical compilation, official replay and axiom audit. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 83b1275926723d001fe6e42eb06e7ce9e1c7ba78. P196 remains unresolved.
 
 Unchanged d64b OriginalRow4beb6eb43faff14a47fb85ff3148b4c4d228834028fa2f0849d8d07a7b40571d from481/8022504958. Canonical dependency intake, not a new generic proof.
 

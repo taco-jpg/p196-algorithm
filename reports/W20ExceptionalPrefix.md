@@ -1,6 +1,6 @@
 # Shared-prefix obstruction for saved W20 phases47 through53
 
-Status: PENDING canonical compilation, official replay and axiom audit. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 83b1275926723d001fe6e42eb06e7ce9e1c7ba78. P196 remains unresolved.
 
 The selected triples have no realization of the stated shared partial-prefix equations. Backward domains force fourth18 at48, contradicting partial edge47. The valid isolated48-to53 control is distinguished from its missing predecessor. Physical full-cap projection is separately pending; no all-mask or all-width exclusion.
 

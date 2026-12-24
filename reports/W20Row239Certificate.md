@@ -1,6 +1,6 @@
 # Frozen row239 joint44 certificate and physical application
 
-Status: PENDING canonical compilation, official replay and axiom audit. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 83b1275926723d001fe6e42eb06e7ce9e1c7ba78. P196 remains unresolved.
 
 Exact23 by8 input masks,46 checked forward/backward steps,184 output masks and ten direct exclusions. Accepted capsB23 plus explicit frozen-domain membership implies exclusions at actual row0 coefficients8 and9. Seven downstream physical-propagation deletions remain computational evidence. No branch search or global domain hypothesis.
 
