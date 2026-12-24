@@ -135,6 +135,7 @@ theorem regular_two_step_front_pair_data (r : Nat) (hr : 20≤r) :
   have hq2 : (iterPairs q L 2).2=q2 := by
     change nextColumns (iterPairs q L 1).2 (iterPairs q L 1).1=q2
     rw [hw1]
+    rfl
   refine ⟨?_,?_,?_⟩
   · change gapStep (iterPairs q L 1).2 (iterPairs q L 1).1 (regularGap r 1)=(9,r)
     rw [hw1,hgap1]
@@ -154,6 +155,7 @@ theorem regular_second_front_pair_potential (r : Nat) (hr : 20≤r) :
   have h7 := congrArg (fun z : Nat×(Nat×Nat)×(Nat×Nat) => z.2.1.2) hstate
   have hR := congrArg (fun z : Nat×(Nat×Nat)×(Nat×Nat) => z.2.2.1) hstate
   have hR1 := congrArg (fun z : Nat×(Nat×Nat)×(Nat×Nat) => z.2.2.2) hstate
+  dsimp only at h0 h8 h7 hR hR1
   change liveFrontPairBoundaryPotential
     (iterPairs (regularColumns r) (phaseWord 16 r).length 2).2 (regularGap r 2)=0
   rw [hgap]
@@ -200,8 +202,7 @@ theorem regular_front_pair_initial_slack_trajectory (r h : Nat)
   | succ h ih =>
       by_cases hone : h=1
       · subst h
-        have hbase := regular_two_step_front_pair_slack r hr
-        omega
+        simpa only [Nat.reduceAdd] using (regular_two_step_front_pair_slack r hr).le
       · have ih' := ih (by omega)
         let q := regularColumns r
         let L := (phaseWord 16 r).length
