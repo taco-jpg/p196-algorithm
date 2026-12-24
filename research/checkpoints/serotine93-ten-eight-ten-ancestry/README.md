@@ -132,3 +132,10 @@ Peer59's full99013 Spec/Literal passed all six native stages in run51676541604 a
 The active next gate selects ONLY LongerNineNineZeroSeventeenControl (two endpoints, Foundation imported unchanged). Complete Reachable99017 and Incoming49108 source/audits and independently prepared inactive gates are checkpointed below. These candidates remain uncompiled. The new fixed growing-control trace555327000008 is computational evidence pending its actual Lean consumer; it does not establish original196 membership.
 
 The fixed37 canonical integration handoff covers exactly its original eight modules and complete original receipts. It does not silently include the five later root endpoints or two peer59 endpoints. Original P196 remains unresolved.
+
+
+## Original Longer99017 acceptance and next physical inverse gate
+
+Original run51678301343 at source37a870bd passed all three native stages. Evidence827f29acbe5e68d8bba6712b7ffe649301de53d7 preserves the exact source/object/replay/full intended audit. Both LongerNineNineZeroSeventeenControl endpoints use no axioms; source8221B/db13e088, object335656B/ecf4f591. Root total44 endpoints in11 modules (34 ancestry,10 control); peer59two remain separate.
+
+The active next gate now selects only IncomingNineNineZeroSeventeenReachable, four endpoints with eight original accepted imports. The actual three-stage Incoming99017 receipt and original PrefixObstruction receipt are bound without fabricated keys or accepted-proof reexecution. GrowingNineNineZeroSeventeenControl source and complete audit are saved as uncompiled drafts; their shared tail uses the newly accepted Longer2 theorem.
