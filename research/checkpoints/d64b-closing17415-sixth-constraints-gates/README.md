@@ -1,0 +1,3 @@
+# Physical sixth constraints for original First228 roots17,4,15
+
+Two new modules derive actual finite suffix constraints from the same incoming phase74 and75 words. Prefix17,4,15,4,9 forces a physical sixth at most9; prefix17,4,15,18,15 forces a physical sixth in0,1,9. Neither statement assumes a seventh cell. The first bound is at most9, not the invalid strict bound at most8. Both preserve all three independent roots and arbitrary finite tails. Run the unchanged canonical verifier once, retaining every actual outcome and the same resource limits. No original search query or exploratory transition evaluation is part of this gate.
