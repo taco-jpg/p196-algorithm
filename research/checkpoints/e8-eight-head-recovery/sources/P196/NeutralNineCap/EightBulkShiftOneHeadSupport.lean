@@ -127,7 +127,9 @@ theorem scalar_head_support (x c : Nat → Nat)
   have lastEdge : rawPrefix 9 (x 7) (c 7)=word 10++[16] := by
     have he := hprefix 7 (by decide)
     change rawPrefix 15 (x 7) (c 7)=requiredPrefix 15 (x 8) at he
-    rw [raw_odd (3 : Fin 4),required_final] at he
+    have hraw := raw_odd (3 : Fin 4) (x 7) (c 7)
+    change rawPrefix 15 (x 7) (c 7)=rawPrefix 9 (x 7) (c 7) at hraw
+    rw [hraw,required_final] at he
     exact he
   have advance (j : Fin 3) (hx : Bad (x (2*j.val))) : Bad (x (2*j.val+2)) := by
     have he := congrArg (fun W : List Nat => W.getD 8 0)
