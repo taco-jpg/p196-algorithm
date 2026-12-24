@@ -1,6 +1,6 @@
 # Complete W20 raw return and ordinary all-time safety
 
-Status: PENDING canonical compilation, official replay and axiom audit. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source e5c5b8dbd26e0ab169cf107d7ea92827ede586bb. P196 remains unresolved.
 
 The original capsB width rows=true supplies the explicit initial centre Q0++[8,8]++reverse(Q0). caps_word_trace retains every actual row(t%240) and positive scalar stock[2,1,1,2]. caps_raw_return yields the complete240-step raw return with gain3 for EVERYq≥1. Raw cancellation gives the exact243-tile enlarged core. AssemblySafety uses this actual within-block trace to retain a protected exterior for all ordinary steps, yielding caps_lychrel_min_reserve already atq1. This is not a claim that reserve0 is impossible.
 
