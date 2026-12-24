@@ -1,0 +1,443 @@
+name: research-serotine72-saved104-physical
+on:
+  push:
+    branches: [research/serotine72-saved104-algebra-verify-20261224]
+    paths:
+      - research/checkpoints/serotine72-saved104-physical/ci_gate.tar.gz
+      - .github/workflows/research-serotine72-saved104-physical.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine72-saved104-physical
+  cancel-in-progress: false
+jobs:
+  physical-a:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 325
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    env:
+      LEAN_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_ARCHIVE_REL: research/checkpoints/serotine72-saved104-physical/ci_gate.tar.gz
+      P196_ARCHIVE_SHA256: 'f2ef4d4fa85aaa5e687e932a64b7671862955465002644571170a699e7b164e7'
+      P196_ARCHIVE_BYTES: '995303'
+      P196_CONTENTS_SHA256: '2c11324c62205fd659719857f256cb20e04f7d341ab2a1e4dc69a4d624a3ece9'
+      P196_MEMBER_COUNT: '155'
+      P196_AUTHORIZATION_REFERENCE: Serotine72 p196-quadratic-parity-saved104-physical; fixed reviewed physical no-go gate
+      P196_PARTITION: 'A'
+    steps:
+      - name: Initialize retained evidence before intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-output'
+          out.mkdir(exist_ok=False)
+          (out/'workflow_intake.json').write_text(json.dumps({'status':'PREPARING','source_commit':os.environ['GITHUB_SHA'],'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'authorization_reference':os.environ['P196_AUTHORIZATION_REFERENCE'],'archive_sha256':os.environ['P196_ARCHIVE_SHA256']},indent=2)+'\n')
+          PY
+      - name: Checkout only the frozen source packet and this fixed workflow
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine72-saved104-physical/ci_gate.tar.gz
+            /.github/workflows/research-serotine72-saved104-physical.yml
+      - name: Verify every byte and safely extract the fixed intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,io,json,os,tarfile
+          from pathlib import Path,PurePosixPath
+          raw=Path(os.environ['P196_ARCHIVE_REL']).read_bytes()
+          if len(raw)!=int(os.environ['P196_ARCHIVE_BYTES']) or hashlib.sha256(raw).hexdigest()!=os.environ['P196_ARCHIVE_SHA256']:raise SystemExit('Frozen archive mismatch')
+          destination=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-intake';destination.mkdir(exist_ok=False)
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:
+              members=archive.getmembers();names=[m.name for m in members]
+              if len(names)!=int(os.environ['P196_MEMBER_COUNT']) or len(names)!=len(set(names)):raise SystemExit('Wrong or duplicate archive members')
+              for member in members:
+                  name=PurePosixPath(member.name)
+                  if not member.isfile() or name.is_absolute() or '..' in name.parts or name.as_posix()!=member.name:raise SystemExit('Unsafe member')
+              contents=archive.extractfile('CONTENTS.json').read()
+              if hashlib.sha256(contents).hexdigest()!=os.environ['P196_CONTENTS_SHA256']:raise SystemExit('Content inventory mismatch')
+              manifest=json.loads(contents);expected={x['path']:x for x in manifest['files']}
+              if len(expected)!=len(manifest['files']) or set(names)!=set(expected)|{'CONTENTS.json'}:raise SystemExit('Archive inventory mismatch')
+              for member in members:
+                  data=archive.extractfile(member).read()
+                  if member.name!='CONTENTS.json':
+                      row=expected[member.name]
+                      if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Member mismatch: '+member.name)
+                  path=destination/member.name;path.parent.mkdir(parents=True,exist_ok=True)
+                  with path.open('xb') as output:output.write(data)
+                  path.chmod(0o444)
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-output'
+          (out/'CONTENTS.json').write_bytes(contents)
+          (out/'intake_extraction.json').write_text(json.dumps({'status':'PASS','archive_sha256':os.environ['P196_ARCHIVE_SHA256'],'files':len(names)},indent=2)+'\n')
+          PY
+      - name: Recover exact accepted evidence without proof execution
+        timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_PREFIX_ARGS=()
+          python3 -B "$RUNNER_TEMP/p196-r72-physical-intake/programs/recover_artifacts.py"             --partition "$P196_PARTITION"             --output-dir "$RUNNER_TEMP/p196-r72-physical-archives"             --evidence-dir "$RUNNER_TEMP/p196-r72-physical-output/artifact-recovery"             "${P196_PREFIX_ARGS[@]}"
+      - name: Install the exact official Lean 4.19.0 release
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_TOOLS_ROOT="$RUNNER_TEMP/p196-r72-physical-tools"
+          mkdir "$P196_TOOLS_ROOT"
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 3 --max-time 600 \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst \
+            --output "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst"
+          python3 - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-tools/lean-4.19.0-linux.tar.zst'
+          if p.stat().st_size!=343842845 or hashlib.file_digest(p.open('rb'),'sha256').hexdigest()!='6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe':raise SystemExit('Official release archive mismatch')
+          PY
+          if ! command -v zstd >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y zstd
+          fi
+          tar --zstd -xf "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst" -C "$P196_TOOLS_ROOT"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-tools/lean-4.19.0-linux'
+          pin=hashlib.file_digest((root/'bin/lean').open('rb'),'sha256').hexdigest()
+          if pin!='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023':raise SystemExit('Official compiler executable mismatch')
+          (Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-output/release_receipt.json').write_text(json.dumps({'status':'PASS','tag':'v4.19.0','archive_sha256':'6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe','archive_bytes':343842845,'lean_root':str(root),'compiler_sha256':pin},indent=2)+'\n')
+          PY
+      - name: Run only the fixed14-module partition with strict shared per-file budgets
+        timeout-minutes: 282
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/p196-r72-physical-intake/programs/run_physical_ci.py" \
+            --execute-authorized --authorization-reference "$P196_AUTHORIZATION_REFERENCE" \
+            --partition "$P196_PARTITION" \
+            --lean-root "$RUNNER_TEMP/p196-r72-physical-tools/lean-4.19.0-linux" \
+            --evidence-root "$RUNNER_TEMP/p196-r72-physical-archives" \
+            --evidence-dir "$RUNNER_TEMP/p196-r72-physical-output/artifact-recovery" \
+            --work-dir "$RUNNER_TEMP/p196-r72-physical-output/gate"
+      - name: Always retain sources objects actual logs errors and original receipts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -d "$RUNNER_TEMP/p196-r72-physical-intake" ]]; then
+            cp -a "$RUNNER_TEMP/p196-r72-physical-intake" "$RUNNER_TEMP/p196-r72-physical-output/frozen-intake"
+          fi
+      - name: Upload complete proof evidence even after failure
+        if: always()
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine72-saved104-physical-part-a-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r72-physical-output/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+  physical-b:
+    needs: physical-a
+    runs-on: ubuntu-24.04
+    timeout-minutes: 325
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    env:
+      LEAN_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_ARCHIVE_REL: research/checkpoints/serotine72-saved104-physical/ci_gate.tar.gz
+      P196_ARCHIVE_SHA256: 'f2ef4d4fa85aaa5e687e932a64b7671862955465002644571170a699e7b164e7'
+      P196_ARCHIVE_BYTES: '995303'
+      P196_CONTENTS_SHA256: '2c11324c62205fd659719857f256cb20e04f7d341ab2a1e4dc69a4d624a3ece9'
+      P196_MEMBER_COUNT: '155'
+      P196_AUTHORIZATION_REFERENCE: Serotine72 p196-quadratic-parity-saved104-physical; fixed reviewed physical no-go gate
+      P196_PARTITION: 'B'
+      P196_PRIOR_ARTIFACT_ID: ${{ needs.physical-a.outputs.artifact_id }}
+      P196_PRIOR_DIGEST: ${{ needs.physical-a.outputs.artifact_digest }}
+    steps:
+      - name: Initialize retained evidence before intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-output'
+          out.mkdir(exist_ok=False)
+          (out/'workflow_intake.json').write_text(json.dumps({'status':'PREPARING','source_commit':os.environ['GITHUB_SHA'],'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'authorization_reference':os.environ['P196_AUTHORIZATION_REFERENCE'],'archive_sha256':os.environ['P196_ARCHIVE_SHA256']},indent=2)+'\n')
+          PY
+      - name: Checkout only the frozen source packet and this fixed workflow
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine72-saved104-physical/ci_gate.tar.gz
+            /.github/workflows/research-serotine72-saved104-physical.yml
+      - name: Verify every byte and safely extract the fixed intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,io,json,os,tarfile
+          from pathlib import Path,PurePosixPath
+          raw=Path(os.environ['P196_ARCHIVE_REL']).read_bytes()
+          if len(raw)!=int(os.environ['P196_ARCHIVE_BYTES']) or hashlib.sha256(raw).hexdigest()!=os.environ['P196_ARCHIVE_SHA256']:raise SystemExit('Frozen archive mismatch')
+          destination=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-intake';destination.mkdir(exist_ok=False)
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:
+              members=archive.getmembers();names=[m.name for m in members]
+              if len(names)!=int(os.environ['P196_MEMBER_COUNT']) or len(names)!=len(set(names)):raise SystemExit('Wrong or duplicate archive members')
+              for member in members:
+                  name=PurePosixPath(member.name)
+                  if not member.isfile() or name.is_absolute() or '..' in name.parts or name.as_posix()!=member.name:raise SystemExit('Unsafe member')
+              contents=archive.extractfile('CONTENTS.json').read()
+              if hashlib.sha256(contents).hexdigest()!=os.environ['P196_CONTENTS_SHA256']:raise SystemExit('Content inventory mismatch')
+              manifest=json.loads(contents);expected={x['path']:x for x in manifest['files']}
+              if len(expected)!=len(manifest['files']) or set(names)!=set(expected)|{'CONTENTS.json'}:raise SystemExit('Archive inventory mismatch')
+              for member in members:
+                  data=archive.extractfile(member).read()
+                  if member.name!='CONTENTS.json':
+                      row=expected[member.name]
+                      if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Member mismatch: '+member.name)
+                  path=destination/member.name;path.parent.mkdir(parents=True,exist_ok=True)
+                  with path.open('xb') as output:output.write(data)
+                  path.chmod(0o444)
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-output'
+          (out/'CONTENTS.json').write_bytes(contents)
+          (out/'intake_extraction.json').write_text(json.dumps({'status':'PASS','archive_sha256':os.environ['P196_ARCHIVE_SHA256'],'files':len(names)},indent=2)+'\n')
+          PY
+      - name: Recover exact accepted evidence without proof execution
+        timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_PREFIX_ARGS=(--prior-artifact-id "$P196_PRIOR_ARTIFACT_ID" --prior-digest "$P196_PRIOR_DIGEST")
+          python3 -B "$RUNNER_TEMP/p196-r72-physical-intake/programs/recover_artifacts.py"             --partition "$P196_PARTITION"             --output-dir "$RUNNER_TEMP/p196-r72-physical-archives"             --evidence-dir "$RUNNER_TEMP/p196-r72-physical-output/artifact-recovery"             "${P196_PREFIX_ARGS[@]}"
+      - name: Install the exact official Lean 4.19.0 release
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_TOOLS_ROOT="$RUNNER_TEMP/p196-r72-physical-tools"
+          mkdir "$P196_TOOLS_ROOT"
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 3 --max-time 600 \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst \
+            --output "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst"
+          python3 - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-tools/lean-4.19.0-linux.tar.zst'
+          if p.stat().st_size!=343842845 or hashlib.file_digest(p.open('rb'),'sha256').hexdigest()!='6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe':raise SystemExit('Official release archive mismatch')
+          PY
+          if ! command -v zstd >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y zstd
+          fi
+          tar --zstd -xf "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst" -C "$P196_TOOLS_ROOT"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-tools/lean-4.19.0-linux'
+          pin=hashlib.file_digest((root/'bin/lean').open('rb'),'sha256').hexdigest()
+          if pin!='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023':raise SystemExit('Official compiler executable mismatch')
+          (Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-output/release_receipt.json').write_text(json.dumps({'status':'PASS','tag':'v4.19.0','archive_sha256':'6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe','archive_bytes':343842845,'lean_root':str(root),'compiler_sha256':pin},indent=2)+'\n')
+          PY
+      - name: Run only the fixed14-module partition with strict shared per-file budgets
+        timeout-minutes: 282
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/p196-r72-physical-intake/programs/run_physical_ci.py" \
+            --execute-authorized --authorization-reference "$P196_AUTHORIZATION_REFERENCE" \
+            --partition "$P196_PARTITION" \
+            --lean-root "$RUNNER_TEMP/p196-r72-physical-tools/lean-4.19.0-linux" \
+            --evidence-root "$RUNNER_TEMP/p196-r72-physical-archives" \
+            --evidence-dir "$RUNNER_TEMP/p196-r72-physical-output/artifact-recovery" \
+            --work-dir "$RUNNER_TEMP/p196-r72-physical-output/gate"
+      - name: Always retain sources objects actual logs errors and original receipts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -d "$RUNNER_TEMP/p196-r72-physical-intake" ]]; then
+            cp -a "$RUNNER_TEMP/p196-r72-physical-intake" "$RUNNER_TEMP/p196-r72-physical-output/frozen-intake"
+          fi
+      - name: Upload complete proof evidence even after failure
+        if: always()
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine72-saved104-physical-part-b-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r72-physical-output/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+  physical-c:
+    needs: physical-b
+    runs-on: ubuntu-24.04
+    timeout-minutes: 325
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    env:
+      LEAN_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_ARCHIVE_REL: research/checkpoints/serotine72-saved104-physical/ci_gate.tar.gz
+      P196_ARCHIVE_SHA256: 'f2ef4d4fa85aaa5e687e932a64b7671862955465002644571170a699e7b164e7'
+      P196_ARCHIVE_BYTES: '995303'
+      P196_CONTENTS_SHA256: '2c11324c62205fd659719857f256cb20e04f7d341ab2a1e4dc69a4d624a3ece9'
+      P196_MEMBER_COUNT: '155'
+      P196_AUTHORIZATION_REFERENCE: Serotine72 p196-quadratic-parity-saved104-physical; fixed reviewed physical no-go gate
+      P196_PARTITION: 'C'
+      P196_PRIOR_ARTIFACT_ID: ${{ needs.physical-b.outputs.artifact_id }}
+      P196_PRIOR_DIGEST: ${{ needs.physical-b.outputs.artifact_digest }}
+    steps:
+      - name: Initialize retained evidence before intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-output'
+          out.mkdir(exist_ok=False)
+          (out/'workflow_intake.json').write_text(json.dumps({'status':'PREPARING','source_commit':os.environ['GITHUB_SHA'],'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'authorization_reference':os.environ['P196_AUTHORIZATION_REFERENCE'],'archive_sha256':os.environ['P196_ARCHIVE_SHA256']},indent=2)+'\n')
+          PY
+      - name: Checkout only the frozen source packet and this fixed workflow
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine72-saved104-physical/ci_gate.tar.gz
+            /.github/workflows/research-serotine72-saved104-physical.yml
+      - name: Verify every byte and safely extract the fixed intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,io,json,os,tarfile
+          from pathlib import Path,PurePosixPath
+          raw=Path(os.environ['P196_ARCHIVE_REL']).read_bytes()
+          if len(raw)!=int(os.environ['P196_ARCHIVE_BYTES']) or hashlib.sha256(raw).hexdigest()!=os.environ['P196_ARCHIVE_SHA256']:raise SystemExit('Frozen archive mismatch')
+          destination=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-intake';destination.mkdir(exist_ok=False)
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:
+              members=archive.getmembers();names=[m.name for m in members]
+              if len(names)!=int(os.environ['P196_MEMBER_COUNT']) or len(names)!=len(set(names)):raise SystemExit('Wrong or duplicate archive members')
+              for member in members:
+                  name=PurePosixPath(member.name)
+                  if not member.isfile() or name.is_absolute() or '..' in name.parts or name.as_posix()!=member.name:raise SystemExit('Unsafe member')
+              contents=archive.extractfile('CONTENTS.json').read()
+              if hashlib.sha256(contents).hexdigest()!=os.environ['P196_CONTENTS_SHA256']:raise SystemExit('Content inventory mismatch')
+              manifest=json.loads(contents);expected={x['path']:x for x in manifest['files']}
+              if len(expected)!=len(manifest['files']) or set(names)!=set(expected)|{'CONTENTS.json'}:raise SystemExit('Archive inventory mismatch')
+              for member in members:
+                  data=archive.extractfile(member).read()
+                  if member.name!='CONTENTS.json':
+                      row=expected[member.name]
+                      if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Member mismatch: '+member.name)
+                  path=destination/member.name;path.parent.mkdir(parents=True,exist_ok=True)
+                  with path.open('xb') as output:output.write(data)
+                  path.chmod(0o444)
+          out=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-output'
+          (out/'CONTENTS.json').write_bytes(contents)
+          (out/'intake_extraction.json').write_text(json.dumps({'status':'PASS','archive_sha256':os.environ['P196_ARCHIVE_SHA256'],'files':len(names)},indent=2)+'\n')
+          PY
+      - name: Recover exact accepted evidence without proof execution
+        timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_PREFIX_ARGS=(--prior-artifact-id "$P196_PRIOR_ARTIFACT_ID" --prior-digest "$P196_PRIOR_DIGEST")
+          python3 -B "$RUNNER_TEMP/p196-r72-physical-intake/programs/recover_artifacts.py"             --partition "$P196_PARTITION"             --output-dir "$RUNNER_TEMP/p196-r72-physical-archives"             --evidence-dir "$RUNNER_TEMP/p196-r72-physical-output/artifact-recovery"             "${P196_PREFIX_ARGS[@]}"
+      - name: Install the exact official Lean 4.19.0 release
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          P196_TOOLS_ROOT="$RUNNER_TEMP/p196-r72-physical-tools"
+          mkdir "$P196_TOOLS_ROOT"
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 3 --max-time 600 \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst \
+            --output "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst"
+          python3 - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-tools/lean-4.19.0-linux.tar.zst'
+          if p.stat().st_size!=343842845 or hashlib.file_digest(p.open('rb'),'sha256').hexdigest()!='6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe':raise SystemExit('Official release archive mismatch')
+          PY
+          if ! command -v zstd >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y zstd
+          fi
+          tar --zstd -xf "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst" -C "$P196_TOOLS_ROOT"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-tools/lean-4.19.0-linux'
+          pin=hashlib.file_digest((root/'bin/lean').open('rb'),'sha256').hexdigest()
+          if pin!='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023':raise SystemExit('Official compiler executable mismatch')
+          (Path(os.environ['RUNNER_TEMP'])/'p196-r72-physical-output/release_receipt.json').write_text(json.dumps({'status':'PASS','tag':'v4.19.0','archive_sha256':'6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe','archive_bytes':343842845,'lean_root':str(root),'compiler_sha256':pin},indent=2)+'\n')
+          PY
+      - name: Run only the fixed14-module partition with strict shared per-file budgets
+        timeout-minutes: 282
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/p196-r72-physical-intake/programs/run_physical_ci.py" \
+            --execute-authorized --authorization-reference "$P196_AUTHORIZATION_REFERENCE" \
+            --partition "$P196_PARTITION" \
+            --lean-root "$RUNNER_TEMP/p196-r72-physical-tools/lean-4.19.0-linux" \
+            --evidence-root "$RUNNER_TEMP/p196-r72-physical-archives" \
+            --evidence-dir "$RUNNER_TEMP/p196-r72-physical-output/artifact-recovery" \
+            --work-dir "$RUNNER_TEMP/p196-r72-physical-output/gate"
+      - name: Always retain sources objects actual logs errors and original receipts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -d "$RUNNER_TEMP/p196-r72-physical-intake" ]]; then
+            cp -a "$RUNNER_TEMP/p196-r72-physical-intake" "$RUNNER_TEMP/p196-r72-physical-output/frozen-intake"
+          fi
+      - name: Upload complete proof evidence even after failure
+        if: always()
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine72-saved104-physical-part-c-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r72-physical-output/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
