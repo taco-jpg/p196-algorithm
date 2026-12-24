@@ -121,12 +121,13 @@ theorem profile_nine_boundary (q : Nat → Nat) (N : Nat)
     have hind : j-1+1 = j := by omega
     simpa only [u, hind, hv j hj] using he
   have hwidth : 2 * (k+1) < N := by
-    by_contra hbad
-    have hl := hleftState (N-(k+1)) (by omega) (by omega) (by omega)
-    have hr := profileState_five_reflect_ten q N ha.2.2.1 hc0
-      (k+1) (by omega) (hleftState (k+1) (by omega) (by omega) (by omega))
-    rw [hl] at hr
-    exact (by decide : (5 : ProductState) ≠ 10) hr
+    by_cases hgood : 2 * (k+1) < N
+    · exact hgood
+    · have hl := hleftState (N-(k+1)) (by omega) (by omega) (by omega)
+      have hr := profileState_five_reflect_ten q N ha.2.2.1 hc0
+        (k+1) (by omega) (hleftState (k+1) (by omega) (by omega) (by omega))
+      rw [hl] at hr
+      exact False.elim ((by decide : (5 : ProductState) ≠ 10) hr)
   refine ⟨hb.1, hwidth, ?_⟩
   intro hq hc j hlo hhi hj
   have hl : profileState q N hq hc j hj = 5 := hleftState j hlo hhi hj
@@ -141,7 +142,7 @@ theorem fixed_boundary_core (q : Nat → Nat) (N k : Nat)
     (hb : NineBoundary q N k) :
     profileState q N hq hc0 (k+1) (by have := hb.2.1; omega) = 5 ∧
     profileState q N hq hc0 (N-(k+1)) (by omega) = 10 ∧
-    ∀ i, k+1 ≤ i → i < N-(k+1) →
+    ∀ (i : Nat) (_hlo : k+1 ≤ i) (hhi : i < N-(k+1)),
       edgeB ⟨q i, by have h := hq i (by omega); omega⟩
         (profileState q N hq hc0 i (by omega))
         (profileState q N hq hc0 (i+1) (by omega)) = true := by
@@ -170,8 +171,14 @@ theorem profile_nine_single_center (q : Nat → Nat) (k : Nat)
     simpa only [hends.1, hr] using he
   have ht : ∀ x : Symbol, edgeB x 5 10 = true →
       x.val = 15 ∨ x.val = 16 ∨ x.val = 17 := by decide
-  have hc := ha.2.2.2.2 (k+1) (by omega) (by omega)
-  rcases ht _ hx with h | h | h <;> omega
+  have hc : q (k+1) % 2 = 0 := ha.2.2.2.2 (k+1) (by omega) (by omega)
+  have hchoices : q (k+1) = 15 ∨ q (k+1) = 16 ∨ q (k+1) = 17 := ht _ hx
+  rcases hchoices with h | h | h
+  · rw [h] at hc
+    exact False.elim ((by decide : (15 : Nat) % 2 ≠ 0) hc)
+  · exact h
+  · rw [h] at hc
+    exact False.elim ((by decide : (17 : Nat) % 2 ≠ 0) hc)
 
 /-- The SAME overflowing predecessor supplies the complete post row. -/
 theorem incoming1000_nine_boundary (q : Nat → Nat) (L : Nat)

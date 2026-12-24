@@ -32,12 +32,14 @@ theorem closed_carry_trace (q : Nat → Nat) (L : Nat) (v : Nat → State)
       (∀ i, i ≤ L → low (v i) = carry q i) ∧
       (∀ i, i ≤ L → high (v i) = carry q (L-i)) := by
   have ha := forward_trace_unique q (fun i => low (v i)) L
-    (by rw [hzero]; rfl) (fun i hi => (hlow i hi).symm)
+    (by change low (v 0) = 0; rw [hzero]; rfl) (fun i hi => (hlow i hi).symm)
   have hb := backward_trace_unique q (fun i => high (v i)) L L
     (Nat.le_refl L) hs (fun i hi => (hhigh i hi).symm)
-    (by rw [hlast]; simp [high, carry])
+    (by change high (v L) = carry q (L-L); rw [hlast]; simp [high, carry])
   have hcarry : carry q L = 0 := by
-    rw [← ha L (Nat.le_refl L), hlast]
+    rw [← ha L (Nat.le_refl L)]
+    change low (v L) = 0
+    rw [hlast]
     rfl
   exact ⟨hcarry, ha, hb⟩
 
@@ -80,7 +82,8 @@ theorem closed_path_sound (q : Nat → Nat) (L : Nat)
     obtain ⟨x, hx, hedge⟩ := he i hi
     simpa only [edgeB, decide_eq_true_eq, hx] using hedge
   obtain ⟨hc0, ha0, hb0⟩ := closed_carry_trace q L (fun i => first (v i))
-    hs (by rw [hv0]; rfl) (by rw [hvL]; rfl)
+    hs (by change first (v 0) = 0; rw [hv0]; rfl)
+    (by change first (v L) = 0; rw [hvL]; rfl)
     (fun i hi => (hg i hi).1) (fun i hi => (hg i hi).2.1)
   have hout (i : Nat) (hi : i < L) :
       P196.Actual196NongrowthAdjacency.output (q i)
@@ -103,7 +106,8 @@ theorem closed_path_sound (q : Nat → Nat) (L : Nat)
     exact (hg i hi).2.2.2.1
   obtain ⟨hc1, ha1, hb1⟩ := closed_carry_trace (nextColumns q L) L
     (fun i => second (v i)) hs1
-    (by rw [hv0]; rfl) (by rw [hvL]; rfl) hl1 hh1
+    (by change second (v 0) = 0; rw [hv0]; rfl)
+    (by change second (v L) = 0; rw [hvL]; rfl) hl1 hh1
   refine ⟨hc0, hc1, ?_⟩
   intro i hi
   have hz := (hg i hi).2.2.2.2

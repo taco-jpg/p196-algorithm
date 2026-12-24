@@ -81,7 +81,6 @@ theorem incoming1000_first_hit_family (r : Nat) (hr : 1 ≤ r) :
     apply not_palindrome_of_odd_column n d0 (2*r+6) 1 hc0 (by omega)
     rw [hrep0 1 (by omega)]
     simp only [highLift, hcomponent_one]
-    decide
   have hn1 : ¬ Palindrome (step n) := by
     apply not_palindrome_of_odd_column (step n) d1 (2*r+7) 0 hc1 (by omega)
     rw [hrep1 0 (by omega)]

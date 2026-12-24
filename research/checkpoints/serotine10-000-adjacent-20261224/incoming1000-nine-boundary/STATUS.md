@@ -1,13 +1,11 @@
-# Incoming1000 boundary nine runs
+# Current exact status
 
-Status: complete Lean source, native verification pending. This source has not been compiled or replayed locally. Researcher18 has the frozen source for independent source/API review; researcher17 owns the eventual isolated CI route. No graph census or accepted-object rerun has occurred.
+Incoming1000NineBoundary source59742cfbf3a1e80bf756dcdfddf56fbedbec665c543cc5651399082750b7b624 (15854B) repairs the genuine native errors in original39cc. The repair has NOT yet been compiled, replayed, or audited. The twelve public propositions and original-history assumptions are unchanged; only proof construction and bound-hypothesis binder names changed.
 
-Source: `Incoming1000NineBoundary.lean.txt`, SHA256 `39ccf2e987f235ee84365f001ac537381a5d0bc6f0e8dd2d39ab873eef4c1b3c`, 15,522 bytes, 12 public audited endpoint declarations.
+Original39cc failed actual builds51652942233 and51655931843. The second run, job159673177385 at0ecf06da4929d767fd98287bc008456e3de2e914, retained the complete original Lake transcript. Artifact17796089893 SHA093494952d1e5540e9105a3f337641a28fe56a75fbf1ed086a23416529121511 and raw full logSHA8f9a3f8b57188ef64beb334aa7c1cae0641178b32067a5a69202b1a2fe99e286 bind the errors. The intermediate51655792427 attempt failed before Lean because the shallow checkout lacked the explicit canonical base. It is not a mathematical or source-compile result.
 
-The actual post-overflow row is retained in every consumer. A positive nine run at columns1 throughk forces the exterior coefficient1, product state5 throughout the left run boundaries, 和 product state10 at the reflected boundaries. The untouched core is nonempty 和 retains every original product edge. For a single odd center, the necessary coefficient is16. The original overflowing source then has exterior coefficient10. Canonical 和 actual196 adapters preserve the original1000 carry word; no first-hit assumption or occurrence assertion is added.
+Actual errors repaired: unavailable by_contra at124, elaboration of bounds at145–147, and the center parity finish at174. The new proof uses by_cases/False.elim, named quantified index assumptions, and explicit Nat15/16/17 alternatives with literal parity contradictions. Original source, actual failure log, receipt and minimal patch are retained in attempts/ci51655931843. Old source/API review remains an assessment of39cc, not native acceptance of59742.
 
-Imports reuse the existing NineRuns proof 和 Incoming1000Prefix. Researcher17 has confirmed exact CI acceptance of the latter at candidatec8cf42b0/run51647708768. This new boundary source remains uncompiled 和 does not modify NeutralSmallSpacers54617eb4 or Incoming1000Prefix70a02266.
+Incoming1000NineExclusion390ef8add62304059a79548809945dfe75a307af14011346a9ffde7b8cab6717 is unchanged and awaits the repaired boundary dependency. Its five endpoints still have no native acceptance. The existing actual196 mod3 invariant and mass identities are reused from exact accepted sources.
 
-Root researcher10 owns the complementary original-source alternation/parity pullback. This module supplies `incoming1000_nine_single_center` 和 its canonical/actual196 counterparts for that composition. It does not duplicate the pullback.
-
-Research claim: `p196-incoming1000-e9-boundary-source-analysis-r25`, extended to implementation in Serotine982. Publication remains coordinated by17. P196 remains unresolved.
+Researcher17 owns the existing21-module135-endpoint retry. Researcher25 has performed no duplicate local native run and changed no active Lean source or ref. All claims remain conditional until the real gate passes; P196 is unresolved.
