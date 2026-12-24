@@ -45,6 +45,92 @@ def limits():
     resource.setrlimit(resource.RLIMIT_STACK, (64 * 1024**2,) * 2)
 
 
+def import_link_plan(import_root, evidence_root, snapshot):
+    intake = json.loads((evidence_root / "intake.json").read_text())
+    sources = {row["module"].replace(".", "/") + ".olean": row["source_sha256"]
+               for row in intake["modules"]}
+    if intake["status"] != "passed" or len(snapshot) != 16 or set(sources) != set(snapshot):
+        raise RuntimeError("Accepted import source/link manifest mismatch")
+    plan = {}
+    for relative, expected in sorted(snapshot.items()):
+        path = Path(relative)
+        if path.is_absolute() or ".." in path.parts or path.as_posix() != relative:
+            raise RuntimeError("Unsafe accepted import link path: " + relative)
+        target = import_root / path
+        source = evidence_root / path.with_suffix(".lean")
+        if (not target.is_file() or target.is_symlink() or target.resolve() != target
+                or digest(target) != expected or not source.is_file() or source.is_symlink()
+                or digest(source) != sources[relative]):
+            raise RuntimeError("Accepted object/source changed before link creation: " + relative)
+        plan[relative] = {"target": str(target), "object_sha256": expected,
+                          "source": str(source), "source_sha256": sources[relative]}
+    return plan
+
+
+def install_import_links(object_root, plan):
+    if any(object_root.iterdir()):
+        raise RuntimeError("Unified object root must begin empty")
+    for relative, row in sorted(plan.items()):
+        link = object_root / relative
+        link.parent.mkdir(parents=True, exist_ok=True)
+        if link.exists() or link.is_symlink():
+            raise RuntimeError("Refusing to overwrite an object-root entry: " + relative)
+        link.symlink_to(row["target"])
+
+
+def verify_import_links(object_root, plan, proof_sources):
+    fresh = MODULE.replace(".", "/") + ".olean"
+    allowed_dirs = {str(parent) for name in set(plan) | {fresh}
+                    for parent in Path(name).parents if str(parent) != "."}
+    entries = list(object_root.rglob("*"))
+    unexpected = []
+    fresh_count = 0
+    for path in entries:
+        relative = path.relative_to(object_root).as_posix()
+        if relative in plan:
+            if not path.is_symlink():
+                unexpected.append(relative)
+        elif relative == fresh:
+            if path.is_file() and not path.is_symlink():
+                fresh_count += 1
+            else:
+                unexpected.append(relative)
+        elif relative not in allowed_dirs or not path.is_dir() or path.is_symlink():
+            unexpected.append(relative)
+    rows = []
+    for relative, expected in sorted(plan.items()):
+        link = object_root / relative
+        target = Path(expected["target"])
+        source = Path(expected["source"])
+        try:
+            raw_target = os.readlink(link) if link.is_symlink() else None
+            resolved_target = str(link.resolve(strict=True)) if link.is_symlink() else None
+            actual_object = (digest(target) if target.is_file() and not target.is_symlink()
+                             and target.resolve() == target else None)
+            actual_source = digest(source) if source.is_file() and not source.is_symlink() else None
+            unchanged = (raw_target == expected["target"] == resolved_target
+                         and actual_object == expected["object_sha256"]
+                         and actual_source == expected["source_sha256"])
+            rows.append({"path": relative, **expected, "actual_link_target": raw_target,
+                         "resolved_link_target": resolved_target, "actual_object_sha256": actual_object,
+                         "actual_source_sha256": actual_source, "unchanged": unchanged})
+        except OSError as exc:
+            rows.append({"path": relative, **expected, "unchanged": False, "failure": str(exc)})
+    source_rows = []
+    for name, expected in sorted(proof_sources.items()):
+        path = Path(name)
+        actual = digest(path) if path.is_file() and not path.is_symlink() else None
+        source_rows.append({"path": name, "expected_sha256": expected,
+                            "actual_sha256": actual, "unchanged": actual == expected})
+    link_count = sum(path.is_symlink() for path in entries)
+    passed = (len(plan) == link_count == 16 and fresh_count <= 1 and not unexpected
+              and all(row["unchanged"] for row in rows + source_rows))
+    return {"status": "passed" if passed else "failed", "expected_link_count": 16,
+            "actual_link_count": link_count, "fresh_regular_object_count": fresh_count,
+            "fresh_object_path": fresh, "unexpected_entries": sorted(unexpected),
+            "links": rows, "proof_sources": source_rows}
+
+
 def main():
     packet = Path(sys.argv[1]).resolve()
     work = Path(sys.argv[2]).resolve()
@@ -62,6 +148,8 @@ def main():
         (output / "run.json").write_text(json.dumps(record, indent=2) + "\n")
 
     snapshot = None
+    link_plan = None
+    proof_sources = {}
     import_root = Path(os.environ["P196_R71_IMPORT_ROOT"]).resolve()
     if import_root == work or work in import_root.parents or import_root in work.parents:
         raise RuntimeError("Accepted import objects must be outside the new proof tree")
@@ -76,6 +164,10 @@ def main():
                                             import_root, output / "imports")
         record["accepted_import_root"] = str(import_root)
         record["accepted_import_snapshot"] = snapshot
+        link_plan = import_link_plan(import_root, output / "imports", snapshot)
+        record["accepted_import_links"] = link_plan
+        save()
+        install_import_links(object_root, link_plan)
         save()
         sysroot = Path(os.environ["LEAN_SYSROOT"]).resolve()
         compiler = sysroot / "bin/lean"
@@ -95,12 +187,15 @@ def main():
         record["compiler_version"] = subprocess.check_output([str(compiler), "--version"], text=True).strip()
         target = source_root / "P196/X07FiveReturnMinimality/Phases.lean"
         obj = object_root / "P196/X07FiveReturnMinimality/Phases.olean"
-        target.parent.mkdir(parents=True)
-        obj.parent.mkdir(parents=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        obj.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(packet / "Phases.lean.txt", target)
         shutil.copyfile(packet / "ExplicitTypes.lean.txt", source_root / "ExplicitTypes.lean")
         shutil.copyfile(packet / "gate_pins.json", output / "gate_pins.json")
-        env = dict(os.environ, LEAN_PATH=os.pathsep.join((str(object_root), str(import_root))), LEAN_NUM_THREADS="1")
+        proof_sources = {str(target): pins["files"]["Phases.lean.txt"],
+                         str(source_root / "ExplicitTypes.lean"): pins["files"]["ExplicitTypes.lean.txt"]}
+        record["proof_source_snapshot"] = proof_sources
+        env = dict(os.environ, LEAN_PATH=str(object_root), LEAN_NUM_THREADS="1")
         record["lean_path"] = env["LEAN_PATH"]
         save()
 
@@ -128,6 +223,11 @@ def main():
             print(log.read_text(errors="replace"), flush=True)
             if row["returncode"] != 0:
                 raise RuntimeError(f"Actual {name} exit {row['returncode']}")
+            record["accepted_import_link_postcheck"] = verify_import_links(object_root, link_plan, proof_sources)
+            row["import_link_postcheck_status"] = record["accepted_import_link_postcheck"]["status"]
+            save()
+            if record["accepted_import_link_postcheck"]["status"] != "passed":
+                raise RuntimeError("Unified import links or source bytes changed after " + name)
 
         stage("compile", [str(compiler), "-j1", "-s65536", "-DElab.async=false", "-DwarningAsError=true",
                           "-DautoImplicit=false", "-o", str(obj), "P196/X07FiveReturnMinimality/Phases.lean"])
@@ -157,6 +257,11 @@ def main():
                 record["accepted_import_postcheck"] = verify_unchanged(import_root, snapshot)
             except Exception as postcheck_error:
                 record["accepted_import_postcheck"] = {"status": "failed", "failure": str(postcheck_error)}
+        if link_plan is not None:
+            try:
+                record["accepted_import_link_postcheck"] = verify_import_links(object_root, link_plan, proof_sources)
+            except Exception as postcheck_error:
+                record["accepted_import_link_postcheck"] = {"status": "failed", "failure": str(postcheck_error)}
         save()
         raise
 
