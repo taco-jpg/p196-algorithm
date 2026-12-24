@@ -1,13 +1,13 @@
-name: P196 final maintenance and source reconciliation
+name: P196 bounded final source reconciliation
 on:
   push:
     branches:
-      - 'organize/p196-hosted-maintenance-94b-3-7c962da3eee9'
+      - 'organize/p196-hosted-end-head-1ee8-7c962da3eee9'
 permissions:
   contents: write
   actions: read
 concurrency:
-  group: p196-final-maintenance-94b
+  group: p196-final-end-head-1ee8
   cancel-in-progress: false
 jobs:
   integrate:
@@ -22,64 +22,61 @@ jobs:
         shell: bash
         working-directory: candidate
     steps:
-      - name: Checkout isolated integration controller
+      - name: Checkout isolated audit controller
         uses: actions/checkout@v4
         with:
           path: controller
           persist-credentials: false
-      - name: Checkout exact frozen research cutoff
+      - name: Checkout exact final source cutoff
         uses: actions/checkout@v4
         with:
-          ref: 94b921834d08a668fdba67f352c8781d37457b70
+          ref: 1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86
           path: candidate
           fetch-depth: 0
           persist-credentials: false
-      - name: Merge the exact reviewed tuple and apply byte-pinned overlays
+      - name: Prepare exact bounded merge and bind the three additions
         run: |
           set -euo pipefail
           python3 -B -c 'import ast,pathlib; [ast.parse(p.read_bytes(),filename=str(p)) for p in pathlib.Path("../controller/audit").glob("*.py")]'
-          python3 -B ../controller/audit/prepare_integration.py "$PWD" ../controller "$RUNNER_TEMP/prepared-integration.json" 2>&1 | tee "$RUNNER_TEMP/prepared-integration.log"
+          python3 -B ../controller/audit/prepare_integration.py "$PWD" "$RUNNER_TEMP/prepared-integration.json" | tee "$RUNNER_TEMP/prepared-integration.log"
           python3 -B ../controller/audit/prepare_pins.py "$PWD" | tee "$RUNNER_TEMP/pinned-inputs.json"
-          python3 -B ../controller/audit/bind_final_concurrent_intake.py --root "$PWD" --evidence-dir "$RUNNER_TEMP/proof-receipts" | tee "$RUNNER_TEMP/proof-binding-check.json"
-          cp docs/audit/final_concurrent_intake_binding.json "$RUNNER_TEMP/current-proof-binding.json"
-          printf '%s  %s\n' '52de874bb032be171d425ccf5770e7d9b32bd4ed98a29b7290930a9e62eaf46a' '../controller/audit/independent_final_audit_36ab.json' | sha256sum --check
-      - name: Consolidate reviewed publication staging through the canonical output list
+          python3 -B ../controller/audit/bind_end_head_intake.py --root "$PWD" --evidence-dir "$RUNNER_TEMP/proof-receipts" --organization-parent 06cb407aabc0d84d11b574b14bdc66c34f7188d5 | tee "$RUNNER_TEMP/proof-binding-check.json"
+          cp docs/audit/end_head_intake_binding.json "$RUNNER_TEMP/current-proof-binding.json"
+          python3 -B ../controller/audit/apply_overlay.py "$PWD" ../controller "$RUNNER_TEMP/applied-overlay.json" | tee "$RUNNER_TEMP/applied-overlay.log"
+          printf '%s  %s\n' '7ca6538d5afb93dc5c6645790ba99a4d5f8e48093d4fa40bda8e50ce3a3a2c30' '../controller/audit/independent_final_audit_06cb.json' | sha256sum --check
+      - name: Reuse completed147-test evidence under exact tooling identity
         run: |
           set -euo pipefail
-          python3 -B ../controller/audit/publisher_patch.py --root "$PWD" --data-file ../controller/audit/publisher_data.json --report-json "$RUNNER_TEMP/publisher-patch.json" | tee "$RUNNER_TEMP/publisher-patch.log"
-      - name: Validate the two newly added publisher workflows
+          python3 -B ../controller/audit/reuse_tooling.py "$PWD" "$RUNNER_TEMP" | tee "$RUNNER_TEMP/tooling-reuse.log"
+      - name: Validate only the two added publisher workflows
         run: |
           set -euo pipefail
           python3 -c "import yaml" || python3 -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
-          python3 -B ../controller/audit/validate94_publishers.py --root "$PWD" --report-json "$RUNNER_TEMP/publisher94-validation.json" | tee "$RUNNER_TEMP/publisher94-validation.log"
-      - name: Run complete current tooling regression suite
-        run: |
-          set -euo pipefail
-          python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/tooling.log"
-      - name: Check all current source and registry rules
+          python3 -B ../controller/audit/validate1ee_publishers.py --root "$PWD" --report-json "$RUNNER_TEMP/publisher1ee-validation.json" | tee "$RUNNER_TEMP/publisher1ee-validation.log"
+      - name: Check every current source and registry rule
         run: |
           set -euo pipefail
           python3 -B tools/verify.py --rules-only --report-json "$RUNNER_TEMP/source-rules.json" 2>&1 | tee "$RUNNER_TEMP/source-rules.log"
-      - name: Update completed-source summaries and preservation records
+      - name: Update exact current status and preservation metadata
         run: |
           set -euo pipefail
-          python3 -B ../controller/audit/root_completion_patch.py --root "$PWD" --tooling-log "$RUNNER_TEMP/tooling.log" --rules-report "$RUNNER_TEMP/source-rules.json" --data-file ../controller/audit/root_data.json --publisher-report "$RUNNER_TEMP/publisher-patch.json" | tee "$RUNNER_TEMP/root-patch.json"
+          python3 -B ../controller/audit/root_completion_patch.py --root "$PWD" --tooling-log "$RUNNER_TEMP/tooling.log" --rules-report "$RUNNER_TEMP/source-rules.json" --data-file ../controller/audit/root_data.json | tee "$RUNNER_TEMP/root-patch.json"
           python3 -B tools/audit_preservation.py --check 2>&1 | tee "$RUNNER_TEMP/initial-preservation.log"
       - name: Generate the single complete catalog
         run: |
           set -euo pipefail
           python3 -B tools/research_catalog.py --write 2>&1 | tee "$RUNNER_TEMP/initial-catalog.log"
-      - name: Refresh the five canonical reference and checkpoint receipts
+      - name: Refresh five canonical reference and checkpoint receipts
         run: |
           set -euo pipefail
           python3 -B tools/check_references.py --write --json "$RUNNER_TEMP/reference-refresh.json" 2>&1 | tee "$RUNNER_TEMP/reference-refresh.log"
           python3 -B tools/audit_checkpoints.py --write 2>&1 | tee "$RUNNER_TEMP/checkpoint-refresh.log"
-      - name: Regenerate hashes for the settled receipts and freeze the exact tree
+      - name: Regenerate settled hashes and freeze the exact tree
         run: |
           set -euo pipefail
           python3 -B tools/research_catalog.py --write 2>&1 | tee "$RUNNER_TEMP/final-catalog-write.log"
           python3 -B ../controller/audit/freeze_candidate.py "$PWD" "$RUNNER_TEMP/frozen-candidate.json" ../controller
-      - name: Check the complete uncached canonical catalog
+      - name: Check the full canonical catalog
         run: |
           set -euo pipefail
           python3 -B tools/research_catalog.py --check 2>&1 | tee "$RUNNER_TEMP/final-catalog-audit.log"
@@ -87,33 +84,30 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B tools/check_references.py --check --json "$RUNNER_TEMP/final-reference-audit.json" 2>&1 | tee "$RUNNER_TEMP/final-reference-audit.log"
-      - name: Check every checkpoint and preserved original
+      - name: Check every checkpoint and original research path
         run: |
           set -euo pipefail
           python3 -B tools/audit_checkpoints.py --check 2>&1 | tee "$RUNNER_TEMP/final-checkpoint-audit.log"
           python3 -B tools/audit_preservation.py --check 2>&1 | tee "$RUNNER_TEMP/final-preservation-audit.log"
-      - name: Independently audit the entire immutable integration
+      - name: Independently audit the entire immutable candidate
         run: |
           set -euo pipefail
           audit_snapshot="$(git rev-parse HEAD)"
-          python3 -B -u ../controller/audit/independent_final_completion.py --root "$PWD" --output "$RUNNER_TEMP/independent-final-audit.json" --catalog-frozen --frozen-local-commit "$audit_snapshot" --reuse-archive-audit ../controller/audit/independent_final_audit_36ab.json --reuse-archive-manifest ../controller/audit/immutable_36ab_tree_manifest.json 2>&1 | tee "$RUNNER_TEMP/independent-final-audit.log"
-      - name: Emit exact audit receipts and upload immutable blobs for connector publication
+          python3 -B -u ../controller/audit/independent_final_completion.py --root "$PWD" --output "$RUNNER_TEMP/independent-final-audit.json" --catalog-frozen --frozen-local-commit "$audit_snapshot" --reuse-archive-audit ../controller/audit/independent_final_audit_06cb.json --reuse-archive-manifest ../controller/audit/immutable_06cb_tree_manifest.json 2>&1 | tee "$RUNNER_TEMP/independent-final-audit.log"
+      - name: Upload exact immutable blobs and emit the publication manifest
         run: |
           set -euo pipefail
           python3 -B ../controller/audit/publish_objects.py "$PWD" "$RUNNER_TEMP" ../controller 2>&1 | tee "$RUNNER_TEMP/final-publication.log"
-          cp docs/audit/final_concurrent_intake_binding.json "$RUNNER_TEMP/current-proof-binding.json"
-      - name: Retain audit receipts and diagnostic evidence
+      - name: Retain static audit and artifact-binding evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: p196-final-maintenance-reconciliation
+          name: p196-final-end-head-reconciliation
           if-no-files-found: error
           retention-days: 90
           path: |
             ${{ runner.temp }}/*.json
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/publication-payload.zip
-            ${{ runner.temp }}/evidence/*.json
-            ${{ runner.temp }}/evidence/*.zip
             ${{ runner.temp }}/proof-receipts/*.json
             ${{ runner.temp }}/proof-receipts/*.zip
