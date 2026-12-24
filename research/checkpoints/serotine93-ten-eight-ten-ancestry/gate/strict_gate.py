@@ -10,7 +10,7 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.OuterFiveAncestry","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/OuterFiveAncestry.lean.txt","bytes":14237,"sha256":"d1aeadabeadc7a21a65795d4074ec44b581f2465378e72a9148d6022c6598d40","audit":{"path":"audits/OuterFive.lean","bytes":4336,"sha256":"508fb93c65d51c61b1f332e11d8dd6a501ee010bb85f862a6656d89695394bc4"},"endpoints":["P196.Actual196NongrowthAdjacency.OuterFiveAncestry.first_inverse","P196.Actual196NongrowthAdjacency.OuterFiveAncestry.second_inverse","P196.Actual196NongrowthAdjacency.OuterFiveAncestry.no_outer_five_at_third_step","P196.Actual196NongrowthAdjacency.OuterFiveAncestry.no_predecessor_r_width11","P196.Actual196NongrowthAdjacency.OuterFiveAncestry.numeric_third_step_no_outer_five","P196.Actual196NongrowthAdjacency.OuterFiveAncestry.numeric_after_three_no_outer_five","P196.Actual196NongrowthAdjacency.OuterFiveAncestry.actual196_after_three_no_outer_five"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/TenEightTenFourthAncestry.lean.txt","bytes":18830,"sha256":"d6400fef5d8b0d12ea44254a0a5f58ad2e61e0dc55e896abaddada6bcdb3c383","audit":{"path":"audits/FourthAncestry.lean","bytes":7596,"sha256":"50f1db1807aecb52ec0cbb9bba4fa8fc161e34478c7ed1600839e02cd4867f23"},"endpoints":["P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry.fourth_three_step_ancestry","P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry.canonical_fourth_three_step_ancestry","P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry.numeric_after_four_fourth_three_step","P196.Actual196NongrowthAdjacency.TenEightTenFourthAncestry.actual196_future1000_fourth_three_step"]}]''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -93,10 +93,10 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":7,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":4,
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module outer-five ancestry; no active-tree, canonical-ledger, or P196 verdict."}
+            "scope":"Archival one-module fourth-coefficient ancestry; no active-tree, canonical-ledger, or P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -161,10 +161,7 @@ def main():
             for row in manifest["modules"]:
                 module=row["module"];need(re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+",module) is not None,"Invalid module")
                 stem=module.replace(".","/")
-                source_name=row["source"].get("member",row["source"].get("path"))
-                object_name=row["object"].get("member",row["object"].get("path"))
-                need(isinstance(source_name,str) and isinstance(object_name,str) and
-                     source_name.endswith(stem+".lean") and object_name.endswith(stem+".olean"),
+                need(row["source"]["member"].endswith(stem+".lean") and row["object"]["member"].endswith(stem+".olean"),
                      "Module filename mismatch")
                 source,obj=input_file(row["source"]),input_file(row["object"])
                 trace=input_file(row["trace"]) if "trace" in row else None
@@ -184,7 +181,7 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        need(len(imported)==6,"Exactly six accepted imports required")
+        need(len(imported)==25,"Exactly twenty-five accepted imports required")
         incoming="P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix"
         need(imported[incoming]["identity"][0]=="f9e2424ee00c27179d752c52c7d8f779f3f9c9f6d95cbd2a34060d2eb49693f6",
              "Frozen incoming-prefix source changed")
@@ -267,7 +264,7 @@ def main():
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
                 save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==7,"Incomplete gate scope")
+        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==4,"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:
