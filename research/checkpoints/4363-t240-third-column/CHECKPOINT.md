@@ -108,18 +108,17 @@ This section supersedes earlier status. P196 remains UNDECIDED. FullFifth is VER
     "measured_min_free_bytes": 91356135424,
     "raw_proof_cap_bytes": 2147483648,
     "observed_capture": {
-      "slices": 218,
-      "conflicts": 4527539,
-      "decisions": 9817795,
-      "propagations": 2022845010,
-      "internal_cdcl_restarts": 9204,
-      "elapsed_seconds": 1955.669,
-      "raw_bytes": 1657539343,
-      "records": 8296347,
-      "peak_rss_kib": 523608,
-      "raw_sha256": "787b41f46edcea9998039d93c27526aeccb97929e57547612807f67eb4968bed",
-      "gzip_bytes": 435073156,
-      "gzip_sha256": "0399aa4ed8a037fbb277bb38b8c70c3fcd1c0a4dd9ed28ac5e74375d7ca5fe7a"
+      "checkpoint": "bf19ab69c8a73463b94289b2e70c0fe5f292a5ca",
+      "slices": 244,
+      "conflicts": 5066011,
+      "raw_bytes": 1904119079,
+      "records": 9392773,
+      "gzip_bytes": 503909093,
+      "raw_sha256": "cd5693b7036cc9afe8bc6c9b16dd603ec551d831b84508f6fef48a3a0dd183b5",
+      "gzip_sha256": "732aa96db7c23bd91677ad22799c0a5e9cbd65629ab5363f11373193163e4c05",
+      "captured_status": "PAUSED_WALL_BUDGET/UNKNOWN",
+      "native_snapshot_id": 20,
+      "publication_checkpoint": 17
     },
     "prepared_emitter": {
       "source": "2d9b650d4d024e70538c92f19e7246cd2fa02533",
@@ -163,7 +162,10 @@ This section supersedes earlier status. P196 remains UNDECIDED. FullFifth is VER
       "capsB_of_edges",
       "edgeBlockB_at",
       "capsB_of_twenty_edge_blocks"
-    ]
+    ],
+    "published_main": "fb4abfdf4e63f6650a273a033c53ba3655593bf0",
+    "final_integration_source": "92b132fd24e822fe66b126212211f4af77851e6e",
+    "final_run": 51561725820
   },
   "environment": "Localconnection restored perowner read-only probe; remoteGitHub/cloudwork remains primary.",
   "outer51": {
