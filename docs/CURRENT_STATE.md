@@ -10,6 +10,12 @@
 
 This closes the general assembly implication, conditional on an actual accepted cap. Both carry exits, all240 independent cap rows 和 the239-to0 edge remain explicit. No accepted cap or unconditional decimal Lychrel number has been found; the orbit of196 remains unresolved.
 
+## W20/scalar T240: complete paired-block support
+
+[W20PairedEndSupport](../reports/W20PairedEndSupport.md) reuses the checked44-state physical/charge support with complete source-prefix 和 source-suffix constraints. One actual block pair is chosen before all column/field quantifiers; the original mask-fit premise, exact clock-zero edge, source charge 和 both actual boundary memberships remain explicit. Source[c9b315c5](https://github.com/taco-jpg/p196-algorithm/commit/c9b315c52c128e0e3260dada8becd9733a11281e) passed1 build,1 fresh official kernel replay 和4 endpoint audits. The exact fresh receipt is[verification-fresh-c9b315c5.json](../reports/research/W20PairedEndSupport/verification-fresh-c9b315c5.json).
+
+This generic theorem imports no pending outer-profile or inner-fourth certificate. A specific table application must supply its original memberships. The disposable current-input control is separate from theorem verification; attribution of any additional pruning is still being tested. No cap witness or P196 conclusion follows.
+
 ## W20/scalar T240: full-row charge
 
 [W20Charge](../reports/W20Charge.md) binds the established normalization-charge law to the original complete edgeB, retaining both exits and exact crops. Every accepted row has the checked phase residue; all480 phase/parity entries are verified. Root charge is9 for even width and6 for odd width. The three lap starts differ, so no80-period row or carry identification is used. Source0891ce89 passed2 builds,2 fresh official kernel replays and10 endpoint audits. These are compatible necessary filters, with no cap or P196 decision. A separate frozen-constructor control found zero additional standalone-filter pruning at its root and saved cursor; it is computational evidence only. The[physical joint44 binder](../lean/P196/W20ScalarT240/JointChargeSupport.lean) 和 its17 frozen-domain exclusions are now verified. Those conditional masks do not hold in the current constructor, so they are not a current-cursor cut.
