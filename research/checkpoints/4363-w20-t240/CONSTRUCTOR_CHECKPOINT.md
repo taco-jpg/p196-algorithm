@@ -1,3 +1,15 @@
+# Current state: isolated cloud preflight pending
+
+The retired reduced-Z3 workflow is replaced by the ONE retained-frontier cloud continuation. No new SAT/UNSAT verdict, RUP replay result, or native liveness is implied by this source checkpoint. The actual workflow must first pass the isolated publisher controls, exact input/base restoration, installed propagation and streaming controls, and the complete generation1 RUP replay before its single native process can search.
+
+The unchanged recovery checker is SHA20875899fd6bc2874b1bc44f7a1ed19fea0b5df2e24ec8bf676798d99fa4e7e9; it consumes the69025-record batch2 prefix relative to exact raw base55ea60145d6069fd72cc0e16a3c755b6b9a8093a595afc98caa69d309a9609a1. The final worker is SHAae4b1444948284162273a14ae038f5e393c5735a6a51d1741314d14396ad13b7. Its changes after route's27e6cad1 review preserve both extra successful control receipts and publisher stdout/stderr/returncode, including uncertain timeout outcomes. The artifact step requires a nonempty runtime root before expanding paths. Root reviewed the composed workflow; Orbit owns the exact publisher/controls at055855c4. Actual gate outputs remain pending.
+
+Live progress destinations are research/4363-w20-cloud-progress, research/checkpoints/4363-w20-cloud-progress/runs/<run-id>-<attempt>/checkpoint-NNNNN/. Every immutable checkpoint includes the exact augmented gzip base, complete emitted proof prefix, current state, and source-bound preflight receipts. The publisher keeps the source checkout untouched and refuses mismatched branch heads. The first publication claims the branch before the first native solve. One native solver retains learning between bounded slices; complete snapshots use a100MB raw-proof cap, storage guard, independent snapshot numbers, joined timers, and a final capture. Actions also uploads an interruption artifact. Native state is never described as serialized.
+
+This remains the SAME unexplored W23 region, with original IDs and240 independent rows/239->0, verified142-pair table, computed paired root domains and34 completed-prefix blockers. No optional mass/mod11/fourth-column/frozen-row cut is active. A positive model is retained before decoding and emitted for literal capsB verification using the existing AssemblySafety endpoint. Computational UNSAT of this region alone would not resolve P196.
+
+## Historical stopped generation1 and complete recovery
+
 # Current state: generation1 STOPPED_EXIT137_UNKNOWN
 
 The learned-clause continuation (tool session45279) also ended with actual exit137; cause unspecified. No native solver is now alive in this lane. It produced no SAT/UNSAT verdict or cap. Its exact latest COMPLETE batch2 proof and corrected receipt are now remote as receipts/generation1-batch2.drup.gz and receipts/generation1-stopped.json.

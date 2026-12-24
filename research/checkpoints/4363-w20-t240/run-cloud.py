@@ -74,7 +74,7 @@ def main():
         frozen=folder/'state.json';frozen.write_text(json.dumps(state,indent=2)+'\n')
         add_file(frozen,'state.json')
         tr=folder/'transport.json';tr.write_text(json.dumps(transport,indent=2)+'\n');add_file(tr,'transport.json')
-        for name in ['generation1-rup-recovery.json','recovery-api-controls.json','cloud-preparation.json']:
+        for name in ['generation1-rup-recovery.json','recovery-api-controls.json','recovery-stream-controls.json','publisher-controls.json','cloud-preparation.json']:
             copy=folder/name;shutil.copyfile(HERE/name,copy);add_file(copy,'receipts/'+name)
         for name in ['raw-sat.json','candidate.json']:
             path=work/name
@@ -91,7 +91,19 @@ def main():
         command=[sys.executable,str(HERE/'publish_checkpoint.py'),'--repo',str(repo),
             '--manifest',str(mf),'--snapshot-root',str(work),'--expected-head',expected_head]
         if expected_head=='absent':command+=['--base-commit',source_commit]
-        result=subprocess.run(command,check=True,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=240)
+        def save_publisher_output(stdout,stderr,returncode,status):
+            for name,value in [('publisher.stdout',stdout),('publisher.stderr',stderr)]:
+                data=value if isinstance(value,bytes) else (value or '').encode()
+                (folder/name).write_bytes(data)
+            atomic(folder/'publisher-result.json',{'status':status,'returncode':returncode,
+                'expected_head':expected_head,'publication':publish_number})
+        try:
+            result=subprocess.run(command,check=False,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=240)
+        except subprocess.TimeoutExpired as error:
+            save_publisher_output(error.stdout,error.stderr,None,'TIMEOUT_PUSH_OUTCOME_REQUIRES_INSPECTION')
+            raise
+        save_publisher_output(result.stdout,result.stderr,result.returncode,'CHILD_EXITED')
+        result.check_returncode()
         response=json.loads(result.stdout.strip().splitlines()[-1])
         assert re.fullmatch(r'[0-9a-f]{40}',response['new_head'])
         expected_head=response['new_head']
