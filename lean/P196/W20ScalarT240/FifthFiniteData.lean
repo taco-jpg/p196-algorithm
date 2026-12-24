@@ -25,13 +25,16 @@ def fifthNodeCertified (p a : Nat) : Bool :=
 
 theorem fifthNodeCertified_node (p a : Nat)
     (h : fifthNodeCertified p a=true) : fifthNodeOK p a=true := by
-  exact (Bool.and_eq_true.mp h).1
+  have hh := h
+  simp only [fifthNodeCertified, Bool.and_eq_true] at hh
+  exact hh.1
 
 theorem fifthNodeCertified_final (p a : Nat)
     (h : fifthNodeCertified p a=true)
     (hr : fifthDeletionRank p a=0) : a∈fifthDomain p := by
-  have hh := (Bool.and_eq_true.mp h).2
-  exact (of_decide_eq_true hh) hr
+  have hh := h
+  simp only [fifthNodeCertified, Bool.and_eq_true] at hh
+  exact (of_decide_eq_true hh.2) hr
 
 theorem fifth_fourth_projection_checked : ∀ p : Fin 12,
     ((fifthDomain p.val).map (fun a => a/19)).eraseDups=
