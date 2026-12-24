@@ -75,7 +75,8 @@ theorem headGuardedRank_zero_head {depth : Nat} (D : Domain depth)
   · by_cases hh : (D.vertex i).cells.headD 0=
         (word (D.vertex i).phase.val).headD 0
     · exact hh
-    · simp [headGuardedRank,hr,hh] at h
+    · rw [headGuardedRank, if_pos hr, if_neg hh] at h
+      exact False.elim ((by decide : (1 : Nat) ≠ 0) h)
   · have he : rawRank i=0 := by simpa only [headGuardedRank,if_neg hr] using h
     exact False.elim (hr he)
 
