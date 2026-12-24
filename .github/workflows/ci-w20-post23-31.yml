@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 env:
   GATE_ROOT: research/checkpoints/494839-w20-post23-31-gate
-  INPUTS_SHA256: f84aad27cb92568b3d9c6843f4bda6f43c5fc9fad5afb3d0ac233290524ae8f5
+  INPUTS_SHA256: a8b2a8dd98076ae8941a9701397ab46f531e795142cfec53be7ec70fb4b583c8
 jobs:
   canonical:
     runs-on: ubuntu-latest
@@ -65,6 +65,68 @@ jobs:
         assert receipt["tests_run"]==20 and receipt["status"]=="passed"
         assert not cache.exists() and not cache.is_symlink(),"Read-only fixtures changed live cache"
         PY
+    - name: Reassemble exact failed31 archive from permanent authenticated Git parts
+      timeout-minutes: 5
+      run: |
+        python3 - <<'PY'
+        import os, runpy, subprocess
+        from pathlib import Path
+        root=Path(os.environ["GATE_ROOT"])
+        gate=runpy.run_path(str(root/"gate/gate.py"))
+        cfg,_=gate["settings"]()
+        pins=cfg["partial_retry"]
+        base=Path(pins["retention_root"])
+        for name in ("ARCHIVES.json","reassemble.py"):
+            path=base/name
+            assert path.is_file() and not path.is_symlink()
+            assert path.read_bytes()==gate["git_file"](pins["retention_commit"],path)
+        target=Path(os.environ["RUNNER_TEMP"])/"w20-partial31-original"
+        assert not target.exists() and not target.is_symlink()
+        result=subprocess.run(["python3",str(base/"reassemble.py"),"--only","closure","--output",str(target)],
+                              stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        (Path(os.environ["RUNNER_TEMP"])/"w20-partial31-reassembly.json").write_bytes(result.stdout)
+        (Path(os.environ["RUNNER_TEMP"])/"w20-partial31-reassembly.stderr.log").write_bytes(result.stderr)
+        assert result.returncode==0,"Original partial ZIP reassembly failed"
+        print(result.stdout.decode(),end="")
+        PY
+    - name: Pass16 selective-intake and17 prebuild fixtures before cache installation
+      timeout-minutes: 5
+      run: |
+        python3 - <<'PY'
+        import hashlib,json,os,resource,subprocess,time
+        from pathlib import Path
+        root,temp=Path(os.environ["GATE_ROOT"]),Path(os.environ["RUNNER_TEMP"])
+        cache=Path("lean/.lake")
+        assert not cache.exists() and not cache.is_symlink()
+        records={}
+        def limit():
+            resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648))
+        for name,filename,count in (("partial31","test_partial31.py",16),("prebuild","test_prebuild_verify.py",17)):
+            receipt=temp/("w20-"+name+"-fixtures.json")
+            assert not receipt.exists() and not receipt.is_symlink()
+            command=["python3","-B",str(root/"gate"/filename)]
+            started=time.monotonic()
+            try:
+                result=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                                      timeout=120,preexec_fn=limit)
+                output,code,timed_out=result.stdout,result.returncode,False
+            except subprocess.TimeoutExpired as error:
+                output,code,timed_out=error.stdout or b"",None,True
+            log=temp/("w20-"+name+"-fixtures.log");log.write_bytes(output)
+            print(output.decode("utf-8","replace"),end="",flush=True)
+            records[name]={"command":command,"returncode":code,"timed_out":timed_out,
+                "elapsed_seconds":time.monotonic()-started,"expected_tests":count,
+                "test_source_sha256":hashlib.sha256((root/"gate"/filename).read_bytes()).hexdigest(),
+                "log_sha256":hashlib.sha256(output).hexdigest(),
+                "receipt_sha256":hashlib.sha256(receipt.read_bytes()).hexdigest() if receipt.is_file() else None}
+        passed=all(row["returncode"]==0 and not row["timed_out"] for row in records.values())
+        data={"schema":"p196-fixed31-retry-fixtures-v1","status":"passed" if passed else "failed",
+            "source_commit":os.environ["GITHUB_SHA"],"inputs_sha256":os.environ["INPUTS_SHA256"],
+            "process_virtual_memory_limit_bytes":2147483648,"command_wall_limit_seconds":120,"tests":records}
+        (temp/"w20-retry-fixtures.json").write_text(json.dumps(data,indent=2,sort_keys=True)+"\n")
+        assert not cache.exists() and not cache.is_symlink(),"Read-only fixtures changed live cache"
+        assert passed,"Required retry fixtures failed"
+        PY
     - name: Check current maintenance tools and retained source descriptors before Lean
       run: |
         python3 - <<'PY'
@@ -111,11 +173,14 @@ jobs:
     - name: Merge two genuine Fourth53 original-cache entries and fourteen original outputs
       run: |
         python3 "$GATE_ROOT/gate/fourth2_cache.py" install
-    - name: Bind all112 actual foundation objects and75 prior selected keys
+    - name: Restore only seven genuine unreplayed objects with their original costs
+      run: |
+        python3 "$GATE_ROOT/gate/partial31.py" install
+    - name: Bind112 accepted foundations and seven unreplayed objects with unchanged ledger
       id: foundation_ready
       run: |
         python3 "$GATE_ROOT/gate/gate.py" cache
-    - name: Run unchanged canonical changed-only verification under per-file resource supervision
+    - name: Prebuild24 targets with full logs then run unchanged canonical verification under one monitor
       id: canonical
       timeout-minutes: 100
       env:
@@ -126,10 +191,11 @@ jobs:
         KERNEL_REPLAY_CHUNK_SIZE: '1'
       run: |
         ulimit -v 6291456
-        python3 "$GATE_ROOT/gate/resource_monitor.py" --repo-root . --record "$RUNNER_TEMP/w20-resource-monitor.json" -- python3 tools/verify.py --changed "$FRESH_MAIN_BASE" --report-json "$RUNNER_TEMP/w20-downstream-verification.json"
-    - name: Preserve actual complete import closure immediately after canonical verification
+        python3 "$GATE_ROOT/gate/prebuild_monitor.py" --repo-root . --record "$RUNNER_TEMP/w20-resource-monitor.json" -- python3 "$GATE_ROOT/gate/prebuild_verify.py"
+    - name: Preserve actual complete closure and full logs immediately after monitored execution
       id: partial_build_bundle
-      if: always() && (steps.canonical.outcome == 'success' || steps.canonical.outcome == 'failure' || steps.canonical.outcome == 'cancelled')
+      if: always() && (steps.canonical.outcome == 'success' || steps.canonical.outcome == 'failure' || steps.canonical.outcome
+        == 'cancelled')
       timeout-minutes: 15
       env:
         CANONICAL_OUTCOME: ${{ steps.canonical.outcome }}
@@ -150,10 +216,19 @@ jobs:
       if: failure() && steps.canonical.outcome == 'failure'
       run: |
         python3 - <<'PY'
+        import json,os
         from pathlib import Path
-        path = Path("lean/.lake/verification-build.log")
+        root=Path(os.environ["RUNNER_TEMP"])
+        path=root/"w20-prebuild-verification.json"
         if path.is_file():
-            print(path.read_text(errors="replace"))
+            record=json.loads(path.read_bytes())
+            print(record["status"],record.get("errors",[]))
+            for row in record.get("rows",[]):
+                if row.get("status") == "prebuild-failed":
+                    print("FAILED TARGET",row["module"])
+                    for stream in ("stdout","stderr"):
+                        name=Path(row["capture"][stream]["path"])
+                        print(name.read_text(errors="replace"))
         PY
     - name: Require31 first official replays and63 exact endpoint audits
       run: |
@@ -215,5 +290,19 @@ jobs:
           ${{ runner.temp }}/w20-resource-monitor.json
           lean/.lake/verification-build.log
           reports/research/W20Post23Integration/
+          ${{ runner.temp }}/w20-partial31-intake.json
+          ${{ runner.temp }}/w20-partial31-prior-resource.json
+          ${{ runner.temp }}/w20-partial31-prior-verification.json
+          ${{ runner.temp }}/w20-partial31-diagnostic-resource.json
+          ${{ runner.temp }}/w20-partial31-failed-source-history.json
+          ${{ runner.temp }}/w20-partial31-fixtures.json
+          ${{ runner.temp }}/w20-partial31-fixtures.log
+          ${{ runner.temp }}/w20-prebuild-fixtures.json
+          ${{ runner.temp }}/w20-prebuild-fixtures.log
+          ${{ runner.temp }}/w20-retry-fixtures.json
+          ${{ runner.temp }}/w20-prebuild-verification.json
+          ${{ runner.temp }}/w20-partial31-reassembly.json
+          ${{ runner.temp }}/w20-partial31-reassembly.stderr.log
+          ${{ runner.temp }}/w20-prebuild-logs/
         if-no-files-found: warn
         retention-days: 30

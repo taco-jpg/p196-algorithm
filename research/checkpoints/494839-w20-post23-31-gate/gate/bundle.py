@@ -195,11 +195,25 @@ def _w20_partial_bundle():
             "w20-foundation23-prior-verification.json", "w20-foundation23-prior-resource.json",
             "w20-foundation23-prior-binding.json", "w20-foundation23-preinstall-ledger.json",
             "w20-foundation31-prebuild-ledger.json", "w20-foundation31-fixtures.json",
-            "w20-foundation31-fixtures.log", "w20-fourth2-intake.json")
+            "w20-foundation31-fixtures.log", "w20-fourth2-intake.json",
+            "w20-downstream-cache-binding.json", "w20-partial31-intake.json",
+            "w20-partial31-prior-resource.json", "w20-partial31-prior-verification.json",
+            "w20-partial31-diagnostic-resource.json", "w20-partial31-failed-source-history.json",
+            "w20-partial31-fixtures.json", "w20-partial31-fixtures.log",
+            "w20-prebuild-fixtures.json", "w20-prebuild-fixtures.log",
+            "w20-retry-fixtures.json", "w20-prebuild-verification.json")
     ] + [
         (lake / "verification-build.log", lake, "evidence/verification-build.log"),
         (repo / "lean/lean-toolchain", repo, "evidence/lean-toolchain"),
     ]
+    log_root = temp / "w20-prebuild-logs"
+    if log_root.exists() or log_root.is_symlink():
+        need(log_root.is_dir() and not log_root.is_symlink(), "unsafe compiler log directory")
+        for path in sorted(log_root.iterdir()):
+            need(path.is_file() and not path.is_symlink(), "nonregular compiler output")
+            evidence.append((path, temp, "evidence/w20-prebuild-logs/" + path.name))
+    for name in ("REPAIR9_MAP.json", "gate/prebuild_verify.py", "gate/prebuild_monitor.py", "gate/partial31.py"):
+        evidence.append((repo / gate_root / name, repo, "evidence/retry-support/" + name))
     for path, scope, name in evidence:
         if path.exists() or path.is_symlink():
             with opened(path, scope) as stream:
