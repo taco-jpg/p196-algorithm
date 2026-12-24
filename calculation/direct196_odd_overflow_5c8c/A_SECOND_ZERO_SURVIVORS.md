@@ -1,26 +1,13 @@
-# Late A second-predecessor zero survivors
+# A second-predecessor zero survivor refinement
 
-Status: **SOURCE_COMPLETE_UNCOMPILED**. Source SHA256 `a168fa4ec4a74fc90b631c16fde3349db37193de6fadc7c1fcf0af4dab2a7c40`. Three public endpoints, unchanged default verification limits. No inverse search or Lean invocation was performed in this source-authoring step.
+Status: SOURCE_COMPLETE_UNCOMPILED. The previous eight/two-row draft remains at 2671391fab5aba9eee566ea64ad6f9d5b187e158.
 
-## Exact refinement
+The same module now retains only the four original follower-zero rows with front [14,14,0], and the sole original follower-eleven row with that front. It adds one ordinary-kernel lookup statement against the unchanged Agent124.FwdW3.fset and applies the existing late_prefix_mem theorem to the exact canonical actual row. The existing accepted actual_14149_impossible theorem still removes the nine families.
 
-The new definitions filter the EXISTING `ZeroGapASecond.rowsZero m` and `rowsEleven m` by the already established head14 and the absence of prefix[14,14,9]. The explicit identity keeps precisely:
+All original actual time variables, canonical t-1/t-2 sources, follower/tail correspondences, carry values, head14, and width alternatives are retained. The wrapper still requires t>=104 and m>=1. No new inverse enumeration, numerical orbit, or even-prefix width improvement is introduced.
 
-- follower0: front[14,5,0] or[14,14,0], then m zeroes, then ANY of the original tails[5,5],[5,14],[14,5],[14,14];
-- follower11: either zero front, then m zeroes, then the original tail[5,9].
+The exact source SHA256 is b93b58a61e0045e266cacc74e7a5d78759eefdb1a916c671717ca2b8a62b6fcf. Five public endpoints are registered. No compiler, official replay, or axiom audit has run for this successor.
 
-The two [14,14,9] nine families disappear. The old head2 family was already excluded by the existing actual predecessor theorem. No other tail alternative is removed.
+Read-only existing-data point inspection also found [14,14,0] and [7,7,0] in the forward set, and [16,9,9] present while [3,13,9] and [16,0,0] are absent. Those ancillary point inspections are computational evidence only. They do not establish actual orbit occurrence or an inverse classification. The previous actual-row search remains incomplete; no actual196 trajectory was regenerated.
 
-## Same actual clocks
-
-`previous_source_zero_rows` calls the accepted `previous_source_prefix` on its input canonical row and filters that very same predecessor. Its time premise103 makes the retained predecessor time at least102, exactly the accepted `actual_14149_impossible` premise.
-
-`actual_second_zero_survivors` starts from a canonical actual A target at original time t>=104 and calls the original `previous_A_prefix`. Its first predecessor remains at time t-1 and width L with carry0. The second remains at EXACT time t-2 and width L-1 with carry1 and head14. Original follower correspondence and the original three width alternatives are retained verbatim. The theorem assumes only the original target-prefix fit and nonempty gap; the necessary intermediate fit follows from those existing width alternatives.
-
-This immediately applies to the remaining nonfull A branches, and makes no new even-prefix width-bound claim. The input has no first-palindrome or orbit-entry assumption beyond being the specified canonical actual196 row. It is not an all-time P196 result.
-
-## Accepted foundations and pending verification
-
-The late three-column exclusion is accepted at b22aec9e, run51635700482/job159605718210, report SHA256 b0d7eb17c7a4ec0ab2b81cf290c934ccad78d5034703c3799f5c6962500c7b81, as supplied by root after exact report intake. Original row lists and actual predecessor interfaces are from accepted3be5df40. They are used directly, without proof repetition.
-
-This new consumer still requires native compilation, fresh official kernel replay, and the exact three-endpoint axiom audit. Any future failure must preserve this frozen source and repair only the concrete diagnostic. No active Lean file, protected verifier, toolchain, cache ledger, or remote ref is changed by this draft checkpoint.
+Coordination: https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8040659080. The separate e764 even-prefix width-bound assignment is unchanged.
