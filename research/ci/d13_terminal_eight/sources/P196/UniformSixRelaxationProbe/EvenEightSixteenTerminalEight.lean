@@ -366,7 +366,12 @@ private theorem eight_middle_frame (n j u l b : Nat)
     (hq : b=(u+l)/10) :
     n=13 ∧ j=1 ∧ u=8 ∧ b=0 := by
   have ub : 7≤u ∧ u≤12 := by omega
-  have ult : u<10 := by omega
+  have ult : u<10 := by
+    apply Decidable.byContradiction
+    intro hnot
+    have hquot : u/10=1 := by omega
+    have hrem : u%10≤2 := by omega
+    omega
   rw [Nat.mod_eq_of_lt ult] at hout
   have b0 : b=0 := by omega
   omega
