@@ -1782,7 +1782,7 @@ Each of the **3,048 source records** appears in exactly one section below. These
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
-| [docs/history/BRANCH_CONSOLIDATION_2026-12-24.md](<../docs/history/BRANCH_CONSOLIDATION_2026-12-24.md>) | Failure/correction mentions at source lines 5, 373, 421. | No candidate located |
+| [docs/history/BRANCH_CONSOLIDATION_2026-12-24.md](<../docs/history/BRANCH_CONSOLIDATION_2026-12-24.md>) | Failure/correction mentions at source lines 5, 373, 422. | No candidate located |
 | [research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md](<../research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/4363-outer-third53-ports/ARGUMENT.md](<../research/checkpoints/4363-outer-third53-ports/ARGUMENT.md>) | Scope/open passages at source lines 61. | No candidate located |
 | [research/checkpoints/494839-fourth53-original-cache/README.md](<../research/checkpoints/494839-fourth53-original-cache/README.md>) | Failure/correction mentions at source lines 5, 11. | No candidate located |
