@@ -131,8 +131,11 @@ theorem phase74_prefix68126_minimal_high_exit (P T : List Nat) (v s : Nat)
           have hw := h.2.2.1
           by_cases hl : exitCarry (a::b::c::d::e::f::F) 0=0 <;>
             by_cases hg : exitCarry (a::b::c::d::e::f::F).reverse 1=0
-          all_goals simpa [L,B,frameWindow,closingEven,hl,hg] using hw
+          all_goals simpa only [L,B,frameWindow,closingEven,hl,hg,
+            if_pos,if_neg,List.nil_append] using hw
         have hdrop := congrArg (fun W : List Nat => W.drop 6) hwin
+        change (window (a::b::c::d::e::f::F) 0 1 [L] [B] []).drop 6 =
+          ((6::8::12::6::v::s::T)++[2]).drop 6 at hdrop
         rw [strict_drop_six] at hdrop
         simp only [List.cons_append,List.drop_succ_cons,List.drop_zero] at hdrop
         rw [hlow,hecarry,hf9,hk0] at hdrop
@@ -146,7 +149,8 @@ theorem literal_closing_prefix17413_even_strict (P Z T : List Nat) (v w u : Nat)
     (h74 : Accept closingEven P Z)
     (h75 : Accept closingOdd Z (17::4::13::(2*v)::w::u::T)) : 2*v<w+4 := by
   have hbound := literal_closing_prefix17413_even_next P Z T v w u hv hv9 h74 h75
-  by_contra hn
+  apply Classical.byContradiction
+  intro hn
   have hmin : w+4=2*v := by omega
   obtain ⟨D,rfl,bD,gD,wD⟩ := phase75_prefix17413_cut Z ((2*v)::w::u::T) h75
   cases D with
