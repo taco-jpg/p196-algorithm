@@ -1,0 +1,53 @@
+name: P196 actual196 21-state continuation (computed only)
+on:
+  push:
+    branches: [research/41ada-actual196-ice21-continuation]
+    paths: ['reproduction/actual196_ice21_continuation_41ada/**', '.github/workflows/research-41ada-ice21-continuation.yml']
+permissions: {contents: read}
+concurrency: {group: p196-41ada-actual196-ice21-continuation, cancel-in-progress: false}
+jobs:
+  construct:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      P196_WORKSPACE: /workspace/scratch/41adaf5a294f
+      P196_PACKAGE: reproduction/actual196_ice21_continuation_41ada
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: reproduction/actual196_ice21_continuation_41ada
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12', architecture: x64}
+      - name: Reconstruct the exact pinned workspace
+        run: |
+          test ! -e "$P196_WORKSPACE"
+          sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" "$P196_WORKSPACE"
+          python "$P196_PACKAGE/materialize.py" --materialize --root "$P196_WORKSPACE"
+      - name: Install the pinned SAT wheel
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --require-hashes --no-cache-dir --target "$P196_WORKSPACE/dfa196_search/runtime" -r "$P196_PACKAGE/requirements.txt"
+          python "$P196_PACKAGE/preflight.py" --root "$P196_WORKSPACE"
+      - name: One owned construction attempt; UNKNOWN is preserved
+        run: |
+          python "$P196_WORKSPACE/dfa196_search/run_warm_ice_monitor_continuation.py" \
+            --run-dir "$P196_WORKSPACE/dfa196_search/runs/actions_${{ github.run_id }}_${{ github.run_attempt }}" \
+            --states 21 --memory-mib 2048 --total-seconds 1800 --solve-seconds 600 --storage-reserve-mib 32 \
+            --samples "$P196_WORKSPACE/native_artifact_recovery/continuation/actual196_after_actions4589_short19_samples.json" \
+            --samples-sha256 2e1c52854d1b51219c3d731efc3bc835ac20eecef5ef797794ba0848ef1b47c8 \
+            --probe-cache "$P196_WORKSPACE/native_artifact_recovery/continuation/actual196_after_actions4589_probe_cache.json" \
+            --probe-cache-sha256 e6534f4f8e7cbb8b4a21f02caabc968f85820f052dddcacfb4823a6671219aaf
+      - name: Preserve complete and partial records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-actual196-ice21-continuation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /workspace/scratch/41adaf5a294f/dfa196_search/runs/
+            /workspace/scratch/41adaf5a294f/actions_preflight.json
+            /workspace/scratch/41adaf5a294f/materialization_receipt.json
+            reproduction/actual196_ice21_continuation_41ada/manifest.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
