@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.EvenZeroInletEnvelope
+#print axioms UniformSixRelaxationProbe.EvenZeroInletEnvelope.hidden_growth
+#print axioms UniformSixRelaxationProbe.EvenZeroInletEnvelope.even_zero_inlet_envelope
+#print axioms UniformSixRelaxationProbe.EvenZeroInletEnvelope.first228_even_zero_inlet_envelope
