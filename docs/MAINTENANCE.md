@@ -58,9 +58,14 @@ python3 tools/verify.py --report-json /tmp/p196-verification.json
 Record interrupted or resource-limited runs as incomplete. A Lake build alone
 is not the complete trust audit. The [verification guide](VERIFICATION.md) separates
 actual build/replay/axiom outcomes from source identity and static checks.
-`python3 tools/check_lean_evidence.py` checks whether current mathematical inputs
-still match the recorded full-CI source snapshot; it does not run Lean or certify
-changed inputs. The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](ARCHIVE_VERIFICATION.md) for the
+`python3 tools/check_lean_evidence.py` intentionally compares against the
+[historical single-run input manifest](audit/lean_input_manifest.json). It does
+not run Lean or evaluate the later composed evidence union. Valid later additions
+therefore produce an identity mismatch against that older snapshot; this alone
+is not a failed Lean proof. Use the [completed current binding](audit/post_review_proof_binding.json)
+for the documented 6,784-module union and its exact retained canonical reports.
+The historical manifest remains unchanged rather than being relabeled as a new
+single full run. The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](ARCHIVE_VERIFICATION.md) for the
 historical math bundle, respecting its separate memory and verification scope.
 
 ## Consolidation and history

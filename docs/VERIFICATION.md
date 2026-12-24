@@ -1,13 +1,21 @@
 # Verification evidence
 
-## Postpublication inventory reconciliation at 485abd03
+## Completed active-source evidence at 485abd03
+
+All **6,784 active Lean modules**, **542 groups**, **12,031 endpoint registrations** and **11,434 distinct names** are covered by the [completed exact-source evidence union](audit/post_review_proof_binding.json). It preserves the completed 6,769-module baseline and closes the fifteen-module, forty-eight-registration gap using the actual canonical artifacts. No Lean source, executable registry contract, toolchain or canonical verifier changed during this reconciliation.
+
+The retained [first](../reports/research/PeriodicCapReturn/verification_round_0001.json), [second](../reports/research/PeriodicCapReturn/verification_round_0002.json) and [final](../reports/research/PeriodicCapReturn/verification.json) reports trace 24, 120 and 1 fresh official kernel replays. The final round covers 145 selected modules and 385 endpoint audits; all 144 reused keys are traced to earlier fresh successful checks. These wider report counts are not additional discoveries. Exact dependency closures, source hashes, configurations and endpoint ownership match the published tree.
+
+The earlier [eleven-module pending receipt](audit/pending_intake_binding.json) and [fifteen-module pending receipt](audit/post_review_binding.json) preserve their historical states before artifact collection. Those states are superseded by the completed binding. The [verification history](VERIFICATION.md) retains the original snapshots. This evidence union does not claim a newly executed single full-repository build or completion of the historical archive. The archive has nine verified packages and twenty-two missing or unverified packages under its separate recorded contract.
+
+## Historical pending inventory reconciliation at 485abd03
 
 The published organization at 92af573a preserved nineteen concurrently added paths. This reconciliation inventories the exact research parent 485abd0364fe5188b996da7f0bf326c3b5fc8a7c together with the organization changes: 6,784 active Lean modules, 542 groups, 12,031 registrations and 11,434 distinct endpoint names. The [new intake binding](audit/post_review_binding.json) independently identifies every current source and registry contract while retaining completed 6,769-module proof coverage. Fifteen newer modules and 48 registrations remain pending independent proof-evidence binding; no new Lean compilation is claimed.
 
 The four additions since the preceding review belong to [PeriodicCapReturn](../results/PeriodicCapReturn.md), three modules and seventeen registrations, and [Actual196UniversalStateConstraint](../reports/research/Actual196UniversalStateConstraint/README.md), one module and two registrations. Their original mathematical scopes and upstream evidence remain unchanged. The [publication ledger](audit/post_review_intake.json) and [earlier eleven-module intake](audit/pending_intake_binding.json) preserve the prior boundary. The canonical indexes now account for all nineteen added paths; later research is outside this dated inventory until refreshed.
 
 
-## Organization review at 3ba5c2c9
+## Historical pending organization review at 3ba5c2c9
 
 This review is pinned to research commit 3ba5c2c903d9b7de563205a02b98fd0303fc27ab: 6,780 active Lean modules, 540 groups, 12,012 registrations and 11,415 distinct endpoint names. The [intake record](audit/pending_intake_binding.json) retains completed 6,769-module 0409 proof coverage unchanged and lists eleven newer modules and 29 registrations awaiting independent current-input evidence binding. Later additions are outside this review until reconciliation; no new compilation or full-current-tree proof pass is claimed.
 
