@@ -1,6 +1,6 @@
-"""Four reviewed word targets, with exactly nine accepted project dependencies."""
+"""Exactly one final word40 audit with mandatory original thirteen-object reuse."""
 from pathlib import Path
-import argparse,json,os,re,shutil,sys
+import argparse,json,os,re,shutil,signal,sys
 from base_gate import Gate as OriginalGate, restore, save, ALLOWED
 from runtime_inputs import check,digest,now,relative
 from composition_inputs import Inputs
@@ -45,11 +45,27 @@ class Gate(OriginalGate):
             raise RuntimeError('Combined endpoint inventory mismatch')
         spec=self.c['imported_audit'];original=self.packet/relative(spec['source_path'])
         check(original,spec['sha256']);raw=original.read_bytes();text=raw.decode()
-        if (len(raw)!=spec['bytes'] or len(re.findall(r'(?m)^example\s*:',text))!=40
+        if (len(raw)!=spec['bytes'] or len(re.findall(r'(?m)^example\b',text))!=40
             or re.findall(r'(?m)^#print axioms\s+([\w.]+)\s*$',text)!=endpoints
             or re.findall(r'(?m)^import\s+([\w.]+)\s*$',text)!=TARGETS):
             raise RuntimeError('Supplied forty explicit imported contracts differ')
         audit=raw+b'\n'+''.join('#check @'+n+'\n' for n in endpoints).encode()
+        for filename,want in self.c['frozen_audit_files'].items():
+            check(self.packet/relative(filename),want)
+            shutil.copyfile(self.packet/relative(filename),self.out/relative(filename))
+        check(self.packet/'WordImportedTypeAudit.lean.txt',
+              '8e8793f1919810476d9db0489ff226451bdc45f0e50123f8b77f24c9c2fe931d')
+        shutil.copyfile(self.packet/'WordImportedTypeAudit.lean.txt',self.out/'WordImportedTypeAudit.original.lean.txt')
+        if audit!=(self.packet/relative(spec['executed_source_path'])).read_bytes():
+            raise RuntimeError('Generated audit differs from exact frozen execution bytes')
+        inventory=json.loads((self.packet/'WordImportedTypeAudit.explicit.contracts.json').read_text())
+        entries=inventory['entries']
+        if (len(entries)!=40 or [e['endpoint'] for e in entries]!=endpoints
+            or not all(e['original_vs_producer_equal_ignoring_whitespace']
+                       and e['reconstructed_vs_original_equal_ignoring_whitespace']
+                       and e['every_curried_argument_explicit'] and e['same_fully_qualified_theorem']
+                       for e in entries)):
+            raise RuntimeError('Complete original forty-contract inventory is required')
         (self.work/'ImportedAudit.lean').write_bytes(audit)
         (self.out/'ImportedAudit.lean.txt').write_bytes(audit)
         self.audit_sha256=spec['executed_sha256']
@@ -80,6 +96,53 @@ class Gate(OriginalGate):
               'reused_targets':list(self.reused),'new_native_processes_started':self.native_count}),flush=True)
 
 
+    def audit_only(self):
+        """Run exactly one final imported audit with mandatory complete reuse."""
+        wanted=set(TARGETS+DEPENDENCIES)
+        if (self.native_count!=0 or self.stages or set(self.sources)!=wanted
+            or set(self.objects)!=wanted or set(self.reused)!=set(TARGETS)):
+            raise RuntimeError('All thirteen original pairs and all four reused producers are mandatory')
+        expected={x['module']:x['object_sha256'] for x in self.c['expected_dependency_bindings']}
+        expected.update(self.c['reuse_word40']['object_hashes'])
+        if self.objects!=expected:raise RuntimeError('Original thirteen-object identity differs')
+        self.verify()
+        check(self.lean,self.c['runtime']['lean_sha256'])
+        check(self.checker,self.c['runtime']['checker_sha256'])
+        save(self.out/'audit-only-before-bindings.json',{
+            'source_hashes':dict(self.sources),'object_hashes':dict(self.objects),
+            'audit_sha256':self.audit_sha256,'native_processes_started':0})
+        flags=['-j1','-s65536','-DautoImplicit=false','-DElab.async=false','-DwarningAsError=true']
+        def deadline(signum,frame):raise RuntimeError('AUDIT_ONLY_NATIVE_PHASE_DEADLINE')
+        previous=signal.signal(signal.SIGALRM,deadline)
+        signal.setitimer(signal.ITIMER_REAL,45)
+        try:
+            raw=self.stage('imported-audit',[str(self.lean),*flags,'ImportedAudit.lean'],'audit')
+        finally:
+            signal.setitimer(signal.ITIMER_REAL,0)
+            signal.signal(signal.SIGALRM,previous)
+        if self.native_count!=1 or len(self.stages)!=1:raise RuntimeError('Audit-only native count differs from one')
+        observed={}
+        for match in re.finditer(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]|'([^']+)' does not depend on any axioms",raw,re.S):
+            name=match.group(1) or match.group(3)
+            if name in observed:raise RuntimeError('Duplicate imported axiom endpoint')
+            observed[name]=[x.strip() for x in (match.group(2) or '').split(',') if x.strip()]
+        good=set(observed)==set(self.c['endpoints']) and all(set(v)<=ALLOWED for v in observed.values())
+        save(self.out/'axiom-audit.json',{'status':'PASSED' if good else 'FAILED',
+             'expected':self.c['endpoints'],'observed':observed,'allowed':sorted(ALLOWED),'objects':self.objects})
+        if not good:raise RuntimeError('Exact forty-endpoint axiom audit failed')
+        self.verify()
+        check(self.lean,self.c['runtime']['lean_sha256'])
+        check(self.checker,self.c['runtime']['checker_sha256'])
+        if self.objects!=expected:raise RuntimeError('Original object binding changed')
+        if {str(p.relative_to(self.work)) for p in self.work.rglob('*.olean')}!={m.replace('.','/')+'.olean' for m in wanted}:
+            raise RuntimeError('Audit changed the exact thirteen-object set')
+        save(self.out/'audit-only-after-bindings.json',{
+            'source_hashes':dict(self.sources),'object_hashes':dict(self.objects),
+            'audit_sha256':self.audit_sha256,'native_processes_started':self.native_count})
+        return observed
+
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--execute',action='store_true')
@@ -100,7 +163,7 @@ def main():
         or config['project_dependencies']!=DEPENDENCIES):
         parser.error('Word40 gate is not frozen with the reviewed scope and accepted dependencies')
     p=config['policy']
-    if not (0<p['stage_wall_seconds']<=1200 and 0<p['memory_bytes']<=2*1024**3 and p['threads']==1):
+    if not (p['stage_wall_seconds']==30 and p['memory_bytes']==2*1024**3 and p['threads']==1):
         parser.error('Resource policy mismatch')
     if set(p['allowed_axioms'])!=ALLOWED:parser.error('Axiom policy mismatch')
     root=Path(os.environ['RUNNER_TEMP'])/('p196-r75-word40-'+os.environ['GITHUB_RUN_ID'])
@@ -112,10 +175,10 @@ def main():
     try:
         inputs=Inputs(config,Path(os.environ['GITHUB_WORKSPACE']),root/'downloads',os.environ['GITHUB_TOKEN'])
         tools=restore(inputs,config,root,out)
-        gate=Gate(config,packet,work,out,tools);gate.prepare_word40(inputs);gate.restore_word40_accepted(inputs);observed=gate.run()
-    except Exception as exc:
+        gate=Gate(config,packet,work,out,tools);gate.prepare_word40(inputs);gate.restore_word40_accepted(inputs);observed=gate.audit_only()
+    except BaseException as exc:
         failure=str(exc) if isinstance(exc,RuntimeError) else type(exc).__name__
-    result={'status':'PASSED_ALL_TARGETS_AND_IMPORTED_AXIOMS' if failure is None else 'FAILED_OR_INCOMPLETE',
+    result={'status':'PASSED_FINAL40_EXPECTED_CONTRACTS_AND_AXIOMS' if failure is None else 'FAILED_OR_INCOMPLETE',
         'finished_at_utc':now(),'carrier_commit':os.environ['GITHUB_SHA'],'allocation':allocation,
         'manifest_sha256':args.manifest_sha256,'failure':failure,'native_processes_started':gate.native_count if gate else 0,
         'target_objects':{m:h for m,h in gate.objects.items() if m in TARGETS} if gate else {},
@@ -123,7 +186,7 @@ def main():
         'accepted_targets':gate.accepted if gate else {},'reused_targets':gate.reused if gate else {},
         'imported_axioms':observed,
         'stages':len(gate.stages) if gate else 0,'scope':TARGETS,
-        'canonical_integration':False,'dependency_compilations':0,'dependency_replays':0}
+        'canonical_integration':False,'dependency_compilations':0,'dependency_replays':0,'producer_compilations':0,'producer_replays':0,'verification_owner':88,'original_verification_owner':75,'claim_fence':2,'audit_scope':config['endpoints'],'original_decimal_196_status':'UNDECIDED'}
     save(out/'result.json',result);print(json.dumps(result,indent=2),flush=True)
     return 0 if failure is None else 1
 
