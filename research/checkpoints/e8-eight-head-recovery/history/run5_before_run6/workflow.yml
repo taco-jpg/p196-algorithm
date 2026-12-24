@@ -1,0 +1,195 @@
+name: research-e8-eight-head-recovery
+on:
+  push:
+    branches: [research/e8-eight-head-recovery]
+    paths:
+      - 'research/ci/e8_eight_head_recovery/**'
+      - 'research/checkpoints/e8-eight-head-recovery/**'
+      - '.github/workflows/research-e8-eight-head-recovery.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-e8-eight-head-recovery
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/e8-eight-head-recovery
+      PINS_SHA256: 5b9b6ac0dce4db8e52110feaab37b596280627bf52818b6857df93b4579872c2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check exact source and controller bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast, hashlib, json, os
+          root=Path("research/ci/e8_eight_head_recovery")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pins=root/"source_pins.json"
+          assert digest(pins)==os.environ["PINS_SHA256"]
+          c=json.loads(pins.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          assert digest(Path(c["utility_path"]))==c["utility_sha256"]
+          assert digest(Path(c["base_pins_path"]))==c["base_pins_sha256"]
+          assert digest(Path(c["cache_preflight_path"]))==c["cache_preflight_sha256"]
+          ast.parse(Path(c["cache_preflight_path"]).read_text())
+          for b in c["modules"].values():
+              assert digest(Path(b["public_source_path"]))==b["source_sha256"]
+          ast.parse((root/"gate.py").read_text())
+          assert digest(Path("research/ci/e8_run2_artifact/intake.py"))=="6453574a456ab3635e9e4cea63a63c8d07a9f448a2d5ac06adc8f930cb8c2fec"
+          assert digest(root/"restore_completed_cache.py")=="d79380c3e8bfd2a87eb96528e3ff371c3a00ac7df8a832d627a35c8d6c17d5e4"
+          ast.parse(Path("research/ci/e8_run2_artifact/intake.py").read_text())
+          ast.parse((root/"restore_completed_cache.py").read_text())
+          PY
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker and previously completed recovery gates
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: e8-eight-head-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            e8-eight-head-
+            d13-periodfree-
+            d13-left-main-
+            d13-local-replay-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Restore exact accepted proof objects from immutable run2 artifact
+        timeout-minutes: 10
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          ulimit -v 8388608
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17762454519/zip > "$RUNNER_TEMP/e8-run2-original.zip"
+          python3 research/ci/e8_eight_head_recovery/restore_completed_cache.py "$RUNNER_TEMP/e8-run2-original.zip" "$RUNNER_TEMP/e8-cache-restoration" d79380c3e8bfd2a87eb96528e3ff371c3a00ac7df8a832d627a35c8d6c17d5e4
+      - name: Require all nine exact completed caches without regating
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/e8_eight_head_recovery/require_completed_cache.py "$RUNNER_TEMP/e8-cache-preflight.json"
+      - name: Run bounded restoration and pending same-object gates
+        timeout-minutes: 120
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/e8_eight_head_recovery/gate.py "$RUNNER_TEMP/e8-eight-head" 2>&1 | tee "$RUNNER_TEMP/e8-eight-head-driver.log"
+      - name: Preserve exact proof inputs objects and all outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e8-eight-head-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/e8-eight-head/
+            ${{ runner.temp }}/e8-eight-head-driver.log
+            ${{ runner.temp }}/e8-cache-preflight.json
+            ${{ runner.temp }}/e8-cache-restoration/
+            ${{ runner.temp }}/e8-run2-original.zip
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Record repository maintenance outcomes on the isolated checkout
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          target=Path(os.environ["RUNNER_TEMP"])/"e8-maintenance"
+          target.mkdir(exist_ok=True)
+          commands=[
+            ["python3","tools/research_catalog.py","--write"],
+            ["python3","tools/research_catalog.py","--check"],
+            ["python3","tools/check_references.py","--check"],
+            ["python3","-B","-m","unittest","discover","-s","tools","-p","test_*.py"]]
+          records=[]
+          for i,args in enumerate(commands):
+              log=target/(str(i)+".log")
+              try:
+                  with log.open("w") as output:
+                      r=subprocess.run(args,stdout=output,stderr=subprocess.STDOUT,timeout=300)
+                  records.append({"command":args,"exit_code":r.returncode,"log":log.name})
+              except subprocess.TimeoutExpired:
+                  records.append({"command":args,"outcome":"TIMEOUT_300","log":log.name})
+          (target/"outcomes.json").write_text(json.dumps(records,indent=2)+"\n")
+          PY
+      - name: Preserve completed and failed verification receipts on this branch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code HEAD -- lean tools .github research/ci/e8_eight_head_recovery research/checkpoints/e8-eight-head-recovery
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil
+          src=Path(os.environ["RUNNER_TEMP"])/"e8-eight-head"
+          target=Path("reports/research/EightBandHeadRecovery")/(os.environ["GITHUB_RUN_ID"]+"_"+os.environ["GITHUB_RUN_ATTEMPT"])
+          assert not target.exists()
+          target.mkdir(parents=True)
+          master=src/"strict-object-verification.json"
+          result=json.loads(master.read_text()) if master.exists() else {"status":"gate_not_started","targets":{},"completed_targets":[]}
+          if src.exists():
+              for p in src.iterdir():
+                  if p.is_file() and p.suffix in (".json",".log",".lean"):
+                      shutil.copyfile(p,target/p.name)
+          driver=Path(os.environ["RUNNER_TEMP"])/"e8-eight-head-driver.log"
+          if driver.exists(): shutil.copyfile(driver,target/"driver.log")
+          cache_preflight=Path(os.environ["RUNNER_TEMP"])/"e8-cache-preflight.json"
+          if cache_preflight.exists(): shutil.copyfile(cache_preflight,target/"cache-preflight.json")
+          restoration=Path(os.environ["RUNNER_TEMP"])/"e8-cache-restoration"
+          if restoration.exists():
+              for name in ("restoration.json","artifact_files.json"):
+                  p=restoration/name
+                  if p.exists(): shutil.copyfile(p,target/("cache-restore-"+name))
+          maintenance=Path(os.environ["RUNNER_TEMP"])/"e8-maintenance"
+          if maintenance.exists(): shutil.copytree(maintenance,target/"maintenance")
+          for name in result.get("completed_targets",[]):
+              r=result["targets"][name]
+              assert r["status"]=="passed" and r["strict_object_and_replayed_object_identical"]
+          (target/"receipt_manifest.json").write_text(json.dumps({
+            "status":result["status"],"source_commit":os.environ["GITHUB_SHA"],
+            "run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+            "sha256":{p.relative_to(target).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
+                       for p in target.rglob("*") if p.is_file()},
+            "scope":"116 imports reused; transport restoration is separate from the declared new targets. No P196 verdict."},indent=2)+"\n")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/EightBandHeadRecovery
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record actual eight-band recovery outcomes without changing main'
+            git push origin HEAD:refs/heads/research/e8-eight-head-recovery
+          fi
+      - name: Save completed-object cache even after a later failed target
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: e8-eight-head-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Preserve maintenance outcomes separately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e8-eight-head-maintenance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/e8-maintenance/
+          if-no-files-found: warn
+          retention-days: 30

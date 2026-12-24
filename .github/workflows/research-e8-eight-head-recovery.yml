@@ -19,7 +19,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: "1"
       EXPECTED_BRANCH: research/e8-eight-head-recovery
-      PINS_SHA256: 5b9b6ac0dce4db8e52110feaab37b596280627bf52818b6857df93b4579872c2
+      PINS_SHA256: 0ac27eb6970de0dd4c15bb5264b66f3d19bd83b47d25fd84b5b45925e77be2dc
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,19 +80,43 @@ jobs:
           ulimit -v 8388608
           gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17762454519/zip > "$RUNNER_TEMP/e8-run2-original.zip"
           python3 research/ci/e8_eight_head_recovery/restore_completed_cache.py "$RUNNER_TEMP/e8-run2-original.zip" "$RUNNER_TEMP/e8-cache-restoration" d79380c3e8bfd2a87eb96528e3ff371c3a00ac7df8a832d627a35c8d6c17d5e4
-      - name: Require all nine exact completed caches without regating
+      - name: Require all 24 exact completed caches without regating
         timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
           python3 research/ci/e8_eight_head_recovery/require_completed_cache.py "$RUNNER_TEMP/e8-cache-preflight.json"
-      - name: Run bounded restoration and pending same-object gates
+      - name: Run the two pending same-object gates
         timeout-minutes: 120
         shell: bash
         run: |
           set -euo pipefail
           ulimit -v 8388608
           python3 research/ci/e8_eight_head_recovery/gate.py "$RUNNER_TEMP/e8-eight-head" 2>&1 | tee "$RUNNER_TEMP/e8-eight-head-driver.log"
+      - name: Freeze only accepted supplemental cache bytes
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import ast, hashlib
+          p=Path('research/ci/e8_eight_head_recovery/package_accepted_cache.py')
+          raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='eeda23ed0d9c2a019409b2350d6891b0af3477f449e4a8f44f7c1b906f81dc08'
+          ast.parse(raw.decode('utf-8'))
+          PY
+          if test -f "$RUNNER_TEMP/e8-eight-head/strict-object-verification.json"; then
+            python3 -B research/ci/e8_eight_head_recovery/package_accepted_cache.py \
+              --plan-sha256 "$PINS_SHA256" \
+              --gate-output "$RUNNER_TEMP/e8-eight-head" \
+              --source-commit "$GITHUB_SHA" \
+              --output "$RUNNER_TEMP/e8-accepted-cache" \
+              2>&1 | tee "$RUNNER_TEMP/e8-accepted-cache-packager.log"
+          else
+            printf '%s\n' 'No gate master exists; no cache package was created.' | tee "$RUNNER_TEMP/e8-accepted-cache-packager.log"
+          fi
       - name: Preserve exact proof inputs objects and all outcomes
         if: always()
         uses: actions/upload-artifact@v4
@@ -104,6 +128,8 @@ jobs:
             ${{ runner.temp }}/e8-cache-preflight.json
             ${{ runner.temp }}/e8-cache-restoration/
             ${{ runner.temp }}/e8-run2-original.zip
+            ${{ runner.temp }}/e8-accepted-cache/
+            ${{ runner.temp }}/e8-accepted-cache-packager.log
           if-no-files-found: warn
           retention-days: 30
       - name: Record repository maintenance outcomes on the isolated checkout
@@ -165,12 +191,25 @@ jobs:
           for name in result.get("completed_targets",[]):
               r=result["targets"][name]
               assert r["status"]=="passed" and r["strict_object_and_replayed_object_identical"]
+          package=Path(os.environ['RUNNER_TEMP'])/'e8-accepted-cache'
+          if package.exists():
+              packaged=json.loads((package/'packaging-receipt.json').read_text())
+              assert packaged['status']=='ACCEPTED_CACHE_PACKAGE_READBACK_PASS_NO_PROOF_RUN'
+              assert packaged['source_commit']==result['source_commit']
+              for filename,key in (('accepted-cache.zip','archive_sha256'),
+                                   ('manifest.json','manifest_sha256'),
+                                   ('SHA256SUMS','sums_sha256')):
+                  assert hashlib.sha256((package/filename).read_bytes()).hexdigest()==packaged[key]
+              shutil.copytree(package,target/'accepted-cache')
+          package_log=Path(os.environ['RUNNER_TEMP'])/'e8-accepted-cache-packager.log'
+          if package_log.exists():
+              shutil.copyfile(package_log,target/'accepted-cache-packager.log')
           (target/"receipt_manifest.json").write_text(json.dumps({
             "status":result["status"],"source_commit":os.environ["GITHUB_SHA"],
             "run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
             "sha256":{p.relative_to(target).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
                        for p in target.rglob("*") if p.is_file()},
-            "scope":"116 imports reused; transport restoration is separate from the declared new targets. No P196 verdict."},indent=2)+"\n")
+            "scope":"116 base pairs and24 accepted supplemental modules required for reuse without rebuild/replay; only two new targets/four endpoints. Accepted-cache packaging is storage only. No P196 verdict."},indent=2)+"\n")
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
