@@ -81,11 +81,14 @@ theorem actual_one_eight_seventeen_ports
     simpa only [hl2n] using hl3
   simp only [hv0,hlv1,hl2n,hl3n] at he1 he2 hb2 hb3
   have hv1 : q 1 = 7 := by omega
+  simp only [hv1,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,Nat.zero_add] at he1 he2 hb3 hf1
   have hv2 : q 2 = 9 := by omega
   have hlv2 : DecimalDigits.carry q 2 = 0 := by
     rw [hl2n,hv1]
   have hlv3 : DecimalDigits.carry q 3 = 0 := by
     rw [hl3n,hv1,hv2]
+  simp only [hv0,hv1,hv2,hlv1,hlv2,hlv3,Nat.reduceAdd,Nat.reduceDiv,
+    Nat.add_zero,Nat.zero_add] at he1 he2 hf1 hf2
   have hhv1 : DecimalDigits.carry q (L - 1) = 0 := by omega
   have hhv2 : DecimalDigits.carry q (L - 2) = 1 := by omega
   have hhv3 : DecimalDigits.carry q (L - 3) = 1 := by omega
