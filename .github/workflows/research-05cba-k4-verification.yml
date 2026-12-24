@@ -1,0 +1,128 @@
+name: research-05cba-k4-verification
+on:
+  push:
+    branches: [research/05cba-prefix-finite-verification]
+    paths:
+      - 'lean/P196/FixedTraceK4Cut/**'
+      - 'lean/P196/N152CarrySeparation/CarrySeparation.lean'
+      - 'lean/registry.d/FixedTraceK4Cut.json'
+      - 'reports/research/FixedTraceK4Cut/source_manifest.json'
+      - '.github/workflows/research-05cba-k4-verification.yml'
+permissions:
+  contents: read
+concurrency:
+  group: research-05cba-prefix-finite-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      KERNEL_REPLAY_BUDGET_MIN: '270'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+      - name: Check frozen sources and unchanged verification inputs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          m=json.loads(Path('reports/research/FixedTraceK4Cut/source_manifest.json').read_text())
+          assert os.environ['GITHUB_REF_NAME']==m['branch']
+          assert Path('lean/lean-toolchain').read_text().strip()==m['required_toolchain']
+          for path,expected in m['protected_baseline_git_blobs'].items():
+              assert subprocess.check_output(['git','hash-object',path],text=True).strip()==expected,path
+          for x in m['source_modules']+m['dependency_sources']+m['protected_original_prefix_sources']:
+              assert hashlib.sha256(Path(x['path']).read_bytes()).hexdigest()==x['source_sha256'],x['path']
+          expected={x['path'] for x in m['source_modules']}
+          changed=set(subprocess.check_output(['git','diff','--name-only','--no-renames',m['base_commit'],'--'],text=True).splitlines())
+          changed_lean={p for p in changed if p.startswith('lean/P196/') and p.endswith('.lean')}
+          assert changed_lean==expected,(changed_lean-expected,expected-changed_lean)
+          k4={x['path'] for x in m['source_modules'] if x['module'].startswith('P196.FixedTraceK4Cut.')}
+          assert k4=={str(p) for p in Path('lean/P196/FixedTraceK4Cut').glob('*.lean')}
+          print('Original11 K4 sources, one unchanged dependency addition, and original41 prefix sources match.')
+          PY
+      - name: Run existing repository tooling tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore this branch's verified progress
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: k4-05cba-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            k4-05cba-${{ hashFiles('lean/lean-toolchain') }}-
+            prefix-finite-05cba-${{ hashFiles('lean/lean-toolchain') }}-59645b92e30ad661e14f3c36bf86b109687ea4b1-51522553189-1
+      - name: Run unchanged canonical verifier on the frozen family
+        timeout-minutes: 330
+        shell: bash
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          python3 tools/verify.py --changed 285953a707c454cf1005b815a680067bc942e971 --report-json "$RUNNER_TEMP/k4-verification.json" 2>&1 | tee "$RUNNER_TEMP/k4-verification.log"
+      - name: Confirm complete source-bound scope receipt
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          m=json.loads(Path('reports/research/FixedTraceK4Cut/source_manifest.json').read_text())
+          p=Path(os.environ['RUNNER_TEMP'])
+          r=json.loads((p/'k4-verification.json').read_text())
+          assert r['status']=='passed'
+          assert r['mode']=='changed' and r['base']==m['base_commit']
+          assert set(r['requested_build_modules'])==set(m['expected_modules'])
+          assert r['requested_audit_projects']==['FixedTraceK4Cut']
+          assert all(r['phases'][k]['status']=='passed' for k in ['rules','build','kernel_replay','axioms'])
+          assert r['phases']['kernel_replay']['requested_replay_count']==len(m['expected_modules'])
+          assert r['phases']['kernel_replay']['accepted_unchanged_count']==0
+          assert r['phases']['kernel_replay']['incomplete_count']==0
+          for x in m['source_modules']:
+              assert r['source_modules_sha256'][x['module']]==x['source_sha256'],x['module']
+          (p/'k4-scope.json').write_text(json.dumps({'status':'PASSED_CHANGED_SOURCE_SCOPE','source_commit':r['source_commit'],'base':m['base_commit'],'module_count':len(m['expected_modules']),'new_k4_module_count':11,'reused_dependency_additions':1,'audited_k4_endpoints':19,'physical_bridge_included':False,'p196_decided':False},indent=2)+'\n')
+          print('The original K4 family passed its12-source changed gate; no physical-cap or P196 verdict is asserted.')
+          PY
+      - name: Regenerate and check the research catalog
+        if: always()
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Preserve exact objects and current verification receipts
+        if: always()
+        run: python3 reports/research/FixedTraceK4Cut/collect_objects.py
+      - name: Retain source-bound objects and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k4-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/k4-verification-evidence
+            ${{ runner.temp }}/k4-verification.json
+            ${{ runner.temp }}/k4-verification.log
+            ${{ runner.temp }}/k4-scope.json
+            reports/research/FixedTraceK4Cut
+            docs/catalog
+            docs/RESEARCH_INDEX.md
+            docs/FORMALIZATION_BACKLOG.md
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve this branch's build progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: k4-05cba-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
