@@ -46,6 +46,6 @@ The endpoint namespace is `Direct196Nongrowth`, with `Research1110` where shown.
 
 Frozen source comments describe their pre-verification draft status. Those bytes remain unchanged because the original accepted object identity is tied to them. Actual acceptance is established by the exact source-bound receipts above.
 
-The complete `Original1110Grammar` pullback, its growing scalar/maximal-run adapter, canonical iff, 和 exclusive0110/1110 classification form a separate four-module/six-endpoint cohort. At this checkpoint they are source-reviewed with native verification pending. They do not inherit acceptance from these necessary constraints.
+The complete `Original1110Grammar` pullback, its growing scalar/maximal-run adapter, canonical iff, 和 exclusive0110/1110 classification form a separate four-module/six-endpoint cohort. Their separate strict native verification is accepted at source `8f5f0c315dba1027c583ba2cec0045900be6955a`, original receipt `8dd9619bff4f26bb273cb1f21f0467f6acc1c51a`, run51680522118/job159754563642. Exactly4 strict builds,4 official same-object replays, and1 full6-statement audit passed with82 original imports unchanged and zero old native work. Their acceptance rests on those separate receipts; see `../Direct196Original1110/README.md`.
 
 Canonical-main integration remains a separate task. This receipt was published on the existing isolated researcher8 route; `publish_to_main` is false. Source history, dependencies, original failed0110 attempts, 和 original accepted32/72 receipts remain in the commit ancestry.
