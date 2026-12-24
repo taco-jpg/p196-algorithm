@@ -214,9 +214,9 @@ def main():
             audit=out/safe(row["audit"]["path"])
             for stage in ("compile","replay","audit"):
                 snapshot();need(stage!="compile" or not obj.exists(),"Candidate object must be fresh")
-                command=([str(a.lean),"-DwarningAsError=true","-j1","-o",str(obj),str(src)] if stage=="compile" else
+                command=([str(a.lean),"-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1","-o",str(obj),str(src)] if stage=="compile" else
                          [str(a.checker),"-v",module] if stage=="replay" else
-                         [str(a.lean),"-DwarningAsError=true","-j1",str(audit)])
+                         [str(a.lean),"-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1",str(audit)])
                 before=sha(read(obj)) if obj.exists() else None
                 log=out/(module.rsplit(".",1)[1]+"-"+stage+".log")
                 result["status"]="RUNNING_"+stage.upper();result["pending"]={"module":module,"command":command,"log":log.name}
