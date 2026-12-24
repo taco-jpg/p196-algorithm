@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-532 registered groups; 6,634 distinct active Lean modules; 11,638 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+535 registered groups; 6,669 distinct active Lean modules; 11,697 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4456,6 +4456,18 @@ Translate the existing complete phase-charge necessity into E+198=O+11*k+q with 
 
 **Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
 
+## W20ScalarT240FifthDomains
+
+**registered-result** — Checked full Fifth domains for original W20 T240 caps
+
+All original width>=5 cap rows have full fifth-from-tail codes in the2067-entry checked domain, with469 Fourth-state and120 pair projections. Actual240-time closure remains explicit; no cap realization or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FifthDomains.json](<../lean/registry.d/W20ScalarT240FifthDomains.json>). **Modules:** 16. **Endpoint registrations:** 31.
+
+**Root modules:** [P196.W20ScalarT240.FifthGraph](<../lean/P196/W20ScalarT240/FifthGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthDomains.md](<../reports/W20ScalarT240FifthDomains.md>).
+
 ## W20ScalarT240FifthPhysical
 
 **registered-result** — Actual W20 T240 fifth-from-tail projection
@@ -4467,6 +4479,30 @@ Necessary coupled w/y/z/x projection of original capsB at width>=5, including re
 **Root modules:** [P196.W20ScalarT240.FifthPhysical](<../lean/P196/W20ScalarT240/FifthPhysical.lean>).
 
 **Result documentation:** [reports/W20ScalarT240FifthPhysical.md](<../reports/W20ScalarT240FifthPhysical.md>).
+
+## W20ScalarT240FifthSupport
+
+**registered-result** — Sparse successor and deletion-rank support for actual W20 T240 caps
+
+Generic bidirectional rank descent, exact FifthStep successor necessity, and two representative packed finite checks. No full Fifth graph pruning theorem or production cut is established by this project.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FifthSupport.json](<../lean/registry.d/W20ScalarT240FifthSupport.json>). **Modules:** 4. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.DeletionRank](<../lean/P196/DeletionRank.lean>), [P196.W20ScalarT240.FifthSuccessors](<../lean/P196/W20ScalarT240/FifthSuccessors.lean>), [P196.W20ScalarT240.FifthRankProbe](<../lean/P196/W20ScalarT240/FifthRankProbe.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthSupport.md](<../reports/W20ScalarT240FifthSupport.md>).
+
+## W20ScalarT240FourthDomains
+
+**registered-result** — Eight checked inner-fourth pruning rounds on actual W20 T240 caps
+
+Every actual width>=4 cap survives eight coupled triple-domain rounds; projection removes twelve prior pair states. All240 rows and239-to0 remain independent. No cap witness, exclusion or short word period.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FourthDomains.json](<../lean/registry.d/W20ScalarT240FourthDomains.json>). **Modules:** 15. **Endpoint registrations:** 23.
+
+**Root modules:** [P196.W20ScalarT240.FourthGraph](<../lean/P196/W20ScalarT240/FourthGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FourthDomains.md](<../reports/W20ScalarT240FourthDomains.md>).
 
 ## W20ScalarT240FourthPhysical
 

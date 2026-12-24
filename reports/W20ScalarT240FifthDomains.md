@@ -1,6 +1,6 @@
 # Checked full Fifth domains for W20 T240 caps
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 The intended actual endpoint is caps_fifth_domains: ORIGINAL capsB(width,rows)=true, width>=5, t<240 imply full code6859*x+361*z+19*y+w belongs to fifthDomain(t%12). Original240 rows, both normalization exits, complete crops and239-to0 are retained. Only scalar arithmetic uses mod12; no cap-word period12 is assumed.
 
