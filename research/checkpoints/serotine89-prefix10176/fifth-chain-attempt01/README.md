@@ -1,0 +1,9 @@
+# Actual Fifth compile failure and exact repair
+
+Producing candidate a6370ecb089b0b1245957dc87f66485f14cb41a8, run51680464986/job159754379137/artifact17807400343. Original62-member intake and runtime validation passed. Strict new compile exited1 after9.755142162s, with omega proof failures at original lines31 and225. New accepted theorems0; replay/audit were not reached. The failed diagnostic contains compiler-generated sorryAx from unresolved goals; no source sorry/admit/custom axiom was added or accepted.
+
+Original ZIP12424855B/SHA79c08f7c9d8ca576759c11b3cac8d90df4d15edadf4c2ec9eb51a704441c1117 has102 unique CRC-valid members, all recorded in original-artifact-manifest.json. The portable17-member archive retains all new source/audit/raw failure/runtime records,24507B/SHAa621a1e22fe4e57285df0a71a8709b2317feaaccdcefd1f320452bf04a350e87/Git86e7692bb7ceb0614347f8f3d5b0185052d45e49. Only unchanged original packet/dependency copies are omitted; immutable candidate and original producing archives retain their exact bytes. Original full job log and frozen plan/source bindings are separately preserved.
+
+The genuine raw compile.stdout.log is1630B/SHA b7ade8eb4789649f90e748452beb7ecb0945a054cb323e1a06e986572cdedcb4. The1631B diagnostic.txt author copy has one extra trailing newline introduced by root text transport; it is not the provider raw diagnostic. Both are retained and labeled.
+
+Repair scope: exactly two arithmetic proof-body hunks. Explicit finite coefficient and original binary carry cases reduce the missed contradictions. Source9679B/62e17aa6 becomes10671B/f5dbb97b. The public theorem type, full22-binder audit1a9d9106, imports, options, controller, original five dependencies, selected62 members and resources are unchanged. Actual retry acceptance remains pending. SparseAncestry, SparseSeventeenForward and caller25 review are source/checkpoint additions outside this frozen gate.
