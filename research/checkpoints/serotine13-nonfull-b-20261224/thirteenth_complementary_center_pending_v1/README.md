@@ -1,0 +1,13 @@
+# Complementary thirteen-clock bounded discovery: open checkpoint
+
+Exactly one discovery run was executed for clock 1000100011000. The source coefficient triples are the exact eighteen original growthSources, with the second coefficient remembered until the third is chosen. The ordinary output is [11,11] ++ 0^m; the original odd-source flush is [11,11] with final centre0. The source half has m+2 coefficients, m>=12, and its normalized residue plus centre digit must be0 modulo11.
+
+The run exited successfully at the physical-state cap after11.734522201 algorithm seconds. It retained50000 physical states,81791 edges,24232 completed states,25767 queued states, and the partial source24232 at child cursor1 of32 saved children. It also retained321685 augmented residue states,482900 transitions, all parent links/cursors, and five queued residue updates. Three discovered physical closing nodes are recorded; no qualifying ordinary control was reached before the cap. The graph remains OPEN. This is not a proof of exclusion or a resolution of P196.
+
+The raw snapshot is an exact30-member archive including every compressed graph/residue array, both frontiers, the complete pending child list, the partial cursor, report, script, pinned original physical primitives, input identities, stdout/stderr, and actual execution receipt. Its manifest is reproduced separately. Complete archive bytes also survive in the private execution store; no credential or private conversation is included here.
+
+The three-endpoint Lean specification gives exact finite prefix coupling, original physical-step successor completeness, and original odd-centre qualification completeness. Its source review passed without a concrete blocker. The source, full-type imported audit, and review are preserved; none has yet passed a native gate. The separately saved array review checks only stored indices/cursors and invokes no physical or residue transition.
+
+The source18 union alone does not assert the SAME next row belongs to the five twelfth targets: for example, the retained carry can distinguish the third output. The driver records this additional history condition separately in any future control. No such control is asserted here.
+
+For exact recovery, source24232 is outside both completed and queued sets. Its pending children are already computed and child0 is committed. Continue from child1 only, preserving all existing edge indices and residue cursors. The five queued residue updates are still pending; no current augmented expansion is interrupted. Any further search requires the coordinator's next bounded allocation. No old graph, inverse query, W3 graph, native proof stage, Git ref, or workflow was rerun or changed.
