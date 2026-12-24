@@ -1,62 +1,54 @@
-# Checkpoint30: both D-head histories have complete reviewed sources
+# Checkpoint31: three paired histories and the actual selective retry
 
-P196 remains unresolved. This checkpoint records mathematical source progress 和 the concrete selective-retry components. No new repair compilation, official replay, or endpoint acceptance has occurred.
+P196 remains unresolved. All new mathematical packages below have independent source review; none has compiled or completed canonical replay.
 
-## New mathematical source
+## Original43 fourteen-twelve-thirteen
 
-### Original43 ten-seven history
+Source887d5a85e7b4da1b5873f9fa9ec1300358ea498d; manifest99ac58045fe086e142a8a138f069b05372632821; independent review3cedd5b60775b3438d6d85cafcfcd783c75be131.
 
-Terminal43TenSevenEarlier source98a55b144aa4a09db672f1fe69e1daa58736822e, final manifestadcab1a65bad2b8245f85567446481cd77c867ee, independent root review4f2d09f71deb71799387be2ffbaa228bbdcca20a.
+Original capsB, independent b=0/80/160 and actual43.take5=[11,12,14,12,13] imply H41(4)=0,H40(5)=1 and one of two SAME-row histories:
 
-The endpoint caps_phase43_ten_seven_earlier_history uses only original capsB, independent offset0/80/160 和 actual43.take5=[11,10,7,3,10]. It forces actual41.take5=[2,7,10,10,13], H41(5)=1, actual42.take5=[4,15,1,2,8], 和 actual40.take6=[2,0,7,p,q,f] with p3/12,q7/16,f6/15.
+| Actual40.take6 | Actual41.take5 | H41(5) | Actual42.take5 |
+| --- | --- | --- | --- |
+| [2,0,4,3,9,13] | [2,4,7,13,3] |0| [4,8,15,6,7] |
+| [2,0,4,3,9,17] | [2,4,7,13,7] |1| [4,8,15,6,16] |
 
-The troublesome second42=6/fourth41=1 alternative now contradicts fifth41<=8 from the same41 edge 和 fifth41>=9 from the same40 six-cell edge. The latter uses the actual deeper carry; no extra tail induction is needed. All25 original private proof bodies 和8 credited helper bodies remain unchanged. Earlier partial sources5250/22d are retained. The next active step is the shared38/39 correlation that reduces the Cartesian40 domains to three literal profiles; that claim is not included as established here.
+The preliminary unique13 expectation was too strong. Both alternatives remain. Existing TwelveHistory and EightSixCut are reused; no H42(5) value or moving-nine contradiction is claimed. The source can consume the43 premise already obtained from actual45[9,7,7,14] by NineSevenEarlier. This is necessary history, not branch exclusion or extension.
 
-### Original45 nine-seven-fourteen history
+## Original43 ten-seven correlation
 
-Terminal45NineSevenEarlier source2702d04121c95fde484eb521b2197989aa046d96, manifest5e9efe19d781d46e92399b71cddd66c62da29c79, independent semantic reviewa808c2f89db8dd326666c56213a22b1a3f432ed0.
+Sourcedb20faaaa004090d1ea913e57ec67f8e767a0529; manifestf3c360dec64cfe852079d05a437227b18175a135; independent reviewd380ff4e020c6efc549fc2c3b2552a9f5a819bec.
 
-From only original capsB 和 actual45.take4=[9,7,7,14]:
-- caps_head45_nine_seven_fourteen_earlier_four forces actual43.take4=[11,12,14,12], H43(4)=1 和 actual44.take4=[3,6,10,6].
-- caps_head45_nine_seven_fourteen_earlier_five forces actual43.take5=[11,12,14,12,13], H43(5)=1 和 actual44.take5=[3,6,10,6,8].
+Original43.take5=[11,10,7,3,10] leaves these paired actual40.take6 /39.take6 /H39(6) histories:
+- [2,0,7,3,16,15] /[10,9,13,1,8,7] /1.
+- [2,0,7,12,7,6] /[10,9,13,5,13,12] /1.
+- [2,0,7,12,7,15] /[10,9,13,5,13,17] /0.
 
-The actual43 third10/fourth2 option conflicts with the existing42 fifth<=10 bound; third10/fourth7 conflicts with the existing fourth<=4 bound. Third14/fourth17 conflicts with an actual42 output<=16. The fifth18 option is removed by the existing public fourteen_twelve fifth<=16 bound. No existing public bound is independently reproved. The first four-prefix statement/proof fromd0fd remains byte-identical in the reviewed second version. Both original source snapshots are retained.
+Imported98a earlier history and a94 actual38/39 headers remain canonical-pending. Same38 predecessor inequalities remove the other Cartesian combinations. Five private helpers match their credited d66 source exactly. No D-family premise, whole-D exclusion or realization is inferred.
 
-Head9Third43Cut 和 Head45EarlierSeconds use their current proof-only repaired sources36b86 和a637, still canonical-pending. Terminal42FifthBounds has a genuine successful unreplayed object from the first attempt. The source does not assume a D-family or actual49 row, does not choose free suffix carries, 和 does not exclude the remaining head9 branch.
+## Original secondC5 correlation
 
-## Exact separate continuation
+Source0634975b4145cec9eb2228e83dfea6097372b78e; manifesta080ba7ed575ac8066fae3ee5948f9029e3fe30b; independent review09f4d3911c68c6fb9913d3c128555c39d639e12a.
 
-POST31_CONTINUATION29.json, blob1bb5bbfb67d5703c0c5c41eb9ebafca26def8a57, combines the existing27-module continuation with these two source packages:29 modules,27 groups,50 endpoints,83 proposed canonical paths. All29 have independent source review but remain uncompiled/unreplayed. The frozen31 gate must remain separate.
+New Terminal43C5SecondEarlier is distinct from unchanged imported Terminal48C5SecondEarlier9a0f. The general endpoint assumes width>=7 and actual43.take6=[11,10,6,8,15,8]. Its originalC5 wrapper derives the width premise. The three paired40/39/H39(6) histories are:
+- [2,0,7,3,14,12] /[10,9,13,1,7,6] /0.
+- [2,0,7,12,5,3] /[10,9,13,5,12,11] /0.
+- [2,0,7,12,5,12] /[10,9,13,5,12,15] /1.
 
-## Selective fixed31 retry
+## Separate continuation inventory
 
-The nine-source repair map remains83fb880d51b77a622e03b9a112ed4dd2a5fc3b77. All original statements, options, coefficient bounds 和 endpoint audit commands are unchanged. Source stageb61f84b4c8e55d5eb355bcc08f416ebae0ca8b38 is inert 和 contains only the reviewed nine Lean fixes plus the map.
+POST31_CONTINUATION32.json blob a4cf4eb8115fff959e430e2883c786b0d86d065e contains32 source modules,30 groups,54 endpoints and92 unique proposed canonical paths. All32 are source-reviewed, uncompiled and unreplayed. They are not added to the frozen31 gate.
 
-The full-output prebuild component is now saved in research/checkpoints/494839-fixed31-prebuild-component:
-- manifest5bcf63cd366063e0a958135ae0b19c8cce911c9a;
-- driver1c08eb72823bbf07649be3e4dcb5d889b2ddb6da;
-- adapter7dcd3743c1d30c075bfc9e3a4038a40193b50e55;
-- unchanged monitor47a66030551a0c9ad1f6edb9fe6bc4ad9e884e12;
-- independent semantic review69d26395269ea098d1b0fed08c3ffcd24c354241;
-- independent root reviewfde670002d03eac787015d865405cb25b7a97632;
--17 actual bounded Python fixtures passed; no Lean/checker was invoked by these fixtures.
+## Actual repaired31 run
 
-Runtime owns the selective intake 和 integration; frontier reviews that disjoint work. Root reviewed the driver/adapter because frontier authored them. The final integrated workflow/configuration is still pending, so no retry ref was activated at this checkpoint.
+The sole reviewed activation is f2a638d144d56461ba2560e07eda7134eb601baf, with inert parent7066090a708aafed02416039a41cb3387f5434a3. Root verified the exact two one-line activation changes: ready and its workflow hash. All executable and mathematical bytes stayed fixed.
 
-The actual execution must preserve112 accepted foundations plus7 successful unreplayed original objects 和 the genuine6560-entry ledger. Only9 repaired+15 previously blocked targets compile. Full stdout/stderr for each target must be retained even on failure. Dependent targets remain blocked after a failure; independent targets may continue. Only after all24 prebuilds succeed may the unchanged canonical verifier replay the same31 objects 和 audit63 endpoints. No foundation compile/replay, no unchanged-seven recompile, 和 no manufactured acceptance key.
+Actual run51682979957/job159762663840 passed all18 intake/fixture stages, including20+16+17 fixtures, restoration of112 accepted foundations and7 genuine unreplayed objects, and the unchanged6560-key ledger guard. Its24-target prebuild produced7 successful new objects,5 failed sources and12 blocked targets. The canonical verifier was not reached. Resource violations were empty. Immediate full-closure/log preservation succeeded; partial artifact17808255690 and evidence17807287805 are retained by runtime intake.
 
-The continuous monitor retains original process observation/termination,6GiB memory, one-worker settings 和1200-second invocation/object limits. The seven same-object prior costs are included. Original failed-source 和 diagnostic costs remain explicit historical evidence. Driver return 和 actual canonical return are separately labeled.
+Full original job log78302e23f42bd037d4afe68ced2cc16da0ed31a0 is saved here. Concrete errors are Head45EarlierSeconds65:2, Head9Third43Cut56:4, Terminal44B14Boundary58:4, B14Finite150/153/175, C14Finite147/150/171. Root owns the first3 proof-only repairs; frontier the latter2; semantic independent review. Original per-target raw logs are retained. No diagnostic rerun is needed.
 
-## Actual preceding attempts
+The14 genuine unreplayed cohort objects (prior7+new7),112 foundations and original resource history must be authenticated and preserved before the next selective attempt. No replay/acceptance or new ledger entry is claimed. Full intake is still in progress at this checkpoint. Original706/f2a commits are preserved through checkpoint ancestry; HANDOFF.json and ACTUAL_ACTIVATION.json bind the exact reviewed runtime.
 
-Original run51673925052/job159732777761 atc1358f failed with9 compiler failures,7 successful unreplayed outputs 和15 blocked modules. No official replay occurred. Actual119 objects/843 output files 和 ledger6560 are permanently retained in0885deaea972e741949bf8cdb18387d56828d1fc.
+## Ongoing mathematical ownership
 
-The sole nine-file diagnostic run51677375801/job159744143644 completed as collector; all9 original Lean invocations returned1. Full raw errors, exact ZIP 和 Actions records are retained in4907e6b109bc6056a3b5b51a4d5065a26f343e2a. It changed no old object or ledger. Checkpoint29 already preserves every retention path, full original-to-repair map 和 all nine independent source reviews.
-
-## Continuation ownership
-
-Root activates the single reviewed gate 和 continues residual head9 earlier40..42 history. Semantic continues D-head4 three-profile correlation. Frontier finishes intake/integration review 和 resumes secondC5 correlation. Runtime retains the real gate result, object/source identity, full compiler diagnostics 和 cumulative cost evidence.
-
-Use the existing public TwelveHistory 和 EightSixCut to avoid repeating the earlier second/third analysis for the head9 branch. The preliminary target is original42[4,8,15,6,7],41[2,4,7,13,3]/H41(5)=0,40[2,0,4,3,9,13]. These further profiles are research targets, not yet complete source endpoints in this checkpoint.
-
-No new issue, expanded fixed cohort, independent replay, or acceptance rewrite is needed. Continue actual mathematics during the runtime gate.
+Root continues the two residual head9 earlier38/39 branches. Semantic covers earlier38/37 constraints for the three D-head4 histories. Frontier covers earlier38/37 constraints for secondC5. Concrete failures take priority; all three proof directions retain actual rows and suffix carries. No ordinary196 entry, Construction witness or P196 decision has been obtained.
