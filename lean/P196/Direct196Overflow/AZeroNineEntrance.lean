@@ -199,6 +199,8 @@ theorem late_ten_nine_one_fourth_range (t L : Nat) (d : Nat → Nat)
   have hb := carry_bounded q (L - 1) ha.2.2.1 (L - 1 - 3) (by omega)
   have hem := folded_emission_overflow q (L - 1) 3 (by omega) hg
   have hm : (q 3 + DecimalDigits.carry q 3) % 10 < 10 := Nat.mod_lt _ (by decide)
+  change extended q (L - 1) (L - 1 - 3) =
+    1 + DecimalDigits.carry q (L - 1 - 3) at hd3
   rw [hd3] at hem
   have hbound : 1 ≤ nextColumns q (L - 1) 3 ∧
       nextColumns q (L - 1) 3 ≤ 11 := by constructor <;> omega

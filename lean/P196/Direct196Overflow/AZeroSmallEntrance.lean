@@ -12,6 +12,14 @@ open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
 set_option autoImplicit false
 set_option Elab.async false
 
+private theorem zero_succ_output_source (a b : Nat)
+    (ha : a ≤ 18) (he : 0 = (a + 1) % 10 + b) : a = 9 := by
+  have hm : (a + 1) % 10 = 0 := by omega
+  have hd : (a + 1) / 10 = 0 ∨ (a + 1) / 10 = 1 := by omega
+  rcases hd with hzero | hone
+  · omega
+  · omega
+
 /-- All ports belong to the same complete admissible source. -/
 theorem one_zero_eleven_source_ports (q : Nat → Nat) (L : Nat)
     (ha : Admissible L q) (hL : 3 ≤ L)
@@ -63,7 +71,8 @@ theorem one_zero_eleven_source_ports (q : Nat → Nat) (L : Nat)
     exact hd1.trans hdigit
   have he1 := folded_emission_overflow q L 1 (by omega) hg
   rw [h1,hl1,hd1'] at he1
-  have hv1 : q 1 = 9 := by omega
+  have hv1 : q 1 = 9 :=
+    zero_succ_output_source (q 1) (DecimalDigits.carry q (L - 1)) hq1 he1
   have hhigh1 : DecimalDigits.carry q (L - 1) = 0 := by omega
   have hhigh2 : DecimalDigits.carry q (L - 2) = 0 := by
     have he := hp1
@@ -154,6 +163,8 @@ theorem actual_one_zero_eleven_fourth_bound (t L : Nat) (d : Nat → Nat)
   have hem := folded_emission_overflow q (L - 1) 3 (by omega) hg
   have hm : (q 3 + DecimalDigits.carry q 3) % 10 < 10 :=
     Nat.mod_lt _ (by decide)
+  change extended q (L - 1) (L - 1 - 3) =
+    1 + DecimalDigits.carry q (L - 1 - 3) at hd3
   rw [hd3] at hem
   have hbound : nextColumns q (L - 1) 3 ≤ 11 := by omega
   rw [hcols 3 (by omega)] at hbound
