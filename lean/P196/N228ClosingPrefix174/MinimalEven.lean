@@ -18,10 +18,23 @@ private theorem minimal_source (c d e f k v s : Nat)
     (hmin : s+2=v) : e=v+8 ∧ f=9 ∧ k=0 := by
   have hfk : (f+k)/10≤1 := by omega
   have hef : (e+(f+k)/10)/10≤1 := by omega
+  have hde : (d+(e+(f+k)/10)/10)/10≤1 := by omega
+  have hde_cases : (d+(e+(f+k)/10)/10)/10=0 ∨
+      (d+(e+(f+k)/10)/10)/10=1 := by omega
+  have hfk_cases : (f+k)/10=0 ∨ (f+k)/10=1 := by omega
+  have hef_cases : (e+(f+k)/10)/10=0 ∨ (e+(f+k)/10)/10=1 := by omega
   have hd' : d=1 ∨ d=10 := by
-    rcases hc with hc|hc <;> subst c <;> omega
+    rcases hc with hc|hc <;> rcases hde_cases with hde|hde <;> subst c
+    all_goals simp only [Nat.reduceDiv,hde,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] at hu
+    all_goals omega
   rcases hc with hc|hc <;> rcases hd' with hd'|hd' <;>
-    subst c <;> subst d <;> omega
+    subst c <;> subst d
+  all_goals rcases hfk_cases with hp|hp <;> rcases hef_cases with hq|hq
+  all_goals have hq' := hq
+  all_goals simp only [hp,Nat.add_zero] at hq'
+  all_goals simp only [Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero,
+    hp,hq'] at hu hV hS
+  all_goals omega
 
 private theorem minimal_six_formula (a b c d e f k : Nat) :
     (prefixFrame closingEven [a,b,c,d,e,f] k).drop 3 =
