@@ -27,7 +27,8 @@ def main():
         assert code==0,name
         return body.decode().strip()
     command('install-toolchain',['elan','toolchain','install',c['toolchain']],a.repo)
-    compiler=Path(command('locate-compiler',['elan','which','--toolchain',c['toolchain'],'lean'],a.repo)).resolve()
+    locator_env=dict(os.environ,ELAN_TOOLCHAIN=c['toolchain'])
+    compiler=Path(command('locate-compiler',['elan','which','lean'],a.repo,locator_env)).resolve()
     sysroot=compiler.parent.parent
     assert sha(compiler.read_bytes())==c['compiler_sha256']
     shared=sysroot/'lib/lean/libleanshared.so';assert sha(shared.read_bytes())==c['lean_shared_sha256']

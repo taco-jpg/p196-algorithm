@@ -1,0 +1,55 @@
+name: Verify frozen actual7114 two-endpoint caller
+on:
+  push:
+    branches: [research/serotine10-prior10-nine-verify-20261224]
+permissions:
+  contents: read
+concurrency:
+  group: p196-r10-prior10-frozen-nine
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: "1"
+      PACKET: research/checkpoints/serotine25-7114-caller-gate-20261224
+      CONTROL_SHA256: f59b209b891a922a03e49fe21d5b54a28778483a3eb23568b936d5dc29b309de
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Validate exact original imports and frozen target bytes
+        run: |
+          python3 "$PACKET/prepare.py" --repo "$GITHUB_WORKSPACE" --packet "$PACKET" --output "$RUNNER_TEMP/r25-raw7114-evidence" --expected-control "$CONTROL_SHA256"
+      - name: Install the existing root toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Bind the pinned compiler and official checker source
+        run: |
+          python3 "$PACKET/bootstrap_runtime.py" --repo "$GITHUB_WORKSPACE" --packet "$PACKET" --output "$RUNNER_TEMP/r25-raw7114-evidence" --expected-control "$CONTROL_SHA256"
+      - name: Compile and replay only the frozen caller with both full intended types
+        run: |
+          python3 "$PACKET/run_gate.py" --packet "$PACKET" --output "$RUNNER_TEMP/r25-raw7114-evidence" --expected-control "$CONTROL_SHA256"
+      - name: Preserve actual original receipts and new target products
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r25-raw7114-two-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r25-raw7114-evidence/control.json
+            ${{ runner.temp }}/r25-raw7114-evidence/before.json
+            ${{ runner.temp }}/r25-raw7114-evidence/after.json
+            ${{ runner.temp }}/r25-raw7114-evidence/result.json
+            ${{ runner.temp }}/r25-raw7114-evidence/preparation-failure.json
+            ${{ runner.temp }}/r25-raw7114-evidence/controller-failure.json
+            ${{ runner.temp }}/r25-raw7114-evidence/target
+            ${{ runner.temp }}/r25-raw7114-evidence/runtime
+            ${{ runner.temp }}/r25-raw7114-evidence/original-contexts
+            ${{ runner.temp }}/r25-raw7114-evidence/original-traces
+            ${{ runner.temp }}/r25-raw7114-evidence/work/P196/Actual196NongrowthAdjacency/Incoming10176SevenOneFourteenFuture.*
+            ${{ runner.temp }}/r25-raw7114-evidence/work/ImportedAudit.*
+            research/checkpoints/serotine25-7114-caller-gate-20261224
+          if-no-files-found: error
+          retention-days: 30
