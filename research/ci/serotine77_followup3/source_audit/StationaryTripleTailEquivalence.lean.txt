@@ -1,0 +1,88 @@
+import P196.UniformSixRelaxationProbe.StationaryTripleTailBridge
+import Lean.Elab.Tactic.Omega
+
+/-! Exact converse specification for the accepted stationary tail bridge.
+Both relations retain the supplied source and target rows. Target validity
+remains an explicit conjunct; no replacement fourth value or inlet is chosen.
+This is an interface equivalence, not a physical-realization theorem. -/
+namespace UniformSixRelaxationProbe.StationaryTripleTailEquivalence
+
+open StationaryTripleCycle
+open UniformCapLeftTailTriples (ThreeTailStep)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+-- The forward module's normalization is private. This finite calculation
+-- also supplies the upper bound needed by the original TwoTailStep domain.
+private theorem phase_clock_bounds (p : Phase) :
+    uniform p.val ≤ 18 ∧
+      uniform (p.val + 1) =
+        (uniform p.val + uniform p.val / 10) % 10 +
+          (uniform p.val + uniform p.val / 10) % 10 := by
+  have checks : ∀ q : Phase,
+      uniform q.val ≤ 18 ∧
+        uniform (q.val + 1) =
+          (uniform q.val + uniform q.val / 10) % 10 +
+            (uniform q.val + uniform q.val / 10) % 10 := by
+    decide +kernel
+  exact checks p
+
+private theorem three_tail_step_of_step
+    (p : Phase) (s r : Row) (h : Step p s r) :
+    ThreeTailStep (decide (p.val % 2 = 0)) false
+      (uniform p.val) s.v s.w s.z s.x s.inlet r.w r.z r.x := by
+  rcases h with ⟨hsource, htarget, hw, hz, hx⟩
+  rcases hsource with ⟨hw0, hz0, hx0, hv, hi, hboundary⟩
+  have htw : r.w ≤ 18 := htarget.1
+  have htz : r.z ≤ 18 := htarget.2.1
+  have htx : r.x ≤ 18 := htarget.2.2.1
+  have hk : (s.v + s.inlet) / 10 ≤ 1 := by omega
+  refine ⟨hv, hi, htw, ?_, ?_⟩
+  · refine ⟨(phase_clock_bounds p).1, hz0, hx0, hw0, hk, htz, htx,
+      ?_, ?_, ?_⟩
+    · rw [(phase_clock_bounds p).2] at hboundary
+      by_cases he : p.val % 2 = 0 <;>
+        simpa [lowWCarry, lowZCarry, lowXCarry, he] using hboundary.symm
+    · intro _hm
+      by_cases he : p.val % 2 = 0 <;>
+        simpa [nextX, lowWCarry, lowZCarry, lowXCarry, highXCarry, he] using hx
+    · by_cases he : p.val % 2 = 0 <;>
+        simpa [nextZ, lowWCarry, lowZCarry, highZCarry, highXCarry, he] using hz
+  · by_cases he : p.val % 2 = 0 <;>
+      simpa [nextW, lowWCarry, highWCarry, highZCarry, highXCarry, he] using hw
+
+/-- The original phase-indexed Step is exactly the stationary tail relation
+and validity of the same target Row. -/
+theorem step_iff_three_tail_step (p : Phase) (s r : Row) :
+    Step p s r ↔
+      ThreeTailStep (decide (p.val % 2 = 0)) false
+        (uniform p.val) s.v s.w s.z s.x s.inlet r.w r.z r.x ∧
+      Valid (next p) r := by
+  constructor
+  · intro h
+    exact ⟨three_tail_step_of_step p s r h, h.2.1⟩
+  · rintro ⟨htail, htarget⟩
+    obtain ⟨hsource, hw, hz, hx⟩ :=
+      StationaryTripleTailBridge.valid_and_updates_of_three_tail_step p s r htail
+    exact ⟨hsource, htarget, hw, hz, hx⟩
+
+/-- Absolute-time parity, reference clock, and target row are unchanged. -/
+theorem reference_step_iff_three_tail_step (t : Nat) (s r : Row) :
+    Step (phase t) s r ↔
+      ThreeTailStep (decide (t % 2 = 0)) false
+        (uniform t) s.v s.w s.z s.x s.inlet r.w r.z r.x ∧
+      Valid (phase (t + 1)) r := by
+  have hparity : (phase t).val % 2 = t % 2 := by
+    change (t % 6) % 2 = t % 2
+    omega
+  have hu : uniform (phase t).val = uniform t := by
+    simp only [phase, uniform, Nat.mod_mod]
+  simpa only [hparity, hu, StationaryTripleTailBridge.reference_phase_successor] using
+    step_iff_three_tail_step (phase t) s r
+
+#print axioms step_iff_three_tail_step
+#print axioms reference_step_iff_three_tail_step
+end UniformSixRelaxationProbe.StationaryTripleTailEquivalence
