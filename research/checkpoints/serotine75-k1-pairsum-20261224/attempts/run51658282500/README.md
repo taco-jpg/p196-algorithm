@@ -1,0 +1,3 @@
+# Original failed attempt
+
+Actual run 51658282500 at commit 0fd6a3dd17eb207505712974d6f32e86c31ba14e. The first strict compilation returned exit 1 in ClearBit with three unsolved goals. No object, replay, imported audit, or theorem acceptance. The source remains in that immutable ancestor. Original artifact 17797825823 has 363604 bytes and SHA256 0c20052cb6c1f8d0ba39ea7e2421d290e0da9c5da44fd7e90c6359bfd1f03c71. Decode original-artifact.zip.b64 with standard base64 to restore all 15 original files byte-for-byte. Raw stage log and actual stage/result receipts are duplicated here for direct review.

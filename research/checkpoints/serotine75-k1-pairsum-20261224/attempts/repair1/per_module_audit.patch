@@ -1,0 +1,62 @@
+--- gate.py
++++ gate.py
+@@ -77,6 +77,7 @@
+             'LEAN_NUM_THREADS':'1', 'KERNEL_REPLAY_JOBS':'1', 'LC_ALL':'C'}
+         self.sources,self.objects,self.stages = {},{},[]
+         self.native_count = 0
++        self.accepted = {}
+ 
+     def prepare(self):
+         available, endpoints = set(),[]
+@@ -162,12 +163,43 @@
+         if not good: raise RuntimeError('Actual native stage failed: '+name)
+         return raw
+ 
++    def module_audit(self,index,item,flags):
++        module=item['module']; endpoints=item['endpoints']
++        name=f'{index:02d}-imported-audit'
++        filename=f'ImportedAudit{index:02d}.lean'
++        source='import '+module+'\n\nset_option autoImplicit false\nset_option Elab.async false\n'
++        source+=''.join('#check @'+n+'\n#print axioms '+n+'\n' for n in endpoints)
++        (self.work/filename).write_text(source)
++        (self.out/(filename+'.txt')).write_text(source)
++        raw=self.stage(name,[str(self.lean),*flags,filename],'audit',module)
++        observed={}
++        matches=list(re.finditer(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",raw,re.S))
++        matches+=list(re.finditer(r"'([^']+)' does not depend on any axioms",raw))
++        for match in matches:
++            endpoint=match.group(1)
++            if endpoint in observed:raise RuntimeError('Duplicate module audit endpoint')
++            observed[endpoint]=[x.strip() for x in match.group(2).split(',') if x.strip()] if match.lastindex==2 else []
++        good=set(observed)==set(endpoints) and all(set(v)<=ALLOWED for v in observed.values())
++        receipts={kind:f'{index:02d}-{kind}.json' for kind in ['compile','replay','imported-audit']}
++        record={'status':'FULLY_ACCEPTED_MODULE' if good else 'FAILED_IMPORTED_ENDPOINT_AUDIT',
++                'module':module,'source_sha256':self.sources[module],'object_sha256':self.objects[module],
++                'endpoints':endpoints,'observed_axioms':observed,'allowed_axioms':sorted(ALLOWED),
++                'receipts':{kind:{'path':path,'sha256':digest(self.out/path)} for kind,path in receipts.items()},
++                'audit_source_sha256':digest(self.work/filename),
++                'audit_log_sha256':digest(self.out/'logs'/(name+'.log')),
++                'dependency_object_bindings':dict(self.objects)}
++        if good:self.verify()
++        save(self.out/f'{index:02d}-module-acceptance.json',record)
++        if not good:raise RuntimeError('Exact module imported endpoint audit failed: '+module)
++        self.accepted[module]=record
++
+     def run(self):
+         flags=['-j1','-s65536','-DautoImplicit=false','-DElab.async=false','-DwarningAsError=true']
+         for index,item in enumerate(self.c['targets'],1):
+             m=item['module']; rel=m.replace('.','/')
+             self.stage(f'{index:02d}-compile',[str(self.lean),*flags,'-o',rel+'.olean',rel+'.lean'],'compile',m)
+             self.stage(f'{index:02d}-replay',[str(self.checker),'--verbose',m],'replay',m)
++            self.module_audit(index,item,flags)
+         raw=self.stage('imported-audit',[str(self.lean),*flags,'ImportedAudit.lean'],'audit')
+         observed={}
+         matches=list(re.finditer(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",raw,re.S))
+@@ -222,6 +254,7 @@
+             'manifest_sha256':args.manifest_sha256,'failure':failure,
+             'native_processes_started':gate.native_count if gate else 0,
+             'target_objects':gate.objects if gate else {},'imported_axioms':axioms,
++            'accepted_targets':gate.accepted if gate else {},
+             'stages':len(gate.stages) if gate else 0,'scope':[t['module'] for t in c['targets']],
+             'canonical_integration':False,'dependency_rebuilds':0}
+     save(out/'result.json',result); print(json.dumps(result,indent=2),flush=True)
