@@ -1,8 +1,8 @@
-# Complete signed-word T5 fibre: verified source 和 continuation obstruction
+# Complete signed-word T5 fibre: verified source, exit 和 scalar ancestry
 
-**Status: LEAN VERIFIED for six modules /36 registered endpoints. P196 remains unresolved.**
+**Status: LEAN VERIFIED for seven modules /43 registered endpoints. P196 remains unresolved.**
 
-The initial four-module result is recorded first. Ancestry/Exit are separately accepted at [8a07ceae](https://github.com/taco-jpg/p196-algorithm/commit/8a07ceae7a2e9a3af866f9899b4bbf7d687df37a), [run51659479459](https://github.com/taco-jpg/p196-algorithm/actions/runs/51659479459), with independent actual artifact binding.
+The initial four-module result is recorded first. Ancestry/Exit are separately accepted at [8a07ceae](https://github.com/taco-jpg/p196-algorithm/commit/8a07ceae7a2e9a3af866f9899b4bbf7d687df37a), [run51659479459](https://github.com/taco-jpg/p196-algorithm/actions/runs/51659479459). FastAbsorption is accepted at [46679bd7](https://github.com/taco-jpg/p196-algorithm/commit/46679bd7dc43e0446bc28832cdd8ca9e7c8bcf1b), [run51662496770](https://github.com/taco-jpg/p196-algorithm/actions/runs/51662496770), sharpening the even-source scalar bound to time below5 和 proving uniqueness. Each acceptance is bound to its actual source/object/replay/audit evidence.
 
 The exact source commit is [c16d291af6472273e768af4cef82380f68c30a80](https://github.com/taco-jpg/p196-algorithm/commit/c16d291af6472273e768af4cef82380f68c30a80). [Workflow51656466944](https://github.com/taco-jpg/p196-algorithm/actions/runs/51656466944), job159674958343, compiled all four modules, performed four fresh official kernel replays, 和 passed all30 imported endpoint audits. Allowed axioms were only `propext`, `Classical.choice`, 和 `Quot.sound`. The38 previously accepted imports were reused with unchanged objects, traces, 和 acceptance keys; no old import was rebuilt or officially replayed in this run.
 
@@ -76,10 +76,37 @@ Original artifact17798605579 has1060908 bytes and85 files, SHA256 1a24e8faa8f1fd
 
 The complete artifact preserves all actual source/object/trace/generated auxiliary bytes, logs, native acceptance keys, runtime identity and36 audit results. Only the standard permitted axioms occur. The earlier6327191f/run51658512579 failed attempt remains preserved with all78 files; its single redundant-tactic repair changed no theorem statement.
 
+## Verified source-specific scalar absorption 和 uniqueness
+
+Write $F$ for `X07GuardBridge.quotientStep`. For every actual `FamilySource h q`, FastAbsorption proves
+
+$$
+\operatorname{decimalLength}(F(q))=h+1,
+\qquad
+F(q)\bmod11=\begin{cases}10&h\text{ even},\\0&h\text{ odd},\end{cases}
+\qquad 11\mid F^2(q).
+$$
+
+For every positive time$t$, the exact residue of$F^t(q)$ is10 precisely when$t=1$ 和$h$ is even; otherwise it is0. Since an even-width full T5 source must have residue5, no full T5 source of either parity can precede a later even-width full T5 source on the same scalar orbit.
+
+For a positive scalar start$u\equiv2\pmod9$, if$F^t(u)$ is a full T5 source of even width, then$t<5$. The proof applies the previously established absorption by time6 to time$t+1$: an even source would instead give residue10 there. The same occurrence has no earlier full T5 occurrence of either parity 和 is the unique even-width full T5 occurrence on the entire same scalar orbit.
+
+All seven endpoints are in `P196.X07FiveReturnFullGauge.FastAbsorption`: `familySource_scalar_successor_length`, `familySource_scalar_successor_mod11`, `familySource_scalar_two_dvd11`, `familySource_positive_scalar_mod11`, `familySource_scalar_no_later_even_family`, `full_even_source_ancestry_bound_five`, 和 `full_even_source_first_unique_before_five`.
+
+These are scalar statements. The corresponding ordinary orbit exits its original fixed-exponent guard at the first step; no subsequent scalar iterate is identified with that ordinary orbit here. The earlier guarded ordinary consumer retains its original hypotheses 和$ t<6$ conclusion.
+
+## FastAbsorption acceptance evidence
+
+Actual source46679bd7dc43e0446bc28832cdd8ca9e7c8bcf1b, run51662496770, job159694912755: seven selected modules,43 imported audits,six unchanged accepted keys,one fresh official replay,zero errors/incomplete. All44 accepted inputs remained unchanged; the final ledger has45 entries.
+
+The original artifact17798464034 has1,204,801 bytes, SHA256 `59029f2eb067b3825be209236eee66c798d888ccd79bafdb137f17637bf53ba7`. Canonical report SHA256 `226ee2d70de4640678938ee39d6e303f30c7e7cd04f74b171eef1745b1e928e3`; source SHA256 `35d61d971d01d362419e519911edad40f33e7871ea56d3543dee0128f0ba0552`; new accepted key `76bb8a266174a75f4bd3aec6c9818be4570caeb68cb4a03e1c49d74d32bd48cd`. Every new endpoint uses only the standard permitted axioms. The full original artifact, logs, exact source/object/trace bindings 和 independent review accompany this checkpoint.
+
+The first FastAbsorption attempt5b0d/run51661195743 failed only in a private induction successor proof. The complete original failure artifact remains in checkpoint14. The repaired source uses `congrArg quotientStep ih`; all seven public statements 和 proof bodies are unchanged. No result was accepted from the failed attempt.
+
 ## Continuing mathematical work
 
-FastAbsorption is separately source-reviewed 和 uncompiled: first scalar successor width/residue, absorption by time2, no later even-width full source, 和 a proposed sharper $t<5$ bound with uniqueness. Its seven endpoints are outside both accepted runs. These are scalar statements after the ordinary guard exit.
+CommonExitWord is source-reviewed 和 uncompiled. It reconstructs the complete bounded complement `[8,7] ++ replicate(k-4)9 ++ [1,1]` from its same length/value, then excludes the full T5 source at the common numeric exit through signed prefix `[7,6]`. It imports only accepted Main, avoiding the unavailable old LiteralPrefix closure. The four new endpoints supply no dynamics or original196 reachability.
 
-Later source-only Nonrestart, Continuation, NonrestartOrbit, IncomingFour 和 Compatibility concern the same original T3/T5 next-exit orbit 和 the displayed T4/T5/T11 families. Their additional accepted-object intake 和 gates remain separate. Researcher71 owns the complementary canonical first-positive-larger-return minimality; the accepted positive-time orbit equality will transport that endpoint to the full fibre.
+Later source-only Nonrestart, Continuation, NonrestartOrbit, IncomingFour 和 Compatibility concern the same original T3/T5 next-exit orbit 和 the displayed T4/T5/T11 families. Their additional accepted-object intake 和 gates remain separate. Researcher71 owns the complementary canonical first-positive-larger-return minimality 和 its already drafted full-fibre wrapper;57 released the thin transport to71 so that source will be compiled once. The accepted positive-time orbit equality is reused directly.
 
 No complete return-family closure, infinite palindrome-free orbit, original196 reachability, or fresh-main repository-wide acceptance is claimed.
