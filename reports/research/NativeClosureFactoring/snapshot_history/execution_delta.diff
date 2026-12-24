@@ -1,0 +1,126 @@
+WORKFLOW_DIFF_BEGIN
+--- current-main-workflow
++++ immutable-snapshot-workflow
+@@ -1,12 +1,12 @@
+-name: research-41ada-native-closure-factoring-five
++name: research-41ada-native-closure-factoring-snapshot
+ on:
+   push:
+-    branches: [research/41ada-native-closure-factoring-five]
++    branches: [research/41ada-native-closure-factoring-snapshot]
+ permissions:
+   contents: write
+   actions: read
+ concurrency:
+-  group: research-41ada-native-closure-factoring-five
++  group: research-41ada-native-closure-factoring-snapshot
+   cancel-in-progress: false
+ jobs:
+   verify:
+@@ -21,42 +21,23 @@
+       - uses: actions/checkout@v4
+         with:
+           fetch-depth: 0
+-          ref: research/41ada-native-closure-factoring-five
++          ref: research/41ada-native-closure-factoring-snapshot
+       - name: Install pinned Lean toolchain manager
+         shell: bash
+         run: |
+           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+-      - name: Reconcile current main without changing verified source bytes
++      - name: Prepare the exact existing accepted source snapshot
+         shell: bash
+         run: |
+           git config user.name 'github-actions[bot]'
+           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+-          git fetch origin main
+-          P196_MAIN_BASE=$(git rev-parse origin/main)
+-          echo "P196_MAIN_BASE=$P196_MAIN_BASE" >> "$GITHUB_ENV"
+-          if git merge --no-ff --no-commit "$P196_MAIN_BASE"; then
+-            :
+-          else
+-            python3 - <<'PY'
+-          import json, subprocess
+-          from pathlib import Path
+-          import sys
+-          sys.path.insert(0, "tools")
+-          from research_catalog import OUTPUTS
+-          allowed = set(OUTPUTS)
+-          conflicts = subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=U", "-z"]).decode().split("\0")
+-          conflicts = [p for p in conflicts if p]
+-          if not conflicts:
+-              raise SystemExit("Merge failed without generated-file conflicts; stop for review")
+-          if set(conflicts) - allowed:
+-              raise SystemExit("Non-generated merge conflicts require review: " + repr(sorted(set(conflicts) - allowed)))
+-          for path in conflicts:
+-              subprocess.run(["git", "checkout", "--theirs", "--", path], check=True)
+-              subprocess.run(["git", "add", "--", path], check=True)
+-          PY
+-          fi
++          P196_ACCEPTED_BASE=2a50e3e31712c89ac8cd6cfa04626f0e423d6063
++          test "$(git rev-parse "$P196_ACCEPTED_BASE")" = "$P196_ACCEPTED_BASE"
++          git merge-base --is-ancestor "$P196_ACCEPTED_BASE" HEAD
++          git diff --exit-code "$P196_ACCEPTED_BASE" HEAD -- tools lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
++          echo "P196_ACCEPTED_BASE=$P196_ACCEPTED_BASE" >> "$GITHUB_ENV"
+           python3 - <<'PY'
+           import json, subprocess
+           from pathlib import Path
+@@ -89,10 +70,8 @@
+           from research_catalog import OUTPUTS
+           subprocess.run(["git", "add", "--", *OUTPUTS], check=True)
+           PYSTAGE
+-          if test -f "$(git rev-parse --git-path MERGE_HEAD)"; then
+-            git commit -m 'Reconcile current main before native closure factoring publication'
+-          elif ! git diff --cached --quiet; then
+-            git commit -m 'Refresh native closure factoring catalog before canonical gate'
++          if ! git diff --cached --quiet; then
++            git commit -m 'Refresh factoring immutable-snapshot catalog before canonical gate'
+           fi
+       - name: Download completed genuine factoring prefix
+         uses: actions/download-artifact@v4
+@@ -138,7 +117,7 @@
+         shell: bash
+         run: |
+           ulimit -v 8388608
+-          python3 reports/research/NativeClosureFactoring/per_file_supervisor.py --seconds 1200 --receipt "$RUNNER_TEMP/native-closure-factoring-per-file-budget.json" -- python3 tools/verify.py --changed "$P196_MAIN_BASE" --report-json "$RUNNER_TEMP/native-closure-factoring-verification.json" 2>&1 | tee "$RUNNER_TEMP/native-closure-factoring-verification.log"
++          python3 reports/research/NativeClosureFactoring/per_file_supervisor.py --seconds 1200 --receipt "$RUNNER_TEMP/native-closure-factoring-per-file-budget.json" -- python3 tools/verify.py --changed "$P196_ACCEPTED_BASE" --report-json "$RUNNER_TEMP/native-closure-factoring-verification.json" 2>&1 | tee "$RUNNER_TEMP/native-closure-factoring-verification.log"
+       - name: Retain full diagnostics for failed owned modules
+         if: ${{ failure() && steps.verify_sources.outcome == 'failure' }}
+         shell: bash
+@@ -339,7 +318,7 @@
+           python3 tools/check_references.py --check
+       - name: Commit verified receipt and generated catalogs to isolated branch
+         env:
+-          EXPECTED_PUBLICATION_BRANCH: research/41ada-native-closure-factoring-five
++          EXPECTED_PUBLICATION_BRANCH: research/41ada-native-closure-factoring-snapshot
+         shell: bash
+         run: |
+           test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+@@ -369,7 +348,7 @@
+                   raise SystemExit("Final committed source differs: " + path)
+           PYTREE
+           echo "P196_VERIFIED_HEAD=$P196_VERIFIED_HEAD" >> "$GITHUB_ENV"
+-          git push origin "$P196_VERIFIED_HEAD":refs/heads/research/41ada-native-closure-factoring-five
++          git push origin "$P196_VERIFIED_HEAD":refs/heads/research/41ada-native-closure-factoring-snapshot
+           python3 tools/research_catalog.py --check
+           python3 tools/check_references.py --check
+           python3 tools/audit_checkpoints.py --check
+
+WARM_DIFF_BEGIN
+--- current-main-warm
++++ immutable-snapshot-warm
+@@ -65,8 +65,9 @@
+              all(row['action'] == 'reused-identical' for row in checked['actions']),
+              'Complete genuine cache or historical evidence differs')
+         bundle = json.loads((bundle_root / pin['bundle_filename']).read_text())
+-        main_base = os.environ['P196_MAIN_BASE']
+-        need(re.fullmatch(r'[0-9a-f]{40}', main_base) is not None, 'Invalid selected source baseline')
++        main_base = os.environ['P196_ACCEPTED_BASE']
++        need(main_base == '2a50e3e31712c89ac8cd6cfa04626f0e423d6063' == manifest['accepted_source_baseline'],
++             'Immutable accepted source baseline differs')
+         # Imported modules are excluded by their unchanged source at the actual verifier baseline.
+         # Historical fingerprints are never installed against current Lake traces.
+         unchanged = {}
+
