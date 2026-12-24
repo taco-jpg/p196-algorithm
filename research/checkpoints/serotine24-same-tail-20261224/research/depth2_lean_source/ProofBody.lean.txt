@@ -1,0 +1,177 @@
+def rowIDs (t : Nat) : List Nat := domainRows.getD t []
+
+/-- One vertex, including its actual source row, fixes the physical inlet. -/
+def ActualInlet (D : Domain 2) (i : Fin D.count) : Prop :=
+  (D.vertex i).bit = (rightFrameAt (D.vertex i).phase.val).highIn
+
+instance (D : Domain 2) (i : Fin D.count) : Decidable (ActualInlet D i) := by
+  unfold ActualInlet
+  infer_instance
+
+/-- Every candidate successor with its genuine next-row inlet is retained.
+No saved CSR, SCC output, or original terminal equality enters this check. -/
+def rowCheck (D : Domain 2) (F : ExactCache D)
+    (source target : List Nat) : Bool :=
+  source.all fun n =>
+    if h : n < D.count then
+      (candidateSuccessors D F ⟨n,h⟩).all fun j =>
+        decide (ActualInlet D j → j.val ∈ target)
+    else false
+
+/-- Consume the previously accepted exact successor-completeness theorem. -/
+theorem checked_transition (D : Domain 2) (F : ExactCache D)
+    (source target : List Nat) (hc : rowCheck D F source target = true)
+    (i j : Fin D.count) (hi : i.val ∈ source)
+    (he : Edge (D.vertex i) (D.vertex j)) (ha : ActualInlet D j) :
+    j.val ∈ target := by
+  unfold rowCheck at hc
+  have hs := List.all_eq_true.mp hc i.val hi
+  simp only [dif_pos i.isLt] at hs
+  change (candidateSuccessors D F i).all
+    (fun j => decide (ActualInlet D j → j.val ∈ target)) = true at hs
+  have hm := successors_complete (by decide : 0 < 2) D F i j he
+  have hj := List.all_eq_true.mp hs j hm
+  exact (of_decide_eq_true hj) ha
+
+/-- The same indexed middle row is propagated across all23 edges. -/
+theorem no_indexed_path (D : Domain 2) (F : ExactCache D)
+    (checks : ∀ t : Fin 23, rowCheck D F
+      (rowIDs t.val) (rowIDs (t.val + 1)) = true)
+    (v : Fin 24 → Fin D.count) (hstart : (v 0).val ∈ rowIDs 0)
+    (hactual : ∀ t : Fin 24, ActualInlet D (v t))
+    (hedges : ∀ t : Fin 23, Edge (D.vertex (v t.castSucc))
+      (D.vertex (v t.succ))) : False := by
+  have hmem : ∀ n : Nat, ∀ hn : n < 24, (v ⟨n,hn⟩).val ∈ rowIDs n := by
+    intro n
+    induction n with
+    | zero =>
+        intro hn
+        exact hstart
+    | succ n ih =>
+        intro hn
+        have hn23 : n < 23 := by omega
+        have hn24 : n < 24 := by omega
+        let t : Fin 23 := ⟨n,hn23⟩
+        exact checked_transition D F (rowIDs n) (rowIDs (n + 1))
+          (checks t) (v t.castSucc) (v t.succ) (ih hn24)
+          (hedges t) (hactual t.succ)
+  have hlast := hmem 23 (by decide)
+  change (v ⟨23,by decide⟩).val ∈ ([] : List Nat) at hlast
+  exact List.not_mem_nil hlast
+
+-- INSERT_PHASE_CHECKS
+
+/-- Only the722 local phase-zero codes are checked here, not the whole
+219488-vertex domain. Exactly the361 genuine-inlet states are seeded. -/
+theorem seed_checked :
+    (List.range 722).all
+      (fun n => decide (n % 2 = 1 → n ∈ rowIDs 0)) = true := by
+  decide +kernel
+
+/-- Reuse the accepted canonical encoding; no domain-cover reproof. -/
+theorem initial_index_mem (i : Fin EightBulkBaseDomain.domain.count)
+    (hp : (EightBulkBaseDomain.domain.vertex i).phase = EightBulkTwoColumnGraph.clock 0)
+    (ha : ActualInlet EightBulkBaseDomain.domain i) : i.val ∈ rowIDs 0 := by
+  have hp0 := congrArg Fin.val hp
+  change i.val / 722 = 0 at hp0
+  have hi : i.val < 722 := by omega
+  change i.val % 722 % 2 = (rightFrameAt (i.val / 722)).highIn at ha
+  rw [hp0] at ha
+  change i.val % 722 % 2 = 1 at ha
+  have hodd : i.val % 2 = 1 := by
+    simpa only [Nat.mod_eq_of_lt hi] using ha
+  have hs := List.all_eq_true.mp seed_checked i.val (List.mem_range.mpr hi)
+  exact (of_decide_eq_true hs) hodd
+
+/-- The original public frame-shape theorem already bounds this inlet. -/
+theorem physical_high_inlet_bound (t : Nat) : (rightFrameAt t).highIn ≤ 1 := by
+  exact (N76UniformCapGluing.table_shape (t % 76)
+    (Nat.mod_lt _ (by decide))).highIn
+
+/-- No complete width-two path of23 original Steps can start at phase0.
+The same functions x and y supply each middle row to both adjacent edges.
+Every bit is the actual exterior inlet; no Accept or terminal premise is used. -/
+theorem no_complete_width_two_step_path (x y : Fin 24 → Nat)
+    (hx : ∀ t : Fin 24, x t ≤ 18) (hy : ∀ t : Fin 24, y t ≤ 18)
+    (hsteps : ∀ t : Fin 23,
+      EightBulkPrefixLift.Step (EightBulkTwoColumnGraph.clock t.val)
+        [x t.castSucc,y t.castSucc] [x t.succ,y t.succ]
+        (rightFrameAt t.val).highIn) : False := by
+  have cover : ∀ t : Fin 24, ∃ i : Fin EightBulkBaseDomain.domain.count,
+      EightBulkBaseDomain.domain.vertex i =
+        ⟨EightBulkTwoColumnGraph.clock t.val,[x t,y t],(rightFrameAt t.val).highIn⟩ := by
+    intro t
+    exact EightBulkBaseDomain.base_covers (EightBulkTwoColumnGraph.clock t.val)
+      (x t) (y t) (rightFrameAt t.val).highIn (hx t) (hy t)
+      (physical_high_inlet_bound t.val)
+  let v (t : Fin 24) : Fin EightBulkBaseDomain.domain.count := Classical.choose (cover t)
+  have hv (t : Fin 24) : EightBulkBaseDomain.domain.vertex (v t) =
+      ⟨EightBulkTwoColumnGraph.clock t.val,[x t,y t],(rightFrameAt t.val).highIn⟩ :=
+    Classical.choose_spec (cover t)
+  have hactual (t : Fin 24) : ActualInlet EightBulkBaseDomain.domain (v t) := by
+    unfold ActualInlet
+    rw [hv t]
+    change (rightFrameAt t.val).highIn = (rightFrameAt (t.val % 304)).highIn
+    have ht : t.val < 304 := by have h := t.isLt; omega
+    rw [Nat.mod_eq_of_lt ht]
+  have hstart : (v 0).val ∈ rowIDs 0 := by
+    apply initial_index_mem (v 0)
+    · exact congrArg Vertex.phase (hv 0)
+    · exact hactual 0
+  have hedges (t : Fin 23) :
+      Edge (EightBulkBaseDomain.domain.vertex (v t.castSucc))
+        (EightBulkBaseDomain.domain.vertex (v t.succ)) := by
+    unfold Edge
+    rw [hv t.castSucc,hv t.succ]
+    constructor
+    · apply Fin.ext
+      change (t.val + 1) % 304 = (t.val % 304 + 1) % 304
+      have ht : t.val < 304 := by have h := t.isLt; omega
+      rw [Nat.mod_eq_of_lt ht]
+    · exact hsteps t
+  exact no_indexed_path EightBulkBaseDomain.domain EightBulkBaseDomainCache.cache
+    all_transitions_checked v hstart hactual hedges
+
+/-- Equivalent same-row formulation for arbitrary lists of length exactly2.
+No terminal equality, full acceptance, physical guards, or cycle is assumed. -/
+theorem no_complete_width_two_row_path (R : Fin 24 → List Nat)
+    (hlen : ∀ t : Fin 24, (R t).length = 2)
+    (hbound : ∀ t : Fin 24, bounded (R t))
+    (hsteps : ∀ t : Fin 23,
+      EightBulkPrefixLift.Step (EightBulkTwoColumnGraph.clock t.val)
+        (R t.castSucc) (R t.succ) (rightFrameAt t.val).highIn) : False := by
+  let x (t : Fin 24) := (R t).headD 0
+  let y (t : Fin 24) := (R t).tail.headD 0
+  have hpair (t : Fin 24) : R t = [x t,y t] := by
+    have hl := hlen t
+    cases hR : R t with
+    | nil => simp only [hR,List.length_nil] at hl; omega
+    | cons a as =>
+        cases hAs : as with
+        | nil => simp only [hR,hAs,List.length_cons,List.length_nil] at hl; omega
+        | cons b bs =>
+            have hbs : bs = [] := by
+              apply List.length_eq_zero.mp
+              simp only [hR,hAs,List.length_cons] at hl
+              omega
+            dsimp only [x,y]
+            rw [hR,hAs,hbs]
+            rfl
+  apply no_complete_width_two_step_path x y
+  · intro t
+    exact hbound t (x t) (by rw [hpair t]; simp)
+  · intro t
+    exact hbound t (y t) (by rw [hpair t]; simp)
+  · intro t
+    simpa only [hpair t.castSucc,hpair t.succ] using hsteps t
+
+#print axioms checked_transition
+#print axioms no_indexed_path
+#print axioms all_transitions_checked
+#print axioms seed_checked
+#print axioms initial_index_mem
+#print axioms physical_high_inlet_bound
+#print axioms no_complete_width_two_step_path
+#print axioms no_complete_width_two_row_path
+
+end NeutralNineCap.EightBulkWidthTwoActualInletPathExclusion
