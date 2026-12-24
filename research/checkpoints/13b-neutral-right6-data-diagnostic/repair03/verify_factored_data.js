@@ -51,7 +51,8 @@ function verifyRight6FactoredData(original, files, sha256) {
     if(/\b(sorry|admit|native_decide|unsafe|axiom)\b/.test(src))throw Error("forbidden proof shortcut "+path);
     if(/set_option\s+(debug|trace|pp)\./.test(src))throw Error("diagnostic/resource option added");
   }
-  const sources=Object.fromEntries(Object.entries(files).map(([p,s])=>[p,{sha256:sha256(s),bytes:s.length}]));
+  const utf8Bytes = value => { let n=0; for (const ch of value) { const p=ch.codePointAt(0); n += p<0x80?1:p<0x800?2:p<0x10000?3:4; } return n; };
+  const sources=Object.fromEntries(Object.entries(files).map(([p,s])=>[p,{sha256:sha256(s),bytes:utf8Bytes(s),characters:s.length}]));
   return {status:"PASS_STATIC_LITERAL_ORDER_PUBLIC_API_AND_OPTIONS_ONLY",
     original_source_sha256:sha256(original),original_literal_sha256:sha256(originalLiteral),
     reconstructed_literal_sha256:sha256(flattened),literal_bytes:originalLiteral.length,
