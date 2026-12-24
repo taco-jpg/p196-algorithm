@@ -7,9 +7,10 @@ ROOT = Path(__file__).resolve().parents[3]
 PACKET = Path(__file__).resolve().parent
 MODULE = "P196.Actual196NongrowthAdjacency.NongrowthPredecessorCycle"
 SOURCE_REL = Path("lean") / Path(*MODULE.split(".")).with_suffix(".lean")
-EXPECTED_SOURCE = "e4f3ff4a9fcb545b0edd2313d144047c6e3b01f9b564f2dc49684831c73a2a4e"
+EXPECTED_SOURCE = "c448882d34e66cafbafc61a53c280fa20947e39bfa2e6e8105c95f76642d7a99"
 REGISTRY_REL = Path("lean/registry.d/Actual196NongrowthPredecessorCycle.json")
 BASE = "7abbbb61a2afcc33b14ced01b13dc34b64afb82a"
+EXPECTED_PARENT = "4ef4a70e4e8bb00a93175a48c3feba90ae875c79"
 EXPECTED_MANIFEST = "c3e68ec86a488fbb48a9235f2e8d4ae631426212d8ded880928276024bb5fabf"
 EXPECTED_REGISTRY = "388d0d33e9bc050ebb2604fb0a5d851861620f5a527d9f80dafc3b61eac1a7a6"
 PROTECTED = ("tools/verify.py", "tools/lean_source.py", "lean/registry.json", "lean/lakefile.toml",
@@ -47,7 +48,7 @@ def main():
     assert sha(ROOT/REGISTRY_REL)==EXPECTED_REGISTRY
     assert sha(PACKET/"accepted_imports.json")==EXPECTED_MANIFEST
     manifest=json.loads((PACKET/"accepted_imports.json").read_text())
-    assert git("rev-parse","HEAD^1").decode().strip()==BASE
+    assert git("rev-parse","HEAD^1").decode().strip()==EXPECTED_PARENT
     for rel in PROTECTED:
         assert git("show",BASE+":"+rel)==(ROOT/rel).read_bytes(), "protected verification input changed: "+rel
     changed=git("diff","--name-only",BASE,"HEAD").decode().splitlines()
@@ -88,11 +89,15 @@ def main():
             target.parent.mkdir(parents=True,exist_ok=True)
             # Restore actual original bytes, never fabricate Lake hashes or replay receipts.
             if phase=="restore":
-                shutil.copyfile(restored/entry["object_path"],target)
-                shutil.copyfile(restored/entry["trace_path"],target.with_suffix(".trace"))
+                if not target.exists() or sha(target)!=entry["object_sha256"]:
+                    shutil.copyfile(restored/entry["object_path"],target)
+                    shutil.copyfile(restored/entry["trace_path"],target.with_suffix(".trace"))
+                elif not target.with_suffix(".trace").exists():
+                    shutil.copyfile(restored/entry["trace_path"],target.with_suffix(".trace"))
             assert sha(target)==entry["object_sha256"], "consumed dependency object differs from original accepted object"
-            if phase=="restore":
-                assert sha(target.with_suffix(".trace"))==entry["trace_sha256"]
+            bindings[-1]["consumed_object_sha256"]=sha(target)
+            bindings[-1]["current_lake_trace_sha256"]=sha(target.with_suffix(".trace"))
+            bindings[-1]["original_accepted_trace_sha256"]=entry["trace_sha256"]
     if phase=="post":
         actual=json.loads((temp/"r69-cycle-verification.json").read_text())
         assert actual["status"]=="passed", "canonical verification did not pass"

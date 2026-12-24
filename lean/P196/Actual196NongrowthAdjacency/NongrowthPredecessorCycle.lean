@@ -76,7 +76,7 @@ theorem canonical_triple (j : Nat) :
     (tHalf j).map Fin.val ∈ canonicalPreimages (rHalf j) ∧
     (uHalf j).map Fin.val ∈ canonicalPreimages (tHalf j) := by
   obtain ⟨hqr, hrt, htu⟩ := actual_triple j
-  exact ⟨(canonical_membership _ _).mpr ⟨hqr, by simp [rHalf]⟩,
+  exact ⟨(canonical_membership _ _).mpr ⟨hqr, by change (0 : Nat) < 5; decide⟩,
     (canonical_membership _ _).mpr ⟨hrt, by simp [tHalf]⟩,
     (canonical_membership _ _).mpr ⟨htu, by simp [uHalf]⟩⟩
 

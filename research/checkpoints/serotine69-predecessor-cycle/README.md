@@ -35,3 +35,17 @@ theorem acceptance. All prior failed attempts must remain preserved.
 The temporary publisher is solely for this one-module, five-endpoint gate.
 The original21-module researcher17 retry and researcher73 prefix gate exclude it.
 Canonical main integration belongs to the existing integration coordinator.
+
+## First actual compilation and narrow repair
+
+Run `51658189599` failed only at the first canonical-head positivity goal,
+`0 < (5 : Fin 19).val`. The repaired source
+`c448882d34e66cafbafc61a53c280fa20947e39bfa2e6e8105c95f76642d7a99`
+exposes `0 < (5 : Nat)` and proves it by kernel-reduced decision. All five
+propositions and imports are unchanged. The original failed source, complete
+artifact, compiler output and repair diff are retained under `attempt01/`.
+The first run rebuilt the five old import objects; each is byte-identical to its
+original accepted92af object. Retry reuses those exact objects and their genuine
+current Lake metadata, without manufacturing replay keys or forcing an old trace
+onto an already accepted object. Archived original traces continue to bind the
+original acceptance; current Lake trace hashes are reported separately.
