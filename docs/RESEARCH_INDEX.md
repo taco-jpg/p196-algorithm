@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-490 registered groups; 6,449 distinct active Lean modules; 10,912 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+489 registered groups; 6,449 distinct active Lean modules; 10,922 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3952,18 +3952,6 @@ Eight explicit 240-edge traces satisfy only the coherent three-column projection
 
 **Result documentation:** [reports/W20OuterTriple.md](<../reports/W20OuterTriple.md>).
 
-## W20PrefixPhysical
-
-**registered-result** — Actual accepted W20 edges imply partial-prefix equations
-
-The observed prefix uses the carry computed from the actual omitted reversed suffix. Existing normalization append/length lemmas are reused. Both the original high exit and the actual moving consumed head are retained, with exact moving/fixed cropping. Every positive k≤width is covered, including k=width and moving k=1. This is a necessity projection, not a sufficient full-cap checker.
-
-**Endpoint registry:** [lean/registry.d/W20PrefixPhysical.json](<../lean/registry.d/W20PrefixPhysical.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.W20ScalarT240.PrefixPhysical](<../lean/P196/W20ScalarT240/PrefixPhysical.lean>).
-
-**Result documentation:** [reports/W20PrefixPhysical.md](<../reports/W20PrefixPhysical.md>).
-
 ## W20Row239Certificate
 
 **registered-result** — Frozen row239 joint44 certificate and physical application
@@ -3975,30 +3963,6 @@ Exact23 by8 input masks,46 checked forward/backward steps,184 output masks and t
 **Root modules:** [P196.W20ScalarT240.Row239Application](<../lean/P196/W20ScalarT240/Row239Application.lean>).
 
 **Result documentation:** [reports/W20Row239Certificate.md](<../reports/W20Row239Certificate.md>).
-
-## W20Row239Downstream
-
-**registered-result** — Seven physical downstream exclusions from the frozen W20 row239 joint certificate
-
-For an actual capsB23 collection satisfying the exact frozen row239 DomainsFit predicate, the ten prior closing-edge exclusions force four low-digit exclusions in row0 and three coefficient exclusions in row1. This is conditional on those recorded domains, not a cut for the current producer or general cap nonexistence.
-
-**Endpoint registry:** [lean/registry.d/W20Row239Downstream.json](<../lean/registry.d/W20Row239Downstream.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.W20ScalarT240.Row239Downstream](<../lean/P196/W20ScalarT240/Row239Downstream.lean>).
-
-**Result documentation:** [reports/W20Row239Downstream.md](<../reports/W20Row239Downstream.md>).
-
-## W20SavedPrefixCap
-
-**registered-result** — Physical exclusion of all eight saved concrete W20 triple traces
-
-Every actual original capsB of width at least five excludes the specified seven simultaneous triples at phases47 through53. Actual shared coefficients and omitted-suffix carries bind each prefix equation. A finite seven-position lookup applies the result to all eight concrete saved traceFor representatives. This does not exclude their head masks or other triple paths, and gives no all-cap/P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/W20SavedPrefixCap.json](<../lean/registry.d/W20SavedPrefixCap.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.W20ScalarT240.SavedPrefixCap](<../lean/P196/W20ScalarT240/SavedPrefixCap.lean>).
-
-**Result documentation:** [reports/W20SavedPrefixCap.md](<../reports/W20SavedPrefixCap.md>).
 
 ## W20ScalarGauge
 
@@ -4053,6 +4017,32 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240PairedDomains
+
+**registered-result** — Actual240 coupled third/penultimate phase domains
+
+Four kernel-checked incoming/outgoing pruning rounds on the existing physically coherent ThirdStep relation. For every original capsB width rows=true, without a separate width premise, pairCode(third,penult)=19*penult+third lies in the certified clock-indexed domain. All240 rows and the actual239-to0 edge stay independent; modulo12 applies only to coefficients, not cap-word identities. Existing head and penultimate theorems exclude width2; the existing width>=2 theorem handles smaller widths. The final table totals142 phase-labelled pairs: a necessary restriction, not an SCC classification or count of physical caps. The third coefficient is nonnine and carry-resetting only at clock phases5,6,10. No cap, scalar peeling, general exclusion or P196 decision.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240PairedDomains.json](<../lean/registry.d/W20ScalarT240PairedDomains.json>). **Modules:** 2. **Endpoint registrations:** 12.
+
+**Root modules:** [P196.W20ScalarT240.ThirdGraph](<../lean/P196/W20ScalarT240/ThirdGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240PairedDomains.md](<../reports/W20ScalarT240PairedDomains.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+
+## W20ScalarT240ScalarSuffix
+
+**registered-result** — Exact scalar padding and conditional removal in the original T240 cap
+
+Same-clock arbitrary-width scalar-suffix padding and conditional removal for the original complete edgeB/capsB. Removal requires the actual preceding low exit at every phase to match scalarCarry; both physical exits, all coefficients, moving/stationary crops and actual239-to0 remain. A width-minimal accepted cap therefore needs an even-phase carry defect before its known scalar tail. No cap existence, unconditional peeling, all-width exclusion, numerical return or P196 verdict is asserted. Gauge raw-window and normalization APIs and existing Tail/ExceptionalHead facts are reused.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240ScalarSuffix.json](<../lean/registry.d/W20ScalarT240ScalarSuffix.json>). **Modules:** 1. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.ScalarSuffix](<../lean/P196/W20ScalarT240/ScalarSuffix.lean>).
+
+**Result documentation:** [reports/W20ScalarT240ScalarSuffix.md](<../reports/W20ScalarT240ScalarSuffix.md>).
 
 ## X07FiveReturn
 
