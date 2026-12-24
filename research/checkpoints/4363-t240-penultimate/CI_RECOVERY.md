@@ -1,11 +1,7 @@
-# Remote execution recovery
+# Proof-only execution recovery
 
-Status PENDING. A monolithic graph build ended by signal9 after326.3952413950028seconds with no Lean error log. Two slow relation diagnostics were explicitly stopped; later a2KB Python edit and cat also yielded long-running executor sessions. No PASS is inferred.
+Final status: PASS at1a3d8d26ea029b4cf2f652d9f03b87520a718bae, run51528173750/job159247845324. All eight builds and all eight official replays passed. See verification.json, verification-actions.log, domains.json and CHECKPOINT.md for exact source-bound evidence.
 
-Physical Penult source remains the compiled/reviewed eac39be6519bbb4e83d1564a363f8b302eaca5fabed38315176e321dd0394781. The graph is split into Relation, Finite and Graph. Its Boolean decision uses bounded Fin existentials for the same physical arithmetic. The unchanged literal pruning table is rechecked; all-phase no9/reset and the nonscalar relaxed cycle retain their stated scope. The previous complete source is preserved under attempts/.
+The hosted gate replaced an unusably slow local executor. It did not alter the mathematical predicate or start a solver. Earlier partial gates are retained in attempts/: source-pin mismatch51526020728, finite existential decidability failure51526560152, imported local-attribute/list-normalization errors51527265806. No failed theorem was accepted. The local Spec newline difference is recorded in SOURCE_PIN_AUDIT.json.
 
-The branch-only workflow reuses the pinned T240Spec/Tail workflow's official Lean4.19/checker setup, with every solver step removed. Eight modules compile serially, audit axioms and replay officially, binding source/object identities. Unchanged dependency sources are rebuilt only because local objects cannot safely be reused on the fresh host. Partial module successes are recorded explicitly; only all eight passes produce global PASS.
-
-At root's request, exact ThirdRelation.lean and ThirdPhysical.lean from ed92a826bc44b4a55be7d641e90d1f99044a38d2 are included verbatim after the penultimate chain. They remain root-owned and UNVERIFIED until their individual gates pass. They are not independent research by this gate owner.
-
-Constructive's stronger W23 whole-row support already derives the penultimate domains computationally. Thus no additional pruning improvement over that engine is claimed. The intended result is the new all-width formal necessary theorem. No solver is launched. The actual checked domain constant is exported through Lean after its module passes.
+Canonical integration must import existing P196.W20ScalarT240.Spec/Tail rather than publish duplicate foundations. Replace the pinned private-alias macro with public helper aliases and run the unchanged canonical tools/verify.py --changed gate plus generated catalog/reference checks. This isolated PASS is not that canonical gate.

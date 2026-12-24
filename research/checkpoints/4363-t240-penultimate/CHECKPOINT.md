@@ -1,41 +1,63 @@
-# Coupled penultimate T240 projection — incomplete checkpoint
+# T240 inner-column verified checkpoint
 
-Status at this commit: the full physical Penult module compiles successfully with permitted foundational axioms and independent source-bound semantic review. Official kernel replay is pending. The finite graph certificates checked successfully in an earlier module attempt; two Boolean-proof API errors were fixed and the complete graph recompilation is active. No cap witness, exclusion, solver result, or P196 decision is claimed. The verified base is a351479a348b329da35aec31b55f87ca101a9594, including unchanged T240Spec.lean and Tail.lean. Source drafts contain no sorry, admit, or added axiom. They remain outside the verified source tree.
+Status: LEAN-VERIFIED at source commit 1a3d8d26ea029b4cf2f652d9f03b87520a718bae. P196 remains unresolved.
 
-## Actual mathematical mechanism
+## Exact accepted mathematical result
 
-For every complete accepted capsB cycle of width at least2, the existing Tail theorem fixes the final coefficient s_t=[8,16,14,10,2,4][t mod6]. Let x be the penultimate coefficient, a its actual lower incoming carry, c=scalarCarry(t), l=(x+a)/10, and h=(x+c)/10. The proposed necessary transition to successor penultimate y is:
+For every original W20ScalarT240.capsB width rows=true with width>=2, all240 actual penultimate coefficients lie in the following domains indexed by t%12:
 
-- Odd t: l=c and y=(x+a)%10+(x+c)%10.
-- t mod4=0: y=(s_t+l)%10+(x+c)%10.
-- t mod4=2: (s_t+l)%10+(x+c)%10=s_(t+1), with an actual preceding coefficient z and its actual lower inlet b satisfying a=(z+b)/10 and y=(x+a)%10+(z+h)%10.
+0: [4,8,13,17]
+1: [12,16]
+2: [5,14]
+3: [10,12,15]
+4: [2,6,11]
+5: [4,8]
+6: [8,17]
+7: [12,16]
+8: [5,14]
+9: [10]
+10: [2]
+11: [2,4,6,8]
 
-The final case retains the predecessor carry/digit coupling. Width2 uses the real preceding W20 cell; width1 has no penultimate column and is outside this statement. Both physical exits remain in the checker premise. In particular the width2 proof requires the high-exit guard.
+All240 cap words and their actual normalization carries remain independently indexed. The proof uses the real239-to0 closing edge. Twelve is only the arithmetic coefficient clock; there is no period12 cap-word hypothesis.
 
-The phase clock has period12, but the actual cap trace has240 independently indexed rows. Four incoming/outgoing pruning rounds on the necessary relation give the proposed domains:
+Penult.caps_penult_step is the exact necessary physical projection. In stationary even phases its predecessor coefficient and carry come from the real source prefix; width2 uses the actual W20 predecessor and high-exit guard. The existing scalar-tail and odd-tail-carry theorems are reused unchanged.
 
-0:[4,8,13,17]; 1:[12,16]; 2:[5,14]; 3:[10,12,15];
-4:[2,6,11]; 5:[4,8]; 6:[8,17]; 7:[12,16];
-8:[5,14]; 9:[10]; 10:[2]; 11:[2,4,6,8].
+PenultGraph.caps_penult_domains yields the table; caps_penult_phase_nine gives10, caps_penult_phase_ten gives2. caps_penult_ne_nine excludes9 at every phase, and caps_penult_carry_reset proves every binary inlet has the same outgoing penultimate carry. penult_closed_domains is the generic finite pruning soundness theorem for an arbitrary240-edge closed walk.
 
-The cyclic proof uses the actual predecessor (t+239)%240 and actual successor (t+1)%240. It never identifies rows twelve phases apart. The proposed phase9/10 pins are useful extra construction restrictions; the existing tail-substituted GAC diagnostic is weaker at several phases.
+Root's ThirdPhysical.caps_third_step supplies the coherent third/penultimate physical projection for width>=3. Both successor coordinates use the same actual lower carry, source coefficients and predecessor. The width3 boundary uses the actual W20 data. ThirdRelation.thirdStep_penult recovers the penultimate relation.
 
-The projected relation also admits the nonscalar relaxed12-cycle [4,12,5,10,2,4,8,12,5,10,2,2]. This is not a physical cap. It prevents interpreting the restriction as unconditional scalar-tail peeling.
+All declarations above are in namespace W20ScalarT240. File-qualified names in this note identify modules, not additional Lean namespaces.
 
-## Sources and remaining proof obligations
+## Important surviving obstruction
 
-Penult.lean reuses the exact private normalization/helper proof terms from the pinned verified Tail module through aliases; Tail source bytes are unchanged by agreement with its owner. It proves list decompositions, the exact physical predecessor boundary, the proposed full-edge projection, and the complete-cycle binding. Compilation is active; earlier local errors were a Nat index subtraction, a finite check requiring binder reversion, and an over-specific simplification.
+The checked relaxed penultimate cycle is [4,12,5,10,2,4,8,12,5,10,2,2]. It is nonscalar. The coupled third-column relaxation also accepts a coherent lift, certified by coherent_pair_cycle_checked and coherent_pair_not_scalar. These are necessary relation witnesses only: they do not provide the remaining spatial columns, a physical cap, a full raw return, or an ordinary196 conclusion. Unconditional scalar peeling is not justified.
 
-PenultGraph.lean contains the exact five-stage domain lists, Boolean arithmetic relation, finite pruning certificate, actual240 closed-walk induction, checker endpoints, and relaxed countermodel. Its compilation follows the physical module.
+Constructive's newer exact W23 whole-row propagation already derives the displayed domains. This all-width theorem formally validates that restriction; it does not promise extra propagation over that producer. The live numerical frontier remains solely with constructive_research.
 
-Next required gates: finish both compilations, resolve every error, replay both modules with the official pinned Lean4.19 checker, audit endpoint axioms, independently review physical scope and cyclic indexing, then mark checked status. Nothing in this draft may be used as an established solver cut before those gates pass.
+## Verification and exact artifacts
 
-Coordination: issue481 comment8022417583. route_audit owns this projection; constructive_research owns the distinct reduced W23 representation and its solver invocation. No new solver is launched here. Tail.lean remains owned by constructive_research; stable public helper aliases can be added at integration after the current pinned query.
+Source commit: 1a3d8d26ea029b4cf2f652d9f03b87520a718bae
+Workflow run: https://github.com/taco-jpg/p196-algorithm/actions/runs/51528173750
+Job:159247845324
+Artifact:17744567185, ZIP SHA256 4ad918a1577d92de3394e2785842ea3a779e365af15ee19bbb8f562aec2ce7ac
+Official checker SHA256:4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9
+Lean-exported domains.json SHA256:5941bac0aaf90b30182816d232941ec2ce05154f64a12a84b23adf22e69a6798
 
-The separate retained T72 recovery audit is checkpoint1d8b451ae0e169674a20ce22ad2cbd2ee9fffeaf and issue481 comment8022591554. It supplies no authorization to duplicate an owner process whose liveness remains unconfirmed.
+Eight exact modules built and passed fresh official lean4checker replay: T240Spec, Tail, Penult, PenultRelation, PenultFinite, PenultGraph, ThirdRelation, ThirdPhysical. Every printed endpoint uses only propext, Classical.choice and Quot.sound, or no axioms. There is no sorry/admit/custom axiom/native_decide. The complete source-bound report, raw Actions log, exact domain export and independent semantic reviews are saved alongside this file.
 
-## Current preserved verification state
+This is an isolated research gate, not the repository's changed-source or full-repository gate. Canonical integration will reuse the existing main W20ScalarT240 Spec/Tail package and its public aliases. No copy of those foundations is required.
 
-Physical source SHA256 eac39be6519bbb4e83d1564a363f8b302eaca5fabed38315176e321dd0394781, compilation exit0 in123.69954765299917seconds. The exact compile axiom output is penult-build.log. Independent review is PENULT_SEMANTIC_REVIEW.json. Tail source/object identities remain unchanged. The source now includes the corrected List.cons_append normalization; no helper proof was copied.
+## Reproduction
 
-The full graph now also derives all-phase exclusion of coefficient9 and binary-inlet carry reset at the penultimate cell. Its finite four-round certificate and nonscalar relaxed-cycle certificate reduced with zero axioms; two uses of a Boolean equality as an iff were repaired before the active complete-module rebuild. These graph endpoints must not yet be used as checked construction cuts. replay_penult.py is the saved exact-identity official replay runner to execute after graph compilation succeeds. It checks all original dependency source/object hashes and rejects errors/sorryAx in both build logs.
+The branch-only workflow .github/workflows/research-t240-penultimate-4363.yml stages exact unchanged Spec/Tail sources from ../4363-w20-t240, installs Lean4.19, builds official leanprover/lean4checker tagv4.19.0, then runs python3 verify_ci.py. Each compiler/checker child is bounded by8GiB,1200CPU seconds and1500wall seconds, single Lean thread. The gate records all source and object hashes, audits axioms, and emits domains directly from Lean. No solver runs.
+
+ThirdRelation is copied exactly from root commit f3b1fa1159bd9f4f79a9c7f49c3a7d7236e87ae7; ThirdPhysical from775fc751fdb5b341d7c620158f6c4be342f09fd4. Their ownership and ongoing graph continuation remain with root. The physical Penult source is unchanged from its earlier reviewed SHA eac39be6519bbb4e83d1564a363f8b302eaca5fabed38315176e321dd0394781.
+
+## Preserved failed approaches and recovery
+
+The original monolithic local graph process ended by signal9; split modules avoid that elaboration load. Finite existential predicates initially lacked computable Std decidability. They were equivalently written as finite universal duals, with explicit witness proofs; no classical decider was substituted. The first hosted run stopped at an exact source hash guard: local Spec had one extra final newline. SOURCE_PIN_AUDIT.json preserves the byte-only correction to the unchanged published Spec. Two later runs correctly rejected missing decidability, imported reducibility scope, and one list-append normalization goal. Their exact partial receipts remain under attempts/. Only the final passing source is established.
+
+## Current continuation cursor
+
+The verified restrictions are ready for canonical import-path/API integration and consumer reuse. The missing all-time construction obligation is still an accepted full240 cap cycle (or another actual196 mechanism). No numerical query was launched by this proof lane. Do not repeat the old finite searches or treat the relaxed examples as caps. Main Spec/Tail and outer-head publication3fb3653c already exist; public alias coordination is issue481/8023685678. Latest inner-column claim is481/8022751130; root's distinct coupled continuation is481/8023079999.
