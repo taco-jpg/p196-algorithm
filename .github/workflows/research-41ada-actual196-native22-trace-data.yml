@@ -26,12 +26,12 @@ jobs:
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Restore source-bound verification cache
+      - name: Restore exact primary accepted cache
+        id: primary_cache
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-ce7466437117afd37c80b7a696bcbdc4a212d6b8-51601125356-1
       - name: Reconcile current main without changing verified source bytes
         shell: bash
         run: |
@@ -97,6 +97,11 @@ jobs:
         run: node reproduction/actual196_native22_trace_41ada/reproduce_sources.js --check
       - name: Run repository tooling regression tests
         run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Bind the exact previously accepted objects before reconciliation
+        shell: bash
+        run: |
+          test "${{ steps.primary_cache.outputs.cache-hit }}" = "true"
+          python3 reports/research/Actual196Native22TraceData/preflight_primary_cache.py --receipt "$RUNNER_TEMP/actual196-native22-trace-data-primary-cache.json"
       - name: Run unchanged source verification gate
         timeout-minutes: 20
         shell: bash
@@ -117,7 +122,7 @@ jobs:
           if report.get("status") != "passed" or report.get("errors"):
               raise SystemExit("Canonical verification did not pass")
           audited = "Actual196Native22TraceData" in report.get("requested_audit_projects", [])
-          name = "verification.json" if audited else "maintenance_verification.json"
+          name = "publication_reconciliation_verification.json" if audited else "maintenance_verification.json"
           def require_proof_receipt(proof):
               if proof.get("status") != "passed" or proof.get("errors"):
                   raise SystemExit("The source-bound proof receipt did not pass")
@@ -142,12 +147,21 @@ jobs:
                   raise SystemExit("Official kernel replay incomplete")
           if audited:
               require_proof_receipt(report)
+              primary = json.loads((destination / "verification.json").read_text())
+              require_proof_receipt(primary)
+              replay = report["phases"]["kernel_replay"]
+              if replay["requested_replay_count"] != 0 or replay["accepted_unchanged_count"] != 23:
+                  raise SystemExit("Reconciliation must reuse all 23 exact accepted objects")
+              if replay["accepted_module_keys"] != primary["phases"]["kernel_replay"]["accepted_module_keys"]:
+                  raise SystemExit("Reconciliation accepted keys differ from the primary receipt")
               phases = report["phases"]
               summary = {
                   "status": "passed", "mode": report["mode"],
                   "source_commit": report["source_commit"],
                   "workflow_run_id": os.environ["GITHUB_RUN_ID"],
                   "source_count": 23, "audited_endpoint_count": 1,
+                  "primary_verification_run_id": 51601125356,
+                  "primary_verification_source_commit": "2ca4ecf9e7d2987d428b46809a715f64e5df1ef8",
                   "phases": phases,
                   "scope": "Changed-source typed-data verification only. No checker reduction or unsatisfiability theorem is established by this packet. P196 remains unresolved."
               }
@@ -266,6 +280,7 @@ jobs:
           path: |
             ${{ runner.temp }}/actual196-native22-trace-data-verification.json
             ${{ runner.temp }}/actual196-native22-trace-data-verification.log
+            ${{ runner.temp }}/actual196-native22-trace-data-primary-cache.json
             ${{ runner.temp }}/accepted-native22-trace-objects
           if-no-files-found: warn
           retention-days: 30
