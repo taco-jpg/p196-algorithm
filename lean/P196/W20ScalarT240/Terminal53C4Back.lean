@@ -164,7 +164,8 @@ theorem caps_phase53_six_lower_source_two
         Q.getD 4 0=17 ∨ Q.getD 4 0=18 := by
       rcases hxy with ⟨_,hy⟩ | ⟨hx13,_⟩
       · exact hy
-      · omega
+      · change Q.getD 3 0=13 at hx13
+        exact False.elim ((by decide : (4 : Nat)≠13) (hx4.symm.trans hx13))
     rcases hy with hy | hy | hy | hy
     · exact False.elim (hbad (by rw [p5,hp,hy]; decide))
     · exact False.elim (hold (by rw [p5,hp,hy]; decide))
