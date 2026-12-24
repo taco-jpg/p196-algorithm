@@ -31,17 +31,11 @@ def git(*args): return subprocess.check_output(["git","-C",str(ROOT),*args])
 def record(name,value): (EVIDENCE/name).write_text(json.dumps(value,indent=2)+"\n")
 
 def obtain(url,name,size,pin):
-    path=TEMP/name
-    if not path.exists():
-        req=urllib.request.Request(url,headers={"User-Agent":"p196-r95-exact-input-reuse"})
-        with urllib.request.urlopen(req,timeout=120) as response, path.open("wb") as out:
-            count=0
-            while True:
-                chunk=response.read(1024*1024)
-                if not chunk: break
-                count+=len(chunk)
-                if count>size: raise RuntimeError("archive exceeds pinned size")
-                out.write(chunk)
+    # The exact original archive is a pinned Git blob in this same checkout.
+    # This changes transport only; every byte and member check remains below.
+    path=PACKET/"original92-actual-evidence.tar.gz"
+    if not path.is_file():
+        raise RuntimeError("missing pinned original dependency archive")
     if path.stat().st_size!=size or digest(path)!=pin:
         raise RuntimeError("archive identity mismatch: "+name)
     return path
