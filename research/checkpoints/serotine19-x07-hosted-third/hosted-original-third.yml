@@ -1,0 +1,122 @@
+# INACTIVE TEMPLATE: root installs this under .github/workflows only after coordination.
+name: Serotine19 hosted OriginalThird
+run-name: OriginalThird d67cb86e / ${{ github.sha }}
+on:
+  push:
+    branches:
+      - research/serotine19-x07-original-third-20261224
+    paths:
+      - .github/workflows/serotine19-hosted-original-third.yml
+      - research/checkpoints/serotine19-x07-hosted-third/**
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: serotine19-hosted-original-third
+  cancel-in-progress: false
+jobs:
+  original-third:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      LEAN_NUM_THREADS: '1'
+      X07_PACKET_PREFIX: research/checkpoints/serotine19-x07-hosted-third
+      X07_INPUT_COMMIT: eee09b28acb94114bf04b7c4036b2d666859ec65
+      X07_RUNNER_SHA256: d046aab369ca51d558a4d27505a0c0dff07c897abca1aedc9a881b580836dfab
+      X07_CONTRACT_SHA256: c07f7344a11e0754019a383884e19bcb1addb1a0e7ac2db4d6c722e3ec9af3b4
+      X07_INPUT_SHA256: d2ea756b3c5023a6f50910a03ce64b040e772d966ae82713ddf90f576912a1f8
+    steps:
+      - name: Fetch exact public source and two input parts
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, re, shutil, time, traceback, urllib.parse, urllib.request
+          base = Path(os.environ['RUNNER_TEMP']) / ('serotine19-original-third-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
+          base.mkdir(parents=True, exist_ok=False)
+          output = base / 'artifacts'; output.mkdir()
+          control = base / 'control'; control.mkdir()
+          receipt = {'status': 'RUNNING_BOOTSTRAP', 'canonical_gate': False, 'p196_decided': False, 'downloads': []}
+          def save():
+              (output / 'bootstrap.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          save()
+          with open(os.environ['GITHUB_ENV'], 'a') as stream:
+              stream.write('X07_GATE_BASE=' + str(base) + '\n')
+          deadline = time.monotonic() + 420
+          def fetch(url, dest, expected, limit, exact_size=None):
+              parsed = urllib.parse.urlparse(url)
+              if parsed.scheme != 'https' or parsed.hostname != 'raw.githubusercontent.com' or parsed.query or parsed.fragment or parsed.username or parsed.password:
+                  raise RuntimeError('Only public immutable raw GitHub URLs are accepted')
+              segments = parsed.path.strip('/').split('/')
+              if len(segments) < 4 or re.fullmatch('[0-9a-f]{40}', segments[2]) is None:
+                  raise RuntimeError('Download URL must name an exact Git commit')
+              digest, count = hashlib.sha256(), 0
+              request = urllib.request.Request(url, headers={'User-Agent': 'Serotine19-frozen-input-gate'})
+              with urllib.request.urlopen(request, timeout=30) as response, dest.open('xb') as stream:
+                  final = urllib.parse.urlparse(response.url)
+                  if final.scheme != 'https' or final.hostname != 'raw.githubusercontent.com':
+                      raise RuntimeError('Unexpected public-download redirect')
+                  while True:
+                      if time.monotonic() > deadline: raise TimeoutError('Bootstrap deadline exceeded')
+                      block = response.read(1024 * 1024)
+                      if not block: break
+                      count += len(block)
+                      if count > limit: raise RuntimeError('Download size limit exceeded')
+                      digest.update(block); stream.write(block)
+              if digest.hexdigest() != expected or (exact_size is not None and count != exact_size):
+                  raise RuntimeError('Downloaded bytes do not match frozen pin: ' + dest.name)
+              receipt['downloads'].append({'url': url, 'file': dest.name, 'sha256': digest.hexdigest(), 'bytes': count})
+              save()
+          try:
+              repo, head, prefix = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA'], os.environ['X07_PACKET_PREFIX']
+              if re.fullmatch('[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo) is None or re.fullmatch('[0-9a-f]{40}', head) is None:
+                  raise RuntimeError('Unexpected repository or head commit')
+              raw = 'https://raw.githubusercontent.com/' + repo + '/'
+              for filename, pin in [('gate_hosted_third.py', os.environ['X07_RUNNER_SHA256']), ('gate_contract.json', os.environ['X07_CONTRACT_SHA256'])]:
+                  fetch(raw + head + '/' + prefix + '/' + filename, control / filename, pin, 1024 * 1024)
+              parts = [('001', 6300000, 'c78bf8b9401a76871c37de6ed020e833bbac77d176708d4245f0d58926da4399'),
+                       ('002', 6766561, 'acae78f9d2218786030dc4f145b0b8c3cc19f2f294dec77fc46879ed4715e0b0')]
+              archive = base / 'OriginalThird_Hosted_Inputs_20261224.tar.gz'
+              with archive.open('xb') as joined:
+                  for number, size, pin in parts:
+                      filename = archive.name + '.part' + number
+                      part = base / filename
+                      fetch(raw + os.environ['X07_INPUT_COMMIT'] + '/' + prefix + '/' + filename, part, pin, size, size)
+                      with part.open('rb') as stream: shutil.copyfileobj(stream, joined)
+              digest = hashlib.sha256()
+              with archive.open('rb') as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b''): digest.update(block)
+              if archive.stat().st_size != 13066561 or digest.hexdigest() != os.environ['X07_INPUT_SHA256']:
+                  raise RuntimeError('Reassembled archive differs from frozen whole-archive pin')
+              receipt.update(status='PASS_BOOTSTRAP_ONLY', source_commit=head, input_commit=os.environ['X07_INPUT_COMMIT'],
+                             input_archive_sha256=digest.hexdigest(), input_archive_bytes=archive.stat().st_size)
+              save()
+          except BaseException as exc:
+              receipt.update(status='BOOTSTRAP_FAILED', failure_reason=str(exc)); save()
+              (output / 'bootstrap-failure.txt').write_text(traceback.format_exc())
+              raise
+          PY
+      - name: Restore exact inputs and run scoped proof gate
+        timeout-minutes: 85
+        shell: bash
+        run: |
+          python3 -B "$X07_GATE_BASE/control/gate_hosted_third.py" \
+            --contract "$X07_GATE_BASE/control/gate_contract.json" \
+            --input-archive "$X07_GATE_BASE/OriginalThird_Hosted_Inputs_20261224.tar.gz" \
+            --input-sha256 "$X07_INPUT_SHA256" \
+            --output "$X07_GATE_BASE/artifacts" \
+            --work "$X07_GATE_BASE/work" \
+            --run-hosted
+      - name: Preserve successful or failed gate evidence
+        if: always()
+        timeout-minutes: 7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, official Node 24 action
+        with:
+          name: serotine19-original-third-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine19-original-third-${{ github.run_id }}-${{ github.run_attempt }}/artifacts/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+          overwrite: false
