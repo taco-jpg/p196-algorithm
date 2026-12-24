@@ -38,7 +38,7 @@ private theorem word_rotate_one (r t : Nat) :
   let p : Fin 2 := ⟨phase t%2,Nat.mod_lt _ (by decide)⟩
   let a : Fin 8 := ⟨(shift t+r)%8,Nat.mod_lt _ (by decide)⟩
   have hm : ((shift t+r)%8+1)%8=(shift t+(r+1))%8 := by omega
-  have hc := existingOneCellRotations p a (1 : Fin 8)
+  have hc := existingOneCellRotations p a (⟨1, by decide⟩ : Fin 8)
   have hr : (wordAt r t).rotateLeft 1=wordAt (r+1) t := by
     simpa only [wordAt,p,a,hm] using hc
   have hl := wordAt_length r t
@@ -99,6 +99,7 @@ private theorem low_step (r t : Nat) :
   let q := ((wordAt r t).headD 0+lowInAt r t)/10
   have hq : q≤1 := by dsimp only [q]; omega
   have he := congrArg (fun W => exitCarry W (lowInAt r t)) (word_snoc r t)
+  dsimp only at he
   rw [exit_append,low_reset r t (lowInAt r t) hl] at he
   change q=exitCarry (wordAt (r+1) t) q at he
   exact he.trans (low_reset (r+1) t q hq)
@@ -107,11 +108,11 @@ private theorem high_last (r t : Nat) :
     highAAt (r+1) t=((wordAt r t).headD 0+highInAt (r+1) t)%10 := by
   simp only [highAAt,word_rotate_one,List.reverse_append,List.reverse_cons,
     List.reverse_nil,List.nil_append,List.singleton_append,digits,
-    List.getLast?_concat]
+    List.getLast?_concat,Option.getD]
 
 private theorem next_last (r t : Nat) :
     vPrevAt (r+1) t=(wordAt r (t+1)).headD 0 := by
-  simp only [vPrevAt,word_rotate_one,List.getLast?_concat]
+  simp only [vPrevAt,word_rotate_one,List.getLast?_concat,Option.getD]
 
 /-- Remove one extra reference head from the source and target of a
 complete actual edge. The new cut is r+1, and the exterior guard uses the
