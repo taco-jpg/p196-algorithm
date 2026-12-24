@@ -2,7 +2,7 @@
 
 # Complete file inventory
 
-Every current source file is listed in [files.csv](catalog/files.csv): **17,699 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
+Every current source file is listed in [files.csv](catalog/files.csv): **17,700 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
 
 Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).
 
@@ -13,7 +13,7 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 | archive | 133 |
 | checkpoint-or-ledger | 23 |
 | computation-source | 2,847 |
-| data-or-support | 3,856 |
+| data-or-support | 3,857 |
 | endpoint-registry | 290 |
 | engine-or-web-document | 1 |
 | figure-export | 2 |
@@ -33,7 +33,7 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 
 Evidence roles distinguish registered Lean inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.
 
-The nongenerated source-tree fingerprint is 3f2d58dd1ada953ce698c8ba477f499c85190ef00d314c520194a50f2bd7cbbb. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
+The nongenerated source-tree fingerprint is 0bce891e09184b64e4526f32b42d86286d4fd5d36d56af3d4f1cb65202e81ae9. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
 
 
 ## Directory responsibilities
