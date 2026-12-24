@@ -103,6 +103,27 @@ The sole run51625661820/job159572157945 at sourcec4bd9a0e025d6cc65cef0601cf718d5
 
 SixteenPredecessors0d186 then failed strict compilation at line306 after4.024850766 seconds, exit1. Its unresolved goal only required unfolding local definitions c0 和 C. That whole module is unaccepted;12 later targets were blocked. Repaired source77f38 adds those definitions to the existing simp list, leaves every theorem statement unchanged, 和 has independent source reviewb936e42a / SHA091380d3f1a2b60ac8ea85185096180c2b2fec8ec3264c7d87660ad9a78b954b. Strict verification remains pending. Native07 was never launched separately; accepted proofs were neither rebuilt nor replayed.
 
-## Saved sources outside07
+## Sources awaiting strict verification
 
-`pending/outside07_sources.json` indexes11 immutable source leaves outside the completed07 batch. The full b13 chain, full b16 exclusion, root17 phase3-to-phase5 bridge 和 six-pair predecessor arithmetic have independent source reviews; every outside07 leaf remains uncompiled. The physical D11 adapter is still being written. Source review does not establish Lean acceptance. The successor verification batch restores229 exact accepted pairs 和 checks only new or repaired targets.
+The historical `pending/outside07_sources.json` preserves the11-leaf queue at the07 checkpoint. The physical D11 adapter is now complete 和 independently source-reviewed. `pending/outside08_sources.json` contains6 additional source-reviewed modules outside the frozen08 batch. These sources remain uncompiled:
+
+| Module | Conditional result in the saved source |
+| --- | --- |
+| ElevenPredecessorArithmetic | Six scalar coefficient/carry pairs. |
+| ElevenPredecessors | Extracts those pairs from actual complete phase5–18 rows. |
+| SeventeenElevenOptions | Connects a full root17 return to the six phase5 pairs. |
+| SeventeenRefinedPredecessors | Root[a,17,9,0,1,1,4] forces a2 or11. |
+| SeventeenSecondPredecessors | Root[z,a,17,9,0,1,1,4] forces z2,6,7,11,15,16; exports the actual phase2/3 rows 和 shared-prefix carries. |
+| SeventeenFiveSeven | Full/free root17 returns force phase5(D,actual-prefix-carry)=(5,0) or(7,1). |
+
+The D5 和 D7 physical obstructions are in preparation. Source review does not establish Lean acceptance.
+
+## Hosted08 recovery 和 replacement
+
+The first workflow run51629405681 at source258ff17ecbd988258a7f1c47a77b52eba1384ada failed before the proof stage. The cache action rejected11 keys where its limit is10. Actual report81a2ac811c68ce4812106efe92ea2c93efad43f5 states `gate_not_started`; the proof step was skipped. Preflight, compiler, official replay 和 endpoint audit invocations were all0. The complete9-record evidence is preserved in `hosted08/preproof_failure.json`.
+
+The independently reviewed repair deletes only the final generic cache fallback, leaving1 primary key 和9 fallbacks. All3 other wrapper files, the72-record native packet, all229 accepted pairs, the22 target sources,48 endpoints 和 every strict guard remain byte-identical. The repair 和 its review are preserved under `prepared08/`.
+
+Replacement source2edd49a079707deef5d13d0e730af6b1217a6d76 is active in run51630159591/job159587190775. This replacement is the sole permitted native08 proof invocation; the first workflow ran none. `HOSTED08_INVOCATION.json` records both provider runs. Accepted totals remain66 mathematical modules/162 audited symbols 和229 reusable exact source/object pairs until actual new strict triples pass.
+
+The actual07 secondary final binding is also preserved in `hosted07/final_binding_secondary.json`. Width7 remains CLOSED UNKNOWN after its sole interrupted invocation; retry count0. Library16 remains intact; Library17 has not been saved. Native2315 remains UNOBSERVED 和 M8 remains CLOSED UNKNOWN/−9.
