@@ -1,9 +1,9 @@
-name: research-serotine8-incoming1110
+name: research-serotine8-original1110
 on:
   push:
     branches: [research/serotine8-nongrowth-verify]
     paths:
-      - 'research/checkpoints/serotine8-nongrowth-20261224/standalone1110_staging/packet/**'
+      - 'research/checkpoints/serotine8-nongrowth-20261224/standalone_original1110_staging/packet/**'
       - '.github/workflows/research-serotine8-nongrowth-overflow.yml'
 permissions:
   contents: write
@@ -17,17 +17,17 @@ jobs:
     timeout-minutes: 240
     env:
       LEAN_NUM_THREADS: "1"
-      P196_PACKET: research/checkpoints/serotine8-nongrowth-20261224/standalone1110_staging/packet
-      P196_EXPECTED_CONTROL: 6e6ee44bdb4381f7b366e1aa35e502d396d5652657713b74b66795ba46cbbe9a
-      P196_REQUIRED_SOURCE_BASE: 1d6a3bb6c60f647acb370be7ec09d8793e653788
+      P196_PACKET: research/checkpoints/serotine8-nongrowth-20261224/standalone_original1110_staging/packet
+      P196_EXPECTED_CONTROL: 4b24d52daeb849b13b9f59b2b01487db27add128ee627d0eb6b38d683a98034f
+      P196_REQUIRED_SOURCE_BASE: f317a3b923687cdd387ce9b8178ea5de933eaf86
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.sha }}
           fetch-depth: 32
           sparse-checkout: |
-            research/checkpoints/serotine8-nongrowth-20261224/standalone1110_staging/packet
-            reports/research/Direct196Incoming1110
+            research/checkpoints/serotine8-nongrowth-20261224/standalone_original1110_staging/packet
+            reports/research/Direct196Original1110
       - name: Require frozen reviewed scope and original checkpoint ancestry
         shell: bash
         run: |
@@ -42,7 +42,7 @@ jobs:
           c=json.loads(raw)
           assert c["root_review"]["approved"] is True
           assert c["required_source_ancestor"]==os.environ["P196_REQUIRED_SOURCE_BASE"]
-          assert c["new_module_count"]==5 and c["new_endpoint_count"]==7 and c["original_module_count"]==78
+          assert c["new_module_count"]==4 and c["new_endpoint_count"]==6 and c["original_module_count"]==82
           assert c["publish_to_main"] is False and c["old_compilations_allowed"] is False and c["old_replays_allowed"] is False
           PY
       - name: Restore the exact original accepted32 cache container
@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw+json" https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/e2b70802f6bb6ea54308fd4029a942734fcff08e --output "$RUNNER_TEMP/r8-original32.tar.gz"
-          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-1110-preflight" --prepare-only
+          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-original1110-preflight" --prepare-only
       - name: Restore the original accepted Lean4.19 checker runtime
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,16 +63,16 @@ jobs:
           sudo mkdir -p /workspace/scratch/ffba608bf883
           sudo chown "$USER" /workspace/scratch/ffba608bf883
           python3 "$P196_PACKET/helpers/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r8-runtime.zip" --receipt "$RUNNER_TEMP/r8-runtime-hydration.json"
-      - name: Five strict builds and same-object replays with seven expanded endpoint audits
+      - name: Four strict builds and same-object replays with six expanded endpoint audits
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-1110-run" --execute
+          python3 "$P196_PACKET/gate.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --original32-archive "$RUNNER_TEMP/r8-original32.tar.gz" --output "$RUNNER_TEMP/r8-original1110-run" --execute
       - name: Prepare actual source-bound proof receipts
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$P196_PACKET/publish_receipt.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --run "$RUNNER_TEMP/r8-1110-run" --repository "$GITHUB_WORKSPACE"
+          python3 "$P196_PACKET/publish_receipt.py" --packet "$P196_PACKET" --expected-control "$P196_EXPECTED_CONTROL" --run "$RUNNER_TEMP/r8-original1110-run" --repository "$GITHUB_WORKSPACE"
       - name: Preserve accepted receipts on the same isolated source branch
         shell: bash
         run: |
@@ -81,20 +81,20 @@ jobs:
           git diff --exit-code -- "$P196_PACKET" .github
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- reports/research/Direct196Incoming1110
+          git add -- reports/research/Direct196Original1110
           if ! git diff --cached --quiet; then
-            git commit -m 'Preserve incoming1110 five-source seven-endpoint standalone proof receipt'
+            git commit -m 'Preserve original1110 four-source six-endpoint standalone proof receipt'
           fi
           git push origin HEAD:refs/heads/research/serotine8-nongrowth-verify
       - name: Preserve all actual receipts and genuine source objects
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: serotine8-incoming1110-${{ github.run_id }}-${{ github.run_attempt }}
+          name: serotine8-original1110-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/r8-1110-run
-            ${{ runner.temp }}/r8-1110-preflight/evidence/preparation.json
+            ${{ runner.temp }}/r8-original1110-run
+            ${{ runner.temp }}/r8-original1110-preflight/evidence/preparation.json
             ${{ runner.temp }}/r8-runtime-hydration.json
-            reports/research/Direct196Incoming1110
+            reports/research/Direct196Original1110
           if-no-files-found: warn
           retention-days: 90
