@@ -17,7 +17,7 @@ open Direct196Overflow.ZeroGapBValue
 
 set_option Elab.async false
 
-private theorem prefix_wordValue (q : Nat → Nat) (k : Nat) (w : List Nat)
+theorem prefix_wordValue (q : Nat → Nat) (k : Nat) (w : List Nat)
     (hp : wordPrefix q k = w) (hlen : w.length = k) :
     value q k = wordValue w := by
   unfold wordValue
@@ -132,6 +132,7 @@ theorem actual196_full_values (t m : Nat) (d : Nat → Nat)
     hnext.trans (target_full_value (columnSum d (m + 6)) m
       (NormalizationBridge.canonical_admissible _ _ _ hcan) hp)⟩
 
+#print axioms prefix_wordValue
 #print axioms source_full_value
 #print axioms target_full_value
 #print axioms actual196_full_values

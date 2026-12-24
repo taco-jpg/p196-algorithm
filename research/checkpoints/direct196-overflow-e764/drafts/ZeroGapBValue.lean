@@ -26,7 +26,7 @@ theorem zero_prefix (m : Nat) (w : List Nat) :
       rw [List.replicate_succ, List.cons_append, wordValue_cons, ih, Nat.pow_succ]
       simp only [Nat.zero_add, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]
 
-private theorem nine_prefix (m : Nat) (w : List Nat) :
+theorem nine_prefix (m : Nat) (w : List Nat) :
     wordValue (List.replicate m 9 ++ w) + 1 =
       10 ^ m * (wordValue w + 1) := by
   induction m with
@@ -131,6 +131,7 @@ theorem actual196_full_values (t m : Nat) (d : Nat → Nat)
 
 #print axioms wordValue_cons
 #print axioms zero_prefix
+#print axioms nine_prefix
 #print axioms source_value
 #print axioms target_value
 #print axioms actual196_full_values

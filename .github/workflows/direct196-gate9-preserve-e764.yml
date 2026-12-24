@@ -1,0 +1,50 @@
+name: Preserve original Direct196 Gate9 evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/direct196-overflow-e764]
+    paths:
+      - .github/workflows/direct196-gate9-preserve-e764.yml
+      - research/checkpoints/direct196-overflow-e764/evidence/preserve_gate9_original.py
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Read preservation helper
+        uses: actions/checkout@v4
+        with:
+          path: runner
+          fetch-depth: 1
+          sparse-checkout: research/checkpoints/direct196-overflow-e764/evidence
+      - name: Read accepted source snapshot
+        uses: actions/checkout@v4
+        with:
+          ref: 3aad2929a3fb6358349e7e51e1d5687c1161c09d
+          path: accepted_source
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lean/P196/
+            /lean/registry.json
+            /lean/registry.d/
+            /lean/lean-toolchain
+            /tools/verify.py
+            /tools/lean_source.py
+      - name: Preserve original archive and audit source pins
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -u runner/research/checkpoints/direct196-overflow-e764/evidence/preserve_gate9_original.py
+          --source-root accepted_source
+          --output evidence/gate9
+      - name: Retain original bytes and audit receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-gate9-original-evidence-3aad2929
+          path: evidence/gate9/
+          if-no-files-found: error
+          retention-days: 30
