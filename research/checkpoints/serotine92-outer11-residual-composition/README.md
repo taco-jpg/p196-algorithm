@@ -1,6 +1,7 @@
-# Disabled SAME-history residual consumer gate
+# Prepared SAME-history residual consumer gate
 
-Status: ready=false. No activation and no native acceptance are claimed.
+Status: ready=true after actual accepted Forward input publication. The new
+consumer remains uncompiled, unreplayed, 和 unactivated.
 
 Exactly one new excluded module and two public endpoints are prepared:
 P196.Actual196NongrowthAdjacency.OuterElevenResidualComposition.
@@ -52,9 +53,25 @@ identities and every restored file are compared after the new native stages.
 
 ## Readiness and metadata
 
-Both gate-config.json and extra-imports.json remain ready=false. The Forward
-target key and successful capsule fields remain null. Validation rejects this
-packet until actual accepted bytes and receipts are supplied.
+Both gate-config.json 和 extra-imports.json are ready=true. The exact accepted
+Forward capsule is pinned from b1483a877a90c6869cb7e2b7410152e7ef248c65,
+actual native source89c248142d3add21a1c128ff9b5d3b591091d043,
+run51673994948/job159733006311. Its two original modules, two fresh replays,
+和 seven canonical/expanded endpoint audits passed. Only Forward 和 six of its
+already accepted imports are selected here; History is not a dependency of
+this consumer. The original capsule bytes 和 all381 payload records are checked.
+
+Forward target key:
+5e3013982133a74704434c8d835e709c403c46f9030346f67225ad18cadc4ec8.
+Original capsule Git blob:dae9cf5e0a43adf69160fc1b5dbf0b946b75a192.
+Original capsule SHA256:
+88c12f5a2666dc17a0baab443561b9d3a23e8da22eeada679e89d32f1f62f7c4.
+
+The metadata-only continuation was actually accepted at
+14ce8aa8da7a309c4d9847967588d00992659b15, run51674050928/job159733198162.
+All554 tooling tests, catalog, references,111 checkpoint manifests with2475
+rows, 和 preservation passed. The exact reviewed c712 code remains unchanged.
+The parent retains activation authority for the prepared finite route.
 
 The exact metadata-only continuationc712c1aba765a07b07ccd45a6f80d07a14967f68 is reused
 as the comparison/base tree. Its contextual historical resolver, original99
