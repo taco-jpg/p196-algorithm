@@ -33,7 +33,7 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 
 Evidence roles distinguish registered Lean inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.
 
-The nongenerated source-tree fingerprint is c64195ff7005c3e4b37d836d3795ec708c161c62438f7180b2f6fb2acc61ccb8. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
+The nongenerated source-tree fingerprint is 926ff8297e8b6cd2ab55d0e367ee896f60f7498dddbf7946c984e8de990489b5. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
 
 
 ## Directory responsibilities
@@ -51,9 +51,9 @@ The nongenerated source-tree fingerprint is c64195ff7005c3e4b37d836d3795ec708c16
 
 ## Exact duplicates and shared results
 
-[duplicates.json](catalog/duplicates.json) groups 317 sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.
+[duplicates.json](catalog/duplicates.json) groups 316 sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.
 
-Among current files alone there are 242 duplicate groups and 344 extra exact copies. 0 groups contain multiple current Markdown, RST, TeX or PDF copies. These are byte-identity counts, separate from the archive-inclusive grouping and the reviewed claim clusters.
+Among current files alone there are 241 duplicate groups and 343 extra exact copies. 0 groups contain multiple current Markdown, RST, TeX or PDF copies. These are byte-identity counts, separate from the archive-inclusive grouping and the reviewed claim clusters.
 
 ## Maintenance
 
