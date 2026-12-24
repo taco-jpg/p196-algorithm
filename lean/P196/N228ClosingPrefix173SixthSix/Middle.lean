@@ -60,6 +60,8 @@ theorem phase74_seven_cell_middle_preimage (P T : List Nat) (v s t : Nat)
             rcases hc with hc|hc <;> omega
           have hld : (d+c/10)/10≤1 := by
             rcases hc with hc|hc <;> omega
+          have hgc : (g+exitCarry G.reverse 1)/10≤1 := by omega
+          have hfc : (f+(g+exitCarry G.reverse 1)/10)/10≤1 := by omega
           have hp := take_window_prefix closingEven [a,b,c,d,e,f,g] G
           have hw := h.2.2.1
           change frameWindow closingEven ([a,b,c,d,e,f,g]++G) =
@@ -82,7 +84,7 @@ theorem phase74_seven_cell_middle_preimage (P T : List Nat) (v s t : Nat)
           simp only [List.cons.injEq] at hform
           have hpre := sixth_source_preimages c d e
             ((f+(g+exitCarry G.reverse 1)/10)/10)
-            hc hd he (by omega) hform.1.symm
+            hc hd he hfc hform.1.symm
           dsimp only at hpre
           rw [←hform.2.1] at hpre
           exact ⟨e,(d+c/10)/10,f,g,exitCarry G.reverse 1,
