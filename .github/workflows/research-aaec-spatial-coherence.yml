@@ -30,7 +30,7 @@ jobs:
           from pathlib import Path
           prefix='reports/research/AAECSpatialCoherenceGate/'
           manifest=Path(prefix+'manifest.json')
-          assert hashlib.sha256(manifest.read_bytes()).hexdigest()=='675cf775e13c56a230c7a4cba0af8e8ac31a9c6f2b690dc148c24d77ae198afe'
+          assert hashlib.sha256(manifest.read_bytes()).hexdigest()=='a97bc1902be664c199b9959b9547b12c543f41c83bae77e14ff8ab1c6ea04735'
           m=json.loads(manifest.read_bytes())
           assert os.environ['GITHUB_REF_NAME']==m['branch']
           assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==m['parent_commit']
@@ -43,7 +43,6 @@ jobs:
               assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==expected,p
           assert hashlib.sha256(Path(prefix+'run_targets.py').read_bytes()).hexdigest()==m['runner_sha256']
           assert hashlib.sha256(Path(prefix+'prepare_checked_cache.py').read_bytes()).hexdigest()==m['cache_preparer_sha256']
-          assert hashlib.sha256(Path(prefix+'intake_checked_cache.py').read_bytes()).hexdigest()==m['cache_intake_sha256']
           for review in m['semantic_reviews']:
               assert hashlib.sha256(Path(review['path']).read_bytes()).hexdigest()==review['sha256']
           parent=Path('reports/research/FixedTraceK4PhysicalGate/run_targets.py').read_text()
@@ -57,22 +56,6 @@ jobs:
           assert m['resource_limits']=={'one_cpu':True,'lean_threads':1,'address_space_bytes':8589934592,'cpu_seconds_per_command':1200,'wall_seconds_per_command':1200}
           print('Exact isolated target scope and original gate delta verified.')
           PY
-      - name: Restore the exact prior accepted Interior source and object cache
-        id: accepted_interior_cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/aaec-spatial-checked-target-cache
-          key: aaec-spatial-checked-targets-51573731773-1
-          fail-on-cache-miss: true
-      - name: Require an exact accepted cache hit
-        shell: bash
-        env:
-          AAEC_ACCEPTED_CACHE_HIT: ${{ steps.accepted_interior_cache.outputs.cache-hit }}
-          AAEC_ACCEPTED_CACHE_KEY: ${{ steps.accepted_interior_cache.outputs.cache-matched-key }}
-        run: |
-          set -euo pipefail
-          test "$AAEC_ACCEPTED_CACHE_HIT" = true
-          test "$AAEC_ACCEPTED_CACHE_KEY" = aaec-spatial-checked-targets-51573731773-1
       - name: Install pinned Lean 4.19
         shell: bash
         run: |
@@ -101,7 +84,7 @@ jobs:
             cd lean/.lake/lean4checker
             timeout 1200 taskset -c "$AAEC_CPU" lake build Lean4Checker lean4checker
           fi
-      - name: Recover two accepted leaves and verify only the new two-zero core
+      - name: Explicitly recover three accepted sources and verify only the two-zero core
         shell: bash
         timeout-minutes: 270
         run: |
@@ -121,23 +104,6 @@ jobs:
           else:
               print(json.dumps({'status':'NO_TARGET_GATE_REPORT_CREATED','target_gate_success_observed':False}),flush=True)
           print('AAEC_TARGET_GATE_REPORT_END',flush=True)
-          PY
-      - name: Preserve any unconsumed prior cache separately from this run's accepted output
-        if: always()
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json,os,shutil
-          from pathlib import Path
-          temp=Path(os.environ['RUNNER_TEMP'])
-          prior=temp/'aaec-spatial-checked-target-cache'
-          if prior.exists():
-              out=temp/'aaec-spatial-target-evidence'
-              history=out/'unconsumed_prior_cache_without_new_acceptance'
-              assert not history.exists()
-              out.mkdir(parents=True,exist_ok=True)
-              shutil.move(str(prior),str(history))
-              (out/'UNCONSUMED_PRIOR_CACHE.json').write_text(json.dumps({'status':'PRESERVED_WITHOUT_NEW_ACCEPTANCE','new_target_acceptance_inferred':False,'path':str(history)},indent=2)+'\n')
           PY
       - name: Retain only actual accepted target source and object pairs
         if: always()
