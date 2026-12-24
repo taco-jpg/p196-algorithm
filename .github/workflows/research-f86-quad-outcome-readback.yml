@@ -1,0 +1,41 @@
+name: Recover the exact completed f86 quad artifact
+on:
+  push:
+    branches: [research/f86-quad-outcome-readback-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-quad-outcome-readback-20261224
+  cancel-in-progress: false
+jobs:
+  recover_completed_native_data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Download the exact completed original outcome
+        uses: actions/download-artifact@v4
+        with:
+          repository: taco-jpg/p196-algorithm
+          artifact-ids: 17792357826
+          run-id: 51645363185
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/f86-quad-recovery/original
+      - name: Retain and hash original bytes without executing them
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B research/checkpoints/f86-quad-outcome-readback-20261224/recover.py "$RUNNER_TEMP/f86-quad-recovery/original" "$RUNNER_TEMP/f86-quad-recovery/receipts" 2>&1 | tee "$RUNNER_TEMP/f86-quad-recovery/readback.log"
+      - name: Preserve original data and the actual readback outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-quad-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-quad-recovery/
+          if-no-files-found: warn
+          retention-days: 30
