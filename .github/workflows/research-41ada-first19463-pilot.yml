@@ -1,0 +1,64 @@
+name: First19463 two-module first acceptance
+on:
+  push:
+    branches: [research/41ada-first19463-pilot]
+    paths:
+      - .github/workflows/research-41ada-first19463-pilot.yml
+      - reproduction/actual196_first19463_pilot_41ada/dispatch.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-first19463-two-module-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      PYTHONUNBUFFERED: '1'
+      PACKET: reproduction/actual196_first19463_pilot_41ada
+      LEAN_SYSROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+      - name: Check exact independent review and first-dispatch boundary
+        shell: bash
+        run: python3 -E "$PACKET/preflight.py"
+      - name: Restore genuine accepted runtime imports and histories
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOOTSTRAP_PACKAGE: ${{ github.workspace }}/reproduction/actual196_pattern24507_bootstrap_41ada
+          BOOTSTRAP_DOWNLOAD_HELPER: ${{ github.workspace }}/reproduction/actual196_first19463_pilot_41ada/download_bootstrap_artifacts.py
+          BOOTSTRAP_ARTIFACT_DIRECTORY: ${{ runner.temp }}/first19463_raw_artifacts
+        run: bash "$PACKET/bootstrap_steps.sh"
+      - name: Compile replay and audit only new Core and Part000
+        shell: bash
+        run: python3 -E "$PACKET/run_pilot.py" --review "$PACKET/independent_review.json" --dispatch "$PACKET/dispatch.json"
+      - name: Preserve every completed and interrupted pilot stage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: first19463-two-module-pilot-${{ github.run_id }}-1
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            reproduction/actual196_first19463_pilot_41ada/**
+            ${{ runner.temp }}/first19463_pilot_preflight.json
+            ${{ runner.temp }}/first19463_raw_artifacts/download_receipt.json
+            /workspace/scratch/ffba608bf883/native_runtime/NATIVE_RUNTIME_READY.json
+            /workspace/scratch/41adaf5a294f/post_v13_defect_delta/pattern24507_hosted_bootstrap/bootstrap_receipt.json
+            /workspace/scratch/41adaf5a294f/post_v13_defect_delta/pattern24507_hosted_bootstrap/legacy_import_restoration.json
+            /workspace/scratch/41adaf5a294f/post_v13_defect_delta/pattern24507_hosted_bootstrap/completed_increment_restoration.json
+            /workspace/scratch/41adaf5a294f/post_v13_defect_delta/first19463_hosted_pilot_result/**
+            /workspace/scratch/41adaf5a294f/post_v13_defect_delta/first19463_hosted_core_pilot/**
+            /workspace/scratch/41adaf5a294f/post_v13_defect_delta/first19463_hosted_part000_pilot/**
+            /workspace/scratch/41adaf5a294f/post_v13_defect_delta/transport_kernel_verification/FirstPattern19463Instances.*/**
+            /workspace/scratch/41adaf5a294f/post_v13_defect_delta/local_lean/P196/FoldedDFAMonitor/Native22Refutation/FirstPattern19463Instances/**
+            /dev/shm/p196_41ada_rup_new_module_attempts/first19463_hosted_core_pilot/**
+            /dev/shm/p196_41ada_rup_new_module_attempts/first19463_hosted_part000_pilot/**
