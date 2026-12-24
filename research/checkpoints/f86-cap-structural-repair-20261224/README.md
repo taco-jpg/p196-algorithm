@@ -1,0 +1,9 @@
+# Repaired physical cap certificate intake
+
+This packet contains33 Lean modules and34 owned public endpoint entries. It retains the22 exact previously checked ffba dependencies, corrects the actual RootDomain and PhaseThree build failures, and adds the source-reviewed actual684 RIGHT boundary adapter. The explicit TwoTailStep counterexample records why the earlier uncompiled Eleven alphabet was invalid. The corrected alphabet is [0,2,4,6,9,11,13,15]; no old incorrect constraint was activated in a constructor.
+
+All three original failed leaf logs, their actual receipts, the cache-miss/fallback history, and the minimal RootDomain review are retained at their exact diagnostic paths. Historical source reviews remain labelled as prior reviews. The9 resource-heavy LEFT5 numerical leaves and final exclusion are still outside this intake; their exact eager revisions remain in commit7471a894b517c4481993066f3d30ab84291844d7 and preservation1cb233416ce2a058cea53b8643a23e76ef53121c.
+
+Acceptance requires the unchanged canonical verifier, official Lean kernel replay, and endpoint axiom audit. A first build of exactly these modules captures complete diagnostics into the run artifact; the canonical build then reuses the authentic Lake outputs. The capture does not accept proofs or replace any verification phase. Source and merge guards, all14 generated catalogs, checkpoint/reference/preservation audits, normal publication, and readback remain mandatory. Verification tooling, toolchain, existing mathematical files, and required gates are unchanged.
+
+The same physical guards, independent cap rows, and actual closing edges remain in every statement. No returning cap, original First228 witness, decimal Lychrel witness, or decision about P196 is asserted. Actual acceptance is recorded by the hosted verification and publication receipts.
