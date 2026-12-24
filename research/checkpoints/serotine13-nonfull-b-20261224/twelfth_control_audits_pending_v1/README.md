@@ -1,0 +1,1 @@
+Full-type imported audits for two frozen control modules:14 and9 endpoints. Typed examples retain source namespace resolution and emit only the expected axiom lines. Sources and reviews are pending native verification. Existing dependency acceptance remains required. No arithmetic, graph, native, workflow or ref work was performed.
