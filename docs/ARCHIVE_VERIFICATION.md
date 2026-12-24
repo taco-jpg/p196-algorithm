@@ -11,7 +11,15 @@ The ZIP remains unchanged. Its checksum is
 The [member catalog](catalog/archives.csv.gz) records every archived member and its
 content hash.
 
-## Collected package receipts and serial continuation
+## Current collected archive evidence
+
+The [latest source-bound collection](audit/archive_collection_17.json) accepts **17 of 31 packages**, covering **5,053 of 34,867 archived Lean modules** 和 **34 of 62 final endpoints**. These totals come from already completed package receipts under the unchanged pinned verification contract. They do not claim complete archive verification.
+
+The receipt-selection job `159474650433` in run `51596565690` completed successfully. At the recorded observation, the overall workflow was still in progress because its separate `K8C004` recovery job remained running; that unfinished attempt contributes no accepted coverage. The canonical aggregate retained **failure** because 14 packages remained missing or unverified 和 the accepted sources did not cover the complete archive. The exact collection artifact, selected package list 和 independent receipt checks are retained in the linked record.
+
+The earlier nine-package collection below remains an immutable historical checkpoint. Its source receipts 和 failed attempts are preserved; the later totals supersede only the current coverage summary.
+
+## Historical nine-package collection and serial continuation
 
 The [source-bound collection record](audit/archive_receipt_collection.json) records **nine passing packages, covering 1,781 of the 34,867 archived modules** under the original pinned `f0226331` verification contract. The passed packages are `K7C000`, `K7C001`, `K7C002`, `K7C003`, `K7C007`, `K7C008`, `K7C013`, `K7C016`, and `K7C018`.
 
