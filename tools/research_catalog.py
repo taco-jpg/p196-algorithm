@@ -586,7 +586,7 @@ def registry_source_links(projects, source_paths):
             named[p.stem].add(path)
     links = collections.defaultdict(set)
     for project, entry in projects.items():
-        scope = entry['scope']
+        scope = entry.get('scope', '')
         for token in re.findall(r'\b[A-Za-z][A-Za-z0-9_.-]*', scope):
             for path in named.get(token.rstrip('.,;:'), ()):
                 links[path].add(project)
@@ -1009,7 +1009,7 @@ def inventory():
     project_rows = []
     for name, entry in sorted(projects.items()):
         project_rows.append({'name': name, 'registry': origins[name], 'title': entry.get('title') or name,
-                             'scope': entry['scope'], 'draft': bool(entry.get('draft')),
+                             'scope': entry.get('scope', ''), 'draft': bool(entry.get('draft')),
                              'status': 'registered-draft' if entry.get('draft') else 'registered-result',
                              'roots': entry['roots'], 'modules': entry['modules'], 'endpoints': entry['endpoints'],
                              'endpoint_modules': entry.get('endpoint_modules', {}), 'claims': entry.get('claims', []),

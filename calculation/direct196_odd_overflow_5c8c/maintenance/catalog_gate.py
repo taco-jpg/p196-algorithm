@@ -15,8 +15,8 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(os.environ["RUNNER_TEMP"]) / "direct196-maintenance"
 BASE = "20e0cb35872ba24074577f4fdc81810820782273"
-CATALOG_SHA256 = "5f43ee9bc044f6c111313bb5ceda768b5f2514da0cec85eb9c80eaeebc853796"
-TEST_SHA256 = "909fc724924a5792014ec8549c91098cf8e2ad5bba41df39dad5eb52c9b4a7a5"
+CATALOG_SHA256 = "02669dfe3e1571d3486da0378ea289df8373bc1c2da9bce830532d915f900eab"
+TEST_SHA256 = "3b7afc50a4040a7ddba0f9f8afe1a1984c023d21922d03661b5abfecc584d90f"
 
 
 def git(*args: str) -> bytes:

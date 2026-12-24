@@ -11,7 +11,7 @@ import research_catalog as catalog
 
 
 class ActiveLeanCatalogScope(unittest.TestCase):
-    def inventory(self, entries, modules=()):
+    def inventory(self, entries, modules=(), project=None):
         with tempfile.TemporaryDirectory(prefix="p196-active-catalog-") as directory:
             root = Path(directory)
             for name, content in entries.items():
@@ -21,6 +21,8 @@ class ActiveLeanCatalogScope(unittest.TestCase):
             projects = ({"Fixture": {"modules": list(modules), "roots": list(modules),
                                     "endpoints": [], "scope": "Fixture scope only."}}
                         if modules else {})
+            if project is not None:
+                projects = {"Fixture": project}
             origins = {name: "lean/registry.json" for name in projects}
             listed = ("\0".join(entries) + "\0").encode()
             with mock.patch.object(catalog, "ROOT", root), \
@@ -55,6 +57,29 @@ class ActiveLeanCatalogScope(unittest.TestCase):
             self.assertEqual(rows[name]["evidence_status"], "unverified-lean-source")
             self.assertEqual(rows[name]["registered_projects"], "")
             self.assertEqual(rows[name]["imports"], content.split()[1])
+
+    def test_accepted_registry_without_optional_prose_keeps_exact_proof_scope(self):
+        project = {
+            "modules": ["P196.Fixture"],
+            "roots": ["P196.Fixture"],
+            "endpoints": ["Fixture.checked"],
+            "endpoint_modules": {"Fixture.checked": "P196.Fixture"},
+        }
+        files, projects, sources, *rest = self.inventory(
+            {"lean/P196/Fixture.lean": "import Init\n",
+             "reports/Fixture.md": "# Fixture\nOriginal source record.\n"},
+            project=project)
+        self.assertEqual(len(projects), 1)
+        row = projects[0]
+        self.assertEqual(row["title"], "Fixture")
+        self.assertEqual(row["scope"], "")
+        self.assertEqual(row["registry_named_sources"], [])
+        for key in ("modules", "roots", "endpoints", "endpoint_modules"):
+            self.assertEqual(row[key], project[key])
+        self.assertNotIn("scope", project)
+        self.assertEqual(next(r for r in files
+                              if r["path"] == "lean/P196/Fixture.lean")["registered_projects"],
+                         "Fixture")
 
     def test_unregistered_active_source_still_fails(self):
         with self.assertRaisesRegex(ValueError, "Lean registry mismatch"):
