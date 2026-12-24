@@ -1,0 +1,78 @@
+name: f86 exact public source recovery
+
+on:
+  push:
+    branches: [research/f86-source-recovery-20261224]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3ba5c2c903d9b7de563205a02b98fd0303fc27ab
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: |
+            lean
+            tools
+      - name: Bundle exact complete source history
+        shell: bash
+        env:
+          SOURCE_PIN: 3ba5c2c903d9b7de563205a02b98fd0303fc27ab
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, subprocess
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True).strip()
+          pin = os.environ['SOURCE_PIN']
+          assert git('rev-parse', 'HEAD') == pin
+          assert git('rev-parse', '--is-shallow-repository') == 'false'
+          out = Path(os.environ['RUNNER_TEMP']) / 'f86-source-recovery'
+          out.mkdir(exist_ok=False)
+          bundle = out / 'p196-source-3ba5c2c903d9.bundle'
+          subprocess.run(['git', 'bundle', 'create', str(bundle), 'HEAD'], check=True)
+          result = subprocess.run(['git', 'bundle', 'verify', str(bundle)],
+              text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+          (out / 'bundle-verify.log').write_text(result.stdout + result.stderr)
+          header = []
+          with bundle.open('rb') as stream:
+              while True:
+                  line = stream.readline()
+                  assert line, 'missing bundle header terminator'
+                  if line == b'\n':
+                      break
+                  header.append(line.decode('ascii').rstrip('\n'))
+          assert header[0] in ('# v2 git bundle', '# v3 git bundle')
+          assert not any(line.startswith('-') for line in header[1:])
+          assert pin + ' HEAD' in header
+          digest = hashlib.sha256()
+          with bundle.open('rb') as stream:
+              for block in iter(lambda: stream.read(1024 * 1024), b''):
+                  digest.update(block)
+          receipt = {
+              'status': 'EXACT_SOURCE_HISTORY_BUNDLE_VERIFIED',
+              'source_commit': pin, 'source_tree': git('rev-parse', 'HEAD^{tree}'),
+              'bundle': bundle.name, 'bytes': bundle.stat().st_size,
+              'sha256': digest.hexdigest(), 'bundle_header': header,
+              'prerequisites': [], 'git_bundle_verify_exit_code': result.returncode,
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'workflow_run_id': os.environ['GITHUB_RUN_ID'],
+              'workflow_run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+              'lean_or_search_rerun': False, 'repository_push': False,
+          }
+          (out / 'SOURCE_RECOVERY.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          print(json.dumps(receipt))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: f86-source-recovery-3ba5c2c903d9-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-source-recovery/
+          compression-level: 0
+          if-no-files-found: error
