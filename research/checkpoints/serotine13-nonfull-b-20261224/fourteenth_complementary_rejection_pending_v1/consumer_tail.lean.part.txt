@@ -1,0 +1,68 @@
+
+private theorem prefix_three_congr (q r : Nat → Nat) (L : Nat)
+    (hL : 3 ≤ L) (h : ∀ i, i < L → q i = r i) :
+    wordPrefix q 3 = wordPrefix r 3 := by
+  have he := Agent124.PrefixK.projectK_congr 3 q r L h
+  simpa only [Agent124.PrefixK.projectK_long 3 q L hL,
+    Agent124.PrefixK.projectK_long 3 r L hL] using he
+
+private theorem canonical_columns_same (n L : Nat) (e f : Nat → Nat)
+    (he : Canonical n e L) (hf : Canonical n f L) :
+    ∀ i, i < L → columnSum e L i = columnSum f L i := by
+  have hd := (SevenColumnKernel.PalindromeBridge.canonical_unique he hf).2
+  intro i hi
+  simp only [columnSum,reflected]
+  rw [hd i hi,hd (L - 1 - i) (by omega)]
+
+private theorem retain_prefix (w : List Nat)
+    (hw : w ∈ BDeltaOneFourteenthGrowthProfiles.growthSources)
+    (hn : w ∉ BFourteenthComplementaryRejectedPrefix.source14Prefixes) :
+    w ∈ retainedGrowthPrefixes := by
+  have hall : BDeltaOneFourteenthGrowthProfiles.growthSources.all
+      (fun p => decide (p ∈ retainedGrowthPrefixes ∨
+        p ∈ BFourteenthComplementaryRejectedPrefix.source14Prefixes)) = true := by
+    decide +kernel
+  rcases of_decide_eq_true (List.all_eq_true.mp hall w hw) with h | h
+  · exact h
+  · exact False.elim (hn h)
+
+/-- Every supplied canonical representation of the actual growing fourteenth
+row has one of the seven retained prefixes. The original sharp hypotheses
+alone supply the other rows and their chronological carries. -/
+theorem actual_fourteenth_growth_prefix_retained
+    (t m : Nat) (d e14 : Nat → Nat) (ht : 113 ≤ t) (hm : 4 ≤ m)
+    (hcan : Canonical (orbit 196 t) d (2 * m + 9))
+    (hp : wordPrefix (columnSum d (2 * m + 9)) (m + 4) = ZeroGapB.target m 11)
+    (hc : carry (columnSum d (2 * m + 9)) (2 * m + 9) = 1)
+    (hpal : Palindrome (orbit 196 (t + 1)))
+    (he14 : Canonical (orbit 196 (t - 14)) e14 (2 * m + 4)) :
+    wordPrefix (columnSum e14 (2 * m + 4)) 3 ∈ retainedGrowthPrefixes := by
+  obtain ⟨e11,e12,e13,f14,K,J,he11,hc11,hp11,he12,he13,hf14,hcases,
+      hcols12,hcols13,hcols14⟩ :=
+    BDeltaOneFourteenthHistory.actual_delta_one_fourteenth_history
+      t m d ht hm hcan hp hc hpal
+  have hJ : J = 2 * m + 4 :=
+    (SevenColumnKernel.PalindromeBridge.canonical_unique hf14 he14).1
+  subst J
+  have hsame := canonical_columns_same (orbit 196 (t - 14))
+    (2 * m + 4) f14 e14 hf14 he14
+  have heq := prefix_three_congr (columnSum f14 (2 * m + 4))
+    (columnSum e14 (2 * m + 4)) (2 * m + 4) (by omega) hsame
+  rcases hcases with hleft | hright
+  · rcases hleft with ⟨hK,hc12,hp12,hc13,hp13,h14,hpair⟩
+    subst K
+    rcases h14 with hnogrowth | hgrowth
+    · have hh := hnogrowth.1
+      omega
+    · rcases hgrowth with ⟨_,hcf14,hpf14,_,_⟩
+      have hnot : wordPrefix (columnSum f14 (2 * m + 4)) 3 ∉
+          BFourteenthComplementaryRejectedPrefix.source14Prefixes := by
+        intro hbad
+        exact same_growth_history_not_rejected t m d e12 e13 f14 ht hm
+          hcan hp hc hpal he12 hc12 he13 hc13 hf14 hcf14 hbad
+      have hret := retain_prefix (wordPrefix (columnSum f14 (2 * m + 4)) 3) hpf14 hnot
+      rw [heq] at hret
+      exact hret
+  · have hh : 2 * m + 4 = 2 * m + 5 := hright.2.2.2.2.2.1
+    omega
+
