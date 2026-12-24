@@ -1,0 +1,53 @@
+name: Inactive Joint53 original-bit binding controls
+on:
+  push:
+    branches:
+      - research/4363-joint53-bit-projection
+permissions:
+  contents: write
+concurrency:
+  group: research-4363-joint53-bit-projection
+  cancel-in-progress: false
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      P196_BIT_PACKET: research/checkpoints/4363-joint53-bits
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: research/checkpoints/4363-joint53-bits
+      - name: Bind exact original archive and inactive nine-clause projection
+        run: |
+          python3 "$P196_BIT_PACKET/emit_joint53_bits.py" \
+            --archive "$P196_BIT_PACKET/original-input.zip" \
+            --helper "$P196_BIT_PACKET/reference_norm.py" \
+            --output "$P196_BIT_PACKET"
+      - name: Preserve exact output on the isolated branch
+        run: |
+          remote_head=$(git ls-remote --heads origin refs/heads/research/4363-joint53-bit-projection | cut -f1)
+          test "$remote_head" = "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$P196_BIT_PACKET/joint53-bits-extra.cnf" "$P196_BIT_PACKET/receipt.json" "$P196_BIT_PACKET/mapping-input.json"
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "Preserve inactive Joint53 original-bit binding controls [skip ci]"
+          git push origin HEAD:refs/heads/research/4363-joint53-bit-projection
+      - name: Preserve source-bound control evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: joint53-bit-binding-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            research/checkpoints/4363-joint53-bits/OuterJoint53Bits.lean
+            research/checkpoints/4363-joint53-bits/emit_joint53_bits.py
+            research/checkpoints/4363-joint53-bits/reference_norm.py
+            research/checkpoints/4363-joint53-bits/joint53-bits-extra.cnf
+            research/checkpoints/4363-joint53-bits/receipt.json
+            research/checkpoints/4363-joint53-bits/mapping-input.json
+          retention-days: 90

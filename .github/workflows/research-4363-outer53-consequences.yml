@@ -1,0 +1,137 @@
+name: research-4363-outer53-consequences
+on:
+  push:
+    branches: [research/4363-outer53-consequences]
+permissions:
+  contents: write
+concurrency:
+  group: research-4363-outer53-consequences
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "20"
+      P196_GATE_SUPPORT: research/checkpoints/4363-outer53-consequences/gate-support.py
+      EXPECTED_PUBLICATION_BRANCH: research/4363-outer53-consequences
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore verified dependency cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-ccd28a633061c7025e2440ad6ce7cc52ffdc84c0-51582456331-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-8b53201f568e7384503caf5695a8753b372d1d34-51579569667-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-6a38fd47827958cdb56e84e84193ee3860acf9be-51577645546-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Bind both immutable archives before restoring five accepted dependencies
+        shell: bash
+        run: |
+          python3 "$P196_GATE_SUPPORT" restore
+      - name: Build three new modules serially within the unchanged per-file budget
+        timeout-minutes: 65
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          cd lean
+          for module in P196.W20ScalarT240.OuterThird53PortsFinite P196.W20ScalarT240.OuterThird53Ports P196.W20ScalarT240.OuterJoint53Bits
+          do
+            /usr/bin/time -f 'BUILD_ELAPSED_SECONDS=%e BUILD_MAX_RSS_KIB=%M' timeout --kill-after=30s 1200s lake build "$module" 2>&1 | tee "$RUNNER_TEMP/outer53-consequences-build.$module.log"
+          done
+      - name: Require all five original accepted dependency keys after builds
+        shell: bash
+        run: |
+          python3 "$P196_GATE_SUPPORT" guard
+      - name: Run unchanged source verification with a 1200-second total bound
+        timeout-minutes: 21
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          timeout --kill-after=30s 1200s python3 tools/verify.py --changed 1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86 --report-json "$RUNNER_TEMP/outer53-consequences-verification.json" 2>&1 | tee "$RUNNER_TEMP/outer53-consequences-verification.log"
+      - name: Bind first acceptance and capture all three sources and nine objects
+        shell: bash
+        run: |
+          python3 "$P196_GATE_SUPPORT" acceptance
+      - name: Publish original acceptance permanently before maintenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          remote_head=$(git ls-remote --heads origin "refs/heads/$EXPECTED_PUBLICATION_BRANCH" | cut -f1)
+          test "$remote_head" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- reports/research/W20ScalarT240Outer53Consequences/verification.json reports/research/W20ScalarT240Outer53Consequences/accepted-objects.tar.gz reports/research/W20ScalarT240Outer53Consequences/accepted-objects.hashes.json reports/W20ScalarT240Outer53Consequences.md research/checkpoints/4363-outer53-consequences/acceptance.json
+          git commit -m 'Preserve original Outer53 consequence acceptance before maintenance [skip ci]'
+          git push origin HEAD:refs/heads/research/4363-outer53-consequences
+          accepted_head=$(git rev-parse HEAD)
+          echo "P196_ACCEPTANCE_COMMIT=$accepted_head" >> "$GITHUB_ENV"
+      - name: Regenerate all canonical catalogs and check repository obligations
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+      - name: Preserve successful catalogs on the isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          remote_head=$(git ls-remote --heads origin "refs/heads/$EXPECTED_PUBLICATION_BRANCH" | cut -f1)
+          test "$remote_head" = "$P196_ACCEPTANCE_COMMIT"
+          git add -- docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record passed Outer53 consequence catalogs and maintenance [skip ci]'
+            git push origin HEAD:refs/heads/research/4363-outer53-consequences
+          fi
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          git rev-parse HEAD
+      - name: Preserve partial source and object evidence on every outcome
+        if: always()
+        shell: bash
+        run: |
+          python3 "$P196_GATE_SUPPORT" partial
+      - name: Retain exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: outer53-consequences-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/outer53-consequences-verification.json
+            ${{ runner.temp }}/outer53-consequences-verification.log
+            ${{ runner.temp }}/outer53-consequences-dependencies.json
+            ${{ runner.temp }}/outer53-consequences-build.*.log
+            ${{ runner.temp }}/outer53-consequences-partial-objects.tar.gz
+            ${{ runner.temp }}/outer53-consequences-partial-objects.json
+            reports/research/W20ScalarT240Outer53Consequences/
+            research/checkpoints/4363-outer53-consequences/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Preserve dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

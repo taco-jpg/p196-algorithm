@@ -1,6 +1,6 @@
 # Joint53..61 research checkpoint
 
-Status: LEAN-VERIFIED by the original eae1efde canonical receipt; publication reconciliation pending.
+Status: LEAN-VERIFIED and published on main at a7665f7bb60e7aad973a9381e9bfc01f53bebb62. The original eae1efde mathematical receipt and separate successful integration receipt are preserved.
 
 Complete original drafts and source-only review are preserved at1405717ee1a8f2e88939227dfc4a68d95c7856ab. The current mathematical declarations are identical; only draft-status comments were updated before this first gate. The active files are `lean/P196/W20ScalarT240/OuterJoint53To61Finite.lean` and `lean/P196/W20ScalarT240/OuterJoint53To61.lean`. The registry fragment contains exactly three endpoints: pair_of_chain, pair_domain_eight_edges, caps_pair_domain.
 
@@ -12,8 +12,10 @@ The physical adapter uses originalcapsB,width>=3 and independentk:Fin3, with eig
 
 The isolated workflow serially bounds each module build to1200seconds/8GiB. The unchanged canonical verifier is then bounded to1200seconds total, which is stricter than the per-file limit. The first acceptance must contain2fresh official replays,0reused new-module keys,3endpoint audits, and no errors. Original acceptance, exact source/object archive, and all failure logs are preserved. The main tree, verifier, toolchain, and axiom policy are not changed by this gate.
 
-Root4363 owns the single gate and eventual fresh-main reconciliation. Route_audit authored the proof draft; root independently read the complete statements and adapter. External494839 owns the separate backward45..53 lane. Constructive owns the sole native continuation; this package emits no production clause and changes no active solver input. P196 remains undecided.
+Root4363 completed the single gate and fresh-main reconciliation. Route_audit authored the proof draft; root independently read the complete statements and adapter. External494839 owns the separate backward45..53 lane. Constructive owns the sole native continuation; this package emits no production clause and changes no active solver input. P196 remains undecided.
 
 Original sourceeae1efde/run51581376289/job159423986038 passed2fresh official kernel replays and3endpoint audits. Finite build44.39seconds/1154592KiB; actual build8.45seconds/574160KiB. The sole later failure was one unresolved literal diagnostic directory in the report. The actual five saved diagnostic files are now included unchanged, apart from this status update to their own checkpoint. Full original failure log is retained under failures/. No mathematical declaration or accepted Lean source changes.
 
 Original artifact17766122494, ZIP1155520bytes SHA974422ae3ac03398a0d64e4fe609d8148be33866110660ee61b9300a369d6234, contains the accepted278920byte object archive SHA382f60040c940391faf167dad89ef3b7b4c25b2bd55bcad7d7cc37707f895b64 and original receipt SHA03ed279b118bd7e9fb120981430fd7b9d79ea32d438b15ce689bbe8947c6d3a8. The repair binds all eight source/object files before restoring six objects and two existing accepted ledger entries. Original and integration receipts are separate; the repair requires exactly2reused keys/0fresh repeats/3audits, with all current main94b921 work retained. The unchanged current catalogs, references, checkpoint and preservation audits remain mandatory.
+
+Publication completed: sourceccd28a633061c7025e2440ad6ce7cc52ffdc84c0/run51582456331/job159427627523 passed the full integration and maintenance workflow with exactly2 keys reused,0 fresh repeated replays and3 audits. Maina7665f7bb60e7aad973a9381e9bfc01f53bebb62 was published with exact readback. The preceding gate descriptions and original failed-maintenance log are retained as historical records; no Lean source or original acceptance object was rewritten.

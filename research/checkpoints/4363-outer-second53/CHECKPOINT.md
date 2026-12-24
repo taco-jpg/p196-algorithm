@@ -1,6 +1,6 @@
 # Outer second at53/133/213 — original-cap certificate
 
-Status: LEAN-VERIFIED. Original mathematical and separate successful publication receipts are preserved; this source reconciles them with mainc326b932.
+Status: LEAN-VERIFIED and published on main at94b921834d08a668fdba67f352c8781d37457b70. Original mathematical and separate successful publication receipts are preserved; the mainc326b932 reconciliation below is historical.
 
 The exact source is staged in lean/P196/W20ScalarT240/OuterSecond53Finite.lean and OuterSecond53.lean. The actual endpoint caps_second_domain keeps original capsB width rows=true, width>=2, and independently indexed k:Fin3. Every omitted-suffix carry is computed from the same actual source row. The four observed lengths are2,2,2,2,1, including an empty omitted suffix when width=2.
 
@@ -25,3 +25,5 @@ Actual second gate11fb/run51576949560/job159409200117 compiled both53modules suc
 Source6a38/run51577645546/job159411539256 passed3fresh official kernel replays and9endpoint audits. The remaining failure was exactly5 unresolved literal paths in the duplicate workflow preview. That preview is now a redirect to the real executable workflow, with full old bytes retained at6a38. Original artifact17762999631 and436319byte accepted-object archive are bound and preserved before the repair gate. The repair must reuse all3 accepted keys with0fresh repeats, while retaining separate original and integration receipts.
 
 Publication recovery8b53201f/run51579569667/job159417973110 passed every step. Receipt commit98c2dca674c1df7e57efb8b83bea8198954536ff preserves the original6a mathematical receipt and accepted-object archive, plus the separate integration receipt: exactly3accepted keys reused,0fresh repeated replays,9audits. Independent recovery review58069c0088b617379e93d644d77f508ffc1a0131 found no source-level blocker. The reconciliation changes no Lean source, toolchain, verifier or policy, retains all newly published Fifth and metadata work on mainc326b932, and reruns the current14catalog/reference/checkpoint/preservation gates.
+
+Current publication status: the original53/57 package was published at main94b921834d08a668fdba67f352c8781d37457b70, with exact readback. The original6a38 receipt, later98c2dca recovery receipt and earlier failed attempts above remain unchanged historical evidence. The reconciliation described above has completed.

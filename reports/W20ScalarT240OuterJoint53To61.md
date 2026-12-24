@@ -1,6 +1,6 @@
 # Original cap joint second/third support from phase53 to61
 
-Status: LEAN-VERIFIED by the original eae1efde canonical receipt; publication reconciliation pending.
+Status: LEAN-VERIFIED and published on main at a7665f7bb60e7aad973a9381e9bfc01f53bebb62. The original eae1efde mathematical receipt and separate successful integration receipt are preserved.
 
 For original `capsB width rows=true`, width>=3, and independently indexed k:Fin3, let t=53+80*k. The actual pair `((rows.getD t []).getD 1 0, (rows.getD t []).getD 2 0)` necessarily belongs to:
 
@@ -15,6 +15,6 @@ The finite endpoint `pair_of_chain` uses six closed Fin19 checks and the already
 
 The exact one-time diagnostic was saved at commit4f8106ac8ba9d300bbbd34c9d5cc3cf3a2425827 under `research/checkpoints/4363-joint-prefix53/`: counts38,76,82,122,70,92,94,150,14 with1448attempts per offset. It is computational evidence only. The original frozen model's third53 mask was{1,2,4,5,6,7,10,11,12,14,15,16}; this restriction removes no old unary value. It excludes12cross-pairs per lap from the old unary product. The full shared-carry network may already imply those exclusions; no propagation or solver-speed claim is made.
 
-The two new modules and three registered endpoints require the unchanged canonical verification gate, official same-object kernel replay, and the standard axiom policy. The original acceptance receipt and exact compiled object archive are retained with the report after success. Accepted dependencies are restored only after exact source/object/receipt binding; no previously accepted proof is recounted as new.
+The two modules and three registered endpoints passed the unchanged canonical verification gate, official same-object kernel replay, and the standard axiom policy. Original sourceeae1efde passed2 fresh official replays and3 audits. Full integration sourceccd28a633061c7025e2440ad6ce7cc52ffdc84c0/run51582456331/job159427627523 then passed with2 accepted keys reused,0 fresh repeated replays and3 audits, followed by publication at maina7665f7bb60e7aad973a9381e9bfc01f53bebb62 and exact readback. The original receipt and accepted object archive remain unchanged, separately from the integration receipt and historical diagnostic-path failure. Accepted dependencies were restored only after exact source/object/receipt binding; no previously accepted proof was recounted as new.
 
 These are necessary cap restrictions. No surviving pair is claimed to extend to a cap. No actual cap, SAT/UNSAT verdict, general decimal Lychrel witness, or resolution of196 follows from this result alone.
