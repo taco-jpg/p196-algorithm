@@ -1,0 +1,217 @@
+import Std
+
+/-!
+# Exact local carry simulations
+
+Formalization of REPORT_219, section 6A (original report author: Agent 219).
+Every valid addition column is preserved, with an injective digit map and a
+binary carry map. The conclusion classifies only their original finite domains.
+This theorem does not concern contextual encodings or several-step simulations.
+-/
+
+namespace PaperRadixCarrySimulation
+
+set_option autoImplicit false
+set_option maxHeartbeats 2000000
+
+/-- An exact one-column simulation. Values of the two functions outside their
+finite input domains are deliberately unconstrained. -/
+structure Simulation (b B : Nat) where
+  digit : Nat → Nat
+  carry : Nat → Nat
+  digit_lt : ∀ d, d < b → digit d < B
+  carry_le : ∀ c, c ≤ 1 → carry c ≤ 1
+  digit_injective : ∀ x y, x < b → y < b → digit x = digit y → x = y
+  column : ∀ x y c, x < b → y < b → c ≤ 1 →
+    digit x + digit y + carry c =
+      digit ((x + y + c) % b) + B * carry ((x + y + c) / b)
+
+private theorem zero_column {b B : Nat} (s : Simulation b B) (hb : 2 ≤ b) :
+    s.digit 0 + s.carry 0 = B * s.carry 0 := by
+  have h := s.column 0 0 0 (by omega) (by omega) (by decide)
+  simp only [Nat.zero_add, Nat.zero_mod, Nat.zero_div] at h
+  omega
+
+private theorem one_column {b B : Nat} (s : Simulation b B) (hb : 2 ≤ b) :
+    s.digit 0 + s.digit 0 + s.carry 1 = s.digit 1 + B * s.carry 0 := by
+  have h := s.column 0 0 1 (by omega) (by omega) (by decide)
+  simpa only [Nat.zero_add, Nat.mod_eq_of_lt (show 1 < b by omega),
+    Nat.div_eq_of_lt (show 1 < b by omega)] using h
+
+private theorem successor_column {b B : Nat} (s : Simulation b B)
+    (hb : 2 ≤ b) (d : Nat) (hd : d + 1 < b) :
+    s.digit d + s.digit 0 + s.carry 1 = s.digit (d + 1) + B * s.carry 0 := by
+  have h := s.column d 0 1 (by omega) (by omega) (by decide)
+  simpa only [Nat.add_zero, Nat.mod_eq_of_lt hd, Nat.div_eq_of_lt hd] using h
+
+/-- The original paper's complete classification. The finite-domain bounds,
+injectivity, both carry values, and all valid input columns are retained. -/
+theorem classification {b B : Nat} (s : Simulation b B) (hb : 2 ≤ b)
+    (_hB : 2 ≤ B) :
+    B = b ∧
+      (((∀ d, d < b → s.digit d = d) ∧ (∀ c, c ≤ 1 → s.carry c = c)) ∨
+       ((∀ d, d < b → s.digit d = b - 1 - d) ∧
+        (∀ c, c ≤ 1 → s.carry c = 1 - c))) := by
+  have hc0 := s.carry_le 0 (by decide)
+  have hc1 := s.carry_le 1 (by decide)
+  have hz := zero_column s hb
+  have ho := one_column s hb
+  have hne : s.digit 0 ≠ s.digit 1 := by
+    intro he
+    have h := s.digit_injective 0 1 (by omega) (by omega) he
+    omega
+  have hcases : s.carry 0 = 0 ∨ s.carry 0 = 1 := by omega
+  rcases hcases with h0 | h0
+  · have hd0 : s.digit 0 = 0 := by
+      simpa only [h0, Nat.mul_zero, Nat.add_zero] using hz
+    have h1 : s.carry 1 = 1 := by
+      simp only [h0, hd0, Nat.mul_zero, Nat.zero_add, Nat.add_zero] at ho
+      omega
+    have hd : ∀ d, d < b → s.digit d = d := by
+      intro d
+      induction d with
+      | zero => intro _; exact hd0
+      | succ d ih =>
+        intro hd
+        have hi := ih (by omega)
+        have hs := successor_column s hb d hd
+        simp only [hd0, h0, h1, Nat.mul_zero, Nat.add_zero] at hs
+        omega
+    have hw := s.column (b - 1) 0 1 (by omega) (by omega) (by decide)
+    have hwrap : b - 1 + 0 + 1 = b := by omega
+    simp only [hwrap, Nat.mod_self, Nat.div_self (show 0 < b by omega),
+      h1, hd0, hd (b - 1) (by omega), Nat.add_zero, Nat.mul_one] at hw
+    have heq : B = b := by omega
+    refine ⟨heq, Or.inl ⟨hd, ?_⟩⟩
+    intro c hc
+    rcases (show c = 0 ∨ c = 1 by omega) with rfl | rfl
+    · exact h0
+    · exact h1
+  · have hd0 : s.digit 0 + 1 = B := by
+      simpa only [h0, Nat.mul_one] using hz
+    have h1 : s.carry 1 = 0 := by
+      simp only [h0, Nat.mul_one] at ho
+      omega
+    have hd : ∀ d, d < b → s.digit d + d + 1 = B := by
+      intro d
+      induction d with
+      | zero => intro _; simpa only [Nat.add_zero] using hd0
+      | succ d ih =>
+        intro hdb
+        have hi := ih (by omega)
+        have hs := successor_column s hb d hdb
+        simp only [h0, h1, Nat.mul_one, Nat.add_zero] at hs
+        omega
+    have hw := s.column (b - 1) 0 1 (by omega) (by omega) (by decide)
+    have hwrap : b - 1 + 0 + 1 = b := by omega
+    simp only [hwrap, Nat.mod_self, Nat.div_self (show 0 < b by omega),
+      h1, Nat.mul_zero, Nat.add_zero] at hw
+    have hlast := hd (b - 1) (by omega)
+    have heq : B = b := by omega
+    refine ⟨heq, Or.inr ⟨?_, ?_⟩⟩
+    · intro d hdb
+      have hh := hd d hdb
+      omega
+    · intro c hc
+      rcases (show c = 0 ∨ c = 1 by omega) with rfl | rfl
+      · simpa only [Nat.sub_zero] using h0
+      · simpa only [Nat.sub_self] using h1
+
+/-- Equality of the two radices follows without any word-level assumptions. -/
+theorem target_radix_eq {b B : Nat} (s : Simulation b B)
+    (hb : 2 ≤ b) (hB : 2 ≤ B) : B = b :=
+  (classification s hb hB).1
+
+/-- A direct map-level statement matching equation (15) in REPORT_219. -/
+theorem column_law_classification (b B : Nat) (hb : 2 ≤ b) (hB : 2 ≤ B)
+    (φ σ : Nat → Nat)
+    (hφ : ∀ d, d < b → φ d < B)
+    (hσ : ∀ c, c ≤ 1 → σ c ≤ 1)
+    (hinj : ∀ x y, x < b → y < b → φ x = φ y → x = y)
+    (hlaw : ∀ x y c, x < b → y < b → c ≤ 1 →
+      φ x + φ y + σ c = φ ((x + y + c) % b) + B * σ ((x + y + c) / b)) :
+    B = b ∧
+      (((∀ d, d < b → φ d = d) ∧ (∀ c, c ≤ 1 → σ c = c)) ∨
+       ((∀ d, d < b → φ d = b - 1 - d) ∧ (∀ c, c ≤ 1 → σ c = 1 - c))) :=
+  classification ⟨φ, σ, hφ, hσ, hinj, hlaw⟩ hb hB
+
+/-- Identity maps satisfy every original column equation. -/
+def identitySimulation (b : Nat) : Simulation b b where
+  digit := fun d => d
+  carry := fun c => c
+  digit_lt := by intro d hd; exact hd
+  carry_le := by intro c hc; exact hc
+  digit_injective := by intro x y _ _ h; exact h
+  column := by
+    intro x y c _ _ _
+    exact (Nat.mod_add_div (x + y + c) b).symm
+
+/-- Complementing both the digits and the carry satisfies every original
+column equation, including columns with terminal carry one. -/
+def complementSimulation (b : Nat) (hb : 2 ≤ b) : Simulation b b where
+  digit := fun d => b - 1 - d
+  carry := fun c => 1 - c
+  digit_lt := by intro d hd; omega
+  carry_le := by intro c hc; omega
+  digit_injective := by intro x y hx hy h; omega
+  column := by
+    intro x y c hx hy hc
+    have hbpos : 0 < b := by omega
+    have htotal : x + y + c < 2 * b := by omega
+    have hquot : (x + y + c) / b < 2 :=
+      (Nat.div_lt_iff_lt_mul hbpos).mpr htotal
+    have hrem := Nat.mod_lt (x + y + c) hbpos
+    have hsum := Nat.mod_add_div (x + y + c) b
+    rcases (show (x + y + c) / b = 0 ∨ (x + y + c) / b = 1 by omega) with hq | hq
+    · simp only [hq, Nat.sub_zero, Nat.mul_zero, Nat.mul_one] at *
+      omega
+    · simp only [hq, Nat.sub_self, Nat.mul_zero, Nat.mul_one] at *
+      omega
+
+/-- The classification includes actual witnesses for both allowed map pairs. -/
+theorem both_map_pairs_exist (b : Nat) (hb : 2 ≤ b) :
+    (∃ s : Simulation b b,
+      (∀ d, d < b → s.digit d = d) ∧ (∀ c, c ≤ 1 → s.carry c = c)) ∧
+    (∃ s : Simulation b b,
+      (∀ d, d < b → s.digit d = b - 1 - d) ∧
+      (∀ c, c ≤ 1 → s.carry c = 1 - c)) := by
+  constructor
+  · exact ⟨identitySimulation b, by intro d _; rfl, by intro c _; rfl⟩
+  · exact ⟨complementSimulation b hb, by intro d _; rfl, by intro c _; rfl⟩
+
+/-- Exact injective local simulation exists precisely between equal radices. -/
+theorem simulation_exists_iff (b B : Nat) (hb : 2 ≤ b) (hB : 2 ≤ B) :
+    Nonempty (Simulation b B) ↔ B = b := by
+  constructor
+  · rintro ⟨s⟩
+    exact target_radix_eq s hb hB
+  · intro h
+    subst B
+    exact ⟨identitySimulation b⟩
+
+/-- No positive-width decimal block radix can exactly simulate every binary
+addition column under the original injectivity and carry hypotheses. -/
+theorem no_binary_decimal_block_simulation (k : Nat) (hk : 0 < k) :
+    ¬ Nonempty (Simulation 2 (10 ^ k)) := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    have hp : 0 < 10 ^ k := Nat.pow_pos (by decide)
+    have hbound : 2 ≤ 10 ^ (k + 1) := by
+      rw [Nat.pow_succ]
+      omega
+    rintro ⟨s⟩
+    have heq := target_radix_eq s (by decide) hbound
+    rw [Nat.pow_succ] at heq
+    omega
+
+#print axioms classification
+#print axioms target_radix_eq
+#print axioms column_law_classification
+#print axioms identitySimulation
+#print axioms complementSimulation
+#print axioms both_map_pairs_exist
+#print axioms simulation_exists_iff
+#print axioms no_binary_decimal_block_simulation
+
+end PaperRadixCarrySimulation

@@ -4,6 +4,7 @@ on:
     branches: [research/serotine71-radix-carry-verify-20261224]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: serotine71-radix-carry
   cancel-in-progress: false
@@ -25,6 +26,19 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/r71-bootstrap"
           cp "$P196_R71_PACKET/gate_pins.json" "$P196_R71_PACKET/Basic.lean.txt" "$P196_R71_PACKET/ExplicitTypes.lean.txt" "$P196_R71_PACKET/run_gate.py" "$RUNNER_TEMP/r71-bootstrap/"
+      - name: Retain the exact original failed artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17797417203/zip > "$RUNNER_TEMP/r71-prior-failure.zip"
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "r71-prior-failure.zip"
+          if p.stat().st_size != 13477 or hashlib.sha256(p.read_bytes()).hexdigest() != "c38245e3fda911bc301bfe0b41ab314c74b4990d3ff37d4fc14af567a397c9ce":
+              raise SystemExit("Original failed artifact identity mismatch")
+          PY
       - name: Restore pinned official Lean 4.19.0
         shell: bash
         run: |
@@ -59,6 +73,35 @@ jobs:
       - name: Exact strict compilation, same-object replay, imported audit
         shell: bash
         run: python3 "$P196_R71_PACKET/run_gate.py" "$P196_R71_PACKET" "$RUNNER_TEMP/r71-proof"
+      - name: Export exact evidence bytes for permanent repository retention
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, os, zipfile
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          paths = []
+          for name in ("r71-bootstrap", "r71-proof"):
+              p = root / name
+              if p.exists():
+                  paths.extend(q for q in p.rglob("*") if q.is_file() and not q.is_symlink())
+          for name in ("checker-build.log", "r71-prior-failure.zip"):
+              p = root / name
+              if p.is_file() and not p.is_symlink():
+                  paths.append(p)
+          buffer = io.BytesIO()
+          with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+              for p in sorted(paths):
+                  archive.write(p, p.relative_to(root).as_posix())
+          raw = buffer.getvalue()
+          if len(raw) > 2 * 1024 * 1024:
+              raise SystemExit("Evidence exceeds bounded text transport")
+          print("R71_EVIDENCE_ZIP_SHA256=" + hashlib.sha256(raw).hexdigest())
+          print("R71_EVIDENCE_ZIP_BYTES=" + str(len(raw)))
+          print("R71_EVIDENCE_ZIP_BASE64=" + base64.b64encode(raw).decode())
+          (root / "r71-permanent-evidence.zip").write_bytes(raw)
+          PY
       - name: Preserve every actual source, object, diagnostic, and receipt
         if: always()
         uses: actions/upload-artifact@v4
@@ -68,5 +111,7 @@ jobs:
             ${{ runner.temp }}/r71-bootstrap
             ${{ runner.temp }}/r71-proof
             ${{ runner.temp }}/checker-build.log
+            ${{ runner.temp }}/r71-prior-failure.zip
+            ${{ runner.temp }}/r71-permanent-evidence.zip
           if-no-files-found: error
           retention-days: 30

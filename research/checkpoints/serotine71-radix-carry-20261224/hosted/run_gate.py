@@ -40,6 +40,7 @@ def parse_axioms(text):
 
 
 def limits():
+    os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
     resource.setrlimit(resource.RLIMIT_AS, (2 * 1024**3,) * 2)
     resource.setrlimit(resource.RLIMIT_CPU, (1200,) * 2)
     resource.setrlimit(resource.RLIMIT_STACK, (64 * 1024**2,) * 2)
@@ -116,7 +117,7 @@ def main():
             if row["returncode"] != 0:
                 raise RuntimeError(f"Actual {name} exit {row['returncode']}")
 
-        stage("compile", [str(compiler), "-j1", "-s65536", "-DwarningAsError=true",
+        stage("compile", [str(compiler), "-j1", "-s65536", "-DElab.async=false", "-DwarningAsError=true",
                           "-DautoImplicit=false", "-o", str(obj), "P196/PaperRadixCarrySimulation/Basic.lean"])
         if not obj.is_file():
             raise RuntimeError("Compiler returned without the required object")
@@ -125,7 +126,7 @@ def main():
         stage("official_replay", [str(checker), MODULE])
         if digest(obj) != record["object_sha256"]:
             raise RuntimeError("Object bytes changed during official replay")
-        stage("imported_audit", [str(compiler), "-j1", "-s65536", "-DwarningAsError=true",
+        stage("imported_audit", [str(compiler), "-j1", "-s65536", "-DElab.async=false", "-DwarningAsError=true",
                                  "-DautoImplicit=false", "ExplicitTypes.lean"])
         record["endpoint_axioms"] = parse_axioms((output / "imported_audit.log").read_text())
         record["status"] = "passed"
