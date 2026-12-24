@@ -7,77 +7,121 @@ on:
       - reports/research/Native22SharedData/cache_export/dispatch.json
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: research-41ada-native22-cache-export
   cancel-in-progress: false
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 65
+    env:
+      LEAN_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Check unchanged mathematical inputs and helper syntax
+      - name: Check unchanged sources and the exact recovery allowlist
         shell: bash
         run: |
           python3 - <<'PY'
           import ast, hashlib, json, subprocess
           from pathlib import Path
           p=Path("reports/research/Native22SharedData/cache_export")
-          plan=json.loads((p/"plan.json").read_text())
+          plan=json.loads((p/"regeneration_plan.json").read_text())
           subprocess.run(["git","diff","--exit-code",plan["accepted_source_base"],"--","lean","tools"],check=True)
-          for name in ["accepted_object_transfer.py","export_lake_aux.py"]:
+          for name in ["accepted_object_transfer.py","regenerate_lake_aux.py"]:
               ast.parse((p/name).read_text(),filename=name)
           if hashlib.sha256((p/"accepted_object_transfer.py").read_bytes()).hexdigest()!=plan["helper_sha256"]:
               raise SystemExit("Accepted transfer helper changed")
+          if hashlib.sha256((p/"regenerate_lake_aux.py").read_bytes()).hexdigest()!=plan["regeneration_helper_sha256"]:
+              raise SystemExit("Regeneration helper changed")
           old=subprocess.check_output(["git","show",plan["accepted_source_base"]+":.github/workflows/research-41ada-native22-shared-data.yml"],text=True)
           current=Path(".github/workflows/research-41ada-native22-shared-data.yml").read_text()
           block=(p/"proof_trigger_exclusion.yml").read_text()
           if current.count(block)!=1 or current.replace(block,"",1)!=old:
-              raise SystemExit("The previous proof gate changed beyond its exact auxiliary-only trigger exclusion")
-          print("No Lean source, verifier, toolchain or proof gate body changed.")
+              raise SystemExit("Original proof gate changed beyond the reviewed trigger exclusion")
+          expected={"P196.FoldedDFAMonitor.Native22Refutation.CoreData",
+                    "P196.FoldedDFAMonitor.Native22CoreFacts.SelectedData"}
+          if set(plan["regeneration_modules"])!=expected or len(plan["regeneration_modules"])!=2:
+              raise SystemExit("Recovery scope changed")
+          print("Only two pinned accepted data sources may regenerate genuine auxiliaries.")
           PY
-      - name: Restore exact accepted owner cache
-        id: cache
+      - name: Install the pinned official Lean toolchain
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore existing canonical imports without building them
+        id: imports
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-05bfcd0ca7e55877a57e72bbbd31121beedb983a-51608119836-1
-      - name: Require exact owner cache and export actual auxiliaries
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-aux-recovery-${{ github.sha }}
+          restore-keys: |
+            lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-
+      - name: Download original accepted objects and primary receipt
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "17776743590"
+          run-id: "51608119836"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/native22-shared-data-import
+          merge-multiple: true
+      - name: Restore the two accepted objects without replay or ledger writes
+        shell: bash
+        run: |
+          python3 reports/research/Native22SharedData/cache_export/accepted_object_transfer.py restore \
+            --manifest reports/research/Native22SharedData/cache_export/regeneration_plan.json \
+            --download-root "$RUNNER_TEMP" --receipt "$RUNNER_TEMP/aux-accepted-object-restore.json"
+          python3 reports/research/Native22SharedData/cache_export/accepted_object_transfer.py check \
+            --manifest reports/research/Native22SharedData/cache_export/regeneration_plan.json \
+            --receipt "$RUNNER_TEMP/aux-accepted-object-preflight.json"
+      - name: Regenerate staged auxiliaries with exact accepted-object equality
         shell: bash
         env:
-          RESTORED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+          RECOVERED_IMPORT_CACHE_KEY: ${{ steps.imports.outputs.cache-matched-key }}
         run: |
-          python3 - <<'PY'
-          import json,os
-          from pathlib import Path
-          plan=json.loads(Path("reports/research/Native22SharedData/cache_export/plan.json").read_text())
-          if os.environ["RESTORED_KEY"]!=plan["required_cache_key"]:
-              raise SystemExit("Exact owner cache unavailable; no Lean or replay is permitted.")
-          PY
-          python3 reports/research/Native22SharedData/cache_export/export_lake_aux.py --plan reports/research/Native22SharedData/cache_export/plan.json --output "$RUNNER_TEMP/native22-lake-auxiliary-supplement" 2>&1 | tee "$RUNNER_TEMP/native22-lake-auxiliary-export.log"
-      - name: Preserve source-bound auxiliary manifest on the owner branch
+          python3 reports/research/Native22SharedData/cache_export/regenerate_lake_aux.py \
+            --root "$GITHUB_WORKSPACE" \
+            --manifest reports/research/Native22SharedData/cache_export/regeneration_plan.json \
+            --output "$RUNNER_TEMP/native22-lake-auxiliary-supplement" \
+            2>&1 | tee "$RUNNER_TEMP/native22-lake-auxiliary-regeneration.log"
+      - name: Preserve exact recovery status on the owner branch
+        if: always()
         shell: bash
         run: |
-          mkdir -p reports/research/Native22SharedData/cache_export/results
-          cp "$RUNNER_TEMP/native22-lake-auxiliary-supplement/supplement_manifest.json" reports/research/Native22SharedData/cache_export/results/supplement_manifest.json
+          python3 - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          base=Path("reports/research/Native22SharedData/cache_export/results")/("regeneration_"+os.environ["GITHUB_RUN_ID"])
+          source=Path(os.environ["RUNNER_TEMP"])/"native22-lake-auxiliary-supplement/supplement_manifest.json"
+          if source.is_file():
+              base.mkdir(parents=True,exist_ok=False)
+              shutil.copyfile(source,base/"supplement_manifest.json")
+          PY
           git diff --exit-code -- lean tools
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- reports/research/Native22SharedData/cache_export/results/supplement_manifest.json
-          if ! git diff --cached --quiet; then
-            git commit -m 'Retain genuine accepted Lake auxiliary manifest without proof execution'
+          if test -d reports/research/Native22SharedData/cache_export/results; then
+            git add -- reports/research/Native22SharedData/cache_export/results
+            if ! git diff --cached --quiet; then
+              git commit -m 'Preserve exact genuine-auxiliary recovery result without proof replay'
+              git push origin HEAD:refs/heads/research/41ada-native22-shared-data
+            fi
           fi
-          git push origin HEAD:refs/heads/research/41ada-native22-shared-data
-      - name: Retain genuine auxiliary payload and exact export log
+      - name: Retain genuine auxiliaries and all recovery receipts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: native22-lake-auxiliary-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/native22-lake-auxiliary-supplement
-            ${{ runner.temp }}/native22-lake-auxiliary-export.log
+            ${{ runner.temp }}/native22-lake-auxiliary-regeneration.log
+            ${{ runner.temp }}/aux-accepted-object-restore.json
+            ${{ runner.temp }}/aux-accepted-object-restore.json.backups
+            ${{ runner.temp }}/aux-accepted-object-preflight.json
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
