@@ -1,0 +1,41 @@
+name: f86 independent original evidence binding
+on:
+  push:
+    branches: [research/f86-independent-evidence-audit-20261224]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-independent-evidence-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: |
+            lean
+            tools
+            research/checkpoints/f86-independent-evidence-audit-20261224
+      - name: Bind original artifacts to exact historical Git sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -B research/checkpoints/f86-independent-evidence-audit-20261224/audit.py
+          research/checkpoints/f86-independent-evidence-audit-20261224/audit_contract.json
+          "$RUNNER_TEMP/f86-independent-evidence-audit"
+      - name: Preserve exact original evidence and independent audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-independent-evidence-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-independent-evidence-audit/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
