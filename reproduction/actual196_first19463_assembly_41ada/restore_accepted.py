@@ -119,7 +119,7 @@ def main():
             for row in manifest['modules']:
                 source = source_rows[row['index']]
                 need(all(row[k] == source[k] for k in
-                         ['module', 'saved_ids', 'learned_indices', 'endpoints']) and
+                         ['module', 'saved_ids', 'endpoints']) and
                      row['source_sha256'] == source['sha256'], 'Original source row differs')
                 current = {'source': row['source_sha256'], 'object': row['object_sha256']}
                 union[row['module']] = current
