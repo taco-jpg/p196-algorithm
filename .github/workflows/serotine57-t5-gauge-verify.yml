@@ -10,6 +10,7 @@ name: P196 Serotine57 full T5 gauge scoped verification
       - '.github/workflows/serotine57-t5-gauge-verify.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: serotine57-t5-gauge-scoped-verification
   cancel-in-progress: false
@@ -25,7 +26,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE: '1'
       P196_PACKET_PATH: research/ci/serotine57_t5_canonical
       P196_BASE_COMMIT: aac9239b7408b7cf26e9f2349c2da48ac94bc526
-      P196_EXPECTED_MANIFEST_SHA256: 2b88b3535237afe8377b5e6c3cb9adac6010524f2e5861bf71debd661c94b94f
+      P196_EXPECTED_MANIFEST_SHA256: edd2925e4d88e6078de807b6335ee48bd0c52eb9ac8787e1f908919d4b679a6d
     steps:
       - name: Initialize runner-local evidence paths
         id: initialize
@@ -54,7 +55,6 @@ jobs:
             /tools/
             /research/ci/serotine57_t5_canonical/
             /reports/research/X07FiveReturnFullGauge/
-            /docs/audit/active_full_92af_verification.json
             /.github/workflows/serotine57-t5-gauge-verify.yml
       - name: Bind source scope and unchanged canonical verification inputs
         id: scope
@@ -89,6 +89,34 @@ jobs:
           record={'status':'SOURCE_SCOPE_BOUND','commit':os.environ['GITHUB_SHA'],'base':manifest['base_commit'],'manifest_sha256':expected,'new_modules':manifest['new_module_order'],'unchanged_import_count':38,'native_proof_executions':0}
           (pathlib.Path(os.environ['P196_EVIDENCE'])/'source-scope.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
+      - name: Bind the immutable accepted import artifact
+        id: donor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json,os,pathlib,urllib.request
+          donor=json.loads((pathlib.Path(os.environ['P196_PACKET_PATH'])/'import-donor.json').read_text())
+          request=urllib.request.Request('https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17795473441',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          with urllib.request.urlopen(request,timeout=30) as response:raw=response.read(2097153)
+          if len(raw)>2097152:raise SystemExit('Artifact API response too large')
+          artifact=json.loads(raw)
+          if artifact['id']!=17795473441 or artifact['expired'] or artifact['name']!=donor['artifact_name'] or artifact['size_in_bytes']!=donor['artifact_bytes'] or artifact['digest']!='sha256:'+donor['artifact_zip_sha256']:raise SystemExit('Artifact identity mismatch')
+          if artifact['workflow_run']['id']!=51653028348 or artifact['workflow_run']['head_sha']!=donor['source_commit']:raise SystemExit('Donor source identity mismatch')
+          (pathlib.Path(os.environ['P196_EVIDENCE'])/'donor-metadata.json').write_text(json.dumps(artifact,indent=2)+'\n')
+          PY
+      - name: Download only the immutable accepted import artifact
+        id: download
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17795473441
+          run-id: 51653028348
+          repository: taco-jpg/p196-algorithm
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/serotine57-accepted-imports
       - name: Install the pinned official Lean 4.19.0 release
         id: toolchain
         timeout-minutes: 15
@@ -152,52 +180,22 @@ jobs:
           path=out/'runtime-receipt.json';path.write_text(json.dumps(runtime,indent=2)+'\n')
           with open(os.environ['GITHUB_ENV'],'a') as env:env.write('P196_RUNTIME_RECEIPT_SHA256='+hashlib.sha256(path.read_bytes()).hexdigest()+'\n')
           PY
-      - name: Restore and freshly replay the exact unchanged import sources
-        id: restore
-        timeout-minutes: 21
+      - name: Verify and install the exact previously accepted import objects
+        id: intake
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
-          ulimit -v 8388608
-          ulimit -t 1200
-          taskset -c "$P196_RUN_CPU" timeout --signal=TERM --kill-after=10s 1190s python3 -I "$P196_PACKET_PATH/restore_imports.py" \
+          python3 -B "$P196_PACKET_PATH/reuse_imports.py" \
             --repo "$GITHUB_WORKSPACE" \
-            --manifest "$P196_PACKET_PATH/accepted-source-manifest.json" \
-            --expected-manifest 7e42a94b8a299317ff307aeec9f2d32894503649f1904a2801342e56aa22c2bd \
-            --original-receipt docs/audit/active_full_92af_verification.json \
-            --checker "$LEAN4CHECKER" \
+            --artifact-root "$RUNNER_TEMP/serotine57-accepted-imports" \
+            --manifest "$P196_PACKET_PATH/input-manifest.json" \
+            --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
             --toolchain "$P196_TOOLCHAIN_ROOT" \
+            --checker "$LEAN4CHECKER" \
             --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
             --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
-            --output "$P196_EVIDENCE/import-restoration" 2>&1 | tee "$P196_EVIDENCE/import-restoration-console.log"
-      - name: Preserve import restoration provenance before the new proof gate
-        if: always()
-        shell: bash
-        env:
-          RESTORE_OUTCOME: ${{ steps.restore.outcome }}
-        run: |
-          set -euo pipefail
-          python3 -B - <<'PY'
-          import json,os,pathlib,shutil
-          evidence=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine57-t5-gauge-verification'
-          output=evidence/'import-restoration';output.mkdir(parents=True,exist_ok=True)
-          provenance=output/'workflow-provenance';provenance.mkdir(exist_ok=True)
-          packet=pathlib.Path(os.environ['P196_PACKET_PATH'])
-          for path in [evidence/'toolchain-download.json',evidence/'compiler-pin.json',evidence/'checker-provenance.json',evidence/'runtime-receipt.json',evidence/'checker-build.log',evidence/'import-restoration-console.log',packet/'restore_imports.py',packet/'accepted-source-manifest.json',packet/'input-manifest.json',pathlib.Path('docs/audit/active_full_92af_verification.json'),pathlib.Path('.github/workflows/serotine57-t5-gauge-verify.yml')]:
-              if path.is_file():shutil.copyfile(path,provenance/path.name)
-          record={'status':'ACTUAL_RESTORATION_STEP_OUTCOME','outcome':os.environ['RESTORE_OUTCOME'],'commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'scope':'Unchanged import sources restored after an actual cache miss. Only fresh successful official replays establish the recovered object keys. This record itself is not proof acceptance.'}
-          (provenance/'workflow-outcome.json').write_text(json.dumps(record,indent=2)+'\n')
-          PY
-      - name: Upload reusable recovered imports before verifying new sources
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: p196-serotine57-t5-gauge-imports-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/serotine57-t5-gauge-verification/import-restoration
-          include-hidden-files: true
-          if-no-files-found: error
-          compression-level: 6
-          retention-days: 90
+            --output "$P196_EVIDENCE/import-intake" 2>&1 | tee "$P196_EVIDENCE/import-intake.log"
       - name: Run the unchanged canonical scoped verifier
         id: gate
         timeout-minutes: 21
@@ -225,6 +223,23 @@ jobs:
           record={'status':'SCOPED_CANONICAL_REPORT_BOUND','report_sha256':hashlib.sha256(raw).hexdigest(),'new_module_count':4,'theorem_endpoints':30,'scope':'Changed-only verification. No all-time P196 conclusion or full-repository build is asserted.'}
           (out/'scoped-report-binding.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
+      - name: Check accepted import identities after the proof attempt
+        id: identity
+        if: always() && steps.intake.outcome == 'success'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/reuse_imports.py" \
+            --repo "$GITHUB_WORKSPACE" \
+            --artifact-root "$RUNNER_TEMP/serotine57-accepted-imports" \
+            --manifest "$P196_PACKET_PATH/input-manifest.json" \
+            --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
+            --toolchain "$P196_TOOLCHAIN_ROOT" \
+            --checker "$LEAN4CHECKER" \
+            --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
+            --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
+            --check-installed --output "$P196_EVIDENCE/import-postcheck" 2>&1 | tee "$P196_EVIDENCE/import-postcheck.log"
       - name: Retain actual step outcomes and proof progress
         if: always()
         shell: bash
@@ -234,7 +249,10 @@ jobs:
           SCOPE_OUTCOME: ${{ steps.scope.outcome }}
           TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
           CHECKER_OUTCOME: ${{ steps.checker.outcome }}
-          RESTORE_OUTCOME: ${{ steps.restore.outcome }}
+          DONOR_OUTCOME: ${{ steps.donor.outcome }}
+          DOWNLOAD_OUTCOME: ${{ steps.download.outcome }}
+          INTAKE_OUTCOME: ${{ steps.intake.outcome }}
+          IDENTITY_OUTCOME: ${{ steps.identity.outcome }}
           GATE_OUTCOME: ${{ steps.gate.outcome }}
         run: |
           set -euo pipefail
@@ -248,8 +266,8 @@ jobs:
               src=pathlib.Path(name)
               if src.is_file():
                   dest=controls/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dest)
-          outcomes={k:os.environ[k] for k in ['INITIALIZE_OUTCOME','CHECKOUT_OUTCOME','SCOPE_OUTCOME','TOOLCHAIN_OUTCOME','CHECKER_OUTCOME','RESTORE_OUTCOME','GATE_OUTCOME']}
-          record={'status':'ACTUAL_JOB_OUTCOMES_ONLY','commit':os.environ['GITHUB_SHA'],'base':os.environ['P196_BASE_COMMIT'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'outcomes':outcomes,'scope':'Four new source modules. Rebuilding unchanged old import sources restores the missing environment and earns no new mathematical credit. Canonical report controls proof status.'}
+          outcomes={k:os.environ[k] for k in ['INITIALIZE_OUTCOME','CHECKOUT_OUTCOME','SCOPE_OUTCOME','TOOLCHAIN_OUTCOME','CHECKER_OUTCOME','DONOR_OUTCOME','DOWNLOAD_OUTCOME','INTAKE_OUTCOME','GATE_OUTCOME','IDENTITY_OUTCOME']}
+          record={'status':'ACTUAL_JOB_OUTCOMES_ONLY','commit':os.environ['GITHUB_SHA'],'base':os.environ['P196_BASE_COMMIT'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'outcomes':outcomes,'scope':'Four candidate source modules use the immutable accepted import artifact. No old dependency compilation or replay is performed by intake. Canonical report controls new proof status.'}
           (out/'job-outcomes.json').write_text(json.dumps(record,indent=2)+'\n')
           PY
       - name: Upload controls sources objects logs and partial outcomes
@@ -260,8 +278,8 @@ jobs:
           path: |
             ${{ runner.temp }}/serotine57-t5-gauge-verification
             lean/P196/X07FiveReturnFullGauge
-            lean/.lake/build/lib/lean/P196
-            lean/.lake/build/ir/P196
+            lean/.lake/build/lib/lean/P196/X07FiveReturnFullGauge
+            lean/.lake/build/ir/P196/X07FiveReturnFullGauge
             lean/.lake/kernel-replay-ok.json
           include-hidden-files: true
           if-no-files-found: error
@@ -272,3 +290,4 @@ jobs:
         shell: bash
         run: |
           test "${{ steps.gate.outcome }}" = success
+          test "${{ steps.identity.outcome }}" = success

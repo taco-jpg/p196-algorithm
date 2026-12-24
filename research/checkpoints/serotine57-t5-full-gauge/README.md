@@ -1,4 +1,13 @@
-# Serotine57 full T5 gauge continuation — checkpoint5
+# Serotine57 full T5 gauge continuation — checkpoint6
+
+## Checkpoint6 — sealed repair packet
+
+This child of8fdea42aec5b4e6e2ddce10f5760ccff4c23fa72 seals the actual repaired four-module retry. The active workflow now consumes immutable import artifact17795473441 with fresh keys; it does not invoke the former cold-restoration helper. Source/registry scope is unchanged:4 modules,30 theorem endpoints. Actual compilation has not run for this candidate yet. Independent review and all preparation evidence are retained in hosted-attempt2/. Organizer28 released the special census window in Serotine1432 and manager59 confirmed the finite publisher route in1447. Root will activate only the same temporary CI ref for this concrete proof job.
+
+The source-only NonrestartOrbit extension now excludes fullT5 at every original guarded continuation time5..9, at the same exponenth+1, for bothparities. Its three actual proofs and independent review are saved. The next prepared2-module/6-endpoint Ancestry/Exit packet adds no old dependency beyond the restored38 and remains excluded from this four-module gate. Future NextExit continuations need21 additional old modules;11 overlap19's remaining recovery scope and are reserved for reuse rather than duplicated restoration.
+
+The preceding actual failed-run record follows unchanged for recovery.
+
 
 P196 remains unresolved. New full-gauge statements are SOURCE ONLY, with an actual failed compiler attempt now preserved. No new theorem has accepted compilation/replay status.
 
