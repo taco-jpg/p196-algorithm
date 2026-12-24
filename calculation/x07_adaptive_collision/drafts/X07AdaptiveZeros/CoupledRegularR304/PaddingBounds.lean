@@ -33,12 +33,17 @@ theorem model_padding_width (h : Nat) (hh : h≤490) :
 
 theorem model_padding_zeros (h : Nat) (hh : h<490) :
     (model h).2 256=0 ∧ (model h).2 257=0 := by
-  have hz := zero_gap_trajectory (regularColumns 304)
-    (phaseWord 16 304).length 8 304 h (regular_admissible 304)
-    (by rw [phase16_length 304 (by omega)]; omega)
-    (by intro i hlo hhi; exact phase16_zero_columns 304 i (by omega) hlo hhi)
-  change PaperBandBudgets.Band (model h).2
-    (regularGap 304 h).1 (regularGap 304 h).2 0 at hz
+  have hbound : 304≤(phaseWord 16 304).length := by
+    rw [phase16_length 304 (by omega)]
+    omega
+  have hinit : PaperBandBudgets.Band (regularColumns 304) 8 304 0 := by
+    intro i hlo hhi
+    exact phase16_zero_columns 304 i (by omega) hlo hhi
+  have hz : PaperBandBudgets.Band (model h).2
+      (regularGap 304 h).1 (regularGap 304 h).2 0 := by
+    simpa only [model,regularGap] using
+      zero_gap_trajectory (regularColumns 304) (phaseWord 16 304).length 8 304 h
+        (regular_admissible 304) hbound hinit
   rw [recorded_model_gap h (by omega)] at hz
   have hb := row_padding_source_bounds h hh
   exact ⟨hz 256 hb.1 (by simpa only [Row.gap] using (show 256<(row h).hi by omega)),

@@ -17,8 +17,7 @@ private theorem regular_columns_shape (r : Nat) (hr : 20≤r) :
         [3,8,11,12,14,10,10,8] (r-8)) := by
   unfold regularColumns
   rw [←balanced_phase 16 r (by omega) hr]
-  rw [row_pairs (balancedRow 16) r (by decide)]
-  rfl
+  exact congrArg digitAt (row_pairs (balancedRow 16) r (by decide))
 
 private theorem regular_columns_piecewise (r i : Nat) (hr : 20≤r) :
     regularColumns r i =

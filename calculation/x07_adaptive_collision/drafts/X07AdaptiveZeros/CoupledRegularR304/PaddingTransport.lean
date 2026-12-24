@@ -35,6 +35,16 @@ private theorem next_columns_congr (q q' : Nat → Nat) (L i : Nat)
 def paddedModel (d h : Nat) : Nat × (Nat → Nat) :=
   iterPairs (regularColumns (304+d)) (phaseWord 16 (304+d)).length h
 
+private theorem model_next (h : Nat) :
+    model (h+1)=(nextWidth (model h).2 (model h).1,
+      nextColumns (model h).2 (model h).1) := by
+  simp only [model,iterPairs]
+
+private theorem padded_model_next (d h : Nat) :
+    paddedModel d (h+1)=(nextWidth (paddedModel d h).2 (paddedModel d h).1,
+      nextColumns (paddedModel d h).2 (paddedModel d h).1) := by
+  simp only [paddedModel,iterPairs]
+
 attribute [local irreducible] model paddedModel
 
 theorem initial_symmetric_padding (d : Nat) :
@@ -53,17 +63,17 @@ theorem regular_model_padding (d h : Nat) (hh : h≤490) :
         simpa using phase16_length 304 (by omega)
       have hd := phase16_length (304+d) (by omega)
       constructor
-      · change (phaseWord 16 (304+d)).length=(phaseWord 16 304).length+2*d
-        omega
-      · intro i hi
-        change regularColumns (304+d) i=
-          symmetricPad (regularColumns 304) (phaseWord 16 304).length 257 d i
-        rw [h0,←initial_symmetric_padding]
+      · simpa only [paddedModel,model,iterPairs] using
+          (show (phaseWord 16 (304+d)).length=(phaseWord 16 304).length+2*d by omega)
+      · intro i _hi
+        simpa only [paddedModel,model,iterPairs,h0] using
+          congrFun (initial_symmetric_padding d) i
   | succ h ih =>
       have hp := ih (by omega)
-      have ha : Admissible (model h).1 (model h).2 :=
-        iterPairs_admissible (regularColumns 304) (phaseWord 16 304).length h
-          (regular_admissible 304)
+      have ha : Admissible (model h).1 (model h).2 := by
+        simpa only [model] using
+          iterPairs_admissible (regularColumns 304) (phaseWord 16 304).length h
+            (regular_admissible 304)
       have hw := model_padding_width h (by omega)
       have hz := model_padding_zeros h (by omega)
       have he : ∀ i, i<(model h).1+2*d →
@@ -75,23 +85,26 @@ theorem regular_model_padding (d h : Nat) (hh : h≤490) :
       have hsame := next_width_congr (paddedModel d h).2
         (symmetricPad (model h).2 (model h).1 257 d) ((model h).1+2*d) he
       have hnext : (paddedModel d (h+1)).1=(model (h+1)).1+2*d := by
+        rw [padded_model_next,model_next]
         change nextWidth (paddedModel d h).2 (paddedModel d h).1=
           nextWidth (model h).2 (model h).1+2*d
         rw [hp.1,hsame,hwidth]
       refine ⟨hnext,?_⟩
       intro i hi
+      have hiold : i<nextWidth (paddedModel d h).2 ((model h).1+2*d) := by
+        simpa only [padded_model_next,hp.1] using hi
+      have hitarget : i<nextWidth (model h).2 (model h).1+2*d := by
+        rw [hnext] at hi
+        simpa only [model_next] using hi
+      rw [padded_model_next,model_next]
       change nextColumns (paddedModel d h).2 (paddedModel d h).1 i=
         symmetricPad (nextColumns (model h).2 (model h).1)
           (nextWidth (model h).2 (model h).1) 257 d i
       rw [hp.1]
-      rw [next_columns_congr (paddedModel d h).2
-        (symmetricPad (model h).2 (model h).1 257 d) ((model h).1+2*d) i he
-          (by simpa only [paddedModel,iterPairs,hp.1] using hi)]
-      exact ZeroPadding.next_columns (model h).2 (model h).1 257 d ha
-        (by omega) (by omega) hz.1 hz.2 i (by
-          change i<nextWidth (model h).2 (model h).1+2*d
-          have ht : (model (h+1)).1=nextWidth (model h).2 (model h).1 := rfl
-          omega)
+      exact (next_columns_congr (paddedModel d h).2
+        (symmetricPad (model h).2 (model h).1 257 d) ((model h).1+2*d) i he hiold).trans
+          (ZeroPadding.next_columns (model h).2 (model h).1 257 d ha
+            (by omega) (by omega) hz.1 hz.2 i hitarget)
 
 /-- Source and terminal widths are those of the accepted trace plus 2*d. -/
 theorem regular_padded_width (d h : Nat) (hh : h≤490) :
