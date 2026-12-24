@@ -70,8 +70,17 @@ theorem fifth_values (n v a v5 : Nat)
     (hout : v5=(v+(n+a)/10)%10+(n+(v+1)/10)%10)
     (hvalues : v5=9 ∨ v5=14) : n∈[2,7,11,16] := by
   have hb : (n+a)/10≤1 := by omega
-  rcases hv with rfl|rfl <;> rcases hvalues with rfl|rfl <;>
-    simp only [List.mem_cons,List.mem_nil_iff,or_false] <;> omega
+  rcases hv with rfl|rfl
+  · change v5=(7+(n+a)/10)%10+n%10 at hout
+    have hm : (7+(n+a)/10)%10=7+(n+a)/10 := by omega
+    rw [hm] at hout
+    simp only [List.mem_cons,List.mem_nil_iff,or_false]
+    omega
+  · change v5=(16+(n+a)/10)%10+(n+1)%10 at hout
+    have hm : (16+(n+a)/10)%10=6+(n+a)/10 := by omega
+    rw [hm] at hout
+    simp only [List.mem_cons,List.mem_nil_iff,or_false]
+    omega
 
 #print axioms third_inlet_one
 #print axioms late_fourth_nine

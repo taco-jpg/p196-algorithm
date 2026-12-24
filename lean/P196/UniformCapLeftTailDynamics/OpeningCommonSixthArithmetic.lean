@@ -53,7 +53,7 @@ theorem twelve_branch (m a n3 d3 n4 v4 : Nat)
     (by simpa only [hfour] using hv)
     (by simpa only [hout] using hmask)
   have hi : 11=(12+(m+a)/10)%10+(m+1)%10 := by
-    simpa only [hf.1] using hsource
+    exact (show n3=11 from hf.1).symm.trans hsource
   have hp := twelve_preimage_checked
     ⟨m,Nat.lt_succ_of_le hm⟩ ⟨a,Nat.lt_succ_of_le ha⟩ hi
   exact ⟨hp,hf.1,hf.2.1,hout.trans hf.2.2.1,hfour.trans hf.2.2.2⟩
@@ -72,7 +72,7 @@ theorem seventeen_branch (m a n3 d3 n4 v4 : Nat)
     (by simpa only [hfour] using hv)
     (by simpa only [hout] using hmask)
   have hi : 8=(17+(m+a)/10)%10+(m+1)%10 := by
-    simpa only [hf.1] using hsource
+    exact (show n3=8 from hf.1).symm.trans hsource
   have hp := seventeen_preimage_checked
     ⟨m,Nat.lt_succ_of_le hm⟩ ⟨a,Nat.lt_succ_of_le ha⟩ hi
   exact ⟨hp,hf.1,hf.2.1,hout.trans hf.2.2.1,hfour.trans hf.2.2.2⟩

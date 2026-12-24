@@ -1,3 +1,9 @@
+## Exact repair after the observed compile failure
+
+The original source3f0a6dc8, full failed receipt7e402c27, and diagnostics are preserved in [e899e6c3](https://github.com/taco-jpg/p196-algorithm/tree/e899e6c3f7e6c68f43b2ae0c9be3048c0533fc82/research/checkpoints/ffba-left-tail-verified52/failed-arithmetic4-3f0a). No official replay occurred; RootFifteenBackwardArithmetic compiled only and is still pending.
+
+The three source successors preserve every public theorem header. Common uses typed Nat equality composition in two places; Eleven normalizes constant division and remainder before omega in its final proof; RootEight explicitly changes the Fin-projection premise to v+b<10 before omega. Certificates, statements, dependencies, registry, verifier and limits remain unchanged. New target acceptance remains pending.
+
 # Further LEFT-tail arithmetic: isolated verification checkpoint
 
 Status: prepared sources, independent static reviews complete, hosted proof gate pending. The owner of execution and publication is root. This packet makes no current-main integration claim.
@@ -10,9 +16,9 @@ Pinned repository base: `c326b93216cd8674fe71f18b1da9e65af77b9a14`. Branch: `res
 
 | Module | SHA256 | Endpoints |
 |---|---|---|
-| P196.UniformCapLeftTailDynamics.OpeningCommonSixthArithmetic | 19d0e1a6d67d910f1ae9c5c89e462efd8b088165102ddee510dd9166ea29471f | 2 |
-| P196.UniformCapLeftTailDynamics.OpeningElevenFifthArithmetic | 5308c0c673ad7b9bf41be3f703e74e01b7d6951412638a82d13b90fb7e9ad11f | 4 |
-| P196.UniformCapLeftTailDynamics.RootEightOpeningArithmetic | d1989f4851ab336bd0e1d52aeb1fcf5aec5be71f4d3533823e3f29ca0674346e | 2 |
+| P196.UniformCapLeftTailDynamics.OpeningCommonSixthArithmetic | 1f836156e6153e97b458113d84e6d538ded62951830c73ad13612c07355a774f | 2 |
+| P196.UniformCapLeftTailDynamics.OpeningElevenFifthArithmetic | c2f10b248cdc584b49c5b239dc356ef5e374b13db152621cc8f1eb84a0ad7986 | 4 |
+| P196.UniformCapLeftTailDynamics.RootEightOpeningArithmetic | 924eae07e48bc83df55e0336b4821c934a9a2cae4dc2301f113beb5202e7894a | 2 |
 | P196.UniformCapLeftTailDynamics.RootFifteenBackwardArithmetic | 6b6c89decfdb9aa148776720b5169a664b66d0ed6289679129b0164e816c2beb | 1 |
 
 ## Existing source reviews

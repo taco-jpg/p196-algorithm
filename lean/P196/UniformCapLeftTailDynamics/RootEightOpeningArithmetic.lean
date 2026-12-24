@@ -47,7 +47,7 @@ theorem opening_fourth_pair
   subst w4
   subst z5
   exact fourth_pair_finite ⟨v,hv10⟩ ⟨b,by omega⟩ ⟨c,by omega⟩
-    ⟨k,by omega⟩ ⟨l,by omega⟩ ⟨a,by omega⟩ (by omega) h3out h5out
+    ⟨k,by omega⟩ ⟨l,by omega⟩ ⟨a,by omega⟩ (by change v+b<10; omega) h3out h5out
 
 private theorem fifth_finite :
     ∀ n : Fin 19, ∀ delta b : Fin 2,
