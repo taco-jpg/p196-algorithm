@@ -1,6 +1,6 @@
 # Original100: coherent nine runs
 
-P196 remains unresolved. Four new Lean4.19.0 modules,21 endpoints, have successful actual compilation 和 official replay of the SAME objects. The final imported endpoint/type/axiom audit is pending in the shared native queue. Do not promote this checkpoint to full acceptance or canonical active registration before that audit. Exact commands, flags, source/object identities 和 raw logs are preserved. No blanket warningAsError claim is made; each receipt states its actual flags.
+P196 remains unresolved. Four new Lean4.19.0 modules,21 endpoints, have successful actual compilation 和 official replay of the SAME objects. The final imported endpoint/type/axiom audit passed with exit0 in0.728589388 seconds under native007. All21 audited endpoints use only the allowed propext, Classical.choice, Quot.sound; the111/75 count endpoints use no axioms. All source/object pairs stayed unchanged. This completes exact local acceptance; canonical active registration 和 repository-wide verification remain separate. Exact commands, flags, source/object identities 和 raw logs are preserved. No blanket warningAsError claim is made; each receipt states its actual flags.
 
 ## Mathematical scope
 
