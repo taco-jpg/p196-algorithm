@@ -1,0 +1,138 @@
+name: X07 finite aggregate receipt gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: Reviewed manifest with exact accepted-base and finite-run pins
+        required: true
+        default: calculation/x07_finite_aggregate/manifest.json
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: x07-finite-aggregate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  aggregate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install toolchain manager for the pinned Lean version
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run integrity regression tests
+        run: python3 -B -m unittest discover -s calculation/x07_finite_aggregate -p test_intake.py -v
+      - name: Discover and pin the complete successful finite artifact cohort
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/x07_finite_aggregate/driver.py discover --manifest "${{ inputs.manifest }}" --out "$RUNNER_TEMP/x07-finite-aggregate"
+      - name: Preserve discovery and exact artifact references
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-aggregate-${{ github.run_id }}-${{ github.run_attempt }}-discovery
+          path: ${{ runner.temp }}/x07-finite-aggregate/discovery/inventory.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Validate historical receipts and restore exact objects
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/x07_finite_aggregate/driver.py prepare --manifest "${{ inputs.manifest }}" --out "$RUNNER_TEMP/x07-finite-aggregate" --inventory "$RUNNER_TEMP/x07-finite-aggregate/discovery/inventory.json" --source-commit "${{ github.sha }}"
+      - name: Preserve preparation and imported-proof provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-aggregate-${{ github.run_id }}-${{ github.run_attempt }}-prepare
+          path: |
+            ${{ runner.temp }}/x07-finite-aggregate/aggregate/prepare
+            ${{ runner.temp }}/x07-finite-aggregate/initialization_failure.json
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+      - name: Freshly verify aggregate slot 0
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 -B calculation/x07_finite_aggregate/driver.py verify --slot 0 --manifest "${{ inputs.manifest }}" --out "$RUNNER_TEMP/x07-finite-aggregate" --source-commit "${{ github.sha }}"
+      - name: Preserve aggregate slot 0 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-aggregate-${{ github.run_id }}-${{ github.run_attempt }}-module0
+          path: ${{ runner.temp }}/x07-finite-aggregate/aggregate/module-0
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+      - name: Freshly verify aggregate slot 1
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 -B calculation/x07_finite_aggregate/driver.py verify --slot 1 --manifest "${{ inputs.manifest }}" --out "$RUNNER_TEMP/x07-finite-aggregate" --source-commit "${{ github.sha }}"
+      - name: Preserve aggregate slot 1 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-aggregate-${{ github.run_id }}-${{ github.run_attempt }}-module1
+          path: ${{ runner.temp }}/x07-finite-aggregate/aggregate/module-1
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+      - name: Freshly verify aggregate slot 2
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 -B calculation/x07_finite_aggregate/driver.py verify --slot 2 --manifest "${{ inputs.manifest }}" --out "$RUNNER_TEMP/x07-finite-aggregate" --source-commit "${{ github.sha }}"
+      - name: Preserve aggregate slot 2 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-aggregate-${{ github.run_id }}-${{ github.run_attempt }}-module2
+          path: ${{ runner.temp }}/x07-finite-aggregate/aggregate/module-2
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+      - name: Freshly verify aggregate slot 3
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 -B calculation/x07_finite_aggregate/driver.py verify --slot 3 --manifest "${{ inputs.manifest }}" --out "$RUNNER_TEMP/x07-finite-aggregate" --source-commit "${{ github.sha }}"
+      - name: Preserve aggregate slot 3 immediately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-aggregate-${{ github.run_id }}-${{ github.run_attempt }}-module3
+          path: ${{ runner.temp }}/x07-finite-aggregate/aggregate/module-3
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+      - name: Require complete historical and fresh acceptance
+        if: always()
+        run: |
+          python3 -B calculation/x07_finite_aggregate/driver.py finish --manifest "${{ inputs.manifest }}" --out "$RUNNER_TEMP/x07-finite-aggregate" --source-commit "${{ github.sha }}"
+      - name: Preserve final scope and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-finite-aggregate-${{ github.run_id }}-${{ github.run_attempt }}-summary
+          path: |
+            ${{ runner.temp }}/x07-finite-aggregate/aggregate/summary.json
+            ${{ runner.temp }}/x07-finite-aggregate/initialization_failure.json
+          if-no-files-found: error
+          retention-days: 30
