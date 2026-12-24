@@ -107,6 +107,60 @@ def descriptor(repo, pin):
     require(len(body) == pin["bytes"] and digest(body) == pin["sha256"], "Import transport differs")
     return body
 
+def restore_repository_tar(repo, transport, pin):
+    require(set(transport) == {"kind", "archive", "manifest", "recovery_receipt", "members",
+                               "recovery_provenance"} and transport["kind"] == "repository-tar",
+            "Exact Prefix repository-tar transport required")
+    archive_raw = descriptor(repo, transport["archive"])
+    manifest_raw = descriptor(repo, transport["manifest"])
+    receipt_raw = descriptor(repo, transport["recovery_receipt"])
+    manifest, receipt = json.loads(manifest_raw), json.loads(receipt_raw)
+    require(receipt["status"] == "freshly-checked-regeneration"
+            and receipt["ledger_manually_changed"] is False
+            and receipt["new_mathematical_credit"] == 0
+            and receipt["prefix_key"] == pin["accepted_key"]
+            and all(receipt[key] == pin[key] for key in
+                    ["source_sha256", "object_sha256", "trace_sha256"]),
+            "Original92 recovered dependency acceptance differs")
+    require(len(receipt["observed_axioms"]) == 16
+            and all(set(axioms) <= {"propext", "Classical.choice", "Quot.sound"}
+                    for axioms in receipt["observed_axioms"].values()),
+            "Original92 dependency audit differs")
+    members = transport["members"]
+    require(set(members) == {"source", "object", "trace"}, "Exactly three Prefix members required")
+    by_name = {}
+    for kind, row in members.items():
+        require(set(row) == {"member", "bytes", "sha256"}, "Exact member descriptor required")
+        safe_path(row["member"])
+        require(row["member"] not in by_name and manifest[row["member"]] ==
+                {"bytes": row["bytes"], "sha256": row["sha256"]},
+                "Original92 manifest member binding differs")
+        by_name[row["member"]] = kind
+    recovered = {}
+    total, count = 0, 0
+    with tarfile.open(fileobj=io.BytesIO(archive_raw), mode="r|gz") as archive:
+        for member in archive:
+            count += 1
+            total += member.size
+            require(0 <= member.size and count <= 2000 and total <= 64 * 1024**2,
+                    "Original92 archive bounds differ")
+            if member.name not in by_name:
+                continue
+            kind = by_name[member.name]
+            row = members[kind]
+            require(kind not in recovered and member.isfile() and member.size == row["bytes"],
+                    "Selected Prefix member duplicated or not a regular file")
+            handle = archive.extractfile(member)
+            require(handle is not None, "Selected Prefix member has no data")
+            with handle:
+                body = handle.read()
+            require(len(body) == row["bytes"] and digest(body) == row["sha256"],
+                    "Selected Prefix member bytes differ")
+            recovered[kind] = body
+    require(set(recovered) == {"source", "object", "trace"}, "Original92 archive omits a Prefix member")
+    return ({".lean": recovered["source"], ".olean": recovered["object"], ".trace": recovered["trace"]},
+            {"r92-SHA256SUMS.json": manifest_raw, "r92-dependency-acceptance.json": receipt_raw})
+
 def prepare(args):
     require(not args.output.exists(), "Every preparation requires a fresh output")
     args.output.mkdir(parents=True, mode=0o700)
@@ -167,12 +221,11 @@ def prepare(args):
             material = {ext: file_bytes(original73 / (transport["prefix"] + ext))
                         for ext in [".lean", ".olean", ".trace"]}
         else:
-            require(transport["kind"] == "repository-files"
-                    and set(transport) == {"kind", "source", "object", "trace"},
-                    "Prefix transport requires the original source/object/trace")
-            material = {".lean": descriptor(args.repo, transport["source"]),
-                        ".olean": descriptor(args.repo, transport["object"]),
-                        ".trace": descriptor(args.repo, transport["trace"])}
+            material, recovery_files = restore_repository_tar(args.repo, transport, pin)
+            for filename, body in recovery_files.items():
+                dest = packet / "provenance" / filename
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(body)
         for ext, key in [(".lean", "source_sha256"), (".olean", "object_sha256"), (".trace", "trace_sha256")]:
             require(digest(material[ext]) == pin[key], "Dependency identity differs: " + name + ext)
             dest = packet / "work" / (name.replace(".", "/") + ext)

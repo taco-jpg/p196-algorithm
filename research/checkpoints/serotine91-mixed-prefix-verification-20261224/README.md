@@ -1,16 +1,18 @@
 # Original MixedPredecessorPrefix verification packet
 
-Status: SOURCE-ONLY PREPARATION. No verification workflow has been activated.
+Status: READY SOURCE PACKET, pending independent review and activation by root91. No verification workflow has been activated.
 
 The sole mathematical target is the unchanged 9,000-byte source from owner10/25 at commit `03f63643660af9cf5872b03cc3c5c2f3c10186d1`, SHA256 `00067a389ce984b8df1042246cbba456c014ce6b79c96d079b62b6274d4c95d8`. Its six endpoints exclude the original folded prefix (5,4,0) after one positive step, force the exact nongrowth predecessor of (10,8,1), exclude that latter prefix after two positive ordinary steps, and retain the incoming-prefix disjunction. No separate supporting theorem or P196 verdict is added.
 
-## Pending input
+## Exact recovered Prefix input
 
-`input.json` contains exactly one unresolved import entry: the original `PrefixObstruction` object/trace, owned by researcher92 for recovery or reconstruction. Preparation fails closed while that entry is pending. The target is not compiled, and no existing import is rebuilt or replayed here.
+Researcher92's immutable carrier is `37e939127d4b814595dfe62a9826050ade0133ec`, directory `research/checkpoints/serotine92-incoming-predecessor-prefix/evidence/run-51660194844-1/`. Its original receipt reports `freshly-checked-regeneration`: the regenerated source/object/trace reproduce the original full92af replay key `f6bfa0ed8501ca1a0ae8cf7c14e50037993b3546423deef0e2d52b317625b0a9` exactly. No new dependency proof credit is claimed.
 
-For original-object reuse, complete the `repository-files` transport with exact source/object/trace descriptors: each has `commit`, `path`, `encoding` (`raw` or `base64`), decoded `bytes`, and decoded `sha256`. Set that dependency to `READY_ORIGINAL` only after actual originals are supplied. The original full92af report and replay-key formula `SHA256(toolchain bytes || object bytes || trace bytes)` are checked. A separately reconstructed object with different keys requires a separately reviewed acceptance adapter; the current packet deliberately does not accept it.
+The copy-only transport pins the 5,577,941-byte `actual-evidence.tar.gz` (SHA256 `2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8`), original `SHA256SUMS.json`, and original `dependency-acceptance.json`. It selects exactly the PrefixObstruction source, object, and trace. Each selected member must be unique, regular, byte-counted, and hash-identical to the original manifest. No archive path is extracted to the filesystem, and unselected members are not installed. The exact recovery metadata is preserved in the prepared packet.
 
-After input readiness and independent review, `state` becomes `READY_FOR_ISOLATED_GATE`. Regenerate `payload_manifest.json` for the changed input and update the workflow's manifest pin. The immutable preparation commit creates no branch or active execution.
+Both project dependencies are now `READY_ORIGINAL`. Preparation still recomputes their canonical keys from `toolchain bytes || object bytes || trace bytes` and requires the unchanged full92af accepted report. Source policy, the target source, six endpoint audits, proof controller, runtime hydrator, and same-object verification stages are unchanged from the inactive preparation packet.
+
+This immutable successor creates no branch or active execution. Independent review precedes root91's sole branch activation.
 
 ## Reused verification machinery
 
