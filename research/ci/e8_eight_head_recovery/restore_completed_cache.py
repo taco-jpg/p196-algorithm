@@ -52,7 +52,7 @@ def main():
         intake=load("e8_run2_intake",helper); util=load("e8_prior_gate_utility",utility)
         verified=intake.verify_and_extract(archive,out/"original-artifact",util.audit_axioms)
         plan=json.loads(plan_path.read_text())
-        assert plan["required_cached_prefix"]==intake.PREFIX
+        assert plan["required_cached_prefix"][:7]==intake.PREFIX
         assert plan["order"][:7]==intake.PREFIX
         cache=repo/"lean/.lake/e8-eight-head-recovery-cache"
         prepared_root=out/"prepared-caches"; prepared_root.mkdir()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require all seven previously completed gates before any restoration or new proof."""
+"""Require all nine previously completed gates before any restoration or new proof."""
 from pathlib import Path
 import hashlib
 import importlib.util
@@ -16,6 +16,8 @@ EXPECTED = [
     "P196.NeutralNineCap.EightBulkShiftOneTwoColumnTrace",
     "P196.NeutralNineCap.EightBulkShiftOneHeadSupport",
     "P196.NeutralNineCap.EightBulkShiftOneThreeColumn",
+    "P196.UniformCapGluing.SixChecker",
+    "P196.UniformCapAccounting.Charge",
 ]
 CONTROLLER_SHA = "2ce867d9a2fdb3fe0990ff07e0979a677c2957e391a87770758d64edf1943306"
 UTILITY_SHA = "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9"
