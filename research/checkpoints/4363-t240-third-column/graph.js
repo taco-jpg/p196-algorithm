@@ -52,4 +52,5 @@ function buildT240ThirdProjection() {
  }
  return{scope:"COMPUTED_ONLY necessary next-inner-column relaxation; no physical witness or Lean proof",scalar,domains,nodes,edges,witnesses,cyclic,cyclicDomains,relaxed,relaxedClosedPaths:restrictedPaths};
 }
-console.log(JSON.stringify(buildT240ThirdProjection(), null, 2));
+module.exports = { buildT240ThirdProjection };
+if (require.main === module) console.log(JSON.stringify(buildT240ThirdProjection(), null, 2));
