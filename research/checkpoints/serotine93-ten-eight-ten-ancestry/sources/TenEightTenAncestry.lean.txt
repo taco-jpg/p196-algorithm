@@ -1,0 +1,331 @@
+import P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix
+
+/-!
+Exact complete-word ancestry for the nongrowth predecessor branch of
+the prefix (10,8,10).
+
+The three successive inverse prefixes are
+  (10,8,10) <- (5,4,5) <- (2,12,2) <- (1,6,1).
+
+The first inverse retains an explicit nongrowth hypothesis. The next
+two derive nongrowth from the full actual predecessor equations.
+The final contradiction directly imports the existing outer-one
+output bound. No independent carry assignment or finite inverse
+enumeration is used.
+
+The ordinary-orbit conclusion applies at time at least four and retains
+the actual canonical predecessor's terminal carry. It does not exclude
+the complementary incoming-growth branch.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.TenEightTenAncestry
+
+open DecimalDigits FoldedDecimal Lychrel196
+open OverflowCarryNormalization CarryHistory
+open DecimalPrefixObstruction
+
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem scalar_nongrowth_545_head
+    (a b : Nat) (ha : a ≤ 18) (hb : b ≤ 1)
+    (hc : (a + b) / 10 = 0)
+    (he : a % 10 + (a + b) % 10 = 5) :
+    a = 2 ∧ b = 1 := by
+  omega
+
+private theorem scalar_nongrowth_545_second
+    (a b : Nat) (ha : a ≤ 18) (hb : b ≤ 1)
+    (hc : (a + b) / 10 = 1)
+    (he : a % 10 + (a + b) % 10 = 4) :
+    a = 12 ∧ b = 0 := by
+  omega
+
+private theorem scalar_nongrowth_545_third
+    (a b : Nat) (ha : a ≤ 18) (hb : b ≤ 1)
+    (hc : (a + b) / 10 = 0)
+    (he : (a + 1) % 10 + (a + b) % 10 = 5) :
+    a = 2 ∧ b = 0 := by
+  omega
+
+/-- The same complete nongrowing predecessor of a (10,8,10) output
+starts (5,4,5). The original width-three case is retained. -/
+theorem ten_eight_ten_nongrowth_inverse
+    (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q)
+    (hg : carry q L = 0)
+    (hp : Prefix (nextColumns q L) (nextWidth q L) 10 8 10) :
+    Prefix q L 5 4 5 := by
+  have hw : nextWidth q L = L := by
+    simp [nextWidth, hg]
+  have hL : 3 ≤ L := by
+    have h := hp.1
+    omega
+  have h0 := even_no_overflow_inverse q L 0 5 ha ha.1 hg rfl
+    (by simpa only [Nat.sub_zero] using hg) hp.2.1
+  have h1 := even_no_overflow_inverse q L 1 4 ha (by omega) hg h0.2.1
+    (by simpa only [Nat.sub_zero] using h0.2.2) hp.2.2.1
+  have h2 := even_no_overflow_inverse q L 2 5 ha (by omega) hg h1.2.1
+    (by simpa only [Nat.sub_sub] using h1.2.2) hp.2.2.2
+  exact ⟨hL, h0.1, h1.1, h2.1⟩
+
+/-- Every complete actual predecessor of the prefix (5,4,5) is
+nongrowing and begins (2,12,2). In the rejected growth case, width two
+is ruled out by source symmetry before using the third emission. -/
+theorem five_four_five_inverse
+    (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q)
+    (hp : Prefix (nextColumns q L) (nextWidth q L) 5 4 5) :
+    carry q L = 0 ∧ Prefix q L 2 12 2 := by
+  have hL2 : 2 ≤ L := by
+    have h := hp.1
+    unfold nextWidth at h
+    split at h <;> omega
+  have hq0bound := ha.2.2.1 0 ha.1
+  have hq1bound := ha.2.2.1 1 (by omega)
+  have hterminal := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)
+  have hlowOne := carry_bounded q L ha.2.2.1 1 (by omega)
+  have hhighOne := carry_bounded q L ha.2.2.1 (L - 1) (by omega)
+  have hhighTwo := carry_bounded q L ha.2.2.1 (L - 2) (by omega)
+  have hz : carry q 0 = 0 := rfl
+  by_cases hg : carry q L = 0
+  · have hw : nextWidth q L = L := by
+      simp [nextWidth, hg]
+    have hL3 : 3 ≤ L := by
+      have h := hp.1
+      omega
+    have hq2bound := ha.2.2.1 2 (by omega)
+    have hhighThree := carry_bounded q L ha.2.2.1 (L - 3) (by omega)
+
+    have ht0 := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2
+    simp only [Nat.sub_zero] at ht0
+    rw [hg] at ht0
+    have he0 := folded_emission_no_overflow q L 0 ha.1 ha.2.2.2.1 hg
+    simp only [Nat.sub_zero, hz, Nat.add_zero] at he0
+    rw [hp.2.1] at he0
+    obtain ⟨hq0, hcHigh1⟩ := scalar_nongrowth_545_head
+      (q 0) (carry q (L - 1)) hq0bound hhighOne ht0.symm he0.symm
+    have hcLow1 : carry q 1 = 0 := by
+      simp [carry, hq0]
+
+    have ht1 := (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).2
+    have he1 := folded_emission_no_overflow q L 1 (by omega) ha.2.2.2.1 hg
+    rw [show L - 1 - 1 = L - 2 by omega] at ht1 he1
+    rw [hcHigh1] at ht1
+    rw [hp.2.2.1, hcLow1] at he1
+    simp only [Nat.add_zero] at he1
+    obtain ⟨hq1, hcHigh2⟩ := scalar_nongrowth_545_second
+      (q 1) (carry q (L - 2)) hq1bound hhighTwo ht1.symm he1.symm
+    have hcLow2 : carry q 2 = 1 := by
+      change (q 1 + carry q 1) / 10 = 1
+      rw [hq1, hcLow1]
+      decide
+
+    have ht2 := (folded_carry_transition q L 2 (by omega) ha.2.2.2.1).2
+    have he2 := folded_emission_no_overflow q L 2 (by omega) ha.2.2.2.1 hg
+    rw [show L - 1 - 2 = L - 3 by omega] at ht2 he2
+    rw [hcHigh2] at ht2
+    rw [hp.2.2.2, hcLow2] at he2
+    obtain ⟨hq2, _⟩ := scalar_nongrowth_545_third
+      (q 2) (carry q (L - 3)) hq2bound hhighThree ht2.symm he2.symm
+    exact ⟨hg, hL3, hq0, hq1, hq2⟩
+
+  · have hover : carry q L = 1 := by omega
+    have houter := next_column_overflow_outer q L ha.1 hover
+    rw [hp.2.1] at houter
+    have ht0 := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2
+    simp only [Nat.sub_zero] at ht0
+    rw [hover] at ht0
+    have hq0 : q 0 = 14 := by omega
+    have hcLow1 : carry q 1 = 1 := by
+      simp [carry, hq0]
+
+    have hd0 := folded_delay_update q L 0 ha.1 ha.2.2.2.1
+    simp only [Nat.zero_add, Nat.sub_zero] at hd0
+    rw [hq0] at hd0
+    have hdelay0 :
+        extended q L (L - 1) = 4 + carry q (L - 1) := by
+      omega
+    have he1 := folded_emission_overflow q L 1 (by omega) hover
+    rw [hp.2.2.1, hcLow1, hdelay0] at he1
+    have hsourceOne : q 1 = 9 ∧ carry q (L - 1) = 0 := by
+      omega
+    obtain ⟨hq1, hcHigh1⟩ := hsourceOne
+
+    have ht1 := (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).2
+    rw [show L - 1 - 1 = L - 2 by omega] at ht1
+    rw [hq1, hcHigh1] at ht1
+    have hcHigh2 : carry q (L - 2) = 0 := by omega
+
+    have hL3 : 3 ≤ L := by
+      by_cases htwo : L = 2
+      · have hs := ha.2.2.2.1 0 ha.1
+        have heq : q 0 = q 1 := by
+          simpa only [htwo, Nat.reduceSub] using hs
+        omega
+      · omega
+
+    have hd1 := folded_delay_update q L 1 (by omega) ha.2.2.2.1
+    rw [show L - 1 - 1 = L - 2 by omega] at hd1
+    change extended q L (L - 2) =
+      (q 1 + carry q (L - 2)) % 10 at hd1
+    rw [hq1, hcHigh2] at hd1
+    have he2 := folded_emission_overflow q L 2 (by omega) hover
+    rw [hp.2.2.2, hd1] at he2
+    omega
+
+/-- Every complete predecessor of (2,12,2) is nongrowing and begins
+(1,6,1). The accepted outer-two bound rules out the growth branch,
+including its possible width-two source. -/
+theorem two_twelve_two_inverse
+    (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q)
+    (hp : Prefix (nextColumns q L) (nextWidth q L) 2 12 2) :
+    carry q L = 0 ∧ Prefix q L 1 6 1 := by
+  have hL2 : 2 ≤ L := by
+    have h := hp.1
+    unfold nextWidth at h
+    split at h <;> omega
+  have hterminal := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)
+  have hg : carry q L = 0 := by
+    by_cases hz : carry q L = 0
+    · exact hz
+    · have hover : carry q L = 1 := by omega
+      have hb := overflow_outer_two_second_le_eleven q L ha hL2 hover hp.2.1
+      have hs := hp.2.2.1
+      omega
+  have hw : nextWidth q L = L := by
+    simp [nextWidth, hg]
+  have hL3 : 3 ≤ L := by
+    have h := hp.1
+    omega
+  have h0 := even_no_overflow_inverse q L 0 1 ha ha.1 hg rfl
+    (by simpa only [Nat.sub_zero] using hg) hp.2.1
+  have h1 := even_no_overflow_inverse q L 1 6 ha (by omega) hg h0.2.1
+    (by simpa only [Nat.sub_zero] using h0.2.2) hp.2.2.1
+  have h2 := even_no_overflow_inverse q L 2 1 ha (by omega) hg h1.2.1
+    (by simpa only [Nat.sub_sub] using h1.2.2) hp.2.2.2
+  exact ⟨hg, hL3, h0.1, h1.1, h2.1⟩
+
+/-- Four original complete pair steps cannot end in (10,8,10) when
+the last actual edge is nongrowing. The final obstruction is the
+existing outer-one output inequality, imported without reproof. -/
+theorem no_nongrowth_fourth_step
+    (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q)
+    (hg : carry (iterPairs q L 3).2 (iterPairs q L 3).1 = 0) :
+    ¬ Prefix (iterPairs q L 4).2 (iterPairs q L 4).1 10 8 10 := by
+  intro hp
+  have ha3 := iterPairs_admissible q L 3 ha
+  have ha2 := iterPairs_admissible q L 2 ha
+  have ha1 := iterPairs_admissible q L 1 ha
+  have h3 := ten_eight_ten_nongrowth_inverse
+    (iterPairs q L 3).2 (iterPairs q L 3).1 ha3 hg hp
+  have h2 := (five_four_five_inverse
+    (iterPairs q L 2).2 (iterPairs q L 2).1 ha2 h3).2
+  have h1 := (two_twelve_two_inverse
+    (iterPairs q L 1).2 (iterPairs q L 1).1 ha1 h2).2
+  have hbound :=
+    P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix.output_outer_one_next_bound
+      q L ha h1.1 h1.2.1
+  have hsecond : nextColumns q L 1 = 6 := h1.2.2.1
+  have hthird : nextColumns q L 2 = 1 := h1.2.2.2
+  omega
+
+/-- Canonical representations at ordinary times three and four retain
+the same actual predecessor carry. No equality of irrelevant infinite
+coefficient tails is required. -/
+theorem numeric_fourth_step_nongrowth_no_prefix
+    (n : Nat) (hn : 0 < n)
+    (d3 d4 : Nat → Nat) (L3 L4 : Nat)
+    (hd3 : Canonical (orbit n 3) d3 L3)
+    (hd4 : Canonical (orbit n 4) d4 L4)
+    (hg : carry (columnSum d3 L3) L3 = 0) :
+    ¬ Prefix (columnSum d4 L4) L4 10 8 10 := by
+  obtain ⟨d0, L0, hd0⟩ := canonical_exists n hn
+  let q := columnSum d0 L0
+  have ha : Admissible L0 q :=
+    NormalizationBridge.canonical_admissible n d0 L0 hd0
+
+  obtain ⟨e3, he3, hrep3⟩ :=
+    iterPairs_representation n d0 q L0 3 hd0 (fun _ _ => rfl)
+  obtain ⟨hw3, hcols3⟩ := canonical_columns_agree
+    (orbit n 3) e3 d3 (iterPairs q L0 3).1 L3 he3 hd3
+  have heq3 :
+      ∀ i, i < (iterPairs q L0 3).1 →
+        (iterPairs q L0 3).2 i = columnSum d3 L3 i := by
+    intro i hi
+    exact (hrep3 i hi).symm.trans (hcols3 i hi)
+  have hcarry3 :
+      carry (iterPairs q L0 3).2 (iterPairs q L0 3).1 = 0 := by
+    calc
+      carry (iterPairs q L0 3).2 (iterPairs q L0 3).1 =
+          carry (columnSum d3 L3) (iterPairs q L0 3).1 :=
+        carry_congr_upto (iterPairs q L0 3).2 (columnSum d3 L3)
+          (iterPairs q L0 3).1 heq3 (iterPairs q L0 3).1 (Nat.le_refl _)
+      _ = carry (columnSum d3 L3) L3 :=
+        congrArg (carry (columnSum d3 L3)) hw3
+      _ = 0 := hg
+
+  obtain ⟨e4, he4, hrep4⟩ :=
+    iterPairs_representation n d0 q L0 4 hd0 (fun _ _ => rfl)
+  intro hp
+  have hp4 : Prefix (iterPairs q L0 4).2 (iterPairs q L0 4).1 10 8 10 :=
+    (represented_prefix_iff (orbit n 4) e4 d4
+      (iterPairs q L0 4).2 (iterPairs q L0 4).1 L4
+      10 8 10 he4 hd4 hrep4).mpr hp
+  exact no_nongrowth_fourth_step q L0 ha hcarry3 hp4
+
+/-- At every ordinary clock t at least four, a complete canonical
+(10,8,10) word cannot have a nongrowing actual incoming edge. -/
+theorem numeric_after_four_nongrowth_no_prefix
+    (n t : Nat) (hn : 0 < n) (ht : 4 ≤ t)
+    (dprev d : Nat → Nat) (Lprev L : Nat)
+    (hprev : Canonical (orbit n (t - 1)) dprev Lprev)
+    (hnow : Canonical (orbit n t) d L)
+    (hg : carry (columnSum dprev Lprev) Lprev = 0) :
+    ¬ Prefix (columnSum d L) L 10 8 10 := by
+  have he3 :
+      orbit (orbit n (t - 4)) 3 = orbit n (t - 1) := by
+    rw [← LychrelCertificates.orbit_add]
+    congr 1
+    omega
+  have he4 :
+      orbit (orbit n (t - 4)) 4 = orbit n t := by
+    rw [← LychrelCertificates.orbit_add]
+    congr 1
+    omega
+  have hprev' :
+      Canonical (orbit (orbit n (t - 4)) 3) dprev Lprev := by
+    rw [he3]
+    exact hprev
+  have hnow' :
+      Canonical (orbit (orbit n (t - 4)) 4) d L := by
+    rw [he4]
+    exact hnow
+  exact numeric_fourth_step_nongrowth_no_prefix
+    (orbit n (t - 4)) (orbit_positive n hn (t - 4))
+    dprev d Lprev L hprev' hnow' hg
+
+/-- The original196 specialization retains the same canonical
+predecessor and its actual terminal carry. -/
+theorem actual196_after_four_nongrowth_no_prefix
+    (t : Nat) (ht : 4 ≤ t)
+    (dprev d : Nat → Nat) (Lprev L : Nat)
+    (hprev : Canonical (orbit 196 (t - 1)) dprev Lprev)
+    (hnow : Canonical (orbit 196 t) d L)
+    (hg : carry (columnSum dprev Lprev) Lprev = 0) :
+    ¬ Prefix (columnSum d L) L 10 8 10 :=
+  numeric_after_four_nongrowth_no_prefix
+    196 t (by decide) ht dprev d Lprev L hprev hnow hg
+
+#print axioms ten_eight_ten_nongrowth_inverse
+#print axioms five_four_five_inverse
+#print axioms two_twelve_two_inverse
+#print axioms no_nongrowth_fourth_step
+#print axioms numeric_fourth_step_nongrowth_no_prefix
+#print axioms numeric_after_four_nongrowth_no_prefix
+#print axioms actual196_after_four_nongrowth_no_prefix
+
+end P196.Actual196NongrowthAdjacency.TenEightTenAncestry
