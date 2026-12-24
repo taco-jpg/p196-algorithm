@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-473 registered groups; 6,418 distinct active Lean modules; 10,779 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+474 registered groups; 6,420 distinct active Lean modules; 10,785 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3831,6 +3831,18 @@ A symbolic phase4 producer reaches an a=5 full-fibre refund source through actua
 **Root modules:** [P196.V3SourceConnection.Ordinary](<../lean/P196/V3SourceConnection/Ordinary.lean>), [P196.V3SourceConnection.LeftPort](<../lean/P196/V3SourceConnection/LeftPort.lean>), [P196.V3SourceConnection.Stock](<../lean/P196/V3SourceConnection/Stock.lean>).
 
 **Result documentation:** [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>), [results/V3SourceConnection.md](<../results/V3SourceConnection.md>).
+
+## W20OuterTriple
+
+**registered-result** — Concrete three-column limits of W20 outer-head peeling
+
+Eight explicit 240-edge traces satisfy only the coherent three-column projection of the original W20 ports, including the actual239-to0 edge. All subsets of the three phase45 head defects survive this weaker relation. Their fourth coefficient/deeper carry are edge-local on moving edges; full low exit, scalar boundary and deeper temporal sharing are omitted. No capsB witness, actual full-cap counterexample, cap deletion theorem or P196 decision is asserted.
+
+**Endpoint registry:** [lean/registry.d/W20OuterTriple.json](<../lean/registry.d/W20OuterTriple.json>). **Modules:** 2. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.W20ScalarT240.TripleInterface](<../lean/P196/W20ScalarT240/TripleInterface.lean>).
+
+**Result documentation:** [reports/W20OuterTriple.md](<../reports/W20OuterTriple.md>).
 
 ## W20ScalarT240
 

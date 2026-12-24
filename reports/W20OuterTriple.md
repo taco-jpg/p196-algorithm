@@ -1,6 +1,6 @@
 # Coherent three-column limits of the W20 outer-head argument
 
-Status: UNVERIFIED SOURCE CHECKPOINT. Independent source review passed; canonical compilation, official kernel replay and axiom audit are pending. P196 remains unresolved.
+Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source cbd16ead7f1aaa024d5c66e379b2c1b4933a7006. P196 remains unresolved.
 
 ## Exact finite statements
 
