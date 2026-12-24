@@ -1,0 +1,178 @@
+--- compatibility_retry2/workflow.disabled.yml
++++ global_hosted_v2/workflow.disabled.yml
+@@ -1,7 +1,6 @@
+-name: serotine71-head3-context-compatibility
++name: serotine71-original196-global-three-nine-disabled
+ on:
+-  push:
+-    branches: [research/serotine71-radix-carry-verify-20261224]
++  workflow_dispatch:
+ permissions:
+   contents: read
+   actions: read
+@@ -10,39 +9,53 @@
+   cancel-in-progress: false
+ jobs:
+   verify:
++    if: ${{ false }}
+     runs-on: ubuntu-latest
+     timeout-minutes: 55
+     env:
+       LEAN_NUM_THREADS: "1"
+-      P196_R71_PACKET: research/checkpoints/serotine71-original196-one-nine-global-20261224/compatibility_hosted
++      P196_R71_PACKET: research/checkpoints/serotine71-original196-one-nine-global-20261224/global_hosted_v2
+       P196_R71_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime
++      P196_GLOBAL39_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime
+       LEAN_SYSROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain
+-      P196_R71_CHECKER: /workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker
++      P196_GLOBAL39_CHECKER: /workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker
+     steps:
+       - uses: actions/checkout@v4
+         with:
+           fetch-depth: 1
+           persist-credentials: false
+           sparse-checkout: research/checkpoints/serotine71-original196-one-nine-global-20261224
+-      - name: Preserve and verify exact bootstrap inputs
++      - name: Preserve and verify exact Global bootstrap inputs
+         shell: bash
+         run: |
++          exec > "$RUNNER_TEMP/r71-bootstrap.log" 2>&1
+           cp -a "$P196_R71_PACKET" "$RUNNER_TEMP/r71-bootstrap"
+           python3 - <<'PY'
+-          import hashlib,json,os
++          import hashlib,json,os,re
+           from pathlib import Path
+           packet=Path(os.environ['P196_R71_PACKET'])
+           pins=json.loads((packet/'gate_pins.json').read_text())
+-          if pins.get('enabled') is not True or pins.get('schema')!='p196-r71-head3-context-compatibility-gate-v1':
+-              raise SystemExit('Disabled or mismatched compatibility gate')
+-          required={'run_compatibility.py','run_gate.py','restore_imports.py','compatibility_inputs.json','compatibility-plan.json','consumer_runtime_hydrate.py','runtime_manifest.json','scope_review.json'}
+-          if set(pins['files'])!=required:
+-              raise SystemExit('Exact finite compatibility inputs differ')
++          if pins.get('enabled') is not True or pins.get('schema')!=1 or pins.get('toolchain')!='leanprover/lean4:v4.19.0':
++              raise SystemExit('Disabled or mismatched Global gate')
++          targets=pins['targets']
++          exact=('P196.Direct196Nongrowth.OneNineEntryFrontier','P196.Direct196Nongrowth.ThreeEntryEarlierGrowth','P196.Direct196Nongrowth.OneNineClockFrontier')
++          if tuple(t['module'] for t in targets)!=exact or tuple(len(t['endpoints']) for t in targets)!=(4,1,4):
++              raise SystemExit('Original three-module/nine-endpoint scope differs')
++          required={'run_gate.py','restore_imports.py','consumer_runtime_hydrate.py',pins['closure']['file'],pins['dependency_bindings']['file'],pins['runtime']['inventory']['file']}
++          required.update(t[key] for t in targets for key in ('source_file','audit_file'))
++          if not required.issubset(pins['files']):
++              raise SystemExit('Required frozen Global inputs are missing')
++          if pins['files']['consumer_runtime_hydrate.py']!='801f30263b990f5135886bec4e8a0e36933c9aebaa37c5d94504869050495867':
++              raise SystemExit('Previously reviewed runtime hydrator changed')
+           for name,expected in pins['files'].items():
+-              path=packet/name
++              rel=Path(name)
++              if rel.is_absolute() or '..' in rel.parts or not isinstance(expected,str) or not re.fullmatch('[0-9a-f]{64}',expected):
++                  raise SystemExit('Invalid frozen input pin: '+name)
++              path=packet/rel
+               if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+                   raise SystemExit('Exact input mismatch: '+name)
+           PY
++          mkdir "$RUNNER_TEMP/r71-global39-cache"
+       - name: Restore the exact previously exported runtime
+         env:
+           GH_TOKEN: ${{ github.token }}
+@@ -80,44 +93,77 @@
+           P196_R71_BOOTSTRAP_STATUS=$?
+           if [ "$P196_R71_BOOTSTRAP_STATUS" -ne 0 ]; then exit "$P196_R71_BOOTSTRAP_STATUS"; fi
+           set -e
+-          echo "P196_R71_IMPORT_ROOT=$RUNNER_TEMP/r71-compatibility-imports" >> "$GITHUB_ENV"
+-          echo "P196_R71_RUNTIME_MANIFEST=$P196_R71_RUNTIME_ROOT/export_evidence/runtime_manifest.json" >> "$GITHUB_ENV"
++          echo "P196_GLOBAL39_IMPORT_ROOT=$RUNNER_TEMP/r71-global39-imports" >> "$GITHUB_ENV"
++          echo "P196_GLOBAL39_CACHE_ROOT=$RUNNER_TEMP/r71-global39-cache" >> "$GITHUB_ENV"
+           echo "$LEAN_SYSROOT/bin" >> "$GITHUB_PATH"
+-      - name: Verify exactly two reused objects in the selected context
++      - name: Verify exactly three original Global modules
+         env:
+           GH_TOKEN: ${{ github.token }}
+         shell: bash
+-        run: python3 "$P196_R71_PACKET/run_compatibility.py" "$P196_R71_PACKET" "$RUNNER_TEMP/r71-compatibility"
+-      - name: Preserve every actual compatibility input and diagnostic
++        run: |
++          set +e
++          python3 "$P196_R71_PACKET/run_gate.py" "$P196_R71_PACKET" "$RUNNER_TEMP/r71-global39" > "$RUNNER_TEMP/r71-global39-controller.log" 2>&1
++          P196_GLOBAL39_CONTROLLER_STATUS=$?
++          cat "$RUNNER_TEMP/r71-global39-controller.log"
++          exit "$P196_GLOBAL39_CONTROLLER_STATUS"
++      - name: Preserve every actual Global input and diagnostic
+         if: always()
++        env:
++          P196_R71_JOB_STATUS: ${{ job.status }}
+         shell: bash
+         run: |
+           python3 - <<'PY'
+-          import hashlib,os,zipfile
++          import hashlib,json,os,zipfile
+           from pathlib import Path
+           root=Path(os.environ['RUNNER_TEMP'])
+-          paths=[]
+-          for name in ('r71-bootstrap','r71-compatibility'):
+-              p=root/name
+-              if p.exists():
+-                  paths.extend((q,q.relative_to(root).as_posix()) for q in p.rglob('*') if q.is_file() and not q.is_symlink())
+-          for name in ('r71-runtime-hydration.json','r71-runtime-bootstrap-status.json','r71-runtime-parent.log','r71-runtime-download.log','r71-runtime-hydration.log'):
+-              p=root/name
+-              if p.is_file(): paths.append((p,p.name))
++          allowed_objects={'r71-global39/objects/P196/Direct196Nongrowth/'+name+'.olean' for name in ('OneNineEntryFrontier','ThreeEntryEarlierGrowth','OneNineClockFrontier')}
++          paths={}
++          omitted=[]
++          def add(path,name):
++              if path.is_symlink() or not path.is_file():
++                  return
++              if '__pycache__' in path.parts or path.suffix in ('.pyc','.pyo'):
++                  omitted.append({'path':name,'reason':'python_cache'})
++                  return
++              if path.suffix=='.olean' and name not in allowed_objects:
++                  omitted.append({'path':name,'reason':'not_one_of_three_new_objects'})
++                  return
++              if name in paths:
++                  raise RuntimeError('Duplicate evidence member: '+name)
++              paths[name]=path
++          for name in ('r71-bootstrap','r71-global39'):
++              base=root/name
++              if base.is_dir() and not base.is_symlink():
++                  for path in base.rglob('*'):
++                      add(path,path.relative_to(root).as_posix())
++          for name in ('r71-bootstrap.log','r71-global39-controller.log','r71-runtime-hydration.json','r71-runtime-bootstrap-status.json','r71-runtime-parent.log','r71-runtime-download.log','r71-runtime-hydration.log'):
++              add(root/name,name)
+           runtime=Path(os.environ['P196_R71_RUNTIME_ROOT'])/'export_evidence'
+-          if runtime.is_dir():
+-              paths.extend((q,'runtime-evidence/'+q.name) for q in runtime.iterdir() if q.is_file() and not q.is_symlink())
+-          out=root/'r71-compatibility-evidence.zip'
+-          with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+-              for p,name in sorted(paths,key=lambda x:x[1]): z.write(p,name)
+-          with out.open('rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
+-          print('R71_COMPATIBILITY_EVIDENCE_SHA256='+sha)
+-          print('R71_COMPATIBILITY_EVIDENCE_BYTES='+str(out.stat().st_size))
++          for name in ('runtime_manifest.json','export_receipt.json','job_outcomes.json'):
++              add(runtime/name,'runtime-evidence/'+name)
++          manifest={'schema':'p196-r71-global-original-evidence-export-v1','job_status':os.environ['P196_R71_JOB_STATUS'],
++          'old_import_roots_exported':False,'provider_cache_exported':False,'runtime_binary_archive_exported':False,
++          'allowed_new_objects':sorted(allowed_objects),'omitted_regular_files':omitted,'members':{}}
++          for name,path in sorted(paths.items()):
++              with path.open('rb') as stream:
++                  digest=hashlib.file_digest(stream,'sha256').hexdigest()
++              manifest['members'][name]={'bytes':path.stat().st_size,'sha256':digest}
++          export_manifest=root/'r71-global39-export-manifest.json'
++          export_manifest.write_text(json.dumps(manifest,indent=2)+'\n')
++          paths[export_manifest.name]=export_manifest
++          out=root/'r71-global39-evidence.zip'
++          with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as archive:
++              for name,path in sorted(paths.items()):
++                  archive.write(path,name)
++          with out.open('rb') as stream:
++              digest=hashlib.file_digest(stream,'sha256').hexdigest()
++          print('R71_GLOBAL39_EVIDENCE_SHA256='+digest)
++          print('R71_GLOBAL39_EVIDENCE_BYTES='+str(out.stat().st_size))
+           PY
+       - uses: actions/upload-artifact@v4
+         if: always()
+         with:
+-          name: serotine71-head3-context-compatibility-${{ github.run_id }}-${{ github.run_attempt }}
+-          path: ${{ runner.temp }}/r71-compatibility-evidence.zip
++          name: serotine71-original196-global-three-nine-${{ github.run_id }}-${{ github.run_attempt }}
++          path: ${{ runner.temp }}/r71-global39-evidence.zip
+           if-no-files-found: error
+           retention-days: 30
