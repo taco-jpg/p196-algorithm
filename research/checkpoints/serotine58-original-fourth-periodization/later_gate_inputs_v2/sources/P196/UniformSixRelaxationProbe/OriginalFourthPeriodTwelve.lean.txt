@@ -1,0 +1,224 @@
+import P196.UniformSixRelaxationProbe.StationaryFourthFinite
+import P196.UniformSixRelaxationProbe.StationaryFourthOddSource
+import P196.UniformSixRelaxationProbe.SourceReplacementPeriodization
+
+/-! Direct original-fourth consumer. Researcher4 owns source replacement;
+researcher62 owns abstract replacement and the periodic seam. This source
+fixes the odd cut to one and preserves the original finite predicate.
+Only finite physical observations are matched in the physical adapter.
+No physical fifth-stream dynamics, cap or P196 verdict is asserted.
+SOURCE ONLY; the earlier nineteen-state draft is not imported or changed. -/
+
+namespace UniformSixRelaxationProbe.OriginalFourthPeriodTwelve
+open StationaryFourthFinite StationaryFourthStream CoherentFourthStream
+open SourceReplacementPeriodization
+open N76UniformTwoCap N76UniformCapGluing SpatialFourRigidity.PeriodFree
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 6000000
+
+structure Observations12 (d : Observed) : Prop where
+  u : ∀ t, d.u (t%12)=d.u t
+  w : ∀ t, d.w (t%12)=d.w t
+  z : ∀ t, d.z (t%12)=d.z t
+  x : ∀ t, d.x (t%12)=d.x t
+  b : ∀ t, d.b (t%12)=d.b t
+
+/-- Every original projected relation uses the SAME complete port stream. -/
+def ProjectedInfinite (d : Observed) (p : Nat → Port) : Prop :=
+  (∀ t, PortOK (d.b t) (p t)) ∧
+  (∀ t, Edge d t (p t) (p (t+1))) ∧
+  (∀ t, OddGuard t (p t) (p (t+1)) (p (t+2)))
+
+private theorem observation_succ (f : Nat → Nat)
+    (hf : ∀ t, f (t%12)=f t) (t : Nat) :
+    f (t%12+1)=f (t+1) := by
+  calc
+    f (t%12+1)=f ((t%12+1)%12) := (hf _).symm
+    _=f ((t+1)%12) := congrArg f (Nat.mod_add_mod t 12 1)
+    _=f (t+1) := hf _
+
+private theorem edge_at_phase (d : Observed) (hobs : Observations12 d)
+    (t : Nat) (a c : Port) :
+    Edge d (t%12) a c ↔ Edge d t a c := by
+  have hp : (t%12)%2=t%2 :=
+    Nat.mod_mod_of_dvd t (by decide : 2∣12)
+  simp only [Edge,hobs.u t,hobs.w t,hobs.z t,hobs.x t,hp,
+    observation_succ d.w hobs.w t,observation_succ d.z hobs.z t,
+    observation_succ d.x hobs.x t]
+
+private theorem guard_at_phase (t : Nat) (a c e : Port) :
+    OddGuard (t%12) a c e ↔ OddGuard t a c e := by
+  have hp : (t%12)%2=t%2 :=
+    Nat.mod_mod_of_dvd t (by decide : 2∣12)
+  simp only [OddGuard,hp]
+
+/-- Phase-one block times are one, two and three; no phase wrap occurs. -/
+private theorem source_replacement_at_one (d : Observed) :
+    SourceReplacementAt (fun q p => PortOK (d.b q) p)
+      (Edge d) OddGuard 1 := by
+  intro x0 x1 x2 y0 y1 y2 hx hy
+  have hx' : (x0,x1,x2)∈StationaryFourthOddBlocks.blocks d 1 := by
+    apply (StationaryFourthOddBlocks.mem_blocks d 1 (x0,x1,x2)).mpr
+    exact ⟨hx.source_valid,hx.middle_valid,hx.target_valid,
+      hx.first_edge,hx.second_edge,hx.odd_guard⟩
+  have hy' : (y0,y1,y2)∈StationaryFourthOddBlocks.blocks d 1 := by
+    apply (StationaryFourthOddBlocks.mem_blocks d 1 (y0,y1,y2)).mpr
+    exact ⟨hy.source_valid,hy.middle_valid,hy.target_valid,
+      hy.first_edge,hy.second_edge,hy.odd_guard⟩
+  have hr := StationaryFourthOddSource.blocks_source_replace d 1
+    (x0,x1,x2) (y0,y1,y2) (by decide) hx' hy'
+  obtain ⟨h0,h1,h2,he0,he1,hg⟩ :=
+    (StationaryFourthOddBlocks.mem_blocks d 1 (y0,x1,x2)).mp hr
+  exact ⟨h0,h1,h2,he0,he1,hg⟩
+
+/-- Reverse exact projection preserves the supplied pair function. -/
+theorem infinite_coherent_up_to (d : Observed) (p : Nat → Port)
+    (hp : ProjectedInfinite d p) (T : Nat) :
+    CoherentFourthUpTo T d.u d.w d.z d.x d.b := by
+  apply (coherent_fourth_iff_projected T d.u d.w d.z d.x d.b).mpr
+  apply (projected_iff_segment d T).mpr
+  refine ⟨p,?_,?_,?_⟩
+  · intro t _
+    simpa only [Nat.zero_add] using hp.1 t
+  · intro t _
+    simpa only [Nat.zero_add] using hp.2.1 t
+  · intro t _
+    simpa only [Nat.zero_add] using hp.2.2 t
+
+/-- Fifteen edges supply the odd segment one through fifteen. Translation
+by eleven restores the original origin-zero observations and parity. -/
+theorem coherent15_periodizes (d : Observed) (hobs : Observations12 d)
+    (hc : CoherentFourthUpTo 15 d.u d.w d.z d.x d.b) :
+    ∃ p : Nat → Port,
+      (∀ t, p (t+12)=p t) ∧ ProjectedInfinite d p := by
+  have hprojected :=
+    (coherent_fourth_iff_projected 15 d.u d.w d.z d.x d.b).mp hc
+  obtain ⟨f,hbounds,hedges,hguards⟩ :=
+    (projected_iff_segment d 15).mp hprojected
+  have hP : ∀ t, 1≤t → t≤1+14 →
+      PortOK (d.b (t%12)) (f t) := by
+    intro t _ ht
+    rw [hobs.b t]
+    simpa only [Nat.zero_add] using hbounds t (by omega)
+  have hR : ∀ t, 1≤t → t<1+14 →
+      Edge d (t%12) (f t) (f (t+1)) := by
+    intro t _ ht
+    apply (edge_at_phase d hobs t _ _).mpr
+    simpa only [Nat.zero_add] using hedges t (by omega)
+  have hG : ∀ t, 1≤t → t+2≤1+14 → t%2=1 →
+      OddGuard (t%12) (f t) (f (t+1)) (f (t+2)) := by
+    intro t _ ht _
+    apply (guard_at_phase t _ _ _).mpr
+    simpa only [Nat.zero_add] using hguards t (by omega)
+  obtain ⟨g,hperiod,hgP,hgR,hgG⟩ :=
+    source_replacement_periodization f
+      (fun q p => PortOK (d.b q) p) (Edge d) OddGuard 1
+      (by decide) (source_replacement_at_one d) hP hR hG
+  let p : Nat → Port := fun t => g (t+11)
+  have phase (t : Nat) : (1+(t+11))%12=t%12 := by omega
+  have parity (t : Nat) : (1+(t+11))%2=t%2 := by omega
+  refine ⟨p,?_,?_,?_,?_⟩
+  · intro t
+    change g ((t+12)+11)=g (t+11)
+    rw [show (t+12)+11=(t+11)+12 by omega]
+    exact hperiod (t+11)
+  · intro t
+    have h := hgP (t+11)
+    rw [phase t,hobs.b t] at h
+    exact h
+  · intro t
+    have h := hgR (t+11)
+    rw [phase t] at h
+    apply (edge_at_phase d hobs t _ _).mp
+    simpa only [p,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using h
+  · intro t hodd
+    have ho : (1+(t+11))%2=1 := by rw [parity t]; exact hodd
+    have h := hgG (t+11) ho
+    rw [phase t] at h
+    have h' := (guard_at_phase t _ _ _).mp h
+    simpa only [p,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using h' hodd
+
+/-- Exact abstract equivalence; fifteen is sufficient, without a claim
+that it is the least possible deciding horizon. -/
+theorem coherent15_iff_period_twelve (d : Observed) (hobs : Observations12 d) :
+    CoherentFourthUpTo 15 d.u d.w d.z d.x d.b ↔
+      ∃ p : Nat → Port,
+        (∀ t, p (t+12)=p t) ∧ ProjectedInfinite d p := by
+  constructor
+  · exact coherent15_periodizes d hobs
+  · rintro ⟨p,_,hp⟩
+    exact infinite_coherent_up_to d p hp 15
+
+theorem coherent15_all_horizons (d : Observed) (hobs : Observations12 d)
+    (hc : CoherentFourthUpTo 15 d.u d.w d.z d.x d.b) :
+    ∀ T, CoherentFourthUpTo T d.u d.w d.z d.x d.b := by
+  obtain ⟨p,_,hp⟩ := coherent15_periodizes d hobs hc
+  intro T
+  exact infinite_coherent_up_to d p hp T
+
+/-- Reuse the existing executable checker; no new enumeration occurs. -/
+theorem check15_iff_all_horizons (d : Observed) (hobs : Observations12 d) :
+    StationaryFourthFinite.check d 15=true ↔
+      ∀ T, CoherentFourthUpTo T d.u d.w d.z d.x d.b := by
+  rw [StationaryFourthFinite.check_iff_coherent]
+  constructor
+  · exact coherent15_all_horizons d hobs
+  · intro h
+    exact h 15
+
+/-- Replace observations only on the complete finite prefix. -/
+theorem coherent_congr_prefix (T : Nat) (d e : Observed)
+    (he : ∀ t, t≤T → d.u t=e.u t ∧ d.w t=e.w t ∧ d.z t=e.z t ∧
+      d.x t=e.x t ∧ d.b t=e.b t)
+    (hc : CoherentFourthUpTo T d.u d.w d.z d.x d.b) :
+    CoherentFourthUpTo T e.u e.w e.z e.x e.b := by
+  obtain ⟨v,k,hbounds,hedges,hguards⟩ := hc
+  refine ⟨v,k,?_,?_,hguards⟩
+  · intro t ht
+    have h := hbounds t ht
+    rw [(he t ht).2.2.2.2] at h
+    exact h
+  · intro t ht
+    have h := hedges t ht
+    obtain ⟨hu,hw,hz,hx,_⟩ := he t (by omega)
+    obtain ⟨_,hw',hz',hx',_⟩ := he (t+1) (by omega)
+    rw [hu,hw,hz,hx,hw',hz',hx'] at h
+    exact h
+
+/-- The law horizon sixteen preserves the extractor's terminal bounds.
+Observed physical fields are matched only at times zero through fifteen.
+The resulting repetition is abstract; physical margins are not extended. -/
+theorem fields_fixed_observation_period_twelve
+    {M : Nat} (E : Nat → MovingWall.MWEdge)
+    (h : Fields.Laws E M 16) (K : Nat) (hK : K+5<M)
+    (ho : ∀ t, t≤15 → origin t+3≤K)
+    (hu : ∀ t, t≤15 →
+      Fields.column E t (K+3)=sixValue 0 t ∧
+      Fields.column E t (K+4)=sixValue 0 t)
+    (d : Observed) (hobs : Observations12 d)
+    (hmatch : ∀ t, t≤15 →
+      sixValue 0 t=d.u t ∧ Fields.column E t K=d.w t ∧
+      Fields.column E t (K+1)=d.z t ∧ Fields.column E t (K+2)=d.x t ∧
+      Fields.inlet E t K=d.b t) :
+    ∃ p : Nat → Port,
+      (∀ t, p (t+12)=p t) ∧ ProjectedInfinite d p := by
+  let actual : Observed := ⟨sixValue 0,
+    (fun t => Fields.column E t K),
+    (fun t => Fields.column E t (K+1)),
+    (fun t => Fields.column E t (K+2)),
+    (fun t => Fields.inlet E t K)⟩
+  have hc := fields_coherent_fourth_up_to (T:=15) E h K hK ho hu
+  have hfixed := coherent_congr_prefix 15 actual d hmatch hc
+  exact coherent15_periodizes d hobs hfixed
+
+#print axioms infinite_coherent_up_to
+#print axioms coherent15_periodizes
+#print axioms coherent15_iff_period_twelve
+#print axioms coherent15_all_horizons
+#print axioms check15_iff_all_horizons
+#print axioms coherent_congr_prefix
+#print axioms fields_fixed_observation_period_twelve
+
+end UniformSixRelaxationProbe.OriginalFourthPeriodTwelve
