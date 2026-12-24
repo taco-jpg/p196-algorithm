@@ -99,6 +99,8 @@ theorem odd_target_suffix_route (P P' : List Nat) (t : Nat)
   have hwin := odd_aligned_window P P' t ho h
   have hraw := congrArg tailNines hwin
   rw [tailNines_append_nines,target_tail] at hraw
+  change 3+tailNines (NeutralRunInverse.aligned P f.lowIn (1-c))=
+    3-move t+tailNines (f.targetLeft++P') at hraw
   have hmin := tailNines_prefix_min f.targetLeft P'
   have hlong : n≤tailNines (NeutralRunInverse.aligned P f.lowIn (1-c)) := by
     dsimp only [n]
