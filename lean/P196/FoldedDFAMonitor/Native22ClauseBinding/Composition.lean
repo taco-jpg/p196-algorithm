@@ -110,7 +110,7 @@ def allRules : List (Rule 22) :=
 
 private theorem cnf_relabel_flatten {α β : Type} (f : α → β)
     (blocks : List (Std.Sat.CNF α)) :
-    (List.flatten blocks).relabel f =
+    Std.Sat.CNF.relabel f (List.flatten blocks) =
       List.flatten (blocks.map (fun block => block.relabel f)) := by
   unfold Std.Sat.CNF.relabel
   exact List.map_flatten
