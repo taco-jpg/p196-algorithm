@@ -74,3 +74,18 @@ The complete table is saved as compressed uint64 data and a separately decoded d
 The source-complete actual consumer uses6*ell_old+liveH_next<=6*ell_next+liveH_old+14*g, with separate physical maps for span-two sources and surviving singletons. Consumed singletons use their old potential; empty gaps clip to0. At the actual regular target predecessor, substitution gives34r+92<=28s+42, hence candidate17r+25<=14s. Endpoint: X07AdaptiveZeros.integer_return_front_triple_charge; fixed-shift corollary14c<3r+25. Full acceptance is pending the current67-module gate.
 
 The source checkpoint also imports the prior NeutralRunInverse module unchanged, with32 attributed dependency endpoints and a precise origin manifest. The new mathematical contribution is its actual regular-predecessor application, not the existing neutral grammar. P196 remains unresolved.
+
+
+## Current fourth-cell obstruction 和 inverse converse
+
+## New inverse converse
+TwoPredecessorConverseba00e242, from staged3bd8913a, retains every Route1 U(1+e),e<=1. Its full symmetric paired word is[5,4]++U++[14-e,8+10e,14-e]++reverse(U)++[4,5]. It has a positive canonical realization; every realization reachesN_(|U|+2) in two ordinary steps. Complete scans, centre, final carry 和 digit recovery are retained. Four endpoints pending.
+
+## Fourth coefficient
+FrontFourCyclea28d8359, stageda32936f3, excludes the named22-edge critical cycle: its first edge forces fourth coefficient17; the second requires inlet0. The direct actual normalization lemma needs no zero-band premise. Source review passed; eight endpoints pending compilation/replay.
+
+The exact3cell tight graph has two computed cyclic SCCs,18 和1743 states. Their4cell lifts still contain cycles. A different11-edge cycle hasG3/E7; FrontFourOptimald64ebc96 directly proves7*w<=3*A for every4cell potential of the stated form. Four endpoints pending. This prevents a stronger4cell coefficient; it is not an ordinary-orbit realization. Exhaustive SCC counts remain computational and are not premises of the Lean witness proof.
+
+Actual code/data:front_tight_scc.js,front_three_tight_scc.json,front_four_tight_scc.json,generate_front_four_optimal.js. Full original3cell table/generator remain saved.
+
+Root now investigates the actual second global outer coefficient coupled with the3cell tight graph, reusing outer_two_actual_transition. issue_frontier checks collision-inclusive Route invariants. No repeated4cell optimization. Local transport interrupted computations; no missing terminal receipt is labeledPASS. GitHub publication/hosted verification continued. Unrestricted regular reentry, a safe infinite decimal orbit 和 P196 remain unresolved.

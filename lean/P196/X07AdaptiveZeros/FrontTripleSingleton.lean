@@ -50,9 +50,9 @@ theorem left_front_triple_zero_entry (q : Nat → Nat) (L lo hi : Nat)
     rw [front_triple_projection,←he]
     exact left_front_pair_zero_entry q L lo hi ha (by omega) (by omega) hpos hr hg ha0
   apply Prod.ext
-  · exact congrArg Prod.fst hp
+  · exact congrArg (fun z : Nat × Nat => z.1) hp
   · apply Prod.ext
-    · exact congrArg Prod.snd hp
+    · exact congrArg (fun z : Nat × Nat => z.2) hp
     · change nextColumns q L ((gapStep q L (lo,hi)).1-3)=
         frontThirdStep (carry q L) (q (lo-1)) (q (lo-2))
           (q (lo-3)) (carry q (lo-3))
@@ -98,9 +98,9 @@ theorem right_front_triple_zero_entry (q : Nat → Nat) (L lo hi : Nat)
     rw [front_triple_projection,←he]
     exact right_front_pair_zero_entry q L lo hi ha (by omega) (by omega) hpos hr hg hb0
   apply Prod.ext
-  · exact congrArg Prod.fst hp
+  · exact congrArg (fun z : Nat × Nat => z.1) hp
   · apply Prod.ext
-    · exact congrArg Prod.snd hp
+    · exact congrArg (fun z : Nat × Nat => z.2) hp
     · change nextColumns q L ((gapStep q L (lo,hi)).2+2)=
         frontThirdStep (carry q L) (q hi) (q (hi+1))
           (q (hi+2)) (carry q (L-hi-3))

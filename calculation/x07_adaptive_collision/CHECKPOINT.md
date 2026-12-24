@@ -1,24 +1,23 @@
-# X07 three-front checkpoint
+# X07 checkpoint:73 modules/369 endpoints
 
-P196 UNRESOLVED. Owned research branch5c8c; main integration remains with f86.
+P196 UNRESOLVED. Owned5c8c branch; main integration remains with f86.
 
 ## Accepted boundary
+64b57db9a617c6cace1893ff794fb2e8f0e09a1a, run51540740173/job159288811870:46builds,46fresh official replays,223audits,errors=[]. Permanent VERIFIED46_INTAKE.json 和 verification/github_51540740173.json preserve exact acceptance. Ordinary bounds41*r+63<=34*s 和6*r+14<=5*s are accepted, as is the N27 third-ancestor counterexample.
 
-Source64b57db9a617c6cace1893ff794fb2e8f0e09a1a passed run51540740173/job159288811870:46builds,46fresh official replays,223endpoint audits,errors=[]. VERIFIED46_INTAKE.json and the complete receipt remain permanent atc35fec785df4506bd98cdc90b2f871f9defdc981. Accepted actual return bounds are41*r+63<=34*s and6*r+14<=5*s, for r>=20,m>=1,s>=2. The N27 nonpalindromic multiple99 backward-positivity counterexample is also accepted.
+## Current pending sources
+The previous67 gate51544611782/fe86838b failed before replay. Exact diagnostics are preserved. Repairs: typed pair projections in TripleActual/Singleton, explicit decoder let normalization, qualified FrontPairOptimal.controlAt, complete historical N152 import closure. CarrySeparation082505ab→TraceExitc681cb8a→NeutralRunInversebc1a2073→NeutralEvenBarrier94081d4e are recovered unchanged from comment8021115789. Hashes independently match; closure endsStd. These58 endpoints are prior work, not new X07 grammar.
 
-## Current67 modules/327 endpoints, acceptance pending
+Exact3/7 tableSHA bf7f45efc5d23736b57270d9f28b130b50eb01bcecc054a7e099615d81c8dc60 is unchanged. Candidate ordinary bound17*r+25<=14*s 和 total singleton/empty-gap budget remain pending the complete gate. Current generators/registrations match repaired sources; earlier reviews remain bound to their original hashes.
 
-The53-source run51542424705 failed before replay: FrontTripleModel needed explicit let normalization before splitting its modulus bound; NeutralRunInverse was absent from the frozen Git branch. Model's statement is unchanged. Existing neutral grammar sourcebc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c is now imported unchanged with its32 endpoints and origin metadata. Those are not new X07 results. New Live explicitly qualifies CarryHistory.iterPairs_admissible. Full failed logs and source snapshots remain retained.
+## New inverse converse
+TwoPredecessorConverseba00e242, from staged3bd8913a, retains every Route1 U(1+e),e<=1. Its full symmetric paired word is[5,4]++U++[14-e,8+10e,14-e]++reverse(U)++[4,5]. It has a positive canonical realization; every realization reachesN_(|U|+2) in two ordinary steps. Complete scans, centre, final carry 和 digit recovery are retained. Four endpoints pending.
 
-The3cell graph has123462states/493848edges. Exact integer relaxation found H in{0,2,4,6,8,10,12} satisfying3*E+H(next)<=H+7*g. Independent checking covered every edge and30870 consuming-singleton seedsH>=6. Both actual initial potentials are0. A22-edge tight cycle has totalE14,g6, so the finite coefficient is computationally sharp. Full binary tableSHA bf7f45efc5d23736b57270d9f28b130b50eb01bcecc054a7e099615d81c8dc60. No more coefficient probes are needed.
+## Fourth coefficient
+FrontFourCyclea28d8359, stageda32936f3, excludes the named22-edge critical cycle: its first edge forces fourth coefficient17; the second requires inlet0. The direct actual normalization lemma needs no zero-band premise. Source review passed; eight endpoints pending compilation/replay.
 
-The full table is saved compressed and as323 distinct half-potential rows/136 matrices/15 slices. Every packed entry was decoded against the binary original. FrontTriplePotentialData packs exact natural integers with bases7/512/256/16. Six certificate modules cover all18 outer values and kernel-reduce all finite transitions. FrontTriplePotential assembles the bound; FrontTripleOptimal proves the matching signed-potential obstruction7*w<=3*A from the exact cycle. All newly generated sources await this gate; no optimizer output is an axiom.
+The exact3cell tight graph has two computed cyclic SCCs,18 和1743 states. Their4cell lifts still contain cycles. A different11-edge cycle hasG3/E7; FrontFourOptimald64ebc96 directly proves7*w<=3*A for every4cell potential of the stated form. Four endpoints pending. This prevents a stronger4cell coefficient; it is not an ordinary-orbit realization. Exhaustive SCC counts remain computational and are not premises of the Lean witness proof.
 
-The actual TripleActual/Singleton adapters feed an abstract total budget. FrontTripleBudget/Live prove6*ell_old+liveH_next<=6*ell_next+liveH_old+14*g for every gap length, and telescope with actual width. FrontTripleReturn substitutes initial gapr-8,width2r+10,H0 and predecessor width2s+3:
+Actual code/data:front_tight_scc.js,front_three_tight_scc.json,front_four_tight_scc.json,generate_front_four_optimal.js. Full original3cell table/generator remain saved.
 
-    6*(r-8)+14*(2*r+10)<=14*(2*s+3)
-    17*r+25<=14*s.
-
-The candidate fixed-shift exclusion is14*c<3*r+25. Independent source/API/coverage review passed; compilation, official replay and endpoint audits are still pending. This remains a necessary return restriction, not unrestricted nonreturn or P196 resolution.
-
-The exact two-step shape/Route-language sources are included. Their complete-word converse is being developed separately using existing route_to_actual and route_alphabet; do not duplicate that grammar. The previously computed tightDAG rank33 and the obstruction to the old17/7 cycle remain preserved. All sources, actual tables, generator code, failed attempts, scoped reviews and exact accepted receipts are remotely checkpointed. Reuse the accepted46sources while new verification runs.
+Root now investigates the actual second global outer coefficient coupled with the3cell tight graph, reusing outer_two_actual_transition. issue_frontier checks collision-inclusive Route invariants. No repeated4cell optimization. Local transport interrupted computations; no missing terminal receipt is labeledPASS. GitHub publication/hosted verification continued. Unrestricted regular reentry, a safe infinite decimal orbit 和 P196 remain unresolved.

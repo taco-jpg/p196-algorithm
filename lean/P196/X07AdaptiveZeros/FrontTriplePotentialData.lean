@@ -1448,6 +1448,7 @@ def FrontTripleBudgetAt (a : Nat) : Prop :=
 theorem front_triple_width_potential_bounded (a p f t : Nat) :
     frontTripleWidthPotential a p f t≤12 := by
   unfold frontTripleWidthPotential
+  dsimp only
   omega
 
 theorem front_triple_width_initial_values :

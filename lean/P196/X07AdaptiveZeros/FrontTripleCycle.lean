@@ -35,7 +35,7 @@ theorem critical_overflow_range (t u : Nat) (ht : 4≤t) (ht' : t≤7)
 third coordinate need not be periodic, and no initial value is assumed. -/
 theorem no_critical_five_edge_lift (t u : Nat → Nat)
     (hu : ∀ i, i<4 → u i≤1)
-    (hc : ∀ i, i<5 → (t i+u i)/10=(controlAt (i+4)).2)
+    (hc : ∀ i, i<5 → (t i+u i)/10=(FrontPairOptimal.controlAt (i+4)).2)
     (hs : ∀ i, i<4 → t (i+1)=
       frontThirdStep (growthAt (i+4))
         (stateAt (i+4)).2.1 (stateAt (i+4)).2.2 (t i) (u i)) : False := by
@@ -59,7 +59,7 @@ theorem no_critical_five_edge_lift (t u : Nat → Nat)
 This also excludes every periodic multiple traversal of that same cycle. -/
 theorem no_critical_cycle_third_lift (t u : Nat → Nat)
     (hu : ∀ i, i<27 → u i≤1)
-    (hc : ∀ i, i<27 → (t i+u i)/10=(controlAt i).2)
+    (hc : ∀ i, i<27 → (t i+u i)/10=(FrontPairOptimal.controlAt i).2)
     (hs : ∀ i, i<27 → t (i+1)=
       frontThirdStep (growthAt i) (stateAt i).2.1 (stateAt i).2.2 (t i) (u i)) :
     False := by
