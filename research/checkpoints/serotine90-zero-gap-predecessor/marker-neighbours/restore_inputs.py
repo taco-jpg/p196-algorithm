@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Pending template: restore 26 exact accepted imports for three new modules.
+"""Restore 26 accepted imports plus one unaccepted original target cache.
 
 Usage from repository root:
-  python3 -B restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR RECEIPT
+  python3 -B restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR COMPILED_DONOR RECEIPT
 
-Only 182 original Lake products and the unchanged accepted Nonempty donor ledger
-are installed. The other four original ledgers are preserved as provenance.
+182 accepted Lake products and the unchanged accepted Nonempty ledger are installed
+in the existing accepted-input map. Seven original OneInverse products are restored
+separately as unaccepted material awaiting first official replay and imported audit.
+The other four accepted original ledgers are preserved as provenance.
 The full two-module/three-audit Nonempty producer receipt is validated; its
 Controls module is provenance only and is never installed as an import.
 No compiler, Lake command, checker, or ledger-key synthesis runs.
@@ -51,7 +53,7 @@ PHYSICAL = "P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourRestrictions"
 ONE_INVERSE = "P196.Actual196NongrowthAdjacency.ZeroGapNonemptyControlsOneInverse"
 TARGET_MODULES = [ARITHMETIC, PHYSICAL, ONE_INVERSE]
 TARGET_BLOBS = {
-    ARITHMETIC: "dbebd32924939e247819d6a836065ba2cf2b929f",
+    ARITHMETIC: "689bfeda04b761e5f755aa13f869c80d7e8db888",
     PHYSICAL: "366031983250997c46c23b040af3ae364b2e8e24",
     ONE_INVERSE: "e5e0b5e6feeaf444e3a1381efe4fa5b43afe89f0",
 }
@@ -694,10 +696,132 @@ def read_donor(directory, kind):
 
 
 
+
+COMPILED_REPORT = "serotine90-marker-neighbours-verification.json"
+COMPILED_COMMIT = "954b02761a9ddeba06d5114ec86b02b8c07e3628"
+COMPILED_BINDING_PIN = (
+    81664,
+    "089b303f939617e2e42dd9b9ac5d48848720fee9875f9c340edc128f2e499e36",
+)
+COMPILED_REPORT_PIN = (
+    814162,
+    "1c9810109428a1fe38d1ebdbabc997981a5f133f0dd06d38be838f9009183a63",
+)
+COMPILED_METADATA = {
+    "artifact_id": 17807511679,
+    "artifact_name": "serotine90-marker-neighbours-evidence-51682312496-1",
+    "run_id": 51682312496,
+    "run_attempt": 1,
+    "source_commit": COMPILED_COMMIT,
+    "expected_zip_bytes": 30158020,
+    "expected_zip_sha256":
+        "b535359d3b00618a6216fa427bc6681ced824fa13c97b8bea12e0a160909bf67",
+    "official_acceptance": False,
+}
+
+
+def read_unaccepted_one_inverse(directory, root, payloads, parser):
+    raw = regular_bytes(directory, "artifact-bindings.json")
+    check_pin(raw, COMPILED_BINDING_PIN, "Original failed-packet bindings")
+    binding = parse_json(raw, "Original failed-packet bindings")
+    require(binding["source_commit"] == COMPILED_COMMIT
+            and str(binding["run_id"]) == "51682312496"
+            and str(binding["run_attempt"]) == "1"
+            and isinstance(binding["files"], dict)
+            and len(binding["files"]) == 416,
+            "Wrong original compiled-target packet")
+    names = CONTROLS + [LEDGER, COMPILED_REPORT]
+    for module in (FOUNDATION, ONE_INVERSE):
+        names += [source_path(module)] + build_paths(module)
+    payload = {}
+    for name in sorted(set(names)):
+        require(name not in binding["missing"],
+                "Required compiled-target input missing: " + name)
+        data = regular_bytes(directory, name)
+        check_record(data, binding["files"][name], name)
+        payload[name] = data
+
+    check_pin(payload[COMPILED_REPORT], COMPILED_REPORT_PIN,
+              "Original failed canonical report")
+    report = parse_json(payload[COMPILED_REPORT], "Original failed report")
+    require(report["schema"] == 1
+            and report["source_commit"] == COMPILED_COMMIT
+            and report["toolchain"] == TOOLCHAIN
+            and report["status"] == "failed"
+            and report["phases"]["rules"]["status"] == "passed"
+            and report["phases"]["build"]["status"] == "failed"
+            and report["phases"]["build"]["returncode"] != 0
+            and "kernel_replay" not in report["phases"]
+            and "axioms" not in report["phases"]
+            and report["requested_build_modules"] == sorted(TARGET_MODULES),
+            "Failed packet must not be represented as accepted")
+    require(report["verification_script_sha256"] == CONTROL_PINS["tools/verify.py"]
+            and report["verification_support_sha256"]["lean_source.py"]
+            == CONTROL_PINS["tools/lean_source.py"]
+            and set(report["allowed_axioms"]) == AXIOMS,
+            "Failed packet used different canonical controls")
+    for name in CONTROLS:
+        require(payload[name] == payloads["product"][name],
+                "Compiled-target control mismatch: " + name)
+    for name in [source_path(FOUNDATION)] + build_paths(FOUNDATION):
+        require(payload[name] == payloads["own"][name],
+                "Compiled-target Foundation mismatch: " + name)
+
+    source = payload[source_path(ONE_INVERSE)]
+    require(git_blob(source) == "e5e0b5e6feeaf444e3a1381efe4fa5b43afe89f0"
+            and TARGET_BLOBS[ONE_INVERSE]
+            == "e5e0b5e6feeaf444e3a1381efe4fa5b43afe89f0"
+            and regular_bytes(root, source_path(ONE_INVERSE)) == source
+            and parser.imports(source.decode()) == [FOUNDATION]
+            and report["source_modules_sha256"][ONE_INVERSE] == sha(source)
+            and report["source_modules_sha256"][FOUNDATION]
+            == sha(payload[source_path(FOUNDATION)]),
+            "Original OneInverse source or import identity mismatch")
+    require(payload[LEDGER] == payloads["nonempty"][LEDGER],
+            "Failed packet changed the original accepted ledger")
+    original_ledger = parse_json(payload[LEDGER], "Original failed-packet ledger")
+    require(all(module not in original_ledger for module in TARGET_MODULES),
+            "An unaccepted target already has an original ledger entry")
+    if safe_path(root, LEDGER).exists():
+        live_ledger = parse_json(regular_bytes(root, LEDGER), "Preexisting live ledger")
+        require(all(module not in live_ledger for module in TARGET_MODULES),
+                "A target already has a preexisting live ledger entry")
+
+    products = {name: payload[name] for name in build_paths(ONE_INVERSE)}
+    require(len(products) == 7, "Wrong OneInverse product count")
+    pending_key = replay_key(
+        products[object_stem(ONE_INVERSE) + ".olean"],
+        products[object_stem(ONE_INVERSE) + ".trace"],
+    )
+    evidence = {
+        **COMPILED_METADATA,
+        "module": ONE_INVERSE,
+        "kernel_replay_pending": True,
+        "imported_endpoint_audit_pending": True,
+        "expected_first_replay_key": pending_key,
+        "ledger_installed_from_failed_packet": False,
+        "bindings": record(raw),
+        "used_files": {name: record(data) for name, data in payload.items()},
+    }
+    return products, evidence
+
+
+def installed_file_fingerprint(root, name):
+    path = safe_path(root, name)
+    require(path.is_file(), "Missing installed pending product: " + name)
+    stat = path.stat()
+    return {
+        "inode": stat.st_ino,
+        "mtime_ns": stat.st_mtime_ns,
+        "ctime_ns": stat.st_ctime_ns,
+    }
+
+
 def main():
-    require(len(sys.argv) == 7,
-            "Usage: restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR RECEIPT")
-    product_arg, own_arg, collar_arg, classification_arg, nonempty_arg, receipt = map(Path, sys.argv[1:])
+    require(len(sys.argv) == 8,
+            "Usage: restore_inputs.py PRODUCT_DONOR OWN_DONOR COLLAR_DONOR CLASSIFICATION_DONOR NONEMPTY_DONOR COMPILED_DONOR RECEIPT")
+    (product_arg, own_arg, collar_arg, classification_arg, nonempty_arg,
+     compiled_arg, receipt) = map(Path, sys.argv[1:])
     donor_args = {"product": product_arg, "own": own_arg, "collar": collar_arg,
                   "classification": classification_arg, "nonempty": nonempty_arg}
     require(all(not path.is_symlink() for path in donor_args.values()),
@@ -706,6 +830,11 @@ def main():
     require(all(path.is_dir() for path in directories.values())
             and len(set(directories.values())) == 5,
             "Five distinct extracted artifact directories required")
+    require(not compiled_arg.is_symlink(), "Compiled-target directory is a symlink")
+    compiled_directory = compiled_arg.resolve(strict=True)
+    require(compiled_directory.is_dir()
+            and compiled_directory not in directories.values(),
+            "Separate original compiled-target artifact directory required")
     root = Path.cwd().resolve(strict=True)
     packet = Path(__file__).resolve(strict=True).parent
     packet_relative = packet.relative_to(root).as_posix()
@@ -724,6 +853,7 @@ def main():
         "compiler_invocations": 0, "lake_build_invocations": 0,
         "kernel_replay_invocations": 0, "new_mathematical_results": 0,
         "donors": {kind: dict(value) for kind, value in DONOR_METADATA.items()},
+        "compiled_target_donor": dict(COMPILED_METADATA),
         "download_integrity_scope":
             "ZIP expectations are provenance; this script validates extracted bytes. "
             "The workflow must download the specified immutable artifacts.",
@@ -1138,9 +1268,12 @@ def main():
             if path.exists():
                 protected[name] = regular_bytes(root, name)
 
-        target_outputs = [name for module in TARGET_MODULES for name in build_paths(module)]
-        require(len(target_outputs) == 21 and len(set(target_outputs)) == 21,
-                "Unexpected new-target product count")
+        compiled_products, compiled_evidence = read_unaccepted_one_inverse(
+            compiled_directory, root, payloads, parser)
+        target_outputs = [name for module in (ARITHMETIC, PHYSICAL)
+                          for name in build_paths(module)]
+        require(len(target_outputs) == 14 and len(set(target_outputs)) == 14,
+                "Unexpected uncached new-target product count")
         for name in target_outputs:
             require(not safe_path(root, name).exists(), "New target product already exists: " + name)
         install = {}
@@ -1157,6 +1290,11 @@ def main():
             if dest.exists():
                 require(dest.is_file() and dest.read_bytes() == data,
                         "Different preexisting destination: " + name)
+        for name, data in compiled_products.items():
+            dest = safe_path(root, name)
+            if dest.exists():
+                require(dest.is_file() and dest.read_bytes() == data,
+                        "Different preexisting pending target product: " + name)
         provenance_paths = {}
         for kind, name in provenance_names.items():
             path = safe_path(receipt.parent, name)
@@ -1184,6 +1322,10 @@ def main():
         state["acceptance_authorities"] = authorities
         state["protected_checkout_files"] = {name: record(data) for name, data in protected.items()}
         state["validated_install_plan"] = {name: record(data) for name, data in install.items()}
+        state["unaccepted_compiled_target"] = compiled_evidence
+        state["unaccepted_target_install_plan"] = {
+            name: record(data) for name, data in compiled_products.items()
+        }
         state["preserved_original_ledgers"] = {
             kind: {"path": str(provenance_paths[kind]), **record(payloads[kind][LEDGER]),
                    "installed_as_live_ledger": False}
@@ -1202,6 +1344,8 @@ def main():
             install_exact(receipt.parent, name, payloads[kind][LEDGER])
         for name, data in install.items():
             install_exact(root, name, data)
+        for name, data in compiled_products.items():
+            install_exact(root, name, data)
         for name, data in install.items():
             require(regular_bytes(root, name) == data, "Restored bytes changed: " + name)
         for name, data in protected.items():
@@ -1215,6 +1359,15 @@ def main():
                 "Live ledger changed or contains a new target")
         for name in target_outputs:
             require(not safe_path(root, name).exists(), "Intake created a new target product: " + name)
+        for name, data in compiled_products.items():
+            require(regular_bytes(root, name) == data,
+                    "Restored pending target bytes changed: " + name)
+        state["installed_unaccepted_target_files"] = dict(
+            state["unaccepted_target_install_plan"])
+        state["unaccepted_target_stat_fingerprints"] = {
+            name: installed_file_fingerprint(root, name)
+            for name in compiled_products
+        }
         state["installed_original_files"] = dict(state["validated_install_plan"])
         state["status"] = "EXACT_ACCEPTED_NEIGHBOUR_IMPORTS_READY"
         write_receipt(receipt, state)
@@ -1222,6 +1375,9 @@ def main():
             "status": state["status"], "receipt": str(receipt),
             "target_modules": TARGET_MODULES, "accepted_dependency_modules": 26,
             "installed_build_products": 182, "installed_original_files": len(install),
+            "installed_unaccepted_target_products": len(compiled_products),
+            "unaccepted_compiled_target": ONE_INVERSE,
+            "compiled_target_official_acceptance": False,
             "live_ledger_donor": "nonempty",
             "preserved_original_ledgers": {k: str(v) for k, v in provenance_paths.items()},
             "compiler_invocations": 0, "lake_build_invocations": 0,

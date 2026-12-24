@@ -30,7 +30,7 @@ for name in sorted(set(paths)): copy(root/name,name)
 for name in ["serotine90-marker-neighbours-verification.json","serotine90-marker-neighbours-verification.log",
  "serotine90-marker-neighbours-intake.json","serotine90-marker-neighbours-acceptance.json"]:
  copy(tmp/name,name)
-donors={"product":tmp/"serotine90-marker-neighbours-donor","own":tmp/"serotine90-marker-neighbours-own-donor","collar":tmp/"serotine90-marker-neighbours-collar-donor","classification":tmp/"serotine90-marker-neighbours-classification-donor","nonempty":tmp/"serotine90-marker-neighbours-nonempty-donor"}
+donors={"product":tmp/"serotine90-marker-neighbours-donor","own":tmp/"serotine90-marker-neighbours-own-donor","collar":tmp/"serotine90-marker-neighbours-collar-donor","classification":tmp/"serotine90-marker-neighbours-classification-donor","nonempty":tmp/"serotine90-marker-neighbours-nonempty-donor","compiled":tmp/"serotine90-marker-neighbours-compiled-donor"}
 for tag,path in donors.items():
  for name in ["artifact-bindings.json","lean/.lake/kernel-replay-ok.json"]:
   copy(path/name,"original/"+tag+"/"+name)

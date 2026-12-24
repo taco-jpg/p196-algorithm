@@ -24,6 +24,33 @@ r=report["phases"]["kernel_replay"]
 assert r["module_count"]==3 and r["requested_replay_count"]==3
 assert r["accepted_unchanged_count"]==0 and r["incomplete_count"]==0
 assert set(r["accepted_module_keys"])==set(targets)
+
+# Retain the original compiled OneInverse object for its first official replay.
+intake=json.loads((tmp/"serotine90-marker-neighbours-intake.json").read_text())
+one_inverse="P196.Actual196NongrowthAdjacency.ZeroGapNonemptyControlsOneInverse"
+pending=intake["unaccepted_compiled_target"]
+assert pending["module"]==one_inverse and pending["official_acceptance"] is False
+assert pending["kernel_replay_pending"] is True and pending["imported_endpoint_audit_pending"] is True
+assert pending["source_commit"]=="954b02761a9ddeba06d5114ec86b02b8c07e3628"
+assert pending["artifact_id"]==17807511679 and pending["run_id"]==51682312496
+assert pending["ledger_installed_from_failed_packet"] is False
+plan=intake["unaccepted_target_install_plan"]
+assert plan==intake["installed_unaccepted_target_files"] and len(plan)==7
+rel=one_inverse.replace(".","/")
+expected_pending={"lean/.lake/build/lib/lean/"+rel+s for s in [".olean",".olean.hash",".ilean",".ilean.hash",".trace"]}
+expected_pending|={"lean/.lake/build/ir/"+rel+s for s in [".c",".c.hash"]}
+assert set(plan)==expected_pending==set(intake["unaccepted_target_stat_fingerprints"])
+for name,identity in plan.items():
+ path=root/name
+ assert path.is_file() and not path.is_symlink()
+ data=path.read_bytes()
+ assert len(data)==identity["bytes"] and hashlib.sha256(data).hexdigest()==identity["sha256"]
+ stat=path.stat()
+ assert {"inode":stat.st_ino,"mtime_ns":stat.st_mtime_ns,"ctime_ns":stat.st_ctime_ns}==intake["unaccepted_target_stat_fingerprints"][name],("Pending proof cache was rewritten",name)
+assert r["accepted_module_keys"][one_inverse]==pending["expected_first_replay_key"]
+assert len(intake["installed_original_files"])==183
+assert intake["target_ledger_entry_absent"] is True
+
 audit=report["endpoint_audits"]["Actual196ZeroGapMarkerNeighbourRestrictions"]
 assert audit["requested"]==manifest["endpoints"]
 assert set(audit["observed_axioms"])==set(manifest["endpoints"])
@@ -65,7 +92,8 @@ result={"source_commit":os.environ["GITHUB_SHA"],"status":"EXACT_NEW_MODULES_ACC
  "fresh_modules":targets,"fresh_replay_keys":new_keys,"audited_endpoints":manifest["endpoints"],
  "observed_axioms":audit["observed_axioms"],"dependency_identities_unchanged":records,
  "unexpected_dependency_build_log_lines":unexpected,
- "evidence_limit":"Original inputs restored byte-exactly; canonical logs retained to check actual build scope.",
+ "original_one_inverse_pending_compile":{"source_commit":pending["source_commit"],"artifact_id":pending["artifact_id"],"first_replay_key":pending["expected_first_replay_key"],"seven_products_and_stat_fingerprints_unchanged":True},
+ "evidence_limit":"26 accepted imports and original pending OneInverse object restored exactly; all three fresh official replays and five audits required. Seven original pending product hashes and stat fingerprints remain unchanged.",
  "scope_limit":"SAME complete source and its literal five-step history refine the surviving4/7 cases to exact source-neighbour and second-growth-neighbour sets, retaining actual high and low carry boundaries. Scalar and full physical endpoints, and complete fixed-word one-predecessor controls with first palindrome7, are audited. No orbit196 membership or all-time verdict."}
 (tmp/"serotine90-marker-neighbours-acceptance.json").write_text(json.dumps(result,indent=2)+"\n")
 print(json.dumps(result,sort_keys=True))

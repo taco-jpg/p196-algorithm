@@ -1,0 +1,103 @@
+name: Verify Serotine90 physical marker neighbours and fixed inverse controls
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-marker-marker-neighbours-exact-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_COMMIT: 1ceae3f780038834962f99590322daf6a7da7e8e
+      EXPECTED_PARENT: 1ceae3f780038834962f99590322daf6a7da7e8e
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check exact new source and unchanged canonical controls
+        run: python3 research/checkpoints/serotine90-zero-gap-predecessor/marker-neighbours/preflight.py
+      - name: Install pinned Lean toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download accepted three-track product inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: r1-direct196-source-gate-51659863047-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51659863047
+          path: ${{ runner.temp }}/serotine90-marker-neighbours-donor
+      - name: Download accepted growth and Foundation inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: serotine90-second-growth-evidence-51667518395-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51667518395
+          path: ${{ runner.temp }}/serotine90-marker-neighbours-own-donor
+      - name: Download accepted shared Collar proof products
+        uses: actions/download-artifact@v4
+        with:
+          name: serotine90-product-evidence-51671323850-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51671323850
+          path: ${{ runner.temp }}/serotine90-marker-neighbours-collar-donor
+      - name: Download accepted empty-collar classification and scalar helpers
+        uses: actions/download-artifact@v4
+        with:
+          name: serotine90-empty-classification-evidence-51680271334-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51680271334
+          path: ${{ runner.temp }}/serotine90-marker-neighbours-classification-donor
+      - name: Download accepted nonempty marker proof products
+        uses: actions/download-artifact@v4
+        with:
+          name: serotine90-nonempty-marker-evidence-51680795419-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51680795419
+          path: ${{ runner.temp }}/serotine90-marker-neighbours-nonempty-donor
+      - name: Download original compiled OneInverse pending its first replay
+        uses: actions/download-artifact@v4
+        with:
+          name: serotine90-marker-neighbours-evidence-51682312496-1
+          github-token: ${{ github.token }}
+          repository: taco-jpg/p196-algorithm
+          run-id: 51682312496
+          path: ${{ runner.temp }}/serotine90-marker-neighbours-compiled-donor
+      - name: Restore 26 accepted inputs without compiling or replaying them
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          python3 -B research/checkpoints/serotine90-zero-gap-predecessor/marker-neighbours/restore_inputs.py "$RUNNER_TEMP/serotine90-marker-neighbours-donor" "$RUNNER_TEMP/serotine90-marker-neighbours-own-donor" "$RUNNER_TEMP/serotine90-marker-neighbours-collar-donor" "$RUNNER_TEMP/serotine90-marker-neighbours-classification-donor" "$RUNNER_TEMP/serotine90-marker-neighbours-nonempty-donor" "$RUNNER_TEMP/serotine90-marker-neighbours-compiled-donor" "$RUNNER_TEMP/serotine90-marker-neighbours-intake.json"
+      - name: Run unchanged canonical verifier on the three new physical marker modules
+        run: |
+          set -o pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-marker-neighbours-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-marker-neighbours-verification.log"
+      - name: Bind actual acceptance and original dependency identities
+        run: python3 research/checkpoints/serotine90-zero-gap-predecessor/marker-neighbours/check_result.py
+      - name: Preserve actual sources objects and receipts
+        if: always()
+        run: python3 research/checkpoints/serotine90-zero-gap-predecessor/marker-neighbours/collect_evidence.py
+      - name: Upload actual verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-marker-neighbours-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-marker-neighbours-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
