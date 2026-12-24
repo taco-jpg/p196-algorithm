@@ -1,0 +1,79 @@
+import P196Research13.BNineClockControl
+
+/-! Pending exact ordinary controls with one more original predecessor.
+Only the first three iterates are newly computed. The entire later orbit
+and first-palindrome conclusion reuse the accepted BNineClockControl. -/
+namespace P196Research13.BTenthFibreCore
+
+open Lychrel196
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def seed (branch : Bool) : Nat :=
+  if branch then 5690942997630530090000 else 5199992249998500581000
+
+theorem third_iterate_join (branch : Bool) :
+    orbit (seed branch) 3 = orbit BNineClockControl.seed 2 := by
+  cases branch <;> decide +kernel
+
+/-- Every later ordinary iterate is inherited from the accepted control. -/
+theorem tail_join (branch : Bool) (k : Nat) :
+    orbit (seed branch) (k + 3) = orbit BNineClockControl.seed (k + 2) := by
+  induction k with
+  | zero => exact third_iterate_join branch
+  | succ k ih =>
+      change step (orbit (seed branch) (k + 3)) =
+        step (orbit BNineClockControl.seed (k + 2))
+      exact congrArg step ih
+
+theorem tail_join_at (branch : Bool) (k : Nat) (hk : 3 ≤ k) :
+    orbit (seed branch) k = orbit BNineClockControl.seed (k - 1) := by
+  have h := tail_join branch (k - 3)
+  rw [show k - 3 + 3 = k by omega,
+    show k - 3 + 2 = k - 1 by omega] at h
+  exact h
+
+private theorem initial_nonpalindromes : ∀ branch : Bool, ∀ k : Fin 3,
+    ¬ Palindrome (orbit (seed branch) k.val) := by
+  decide +kernel
+
+theorem first_palindrome_eleven (branch : Bool) :
+    Palindrome (orbit (seed branch) 11) ∧
+      ∀ k, k < 11 → ¬ Palindrome (orbit (seed branch) k) := by
+  constructor
+  · rw [tail_join_at branch 11 (by decide)]
+    exact BNineClockControl.first_palindrome.1
+  · intro k hk
+    by_cases hsmall : k < 3
+    · exact initial_nonpalindromes branch ⟨k,hsmall⟩
+    · rw [tail_join_at branch k (by omega)]
+      exact BNineClockControl.first_palindrome.2 (k - 1) (by omega)
+
+theorem current_value (branch : Bool) :
+    orbit (seed branch) 10 = 6600000000550660000000055 := by
+  rw [tail_join_at branch 10 (by decide)]
+  have h := congrArg (fun xs : List Nat => xs.getD 9 0)
+    BNineClockControl.exact_trace
+  change orbit BNineClockControl.seed 9 = 6600000000550660000000055 at h
+  exact h
+
+theorem initial_divisible_eleven : ∀ branch : Bool, ∀ k : Fin 3,
+    orbit (seed branch) k.val % 11 = 0 := by
+  decide +kernel
+
+theorem initial_shifted_mod_nine : ∀ branch : Bool, ∀ k : Fin 3,
+    orbit (seed branch) k.val % 9 = orbit 196 (k.val + 1) % 9 := by
+  decide +kernel
+
+#print axioms third_iterate_join
+#print axioms tail_join
+#print axioms tail_join_at
+#print axioms first_palindrome_eleven
+#print axioms current_value
+#print axioms initial_divisible_eleven
+#print axioms initial_shifted_mod_nine
+
+end P196Research13.BTenthFibreCore
