@@ -1,0 +1,42 @@
+import P196.NeutralNineRightWidthFive.Chunk00
+import P196.NeutralNineRightWidthFive.Chunk01
+import P196.NeutralNineRightWidthFive.Chunk02
+import P196.NeutralNineRightWidthFive.Chunk03
+import P196.NeutralNineRightWidthFive.Chunk04
+import P196.NeutralNineRightWidthFive.Chunk05
+import P196.NeutralNineRightWidthFive.Chunk06
+import P196.NeutralNineRightWidthFive.Chunk07
+import P196.NeutralNineRightWidthFive.Chunk08
+import P196.NeutralNineRightWidthFive.Chunk09
+import P196.NeutralNineRightWidthFive.Chunk10
+import P196.NeutralNineRightWidthFive.Chunk11
+import P196.NeutralNineRightWidthFive.Chunk12
+import P196.NeutralNineRightWidthFive.Chunk13
+import P196.NeutralNineRightWidthFive.Chunk14
+import P196.NeutralNineRightWidthFive.Chunk15
+import P196.NeutralNineRightWidthFive.Chunk16
+import P196.NeutralNineRightWidthFive.Chunk17
+import P196.NeutralNineRightWidthFive.Chunk18
+import P196.NeutralNineRightWidthFive.Chunk19
+import P196.NeutralNineRightWidthFive.Chunk20
+import P196.NeutralNineRightWidthFive.Chunk21
+import P196.NeutralNineRightWidthFive.Chunk22
+import P196.NeutralNineRightWidthFive.Chunk23
+import P196.NeutralNineRightWidthFive.Chunk24
+import P196.NeutralNineRightWidthFive.Chunk25
+
+namespace NeutralNineRightWidthFive
+open NeutralNineRightFiniteSearch
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+theorem roots_rejected :
+    roots.all (fun P => !(follows 5 12 0 P))=true := by
+  rw [roots_partition]
+  simp only [List.all_append,chunk00_rejected,chunk01_rejected,chunk02_rejected,chunk03_rejected,chunk04_rejected,chunk05_rejected,chunk06_rejected,chunk07_rejected,chunk08_rejected,chunk09_rejected,chunk10_rejected,chunk11_rejected,chunk12_rejected,chunk13_rejected,chunk14_rejected,chunk15_rejected,chunk16_rejected,chunk17_rejected,chunk18_rejected,chunk19_rejected,chunk20_rejected,chunk21_rejected,chunk22_rejected,chunk23_rejected,chunk24_rejected,chunk25_rejected,Bool.and_self]
+
+#print axioms roots_rejected
+end NeutralNineRightWidthFive
