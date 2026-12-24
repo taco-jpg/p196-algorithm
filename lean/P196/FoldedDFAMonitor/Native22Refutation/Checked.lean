@@ -10,13 +10,19 @@ set_option Elab.async false
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 
+#check Std.Tactic.BVDecide.LRAT.check_sound
+
 theorem core_relabel_exact :
     compactCore.relabel originalVariable = selectedCore := by
-  decide +kernel
+  rfl
+
+#check core_relabel_exact
 
 theorem compactCore_checked :
     Std.Tactic.BVDecide.LRAT.check certificate compactCore = true := by
   decide +kernel
+
+#check compactCore_checked
 
 theorem compactCore_unsat : compactCore.Unsat :=
   Std.Tactic.BVDecide.LRAT.check_sound certificate compactCore compactCore_checked

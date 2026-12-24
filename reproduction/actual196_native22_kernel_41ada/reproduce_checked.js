@@ -58,6 +58,16 @@ const actions = input["rebased_core.lrat"].trim().split("\n").map(line => {
 });
 if (actions.length!==22118 || additions!==11649 || deletions!==10469 || hints!==384951 || empties!==1 || actions.at(-1).kind!=="addEmpty") throw Error("Wrong exact action census");
 const generated = generateSources(core,rows,actions,mapping);
+const originalChecked = generated["Checked.lean"];
+if (digest(Buffer.from(originalChecked,"utf8")) !== "89d7540b59b373420ac5c131f67511d63f1e5d5ebdd31940234e8ec7e73e7d85") throw Error("Original Checked source identity changed");
+const proofBefore = "theorem core_relabel_exact :\n    compactCore.relabel originalVariable = selectedCore := by\n  decide +kernel";
+const proofAfter = "#check Std.Tactic.BVDecide.LRAT.check_sound\n\ntheorem core_relabel_exact :\n    compactCore.relabel originalVariable = selectedCore := by\n  rfl\n\n#check core_relabel_exact";
+if (originalChecked.split(proofBefore).length !== 2) throw Error("Relabel proof replacement is not unique");
+let repairedChecked = originalChecked.replace(proofBefore,proofAfter);
+const finalMarker = "theorem compactCore_unsat : compactCore.Unsat :=";
+if (repairedChecked.split(finalMarker).length !== 2) throw Error("Diagnostic marker is not unique");
+repairedChecked = repairedChecked.replace(finalMarker,"#check compactCore_checked\n\n"+finalMarker);
+generated["Checked.lean"] = repairedChecked;
 for (const row of manifest.modules) {
   const name=row.path.split("/").at(-1), actual=fs.readFileSync(row.path), expected=Buffer.from(generated[name],"utf8");
   if (!actual.equals(expected) || expected.length!==row.bytes || digest(expected)!==row.source_sha256) throw Error("Generated source mismatch: "+row.path);
