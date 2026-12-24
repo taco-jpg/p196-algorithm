@@ -1,0 +1,72 @@
+name: serotine71-radix-carry
+on:
+  push:
+    branches: [research/serotine71-radix-carry-verify-20261224]
+permissions:
+  contents: read
+concurrency:
+  group: serotine71-radix-carry
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEAN_NUM_THREADS: "1"
+      P196_R71_PACKET: research/checkpoints/serotine71-radix-carry-20261224/hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: research/checkpoints/serotine71-radix-carry-20261224
+      - name: Retain exact bootstrap inputs
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/r71-bootstrap"
+          cp "$P196_R71_PACKET/gate_pins.json" "$P196_R71_PACKET/Basic.lean.txt" "$P196_R71_PACKET/ExplicitTypes.lean.txt" "$P196_R71_PACKET/run_gate.py" "$RUNNER_TEMP/r71-bootstrap/"
+      - name: Restore pinned official Lean 4.19.0
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 --max-time 600 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output "$RUNNER_TEMP/lean-4.19.0-linux.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean-4.19.0-linux.tar.zst" -C "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "lean-4.19.0-linux"
+          pins = {
+              "bin/lean": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+              "lib/lean/libleanshared.so": "2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d",
+          }
+          for name, expected in pins.items():
+              actual = hashlib.sha256((root / name).read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit("Pinned official runtime mismatch: " + name)
+          PY
+          echo "LEAN_SYSROOT=$RUNNER_TEMP/lean-4.19.0-linux" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Build the pinned official checker
+        shell: bash
+        run: |
+          git init "$RUNNER_TEMP/lean4checker"
+          git -C "$RUNNER_TEMP/lean4checker" remote add origin https://github.com/leanprover/lean4checker.git
+          git -C "$RUNNER_TEMP/lean4checker" fetch --depth 1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+          git -C "$RUNNER_TEMP/lean4checker" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/lean4checker"
+          lake build lean4checker 2>&1 | tee "$RUNNER_TEMP/checker-build.log"
+          echo "P196_R71_CHECKER_ROOT=$RUNNER_TEMP/lean4checker" >> "$GITHUB_ENV"
+          echo "P196_R71_CHECKER=$RUNNER_TEMP/lean4checker/.lake/build/bin/lean4checker" >> "$GITHUB_ENV"
+      - name: Exact strict compilation, same-object replay, imported audit
+        shell: bash
+        run: python3 "$P196_R71_PACKET/run_gate.py" "$P196_R71_PACKET" "$RUNNER_TEMP/r71-proof"
+      - name: Preserve every actual source, object, diagnostic, and receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine71-radix-carry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r71-bootstrap
+            ${{ runner.temp }}/r71-proof
+            ${{ runner.temp }}/checker-build.log
+          if-no-files-found: error
+          retention-days: 30

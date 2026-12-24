@@ -1,0 +1,89 @@
+import P196.PaperRadixCarrySimulation.Basic
+
+/-!
+Independent imported explicit-type audit of all eight original public endpoints.
+Source: Basic.lean, SHA256 2408af9be59d900223335bc7d5ebe62bccb6ba5758c9bf0c54f3fc1c277ff2bf.
+This file is an audit consumer, not an additional mathematical result.
+-/
+
+namespace PaperRadixCarrySimulationImportedAudit
+
+open PaperRadixCarrySimulation
+
+set_option autoImplicit false
+
+-- 1. Complete classification on the original finite domains.
+example {b B : Nat} (s : Simulation b B) (hb : 2 ≤ b) (hB : 2 ≤ B) :
+    B = b ∧
+      (((∀ d, d < b → s.digit d = d) ∧
+        (∀ c, c ≤ 1 → s.carry c = c)) ∨
+       ((∀ d, d < b → s.digit d = b - 1 - d) ∧
+        (∀ c, c ≤ 1 → s.carry c = 1 - c))) :=
+  classification s hb hB
+
+-- 2. Equality of source and target radix.
+example {b B : Nat} (s : Simulation b B)
+    (hb : 2 ≤ b) (hB : 2 ≤ B) : B = b :=
+  target_radix_eq s hb hB
+
+-- 3. Equation (15), with every original bounded digit/carry column retained.
+example (b B : Nat) (hb : 2 ≤ b) (hB : 2 ≤ B) (φ σ : Nat → Nat)
+    (hφ : ∀ d, d < b → φ d < B)
+    (hσ : ∀ c, c ≤ 1 → σ c ≤ 1)
+    (hinj : ∀ x y, x < b → y < b → φ x = φ y → x = y)
+    (hlaw : ∀ x y c, x < b → y < b → c ≤ 1 →
+      φ x + φ y + σ c =
+        φ ((x + y + c) % b) + B * σ ((x + y + c) / b)) :
+    B = b ∧
+      (((∀ d, d < b → φ d = d) ∧
+        (∀ c, c ≤ 1 → σ c = c)) ∨
+       ((∀ d, d < b → φ d = b - 1 - d) ∧
+        (∀ c, c ≤ 1 → σ c = 1 - c))) :=
+  column_law_classification b B hb hB φ σ hφ hσ hinj hlaw
+
+-- 4. Actual identity constructor; the original definition needs no radix bound.
+example (b : Nat) : Simulation b b := identitySimulation b
+
+-- 5. Actual complemented constructor with its exact radix hypothesis.
+example (b : Nat) (hb : 2 ≤ b) : Simulation b b :=
+  complementSimulation b hb
+
+-- 6. Both exact map pairs are realized by complete Simulation witnesses.
+example (b : Nat) (hb : 2 ≤ b) :
+    (∃ s : Simulation b b,
+      (∀ d, d < b → s.digit d = d) ∧
+      (∀ c, c ≤ 1 → s.carry c = c)) ∧
+    (∃ s : Simulation b b,
+      (∀ d, d < b → s.digit d = b - 1 - d) ∧
+      (∀ c, c ≤ 1 → s.carry c = 1 - c)) :=
+  both_map_pairs_exist b hb
+
+-- 7. Exact existence equivalence under both original radix bounds.
+example (b B : Nat) (hb : 2 ≤ b) (hB : 2 ≤ B) :
+    Nonempty (Simulation b B) ↔ B = b :=
+  simulation_exists_iff b B hb hB
+
+-- 8. Every positive decimal block width is excluded for binary columns.
+example (k : Nat) (hk : 0 < k) :
+    ¬ Nonempty (Simulation 2 (10 ^ k)) :=
+  no_binary_decimal_block_simulation k hk
+
+-- Additional definitional checks identify the two actual constructor maps.
+-- These prevent merely auditing anonymous existence with the correct result type.
+example (b : Nat) : (identitySimulation b).digit = (fun d => d) := rfl
+example (b : Nat) : (identitySimulation b).carry = (fun c => c) := rfl
+example (b : Nat) (hb : 2 ≤ b) :
+    (complementSimulation b hb).digit = (fun d => b - 1 - d) := rfl
+example (b : Nat) (hb : 2 ≤ b) :
+    (complementSimulation b hb).carry = (fun c => 1 - c) := rfl
+
+end PaperRadixCarrySimulationImportedAudit
+
+#print axioms PaperRadixCarrySimulation.classification
+#print axioms PaperRadixCarrySimulation.target_radix_eq
+#print axioms PaperRadixCarrySimulation.column_law_classification
+#print axioms PaperRadixCarrySimulation.identitySimulation
+#print axioms PaperRadixCarrySimulation.complementSimulation
+#print axioms PaperRadixCarrySimulation.both_map_pairs_exist
+#print axioms PaperRadixCarrySimulation.simulation_exists_iff
+#print axioms PaperRadixCarrySimulation.no_binary_decimal_block_simulation
