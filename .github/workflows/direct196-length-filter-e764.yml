@@ -1,0 +1,65 @@
+name: Direct196 bounded length-filter continuation
+on:
+  workflow_dispatch:
+  push:
+    branches: ["research/direct196-overflow-e764"]
+    paths: [".github/workflows/direct196-length-filter-e764.yml", "research/checkpoints/direct196-overflow-e764/symbolic/continue_length_filtered.py"]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: direct196-length-filter-e764
+  cancel-in-progress: false
+jobs:
+  continue:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[continue-depth8]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse continuation sources
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          root=Path("research/checkpoints/direct196-overflow-e764/symbolic")
+          for name in ("prepare_length_filtered.py","continue_length_filtered.py","seal_length_filtered.py"):
+              ast.parse((root/name).read_text(),filename=name)
+          PY
+      - name: Read pinned saved depth-eight artifacts
+        id: prepare
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 research/checkpoints/direct196-overflow-e764/symbolic/prepare_length_filtered.py \
+            --out research/checkpoints/direct196-overflow-e764/symbolic/length_filtered_run/inputs
+      - name: A length nine, new inverse layers nine through fourteen
+        run: |
+          python3 research/checkpoints/direct196-overflow-e764/symbolic/continue_length_filtered.py \
+            --family A --inputs research/checkpoints/direct196-overflow-e764/symbolic/length_filtered_run/inputs \
+            --out research/checkpoints/direct196-overflow-e764/symbolic/length_filtered_run/A
+      - name: B length eight, new inverse layers nine through fourteen
+        if: ${{ always() && steps.prepare.outcome == 'success' }}
+        run: |
+          python3 research/checkpoints/direct196-overflow-e764/symbolic/continue_length_filtered.py \
+            --family B --inputs research/checkpoints/direct196-overflow-e764/symbolic/length_filtered_run/inputs \
+            --out research/checkpoints/direct196-overflow-e764/symbolic/length_filtered_run/B
+      - name: Seal inputs, sources and partial cursors
+        id: seal
+        if: ${{ always() && steps.prepare.outcome == 'success' }}
+        run: |
+          python3 research/checkpoints/direct196-overflow-e764/symbolic/seal_length_filtered.py \
+            --directory research/checkpoints/direct196-overflow-e764/symbolic/length_filtered_run \
+            --out research/checkpoints/direct196-overflow-e764/symbolic/length_filtered_results.zip
+      - name: Preserve bounded computational evidence
+        if: ${{ always() && steps.seal.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-length-filter-e764-${{ github.sha }}
+          path: research/checkpoints/direct196-overflow-e764/symbolic/length_filtered_results.zip
+          if-no-files-found: error
+          retention-days: 30
