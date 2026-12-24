@@ -1,0 +1,119 @@
+{
+  "source": "import P196.X07FiveReturnFullGauge.IncomingFourCore\nimport P196.X07FiveReturnMinimality.Scalar\n\n/-!\nSmall-multiplier uniqueness extends the guarded-factorization interface to\nthe first endpoint outside a guard. The accepted Scalar arithmetic is reused.\nThe T11 consumers keep the same ordinary starting integer and use guards\nonly before the compared time. No later unguarded trajectory is identified.\n-/\n\nnamespace X07FiveReturnFullGauge\n\n/-- A positive charge-two multiplier below nine times the old power can\nhave a guarded representation only at the original exponent and quotient. -/\ntheorem small_factorization_unique (h k F Q : Nat)\n    (hF0 : 0 < F) (hF : F < 9 * 10 ^ h) (hF9 : F % 9 = 2)\n    (hQ : X07GuardBridge.Guarded k Q)\n    (he : (10 ^ h - 1) * F = (10 ^ k - 1) * Q) :\n    h = k \u2227 F = Q := by\n  have hk : 0 < k := by\n    obtain \u27e8hm, hmk, _, _\u27e9 := X07GuardBridge.guarded_digit_bounds k Q hQ\n    omega\n  have hpositive : 0 < (10 ^ h - 1) * F := by\n    rw [he]\n    exact Nat.mul_pos (X07GuardBridge.repunit_pos k hk) hQ.1\n  have hh : 0 < h := by\n    by_cases hz : h = 0\n    \u00b7 have hzero : (10 ^ h - 1) * F = 0 := by simp [hz]\n      omega\n    \u00b7 omega\n  have hQbound : Q < 9 * 10 ^ k := by\n    have hu := hQ.2.1\n    omega\n  have hw : h = k := by\n    by_cases hlt : h < k\n    \u00b7 exact False.elim\n        ((X07FiveReturnMinimality.no_larger_guard_for_small_multiplier\n          h k F Q hh hlt hF0 hF hF9 hQ.1 hQ.2.2) he)\n    \u00b7 by_cases hgt : k < h\n      \u00b7 exact False.elim\n          ((X07FiveReturnMinimality.no_larger_guard_for_small_multiplier\n            k h Q F hk hgt hQ.1 hQbound hQ.2.2 hF0 hF9) he.symm)\n      \u00b7 omega\n  refine \u27e8hw, ?_\u27e9\n  rw [\u2190 hw] at he\n  exact Nat.eq_of_mul_eq_mul_left (X07GuardBridge.repunit_pos h hh) he\n\nprivate theorem successorSmall (h q : Nat) (hg : X07GuardBridge.Guarded h q) :\n    X07GuardBridge.quotientStep q < 2 * 10 ^ h := by\n  obtain \u27e8_, hmh, _, _\u27e9 := X07GuardBridge.guarded_digit_bounds h q hg\n  have hp := Nat.pow_le_pow_right (by decide : 0 < 10) hmh\n  have hr := X07GuardBridge.paddedReverse_lt\n    (DecimalQuantitativeMass.decimalLength q)\n    (10 ^ DecimalQuantitativeMass.decimalLength q - q)\n  have hq := hg.2.1\n  unfold X07GuardBridge.quotientStep\n  omega\n\n/-- No endpoint guard is assumed. The same next ordinary T11 state,\nincluding its first guard exit, cannot be any complete T5 source. -/\ntheorem t11_next_state_no_full_five_source (h t k q : Nat)\n    (hg : \u2200 j, j \u2264 t \u2192 X07GuardBridge.Guarded (2*h)\n      (X07GuardBridge.quotientOrbit 17039 j))\n    (hs : FamilySource k q) :\n    Lychrel196.orbit ((10^(2*h)-1)*17039) (t+1) \u2260 (10^k-1)*q := by\n  intro he\n  have hprevious : \u2200 j, j < t+1 \u2192 X07GuardBridge.Guarded (2*h)\n      (X07GuardBridge.quotientOrbit 17039 j) := by\n    intro j hj\n    exact hg j (by omega)\n  have hFbound : X07GuardBridge.quotientOrbit 17039 (t+1) < 9 * 10^(2*h) := by\n    have hb := successorSmall (2*h) (X07GuardBridge.quotientOrbit 17039 t)\n      (hg t (Nat.le_refl t))\n    change X07GuardBridge.quotientOrbit 17039 (t+1) < 2 * 10^(2*h) at hb\n    omega\n  have hF := X07GuardBridge.quotientOrbit_mod9 17039 (t+1) (by decide) (by decide)\n  have hfactor := he\n  rw [X07GuardBridge.guarded_orbit_eq (2*h) 17039 (t+1) hprevious] at hfactor\n  have hk : 2*h = k :=\n    (small_factorization_unique (2*h) k\n      (X07GuardBridge.quotientOrbit 17039 (t+1)) q\n      hF.1 hFbound hF.2 hs.2.1 hfactor).1\n  subst k\n  exact t11_guarded_orbit_no_full_five_source h (t+1) q hprevious hs he\n\n/-- The same next ordinary T11 state cannot be either full original T4\nsource, even when the next quotient has already left its old guard. -/\ntheorem t11_next_state_no_four_family_source\n    (h t : Nat) (family : Bool) (m q : Nat)\n    (hg : \u2200 j, j \u2264 t \u2192 X07GuardBridge.Guarded (2*h)\n      (X07GuardBridge.quotientOrbit 17039 j))\n    (hs : FourFamilySource family m q) :\n    Lychrel196.orbit ((10^(2*h)-1)*17039) (t+1) \u2260\n      (10^X07FourStep.originalWidth family m-1)*q := by\n  intro he\n  have hprevious : \u2200 j, j < t+1 \u2192 X07GuardBridge.Guarded (2*h)\n      (X07GuardBridge.quotientOrbit 17039 j) := by\n    intro j hj\n    exact hg j (by omega)\n  have hFbound : X07GuardBridge.quotientOrbit 17039 (t+1) < 9 * 10^(2*h) := by\n    have hb := successorSmall (2*h) (X07GuardBridge.quotientOrbit 17039 t)\n      (hg t (Nat.le_refl t))\n    change X07GuardBridge.quotientOrbit 17039 (t+1) < 2 * 10^(2*h) at hb\n    omega\n  have hF := X07GuardBridge.quotientOrbit_mod9 17039 (t+1) (by decide) (by decide)\n  have htarget : X07GuardBridge.Guarded\n      (X07FourStep.originalWidth family m) q := by\n    obtain \u27e8_, _, _, _, hguard\u27e9 := hs\n    exact hguard\n  have hfactor := he\n  rw [X07GuardBridge.guarded_orbit_eq (2*h) 17039 (t+1) hprevious] at hfactor\n  have hw : 2*h = X07FourStep.originalWidth family m :=\n    (small_factorization_unique (2*h) (X07FourStep.originalWidth family m)\n      (X07GuardBridge.quotientOrbit 17039 (t+1)) q\n      hF.1 hFbound hF.2 htarget hfactor).1\n  cases family <;> simp [X07FourStep.originalWidth] at hw <;> omega\n\nend X07FiveReturnFullGauge\n\n#print axioms X07FiveReturnFullGauge.small_factorization_unique\n#print axioms X07FiveReturnFullGauge.t11_next_state_no_full_five_source\n#print axioms X07FiveReturnFullGauge.t11_next_state_no_four_family_source\n",
+  "audit": "import P196.X07FiveReturnFullGauge.GuardBoundaryIntake\n\nset_option pp.all true\nset_option pp.fullNames true\n\n#check (@X07FiveReturnFullGauge.small_factorization_unique :\n  \u2200 (h k F Q : Nat),\n    0 < F \u2192 F < 9 * 10 ^ h \u2192 F % 9 = 2 \u2192\n    X07GuardBridge.Guarded k Q \u2192\n    (10 ^ h - 1) * F = (10 ^ k - 1) * Q \u2192\n    h = k \u2227 F = Q)\n\n#check (@X07FiveReturnFullGauge.t11_next_state_no_full_five_source :\n  \u2200 (h t k q : Nat),\n    (\u2200 j, j \u2264 t \u2192 X07GuardBridge.Guarded (2*h)\n      (X07GuardBridge.quotientOrbit 17039 j)) \u2192\n    X07FiveReturnFullGauge.FamilySource k q \u2192\n    Lychrel196.orbit ((10^(2*h)-1)*17039) (t+1) \u2260 (10^k-1)*q)\n\n#check (@X07FiveReturnFullGauge.t11_next_state_no_four_family_source :\n  \u2200 (h t : Nat) (family : Bool) (m q : Nat),\n    (\u2200 j, j \u2264 t \u2192 X07GuardBridge.Guarded (2*h)\n      (X07GuardBridge.quotientOrbit 17039 j)) \u2192\n    X07FiveReturnFullGauge.FourFamilySource family m q \u2192\n    Lychrel196.orbit ((10^(2*h)-1)*17039) (t+1) \u2260\n      (10^X07FourStep.originalWidth family m-1)*q)\n\n#print axioms X07FiveReturnFullGauge.small_factorization_unique\n#print axioms X07FiveReturnFullGauge.t11_next_state_no_full_five_source\n#print axioms X07FiveReturnFullGauge.t11_next_state_no_four_family_source\n",
+  "review": {
+    "schema": "p196-static-source-review-v1",
+    "reviewer": "Serotine57 / first_exit_scope",
+    "status": "STATIC_PASS_SOURCE_ONLY",
+    "module": "P196.X07FiveReturnFullGauge.GuardBoundaryIntake",
+    "source": {
+      "path": "gauge/GuardBoundaryIntake.lean.txt",
+      "bytes": 5276,
+      "sha256": "2e18d55e07e8a3db7bad7d40b234aa794b02eca0ad51dc5d9e4977f765c49391"
+    },
+    "audit": {
+      "path": "gauge/guard_boundary/audits/GuardBoundaryIntakeAudit.lean",
+      "bytes": 1243,
+      "sha256": "68a5ccf5f26c4b4586d920d2d191f854494f26f1cc66f3b1b5bf1426e828f5c7",
+      "complete_type_ascriptions": 3,
+      "ordered_axiom_reports": 3,
+      "imports": [
+        "P196.X07FiveReturnFullGauge.GuardBoundaryIntake"
+      ]
+    },
+    "public_endpoints": [
+      "X07FiveReturnFullGauge.small_factorization_unique",
+      "X07FiveReturnFullGauge.t11_next_state_no_full_five_source",
+      "X07FiveReturnFullGauge.t11_next_state_no_four_family_source"
+    ],
+    "accepted_api_sources": [
+      {
+        "module": "P196.X07FiveReturnMinimality.Scalar",
+        "sha256": "9451284da66d6751a2dd539934c89046aa68ae5ba32576d32a65723ac1eca9e2",
+        "read_from": "Exact source member of retained original archive 4aa2fa0e2314b562676086a5148c7b053a05c9e3ac05cbfcd393b545a48e1921; no replay or recompilation"
+      },
+      {
+        "module": "P196.X07FiveReturnFullGauge.IncomingFourCore",
+        "sha256": "b46aa0cc4562310093ac5ee9741d94b1d3faa23442ca4de9e714f08b24be3cab"
+      },
+      {
+        "module": "P196.X07FiveReturnFullGauge.Main",
+        "sha256": "3a02858dd18577771ab4be70163062a323f98aa2ab8d6063a17ad4045bcd9516"
+      },
+      {
+        "module": "P196.X07GuardBridge.Guard",
+        "sha256": "5004262dc5bf0d0f2257d1ea7193df4b5b6d5eb7db1626c27900c5a9c4663b23"
+      },
+      {
+        "module": "P196.X07GuardBridge.Padding",
+        "sha256": "e9116e7a8f64fce49cad2eee03e6acd5464057c037cc9ccd1b77ec5db30176f7"
+      },
+      {
+        "module": "P196.X07FourStep.Complete",
+        "sha256": "32a9d19b2883ff54708dbe44e39763020e045861bfd5c20b364557080a71dfb6"
+      }
+    ],
+    "findings": [
+      "The generic uniqueness endpoint requires only a positive original multiplier F < 9*10^h with F%9=2. The target has the complete accepted Guarded predicate. Positivity of h and k is derived without adding an implicit endpoint guard on F.",
+      "Both unequal-exponent branches directly consume the accepted no_larger_guard_for_small_multiplier theorem, with the equality reversed in the k<h branch. The equal-exponent branch cancels the same positive decimal repunit.",
+      "The private successorSmall bound uses the accepted quotientStep definition q+1+paddedReverse(decimalLength q)(10^decimalLength q-q), paddedReverse_lt, and guarded_digit_bounds. It supplies the bound on the actual next scalar iterate.",
+      "The two T11 consumers preserve the ordinary start ((10^(2*h)-1)*17039), the exact compared time t+1, and guards for every j<=t. The guarded ordinary/scalar bridge therefore applies through all preceding steps without assuming a guard at t+1.",
+      "The T5 conclusion uses the accepted fixed-exponent ordinary exclusion after uniqueness fixes k=2*h. The T4 conclusion uses the actual FourFamilySource target guard and the odd original widths 9+10*m or 13+22*m.",
+      "All three audit ascriptions preserve the complete binders, hypotheses, clock, equality direction and target integer. Axiom reports follow the source endpoint order."
+    ],
+    "scope_limits": [
+      "The boundary conclusions exclude full T4/T5 target representations only. They do not prove that the first guard-exit endpoint is nonpalindromic.",
+      "No all-time ordinary/scalar identification, later unguarded trajectory assertion, or resolution of P196 follows from this source.",
+      "The accepted one_addition_no_larger_guard result is not re-established or assigned new mathematical credit.",
+      "This source remains outside the separately frozen GuardedFactorization/GuardedT11Intake gate."
+    ],
+    "native_proof_invocations": 0,
+    "old_dependency_builds_or_replays": 0,
+    "no_source_edits": true,
+    "concrete_blockers": [],
+    "remaining_acceptance": "Actual hosted compilation, same-object official replay and imported complete-type/axiom audit are still required."
+  },
+  "auditManifest": {
+    "schema": "p196-imported-audit-v1",
+    "status": "SOURCE_ONLY_UNEXECUTED",
+    "module": "P196.X07FiveReturnFullGauge.GuardBoundaryIntake",
+    "source": {
+      "path": "gauge/GuardBoundaryIntake.lean.txt",
+      "bytes": 5276,
+      "sha256": "2e18d55e07e8a3db7bad7d40b234aa794b02eca0ad51dc5d9e4977f765c49391"
+    },
+    "audit": {
+      "path": "gauge/guard_boundary/audits/GuardBoundaryIntakeAudit.lean",
+      "bytes": 1243,
+      "sha256": "68a5ccf5f26c4b4586d920d2d191f854494f26f1cc66f3b1b5bf1426e828f5c7",
+      "complete_type_ascriptions": 3,
+      "ordered_axiom_reports": 3,
+      "imports": [
+        "P196.X07FiveReturnFullGauge.GuardBoundaryIntake"
+      ]
+    },
+    "endpoints": [
+      "X07FiveReturnFullGauge.small_factorization_unique",
+      "X07FiveReturnFullGauge.t11_next_state_no_full_five_source",
+      "X07FiveReturnFullGauge.t11_next_state_no_four_family_source"
+    ],
+    "options": {
+      "pp.all": true,
+      "pp.fullNames": true
+    },
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "proof_commands": 0,
+    "metaprogramming_commands": 0,
+    "native_invocations": 0,
+    "scope_limits": [
+      "The boundary conclusions exclude full T4/T5 target representations only. They do not prove that the first guard-exit endpoint is nonpalindromic.",
+      "No all-time ordinary/scalar identification, later unguarded trajectory assertion, or resolution of P196 follows from this source.",
+      "The accepted one_addition_no_larger_guard result is not re-established or assigned new mathematical credit.",
+      "This source remains outside the separately frozen GuardedFactorization/GuardedT11Intake gate."
+    ]
+  }
+}
