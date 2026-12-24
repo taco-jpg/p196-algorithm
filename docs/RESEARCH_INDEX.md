@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-550 registered groups; 6,817 distinct active Lean modules; 12,147 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+551 registered groups; 6,819 distinct active Lean modules; 12,151 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -33,6 +33,16 @@ An original closed/safe DFA21 accepting the actual196 folded seed has a language
 **Endpoint registry:** [lean/registry.d/Actual196AnchorNormalForm.json](<../lean/registry.d/Actual196AnchorNormalForm.json>). **Modules:** 2. **Endpoint registrations:** 9.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.NativeAnchorNormalForm](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/NativeAnchorNormalForm.lean>).
+
+## Actual196AnchorNormalFormN
+
+**registered-result** — Actual196 arbitrary-state anchor normal form
+
+For every original closed/safe folded DFA accepting the actual196 seed, a start-preserving state permutation gives exactly the same full-word accepted language and the twenty fixed constructor anchor labels. The existing twenty-prefix distinctions are reused. This includes22 states and imposes no21-state four-case restriction. No CNF completeness, refutation, invariant existence or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196AnchorNormalFormN.json](<../lean/registry.d/Actual196AnchorNormalFormN.json>). **Modules:** 2. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.NativeAnchorNormalFormN](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/NativeAnchorNormalFormN.lean>).
 
 ## Actual196BooleanCertificate
 
