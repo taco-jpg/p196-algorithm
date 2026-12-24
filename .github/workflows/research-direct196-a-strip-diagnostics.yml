@@ -1,0 +1,38 @@
+name: Read exact failed bounded-strip diagnostics
+on:
+  push:
+    branches: [research/direct196-a-strip-diagnostics1-5c8c105226cc]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: direct196-a-strip-diagnostics-5c8c105226cc
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate and expose only original failed diagnostics
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          echo "b5ba439ad8487ea39b0f7586d5ebcc6b004b3bb4faa427415db89e5955620bec  calculation/direct196_odd_overflow_5c8c/isolated/bounded/extract_isolated2_failure.py" | sha256sum --check
+          python3 -B calculation/direct196_odd_overflow_5c8c/isolated/bounded/extract_isolated2_failure.py
+      - name: Preserve exact diagnostics and original metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bounded-isolated2-original-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/isolated2-diagnostics
+          if-no-files-found: error
+          retention-days: 90
