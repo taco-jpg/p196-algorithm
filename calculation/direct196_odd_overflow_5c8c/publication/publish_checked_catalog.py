@@ -88,6 +88,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--preflight", action="store_true")
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     plan = json.loads(args.plan.read_text())
@@ -128,6 +129,15 @@ def main():
     need(observed <= set(plan["owned_paths"]), "unreviewed publication path")
     for path, wanted in plan["checked_input_sha256"].items():
         need(digest((ROOT / path).read_bytes()) == wanted, "reviewed input changed: " + path)
+
+    if args.preflight:
+        live = git("ls-remote", "--exit-code", "https://github.com/" + REPOSITORY + ".git",
+                   "refs/heads/main").decode().split()
+        need(live == [expected_main, "refs/heads/main"],
+             "main advanced before maintenance; rebase is required")
+        receipt.update(status="SOURCE_LEASE_PREFLIGHT_PASS", expected_main=expected_main)
+        save()
+        return
 
     directory = Path(os.environ["RUNNER_TEMP"]) / "direct196-maintenance"
     raw = (directory / "receipt.json").read_bytes()

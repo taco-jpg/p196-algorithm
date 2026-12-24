@@ -6,7 +6,8 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: direct196-a-checked-main-publication-5c8c105226cc
+  # Share the existing main-history writer mutex; do not race its catalog update.
+  group: p196-branch-retirement
   cancel-in-progress: false
 env:
   PYTHONDONTWRITEBYTECODE: "1"
@@ -56,6 +57,9 @@ jobs:
                       ["git", "fetch", "--no-tags", "--depth=1", "origin", source],
                       check=True)
           PY
+      - name: Refuse stale main before running maintenance
+        run: |
+          python3 -B calculation/direct196_odd_overflow_5c8c/publication/publish_checked_catalog.py --preflight --plan calculation/direct196_odd_overflow_5c8c/publication/lease_publication_plan.json --out "$RUNNER_TEMP/direct196-publication/preflight.json"
       - name: Run original maintenance suite and canonical write/check once
         run: python3 -B calculation/direct196_odd_overflow_5c8c/maintenance/catalog_gate.py
       - name: Preserve exact original outputs and diagnostics
