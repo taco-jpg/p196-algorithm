@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      BASE_COMMIT: f5485ebfc6e8ecd7f4b130b59e216d1836fc45f3
+      BASE_COMMIT: e0096b70c0e685f263d8a7d10e40cf19460fb16d
       LEAN_NUM_THREADS: "1"
       KERNEL_REPLAY_JOBS: "1"
       KERNEL_REPLAY_BATCH_SIZE: "1"
@@ -40,10 +40,10 @@ jobs:
               assert digest(root / row['source_path']) == row['source_sha256'], module
               assert digest(root / row['snapshot']) == row['source_sha256'], module
           assert digest(root / manifest['registry_target']) == manifest['registry_sha256']
-          assert manifest['module_count'] == 22 and manifest['endpoint_count'] == 140
+          assert manifest['module_count'] == 23 and manifest['endpoint_count'] == 143
           for module, row in manifest['original_dependencies'].items():
               assert digest(root / row['source_path']) == row['source_sha256'], module
-          print('Exact22-module and140-endpoint source/registry bindings matched; only MaximalNine is new.')
+          print('Exact23-module and143-endpoint bindings matched; only residual fourth-column module is new.')
           PY
       - name: Install pinned Lean toolchain manager
         run: |
@@ -55,6 +55,7 @@ jobs:
           path: lean/.lake
           key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-e0096b70c0e685f263d8a7d10e40cf19460fb16d-51661914620-1
             lake-${{ hashFiles('lean/lean-toolchain') }}-f5485ebfc6e8ecd7f4b130b59e216d1836fc45f3-51658889000-1
             lake-${{ hashFiles('lean/lean-toolchain') }}-08524150bca1c31a2fe0e9ef37501293be88c6e4-51658325556-1
             lake-${{ hashFiles('lean/lean-toolchain') }}-d8f8d80927465f6afacb42ae5ca6530c12fb018c-51657808699-1
@@ -63,6 +64,8 @@ jobs:
             lake-${{ hashFiles('lean/lean-toolchain') }}-3ea687957944adb835196f6ecef0956bf4ddffd7-51652942233-1
             lake-${{ hashFiles('lean/lean-toolchain') }}-c8cf42b01cf6f21ff19028106d30c2d104460b4f-51647708768-1
             lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Reuse exact accepted original Prefix dependency
+        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/residual-fourth/restore-prefix-dependency.py
       - name: Capture complete original Lake build transcripts
         run: |
           echo "P196_R17_REAL_LAKE=$(command -v lake)" >> "$GITHUB_ENV"
@@ -74,6 +77,9 @@ jobs:
           set -o pipefail
           ulimit -v 8388608
           timeout 1200 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r17-adjacency-verification.json" 2>&1 | tee "$RUNNER_TEMP/r17-adjacency-verification.log"
+      - name: Confirm original Prefix dependency remains unchanged
+        if: always()
+        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/residual-fourth/restore-prefix-dependency.py --check
       - name: Bind original accepted import objects
         run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/check-original-dependencies.py
       - name: Export existing accepted C companions
@@ -93,6 +99,9 @@ jobs:
             ${{ runner.temp }}/r17-original-dependency-products.zip
             ${{ runner.temp }}/r17-existing-c-companions.json
             ${{ runner.temp }}/r17-existing-c-companions.zip
+            ${{ runner.temp }}/r17-prefix-dependency-before.json
+            ${{ runner.temp }}/r17-prefix-dependency-after.json
+            research/checkpoints/serotine10-000-adjacent-20261224/integration/residual-fourth/prefix-dependency
             lean/P196/Actual196NongrowthAdjacency
             lean/registry.d/Actual196NongrowthAdjacency.json
             lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency
