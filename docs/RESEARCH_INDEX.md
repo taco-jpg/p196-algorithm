@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-532 registered groups; 6,634 distinct active Lean modules; 11,638 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+533 registered groups; 6,639 distinct active Lean modules; 11,646 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3940,13 +3940,13 @@ Every actual returning LEFT cap with root width at least3 satisfies the stated p
 
 ## UniformLeftRootThird
 
-**registered-result** — Actual rotation-one LEFT root third coefficient
+**registered-result** — Actual LEFT root third coefficients at independent lap roots
 
-Necessary third-from-last coefficient restriction for original ReturningLeftCap 1 Q at arbitrary finite width at least three, inheriting genuine 227-to-0 closure; no cap existence or P196 verdict.
+Necessary third-from-last coefficient restrictions for original ReturningLeftCap 1 Q at phase0 and ReturningLeftCap 0 Q at phase76, at arbitrary finite width at least three; genuine 227-to-0 closure is inherited and no equality of lap-root rows is assumed. No cap existence or P196 verdict.
 
-**Endpoint registry:** [lean/registry.d/UniformLeftRootThird.json](<../lean/registry.d/UniformLeftRootThird.json>). **Modules:** 1. **Endpoint registrations:** 3.
+**Endpoint registry:** [lean/registry.d/UniformLeftRootThird.json](<../lean/registry.d/UniformLeftRootThird.json>). **Modules:** 2. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.UniformLeftRootThird.RotationOne](<../lean/P196/UniformLeftRootThird/RotationOne.lean>).
+**Root modules:** [P196.UniformLeftRootThird.RotationOne](<../lean/P196/UniformLeftRootThird/RotationOne.lean>), [P196.UniformLeftRootThird.MiddleLap](<../lean/P196/UniformLeftRootThird/MiddleLap.lean>).
 
 **Result documentation:** [results/UniformLeftRootThird.md](<../results/UniformLeftRootThird.md>).
 
@@ -4467,6 +4467,18 @@ Necessary coupled w/y/z/x projection of original capsB at width>=5, including re
 **Root modules:** [P196.W20ScalarT240.FifthPhysical](<../lean/P196/W20ScalarT240/FifthPhysical.lean>).
 
 **Result documentation:** [reports/W20ScalarT240FifthPhysical.md](<../reports/W20ScalarT240FifthPhysical.md>).
+
+## W20ScalarT240FifthSupport
+
+**registered-result** — Sparse successor and deletion-rank support for actual W20 T240 caps
+
+Generic bidirectional rank descent, exact FifthStep successor necessity, and two representative packed finite checks. No full Fifth graph pruning theorem or production cut is established by this project.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FifthSupport.json](<../lean/registry.d/W20ScalarT240FifthSupport.json>). **Modules:** 4. **Endpoint registrations:** 5.
+
+**Root modules:** [P196.DeletionRank](<../lean/P196/DeletionRank.lean>), [P196.W20ScalarT240.FifthSuccessors](<../lean/P196/W20ScalarT240/FifthSuccessors.lean>), [P196.W20ScalarT240.FifthRankProbe](<../lean/P196/W20ScalarT240/FifthRankProbe.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthSupport.md](<../reports/W20ScalarT240FifthSupport.md>).
 
 ## W20ScalarT240FourthPhysical
 
