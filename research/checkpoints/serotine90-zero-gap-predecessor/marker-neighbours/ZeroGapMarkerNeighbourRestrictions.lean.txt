@@ -12,9 +12,9 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 16000000
 
-/-- Necessary source-neighbour restrictions for the same complete five-step
-history at a first low marker after a nonempty neutral collar. -/
-theorem physical_nonempty_marker_neighbour_restrictions
+/-- One physical derivation supplies both the source restriction and the
+adjacent-four correlation, with all scalar facts shared between them. -/
+private theorem physical_neighbour_data
     (q : Nat → Nat) (L j : Nat) (ha : Admissible L q)
     (h0 : q 0 = 9) (h1 : q 1 = 9) (h2 : q 2 = 10) (h3 : q 3 = 9)
     (hj0 : 6 ≤ j) (hj : j < L-4) (hx : q j ≤ 8)
@@ -27,7 +27,7 @@ theorem physical_nonempty_marker_neighbour_restrictions
     carry (nextColumns e N) N = 0 →
     carry (nextColumns (nextColumns e N) N) N = 0 →
     (∀ i, i < N → nextColumns (nextColumns (nextColumns e N) N) N i ≤ 9) →
-    (q j = 4 ∧
+    ((q j = 4 ∧
       (q (j+1) = 5 ∨ q (j+1) = 7 ∨ q (j+1) = 8 ∨
         q (j+1) = 14 ∨ q (j+1) = 16 ∨ q (j+1) = 17) ∧
       (e (j+1) = 4 ∨ e (j+1) = 7 ∨ e (j+1) = 8)) ∨
@@ -36,7 +36,14 @@ theorem physical_nonempty_marker_neighbour_restrictions
       (e (j+1) = 7 ∨ e (j+1) = 8 ∨ e (j+1) = 9 ∨
         e (j+1) = 10 ∨ e (j+1) = 12 ∨ e (j+1) = 13 ∨
         e (j+1) = 14 ∨ e (j+1) = 15) ∧
-      (q (j+1) = 9 → carry q (L-(j+2)) = 0)) := by
+      (q (j+1) = 9 → carry q (L-(j+2)) = 0))) ∧
+    (q j = 4 → e (j+1) = 4 →
+      nextColumns e N (j+1) = 9 ∧
+      nextColumns (nextColumns e N) N (j+1) = 9 ∧
+      nextColumns (nextColumns (nextColumns e N) N) N (j+1) = 9 ∧
+      carry e (N-(j+2)) = 1 ∧
+      carry (nextColumns e N) (N-(j+2)) = 1 ∧
+      carry (nextColumns (nextColumns e N) N) (N-(j+2)) = 1) := by
   dsimp only
   let g := nextColumns q L
   let W := nextWidth q L
@@ -200,8 +207,13 @@ theorem physical_nonempty_marker_neighbour_restrictions
   have emitK : k j+10*(carry h (j+1)+1) =
       2*h j+carry h (N-(j+1)) := by
     have hi : N-1-j = N-(j+1) := by omega
-    simpa only [hi, hhij, hloj, Nat.add_zero] using
-      next_column_no_overflow h N j (by omega) ha'.2.2.2.1 hc1
+    have hh := next_column_no_overflow h N j (by omega) ha'.2.2.2.1 hc1
+    change k j+10*(carry h (j+1)+carry h (N-j)) =
+      2*h j+carry h j+carry h (N-1-j) at hh
+    change carry h j = 0 at hloj
+    change carry h (N-j) = 1 at hhij
+    rw [hi, hhij, hloj, Nat.add_zero] at hh
+    exact hh
   have emitK1 : k (j+1)+10*(carry h (j+2)+carry h (N-(j+1))) =
       2*h (j+1)+carry h (j+1)+carry h (N-(j+2)) := by
     have hi : N-1-(j+1) = N-(j+2) := by omega
@@ -210,13 +222,57 @@ theorem physical_nonempty_marker_neighbour_restrictions
   have emitM : m j+10*(carry k (j+1)+1) =
       2*k j+carry k (N-(j+1)) := by
     have hi : N-1-j = N-(j+1) := by omega
-    simpa only [hi, khij, kloj, Nat.add_zero] using
-      next_column_no_overflow k N j (by omega) ka.2.2.2.1 hc2
+    have hh := next_column_no_overflow k N j (by omega) ka.2.2.2.1 hc2
+    change m j+10*(carry k (j+1)+carry k (N-j)) =
+      2*k j+carry k j+carry k (N-1-j) at hh
+    change carry k j = 0 at kloj
+    change carry k (N-j) = 1 at khij
+    rw [hi, khij, kloj, Nat.add_zero] at hh
+    exact hh
   have emitM1 : m (j+1)+10*(carry k (j+2)+carry k (N-(j+1))) =
       2*k (j+1)+carry k (j+1)+carry k (N-(j+2)) := by
     have hi : N-1-(j+1) = N-(j+2) := by omega
     simpa only [hi] using
       next_column_no_overflow k N (j+1) (by omega) ka.2.2.2.1 hc2
+  have scalarBits :
+      carry e (j+2) ≤ 1 ∧ carry h (j+1) ≤ 1 ∧ carry h (j+2) ≤ 1 ∧
+      carry k (j+1) ≤ 1 ∧ carry k (j+2) ≤ 1 ∧
+      carry e (N-(j+1)) ≤ 1 ∧ carry e (N-(j+2)) ≤ 1 ∧
+      carry h (N-(j+1)) ≤ 1 ∧ carry h (N-(j+2)) ≤ 1 ∧
+      carry k (N-(j+1)) ≤ 1 ∧ carry k (N-(j+2)) ≤ 1 :=
+    ⟨eb (j+2) (by omega), hb (j+1) (by omega), hb (j+2) (by omega),
+      kb (j+1) (by omega), kb (j+2) (by omega),
+      eb (N-(j+1)) (by omega), eb (N-(j+2)) (by omega),
+      hb (N-(j+1)) (by omega), hb (N-(j+2)) (by omega),
+      kb (N-(j+1)) (by omega), kb (N-(j+2)) (by omega)⟩
+  have scalarForward :
+      carry e (j+2) = e (j+1)/10 ∧
+      carry h (j+1) = h j/10 ∧
+      carry h (j+2) = (h (j+1)+carry h (j+1))/10 ∧
+      carry k (j+1) = k j/10 ∧
+      carry k (j+2) = (k (j+1)+carry k (j+1))/10 :=
+    ⟨elo2, hlo1, rfl, klo1, rfl⟩
+  have scalarBack :
+      carry e (N-(j+1)) = (e (j+1)+carry e (N-(j+2)))/10 ∧
+      carry h (N-(j+1)) = (h (j+1)+carry h (N-(j+2)))/10 ∧
+      carry k (N-(j+1)) = (k (j+1)+carry k (N-(j+2)))/10 :=
+    ⟨eback1, hback1, kback1⟩
+  have scalarHigh :
+      (h j+carry h (N-(j+1)))/10 = 1 ∧
+      (k j+carry k (N-(j+1)))/10 = 1 := ⟨hhighH, hhighK⟩
+  have scalarEmissions :
+      h j = 2*q j+1+carry e (N-(j+1)) ∧
+      h (j+1)+10*(carry e (j+2)+carry e (N-(j+1))) =
+        2*e (j+1)+carry e (N-(j+2)) ∧
+      k j+10*(carry h (j+1)+1) = 2*h j+carry h (N-(j+1)) ∧
+      k (j+1)+10*(carry h (j+2)+carry h (N-(j+1))) =
+        2*h (j+1)+carry h (j+1)+carry h (N-(j+2)) ∧
+      m j+10*(carry k (j+1)+1) = 2*k j+carry k (N-(j+1)) ∧
+      m (j+1)+10*(carry k (j+2)+carry k (N-(j+1))) =
+        2*k (j+1)+carry k (j+1)+carry k (N-(j+2)) :=
+    ⟨emitH, emitH1, emitK, emitK1, emitM, emitM1⟩
+  have scalarSmall : m j ≤ 9 ∧ m (j+1) ≤ 9 :=
+    ⟨hlow j (by omega), hlow (j+1) (by omega)⟩
   obtain ⟨cut4, cut7⟩ := ZeroGapMarkerNeighbourArithmetic.marker_neighbour_restrictions
     (q j) (e (j+1)) (h j) (h (j+1)) (k j) (k (j+1)) (m j) (m (j+1))
     (carry e (j+2)) (carry h (j+1)) (carry h (j+2))
@@ -224,34 +280,99 @@ theorem physical_nonempty_marker_neighbour_restrictions
     (carry e (N-(j+1))) (carry e (N-(j+2)))
     (carry h (N-(j+1))) (carry h (N-(j+2)))
     (carry k (N-(j+1))) (carry k (N-(j+2)))
-    h47 hElower hEupper
-    ⟨eb (j+2) (by omega), hb (j+1) (by omega), hb (j+2) (by omega),
-      kb (j+1) (by omega), kb (j+2) (by omega),
-      eb (N-(j+1)) (by omega), eb (N-(j+2)) (by omega),
-      hb (N-(j+1)) (by omega), hb (N-(j+2)) (by omega),
-      kb (N-(j+1)) (by omega), kb (N-(j+2)) (by omega)⟩
-    ⟨elo2, hlo1, rfl, klo1, rfl⟩
-    ⟨eback1, hback1, kback1⟩
-    ⟨hhighH, hhighK⟩
-    ⟨emitH, emitH1, emitK, emitK1, emitM, emitM1⟩
-    ⟨hlow j (by omega), hlow (j+1) (by omega)⟩
-  rcases h47 with h4 | h7
-  · obtain ⟨_, _, _, _, _, _, hE4⟩ := cut4 h4
-    have hA4 :
-        q (j+1) = 5 ∨ q (j+1) = 7 ∨ q (j+1) = 8 ∨
-        q (j+1) = 14 ∨ q (j+1) = 16 ∨ q (j+1) = 17 := by
-      rcases hE4 with he | he | he <;> omega
-    exact Or.inl ⟨h4, hA4, hE4⟩
-  · have hE7 := cut7 h7
-    have hA7 : q (j+1) ≠ 1 ∧ q (j+1) ≠ 5 ∧
-        q (j+1) ≠ 10 ∧ q (j+1) ≠ 14 := by
-      rcases hE7 with he | he | he | he | he | he | he | he
-      all_goals
-        refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
-    have hr0 : q (j+1) = 9 → carry q (L-(j+2)) = 0 := by
-      intro h9
-      rcases hE7 with he | he | he | he | he | he | he | he <;> omega
-    exact Or.inr ⟨h7, hA7, hE7, hr0⟩
+    h47 hElower hEupper scalarBits scalarForward scalarBack scalarHigh
+    scalarEmissions scalarSmall
+  constructor
+  · rcases h47 with h4 | h7
+    · obtain ⟨_, _, _, _, _, _, hE4⟩ := cut4 h4
+      have hA4 :
+          q (j+1) = 5 ∨ q (j+1) = 7 ∨ q (j+1) = 8 ∨
+          q (j+1) = 14 ∨ q (j+1) = 16 ∨ q (j+1) = 17 := by
+        rcases hE4 with he | he | he <;> omega
+      exact Or.inl ⟨h4, hA4, hE4⟩
+    · have hE7 := cut7 h7
+      have hA7 : q (j+1) ≠ 1 ∧ q (j+1) ≠ 5 ∧
+          q (j+1) ≠ 10 ∧ q (j+1) ≠ 14 := by
+        rcases hE7 with he | he | he | he | he | he | he | he
+        all_goals
+          refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+      have hr0 : q (j+1) = 9 → carry q (L-(j+2)) = 0 := by
+        intro h9
+        rcases hE7 with he | he | he | he | he | he | he | he <;> omega
+      exact Or.inr ⟨h7, hA7, hE7, hr0⟩
+  
+  · intro hfour hEfour
+    change h (j+1) = 9 ∧ k (j+1) = 9 ∧ m (j+1) = 9 ∧
+      carry e (N-(j+2)) = 1 ∧ carry h (N-(j+2)) = 1 ∧
+      carry k (N-(j+2)) = 1
+    exact ZeroGapMarkerNeighbourArithmetic.four_marker_next_four
+      (q j) (e (j+1)) (h j) (h (j+1)) (k j) (k (j+1)) (m j) (m (j+1))
+      (carry e (j+2)) (carry h (j+1)) (carry h (j+2))
+      (carry k (j+1)) (carry k (j+2))
+      (carry e (N-(j+1))) (carry e (N-(j+2)))
+      (carry h (N-(j+1))) (carry h (N-(j+2)))
+      (carry k (N-(j+1))) (carry k (N-(j+2)))
+      h47 hElower hEupper scalarBits scalarForward scalarBack scalarHigh
+      scalarEmissions scalarSmall hfour hEfour
+
+/-- Necessary source-neighbour restrictions for the same complete five-step
+history at a first low marker after a nonempty neutral collar. -/
+theorem physical_nonempty_marker_neighbour_restrictions
+    (q : Nat → Nat) (L j : Nat) (ha : Admissible L q)
+    (h0 : q 0 = 9) (h1 : q 1 = 9) (h2 : q 2 = 10) (h3 : q 3 = 9)
+    (hj0 : 6 ≤ j) (hj : j < L-4) (hx : q j ≤ 8)
+    (hpre : ∀ i, 4 ≤ i → i < j → q i = 9) :
+    let g := nextColumns q L
+    let W := nextWidth q L
+    let e := nextColumns g W
+    let N := nextWidth g W
+    carry e N = 0 →
+    carry (nextColumns e N) N = 0 →
+    carry (nextColumns (nextColumns e N) N) N = 0 →
+    (∀ i, i < N → nextColumns (nextColumns (nextColumns e N) N) N i ≤ 9) →
+    (q j = 4 ∧
+      (q (j+1) = 5 ∨ q (j+1) = 7 ∨ q (j+1) = 8 ∨
+        q (j+1) = 14 ∨ q (j+1) = 16 ∨ q (j+1) = 17) ∧
+      (e (j+1) = 4 ∨ e (j+1) = 7 ∨ e (j+1) = 8)) ∨
+    (q j = 7 ∧
+      (q (j+1) ≠ 1 ∧ q (j+1) ≠ 5 ∧ q (j+1) ≠ 10 ∧ q (j+1) ≠ 14) ∧
+      (e (j+1) = 7 ∨ e (j+1) = 8 ∨ e (j+1) = 9 ∨
+        e (j+1) = 10 ∨ e (j+1) = 12 ∨ e (j+1) = 13 ∨
+        e (j+1) = 14 ∨ e (j+1) = 15) ∧
+      (q (j+1) = 9 → carry q (L-(j+2)) = 0)) := by
+  dsimp only
+  intro hc0 hc1 hc2 hlow
+  exact (physical_neighbour_data q L j ha h0 h1 h2 h3 hj0 hj hx hpre
+    hc0 hc1 hc2 hlow).1
+
+/-- After a nonempty first marker four, a four in the next column of the
+second growth forces three subsequent nines and all three inward carries. -/
+theorem physical_four_marker_next_four
+    (q : Nat → Nat) (L j : Nat) (ha : Admissible L q)
+    (h0 : q 0 = 9) (h1 : q 1 = 9) (h2 : q 2 = 10) (h3 : q 3 = 9)
+    (hj0 : 6 ≤ j) (hj : j < L-4) (hx : q j ≤ 8)
+    (hpre : ∀ i, 4 ≤ i → i < j → q i = 9)
+    (hfour : q j = 4) :
+    let g := nextColumns q L
+    let W := nextWidth q L
+    let e := nextColumns g W
+    let N := nextWidth g W
+    carry e N = 0 →
+    carry (nextColumns e N) N = 0 →
+    carry (nextColumns (nextColumns e N) N) N = 0 →
+    (∀ i, i < N → nextColumns (nextColumns (nextColumns e N) N) N i ≤ 9) →
+    e (j+1) = 4 →
+    nextColumns e N (j+1) = 9 ∧
+    nextColumns (nextColumns e N) N (j+1) = 9 ∧
+    nextColumns (nextColumns (nextColumns e N) N) N (j+1) = 9 ∧
+    carry e (N-(j+2)) = 1 ∧
+    carry (nextColumns e N) (N-(j+2)) = 1 ∧
+    carry (nextColumns (nextColumns e N) N) (N-(j+2)) = 1 := by
+  dsimp only
+  intro hc0 hc1 hc2 hlow hEfour
+  exact (physical_neighbour_data q L j ha h0 h1 h2 h3 hj0 hj hx hpre
+    hc0 hc1 hc2 hlow).2 hfour hEfour
 
 #print axioms physical_nonempty_marker_neighbour_restrictions
+#print axioms physical_four_marker_next_four
 end P196.Actual196NongrowthAdjacency.ZeroGapMarkerNeighbourRestrictions

@@ -17,7 +17,7 @@ assert set(report["requested_build_modules"])==set(targets)
 assert len(report["requested_build_modules"])==3
 assert report["requested_audit_projects"]==["Actual196ZeroGapMarkerNeighbourRestrictions"]
 assert report["phases"]["build"]["selected_module_count"]==3
-assert report["phases"]["axioms"]["endpoint_entries_checked"]==3
+assert report["phases"]["axioms"]["endpoint_entries_checked"]==5
 for phase in ["rules","build","kernel_replay","axioms"]:
  assert report["phases"][phase]["status"]=="passed"
 r=report["phases"]["kernel_replay"]

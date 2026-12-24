@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin exactly three physical marker modules and three endpoints before the unchanged canonical gate."""
+"""Pin exactly three physical marker modules and five endpoints before the unchanged canonical gate."""
 import hashlib, json, os, subprocess
 from pathlib import Path
 root=Path(".")
@@ -38,9 +38,9 @@ for target in targets:
 reg=json.loads((root/manifest["registry_path"]).read_text())[manifest["registry_key"]]
 assert reg["modules"]==reg["roots"]==[t["module"] for t in targets]
 assert reg["endpoints"]==manifest["endpoints"]
-assert len(reg["endpoints"])==3
+assert len(reg["endpoints"])==5
 assert reg["endpoint_modules"]=={e:t["module"] for t in targets for e in t["endpoints"]}
 assert sha((root/"tools/verify.py").read_bytes())=="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 assert sha((root/"tools/lean_source.py").read_bytes())=="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 assert (root/"lean/lean-toolchain").read_text().strip()=="leanprover/lean4:v4.19.0"
-print("Exact three-module/three-endpoint physical-marker packet; canonical controls unchanged.")
+print("Exact three-module/five-endpoint physical-marker packet; canonical controls unchanged.")
