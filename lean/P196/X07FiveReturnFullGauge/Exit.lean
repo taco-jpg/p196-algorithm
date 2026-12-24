@@ -47,7 +47,6 @@ theorem realization_exits_guard (n : Nat) (A : List Nat)
     Nat.pow_le_pow_right (by decide : 0 < 10) (by omega : 3 ≤ n+3)
   have hw : 10^(n+5) = 10^(n+3)*100 := by
     rw [show n+5 = (n+3)+2 by omega, Nat.pow_add]
-    rfl
   apply Nat.mul_lt_mul_of_pos_left _
     (X07GuardBridge.repunit_pos (n+5) (by omega))
   omega
