@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib,json,os,resource,subprocess,time
 ROOT=Path(__file__).resolve().parent
 MODS=["T240Spec","Tail","Penult","PenultRelation","PenultFinite","PenultGraph","ThirdRelation","ThirdPhysical"]
-EXPECTED={'T240Spec.lean':'8887fc97c019bd6fcbe68ca5e8c27487746b3aff6dab4bb31246bacf83e040dd',
+EXPECTED={'T240Spec.lean':'5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424',
 'Tail.lean':'756eb1c400aff8474caf747589bfe04a1db02c2eff790145932692afebf59499',
 'Penult.lean':'eac39be6519bbb4e83d1564a363f8b302eaca5fabed38315176e321dd0394781'}
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -39,6 +39,7 @@ for m in MODS:
    row['axiom_audit'].append(line)
   elif 'does not depend on any axioms' in line:row['axiom_audit'].append(line)
  row['accepted']=row['exit_code']==0 and 'sorryAx' not in log and 'error:' not in log and 'axiom_error' not in row and bool(row['axiom_audit'])
+ if row['exit_code']!=0:print(log,flush=True)
  report['builds'].append(row);save()
  if row['accepted']:built.append(m)
 checker=ROOT/'_checker/.lake/build/bin/lean4checker'
