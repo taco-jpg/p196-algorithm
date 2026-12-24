@@ -12,11 +12,15 @@ Four additional accepted Gap-family pairs are supplied through `gap_transport.js
 
 The inherited four historical Coherent raw-receipt gaps and the old Turn enclosing-master failure remain qualified. No old failed master is relabelled successful and no current arithmetic is reproved.
 
-## Three pending accepted dependencies
+## Three accepted dependencies from two actual executions
 
-Researcher58 exclusively owns the remaining fourth/fifth verification. All three accepted artifact, source, object, and receipt bindings remain null. Fourth sources `9232f0b5` and `1beb657d` are excluded after actual native failures. The `3549f0b2` repair was adopted by owner58 in `9432cc40b19ab3e74f3405e3b70509f5ff539e00`; it remains source-only pending actual acceptance.
+The bindings now come from researcher58's actual output artifact `17799414644`, run `51663476498`, SHA256 `9c6167f50d298122e503899fe177f03ca4f0621f0159587b93bd691f93157c51`. Its original receipt records two newly accepted targets and eight endpoints: `CoherentFifthStream` at source `a02bf734` / object `4b51314c`, and `ReturnedTwelveCoherentFifth` at source `dcae4378` / object `3c849c2e`.
 
-Preflight refuses retrieval and native execution while any acceptance binding is missing. Binding fields must be completed from genuine accepted output bytes and original receipts. The controller then validates the exact successful source, unchanged compiled/replayed/audited object, all original 8/3/5 endpoints, original compiler/checker identities, and the complete 135-pair import closure.
+That artifact embeds the unchanged ZIP from run `51661153538`, SHA256 `2e1cf8111be19690d640b270ad162da3984aa27728b3aeee6d7972514bc71983`. The nested run remains **overall FAILED**: `ReturnedTwelveCoherentFourth` completed its strict compilation, same-object replay and imported eight-endpoint audit, while the following old `CoherentFifthStream` source failed compilation and received no acceptance. The accepted fourth pair is source `3549f0b2` / object `8225f22a`. Earlier failed fourth sources `9232f0b5` and `1beb657d` remain excluded.
+
+The adapter validates each original master and separate module receipt, actual source/object bytes, all nine accepted stage logs, compile/imported axiom agreement, official compiler/checker identities and matching original context. It preserves the failed nested stage and verifies that the outer execution reused the same accepted fourth pair. It does not manufacture an all-three-success receipt.
+
+Missing bindings still hold before retrieval or native execution. The original 128 pairs plus four Gap pairs and these three actual accepted pairs form the intended 135-pair context; the complete source closure is checked after the unchanged archive is restored.
 
 ## Reused execution controls
 
@@ -28,6 +32,6 @@ Original defaults remain: one native kernel process and CPU affinity, 8 GiB addr
 
 ## Preparation evidence
 
-The Python-only checker in `reviews/preflight_check.py` constructs no gate runtime and starts no native process. It validates the local source and evidence bindings, forbids network/native methods, and records the expected missing-acceptance refusal in `reviews/preflight_receipt.json`. The 128 original archive objects are not downloaded by that check. Review files and publication receipts are checkpoint evidence, excluded from the controller's operative prepared-file hash list to avoid circular receipt hashes.
+The historical Python-only checker and missing-binding receipt remain unchanged. The new `reviews/preflight_accepted_inputs.py` constructs no gate runtime, forbids native/network operations, and substitutes only the locally hashed original artifact for its download. It validates 128 original pair pin rows, four Gap payload pairs and the three accepted fourth/fifth payload pairs, then confirms that the preparation hold still blocks execution. The 128 original archive objects are not downloaded and the complete restored closure is not claimed by this check. Review files and publication receipts remain outside the operative prepared-file hash list to avoid circular receipt hashes.
 
 P196 remains undecided by this packet. No new source-only mathematical endpoint is marked verified here.

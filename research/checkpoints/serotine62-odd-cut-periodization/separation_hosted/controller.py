@@ -257,20 +257,29 @@ class SeparationGate(reviewed.Gate):
                     for row in pending['modules']), 'fixed eight/three/five accepted endpoint obligations')
         missing = []
         artifact = pending.get('artifact')
-        if not isinstance(artifact, dict):
-            missing.append('accepted output artifact identity')
-        else:
+        nested = pending.get('nested_fourth_acceptance')
+        for label, spec in [('artifact', artifact), ('nested_fourth_acceptance', nested)]:
+            if not isinstance(spec, dict):
+                missing.append(label + ' identity')
+                continue
             for name in ['artifact_id', 'run_id', 'run_attempt', 'bytes']:
-                if not isinstance(artifact.get(name), int) or artifact[name] <= 0:
-                    missing.append('artifact.' + name)
+                if not isinstance(spec.get(name), int) or spec[name] <= 0:
+                    missing.append(label + '.' + name)
             for name, length in [('source_commit', 40), ('zip_sha256', 64)]:
-                if not is_hash(artifact.get(name), length):
-                    missing.append('artifact.' + name)
-        for name in ['receipt_sha256', 'pins_sha256', 'runner_sha256']:
-            if not is_hash(pending.get(name)):
-                missing.append(name)
-        if not isinstance(pending.get('zip_member_count'), int) or pending['zip_member_count'] <= 0:
-            missing.append('zip_member_count')
+                if not is_hash(spec.get(name), length):
+                    missing.append(label + '.' + name)
+        for label, binding in [('outer', pending), ('nested', nested)]:
+            if not isinstance(binding, dict):
+                continue
+            for name in ['receipt_sha256', 'pins_sha256', 'runner_sha256']:
+                if not is_hash(binding.get(name)):
+                    missing.append(label + '.' + name)
+            if not isinstance(binding.get('zip_member_count'), int) or binding['zip_member_count'] <= 0:
+                missing.append(label + '.zip_member_count')
+        if isinstance(nested, dict):
+            for name in ['failed_module_receipt_sha256', 'failed_compile_log_sha256']:
+                if not is_hash(nested.get(name)):
+                    missing.append('nested.' + name)
         for row in pending['modules']:
             for key in ['accepted_source_sha256', 'accepted_object_sha256', 'original_module_receipt_sha256']:
                 if not is_hash(row.get(key)):
@@ -282,10 +291,20 @@ class SeparationGate(reviewed.Gate):
             self.report['missing_acceptance_bindings'] = missing
             self.save()
             raise Hold('Three accepted dependency objects and original receipts are still missing; no retrieval or native work')
-        require(pending['status'] == 'BOUND_TO_ACTUAL_ACCEPTED_ARTIFACT' and
-                pending['runner_sha256'] == REVIEWED_RUNNER_SHA256, 'actual accepted reviewed continuation')
-        require(artifact['run_id'] not in pending['known_failed_runs'] and artifact['expected_conclusion'] == 'success' and
-                artifact['run_attempt'] == 1, 'no failed or repeated candidate artifact')
+        require(pending['status'] == 'BOUND_TO_ACTUAL_OUTER_SUCCESS_AND_NESTED_FOURTH_ACCEPTANCE' and
+                pending['runner_sha256'] == 'ae253f41450649f6f4e7daee137b57e5d42607d5f89d9a7e7f2ba7a240baabfa' and
+                nested['runner_sha256'] == 'd0e382949cfa64d900659616127bbdcc118db1a29f32b0e0ec25d0a9eee9b96a',
+                'actual two-target success and nested fourth acceptance controllers')
+        require(artifact['run_id'] == 51663476498 and artifact['run_id'] not in pending['known_failed_runs'] and
+                artifact['expected_conclusion'] == 'success' and artifact['run_attempt'] == 1,
+                'exact successful two-target artifact')
+        require(nested['run_id'] == 51661153538 and nested['run_id'] in pending['known_failed_runs'] and
+                nested['expected_conclusion'] == 'failure' and nested['run_attempt'] == 1 and
+                nested['zip_member'] == 'frozen_packet/continuation_evidence/run51661153538.zip',
+                'nested overall failure is explicitly preserved')
+        require([row['source_run'] for row in pending['modules']] ==
+                [nested['run_id'], artifact['run_id'], artifact['run_id']],
+                'one nested accepted module followed by two outer accepted modules')
         require(pending['modules'][0]['accepted_source_sha256'] not in FAILED_FOURTH_SOURCES,
                 'failed fourth source is never accepted by this route')
 
@@ -308,88 +327,180 @@ class SeparationGate(reviewed.Gate):
             self.save()
             raise Hold('A prior one-target run needs its actual evidence reviewed before another attempt')
 
+    def read_acceptance_context(self, z, binding, spec):
+        require(len(z.namelist()) == binding['zip_member_count'], 'complete unique original evidence ZIP')
+        receipt_bytes, pin_bytes = z.read('receipt.json'), z.read('pins.json')
+        require(digest(receipt_bytes) == binding['receipt_sha256'] and digest(pin_bytes) == binding['pins_sha256'],
+                'actual original receipt and source pins')
+        receipt, prior = json.loads(receipt_bytes), json.loads(pin_bytes)
+        require(int(receipt['workflow_run']) == spec['run_id'] and
+                int(receipt['workflow_attempt']) == spec['run_attempt'] and
+                receipt['workflow_commit'] == spec['source_commit'], 'original artifact workflow binding')
+        require(receipt['pins_sha256'] == binding['pins_sha256'] and
+                receipt['runner_sha256'] == binding['runner_sha256'] == digest(z.read('frozen_packet/runner.py')),
+                'actual original controller bytes; separate from the unchanged inherited d97 controller')
+        require(prior['dependencies'] == self.p['coherent_dependencies'] and
+                prior['dependency_count'] == receipt['verified_dependency_pairs'] == 128 and
+                prior['runtime'] == self.p['runtime'] and prior['resource_limits'] == LIMITS and
+                prior['accepted_archive'] == self.p['accepted_archive'] and
+                prior['allowed_axioms'] == ALLOWED_AXIOMS and prior['toolchain'] == self.p['toolchain'] and
+                prior['compiler_version'] == self.p['compiler_version'],
+                'same original accepted import context, official runtime and standard axioms')
+        require(receipt['dependency_compilations'] == receipt['dependency_replays'] == 0 and
+                receipt['runtime_reuse']['compiler_sha256'] == self.p['runtime']['compiler_sha256'] and
+                receipt['runtime_reuse']['checker_sha256'] == self.p['runtime']['checker_sha256'] and
+                receipt['runtime_reuse']['runtime_rebuilt'] is False and
+                receipt['runtime_reuse']['checker_rebuilt'] is False,
+                'actual accepted continuation runtime identities without dependency rebuilding')
+        steps = {s['label']: s for s in receipt['steps']}
+        require(len(steps) == len(receipt['steps']) == receipt['native_processes_started'],
+                'unique actual native stage labels and count')
+        for step in receipt['steps']:
+            require(digest(z.read('logs/' + step['label'] + '.log')) == step['log_sha256'],
+                    'every original raw stage log is retained unchanged, including failure')
+            require(step['limits'] == LIMITS and
+                    reviewed.datetime.fromisoformat(step['started_at_utc']) <=
+                    reviewed.datetime.fromisoformat(step['finished_at_utc']),
+                    'actual original stage timestamps and resource limits')
+        return receipt, prior, steps
+
     def validate_fifth_acceptance(self):
         pending = self.p['pending_fifth_acceptance']
-        spec = pending['artifact']
+        spec, nested = pending['artifact'], pending['nested_fourth_acceptance']
         archive = self.download('accepted_fifth_dependencies', spec)
-        require(archive.stat().st_size == spec['bytes'], 'pinned accepted artifact size')
+        require(archive.stat().st_size == spec['bytes'] and file_sha(archive) == spec['zip_sha256'],
+                'pinned actual outer artifact bytes')
         accepted = []
         with self.open_zip(archive) as z:
-            require(len(z.namelist()) == pending['zip_member_count'], 'complete unique original evidence ZIP')
-            receipt_bytes, pin_bytes = z.read('receipt.json'), z.read('pins.json')
-            require(digest(receipt_bytes) == pending['receipt_sha256'] and digest(pin_bytes) == pending['pins_sha256'],
-                    'actual original receipt and source pins')
-            receipt, prior = json.loads(receipt_bytes), json.loads(pin_bytes)
-            require(receipt['status'] == 'ALL_THREE_CONTINUATION_TARGETS_PASSED_WITH_TWO_REUSED_TARGETS' and
-                    receipt['all_three_continuation_targets_verified'] and
-                    receipt['completed_modules'] == FIFTH_MODULES and
-                    [r['module'] for r in receipt['modules']] == FIFTH_MODULES,
-                    'only genuinely completed three-target continuation')
-            require(int(receipt['workflow_run']) == spec['run_id'] and
-                    int(receipt['workflow_attempt']) == spec['run_attempt'] and
-                    receipt['workflow_commit'] == spec['source_commit'], 'original artifact workflow binding')
-            require(receipt['target_compilations'] == receipt['target_replays'] == receipt['imported_audits'] == 3 and
-                    receipt['native_processes_started'] == 10 and receipt['accepted_endpoint_count'] == 16,
-                    'exact original native stage and endpoint counts')
-            require(receipt['pins_sha256'] == pending['pins_sha256'] and
-                    receipt['runner_sha256'] == pending['runner_sha256'] == digest(z.read('frozen_packet/runner.py')),
-                    'actual original reviewed controller bytes')
-            require(prior['dependencies'] == self.p['coherent_dependencies'] and
-                    prior['runtime'] == self.p['runtime'] and prior['resource_limits'] == LIMITS,
-                    'same original accepted import context and official runtime')
-            require(receipt['runtime_reuse']['compiler_sha256'] == self.p['runtime']['compiler_sha256'] and
-                    receipt['runtime_reuse']['checker_sha256'] == self.p['runtime']['checker_sha256'],
-                    'actual accepted continuation runtime identities')
-            source_rows = {r['module']: r for r in prior['modules']}
-            steps = {s['label']: s for s in receipt['steps']}
-            require(len(steps) == len(receipt['steps']), 'unique original native stage labels')
-            for expected, record in zip(pending['modules'], receipt['modules']):
-                module = expected['module']
-                row = source_rows[module]
-                raw = z.read('module_receipts/' + module.split('.')[-1] + '.json')
-                require(digest(raw) == expected['original_module_receipt_sha256'] and json.loads(raw) == record,
-                        'original separate and master module receipts agree')
-                require(record['verified'] and record['same_object'] and record['source_unchanged'] and
-                        record['dependency_bytes_unchanged'] and record['stage'] == 'complete' and
-                        record['status'] == 'STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_AUDIT_PASSED',
-                        'actual strict compile, unchanged-object replay, imported audit acceptance')
-                source_member = 'target_sources/' + module.replace('.', '/') + '.lean'
-                object_member = 'target_objects/' + module.replace('.', '/') + '.olean'
-                source, obj = z.read(source_member), z.read(object_member)
-                require(digest(source) == expected['accepted_source_sha256'] == row['source_sha256'] ==
-                        record['source_sha256'] == record['source_at_exit']['sha256'] and
-                        len(source) == expected['accepted_source_bytes'] == row['source_bytes'] ==
-                        record['source_at_exit']['bytes'] and record['source_at_exit']['artifact'] == source_member and
-                        source == z.read('frozen_packet/' + row['source_file']), 'actual accepted source bytes')
-                require(digest(obj) == expected['accepted_object_sha256'] == record['object_sha256_before_replay'] ==
-                        record['object_sha256_after_replay'] == record['object_sha256_after_audit'] ==
-                        record['object_at_exit']['sha256'] and len(obj) == expected['accepted_object_bytes'] ==
-                        record['object_bytes'] == record['object_at_exit']['bytes'] and
-                        record['object_at_exit']['artifact'] == object_member, 'identical actual compiled/replayed/audited object')
-                require(imports(source.decode()) == expected['imports'] == row['imports'], 'exact accepted imports')
-                clean = strip_lean(source.decode())
-                require(not list(banned_matches(clean)) and not list(meta_matches(clean)) and
-                        not re.search(r'\bsorryAx\b', clean), 'accepted source contains no unchecked proof mechanism')
-                require(record['expected_endpoints'] == row['endpoints'] == expected['endpoints'] and
-                        set(record['imported_axioms']) == set(expected['endpoints']) and
-                        all(set(a) <= set(ALLOWED_AXIOMS) for a in record['imported_axioms'].values()),
-                        'all original eight/three/five imported endpoints')
-                audit = 'import ' + module + '\n' + ''.join('#print axioms ' + n + '\n' for n in expected['endpoints'])
-                require(z.read('frozen_packet/' + row['audit_file']).decode() == audit,
-                        'original independent import-only endpoint audit')
-                self.validate_prior_stages(z, record, steps)
-                dep = {'module': module, 'imports': expected['imports'],
-                       'lean': {'member': 'sources/' + module.replace('.', '/') + '.lean',
-                                'bytes': len(source), 'sha256': digest(source)},
-                       'olean': {'member': 'objects/' + module.replace('.', '/') + '.olean',
-                                 'bytes': len(obj), 'sha256': digest(obj)}}
-                require(module not in self.dependencies, 'newly accepted dependency never shadows a prior pair')
-                self.dependencies[module] = dep
-                self.add_extra_pair(dep, source, obj)
-                accepted.append({'module': module, 'source_sha256': digest(source), 'object_sha256': digest(obj),
-                                 'module_receipt_sha256': digest(raw), 'endpoints': len(expected['endpoints'])})
+            receipt, prior, steps = self.read_acceptance_context(z, pending, spec)
+            require(receipt['status'] == 'ALL_TWO_CONTINUATION_TARGETS_PASSED_WITH_THREE_REUSED_TARGETS' and
+                    receipt['all_two_continuation_targets_verified'] is True and
+                    receipt['completed_modules'] == receipt['target_modules'] == FIFTH_MODULES[1:] and
+                    [r['module'] for r in receipt['modules']] == FIFTH_MODULES[1:] and
+                    [r['module'] for r in prior['modules']] == FIFTH_MODULES[1:],
+                    'only the two genuinely completed outer continuation targets')
+            require(prior['module_count'] == receipt['target_compilations'] ==
+                    receipt['target_replays'] == receipt['imported_audits'] == 2 and
+                    prior['endpoint_count'] == receipt['accepted_endpoint_count'] == 8 and
+                    receipt['native_processes_started'] == 7 and receipt['dependency_bytes_unchanged'],
+                    'exact outer native stage and new endpoint counts')
+            nested_bytes = z.read(nested['zip_member'])
+            require(len(nested_bytes) == nested['bytes'] and digest(nested_bytes) == nested['zip_sha256'],
+                    'exact embedded original failed-run ZIP')
+            with self.open_zip(io.BytesIO(nested_bytes)) as nz:
+                nr, np, ns = self.read_acceptance_context(nz, nested, nested)
+                require(nr['status'] == 'FAILED' and nr['all_three_continuation_targets_verified'] is False and
+                        nr['all_five_targets_verified'] is False and nr['completed_modules'] == FIFTH_MODULES[:1] and
+                        nr['target_modules'] == [r['module'] for r in np['modules']] == FIFTH_MODULES and
+                        [r['module'] for r in nr['modules']] == FIFTH_MODULES[:2],
+                        'nested overall failure and sole completed fourth module are preserved')
+                require(np['module_count'] == 3 and np['endpoint_count'] == nr['requested_endpoint_count'] == 16 and
+                        nr['target_compilations'] == 2 and nr['target_replays'] == nr['imported_audits'] == 1 and
+                        nr['native_processes_started'] == 5,
+                        'exact nested accepted prefix and following compile failure')
+                failed = nr['modules'][1]
+                failed_raw = nz.read('module_receipts/CoherentFifthStream.json')
+                require(digest(failed_raw) == nested['failed_module_receipt_sha256'] and
+                        json.loads(failed_raw) == failed and failed['verified'] is False and
+                        failed['status'] == 'FAILED' and failed['stage'] == 'strict_compile' and
+                        failed['object_present_at_exit'] is False and
+                        failed['stages']['strict_compile']['process_started'] is True and
+                        failed['stages']['strict_compile']['exit_code'] == 1 and
+                        failed['stages']['official_same_object_replay']['process_started'] is False and
+                        failed['stages']['imported_endpoint_audit']['process_started'] is False,
+                        'failed fifth compile receives no acceptance or replay/audit credit')
+                failed_stage = failed['stages']['strict_compile']
+                failed_step = ns[failed_stage['native_label']]
+                require(failed_step['status'] == failed_stage['native_status'] == 'FAILED' and
+                        failed_step['exit_code'] == 1 and failed_step['child_reaped'] and
+                        not failed_step['control_errors'] and not failed_step['cleanup_errors'] and
+                        digest(nz.read('logs/' + failed_stage['native_label'] + '.log')) ==
+                        failed_stage['log_sha256'] == failed_step['log_sha256'] ==
+                        nested['failed_compile_log_sha256'],
+                        'original failed native stage and raw failure log remain exact')
+                fourth = pending['modules'][0]
+                reused, attempt = receipt['reused_fourth_target'], prior['accepted_fourth_attempt']
+                for key in ['artifact_id', 'run_id', 'source_commit', 'zip_sha256']:
+                    require(reused[key] == attempt[key] == nested[key],
+                            'outer reuse binds the exact nested accepted fourth provenance')
+                for key in ['receipt_sha256', 'pins_sha256', 'runner_sha256', 'run_attempt']:
+                    require(attempt[key] == nested[key], 'nested acceptance control pins agree')
+                require(attempt['zip_bytes'] == nested['bytes'] and
+                        'frozen_packet/' + attempt['zip_file'] == nested['zip_member'] and
+                        attempt['historical_modules'] == np['modules'] and
+                        reused['overall_prior_status'] == 'FAILED' and reused['module'] == FIFTH_MODULES[0] and
+                        reused['endpoint_count'] == attempt['new_accepted_endpoints'] == 8 and
+                        attempt['new_accepted_targets'] == 1 and
+                        reused['compilations'] == reused['replays'] == reused['new_audits'] == 0,
+                        'outer execution reused exactly the accepted nested fourth without rewriting failure')
+                for actual_key, bound_key in [
+                        ('source_sha256', 'accepted_source_sha256'),
+                        ('object_sha256', 'accepted_object_sha256'),
+                        ('object_bytes', 'accepted_object_bytes')]:
+                    require(reused[actual_key] == attempt[actual_key] == fourth[bound_key],
+                            'same nested fourth source/object used by the outer accepted targets')
+                require(reused['original_module_receipt_sha256'] == attempt['module_receipt_sha256'] ==
+                        fourth['original_module_receipt_sha256'],
+                        'same original fourth module receipt bound across both artifacts')
+                contexts = [
+                    (fourth, nz, np, nr['modules'][0], ns),
+                    (pending['modules'][1], z, prior, receipt['modules'][0], steps),
+                    (pending['modules'][2], z, prior, receipt['modules'][1], steps)]
+                for expected, evidence, original_pins, record, original_steps in contexts:
+                    source_rows = {r['module']: r for r in original_pins['modules']}
+                    module = expected['module']
+                    row = source_rows[module]
+                    raw = evidence.read('module_receipts/' + module.split('.')[-1] + '.json')
+                    require(digest(raw) == expected['original_module_receipt_sha256'] and json.loads(raw) == record,
+                            'original separate and master module receipts agree')
+                    require(record['verified'] and record['same_object'] and record['source_unchanged'] and
+                            record['dependency_bytes_unchanged'] and record['stage'] == 'complete' and
+                            record['status'] == 'STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_AUDIT_PASSED',
+                            'actual strict compile, unchanged-object replay, imported audit acceptance')
+                    source_member = 'target_sources/' + module.replace('.', '/') + '.lean'
+                    object_member = 'target_objects/' + module.replace('.', '/') + '.olean'
+                    source, obj = evidence.read(source_member), evidence.read(object_member)
+                    require(digest(source) == expected['accepted_source_sha256'] == row['source_sha256'] ==
+                            record['source_sha256'] == record['source_at_exit']['sha256'] and
+                            len(source) == expected['accepted_source_bytes'] == row['source_bytes'] ==
+                            record['source_at_exit']['bytes'] and record['source_at_exit']['artifact'] == source_member and
+                            source == evidence.read('frozen_packet/' + row['source_file']), 'actual accepted source bytes')
+                    require(digest(obj) == expected['accepted_object_sha256'] == record['object_sha256_before_replay'] ==
+                            record['object_sha256_after_replay'] == record['object_sha256_after_audit'] ==
+                            record['object_at_exit']['sha256'] and len(obj) == expected['accepted_object_bytes'] ==
+                            record['object_bytes'] == record['object_at_exit']['bytes'] and
+                            record['object_at_exit']['artifact'] == object_member, 'identical actual compiled/replayed/audited object')
+                    require(imports(source.decode()) == expected['imports'] == row['imports'] and
+                            set(project_imports(source.decode())) <= set(self.dependencies),
+                            'exact accepted imports use only already-bound dependency objects')
+                    clean = strip_lean(source.decode())
+                    require(not list(banned_matches(clean)) and not list(meta_matches(clean)) and
+                            not re.search(r'\bsorryAx\b', clean), 'accepted source contains no unchecked proof mechanism')
+                    require(record['expected_endpoints'] == row['endpoints'] == expected['endpoints'] and
+                            set(record['imported_axioms']) == set(expected['endpoints']) and
+                            all(set(a) <= set(ALLOWED_AXIOMS) for a in record['imported_axioms'].values()),
+                            'all original eight/three/five imported endpoints')
+                    audit = 'import ' + module + '\n' + ''.join('#print axioms ' + n + '\n' for n in expected['endpoints'])
+                    require(evidence.read('frozen_packet/' + row['audit_file']).decode() == audit,
+                            'original independent import-only endpoint audit')
+                    self.validate_prior_stages(evidence, record, original_steps)
+                    dep = {'module': module, 'imports': expected['imports'],
+                           'lean': {'member': 'sources/' + module.replace('.', '/') + '.lean',
+                                    'bytes': len(source), 'sha256': digest(source)},
+                           'olean': {'member': 'objects/' + module.replace('.', '/') + '.olean',
+                                     'bytes': len(obj), 'sha256': digest(obj)}}
+                    require(module not in self.dependencies, 'newly accepted dependency never shadows a prior pair')
+                    self.dependencies[module] = dep
+                    self.add_extra_pair(dep, source, obj)
+                    accepted.append({'module': module, 'source_sha256': digest(source), 'object_sha256': digest(obj),
+                                     'module_receipt_sha256': digest(raw), 'endpoints': len(expected['endpoints']),
+                                     'source_run': expected['source_run']})
         self.report['accepted_fifth_dependency_reuse'] = {
-            'artifact': spec, 'pairs': accepted, 'compilations': 0, 'replays': 0, 'new_audits': 0}
+            'artifact': spec, 'outer_status': receipt['status'],
+            'nested_fourth_acceptance': nested, 'nested_overall_status': nr['status'],
+            'pairs': accepted, 'accepted_dependency_endpoints': 16,
+            'outer_new_endpoints': 8, 'nested_accepted_endpoints': 8,
+            'original_receipts_rewritten': False, 'compilations': 0, 'replays': 0, 'new_audits': 0}
         self.report['pending_accepted_pairs'] = 0
         self.save()
 
