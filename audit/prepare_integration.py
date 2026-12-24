@@ -2,7 +2,7 @@
 """Merge the two exact reviewed parents; resolve only the canonical generated outputs."""
 import hashlib,json,pathlib,subprocess,sys
 root=pathlib.Path(sys.argv[1]).resolve();out=pathlib.Path(sys.argv[2]).resolve()
-UP='8653bd568362d4fd2a7a24b14aee5a7453086685';ORG='df7e98c7f81930c4814f11b0fd37558e205ccfd8';OLD='6cc00339b64099331f0b67f751a08ff6ade0cad3'
+UP='1f25df2be667bbc9b971016fb356514ea62d5dd8';ORG='96c879bc11f031160fe6351b9887423adca3590b';OLD='8653bd568362d4fd2a7a24b14aee5a7453086685'
 GENERATED={'docs/catalog/files.csv','docs/catalog/sources.json','docs/catalog/projects.json','docs/catalog/archives.csv.gz','docs/catalog/duplicates.json','docs/catalog/summary.json','docs/catalog/audits.json','docs/catalog/endpoints.csv','docs/RESEARCH_INDEX.md','docs/DRAFT_INDEX.md','docs/FORMALIZATION_BACKLOG.md','docs/FILE_INDEX.md','docs/ARCHIVE_CONTENTS.md','docs/COMPUTATION_INDEX.md'}
 def need(v,m):
  if not v:raise AssertionError(m)
@@ -19,9 +19,9 @@ for ref in [ORG,OLD]:
 old,up,org=tree(OLD),tree(UP),tree(ORG)
 need(set(old)<=set(up),'upstream deletion')
 need({p for p in old if old[p]!=up[p]}<=GENERATED,'unexpected existing nongenerated source change')
-added=set(up)-set(old);need(len(added)==25 and sum(p.endswith('.lean') for p in added)==4,'unexpected source delta')
-need(git('rev-list','--count',OLD+'..'+UP).decode().strip()=='8','source commit count differs')
-need(git('rev-parse',ORG+'^{tree}').decode().strip()=='a285410598d404e77b54a41f1100c6f929dee343','published organization tree differs')
+added=set(up)-set(old);need(len(added)==18 and sum(p.endswith('.lean') for p in added)==3,'unexpected source delta')
+need(git('rev-list','--count',OLD+'..'+UP).decode().strip()=='5','source commit count differs')
+need(git('rev-parse',ORG+'^{tree}').decode().strip()=='c944ff70246ca66fc7618e5fc293e5ecc9edd8e5','published organization tree differs')
 git('config','user.name','P196 organization audit');git('config','user.email','noreply@github.com')
 result=subprocess.run(['git','-C',str(root),'merge','--no-commit','--no-ff','--no-edit',ORG])
 conflicts={p for p in git('diff','--name-only','--diff-filter=U','-z').decode().split('\0') if p}
@@ -33,5 +33,5 @@ paths={p for p in git('ls-files','--cached','--others','--exclude-standard','-z'
 need(paths==set(expected),'merged universe differs')
 for p in sorted(paths-GENERATED):
  raw=(root/p).read_bytes();need(hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==expected[p][1],'source changed in merge: '+p)
-record={'status':'prepared','parents':[UP,ORG],'preceding_source_commit':OLD,'added_paths':len(added),'added_lean_modules':4,'concurrent_commits':8,'generated_conflicts_resolved':sorted(conflicts),'no_compilation':True}
+record={'status':'prepared','parents':[UP,ORG],'preceding_source_commit':OLD,'added_paths':len(added),'added_lean_modules':3,'concurrent_commits':5,'generated_conflicts_resolved':sorted(conflicts),'no_compilation':True}
 out.write_text(json.dumps(record,indent=2)+'\n');print(json.dumps(record,sort_keys=True))
