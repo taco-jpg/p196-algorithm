@@ -102,11 +102,11 @@ theorem stepB_sound (C : Certificate) (t : Nat) (l : Label) (B : List Nat)
       (l.rank=m.rank → C.period l.rank≠0 →
         ColorStep (C.period l.rank) l.color m.color) := by
   cases he : C.label ((t+1)%228) B with
-  | none => simp only [stepB,he] at h
+  | none => simp only [stepB,he] at h; cases h
   | some m =>
     simp only [stepB,he] at h
     have hh := Bool.and_eq_true_iff.mp h
-    exact ⟨m,he,decide_eq_true_iff.mp hh.1,decide_eq_true_iff.mp hh.2⟩
+    exact ⟨m,rfl,decide_eq_true_iff.mp hh.1,decide_eq_true_iff.mp hh.2⟩
 
 def edgeTargetB (C : Certificate) (t : Nat) (l : Label) (B : List Nat) : Bool :=
   if validB B then stepB C t l B else true
@@ -162,10 +162,10 @@ theorem rootB_sound (C : Certificate) (roots : List (List Nat)) (A : List Nat)
     ∃ l, C.label 0 A=some l ∧ (C.period l.rank=0 ∨ ¬C.period l.rank∣684) := by
   have hh := (List.all_eq_true.mp h) A hm
   cases he : C.label 0 A with
-  | none => simp only [he] at hh
+  | none => simp only [he] at hh; cases hh
   | some l =>
     simp only [he] at hh
-    exact ⟨l,he,decide_eq_true_iff.mp hh⟩
+    exact ⟨l,rfl,decide_eq_true_iff.mp hh⟩
 
 theorem local_check_sound (C : Certificate) (s : Nat) (roots : List (List Nat))
     (hc : checkB C s roots=true) (t : Nat) (ht : t<228)
