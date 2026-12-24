@@ -1,10 +1,10 @@
 # Researcher93: complete ancestry of the surviving (10,8,10) prefix
 
-**Status: 41 endpoints accepted in Lean 4.19: 33 ancestry/bound endpoints 和 8 fixed-control endpoints. P196 remains unresolved.**
+**Status: 42 endpoints accepted in Lean 4.19: 34 ancestry/bound endpoints 和 8 fixed-control endpoints. P196 remains unresolved.**
 
-The nine accepted source files remain in `sources/*.lean.txt`, excluded from the active main build. Their strict compilation, official same-object kernel replay, 和 imported intended-type/axiom audits passed. Exact sources, objects, commands, successful logs, earlier failures, 和 dependency provenance are preserved remotely. Canonical main integration remains separately owned.
+The ten accepted source files remain in `sources/*.lean.txt`, excluded from the active main build. Their strict compilation, official same-object kernel replay, 和 imported intended-type/axiom audits passed. Exact sources, objects, commands, successful logs, earlier failures, 和 dependency provenance are preserved remotely. Canonical main integration remains separately owned.
 
-Latest original evidence: [bd030269](https://github.com/taco-jpg/p196-algorithm/commit/bd03026980c49efc2207cf46920760c0ecc22ffa), actual Full99017 control4 run51674673377. Every earlier original result remains preserved.
+Latest original evidence: [78113e6f](https://github.com/taco-jpg/p196-algorithm/commit/78113e6f8c552d45206cb8e646fa6883eb804d3e), actual Incoming99017 inverse1 run51675607472. Every earlier original result remains preserved.
 
 ## Mathematical result
 
@@ -34,6 +34,7 @@ All names below have prefix `P196.Actual196NongrowthAdjacency.`.
 | OuterFiveAncestry | 7 | Run51673404251, all three strict stages passed |
 | TenEightTenFourthAncestry | 4 | Run51674105953, all three strict stages passed |
 | FullNineNineZeroSeventeenControl | 4 | Run51674673377, all three strict stages passed; no axioms |
+| IncomingNineNineZeroSeventeen | 1 | Run51675607472, all three strict stages passed |
 
 The exact names, source hashes, object hashes, byte counts, 和 original evidence commits are in [status.json](status.json). Third-module details are in [third-ancestry-status.json](third-ancestry-status.json). Every endpoint uses only the standard permitted axioms. No accepted dependency was rebuilt or replayed.
 
@@ -115,6 +116,10 @@ FullNineNineZeroSeventeenControl passed original run51674673377 at source d59f8d
 
 LongerNineNineZeroSeventeenControl, source8221B/db13e088, adds one genuinely earlier nongrowing step: seed1279996762000 reaches first palindrome7999688338869997 at time10, clock0000111000. Complete11-row canonical data, all10 literal transitions, residues, cuts, 和 future1000 are retained in two public endpoints. Source/audit review passed; native verification remains pending.
 
-IncomingNineNineZeroSeventeen preserves BOTH inverse branches(4,9,10,8) 和(4,14,9,18), their actual carries, 和 width aliases. It reuses researcher8's accepted IncomingNineNine theorem. Its one-endpoint source, exact type audit, original six-import closure, controller, 和 independent review are complete. This checkpoint activates only its three-stage native gate; no pending result is counted accepted.
+IncomingNineNineZeroSeventeen is ACCEPTED from run51675607472/source4a3cbed4/evidence78113e6f. Its complete iff preserves BOTH inverse branches(4,9,10,8) 和(4,14,9,18), their actual carries, 和 width aliases. It directly reuses researcher8's accepted IncomingNineNine theorem. The same object1011640B/6a754fc5 passed compilation, official replay, 和 full imported type/axiom audit; standard3 only. All six original accepted imports remain unchanged. Source is in sources/IncomingNineNineZeroSeventeen.lean.txt.
 
-Researcher59's full99013 control is frozen at596affa9 with two new endpoints plus a definitions-only Spec module. The same single93 pipeline will verify it after independent original source/control intake. Peer59 retains mathematical authorship; no competing gate is launched.
+Researcher59's full99013 control is frozen at596affa9 with two new endpoints plus a definitions-only Spec module. Independent original source/control intake passed; this checkpoint activates its unchanged Spec/Literal six-stage gate on the same single93 pipeline. Peer59 retains mathematical authorship; no competing gate is launched.
+
+## New direct physical obstruction under construction
+
+The proposed no-output414918 proof retains every physical width. Growth would force originalfirst13 and secondoutput<=13; nongrowth forces originalfirstthree2,7,4 and a fourth output<=17. A complete four-endpoint consumer is under construction, including actual196 time>=2 with the SAME three canonical rows. This is uncompiled and is not counted accepted. Root separately derives the next49108 predecessor; all growing alternatives remain explicit. Researcher59 owns9953, with no duplicate search here.

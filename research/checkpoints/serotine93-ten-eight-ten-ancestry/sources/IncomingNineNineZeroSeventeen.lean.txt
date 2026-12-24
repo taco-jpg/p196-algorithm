@@ -1,0 +1,181 @@
+import P196.Direct196Nongrowth.IncomingNineNine
+
+/-!
+UNCOMPILED CONSUMER SOURCE. Native acceptance remains pending.
+
+This specializes the accepted Direct196Nongrowth.next_nine_nine_iff
+to the four physical output coefficients (9,9,0,17). The generic
+nine-nine inverse is used directly and is not reproved.
+
+The output-width premise includes every physical width at least four.
+Widths four, five, and six are excluded by actual reflection; width
+seven is excluded by its odd central output coefficient. Growth is
+excluded by the third and fourth output equations. The two nongrowth
+branches retain actual reflected carries from the same complete source.
+
+The second branch has source width at least nine: at width eight its
+forced forward carry at cut four would alias a reflected cut forced
+to zero. No reachability or exclusion on the orbit of196 is asserted.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen
+
+open DecimalDigits FoldedDecimal RunAncestry
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem target_width_at_least_eight
+    (q : Nat → Nat) (N : Nat) (ha : Admissible N q)
+    (hN : 4 ≤ N)
+    (h0 : q 0 = 9) (h1 : q 1 = 9)
+    (h2 : q 2 = 0) (h3 : q 3 = 17) :
+    8 ≤ N := by
+  have hs := ha.2.2.2.1 3 (by omega)
+  by_cases hfour : N = 4
+  · have he : q 3 = q 0 := by simpa [hfour] using hs
+    omega
+  · by_cases hfive : N = 5
+    · have he : q 3 = q 1 := by simpa [hfive] using hs
+      omega
+    · by_cases hsix : N = 6
+      · have he : q 3 = q 2 := by simpa [hsix] using hs
+        omega
+      · by_cases hseven : N = 7
+        · have he := ha.2.2.2.2 3 (by omega) (by omega)
+          rw [h3] at he
+          omega
+        · omega
+
+/-- Complete inverse of the physical four-coefficient output (9,9,0,17).
+Both alternatives use the actual carries of the same admissible source.
+The stated lower widths include all reflection and central aliases. -/
+theorem next_nine_nine_zero_seventeen_iff
+    (r : Nat → Nat) (L : Nat) (ha : Admissible L r) :
+    (4 ≤ nextWidth r L ∧
+      nextColumns r L 0 = 9 ∧ nextColumns r L 1 = 9 ∧
+      nextColumns r L 2 = 0 ∧ nextColumns r L 3 = 17) ↔
+    (carry r L = 0 ∧ r 0 = 4 ∧ carry r (L - 2) = 1 ∧
+      ((8 ≤ L ∧ r 1 = 9 ∧ r 2 = 10 ∧ r 3 = 8 ∧
+          carry r (L - 3) = 0 ∧ carry r (L - 4) = 0) ∨
+       (9 ≤ L ∧ r 1 = 14 ∧ r 2 = 9 ∧ r 3 = 18 ∧
+          carry r (L - 3) = 1 ∧ carry r (L - 4) = 0))) := by
+  constructor
+  · rintro ⟨hN, h0, h1, h2, h3⟩
+    have haNext := NormalizationBridge.admissible_next r L ha
+    have hN8 := target_width_at_least_eight
+      (nextColumns r L) (nextWidth r L) haNext hN h0 h1 h2 h3
+    have hNupper : nextWidth r L ≤ L + 1 := by
+      unfold nextWidth
+      split <;> omega
+    have hL7 : 7 ≤ L := by omega
+    have hr2Bound := ha.2.2.1 2 (by omega)
+    have hr3Bound := ha.2.2.1 3 (by omega)
+    have hhigh2Bound := carry_bounded r L ha.2.2.1 (L - 2) (by omega)
+    have hhigh3Bound := carry_bounded r L ha.2.2.1 (L - 3) (by omega)
+    have hhigh4Bound := carry_bounded r L ha.2.2.1 (L - 4) (by omega)
+    have hback2 :=
+      (folded_carry_transition r L 2 (by omega) ha.2.2.2.1).2
+    rw [show L - 1 - 2 = L - 3 by omega] at hback2
+    have hback3 :=
+      (folded_carry_transition r L 3 (by omega) ha.2.2.2.1).2
+    rw [show L - 1 - 3 = L - 4 by omega] at hback3
+    have hclass :=
+      (Direct196Nongrowth.next_nine_nine_iff r L ha (by omega)).mp
+        ⟨h0, h1⟩
+    rcases hclass with ⟨hg, hr0, hr1cases, hhigh2⟩ |
+      ⟨hg, hr0, hr1cases⟩
+    · have hL8 : 8 ≤ L := by
+        simpa [nextWidth, hg] using hN8
+      have he2 := next_no_overflow r L 2 ha hg (by omega)
+      have he3 := next_no_overflow r L 3 ha hg (by omega)
+      rw [show L - 1 - 2 = L - 3 by omega, h2] at he2
+      rw [show L - 1 - 3 = L - 4 by omega, h3] at he3
+      refine ⟨hg, hr0, hhigh2, ?_⟩
+      rcases hr1cases with hr1 | hr1
+      · have hc2 : carry r 2 = 0 := by simp [carry, hr0, hr1]
+        rw [hc2] at he2
+        have hr2 : r 2 = 10 := by omega
+        have hhigh3 : carry r (L - 3) = 0 := by omega
+        have hc3 : carry r 3 = 1 := by simp [carry, hr0, hr1, hr2]
+        rw [hc3] at he3
+        have hr3 : r 3 = 8 := by omega
+        have hhigh4 : carry r (L - 4) = 0 := by omega
+        exact Or.inl ⟨hL8, hr1, hr2, hr3, hhigh3, hhigh4⟩
+      · have hc2 : carry r 2 = 1 := by simp [carry, hr0, hr1]
+        rw [hc2] at he2
+        have hr2 : r 2 = 9 := by omega
+        have hhigh3 : carry r (L - 3) = 1 := by omega
+        have hc3 : carry r 3 = 1 := by simp [carry, hr0, hr1, hr2]
+        rw [hc3] at he3
+        have hr3 : r 3 = 18 := by omega
+        have hhigh4 : carry r (L - 4) = 0 := by omega
+        have hc4 : carry r 4 = 1 := by
+          simp [carry, hr0, hr1, hr2, hr3]
+        have hL9 : 9 ≤ L := by
+          by_cases height : L = 8
+          · have hcut : carry r 4 = 0 := by
+              simpa [height] using hhigh4
+            omega
+          · omega
+        exact Or.inr ⟨hL9, hr1, hr2, hr3, hhigh3, hhigh4⟩
+    · exfalso
+      have he2 := next_overflow_pos r L 2 ha hg (by decide) (by omega)
+      have he3 := next_overflow_pos r L 3 ha hg (by decide) (by omega)
+      simp only [Nat.reduceSub] at he2 he3
+      rw [h2] at he2
+      rw [h3] at he3
+      rcases hr1cases with hr1 | ⟨hr1, hhigh2⟩
+      · have hc2 : carry r 2 = 0 := by simp [carry, hr0, hr1]
+        rw [hc2, hr1] at he2
+        have hhigh2 : carry r (L - 2) = 0 := by omega
+        have hr2 : r 2 = 0 := by omega
+        have hc3 : carry r 3 = 0 := by simp [carry, hr0, hr1, hr2]
+        rw [hc3, hr2] at he3
+        have hmod : r 3 % 10 < 10 := Nat.mod_lt _ (by decide)
+        omega
+      · have hc2 : carry r 2 = 1 := by simp [carry, hr0, hr1]
+        rw [hc2, hr1, hhigh2] at he2
+        have hr2 : r 2 = 9 := by omega
+        have hhigh3 : carry r (L - 3) = 1 := by omega
+        have hc3 : carry r 3 = 1 := by simp [carry, hr0, hr1, hr2]
+        rw [hc3, hr2, hhigh3] at he3
+        have hmod : (r 3 + 1) % 10 < 10 := Nat.mod_lt _ (by decide)
+        omega
+  · rintro ⟨hg, hr0, hhigh2, hbranches⟩
+    have hL : 8 ≤ L := by
+      rcases hbranches with ⟨hwide, _, _, _, _, _⟩ |
+        ⟨hwide, _, _, _, _, _⟩ <;> omega
+    have hr1cases : r 1 = 9 ∨ r 1 = 14 := by
+      rcases hbranches with ⟨_, hr1, _, _, _, _⟩ |
+        ⟨_, hr1, _, _, _, _⟩
+      · exact Or.inl hr1
+      · exact Or.inr hr1
+    obtain ⟨h0, h1⟩ :=
+      (Direct196Nongrowth.next_nine_nine_iff r L ha (by omega)).mpr
+        (Or.inl ⟨hg, hr0, hr1cases, hhigh2⟩)
+    have he2 := next_no_overflow r L 2 ha hg (by omega)
+    have he3 := next_no_overflow r L 3 ha hg (by omega)
+    rw [show L - 1 - 2 = L - 3 by omega] at he2
+    rw [show L - 1 - 3 = L - 4 by omega] at he3
+    have hlast : nextColumns r L 2 = 0 ∧ nextColumns r L 3 = 17 := by
+      rcases hbranches with ⟨_, hr1, hr2, hr3, hhigh3, hhigh4⟩ |
+        ⟨_, hr1, hr2, hr3, hhigh3, hhigh4⟩
+      · have hc2 : carry r 2 = 0 := by simp [carry, hr0, hr1]
+        have hc3 : carry r 3 = 1 := by simp [carry, hr0, hr1, hr2]
+        rw [hc2, hr2, hhigh3] at he2
+        rw [hc3, hr3, hhigh4] at he3
+        exact ⟨by simpa using he2, by simpa using he3⟩
+      · have hc2 : carry r 2 = 1 := by simp [carry, hr0, hr1]
+        have hc3 : carry r 3 = 1 := by simp [carry, hr0, hr1, hr2]
+        rw [hc2, hr2, hhigh3] at he2
+        rw [hc3, hr3, hhigh4] at he3
+        exact ⟨by simpa using he2, by simpa using he3⟩
+    refine ⟨?_, h0, h1, hlast.1, hlast.2⟩
+    simpa [nextWidth, hg] using (show 4 ≤ L by omega)
+
+#print axioms next_nine_nine_zero_seventeen_iff
+
+end P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen

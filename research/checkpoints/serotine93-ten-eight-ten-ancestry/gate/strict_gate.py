@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Archival one-module strict gate; never builds or replays accepted imports."""
-import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time,zipfile
+"""Archival peer59 Spec/Literal gate; never builds or replays accepted imports."""
+import argparse,hashlib,importlib.util,io,json,os,re,resource,signal,stat,subprocess,sys,tarfile,time
 from pathlib import Path,PurePosixPath
 SOURCE_COMMIT=os.environ["GITHUB_SHA"]
 TOOLCHAIN="leanprover/lean4:v4.19.0"
@@ -10,7 +10,8 @@ CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 POLICY_SHA="95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
 AX=re.compile(r"^'(.+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",re.M)
 ALLOWED={"propext","Classical.choice","Quot.sound"}
-CANDIDATES=json.loads(r'''[{"module":"P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen","source":"research/checkpoints/serotine93-ten-eight-ten-ancestry/drafts/IncomingNineNineZeroSeventeen.lean.txt","bytes":7817,"sha256":"e592297a6573196a0be6483897360c3c7f5986fe18eeb71b6fde4853499ca08c","audit":{"path":"audits/IncomingNineNineZeroSeventeen.lean","bytes":1285,"sha256":"406b7977f579863c1d1ca17bacce28b1e4c231a7f40ac4572d44a1b8abffea70"},"endpoints":["P196.Actual196NongrowthAdjacency.IncomingNineNineZeroSeventeen.next_nine_nine_zero_seventeen_iff"]}]''')
+CANDIDATES=json.loads(r'''[{"module":"P196.Serotine59.Leaf99013.Spec","source":"research/checkpoints/serotine59-99013-full-history/sources/P196/Serotine59/Leaf99013/Spec.lean.txt","bytes":3123,"sha256":"4c7d3195fc20993d2e79ab1e570ff69af607292784c3103e1e294c0fa9683e10","audit":{"path":"audits/Spec.lean","bytes":3783,"sha256":"8608170a9dd50b629335a31e9be9c2943d736c71d9dad8b0a2cfd8cf4967cf57"},"imports":["P196.Foundations.LychrelDigitSums"],"full_type_examples":4,"endpoints":[]},{"module":"P196.Serotine59.Leaf99013.Literal","source":"research/checkpoints/serotine59-99013-full-history/literal-candidate-v2/literal_164906709011/Literal.lean.txt","bytes":3099,"sha256":"427f079365fa3232a17f4939d55164862b7bd20d525740b71f6d5f258e06e19f","audit":{"path":"audits/Literal.lean","bytes":1058,"sha256":"592506b953acb5cd690274b0a0e7e39173dfae437b7018db7309f12f50d27369"},"imports":["P196.Serotine59.Leaf99013.Spec"],"full_type_examples":3,"endpoints":["P196.Serotine59.Leaf99013.Literal.literal_contract","P196.Serotine59.Leaf99013.Literal.literal_witness"]}]''')
+PEER_ORIGIN=json.loads(r'''{"researcher":"Serotine59","source_commit":"2be63e8a8b10079fdaaf2c6e2256edd19a2c8b8b","prepared_gate_commit":"596affa9c287be67290a97760efc1f01bf052a58","prepared_gate_tree":"28d879d332cb77afbe12076fdf3351f23266a9e9","prepared_gate_review_sha256":"6439a5e2e075d8a2f8b11b9b94550e25935093cb2ad1e0ec3a147dd8ed68f73d","hosted_execution":"R93 finite archival pipeline; acceptance requires the actual six stage receipts"}''')
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -21,7 +22,7 @@ def unique(pairs):
     return out
 def js(raw): return json.loads(raw.decode("utf-8"),object_pairs_hook=unique)
 def safe(name):
-    need(isinstance(name,str) and bool(name) and "\x00" not in name,"Empty or NUL path")
+    need(isinstance(name,str) and bool(name),"Empty path")
     p=PurePosixPath(name)
     need(not p.is_absolute() and ".." not in p.parts and "\\" not in name and str(p)==name,"Unsafe path")
     return name
@@ -93,10 +94,12 @@ def main():
     need(not out.exists() and not out.is_symlink() and
          all(not out.is_relative_to(p) for p in (a.packet,a.source_root,a.carrier_root)),"Fresh external output required")
     out.mkdir(parents=True);frozen={};carriers={}
-    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":1,
+    result={"status":"INPUT_BINDING","source_commit":SOURCE_COMMIT,"expected_endpoint_count":2,
+            "expected_definition_module_count":1,"expected_new_native_proof_invocations":6,
+            "peer_origin":PEER_ORIGIN,"completed_modules":[],
             "old_dependency_builds":0,"old_dependency_replays":0,"native_proof_invocations":0,
             "records":[],"axioms":{},"errors":[],
-            "scope":"Archival one-module complete incoming99017 inverse; no active-tree, canonical-ledger, or P196 verdict."}
+            "scope":"Peer59 unchanged Spec definitions and literal99013 full-history witness; no original196 orbit membership or P196 verdict."}
     try:
         def remember(path,raw):frozen[path]=sha(raw);return raw
         def snapshot():
@@ -114,45 +117,24 @@ def main():
         total=0
         for name,row in control["carriers"].items():
             safe(name);archive=pin(read(a.carrier_root/safe(row["path"])),row)
-            fmt=row.get("format","tar.gz")
-            need(fmt in {"tar.gz","zip"},"Unsupported carrier format")
-            handle=(tarfile.open(fileobj=io.BytesIO(archive),mode="r:gz") if fmt=="tar.gz" else
-                    zipfile.ZipFile(io.BytesIO(archive),mode="r"))
-            inventory={};carriers[name]=(handle,inventory,fmt)
-            items=handle if fmt=="tar.gz" else handle.infolist()
-            for item in items:
-                if fmt=="tar.gz":
-                    key=item.name;isdir=item.isdir();isfile=item.isfile();size=item.size
-                    need(isdir or isfile,"Nonregular tar member")
-                else:
-                    key=item.filename;isdir=item.is_dir();size=item.file_size
-                    mode=stat.S_IFMT(item.external_attr>>16)
-                    need(item.orig_filename==key and not (item.flag_bits & 1),"NUL or encrypted ZIP member")
-                    need(mode in ({0,stat.S_IFDIR} if isdir else {0,stat.S_IFREG}),"Nonregular ZIP member")
-                    need(item.compress_type in {zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED},"Unsupported ZIP compression")
+            tar=tarfile.open(fileobj=io.BytesIO(archive),mode="r:gz");inventory={}
+            for item in tar:
+                key=item.name
                 while key.startswith("./"):key=key[2:]
-                if isdir:key=key.rstrip("/")
-                if not key and isdir:continue
-                safe(key);need(key not in inventory,"Repeated carrier member")
-                need(type(size) is int and 0<=size and (not isdir or size==0),"Invalid member size")
-                total+=size;need(total<=512*1024**2 and len(inventory)<10000,"Carrier expansion limit")
+                if item.isdir():key=key.rstrip("/")
+                if not key and item.isdir():continue
+                safe(key);need(key not in inventory and (item.isdir() or item.isfile()),"Unsafe/repeated tar member")
+                total+=item.size;need(total<=512*1024**2 and len(inventory)<10000,"Carrier expansion limit")
                 inventory[key]=item
+            carriers[name]=(tar,inventory)
         evidence_written={}
         def input_file(row):
             if "path" in row:
                 need("carrier" not in row and "member" not in row,"Ambiguous file reference")
                 path=a.packet/safe(row["path"]);return pin(remember(path,read(path)),row)
-            handle,inventory,fmt=carriers[row["carrier"]];item=inventory[safe(row["member"])]
-            if fmt=="tar.gz":
-                need(item.isfile(),"Referenced member is not regular")
-                size=item.size
-            else:
-                need(not item.is_dir(),"Referenced ZIP member is not regular")
-                size=item.file_size
-            need(size==row["bytes"] and size<=256*1024**2,"Referenced member size mismatch")
-            stream=(handle.extractfile(item) if fmt=="tar.gz" else handle.open(item,"r"))
-            with stream:
-                return pin(stream.read(256*1024**2+1),row)
+            tar,inventory=carriers[row["carrier"]];item=inventory[safe(row["member"])]
+            need(item.isfile(),"Referenced member is not regular")
+            return pin(tar.extractfile(item).read(256*1024**2+1),row)
         imported={}
         for entry in control["import_manifests"]:
             path=a.packet/safe(entry["path"]);raw=pin(remember(path,read(path)),entry)
@@ -181,11 +163,11 @@ def main():
                 if module in imported:need(imported[module]["identity"]==identity,"Conflicting accepted import")
                 else:imported[module]={"source":source,"object":obj,"trace":trace,
                                       "identity":identity,"accepted_key":row.get("accepted_key")}
-        need(len(imported)==6,"Exactly six accepted imports required")
-        incoming="P196.Direct196Nongrowth.IncomingNineNine"
-        need(imported[incoming]["identity"][0]=="62fdc89e93024996c820903a5fb0541b5bfe918e493a0b1c9fd5cee917a24238",
-             "Frozen IncomingNineNine source changed")
-        new={}
+        need(len(imported)==1,"Exactly one accepted Foundation import required")
+        foundation="P196.Foundations.LychrelDigitSums"
+        need(imported[foundation]["identity"][0]=="ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+             "Frozen Foundation source changed")
+        new={};available=set(imported)
         for row in CANDIDATES:
             need(row["module"] not in imported,"Candidate cannot be reused as an accepted import")
             path=a.source_root/safe(row["source"]);src=pin(remember(path,read(path)),row)
@@ -194,7 +176,12 @@ def main():
                 clean=policy.strip(text)
                 need(not list(policy.banned_matches(clean)) and not list(policy.meta_matches(clean)),"Source-policy violation")
             need(re.findall(r"(?m)^#print axioms (\S+)\s*$",audit.decode())==row["endpoints"],"Audit endpoint mismatch")
-            need(audit.decode().count("#check (")==len(row["endpoints"]),"Expected type count mismatch")
+            need(policy.imports(src.decode("utf-8"))==row["imports"] and set(row["imports"])<=available,
+                 "Candidate import order mismatch")
+            need(policy.imports(audit.decode("utf-8"))==[row["module"]],"Audit import scope mismatch")
+            need(len(re.findall(r"(?m)^example\b",policy.strip(audit.decode("utf-8"))))==row["full_type_examples"],
+                 "Full expected type example count mismatch")
+            available.add(row["module"])
             new[row["module"]]={"source":src,"audit":audit}
         sources={n:r["source"] for n,r in imported.items()};sources.update({n:r["source"] for n,r in new.items()})
         work=out/"work";work.mkdir();external=set()
@@ -232,7 +219,7 @@ def main():
         env.update(PATH=str(toolchain/"bin")+os.pathsep+os.defpath,LEAN_PATH=str(work),LEAN_SYSROOT=str(toolchain),LEAN_NUM_THREADS="1")
         for row in CANDIDATES:
             module=row["module"];src=work/(module.replace(".","/")+".lean");obj=src.with_suffix(".olean")
-            audit=out/safe(row["audit"]["path"])
+            audit=out/safe(row["audit"]["path"]);module_records=[]
             for stage in ("compile","replay","audit"):
                 snapshot();need(stage!="compile" or not obj.exists(),"Candidate object must be fresh")
                 command=([str(a.lean),"-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1","-o",str(obj),str(src)] if stage=="compile" else
@@ -247,7 +234,7 @@ def main():
                            audit_source_sha256=row["audit"]["sha256"],input_object_sha256=before)
                 result["native_proof_invocations"]+=1
                 if obj.exists():rec.update(object_sha256=sha(read(obj)),object_bytes=obj.stat().st_size)
-                result["records"].append(rec);save(out/"result.json",result);snapshot()
+                result["records"].append(rec);module_records.append(rec);save(out/"result.json",result);snapshot()
                 need(rec["status"]=="PASS","Native stage failed: "+module+":"+stage)
                 need(obj.is_file(),"Missing candidate object")
                 if stage=="compile":remember(obj,read(obj))
@@ -264,12 +251,22 @@ def main():
                     need(all(set(v)<=ALLOWED for v in found.values()),"Unapproved axiom")
                     result["axioms"].update(found)
                 save(out/"result.json",result)
-        snapshot();need(result["native_proof_invocations"]==3 and len(result["axioms"])==1,"Incomplete gate scope")
+            receipt={"module":module,"status":"ALL_THREE_STAGES_PASSED","source_commit":SOURCE_COMMIT,
+                     "peer_origin":PEER_ORIGIN,"source_sha256":row["sha256"],"source_bytes":len(read(src)),
+                     "object_sha256":sha(read(obj)),"object_bytes":len(read(obj)),
+                     "audit_source_sha256":row["audit"]["sha256"],"inputs_sha256":result["inputs_sha256"],
+                     "mathematical_theorem_count":len(row["endpoints"]),"records":module_records,
+                     "axioms":{ep:result["axioms"][ep] for ep in row["endpoints"]},
+                     "p196_proved_or_disproved":False}
+            save(out/(module.rsplit(".",1)[1]+"-receipt.json"),receipt)
+            result["completed_modules"].append(module);save(out/"result.json",result)
+        snapshot();need(result["native_proof_invocations"]==6 and len(result["axioms"])==2 and
+                        result["completed_modules"]==[row["module"] for row in CANDIDATES],"Incomplete gate scope")
         result.pop("pending",None);result["status"]="STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPED_AUDIT_PASS"
         save(out/"result.json",result);return 0
     except BaseException as error:
         result["status"]="FAILED";result["errors"].append({"type":type(error).__name__,"message":str(error)})
         save(out/"result.json",result);print(type(error).__name__+": "+str(error),file=sys.stderr,flush=True);return 1
     finally:
-        for handle,_,_ in carriers.values():handle.close()
+        for tar,_ in carriers.values():tar.close()
 if __name__=="__main__":raise SystemExit(main())
