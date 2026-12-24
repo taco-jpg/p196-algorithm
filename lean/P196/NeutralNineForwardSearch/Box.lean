@@ -33,8 +33,8 @@ theorem mem_boxWords (Q : List Nat) (Ds : List (List Nat)) :
       constructor
       · rintro ⟨y,hy,R,hR,he⟩
         have hh : y=x ∧ R=Q := List.cons.inj he
-        rcases hh with ⟨rfl,rfl⟩
-        exact ⟨hy,(ih Q).mp hR⟩
+        rcases hh with ⟨hyx,hRQ⟩
+        exact ⟨hyx ▸ hy,(ih Q).mp (hRQ ▸ hR)⟩
       · rintro ⟨hx,hQ⟩
         exact ⟨x,hx,Q,(ih Q).mpr hQ,rfl⟩
 
@@ -48,7 +48,7 @@ theorem no_cap_of_boxRejected (Ds : List (List Nat))
     (hw : ∀ t, t<228 → (P t).length=20) (hL : LeftCaps228 P)
     (hbox : FitsBox (P 0) Ds) : False := by
   have hm : P 0∈boxWords Ds := (mem_boxWords (P 0) Ds).mpr hbox
-  have hb : !(returns228 (P 0))=true :=
+  have hb : (!(returns228 (P 0))) = true :=
     (List.all_eq_true.mp hreject) (P 0) hm
   have ht := returns228_of_cap P hw hL
   rw [ht] at hb
