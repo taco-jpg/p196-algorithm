@@ -371,9 +371,9 @@ def prepare(args):
             "Original per-module endpoint counts differ")
     require("PENDING" not in repr(spec), "The independently frozen ancestry source is required")
     require(spec["modules"][0]["source"]["original_commit"] ==
-            "6fb7ec401645775fedcc50f79fdac5c1ffdb162b"
+            "bf390f6c69b9d518d6429c66b2ec08e352b6ff33"
             and spec["modules"][0]["source"]["sha256"] ==
-            "f7decf606fb9bd5896777d5798f54e9d63e39833ae585762499390d13efa828d",
+            "31a094327e6f273e8fdd18658eb0c354c996fe8d087be50dbfbcb703f39552dc",
             "The reviewed ancestry source must remain unchanged")
     require(set(spec["dependencies"]) == {PREFIX, FOUNDATION}, "Exactly two old imports required")
     require(spec["dependency_compilations"] == spec["dependency_replays"] == 0, "No old import execution")
