@@ -36,7 +36,7 @@ private theorem scalar_data (q : Nat → Nat) (L i y l h : Nat)
   exact ⟨hp.symm,he⟩
 
 private theorem fourteen_low_one_high_zero (a b : Nat)
-    (ha : a ≤ 18) (hb : b ≤ 1) (hh : (a + b) / 10 = 0)
+    (_ha : a ≤ 18) (hb : b ≤ 1) (hh : (a + b) / 10 = 0)
     (he : 14 + 10 * ((a + 1) / 10) = 2 * a + 1 + b) :
     a = 6 := by
   have hd : (a + 1) / 10 = 0 ∨ (a + 1) / 10 = 1 := by omega
@@ -47,7 +47,7 @@ private theorem fourteen_low_one_high_zero (a b : Nat)
     omega
 
 private theorem six_low_zero_high_one (a b : Nat)
-    (ha : a ≤ 18) (hb : b ≤ 1) (hh : (a + b) / 10 = 1)
+    (_ha : a ≤ 18) (hb : b ≤ 1) (hh : (a + b) / 10 = 1)
     (he : 6 + 10 * (a / 10 + 1) = 2 * a + b) :
     a = 13 := by
   have hd : a / 10 = 0 ∨ a / 10 = 1 := by omega
@@ -58,7 +58,7 @@ private theorem six_low_zero_high_one (a b : Nat)
     omega
 
 private theorem thirteen_low_zero_high_one (a b : Nat)
-    (ha : a ≤ 18) (hb : b ≤ 1) (hh : (a + b) / 10 = 1)
+    (_ha : a ≤ 18) (hb : b ≤ 1) (hh : (a + b) / 10 = 1)
     (he : 13 + 10 * (a / 10 + 1) = 2 * a + b) :
     a = 16 := by
   have hd : a / 10 = 0 ∨ a / 10 = 1 := by omega
