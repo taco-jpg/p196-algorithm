@@ -1,0 +1,237 @@
+name: P196 Serotine57 residue ancestry and four-return source intake verification
+'on':
+  push:
+    branches:
+    - ci/serotine57-t5-gauge
+    paths:
+    - research/ci/serotine57_t5_four_return/**
+    - .github/workflows/serotine57-t5-gauge-verify.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine57-t5-gauge-scoped-verification
+  cancel-in-progress: false
+jobs:
+  standalone-four-return:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    env:
+      LEAN_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_PACKET_PATH: research/ci/serotine57_t5_four_return
+      P196_PUBLICATION_PARENT: 5751c96dd69efddcc2a84c7a0b5850be9fa702d1
+      P196_EXPECTED_MANIFEST_SHA256: __P196_MANIFEST_SHA256__
+    steps:
+    - name: Initialize runner-local evidence paths
+      id: initialize
+      shell: bash
+      run: |
+        set -euo pipefail
+        P196_EVIDENCE="$RUNNER_TEMP/serotine57-four-return-verification"
+        mkdir -p "$P196_EVIDENCE"
+        {
+          printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE"
+          printf 'P196_TOOLCHAIN_ROOT=%s/serotine57-toolchain/lean-4.19.0-linux\n' "$RUNNER_TEMP"
+          printf 'P196_CHECKER_SOURCE=%s/serotine57-official-checker\n' "$RUNNER_TEMP"
+          printf 'P196_RUN_CPU=%s\n' "$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+        } >> "$GITHUB_ENV"
+    - name: Check out only the immutable standalone research packet
+      id: checkout
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 2
+        filter: blob:none
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /research/ci/serotine57_t5_four_return/
+          /.github/workflows/serotine57-t5-gauge-verify.yml
+    - name: Bind the exact research scope and unchanged canonical tree
+      id: scope
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = ci/serotine57-t5-gauge
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        git merge-base --is-ancestor "$P196_PUBLICATION_PARENT" HEAD
+        git diff --exit-code "$P196_PUBLICATION_PARENT" HEAD -- lean tools .github/workflows/verify.yml
+        python3 -I -B "$P196_PACKET_PATH/intake.py" bind \
+          --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
+          --workflow .github/workflows/serotine57-t5-gauge-verify.yml --output "$P196_EVIDENCE"
+    - name: Bind three immutable accepted artifacts for the exact 60-input union
+      id: transport
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -I -B "$P196_PACKET_PATH/intake.py" transport \
+          --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
+          --output "$RUNNER_TEMP/serotine57-four-return-transport"
+    - name: Download immutable accepted base artifact
+      id: base_download
+      uses: actions/download-artifact@v4
+      with:
+        artifact-ids: 17804636388
+        run-id: 51675586978
+        repository: taco-jpg/p196-algorithm
+        github-token: ${{ github.token }}
+        merge-multiple: true
+        path: ${{ runner.temp }}/serotine57-four-return-base
+    - name: Download immutable accepted guarded artifact
+      id: guarded_download
+      uses: actions/download-artifact@v4
+      with:
+        artifact-ids: 17804017753
+        run-id: 51673616726
+        repository: taco-jpg/p196-algorithm
+        github-token: ${{ github.token }}
+        merge-multiple: true
+        path: ${{ runner.temp }}/serotine57-four-return-guarded
+    - name: Download immutable accepted common artifact
+      id: common_download
+      uses: actions/download-artifact@v4
+      with:
+        artifact-ids: 17800103506
+        run-id: 51665836028
+        repository: taco-jpg/p196-algorithm
+        github-token: ${{ github.token }}
+        merge-multiple: true
+        path: ${{ runner.temp }}/serotine57-four-return-common
+    - name: Install the pinned official Lean 4.19.0 release
+      id: toolchain
+      timeout-minutes: 15
+      shell: bash
+      run: |
+        set -euo pipefail
+        P196_ARCHIVE="$RUNNER_TEMP/serotine57-lean419.tar.zst"
+        curl --fail --show-error --location --retry 3 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output "$P196_ARCHIVE"
+        python3 -B - "$P196_ARCHIVE" "$P196_EVIDENCE" <<'PY'
+        import hashlib,json,pathlib,sys
+        archive,out=map(pathlib.Path,sys.argv[1:])
+        digest=hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()
+        size=archive.stat().st_size
+        expected='6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe'
+        receipt={'url':'https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst','archive_sha256':digest,'expected_sha256':expected,'archive_bytes':size,'expected_bytes':343842845,'status':'PASS' if digest==expected and size==343842845 else 'FAIL'}
+        (out/'toolchain-download.json').write_text(json.dumps(receipt,indent=2)+'\n')
+        if receipt['status']!='PASS':raise SystemExit('Pinned official Lean archive mismatch')
+        PY
+        mkdir -p "$RUNNER_TEMP/serotine57-toolchain"
+        tar --zstd -xf "$P196_ARCHIVE" --directory "$RUNNER_TEMP/serotine57-toolchain"
+        python3 -B - "$P196_TOOLCHAIN_ROOT" "$P196_EVIDENCE" <<'PY'
+        import hashlib,json,pathlib,subprocess,sys
+        root,out=map(pathlib.Path,sys.argv[1:])
+        compiler=root/'bin/lean'
+        digest=hashlib.file_digest(compiler.open('rb'),'sha256').hexdigest()
+        expected='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
+        version=subprocess.check_output([str(compiler),'--version'],text=True).strip()
+        expected_version='Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)'
+        receipt={'lean_binary_sha256':digest,'expected_lean_binary_sha256':expected,'lean_version':version,'expected_lean_version':expected_version,'status':'PASS' if digest==expected and version==expected_version else 'FAIL'}
+        (out/'compiler-pin.json').write_text(json.dumps(receipt,indent=2)+'\n')
+        if receipt['status']!='PASS':raise SystemExit('Official compiler identity mismatch')
+        PY
+        printf '%s/bin\n' "$P196_TOOLCHAIN_ROOT" >> "$GITHUB_PATH"
+    - name: Build the official checker at the accepted source pin
+      id: checker
+      timeout-minutes: 21
+      shell: bash
+      run: |
+        set -euo pipefail
+        ulimit -v 8388608
+        ulimit -t 1200
+        git init "$P196_CHECKER_SOURCE"
+        git -C "$P196_CHECKER_SOURCE" remote add origin https://github.com/leanprover/lean4checker
+        git -C "$P196_CHECKER_SOURCE" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+        git -C "$P196_CHECKER_SOURCE" checkout --detach FETCH_HEAD
+        test "$(git -C "$P196_CHECKER_SOURCE" rev-parse HEAD)" = e11f65c651edd58d68ba260015d2bfde5102cd7f
+        cd "$P196_CHECKER_SOURCE"
+        taskset -c "$P196_RUN_CPU" timeout --signal=TERM --kill-after=10s 1190s lake build Lean4Checker lean4checker 2>&1 | tee "$P196_EVIDENCE/checker-build.log"
+        git diff --exit-code
+        printf 'LEAN4CHECKER=%s/.lake/build/bin/lean4checker\n' "$P196_CHECKER_SOURCE" >> "$GITHUB_ENV"
+        python3 -B - "$P196_CHECKER_SOURCE" "$P196_EVIDENCE" <<'PY'
+        import hashlib,json,os,pathlib,subprocess,sys
+        root,out=map(pathlib.Path,sys.argv[1:])
+        compiler=root/'.lake/build/bin/lean4checker'
+        receipt={'checker_source_commit':subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip(),'checker_binary_sha256':hashlib.file_digest(compiler.open('rb'),'sha256').hexdigest(),'checker_build_log_sha256':hashlib.sha256((out/'checker-build.log').read_bytes()).hexdigest(),'status':'BUILT_FROM_PINNED_OFFICIAL_SOURCE'}
+        (out/'checker-provenance.json').write_text(json.dumps(receipt,indent=2)+'\n')
+        toolchain=pathlib.Path(os.environ['P196_TOOLCHAIN_ROOT'])
+        download=json.loads((out/'toolchain-download.json').read_text())
+        compiler_pin=json.loads((out/'compiler-pin.json').read_text())
+        runtime={'schema':'p196-hosted-pinned-runtime-v1','lean_binary':{'path':str(toolchain/'bin/lean'),'sha256':compiler_pin['lean_binary_sha256']},'checker_binary':{'path':str(compiler),'sha256':receipt['checker_binary_sha256']},'checker_source_commit':receipt['checker_source_commit'],'install_provenance':{'release_tag':'v4.19.0','source_git_commit':'6caaee842e9495688c1567e78c0e68dbb96942aa','archive_bytes':download['archive_bytes'],'archive_sha256':download['archive_sha256'],'actual_lean_version':compiler_pin['lean_version'],'actual_lake_version':subprocess.check_output([str(toolchain/'bin/lake'),'--version'],text=True).strip()},'checker_build_log_sha256':receipt['checker_build_log_sha256'],'workflow_commit':os.environ['GITHUB_SHA'],'workflow_run_id':os.environ['GITHUB_RUN_ID']}
+        path=out/'runtime-receipt.json';path.write_text(json.dumps(runtime,indent=2)+'\n')
+        with open(os.environ['GITHUB_ENV'],'a') as env:env.write('P196_RUNTIME_RECEIPT_SHA256='+hashlib.sha256(path.read_bytes()).hexdigest()+'\n')
+        PY
+    - name: Bind and copy exactly 60 accepted source-object pairs
+      id: intake
+      timeout-minutes: 5
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -I -B "$P196_PACKET_PATH/intake.py" prepare --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" --base "$RUNNER_TEMP/serotine57-four-return-base" --guarded "$RUNNER_TEMP/serotine57-four-return-guarded" --common "$RUNNER_TEMP/serotine57-four-return-common" --output "$P196_EVIDENCE/inputs" 2>&1 | tee "$P196_EVIDENCE/intake.log"
+    - name: Compile and replay only ResidueTimeAncestry then FourReturnIntake with imported audits
+      id: gate
+      continue-on-error: true
+      timeout-minutes: 41
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -I -B "$P196_PACKET_PATH/gate.py" \
+          --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
+          --inputs "$P196_EVIDENCE/inputs" --toolchain "$P196_TOOLCHAIN_ROOT" --checker "$LEAN4CHECKER" \
+          --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
+          --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
+          --output "$P196_EVIDENCE/gate" 2>&1 | tee "$P196_EVIDENCE/gate.log"
+    - name: Preserve all 60 accepted identities even after a new proof fails
+      id: postcheck
+      if: always() && steps.intake.outcome == 'success'
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -I -B "$P196_PACKET_PATH/intake.py" postcheck \
+          --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
+          --inputs "$P196_EVIDENCE/inputs" --output "$P196_EVIDENCE"
+    - name: Preserve exact controls and actual step outcomes
+      id: evidence
+      if: always()
+      env:
+        P196_OUTCOMES: ${{ toJson(steps) }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -B - <<'PY'
+        import json,os,pathlib,shutil,hashlib
+        out=pathlib.Path(os.environ['P196_EVIDENCE']);out.mkdir(parents=True,exist_ok=True)
+        packet=pathlib.Path(os.environ['P196_PACKET_PATH'])
+        if packet.is_dir():shutil.copytree(packet,out/'controls/packet')
+        workflow=pathlib.Path('.github/workflows/serotine57-t5-gauge-verify.yml')
+        if workflow.is_file():shutil.copyfile(workflow,out/'controls/serotine57-t5-gauge-verify.yml')
+        transport=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine57-four-return-transport'
+        if transport.is_dir():
+            for file in transport.glob('*.json'):
+                (out/'transport').mkdir(exist_ok=True);shutil.copyfile(file,out/'transport'/file.name)
+        (out/'job-outcomes.json').write_text(json.dumps(json.loads(os.environ['P196_OUTCOMES']),indent=2)+'\n')
+        files=[{'path':p.relative_to(out).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(out.rglob('*')) if p.is_file()]
+        (out/'emitted-files.json').write_text(json.dumps(files,indent=2)+'\n')
+        PY
+    - name: Upload actual standalone acceptance or failure evidence
+      id: upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: p196-serotine57-four-return-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/serotine57-four-return-verification
+        include-hidden-files: true
+        if-no-files-found: error
+        retention-days: 30
+    - name: Require actual new-target gate and unchanged-input postcheck success
+      if: always()
+      env:
+        P196_GATE_OUTCOME: ${{ steps.gate.outcome }}
+        P196_POSTCHECK_OUTCOME: ${{ steps.postcheck.outcome }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$P196_GATE_OUTCOME" = success
+        test "$P196_POSTCHECK_OUTCOME" = success
