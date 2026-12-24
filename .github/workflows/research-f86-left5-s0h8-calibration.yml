@@ -1,0 +1,93 @@
+name: f86 isolated eager S0H8 calibration
+on:
+  push:
+    branches: [research/f86-left5-s0h8-calibration-20261224]
+    paths:
+      - '.github/workflows/research-f86-left5-s0h8-calibration.yml'
+      - 'research/checkpoints/f86-left5-s0h8-calibration-20261224/run.py'
+      - 'research/checkpoints/f86-left5-s0h8-calibration-20261224/retain.py'
+      - 'research/checkpoints/f86-left5-s0h8-calibration-20261224/inputs.json'
+      - 'research/checkpoints/f86-left5-s0h8-calibration-20261224/SOURCE_REVIEW.json'
+      - 'research/checkpoints/f86-left5-s0h8-calibration-20261224/LeftFiveS0H8.lean'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: f86-left5-s0h8-calibration
+  cancel-in-progress: false
+jobs:
+  calibrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Parse the frozen controller sources without writing bytecode
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          root = Path('research/checkpoints/f86-left5-s0h8-calibration-20261224')
+          for name in ('run.py', 'retain.py'):
+              ast.parse((root / name).read_text(), filename=name)
+          PY
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Read the reviewed prerequisite cache key
+        id: prerequisite
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          p = Path('research/checkpoints/f86-left5-s0h8-calibration-20261224/inputs.json')
+          key = json.loads(p.read_bytes())['accepted_gate']['cache_key']
+          assert re.fullmatch(r'lake-[0-9a-f]{64}-[0-9a-f]{40}-[0-9]+-[0-9]+', key)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('cache_key=' + key + '\n')
+          PY
+      - name: Restore authentic Lake and official replay cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ steps.prerequisite.outputs.cache_key }}
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+          fail-on-cache-miss: true
+      - name: Compile the exact existing eager leaf and replay its same object
+        id: calibration
+        timeout-minutes: 90
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+        run: python3 -B research/checkpoints/f86-left5-s0h8-calibration-20261224/run.py
+      - name: Preserve accepted, failed, or partial bytes on this research branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CALIBRATION_OUTCOME: ${{ steps.calibration.outcome }}
+        run: python3 -B research/checkpoints/f86-left5-s0h8-calibration-20261224/retain.py
+      - name: Retain the complete raw evidence after every actual outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-left5-s0h8-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/f86-left5-s0h8-calibration/
+            ${{ runner.temp }}/f86-left5-s0h8-retained/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve authentic dependency and checker build progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
