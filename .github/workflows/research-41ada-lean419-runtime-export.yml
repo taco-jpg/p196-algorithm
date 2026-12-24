@@ -1,0 +1,71 @@
+name: research-41ada-lean419-runtime-export
+on:
+  push:
+    branches: [research/41ada-lean419-runtime-export]
+    paths:
+      - .github/workflows/research-41ada-lean419-runtime-export.yml
+permissions:
+  contents: read
+concurrency:
+  group: research-41ada-lean419-runtime-export
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch the fixed official release without any project compilation
+        shell: bash
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          mkdir -p "$RUNNER_TEMP/lean419-export"
+          curl --fail --location --retry 2 --output "$RUNNER_TEMP/lean419-export/lean-4.19.0-linux.tar.zst" \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
+          test "$(stat -c%s "$RUNNER_TEMP/lean419-export/lean-4.19.0-linux.tar.zst")" = "343842845"
+          tar --zstd -xf "$RUNNER_TEMP/lean419-export/lean-4.19.0-linux.tar.zst" -C "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib,json,os,stat,subprocess
+          from pathlib import Path
+          temp=Path(os.environ["RUNNER_TEMP"])
+          root=temp/"lean-4.19.0-linux"
+          def sha(path):
+              h=hashlib.sha256()
+              with path.open("rb") as f:
+                  for chunk in iter(lambda:f.read(1048576),b""): h.update(chunk)
+              return h.hexdigest()
+          expected={"bin/lean":"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+                    "bin/lake":"5111aee5c9434ab05d4265606475ef22e8bda69aaf3a0657b61a7eec6e550bed"}
+          for rel,digest in expected.items():
+              if sha(root/rel)!=digest: raise SystemExit("Official runtime binary differs: "+rel)
+          version=subprocess.check_output([str(root/"bin/lean"),"--version"],text=True).strip()
+          if version!="Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)":
+              raise SystemExit("Unexpected Lean runtime version")
+          files=[]
+          for path in sorted(root.rglob("*")):
+              rel=str(path.relative_to(root))
+              if path.is_symlink():
+                  files.append({"path":rel,"type":"symlink","target":os.readlink(path)})
+              elif path.is_file():
+                  files.append({"path":rel,"type":"file","bytes":path.stat().st_size,
+                                "mode":stat.S_IMODE(path.stat().st_mode),"sha256":sha(path)})
+          archive=temp/"lean419-export/lean-4.19.0-linux.tar.zst"
+          manifest={"schema":"p196-official-lean419-runtime-archive-v1",
+              "status":"PASS_FIXED_RELEASE_BINARY_AND_FILE_INVENTORY",
+              "release":"v4.19.0","official_asset_id":250981932,
+              "official_url":"https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst",
+              "github_run_id":int(os.environ["GITHUB_RUN_ID"]),"source_commit":os.environ["GITHUB_SHA"],
+              "archive":{"name":archive.name,"bytes":archive.stat().st_size,"sha256":sha(archive)},
+              "version":version,"pinned_executables":expected,"files":files,
+              "P196_compilations":0,"official_kernel_replays":0,"solver_calls":0}
+          (archive.parent/"runtime_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          print(json.dumps({k:v for k,v in manifest.items() if k!="files"},indent=2))
+          print("Runtime file inventory entries:",len(files))
+          PY
+      - name: Preserve the exact official runtime archive and inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean419-official-linux-runtime-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lean419-export
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
