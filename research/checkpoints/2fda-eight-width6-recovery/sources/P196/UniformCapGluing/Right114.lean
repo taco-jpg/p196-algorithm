@@ -84,7 +84,7 @@ def Right114 (R : Nat → List Nat) (rotation : Nat) : Prop :=
 /-- A literal 114-step right return repeats to satisfy every original
 228-step right-cap obligation, including 227 to 0. -/
 theorem right114_lift (R : Nat → List Nat) (rotation : Nat)
-    (h : Right114 R rotation) (t : Nat) (ht : t < 228) :
+    (h : Right114 R rotation) (t : Nat) (_ht : t < 228) :
     Accept (rightFrame (tableFrame (t%76)) (sixCarry rotation t)
       (sixDigit rotation t) (sixValue rotation ((t+1)%228)))
       ([sixValue rotation t,sixValue rotation t]++R (t%114))
