@@ -1,0 +1,184 @@
+import P196.PaperQuadraticParity.Saved104.SelectedChecked
+import P196.PaperQuadraticParity.Saved104.Certificates
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Classification of the original 22-feature
+quadratic parity ansatz at its eight phases. The finite physical bindings
+and unit dual certificates are consumed through their theorem interfaces.
+
+All conclusions about coefficients are modulo 2. The arbitrary integer
+coefficient function is constrained only at indices below 176. Physical
+observables use the original width48 carry equations without extra bounds.
+-/
+
+namespace PaperQuadraticParity
+
+open MovingCorridorFlux PaperAffineRuns PaperBulkLinearCharges
+open PaperSpatialWeightsMod198
+
+def NormalizedCoefficientsEven (c : Nat → Int) : Prop :=
+  ∀ i, i < 176 → (2 : Int) ∣ normalizeCoeffs c i
+
+def ZeroQuadraticObservable (c : Nat → Int) : Prop :=
+  ∀ t, t < 8 → ∀ P a d : Nat → Int,
+    CyclicCarry true P a → CyclicCarry false P d →
+      Cong 2 (quadraticCharge c t P a d) 0
+
+/-- The checked saved104 implications discharge every finite premise. -/
+theorem normalized_even_of_actual_covariance (c : Nat → Int)
+    (hcov : QuadraticActualCovariance c) : NormalizedCoefficientsEven c :=
+  Saved104.normalized_coefficients_even_of_saved_covariance c
+    (Saved104.normalized_selected_rows_zero c hcov
+      Saved104.selected_physical_data_verified)
+
+/-- The original covariance ansatz vanishes on every physical width48 word. -/
+theorem quadratic_charge_zero_of_actual_covariance (c : Nat → Int)
+    (hcov : QuadraticActualCovariance c) (t : Nat) (ht : t < 8)
+    (P a d : Nat → Int) (ha : CyclicCarry true P a)
+    (hd : CyclicCarry false P d) :
+    Cong 2 (quadraticCharge c t P a d) 0 :=
+  Saved104.quadratic_charge_zero_of_saved_covariance c
+    (Saved104.normalized_selected_rows_zero c hcov
+      Saved104.selected_physical_data_verified) t ht P a d ha hd
+
+/-- Reuse the generic phase-sum theorem from the certificate component. -/
+theorem zero_observable_of_normalized_even (c : Nat → Int)
+    (hc : NormalizedCoefficientsEven c) : ZeroQuadraticObservable c :=
+  Saved104.quadratic_charge_zero_of_normalized_coefficients_even c hc
+
+theorem zero_observable_of_actual_covariance (c : Nat → Int)
+    (hcov : QuadraticActualCovariance c) : ZeroQuadraticObservable c :=
+  quadratic_charge_zero_of_actual_covariance c hcov
+
+/-- A universally zero observable satisfies the original signed tests. -/
+theorem actual_covariance_of_zero_observable (c : Nat → Int)
+    (hz : ZeroQuadraticObservable c) : QuadraticActualCovariance c := by
+  intro tag hv a d ha hd A D hA hD
+  have htag : tag < 2312 :=
+    of_decide_eq_true (Bool.and_eq_true_iff.mp hv).1
+  have ht : phase tag < 8 := by
+    unfold phase
+    omega
+  have hn : nextPhase tag < 8 := Nat.mod_lt _ (by decide)
+  have hs := hz (phase tag) ht (input tag) a d ha hd
+  have ho := hz (nextPhase tag) hn
+    (actualStep (clock tag) (input tag) a d) A D hA hD
+  have hm : Cong 2
+      (multiplier tag * quadraticCharge c (phase tag) (input tag) a d) 0 := by
+    simpa only [Int.mul_zero] using hs.mul_left (multiplier tag)
+  exact ho.trans hm.symm
+
+theorem actual_covariance_iff_normalized_even (c : Nat → Int) :
+    QuadraticActualCovariance c ↔ NormalizedCoefficientsEven c :=
+  ⟨normalized_even_of_actual_covariance c,
+    fun h => actual_covariance_of_zero_observable c
+      (zero_observable_of_normalized_even c h)⟩
+
+theorem actual_covariance_iff_zero_observable (c : Nat → Int) :
+    QuadraticActualCovariance c ↔ ZeroQuadraticObservable c :=
+  ⟨zero_observable_of_actual_covariance c, actual_covariance_of_zero_observable c⟩
+
+/-- An integer representative of a combination of the nine literal masks. -/
+def identityCombination (weights : Nat → Int) (k : Nat) : Int :=
+  prefixSum (fun r => weights r * maskCoefficient (identityMask r) k) 9
+
+def IdentityMaskRepresentation (c : Nat → Int) (weights : Nat → Nat → Int) : Prop :=
+  ∀ t, t < 8 → ∀ k, k < 22 →
+    Cong 2 (c (22 * t + k)) (identityCombination (weights t) k)
+
+def IdentityMaskSpan (c : Nat → Int) : Prop :=
+  ∃ weights : Nat → Nat → Int, IdentityMaskRepresentation c weights
+
+def CanonicalIdentityMaskSpan (c : Nat → Int) : Prop :=
+  IdentityMaskRepresentation c (fun t r => c (22 * t + gaugePosition r))
+
+/-- The private coordinate reads off exactly one mask coefficient. -/
+theorem identityCombination_gauge (weights : Nat → Int) (r : Nat) (hr : r < 9) :
+    identityCombination weights (gaugePosition r) = weights r := by
+  unfold identityCombination
+  calc
+    prefixSum (fun s => weights s *
+        maskCoefficient (identityMask s) (gaugePosition r)) 9 =
+        prefixSum (fun s => if s = r then weights r else 0) 9 := by
+      apply sum_congr
+      intro s hs
+      rw [gauge_kronecker s r hs hr]
+      by_cases hsr : s = r
+      · subst s
+        simp
+      · simp [hsr]
+    _ = weights r := by rw [sum_single, if_pos hr]
+
+/-- The canonical coefficient residues are forced by any representation. -/
+theorem identity_representation_gauge (c : Nat → Int)
+    (weights : Nat → Nat → Int) (hw : IdentityMaskRepresentation c weights)
+    (t : Nat) (ht : t < 8) (r : Nat) (hr : r < 9) :
+    Cong 2 (c (22 * t + gaugePosition r)) (weights t r) := by
+  have hh := hw t ht (gaugePosition r) (gaugePosition_lt r hr)
+  simpa only [identityCombination_gauge (weights t) r hr] using hh
+
+/-- No two distinct coefficient residues represent the same phase vector. -/
+theorem identity_representation_unique (c : Nat → Int)
+    (weights other : Nat → Nat → Int)
+    (hw : IdentityMaskRepresentation c weights)
+    (ho : IdentityMaskRepresentation c other)
+    (t : Nat) (ht : t < 8) (r : Nat) (hr : r < 9) :
+    Cong 2 (weights t r) (other t r) :=
+  (identity_representation_gauge c weights hw t ht r hr).symm.trans
+    (identity_representation_gauge c other ho t ht r hr)
+
+theorem canonical_span_of_identity_mask_span (c : Nat → Int)
+    (hspan : IdentityMaskSpan c) : CanonicalIdentityMaskSpan c := by
+  obtain ⟨weights, hw⟩ := hspan
+  intro t ht k hk
+  have hh := Cong.sum 9
+    (fun r => c (22 * t + gaugePosition r) * maskCoefficient (identityMask r) k)
+    (fun r => weights t r * maskCoefficient (identityMask r) k) (by
+      intro r hr
+      exact (identity_representation_gauge c weights hw t ht r hr).mul_right
+        (maskCoefficient (identityMask r) k))
+  exact (hw t ht k hk).trans hh.symm
+
+theorem identity_mask_span_of_canonical_span (c : Nat → Int)
+    (hspan : CanonicalIdentityMaskSpan c) : IdentityMaskSpan c :=
+  ⟨fun t r => c (22 * t + gaugePosition r), hspan⟩
+
+theorem canonical_span_of_normalized_even (c : Nat → Int)
+    (hc : NormalizedCoefficientsEven c) : CanonicalIdentityMaskSpan c := by
+  intro t ht k hk
+  have hidx : 22 * t + k < 176 := by omega
+  have hh := hc (22 * t + k) hidx
+  rw [normalizeCoeffs_at c t k hk] at hh
+  exact hh
+
+theorem normalized_even_of_canonical_span (c : Nat → Int)
+    (hspan : CanonicalIdentityMaskSpan c) : NormalizedCoefficientsEven c := by
+  intro i hi
+  have ht : i / 22 < 8 := by omega
+  have hk : i % 22 < 22 := Nat.mod_lt _ (by decide)
+  have hidx : 22 * (i / 22) + i % 22 = i := by omega
+  have hh := hspan (i / 22) ht (i % 22) hk
+  simpa only [Cong, identityCombination, normalizeCoeffs, hidx] using hh
+
+theorem normalized_even_iff_identity_mask_span (c : Nat → Int) :
+    NormalizedCoefficientsEven c ↔ IdentityMaskSpan c :=
+  ⟨fun h => identity_mask_span_of_canonical_span c
+      (canonical_span_of_normalized_even c h),
+    fun h => normalized_even_of_canonical_span c
+      (canonical_span_of_identity_mask_span c h)⟩
+
+/-- Exact kernel-span characterization in the original feature order. -/
+theorem actual_covariance_iff_identity_mask_span (c : Nat → Int) :
+    QuadraticActualCovariance c ↔ IdentityMaskSpan c :=
+  (actual_covariance_iff_normalized_even c).trans
+    (normalized_even_iff_identity_mask_span c)
+
+/-- The original covariance kernel has the canonical nine parameters per phase. -/
+theorem actual_covariance_iff_canonical_identity_mask_span (c : Nat → Int) :
+    QuadraticActualCovariance c ↔ CanonicalIdentityMaskSpan c :=
+  ⟨fun h => canonical_span_of_normalized_even c
+      (normalized_even_of_actual_covariance c h),
+    fun h => (actual_covariance_iff_normalized_even c).mpr
+      (normalized_even_of_canonical_span c h)⟩
+
+end PaperQuadraticParity
