@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.PredecessorPortCoverage
+#print axioms UniformSixRelaxationProbe.PredecessorPortCoverage.even_coverage
+#print axioms UniformSixRelaxationProbe.PredecessorPortCoverage.odd_coverage
+#print axioms UniformSixRelaxationProbe.PredecessorPortCoverage.supported_iff_supported32
