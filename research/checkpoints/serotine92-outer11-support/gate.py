@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finite successor gate using unchanged original source and accepted import bytes."""
+"""Finite four-module gate reusing authenticated accepted and compiled import bytes."""
 import argparse, hashlib, json, os, pathlib, re, resource, shutil, signal, subprocess, tarfile, time, traceback
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -11,8 +11,10 @@ PREFIX = "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 FOUNDATION = "P196.Foundations.LychrelDigitSums"
 INCOMING = "P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix"
 PHYSICAL = "P196.Actual196NongrowthAdjacency.OuterElevenSupport"
-FAILED_CAPSULE_REL = "research/checkpoints/serotine92-outer11-support/evidence/run-51665159408-1/actual-evidence.tar.gz"
-FAILED_CAPSULE_SHA = "b05d0fa1b611819221b347d6f6a328eeef95f94641dbcb3dc5df17b77e19131c"
+SCALAR = "P196.Actual196NongrowthAdjacency.OuterElevenScalarSupport"
+PREBUILT_MODULES = [PHYSICAL, SCALAR]
+FAILED_CAPSULE_REL = "research/checkpoints/serotine92-outer11-support/evidence/run-51666697234-1/actual-evidence.tar.gz"
+FAILED_CAPSULE_SHA = "49c2006fe8771ef43e3975c6aeb640d2b556a87783c89336f9769a55cf3bc332"
 CHECKER_COMMIT = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
 CAPSULE_COMMIT = "37e939127d4b814595dfe62a9826050ade0133ec"
 CAPSULE_REL = "research/checkpoints/serotine92-incoming-predecessor-prefix/evidence/run-51660194844-1/actual-evidence.tar.gz"
@@ -262,20 +264,25 @@ def restore():
          "dependency_provenance": "dependency-acceptance.json and incoming-acceptance.json copied unchanged from original capsule",
          "old_modules_built": [], "old_modules_replayed": [], "new_mathematical_credit": 0})
     imports_unchanged()
-    restore_compiled_physical(c)
+    restore_compiled_progress(c)
 
 def prebuilt_unchanged():
     receipt = json.loads((OUT / "prebuilt-progress.json").read_text())
     assert receipt["status"] == "compiled-pending-replay"
-    assert sha(source_path(PHYSICAL).read_bytes()) == receipt["source_sha256"]
-    assert key(PHYSICAL) == receipt["object_trace_key"]
+    assert receipt["modules"] == PREBUILT_MODULES
+    assert set(receipt["source_modules_sha256"]) == set(PREBUILT_MODULES)
+    assert set(receipt["object_trace_keys"]) == set(PREBUILT_MODULES)
+    for module in PREBUILT_MODULES:
+        assert sha(source_path(module).read_bytes()) == receipt["source_modules_sha256"][module]
+        assert key(module) == receipt["object_trace_keys"][module]
+    assert len(receipt["restored_files"]) == 14
     for name, expected in receipt["restored_files"].items():
         data = (ROOT / name).read_bytes()
         assert len(data) == expected["bytes"] and sha(data) == expected["sha256"], name
 
-def restore_compiled_physical(c):
+def restore_compiled_progress(c):
     payload = (ROOT / FAILED_CAPSULE_REL).read_bytes()
-    assert len(payload) == 5752251 and sha(payload) == FAILED_CAPSULE_SHA
+    assert len(payload) == 5977868 and sha(payload) == FAILED_CAPSULE_SHA
     ledger_path = LEAN / ".lake/kernel-replay-ok.json"
     assert sha(ledger_path.read_bytes()) == LEDGER_SHA
     with tarfile.open(ROOT / FAILED_CAPSULE_REL, "r:gz") as archive:
@@ -285,7 +292,7 @@ def restore_compiled_physical(c):
         named = {m.name: m for m in members}
         manifest_raw = archive.extractfile(named["SHA256SUMS.json"]).read()
         records = json.loads(manifest_raw)
-        assert len(records) == 164 and set(named) == set(records) | {"SHA256SUMS.json"}
+        assert len(records) == 180 and set(named) == set(records) | {"SHA256SUMS.json"}
         original = {}
         for name, record in records.items():
             path = pathlib.PurePosixPath(name)
@@ -300,43 +307,61 @@ def restore_compiled_physical(c):
             path = str(source_path(module).relative_to(ROOT))
             assert source_path(module).read_bytes() == original["actual-files/" + path]
         assert original["actual-kernel-replay-ok.json"] == ledger_path.read_bytes()
-        physical_source = original["actual-files/" + str(source_path(PHYSICAL).relative_to(ROOT))]
-        assert source_path(PHYSICAL).read_bytes() == physical_source
-        assert sha(physical_source) == c["sources"][PHYSICAL]["source_sha256"]
-        build_bytes = original["target-build-OuterElevenSupport.json"]
-        build = json.loads(build_bytes)
-        assert build["command"] == ["lake", "build", PHYSICAL]
-        assert build["returncode"] == 0 and build["timeout"] is False
-        assert build["log_sha256"] == sha(original["target-build-OuterElevenSupport.log"])
         assert json.loads(original["poststate-verify.json"])["status"] == "passed"
-        stem = PHYSICAL.replace(".", "/")
-        allowed = {"lean/.lake/build/lib/lean/" + stem + ext
-                   for ext in [".ilean", ".ilean.hash", ".olean", ".olean.hash", ".trace"]}
-        allowed.update("lean/.lake/build/ir/" + stem + ext for ext in [".c", ".c.hash"])
-        assert len(allowed) == 7
+        assert json.loads(original["prebuilt-physical-original-poststate.json"])["status"] == "passed"
+        build_names = {
+            PHYSICAL: "prebuilt-physical-original-build",
+            SCALAR: "target-build-OuterElevenScalarSupport",
+        }
+        expected_objects = {
+            PHYSICAL: ("5ef45cccd1477510c75a5c1cd031e2b81438f885145c3cf75d7bbb314b6f6dae",
+                       "1cc2797c04841b2eb7de3abb1fa9c84888690d65fdb686cefaf1519ff8fef2b1"),
+            SCALAR: ("9b6a15fda89cdb9e9cc4d673354087eb726a8507bde08a7c9a29d730fb6a839c",
+                     "3206cfb53faf87133ac93af2125c57eff452f26290d000ebb6b48273c94a9a8b"),
+        }
         restored = {}
-        for name in sorted(allowed):
-            data = original["actual-files/" + name]
-            destination = ROOT / name
-            assert not destination.exists(), name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(data)
-            restored[name] = {"bytes": len(data), "sha256": sha(data)}
-        assert sha(mbase(PHYSICAL).with_suffix(".olean").read_bytes()) == "5ef45cccd1477510c75a5c1cd031e2b81438f885145c3cf75d7bbb314b6f6dae"
-        assert sha(mbase(PHYSICAL).with_suffix(".trace").read_bytes()) == "1cc2797c04841b2eb7de3abb1fa9c84888690d65fdb686cefaf1519ff8fef2b1"
-        for suffix in ["json", "log", "started.json"]:
-            (OUT / ("prebuilt-physical-original-build." + suffix)).write_bytes(
-                original["target-build-OuterElevenSupport." + suffix])
-        (OUT / "prebuilt-physical-original-poststate.json").write_bytes(original["poststate-verify.json"])
+        for module in PREBUILT_MODULES:
+            module_source = original["actual-files/" + str(source_path(module).relative_to(ROOT))]
+            assert source_path(module).read_bytes() == module_source
+            assert sha(module_source) == c["sources"][module]["source_sha256"]
+            build_name = build_names[module]
+            build = json.loads(original[build_name + ".json"])
+            assert build["command"] == ["lake", "build", module]
+            assert build["returncode"] == 0 and build["timeout"] is False
+            assert build["log_sha256"] == sha(original[build_name + ".log"])
+            stem = module.replace(".", "/")
+            allowed = {"lean/.lake/build/lib/lean/" + stem + ext
+                       for ext in [".ilean", ".ilean.hash", ".olean", ".olean.hash", ".trace"]}
+            allowed.update("lean/.lake/build/ir/" + stem + ext for ext in [".c", ".c.hash"])
+            assert len(allowed) == 7
+            for name in sorted(allowed):
+                data = original["actual-files/" + name]
+                destination = ROOT / name
+                assert not destination.exists(), name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(data)
+                restored[name] = {"bytes": len(data), "sha256": sha(data)}
+            assert sha(mbase(module).with_suffix(".olean").read_bytes()) == expected_objects[module][0]
+            assert sha(mbase(module).with_suffix(".trace").read_bytes()) == expected_objects[module][1]
+            for suffix in ["json", "log", "started.json"]:
+                (OUT / ("prebuilt-original-" + module.rsplit(".", 1)[-1] + "-build." + suffix)).write_bytes(
+                    original[build_name + "." + suffix])
+        assert len(restored) == 14
+        (OUT / "prebuilt-original-poststate.json").write_bytes(original["poststate-verify.json"])
+        (OUT / "prebuilt-physical-earlier-poststate.json").write_bytes(
+            original["prebuilt-physical-original-poststate.json"])
+        (OUT / "prebuilt-prior-progress.json").write_bytes(original["prebuilt-progress.json"])
         (OUT / "prebuilt-original-SHA256SUMS.json").write_bytes(manifest_raw)
     assert sha(ledger_path.read_bytes()) == LEDGER_SHA
-    assert PHYSICAL not in json.loads(ledger_path.read_text())
+    assert all(module not in json.loads(ledger_path.read_text()) for module in PREBUILT_MODULES)
     save("prebuilt-progress.json", {"status": "compiled-pending-replay",
-         "source_commit": "83cdd8c57528468188012758ac248d3ae5d4f4be",
-         "failed_evidence_commit": "2fe2d83e9784aac91b0956d78f77679e0a09d85c",
+         "source_commit": "a97fbff58d77a3074d5680edbe4c3a0fd2528bbe",
+         "failed_evidence_commit": "674b119ef189bc2e5c2cf7120c4d0c0f3f4d8979",
+         "earlier_physical_evidence_commit": "2fe2d83e9784aac91b0956d78f77679e0a09d85c",
          "capsule_path": FAILED_CAPSULE_REL, "capsule_sha256": FAILED_CAPSULE_SHA,
-         "validated_members": 164, "module": PHYSICAL, "source_sha256": sha(physical_source),
-         "object_trace_key": key(PHYSICAL), "restored_files": restored,
+         "validated_members": 180, "modules": PREBUILT_MODULES,
+         "source_modules_sha256": {m: sha(source_path(m).read_bytes()) for m in PREBUILT_MODULES},
+         "object_trace_keys": {m: key(m) for m in PREBUILT_MODULES}, "restored_files": restored,
          "native_acceptance": False, "ledger_manually_changed": False,
          "direct_rebuild_required": False, "official_replay_and_endpoint_audit_required": True})
     imports_unchanged()
@@ -387,14 +412,14 @@ def verify():
     ledger_path = LEAN / ".lake/kernel-replay-ok.json"
     assert sha(ledger_path.read_bytes()) == LEDGER_SHA
     prebuilt_unchanged()
-    assert all(key(m) is None for m in c["modules"] if m != PHYSICAL)
-    assert PHYSICAL not in json.loads(ledger_path.read_text())
-    target_keys = {PHYSICAL: key(PHYSICAL)}
+    assert all(key(m) is None for m in c["modules"] if m not in PREBUILT_MODULES)
+    assert all(m not in json.loads(ledger_path.read_text()) for m in PREBUILT_MODULES)
+    target_keys = {m: key(m) for m in PREBUILT_MODULES}
     for target in c["modules"]:
-        if target == PHYSICAL:
+        if target in PREBUILT_MODULES:
             continue
         raw = run("target-build-" + target.rsplit(".", 1)[-1], ["lake", "build", target], cwd=LEAN)
-        for module in [*DEPS, PHYSICAL]:
+        for module in [*DEPS, *PREBUILT_MODULES]:
             assert not re.search(r"(?:Built|Building)\s+" + re.escape(module) + r"(?=\s|$)", raw), module
         imports_unchanged()
         assert all(key(m) == value for m, value in target_keys.items())
@@ -458,12 +483,13 @@ def poststate(stage):
         if observed != expected:
             failures.append(module)
     if (OUT / "prebuilt-progress.json").exists():
-        observations[PHYSICAL] = {"status": "compiled-pending-replay", "key": key(PHYSICAL),
-            "source_sha256": sha(source_path(PHYSICAL).read_bytes()) if source_path(PHYSICAL).exists() else None}
+        for module in PREBUILT_MODULES:
+            observations[module] = {"status": "compiled-pending-replay", "key": key(module),
+                "source_sha256": sha(source_path(module).read_bytes()) if source_path(module).exists() else None}
         try:
             prebuilt_unchanged()
         except BaseException as error:
-            failures.append("Compiled Physical poststate mismatch: " + repr(error))
+            failures.append("Compiled prebuilt module poststate mismatch: " + repr(error))
     intake_path = OUT / "import-intake.json"
     companions = {}
     if intake_path.exists():

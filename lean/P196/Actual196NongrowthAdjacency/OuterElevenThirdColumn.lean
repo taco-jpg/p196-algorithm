@@ -38,6 +38,11 @@ theorem fourteen_third_forced
     (hincoming : 9 ≤ x + 2) :
     x = 7 ∧ y = 14 ∧ v = 9 ∧ w = 9 ∧ hn = 0 ∧ kn = 0 ∧ jn = 0 := by
   rcases hd with ⟨hx, hy, hv, hhn, hkn, hjn, hh, hey, hk, hev, hj, hew⟩
+  have hy14 : y = 14 := by omega
+  have hxm : x % 10 = x := Nat.mod_eq_of_lt (by omega)
+  have hxnm : (x + hn) % 10 = x + hn := Nat.mod_eq_of_lt (by omega)
+  change y = x % 10 + (x + hn) % 10 at hey
+  rw [hxm, hxnm] at hey
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
 
 #print axioms two_zero_high_excludes
