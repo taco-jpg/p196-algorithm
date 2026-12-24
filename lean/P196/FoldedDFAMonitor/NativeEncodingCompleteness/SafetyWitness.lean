@@ -84,7 +84,7 @@ theorem monitor_product_terminal {N : Nat} (M : DFA N) (hs : Safe M)
   have happ : terminalApplicable m c = true := by
     cases he : terminalApplicable m c with
     | false => simp [badTerminal, he] at hbad
-    | true => exact he
+    | true => rfl
   have hz : k = 0 → 0 < c.getD 0 := by
     intro hk
     have hm0 : m = .m0 := by
