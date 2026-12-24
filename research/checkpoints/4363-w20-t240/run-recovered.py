@@ -1,6 +1,6 @@
 """Continue the preserved region from RUP-validated learned additions.
 
-The native proof is relative to recovered-base.cnf. No native heuristic/trail
+The native proof is relative to decoded recovered-base.cnf.gz. No native heuristic/trail
 serialization and no concatenation of the deleted old DRUP trace is claimed.
 Snapshots stream bounded chunks instead of materializing get_proof().
 """
@@ -38,18 +38,21 @@ def parse(line,nv):
     assert row and row[-1]==0 and all(0<abs(v)<=nv for v in row[:-1])
     return row[:-1]
 def compose_base(recovery,encoding):
-    target=HERE/'recovered-base.cnf';assert not target.exists()
-    count=0
-    with target.open('xb') as out:
-        out.write(('p cnf %d %d\n'%(encoding['variables'],encoding['clauses']+recovery['additions'])).encode())
-        for name in ['remaining.cnf','recovered-rup-additions.cnf']:
-            with (HERE/name).open('rb') as src:
-                for line in src:
-                    if not line.strip() or line[:1] in (b'c',b'p'):continue
-                    parse(line,encoding['variables']);out.write(line);count+=1
-        out.flush();os.fsync(out.fileno())
+    target=HERE/'recovered-base.cnf.gz';assert not target.exists()
+    count=0; h=hashlib.sha256(); size=0
+    with target.open('xb') as raw:
+        with gzip.GzipFile(filename='',fileobj=raw,mode='wb',mtime=0) as out:
+            header=('p cnf %d %d\n'%(encoding['variables'],encoding['clauses']+recovery['additions'])).encode()
+            out.write(header);h.update(header);size+=len(header)
+            for name in ['remaining.cnf','recovered-rup-additions.cnf']:
+                with (HERE/name).open('rb') as src:
+                    for line in src:
+                        if not line.strip() or line[:1] in (b'c',b'p'):continue
+                        parse(line,encoding['variables']);out.write(line);h.update(line)
+                        size+=len(line);count+=1
+        raw.flush();os.fsync(raw.fileno())
     assert count==encoding['clauses']+recovery['additions']
-    return target,digest(target),count
+    return target,h.hexdigest(),count,size,digest(target)
 def main():
     resource.setrlimit(resource.RLIMIT_AS,(4*1024**3,4*1024**3))
     rec=HERE/'recovered-search.json'
@@ -64,10 +67,11 @@ def main():
     assert digest(HERE/'sat-mapping.json')==encoding['mapping_sha256']
     model=load_model();mapping=json.loads((HERE/'sat-mapping.json').read_text())
     decoder=object.__new__(W20Encoding);decoder.model=model;decoder.bits=mapping['bits']
-    base,basehash,clausecount=compose_base(recovery,encoding)
+    base,basehash,clausecount,basebytes,basegziphash=compose_base(recovery,encoding)
     state={'status':'LOADING','generation':1,'solver':'Glucose4','query':'same W23/T240 remaining region',
         'original_cnf_sha256':encoding['cnf_sha256'],'augmented_cnf_sha256':basehash,
         'augmented_cnf_path':base.name,'augmented_clauses':clausecount,
+        'augmented_cnf_raw_bytes':basebytes,'augmented_cnf_gzip_sha256':basegziphash,
         'recovery_receipt_sha256':digest(HERE/'rup-recovery.json'),
         'source_sha256':digest(__file__),'native_state_serialized':False,
         'proof_status':'Untrusted new prefix relative to explicit augmented CNF; no Lean verdict.',
@@ -80,7 +84,7 @@ def main():
             stop=True;solver.interrupt()
         signal.signal(signal.SIGINT,stopping);signal.signal(signal.SIGTERM,stopping)
         count=0
-        with base.open('rb') as inp:
+        with gzip.open(base,'rb') as inp:
             for line in inp:
                 if line[:1] in (b'c',b'p') or not line.strip():continue
                 assert solver.add_clause(parse(line,encoding['variables']),no_return=False) is True
