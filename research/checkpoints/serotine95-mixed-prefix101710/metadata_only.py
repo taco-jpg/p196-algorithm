@@ -164,6 +164,7 @@ try:
         subprocess.run(["git", "-C", str(ROOT), "add", "--", *OUTPUTS], check=True)
         verified_tree_sha = git("write-tree").decode().strip()
 except Exception as exc:
+    status = "failed"
     error = repr(exc)
     (OUT/"exception.log").write_text(traceback.format_exc())
 finally:
