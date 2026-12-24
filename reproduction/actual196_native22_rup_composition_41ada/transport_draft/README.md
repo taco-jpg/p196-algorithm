@@ -1,9 +1,7 @@
-# Saved native22 RUP transport
+# Exact saved RUP transport
 
-Three modules now have source-bound local Lean4.19 compiler PASS receipts and nine printed axiom audits: ChunkedLookup, RupSequence, and FirstSavedConsequence. The first saved learned clause19463 is now proved to follow from the exact accepted compact initial core. The original local RUP check is reused, not rerun.
+Four modules have local Lean compilation and 14 printed axiom audits. These are not yet a fresh official canonical replay. The full saved core refutation remains unproved.
 
-InitialClauseTransport and SavedTraceAccess remain UNCOMPILED. Every earlier failed source and compiler diagnostic is retained. Proof-only API repairs preserve the reviewed definitions and theorem statements.
+InitialClauseTransport now proves every initial clause is a consequence of the unchanged compact core. FirstSavedConsequence connects saved addition19463 to that core. RupSequence gives the induction for strictly earlier hint clauses, retaining explicit local-unsatisfiability premises.
 
-The full saved22 refutation remains UNPROVED. All remaining learned local proofs, exact hint-index binding, final composition, official kernel replay and canonical acceptance are outstanding. No new state lower bound or P196 conclusion is asserted.
-
-The trace-access draft references all87 accepted blocks without copying their actions. Its source parser, exact accepted archive/module pins, and11649-position table are preserved under trace_source_reuse/. That correspondence is syntactic, not a global proof verdict.
+SignedRenaming is a pending semantic reuse adapter. The structural census groups the saved11649 additions into3787 signed, literal-permutation patterns; this is not a checker verdict. Each representative and concrete formula binding still requires a Lean proof. No new SAT solve, trajectory, or DRAT replay ran. Saved action30101 remains UNKNOWN after its historical storage failure.
