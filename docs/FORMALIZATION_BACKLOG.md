@@ -10,7 +10,7 @@ The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../rep
 
 **Coverage:** 1,962 research/guide documents and 1,287 plain-text records; 2,879 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
-Frozen packages contain 34,970 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
+Frozen packages contain 34,977 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
 All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.
 
@@ -1769,8 +1769,8 @@ Each of the **2,879 source records** appears in exactly one section below. These
 | [research/checkpoints/serotine5-stationary-core/review/finite-rank-and-producer-review.md](<../research/checkpoints/serotine5-stationary-core/review/finite-rank-and-producer-review.md>) | Scope/open passages at source lines 34. Failure/correction mentions at source lines 50. | No candidate located |
 | [research/checkpoints/serotine92-incoming-predecessor-prefix/README.md](<../research/checkpoints/serotine92-incoming-predecessor-prefix/README.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [research/checkpoints/serotine92-outer11-support/COMPOSITION_SOURCE_REVIEW.md](<../research/checkpoints/serotine92-outer11-support/COMPOSITION_SOURCE_REVIEW.md>) | Scope/open passages at source lines 27. Failure/correction mentions at source lines 16. | No candidate located |
-| [research/checkpoints/serotine92-outer11-support/GATE.md](<../research/checkpoints/serotine92-outer11-support/GATE.md>) | Scope/open passages at source lines 13. Failure/correction mentions at source lines 7. | No candidate located |
-| [research/checkpoints/serotine92-outer11-support/SCOPE.md](<../research/checkpoints/serotine92-outer11-support/SCOPE.md>) | Scope/open passages at source lines 26. | No candidate located |
+| [research/checkpoints/serotine92-outer11-support/GATE.md](<../research/checkpoints/serotine92-outer11-support/GATE.md>) | Scope/open passages at source lines 13. Failure/correction mentions at source lines 3, 7, 15. | No candidate located |
+| [research/checkpoints/serotine92-outer11-support/SCOPE.md](<../research/checkpoints/serotine92-outer11-support/SCOPE.md>) | Scope/open passages at source lines 26. Failure/correction mentions at source lines 3, 28, 30. | No candidate located |
 | [research/checkpoints/serotine92-outer11-support/THIRD_COLUMN_ARGUMENT.md](<../research/checkpoints/serotine92-outer11-support/THIRD_COLUMN_ARGUMENT.md>) | Scope/open passages at source lines 3, 9. | No candidate located |
 | [research/checkpoints/serotine92-successor16410/README.md](<../research/checkpoints/serotine92-successor16410/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 27, 31. | No candidate located |
 
