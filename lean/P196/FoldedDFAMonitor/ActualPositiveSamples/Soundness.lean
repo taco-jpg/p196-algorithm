@@ -41,7 +41,7 @@ theorem accepted_canonical_orbit {N : Nat} (M : DFA N) (hc : Closed M)
       (V t).2 i = columnSum d L i := by
     intro i hi
     rw [← hcolumns i hi]
-    unfold columnSum
+    unfold columnSum reflected
     rw [hdigits i hi,
       hdigits ((V t).1 - 1 - i) (by omega), hwidth]
   have hfold : foldPrefix (V t).1 (V t).2 =
