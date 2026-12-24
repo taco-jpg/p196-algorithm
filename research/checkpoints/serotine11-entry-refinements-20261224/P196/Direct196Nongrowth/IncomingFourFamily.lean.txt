@@ -1,0 +1,178 @@
+import P196.Actual196NongrowthAdjacency.IncomingHighLift
+import P196.Drafts.Agent12FirstHitFour.FirstHitFour
+
+/-!
+Arbitrarily large even-width incoming 10000 controls. The canonical
+successor is the SAME ordinary successor returned by IncomingHighLift.
+The existing universal first-hit-four theorem is applied to that successor.
+No independent existential realization of the successor is selected.
+
+SOURCE-ONLY CHECKPOINT: native compilation, official replay, and imported
+axiom audit are pending. Exact dependencies are recorded separately in
+verification/incomingfourfamily-draft.json. No orbit196 occurrence follows.
+-/
+namespace Direct196Nongrowth.IncomingFourFamily
+
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open DelayedOverlapGate DecimalDelayBridge
+open P196.Actual196NongrowthAdjacency.IncomingHighLift
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- One actual ordinary history: source width 2*r+6, successor widths
+2*r+7, terminal-carry clock 10000, and first palindrome at time five.
+All exclusions include the initial state. -/
+structure IncomingFourHistory (n r u v : Nat) (d : Nat → Nat) : Prop where
+  source_canonical : Canonical n d (2 * r + 6)
+  source_columns : ∀ i, i < 2 * r + 6 →
+    columnSum d (2 * r + 6) i = highLift (component r 1 u v) i
+  source_growth : carry (columnSum d (2 * r + 6)) (2 * r + 6) = 1
+  entry : ∃ e, Canonical (orbit n 1) e (2 * r + 7) ∧
+    ∀ i, i < 2 * r + 7 → columnSum e (2 * r + 7) i = initial r 1 u v i
+  canonical_run : ∀ k, 1 ≤ k → k ≤ 5 →
+    ∃ f, Canonical (orbit n k) f (2 * r + 7) ∧
+      (k < 5 → carry (columnSum f (2 * r + 7)) (2 * r + 7) = 0)
+  palindrome_at_five : Palindrome (orbit n 5)
+  no_earlier_palindrome : ∀ k, k < 5 → ¬ Palindrome (orbit n k)
+
+private theorem not_palindrome_of_odd_column (n L : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L) (i : Nat) (hi : i < L)
+    (hodd : columnSum d L i % 2 = 1) : ¬ Palindrome n := by
+  intro hp
+  have hpvalue : Palindrome (value d L) := by
+    rw [hcan.2.2.2]
+    exact hp
+  have hs := (palindrome_value_iff d L hcan.2.1
+    (Or.inr hcan.2.2.1)).mp hpvalue i hi
+  simp only [columnSum, reflected] at hodd
+  rw [← hs] at hodd
+  omega
+
+/-- Every canonical realization of the lifted component has the same
+incoming 10000 history. The source and all later states remain literal
+ordinary reverse-and-add states of the supplied n. -/
+theorem canonical_incoming_four_family (n : Nat) (d : Nat → Nat)
+    (r u v : Nat) (hr : 1 ≤ r) (hcore : P196.Agent12.FirstHitFour.Core u v)
+    (hcan : Canonical n d (2 * r + 6))
+    (hrep : ∀ i, i < 2 * r + 6 →
+      columnSum d (2 * r + 6) i = highLift (component r 1 u v) i) :
+    IncomingFourHistory n r u v d := by
+  have hdomain := P196.Agent12.FirstHitFour.core_domain r u v hr hcore
+  have hc0 : 0 < component r 1 u v 0 := by simp [component]
+  have hbound : ∀ i, i < 2 * r + 6 → component r 1 u v i ≤ 9 :=
+    fun i _ => component_low r 1 u v hdomain i
+  have hsym := component_symmetric r 1 u v hr
+  have hend : component r 1 u v (2 * r + 6) = 0 := by
+    simp only [component]
+    repeat (first | omega | split)
+  obtain ⟨hgrowth, e, he, herep⟩ :=
+    canonical_highLift_successor n d (component r 1 u v) (2 * r + 6)
+      hcan hc0 hbound hsym hend hrep
+  have hwidth : 2 * r + 6 + 1 = 2 * r + 7 := by omega
+  rw [hwidth] at he herep
+  have hentry : ∀ i, i < 2 * r + 7 →
+      columnSum e (2 * r + 7) i = initial r 1 u v i := by
+    intro i hi
+    exact (herep i hi).trans (initial_is_overlap r 1 u v hr i).symm
+  have hfour := P196.Agent12.FirstHitFour.numeric_first_hit_four
+    (step n) e r u v hr hcore he hentry
+  have hpal5 : Palindrome (orbit n 5) := by
+    simpa only [orbit_from_step] using hfour.2.1
+
+  have hcomponent1 : component r 1 u v 1 = 0 := by
+    simp only [component]
+    repeat (first | omega | split)
+  have hsource1 : columnSum d (2 * r + 6) 1 = 9 := by
+    rw [hrep 1 (by omega)]
+    simp only [highLift, hcomponent1, Nat.add_zero]
+  have hstart : ¬ Palindrome n :=
+    not_palindrome_of_odd_column n (2 * r + 6) d hcan 1 (by omega)
+      (by rw [hsource1]; decide)
+  have hentry0 : columnSum e (2 * r + 7) 0 = 1 := by
+    rw [hentry 0 (by omega)]
+    exact fiveWord_zero r 1 u (u + v) (2 * v)
+  have hstep : ¬ Palindrome (step n) :=
+    not_palindrome_of_odd_column (step n) (2 * r + 7) e he 0 (by omega)
+      (by rw [hentry0]; decide)
+  have hsafe : ∀ k, k < 5 → ¬ Palindrome (orbit n k) := by
+    intro k hk
+    by_cases hk0 : k = 0
+    · subst k
+      exact hstart
+    by_cases hk1 : k = 1
+    · subst k
+      exact hstep
+    intro hp
+    have htime : k - 1 + 1 = k := by omega
+    apply hfour.2.2 (k - 1) (by omega) (by omega)
+    simpa only [orbit_from_step, htime] using hp
+
+  have hzero1 : carry (columnSum e (2 * r + 7)) (2 * r + 7) = 0 :=
+    (carry_congr_upto _ _ (2 * r + 7) hentry _ (Nat.le_refl _)).trans
+      (initial_no_overflow r 1 u v hdomain)
+  obtain ⟨e2, he2, hrep2⟩ := numeric_middle (step n) e r 1 u v hdomain he hentry
+  have hcan2 : Canonical (orbit n 2) e2 (2 * r + 7) := by
+    simpa only [orbit_from_step] using he2
+  have hzero2 : carry (columnSum e2 (2 * r + 7)) (2 * r + 7) = 0 :=
+    (carry_congr_upto _ _ (2 * r + 7) hrep2 _ (Nat.le_refl _)).trans
+      (middle_no_overflow r 1 u v hdomain)
+  obtain ⟨e3, he3, hrep3⟩ := numeric_return (step n) e r 1 u v hdomain he hentry
+  have hcan3 : Canonical (orbit n 3) e3 (2 * r + 7) := by
+    simpa only [orbit_from_step] using he3
+  have hreturned : carry (returned r 1 u v) (2 * r + 7) = 0 :=
+    P196.Agent12.FirstHitFour.returned_no_overflow r u v hr hcore
+  have hzero3 : carry (columnSum e3 (2 * r + 7)) (2 * r + 7) = 0 :=
+    (carry_congr_upto _ _ (2 * r + 7) hrep3 _ (Nat.le_refl _)).trans hreturned
+  obtain ⟨e4, he4, hrep4⟩ := representation_next (orbit n 3) e3
+    (returned r 1 u v) (2 * r + 7) hcan3 hrep3
+  have hwidth4 : nextWidth (returned r 1 u v) (2 * r + 7) = 2 * r + 7 := by
+    simp only [nextWidth, hreturned, if_true]
+  rw [hwidth4] at he4 hrep4
+  change Canonical (orbit n 4) e4 (2 * r + 7) at he4
+  have hfourth_zero :
+      carry (nextColumns (returned r 1 u v) (2 * r + 7)) (2 * r + 7) = 0 := by
+    have hcertificate : ∀ i, i ≤ 2 * r + 7 →
+        carry (nextColumns (returned r 1 u v) (2 * r + 7)) i = 0 := by
+      apply carry_certificate _ (fun _ => 0) _ rfl
+      intro i hi
+      have hb := P196.Agent12.FirstHitFour.third_pairs_low r u v hr hcore i hi
+      change 0 = (nextColumns (returned r 1 u v) (2 * r + 7) i + 0) / 10
+      omega
+    exact hcertificate _ (Nat.le_refl _)
+  have hzero4 : carry (columnSum e4 (2 * r + 7)) (2 * r + 7) = 0 :=
+    (carry_congr_upto _ _ (2 * r + 7) hrep4 _ (Nat.le_refl _)).trans hfourth_zero
+  have hcan5 : Canonical (orbit n 5)
+      (DecimalDigits.output (columnSum e4 (2 * r + 7))) (2 * r + 7) :=
+    canonical_next_no_overflow (orbit n 4) e4 (2 * r + 7) he4 hzero4
+
+  refine ⟨hcan, hrep, hgrowth, ⟨e, he, hentry⟩, ?_, hpal5, hsafe⟩
+  intro k hk1 hk5
+  have hcases : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl | rfl
+  · exact ⟨e, he, fun _ => hzero1⟩
+  · exact ⟨e2, hcan2, fun _ => hzero2⟩
+  · exact ⟨e3, hcan3, fun _ => hzero3⟩
+  · exact ⟨e4, he4, fun _ => hzero4⟩
+  · exact ⟨DecimalDigits.output (columnSum e4 (2 * r + 7)), hcan5, by omega⟩
+
+/-- Each spacer r >= 1 and each of the three accepted core pairs has an
+ordinary positive realization of the complete incoming 10000 control.
+The source widths are the unbounded even sequence 2*r+6. -/
+theorem realized_incoming_four_family (r u v : Nat) (hr : 1 ≤ r)
+    (hcore : P196.Agent12.FirstHitFour.Core u v) :
+    ∃ n d, 0 < n ∧ IncomingFourHistory n r u v d := by
+  have hdomain := P196.Agent12.FirstHitFour.core_domain r u v hr hcore
+  obtain ⟨n, d, hn, hcan, hrep⟩ := highLift_realizable_even
+    (component r 1 u v) (2 * r + 6) (by omega) (by omega)
+    (by simp [component])
+    (fun i _ => component_low r 1 u v hdomain i)
+    (component_symmetric r 1 u v hr)
+  exact ⟨n, d, hn, canonical_incoming_four_family n d r u v hr hcore hcan hrep⟩
+
+#print axioms canonical_incoming_four_family
+#print axioms realized_incoming_four_family
+
+end Direct196Nongrowth.IncomingFourFamily

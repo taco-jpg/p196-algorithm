@@ -1,0 +1,113 @@
+import P196.Direct196Nongrowth.FourEntry
+import P196.Direct196Nongrowth.IncomingFourControl
+
+/-!
+Reachability audit of the two previously checked concrete controls.
+The displayed controls satisfy their stated finite histories, widths, and
+residues, but their initial numeric representatives have no ordinary
+reverse-and-add predecessor. This excludes these particular integers from
+the actual196 orbit; it does not exclude their folded pair profiles or
+other ordinary histories with the same terminal carry pattern.
+-/
+namespace Direct196Nongrowth.IncomingFourControlReachability
+
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.IncomingFourControl
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem digit_pattern_no_predecessor (m M : Nat) (f : Nat → Nat)
+    (hm : 0 < m) (hM : 4 ≤ M) (hf : Canonical m f M)
+    (hunits : f 0 = 9) (hlead : f (M - 1) = 1)
+    (hsecond : f 1 = 2) (hreflected : f (M - 3) = 0)
+    (n : Nat) : step n ≠ m := by
+  intro hstep
+  by_cases hn : n = 0
+  · subst n
+    have hz : step 0 = 0 := by decide
+    rw [hz] at hstep
+    omega
+  obtain ⟨d, L, hd⟩ := canonical_exists n (by omega)
+  have hbound := columnSum_bounded d L hd.2.1
+  have hc := carry_bounded (columnSum d L) L hbound
+  rcases actual_overflow_cases d L hd.2.1 with hzero | hone
+  · have hnext := canonical_next_no_overflow n d L hd hzero
+    rw [hstep] at hnext
+    obtain ⟨hwidth, hdigits⟩ :=
+      SevenColumnKernel.PalindromeBridge.canonical_unique hnext hf
+    rw [← hwidth] at hlead
+    have hout0 : output (columnSum d L) 0 = 9 :=
+      (hdigits 0 hd.1).trans hunits
+    have houtlast : output (columnSum d L) (L - 1) = 1 :=
+      (hdigits (L - 1) (by omega)).trans hlead
+    have he0 := column_equation (columnSum d L) 0
+    have heL := column_equation (columnSum d L) (L - 1)
+    have hsym := columnSum_symmetric d L 0 hd.1
+    have hindex : L - 1 + 1 = L := by omega
+    simp only [Nat.sub_zero] at hsym
+    rw [hindex, hzero, houtlast, ← hsym] at heL
+    rw [hout0] at he0
+    simp only [carry] at he0
+    omega
+  · have hnext := canonical_next_overflow n d L hd hone
+    rw [hstep] at hnext
+    obtain ⟨hwidth, hdigits⟩ :=
+      SevenColumnKernel.PalindromeBridge.canonical_unique hnext hf
+    have hL : 3 ≤ L := by omega
+    have hout1 : output (columnSum d L) 1 = 2 := by
+      have hh := hdigits 1 (by omega)
+      simp only [extended, if_pos (by omega : 1 < L)] at hh
+      exact hh.trans hsecond
+    have hbackindex : M - 3 = L - 2 := by omega
+    rw [hbackindex] at hreflected
+    have houtback : output (columnSum d L) (L - 2) = 0 := by
+      have hh := hdigits (L - 2) (by omega)
+      simp only [extended, if_pos (by omega : L - 2 < L)] at hh
+      exact hh.trans hreflected
+    have he1 := column_equation (columnSum d L) 1
+    have heback := column_equation (columnSum d L) (L - 2)
+    have hsym := columnSum_symmetric d L 1 (by omega)
+    have hi : L - 1 - 1 = L - 2 := by omega
+    rw [hi] at hsym
+    have hc1 := hc 1 (by omega)
+    have hcb := hc (L - 2) (by omega)
+    rw [hout1] at he1
+    rw [houtback, ← hsym] at heback
+    omega
+
+/-- The exact small control is an orphan of the ordinary step map. -/
+theorem small_control_no_predecessor (n : Nat) : step n ≠ 100529 := by
+  have hcan : Canonical 100529 (decimalDigit 100529) 6 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro i _
+    exact Nat.le_of_lt_succ (Nat.mod_lt (100529 / 10 ^ i) (by decide))
+  exact digit_pattern_no_predecessor 100529 6 (decimalDigit 100529)
+    (by decide) (by decide) hcan (by decide) (by decide)
+    (by decide) (by decide) n
+
+/-- The exact repeated wide control is also an orphan; repetition did not
+establish membership in the ordinary image of a preceding integer. -/
+theorem wide_control_no_predecessor (n : Nat) : step n ≠ wideSeed := by
+  have hcan := wide_canonical 0 (by decide)
+  change Canonical wideSeed (decimalDigit wideSeed) 34 at hcan
+  exact digit_pattern_no_predecessor wideSeed 34 (decimalDigit wideSeed)
+    (by decide) (by decide) hcan (by decide) (by decide)
+    (by decide) (by decide) n
+
+/-- No time of the original196 orbit equals this particular wide control.
+This statement concerns its numeric representative, not its pair profile. -/
+theorem wide_control_not_actual196 (t : Nat) : orbit 196 t ≠ wideSeed := by
+  cases t with
+  | zero => decide
+  | succ t =>
+      change step (orbit 196 t) ≠ wideSeed
+      exact wide_control_no_predecessor (orbit 196 t)
+
+#print axioms small_control_no_predecessor
+#print axioms wide_control_no_predecessor
+#print axioms wide_control_not_actual196
+
+end Direct196Nongrowth.IncomingFourControlReachability
