@@ -62,7 +62,16 @@ theorem actual_predecessor_choices
     change 9 + 10 * (DecimalDigits.carry q 3 + DecimalDigits.carry q (L - 2)) =
       2 * q 2 + DecimalDigits.carry q 2 + DecimalDigits.carry q (L - 3) at he2
     have hv0 : q 0 = 5 := by omega
+    have hlv1 : DecimalDigits.carry q 1 = 0 := by
+      rw [hl1,hv0]
+    have hl2n : DecimalDigits.carry q 2 = q 1 / 10 := by
+      simpa only [hlv1,Nat.add_zero] using hl2
+    have hl3n : DecimalDigits.carry q 3 = (q 2 + q 1 / 10) / 10 := by
+      simpa only [hl2n] using hl3
+    simp only [hv0,hlv1,hl2n,hl3n,Nat.reduceAdd,Nat.reduceDiv,
+      Nat.add_zero,Nat.zero_add] at he0 he1 he2 hb2 hb3 hf0
     have hv1 : q 1 = 3 := by omega
+    simp only [hv1,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,Nat.zero_add] at he1 he2 hb3 hf1
     have hv2 : q 2 = 9 ∨ q 2 = 14 := by omega
     rcases hv2 with hv9 | hv14
     · left
@@ -94,7 +103,16 @@ theorem actual_predecessor_choices
       DecimalDigits.carry q (L - 2) at he2
     rw [show L - 2 + 1 = L - 1 by omega] at he2
     have hv0 : q 0 = 9 := by omega
+    have hlv1 : DecimalDigits.carry q 1 = 0 := by
+      rw [hl1,hv0]
+    have hl2n : DecimalDigits.carry q 2 = q 1 / 10 := by
+      simpa only [hlv1,Nat.add_zero] using hl2
+    have hl3n : DecimalDigits.carry q 3 = (q 2 + q 1 / 10) / 10 := by
+      simpa only [hl2n] using hl3
+    simp only [hv0,hlv1,hl2n,hl3n,Nat.reduceAdd,Nat.reduceDiv,
+      Nat.add_zero,Nat.zero_add] at he0 he1 he2 hb2 hb3 hf0
     have hv1 : q 1 = 17 := by omega
+    simp only [hv1,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,Nat.zero_add] at he1 he2 hb3 hf1
     have hv2 : q 2 = 1 ∨ q 2 = 10 := by omega
     rcases hv2 with hvone | hvten
     · right
@@ -138,11 +156,9 @@ theorem overflowing_prefix_ports
   have hl1 : DecimalDigits.carry q 1 = 0 := by
     change (q 0 + 0) / 10 = 0
     rw [hv0]
-    decide
   have hl2 : DecimalDigits.carry q 2 = 1 := by
     change (q 1 + DecimalDigits.carry q 1) / 10 = 1
     rw [hv1,hl1]
-    decide
   have hl3 : DecimalDigits.carry q 3 = (q 2 + 1) / 10 := by
     change (q 2 + DecimalDigits.carry q 2) / 10 = (q 2 + 1) / 10
     rw [hl2]
