@@ -148,7 +148,109 @@ theorem second_column_data (U : Nat → Nat) (L : Nat)
     hUtransition.symm, hUemit, hTtransition.symm, hTemit,
     hRtransition.symm, hRemit⟩
 
+/-- Literal third-column data. At width three the reflected interior
+position is zero; the SAME actual carries retain that overlap automatically.
+No independently selected carry or assumption of a larger width is used. -/
+theorem third_column_data (U : Nat → Nat) (L : Nat)
+    (hU : Admissible L U) (hL : 3 ≤ L)
+    (hcU : carry U L = 0)
+    (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0)
+    (hQ : Q U L 0 = 11) :
+    U 2 ≤ 18 ∧ T U L 2 ≤ 18 ∧ R U L 2 ≤ 18 ∧
+    carry U (L - 3) ≤ 1 ∧
+    carry (T U L) (L - 3) ≤ 1 ∧
+    carry (R U L) (L - 3) ≤ 1 ∧
+    carry U (L - 2) = (U 2 + carry U (L - 3)) / 10 ∧
+    T U L 2 = (U 2 + U 1 / 10) % 10 +
+      (U 2 + carry U (L - 3)) % 10 ∧
+    carry (T U L) (L - 2) =
+      (T U L 2 + carry (T U L) (L - 3)) / 10 ∧
+    R U L 2 = (T U L 2 + T U L 1 / 10) % 10 +
+      (T U L 2 + carry (T U L) (L - 3)) % 10 ∧
+    carry (R U L) (L - 2) =
+      (R U L 2 + carry (R U L) (L - 3)) / 10 ∧
+    Q U L 2 = (R U L 2 + R U L 1 / 10) % 10 +
+      (R U L 2 + carry (R U L) (L - 3)) % 10 := by
+  have hT : Admissible L (T U L) := by
+    simpa only [T, nextWidth, hcU, if_true] using
+      NormalizationBridge.admissible_next U L hU
+  have hR : Admissible L (R U L) := by
+    simpa only [R, nextWidth, hcT, if_true] using
+      NormalizationBridge.admissible_next (T U L) L hT
+  obtain ⟨_, _, _, hUlow, hTlow, hRlow, _, _, _⟩ :=
+    outer_chain U L hU hL hcU hcT hcR hQ
+  have hUlow2 : carry U 2 = U 1 / 10 := by
+    change (U 1 + carry U 1) / 10 = U 1 / 10
+    rw [hUlow, Nat.add_zero]
+  have hTlow2 : carry (T U L) 2 = T U L 1 / 10 := by
+    change (T U L 1 + carry (T U L) 1) / 10 = T U L 1 / 10
+    rw [hTlow, Nat.add_zero]
+  have hRlow2 : carry (R U L) 2 = R U L 1 / 10 := by
+    change (R U L 1 + carry (R U L) 1) / 10 = R U L 1 / 10
+    rw [hRlow, Nat.add_zero]
+  have hi : 2 < L := by omega
+  have hindex : L - 1 - 2 = L - 3 := by omega
+
+  have hUtransition := (folded_carry_transition U L 2 hi hU.2.2.2.1).2
+  have hTtransition :=
+    (folded_carry_transition (T U L) L 2 hi hT.2.2.2.1).2
+  have hRtransition :=
+    (folded_carry_transition (R U L) L 2 hi hR.2.2.2.1).2
+  rw [hindex] at hUtransition hTtransition hRtransition
+
+  have hUemit := folded_emission_no_overflow U L 2 hi hU.2.2.2.1 hcU
+  have hTemit := folded_emission_no_overflow (T U L) L 2 hi hT.2.2.2.1 hcT
+  have hRemit := folded_emission_no_overflow (R U L) L 2 hi hR.2.2.2.1 hcR
+  simp only [hindex, hUlow2] at hUemit
+  simp only [hindex, hTlow2] at hTemit
+  simp only [hindex, hRlow2] at hRemit
+
+  exact ⟨hU.2.2.1 2 hi, hT.2.2.1 2 hi, hR.2.2.1 2 hi,
+    carry_bounded U L hU.2.2.1 (L - 3) (by omega),
+    carry_bounded (T U L) L hT.2.2.1 (L - 3) (by omega),
+    carry_bounded (R U L) L hR.2.2.1 (L - 3) (by omega),
+    hUtransition, hUemit, hTtransition, hTemit, hRtransition, hRemit⟩
+
+/-- Fourth-column helper for the concrete second-value-fourteen consumer.
+U1=9, U2=7 和 both actual reflected zero carries remain explicit premises.
+The same physical column3 equations force U3<=4 at every width>=4. -/
+theorem fourteen_fourth_small (U : Nat → Nat) (L : Nat)
+    (hU : Admissible L U) (hL : 4 ≤ L)
+    (hcU : carry U L = 0)
+    (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0)
+    (hQ : Q U L 0 = 11)
+    (hUone : U 1 = 9) (hUtwo : U 2 = 7)
+    (hUhigh : carry U (L - 3) = 0)
+    (hThigh : carry (T U L) (L - 3) = 0) :
+    U 3 ≤ 4 := by
+  have hT : Admissible L (T U L) := by
+    simpa only [T, nextWidth, hcU, if_true] using
+      NormalizationBridge.admissible_next U L hU
+  obtain ⟨_, _, _, hUlow1, _, _, _, _, _⟩ :=
+    outer_chain U L hU (by omega) hcU hcT hcR hQ
+  have hUlow2 : carry U 2 = 0 := by
+    change (U 1 + carry U 1) / 10 = 0
+    omega
+  have hUlow3 : carry U 3 = 0 := by
+    change (U 2 + carry U 2) / 10 = 0
+    omega
+  have hi : 3 < L := by omega
+  have hindex : L - 1 - 3 = L - 4 := by omega
+  have hUtransition := (folded_carry_transition U L 3 hi hU.2.2.2.1).2
+  have hTtransition :=
+    (folded_carry_transition (T U L) L 3 hi hT.2.2.2.1).2
+  rw [hindex, hUhigh] at hUtransition
+  rw [hindex, hThigh] at hTtransition
+  have hUemit := folded_emission_no_overflow U L 3 hi hU.2.2.2.1 hcU
+  simp only [hindex, hUlow3, Nat.add_zero] at hUemit
+  change T U L 3 = U 3 % 10 + (U 3 + carry U (L - 4)) % 10 at hUemit
+  omega
+
 #print axioms outer_chain
 #print axioms second_column_data
+#print axioms third_column_data
+#print axioms fourteen_fourth_small
 
 end P196.Actual196NongrowthAdjacency.OuterElevenSupport
