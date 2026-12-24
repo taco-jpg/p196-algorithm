@@ -10,7 +10,10 @@ the second is the original researcher92 canonical projection at
 Both original imported audits and the scalar source remain byte-identical. The
 projection adds only its previously missing explicit OuterElevenSupport import,
 checkpointed at 225aa9b6610877407f3f9f0c891524a307099095. Every original
-statement and proof body after that import remains byte-identical.
+statement remains byte-identical. The next actual diagnostic requires only
+`change Q U L 1 = 0 at hQone` immediately after the public proof's existing
+let U declaration. That exact definitional-alias repair is checkpointed at
+019737cb949d2a436836c1deb24ac82131c72772; all other proof bytes remain unchanged.
 The original scalar audit has `example (x ...)`; the controller counts
 `^example\b` and retains that exact full type.
 
@@ -96,3 +99,19 @@ exactly two fresh accepted target keys before an acceptance receipt exists.
 The sole original metadata error misread the documentation's bare branch
 name as a repository path. The active scope note now uses the exact GitHub
 tree URL. The original failed capsule and archived hashes remain unchanged.
+
+## Second actual failure
+
+Run 51676952996, job 159742732716, preserved the sole local-alias
+simplification error at a69da68c92ac6f68bc2397260d94dd1464e10ffa.
+Its projection log has SHA256
+`d178d08ef33082c56eac23443443a59562ca961a3c566e91db00bd7d23c46c7f`.
+All canonical metadata checks passed. The original scalar products were
+restored unchanged and were not rebuilt. Their recorded object/trace key is
+`d2d328a15c805aee1de031335b3861dc0193ad3b96d4b93bdc66d9a9302bb578`;
+this is still compiled progress, not native acceptance.
+
+The next retry retains the original 798a scalar capsule, all seven exact
+product pins, both failed logs, the genuine 888-byte ledger, and the complete
+two-module/two-endpoint native contract. Metadata commands and their
+provenance repair remain unchanged.

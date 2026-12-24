@@ -241,6 +241,7 @@ theorem canonical_0001000_zero_third (n : Nat) (d : Nat → Nat) (L : Nat)
       (columnSum d L 2 = 10 ∨ columnSum d L 2 = 11) ∧
       Q (columnSum d L) L 2 ∈ [4,5,6,7,10,11,13,14,15,16] := by
   let U := columnSum d L
+  change Q U L 1 = 0 at hQone
   have hU : Admissible L U :=
     NormalizationBridge.canonical_admissible n d L hcan
   have hUzero : U 0 = 1 := (outer_chain U L hU hL hcU hcT hcR hQ).1

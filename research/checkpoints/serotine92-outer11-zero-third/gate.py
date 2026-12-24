@@ -244,7 +244,12 @@ def preflight():
     original_projection = capture("original-unrepaired-projection",
         ["git", "show", repair["original_source_commit"] + ":" + repair["original_source_path"]])
     assert sha(original_projection) == repair["original_source_sha256"]
-    assert source_path(c["modules"][1]).read_bytes() == repair["added_import"].encode() + original_projection
+    expected_projection = repair["added_import"].encode() + original_projection
+    alias = c["local_alias_repair"]
+    anchor = alias["anchor"].encode()
+    assert expected_projection.count(anchor) == 1
+    expected_projection = expected_projection.replace(anchor, anchor + alias["insert"].encode(), 1)
+    assert source_path(c["modules"][1]).read_bytes() == expected_projection
     registry_path = "lean/registry.d/" + c["project"] + ".json"
     registry = json.loads((ROOT / registry_path).read_text())
     assert set(registry) == {c["project"]}
