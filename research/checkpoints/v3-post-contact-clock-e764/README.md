@@ -1,37 +1,47 @@
 # Post-contact clock continuation
 
-P196 remains UNRESOLVED. Accepted sourcea104fe9ebe5e3962c75490cfafc6a6e0d8844cb5 passed62 builds 和331endpoint audits. Its exact reports are in reports/verification/. The frozen accepted intake is research/v3-verified-62-e764. This checkpoint contains later research.
+P196 remains UNRESOLVED. The accepted mathematical source is `05fc4a27765577a4c18ae25fcbf790d73f02df1e`: 65 selected module builds, 3 fresh official kernel replays plus 62 unchanged accepted modules, 和 340 endpoint audits passed in run51540653874/job159288518388. The exact original artifact 和 concise receipt are `reports/verification/V3PostContact_05fc4a2_full.zip` 和 `V3PostContact_05fc4a2.json`. This is the changed-file gate against baselinef022633, with no full-main claim.
 
-## Pending Lean sources
+The earlier frozen62-module intake remains `research/v3-verified-62-e764` at `a23f43ceea2e8829d5357a18f27b9d5611628698`; it includes its complete generated catalog. Later research stays on `research/v3-late-refill-e764`.
 
-RootClockCriterion, RootClockOrdinary 和 PostContactClockAbstract add9 endpoints. Their complete source is in lean/P196/V3ProtectedFront/. They await their own unchanged canonical compile/replay gate; the62-source receipt does not certify these drafts.
+## Established actual-clock criterion
 
-The conditional criterion reuses ActualScalar/ScalarOrbit: actual head8 with inward carry0 forces an alternating-clock mismatch at index≤8. The intermediate head9 overflow exception emits head10 和 contradicts the next no-overflow condition. The ordinary adapter preserves the original integer's actual time, with no val(sourceWord N) shift. ROOT_CLOCK_IMPORT_PINS.json pins all6 unchanged baseline dependencies.
+RootClockCriterion 和 RootClockOrdinary reuse ActualScalar/ScalarOrbit. Actual leading pair coefficient8 with inward carry0 forces an alternating-clock mismatch at index≤8. The intermediate head9 overflow exception emits head10 和 contradicts the following no-overflow condition. The ordinary adapter preserves the same integer 和 ordinary time. ROOT_CLOCK_IMPORT_PINS.json pins all6 unchanged baseline dependencies.
 
-## Exact selected-inlet cycle
+No original-source theorem yet forces the required leading inward carry0 after contact.
 
-The finite witness contains a22-edge entry from a prefix of one retained level8 word, then24 exact branchPrefix equalities between37-cell prefixes. Only cycle indices5 和9 use inward bit1. The Lean draft checks that finite statement. An evolving finite centre realizing the bits has not been supplied.
+## Established selected-inlet prefix cycle
 
-The bounded diagnostic records2048states/4096edges, including90 state-budget,48 missing-neighbor 和6 lost-defect cases as unresolved. It is not a closed graph. No global census or first-eight-step enumeration was repeated. The original witness/data remain unchanged.
+PostContactClockAbstract proves a22-edge selected-inlet entry from a prefix of one retained level8 word, then24 exact branchPrefix equalities between37-cell prefixes. Only cycle indices5 和9 use the old-cut inward bit1. This finite relaxed cycle is verified. Its rows need not come from one evolving ordinary centre.
+
+The saved2048-state/4096-edge diagnostic has90 state-budget,48 missing-neighbor 和6 lost-defect cases explicitly unresolved. It is not a closed graph. No global census or first-eight-step enumeration was repeated.
+
+## New actual-coefficient obstruction — Lean gate pending
+
+`PostContactOneCell.lean`, exact blob50e5d697f55b0df9a8e144c76c5b02f7a466aca3, retains the same actual coefficient37 across successive ordinary steps. Every one of the456 (phase, coefficient) states 和 both new-cut inward bits are included. The627 retained edges are acyclic, with maximum rank13 和 phase0 maximum3; no period assumption on the retained coefficient is used.
+
+The source-complete proof derives the actual38-cell frame, actual full-centre inward carry, ordinary successor, 和 monotone width from existing theorems. Its six endpoints imply that this particular cycle's prefix sequence fails within14 ordinary steps, or4 from its named entry. The original-source specialization covers any later visit 和 discharges the width premise.
+
+Independent semantic/API review passed. Compilation 和 official replay of this new module remain pending; the65-module receipt does not certify it. The report, full edges/ranks, verifier, 和 exact Lean source are preserved in this checkpoint commit. This does not imply general clock failure, cycle reachability, or a P196 verdict.
 
 ## Actual-source controls
 
-The same8 original controls were checked against this specific cycle through contact+126. All8 show3 prefix matches at offsets31,32,33; actual inlet1 at31/33 disagrees with the requested0. Only the single edge at32 matches. No sampled clock mismatch occurs through126. These specific complete-orbit computations remain computational evidence, without separate kernel certification.
+Eight original controls were checked against this cycle through contact+126. Each shows3 prefix matches at offsets31,32,33; actual inlet1 at31/33 disagrees with the requested0. Only the single edge at32 matches. No sampled clock mismatch occurs through126.
 
-The compressed receipt preserves exact parameters, every observation, actual carries 和 complete final digits with finalOrdinaryTime. Continuation can resume from those actual digits.
+These specific whole-orbit controls remain computational evidence, without separate kernel certification. The compressed receipt contains exact parameters, every observation, actual carries, 和 complete final ordinary digits at contact+127, allowing continuation without recomputing that prefix.
 
 ## Reproduction
 
-CHECKPOINT.json contains all source/data hashes 和 verification boundaries. Regenerate the witness from the saved diagnostic; no graph rebuild is needed:
+CHECKPOINT.json preserves all source/data hashes 和 exact verification boundaries. The witness 和 generated abstract Lean table already reproduced byte for byte from saved data. The new one-cell diagnostic can be regenerated without the larger graph:
 
 ```bash
-python3 -c 'import gzip,pathlib; pathlib.Path("/tmp/clock_prefix_diagnostic.json").write_bytes(gzip.decompress(pathlib.Path("research/checkpoints/v3-post-contact-clock-e764/clock_prefix_diagnostic.json.gz").read_bytes()))'
-python3 calculation/v3_late_refill/write_clock_witness.py --diagnostic /tmp/clock_prefix_diagnostic.json --witness-out /tmp/abstract_cycle_witness.json --levels calculation/v3_late_refill/after_contact_prefix.json --out /tmp/PostContactClockAbstract.lean
+python3 calculation/v3_late_refill/verify_post_contact_onecell.py --witness research/checkpoints/v3-post-contact-clock-e764/abstract_cycle_witness.json --primitive calculation/v3_late_refill/clock_prefix_diagnostic.py --out /tmp/p196_onecell_certificate.json
+```
+
+The original literal controls use:
+
+```bash
 python3 calculation/v3_late_refill/check_literal_cycle.py --repo . --cycle research/checkpoints/v3-post-contact-clock-e764/abstract_cycle_witness.json --out /tmp/literal_cycle_controls.json
 ```
 
-The finite witness 和 generated Lean table already reproduced byte for byte.
-
-## Shared next-coefficient obstruction
-
-cap_return owns the one-additional-coefficient extension of this exact24-cycle, retaining the same next coefficient across edges. It does not assume the coefficient has period24. The finite456-state/912-branch check is acyclic, with maximum rank13 和 phase0 maximum3. This preliminary computation suggests failure within14 successive cycle edges, or4 from the named phase0; the Lean rank certificate 和 physical adapter are being completed. It does not exclude other source continuations or arbitrary W20 caps. Full W20 assembly remains owned by494839.
+The next unresolved mathematical issue is actual post-contact evolution beyond this rejected relaxed cycle. The separate complete W20 cap assembly has been reported verified by its owner494839 at main4901050; applying source-specific V3 exclusions still requires equality with those same ordinary source integers.
