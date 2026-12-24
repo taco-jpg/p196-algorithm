@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify two frozen 17159 ancestry targets using seven copied accepted imports."""
+"""Verify ancestry17 and local-model3 using seven copied accepted imports."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -12,8 +12,9 @@ import sys
 
 sys.dont_write_bytecode = True
 MODULES = ["P196.Direct196Nongrowth.Prefix17159RemainingAncestry",
-           "P196.Direct196Nongrowth.Prefix17159AfterFive"]
-COUNTS = [13, 4]
+           "P196.Direct196Nongrowth.Prefix17159AfterFive",
+           "P196.Direct196Nongrowth.Prefix1715PortModel"]
+COUNTS = [13, 4, 3]
 SUPPORT = [
     "P196.Direct196Nongrowth.OuterOneSupportScalar",
     "P196.Direct196Nongrowth.OuterOneSupportWitness",
@@ -37,6 +38,10 @@ def load(name, path):
     return obj
 
 def expected_audit(row):
+    if row.get("audit_layout", "batched") == "interleaved":
+        return row["audit_header"] + "\n".join(
+            example + "\n#print axioms " + name + "\n"
+            for example, name in zip(row["type_examples"], row["endpoints"]))
     return row["audit_header"] + "\n".join(row["type_examples"]) + "\n" + \
         "".join("#print axioms " + name + "\n" for name in row["endpoints"])
 
@@ -65,8 +70,10 @@ def main():
     h = load("r91_ancestry_existing_stage_helper", packet / "successor_gate.py")
     policy = load("r91_ancestry_canonical_policy", packet / "lean_source.py")
     rows = control["modules"]
-    h.require([r["module"] for r in rows] == MODULES, "Exact two-target ancestry order required")
-    h.require("PENDING" not in repr(control), "The frozen ancestry source is required")
+    h.require([r["module"] for r in rows] == MODULES, "Exact ancestry13/ancestry4/model3 order required")
+    h.require([row.get("audit_layout", "batched") for row in rows] ==
+              ["batched", "batched", "interleaved"], "Exact frozen audit layouts required")
+    h.require("PENDING" not in repr(control), "All frozen sources and imports are required")
     h.require(set(control["dependencies"]) == {PREFIX, FOUNDATION} | set(DIRECT_NATIVE),
               "Exactly seven copied accepted imports required")
     h.require(all(control["dependencies"][name]["status"] ==
@@ -74,7 +81,7 @@ def main():
                   and "trace_sha256" not in control["dependencies"][name] for name in DIRECT_NATIVE),
               "Accepted direct-native imports need actual receipts, not fabricated traces")
     endpoints = [name for row in rows for name in row["endpoints"]]
-    h.require(len(endpoints) == len(set(endpoints)) == 17, "Exactly seventeen distinct endpoints required")
+    h.require(len(endpoints) == len(set(endpoints)) == 20, "Exactly twenty distinct endpoints required")
     h.require(control["dependency_compilations"] == control["dependency_replays"] == 0,
               "Old dependencies must not execute")
     sources, audits = {}, {}
@@ -119,7 +126,7 @@ def main():
         h.require(name in sources, "Missing project import: " + name)
         closure.add(name)
         todo.extend(m for m in policy.imports(sources[name].decode()) if m.startswith("P196."))
-    h.require(closure == set(sources) and len(closure) == 9, "Exact two-new/seven-old closure differs")
+    h.require(closure == set(sources) and len(closure) == 10, "Exact three-new/seven-old closure differs")
     output = args.output.absolute()
     h.require(not output.exists(), "Each attempt needs a fresh output directory")
     output.mkdir(parents=True, mode=0o700)
@@ -219,7 +226,9 @@ def main():
                 "full_type_examples": len(row["type_examples"]), "object_bytes": obj.stat().st_size,
                 "native_processes": h.NATIVE_PROCESSES - before,
                 "dependency_compilations": 0, "dependency_replays": 0,
-                "scope": "This exact module only; no complete-repository or P196 verdict",
+                "scope": ("Finite local carry model only; no canonical-number or ordinary-orbit witness"
+                          if current == MODULES[2] else
+                          "This exact ancestry module only; no complete P196 verdict"),
             }
             h.require(result["native_processes"] == 3, "Exactly three stages for this target required")
             h.save(module_output / "result.json", result)
@@ -234,16 +243,18 @@ def main():
             })
             current = None
             module_output = None
-        h.require(h.NATIVE_PROCESSES == 6, "Exactly six new native proof stages required")
+        h.require(h.NATIVE_PROCESSES == 9, "Exactly nine new native proof stages required")
         h.save(output / "result.json", {
-            "status": "TWO_MODULES_SEVENTEEN_ENDPOINTS_PASS",
+            "status": "THREE_MODULES_TWENTY_ENDPOINTS_PASS",
             "source_commit": os.environ.get("GITHUB_SHA"),
             "workflow_run": os.environ.get("GITHUB_RUN_ID"),
             "accepted_modules": accepted, "endpoints": endpoints,
             "native_processes": h.NATIVE_PROCESSES, "dependency_compilations": 0, "dependency_replays": 0,
-            "scope": "Exact 17159 ancestry exclusions only; no complete P196 verdict",
+            "endpoint_groups": {"ancestry": [name for row in rows[:2] for name in row["endpoints"]],
+                                "finite_local_carry_model": rows[2]["endpoints"]},
+            "scope": "Ancestry17 and separate finite-local-model3; no complete P196 verdict",
         })
-        print(json.dumps({"status": "TWO_MODULES_SEVENTEEN_ENDPOINTS_PASS", "native_processes": 6}))
+        print(json.dumps({"status": "THREE_MODULES_TWENTY_ENDPOINTS_PASS", "native_processes": 9}))
         return 0
     except Exception as error:
         if module_output is not None:

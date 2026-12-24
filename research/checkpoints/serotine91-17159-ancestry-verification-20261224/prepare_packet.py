@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare two frozen ancestry targets and seven copied accepted imports; no native proof process."""
+"""Prepare ancestry17 and model3 with seven copied accepted imports; no native proof process."""
 from __future__ import annotations
 import argparse
 import base64
@@ -20,7 +20,8 @@ sys.dont_write_bytecode = True
 ROOT = "research/checkpoints/serotine91-17159-ancestry-verification-20261224"
 BRANCH = "research/serotine91-17159-ancestry-verify-20261224"
 MODULES = ["P196.Direct196Nongrowth.Prefix17159RemainingAncestry",
-           "P196.Direct196Nongrowth.Prefix17159AfterFive"]
+           "P196.Direct196Nongrowth.Prefix17159AfterFive",
+           "P196.Direct196Nongrowth.Prefix1715PortModel"]
 SELECTED = ["P196.Direct196Nongrowth.OuterOne17159Fifth",
             "P196.Direct196Nongrowth.Prefix10690Ancestry"]
 SUPPORT = ["P196.Direct196Nongrowth.OuterOneSupportScalar",
@@ -536,18 +537,20 @@ def prepare(args):
             "Preparation controller differs")
     spec = json.loads(file_bytes(directory / "input.json"))
     require(spec["branch"] == BRANCH and [r["module"] for r in spec["modules"]] == MODULES,
-            "Wrong two-module target scope")
+            "Wrong ancestry13/ancestry4/model3 target scope")
     endpoints = [name for row in spec["modules"] for name in row["endpoints"]]
-    require(len(endpoints) == len(set(endpoints)) == 17, "Seventeen distinct endpoints required")
-    require([len(r["endpoints"]) for r in spec["modules"]] == [13, 4],
+    require(len(endpoints) == len(set(endpoints)) == 20, "Twenty distinct endpoints required")
+    require([len(r["endpoints"]) for r in spec["modules"]] == [13, 4, 3],
             "Original per-module endpoint counts differ")
     require("PENDING" not in repr(spec), "The independently frozen ancestry source is required")
     require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
-            [("4d9c9d15d636e20f89e4f328366a9507432920b4",
-              "136ab483c7d44cd0e8232355c01214eef8073c45e8130805859b77ec750ea7f3"),
+            [("5c24158d39273ad61af04fb972f54e3c7374353b",
+              "1185ea8bb4a0fe8b2bf3ed59adb7fea0fb51a03e0f8c6e9140ea9d5e06ada4c0"),
              ("dd3cab93265cbc4e3530782bd05967e10b6331ce",
-              "888de721e1b42a122390bcbf35c1b9e443cfea4175601c4effca5a4f040a2044")],
-            "Both independently reviewed ancestry sources must remain unchanged")
+              "888de721e1b42a122390bcbf35c1b9e443cfea4175601c4effca5a4f040a2044"),
+             ("b3a359f5b1acb8ea31f224e944833b01e69bb4f6",
+              "2c2de07e070dd44d9f22f4eb29aaaa14fd955b3b9ea7bcf3a6f8b2d200c481cb")],
+            "All three independently frozen sources must remain unchanged")
     require(set(spec["dependencies"]) == {PREFIX, FOUNDATION}, "Exactly two old imports required")
     require(spec["dependency_compilations"] == spec["dependency_replays"] == 0, "No old import execution")
     require(all(row["status"] == "READY_ORIGINAL" for row in spec["dependencies"].values()),
@@ -599,7 +602,8 @@ def prepare(args):
             "original_source_commit": row["source"]["original_commit"],
             "imports": row["imports"], "endpoints": row["endpoints"],
             "type_examples": row["type_examples"], "audit_path": row["audit_path"],
-            "audit_header": row["audit_header"], "audit_bytes": row["audit"]["bytes"],
+            "audit_header": row["audit_header"], "audit_layout": row.get("audit_layout", "batched"),
+            "audit_bytes": row["audit"]["bytes"],
             "audit_sha256": row["audit"]["sha256"],
         })
     dependencies = {}

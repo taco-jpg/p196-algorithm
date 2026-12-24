@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve both actual ancestry target outcomes on their sole isolated branch."""
+"""Preserve actual ancestry17 and separate model3 outcomes on their sole isolated branch."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -16,7 +16,8 @@ sys.dont_write_bytecode = True
 BRANCH = "research/serotine91-17159-ancestry-verify-20261224"
 ROOT = "research/checkpoints/serotine91-17159-ancestry-verification-20261224"
 MODULES = ["P196.Direct196Nongrowth.Prefix17159RemainingAncestry",
-           "P196.Direct196Nongrowth.Prefix17159AfterFive"]
+           "P196.Direct196Nongrowth.Prefix17159AfterFive",
+           "P196.Direct196Nongrowth.Prefix1715PortModel"]
 REPORT = "reports/research/Serotine91Ancestry17159"
 PASS = "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPE_AXIOM_AUDIT_PASS"
 
@@ -64,7 +65,7 @@ def validate_module(actual, prep, directory, spec, index, result, source_commit,
             and result["source_commit"] == source_commit and str(result["workflow_run"]) == workflow_run,
             "Accepted module source/run differs")
     require(result["endpoints"] == row["endpoints"]
-            and len(result["endpoints"]) == [13, 4][index]
+            and len(result["endpoints"]) == [13, 4, 3][index]
             and result["explicit_type_examples"] == row["type_examples"]
             and result["full_type_examples"] == len(row["endpoints"]),
             "Exact intended endpoint types differ")
@@ -83,6 +84,7 @@ def validate_module(actual, prep, directory, spec, index, result, source_commit,
             and prepared_row["endpoints"] == row["endpoints"]
             and prepared_row["type_examples"] == row["type_examples"]
             and prepared_row["audit_header"] == row["audit_header"]
+            and prepared_row.get("audit_layout", "batched") == row.get("audit_layout", "batched")
             and all(control[k] == spec[k] for k in ["toolchain", "checker_commit", "runtime"]),
             "Prepared target/audit/runtime scope differs")
     lean = actual / "work" / Path(name.replace(".", "/")).with_suffix(".lean")
@@ -199,10 +201,10 @@ def main():
         except Exception as error:
             validation_errors.append({"module": name, "error": repr(error)})
             blocked = True
-    if status == "TWO_MODULES_SEVENTEEN_ENDPOINTS_PASS":
+    if status == "THREE_MODULES_TWENTY_ENDPOINTS_PASS":
         try:
-            require(len(accepted) == 2 and sum(len(row["endpoints"]) for row in accepted) == 17
-                    and result["native_processes"] == 6
+            require(len(accepted) == 3 and sum(len(row["endpoints"]) for row in accepted) == 20
+                    and result["native_processes"] == 9
                     and result["dependency_compilations"] == result["dependency_replays"] == 0,
                     "Complete acceptance count differs")
         except Exception as error:
@@ -215,7 +217,13 @@ def main():
         "source_commit": source, "workflow_run": int(run), "workflow_attempt": int(attempt),
         "branch": BRANCH, "module_statuses": statuses, "accepted_modules": accepted,
         "accepted_endpoints": [name for row in accepted for name in row["endpoints"]],
-        "scope": "Exact 17159 ancestry exclusions; copied accepted imports; no complete P196 verdict.",
+        "accepted_endpoint_groups": {
+            "ancestry": [name for row in accepted if row["module"] in MODULES[:2]
+                         for name in row["endpoints"]],
+            "finite_local_carry_model": [name for row in accepted if row["module"] == MODULES[2]
+                                        for name in row["endpoints"]],
+        },
+        "scope": "Ancestry17 and separate local-model3; no canonical cycle or complete P196 verdict.",
         "files": {str(path.relative_to(target)): {"bytes": path.stat().st_size, "sha256": sha(path)}
                   for path in sorted(target.rglob("*")) if path.is_file()},
     }
@@ -223,7 +231,7 @@ def main():
     git(repo, "config", "user.name", "github-actions[bot]")
     git(repo, "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
     git(repo, "add", "--sparse", "--", str(target.relative_to(repo)))
-    git(repo, "commit", "-m", "Preserve actual two-target 17159 ancestry verification evidence")
+    git(repo, "commit", "-m", "Preserve actual ancestry17 and local-model3 verification evidence")
     published = git(repo, "rev-parse", "HEAD")
     git(repo, "push", "origin", "HEAD:refs/heads/" + BRANCH)
     print(json.dumps({"status": status, "commit": published, "path": str(target.relative_to(repo)),
