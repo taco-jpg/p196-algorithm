@@ -1,12 +1,13 @@
 import P196.Direct196Overflow.FirstHitZeroFrontier
-import P196.Direct196Overflow.AZeroTailResidue
+import P196.Direct196Overflow.AZeroTailMod11
 import P196.Direct196Overflow.EvenPrefixWidth
 
 /-!
 Sharpen only the A widths in the existing first-hit zero frontier.
 Both canonical predecessors are the witnesses already selected by that
 frontier. The residue exclusions apply to the same time-(t-2) source;
-the all-even tail also uses its inherited first-hit nonpalindrome fact.
+the mixed tails retain the same actual outgoing coefficient, and the
+all-even tail also uses its inherited first-hit nonpalindrome fact.
 Every original follower, row-membership and width condition is retained.
 The entire B clause is unchanged. No additional predecessor is selected.
 -/
@@ -16,6 +17,29 @@ open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
 
 set_option autoImplicit false
 set_option Elab.async false
+
+/-- Bind the already selected canonical f and e directly. Only the
+normalization witness is introduced, and canonical uniqueness identifies
+its output with e at the same ordinary successor time. -/
+private theorem selected_next_columns
+    (t L : Nat) (e f : Nat → Nat) (ht : 2 ≤ t)
+    (he : Canonical (orbit 196 (t - 1)) e L)
+    (hf : Canonical (orbit 196 (t - 2)) f (L - 1)) :
+    ∀ i, i < L →
+      nextColumns (columnSum f (L - 1)) (L - 1) i = columnSum e L i := by
+  obtain ⟨g,hg,hrep⟩ := NormalizationBridge.representation_next
+    (orbit 196 (t - 2)) f (columnSum f (L - 1)) (L - 1)
+      hf (fun _ _ => rfl)
+  change Canonical (orbit 196 ((t - 2) + 1)) g
+    (nextWidth (columnSum f (L - 1)) (L - 1)) at hg
+  rw [show (t - 2) + 1 = t - 1 by omega] at hg
+  obtain ⟨hW,hdigits⟩ :=
+    SevenColumnKernel.PalindromeBridge.canonical_unique hg he
+  rw [hW] at hrep hdigits
+  intro i hi
+  rw [← hrep i hi]
+  simp only [columnSum,reflected]
+  rw [hdigits i hi,hdigits (L - 1 - i) (by omega)]
 
 theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
     (ht : 105 ≤ t)
@@ -38,7 +62,7 @@ theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
             ((wordPrefix (columnSum f (L - 1)) (m + 5) =
                 ZeroGapASecond.join [14,14,0] m 0 [5,5] ∧ 2 * m + 11 ≤ L) ∨
              (wordPrefix (columnSum f (L - 1)) (m + 5) =
-                ZeroGapASecond.join [14,14,0] m 0 [5,14] ∧ 2 * m + 10 ≤ L) ∨
+                ZeroGapASecond.join [14,14,0] m 0 [5,14] ∧ 2 * m + 11 ≤ L) ∨
              (wordPrefix (columnSum f (L - 1)) (m + 5) =
                 ZeroGapASecond.join [14,14,0] m 0 [14,5] ∧ 2 * m + 11 ≤ L) ∨
              (wordPrefix (columnSum f (L - 1)) (m + 5) =
@@ -46,7 +70,7 @@ theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
          (b = 11 ∧
             wordPrefix (columnSum e L) (m + 5) = ZeroGapA.source m 15 ∧
             wordPrefix (columnSum f (L - 1)) (m + 5) ∈
-              ASecondZeroSurvivors.rowsElevenSurvivors m ∧ 2 * m + 12 ≤ L)) ∧
+              ASecondZeroSurvivors.rowsElevenSurvivors m ∧ 2 * m + 13 ≤ L)) ∧
         ((b = 0 ∧ 2 * m + 9 ≤ L) ∨
          (b = 11 ∧ 2 * m + 10 ≤ L))) ∨
     (∃ m, 4 ≤ m ∧ m + 4 ≤ L ∧
@@ -65,8 +89,8 @@ theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
         rcases hwidth with ⟨_,hw⟩ | ⟨hbad,_⟩
         · exact hw
         · omega
-      have hsharp := AZeroTailResidue.actual_zero_follower_widths
-        (t - 2) L m f hf hbase hmem
+      have hsharp := AZeroTailMod11.actual_zero_follower_widths
+        (t - 2) L m f (by omega) hf hbase hmem
       refine Or.inl ⟨hb0,hsource,hmem,?_⟩
       rcases hsharp with h55 | h514 | h145 | h1414
       · exact Or.inl h55
@@ -84,8 +108,20 @@ theorem actual_first_hit_overflow_sharp_frontier (t L : Nat) (d : Nat → Nat)
         rcases hwidth with ⟨hbad,_⟩ | ⟨_,hw⟩
         · omega
         · exact hw
-      have hw := AZeroTailResidue.actual_eleven_follower_width
-        (t - 2) L m f hf hbase hmem
+      have hcols := selected_next_columns t L e f (by omega) he hf
+      have htail : columnSum e L (m + 4) = 15 := by
+        have hv := ZeroGapBWhole.prefix_value (columnSum e L) (m + 5)
+          (ZeroGapA.source m 15) hsource (m + 4) (by omega)
+        have hv' : (ZeroGapA.source m 15).getD (m + 4) 0 = 15 := by
+          change (List.replicate m 0 ++ [5,15]).getD (m + 1) 0 = 15
+          rw [List.getD_eq_getElem?_getD,
+            List.getElem?_append_right (by simp)]
+          rw [List.length_replicate,show m + 1 - m = 1 by omega] <;> simp
+        exact hv.trans hv'
+      have hnext : nextColumns (columnSum f (L - 1)) (L - 1) (m + 4) = 15 :=
+        (hcols (m + 4) (by omega)).trans htail
+      have hw := AZeroTailMod11.actual_eleven_follower_width
+        (t - 2) L m f (by omega) hf hbase hmem hnext
       exact Or.inr ⟨hb11,hsource,hmem,hw⟩
   · exact Or.inr hB
 
