@@ -120,11 +120,23 @@ theorem phase50_c4_predecessor (q dst : List Nat) (x y c : Nat)
     exfalso
     omega
   · obtain ⟨e2,e3,e4⟩ := coordinates50 17 16 x y c dst he
-    have hxs : x=4 ∨ x=13 := by omega
+    have hbits : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+    have hxs : x=4 ∨ x=13 := by
+      have hnear_bits : (x+(y+c)/10)/10=0 ∨
+          (x+(y+c)/10)/10=1 := by omega
+      have hout : (x+1)%10+(16+(x+(y+c)/10)/10)%10=11 :=
+        e3.symm.trans h3
+      rcases hnear_bits with hn | hn <;> rw [hn] at hout <;> omega
     rcases hxs with rfl | rfl
-    · have hyc : (y=9 ∧ c=0) ∨ y=18 := by omega
+    · have hyc : (y=9 ∧ c=0) ∨ y=18 := by
+        have hout := h4
+        rw [e4] at hout
+        rcases hbits with hb | hb <;> simp [hb] at hout <;> omega
       exact ⟨rfl,Or.inl ⟨rfl,hyc⟩⟩
-    · have hy18 : y=18 := by omega
+    · have hy18 : y=18 := by
+        have hout := h4
+        rw [e4] at hout
+        rcases hbits with hb | hb <;> simp [hb] at hout <;> omega
       exact ⟨rfl,Or.inr ⟨rfl,hy18⟩⟩
   · obtain ⟨e2,e3,e4⟩ := coordinates50 17 18 x y c dst he
     exfalso
@@ -156,7 +168,13 @@ theorem phase49_thirteen_eighteen_impossible
   · obtain ⟨e2,e3,e4⟩ := coordinates49 8 7 x y c dst he
     omega
   · obtain ⟨e2,e3,e4⟩ := coordinates49 8 8 x y c dst he
-    omega
+    have hn0 : (x+(y+c)/10)/10=0 := by
+      have hnear_bits : (x+(y+c)/10)/10=0 ∨
+          (x+(y+c)/10)/10=1 := by omega
+      rcases hnear_bits with hn | hn <;> simp [hn] at e2 <;> omega
+    have hlow : x/10=0 := by omega
+    have hbits : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+    rcases hbits with hb | hb <;> simp [hb, hlow] at e3 e4 <;> omega
   · obtain ⟨e2,e3,e4⟩ := coordinates49 8 9 x y c dst he
     omega
 

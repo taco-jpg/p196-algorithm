@@ -75,7 +75,15 @@ theorem phase51_branches (q dst : List Nat) (x y c : Nat)
     exfalso
     omega
   · obtain ⟨h2,h3,h4⟩ := coordinates51 4 5 x y c dst he
-    have hx12 : x=12 := by omega
+    have hx12 : x=12 := by
+      have hsecond : dst.getD 2 0=5+(5+(x+(y+c)/10)/10)%10 := h2
+      have hnear1 : (x+(y+c)/10)/10=1 := by
+        rcases hthird with ht | ht <;> rw [ht] at hsecond <;> omega
+      have hfour : 4=x%10+(x+(y+c)/10)%10 := by
+        simpa only [hfourth] using h3
+      have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;>
+        simp [hbit] at hnear1 hfour <;> omega
     exact Or.inl ⟨rfl,hx12⟩
   · obtain ⟨h2,h3,h4⟩ := coordinates51 4 7 x y c dst he
     exfalso
@@ -87,7 +95,15 @@ theorem phase51_branches (q dst : List Nat) (x y c : Nat)
     exfalso
     omega
   · obtain ⟨h2,h3,h4⟩ := coordinates51 8 15 x y c dst he
-    have hx11 : x=11 := by omega
+    have hx11 : x=11 := by
+      have hsecond : dst.getD 2 0=5+(15+(x+(y+c)/10)/10)%10 := h2
+      have hnear1 : (x+(y+c)/10)/10=1 := by
+        rcases hthird with ht | ht <;> rw [ht] at hsecond <;> omega
+      have hfour : 4=(x+1)%10+(x+(y+c)/10)%10 := by
+        simpa only [hfourth] using h3
+      have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;>
+        simp [hbit] at hnear1 hfour <;> omega
     have hy14 : y=14 := by omega
     have hc0 : c=0 := by omega
     exact Or.inr (Or.inr ⟨rfl,hx11,hy14,hc0⟩)
@@ -111,33 +127,44 @@ theorem phase50_source (q dst : List Nat) (x y c : Nat)
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · obtain ⟨h2,h3,h4⟩ := coordinates50 8 9 x y c dst he
     exfalso
-    omega
+    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 13 9 x y c dst he
     exfalso
-    omega
+    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 13 10 x y c dst he
     exfalso
-    omega
+    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 13 12 x y c dst he
     exfalso
-    omega
+    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 12 x y c dst he
     exfalso
-    omega
+    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 14 x y c dst he
     exfalso
-    omega
+    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 16 x y c dst he
-    have hcases : x=4 ∨ x=13 := by omega
+    have hcases : x=4 ∨ x=13 := by
+      have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+      rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
     rcases hcases with rfl | rfl
-    · have hy9 : y=9 := by omega
+    · have hy9 : y=9 := by
+        have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+        rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 h4 <;> omega
       have hc1 : c=1 := by omega
       exact ⟨rfl,rfl,hy9,hc1⟩
     · exfalso
       omega
   · obtain ⟨h2,h3,h4⟩ := coordinates50 17 18 x y c dst he
     exfalso
-    omega
+    have hbit : (x+(y+c)/10)/10=0 ∨ (x+(y+c)/10)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at h2 h3 <;> omega
 
 /-- The actual row49 prefix and depth4 high inlet are both fixed. -/
 theorem phase49_source (q dst : List Nat) (x c : Nat)
@@ -259,7 +286,9 @@ theorem phase48_source (q : List Nat) (y c : Nat)
     change 8 = (14+3/10)%10+(3+(14+(12+(y+c)/10)/10)/10)%10 at h1
     change 8 = (12+(14+3/10)/10)%10+(14+(12+(y+c)/10)/10)%10 at h2
     change 2 = (y+(12+(14+3/10)/10)/10)%10+(12+(y+c)/10)%10 at h3
-    have hy9 : y=9 := by omega
+    have hy9 : y=9 := by
+      have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;> simp [hbit] at h3 <;> omega
     have hc0 : c=0 := by omega
     exact ⟨Or.inl rfl,hy9,hc0⟩
   · obtain ⟨h1,h2,h3⟩ := coordinates48 3 14 13 y c [10,8,8,2] he
@@ -356,7 +385,9 @@ theorem phase48_source (q : List Nat) (y c : Nat)
     change 8 = (5+12/10)%10+(12+(5+(12+(y+c)/10)/10)/10)%10 at h1
     change 8 = (12+(5+12/10)/10)%10+(5+(12+(y+c)/10)/10)%10 at h2
     change 2 = (y+(12+(5+12/10)/10)/10)%10+(12+(y+c)/10)%10 at h3
-    have hy9 : y=9 := by omega
+    have hy9 : y=9 := by
+      have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;> simp [hbit] at h3 <;> omega
     have hc0 : c=0 := by omega
     exact ⟨Or.inr rfl,hy9,hc0⟩
   · obtain ⟨h1,h2,h3⟩ := coordinates48 12 5 13 y c [10,8,8,2] he

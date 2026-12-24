@@ -590,7 +590,8 @@ theorem phase48_six_six_predecessor (q : List Nat) (y c : Nat)
     change 6 = (y+(1+(5+3/10)/10)/10)%10+(1+(y+c)/10)%10 at h3
     refine ⟨?_, ?_⟩
     · exact Or.inl rfl
-    · omega
+    · have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;> simp [hbit] at h3 <;> omega
   · obtain ⟨h1,h2,h3⟩ := coordinates48 3 12 10 y c [10,8,6,6] he
     change 8 = (12+3/10)%10+(3+(12+(10+(y+c)/10)/10)/10)%10 at h1
     change 6 = (10+(12+3/10)/10)%10+(12+(10+(y+c)/10)/10)%10 at h2
@@ -615,7 +616,8 @@ theorem phase48_six_six_predecessor (q : List Nat) (y c : Nat)
     change 6 = (y+(10+(14+3/10)/10)/10)%10+(10+(y+c)/10)%10 at h3
     refine ⟨?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inl rfl))
-    · omega
+    · have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;> simp [hbit] at h3 <;> omega
   · obtain ⟨h1,h2,h3⟩ := coordinates48 3 14 11 y c [10,8,6,6] he
     change 8 = (14+3/10)%10+(3+(14+(11+(y+c)/10)/10)/10)%10 at h1
     change 6 = (11+(14+3/10)/10)%10+(14+(11+(y+c)/10)/10)%10 at h2
@@ -688,7 +690,8 @@ theorem phase48_six_six_predecessor (q : List Nat) (y c : Nat)
     change 6 = (y+(1+(5+12/10)/10)/10)%10+(1+(y+c)/10)%10 at h3
     refine ⟨?_, ?_⟩
     · exact Or.inr (Or.inl rfl)
-    · omega
+    · have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;> simp [hbit] at h3 <;> omega
   · obtain ⟨h1,h2,h3⟩ := coordinates48 12 5 2 y c [10,8,6,6] he
     change 8 = (5+12/10)%10+(12+(5+(2+(y+c)/10)/10)/10)%10 at h1
     change 6 = (2+(5+12/10)/10)%10+(5+(2+(y+c)/10)/10)%10 at h2
@@ -712,7 +715,8 @@ theorem phase48_six_six_predecessor (q : List Nat) (y c : Nat)
     change 6 = (10+(5+12/10)/10)%10+(5+(10+(y+c)/10)/10)%10 at h2
     change 6 = (y+(10+(5+12/10)/10)/10)%10+(10+(y+c)/10)%10 at h3
     refine ⟨Or.inr (Or.inr (Or.inr rfl)), ?_⟩
-    omega
+    have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at h3 <;> omega
   · obtain ⟨h1,h2,h3⟩ := coordinates48 12 5 11 y c [10,8,6,6] he
     change 8 = (5+12/10)%10+(12+(5+(11+(y+c)/10)/10)/10)%10 at h1
     change 6 = (11+(5+12/10)/10)%10+(5+(11+(y+c)/10)/10)%10 at h2

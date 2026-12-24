@@ -45,16 +45,30 @@ private theorem six_lower_arithmetic (z l x y c : Nat)
         (x=13 ∧ (y=8 ∨ y=17 ∨ y=18))) := by
   have hin : (y+c)/10 ≤ 1 := by omega
   have hnear : (x + (y+c)/10)/10 ≤ 1 := by omega
+  have hbits : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+  have hnear_bits : (x + (y+c)/10)/10=0 ∨
+      (x + (y+c)/10)/10=1 := by omega
   rcases hzl with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
-  · have hcases : x=4 ∨ x=13 := by omega
-    rcases hcases with rfl | rfl <;> omega
-  · have hx0 : x=0 := by omega
+  · have hcases : x=4 ∨ x=13 := by
+      rcases hnear_bits with hn | hn <;> rw [hn] at hsix <;> omega
+    rcases hcases with rfl | rfl <;>
+      rcases hbits with hbit | hbit <;>
+      simp [hbit] at hsix hlower ⊢ <;> omega
+  · have hx0 : x=0 := by
+      rcases hnear_bits with hn | hn <;> rw [hn] at hsix <;> omega
     subst x
-    omega
-  · have hcases : x=4 ∨ x=13 := by omega
-    rcases hcases with rfl | rfl <;> omega
-  · have hcases : x=0 ∨ x=9 := by omega
-    rcases hcases with rfl | rfl <;> omega
+    rcases hbits with hbit | hbit <;>
+      simp [hbit] at hsix hlower ⊢ <;> omega
+  · have hcases : x=4 ∨ x=13 := by
+      rcases hnear_bits with hn | hn <;> rw [hn] at hsix <;> omega
+    rcases hcases with rfl | rfl <;>
+      rcases hbits with hbit | hbit <;>
+      simp [hbit] at hsix hlower ⊢ <;> omega
+  · have hcases : x=0 ∨ x=9 := by
+      rcases hnear_bits with hn | hn <;> rw [hn] at hsix <;> omega
+    rcases hcases with rfl | rfl <;>
+      rcases hbits with hbit | hbit <;>
+      simp [hbit] at hsix hlower ⊢ <;> omega
 
 /-- Conditional classification on the SAME five-cell source, target and
 omitted-suffix bit. The target lower bound is not supplied by this theorem. -/

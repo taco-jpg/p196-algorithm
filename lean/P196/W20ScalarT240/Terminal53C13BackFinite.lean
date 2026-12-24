@@ -88,7 +88,15 @@ theorem phase51_c13_predecessor (q dst : List Nat) (x y c : Nat)
     exfalso
     omega
   · obtain ⟨e1,e2,e3,e4⟩ := coordinates51 8 15 x y c dst he
-    have hx16 : x=16 := by omega
+    have hx16 : x=16 := by
+      have hsecond : 11=5+(15+(x+(y+c)/10)/10)%10 := by
+        simpa only [h2] using e2
+      have hthird : 13=(x+1)%10+(x+(y+c)/10)%10 := by
+        simpa only [h3] using e3
+      have hnear1 : (x+(y+c)/10)/10=1 := by omega
+      have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;>
+        simp [hbit] at hnear1 hthird <;> omega
     have hy8 : y=8 := by omega
     have hc1 : c=1 := by omega
     exact ⟨rfl,hx16,hy8,hc1⟩
@@ -220,7 +228,9 @@ theorem phase48_c13_predecessor (q : List Nat) (y c : Nat)
     change 8=(14+3/10)%10+(3+(14+(12+(y+c)/10)/10)/10)%10 at h1
     change 8=(12+(14+3/10)/10)%10+(14+(12+(y+c)/10)/10)%10 at h2
     change 9=(y+(12+(14+3/10)/10)/10)%10+(12+(y+c)/10)%10 at h3
-    have hys : y=6 ∨ y=15 := by omega
+    have hys : y=6 ∨ y=15 := by
+      have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;> simp [hbit] at h3 <;> omega
     exact ⟨Or.inl rfl,hys⟩
   · obtain ⟨h1,h2,h3⟩ := coordinates48 3 14 13 y c [10,8,8,9] he
     change 8=(14+3/10)%10+(3+(14+(13+(y+c)/10)/10)/10)%10 at h1
@@ -292,7 +302,9 @@ theorem phase48_c13_predecessor (q : List Nat) (y c : Nat)
     change 8=(5+12/10)%10+(12+(5+(3+(y+c)/10)/10)/10)%10 at h1
     change 8=(3+(5+12/10)/10)%10+(5+(3+(y+c)/10)/10)%10 at h2
     change 9=(y+(3+(5+12/10)/10)/10)%10+(3+(y+c)/10)%10 at h3
-    have hys : y=6 ∨ y=15 := by omega
+    have hys : y=6 ∨ y=15 := by
+      have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;> simp [hbit] at h3 <;> omega
     exact ⟨Or.inr (Or.inl rfl),hys⟩
   · obtain ⟨h1,h2,h3⟩ := coordinates48 12 5 4 y c [10,8,8,9] he
     change 8=(5+12/10)%10+(12+(5+(4+(y+c)/10)/10)/10)%10 at h1
@@ -316,7 +328,9 @@ theorem phase48_c13_predecessor (q : List Nat) (y c : Nat)
     change 8=(5+12/10)%10+(12+(5+(12+(y+c)/10)/10)/10)%10 at h1
     change 8=(12+(5+12/10)/10)%10+(5+(12+(y+c)/10)/10)%10 at h2
     change 9=(y+(12+(5+12/10)/10)/10)%10+(12+(y+c)/10)%10 at h3
-    have hys : y=6 ∨ y=15 := by omega
+    have hys : y=6 ∨ y=15 := by
+      have hbit : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+      rcases hbit with hbit | hbit <;> simp [hbit] at h3 <;> omega
     exact ⟨Or.inr (Or.inr rfl),hys⟩
   · obtain ⟨h1,h2,h3⟩ := coordinates48 12 5 13 y c [10,8,8,9] he
     change 8=(5+12/10)%10+(12+(5+(13+(y+c)/10)/10)/10)%10 at h1

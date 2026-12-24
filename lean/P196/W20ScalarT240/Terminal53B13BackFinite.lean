@@ -102,7 +102,11 @@ theorem phase50_b13_predecessor (q dst : List Nat) (x c : Nat)
     exfalso
     omega
   · obtain ⟨e2,e3⟩ := coordinates50four 17 12 x c dst he
-    have hxs : x=3 ∨ x=12 := by omega
+    have hxs : x=3 ∨ x=12 := by
+      have hbits : (x+c)/10=0 ∨ (x+c)/10=1 := by omega
+      have hout : (x+1)%10+(12+(x+c)/10)%10=6 :=
+        e3.symm.trans h3
+      rcases hbits with hb | hb <;> rw [hb] at hout <;> omega
     exact ⟨rfl,hxs⟩
   · obtain ⟨e2,e3⟩ := coordinates50four 17 14 x c dst he
     exfalso
