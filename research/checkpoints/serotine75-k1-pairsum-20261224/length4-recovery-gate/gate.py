@@ -5,7 +5,7 @@ from base_gate import Gate as OriginalGate,restore,save,ALLOWED
 from runtime_inputs import Inputs,check,digest,now,relative
 from length_dependencies import load_seven,MODULES
 MODULE='P196.K1WindowRetention.LengthTransport'
-SOURCE_SHA='eaa69dfbbdfe9085bf2e6defbca82900ca777cb6305f31d9fdd5fe48cde144fa'
+SOURCE_SHA='4bb2d9bf614aa64927f0e7be98e56c9ddf9182d89902fe272acfc50794b232e8'
 ORIGINAL_AUDIT_SHA='3630d54c2187988141bc4d2cccf7394ae20ae2f288f854d7dd384ef0f85e88a2'
 AUDIT_SHA='4e395c0a63cf7376210a2451d2cce16356c7e2edf3e5b752ebd7fe6a4d21de31'
 FLAGS=['-j1','-s65536','-DautoImplicit=false','-DElab.async=false','-DwarningAsError=true']
@@ -35,7 +35,7 @@ def validate_packet(c,packet):
       'Complete intended audit differs')
     require(c['verification_owner']==88 and c['verification_fence']==2
       and c['owner_assignment_event']==5045 and c['source_owner']==88
-      and c['publication_parent']=='b7a57fd8ffb58cf1934c60f3f17b266e6a46d6dc',
+      and c['publication_parent']=='ba6b9eaffefaf09db30f087f1bfc8e9321a3922d',
       'Recovery ownership, fence or publication parent differs')
     held=c['held77_provenance']
     require(held['commit']=='384e6d364584e058232d989fc21d41636560ba70'

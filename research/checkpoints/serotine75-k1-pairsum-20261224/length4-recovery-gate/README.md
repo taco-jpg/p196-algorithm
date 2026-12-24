@@ -1,8 +1,8 @@
 # LengthTransport4 recovery gate
 
-Status: frozen source and inert controls for independent review. No LengthTransport native acceptance is claimed.
+Status: proof-only retry source 和 inert controls for independent review. Original compile failure is retained. No repaired LengthTransport native acceptance is claimed.
 
-The only new target is `P196.K1WindowRetention.LengthTransport`. Its original 11855-byte source and 2540-byte full4 audit are unchanged. The executed audit appends exactly one LF and four `#check @` displays. The original contract ledger retains all 23 explicit outer arguments. The mathematical result concerns finite-window feasibility under the same table, growth and carry schedule with the stated length residue.
+The only new target is `P196.K1WindowRetention.LengthTransport`. The original 11855-byte source is preserved in ancestry 和 held77 provenance. Its first actual strict compile failed at run51688138269. This retry uses the 12101-byte proof-only repair4bb2d9bf; all15 declaration headers, all4 public proofs 和 the 2540-byte full4 audit remain unchanged. The executed audit appends exactly one LF and four `#check @` displays. The original contract ledger retains all 23 explicit outer arguments. The mathematical result concerns finite-window feasibility under the same table, growth and carry schedule with the stated length residue.
 
 Manager88 owns verification fence2 under assignment5045. The exact held77 checkpoint384e6d364584e058232d989fc21d41636560ba70 is preserved as historical control work, with author credit. Those historical controls, hold flags, branch77, old pending Loaded source and old resource limits are never executed by this route. `RECOVERY_CONTEXT.json` states the supersession precisely. The correction receipt records the initial local extra-LF transport defect and restoration against every original Git blob.
 
