@@ -1,0 +1,66 @@
+def verify_assembly(assembly):
+    """Revalidate failed original provenance, then the exact reviewed four-hunk repair."""
+    need(assembly['schema'] == 'p196-completewidth-v2-four-hunk-repair-assembly-v1', 'Repair assembly schema differs')
+    need(assembly['module'] == MODULE and assembly['source_sha256'] == SOURCE_SHA, 'Repair source binding differs')
+    for name, expected in [('failed_controller', FAILED_CONTROLLER_SHA), ('failed_assembly', FAILED_ASSEMBLY_SHA),
+                           ('failed_source', FAILED_SOURCE_SHA), ('failed_input_manifest', FAILED_INPUT_SHA)]:
+        ref = assembly[name]
+        need(ref['sha256'] == expected, 'Failed provenance pin differs: ' + name)
+        check_file(ref['path'], expected)
+        check_file(ref['snapshot'], expected)
+    failed_assembly = read(assembly['failed_assembly']['path'])
+    need(failed_assembly['source'] == assembly['failed_source']['path'], 'Failed assembly source differs')
+    failed_verification = verify_failed_assembly(failed_assembly)
+    for item in assembly['preserved_history']:
+        check_file(item['original'], item['sha256'])
+        check_file(item['snapshot'], item['sha256'])
+    original = Path(assembly['failed_source']['path']).read_bytes()
+    check_file(assembly['source'], SOURCE_SHA)
+    repaired = Path(assembly['source']).read_bytes()
+    need(len(repaired) == assembly['source_bytes'], 'Repaired source size differs')
+    patch = Path(assembly['repair_patch']['path']).read_bytes()
+    need(assembly['repair_patch']['sha256'] == REPAIR_PATCH_SHA and
+         hashlib.sha256(patch).hexdigest() == REPAIR_PATCH_SHA, 'Repair patch pin differs')
+    expected_patch = ''.join(difflib.unified_diff(original.decode().splitlines(keepends=True),
+        repaired.decode().splitlines(keepends=True),
+        fromfile='failed202ad/EightBulkCompleteWidthContinuationV2.lean.txt',
+        tofile='repair001/EightBulkCompleteWidthContinuationV2.lean.txt')).encode()
+    need(patch == expected_patch and len(re.findall(rb'^@@ ', patch, re.M)) == assembly['four_hunks'] == 4,
+         'Repair is not the exact four-hunk delta')
+    before = re.findall(rb'^theorem\b.*?:=\s*by\b', original, re.M | re.S)
+    after = re.findall(rb'^theorem\b.*?:=\s*by\b', repaired, re.M | re.S)
+    need(before == after and len(after) == assembly['statement_headers_count'] == 31,
+         'The thirty-one statement headers changed')
+    need(hashlib.sha256(b'\n\x00'.join(after)).hexdigest() == assembly['statement_headers_sha256'],
+         'Statement header digest differs')
+    need(assembly['endpoints'] == failed_assembly['endpoints'] and
+         assembly['external_import_union'] == failed_assembly['external_import_union'] == imports(assembly['source']),
+         'Repair endpoint or external import inventory differs')
+    need(assembly['repaired_bodies_equal_failed_v2'] is False and assembly['repaired_bodies_equal_v1'] is False,
+         'Repaired bodies must not inherit an unchanged-body claim')
+    repair = read(assembly['source_repair_record']['path'])
+    need(repair['failed_source_sha256'] == FAILED_SOURCE_SHA and repair['repaired_source_sha256'] == SOURCE_SHA and
+         repair['diff_sha256'] == REPAIR_PATCH_SHA and repair['all31_theorem_statements_byte_identical'] is True,
+         'Source repair record differs')
+    review_ref = assembly['source_review']
+    need(review_ref['sha256'] == SOURCE_REVIEW_SHA, 'Source review pin differs')
+    review = read(review_ref['path'])
+    need(review['status'] == 'PASS_SOURCE_REPAIR_REVIEW_NATIVE_PENDING' and review['reviewer'] and
+         review['failed_source_sha256'] == FAILED_SOURCE_SHA and review['repaired_source_sha256'] == SOURCE_SHA and
+         review['patch_sha256'] == REPAIR_PATCH_SHA and review['statement_headers_unchanged'] == 31 and
+         review['new_native_processes_launched'] == 0 and review['new_mathematical_credit'] == 0,
+         'Independent source repair review differs')
+    failed = assembly['actual_failed_compile']
+    need(failed['run'] == 51660725300, 'Original failed run differs')
+    receipt, log = read(failed['receipt']['path']), Path(failed['log']['path'])
+    need(receipt['status'] == 'FAILED_OR_INCOMPLETE' and receipt['returncode'] == 1 and
+         receipt['stage'] == 'compile' and receipt['module'] == MODULE and
+         receipt['controller_sha256'] == FAILED_CONTROLLER_SHA and receipt['native_processes_started'] == 1 and
+         receipt['log_sha256'] == sha(log) == failed['log']['sha256'], 'Original failed compile evidence differs')
+    return {'status': 'FAILED_ASSEMBLY_AND_EXACT_REPAIR_VERIFIED', 'endpoint_count': 31,
+            'body_endpoint_counts': [5, 5, 3, 4, 14], 'assembly_sha256': ASSEMBLY_SHA,
+            'source_sha256': SOURCE_SHA, 'failed_source_provenance': failed_verification,
+            'original_failed_run': 51660725300, 'exact_repair_hunks': 4,
+            'statement_headers_unchanged': 31, 'source_review_sha256': SOURCE_REVIEW_SHA,
+            'repaired_bodies_equal_failed_v2': False, 'repaired_bodies_equal_v1': False,
+            'assembly_proof_credit': 0, 'native_processes_launched': 0}
