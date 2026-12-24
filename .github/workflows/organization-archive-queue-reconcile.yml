@@ -1,0 +1,62 @@
+name: Reconcile exact archive queue ownership
+on:
+  push:
+    branches: [maintenance/archive-queue-reconcile-20261224]
+    paths:
+      - .github/workflows/organization-archive-queue-reconcile.yml
+      - tools/archive_queue_reconcile.py
+      - tools/test_archive_queue_reconcile.py
+      - docs/audit/archive_queue_reconciliation_plan.json
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: Apply only reviewed source-identical run-level cancellation rules
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: archive-queue-reconcile-f022
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      ARCHIVE_QUEUE_PUSH_EXECUTE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test source-bound cancellation decisions and retained transport
+        working-directory: tools
+        run: python3 -B -m unittest -v test_archive_queue_reconcile.py
+      - uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Observe complete live coverage and reconcile only exact reviewed runs
+        timeout-minutes: 330
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPATCH_EXECUTE: ${{ inputs.execute }}
+        run: |
+          arguments=()
+          if [ "$ARCHIVE_QUEUE_PUSH_EXECUTE" = true ] || [ "$DISPATCH_EXECUTE" = true ]; then
+            arguments=(--execute --watch-seconds 18000 --interval-seconds 15)
+          fi
+          python3 -B tools/archive_queue_reconcile.py \
+            --contract-root "$GITHUB_WORKSPACE/archive-contract" \
+            --output "$RUNNER_TEMP/archive-queue-reconciliation" "${arguments[@]}"
+      - name: Retain decisions, exact source comparisons and all mirrored original artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-queue-reconciliation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/archive-queue-reconciliation
+          if-no-files-found: error
+          retention-days: 30
