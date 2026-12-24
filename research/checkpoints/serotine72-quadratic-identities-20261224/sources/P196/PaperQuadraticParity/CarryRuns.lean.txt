@@ -1,0 +1,129 @@
+import P196.PaperSpatialWeightsMod198.PeriodicCarries
+import P196.PaperBulkLinearCharges.Cyclic
+
+/-!
+Exact integer identities underlying the final two universal masks in
+`reports/Agent3QuadraticParityNoGo.md`.
+
+The original 48-cell physical carry relation is reused unchanged. Both
+directions use the SAME coefficient word. The proof uses a local flux
+identity and cyclic reindexing, so it does not need the report's additional
+coefficient bounds or nonnine anchor. This file does not assert the separate
+104-row rank certificate or the full covariance classification.
+-/
+
+namespace PaperQuadraticParity
+
+open MovingCorridorFlux PaperAffineRuns PaperBulkLinearCharges
+open PaperSpatialWeightsMod198
+
+/-- The local flux law holds for every deterministic map on binary inputs. -/
+theorem binary_map_flux (f : Int → Int) (a d : Int)
+    (ha : a = 0 ∨ a = 1) (hd : d = 0 ∨ d = 1) :
+    a * (1 - f a) - f d * (1 - d) =
+      a * (1 - f d) - f a * (1 - d) := by
+  rcases ha with rfl | rfl <;> rcases hd with rfl | rfl <;> simp <;> omega
+
+theorem next48_up (i : Nat) : next48 true i = next 48 i := rfl
+
+theorem next48_down (i : Nat) : next48 false i = prev 48 i := by
+  simp only [next48, Bool.false_eq_true, if_false, prev]
+  congr 1
+  omega
+
+theorem ascending_equation (P a : Nat → Int) (ha : CyclicCarry true P a)
+    (i : Nat) (hi : i < 48) :
+    a (next 48 i) = if P i + a i ≥ 10 then 1 else 0 := by
+  simpa only [next48_up] using ha.2 i hi
+
+theorem descending_equation (P d : Nat → Int) (hd : CyclicCarry false P d)
+    (i : Nat) (hi : i < 48) :
+    d (prev 48 i) = if P i + d i ≥ 10 then 1 else 0 := by
+  simpa only [next48_down] using hd.2 i hi
+
+/-- Pointwise conservation at one cell, retaining both physical carry ports. -/
+theorem physical_carry_flux (P a d : Nat → Int)
+    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d)
+    (i : Nat) (hi : i < 48) :
+    a i * (1 - a (next 48 i)) - d (prev 48 i) * (1 - d i) =
+      a i * (1 - d (prev 48 i)) - a (next 48 i) * (1 - d i) := by
+  rw [ascending_equation P a ha i hi, descending_equation P d hd i hi]
+  exact binary_map_flux (fun c => if P i + c ≥ 10 then 1 else 0)
+    (a i) (d i) (ha.1 i hi) (hd.1 i hi)
+
+/-- Exact equality of the ascending and descending numbers of 1-to-0 runs. -/
+theorem carry_run_identity (P a d : Nat → Int)
+    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
+    prefixSum (fun i => a i * (1 - a (next 48 i))) 48 =
+      prefixSum (fun i => d i * (1 - d (next 48 i))) 48 := by
+  let F : Nat → Int := fun i => a i * (1 - d (prev 48 i))
+  have hlocal := sum_congr
+    (fun i => a i * (1 - a (next 48 i)) - d (prev 48 i) * (1 - d i))
+    (fun i => F i - F (next 48 i)) 48 (by
+      intro i hi
+      dsimp only [F]
+      rw [prev_next 48 i (by decide) hi]
+      exact physical_carry_flux P a d ha hd i hi)
+  rw [sum_sub, sum_sub, sum_next F 48 (by decide)] at hlocal
+  have hdown : prefixSum (fun i => d (prev 48 i) * (1 - d i)) 48 =
+      prefixSum (fun i => d i * (1 - d (next 48 i))) 48 := by
+    have hshift := sum_prev (fun i => d i * (1 - d (next 48 i))) 48 (by decide)
+    have he := sum_congr
+      (fun i => d (prev 48 i) * (1 - d (next 48 (prev 48 i))))
+      (fun i => d (prev 48 i) * (1 - d i)) 48 (by
+        intro i hi
+        rw [next_prev 48 i (by decide) hi])
+    rw [he] at hshift
+    exact hshift
+  rw [hdown] at hlocal
+  omega
+
+/-- The report's ninth identity as an exact equality of integer sums. -/
+theorem carry_run_products (P a d : Nat → Int)
+    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
+    prefixSum a 48 - prefixSum (fun i => a i * a (next 48 i)) 48 =
+      prefixSum d 48 - prefixSum (fun i => d i * d (next 48 i)) 48 := by
+  have h := carry_run_identity P a d ha hd
+  have hexpand (c : Nat → Int) :
+      prefixSum (fun i => c i * (1 - c (next 48 i))) 48 =
+        prefixSum c 48 - prefixSum (fun i => c i * c (next 48 i)) 48 := by
+    have he := sum_congr
+      (fun i => c i * (1 - c (next 48 i)))
+      (fun i => c i - c i * c (next 48 i)) 48 (by
+        intro i _
+        rw [Int.mul_sub, Int.mul_one])
+    rw [he, sum_sub]
+  rwa [hexpand a, hexpand d] at h
+
+/-- At an even coefficient the two exiting carries agree. -/
+theorem parity_carry_cell (P a d : Nat → Int)
+    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d)
+    (i : Nat) (hi : i < 48) :
+    a (next 48 i) + P i % 2 * d (prev 48 i) =
+      d (prev 48 i) + P i % 2 * a (next 48 i) := by
+  have hx : P i % 2 = 0 ∨ P i % 2 = 1 := by omega
+  rcases hx with hx | hx
+  · have hn : P i ≠ 9 := by omega
+    have he : a (next 48 i) = d (prev 48 i) := by
+      rw [ascending_equation P a ha i hi, descending_equation P d hd i hi]
+      exact binary_threshold_reset (P i) (a i) (d i) hn (ha.1 i hi) (hd.1 i hi)
+    simp only [hx, Int.zero_mul, Int.add_zero, he]
+  · simp only [hx, Int.one_mul]
+    omega
+
+/-- Integer precursor of the eighth universal quadratic parity identity. -/
+theorem parity_carry_products (P a d : Nat → Int)
+    (ha : CyclicCarry true P a) (hd : CyclicCarry false P d) :
+    prefixSum a 48 + prefixSum (fun i => P (next 48 i) % 2 * d i) 48 =
+      prefixSum d 48 + prefixSum (fun i => P i % 2 * a (next 48 i)) 48 := by
+  have h := sum_congr
+    (fun i => a (next 48 i) + P i % 2 * d (prev 48 i))
+    (fun i => d (prev 48 i) + P i % 2 * a (next 48 i)) 48
+    (fun i hi => parity_carry_cell P a d ha hd i hi)
+  rw [sum_add, sum_add, sum_next a 48 (by decide), sum_prev d 48 (by decide)] at h
+  have he := dot_prev 48 (by decide) (fun i => P i % 2) d
+  change prefixSum (fun i => P i % 2 * d (prev 48 i)) 48 =
+    prefixSum (fun i => P (next 48 i) % 2 * d i) 48 at he
+  rwa [he] at h
+
+end PaperQuadraticParity
