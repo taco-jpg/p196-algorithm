@@ -4,7 +4,7 @@ from pathlib import Path
 import argparse, datetime as dt, json, os, re, resource, shutil, signal, subprocess, time, traceback
 from preflight_inputs import PACKET,TARGETS,ENDPOINTS,SOURCE_HASHES,TOOLCHAIN,CACHE_KEY,ALLOWED,sha,read,preflight
 REPO=PACKET.parents[2]
-FLAGS=['-j1','-s65536','-M8192','-DwarningAsError=true','-DautoImplicit=false','-DElab.async=false']
+FLAGS=['-j1','-s65536','-DwarningAsError=true','-DautoImplicit=false','-DElab.async=false']
 def write(p,d):
  p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);q=p.with_suffix(p.suffix+'.tmp');q.write_text(json.dumps(d,indent=2)+'\n');q.replace(p)
 def now():return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -103,7 +103,7 @@ def run(evidence):
    obj=objects/modpath(m,'.olean');obj.parent.mkdir(parents=True,exist_ok=True);assert not obj.exists()
    path=evidence/('%02d-%s'%(index,m.split('.')[-1]));path.mkdir()
    audit=audits/(m.split('.')[-1]+'Audit.lean');audit.write_text('import '+m+'\n'+''.join('#check '+n+'\n#print axioms '+n+'\n' for n in target['endpoints']));frozen[str(audit)]=sha(audit)
-   commands=[('compile',[str(lean),*FLAGS,'-R',str(src),'-o',str(obj),str(modpath(m,'.lean'))]),('replay',[str(checker),'-v',m]),('audit',[str(lean),*FLAGS,str(audit)])]
+   commands=[('compile',[str(lean),*FLAGS,'-R',str(src),'-o',str(obj),str(modpath(m,'.lean'))]),('replay',[str(checker),'-v',m]),('audit',[str(lean),*FLAGS,'-R',str(audits),str(audit)])]
    accepted_object=None
    for name,command in commands:
     write(evidence/'result.json',receipt)

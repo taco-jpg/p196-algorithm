@@ -1,0 +1,7 @@
+import P196.Actual196NongrowthAdjacency.TwoNongrowthPrefix
+#check P196.Actual196NongrowthAdjacency.TwoNongrowthPrefix.double_prefix
+#print axioms P196.Actual196NongrowthAdjacency.TwoNongrowthPrefix.double_prefix
+#check P196.Actual196NongrowthAdjacency.TwoNongrowthPrefix.prefix_bounds
+#print axioms P196.Actual196NongrowthAdjacency.TwoNongrowthPrefix.prefix_bounds
+#check P196.Actual196NongrowthAdjacency.TwoNongrowthPrefix.two_nongrowth_prefix
+#print axioms P196.Actual196NongrowthAdjacency.TwoNongrowthPrefix.two_nongrowth_prefix
