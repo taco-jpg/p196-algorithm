@@ -1,0 +1,231 @@
+--- ../fourth-sixteen-control-gate/preflight_inputs.py
++++ preflight_inputs.py
+@@ -5,7 +5,7 @@
+ 
+ PACKET = Path(__file__).resolve().parent
+ REPO = PACKET.parents[3]
+-TARGET = 'P196.Prefix10176.FourthSixteenControl'
++TARGET = 'P196.Prefix10176.SeventeenBranchControl'
+ FOUNDATION = 'P196.Foundations.LychrelDigitSums'
+ TARGETS = [TARGET]
+ TOOLCHAIN = 'leanprover/lean4:v4.19.0'
+@@ -41,13 +41,13 @@
+ INITIAL_PLAN = read(PLAN_PATH)
+ INITIAL_PLAN_SHA256 = sha(PLAN_PATH)
+ assert INITIAL_PLAN['target'] == TARGET
+-assert INITIAL_PLAN['expected_example_count'] == 3
++assert INITIAL_PLAN['expected_example_count'] == 2
+ if INITIAL_PLAN['status'] == 'PENDING_FINAL_SOURCE_FREEZE':
+     assert INITIAL_PLAN['endpoints'] == []
+     assert INITIAL_PLAN['source']['sha256'] is None and INITIAL_PLAN['audit']['sha256'] is None
+ else:
+     assert INITIAL_PLAN['status'] == 'SOURCE_READY_UNCOMPILED'
+-    assert len(INITIAL_PLAN['endpoints']) == len(set(INITIAL_PLAN['endpoints'])) == 3
++    assert len(INITIAL_PLAN['endpoints']) == len(set(INITIAL_PLAN['endpoints'])) == 2
+     assert all(re.fullmatch(re.escape(TARGET) + r'\.[A-Za-z_][A-Za-z_0-9]*', n) for n in INITIAL_PLAN['endpoints'])
+ ENDPOINTS = {TARGET: [n.removeprefix(TARGET + '.') for n in INITIAL_PLAN['endpoints']]}
+ SOURCE_HASHES = {TARGET: INITIAL_PLAN['source']['sha256']}
+@@ -101,13 +101,13 @@
+ def preflight(materialize=True):
+     assert sha(PLAN_PATH) == INITIAL_PLAN_SHA256
+     plan = read(PLAN_PATH); assert plan == INITIAL_PLAN
+-    assert plan['status'] == 'SOURCE_READY_UNCOMPILED', 'final three-endpoint source/audit freeze pending'
+-    assert plan['direct_imports'] == [FOUNDATION] and plan['expected_example_count'] == 3
+-    assert len(plan['endpoints']) == 3
++    assert plan['status'] == 'SOURCE_READY_UNCOMPILED', 'final two-endpoint source/audit freeze pending'
++    assert plan['direct_imports'] == [FOUNDATION] and plan['expected_example_count'] == 2
++    assert len(plan['endpoints']) == 2
+     intake_path = bound(PACKET, plan['dependency_intake']); intake = read(intake_path)
+     assert intake['status'] == 'EXACT_ORIGINAL_ACCEPTED_FOUNDATION'
+     assert intake['toolchain'] == TOOLCHAIN
+-    assert intake['new_target_module'] == TARGET and intake['new_target_endpoint_count'] == 3
++    assert intake['new_target_module'] == TARGET and intake['new_target_endpoint_count'] == 2
+     assert intake['accepted_project_module_count'] == intake['object_install_count'] == 1
+     assert intake['accepted_project_import_closure'] == [FOUNDATION]
+     assert intake['selected_member_count'] == 4
+@@ -138,7 +138,7 @@
+     assert re.findall(r'^[ \t]*#print axioms\s+(\S+)', audit_clean, re.M) == names
+     checks = re.findall(r'^[ \t]*#check\s+@?(\S+)', audit_clean, re.M)
+     assert checks == [] or checks == names
+-    assert len(re.findall(r'^[ \t]*example\b', audit_clean, re.M)) == 3
++    assert len(re.findall(r'^[ \t]*example\b', audit_clean, re.M)) == 2
+     application = r':=\s*(?:@\s*|by\s+exact\s+@?)(' + re.escape(TARGET) + r'\.[A-Za-z_][A-Za-z_0-9]*)\b'
+     assert re.findall(application, audit_clean) == names
+     blobs = load_selected(intake, archive_path)
+@@ -173,7 +173,7 @@
+             'selected_member_count': len(blobs), 'selected_member_bytes': sum(map(len, blobs.values())),
+             'plan_sha256': sha(PLAN_PATH), 'dependencies_manifest_sha256': sha(intake_path),
+             'sources': {TARGET: str(source)}, 'audit_path': str(audit), 'audit_sha256': sha(audit),
+-            'dependencies': dependencies, 'targets': TARGETS, 'endpoint_count': 3,
++            'dependencies': dependencies, 'targets': TARGETS, 'endpoint_count': 2,
+             'packet_bindings': packet_bindings, 'checker_identity': identity,
+             'checker_identity_receipt_sha256': sha(identity_path)}
+ 
+--- ../fourth-sixteen-control-gate/verify_fourthsixteen_control.py
++++ verify_seventeen_control.py
+@@ -93,7 +93,7 @@
+   dest=src/modpath(m,'.lean');dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(inputs['sources'][m],dest);frozen[str(dest)]=SOURCE_HASHES[m]
+  lean,checker,env,facts=runtime(evidence,inputs);env['LEAN_PATH']=str(objects)
+  frozen[str(lean)]=facts['lean_binary_sha256'];frozen[str(checker)]=facts['checker_binary_sha256']
+- receipt={'status':'RUNNING','source_commit':subprocess.check_output(['git','-C',str(REPO),'rev-parse','HEAD']).decode().strip(),'toolchain':TOOLCHAIN,'runtime':facts,'targets':[],'dependencies':inputs['dependencies'],'accepted_import_count':1,'new_endpoint_count':3,'old_dependency_compiles':0,'old_dependency_replays':0,'new_compiles':0,'new_replays':0,'new_imported_audits':0,'started_utc':now()}
++ receipt={'status':'RUNNING','source_commit':subprocess.check_output(['git','-C',str(REPO),'rev-parse','HEAD']).decode().strip(),'toolchain':TOOLCHAIN,'runtime':facts,'targets':[],'dependencies':inputs['dependencies'],'accepted_import_count':1,'new_endpoint_count':2,'old_dependency_compiles':0,'old_dependency_replays':0,'new_compiles':0,'new_replays':0,'new_imported_audits':0,'started_utc':now()}
+  write(evidence/'result.json',receipt)
+  try:
+   version=stage([str(lean),'--version'],src,env,evidence/'version',frozen)
+@@ -123,7 +123,7 @@
+    target['status']='STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_AUDIT_PASS';frozen[str(obj)]=accepted_object
+    write(evidence/'result.json',receipt)
+   assert receipt['new_compiles']==receipt['new_replays']==receipt['new_imported_audits']==1
+-  receipt['status']='ONE_MODULE_THREE_ENDPOINTS_STRICT_PASS'
++  receipt['status']='ONE_MODULE_TWO_ENDPOINTS_STRICT_PASS'
+  except BaseException as error:
+   receipt.update(status='FAILED',error=str(error));(evidence/'runner-error.log').write_text(traceback.format_exc());raise
+  finally:
+@@ -142,7 +142,7 @@
+ 
+ def main():
+  parser=argparse.ArgumentParser();parser.add_argument('phase',choices=['preflight','run','collect']);args=parser.parse_args()
+- evidence=Path(os.environ['RUNNER_TEMP'])/'r89-fourthsixteen-control-evidence';evidence.mkdir(parents=True,exist_ok=True)
++ evidence=Path(os.environ['RUNNER_TEMP'])/'r89-seventeen-control-evidence';evidence.mkdir(parents=True,exist_ok=True)
+  if args.phase=='preflight':
+   try:result=preflight()
+   except Exception as error:result={'status':'PREFLIGHT_FAILED','native_proof_executions':0,'error':str(error)}
+--- ../fourth-sixteen-control-gate/dependency-intake.json
++++ dependency-intake.json
+@@ -3,8 +3,8 @@
+   "status": "EXACT_ORIGINAL_ACCEPTED_FOUNDATION",
+   "toolchain": "leanprover/lean4:v4.19.0",
+   "repository": "taco-jpg/p196-algorithm",
+-  "new_target_module": "P196.Prefix10176.FourthSixteenControl",
+-  "new_target_endpoint_count": 3,
++  "new_target_module": "P196.Prefix10176.SeventeenBranchControl",
++  "new_target_endpoint_count": 2,
+   "accepted_project_module_count": 1,
+   "accepted_project_import_closure": [
+     "P196.Foundations.LychrelDigitSums"
+@@ -78,7 +78,7 @@
+     "new_compiles": 1,
+     "new_replays": 1,
+     "new_imported_audits": 1,
+-    "explicit_expected_types": 3,
++    "explicit_expected_types": 2,
+     "old_dependency_compiles": 0,
+     "old_dependency_replays": 0
+   },
+--- ../fourth-sixteen-control-gate/plan.json
++++ plan.json
+@@ -1,32 +1,31 @@
+ {
+-  "schema": "p196-one-module-three-endpoint-controls-v1",
++  "schema": "p196-one-module-two-endpoint-controls-v1",
+   "status": "SOURCE_READY_UNCOMPILED",
+-  "target": "P196.Prefix10176.FourthSixteenControl",
++  "target": "P196.Prefix10176.SeventeenBranchControl",
+   "endpoints": [
+-    "P196.Prefix10176.FourthSixteenControl.complete_first_eight_control",
+-    "P196.Prefix10176.FourthSixteenControl.complete_predecessor_first_ten_control",
+-    "P196.Prefix10176.FourthSixteenControl.complete_four_ancestor_first_twelve_control"
++    "P196.Prefix10176.SeventeenBranchControl.complete_seventeen_branch_control",
++    "P196.Prefix10176.SeventeenBranchControl.complete_two_ancestor_seventeen_control"
+   ],
+   "source": {
+-    "path": "research/checkpoints/serotine89-prefix10176/fourth-sixteen-control/FourthSixteenControl.lean.txt",
+-    "sha256": "8cdcda5228c18e843b3ea6ac967142dd2d83d01f2ae53df49904c0daac02cf5e",
+-    "bytes": 34945,
+-    "git_blob": "6de97404f86b30221bc3c61aeaf10df776c6ab80"
++    "path": "research/checkpoints/serotine89-prefix10176/7114-seventeen-control/SeventeenBranchControl.lean.txt",
++    "bytes": 27567,
++    "sha256": "c0b45dee402f574ecb7f6c62d2dd3a8ce1305a92a15773a4a8feddd3f4add90a",
++    "git_blob": "d5d1e0d6258a4bfa5d66f15330b3a6ed9a6c2176"
+   },
+   "audit": {
+-    "path": "research/checkpoints/serotine89-prefix10176/fourth-sixteen-control/FourthSixteenControl.expected-audit.lean.txt",
+-    "sha256": "33a715ffb5ede9ac99ea14604d84d8f85d2a3a1bb81df33f5f4dd9ff3667b35e",
+-    "bytes": 13248,
+-    "git_blob": "0282e9a075b578fd39847e30770d6a73ac4cebe0"
++    "path": "research/checkpoints/serotine89-prefix10176/7114-seventeen-control/SeventeenBranchControl.expected-audit.lean.txt",
++    "bytes": 11501,
++    "sha256": "d49d8e8ee65384df81a344e1d21ba0d93362aff41e617cbae185edad50dd982b",
++    "git_blob": "c872334225770bfa945516d1e2cf592a712afed9"
+   },
+   "dependency_intake": {
+     "path": "dependency-intake.json",
+-    "sha256": "109177d6b99bf505de9cb88fce5bf8dedf4f50766000149a8ed3f76a2f41f9ca"
++    "sha256": "241501380190980c7c5d542c446538b44cf75c9ee1d9eafa2b7aef6b9dc53d25"
+   },
+   "direct_imports": [
+     "P196.Foundations.LychrelDigitSums"
+   ],
+-  "expected_example_count": 3,
+-  "scope": "One new Foundation-only control module, three explicit imported expected-type examples; actual compile, same-object replay and imported audit remain pending.",
++  "expected_example_count": 2,
++  "scope": "One new Foundation-only literal/canonical control module, two complete imported expected-type examples for first8 and first10; native acceptance pending.",
+   "original_dependency_proofs": 0
+ }
+--- ../fourth-sixteen-control-gate/workflow.yml.txt
++++ workflow.yml.txt
+@@ -1,4 +1,4 @@
+-name: Strict Serotine89 fourth-sixteen controls
++name: Strict Serotine89 seventeen branch controls
+ 
+ on:
+   push:
+@@ -9,7 +9,7 @@
+   contents: read
+ 
+ concurrency:
+-  group: p196-r89-fourthsixteen-control-strict
++  group: p196-r89-seventeen-control-strict
+   cancel-in-progress: false
+ 
+ jobs:
+@@ -25,15 +25,15 @@
+           fetch-depth: 1
+           sparse-checkout-cone-mode: false
+           sparse-checkout: |
+-            /research/checkpoints/serotine89-prefix10176/fourth-sixteen-control/
+-            /research/checkpoints/serotine89-prefix10176/fourth-sixteen-control-gate/
++            /research/checkpoints/serotine89-prefix10176/7114-seventeen-control/
++            /research/checkpoints/serotine89-prefix10176/seventeen-control-gate/
+             /research/checkpoints/serotine69-twozero-20261224/accepted-inputs.tar.gz
+             /research/checkpoints/serotine69-twozero-20261224/producing-checker-identity.json
+             /research/checkpoints/serotine69-twozero-20261224/lean_source.py
+-            /.github/workflows/research-r89-fourthsixteen-control-strict.yml
++            /.github/workflows/research-r89-seventeen-control-strict.yml
+             /.gitignore
+       - name: Bind exact sources and original accepted import receipts
+-        run: python3 research/checkpoints/serotine89-prefix10176/fourth-sixteen-control-gate/verify_fourthsixteen_control.py preflight
++        run: python3 research/checkpoints/serotine89-prefix10176/seventeen-control-gate/verify_seventeen_control.py preflight
+       - name: Restore only the immutable producing checker cache
+         id: producing-cache
+         uses: actions/cache/restore@v4
+@@ -45,7 +45,7 @@
+         shell: bash
+         run: |
+           set -euo pipefail
+-          evidence="$RUNNER_TEMP/r89-fourthsixteen-control-evidence"
++          evidence="$RUNNER_TEMP/r89-seventeen-control-evidence"
+           mkdir -p "$evidence"
+           exec > >(tee "$evidence/toolchain-setup.stdout.log") 2> >(tee "$evidence/toolchain-setup.stderr.log" >&2)
+           trap 'status=$?; printf "%s\n" "$status" > "$evidence/toolchain-setup.returncode"' EXIT
+@@ -58,16 +58,16 @@
+         env:
+           P196_CACHE_HIT: ${{ steps.producing-cache.outputs.cache-hit }}
+           P196_CACHE_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-5b334ea028bc39250d906c2248188b7db70b8539-51659011572-1
+-        run: python3 research/checkpoints/serotine89-prefix10176/fourth-sixteen-control-gate/verify_fourthsixteen_control.py run
++        run: python3 research/checkpoints/serotine89-prefix10176/seventeen-control-gate/verify_seventeen_control.py run
+       - name: Preserve every available source, object, receipt, and raw stream
+         if: always()
+-        run: python3 research/checkpoints/serotine89-prefix10176/fourth-sixteen-control-gate/verify_fourthsixteen_control.py collect
++        run: python3 research/checkpoints/serotine89-prefix10176/seventeen-control-gate/verify_seventeen_control.py collect
+       - name: Publish complete attempt evidence
+         if: always()
+         uses: actions/upload-artifact@v4
+         with:
+-          name: r89-fourthsixteen-control-strict-${{ github.run_id }}-${{ github.run_attempt }}
+-          path: ${{ runner.temp }}/r89-fourthsixteen-control-evidence
++          name: r89-seventeen-control-strict-${{ github.run_id }}-${{ github.run_attempt }}
++          path: ${{ runner.temp }}/r89-seventeen-control-evidence
+           include-hidden-files: true
+           if-no-files-found: error
+           retention-days: 30
