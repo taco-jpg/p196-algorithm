@@ -1,6 +1,6 @@
 # Ten-layer finite-strip public interface
 
-Status: signature frozen; certificate implementation is pending. No compiler or acceptance claim.
+Status: complete source draft; signature unchanged. Kernel compilation, replay and endpoint audit remain pending. No acceptance claim.
 
 Namespace: `Direct196Overflow.AZeroTenLayerStrip`.
 Logical endpoint module: `P196.Direct196Overflow.AZeroTenLayerStrip`.

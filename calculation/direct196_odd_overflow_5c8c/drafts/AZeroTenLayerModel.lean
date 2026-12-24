@@ -99,9 +99,9 @@ def advance : List FState → List (Option Nat) → Nat →
   | [], _, _ => []
   | s :: ss, slot :: slots, a =>
       if Allows slot a then
-        (AZeroFiveLayerStrip.one s a).flatMap fun next =>
-          (advance ss slots next.2).map fun tail =>
-            (next.1 :: tail.1, a :: tail.2)
+        (AZeroFiveLayerStrip.one s a).flatMap fun entry =>
+          (advance ss slots entry.2).map fun tail =>
+            (entry.1 :: tail.1, a :: tail.2)
       else []
   | _ :: _, [], _ => []
 
