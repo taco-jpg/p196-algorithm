@@ -77,6 +77,108 @@ HISTORICAL_TRANSPORT_BINDINGS = {
 }
 
 
+# These six prose files gained current-status navigation after their immutable
+# checkpoint manifests. Only their exact original Git bytes may satisfy those
+# older documentation entries; every mathematical/data entry still checks the
+# current retained payload. This is provenance, never compilation evidence.
+HISTORICAL_CHECKPOINT_DOCUMENTS = {
+    "research/checkpoints/f86-spatial-three-charge-20261224/source_manifest.json": {
+        "manifest_sha256": "d680b0264dced378b2b7146430d44f816d38e298f6c68fd407dd9f7f96621932",
+        "manifest_git_blob_sha1": "9efad97d63ad5887979b054463e93c0feefa0c05",
+        "source_commit": "8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7",
+        "documents": {
+            "README.md": {
+                "sha256": "8bb504dcf3faaf0b9870202ab5dd3eb5b0888b86e53e26058140c69d1432b2da",
+                "git_blob_sha1": "afebede62f1c2f233e2efc7380aee7aa61ef9ddf",
+                "bytes": 797
+            },
+            "DERIVATION.md": {
+                "sha256": "e1709bbaf609acce015dbf376a321bc3b16718bddfbb92e979e2b9c2680c75b1",
+                "git_blob_sha1": "1df89ab1d965d43149aa2f281c51988005781b78",
+                "bytes": 1635
+            }
+        }
+    },
+    "research/checkpoints/f86-spatial-three-left-charge-20261224/source_manifest.json": {
+        "manifest_sha256": "a4361009c1869cd5e0295241811c5fe743c663c379c9d3b4c8bf1480bf165e1c",
+        "manifest_git_blob_sha1": "83e06de3a8b5cd2b4eba3ccea48833b5375729de",
+        "source_commit": "8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7",
+        "documents": {
+            "README.md": {
+                "sha256": "7a38efe897b5193456ce65bf708cd800dc8bb2b04a685d3364cbd47e6ee83065",
+                "git_blob_sha1": "fa644cd9283b1fa4a6cad6fb28f0a27e1a1ca452",
+                "bytes": 781
+            },
+            "DERIVATION.md": {
+                "sha256": "1b0163c4756fc0409a90931de6cb29fc6b7979913bf843292c9b018763d96786",
+                "git_blob_sha1": "5b555cb145df78128b586bceff283b526a895369",
+                "bytes": 1345
+            }
+        }
+    },
+    "research/checkpoints/f86-spatial-three-right-root-eight-20261224/source_manifest.json": {
+        "manifest_sha256": "1478728bc20bb942fefe14c100d16693e64eff2b3b5bc65278369202063dec0a",
+        "manifest_git_blob_sha1": "5759c6b83ccef48134852b1b9e1d0b38424574dd",
+        "source_commit": "9ff57c54751da220f1d2b1bac9e7774ccca7d0e6",
+        "documents": {
+            "README.md": {
+                "sha256": "aa0d401eba624330a88e40e73a3923cec37c29b2ccab0086742ee5efedb2f2b5",
+                "git_blob_sha1": "4c1e51557e9dc1b1c955a4bea56a760b920e0807",
+                "bytes": 773
+            },
+            "GLUING_CHECK.md": {
+                "sha256": "fabb8af921034930769703bae2c9e741b0429d29e7cade4a5f9be11e1ad1d41e",
+                "git_blob_sha1": "7cbe3f8e27b51eb27b113c7ced8d6c4d4efb2e1f",
+                "bytes": 928
+            }
+        }
+    }
+}
+
+
+def inspect_historical_checkpoint_documents(name, value, check):
+    """Keep immutable checkpoint prose hashes alongside corrected current docs."""
+    binding = HISTORICAL_CHECKPOINT_DOCUMENTS.get(name)
+    if binding is None:
+        return None
+    raw = (ROOT / name).read_bytes()
+    blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    files = value.get("files") if isinstance(value, dict) else None
+    documents = binding.get("documents")
+    valid = (hashlib.sha256(raw).hexdigest() == binding.get("manifest_sha256")
+             and blob == binding.get("manifest_git_blob_sha1")
+             and json.loads(raw) == value
+             and _digest(binding.get("source_commit"), 40)
+             and isinstance(files, dict) and bool(files)
+             and all(_safe_relative(path) and isinstance(row, dict)
+                     and _digest(row.get("sha256"), 64)
+                     and _nonnegative_integer(row.get("bytes"))
+                     for path, row in files.items())
+             and isinstance(documents, dict) and bool(documents)
+             and set(documents) <= set(files)
+             and all(_safe_relative(path) and path.endswith(".md")
+                     and isinstance(row, dict)
+                     and _digest(row.get("git_blob_sha1"), 40)
+                     and row.get("sha256") == files[path]["sha256"]
+                     and type(row.get("bytes")) is int
+                     and row["bytes"] == files[path]["bytes"]
+                     for path, row in documents.items()))
+    if not valid:
+        return {"path": name, "schema": "pinned historical checkpoint documentation",
+                "status": "needs-schema-review",
+                "errors": ["Pinned manifest or explicit document identities differ"],
+                "compiler_acceptance_claimed": False}
+    for path, row in files.items():
+        document = documents.get(path)
+        check(name, path, row["sha256"], row["bytes"],
+              snapshot=binding["source_commit"] if document else None,
+              expected_git_blob=document["git_blob_sha1"] if document else None,
+              role="historical-checkpoint-document" if document else "file")
+    return {"path": name, "schema": "pinned historical checkpoint documentation and current payloads",
+            "status": "inspected", "historical_document_count": len(documents),
+            "compiler_acceptance_claimed": False}
+
+
 def inspect_pinned_historical_transport(name, value, records):
     """Validate every original output against an explicit immutable source."""
     binding = HISTORICAL_TRANSPORT_BINDINGS.get(name)
@@ -908,6 +1010,7 @@ def run(verify_generated=False):
             for target, row in mapping.items():
                 check(name, target, row["sha256"], row["bytes"], role="additive-compatibility-map")
         extra = (inspect_pinned_historical_transport(name, value, rows)
+                 or inspect_historical_checkpoint_documents(name, value, check)
                  or inspect_historical_lean_manifest(name, value)
                  or inspect_progress_manifest(name, value)
                  or inspect_positive_sample_manifest(name, value, check)
@@ -1561,6 +1664,11 @@ def main():
         for row in result["records"]:
             if row["status"] == "verified-historical-map":
                 writer.writerow({"manifest": row["manifest"], "declared_path": row["declared_path"], "resolved_path": row["resolved_path"], "sha256": row["actual_sha256"], "status": row["status"]})
+            elif (row["status"] == "verified-historical-git"
+                  and row.get("role") == "historical-checkpoint-document"):
+                writer.writerow({"manifest": row["manifest"], "declared_path": row["declared_path"],
+                                 "resolved_path": "git:" + row["snapshot_commit"] + ":" + row["snapshot_path"],
+                                 "sha256": row["snapshot_sha256"], "status": row["status"]})
         (DATA / "frozen_source_map.tsv").write_text(buffer.getvalue())
     print(f"Manifests: {result['manifest_count']}; file records: {result['file_record_count']}; failures: {result['failure_count']}")
     print(json.dumps(result["status_counts"], sort_keys=True))

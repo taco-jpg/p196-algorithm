@@ -1466,5 +1466,148 @@ class Archive17StatusTransitionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_checkpoints.archive17_status_bindings(old, new)
 
+
+class HistoricalCheckpointDocumentTests(unittest.TestCase):
+    """An exact old prose snapshot must not relax live source/data checks."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.folder = "research/checkpoints/document-fixture/"
+        self.name = self.folder + "source_manifest.json"
+        self.original = {"README.md": b"# Original status\n",
+                         "DERIVATION.md": b"Original scoped derivation.\n",
+                         "Source.lean.txt": b"-- unchanged retained proof\n",
+                         "OTHER.md": b"Unbound current prose.\n"}
+        for path, body in self.original.items():
+            self.put(self.folder + path, body)
+        self.value = {"status": "UNCOMPILED_DRAFT", "files": {
+            path: {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)}
+            for path, body in self.original.items()}}
+        self.raw_manifest = (json.dumps(self.value, indent=2) + "\n").encode()
+        self.put(self.name, self.raw_manifest)
+        subprocess.run(["git", "add", "."], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.name=Checkpoint fixture",
+                        "-c", "user.email=fixture@example.invalid",
+                        "commit", "-qm", "Original immutable source packet"],
+                       cwd=self.root, check=True)
+        self.commit = subprocess.check_output(["git", "rev-parse", "HEAD"],
+                                              cwd=self.root).decode().strip()
+        self.binding = {"manifest_sha256": hashlib.sha256(self.raw_manifest).hexdigest(),
+                        "manifest_git_blob_sha1": self.blob(self.raw_manifest),
+                        "source_commit": self.commit,
+                        "documents": {path: {**self.value["files"][path],
+                                             "git_blob_sha1": self.blob(self.original[path])}
+                                      for path in ("README.md", "DERIVATION.md")}}
+        self.bindings = {self.name: self.binding}
+        for path in self.binding["documents"]:
+            self.put(self.folder + path, b"Current review; original text follows.\n" + self.original[path])
+        for field, value in (("ROOT", self.root), ("DATA", self.root / "docs/audit"),
+                             ("HISTORICAL_CHECKPOINT_DOCUMENTS", self.bindings)):
+            change = patch.object(audit_checkpoints, field, value)
+            change.start()
+            self.addCleanup(change.stop)
+
+    @staticmethod
+    def blob(body):
+        return hashlib.sha1(b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest()
+
+    def put(self, path, body):
+        p = self.root / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(body)
+
+    def test_corrected_docs_bind_exact_originals_and_all_payloads_are_still_checked(self):
+        result = audit_checkpoints.run()
+        self.assertEqual(result["failure_count"], 0)
+        self.assertEqual(result["file_record_count"], 4)
+        self.assertEqual(result["status_counts"], {"verified": 2, "verified-historical-git": 2})
+        docs = [row for row in result["records"] if row["role"] == "historical-checkpoint-document"]
+        self.assertEqual(len(docs), 2)
+        for row in docs:
+            self.assertEqual(row["snapshot_commit"], self.commit)
+            self.assertEqual(row["snapshot_sha256"], row["expected_sha256"])
+            self.assertEqual(row["snapshot_git_blob_sha1"], row["expected_git_blob_sha1"])
+            self.assertEqual(row["snapshot_bytes"], row["expected_bytes"])
+            self.assertNotEqual(row["actual_sha256"], row["snapshot_sha256"])
+        self.assertFalse(result["manifests"][0]["compiler_acceptance_claimed"])
+
+    def test_manifest_rewrite_cannot_inherit_binding(self):
+        self.put(self.name, self.raw_manifest + b" ")
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        self.assertEqual(result["file_record_count"], 0)
+        self.assertEqual(result["manifests"][0]["status"], "needs-schema-review")
+
+    def test_changed_proof_is_not_accepted_from_old_commit(self):
+        self.put(self.folder + "Source.lean.txt", b"-- changed retained proof\n")
+        result = audit_checkpoints.run()
+        self.assertGreater(result["failure_count"], 0)
+        row = next(r for r in result["records"] if r["declared_path"] == "Source.lean.txt")
+        self.assertEqual(row["status"], "digest-mismatch")
+        self.assertNotIn("snapshot_commit", row)
+
+    def test_unlisted_prose_is_not_accepted_from_old_commit(self):
+        self.put(self.folder + "OTHER.md", b"Changed unbound prose.\n")
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_unavailable_pinned_commit_fails_closed(self):
+        self.binding["source_commit"] = "0" * 40
+        result = audit_checkpoints.run()
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 2)
+        self.assertGreater(result["failure_count"], 0)
+
+    def test_wrong_historical_git_identity_is_rejected(self):
+        self.binding["documents"]["README.md"]["git_blob_sha1"] = "0" * 40
+        result = audit_checkpoints.run()
+        row = next(r for r in result["records"] if r["declared_path"] == "README.md")
+        self.assertEqual(row["status"], "digest-mismatch")
+        self.assertGreater(result["failure_count"], 0)
+
+    def test_wrong_declared_document_digest_or_size_is_rejected(self):
+        for field, value in (("sha256", "0" * 64), ("bytes", 1), ("bytes", True)):
+            with self.subTest(field=field, value=value):
+                saved = self.binding["documents"]["README.md"][field]
+                self.binding["documents"]["README.md"][field] = value
+                result = audit_checkpoints.run()
+                self.assertGreater(result["failure_count"], 0)
+                self.assertEqual(result["file_record_count"], 0)
+                self.binding["documents"]["README.md"][field] = saved
+
+    def test_non_document_cannot_gain_historical_override(self):
+        self.binding["documents"]["Source.lean.txt"] = {
+            **self.value["files"]["Source.lean.txt"],
+            "git_blob_sha1": self.blob(self.original["Source.lean.txt"])}
+        self.assertGreater(audit_checkpoints.run()["failure_count"], 0)
+
+    def test_unknown_manifest_keeps_current_byte_contract(self):
+        self.bindings.clear()
+        result = audit_checkpoints.run()
+        self.assertEqual(result["status_counts"]["digest-mismatch"], 2)
+        self.assertGreater(result["failure_count"], 0)
+
+    def test_generated_tsv_preserves_existing_map_and_names_exact_git_docs(self):
+        result = audit_checkpoints.run()
+        result["records"].append({"manifest": "legacy/manifest.json",
+                                  "declared_path": "/old/Source.lean",
+                                  "resolved_path": "legacy/Source.lean.txt",
+                                  "actual_sha256": "1" * 64,
+                                  "status": "verified-historical-map"})
+        with patch.object(audit_checkpoints, "run", return_value=result), \
+                patch("sys.argv", ["audit_checkpoints.py", "--write"]), \
+                patch("sys.stdout", new_callable=io.StringIO):
+            self.assertEqual(audit_checkpoints.main(), 0)
+        body = (self.root / "docs/audit/frozen_source_map.tsv").read_text()
+        rows = list(audit_checkpoints.csv.DictReader(io.StringIO(body), delimiter="\t"))
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[-1]["resolved_path"], "legacy/Source.lean.txt")
+        for row in rows[:2]:
+            self.assertEqual(row["status"], "verified-historical-git")
+            self.assertEqual(row["resolved_path"],
+                             "git:" + self.commit + ":" + self.folder + row["declared_path"])
+            self.assertEqual(row["sha256"], self.value["files"][row["declared_path"]]["sha256"])
+
 if __name__ == "__main__":
     unittest.main()

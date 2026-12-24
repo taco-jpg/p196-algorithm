@@ -77,16 +77,16 @@ python3 tools/check_lean_evidence.py
 python3 tools/check_composed_evidence.py
 python3 tools/audit_organization_snapshot.py \
   --output /tmp/p196-organization-audit \
-  --snapshot 8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7 \
-  --expected-reviews 817 --expected-clusters 19 \
-  --expected-modules 6887 --expected-projects 565 \
-  --expected-endpoint-entries 12265 --expected-inputs 7154
+  --snapshot 9ff57c54751da220f1d2b1bac9e7774ccca7d0e6 \
+  --expected-reviews 825 --expected-clusters 19 \
+  --expected-modules 6888 --expected-projects 566 \
+  --expected-endpoint-entries 12269 --expected-inputs 7156
 python3 tools/audit_catalog_payloads.py --output /tmp/p196-catalog-payload-audit.json
 ```
 
 [The snapshot auditor](../tools/audit_organization_snapshot.py) pins a reviewed
 research snapshot, original preservation baseline 和 expected review/module/
-contract counts. The example explicitly selects the reviewed, accepted `8f7276c5` source union 和 its 817 source records; default scope values must remain pinned to their independently reviewed snapshot. Use explicit
+contract counts. The example explicitly selects the reviewed, accepted `9ff57c54` source union 和 its 825 source records; default scope values must remain pinned to their independently reviewed snapshot. Use explicit
 `--snapshot` 和 `--expected-*` arguments only after reviewing the new source scope,
 updating the curated mappings 和 binding exact proof evidence; do not merely
 advance the expected numbers until a mismatch disappears. It checks current
@@ -140,3 +140,7 @@ python3 -c 'import subprocess, sys; sys.path.insert(0, "tools"); from research_c
 ```
 
 Stage the explicitly reviewed source 和 report paths required by the particular publication as well. Preserve the canonical verification command, its complete dependency selection 和 the nonforce publication check. The maintained workflows retain their original proof gates, report paths, permissions 和 resource limits.
+
+## Immutable checkpoint prose after a status correction
+
+An original source manifest keeps its original byte contract. When a reviewed current-status section changes a frozen Markdown note, add an explicit exact document binding in `tools/audit_checkpoints.py`: pin the original manifest, immutable commit, document SHA256, Git blob 和 byte count. The historical exception is limited to those named Markdown entries; unchanged Lean/data payloads still check current bytes. Run the focused rejection fixtures 和 regenerate `docs/audit/checkpoint_audit.json` / `docs/audit/frozen_source_map.tsv` through the existing checkpoint command. Never edit the generated TSV to waive a digest failure or infer compiler acceptance from a historical source hash.
