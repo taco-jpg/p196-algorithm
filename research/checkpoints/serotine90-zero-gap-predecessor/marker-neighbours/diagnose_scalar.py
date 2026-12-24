@@ -16,7 +16,7 @@ out.mkdir(parents=True, exist_ok=True)
 source_name = "lean/P196/Actual196NongrowthAdjacency/ZeroGapMarkerNeighbourArithmetic.lean"
 data = (root / source_name).read_bytes()
 blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-assert blob == "b6c5cb58efe87ff3a9d90867c58b8a0dbbed7019"
+assert blob == "dbebd32924939e247819d6a836065ba2cf2b929f"
 for name, wanted in [
     ("tools/verify.py", "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"),
     ("tools/lean_source.py", "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764")]:
@@ -59,7 +59,7 @@ record = {
     "status": "ISOLATED_UNACCEPTED_SOURCE_DIAGNOSTIC",
     "diagnostic_commit": os.environ.get("GITHUB_SHA"),
     "diagnostic_run_id": os.environ.get("GITHUB_RUN_ID"),
-    "failed_candidate": "68dabf6670dfdc3163e29edcae97ddf793b885d1",
+    "failed_candidate": "7afd90696a0e6200ef7dfff500d009053a0dd2af",
     "source_git_blob": blob, "source_bytes": len(data),
     "source_sha256": hashlib.sha256(data).hexdigest(),
     "command": cmd, "returncode": 124 if timed_out else p.returncode,
