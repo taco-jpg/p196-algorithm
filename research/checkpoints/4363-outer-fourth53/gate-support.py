@@ -83,7 +83,7 @@ PORTS = {
 }
 PACKAGES.append(PORTS)
 PORTS_SOURCES = NEW_SOURCES
-NEW_BLOBS = {"P196.W20ScalarT240.OuterFourth53Finite":"07c80e4cf13387cc3d09ae70ccbd929ab255a0a0","P196.W20ScalarT240.OuterFourth53":"e590da25338f2229b47672628ac4614bff89fb11"}
+NEW_BLOBS = {"P196.W20ScalarT240.OuterFourth53Finite":"7cbbbc1ed69a9962ab9c9550c2b7c9aae7a7f15a","P196.W20ScalarT240.OuterFourth53":"e590da25338f2229b47672628ac4614bff89fb11"}
 def source_digest(module, blob):
     data = (ROOT / ("lean/" + module.replace(".", "/") + ".lean")).read_bytes()
     assert hashlib.sha1(("blob " + str(len(data)) + chr(0)).encode() + data).hexdigest() == blob, module

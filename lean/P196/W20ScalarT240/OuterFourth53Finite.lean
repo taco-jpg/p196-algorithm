@@ -31,7 +31,7 @@ private instance decSixFourth (beta x : Nat) : Decidable (SixFourth beta x) := b
   unfold SixFourth
   split <;> infer_instance
 
-private instance decBoundaryBits (beta x a c : Nat) :
+private noncomputable instance decBoundaryBits (beta x a c : Nat) :
     Decidable (BoundaryBits beta x a c) := by
   unfold BoundaryBits
   infer_instance
