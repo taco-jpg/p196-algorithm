@@ -1,0 +1,57 @@
+name: P196 R70 finite frontier adapter gate
+run-name: P196 R70 frontier middle adapter
+
+on:
+  push:
+    branches:
+      - research/serotine70-middle-consumers-20261224
+    paths:
+      - research/checkpoints/serotine70-middle-formalization/frontier_adapter/**
+      - .github/workflows/serotine70-frontier-middle-adapter.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: p196-r70-middle-consumers-native
+  cancel-in-progress: false
+
+jobs:
+  frontier-adapter:
+    if: github.ref == 'refs/heads/research/serotine70-middle-consumers-20261224'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GATE_PACKET: research/checkpoints/serotine70-middle-formalization/frontier_adapter
+    steps:
+      - name: Check out the exact coordinated revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the exact new endpoint and fresh workflow namespace
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-r70-frontier-adapter-evidence
+        run: |
+          python3 "$GATE_PACKET/runner.py" \
+            --pins "$GATE_PACKET/pins-frontier.json" \
+            --work "$RUNNER_TEMP/p196-r70-frontier-adapter-release-check" \
+            --output "$GATE_EVIDENCE/release_check" --release-check
+      - name: Verify the frontier adapter using all83 accepted imports
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_EVIDENCE: ${{ runner.temp }}/p196-r70-frontier-adapter-evidence
+        run: |
+          python3 "$GATE_PACKET/runner.py" \
+            --pins "$GATE_PACKET/pins-frontier.json" \
+            --work "$RUNNER_TEMP/p196-r70-frontier-adapter-work" \
+            --output "$GATE_EVIDENCE/gate"
+      - name: Preserve all actual evidence and partial objects after any outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-serotine70-frontier-adapter-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-r70-frontier-adapter-evidence
+          if-no-files-found: error
+          retention-days: 30
