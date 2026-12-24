@@ -1,139 +1,338 @@
-name: research-4363-outer-fourth53
+name: recover-original-4363-outer-fourth53-cache
 on:
   push:
     branches: [research/4363-outer-fourth53]
+    paths: [.github/workflows/research-4363-outer-fourth53.yml]
 permissions:
-  contents: write
+  contents: read
+  actions: read
 concurrency:
-  group: research-4363-outer-fourth53
+  group: recover-original-4363-outer-fourth53-cache
   cancel-in-progress: false
 jobs:
-  verify:
+  extract-original-cache:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 20
     env:
-      LEAN_NUM_THREADS: "1"
-      KERNEL_REPLAY_JOBS: "1"
-      KERNEL_REPLAY_BATCH_SIZE: "1"
-      KERNEL_REPLAY_BUDGET_MIN: "20"
-      P196_GATE_SUPPORT: research/checkpoints/4363-outer-fourth53/gate-support.py
-      EXPECTED_PUBLICATION_BRANCH: research/4363-outer-fourth53
+      ORIGINAL_CACHE_KEY: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-ea260a2412f0c3f4a9020ee1436dffc15879547c-51629654292-1
+      OUTPUT_DIR: ${{ runner.temp }}/fourth53-cache-extraction
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the immutable original proof source
+        uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - name: Install pinned Lean toolchain manager
+          ref: ea260a2412f0c3f4a9020ee1436dffc15879547c
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate original mathematical receipt and cache-saving job
+        id: binding
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Restore verified dependency cache
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import base64, hashlib, json, os, pathlib, stat, subprocess, urllib.request
+          SOURCE = "ea260a2412f0c3f4a9020ee1436dffc15879547c"
+          REPO = "taco-jpg/p196-algorithm"
+          RUN = 51629654292
+          JOB = 159585542209
+          BRANCH = "research/4363-outer-fourth53"
+          RECEIPT_BLOB = "a43bedc2015268338251243d68cf8541753fedec"
+          RECEIPT_SHA = "b67531c32e47f48ea14b3c87f3f6d8ae6489f7e1341d2cd46553564412c5eabb"
+          MODULES = {
+              "P196.W20ScalarT240.OuterFourth53Finite": (
+                  "97fe80f7bafb8add83017f8efa234846af47ca46f54569ed23684ffab221f2bd",
+                  "17cbee37368dc3a857bba207038e26722989d69cbe969cc6cbe19272837b320b"),
+              "P196.W20ScalarT240.OuterFourth53": (
+                  "149f5f5b56f7bb973aeafdddea627dd6715cb8980a8e43f2ba217f7932f22465",
+                  "165a1d01cf8c6b359fbadca903833a224ba90c168f13e1edd723f2e6519ddd74")
+          }
+          def digest(b):
+              return hashlib.sha256(b).hexdigest()
+          def regular(path):
+              path = pathlib.Path(path)
+              for parent in (path, *path.parents):
+                  if parent.is_symlink():
+                      raise RuntimeError("Symlink rejected: " + str(parent))
+              if not stat.S_ISREG(path.lstat().st_mode):
+                  raise RuntimeError("Nonregular file rejected: " + str(path))
+              return path.read_bytes()
+          assert os.environ["GITHUB_REPOSITORY"] == REPO
+          assert os.environ["GITHUB_REF"] == "refs/heads/" + BRANCH
+          assert os.environ["GITHUB_EVENT_NAME"] == "push"
+          assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == SOURCE
+          out = pathlib.Path(os.environ["OUTPUT_DIR"])
+          assert not out.is_symlink()
+          out.mkdir(parents=True, exist_ok=True)
+          assert out.resolve().is_relative_to(pathlib.Path(os.environ["RUNNER_TEMP"]).resolve())
+          assert not os.path.lexists("lean/.lake")
+          def api(path):
+              req = urllib.request.Request(
+                  "https://api.github.com/repos/" + REPO + "/" + path,
+                  headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                           "Accept": "application/vnd.github+json",
+                           "X-GitHub-Api-Version": "2022-11-28"})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  raw = response.read(8 * 1024 * 1024 + 1)
+              assert len(raw) <= 8 * 1024 * 1024
+              return json.loads(raw)
+          run = api("actions/runs/" + str(RUN))
+          job = api("actions/jobs/" + str(JOB))
+          assert run["id"] == RUN and run["head_sha"] == SOURCE
+          assert run["head_branch"] == BRANCH and run["event"] == "push"
+          assert run["status"] == "completed" and run["conclusion"] == "failure"
+          assert run["run_attempt"] == 1
+          assert job["id"] == JOB and job["run_id"] == RUN and job["head_sha"] == SOURCE
+          assert job["status"] == "completed" and job["conclusion"] == "failure"
+          stages = {
+              6: "Build two new modules serially within the unchanged per-file budget",
+              7: "Require all eight original accepted dependency keys after builds",
+              8: "Run unchanged source verification with a 1200-second total bound",
+              15: "Preserve dependency cache"
+          }
+          observed = {s["number"]: s for s in job["steps"]}
+          for number, name in stages.items():
+              assert observed[number]["name"] == name
+              assert observed[number]["status"] == "completed"
+              assert observed[number]["conclusion"] == "success"
+          blob = api("git/blobs/" + RECEIPT_BLOB)
+          assert blob["sha"] == RECEIPT_BLOB and blob["encoding"] == "base64"
+          raw = base64.b64decode("".join(blob["content"].split()), validate=True)
+          assert len(raw) == 801900 and digest(raw) == RECEIPT_SHA
+          assert hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == RECEIPT_BLOB
+          receipt = json.loads(raw)
+          assert receipt["source_commit"] == SOURCE and receipt["status"] == "passed"
+          assert receipt["errors"] == [] and receipt["toolchain"] == "leanprover/lean4:v4.19.0"
+          assert set(receipt["requested_build_modules"]) == set(MODULES)
+          assert receipt["requested_audit_projects"] == ["W20ScalarT240OuterFourth53"]
+          assert set(receipt["allowed_axioms"]) == {"propext", "Quot.sound", "Classical.choice"}
+          for name in ("build", "kernel_replay", "axioms", "rules"):
+              assert receipt["phases"][name]["status"] == "passed"
+          assert receipt["phases"]["build"]["selected_module_count"] == 2
+          assert receipt["phases"]["kernel_replay"]["module_count"] == 2
+          assert receipt["phases"]["kernel_replay"]["requested_replay_count"] == 2
+          assert receipt["phases"]["axioms"]["endpoint_entries_checked"] == 3
+          toolchain = regular("lean/lean-toolchain")
+          assert digest(toolchain) == "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea"
+          for module, (source_sha, key) in MODULES.items():
+              raw_source = regular("lean/" + module.replace(".", "/") + ".lean")
+              assert digest(raw_source) == source_sha == receipt["source_modules_sha256"][module]
+              assert receipt["phases"]["kernel_replay"]["accepted_module_keys"][module] == key
+          (out / "original-verification.json").write_bytes(raw)
+          (out / "original-run.json").write_text(json.dumps(run, indent=2, sort_keys=True) + "\n")
+          (out / "original-job.json").write_text(json.dumps(job, indent=2, sort_keys=True) + "\n")
+          (out / "binding.json").write_text(json.dumps({
+              "schema": "p196-original-fourth53-cache-binding-v1",
+              "status": "ORIGINAL_MATHEMATICAL_RECEIPT_AUTHENTICATED",
+              "original_source_commit": SOURCE, "original_run_id": RUN, "original_job_id": JOB,
+              "original_head_branch": BRANCH, "original_run_conclusion": "failure",
+              "original_mathematical_stages": "passed",
+              "receipt_git_blob": RECEIPT_BLOB, "receipt_sha256": RECEIPT_SHA,
+              "toolchain": toolchain.decode().strip(),
+              "selected_keys": {m: k for m, (_, k) in MODULES.items()},
+              "extraction_workflow_source": os.environ["GITHUB_SHA"],
+              "extraction_run_id": int(os.environ["GITHUB_RUN_ID"]),
+              "compiler_checker_verifier_invocations": []
+          }, indent=2, sort_keys=True) + "\n")
+          print("Authenticated the immutable original two-module receipt and saved-cache job.")
+          PY
+      - name: Restore only the exact original scoped cache
+        id: original_cache
         uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            lake-${{ hashFiles('lean/lean-toolchain') }}-663684e55e4ba358b9007bae91be3321992bb89a-51624764093-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-099380380100fb3d8b279f6f66fbf19eaef8a5be-51612533937-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-ccd28a633061c7025e2440ad6ce7cc52ffdc84c0-51582456331-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-8b53201f568e7384503caf5695a8753b372d1d34-51579569667-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-6a38fd47827958cdb56e84e84193ee3860acf9be-51577645546-1
-            lake-${{ hashFiles('lean/lean-toolchain') }}-
-      - name: Bind three immutable archives before restoring eight accepted dependencies
-        shell: bash
-        run: |
-          python3 "$P196_GATE_SUPPORT" restore
-      - name: Build two new modules serially within the unchanged per-file budget
-        timeout-minutes: 65
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -v 8388608
-          cd lean
-          for module in P196.W20ScalarT240.OuterFourth53Finite P196.W20ScalarT240.OuterFourth53
-          do
-            /usr/bin/time -f 'BUILD_ELAPSED_SECONDS=%e BUILD_MAX_RSS_KIB=%M' timeout --kill-after=30s 1200s lake build "$module" 2>&1 | tee "$RUNNER_TEMP/outer-fourth53-build.$module.log"
-          done
-      - name: Require all eight original accepted dependency keys after builds
-        shell: bash
-        run: |
-          python3 "$P196_GATE_SUPPORT" guard
-      - name: Run unchanged source verification with a 1200-second total bound
-        timeout-minutes: 21
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -v 8388608
-          timeout --kill-after=30s 1200s python3 tools/verify.py --changed 5e2c65788a842d3848ce9f3319e04894f2a3d1cb --report-json "$RUNNER_TEMP/outer-fourth53-verification.json" 2>&1 | tee "$RUNNER_TEMP/outer-fourth53-verification.log"
-      - name: Bind first acceptance and capture both sources and six objects
-        shell: bash
-        run: |
-          python3 "$P196_GATE_SUPPORT" acceptance
-      - name: Publish original acceptance permanently before maintenance
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
-          git diff --exit-code -- lean tools .github
-          remote_head=$(git ls-remote --heads origin "refs/heads/$EXPECTED_PUBLICATION_BRANCH" | cut -f1)
-          test "$remote_head" = "$GITHUB_SHA"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- reports/research/W20ScalarT240OuterFourth53/verification.json reports/research/W20ScalarT240OuterFourth53/accepted-objects.tar.gz reports/research/W20ScalarT240OuterFourth53/accepted-objects.hashes.json reports/W20ScalarT240OuterFourth53.md research/checkpoints/4363-outer-fourth53/acceptance.json
-          git commit -m 'Preserve original OuterFourth53 acceptance before maintenance [skip ci]'
-          git push origin HEAD:refs/heads/research/4363-outer-fourth53
-          accepted_head=$(git rev-parse HEAD)
-          echo "P196_ACCEPTANCE_COMMIT=$accepted_head" >> "$GITHUB_ENV"
-      - name: Regenerate all canonical catalogs and check repository obligations
-        shell: bash
-        run: |
-          python3 tools/research_catalog.py --write
-          python3 tools/research_catalog.py --check
-          python3 tools/check_references.py --check
-          python3 tools/audit_checkpoints.py --check
-          python3 tools/audit_preservation.py --check
-      - name: Preserve successful catalogs on the isolated branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
-          git diff --exit-code -- lean tools .github
-          remote_head=$(git ls-remote --heads origin "refs/heads/$EXPECTED_PUBLICATION_BRANCH" | cut -f1)
-          test "$remote_head" = "$P196_ACCEPTANCE_COMMIT"
-          git add -- docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md
-          if ! git diff --cached --quiet; then
-            git commit -m 'Record passed OuterFourth53 catalogs and maintenance [skip ci]'
-            git push origin HEAD:refs/heads/research/4363-outer-fourth53
-          fi
-          python3 tools/research_catalog.py --check
-          python3 tools/check_references.py --check
-          python3 tools/audit_checkpoints.py --check
-          python3 tools/audit_preservation.py --check
-          git rev-parse HEAD
-      - name: Preserve partial source and object evidence on every outcome
+          key: ${{ env.ORIGINAL_CACHE_KEY }}
+          fail-on-cache-miss: false
+      - name: Preserve the restore outcome before requiring an exact hit
+        id: cache_status
         if: always()
         shell: bash
+        env:
+          CACHE_HIT: ${{ steps.original_cache.outputs.cache-hit }}
+          CACHE_PRIMARY_KEY: ${{ steps.original_cache.outputs.cache-primary-key }}
+          CACHE_MATCHED_KEY: ${{ steps.original_cache.outputs.cache-matched-key }}
+          BINDING_OUTCOME: ${{ steps.binding.outcome }}
+          RESTORE_OUTCOME: ${{ steps.original_cache.outcome }}
         run: |
-          python3 "$P196_GATE_SUPPORT" partial
-      - name: Retain exact verification evidence
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import json, os, pathlib
+          out = pathlib.Path(os.environ["OUTPUT_DIR"])
+          assert not out.is_symlink()
+          out.mkdir(parents=True, exist_ok=True)
+          assert out.resolve().is_relative_to(pathlib.Path(os.environ["RUNNER_TEMP"]).resolve())
+          status = {
+              "schema": "p196-exact-original-cache-restore-status-v1",
+              "expected_key": os.environ["ORIGINAL_CACHE_KEY"],
+              "cache_hit": os.environ.get("CACHE_HIT", ""),
+              "primary_key": os.environ.get("CACHE_PRIMARY_KEY", ""),
+              "matched_key": os.environ.get("CACHE_MATCHED_KEY", ""),
+              "binding_step_outcome": os.environ.get("BINDING_OUTCOME", ""),
+              "restore_action_outcome": os.environ.get("RESTORE_OUTCOME", ""),
+              "source_scope": "refs/heads/research/4363-outer-fourth53",
+              "extraction_run_id": os.environ["GITHUB_RUN_ID"]
+          }
+          (out / "cache-status.json").write_text(json.dumps(status, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(status, sort_keys=True))
+          if not (status["binding_step_outcome"] == "success" and
+                  status["restore_action_outcome"] == "success" and
+                  status["cache_hit"] == "true" and
+                  status["primary_key"] == status["expected_key"] and
+                  status["matched_key"] == status["expected_key"]):
+              raise SystemExit("The authenticated exact original cache was not restored; no fallback or rebuild is permitted.")
+          PY
+      - name: Authenticate and package genuine original cached outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import hashlib, io, json, os, pathlib, stat, tarfile
+          def digest(b):
+              return hashlib.sha256(b).hexdigest()
+          def regular(path):
+              path = pathlib.Path(path)
+              for parent in (path, *path.parents):
+                  if parent.is_symlink():
+                      raise RuntimeError("Symlink rejected: " + str(parent))
+              if not stat.S_ISREG(path.lstat().st_mode):
+                  raise RuntimeError("Nonregular file rejected: " + str(path))
+              return path.read_bytes()
+          out = pathlib.Path(os.environ["OUTPUT_DIR"])
+          binding = json.loads(regular(out / "binding.json"))
+          hit = json.loads(regular(out / "cache-status.json"))
+          assert hit["cache_hit"] == "true"
+          assert hit["matched_key"] == os.environ["ORIGINAL_CACHE_KEY"]
+          assert hit["primary_key"] == os.environ["ORIGINAL_CACHE_KEY"]
+          receipt_raw = regular(out / "original-verification.json")
+          assert digest(receipt_raw) == binding["receipt_sha256"]
+          receipt = json.loads(receipt_raw)
+          expected = {
+              "OuterFourth53Finite": {
+                  ".olean": (316512, "a5e816eaa3d8de52b2f94eb0ed3f9dd67a6eff144fa4f890ac326b74e61dd52d"),
+                  ".ilean": (33745, "47108126bd640570456d24e40bfb2e57109f91a78ee1b9c9b390aed86896be1d"),
+                  ".trace": (852, "8ce8bf1dfd96b7531a0d3f0ed89c9940d9288bf9c97120e3876f65539f2015dd")
+              },
+              "OuterFourth53": {
+                  ".olean": (707064, "f268cedc0550c85347c5e464461b6f727831989d4d8bf2f55f9cc58a8bb5548f"),
+                  ".ilean": (37052, "b8b840058ae1525f41595bfd038c5c2e9532180c564e341ac5ba9dca442a702b"),
+                  ".trace": (652, "7444e34e029d94752d3071f8d8291fa1e35c1da6a68029e80a5fa675a3a8e3b8")
+              }
+          }
+          members = {}
+          objects = {}
+          c_outputs = {}
+          toolchain_raw = regular("lean/lean-toolchain")
+          assert toolchain_raw.decode().strip() == binding["toolchain"]
+          members["lean/lean-toolchain"] = toolchain_raw
+          for short, suffixes in expected.items():
+              module = "P196.W20ScalarT240." + short
+              stem = "lean/.lake/build/lib/lean/" + module.replace(".", "/")
+              source = "lean/" + module.replace(".", "/") + ".lean"
+              members[source] = regular(source)
+              assert digest(members[source]) == receipt["source_modules_sha256"][module]
+              for suffix, (size, h) in suffixes.items():
+                  path = stem + suffix
+                  raw = regular(path)
+                  assert len(raw) == size and digest(raw) == h
+                  members[path] = raw
+              actual_key = digest(binding["toolchain"].encode() + members[stem + ".olean"] + members[stem + ".trace"])
+              assert actual_key == binding["selected_keys"][module]
+              objects[module] = {
+                  "actual_object_key": actual_key,
+                  "original_receipt_key": binding["selected_keys"][module],
+                  "original_three_output_hashes_match": True
+              }
+              for suffix in (".olean.hash", ".ilean.hash"):
+                  path = stem + suffix
+                  if os.path.lexists(path):
+                      members[path] = regular(path)
+              c_path = "lean/.lake/build/ir/" + module.replace(".", "/") + ".c"
+              if os.path.lexists(c_path):
+                  raw = regular(c_path)
+                  assert len(raw) > 0
+                  members[c_path] = raw
+                  c_outputs[module] = {"present": True, "path": c_path, "bytes": len(raw), "sha256": digest(raw)}
+                  if os.path.lexists(c_path + ".hash"):
+                      members[c_path + ".hash"] = regular(c_path + ".hash")
+              else:
+                  c_outputs[module] = {"present": False, "path": c_path}
+          ledger_path = "lean/.lake/kernel-replay-ok.json"
+          ledger_raw = regular(ledger_path) if os.path.lexists(ledger_path) else None
+          ledger_info = {"available": ledger_raw is not None, "inserted_or_modified": False}
+          if ledger_raw is not None:
+              members[ledger_path] = ledger_raw
+              ledger = json.loads(ledger_raw)
+              assert isinstance(ledger, dict)
+              assert all(isinstance(k, str) and isinstance(v, str) for k, v in ledger.items())
+              ledger_info.update({
+                  "bytes": len(ledger_raw), "sha256": digest(ledger_raw),
+                  "original_entries": {m: ledger.get(m) for m in objects},
+                  "original_keys_match": {m: ledger.get(m) == obj["actual_object_key"] for m, obj in objects.items()}
+              })
+              assert regular(ledger_path) == ledger_raw
+          members["evidence/original-verification.json"] = receipt_raw
+          members["evidence/binding.json"] = regular(out / "binding.json")
+          members["evidence/cache-status.json"] = regular(out / "cache-status.json")
+          archive_path = out / "recovered-original-cache-outputs.tar.gz"
+          assert not archive_path.is_symlink()
+          with tarfile.open(archive_path, "w:gz") as archive:
+              for name, raw in sorted(members.items()):
+                  info = tarfile.TarInfo(name)
+                  info.size = len(raw)
+                  info.mode = 0o644
+                  info.mtime = 0
+                  archive.addfile(info, io.BytesIO(raw))
+          archive_raw = regular(archive_path)
+          # Verify the newly packaged member set and bytes without extracting or restoring it.
+          with tarfile.open(archive_path, "r:gz") as archive:
+              infos = archive.getmembers()
+              assert len(infos) == len(members)
+              assert {info.name for info in infos} == set(members)
+              for info in infos:
+                  assert info.isfile() and not info.issym() and not info.islnk()
+                  stream = archive.extractfile(info)
+                  assert stream is not None
+                  assert stream.read() == members[info.name]
+          # The extraction routine has written only under OUTPUT_DIR.
+          for name, raw in members.items():
+              if name.startswith("lean/"):
+                  assert regular(name) == raw
+          complete = all(row["present"] for row in c_outputs.values())
+          manifest = {
+              "schema": "p196-original-fourth53-cache-extraction-v1",
+              "status": "ORIGINAL_CACHE_OUTPUTS_RECOVERED" if complete else "ORIGINAL_CACHE_C_OUTPUTS_MISSING",
+              "source_commit": binding["original_source_commit"],
+              "original_run_id": binding["original_run_id"],
+              "original_job_id": binding["original_job_id"],
+              "original_head_branch": binding["original_head_branch"],
+              "original_run_conclusion": "failure",
+              "original_mathematical_receipt_status": "passed",
+              "original_receipt_sha256": binding["receipt_sha256"],
+              "extraction_workflow_source": os.environ["GITHUB_SHA"],
+              "extraction_run_id": int(os.environ["GITHUB_RUN_ID"]),
+              "cache_key": hit["matched_key"], "exact_cache_hit": True,
+              "cache_restore_scope": "refs/heads/research/4363-outer-fourth53",
+              "objects": objects, "generated_c_outputs": c_outputs, "actual_ledger": ledger_info,
+              "archive": {"path": archive_path.name, "bytes": len(archive_raw), "sha256": digest(archive_raw)},
+              "files": [{"path": n, "bytes": len(b), "sha256": digest(b)} for n, b in sorted(members.items())],
+              "archive_kind": "new-packaging-of-authentic-original-cache-members",
+              "c_outputs_generated_during_extraction": False,
+              "compiler_checker_verifier_invocations": [],
+              "cache_files_modified": False, "cache_saved": False, "ledger_entries_synthesized": False,
+              "new_mathematical_acceptance_claimed": False
+          }
+          (out / "extraction.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+          print(json.dumps({"status": manifest["status"], "c_outputs": c_outputs,
+                            "actual_ledger_available": ledger_info["available"],
+                            "archive_bytes": len(archive_raw)}, sort_keys=True))
+          if not complete:
+              raise SystemExit("One or both original C outputs are absent; no substitute was generated.")
+          PY
+      - name: Retain extraction evidence on every outcome
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: outer-fourth53-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/outer-fourth53-verification.json
-            ${{ runner.temp }}/outer-fourth53-verification.log
-            ${{ runner.temp }}/outer-fourth53-dependencies.json
-            ${{ runner.temp }}/outer-fourth53-build.*.log
-            ${{ runner.temp }}/outer-fourth53-partial-objects.tar.gz
-            ${{ runner.temp }}/outer-fourth53-partial-objects.json
-            reports/research/W20ScalarT240OuterFourth53/
-            research/checkpoints/4363-outer-fourth53/
-          if-no-files-found: warn
+          name: original-fourth53-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fourth53-cache-extraction/
+          if-no-files-found: error
           retention-days: 90
-      - name: Preserve dependency cache
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
