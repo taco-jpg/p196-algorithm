@@ -112,12 +112,20 @@ private theorem phase44_four_seven_third_bound (a b c d k z w : Nat)
   change 4=a%10+(3+(a+(b+(c+(d+k)/10)/10)/10)/10)%10 at e0
   change 7=(b+a/10)%10+(a+(b+(c+(d+k)/10)/10)/10)%10 at e1
   change z=(c+(b+a/10)/10)%10+(b+(c+(d+k)/10)/10)%10 at e2
-  have ha' : a=1 ∨ a=10 := by omega
+  have ha' : a=1 ∨ a=10 := by
+    have bits : (a+(b+(c+(d+k)/10)/10)/10)/10=0 ∨
+        (a+(b+(c+(d+k)/10)/10)/10)/10=1 := by omega
+    rcases bits with bit | bit <;> simp only [bit] at e0 <;> omega
   have hb' : b=6 ∨ b=15 := by
-    rcases ha' with rfl | rfl <;> omega
+    have bits : (b+(c+(d+k)/10)/10)/10=0 ∨
+        (b+(c+(d+k)/10)/10)/10=1 := by omega
+    rcases ha' with rfl | rfl <;> rcases bits with bit | bit <;>
+      simp only [bit] at e1 <;> omega
   have hlo : (c+(b+a/10)/10)%10<10 := Nat.mod_lt _ (by decide)
   have hhi : (b+(c+(d+k)/10)/10)%10≤7 := by
-    rcases hb' with rfl | rfl <;> omega
+    have bits : (c+(d+k)/10)/10=0 ∨ (c+(d+k)/10)/10=1 := by omega
+    rcases hb' with rfl | rfl <;> rcases bits with bit | bit <;>
+      simp only [bit] <;> omega
   omega
 
 private theorem phase44_six_forces_nine (a b c d k : Nat)
@@ -137,7 +145,9 @@ private theorem phase44_six_forces_nine (a b c d k : Nat)
     have hlow3 : (b+a/10)/10≤1 := by omega
     have hlow4 : (16+(b+a/10)/10)/10=1 := by omega
     rw [hlow4] at e3
-    have hd9 : d=9 := by omega
+    have hd9 : d=9 := by
+      have bits : (d+k)/10=0 ∨ (d+k)/10=1 := by omega
+      rcases bits with bit | bit <;> simp only [bit] at e3 <;> omega
     have hk0 : k=0 := by omega
     exact ⟨rfl,hd9,hk0⟩
 

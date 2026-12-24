@@ -45,9 +45,35 @@ private theorem phase42_twelve_ten_fourth_positive (a z x c w : Nat)
   change 12=a%10+(4+(a+(z+(x+c)/10)/10)/10)%10 at e1
   change 10=(z+a/10)%10+(a+(z+(x+c)/10)/10)%10 at e2
   change w=(x+(z+a/10)/10)%10+(z+(x+c)/10)%10 at e3
-  have ha' : a=8 ∨ a=17 := by omega
+  have h2nonnegative : 0≤(z+(x+c)/10)/10 := Nat.zero_le _
+  have ha' : a=8 ∨ a=17 := by
+    have bits : (a+(z+(x+c)/10)/10)/10=0 ∨
+        (a+(z+(x+c)/10)/10)/10=1 := by omega
+    rcases bits with bit | bit
+    · rw [bit] at e1
+      change 12=a%10+4 at e1
+      have small : a<10 := by omega
+      rw [Nat.mod_eq_of_lt small] at e1
+      exact Or.inl (by omega)
+    · rw [bit] at e1
+      change 12=a%10+5 at e1
+      by_cases small : a<10
+      · rw [Nat.mod_eq_of_lt small] at e1
+        omega
+      · have large : 10≤a := by omega
+        have quotient : a/10=1 := by omega
+        have remainder : a%10=a-10 := by omega
+        rw [remainder] at e1
+        exact Or.inr (by omega)
   have hz' : z=2 ∨ z=11 := by
-    rcases ha' with rfl | rfl <;> omega
+    have bits : (z+(x+c)/10)/10=0 ∨ (z+(x+c)/10)/10=1 := by omega
+    rcases ha' with ha8 | ha17
+    · rw [ha8] at e2
+      change 10=z%10+(8+(z+(x+c)/10)/10)%10 at e2
+      rcases bits with bit | bit <;> simp [bit] at e2 <;> omega
+    · rw [ha17] at e2
+      change 10=(z+1)%10+(17+(z+(x+c)/10)/10)%10 at e2
+      rcases bits with bit | bit <;> simp [bit] at e2 <;> omega
   have hhi : 1≤(z+(x+c)/10)%10 := by
     rcases hz' with rfl | rfl <;> omega
   omega
