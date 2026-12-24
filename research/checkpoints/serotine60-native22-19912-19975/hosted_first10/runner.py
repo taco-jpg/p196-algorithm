@@ -117,7 +117,47 @@ class Gate(ArtifactRuntime):
         current = int(os.environ['GITHUB_RUN_ID'])
         runs = self.api('/actions/workflows/' + self.p['workflow_file'] + '/runs?per_page=100')
         previous = [r for r in runs['workflow_runs'] if r['id'] != current]
-        require(not previous, 'Earlier hosted scope exists; inspect and reuse its actual artifacts before a continuation candidate')
+        require(runs['total_count'] <= 100, 'complete bounded previous-run inventory')
+        old = self.p.get('zero_native_predecessor')
+        if old is None:
+            require(not previous, 'Earlier hosted scope exists; inspect and reuse its actual artifacts before a continuation candidate')
+            return
+        require({r['id'] for r in previous} == {old['run_id']}, 'only the exact documented predecessor')
+        run = self.api('/actions/runs/' + str(old['run_id']))
+        require(run['head_sha'] == old['source_commit'] and run['run_attempt'] == 1 and
+                run['status'] == 'completed' and run['conclusion'] == 'failure', 'actual failed predecessor')
+        metadata = self.api('/actions/artifacts/' + str(old['artifact_id']))
+        require(metadata['id'] == old['artifact_id'] and not metadata['expired'] and
+                metadata['digest'] == 'sha256:' + old['sha256'] and
+                metadata['size_in_bytes'] == old['bytes'] and
+                metadata['workflow_run']['id'] == old['run_id'] and
+                metadata['workflow_run']['head_sha'] == old['source_commit'], 'original failure artifact identity')
+        path = self.bundle / old['file']
+        verify(path, old)
+        with self.open_zip(path) as archive:
+            require(set(archive.namelist()) == {'pins.json', 'run.json', 'native.lock'},
+                    'zero-stage predecessor archive only')
+            old_pins_raw = archive.read('pins.json')
+            require(digest(old_pins_raw) == old['pins_sha256'], 'original reviewed predecessor profile')
+            old_pins = json.loads(old_pins_raw)
+            outcome = json.loads(archive.read('run.json'))
+        require(outcome['native_processes_started'] == 0 and outcome['modules'] == [] and
+                outcome['artifacts'] == {} and outcome['phase'] == 'exact_runtime_restore' and
+                outcome['status'] == 'STOPPED_FIRST_FAILURE_OR_BOUND' and
+                outcome['error'] == "TimeoutError('The read operation timed out')" and
+                outcome['pins_sha256'] == old['pins_sha256'], 'exact zero-native transport failure')
+        for key in ['targets', 'accepted_modules', 'dependency_archive', 'runtime',
+                    'strict_flags', 'resource_limits', 'allowed_axioms', 'excluded_modules',
+                    'mode19963', 'accepted19963', 'local022_disposition', 'repository', 'toolchain']:
+            require(self.p[key] == old_pins[key], 'unchanged failed-before-native proof scope: ' + key)
+        saved = self.output / 'prior_failure'
+        saved.mkdir(exist_ok=True)
+        (saved / 'artifact.zip').write_bytes(path.read_bytes())
+        save_json(saved / 'actual_run_metadata.json', run)
+        save_json(saved / 'actual_artifact_metadata.json', metadata)
+        self.report['zero_native_predecessor'] = {'run_id': old['run_id'], 'artifact_id': old['artifact_id'],
+            'zip_sha256': old['sha256'], 'native_processes_started': 0, 'new_accepted_proofs': 0}
+        self.save()
 
     def restore_dependencies(self):
         p = self.p['dependency_archive']

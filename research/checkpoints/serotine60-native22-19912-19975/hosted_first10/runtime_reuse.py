@@ -24,6 +24,12 @@ import urllib.parse
 
 import urllib.request
 
+import urllib.error
+
+import http.client
+
+import signal
+
 import zipfile
 
 def require(test, message):
@@ -48,6 +54,7 @@ def save_json(path, data):
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, message, headers, newurl):
+        require(urllib.parse.urlsplit(newurl).scheme == 'https', 'HTTPS artifact redirect required')
         result = super().redirect_request(request, fp, code, message, headers, newurl)
         if result is not None:
             old_host = urllib.parse.urlsplit(request.full_url).netloc
@@ -55,6 +62,9 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
             if old_host != new_host:
                 result.remove_header('Authorization')
         return result
+
+class TransportDeadline(Exception):
+    """Hard wall expiry; never handled as a retryable socket timeout."""
 
 class ArtifactRuntime:
     def api(self, suffix):
@@ -67,6 +77,19 @@ class ArtifactRuntime:
             return json.load(response)
 
     def download(self, label, spec):
+        previous_handler = signal.getsignal(signal.SIGALRM)
+        require(signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0), 'no inherited transport timer')
+        def expired(_signal, _frame):
+            raise TransportDeadline(label + ' 900-second transport wall deadline')
+        signal.signal(signal.SIGALRM, expired)
+        signal.setitimer(signal.ITIMER_REAL, 900)
+        try:
+            return self._download_bounded(label, spec)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous_handler)
+
+    def _download_bounded(self, label, spec):
         metadata = self.api('/actions/artifacts/' + str(spec['artifact_id']))
         require(metadata['id'] == spec['artifact_id'] and not metadata['expired'],
                 label + ' artifact identity')
@@ -79,19 +102,71 @@ class ArtifactRuntime:
                 run['run_attempt'] == spec['run_attempt'] and
                 run['conclusion'] == spec['expected_conclusion'], label + ' original run')
         path = self.work / (label + '.zip')
-        require(not path.exists(), 'single download attempt: ' + label)
-        request = urllib.request.Request(self.base + '/actions/artifacts/' +
-            str(spec['artifact_id']) + '/zip', headers={
-                'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'],
-                'Accept': 'application/vnd.github+json',
-                'X-GitHub-Api-Version': '2022-11-28'})
+        require(not path.exists(), 'fresh artifact transport path: ' + label)
         started = time.monotonic()
-        with self.opener.open(request, timeout=120) as response, path.open('wb') as out:
-            while True:
-                block = response.read(1024 * 1024)
-                if not block:
-                    break
-                out.write(block)
+        deadline = started + 900
+        attempts = self.report.setdefault('download_attempts', {}).setdefault(label, [])
+        for number in range(1, 4):
+            offset = path.stat().st_size if path.exists() else 0
+            require(offset <= metadata['size_in_bytes'], label + ' partial size bound')
+            if offset == metadata['size_in_bytes']:
+                break
+            remaining = deadline - time.monotonic()
+            require(remaining > 0, label + ' transport wall budget exhausted')
+            headers = {'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'],
+                       'Accept': 'application/vnd.github+json',
+                       'Accept-Encoding': 'identity',
+                       'X-GitHub-Api-Version': '2022-11-28'}
+            if offset:
+                headers['Range'] = 'bytes=' + str(offset) + '-'
+            request = urllib.request.Request(self.base + '/actions/artifacts/' +
+                str(spec['artifact_id']) + '/zip', headers=headers)
+            attempt = {'attempt': number, 'initial_bytes': offset, 'status': 'RUNNING'}
+            attempts.append(attempt)
+            self.save()
+            attempt_started = time.monotonic()
+            try:
+                with self.opener.open(request, timeout=min(180, remaining)) as response:
+                    status = response.status
+                    require(status in (200, 206), label + ' successful artifact response')
+                    if status == 206:
+                        content_range = response.headers.get('Content-Range', '')
+                        match = re.fullmatch(r'bytes (\d+)-(\d+)/(\d+)', content_range)
+                        require(match is not None and int(match[1]) == offset and
+                                int(match[3]) == metadata['size_in_bytes'] and
+                                offset <= int(match[2]) < int(match[3]), label + ' exact resume range')
+                        mode = 'ab'
+                    else:
+                        # A server may ignore Range. Restart that response, never append it.
+                        mode = 'wb'
+                    attempt['http_status'] = status
+                    attempt['resumed'] = status == 206 and offset > 0
+                    with path.open(mode) as out:
+                        while True:
+                            require(time.monotonic() < deadline, label + ' transport wall budget exhausted')
+                            block = response.read(1024 * 1024)
+                            if not block:
+                                break
+                            out.write(block)
+                            require(out.tell() <= metadata['size_in_bytes'], label + ' response size bound')
+                if path.stat().st_size != metadata['size_in_bytes']:
+                    raise http.client.IncompleteRead(b'', metadata['size_in_bytes'] - path.stat().st_size)
+                attempt['status'] = 'TRANSFER_COMPLETE'
+            except (TimeoutError, urllib.error.URLError, http.client.IncompleteRead, ConnectionError) as error:
+                attempt['status'] = 'TRANSPORT_FAILED'
+                attempt['error'] = repr(error)
+                if number == 3:
+                    raise
+            except BaseException as error:
+                attempt['status'] = 'TRANSPORT_FAILED'
+                attempt['error'] = repr(error)
+                raise
+            finally:
+                attempt['retained_bytes'] = path.stat().st_size if path.exists() else 0
+                attempt['seconds'] = time.monotonic() - attempt_started
+                self.save()
+            if attempt['status'] == 'TRANSFER_COMPLETE':
+                break
         require(path.stat().st_size == metadata['size_in_bytes'], label + ' download size')
         require(file_sha(path) == spec['zip_sha256'], label + ' downloaded ZIP digest')
         self.report['artifacts'][label] = {
