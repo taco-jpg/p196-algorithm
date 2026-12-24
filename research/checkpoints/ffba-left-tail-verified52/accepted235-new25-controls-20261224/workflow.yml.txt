@@ -1,0 +1,153 @@
+name: P196 exact235 reuse new25
+'on':
+  push:
+    branches:
+      - research/ffba-exact235-reuse-new25-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-exact235-reuse-new25
+  cancel-in-progress: false
+jobs:
+  reuse-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/accepted235-new25-controls-20261224
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            research/checkpoints/ffba-left-tail-verified52/accepted235-new25-controls-20261224
+            research/checkpoints/ffba-left-tail-verified52/new-targets25-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224
+      - name: Validate exact235 controls and frozen25 source metadata
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          def check(path,want):
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==want,str(path)
+          check(packet/"control_manifest.json","df760b0f35684287be46cbe850f999fb6d74cee7bf62601c07852fb5051d54c5")
+          control=json.loads((packet/"control_manifest.json").read_text())
+          for item in control["files"]:
+              path=packet/item["path"]
+              check(path,item["sha256"])
+              assert path.stat().st_size==item["bytes"]
+              if path.suffix==".py": ast.parse(path.read_text())
+          cohort=control["new_cohort"]
+          check(pathlib.Path(cohort["prefix"])/"manifest.json",cohort["manifest_sha256"])
+          check(pathlib.Path(cohort["prefix"])/"registry.json",cohort["registry_sha256"])
+          assert control["old_accepted_compilations"]==control["old_accepted_replays"]==0
+          assert control["accepted_pair_count"]==235 and cohort["modules"]==25 and cohort["endpoints"]==43
+          print("EXACT235_REUSE_CONTROLS_AND_FROZEN25_SCOPE_PASS")
+          PY
+      - name: Download the exact235 accepted object archive
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,importlib.util,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          helper=packet.parent/"accepted222-artifact-inventory-preparation-20261224/inventory.py"
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()=="904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"
+          spec=importlib.util.spec_from_file_location("pinned_downloader",helper)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          directory=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_reuse25_inputs"
+          directory.mkdir()
+          item={"id":17785722002,"size_in_bytes":98142467,"sha256":"7ac8dfd9874b62bcf77d2a5cf23866f928a3710162938e1ab7e7e0b8f6bf21da"}
+          status=module.download_artifact("taco-jpg/p196-algorithm",item,directory/"17785722002.zip",os.environ["P196_GITHUB_TOKEN"])
+          print(item["id"],status,flush=True)
+          PY
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build only the official pinned checker tool
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          git init "$RUNNER_TEMP/ffba-reuse25-official-checker"
+          git -C "$RUNNER_TEMP/ffba-reuse25-official-checker" remote add origin https://github.com/leanprover/lean4checker
+          git -C "$RUNNER_TEMP/ffba-reuse25-official-checker" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+          git -C "$RUNNER_TEMP/ffba-reuse25-official-checker" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ffba-reuse25-official-checker" rev-parse HEAD)" = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+          cd "$RUNNER_TEMP/ffba-reuse25-official-checker"
+          lake build Lean4Checker lean4checker 2>&1 | tee "$RUNNER_TEMP/p196_reuse25_inputs/checker-build.log"
+      - name: Reuse235 exact accepted pairs without proof execution
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          checker=temp/"ffba-reuse25-official-checker"
+          lean=subprocess.check_output([str(pathlib.Path.home()/".elan/bin/elan"),"which","lean"],cwd=checker,text=True).strip()
+          subprocess.run([sys.executable,str(packet/"reuse235_runner.py"),"prepare",
+              "--prior-artifact",str(temp/"p196_reuse25_inputs/17785722002.zip"),
+              "--target-package",str(packet.parent/"new-targets25-20261224"),
+              "--work",str(temp/"p196_exact235_reuse_new25"),
+              "--lean",lean,"--checker",str(checker/".lake/build/bin/lean4checker")],check=True)
+          PY
+      - name: Verify25 new modules and43 endpoints preserving individual results
+        timeout-minutes: 110
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_exact235_reuse_new25"
+          plan_sha=hashlib.sha256((work/"plan.json").read_bytes()).hexdigest()
+          subprocess.run([sys.executable,str(packet/"reuse235_runner.py"),"targets",
+              "--work",str(work),"--plan-sha256",plan_sha],check=True)
+          PY
+      - name: Preserve exact individual success and failure records
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,shutil
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          work=temp/"p196_exact235_reuse_new25"
+          work.mkdir(exist_ok=True)
+          controls=work/"published_controls"
+          controls.mkdir(exist_ok=True)
+          for name in ["reuse235_runner.py","previous_reuse224.py","original_runner.py","build.py","lean_source.py","control_manifest.json","accepted235_observed_bindings.json","README.md"]:
+              source=packet/name
+              if source.is_file(): shutil.copyfile(source,controls/name)
+          package=packet.parent/"new-targets25-20261224"
+          if package.is_dir(): shutil.copytree(package,controls/"new_targets25",dirs_exist_ok=True)
+          workflow=pathlib.Path(".github/workflows/ffba-exact235-reuse-new25.yml")
+          if workflow.is_file(): shutil.copyfile(workflow,controls/"workflow.yml.txt")
+          log=temp/"p196_reuse25_inputs/checker-build.log"
+          if log.is_file(): shutil.copyfile(log,work/"checker-build.log")
+          paths=[work/"prepare_status.json",work/"intake.json",work/"new_target_gate/receipt.json"]
+          paths+=sorted((work/"lean/verification").glob("*/*/receipt.json"))
+          for path in paths:
+              if not path.is_file(): continue
+              raw=path.read_bytes();relative=str(path.relative_to(work))
+              print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+relative)
+              print("BEGIN_FULL_RECEIPT "+relative)
+              print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+              print("END_FULL_RECEIPT "+relative)
+          print("ONLY_PASSED_TARGETS_ARE_ACCEPTED;QUARANTINE_IS_NOT_ACCEPTED;P196_UNDECIDED")
+          PY
+      - name: Save closure objects and all observed proof and failure records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-exact235-reuse-new25-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_exact235_reuse_new25
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
