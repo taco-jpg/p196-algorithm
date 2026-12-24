@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.SharedPredecessorSixWithGap
+#print axioms UniformSixRelaxationProbe.SharedPredecessorSixWithGap.supported_implies_old
+#print axioms UniformSixRelaxationProbe.SharedPredecessorSixWithGap.fields_witness_facts
+#print axioms UniformSixRelaxationProbe.SharedPredecessorSixWithGap.fields_supported
+#print axioms UniformSixRelaxationProbe.SharedPredecessorSixWithGap.first228_supported
