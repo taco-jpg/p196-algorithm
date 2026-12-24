@@ -31,6 +31,20 @@ macro "existingCorridorAdvanceFields10" : term =>
 private def evenFrame (l j border : Nat) : PeriodicCapGluing.CapFrame :=
   ⟨l,1,0,[0],[j],[],true,true,[1],[j],[],true,true,[],[border]⟩
 
+private theorem terminal_two_options (z e : Nat) (hz : z≤18) (he : e≤1)
+    (h : (z+e)/10+(z+1)%10=2) : z=1 ∨ z=10 := by
+  by_cases hz9 : z=9
+  · have hm : (z+1)%10=0 := by omega
+    have hd : (z+e)/10≤1 := by omega
+    omega
+  · by_cases hzl : z<9
+    · have hm : (z+1)%10=z+1 := Nat.mod_eq_of_lt (by omega)
+      have hd : (z+e)/10=0 := Nat.div_eq_of_lt (by omega)
+      exact Or.inl (by omega)
+    · have hm : (z+1)%10=z-9 := by omega
+      have hd : (z+e)/10=1 := by omega
+      exact Or.inr (by omega)
+
 private theorem window10 (r : Nat) (X Z : List Nat)
     (h : Accept (rightFrameAtCut r 10) X Z) :
     window X (lowInAt r 10) 1 [exitCarry X (lowInAt r 10)]
@@ -139,7 +153,8 @@ private theorem phase10_small_thirteen (r : Nat) (P : List Nat) (u : Nat)
     have hl := congrArg (fun L : List Nat => L.getLastD 0) hw12
     simpa only [existingEightOuterRawLast,Nat.zero_add,List.getLastD_concat,
       exit_append,exitCarry,e] using hl
-  have ht : 2*b+d=1 ∨ 2*b+d=10 := by omega
+  have ht : 2*b+d=1 ∨ 2*b+d=10 :=
+    terminal_two_options (2*b+d) e hv he hterminal
   have hb5 : b=5 := by rcases ht with ht|ht <;> omega
   dsimp only [b] at hb5
   by_cases hu9 : u=9

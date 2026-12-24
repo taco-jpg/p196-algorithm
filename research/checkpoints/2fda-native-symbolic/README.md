@@ -4,7 +4,7 @@ P196 remains unresolved. Accepted results here constrain candidate eight-cell pe
 
 ## Accepted mathematical increment
 
-Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **51 modules /126 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; the next continuation starts from211 pairs.
+Native attempt01 completed ten strict module checks: five new mathematical modules with nine audited endpoint symbols, plus five restorations of existing source results. Current unique post-v13 mathematical total: **52 modules /128 audited symbols**. Existing200 accepted source/object pairs were reused unchanged. Native attempt02 then accepted DoubleNineTail (two endpoints), reusing210 paired inputs unchanged; native attempt03 then accepted FourteenPredecessors (two endpoints), reusing211 pairs. The next continuation starts from212 pairs.
 
 | New module | Conditional result |
 | --- | --- |
@@ -14,6 +14,7 @@ Native attempt01 completed ten strict module checks: five new mathematical modul
 | EightBulkSecondCropPredecessor | Four actual edges at phases15–18 force the correlated terminal coefficient/prefix-carry pairs(2,0),(4,1),(6,1). |
 | EightBulkCorridorPredecessors | Restricts the actual phase3 predecessor 和 the same-prefix carries/ranges before root coefficients12 和16. |
 | EightBulkDoubleNineTail | Excludes full 和 free roots ending[9,9,0,1,1,4] with arbitrary preceding prefix under the unchanged positive304*k return. |
+| EightBulkFourteenPredecessors | Full 和 free roots ending[a,14,9,0,1,1,4] force a=18 under that same return, with arbitrary preceding prefix. |
 
 The additional width-seven domain theorem is separately accepted in `width7_domain/`. Width7 enumeration remains unrun.
 
@@ -26,6 +27,12 @@ Complete recoverable package: `accepted01/strict_increment.json`, SHA256776ae4e1
 ## Native attempt02
 
 `accepted02/acceptance_index.json` records the strict DoubleNineTail source ff780b4a, emitted object e1dcc014, original receipt babdc0ae, two endpoints 和 standard axiom sets. Complete exact recovery package `accepted02/strict_increment.json` has SHA25673a24aa8da3feb9e1906249bdde2d398e4fdbf95900b8eac919e95e491b14727. Independent final binding is retained alongside it.
+
+## Native attempt03
+
+`accepted03/acceptance_index.json` records the strict FourteenPredecessors source9f1e069d, emitted objectd5abb641, original receipt1a7c5561, two endpoints 和 standard axiom sets. Complete exact recovery package `accepted03/strict_increment.json` SHA2569f6aa1ae54c21c0adda2d79b79c0b55348c7b49b723ca44f57ba6318211306f7 preserves60 exact files. Independent final binding, frozen controls 和 invocation are retained alongside it.
+
+The whole batch finished failed at CorridorAdvance's arithmetic step142. Five later targets were blocked. That failed source24048 is preserved in the exact package; repaired source11ca5639 is independently reviewed 和 still pending strict verification. No accepted pair was rebuilt 和 no research query was rerun.
 
 ## Failed 和 pending work
 
