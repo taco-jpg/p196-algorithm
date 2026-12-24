@@ -1,0 +1,82 @@
+import P196Research13.BDeltaOneTenthClock
+import P196Research13.BDeltaOneEleventhProfiles
+
+/-! Pending original-time eleventh-predecessor consumer. The ninth, tenth,
+and eleventh rows are canonical rows of the SAME orbit196 history.
+Both full coefficient joins and both width/carry splits are retained. -/
+namespace P196Research13.BDeltaOneEleventhClock
+
+open Direct196Overflow
+open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth
+open SevenColumnProjection
+
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem actual_delta_one_eleventh_predecessor
+    (t m : Nat) (d : Nat → Nat)
+    (ht : 111 ≤ t) (hm : 4 ≤ m)
+    (hcan : Canonical (orbit 196 t) d (2 * m + 9))
+    (hp : wordPrefix (columnSum d (2 * m + 9)) (m + 4) =
+      ZeroGapB.target m 11)
+    (hc : DecimalDigits.carry (columnSum d (2 * m + 9)) (2 * m + 9) = 1)
+    (hpal : Palindrome (orbit 196 (t + 1))) :
+    ∃ e9 e10 e11 : Nat → Nat, ∃ K L : Nat,
+      Canonical (orbit 196 (t - 9)) e9 (2 * m + 6) ∧
+      DecimalDigits.carry (columnSum e9 (2 * m + 6)) (2 * m + 6) = 1 ∧
+      (wordPrefix (columnSum e9 (2 * m + 6)) 3 = [10,3,9] ∨
+       wordPrefix (columnSum e9 (2 * m + 6)) 3 = [10,12,18]) ∧
+      Canonical (orbit 196 (t - 10)) e10 K ∧
+      (∀ i, i < 2 * m + 6 →
+        nextColumns (columnSum e10 K) K i = columnSum e9 (2 * m + 6) i) ∧
+      ((K = 2 * m + 6 ∧ DecimalDigits.carry (columnSum e10 K) K = 0 ∧
+        (wordPrefix (columnSum e10 K) 3 = [5,1,9] ∨
+         wordPrefix (columnSum e10 K) 3 = [5,1,14] ∨
+         wordPrefix (columnSum e10 K) 3 = [5,6,9])) ∨
+       (K = 2 * m + 5 ∧ DecimalDigits.carry (columnSum e10 K) K = 1 ∧
+        (wordPrefix (columnSum e10 K) 3 = [9,13,5] ∨
+         wordPrefix (columnSum e10 K) 3 = [9,13,14]))) ∧
+      Canonical (orbit 196 (t - 11)) e11 L ∧
+      (∀ i, i < K →
+        nextColumns (columnSum e11 L) L i = columnSum e10 K i) ∧
+      ((L = K ∧ DecimalDigits.carry (columnSum e11 L) L = 0 ∧
+        wordPrefix (columnSum e11 L) 3 ∈ BDeltaOneEleventhProfiles.nongrowthSources) ∨
+       (L + 1 = K ∧ DecimalDigits.carry (columnSum e11 L) L = 1 ∧
+        wordPrefix (columnSum e11 L) 3 ∈ BDeltaOneEleventhProfiles.growthSources)) := by
+  obtain ⟨e9,e10,K,he9,hc9,hp9,he10,hcols10,hsplit10⟩ :=
+    BDeltaOneTenthClock.actual_delta_one_tenth_predecessor
+      t m d (by omega) hm hcan hp hc hpal
+  have hK : 3 ≤ K := by
+    rcases hsplit10 with ⟨hK,_,_⟩ | ⟨hK,_,_⟩ <;> omega
+  have hp10 : wordPrefix (columnSum e10 K) 3 ∈
+      BDeltaOneEleventhProfiles.tenthTargets := by
+    rcases hsplit10 with ⟨_,_,h0 | h1 | h2⟩ | ⟨_,_,h0 | h1⟩
+    · simp [BDeltaOneEleventhProfiles.tenthTargets,h0]
+    · simp [BDeltaOneEleventhProfiles.tenthTargets,h1]
+    · simp [BDeltaOneEleventhProfiles.tenthTargets,h2]
+    · simp [BDeltaOneEleventhProfiles.tenthTargets,h0]
+    · simp [BDeltaOneEleventhProfiles.tenthTargets,h1]
+  obtain ⟨e11,L,he11,hW11,hcols11⟩ :=
+    ZeroGapASecondActual.previous_columns (t - 10) K e10 (by omega) he10
+  rw [show (t - 10) - 1 = t - 11 by omega] at he11
+  have hprefix11 := Agent124.PrefixK.projectK_congr 3
+    (nextColumns (columnSum e11 L) L) (columnSum e10 K) K hcols11
+  simp only [Agent124.PrefixK.projectK_long 3
+      (nextColumns (columnSum e11 L) L) K hK,
+    Agent124.PrefixK.projectK_long 3 (columnSum e10 K) K hK] at hprefix11
+  have himage11 := hp10
+  rw [← hprefix11] at himage11
+  have hsplit11 := BDeltaOneEleventhProfiles.actual_eleven_prefix_source
+    (t - 11) L e11 (by omega) he11 himage11
+  refine ⟨e9,e10,e11,K,L,he9,hc9,hp9,he10,hcols10,hsplit10,he11,hcols11,?_⟩
+  rcases hsplit11 with ⟨hc11,hp11⟩ | ⟨hc11,hp11⟩
+  · have hwidth : L = K := by
+      simpa only [nextWidth,hc11,if_pos] using hW11
+    exact Or.inl ⟨hwidth,hc11,hp11⟩
+  · have hwidth : L + 1 = K := by
+      simpa only [nextWidth,hc11,Nat.one_ne_zero,if_false] using hW11
+    exact Or.inr ⟨hwidth,hc11,hp11⟩
+
+#print axioms actual_delta_one_eleventh_predecessor
+
+end P196Research13.BDeltaOneEleventhClock
