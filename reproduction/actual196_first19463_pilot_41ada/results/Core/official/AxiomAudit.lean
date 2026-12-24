@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.Native22Refutation.FirstPattern19463Instances.Core
+#print axioms Agent104.DFASafety.Native22Refutation.FirstPattern19463Instances.checked_instance_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.FirstPattern19463Instances.checked_instances_unsat
+#print axioms Agent104.DFASafety.Native22Refutation.FirstPattern19463Instances.checked_indices_unsat

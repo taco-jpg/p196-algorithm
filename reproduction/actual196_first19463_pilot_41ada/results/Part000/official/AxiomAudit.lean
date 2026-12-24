@@ -1,0 +1,3 @@
+import P196.FoldedDFAMonitor.Native22Refutation.FirstPattern19463Instances.Part000
+#print axioms Agent104.DFASafety.Native22Refutation.FirstPattern19463Instances.Part000.bindings_checked
+#print axioms Agent104.DFASafety.Native22Refutation.FirstPattern19463Instances.Part000.local_claims
