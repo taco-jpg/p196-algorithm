@@ -83,6 +83,7 @@ theorem target_prefixes :
     ∀ w : Fin 2,
       Prefix (columnSum (digits w.val 3) (width w.val 3))
         (width w.val 3) 11 9 5 := by
+  unfold Prefix
   decide +kernel
 
 private theorem finite_nonpalindromes :
