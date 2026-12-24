@@ -28,6 +28,36 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore exact provisional build cache from the failed assembly attempt
+        id: provisional_build_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-15230fd7bfab1838414e8217063555df81863fb9-51640112647-1
+          fail-on-cache-miss: true
+      - name: Require the exact provisional cache hit without accepting any proof
+        shell: bash
+        run: |
+          test "${{ steps.provisional_build_cache.outputs.cache-hit }}" = "true"
+          python3 - <<'PYRESUME'
+          import json, os
+          from pathlib import Path
+          receipt = {
+              "schema": "p196-provisional-build-resume-v1",
+              "status": "EXACT_FAILED_ATTEMPT_BUILD_CACHE_RESTORED",
+              "cache_key": "lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-15230fd7bfab1838414e8217063555df81863fb9-51640112647-1",
+              "dispatch_source_commit": "15230fd7bfab1838414e8217063555df81863fb9",
+              "verification_source_commit": "23ac97c935a2f99cf5f9986368cb3808bc301011",
+              "run_id": 51640112647,
+              "primary_report_sha256": "a00db8e6db1074dfb1b7b9b9dd1631f2cebbc8cf0b0ab4cc3fcba0d10f0afc5c",
+              "cached_products_are_provisional": True,
+              "prior_official_replay_performed": False,
+              "new_proof_acceptance_from_cache": False,
+              "complete_current_gate_still_required": True,
+          }
+          destination = Path(os.environ["RUNNER_TEMP"]) / "native22-core-facts-provisional-build-resume.json"
+          destination.write_text(json.dumps(receipt, indent=2) + "\n")
+          PYRESUME
       - name: Prepare the exact existing accepted source baseline
         shell: bash
         run: |
@@ -402,6 +432,7 @@ jobs:
             ${{ runner.temp }}/native22-core-facts-verification.json
             ${{ runner.temp }}/native22-core-facts-verification.log
             ${{ runner.temp }}/native22-core-facts-per-file-budget.json
+            ${{ runner.temp }}/native22-core-facts-provisional-build-resume.json
             ${{ runner.temp }}/native22-core-facts-import-binding.json
             ${{ runner.temp }}/native22-core-facts-import-restoration.json
             ${{ runner.temp }}/native22-core-facts-import-restoration.prior
