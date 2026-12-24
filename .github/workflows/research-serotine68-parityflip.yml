@@ -1,42 +1,71 @@
-name: Serotine68 exact accepted K1 product recovery
+name: Publish accepted Serotine68 K1 sources and checked catalog
 on:
   push:
     branches: [research/serotine68-parityflip-verify-20261224]
+    paths: [research/checkpoints/serotine68-k1-parityflip/integration/integration_plan.json]
 permissions:
-  contents: read
-  actions: read
+  contents: write
 concurrency:
-  group: serotine68-parityflip
+  group: p196-branch-retirement
+  queue: max
   cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
 jobs:
-  recover:
+  integrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout immutable publication controls without write credentials
+        uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
+          path: controls
           fetch-depth: 1
-          sparse-checkout: |
-            lean
-            research/checkpoints/serotine68-k1-parityflip
-          sparse-checkout-cone-mode: false
-      - name: Restore exact actually accepted six-module cache
-        uses: actions/cache/restore@v4
+          persist-credentials: false
+          sparse-checkout: research/checkpoints/serotine68-k1-parityflip
+      - name: Checkout fresh main after shared queue admission
+        uses: actions/checkout@v4
         with:
-          path: lean/.lake
-          key: serotine68-centre-a820aaed07e4bd31dfc903f1cc07e55c4c4ee275-51660873981-1
-          fail-on-cache-miss: true
-      - name: Bind original receipts and recover exact accepted products
+          ref: main
+          path: repository
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Prepare exact accepted source overlay and run original maintenance gates
         run: >-
-          python3 research/checkpoints/serotine68-k1-parityflip/export_centre_cache.py
-          --repo "$GITHUB_WORKSPACE"
-          --output "$RUNNER_TEMP/serotine68-centre-products"
-      - name: Preserve recovered actual products and raw acceptance receipts
+          python3 -B controls/research/checkpoints/serotine68-k1-parityflip/integration/publish_checked_tree.py
+          --prepare
+          --repo "$GITHUB_WORKSPACE/repository"
+          --controls "$GITHUB_WORKSPACE/controls"
+          --plan "$GITHUB_WORKSPACE/controls/research/checkpoints/serotine68-k1-parityflip/integration/integration_plan.json"
+          --output "$RUNNER_TEMP/serotine68-k1-main-publication"
+      - name: Preserve actual checked inputs and maintenance diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: serotine68-centre-products-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/serotine68-centre-products
+          name: serotine68-k1-main-checks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine68-k1-main-publication
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish only the checked descendant under the exact current-main precheck
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -B controls/research/checkpoints/serotine68-k1-parityflip/integration/publish_checked_tree.py
+          --publish
+          --repo "$GITHUB_WORKSPACE/repository"
+          --controls "$GITHUB_WORKSPACE/controls"
+          --plan "$GITHUB_WORKSPACE/controls/research/checkpoints/serotine68-k1-parityflip/integration/integration_plan.json"
+          --output "$RUNNER_TEMP/serotine68-k1-main-publication"
+      - name: Preserve exact nonforce push outcome and remote tree readback
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine68-k1-main-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine68-k1-main-publication
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
