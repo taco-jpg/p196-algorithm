@@ -1,0 +1,460 @@
+"""Strict, resumable compile/replay/import-audit for exact new target modules."""
+from pathlib import Path
+import atexit
+import hashlib
+import datetime
+import json
+import math
+import os
+import re
+import resource
+import signal
+import shutil
+import subprocess
+import sys
+import time
+import reuse_external_dependencies as external_dependencies
+
+ROOT = Path(__file__).resolve().parent
+TOOLCHAIN = Path('/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain')
+CHECKER = Path('/workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker')
+DEP_ROOT = Path('/workspace/scratch/d4d60eb31d5b/action30101')
+DEP_REL = Path('P196/FoldedDFAMonitor/Native22Refutation/RupComposition')
+PINS = {'lean': 'e062a5ec1d361e89e5e60400c1520f804860fde52dcc52fe55a9689e43e3fdfe',
+        'olean': '1db3fa8f3bf09c7d9b7152d512d8fcb0715e9739083d75ccf93b78e148a6665a'}
+
+def parse_options(arguments):
+    values = {}
+    selection = set()
+    for argument in arguments:
+        if argument == '--cached-only':
+            assert 'cached_only' not in values, 'Duplicate --cached-only'
+            values['cached_only'] = True
+        elif argument.startswith('--'):
+            name, separator, value = argument.partition('=')
+            assert separator and name in {'--plan','--bundle-seconds','--memory-gib','--object-root','--stack-kib'}, 'Unknown option: '+argument
+            assert name not in values and value, 'Duplicate or empty option: '+name
+            values[name] = value
+        else:
+            selection.add(argument)
+    bundle = float(values['--bundle-seconds']) if '--bundle-seconds' in values else None
+    assert bundle is None or math.isfinite(bundle) and 0 < bundle <= 60, 'Bundle limit must be in (0,60] seconds'
+    memory = float(values.get('--memory-gib', 2 if bundle is not None else 8))
+    assert math.isfinite(memory) and 0 < memory <= (2 if bundle is not None else 8), 'Invalid memory limit'
+    stack_kib = int(values['--stack-kib']) if '--stack-kib' in values else None
+    assert stack_kib is None or 4 <= stack_kib <= 65536 and stack_kib % 4 == 0, 'Invalid explicit stack size'
+    return {'cached_only':values.get('cached_only',False), 'plan':values.get('--plan'),
+            'bundle_seconds':bundle, 'memory_gib':memory,
+            'memory_bytes':int(memory*1024**3), 'selection':selection,
+            'object_root':values.get('--object-root'), 'stack_kib':stack_kib}
+
+class BundleExpired(RuntimeError):
+    pass
+
+class NativeBudget:
+    """Sum observed native launch/wait/cleanup intervals, never cached work."""
+    def __init__(self, limit):
+        self.limit = limit
+        self.spent = 0.0
+        self.halted = False
+        self.events = []
+        self.cache_hits = []
+
+    def allowance(self):
+        if self.halted:
+            raise BundleExpired('Native execution already stopped after a failure or expiry')
+        if self.limit is None:
+            return 1200.0
+        remaining = self.limit-self.spent
+        # Reserve a small part of the remaining wall cap for kill/wait cleanup.
+        if remaining <= 0.25:
+            self.halted = True
+            raise BundleExpired('No safely launchable native wall time remains')
+        return min(1200.0, remaining-0.25)
+
+    def add_interval(self, seconds):
+        assert math.isfinite(seconds) and seconds >= 0
+        self.spent += seconds
+        if self.limit is not None and self.spent >= self.limit:
+            self.halted = True
+            return False
+        return True
+
+def utc_now():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+options = parse_options(sys.argv[1:])
+cached_only = options['cached_only']
+native_budget = NativeBudget(options['bundle_seconds'])
+frozen_imports = {}
+bundle_report = None
+object_root = (ROOT/options['object_root']).resolve() if options['object_root'] else None
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+for ext, digest in PINS.items():
+    original = DEP_ROOT/'lean'/DEP_REL.with_suffix('.'+ext)
+    target = ROOT/'lean'/DEP_REL.with_suffix('.'+ext)
+    assert sha(original) == digest
+    if not target.exists():
+        if ext == 'olean':
+            os.link(original, target)
+        else:
+            shutil.copyfile(original, target)
+    assert sha(target) == digest
+dep_receipt = json.loads((DEP_ROOT/'logs/dependency.json').read_text())
+assert dep_receipt['status'] == 'PASSED' and dep_receipt['returncode'] == 0
+assert dep_receipt['olean_sha256'] == PINS['olean']
+assert dep_receipt['lean_sha256'] == PINS['lean']
+assert dep_receipt['log_sha256'] == sha(DEP_ROOT/'logs/dependency.log')
+assert dep_receipt['checker_sha256'] == sha(CHECKER)
+(ROOT/'logs').mkdir(exist_ok=True)
+(ROOT/'logs/dependency_reuse.json').write_text(json.dumps({
+    'status': 'REUSED_EXACT_ACCEPTED_PAIR', 'source_root': str(DEP_ROOT),
+    'source_pins': PINS, 'original_replay_receipt': dep_receipt,
+    'original_replay_log_sha256': sha(DEP_ROOT/'logs/dependency.log'),
+    'new_dependency_compilations': 0, 'new_dependency_replays': 0,
+}, indent=2)+'\n')
+
+env = os.environ.copy()
+env['PATH'] = str(TOOLCHAIN/'bin')+os.pathsep+env['PATH']
+env['LEAN_SYSROOT'] = str(TOOLCHAIN)
+env['LEAN_PATH'] = os.pathsep.join([str(object_root),str(ROOT/'lean')]) if object_root else str(ROOT/'lean')
+env['LEAN_NUM_THREADS'] = '1'
+lean = str(TOOLCHAIN/'bin/lean')
+runtime_evidence = ROOT/'logs/SavedRupBatch19592_19607/compile.json'
+runtime_evidence_record = json.loads(runtime_evidence.read_text())
+assert runtime_evidence_record['status'] == 'PASSED' and runtime_evidence_record['returncode'] == 0
+runtime = runtime_evidence_record['runtime']
+assert runtime == {
+    'lean_binary_sha256':'92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023',
+    'checker_binary_sha256':'4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9',
+    'lean_version':'Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)'}
+assert runtime['lean_binary_sha256'] == sha(lean)
+assert runtime['checker_binary_sha256'] == sha(CHECKER)
+
+def limits():
+    resource.setrlimit(resource.RLIMIT_AS, (options['memory_bytes'], options['memory_bytes']))
+    if options['stack_kib'] is not None:
+        stack_bytes = options['stack_kib']*1024
+        resource.setrlimit(resource.RLIMIT_STACK, (stack_bytes,stack_bytes))
+
+lean_command_prefix = [lean,'-j1']
+if options['stack_kib'] is not None:
+    lean_command_prefix.append('-s'+str(options['stack_kib']))
+lean_command_prefix.append('-DwarningAsError=true')
+
+def persist_bundle(status, error=None):
+    if bundle_report is None:
+        return
+    bundle_report.update({'status':status, 'updated_at_utc':utc_now(),
+        'native_wall_seconds_observed':native_budget.spent,
+        'native_process_events':native_budget.events, 'cached_stages':native_budget.cache_hits,
+        'cumulative_child_peak_rss_kib':resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss})
+    if error is not None:
+        bundle_report['error'] = error
+    (ROOT/'logs'/bundle_report['receipt_filename']).write_text(json.dumps(bundle_report,indent=2)+'\n')
+
+def resolve_import_object(module):
+    relative = Path(module.replace('.', '/')).with_suffix('.olean')
+    roots = ([object_root] if object_root else [])+[ROOT/'lean',TOOLCHAIN/'lib/lean']
+    for directory in roots:
+        candidate = directory/relative
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError('No compiled import object in declared load path: '+module)
+
+def target_object(module, source):
+    if object_root is None:
+        return source.with_suffix('.olean')
+    target = object_root/Path(module.replace('.', '/')).with_suffix('.olean')
+    target.parent.mkdir(parents=True,exist_ok=True)
+    # The checker sees real directories; no directory symlink overlay is created.
+    current = target.parent
+    while current != object_root.parent:
+        assert not current.is_symlink(), 'Object root directories must be real directories'
+        current = current.parent
+    return target
+
+def parse_axiom_inventory(output):
+    """Parse both Lean inventory forms and reject any unparsed output."""
+    pattern = re.compile(
+        r"^'([^'\r\n]+)' (?:depends on axioms: \[([^\]]*)\]|"
+        r"does not depend on any axioms)[ \t]*(?:\n|$)", re.M)
+    inventories = []
+    cursor = 0
+    for match in pattern.finditer(output):
+        assert not output[cursor:match.start()].strip(), 'Unparsed axiom audit output'
+        raw = match.group(2)
+        axioms = [] if raw is None or not raw.strip() else [v.strip() for v in raw.split(',')]
+        assert all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9.]*', v) for v in axioms), 'Malformed axiom list'
+        assert len(axioms) == len(set(axioms)), 'Duplicate axiom in inventory'
+        inventories.append((match.group(1), axioms))
+        cursor = match.end()
+    assert not output[cursor:].strip(), 'Unparsed axiom audit output'
+    return inventories
+
+def dependency_context(source, seen=None):
+    """Bind imported project objects to their accepted source and receipts."""
+    pins = {} if seen is None else seen
+    for line in re.findall(r'^import\s+([^\n]+)', source.read_text(), re.M):
+        for module in line.split():
+            if module in pins:
+                continue
+            relative = Path(module.replace('.', '/'))
+            if not module.startswith('P196.'):
+                obj = resolve_import_object(module)
+                standard_obj = TOOLCHAIN/'lib/lean'/relative.with_suffix('.olean')
+                assert sha(obj) == sha(standard_obj), 'Nonstandard object shadows pinned standard library'
+                pins[module] = {'object_sha256':sha(obj),'provenance':'pinned_Lean4.19_standard_library'}
+                continue
+            src = ROOT/'lean'/relative.with_suffix('.lean')
+            obj = resolve_import_object(module)
+            pair = {'source_sha256':sha(src),'object_sha256':sha(obj)}
+            external = external_dependencies.context(module, ROOT, runtime, parse_axiom_inventory)
+            if module == 'P196.FoldedDFAMonitor.Native22Refutation.RupComposition':
+                assert pair == {'source_sha256':PINS['lean'],'object_sha256':PINS['olean']}
+                pair['acceptance_receipt_sha256'] = sha(DEP_ROOT/'logs/dependency.json')
+                pair['provenance'] = 'reused_original_official_replay'
+            elif external is not None:
+                assert external['source_sha256'] == pair['source_sha256']
+                assert external['object_sha256'] == pair['object_sha256']
+                pair = external
+            else:
+                directory = ROOT/'logs'/src.stem
+                accepted_file = directory/'ACCEPTED.json'
+                accepted = json.loads(accepted_file.read_text())
+                assert accepted['status'] == 'COMPILE_REPLAY_AUDIT_PASSED'
+                assert accepted['source_sha256'] == pair['source_sha256']
+                assert accepted['object_sha256'] == pair['object_sha256']
+                if 'source_path' in accepted:
+                    assert Path(accepted['source_path']).resolve() == src.resolve()
+                if 'object_path' in accepted:
+                    assert Path(accepted['object_path']).resolve() == obj.resolve()
+                for stage in ['compile','replay','audit']:
+                    rec = json.loads((directory/(stage+'.json')).read_text())
+                    assert rec['status'] == 'PASSED' and rec['returncode'] == 0
+                    assert rec['source_sha256'] == pair['source_sha256']
+                    assert rec['object_sha256'] == pair['object_sha256']
+                    assert rec['log_sha256'] == sha(directory/(stage+'.log'))
+                    assert rec['runtime'] == runtime
+                    assert rec['dependency_pins'] == PINS
+                pair['acceptance_receipt_sha256'] = sha(accepted_file)
+                pair['provenance'] = 'strict_compile_same_object_replay_import_audit'
+            pins[module] = pair
+            dependency_context(src,pins)
+    for module, pair in pins.items():
+        expected = frozen_imports.get(module)
+        if expected is not None:
+            for key in ['source_sha256','object_sha256','acceptance_receipt_sha256']:
+                if key in expected:
+                    assert pair.get(key) == expected[key], 'Frozen import identity changed: '+module
+    return pins
+
+def run(stage, command, source, obj, directory):
+    if native_budget.halted:
+        persist_bundle('STOPPED', 'Prior native failure or deadline expiry')
+        raise SystemExit('Native execution already stopped')
+    record = directory/(stage+'.json')
+    logfile = directory/(stage+'.log')
+    before = {'source_sha256': sha(source), 'object_sha256': sha(obj) if obj.exists() else None}
+    dependencies = dependency_context(source)
+    audit_source = Path(command[-1]) if stage == 'audit' else None
+    context = {'context_version':2,'command':command,'cwd':str(ROOT/'lean'),
+        'runtime':runtime,'imported_object_context':dependencies,
+        'environment':{k:env[k] for k in ['LEAN_PATH','LEAN_NUM_THREADS','LEAN_SYSROOT']},
+        'audit_source_sha256':sha(audit_source) if audit_source else None}
+    if options['stack_kib'] is not None:
+        context['explicit_process_stack_limit_bytes'] = options['stack_kib']*1024
+        context['explicit_lean_worker_stack_kib'] = options['stack_kib'] if stage != 'replay' else None
+    if record.exists():
+        prior = json.loads(record.read_text())
+        if (prior['status'] == 'PASSED' and prior.get('returncode') == 0
+            and prior['source_sha256'] == before['source_sha256']
+            and prior.get('object_sha256') == before['object_sha256']
+            and prior.get('log_sha256') == sha(logfile)
+            and all(prior.get(k) == v for k,v in context.items())):
+            native_budget.cache_hits.append({'stage':stage,'module':source.stem,
+                'reused_at_utc':utc_now(),'receipt_sha256':sha(record),'new_native_calls':0})
+            persist_bundle('RUNNING')
+            print(json.dumps({'stage':stage, 'module':source.stem, 'reuse':True,
+                              'new_native_calls':0}), flush=True)
+            return prior
+    if cached_only:
+        raise SystemExit('Cached-only recovery requires an exact successful '+stage+' receipt for '+source.stem)
+    try:
+        stage_cap = native_budget.allowance()
+    except BundleExpired as error:
+        persist_bundle('EXPIRED',str(error))
+        raise SystemExit(str(error)) from error
+    receipt = {'status':'RUNNING', 'stage':stage, 'command':command,
+        'cwd':str(ROOT/'lean'), 'environment':{k:env[k] for k in ['LEAN_PATH','LEAN_NUM_THREADS','LEAN_SYSROOT']},
+        'timeout_seconds':stage_cap, 'default_stage_timeout_seconds':1200,
+        'address_space_limit_bytes':options['memory_bytes'],'thread_limit':1,
+        'bundle_limit_seconds':native_budget.limit,'bundle_native_seconds_before':native_budget.spent,
+        'source_sha256':before['source_sha256'],'source_path':str(source.resolve()),
+        'object_path':str(obj.resolve()), 'dependency_pins':PINS, 'runtime':runtime,
+        'runtime_identity_receipt_sha256':sha(runtime_evidence),
+        'timing_basis':'Observed monotonic native launch/wait/cleanup interval; UTC captured at its boundaries.',
+        'rss_basis':'Linux cumulative RUSAGE_CHILDREN ru_maxrss in KiB, not a per-stage peak.'}
+    receipt.update(context)
+    record.write_text(json.dumps(receipt,indent=2)+'\n')
+    process = None
+    receipt['started_at_utc'] = utc_now()
+    started = time.monotonic()
+    deadline = started+stage_cap
+    with logfile.open('w') as f:
+        try:
+            process = subprocess.Popen(command, cwd=ROOT/'lean', env=env, stdout=f,
+                stderr=subprocess.STDOUT, preexec_fn=limits, start_new_session=True)
+            receipt['native_pid'] = process.pid
+            record.write_text(json.dumps(receipt,indent=2)+'\n')
+            remaining = deadline-time.monotonic()
+            receipt['wait_timeout_seconds'] = max(0.0,remaining)
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(command,stage_cap)
+            returncode = process.wait(timeout=remaining)
+            receipt['returncode'] = returncode
+            receipt['status'] = 'PASSED' if returncode == 0 else 'FAILED'
+        except subprocess.TimeoutExpired:
+            if process is not None:
+                try:
+                    os.killpg(process.pid,signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+            receipt['returncode'] = None
+            receipt['status'] = 'TIMEOUT'
+        except BaseException as error:
+            if process is not None:
+                try:
+                    os.killpg(process.pid,signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+            receipt['returncode'] = None
+            receipt['status'] = 'INTERRUPTED' if isinstance(error,KeyboardInterrupt) else 'NATIVE_LAUNCH_OR_WAIT_ERROR'
+            receipt['native_error'] = type(error).__name__+': '+str(error)
+        finally:
+            receipt['completed_at_utc'] = utc_now()
+            receipt['seconds'] = time.monotonic()-started
+            receipt['cumulative_child_peak_rss_kib'] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    within_bundle = native_budget.add_interval(receipt['seconds'])
+    receipt['bundle_native_seconds_after'] = native_budget.spent
+    if not within_bundle:
+        receipt['native_exit_status'] = receipt['status']
+        receipt['status'] = 'BUNDLE_EXPIRED'
+    elif receipt['status'] == 'PASSED' and receipt['seconds'] > stage_cap:
+        receipt['native_exit_status'] = receipt['status']
+        receipt['status'] = 'DEADLINE_EXPIRED'
+    receipt['log_sha256'] = sha(logfile)
+    receipt['object_sha256'] = sha(obj) if obj.exists() else None
+    receipt['object_bytes'] = obj.stat().st_size if obj.exists() else None
+    # Preserve the observed subprocess result even if a subsequent identity gate fails.
+    record.write_text(json.dumps(receipt,indent=2)+'\n')
+    try:
+        assert sha(source) == before['source_sha256']
+        assert dependency_context(source) == dependencies
+        if audit_source:
+            assert sha(audit_source) == context['audit_source_sha256']
+        if stage != 'compile':
+            assert receipt['object_sha256'] == before['object_sha256']
+    except Exception as error:
+        receipt['native_exit_status'] = receipt['status']
+        receipt['status'] = 'IDENTITY_MISMATCH'
+        receipt['identity_error'] = type(error).__name__+': '+str(error)
+    if receipt['status'] != 'PASSED':
+        native_budget.halted = True
+    record.write_text(json.dumps(receipt,indent=2)+'\n')
+    native_budget.events.append({'stage':stage,'module':source.stem,'status':receipt['status'],
+        'started_at_utc':receipt['started_at_utc'],'completed_at_utc':receipt['completed_at_utc'],
+        'native_wall_seconds':receipt['seconds'],'native_pid':receipt.get('native_pid'),
+        'timeout_seconds':stage_cap,'returncode':receipt['returncode'],
+        'receipt_sha256':sha(record),'cumulative_child_peak_rss_kib':receipt['cumulative_child_peak_rss_kib']})
+    persist_bundle('RUNNING' if receipt['status'] == 'PASSED' else 'STOPPED')
+    print(json.dumps({'stage':stage,'module':source.stem,'status':receipt['status'],
+        'seconds':receipt['seconds'],'returncode':receipt['returncode']}), flush=True)
+    if receipt['status'] != 'PASSED':
+        print(logfile.read_text()[-6000:], flush=True)
+        raise SystemExit(1)
+    return receipt
+
+plan_path = ROOT/(options['plan'] if options['plan'] else 'data/verification_plan.json')
+assert not options['plan'] or plan_path.is_file(), 'Requested verification plan is missing'
+generation = json.loads((plan_path if plan_path.exists() else ROOT/'data/generation.json').read_text())
+selection = options['selection']
+assert selection <= {item['module'].split('.')[-1] for item in generation['modules']}, 'Unknown module selection'
+frozen_imports = generation.get('frozen_imports',{})
+if generation.get('schema') == 'p196-r22-optional-short-bundle-plan-v1':
+    assert options['bundle_seconds'] is not None, 'This optional short plan requires --bundle-seconds'
+    assert options['memory_gib'] <= 2 and options['bundle_seconds'] <= 60
+    assert generation['verifier_sha256'] == sha(Path(__file__)), 'Frozen short-plan verifier changed'
+    assert generation['external_helper_sha256'] == sha(ROOT/'reuse_external_dependencies.py')
+    order = {item['module']:index for index,item in enumerate(generation['modules'])}
+    assert len(order) == len(generation['modules'])
+    for item in generation['modules']:
+        actual_imports = re.findall(r'^import (.+)$',(ROOT/item['path']).read_text(),re.M)
+        assert actual_imports == item['imports'], 'Frozen direct imports changed'
+        actual_internal = [name for name in actual_imports if name in order]
+        assert actual_internal == item['internal_dependencies']
+        assert all(order[name] < order[item['module']] for name in actual_internal), 'Internal dependency order'
+selected_modules = {item['module'] for item in generation['modules']
+    if not selection or item['module'].split('.')[-1] in selection}
+bundle_completed = False
+if options['bundle_seconds'] is not None:
+    bundle_report = {'schema':'p196-actual-native-short-bundle-v1',
+        'receipt_filename':'short_bundle_'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')+'.json',
+        'started_at_utc':utc_now(),'plan_path':str(plan_path),'plan_sha256':sha(plan_path),
+        'verifier_sha256':sha(Path(__file__)),'bundle_limit_seconds':options['bundle_seconds'],
+        'address_space_limit_bytes':options['memory_bytes'],'threads':1,
+        'object_root':str(object_root) if object_root else str(ROOT/'lean'),
+        'selected_modules':[item['module'] for item in generation['modules'] if item['module'] in selected_modules],
+        'runtime':runtime,'runtime_identity_receipt_sha256':sha(runtime_evidence),
+        'runtime_version_native_queries':0,
+        'rss_basis':'Linux cumulative RUSAGE_CHILDREN ru_maxrss KiB; not a per-stage peak.'}
+    persist_bundle('RUNNING')
+    atexit.register(lambda:persist_bundle('COMPLETED' if bundle_completed else 'STOPPED'))
+accepted = []
+completed_modules = set()
+if bundle_report is not None:
+    bundle_report['accepted_modules'] = accepted
+for item in generation['modules']:
+    if item['module'] not in selected_modules:
+        continue
+    for dependency in item.get('internal_dependencies',[]):
+        if dependency in selected_modules:
+            assert dependency in completed_modules, 'Internal target has not completed all three gates'
+    source = ROOT/item['path']
+    obj = target_object(item['module'],source)
+    assert sha(source) == item['source_sha256']
+    assert not re.search(r'\b(sorry|admit|axiom|native_decide|run_cmd|run_elab|run_meta|addDecl|implemented_by|unsafe|elab)\b|#eval|set_option debug\.', source.read_text())
+    directory = ROOT/'logs'/source.stem
+    directory.mkdir(exist_ok=True)
+    compile_receipt = run('compile', lean_command_prefix+['-o',str(obj),str(source)], source,obj,directory)
+    replay_receipt = run('replay', [str(CHECKER),'--verbose',item['module']], source,obj,directory)
+    audit = ROOT/'lean'/('Audit'+source.stem+'.lean')
+    endpoints = list(item.get('endpoints', []))
+    if 'endpoints' not in item:
+        for step in item['steps']:
+            prefix = f"Agent104.DFASafety.Native22Refutation.RupComposition.SavedStep{step['saved_id']}Direct."
+            endpoints += step.get('endpoints', [prefix+'saved_local_unsat', prefix+'saved_clause_entailment'])
+    audit.write_text('import '+item['module']+'\n'+'\n'.join('#print axioms '+e for e in endpoints)+'\n')
+    audit_receipt = run('audit', lean_command_prefix+[str(audit)], source,obj,directory)
+    final_source, final_object = sha(source), sha(obj)
+    for actual_receipt in [compile_receipt,replay_receipt,audit_receipt]:
+        assert actual_receipt['source_sha256'] == final_source
+        assert actual_receipt['object_sha256'] == final_object
+    output = (directory/'audit.log').read_text()
+    inventories = parse_axiom_inventory(output)
+    assert [e for e,_ in inventories] == endpoints
+    for endpoint, axioms in inventories:
+        assert set(axioms) <= {'propext','Classical.choice','Quot.sound'}
+    accepted.append({'module':item['module'], 'range':item.get('range',generation.get('range')), 'source_sha256':sha(source),
+        'object_sha256':sha(obj),'source_path':str(source.resolve()),'object_path':str(obj.resolve()),
+        'endpoints':endpoints,'status':'COMPILE_REPLAY_AUDIT_PASSED'})
+    (directory/'ACCEPTED.json').write_text(json.dumps(accepted[-1],indent=2)+'\n')
+    (ROOT/'logs/current_accepted.json').write_text(json.dumps(accepted,indent=2)+'\n')
+    completed_modules.add(item['module'])
+bundle_completed = True
+print(json.dumps({'completed_modules':len(accepted),'completed_endpoints':sum(len(a['endpoints']) for a in accepted)}),flush=True)
