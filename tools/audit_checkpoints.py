@@ -1908,7 +1908,128 @@ def _sx_native_rup_archive(packet, value):
                  and hashlib.sha256(object_raw).hexdigest() == receipt["object_sha256"], "Native retained object bytes differ")
 
 
+def _sx_blob_file(packet, path, blob, digest=None, size=None, *, historical=None):
+    """Bind an archived Git blob as bytes, without executing its contents."""
+    _sx_need(_sx_digest(blob, 40), "Invalid archived Git-blob identity")
+    raw = packet.read(path, digest, size, historical=historical)
+    actual = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    row = packet.records[-1]
+    row.update(expected_git_blob_sha1=blob, actual_git_blob_sha1=actual)
+    if actual != blob:
+        row["status"] = "digest-mismatch"
+        raise ValueError("Retained Git blob differs: " + path)
+    row["status"] = "verified"
+    return raw
+
+
+def _sx_failed_stationary_data(packet, value):
+    """Preserve the failed strict-build receipt; no object or acceptance exists."""
+    folder = "concrete/data-attempt2/"
+    module = "P196.UniformSixRelaxationProbe.StationaryTripleRankData"
+    _sx_need(value.get("schema") == 1 and value.get("kind") ==
+             "stationary-triple-rank-data-strict-build-failed-checkpoint"
+             and value.get("status") == "FAILED_STRICT_COMPILATION_SIGKILL_NO_OBJECT"
+             and value.get("repository") == "taco-jpg/p196-algorithm"
+             and value.get("module") == module, "Unexpected failed data checkpoint")
+    gate = {"strict_compile": "FAILED", "official_same_object_replay": "NOT_RUN",
+            "imported_endpoint_axiom_audit": "NOT_RUN", "accepted_dependencies_rebuilt": 0,
+            "accepted_dependencies_replayed": 0, "canonical_main_acceptance": False}
+    _sx_need(value.get("gate") == gate, "Failed data checkpoint was promoted")
+    source = value["source"]
+    original = module.replace(".", "/") + ".lean"
+    _sx_blob_file(packet, "concrete/" + original + ".txt", source["blob"], source["sha256"],
+                  historical=original)
+    evidence = value.get("evidence")
+    _sx_need(isinstance(evidence, list) and len(evidence) == 3
+             and all(isinstance(row, dict) for row in evidence), "Malformed failed-build evidence")
+    by_name = {row.get("name"): row for row in evidence}
+    _sx_need(set(by_name) == {"execution.json", "strict-build.json", "strict-build.log"},
+             "Failed-build evidence coverage differs")
+    retained = {}
+    for name, row in by_name.items():
+        _sx_need(_sx_digest(row.get("sha256")) and _sx_integer(row.get("bytes")),
+                 "Malformed failed-build evidence identity")
+        retained[name] = _sx_blob_file(packet, folder + name, row["blob"], row["sha256"], row["bytes"])
+    _sx_need(retained["strict-build.log"] == b"", "Original empty strict-build log changed")
+    execution, strict = (json.loads(retained[name]) for name in ("execution.json", "strict-build.json"))
+    _sx_need(isinstance(execution, dict) and isinstance(strict, dict)
+             and execution.get("status") == strict.get("status") == "failed"
+             and execution.get("module") == module and execution.get("source_blob") == source["blob"]
+             and execution.get("source_sha256") == source["sha256"]
+             and execution.get("actions") == [strict]
+             and strict.get("name") == "strict-build" and strict.get("exit_code") == -9
+             and strict.get("wall_timeout") is False
+             and strict.get("log_sha256") == by_name["strict-build.log"]["sha256"]
+             and Path(strict.get("log", "")).name == "strict-build.log",
+             "Original failed action/source/log correspondence differs")
+    _sx_need(all(execution.get(key) == gate[key] for key in
+                 ("accepted_dependencies_rebuilt", "accepted_dependencies_replayed", "canonical_main_acceptance"))
+             and execution.get("canonical_main_acceptance") is False,
+             "Original failed execution acceptance scope differs")
+    expected_endpoints = ["UniformSixRelaxationProbe.StationaryTripleRankData." + endpoint
+                          for endpoint in ("coreId_lt", "zero_cover")]
+    _sx_need(value.get("endpoints") == execution.get("endpoints") == expected_endpoints,
+             "Failed attempt endpoint metadata differs")
+    observed = value.get("observed")
+    fields = {"exit_code": "exit_code", "wall_timeout": "wall_timeout", "wall_seconds": "seconds",
+              "cpu_user_seconds": "cpu_user_seconds", "cpu_system_seconds": "cpu_system_seconds",
+              "max_child_rss_so_far_kib": "max_child_rss_so_far_kib"}
+    _sx_need(isinstance(observed, dict) and observed.get("diagnostic_log_bytes") == 0
+             and all(observed.get(key) == strict.get(field) for key, field in fields.items()),
+             "Failed attempt process evidence differs")
+    artifacts = value.get("prepared_artifacts")
+    _sx_need(isinstance(artifacts, list) and len(artifacts) == 4
+             and all(isinstance(row, dict) for row in artifacts), "Malformed prepared artifact list")
+    by_path = {row.get("path"): row for row in artifacts}
+    _sx_need(set(by_path) == {"preflight.json", "prior_import_failure.json", "runner.py", "gate_utility.py"},
+             "Prepared artifact coverage differs")
+    for path, row in by_path.items():
+        digest = execution.get("utility_sha256") if path == "gate_utility.py" else None
+        _sx_blob_file(packet, folder + path, row["blob"], digest)
+    _sx_blob_file(packet, "dependencies/intake.json", value["accepted_dependencies_receipt_blob"],
+                  execution["dependencies_receipt_sha256"])
+
+
+def _sx_uncompiled_stationary_edges(packet, value):
+    """Check the archived source inventory; its original status is uncompiled."""
+    folder = "concrete/edge-certificate/"
+    prefix = "P196/UniformSixRelaxationProbe/"
+    _sx_need(value.get("schema") == 1 and value.get("verification") == "UNCOMPILED"
+             and value.get("scope") == "disjoint computedRow edge-rank implications only"
+             and value.get("count") == 82308 and value.get("block_size") == 722,
+             "Unexpected uncompiled edge-certificate scope")
+    for key, relative in (
+            ("source_data_blob", "concrete/" + prefix + "StationaryTripleRankData.lean.txt"),
+            ("previous_check_source_blob", "concrete/" + prefix + "StationaryTripleRankChecks.lean.txt"),
+            ("check_source_blob", folder + "sources/" + prefix + "StationaryTripleRankChecks.lean.txt"),
+            ("logical_adapter_source_blob", folder + "sources/" + prefix + "StationaryTripleRankChecksCore.lean.txt")):
+        _sx_blob_file(packet, relative, value[key], historical=relative[:-4])
+    blocks = value.get("blocks")
+    _sx_need(isinstance(blocks, list) and len(blocks) == 114
+             and all(isinstance(row, dict) for row in blocks), "Edge block inventory differs")
+    for index, row in enumerate(blocks):
+        stem = "StationaryTripleRankEdges" + str(index).zfill(3)
+        path = "sources/" + prefix + stem + ".lean"
+        start, end = index * 722, (index + 1) * 722
+        _sx_need(row.get("path") == path
+                 and row.get("module") == "P196.UniformSixRelaxationProbe." + stem
+                 and type(row.get("start")) is int and row["start"] == start
+                 and type(row.get("count")) is int and row["count"] == 722
+                 and row.get("endpoint") == "UniformSixRelaxationProbe.StationaryTripleRankChecks.rows_%d_%d" % (start, end)
+                 and _sx_digest(row.get("sha256")), "Edge block path/module/range/endpoint binding differs")
+        packet.read(folder + path + ".txt", row["sha256"], historical=path)
+    assembly = value.get("assembly")
+    path = "sources/" + prefix + "StationaryTripleRankEdgesAll.lean"
+    _sx_need(isinstance(assembly, dict) and assembly.get("path") == path
+             and assembly.get("module") == "P196.UniformSixRelaxationProbe.StationaryTripleRankEdgesAll"
+             and assembly.get("endpoint") == "UniformSixRelaxationProbe.StationaryTripleRankChecks.all_rows_checked"
+             and _sx_digest(assembly.get("sha256")), "Edge assembly metadata binding differs")
+    packet.read(folder + path + ".txt", assembly["sha256"], historical=path)
+
+
 _SX_HANDLERS = {
+    "research/checkpoints/serotine5-stationary-core/concrete/data-attempt2/manifest.json": _sx_failed_stationary_data,
+    "research/checkpoints/serotine5-stationary-core/concrete/edge-certificate/source_manifest.json": _sx_uncompiled_stationary_edges,
     "research/checkpoints/serotine11-first-hit/verification/checked-five-module-manifest.json": _sx_checked_five,
     "research/checkpoints/serotine11-first-hit/verification/checked-current-manifest.json": _sx_checked_thirteen,
     "research/checkpoints/serotine11-first-hit/verification/checked-thirteen-module-manifest-1f0a52642d9c.json": _sx_checked_thirteen,
@@ -1919,6 +2040,8 @@ _SX_HANDLERS = {
 }
 
 _SX_MANIFEST_BLOBS = {
+    "research/checkpoints/serotine5-stationary-core/concrete/data-attempt2/manifest.json": "d074f0e6475d65d681d43ef283427d904dcd574d",
+    "research/checkpoints/serotine5-stationary-core/concrete/edge-certificate/source_manifest.json": "2e1751d1eebec673a864b61e8a2bca9b7d3385c6",
     "research/checkpoints/serotine11-first-hit/verification/checked-five-module-manifest.json": "f07c870d7a7e0e873536300839716024702c1dbc",
     "research/checkpoints/serotine11-first-hit/verification/checked-current-manifest.json": "1e9de46ddeffb94cf8fb320b220d2b4e0a231ae6",
     "research/checkpoints/serotine11-first-hit/verification/checked-thirteen-module-manifest-1f0a52642d9c.json": "1e9de46ddeffb94cf8fb320b220d2b4e0a231ae6",
@@ -1935,7 +2058,7 @@ def inspect_serotine_extra(name, value, inventory, records, *, root):
         return None
     report = {"path": name, "schema": "retained-serotine-evidence-v1", "status": "inspected-archive-metadata",
               "compiler_acceptance_claimed": False, "canonical_acceptance_claimed": False,
-              "recorded_status": value.get("status") if isinstance(value, dict) else None,
+              "recorded_status": value.get("status", value.get("verification")) if isinstance(value, dict) else None,
               "notes": "Retained bytes and historical metadata only; no proof execution or active-source acceptance."}
     try:
         _sx_need(isinstance(value, dict), "Manifest must be a JSON object")
