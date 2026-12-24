@@ -77,16 +77,16 @@ python3 tools/check_lean_evidence.py
 python3 tools/check_composed_evidence.py
 python3 tools/audit_organization_snapshot.py \
   --output /tmp/p196-organization-audit \
-  --snapshot 7b16b676a887cc04a4eef76baf61eee4e063b07e \
-  --expected-reviews 751 --expected-clusters 19 \
-  --expected-modules 6862 --expected-projects 562 \
-  --expected-endpoint-entries 12248 --expected-inputs 7126
+  --snapshot 8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7 \
+  --expected-reviews 817 --expected-clusters 19 \
+  --expected-modules 6887 --expected-projects 565 \
+  --expected-endpoint-entries 12265 --expected-inputs 7154
 python3 tools/audit_catalog_payloads.py --output /tmp/p196-catalog-payload-audit.json
 ```
 
 [The snapshot auditor](../tools/audit_organization_snapshot.py) pins a reviewed
 research snapshot, original preservation baseline 和 expected review/module/
-contract counts. Its no-override defaults remain an earlier frozen review contract; the example above explicitly selects the reviewed, accepted `7b16b676` source union 和 its 751 source records. Use explicit
+contract counts. The example explicitly selects the reviewed, accepted `8f7276c5` source union 和 its 817 source records; default scope values must remain pinned to their independently reviewed snapshot. Use explicit
 `--snapshot` 和 `--expected-*` arguments only after reviewing the new source scope,
 updating the curated mappings 和 binding exact proof evidence; do not merely
 advance the expected numbers until a mismatch disappears. It checks current

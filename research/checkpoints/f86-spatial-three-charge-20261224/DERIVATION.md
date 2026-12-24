@@ -1,5 +1,11 @@
 # Proposed original-cap charge law
 
+## Current correspondence
+
+This derivation describes the original preparation stage. Its stated recurrence 和 root residues are implemented by the repaired active module linked in [the current scoped result](../../../results/PeriodicCapSpatialThreeCharge.md); the original source bytes 和 status below remain historical. The [original source 8f receipt](../../../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups 和 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../../../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked 和 source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
+
+## Original derivation
+
 This is the mathematical description of the accompanying UNCOMPILED Lean source.
 
 Write A for alternatingSum, W(t,s) for the actual three-cell bulk word, R(t) for the free RIGHT cap, 和 σ=(-1)^length(R(t)). The complete source W++R has alternating sum A(W)-A(R) 和 parity -σ. The generic window_charge identity retains both actual outgoing carries. The accepted right-frame padding cancels the variable outward carry; the reset tile determines the reverse exit. The resulting one-edge law is exactly right_charge_step in the source. Its two port values remain independent.
