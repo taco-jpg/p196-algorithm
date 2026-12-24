@@ -1,0 +1,160 @@
+name: P196 exact254 width8 continuation
+'on':
+  push:
+    branches:
+      - research/ffba-width8-continuation-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-width8-continuation
+  cancel-in-progress: false
+jobs:
+  reuse-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      P196_PACKET: research/checkpoints/ffba-left-tail-verified52/width8-reuse254-controls-20261224
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            research/checkpoints/ffba-left-tail-verified52/width8-reuse254-controls-20261224
+            research/checkpoints/ffba-left-tail-verified52/native-width8-accepted19-preservation-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224
+      - name: Validate exact254 reuse and the three-action continuation
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          def check(path,want):
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==want,str(path)
+          check(packet/"control_manifest.json","dec78f061adeb100b57bbc4ff130d5b3bb7b679e873f2d2782d4e78d51558f2f")
+          control=json.loads((packet/"control_manifest.json").read_text())
+          assert control["schema"]=="p196-hosted-exact254-width8-continuation-controls/v1"
+          for item in control["files"]:
+              path=packet/item["path"]
+              check(path,item["sha256"])
+              assert path.stat().st_size==item["bytes"]
+              if path.suffix==".py": ast.parse(path.read_text())
+          native=control["native_inputs"]
+          check(pathlib.Path(native["path"]),native["sha256"])
+          assert pathlib.Path(native["path"]).stat().st_size==native["bytes"]
+          assert native["sha256"]=="ef0fa783d82fbc0f8c14528131b251913794ef7296ee4318e20fff2f81ebddf0"
+          assert control["accepted_source_compilations"]==control["accepted_object_replays"]==0
+          assert control["accepted_pairs"]==254 and control["new_modules"]==3
+          assert control["new_source_compilations"]==2 and control["existing_failed_object_replays"]==1
+          assert control["new_object_replays"]==2 and control["new_endpoint_audits"]==6
+          assert control["artifact"]=={"id":17785722002,"bytes":98142467,"sha256":"7ac8dfd9874b62bcf77d2a5cf23866f928a3710162938e1ab7e7e0b8f6bf21da"}
+          target=json.loads((packet/"manifest.json").read_text())
+          registry=json.loads((packet/"registry.json").read_text())
+          assert target["schema"]=="p196-exact254-width8-three-scope/v1" and target["accepted_count"]==254
+          assert [r["action"] for r in target["targets"]]==["REPLAY_EXISTING_OBJECT_ONCE","NEW_COMPILE_AND_REPLAY","NEW_COMPILE_AND_REPLAY"]
+          assert registry=={"RootEightWidthEightContinuation":{"modules":[r["module"] for r in target["targets"]],"endpoints":[e for r in target["targets"] for e in r["endpoints"]]}}
+          assert len(target["targets"])==3 and len(registry["RootEightWidthEightContinuation"]["endpoints"])==6
+          print("EXACT254_REUSE_EXISTING17_REPLAY_NEW2_SCOPE_PASS")
+          PY
+      - name: Download only the original235 accepted artifact
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,importlib.util,os,pathlib
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          helper=packet.parent/"accepted222-artifact-inventory-preparation-20261224/inventory.py"
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()=="904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"
+          spec=importlib.util.spec_from_file_location("pinned_downloader",helper)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          directory=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_width8_inputs"
+          directory.mkdir()
+          item={"id":17785722002,"size_in_bytes":98142467,"sha256":"7ac8dfd9874b62bcf77d2a5cf23866f928a3710162938e1ab7e7e0b8f6bf21da"}
+          status=module.download_artifact("taco-jpg/p196-algorithm",item,directory/"17785722002.zip",os.environ["P196_GITHUB_TOKEN"])
+          print(item["id"],status,flush=True)
+          PY
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build only the official pinned checker tool
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          git init "$RUNNER_TEMP/ffba-width8-continuation-official-checker"
+          git -C "$RUNNER_TEMP/ffba-width8-continuation-official-checker" remote add origin https://github.com/leanprover/lean4checker
+          git -C "$RUNNER_TEMP/ffba-width8-continuation-official-checker" fetch --depth=1 origin e11f65c651edd58d68ba260015d2bfde5102cd7f
+          git -C "$RUNNER_TEMP/ffba-width8-continuation-official-checker" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ffba-width8-continuation-official-checker" rev-parse HEAD)" = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+          cd "$RUNNER_TEMP/ffba-width8-continuation-official-checker"
+          lake build Lean4Checker lean4checker 2>&1 | tee "$RUNNER_TEMP/p196_width8_inputs/checker-build.log"
+      - name: Reuse254 exact accepted pairs without proof execution
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          checker=temp/"ffba-width8-continuation-official-checker"
+          lean=subprocess.check_output([str(pathlib.Path.home()/".elan/bin/elan"),"which","lean"],cwd=checker,text=True).strip()
+          subprocess.run([sys.executable,str(packet/"intake_reuse254.py"),
+              "--prior-artifact",str(temp/"p196_width8_inputs/17785722002.zip"),
+              "--native-inputs",str(packet.parent/"native-width8-accepted19-preservation-20261224/native_inputs.json"),
+              "--native-base235",str(packet/"native_base235.json"),
+              "--work",str(temp/"p196_exact254_width8"),
+              "--lean",lean,"--checker",str(checker/".lake/build/bin/lean4checker")],check=True)
+          PY
+      - name: Replay the existing17 object once then verify only two compositions
+        timeout-minutes: 200
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,subprocess,sys
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_exact254_width8"
+          plan_sha=hashlib.sha256((work/"plan.json").read_bytes()).hexdigest()
+          subprocess.run([sys.executable,str(packet/"continue_width8.py"),
+              "--work",str(work),"--plan-sha256",plan_sha],check=True)
+          PY
+      - name: Preserve exact individual success and failure records
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,shutil
+          packet=pathlib.Path(os.environ["P196_PACKET"])
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          work=temp/"p196_exact254_width8"
+          work.mkdir(exist_ok=True)
+          controls=work/"published_controls"
+          shutil.copytree(packet,controls,dirs_exist_ok=True)
+          workflow=pathlib.Path(".github/workflows/ffba-width8-continuation.yml")
+          if workflow.is_file(): shutil.copyfile(workflow,controls/"workflow.yml.txt")
+          log=temp/"p196_width8_inputs/checker-build.log"
+          if log.is_file(): shutil.copyfile(log,work/"checker-build.log")
+          paths=[work/"prepare_status.json",work/"intake.json",work/"new_target_gate/receipt.json"]
+          paths+=sorted((work/"lean/verification").glob("*/*/receipt.json"))
+          for path in paths:
+              if not path.is_file(): continue
+              raw=path.read_bytes();relative=str(path.relative_to(work))
+              print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+relative)
+              print("BEGIN_FULL_RECEIPT "+relative)
+              print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+              print("END_FULL_RECEIPT "+relative)
+          print("EXACT254_REUSED;FAILED17_IS_NOT_ACCEPTED_UNTIL_NEW_REPLAY_AND_AUDIT_PASS;P196_UNDECIDED")
+          PY
+      - name: Save closure objects and all observed proof and failure records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-exact254-width8-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_exact254_width8
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
