@@ -117,11 +117,13 @@ private theorem carryAt_eq_carry (w : List Nat) (i : Nat) (hi : i ≤ w.length) 
     P196.Agent2.OverflowFibers.carryAt w 0 i =
       carry (fun j => (w[j]?).getD 0) i := by
   induction i with
-  | zero => rfl
+  | zero =>
+      simpa only [carry] using P196.Agent2.OverflowFibers.carryAt_zero w 0
   | succ i ih =>
       rw [P196.Agent2.OverflowFibers.carryAt_succ w 0 i (by omega),
-        carry, ih (by omega)]
-      simp only [List.getElem!_eq_getElem?_getD]
+        carry, ih (by omega),
+        P196.Agent2.OverflowFibers.getElemBang_eq w i (by omega),
+        List.getElem?_eq_getElem (by omega), Option.getD_some]
 
 private theorem canonical_admissible (w : List Nat)
     (hw : P196.Agent2.OverflowFibers.Canonical w) :
@@ -158,7 +160,7 @@ private theorem output_pairs_odd (k : Nat) (q : Nat → Nat)
         [(q k + (p k).low) % 10 + (p k).delay.toNat] := by
   have hd : (2*k+1)/2 = k := by omega
   simp only [pathOutput, hd, inputCenter_odd, terminalExtra, hp,
-    Nat.one_ne_zero, if_false, Option.map_some, Option.toList]
+    Nat.one_ne_zero, if_false] <;> rfl
 
 /-- Existing output and symmetric reconstruction identify the full literal
 successor, not merely its emitted lower prefix. -/
@@ -173,7 +175,9 @@ private theorem full_output (w : List Nat) (k : Nat)
       mirror (pathOutput w.length (fun i => (w[i]?).getD 0) p).pairs := by
   have ha := canonical_admissible w hw
   have hn : nextWidth (fun i => (w[i]?).getD 0) w.length = 2*(k+1) := by
-    simp only [nextWidth, hc, Nat.one_ne_zero, if_false, hlen]
+    unfold nextWidth
+    rw [hc]
+    simp only [Nat.one_ne_zero, if_false]
     omega
   have hl : (Agent8.stepWord w).length = 2*(k+1) :=
     (Agent1.Periodic.stepWord_length_nextWidth w).trans hn
@@ -278,8 +282,11 @@ theorem productAccept_iff_actual
     have hyslen : ys.length = k+1 := by
       have hh := congrArg List.length hactual.2.2.2
       rw [Agent1.Periodic.stepWord_length_nextWidth w] at hh
-      simp only [nextWidth, hc', Nat.one_ne_zero, if_false, hlen,
-        mirror, List.length_append, List.length_reverse] at hh
+      change nextWidth q w.length = (mirror ys).length at hh
+      unfold nextWidth at hh
+      rw [hc'] at hh
+      simp only [Nat.one_ne_zero, if_false, mirror,
+        List.length_append, List.length_reverse] at hh
       omega
     let p : Nat → State := actualState (2*k+1) q
     have hp : Agent107.FoldedTransducer.Accepts (2*k+1) q p :=
@@ -309,7 +316,7 @@ theorem productAccept_iff_actual
       exact hh
     have hlast : δ (b k) last (b (k+1)) := by
       have hh := hbe k (by rw [hyslen]; omega)
-      rw [hys', List.getElem?_append_right (by simp only [List.length_ofFn]),
+      rw [hys', List.getElem?_append_right (by simpa only [List.length_ofFn] using Nat.le_refl k),
         List.length_ofFn, Nat.sub_self, List.getElem?_cons_zero, Option.getD_some] at hh
       exact hh
     refine ⟨(p k, b k), ?_, ?_⟩
