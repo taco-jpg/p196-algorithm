@@ -1,6 +1,6 @@
 # rec0 return certificates and reachability from 196
 
-Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom audit passed for source cfb7f1c65b40727b12de30688901fa25e3b69b4e. P196 remains unresolved.
+Status: VERIFIED BASE WITH AN UNVERIFIED CHARGE EXTENSION. Existing checker and shield remain checked; the new Charge module awaits its exact-source gate. P196 remains unresolved.
 
 ## Exact mathematical argument
 
@@ -88,3 +88,11 @@ Coordination continues in existing open issue481 after issue476 reached GitHub's
 The first combined checkpoint1892b2ad7faf453e1e3845a1d47aafd8f179ee13 failed its Check module build in run51520458782. The pinned Lean Bool API uses and_eq_true_iff for Iff.mp/mpr; the draft mistakenly used the underlying proposition-equality theorem and_eq_true. The correction changes no executable predicate or mathematical statement. A failure-only diagnostic build now preserves full source errors without changing or replacing the canonical gate. Independent exact-source review passed for the shield and checker soundness; the six completeness additions were also source-reviewed separately and passed the subsequent compilation/replay gate.
 
 The corrected source4b1a58ca797b59fb66e2bc66ac3f5b360a9666b7 passed run51521307358/job159225539941. All ten Check endpoints and all65registered Reachability endpoints were audited; its one new Check module was freshly replayed. The combined receipt records24selected modules,14fresh replays plus10unchanged accepted keys,111audited endpoints across Reachability, SharpShield240 and the preserved V3 bridges. This is scoped changed-source coverage, not a full-repository replay or111new mathematical discoveries. Catalog and local-reference checks passed. Checked checkpoint308a8fb12bbbe28b9de5fee517e0c6bc825a1bdd preserves the receipt.
+
+## Odd-centre charge restriction
+
+Charge.lean is a thin application of the existing AstraModular six-step ordinary divisibility theorem, PaperMod11 word algebra, RootedAllPhaseMod11 value/charge identity and PaperX07Predecessors ordinary-orbit bridge. It does not reprove those mechanisms.
+
+For every literal rec0 return at T>=6 with odd C.length, raw_return_odd_centre_mod11 gives alternatingSum(C)%11=4. No shield, symmetry, chosen clock, reserve or moving-cap-family premise is assumed. Any needed coefficient bounds follow from the actual positive-time return. The exact exterior charges are24 for cap0 and44 for tile0, so the complete odd-centre template charge is48-88*q-alternatingSum(C). Existing ordinary divisibility forces the returned target's charge to vanish modulo11.
+
+This restriction must not be imposed on even centres. It also does not import the T160 modulo3 restriction into T240: the latter has a different modulo9 clock. No candidate, all-length exclusion or P196 verdict is supplied. The three new endpoints remain UNVERIFIED until the current canonical gate succeeds.
