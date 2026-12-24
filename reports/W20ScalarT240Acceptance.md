@@ -1,6 +1,6 @@
 # Original W20 T240 cap acceptance composition
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 The existing candidate emitter uses one monolithic closed capsB decision. This module lets that SAME emitter split the closed computation into twelve consecutive20-edge checks and reuse capsB_of_twenty_edge_blocks. Exact rows.length=240 is a separate premise. Every block evaluates the original edgeB at its actual index; final time239 uses destination0. Both normalization exits, all coefficient/length/width guards and complete window crops remain in edgeB without substitution.
 
