@@ -106,15 +106,14 @@ theorem edge_normalized_pairing (width t : Nat) (Q R : List Nat)
     | cons a S =>
         have hlen : A.length = (S ++ [1]).length := by
           rw [hh] at hAH
-          simp only [List.length_cons, List.length_append, List.length_singleton]
-            at hAH ⊢
-          omega
+          simp only [List.length_cons, List.length_append, List.length_singleton,
+            List.length_nil] at hAH ⊢ <;> omega
         have ha : a = leftHighDigit t (cut t + 19) := by
           change H.headD 0 = leftHighDigit t (cut t + 19) at hhead
           simpa only [hh, List.headD_cons] using hhead
-        have hword : (A ++ D ++ H) ++ [1] =
+        have hword : (A ++ D ++ (a :: S)) ++ [1] =
             A ++ (D ++ [a]) ++ (S ++ [1]) := by
-          simp only [hh, List.append_assoc, List.cons_append,
+          simp only [List.append_assoc, List.cons_append,
             List.singleton_append, List.nil_append]
         rw [hword, pairs_frame A (D ++ [a]) (S ++ [1]) hlen]
         have hb : branch t =
