@@ -29,7 +29,7 @@ Temporal applications must retain their actual phase advancement. Repeated proje
 
 ## Frozen source 和 accepted evidence
 
-Original source-only checkpoint: `9694ad7481b4580e392a6c4e82d1cf743f5dc576`. The two Lean files at this checkpoint root are byte-identical to the accepted sources in `publication/sources/`.
+Original source-only checkpoint: `9694ad7481b4580e392a6c4e82d1cf743f5dc576`. The two `.lean.txt` snapshots at this checkpoint root are byte-identical to the accepted sources in `publication/sources/`. The text suffix prevents recovery snapshots from entering the active-source catalog. `restore.py` restores their real `.lean` module names. Historical receipts retain the original execution paths; their bytes 和 hashes are unchanged.
 
 | Module suffix | Source SHA256 | Object SHA256 | Audited endpoints |
 |---|---|---|---|
