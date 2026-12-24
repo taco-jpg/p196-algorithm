@@ -1,0 +1,56 @@
+name: Preserve existing Global1 Lake ancillaries
+on:
+  push:
+    branches: [research/direct196-a-global1-5c8c105226cc]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-direct196-a-global-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check unchanged proof inputs and exact recovery sources
+        run: |
+          git diff --exit-code 6d11ef00afa11c1c6de7157f5c8698ca7a07948b -- lean tools
+          python3 -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          files = {
+            "calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/export_existing_ancillaries.py": "4894d9e65e549f334c7b6f90c9b967fcd5ec43851aa553aa68018ac65197b69b",
+            "calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/policy.json": "2f1305756a4386addb5fda8e84c2a8d21eaaa2ac905ef1259e7fe29559e5f017",
+            "calculation/x07_adaptive_collision/restore_accepted_objects.py": "b273c59a22028db0eb28eea855e3b1abfd294a002f6d4cd94a1aef0daba8a11b",
+            "calculation/direct196_odd_overflow_5c8c/accepted_Uniform2_global_restore.json": "3fe0e90b3aede74bff4c09210b4e701e122626e3e3c8047e79798bc1e03cf57a",
+          }
+          for path, expected in files.items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == expected, path
+          PY
+      - uses: actions/cache/restore@v4
+        id: original_cache
+        with:
+          path: lean/.lake
+          key: research-x07-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-6d11ef00afa11c1c6de7157f5c8698ca7a07948b-51666013426
+          fail-on-cache-miss: true
+      - name: Authenticate accepted bytes and export existing ancillary bytes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CACHE_HIT: ${{ steps.original_cache.outputs.cache-hit }}
+          CACHE_MATCHED_KEY: ${{ steps.original_cache.outputs.cache-matched-key }}
+        run: |
+          ulimit -v 2097152
+          ulimit -t 300
+          python3 -B calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/export_existing_ancillaries.py --policy calculation/direct196_odd_overflow_5c8c/recovery/global1_ancillaries/policy.json --output-dir "$RUNNER_TEMP/global1-lake-ancillaries"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct196-global1-existing-ancillaries-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/global1-lake-ancillaries
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 30
