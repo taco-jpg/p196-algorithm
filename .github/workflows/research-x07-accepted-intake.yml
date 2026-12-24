@@ -1,0 +1,46 @@
+name: Pinned accepted artifact intake only
+
+on:
+  push:
+    branches:
+      - research/x07-finite-aggregate-5c8c105226cc
+    paths:
+      - calculation/x07_finite_aggregate/accepted-pins.json
+      - .github/workflows/research-x07-accepted-intake.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: x07-accepted-intake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  original_artifact_intake:
+    if: github.ref == 'refs/heads/research/x07-finite-aggregate-5c8c105226cc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Read two explicitly pinned original artifacts only
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B calculation/x07_finite_aggregate/intake_accepted.py --pins calculation/x07_finite_aggregate/accepted-pins.json --out "$RUNNER_TEMP/x07-accepted-intake" --cache "$RUNNER_TEMP/x07-accepted-intake-original-zips"
+      - name: Preserve original native bytes and exact integrity receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x07-accepted-intake-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/x07-accepted-intake
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
