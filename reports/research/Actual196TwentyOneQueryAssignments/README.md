@@ -1,6 +1,6 @@
 # Four necessary query assignments for the labelled21-state constructor
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, two fresh official kernel replays, and all eight owned endpoint axiom audits passed. The source-bound receipt is verification.json; P196 remains unresolved.
 
 The query prefixes are A=[6,13], B=[4,11], C=[13], and D=[6,10,4,4,6]. Six endpoints show that their reached states differ pairwise under the original full-word Closed, Safe, and accepted actual196-seed assumptions, for every number of states. They reuse previously verified accepted/rejected words; no arithmetic chain is repeated.
 
