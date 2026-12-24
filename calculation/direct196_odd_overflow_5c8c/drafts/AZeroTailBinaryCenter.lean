@@ -147,25 +147,27 @@ theorem zero_follower_binary_width (q r s : Nat → Nat) (L m : Nat)
       exact ⟨Or.inr ha,Or.inl hb⟩
     · obtain ⟨ha,hb⟩ := tail_values q m 14 14 h1414
       exact ⟨Or.inr ha,Or.inr hb⟩
-  by_contra hsmall
-  have hL : L = 2 * (m + 5) + 1 := by omega
-  have hK : L - 1 = 2 * (m + 5) := by omega
-  have hqa : Admissible (2 * (m + 5)) q := by simpa only [hK] using hq
-  have hra : Admissible (2 * (m + 5) + 1) r := by simpa only [hL] using hr
-  have hcqa : DecimalDigits.carry q (2 * (m + 5)) = 1 := by simpa only [hK] using hcq
-  have hcra : DecimalDigits.carry r (2 * (m + 5) + 1) = 0 := by simpa only [hL] using hcr
-  have hna : ∀ i, i < 2 * (m + 5) + 1 →
-      nextColumns q (2 * (m + 5)) i = r i := by simpa only [hK,hL] using hnext
-  have hfa : ∀ i, i < 2 * (m + 5) + 1 →
-      nextColumns r (2 * (m + 5) + 1) i = s i := by simpa only [hL] using hafter
-  have hba : ∀ i, i < 2 * (m + 5) + 1 → s i = 0 ∨ s i = 11 := by
-    simpa only [hL] using hbinary
-  have hA : q (m + 5 - 2) = 5 ∨ q (m + 5 - 2) = 14 := by
-    simpa only [show m + 5 - 2 = m + 3 by omega] using hv.1
-  have hB : q (m + 5 - 1) = 5 ∨ q (m + 5 - 1) = 14 := by
-    simpa only [show m + 5 - 1 = m + 4 by omega] using hv.2
-  exact binary_two_step_impossible q r s (m + 5) (by omega)
-    hqa hra hcqa hcra hna hfa hba hA hB
+  by_cases hsmall : 2 * m + 12 ≤ L
+  · exact hsmall
+  · exfalso
+    have hL : L = 2 * (m + 5) + 1 := by omega
+    have hK : L - 1 = 2 * (m + 5) := by omega
+    have hqa : Admissible (2 * (m + 5)) q := by simpa only [hK] using hq
+    have hra : Admissible (2 * (m + 5) + 1) r := by simpa only [hL] using hr
+    have hcqa : DecimalDigits.carry q (2 * (m + 5)) = 1 := by simpa only [hK] using hcq
+    have hcra : DecimalDigits.carry r (2 * (m + 5) + 1) = 0 := by simpa only [hL] using hcr
+    have hna : ∀ i, i < 2 * (m + 5) + 1 →
+        nextColumns q (2 * (m + 5)) i = r i := by simpa only [hK,hL] using hnext
+    have hfa : ∀ i, i < 2 * (m + 5) + 1 →
+        nextColumns r (2 * (m + 5) + 1) i = s i := by simpa only [hL] using hafter
+    have hba : ∀ i, i < 2 * (m + 5) + 1 → s i = 0 ∨ s i = 11 := by
+      simpa only [hL] using hbinary
+    have hA : q (m + 5 - 2) = 5 ∨ q (m + 5 - 2) = 14 := by
+      simpa only [show m + 5 - 2 = m + 3 by omega] using hv.1
+    have hB : q (m + 5 - 1) = 5 ∨ q (m + 5 - 1) = 14 := by
+      simpa only [show m + 5 - 1 = m + 4 by omega] using hv.2
+    exact binary_two_step_impossible q r s (m + 5) (by omega)
+      hqa hra hcqa hcra hna hfa hba hA hB
 
 #print axioms middle_pair_ten
 #print axioms two_step_center_two
