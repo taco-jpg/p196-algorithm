@@ -1,5 +1,7 @@
 # Spatial-eight B: root charges, peeling 和 half-period covariance
 
+Current verification: the [completed canonical union report](../reports/research/F86SpatialBulk/verification.json) and [current source binding](../docs/audit/current_intake_binding.json) include this package. The final paragraph below preserves the intake's earlier requirement for that union gate; it is no longer a pending verification task. The original source identities and the conditional peeling obligation are unchanged.
+
 P196 remains UNDECIDED. All sources here retain their previously checked bytes.
 
 The historical spatial-eight band is `[16,5,6,2,14,1,16,0]`, with the selected original-clock profile starting `[15,5,3,17,14,12,16,14]`. The cap interfaces retain all228 independent physical rows 和 the true227-to-0 closing edge.
