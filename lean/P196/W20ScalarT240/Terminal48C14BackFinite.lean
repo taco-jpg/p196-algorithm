@@ -144,10 +144,10 @@ theorem phase46_c_next_sixth_lower (z x y w c : Nat) (dst : List Nat)
   rcases hy with rfl | rfl
   · have hzero : (7+(x+(z+1)/10)/10)/10=0 := by omega
     rw [hzero] at e
-    rcases hbit with hbit | hbit <;> simp [hbit] at e <;> omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e ⊢ <;> omega
   · have hone : (16+(x+(z+1)/10)/10)/10=1 := by omega
     rw [hone] at e
-    rcases hbit with hbit | hbit <;> simp [hbit] at e <;> omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e ⊢ <;> omega
 
 /-- The later SAME47/48 edges give the conflicting upper bound5.
 The middle sixth coefficient and each original edge inlet are shared. -/
@@ -168,7 +168,7 @@ theorem phase47_48_c_sixth_upper (v w c d : Nat) (dst : List Nat)
   have hin : (w+d)/10≤1 := by omega
   have hw' : w=0 ∨ w=2 ∨ w=9 ∨ w=11 := by
     have hbit : (w+d)/10=0 ∨ (w+d)/10=1 := by omega
-    rcases hbit with hbit | hbit <;> simp [hbit] at e48 <;> omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e48 hr <;> omega
   omega
 
 #print axioms phase47_c_fourteen_predecessor

@@ -55,7 +55,24 @@ theorem phase44_four_seven_thirteen_bound (a b c d k z : Nat)
   have ha' : a=1 ∨ a=10 := by
     rw [Nat.mod_eq_of_lt
       (show 3+(a+(b+(c+(d+k)/10)/10)/10)/10<10 by omega)] at e0
-    omega
+    have hnonnegative : 0≤(a+(b+(c+(d+k)/10)/10)/10)/10 := Nat.zero_le _
+    have hinner_nonnegative : 0≤(b+(c+(d+k)/10)/10)/10 := Nat.zero_le _
+    have bits : (a+(b+(c+(d+k)/10)/10)/10)/10=0 ∨
+        (a+(b+(c+(d+k)/10)/10)/10)/10=1 := by omega
+    rcases bits with hz | ho
+    · rw [hz] at e0
+      have ha10 : a<10 := by omega
+      rw [Nat.mod_eq_of_lt ha10] at e0
+      exact Or.inl (by omega)
+    · rw [ho] at e0
+      have ha10 : 10≤a := by
+        by_cases hsmall : a<10
+        · rw [Nat.mod_eq_of_lt hsmall] at e0
+          omega
+        · omega
+      have hquot : a/10=1 := by omega
+      have hrem : a%10+10=a := by omega
+      exact Or.inr (by omega)
   have hb' : b=6 ∨ b=15 := by
     have bits : (b+(c+(d+k)/10)/10)/10=0 ∨
         (b+(c+(d+k)/10)/10)/10=1 := by omega

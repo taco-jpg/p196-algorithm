@@ -62,7 +62,22 @@ private theorem phase44_second_choices (y c : Nat)
   change y%10+(3+(y+c)/10)%10=9 at h
   have hbit : (y+c)/10≤1 := by omega
   rw [Nat.mod_eq_of_lt (show 3+(y+c)/10<10 by omega)] at h
-  omega
+  have hnonnegative : 0≤(y+c)/10 := Nat.zero_le _
+  have bits : (y+c)/10=0 ∨ (y+c)/10=1 := by omega
+  rcases bits with hz | ho
+  · rw [hz] at h
+    have hy10 : y<10 := by omega
+    rw [Nat.mod_eq_of_lt hy10] at h
+    exact Or.inl (by omega)
+  · rw [ho] at h
+    have hy10 : 10≤y := by
+      by_cases hsmall : y<10
+      · rw [Nat.mod_eq_of_lt hsmall] at h
+        omega
+      · omega
+    have hquot : y/10=1 := by omega
+    have hrem : y%10+10=y := by omega
+    exact Or.inr (by omega)
 
 private theorem phase43_second_predecessor (a c y : Nat)
     (ha : a≤14) (hc : c≤1) (hy : y=6 ∨ y=15)

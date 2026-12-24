@@ -53,7 +53,24 @@ theorem phase42_ten_two_fifth_bound (a b d e c y : Nat)
   have ha' : a=8 ∨ a=17 := by
     rw [Nat.mod_eq_of_lt
       (show 4+(a+(b+(d+(e+c)/10)/10)/10)/10<10 by omega)] at e1
-    omega
+    have hnonnegative : 0≤(a+(b+(d+(e+c)/10)/10)/10)/10 := Nat.zero_le _
+    have hinner_nonnegative : 0≤(b+(d+(e+c)/10)/10)/10 := Nat.zero_le _
+    have bits : (a+(b+(d+(e+c)/10)/10)/10)/10=0 ∨
+        (a+(b+(d+(e+c)/10)/10)/10)/10=1 := by omega
+    rcases bits with hz | ho
+    · rw [hz] at e1
+      have ha10 : a<10 := by omega
+      rw [Nat.mod_eq_of_lt ha10] at e1
+      exact Or.inl (by omega)
+    · rw [ho] at e1
+      have ha10 : 10≤a := by
+        by_cases hsmall : a<10
+        · rw [Nat.mod_eq_of_lt hsmall] at e1
+          omega
+        · omega
+      have hquot : a/10=1 := by omega
+      have hrem : a%10+10=a := by omega
+      exact Or.inr (by omega)
   have hb' : b=2 ∨ b=11 := by
     have hbit : (b+(d+(e+c)/10)/10)/10=0 ∨
         (b+(d+(e+c)/10)/10)/10=1 := by omega

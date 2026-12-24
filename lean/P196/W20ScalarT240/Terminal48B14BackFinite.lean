@@ -147,10 +147,10 @@ theorem phase46_b_next_sixth_bound (z x y w c : Nat) (dst : List Nat)
   rcases hy with rfl | rfl
   · have hzero : (2+(x+(z+1)/10)/10)/10=0 := by omega
     rw [hzero] at e
-    rcases hbit with hbit | hbit <;> simp [hbit] at e <;> omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e ⊢ <;> omega
   · have hone : (11+(x+(z+1)/10)/10)/10=1 := by omega
     rw [hone] at e
-    rcases hbit with hbit | hbit <;> simp [hbit] at e <;> omega
+    rcases hbit with hbit | hbit <;> simp [hbit] at e ⊢ <;> omega
 
 /-- Two actual adjacent prefix edges share the SAME middle sixth cell.
 The deeper inlet at each edge remains its own bounded actual carry. -/
@@ -172,7 +172,7 @@ theorem phase47_48_b_sixth_branches (v w c d : Nat) (dst : List Nat)
   change (w+1)%10+(14+(w+d)/10)%10=dst.getD 4 0 at e48
   have hin : (w+d)/10≤1 := by omega
   have hbit : (w+d)/10=0 ∨ (w+d)/10=1 := by omega
-  rcases hbit with hbit | hbit <;> simp [hbit] at e48 ⊢ <;> omega
+  rcases hbit with hbit | hbit <;> simp [hbit] at e48 hr ⊢ <;> omega
 
 #print axioms phase47_b_fourteen_predecessor
 #print axioms phase46_b_fourteen_predecessor
