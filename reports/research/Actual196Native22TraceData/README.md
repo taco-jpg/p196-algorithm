@@ -1,6 +1,6 @@
 # Exact saved native22 LRAT typed data
 
-Status: source ready, Lean verification pending.
+Status: canonical compilation, complete source-bound kernel checks, and the one owned definition axiom audit passed. This verifies typed trace data only. The receipt records the exact fresh or accepted-unchanged replay partition. P196 remains unresolved.
 
 This packet preserves every literal declaration from the saved native22 trace. The first source layout exhausted the 8 GiB Lean limit while elaborating TraceData; CoreData compiled, 和 the checker theorem was never reached. The failed source 和 complete job log remain under failed_0001.
 

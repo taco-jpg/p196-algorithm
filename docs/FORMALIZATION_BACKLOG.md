@@ -1804,7 +1804,7 @@ Each of the **2,430 source records** appears in exactly one section below. These
 | [calculation/renewal_synthesis_20261221/resume_x07/README.md](<../calculation/renewal_synthesis_20261221/resume_x07/README.md>) | Scope/open passages at source lines 46, 98. | No candidate located |
 | [calculation/renewal_synthesis_20261221/resume_x07/bulk/README.md](<../calculation/renewal_synthesis_20261221/resume_x07/bulk/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [reports/audit_2026-10-28/AUDIT_Nseries.md](<../reports/audit_2026-10-28/AUDIT_Nseries.md>) | Scope/open passages at source lines 7, 43, 98, 99, 100, 101; 1 more in source record. | No candidate located |
-| [reports/research/Actual196Native22TraceData/README.md](<../reports/research/Actual196Native22TraceData/README.md>) | Scope/open passages at source lines 9. Failure/correction mentions at source lines 5. | No candidate located |
+| [reports/research/Actual196Native22TraceData/README.md](<../reports/research/Actual196Native22TraceData/README.md>) | Scope/open passages at source lines 3, 9. Failure/correction mentions at source lines 5. | No candidate located |
 
 [Back to queue overview](#queue-overview)
 
