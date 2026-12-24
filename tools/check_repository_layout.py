@@ -13,7 +13,7 @@ SUBJECTS = dict(Foundations="foundations", Dynamics="dynamics", DigitCarry="digi
     Nondecimal="nondecimal", Obstructions="obstructions")
 RESEARCH_ROOTS = {"reports", "results", "calculation", "research", "reproduction"}
 ACTOR = re.compile(r"(?:serotine|agent|manager|researcher|formalizer)[_-]?[a-z]*\d+", re.I)
-SPRINT = re.compile(r"Sprint\d+(?:[-_].*)?", re.I)
+SPRINT = re.compile(r"Sprint(?:\d+(?:[-_].*)?)?", re.I)
 
 def bound_historical_payload(name, root, migration, baseline=None):
     """Require an exact per-file original/current binding for retained identities."""

@@ -34,6 +34,13 @@ class RepositoryLayoutTests(unittest.TestCase):
     def test_root_sprints_and_displaced_guides_rejected(self):
         self.assertTrue(inspect_paths(["Sprint4/check.py", "RESULTS.md", "ARCHIVE.md"]))
 
+    def test_literal_sprint_root_cannot_escape_subject_migration(self):
+        for name in ["sprint/check_ref.py", "sprint/agent-01/check_ref.py",
+                     "Sprint/data.json", "SPRINT/source.txt"]:
+            with self.subTest(path=name):
+                errors = inspect_paths([name])
+                self.assertTrue(any("Legacy research" in error for error in errors))
+
     def test_deeper_and_infrastructure_actor_paths_are_not_implicitly_historical(self):
         for name in ["calculation/bands/neutral/Agent999Search.py",
                      "reports/bands/uniformity/Agent999Result.md",

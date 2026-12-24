@@ -154,6 +154,8 @@ class FakeTools:
         self.repo = directory / "repo"
         (self.repo / "lean").mkdir(parents=True)
         (self.repo / "lean/lean-toolchain").write_text(runtime.TOOLCHAIN + "\n")
+        (self.repo / "tools").mkdir()
+        (self.repo / "tools/verify.py").write_bytes(b"synthetic verifier source; not executed\n")
         self.runner_temp = directory / "runner"
         self.runner_temp.mkdir()
         self.evidence = self.runner_temp / "evidence"
@@ -253,6 +255,60 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn("KERNEL_REPLAY_BATCH_SIZE=1\n", text)
         self.assertIn("KERNEL_REPLAY_CHUNK_SIZE=1\n", text)
         self.assertTrue(receipt["github_env_exported"])
+
+    def test_unbound_replay_ledger_is_preserved_and_removed_from_acceptance(self):
+        cache = self.fake.repo / "lean/.lake"
+        cache.mkdir()
+        ledger = cache / "kernel-replay-ok.json"
+        original = b'{"P196.Example":"earlier-key"}\n'
+        ledger.write_bytes(original)
+        receipt = self.prepare()
+        self.assertEqual(receipt["replay_cache"]["action"], "quarantined-unbound-ledger")
+        self.assertFalse(ledger.exists())
+        self.assertEqual((self.fake.evidence / "unbound-kernel-replay-ok.json").read_bytes(), original)
+        self.assertFalse(receipt["replay_cache"]["canonical_ledger_entries_rewritten"])
+
+    def test_exact_bound_ledger_is_retained_without_rewriting(self):
+        receipt = self.prepare()
+        cache = self.fake.repo / "lean/.lake"
+        ledger = cache / "kernel-replay-ok.json"
+        original = b'{"P196.NewModule":"genuine-canonical-key"}\n'
+        ledger.write_bytes(original)
+        evidence = self.fake.runner_temp / "repeat-cache-check"
+        evidence.mkdir()
+        result = runtime.bind_replay_cache(self.fake.repo, evidence, receipt)
+        self.assertEqual(result["action"], "retained-exact-tool-bound-ledger")
+        self.assertEqual(ledger.read_bytes(), original)
+
+    def test_different_actual_checker_invalidates_cached_acceptance(self):
+        receipt = self.prepare()
+        cache = self.fake.repo / "lean/.lake"
+        ledger = cache / "kernel-replay-ok.json"
+        ledger.write_bytes(b'{"P196.NewModule":"earlier-key"}\n')
+        receipt["checker_native"]["sha256"] = "0" * 64
+        evidence = self.fake.runner_temp / "changed-checker"
+        evidence.mkdir()
+        result = runtime.bind_replay_cache(self.fake.repo, evidence, receipt)
+        self.assertEqual(result["action"], "quarantined-unbound-ledger")
+        self.assertFalse(ledger.exists())
+
+    def test_malformed_binding_does_not_accept_the_old_ledger(self):
+        cache = self.fake.repo / "lean/.lake"
+        cache.mkdir()
+        original = b"malformed binding evidence\n"
+        (cache / "p196-runtime-binding.json").write_bytes(original)
+        (cache / "kernel-replay-ok.json").write_bytes(b"{}\n")
+        receipt = self.prepare()
+        self.assertEqual(receipt["replay_cache"]["action"], "quarantined-unbound-ledger")
+        self.assertEqual((self.fake.evidence / "previous-runtime-binding.json").read_bytes(), original)
+
+    def test_replay_cache_symlink_is_rejected_before_export(self):
+        cache = self.fake.repo / "lean/.lake"
+        cache.symlink_to(self.fake.runner_temp, target_is_directory=True)
+        env_file = self.fake.runner_temp / "github-env"
+        with self.assertRaises(runtime.PreparationFailure):
+            self.prepare(env_file)
+        self.assertFalse(env_file.exists())
 
     def test_non_job_execution_refused_before_any_tool_command(self):
         self.fake.env["GITHUB_ACTIONS"] = "false"

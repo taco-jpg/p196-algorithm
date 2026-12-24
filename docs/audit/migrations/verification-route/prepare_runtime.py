@@ -111,6 +111,64 @@ def install_lean_wrapper(executable):
     return metadata
 
 
+def bind_replay_cache(repo, evidence_dir, runtime):
+    """Retain a replay ledger only for the exact prepared native tools and verifier."""
+    cache = Path(repo) / "lean/.lake"
+    if cache.is_symlink():
+        raise PreparationFailure("Replay cache cannot be a symlink")
+    cache.mkdir(parents=True, exist_ok=True)
+    ledger = cache / "kernel-replay-ok.json"
+    binding = cache / "p196-runtime-binding.json"
+    for path in [ledger, binding]:
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise PreparationFailure("Replay cache inputs must be regular files")
+    expected = {
+        "schema_version": 1,
+        "toolchain": TOOLCHAIN,
+        "lean_commit": LEAN_COMMIT,
+        "lean_native_sha256": runtime["lean"]["native"]["sha256"],
+        "checker_commit": CHECKER_COMMIT,
+        "checker_native_sha256": runtime["checker_native"]["sha256"],
+        "verifier_sha256": digest(Path(repo) / "tools/verify.py"),
+        "replay_key_contract": "sha256(toolchain + olean + optional Lake trace)",
+    }
+    previous = None
+    binding_error = None
+    if binding.exists():
+        original = binding.read_bytes()
+        retained = Path(evidence_dir) / "previous-runtime-binding.json"
+        with retained.open("xb") as stream:
+            stream.write(original)
+        try:
+            previous = json.loads(original)
+        except (ValueError, UnicodeError) as error:
+            binding_error = type(error).__name__
+    result = {"expected": expected, "binding_path": str(binding),
+              "previous_binding_matches": previous == expected,
+              "previous_binding_parse_error": binding_error,
+              "canonical_ledger_entries_rewritten": False}
+    if ledger.exists():
+        result["ledger_before"] = identity(ledger)
+        if previous == expected:
+            result["action"] = "retained-exact-tool-bound-ledger"
+        else:
+            retained = Path(evidence_dir) / "unbound-kernel-replay-ok.json"
+            with retained.open("xb") as destination, ledger.open("rb") as source:
+                shutil.copyfileobj(source, destination)
+                destination.flush()
+                os.fsync(destination.fileno())
+            if digest(retained) != result["ledger_before"]["sha256"] or identity(ledger) != result["ledger_before"]:
+                raise PreparationFailure("Replay ledger changed during evidence preservation")
+            ledger.unlink()
+            result["retained_ledger"] = identity(retained)
+            result["action"] = "quarantined-unbound-ledger"
+    else:
+        result["action"] = "fresh-ledger-required"
+    atomic_json(binding, expected)
+    result["binding"] = identity(binding)
+    return result
+
+
 def prepare(repo: Path, evidence_dir: Path, github_env=None, *, runner=None, environ=None):
     environ = dict(os.environ if environ is None else environ)
     repo, evidence_dir = repo.resolve(), evidence_dir.resolve()
@@ -232,6 +290,8 @@ def prepare(repo: Path, evidence_dir: Path, github_env=None, *, runner=None, env
                 or identity(checker_executable) != receipt["checker_native"]
                 or identity(checker_wrapper) != receipt["checker_wrapper"]):
             raise PreparationFailure("Prepared native or wrapper bytes changed")
+        receipt["replay_cache"] = bind_replay_cache(repo, evidence_dir, receipt)
+        save()
         exports = {"LEAN4CHECKER": str(checker_wrapper), "LEAN_NUM_THREADS": "1", "ELAN_TOOLCHAIN": TOOLCHAIN,
                    "KERNEL_REPLAY_JOBS": "1", "KERNEL_REPLAY_BATCH_SIZE": "1", "KERNEL_REPLAY_CHUNK_SIZE": "1"}
         if any(any(c in v for c in "\r\n\0") for v in exports.values()):
