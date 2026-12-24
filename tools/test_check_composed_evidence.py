@@ -1053,7 +1053,7 @@ class Pinned9ffConfigurationTests(unittest.TestCase):
         self.assertEqual(len(retained),13)
         self.assertEqual(retained[-1],"reports/research/PeriodicCapRightExterior/verification.json")
         self.assertEqual(checker.DEFAULT_EXTENSIONS[:12],retained[:12])
-        self.assertEqual(checker.DEFAULT_EXTENSIONS[12],
+        self.assertEqual(checker.RETAINED_9FF_DEFAULT_EXTENSIONS[12],
                          "reports/research/PeriodicCapRightRootEight/verification.json")
         self.assertIn("8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7",checker.PINNED_METADATA_REPORTS)
 
@@ -1065,6 +1065,36 @@ class Pinned9ffConfigurationTests(unittest.TestCase):
         self.assertEqual(pin["patches"],["PeriodicCapGluing"])
         self.assertNotEqual(pin["reported_inputs_fingerprint_sha256"],
                             pin["current_scoped_inputs_fingerprint_sha256"])
+
+
+class PinnedF53ConfigurationTests(unittest.TestCase):
+    def test_exact_previous_union_is_retained_before_two_original_scopes(self):
+        retained=checker.RETAINED_9FF_DEFAULT_EXTENSIONS
+        self.assertEqual(len(retained),13)
+        self.assertEqual(retained[-1],"reports/research/PeriodicCapRightRootEight/verification.json")
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[:12],retained[:12])
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[12:],(
+            "reports/research/PeriodicCapRightRootSixteen/verification.json",
+            "reports/research/Actual196DFAStatePadding/verification.json"))
+
+    def test_sixteen_retains_its_actual_changed0917_scope(self):
+        pin=checker.PINNED_METADATA_REPORTS["2ee6b4d1b7ec8ffbffb0cf2fc3ac3ae9f6bae1df"]
+        self.assertEqual(pin["report_base"],"0917dc08877b51075682104beba7dcd12ceeb643")
+        self.assertEqual(pin["report_sha256"],"c3f15fdfcf56f9ce097116e68b424bc4ebff0800fdb842a59e119e774395026f")
+        self.assertEqual(pin["patches"],["PeriodicCapGluing"])
+
+    def test_padding_extends_the_exact_final_sixteen_source(self):
+        pin=checker.PINNED_METADATA_REPORTS["5edea033ad98afa524aae8eb06ec28d995153e7c"]
+        self.assertEqual(pin["report_base"],"2ee6b4d1b7ec8ffbffb0cf2fc3ac3ae9f6bae1df")
+        self.assertEqual(pin["report_sha256"],"6b22459d44ca710e226218823c89e209e04431bebb00b16cfeb98e954ee1b082")
+        self.assertEqual(pin["patches"],["PeriodicCapGluing"])
+        self.assertEqual(pin["current_scoped_inputs_fingerprint_sha256"],
+                         "e150e2026cef485069ba723bbcaca9e3ed049c8fbd4af62b353a834af6c46a3f")
+
+    def test_prior_successful_9ff_scope_pin_is_not_discarded(self):
+        pin=checker.PINNED_METADATA_REPORTS["9ff57c54751da220f1d2b1bac9e7774ccca7d0e6"]
+        self.assertEqual(pin["report_base"],"0917dc08877b51075682104beba7dcd12ceeb643")
+        self.assertEqual(pin["report_sha256"],"674c8e03ae0a3ede6a00875e81141b6c23baeb92614e62768f4f9e9092f00549")
 
 if __name__ == "__main__":
     unittest.main()
