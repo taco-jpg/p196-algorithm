@@ -94,7 +94,7 @@ private theorem second_v (v k : Nat) (hk : k≤1)
     constructor <;> omega
 
 
-private theorem fourth_v (v k : Nat) (hv : v≤18) (hk : k≤1)
+private theorem fourth_v (v k : Nat) (_hv : v≤18) (hk : k≤1)
     (hl : 1=(v+k)/10)
     (he : 4=(v+k)%10+(v+1)%10) : v=11 ∧ k=1 := by
   have hlo : 10≤v+k := by omega
