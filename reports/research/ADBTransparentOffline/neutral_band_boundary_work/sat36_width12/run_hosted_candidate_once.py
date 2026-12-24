@@ -34,7 +34,7 @@ def preflight():
     assert review["raw_formula_sha256"]==RAW_SHA
     assert review["encoder_sha256"]==SOURCES["converter_cnf.py"]
     assert review["requirements_sha256"]==sha(HERE/"requirements-hosted.txt")
-    arm=json.loads((HERE/"RUN_SAT.json").read_text())
+    arm=json.loads((HERE/"RUN_SAT_READY.json").read_text())
     assert arm["query_id"]=="ADB-transparent36-W12-root0-once-20261224"
     assert arm["review_sha256"]==sha(HERE/"HOSTED_CONTROLLER_REVIEW.json")
     assert arm["solver_seconds"]==180 and arm["process_restart_permitted"] is False
@@ -47,7 +47,7 @@ def preflight():
     assert report["raw_clause_body_sha256"]==RAW_SHA
     assert json.loads((control/"process_receipt.json").read_text())["actual_exit_code"]==0
     return {"controller_blob":blob,"controller_sha256":sha(__file__),"review_sha256":sha(HERE/"HOSTED_CONTROLLER_REVIEW.json"),
-            "arm_sha256":sha(HERE/"RUN_SAT.json"),"sources":SOURCES,"control_run":51565305547}
+            "arm_sha256":sha(HERE/"RUN_SAT_READY.json"),"sources":SOURCES,"control_run":51565305547}
 def emit(layout):
     digest=hashlib.sha256()
     count=literals=maximum=0
@@ -201,7 +201,7 @@ def limits():
     os.sched_setaffinity(0,{max(os.sched_getaffinity(0))})
 def launch():
     pins=preflight()
-    arm_path=str((HERE/"RUN_SAT.json").relative_to(Path.cwd()))
+    arm_path=str((HERE/"RUN_SAT_READY.json").relative_to(Path.cwd()))
     status=subprocess.check_output(["git","diff","--name-status","HEAD^","HEAD","--",arm_path],text=True).strip()
     assert status=="A\t"+arm_path,"Only the first creation of the exact arm file can launch"
     assert not OUT.exists(),"Never reuse or overwrite an attempt directory"
