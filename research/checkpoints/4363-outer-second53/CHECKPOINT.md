@@ -17,3 +17,5 @@ The actual caps_second_trace endpoint exposes the joint same-row relation: inwar
 The isolated workflow explicitly bounds each serial new-module build with timeout1200 and8GiB before the unchanged canonical verifier. Fresh replay and endpoint checks remain required; resource policy is not weakened.
 
 The unchanged full verification command is additionally bounded to1200seconds total after those prebuilds, a conservative cap that also bounds every official replay without editing the verifier. This total bound is stricter than the per-module policy, not an acceptance shortcut.
+
+Actual first gate89a0/run51576352459/job159407205186 failed in two_relaxed_witnesses: case-splitting Fin3 left the proof variable hk in the expected type for decide+kernel. The other finite declarations printed permitted axioms, but the module failed and no new theorem is accepted. Exact11.08s/574148KiB build and full log are retained in failures/. The repair reverts all k,a,b before the same closed kernel decision. No mathematical statement, bound, input or policy changes.

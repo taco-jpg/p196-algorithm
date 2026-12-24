@@ -150,9 +150,8 @@ This makes no assertion that either relaxed trace extends to a cap. -/
 theorem two_relaxed_witnesses (k : Fin 3) (a b : Fin 2) :
     fourPrefixB (80*k.val) 10 0 a.val 0 b.val=true ∧
     fourPrefixB (80*k.val) 14 1 a.val 0 b.val=true := by
-  rcases k with ⟨k,hk⟩
-  have hcases : k=0 ∨ k=1 ∨ k=2 := by omega
-  rcases hcases with rfl | rfl | rfl <;> revert a b <;> decide +kernel
+  revert k a b
+  decide +kernel
 
 #print axioms trace_domain_four_edges
 #print axioms second_domain_four_edges
