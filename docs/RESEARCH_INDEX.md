@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-518 registered groups; 6,579 distinct active Lean modules; 11,492 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+519 registered groups; 6,581 distinct active Lean modules; 11,495 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4321,6 +4321,18 @@ Translate the existing complete phase-charge necessity into E+198=O+11*k+q with 
 **Root modules:** [P196.W20ScalarT240.ChargeQuotient](<../lean/P196/W20ScalarT240/ChargeQuotient.lean>).
 
 **Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
+
+## W20ScalarT240FifthPhysical
+
+**registered-result** — Actual W20 T240 fifth-from-tail projection
+
+Necessary coupled w/y/z/x projection of original capsB at width>=5, including real width5 exterior predecessor and all240 rows. No cap or shortened temporal word period.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240FifthPhysical.json](<../lean/registry.d/W20ScalarT240FifthPhysical.json>). **Modules:** 2. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.FifthPhysical](<../lean/P196/W20ScalarT240/FifthPhysical.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthPhysical.md](<../reports/W20ScalarT240FifthPhysical.md>).
 
 ## W20ScalarT240FourthPhysical
 

@@ -1,6 +1,6 @@
 # W20 T240 fifth-from-tail physical necessity
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 Original capsB at width≥5 implies FifthStep on the same four coefficients[w,y,z,x] before the scalar tail, at all240 actual transitions. The stationary predecessor w remains a shared coefficient. Projection fifthStep_fourth uses inlet(w+b)/10 和 witness v=w,d=b. Both exits, original crops, the fixed-W20 width5 boundary 和239→0 remain explicit.
 
