@@ -1,0 +1,15 @@
+# OneNineClockFrontier actual-history and global review
+
+**SOURCE/API AND INTENDED-TYPE REVIEW PASS; NATIVE PENDING.** Exact source `bceb4e6adf93834b63288c2a9a9138de7dc8ee2ffb565b358e6e3452c5f61df4`, 12704 bytes. Exact audit `ab57e6603f450e021e4a7f4495720c0c84af15080bf8d10568834c5689dc2f0b`, 4098 bytes. Researcher25 reviewed the requested actual-time incoming-head consumer, four public/global endpoints 和 complete intended-type audit. Researcher18 owns the separate private canonical case split. No source edit or native process occurred.
+
+The private three-carry helper was byte-compared with frozen ThreeEntryEarlierGrowth384ead70. Its full 2018-byte declaration is identical, SHA256 `cda5c7554d4e2d7d3568e9472443d345d42fc3eef6868e43a25bcbf6a73fa27e`. It is reused verbatim because the original declaration is private; no new mathematical credit or independent replacement proof is claimed.
+
+The incoming-head proof keeps the original canonical source g at `t-3`, supplied postgrowth e at `t-2`, subsequent zero carries at `t-2,t-1,t`, 和 palindrome at `t+1`. Boundary59742 is instantiated at the same source time with run length1; Parity7d0f then gives that same g's second coefficient8 or17. All queried coefficients are physical under the original numeric196 width bound. The only postgrowth-nine hypothesis remains the supplied `columnSum e L 1=9`.
+
+The clock theorem obtains the earlier growth from unchanged Forced1 on the SAME arbitrary canonical f at `t-5`. The supplied r stays at `t-4`; its width is independent until the original canonical case split derives the appropriate width equations. The two `step` equalities follow from `5<=t`, so no truncated-natural subtraction corner case is hidden. Original numeric width bounds provide `K>=2` 和 `W>=3` without an extra input hypothesis.
+
+The new record embeds the entire previous OneNineEntryProfiledRun unchanged. Its added field is conditional on the original selected `k=3` 和 coefficient1=9. The global nongrowth branch preserves original zero carry, smallness, the same existential k/g/W/e tuple, all k=1..4 bounds, canonical incoming source, actual incoming growth, 和 every later zero carry. Both original overflow families are preserved. The first-hit consumer invokes the original strong classification, then adds only this proven record field to the same witness.
+
+The final equivalence with failure of the decimal196 conjecture retains the original canonical first-hit witness. Its reverse direction uses the witness's actual palindrome at t+1. It does not claim the refined frontier is empty, or cover the non-nine branches with the new restriction.
+
+The audit independently expands both ClockCases alternatives with all actual carry, width, 和 head equalities. It also expands the universal EarlierClock times and explicitly projects the complete prior record from the new record. All four endpoint contracts retain every source hypothesis 和 requested conclusion; all four axiom queries are present. Compilation, official SAME-object replay, dependency binding 和 imported type/axiom checking remain required before theorem acceptance.
