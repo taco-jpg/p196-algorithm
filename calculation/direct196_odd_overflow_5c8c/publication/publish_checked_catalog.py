@@ -57,12 +57,34 @@ def check_proof(report):
          and report["source_commit"] == PROOF_SOURCE, "original A85 proof gate")
     need(all(report["phases"][name]["status"] == "passed"
              for name in ("rules", "build", "kernel_replay", "axioms")), "original proof phases")
+    audits = report["endpoint_audits"]
+    counts = {"Direct196FullAContinuation": 68, "Direct196Overflow": 104}
+    need(isinstance(audits, dict) and set(audits) == set(counts),
+         "original endpoint project map")
+    all_names = []
+    for project, count in counts.items():
+        row = audits[project]
+        need(isinstance(row, dict), "original endpoint project record")
+        requested = row.get("requested")
+        observed = row.get("observed_axioms")
+        need(isinstance(requested, list)
+             and all(isinstance(name, str) for name in requested)
+             and len(requested) == len(set(requested)) == count,
+             "original per-project endpoint count")
+        need(isinstance(observed, dict) and set(observed) == set(requested),
+             "original per-endpoint axiom binding")
+        need(all(isinstance(axioms, list)
+                 and all(isinstance(name, str) for name in axioms)
+                 and set(axioms) <= {"propext", "Classical.choice", "Quot.sound"}
+                 for axioms in observed.values()), "original endpoint axioms")
+        all_names.extend(requested)
+    need(len(all_names) == len(set(all_names)) == 172,
+         "original combined endpoint scope")
     replay = report["phases"]["kernel_replay"]
     need(len(report["requested_build_modules"]) == 85
          and len(set(report["requested_build_modules"])) == 85
          and set(report["requested_audit_projects"]) ==
              {"Direct196FullAContinuation", "Direct196Overflow"}
-         and len(report["endpoint_audits"]) == 172
          and replay["accepted_unchanged_count"] == 85
          and replay["requested_replay_count"] == 0
          and replay["incomplete_count"] == 0, "original 85/172/reuse scope")

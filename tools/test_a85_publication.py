@@ -1,5 +1,7 @@
-"""Exercise fail-closed publication gates without network, Git writes or Lean."""
+"""Exercise fail-closed publication gates without network, remote Git writes or Lean."""
 import copy
+import hashlib
+import json
 import importlib.util
 from pathlib import Path
 import unittest
@@ -56,18 +58,20 @@ class PublicationReceiptTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.check(bad)
 
+    def original_proof(self):
+        # PATH is publication/publish_checked_catalog.py; bind the real immutable
+        # report directly instead of mirroring an assumed synthetic schema.
+        path = PATH.parent.parent / "verification/publication_A85/official.json"
+        raw = path.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), publication.PROOF_SHA)
+        return json.loads(raw)
+
     def test_proof_scope_does_not_accept_fresh_or_partial_replay(self):
-        good = {
-            "status": "passed", "errors": [], "source_commit": publication.PROOF_SOURCE,
-            "phases": {phase: {"status": "passed"}
-                       for phase in ("rules", "build", "kernel_replay", "axioms")},
-            "requested_build_modules": ["Fixture" + str(i) for i in range(85)],
-            "requested_audit_projects": ["Direct196FullAContinuation", "Direct196Overflow"],
-            "endpoint_audits": [{} for _ in range(172)],
-        }
-        good["phases"]["kernel_replay"].update(
-            accepted_unchanged_count=85, requested_replay_count=0, incomplete_count=0)
+        good = self.original_proof()
         publication.check_proof(good)
+        self.assertEqual(
+            {name: len(row["requested"]) for name, row in good["endpoint_audits"].items()},
+            {"Direct196FullAContinuation": 68, "Direct196Overflow": 104})
         for key, value in (("accepted_unchanged_count", 84), ("requested_replay_count", 1),
                            ("incomplete_count", 1)):
             bad = copy.deepcopy(good)
@@ -75,6 +79,28 @@ class PublicationReceiptTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 publication.check_proof(bad)
 
+    def test_original_endpoint_project_map_and_each_axiom_binding_are_required(self):
+        original = self.original_proof()
+        malformed = copy.deepcopy(original)
+        malformed["endpoint_audits"] = [{} for _ in range(172)]
+        with self.assertRaises(ValueError):
+            publication.check_proof(malformed)
+        for project in ("Direct196FullAContinuation", "Direct196Overflow"):
+            for defect in ("missing_project", "missing_request", "missing_audit", "extra_axiom"):
+                with self.subTest(project=project, defect=defect):
+                    bad = copy.deepcopy(original)
+                    row = bad["endpoint_audits"][project]
+                    name = row["requested"][0]
+                    if defect == "missing_project":
+                        del bad["endpoint_audits"][project]
+                    elif defect == "missing_request":
+                        row["requested"].pop()
+                    elif defect == "missing_audit":
+                        del row["observed_axioms"][name]
+                    else:
+                        row["observed_axioms"][name].append("unverified_axiom")
+                    with self.assertRaises(ValueError):
+                        publication.check_proof(bad)
 
     def test_written_tree_detects_after_check_mutation_and_unrelated_paths(self):
         with tempfile.TemporaryDirectory() as directory:
