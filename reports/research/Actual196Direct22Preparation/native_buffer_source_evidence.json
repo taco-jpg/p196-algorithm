@@ -1,0 +1,42 @@
+{
+  "schema": "p196-pinned-native-proof-buffer-inspection-v1",
+  "upstream_commit": "fa93c4484723787fd76cb9989c4d8817413a459d",
+  "archive_git_blob": "b8acc0aa1e6827d767c5d24c0a4a6d0744d163c0",
+  "files": [
+    {
+      "path": "src/file.hpp",
+      "sha256": "5252441f887722060d57fed7627b8f79d04be0610f5e75ba9cb8ab80998f86c7",
+      "excerpts": [
+        "  bool put (char ch) {\n    assert (writing);\n    if (cadical_putc_unlocked (ch, file) == EOF)\n      return false;\n    _bytes++;\n    return true;\n  }\n\n  bool put (unsigned char ch) {\n    assert (writing);\n    if (cadical_putc_unlocked (ch, file) == EOF)\n      return false;\n    _bytes++;\n    return true;\n  }\n\n  bool put (const char *s) {\n    for (const char *p = s; *p; p++)\n      if (!put (*p))\n        return false;\n    return true;\n  }\n\n"
+      ]
+    },
+    {
+      "path": "src/file.cpp",
+      "sha256": "32acde6fe1c2d605b30b19115db1bfbb91da12eaeae156ab569202329d964734",
+      "excerpts": [
+        "File *File::write (Internal *internal, FILE *f, const char *n) {\n  return new File (internal, true, 0, 0, f, n);\n}\n\n",
+        "  if (close_file == 0) {\n    if (print)\n      MSG (\"disconnecting from '%s'\", name ());\n  }\n",
+        "void File::flush () {\n  assert (file);\n  fflush (file);\n}\n\nFile::~File () {\n  if (file)\n    close ();\n  free (_name);\n}\n\n"
+      ]
+    },
+    {
+      "path": "src/drattracer.cpp",
+      "sha256": "5c68206694684bd1183a1704d21c376a42528e0788eb7ad40fcfb6014fc85149",
+      "excerpts": [
+        "DratTracer::DratTracer (Internal *i, File *f, bool b)\n    : internal (i), file (f), binary (b)\n#ifndef QUIET\n      ,\n      added (0), deleted (0)\n#endif\n{\n  (void) internal;\n}\n\n",
+        "void DratTracer::drat_add_clause (const vector<int> &clause) {\n  if (binary)\n    file->put ('a');\n  for (const auto &external_lit : clause)\n    if (binary)\n      put_binary_lit (external_lit);\n    else\n      file->put (external_lit), file->put (' ');\n  if (binary)\n    put_binary_zero ();\n  else\n    file->put (\"0\\n\");\n}\n"
+      ]
+    },
+    {
+      "path": "src/proof.cpp",
+      "sha256": "1e175ac5c8f6b53ef30549999c1282a9c6f4a2d94dc7794e25cd3584127c2489",
+      "excerpts": [
+        "    LOG (\"PROOF connecting DRAT tracer\");\n    FileTracer *ft = new DratTracer (this, file, opts.binary);\n    connect_proof_tracer (ft, false);\n  }\n}\n\n"
+      ]
+    }
+  ],
+  "py_cpp_trace": "static PyObject *py_cadical195_tracepr(PyObject *self, PyObject *args)\n{\n\tPyObject *s_obj;\n\tPyObject *p_obj;\n\n\tif (!PyArg_ParseTuple(args, \"OO\", &s_obj, &p_obj))\n\t\treturn NULL;\n\n\t// get pointer to solver\n#if PY_MAJOR_VERSION < 3\n\tCaDiCaL195::Solver *s = (CaDiCaL195::Solver *)PyCObject_AsVoidPtr(s_obj);\n\n\ts->trace_proof(PyFile_AsFile(p_obj), \"<py_fobj>\");\n\tPyFile_IncUseCount((PyFileObject *)p_obj);\n#else\n\tCaDiCaL195::Solver *s = (CaDiCaL195::Solver *)PyCapsule_GetPointer(s_obj, NULL);\n\n\tint fd = PyObject_AsFileDescriptor(p_obj);\n\tif (fd == -1) {\n\t\tPyErr_SetString(SATError, \"Cannot create proof file descriptor!\");\n\t\treturn NULL;\n\t}\n\n\tFILE *cd_trace_fp = fdopen(fd, \"w+\");\n\tif (cd_trace_fp == NULL) {\n\t\tPyErr_SetString(SATError, \"Cannot create proof file pointer!\");\n\t\treturn NULL;\n\t}\n\n\tsetlinebuf(cd_trace_fp);\n\ts->trace_proof(cd_trace_fp, \"<py_fobj>\");\n\tPy_INCREF(p_obj);\n#endif\n\n\ts->set(\"binary\", 0);\n\tPy_RETURN_NONE;\n}\n",
+  "py_cpp_delete": "static PyObject *py_cadical195_del(PyObject *self, PyObject *args)\n{\n\tPyObject *s_obj;\n\tPyObject *p_obj;\n\n\tif (!PyArg_ParseTuple(args, \"OO\", &s_obj, &p_obj))\n\t\treturn NULL;\n\n\t// get pointer to solver\n#if PY_MAJOR_VERSION < 3\n\tCaDiCaL195::Solver *s = (CaDiCaL195::Solver *)PyCObject_AsVoidPtr(s_obj);\n\n\tif (p_obj != Py_None)\n\t\tPyFile_DecUseCount((PyFileObject *)p_obj);\n#else\n\tCaDiCaL195::Solver *s = (CaDiCaL195::Solver *)PyCapsule_GetPointer(s_obj, NULL);\n\n\tif (p_obj != Py_None)\n\t\tPy_DECREF(p_obj);\n#endif\n\n\tdelete s;\n\tPy_RETURN_NONE;\n}\n",
+  "patch_review": "The pinned patch changes namespaces and platform conditionals in these files; write/put/flush/external-close semantics are unchanged.",
+  "source_review_only": true
+}
