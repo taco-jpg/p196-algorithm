@@ -4,6 +4,8 @@ The active build and the historical source archive are separate verification sco
 The repository's ordinary verifier includes every module under `lean/P196/`; it does
 not look inside ZIP files. The historical archive is preserved byte for byte.
 
+**Current receipt status:** the [later validated collection](archive_collection_17.json) covers 17 of 31 packages, 5,053 archived modules 和 34 final endpoints; complete aggregation still fails for the 14 missing or unverified packages. The table below preserves the earlier 6,458-module active-source checkpoint. See the [current active evidence](../VERIFICATION.md) 和 [current archive guide](../ARCHIVE_VERIFICATION.md) for the latest completed scopes.
+
 | Source | Lean source files | Status and scope |
 | --- | ---: | --- |
 | Active `lean/P196/` | 6,458 | Full baseline: 6,387 modules. Thirteen unique changed-source extensions cover 71 additions; the earlier Tail revision retains its affected-closure receipt. The latest assembly/pairing run covers five additions and 43 endpoints with five accepted unchanged keys. See [current evidence](../VERIFICATION.md). The [original manifest](lean_input_manifest.json) remains historical. |
