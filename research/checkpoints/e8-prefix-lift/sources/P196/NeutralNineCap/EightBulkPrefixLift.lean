@@ -41,10 +41,10 @@ instance (t : Fin 304) (P Q : List Nat) (b : Nat) :
 
 /-- Reuse the complete-window prefix theorem twice. The temporary highIn
 field is a calculation device; no modified-frame acceptance is assumed. -/
-theorem prefixFrame_take_append (f : Frame) (P T : List Nat) (b : Nat) :
+theorem prefixFrame_take_append (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (P T : List Nat) (b : Nat) :
     (prefixFrame f (P++T) b).take P.length =
       prefixFrame f P (exitCarry T.reverse b) := by
-  let g : Frame := { f with highIn := b }
+  let g : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame := { f with highIn := b }
   have hfull := take_window_prefix g (P++T) []
   simp only [List.append_nil,List.reverse_nil,exitCarry] at hfull
   change (frameWindow g (P++T)).take (P++T).length =
@@ -53,7 +53,6 @@ theorem prefixFrame_take_append (f : Frame) (P T : List Nat) (b : Nat) :
   change (frameWindow g (P++T)).take P.length =
     prefixFrame f P (exitCarry T.reverse b) at hshort
   have hh := congrArg (List.take P.length) hfull
-  dsimp only at hh
   have hlen : P.length≤(P++T).length := by
     simp only [List.length_append]
     omega
@@ -106,7 +105,6 @@ theorem erase_last_cell (t : Fin 304) (P Q : List Nat) (z Z d : Nat)
     simpa only [List.append_assoc,List.length_append,existingPrefixWordLength,
       List.reverse_cons,List.reverse_nil,exitCarry] using hh
   have hh := congrArg (List.take (8+P.length)) h
-  dsimp only at hh
   rw [hleft,List.take_take,Nat.min_eq_left (by
     simp only [List.length_append,List.length_cons,List.length_nil]
     omega)] at hh
