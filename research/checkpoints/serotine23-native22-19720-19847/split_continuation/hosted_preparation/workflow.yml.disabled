@@ -1,0 +1,85 @@
+name: Serotine23 five pending interfaces; reuse accepted113
+
+on:
+  push:
+    branches:
+      - research/serotine23-hosted113-complete-20261224
+  workflow_dispatch:
+    inputs:
+      controls_commit:
+        description: Immutable 40-character commit containing the reviewed enabled controls
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: serotine23-hosted113-complete
+  cancel-in-progress: false
+
+jobs:
+  verify-frozen-sequence:
+    name: root23-ordered-hosted-proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 190
+    env:
+      P196_CONTROL_COMMIT: ${{ inputs.controls_commit || github.sha }}
+      P196_CONTROL_DIR: research/checkpoints/serotine23-native22-19720-19847/split_continuation/hosted_preparation
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Read immutable reviewed control packet
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.P196_CONTROL_COMMIT }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine23-native22-19720-19847/split_continuation/hosted_preparation
+      - name: Prepare isolated original-path directories
+        shell: bash
+        run: |
+          export P196_HOSTED_WORK="${RUNNER_TEMP}/p196-root23-hosted-work"
+          export P196_HOSTED_RESULTS="${RUNNER_TEMP}/p196-root23-hosted-results"
+          python3 - <<'PY'
+          import os,re,json
+          from pathlib import Path
+          with open(os.environ['GITHUB_ENV'],'a') as output:
+              for key in ['P196_HOSTED_WORK','P196_HOSTED_RESULTS']:
+                  value=os.environ[key]
+                  assert '\n' not in value and '\r' not in value
+                  output.write(key+'='+value+'\n')
+          assert re.fullmatch('[0-9a-f]{40}',os.environ['P196_CONTROL_COMMIT'])
+          assert os.environ['GITHUB_REPOSITORY']=='taco-jpg/p196-algorithm'
+          assert os.environ['RUNNER_ENVIRONMENT']=='github-hosted'
+          results=Path(os.environ['P196_HOSTED_RESULTS']);results.mkdir(parents=True,exist_ok=True)
+          record={'status':'INPUT_RESTORATION_PENDING','context':{k:os.environ.get(k) for k in ['GITHUB_REPOSITORY','GITHUB_SHA','GITHUB_REF','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','P196_CONTROL_COMMIT']}}
+          (results/'workflow_start.json').write_text(json.dumps(record,indent=2)+'\n')
+          PY
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /workspace/scratch
+          mkdir -p "$P196_HOSTED_RESULTS"
+      - name: Restore pinned runtime and exact accepted input bytes
+        timeout-minutes: 40
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -B "$P196_CONTROL_DIR/restore_inputs.py" --work "$P196_HOSTED_WORK" --results "$P196_HOSTED_RESULTS"
+      - name: Run exact ordered gates with an earlier controller deadline
+        timeout-minutes: 130
+        shell: bash
+        run: |
+          source /workspace/scratch/ffba608bf883/native_runtime/runtime-env.sh
+          python3 -B /workspace/scratch/2cf5071bbd4d/rup19720_19847/split_continuation/hosted_preparation/run_pipeline.py --results "$P196_HOSTED_RESULTS"
+      - name: Retain each accepted component and all failure evidence
+        if: ${{ always() }}
+        timeout-minutes: 15
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine23-hosted113-complete-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.P196_HOSTED_RESULTS }}
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+          include-hidden-files: true
