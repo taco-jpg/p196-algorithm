@@ -1,30 +1,37 @@
-# Guard-surviving ordinary counterexample — source checkpoint
+# Guard-surviving ordinary counterexample — width61 source checkpoint
 
-Status: SOURCE_COMPLETE_UNCOMPILED. The new source has12 endpoints and
-retains the default resource limits. No Lean process or new search ran here.
+Status: SOURCE_COMPLETE_UNCOMPILED. The same module retains12 public
+endpoint names and the default resource limits. No Lean process ran here.
 
-The fixed input is85732323922222648. Its complete paired source is
-[16,9,13,5,4,5,4,5,18,5,4,5,4,5,13,9,16], with odd width17, centre18,
-actual carry1 和 odd coefficients. The literal target has exterior[7,7]
-and symmetric middle[4,9,9,9,9,9,14,14,9,9,9,9,9,4]. The proof constructs
-its14-edge state00 return using the existing ZeroGapBFull.Edge.
+This supersedes only the unaccepted width17 source at2c5f75ac. That exact
+checkpoint and its review remain in history; they do not certify these
+replacement bytes.
 
-The existing AOddSourcePrefix.surviving_16913_lookup supplies the exact
-prefix lookup; no tree lookup or closure is duplicated in this new module.
-The source exposes actual Agent124.Forward.Mem as well as lookup=some0.
-The complete target's next paired word is the existing named
-ZeroGapAFull.nineFourteen13, rather than a substitute template.
+The fixed input is
+8573232323232323232323232323239222222222222222222222222222648.
+Its paired source is the symmetric word with half
+[16,9,13] followed by13 copies of[5,4], then[5], centre18 and the reversed
+half. Its complete width is61. The complete target has exterior[7,7],
+then middle[4]++9^27++[14,14]++9^27++[4], then[7,7].
+The source constructs the58-edge state00 return in the existing
+ZeroGapBFull.Edge and reuses AOddSourcePrefix.surviving_16913_lookup.
 
-One canonical integer representation binds every source column and carry.
-The same ordinary orbit is recorded through the first palindrome at time5,
-using the existing noPalindromeFor_sound. Its modulo99 residue is88 and11
-divides it. Main endpoint guarded_complete_A_counterexample packages all
-these physical, grammar, residue, prefix 和 finite nonpalindromicity facts.
+One canonical integer representation binds all61 source columns and the
+actual carry1. The target has actual carry0 and its literal next paired
+word is ZeroGapAFull.nineFourteen57. The same ordinary trajectory has
+modulo99 residue88, divisibility11, and its first palindrome at time5.
 
-The width17 scope is deliberate. This is no counterexample to a contract
-that also requires actual196 membership or a late-time minimum width47.
-Those properties are not asserted or inferred from FwdW3 membership.
+The existing fixed input was evaluated with exact BigInt arithmetic for
+six rows only. This checked the complete source/first-target words,
+residues and finite palindrome horizon. It was not a new trajectory census
+and gives no Lean acceptance. Every stated mathematical property has its
+corresponding Lean endpoint pending the hosted gate.
 
-Only this new sibling source, its registration 和 this note are added.
-Earlier witness31ac839e, local prefix7c568327, author product modules,
-trusted checker, all refs 和 resource limits remain unchanged.
+Width61 exceeds the former minimum-width47 objection. Actual196 orbit
+membership and an actual late source clock remain unproved and are not
+asserted. The witness refutes only the proposed physical/grammar/residue/
+prefix-guard all-even implication, not P196.
+
+Only the existing witness source, its registration and this note change.
+No new grammar, recurrence, lookup table, verifier, resource cap or branch
+reference is introduced.
