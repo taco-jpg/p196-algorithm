@@ -1,0 +1,103 @@
+name: Preserve reviewed archive queue evidence
+on:
+  push:
+    branches: [maintenance/archive-queue-reconcile-20261224]
+    paths: [.github/workflows/organization-collect-archive-queue.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f0226331937874c910faa84d6bf48c4f426e94a3
+          path: archive-contract
+          persist-credentials: false
+      - name: Verify exact retained artifact bytes and create durable evidence blobs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, tempfile, urllib.request, sys
+          sys.path.insert(0, "tools")
+          import archive_queue_reconcile as queue
+          from archive_serial_continuation import original_contract, select_receipts
+          from archive_continuation_plan import get_json
+          REPO="taco-jpg/p196-algorithm"
+          RUN=51581371003
+          HEAD="b86c0c2737c46cefaa199441c86334ce2cf6bae6"
+          ARTIFACT=17765452594
+          EXPECTED="21d43e04956eba44b1e9820dcde32a8606b19cb5e50586ec27f701d87e5f6941"
+          meta=get_json("/actions/artifacts/"+str(ARTIFACT))
+          assert meta["workflow_run"]["id"]==RUN and meta["workflow_run"]["head_sha"]==HEAD
+          assert meta["digest"]=="sha256:"+EXPECTED and meta["size_in_bytes"]==3154340 and not meta["expired"]
+          files=queue.members(queue.artifact_bytes(meta))
+          required={"decision.json","consumed-input-comparisons.json","all-live-archive-plan.json","queue-observations.jsonl"}
+          assert required <= files.keys()
+          assert all(name in required or name.startswith("retained-artifacts/") and name.endswith(".zip") for name in files)
+          decision=json.loads(files["decision.json"])
+          assert decision["mode"]=="dry-run" and decision["proofs_launched"] is False
+          assert all(row["state"]=="would-cancel" and "response" not in row for row in decision["actions"])
+          def put(raw):
+           payload=json.dumps({"content":base64.b64encode(raw).decode(),"encoding":"base64"}).encode()
+           request=urllib.request.Request("https://api.github.com/repos/"+REPO+"/git/blobs",data=payload,method="POST",headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","Content-Type":"application/json"})
+           with urllib.request.urlopen(request,timeout=60) as response:
+            value=json.load(response)
+           return {"git_blob_sha1":value["sha"],"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
+          manifest={"schema":1,"source_run_id":RUN,"source_head_sha":HEAD,"source_artifact_id":ARTIFACT,"source_artifact_sha256":EXPECTED,"transport_validated":True,"proofs_launched":False,"decision_files":{},"canonical_package_files":{},"retained_original_zips":{}}
+          for name in sorted(required):
+           manifest["decision_files"][name]=put(files[name])
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"queue-evidence-canonical"
+          history=work/"history";history.mkdir(parents=True)
+          for artifact_id,record in decision["retained_artifacts"].items():
+           name="retained-artifacts/"+artifact_id+".zip"
+           if name not in files:continue
+           raw=files[name]
+           assert "sha256:"+hashlib.sha256(raw).hexdigest()==record["digest"] and len(raw)==record["size_in_bytes"]
+           manifest["retained_original_zips"][artifact_id]={**put(raw),"name":record["name"],"workflow_run":record["workflow_run"]}
+           nested=queue.members(raw)
+           if queue.CORE <= nested.keys():
+            receipt=json.loads(nested["receipt.json"]);packages=receipt.get("selected_packages",[])
+            assert len(packages)==1
+            package=packages[0]
+            folder=history/str(artifact_id);folder.mkdir()
+            for name in queue.CORE:(folder/name).write_bytes(nested[name])
+            manifest["canonical_package_files"][package]={name:put(data) for name,data in nested.items()}
+           elif "recovery-outcome.json" in nested:
+            outcome=json.loads(nested["recovery-outcome.json"])
+            selected=outcome.get("execution_profile",{}).get("selected_packages",[])
+            if len(selected)==1:
+             package=selected[0]
+             manifest.setdefault("diagnostic_package_files",{})[package]={name:put(nested[name]) for name in ("recovery-outcome.json","recovery-contract.json","package-profile.json","cache-availability.json") if name in nested}
+          root,archive,runner=original_contract(pathlib.Path("archive-contract"))
+          report=work/"validation"/"aggregate.json";report.parent.mkdir(parents=True)
+          code=select_receipts(runner,archive,history,work/"selected",report)
+          aggregate=json.loads(report.read_bytes())
+          assert aggregate["verified_packages"]==["K7C004","K7C006","K7C009"]
+          assert aggregate["verified_archive_modules"]==987 and aggregate["verified_final_theorems"]==6
+          assert code==1 and len(aggregate["errors"])==2
+          manifest["canonical_validation"]={"status":"three exact package receipts accepted; complete archive remains incomplete","accepted_packages":aggregate["verified_packages"],"archived_modules":987,"final_theorems":6,"aggregate":put(report.read_bytes()),"receipt_selection":put(report.with_name("receipt-selection.json").read_bytes()),"canonical_contract_commit":queue.scheduling.CONTRACT,"original_failures_preserved":True,"proofs_launched":False}
+          comparisons=json.loads(files["consumed-input-comparisons.json"])
+          manifest["source_equivalence"]={key:bool(queue.source_equivalent(value)) for key,value in comparisons.items()}
+          manifest["dry_run_candidates"]=[row["run_id"] for row in decision["actions"]]
+          manifest_identity=put((json.dumps(manifest,indent=2,sort_keys=True)+"\n").encode())
+          print(json.dumps({"manifest":manifest_identity,"accepted_packages":aggregate["verified_packages"],"source_equivalence":manifest["source_equivalence"],"dry_run_candidates":manifest["dry_run_candidates"]},sort_keys=True))
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"queue-collector-manifest.json"
+          out.write_text(json.dumps({"manifest_identity":manifest_identity,"manifest":manifest},indent=2,sort_keys=True)+"\n")
+          PY
+      - name: Preserve the extraction and canonical receipt-validation manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-queue-collector-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/queue-collector-manifest.json
+          if-no-files-found: error
+          retention-days: 30
