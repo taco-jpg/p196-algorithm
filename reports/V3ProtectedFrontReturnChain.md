@@ -1,8 +1,8 @@
 # Variable-time original-family return chains
 
-## Verification status and dependency
+## Verification status 和 dependency
 
-The source-complete draft is `lean/P196/V3ProtectedFront/ReturnChain.lean`, blob `19e7661da14afe390c8ca2baaff2ded06ee7a344`. Compilation, official replay, and endpoint audit are pending the parent-owned gate. The sole import is the verified `P196.V3ProtectedFront.ReturnTiming` at accepted source `180769d9d2749fa77b8ae7711dadb7da11f83234`.
+The source `lean/P196/V3ProtectedFront/ReturnChain.lean`, blob `19e7661da14afe390c8ca2baaff2ded06ee7a344`, passed compilation, fresh official replay 和 both endpoint audits at sourcea104fe9, run51537812490/job159282054527. The sole import is the unchanged verified ReturnTiming. Exact complete receipt: reports/verification/V3ProtectedFront_a104fe9_full.zip.
 
 The existing Trace and Horizon endpoints were checked first. They concern finite single-step certified-front paths and actual reach/contact from one source. This module instead consumes the existing ordinary return theorem at a sequence of different original-family sources. It introduces no new physical transition, certificate table, or abstract front-path proof.
 
