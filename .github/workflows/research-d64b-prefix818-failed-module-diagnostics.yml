@@ -1,0 +1,44 @@
+name: research-d64b-prefix818-failed-module-diagnostics
+on:
+  push:
+    branches: [research/d64b-prefix818-failed-module-diagnostics]
+permissions:
+  contents: read
+concurrency:
+  group: research-d64b-prefix818-failed-module-diagnostics
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      LEAN_NUM_THREADS: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore only the exact failed-run partial build
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d64b-prefix818-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-d145243713997a74564ad1f1c2a27866aab58f8b-51578825036-1
+          fail-on-cache-miss: true
+      - name: Capture full errors from the two unfinished modules only
+        env:
+          EXACT_CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: python3 research/checkpoints/d64b-prefix818-failed-module-diagnostics/diagnose.py
+      - name: Preserve diagnostic logs and actual exits
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-prefix818-failed-module-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d64b-prefix818-failed-module-diagnostics
+          if-no-files-found: error
+          retention-days: 30
