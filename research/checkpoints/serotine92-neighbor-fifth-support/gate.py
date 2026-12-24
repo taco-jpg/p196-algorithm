@@ -3,7 +3,7 @@
 import argparse, hashlib, json, os, pathlib, re, resource, shutil, signal, subprocess, tarfile, time, traceback
 import accepted_extra
 import accepted_incoming
-import retained_future
+import retained_targets
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LEAN = ROOT / "lean"
@@ -94,6 +94,7 @@ EXTRA_BARE = EXTRA_IMPORTS["bare"]
 INCOMING_IMPORTS = json.loads((HERE / "incoming-imports.json").read_text())
 INCOMING_BARE = {m: p for m, p in INCOMING_IMPORTS["bare"].items() if p["carrier"] == "incoming"}
 RETAINED_FUTURE = json.loads((HERE / "retained-future.json").read_text())
+RETAINED_TARGETS = json.loads((HERE / "retained-targets.json").read_text())
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -114,9 +115,12 @@ def config():
     accepted_incoming.validate(INCOMING_IMPORTS)
     assert sha((HERE / "retained-future.json").read_bytes()) == c["retained_future_pins_sha256"]
     assert sha((HERE / "retained_future.py").read_bytes()) == c["retained_future_loader_sha256"]
+    assert sha((HERE / "retained-targets.json").read_bytes()) == c["retained_targets_pins_sha256"]
+    assert sha((HERE / "retained_targets.py").read_bytes()) == c["retained_targets_loader_sha256"]
+    assert c["modules"][0] == RETAINED_TARGETS["scalar"]["module"]
     assert c["modules"][1] == RETAINED_FUTURE["module"]
-    assert c["fresh_modules"] == [c["modules"][0], c["modules"][2]]
-    assert c["fresh_endpoint_count"] == 3
+    assert c["fresh_modules"] == [c["modules"][2]]
+    assert c["fresh_endpoint_count"] == 1
     assert set(INCOMING_IMPORTS["lake"]) == set(DEPS) | set(EXTRA_LAKE)
     assert set(INCOMING_IMPORTS["bare"]) == set(BARE_DEPS) | set(EXTRA_BARE) | set(INCOMING_BARE)
     assert c["expected_import_modules"] == 24 and c["expected_import_products"] == 108
@@ -234,7 +238,7 @@ def imports_unchanged():
             assert not source_path(module).exists(), "Accepted bare source must remain excluded"
     accepted_extra.check(ROOT, LEAN, OUT, EXTRA_IMPORTS, key)
     accepted_incoming.check(ROOT, LEAN, OUT, INCOMING_IMPORTS, sha)
-    retained_future.check(LEAN, HERE, OUT, RETAINED_FUTURE, sha)
+    retained_targets.check(LEAN, HERE, OUT, RETAINED_TARGETS, RETAINED_FUTURE, sha)
     assert sha((LEAN / ".lake/kernel-replay-ok.json").read_bytes()) == LEDGER_SHA
 
 def preflight():
@@ -416,7 +420,7 @@ def restore():
     imports_unchanged()
     accepted_extra.restore(ROOT, LEAN, OUT, EXTRA_IMPORTS, key, capture)
     accepted_incoming.restore(ROOT, LEAN, HERE, OUT, INCOMING_IMPORTS, run, capture, sha, save)
-    retained_future.restore(ROOT, LEAN, HERE, OUT, RETAINED_FUTURE, config(), run, capture, sha, save)
+    retained_targets.restore(ROOT, LEAN, HERE, OUT, RETAINED_TARGETS, RETAINED_FUTURE, config(), run, capture, sha, save)
     imports_unchanged()
 
 def checker_clean(stage):
@@ -430,7 +434,7 @@ def checker_clean(stage):
 
 def official_checker():
     imports_unchanged()
-    assert json.loads((OUT / "retained-future-intake.json").read_text())["status"] == "passed"
+    assert json.loads((OUT / "retained-targets-intake.json").read_text())["status"] == "passed"
     assert json.loads((OUT / "import-intake.json").read_text())["extra_intake_completed"] is True
     assert json.loads((OUT / "import-intake.json").read_text())["incoming_intake_completed"] is True
     directory = LEAN / ".lake/lean4checker"
@@ -470,10 +474,10 @@ def verify():
     imports_unchanged()
     assert json.loads((OUT / "import-intake.json").read_text())["extra_intake_completed"] is True
     assert json.loads((OUT / "import-intake.json").read_text())["incoming_intake_completed"] is True
-    retained = json.loads((OUT / "retained-future-intake.json").read_text())
-    assert retained["status"] == "passed" and retained["module"] == c["modules"][1]
+    retained = json.loads((OUT / "retained-targets-intake.json").read_text())
+    assert retained["status"] == "passed" and set(retained["rows"]) == set(c["modules"][:2])
     assert all(key(m) is None for m in c["fresh_modules"])
-    retained_future.check(LEAN, HERE, OUT, RETAINED_FUTURE, sha)
+    retained_targets.check(LEAN, HERE, OUT, RETAINED_TARGETS, RETAINED_FUTURE, sha)
     run("canonical-archive-verifier", ["python3", "tools/verify.py", "--changed",
         c["base_commit"], "--report-json", str(OUT / "verification.json")])
     report = json.loads((OUT / "verification.json").read_text())
@@ -501,8 +505,8 @@ def verify():
     results = {}
     failures = []
     for module in c["modules"]:
-        if module == RETAINED_FUTURE["module"]:
-            results[module] = retained["row"]
+        if module in retained["rows"]:
+            results[module] = retained["rows"][module]
             save("native-module-results.json", results)
             continue
         pin = c["sources"][module]
@@ -557,19 +561,20 @@ def verify():
         "strict_build_count": sum(r.get("fresh") is True and r.get("strict_build") == "passed" for r in results.values()),
         "fresh_official_replay_count": sum(r.get("fresh") is True and r.get("same_object_official_replay") == "passed" for r in results.values()),
         "imported_type_axiom_audit_count": sum(len(r.get("axioms", {})) for r in results.values() if r.get("fresh") is True),
-        "retained_strict_build_count": 1, "retained_official_replay_count": 1,
-        "retained_imported_type_axiom_audit_count": 2,
+        "retained_strict_build_count": 2, "retained_official_replay_count": 2,
+        "retained_imported_type_axiom_audit_count": 4,
         "completed_strict_build_count": sum(r.get("strict_build") == "passed" for r in results.values()),
         "completed_official_replay_count": sum(r.get("same_object_official_replay") == "passed" for r in results.values()),
         "completed_imported_type_axiom_audit_count": sum(len(r.get("axioms", {})) for r in results.values()),
         "retained_future_evidence_commit": RETAINED_FUTURE["commit"],
+        "retained_scalar_evidence_commit": RETAINED_TARGETS["commit"],
         "ledger_manually_changed": False, "original_ledger_sha256": LEDGER_SHA,
         "dependency_compilations": 0, "dependency_replays": 0, "p196": "UNRESOLVED"}
     save("offline-verification.json", native)
     if failures:
         raise RuntimeError("Offline native failures preserved: " + ", ".join(failures))
-    assert native["strict_build_count"] == 2 and native["fresh_official_replay_count"] == 2
-    assert native["imported_type_axiom_audit_count"] == 3
+    assert native["strict_build_count"] == 1 and native["fresh_official_replay_count"] == 1
+    assert native["imported_type_axiom_audit_count"] == 1
     assert native["completed_strict_build_count"] == native["completed_official_replay_count"] == 3
     assert native["completed_imported_type_axiom_audit_count"] == 5
     observed = {name: axioms for row in results.values() for name, axioms in row["axioms"].items()}
@@ -659,6 +664,7 @@ def collect():
               HERE / "accepted_extra.py", HERE / "extra-imports.json",
               HERE / "accepted_incoming.py", HERE / "incoming-imports.json",
               HERE / "retained_future.py", HERE / "retained-future.json",
+              HERE / "retained_targets.py", HERE / "retained-targets.json",
               ROOT / ".github/workflows/research-r92-neighbor-fifth-support.yml",
               ROOT / "tools/verify.py", ROOT / "tools/lean_source.py", LEAN / "lean-toolchain",
               ROOT / "research/checkpoints/serotine92-incoming-predecessor-prefix/fetch_snapshot_refs.py"]
