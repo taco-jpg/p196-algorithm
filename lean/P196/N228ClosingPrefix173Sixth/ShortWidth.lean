@@ -50,7 +50,7 @@ private theorem six_full_tail_formula (a b c d e f : Nat) :
           (d+(e+(f+1)/10)/10)%10,
        (f+(e+(d+(c+(b+a/10)/10)/10)/10)/10)%10+
           (e+(f+1)/10)%10,
-       (if (f+(e+(d+(c+(b+a/10)/10)/10)/10)/10)/10)/10=0
+       (if (f+(e+(d+(c+(b+a/10)/10)/10)/10)/10)/10=0
         then 0 else 1)+(f+1)%10] := by
   by_cases hh : (a+(b+(c+(d+(e+(f+1)/10)/10)/10)/10)/10)/10=0
   all_goals by_cases hl :
