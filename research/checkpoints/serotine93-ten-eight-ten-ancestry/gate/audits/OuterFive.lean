@@ -2,9 +2,9 @@ import P196.Actual196NongrowthAdjacency.OuterFiveAncestry
 
 /-!
 CONSUMER AND AUDIT STATUS: UNCOMPILED. No native execution is claimed.
-Intended source blob: b4b23561c94cccebf9c762316f6fbd1a9e9207f0.
+Intended source blob: 99e21b0ed813402476f8ebd40d8dacbc6899df05.
 Intended source SHA256:
-d1aeadabeadc7a21a65795d4074ec44b581f2465378e72a9148d6022c6598d40.
+01c62a8da8dd4021066bf3c5fadcc93d46b20e61041c5257a6b1285c6eb4d5fd.
 All seven public endpoint types expand the local five-column predicate.
 
 Researcher91's physical OuterOneSupport dependency is ACCEPTED:
