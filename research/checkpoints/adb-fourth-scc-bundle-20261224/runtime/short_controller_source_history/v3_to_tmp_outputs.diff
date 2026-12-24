@@ -1,0 +1,79 @@
+--- run_short_scc_bundle.v3.py
++++ run_short_scc_bundle.py
+@@ -17,8 +17,9 @@
+ import time
+ 
+ B = Path('/workspace/scratch/ac321dc2a3e3')
++OUTPUT_BASE = Path('/tmp/p196-r2-short-gates')
+ PLAN = B / 'runtime/SHORT008_PLAN.json'
+-PLAN_SHA256 = '758462e802fa9c06226b813c45ae55afb441119b956bce6eba4e688ccb16278e'
++PLAN_SHA256 = '3204602f4fed9210d22347acb257e04ad49df80c7a1dd2f7f874bd3ff8c2d49a'
+ S = Path('/workspace/scratch/41adaf5a294f/toolchains/lean-4.19.0-linux')
+ L = S / 'bin/lean'
+ C = Path('/workspace/scratch/aaec22e94ece/lean4checker/.lake/build/bin/lean4checker')
+@@ -79,7 +80,8 @@
+ def guard(cutoff):
+     if time.monotonic() + 1.0 >= cutoff:
+         raise BudgetStop('Insufficient remaining bundle time; no new child')
+-    if shutil.disk_usage(B).free < FREE:
++    filesystem = OUTPUT_BASE if OUTPUT_BASE.exists() else OUTPUT_BASE.parent
++    if shutil.disk_usage(filesystem).free < FREE:
+         raise RuntimeError('Disk guard: fewer than 64 MiB free; no new child')
+ 
+ def cleanup(pid, deadline):
+@@ -233,12 +235,19 @@
+     run_id = sys.argv[1]
+     pin(PLAN, PLAN_SHA256)
+     plan = read(PLAN)
++    pointer = B / 'runtime/SHORT008_OUTPUT_POINTER.json'
++    if plan.get('output_base') != str(OUTPUT_BASE) or plan.get('workspace_pointer') != str(pointer):
++        raise RuntimeError('Output location differs from the declared plan')
++    if pointer.exists():
++        raise RuntimeError('Existing output pointer preserved; this plan is single-use')
+     if [t['module'] for t in plan['targets']] != MODULES:
+         raise RuntimeError('Exactly Algebra, bundled Count, bundled Cycle required')
+-    root = B / 'scc_analysis/short_bundles' / run_id
++    if OUTPUT_BASE.is_symlink():
++        raise RuntimeError('Output base must not be a symlink')
++    root = OUTPUT_BASE / run_id
+     if root.exists():
+         raise RuntimeError('Existing bundle preserved')
+-    dirs = [B / 'scc_gate' / m.rsplit('.', 1)[1] / run_id for m in MODULES]
++    dirs = [root / 'scc_gate' / m.rsplit('.', 1)[1] / run_id for m in MODULES]
+     if any(d.exists() for d in dirs):
+         raise RuntimeError('Existing attempts preserved')
+     guard(deadline - RESERVE)
+@@ -281,6 +290,15 @@
+     guard(deadline - RESERVE)
+     envroot = root / 'lean_env'
+     envroot.mkdir(parents=True)
++    summary = root / 'SHORT_BUNDLE_RECEIPT.json'
++    pointer_record = {'status': 'PREPARING_ISOLATED_SHORT_BUNDLE', 'run_id': run_id,
++        'output_root': str(root), 'bundle_receipt': str(summary),
++        'target_receipts': [str(d / 'receipt.json') for d in dirs],
++        'plan_sha256': PLAN_SHA256, 'controller_sha256': sha(__file__),
++        'started_unix': started_unix, 'ended_unix': None,
++        'guarded_filesystem_path': str(OUTPUT_BASE), 'disk_guard_bytes': FREE,
++        'canonical_repository_gate': False, 'P196_decided': False}
++    save(pointer, pointer_record)
+     for item in closure['modules']:
+         for kind, ext in (('source', '.lean'), ('object', '.olean')):
+             p = envroot / Path(*item['module'].split('.')).with_suffix(ext)
+@@ -298,7 +316,6 @@
+         'plan_sha256': PLAN_SHA256, 'started_unix': started_unix, 'ended_unix': None,
+         'total_wall_seconds': WALL, 'cleanup_reserve_seconds': RESERVE,
+         'targets': MODULES, 'canonical_repository_gate': False, 'P196_decided': False}
+-    summary = root / 'SHORT_BUNDLE_RECEIPT.json'
+     save(summary, bundle)
+     contexts = []
+     for index, target in enumerate(plan['targets']):
+@@ -384,6 +401,9 @@
+         target_receipts=[str(d / 'receipt.json') for d in dirs],
+         new_module_source_builds=sum(ctx[4]['new_module_source_builds'] for ctx in contexts))
+     save(summary, bundle)
++    pointer_record.update(status=bundle['status'], ended_unix=bundle['ended_unix'],
++        bundle_receipt_sha256=sha(summary))
++    save(pointer, pointer_record)
+     print(json.dumps(bundle), flush=True)
+     return 1 if failure else 0
+ 
