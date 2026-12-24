@@ -34,7 +34,7 @@ theorem odd_accept_of_aligned (P P' : List Nat) (t : Nat)
     intro x hx
     rcases List.mem_append.mp hx with hx|hx
     · exact hb x hx
-    · simp only [List.mem_cons,List.mem_singleton] at hx
+    · have hx9 : x=9 := by simpa using hx
       omega
   have hc : c≤1 := exit_bound (P++[9,9]) f.lowIn hf.lowIn hQ
   have hcp : exitCarry P f.lowIn≤1 := exit_bound P f.lowIn hf.lowIn hb
@@ -104,7 +104,7 @@ theorem odd_moving_accept_of_outer_route (P : List Nat) (t a b x : Nat)
     intro y hy
     rcases List.mem_append.mp hy with hy|hy
     · exact hb y hy
-    · simp only [List.mem_cons,List.mem_singleton] at hy
+    · have hy9 : y=9 := by simpa using hy
       omega
   have hc : c≤1 := exit_bound (P++[9,9]) l hl hQ
   have hcomp : 1-c≤1 := by omega
@@ -133,6 +133,7 @@ theorem odd_moving_accept_of_outer_route (P : List Nat) (t a b x : Nat)
   rw [hTL']
   simp only [List.append_assoc,List.replicate_append_replicate,
     List.cons_append,List.nil_append]
+  rfl
 
 #print axioms odd_accept_of_aligned
 #print axioms odd_moving_accept_of_outer_route
