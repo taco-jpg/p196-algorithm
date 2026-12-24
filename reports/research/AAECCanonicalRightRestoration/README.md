@@ -20,4 +20,8 @@ The earlier metadata publication failure is retained under [history/publication_
 
 ## Status
 
-This source and configuration packet is prepared for independent review. Its new metadata workflow has not yet run. The actual old and four-module proof acceptances above remain independently valid.
+The first restoration metadata run [51658389995](https://github.com/taco-jpg/p196-algorithm/actions/runs/51658389995) passed its exact source preflight, 493 maintenance tests, catalog write/check and reference checks. The checkpoint audit then rejected two metadata declarations before any Lean invocation or candidate/ref write. Complete actual records are retained under [history/restoration_attempt01](history/restoration_attempt01).
+
+[CHECKPOINT_METADATA_REPAIR.json](CHECKPOINT_METADATA_REPAIR.json) records the narrow retry: the restoration contract declares all 51 restored mathematical input identities through the existing source_files schema; the historical accepted51 contract adds only its exact source_commit. Its original bytes remain at [accepted51_input_manifest.json.txt](../AAECCanonicalRightGate/history/accepted51_input_manifest.json.txt). The original preservation-file fingerprint is checked at accepted commit3f9, while the current merged metadata remains intact. All owner audit tools, discovery rules, proof inputs and publication controls are unchanged. The historical workflow recipe remains bound to its original accepted commit.
+
+This retry is prepared for independent review; no retry outcome is claimed. The actual old and four-module proof acceptances remain independently valid.
