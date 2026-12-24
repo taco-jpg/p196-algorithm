@@ -31,30 +31,41 @@ jobs:
         with:
           path: lean/.lake
           key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-53195b0630830dc45a311cfe93030e9bdb2abdf9-51576870513-1
-      - name: Require the exact initial accepted kernel artifact
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Record accepted-object recovery mode without modifying the ledger
         shell: bash
         run: |
           python3 - <<'PYCACHE'
-          import hashlib, json
+          import hashlib, json, os
           from pathlib import Path
           module = "P196.FoldedDFAMonitor.NativeContinuation.Core"
           expected = "593d5aa5106494ae4ebcb46496da3f135ca6c484c87b43a57178133f4e0c86de"
           ledger_path = Path("lean/.lake/kernel-replay-ok.json")
-          if not ledger_path.is_file():
-              raise SystemExit("Initial accepted cache was not restored; do not repeat its proof gate")
-          if json.loads(ledger_path.read_text()).get(module) != expected:
-              raise SystemExit("Initial accepted ledger key is absent or changed")
+          ledger = json.loads(ledger_path.read_text()) if ledger_path.is_file() else {}
           base = Path("lean/.lake/build/lib/lean") / module.replace(".", "/")
-          digest = hashlib.sha256(Path("lean/lean-toolchain").read_text().strip().encode())
-          with Path(str(base) + ".olean").open("rb") as stream:
-              for chunk in iter(lambda: stream.read(1 << 20), b""):
-                  digest.update(chunk)
-          trace = Path(str(base) + ".trace")
-          if trace.exists():
-              digest.update(trace.read_bytes())
-          if digest.hexdigest() != expected:
-              raise SystemExit("Restored source/dependency artifact differs from the initial accepted key")
-          print("Initial accepted source/dependency key retained; no ledger write or kernel replay")
+          object_path = Path(str(base) + ".olean")
+          actual = None
+          if object_path.is_file():
+              digest = hashlib.sha256(Path("lean/lean-toolchain").read_text().strip().encode())
+              with object_path.open("rb") as stream:
+                  for chunk in iter(lambda: stream.read(1 << 20), b""):
+                      digest.update(chunk)
+              trace = Path(str(base) + ".trace")
+              if trace.exists():
+                  digest.update(trace.read_bytes())
+              actual = digest.hexdigest()
+          accepted = actual == expected and ledger.get(module) == expected
+          receipt = {
+              "schema": "p196-suffix-object-recovery-execution-v1",
+              "execution_purpose": "ACCEPTED_OBJECT_RECOVERY_WITH_ZERO_NEW_MATHEMATICAL_CREDIT",
+              "module": module, "primary_accepted_key": expected,
+              "restored_object_key": actual, "restored_ledger_key": ledger.get(module),
+              "initial_accepted_object_recovered": accepted,
+              "canonical_gate_required": True, "ledger_modified_by_preflight": False,
+              "mode": "ACCEPTED_UNCHANGED" if accepted else "RESTORE_MISSING_OBJECT_THROUGH_UNCHANGED_GATE"
+          }
+          (Path(os.environ["RUNNER_TEMP"]) / "actual196-native-suffix-core-object-recovery.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          print(json.dumps(receipt, sort_keys=True))
           PYCACHE
       - name: Reconcile current main without changing verified source bytes
         shell: bash
@@ -196,6 +207,46 @@ jobs:
                   raise SystemExit("A maintenance-only run cannot establish initial proof verification")
               require_proof_receipt(json.loads(prior_path.read_text()))
           shutil.copyfile(source, destination / name)
+          recovery = Path(os.environ["RUNNER_TEMP"]) / "actual196-native-suffix-core-object-recovery.json"
+          shutil.copyfile(recovery, destination / "object_recovery_execution.json")
+          if audited:
+              # Retain the exact accepted object separately from an evictable cache.
+              module = "P196.FoldedDFAMonitor.NativeContinuation.Core"
+              object_dir = Path(os.environ["RUNNER_TEMP"]) / "accepted-suffix-object"
+              object_dir.mkdir()
+              base = Path("lean/.lake/build/lib/lean") / module.replace(".", "/")
+              payloads = {
+                  "Core.lean": Path("lean/P196/FoldedDFAMonitor/NativeContinuation/Core.lean"),
+                  "Core.olean": Path(str(base) + ".olean"),
+                  "lean-toolchain": Path("lean/lean-toolchain")
+              }
+              trace = Path(str(base) + ".trace")
+              if trace.exists():
+                  payloads["Core.trace"] = trace
+              identities = {}
+              for target_name, original in payloads.items():
+                  raw = original.read_bytes()
+                  identities[target_name] = {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+                  (object_dir / target_name).write_bytes(raw)
+              digest = hashlib.sha256(payloads["lean-toolchain"].read_text().strip().encode())
+              digest.update(payloads["Core.olean"].read_bytes())
+              if trace.exists():
+                  digest.update(trace.read_bytes())
+              key = report["phases"]["kernel_replay"]["accepted_module_keys"][module]
+              if digest.hexdigest() != key:
+                  raise SystemExit("Exported accepted object differs from its verified key")
+              accepted_object = {
+                  "schema": "p196-one-module-accepted-object-v1",
+                  "module": module, "source_commit": report["source_commit"],
+                  "accepted_module_key": key,
+                  "primary_fresh_report_sha256": hashlib.sha256(primary_raw).hexdigest(),
+                  "current_report_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+                  "fresh_replays_this_execution": report["phases"]["kernel_replay"]["requested_replay_count"],
+                  "accepted_unchanged_this_execution": report["phases"]["kernel_replay"]["accepted_unchanged_count"],
+                  "execution_purpose": "ARTIFACT_RESTORATION",
+                  "new_mathematical_credit": 0, "files": identities
+              }
+              (object_dir / "accepted_object.json").write_text(json.dumps(accepted_object, indent=2) + "\n")
           PYREPORT
       - name: Regenerate catalogs and check local references
         shell: bash
@@ -254,6 +305,8 @@ jobs:
           path: |
             ${{ runner.temp }}/actual196-native-suffix-core-verification.json
             ${{ runner.temp }}/actual196-native-suffix-core-verification.log
+            ${{ runner.temp }}/actual196-native-suffix-core-object-recovery.json
+            ${{ runner.temp }}/accepted-suffix-object
           if-no-files-found: warn
           retention-days: 30
       - name: Preserve verified dependency cache
