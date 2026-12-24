@@ -1,0 +1,67 @@
+# INACTIVE OPTIONAL STEP FRAGMENT: no workflow trigger, job or activation.
+# Insert only into a separately reviewed future source gate.
+# Bind the actual terminal build checkout and receipt paths. Preserve the
+# original canonical command; its only required metadata addition is
+# id: canonical_gate. Every condition below is deliberately disabled.
+steps:
+  - name: Preserve unaccepted products after a recorded build failure
+    id: partial_failed_build_capture
+    if: ${{ false && failure() && steps.canonical_gate.outcome == 'failure' }}
+    continue-on-error: true
+    timeout-minutes: 10
+    env:
+      SNAPSHOT_BUILD_CHECKOUT: "__REVIEW_REQUIRED_ABSOLUTE_BUILD_CHECKOUT__"
+      SNAPSHOT_RECEIPT_ROOT: "__REVIEW_REQUIRED_ABSOLUTE_RECEIPT_DIRECTORY__"
+      SNAPSHOT_BUILD_RECEIPT: "__REVIEW_REQUIRED_RELATIVE_BUILD_RECEIPT__"
+      SNAPSHOT_SOURCE_RECEIPT: "__REVIEW_REQUIRED_RELATIVE_SOURCE_RECEIPT__"
+    shell: bash
+    run: |
+      set -euo pipefail
+      python3 - <<'PY'
+      import hashlib, os
+      from pathlib import Path
+      source = Path(os.environ["GITHUB_WORKSPACE"]) / "research/checkpoints/f86-failed-build-preservation-proposal-20261224/preserve_failed_build.py"
+      if hashlib.sha256(source.read_bytes()).hexdigest() != "0673ad02c37d8f06f5f070ed63a424e37e4b063d79a43a591a9701e7b04937d6":
+          raise SystemExit("FROZEN_HELPER_HASH_MISMATCH")
+      PY
+      python3 "$GITHUB_WORKSPACE/research/checkpoints/f86-failed-build-preservation-proposal-20261224/preserve_failed_build.py" \
+        --repository "$SNAPSHOT_BUILD_CHECKOUT" \
+        --receipts "$SNAPSHOT_RECEIPT_ROOT" \
+        --build-receipt "$SNAPSHOT_BUILD_RECEIPT" \
+        --source-receipt "$SNAPSHOT_SOURCE_RECEIPT" \
+        --output "$RUNNER_TEMP/p196-unaccepted-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+        --bootstrap "$GITHUB_SHA" \
+        --run-id "$GITHUB_RUN_ID" \
+        --run-attempt "$GITHUB_RUN_ATTEMPT" \
+        --step-outcome "${{ steps.canonical_gate.outcome }}" \
+        --expected-modules 172
+
+  - name: Package only a completed unaccepted snapshot with its modes
+    if: ${{ false && always() && steps.partial_failed_build_capture.outcome == 'success' }}
+    continue-on-error: true
+    timeout-minutes: 10
+    shell: bash
+    run: |
+      set -euo pipefail
+      snapshot_name="p196-unaccepted-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+      test -d "$RUNNER_TEMP/$snapshot_name"
+      test ! -L "$RUNNER_TEMP/$snapshot_name"
+      tar --format=pax -cf "$RUNNER_TEMP/$snapshot_name.tar" -C "$RUNNER_TEMP" "$snapshot_name"
+      sha256sum "$RUNNER_TEMP/$snapshot_name.tar" > "$RUNNER_TEMP/$snapshot_name.tar.sha256"
+      cat "$RUNNER_TEMP/$snapshot_name.tar.sha256"
+
+  - name: Retain optional unaccepted snapshot or capture diagnostics
+    if: ${{ false && always() && steps.canonical_gate.outcome == 'failure' }}
+    continue-on-error: true
+    uses: actions/upload-artifact@v4
+    with:
+      name: p196-unaccepted-build-${{ github.run_id }}-${{ github.run_attempt }}
+      path: |
+        ${{ runner.temp }}/p196-unaccepted-build-${{ github.run_id }}-${{ github.run_attempt }}.tar
+        ${{ runner.temp }}/p196-unaccepted-build-${{ github.run_id }}-${{ github.run_attempt }}.tar.sha256
+        ${{ runner.temp }}/p196-unaccepted-build-${{ github.run_id }}-${{ github.run_attempt }}/INTENT.json
+        ${{ runner.temp }}/p196-unaccepted-build-${{ github.run_id }}-${{ github.run_attempt }}/CAPTURE_FAILURE.json
+        ${{ runner.temp }}/p196-unaccepted-build-${{ github.run_id }}-${{ github.run_attempt }}/receipts/*.json
+      compression-level: 0
+      if-no-files-found: warn
+      retention-days: 30
