@@ -93,11 +93,52 @@ jobs:
       - name: Run repository tooling regression tests
         run: python3 -B -m unittest discover -s tools -p 'test_*.py'
       - name: Run unchanged source verification gate
+        id: verify_sources
         timeout-minutes: 330
         shell: bash
         run: |
           ulimit -v 8388608
           python3 tools/verify.py --changed "$P196_MAIN_BASE" --report-json "$RUNNER_TEMP/native-vendor-closure-completeness-verification.json" 2>&1 | tee "$RUNNER_TEMP/native-vendor-closure-completeness-verification.log"
+      - name: Retain full diagnostics for failed owned modules
+        if: ${{ failure() && steps.verify_sources.outcome == 'failure' }}
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 - <<'PYDIAG'
+          import hashlib,json,os,re,subprocess,time
+          from pathlib import Path
+          temp=Path(os.environ["RUNNER_TEMP"])
+          report_path=temp/"native-vendor-closure-completeness-verification.json"
+          if not report_path.is_file():
+              raise SystemExit("The failed gate produced no diagnostic report")
+          report=json.loads(report_path.read_text())
+          build=report.get("phases",{}).get("build",{})
+          if build.get("status")!="failed":
+              print("No failed Lean build; original gate failure remains authoritative.")
+              raise SystemExit(0)
+          manifest=json.loads(Path("reports/research/NativeVendorClosureCompleteness/publication_manifest.json").read_text())
+          owned={r["module"]:r for r in manifest["modules"]}
+          failed=set(re.findall(r"^- (P196[.][A-Za-z0-9_.]+)$",build.get("diagnostic_tail",""),re.M))
+          targets=sorted(failed.intersection(owned))
+          output=temp/"native-vendor-full-diagnostics"
+          output.mkdir(exist_ok=True)
+          records=[]
+          for module in targets:
+              row=owned[module];source=Path(row["path"])
+              if hashlib.sha256(source.read_bytes()).hexdigest()!=row["source_sha256"]:
+                  raise SystemExit("Failed-source identity changed before diagnostic elaboration")
+              command=["lake","env","lean",module.replace(".","/")+".lean"]
+              started=time.monotonic()
+              result=subprocess.run(command,cwd="lean",capture_output=True,text=True,timeout=1200)
+              text=result.stdout+"\n"+result.stderr
+              (output/(module+".log")).write_text(text)
+              print(text,flush=True)
+              records.append({"module":module,"source_sha256":row["source_sha256"],
+                  "returncode":result.returncode,"seconds":time.monotonic()-started})
+          (output/"receipt.json").write_text(json.dumps({"status":"DIAGNOSTIC_ONLY",
+              "original_gate_status":report.get("status"),"targets":targets,
+              "records":records,"official_replay_performed":False,"gate_pass_claimed":False},indent=2)+"\n")
+          PYDIAG
       - name: Preserve successful source-bound receipt
         shell: bash
         run: |
@@ -261,6 +302,7 @@ jobs:
             ${{ runner.temp }}/native-vendor-closure-completeness-verification.json
             ${{ runner.temp }}/native-vendor-closure-completeness-verification.log
             ${{ runner.temp }}/accepted-vendor-objects
+            ${{ runner.temp }}/native-vendor-full-diagnostics
           if-no-files-found: warn
           retention-days: 30
       - name: Preserve verified dependency cache

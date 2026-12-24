@@ -86,11 +86,13 @@ private theorem views_mem_checked :
 private theorem step_rows_checked :
     ∀ i : Fin 45, ∀ a : Fin 19, ∀ r ∈ stepRows i.val a.val,
       StepSound i.val a.val r := by
+  unfold StepSound
   decide +kernel
 
 private theorem finish_rows_checked :
     ∀ i : Fin 45, ∀ z : Fin 11, ∀ r ∈ finishRows i.val z.val,
       FinishSound i.val z.val r := by
+  unfold FinishSound
   decide +kernel
 
 theorem native_views_mem (i : Nat) (hi : i < 45)
