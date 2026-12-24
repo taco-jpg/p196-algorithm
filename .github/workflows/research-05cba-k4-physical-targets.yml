@@ -1,0 +1,87 @@
+name: research-05cba-k4-physical-targets
+on:
+  push:
+    branches: [research/05cba-prefix-finite-verification]
+    paths:
+      - 'reports/research/FixedTraceK4PhysicalGate/**'
+      - '.github/workflows/research-05cba-k4-physical-targets.yml'
+permissions:
+  contents: read
+concurrency:
+  group: research-05cba-prefix-finite-verification
+  cancel-in-progress: false
+jobs:
+  verify-targets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 190
+    env:
+      LEAN_NUM_THREADS: '1'
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.19.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check exact standalone scope and preserved canonical tree
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          p=Path('reports/research/FixedTraceK4PhysicalGate/manifest.json')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='9e0ff0269207b43366dd44d66af3730127e1a16cf32665adc74a61a9681479b1'
+          m=json.loads(p.read_text())
+          assert os.environ['GITHUB_REF_NAME']==m['branch']
+          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==m['parent_commit']
+          changed=subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines()
+          assert changed
+          assert all(x.startswith('reports/research/FixedTraceK4PhysicalGate/') or x=='.github/workflows/research-05cba-k4-physical-targets.yml' for x in changed),changed
+          for path,expected in m['protected_git_blobs'].items():
+              assert subprocess.check_output(['git','hash-object',path],text=True).strip()==expected,path
+          for path,expected in m['protected_source_pins'].items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==expected,path
+          assert hashlib.sha256(Path('reports/research/FixedTraceK4PhysicalGate/run_targets.py').read_bytes()).hexdigest()==m['runner_sha256']
+          print('Standalone target scope; canonical tree and all finite source pins unchanged.')
+          PY
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore the exact successful finite gate cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: k4-05cba-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-f78bd8ae70d9579dcddca52d45efedc165ea30a1-51532078761-1
+      - name: Locate the official checker at its pinned source commit
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          if [ ! -d lean/.lake/lean4checker ]; then
+            git clone --quiet --depth 1 --branch v4.19.0 https://github.com/leanprover/lean4checker lean/.lake/lean4checker
+          fi
+          test "$(git -C lean/.lake/lean4checker rev-parse HEAD)" = e11f65c651edd58d68ba260015d2bfde5102cd7f
+          test -z "$(git -C lean/.lake/lean4checker status --porcelain --untracked-files=no)"
+          if [ ! -f lean/.lake/lean4checker/.lake/build/bin/lean4checker ]; then
+            cd lean/.lake/lean4checker
+            timeout 1200 lake build Lean4Checker lean4checker
+          fi
+      - name: Compile and officially replay only pending target modules
+        timeout-minutes: 170
+        shell: bash
+        run: |
+          python3 reports/research/FixedTraceK4PhysicalGate/run_targets.py reports/research/FixedTraceK4PhysicalGate/manifest.json --repository "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/k4-physical-target-evidence"
+      - name: Preserve exact sources objects receipts and logs even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k4-physical-targets-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/k4-physical-target-evidence
+            !${{ runner.temp }}/k4-physical-target-evidence/input-overlay.tar.gz
+            reports/research/FixedTraceK4PhysicalGate/manifest.json
+            reports/research/FixedTraceK4PhysicalGate/run_targets.py
