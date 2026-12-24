@@ -1,0 +1,154 @@
+import P196.K1WindowRetention.WordHorizon
+import P196.K1WindowRetention.DFS
+
+/-!
+SOURCE-ONLY UNCOMPILED. The DFS guard is the actual feasible64 predicate.
+Only finite functional control and unsigned modular addition are modeled.
+Imperative C++ execution, signed-coordinate overflow, complete coverage,
+physical lattice realization and decimal196 conclusions remain separate.
+-/
+namespace P196.K1WindowRetention.DFS
+set_option autoImplicit false
+set_option Elab.async false
+
+def FixedBound (E : Program) (assigned : Nat) (digits : Row) : Prop :=
+  ∀ i, i < assigned → digits i ≤ 2 * E.base - 2
+
+theorem fixedBound_put {E : Program} {assigned digit : Nat} {digits : Row}
+    (hfixed : FixedBound E assigned digits) (hd : digit ≤ 2 * E.base - 2) :
+    FixedBound E (assigned + 1) (putDigit digits assigned digit) := by
+  intro i hi
+  by_cases heq : i = assigned
+  · subst i
+    simpa only [putDigit, if_pos rfl] using hd
+  · have hi' : i < assigned := by omega
+    simpa only [putDigit, if_neg heq] using hfixed i hi'
+
+private theorem sumBelow64_congr {n : Nat} {f g : Nat → UInt64}
+    (h : ∀ i, i < n → f i = g i) :
+    sumBelow64 n f = sumBelow64 n g := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [sumBelow64, sumBelow64,
+        ih (fun i hi => h i (by omega)), h n (by omega)]
+
+/-- Same branch order, odd-last skip and UInt64 addition, with literal word guards. -/
+def dfsWordLeaves64 (E : Program) (H : Nat) : Nat → Nat → Row → UInt64
+  | 0, _, _ => 1
+  | remaining + 1, assigned, digits =>
+      sumBelow64 (2 * E.base - 1) fun d =>
+        if choiceAllowed E assigned d then
+          if feasible64 E (assigned + 1) H (putDigit digits assigned d) = true
+          then dfsWordLeaves64 E H remaining (assigned + 1) (putDigit digits assigned d)
+          else 0
+        else 0
+
+def searchWordLeaves64 (E : Program) (H assigned : Nat) (digits : Row) : UInt64 :=
+  if feasible64 E assigned H digits = true
+  then dfsWordLeaves64 E H (E.freeWidth - assigned) assigned digits
+  else 0
+
+/-- Guard equivalence is derived at every node after preserving prefix bounds. -/
+theorem dfsWordLeaves64_eq {E : Program} {H remaining assigned : Nat}
+    {digits : Row} (hb : 2 ≤ E.base) (hb32 : E.base ≤ 32)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : FixedBound E assigned digits)
+    (hlegal : ∀ k, k < H → FrameLegal (frame E k)) :
+    dfsWordLeaves64 E H remaining assigned digits =
+      dfsLeaves64 E H remaining assigned digits := by
+  induction remaining generalizing assigned digits with
+  | zero => rfl
+  | succ remaining ih =>
+      simp only [dfsWordLeaves64, dfsLeaves64]
+      apply sumBelow64_congr
+      intro d hd
+      have hnext : FixedBound E (assigned + 1) (putDigit digits assigned d) :=
+        fixedBound_put hfixed (by omega)
+      have hguard := feasible64_eq hb hb32 hfrozen hnext hlegal
+      have hrec := ih (assigned := assigned + 1)
+        (digits := putDigit digits assigned d) hnext
+      rw [hguard, hrec]
+
+theorem searchWordLeaves64_eq {E : Program} {H assigned : Nat}
+    {digits : Row} (hb : 2 ≤ E.base) (hb32 : E.base ≤ 32)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : FixedBound E assigned digits)
+    (hlegal : ∀ k, k < H → FrameLegal (frame E k)) :
+    searchWordLeaves64 E H assigned digits = searchLeaves64 E H assigned digits := by
+  have hguard := feasible64_eq hb hb32 hfrozen hfixed hlegal
+  have hdfs := dfsWordLeaves64_eq (remaining := E.freeWidth - assigned)
+    hb hb32 hfrozen hfixed hlegal
+  simp only [searchWordLeaves64, searchLeaves64, hguard, hdfs]
+
+/-- Exact modular count includes H=0 and needs no no-wrap premise. -/
+theorem searchWordLeaves64_toNat {E : Program} {H assigned : Nat}
+    {digits : Row} (hb : 2 ≤ E.base) (hb32 : E.base ≤ 32)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : FixedBound E assigned digits)
+    (hlegal : ∀ k, k < H → FrameLegal (frame E k)) :
+    (searchWordLeaves64 E H assigned digits).toNat =
+      searchLeaves E H assigned digits % UInt64.size := by
+  rw [searchWordLeaves64_eq hb hb32 hfrozen hfixed hlegal]
+  exact searchLeaves64_toNat E H assigned digits
+
+theorem searchWordLeaves64_zero_iff_of_bound {E : Program} {H assigned : Nat}
+    {digits : Row} (hb : 2 ≤ E.base) (hb32 : E.base ≤ 32)
+    (hfrozen : ∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2)
+    (hfixed : FixedBound E assigned digits)
+    (hlegal : ∀ k, k < H → FrameLegal (frame E k))
+    (hbound : searchLeaves E H assigned digits < UInt64.size) :
+    (searchWordLeaves64 E H assigned digits).toNat = 0 ↔
+      searchLeaves E H assigned digits = 0 := by
+  rw [searchWordLeaves64_eq hb hb32 hfrozen hfixed hlegal]
+  exact searchLeaves64_zero_iff_of_bound hbound
+
+private theorem prefixFits_bounds {E : Program} {assigned : Nat} {digits X : Row}
+    (hfit : PrefixFits E assigned digits X) :
+    (∀ j, j < 10 → currentCell E 0 j ≤ 2 * E.base - 2) ∧
+      FixedBound E assigned digits := by
+  constructor
+  · intro j hj
+    rw [← hfit.frozen j hj]
+    exact hfit.values j (by unfold window; omega)
+  · intro i hi
+    rw [← hfit.fixed i hi]
+    apply hfit.values
+    have ha := hfit.assignedBound
+    unfold window
+    omega
+
+theorem searchWordLeaves64_ne_zero_of_concrete
+    {E : Program} {assigned H : Nat} {digits : Row} {X : Nat → Row}
+    (hH : 1 ≤ H) (hfirst : FrameLegal (frame E 0))
+    (hfit : PrefixFits E assigned digits (X 0))
+    (hlegal : ∀ k, k < H → FrameLegal (frame E k))
+    (hstep : ∀ k, k < H → ConcreteStep (frame E k) (X k) (X (k + 1)))
+    (hbound : searchLeaves E H assigned digits < UInt64.size) :
+    (searchWordLeaves64 E H assigned digits).toNat ≠ 0 := by
+  obtain ⟨hfrozen, hfixed⟩ := prefixFits_bounds hfit
+  rw [searchWordLeaves64_eq hfirst.baseLower hfirst.baseUpper hfrozen hfixed hlegal]
+  exact searchLeaves64_ne_zero_of_concrete hH hfirst hfit hlegal hstep hbound
+
+/-- Zero excludes only the represented concrete class, under explicit no-wrap. -/
+theorem zero_word_report_excludes_concrete
+    {E : Program} {assigned H : Nat} {digits : Row}
+    (hH : 1 ≤ H) (hfirst : FrameLegal (frame E 0))
+    (hlegal : ∀ k, k < H → FrameLegal (frame E k))
+    (hbound : searchLeaves E H assigned digits < UInt64.size)
+    (hzero : (searchWordLeaves64 E H assigned digits).toNat = 0) :
+    ¬ ∃ X : Nat → Row, PrefixFits E assigned digits (X 0) ∧
+      ∀ k, k < H → ConcreteStep (frame E k) (X k) (X (k + 1)) := by
+  intro hex
+  obtain ⟨X, hfit, hstep⟩ := hex
+  exact searchWordLeaves64_ne_zero_of_concrete hH hfirst hfit hlegal hstep hbound hzero
+
+#print axioms fixedBound_put
+#print axioms dfsWordLeaves64_eq
+#print axioms searchWordLeaves64_eq
+#print axioms searchWordLeaves64_toNat
+#print axioms searchWordLeaves64_zero_iff_of_bound
+#print axioms searchWordLeaves64_ne_zero_of_concrete
+#print axioms zero_word_report_excludes_concrete
+
+end P196.K1WindowRetention.DFS
