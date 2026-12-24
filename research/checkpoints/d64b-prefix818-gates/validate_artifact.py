@@ -4,7 +4,7 @@ from pathlib import Path, PurePosixPath
 import argparse, hashlib, json, stat, zipfile
 HERE=Path(__file__).resolve().parent
 PAYLOAD=HERE.parents[2]
-MANIFEST_SHA='813b7149fe5240ed2dedc12e849558f881ff1d7af95d3387a731f343391e124d'
+MANIFEST_SHA='6d368e3dd1672a9062c50eb2df24459577c83079a6b96175637e12b979bad6de'
 BASE='fb97c3a45929884ab6883676d0530749b93bbb14'
 BRANCH='research/d64b-prefix818-gates'
 ALLOWED={'propext','Classical.choice','Quot.sound'}
@@ -50,6 +50,11 @@ def main():
     for p in control.rglob('*'):
         if p.is_file():assert (ART/'control'/p.relative_to(control)).read_bytes()==p.read_bytes()
     assert (ART/'workflow.yml').read_bytes()==(HERE.parents[2]/'.github/workflows/research-d64b-prefix818-gates.yml').read_bytes()
+    assert sha(ART/'workflow.yml')==m['pinned_workflow_sha256']
+    for path,row in m['retained_diagnostic_files'].items():
+        q=ART/'historical_diagnostics'/path
+        assert sha(q)==row['sha256'] and blob(q.read_bytes())==row['git_blob'],path
+        assert q.stat().st_size==row['bytes'],path
     rp=ART/'verification.json';r=read(rp);sp=ART/'source_bound_receipt.json';s=read(sp);p=read(ART/'preflight.json')
     assert s['status']=='VERIFIED_CHANGED_ONLY' and not s['errors']
     assert s['repository']==m['repository']=='taco-jpg/p196-algorithm'

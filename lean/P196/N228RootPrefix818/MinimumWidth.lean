@@ -88,7 +88,7 @@ private theorem three_cell_border (a b d : Nat)
       (d+(b+a/10)/10)/10=1 := by omega
   rcases hcases with hl0|hl1 <;>
     by_cases hg : (a+(b+(d+1)/10)/10)/10=0
-  all_goals simp [frameWindow,window,closingEven,digits,exitCarry,*]
+  all_goals simp [frameWindow,window,closingEven,digits,exitCarry, *]
 
 /-- The actual right border rules out this complete three-cell middle word. -/
 theorem phase74_not_three649 (P : List Nat)

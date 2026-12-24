@@ -4,7 +4,7 @@ import hashlib, json, os, shutil
 
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
-MANIFEST_SHA='813b7149fe5240ed2dedc12e849558f881ff1d7af95d3387a731f343391e124d'
+MANIFEST_SHA='6d368e3dd1672a9062c50eb2df24459577c83079a6b96175637e12b979bad6de'
 m=json.loads((HERE/'manifest.json').read_text())
 out=Path(os.environ['RUNNER_TEMP'])/'d64b-prefix818-gates'
 out.mkdir(parents=True,exist_ok=True)
@@ -32,6 +32,8 @@ identity={'schema':'p196-source-bound-canonical-remote-v1','status':'INCOMPLETE_
 for path in sorted(HERE.rglob('*')):
     if path.is_file() and '__pycache__' not in path.parts:
         identity['files'].append(copy(path,'control/'+str(path.relative_to(HERE))))
+for path in m['retained_diagnostic_files']:
+    identity['files'].append(copy(ROOT/path,'historical_diagnostics/'+path))
 for module,row in m['modules'].items():
     identity['files'].append(copy(ROOT/row['path'],'source/'+row['path']))
 for module in m['new_modules']:

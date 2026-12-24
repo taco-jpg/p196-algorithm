@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, traceback
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 MANIFEST=HERE/'manifest.json'
-EXPECTED_MANIFEST='813b7149fe5240ed2dedc12e849558f881ff1d7af95d3387a731f343391e124d'
+EXPECTED_MANIFEST='6d368e3dd1672a9062c50eb2df24459577c83079a6b96175637e12b979bad6de'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def git(*args):
     return subprocess.run(['git',*args],cwd=ROOT,check=True,capture_output=True,text=True).stdout.strip()
@@ -19,6 +19,7 @@ try:
     assert os.environ['GITHUB_EVENT_NAME']=='push'
     assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
     assert git('merge-base',m['base_commit'],'HEAD')==m['base_commit']
+    assert git('rev-parse','HEAD^')==m['expected_commit_parent']
     assert git('rev-parse',m['base_commit']+'^{tree}')==m['base_tree_sha']
     for row in m['modules'].values():
         assert sha(ROOT/row['path'])==row['sha256'],row['path']
@@ -34,15 +35,20 @@ try:
         assert sha(ROOT/row['payload_path'])==row['sha256'],row['payload_path']
     assert not os.environ.get('LEAN4CHECKER'), 'An official checker override is forbidden'
     assert (ROOT/'lean/lean-toolchain').read_text().strip()==m['toolchain']
+    for path,row in m['retained_diagnostic_files'].items():
+        assert sha(ROOT/path)==row['sha256'],path
+        assert git('hash-object',path)==row['git_blob'],path
     expected_sources={m['modules'][x]['path'] for x in m['new_modules']}
     expected_registry=set(m['registry_fragments'])
     workflow='.github/workflows/research-d64b-prefix818-gates.yml'
+    assert sha(ROOT/workflow)==m['pinned_workflow_sha256']
+    assert git('hash-object',workflow)==m['pinned_workflow_git_blob']
     changed=git('diff','--name-only',m['base_commit'],'HEAD').splitlines()
     assert expected_sources<=set(changed)
     assert expected_registry<=set(changed)
     assert workflow in changed
     for path in changed:
-        assert path in expected_sources|expected_registry|{workflow} or path.startswith(m['control_path']+'/'),path
+        assert path in expected_sources|expected_registry|{workflow}|set(m['retained_diagnostic_files']) or path.startswith(m['control_path']+'/'),path
     record.update(status='PASS_EXACT_SOURCE_AND_BRANCH_BINDING',
         source_commit=os.environ['GITHUB_SHA'],base_commit=m['base_commit'],
         branch=m['branch'],manifest_sha256=sha(MANIFEST),
