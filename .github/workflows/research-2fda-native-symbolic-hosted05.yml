@@ -1,0 +1,118 @@
+name: research-2fda-native-symbolic-hosted05
+on:
+  push:
+    branches: [research/2fda-native-symbolic-hosted05]
+    paths:
+      - 'research/ci/2fda_native_symbolic_hosted05/**'
+      - '.github/workflows/research-2fda-native-symbolic-hosted05.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-2fda-native-symbolic-hosted05
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/2fda-native-symbolic-hosted05
+      HOSTED_PINS_SHA256: df7473c36caa1f0219dee827d04faf2377ea03fd52b4a4015a975713ed661cc5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact wrapper source and frozen native control identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast, hashlib, json, os
+          root=Path("research/ci/2fda_native_symbolic_hosted05")
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pins=root/"hosted_pins.json"
+          assert sha(pins)==os.environ["HOSTED_PINS_SHA256"]
+          plan=json.loads(pins.read_text())
+          assert plan["branch"]==os.environ["GITHUB_REF_NAME"]
+          assert plan["accepted_input_pairs"]==214
+          assert plan["new_target_count"]==12 and plan["new_endpoint_count"]==27
+          assert plan["native_controller_sha256"]=="46ab1c30d010bc718da5177651cb7d04778fdca4e90ce900579c61fa0b4b7d67"
+          assert plan["native_helper_sha256"]=="de0ec1c7e60e8dbe6f70f2c08a63490dc32ea61e7750eb43e21c7868d35c5156"
+          assert plan["native_plan_sha256"]=="1110fccb84bb15ba7f18bb8faa05a2863d8993fb60af64550be00541681dd613"
+          assert sha(root/"bootstrap.py")==plan["bootstrap_sha256"]
+          assert sha(root/"collect.py")==plan["collector_sha256"]
+          assert sha(Path(plan["unchanged_utility_path"]))==plan["unchanged_utility_sha256"]
+          ast.parse((root/"bootstrap.py").read_text())
+          ast.parse((root/"collect.py").read_text())
+          PY
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore optional official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: 2fda-native-symbolic-hosted05-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            2fda-native-symbolic-hosted05-
+            2fda-eight-width6-
+            e8-eight-head-
+            d13-periodfree-
+            d13-left-main-
+            d13-local-replay-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Require all214 exact pairs and invoke frozen native05 once
+        timeout-minutes: 150
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/2fda_native_symbolic_hosted05/bootstrap.py "$RUNNER_TEMP/2fda-native-hosted05" 2>&1 | tee "$RUNNER_TEMP/2fda-native-hosted05-driver.log"
+      - name: Collect exact terminal or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          python3 research/ci/2fda_native_symbolic_hosted05/collect.py "$RUNNER_TEMP/2fda-native-hosted05"
+      - name: Preserve exact sources objects logs and actual outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2fda-native-symbolic-hosted05-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/2fda-native-hosted05/
+            ${{ runner.temp }}/2fda-native-hosted05-driver.log
+            reports/research/TwoFdaNativeSymbolicHosted05/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Publish actual receipts on this isolated branch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code HEAD -- lean tools .github research/ci/2fda_native_symbolic_hosted05
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/research/TwoFdaNativeSymbolicHosted05
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve actual exact-native05 hosted continuation receipts'
+            git push origin HEAD:refs/heads/research/2fda-native-symbolic-hosted05
+          fi
+      - name: Save official checker runtime cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: 2fda-native-symbolic-hosted05-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
