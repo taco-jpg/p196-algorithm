@@ -11,6 +11,12 @@ The ZIP remains unchanged. Its checksum is
 The [member catalog](catalog/archives.csv.gz) records every archived member and its
 content hash.
 
+## Observed full-build attempt
+
+The original corrected 62-endpoint [archive run 51513534539](https://github.com/taco-jpg/p196-algorithm/actions/runs/51513534539) completed with failure. Its `K8C010` pilot reached the final build targets but failed at `P196.BatchPrefix4K8.K8C010Branch`; rules passed, while full build, kernel replay 和 endpoint auditing did not all complete. The package matrix was skipped 和 complete aggregation failed. The [source-bound failure receipt](audit/archive_pilot_failure.json) retains the exact artifact identity 和 observed resource measurements.
+
+The retained log identifies the failing module but omits the compiler's original diagnostic. Memory exhaustion is therefore not established merely by the large resident-memory measurement. Matching cached build progress can support a targeted diagnostic continuation; it cannot be counted as a completed package. Later attempts remain separate until their own exact-input reports are accepted. The archive is still **not fully verified**.
+
 ## Completed source preflight
 
 The 2026-12-23 audit prepared the exact archive together with all 6,387 active
@@ -47,14 +53,17 @@ The single [archive workflow](../.github/workflows/verify-archives.yml) runs
 independently of the active-project gate. Its [GitHub Actions page](https://github.com/taco-jpg/p196-algorithm/actions/workflows/verify-archives.yml)
 shows each attempt. Changes to the archive, verifier and support files, workflow,
 pinned configuration or active Lean sources trigger it; **Run workflow** also
-starts an attempt. The ordinary gate separately checks all 6,387 active modules.
+starts an attempt. The ordinary gate separately checks the current active module universe recorded in [VERIFICATION.md](VERIFICATION.md).
 
-The archive workflow first produces an immutable package plan. Its pilot is
-`K8C010`: 2,589 archived modules, including the historically measured 8.98 GB
-case. A successful pilot releases the matrix for all **31 packages**, with at most
-four jobs running together. The matrix's `K8C010` entry can reuse the pilot's
-matching generated objects and accepted replay keys. It still executes the full
-verifier against that package's exact inputs.
+The archive workflow first produces an immutable plan for all **31 packages**.
+Its independent pilot is `K8C010`: 2,589 archived modules, including the
+historically measured 8.98 GB case. The other thirty packages run in a matrix
+as soon as planning passes, with at most three matrix jobs plus the pilot.
+`K8C010` appears only in the pilot, avoiding a duplicate package job. A failed
+high-memory pilot no longer prevents independent smaller packages from being
+checked 和 retaining their own evidence. Final aggregation still requires all
+31 complete passing receipts, including the pilot; its acceptance criteria are
+unchanged. Every package executes the exact-source full verifier.
 
 Each package registers every source assigned to it, including files not imported
 by its final module, together with its exact active dependency closure. The
@@ -86,7 +95,7 @@ matching completed build products and accepted replay keys. Reuse never skips
 the exact-source full verification gate, and no completion time is promised.
 
 The `archive-plan` artifact identifies every package and its inputs. The pilot
-artifact is `archive-pilot-K8C010`; matrix artifacts are
+artifact is `archive-pilot-K8C010`; the other thirty matrix artifacts are
 `archive-package-<package>`. Each package preserves:
 
 - `archive-preparation.json`: exact source, dependency, registry, toolchain,

@@ -192,5 +192,114 @@ class SourceCoverageTests(unittest.TestCase):
             self.assertEqual(source["name_match_candidate_only"], "Own")
 
 
+class RecoveredScopeTests(unittest.TestCase):
+    def test_registry_counts_are_not_source_statement_assessments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'results/PaperA.md'
+            source.parent.mkdir(); source.write_text('# PaperA\n')
+            audit = root / 'reports/PaperProofCoverage.md'
+            audit.parent.mkdir()
+            audit.write_text('# Bundles\n| Bundle | Lean modules | Registered endpoints |\n'
+                             '| --- | ---: | ---: |\n'
+                             '| [PaperA](../lean/registry.d/PaperA.json) | 7 | 24 |\n'
+                             '\n# Statements\n| [PaperA](../results/PaperA.md) | Exact source scope. | No extra claim. |\n')
+            rows = coverage.import_assessments(root, [source],
+                {'coverage_documents': ['reports/PaperProofCoverage.md']},
+                coverage.KeyMatcher({'PaperA'}))['results/PaperA.md']
+            self.assertEqual(len(rows), 1)
+            self.assertIn('Exact source scope', rows[0]['assessment'])
+            self.assertFalse(coverage.is_registry_count_row(
+                ['[Data](../results/Data.md)', '7', '24']))
+
+    def test_affirmative_titles_statuses_and_later_claims_keep_their_labels(self):
+        cases = [
+            ('**Claim label: PAPER PROOF (finite-state composition).** Controls are COMPUTED.', ['COMPUTED', 'PAPER PROOF']),
+            ('# Necessary renewal clock (PAPER PROOF)', ['PAPER PROOF']),
+            ('## Exact nearest-palindrome distance: PAPER PROOF', ['PAPER PROOF']),
+            ('**Status in one line.** The proposition is labelled COMPUTED + PAPER PROOF.', ['COMPUTED', 'PAPER PROOF']),
+            ('The desired all-time lemma (UNDECIDED): every orbit returns.', ['UNDECIDED']),
+            ('Labels used: **COMPUTED** and **UNDECIDED**.', ['COMPUTED', 'UNDECIDED']),
+            ('\n' * 25 + '**Label: PAPER PROOF (Lemmas A1-A4) + COMPUTED (A5).**', ['COMPUTED', 'PAPER PROOF']),
+            ('**Mathematical scope:** This is a PAPER PROOF of a conditional implication.', ['PAPER PROOF']),
+            ('Scope: PAPER PROOF of checker soundness, plus COMPUTED controls.', ['COMPUTED', 'PAPER PROOF']),
+            ('Current status: UNDECIDED.', ['UNDECIDED']),
+            ('The finite result is COMPUTED, not an infinite proof.', ['COMPUTED']),
+            ('All results below are COMPUTED within the finite interface graph.', ['COMPUTED']),
+            ('The all-time certificate remains UNDECIDED.', ['UNDECIDED']),
+            ('\n' * 25 + 'No candidate was synthesized. Label: UNDECIDED.', ['UNDECIDED']),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text): self.assertEqual(coverage.declared_labels(text)[0], expected)
+        self.assertEqual(coverage.declared_labels('The previous paper mentions PAPER PROOF.')[0], [])
+        self.assertEqual(coverage.declared_labels('```text\nPAPER PROOF: sample output\n```')[0], [])
+        self.assertEqual(coverage.declared_labels('**Status: not a PAPER PROOF; not yet Lean-verified.**')[0], [])
+
+
+    def test_explicit_references_and_origin_do_not_depend_on_label_typography(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            annotation = root / coverage.ANNOTATION_PATH
+            annotation.parent.mkdir(parents=True)
+            annotation.write_text(json.dumps({'coverage_documents': [], 'reviewed_sources': {}}))
+            sources = [
+                {'path': 'results/Own.md', 'status': 'registered-result',
+                 'candidate_projects': ['Own'], 'coverage_assessment': {}},
+                {'path': 'reports/HistoricalName.md', 'status': 'registered-source-scope',
+                 'candidate_projects': ['Own'], 'coverage_assessment': {},
+                 'origin_mappings': [{'project': 'Own'}]},
+            ]
+            texts = {'results/Own.md': '# Own\nSee lean/P196/Own/Main.lean for the exact theorem.\n',
+                     'reports/HistoricalName.md': '# Historical name\n'}
+            coverage.enrich_sources(root, sources, texts, {'Own': {}})
+            self.assertEqual(sources[0]['status'], 'registered-result')
+            self.assertEqual(sources[1]['status'], 'registered-source-scope')
+
+
+    def test_same_source_table_rows_keep_exact_adjacent_claim_context(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'results/Source.md'; source.parent.mkdir(); source.write_text('# Source\n')
+            audit = root / 'reports/audit.md'; audit.parent.mkdir()
+            audit.write_text('# Scope\n| Source statement | Endpoint | Meaning |\n| --- | --- | --- |\n'
+                             '| `Source`, finite graph | PaperA.edges | Actual local histories. |\n'
+                             '| Same source, all-k deduction | PaperA.count | Every positive k. |\n')
+            rows = coverage.import_assessments(root, [source], {'coverage_documents': ['reports/audit.md']},
+                                               coverage.KeyMatcher({'PaperA'}))['results/Source.md']
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(rows[1]['line'], 5)
+            self.assertIn('Every positive k', rows[1]['assessment'])
+
+
+    def test_conditional_annotation_does_not_close_a_known_source_gap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / coverage.ANNOTATION_PATH
+            target.parent.mkdir(parents=True)
+            review = {'disposition': 'registered_scope_documented', 'packages': ['Own'],
+                      'remaining': [], 'open_research': ['Construct a witness to the proved implication.']}
+            target.write_text(json.dumps({'coverage_documents': [],
+                'reviewed_sources': {'results/Own.md': review}}))
+            source = {'path': 'results/Own.md', 'status': 'documented-formalized-subset',
+                      'candidate_projects': ['Own'], 'coverage_assessment': {}}
+            coverage.enrich_sources(root, [source], {'results/Own.md': '# Own\n'}, {'Own': {}})
+            self.assertEqual(source['status'], 'documented-formalized-subset')
+            self.assertEqual(source['specific_remaining_obligations'], [])
+            self.assertEqual(source['open_research_separate_from_formalization'], review['open_research'])
+            self.assertIn('separate from formalization', coverage.coverage_summary(source))
+
+    def test_claim_cluster_cannot_reference_missing_sources_or_unknown_packages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / coverage.ANNOTATION_PATH
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps({'coverage_documents': [], 'canonical_claim_clusters': [
+                {'id': 'bad', 'sources': ['results/Missing.md'], 'canonical_packages': ['Unknown']}
+            ]}))
+            with self.assertRaisesRegex(ValueError, 'Invalid canonical claim cluster'):
+                coverage.enrich_sources(root, [], {}, {})
+
+
+
 if __name__ == "__main__":
     unittest.main()

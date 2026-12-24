@@ -1,5 +1,7 @@
 # Spatial-three band: exact228 return is impossible for every finite right cap
 
+Current verification: the [completed canonical union report](../reports/research/F86SpatialBulk/verification.json) and [current source binding](../docs/audit/current_intake_binding.json) include this package. The final paragraph below preserves the intake's earlier requirement for that union gate; it is no longer a pending verification task. The exclusion remains limited to the stated spatial-three family and exact return period.
+
 P196 remains UNDECIDED. This result excludes one precisely specified cap family.
 
 `N228SpatialThreeBulk.no_right_caps228` proves that the historical spatial-three band has no finite physical RIGHT cap stream returning after exactly228 original-clock steps, at any spatial cut. Empty caps are included. No repeated114-half assumption, chosen root coefficient, fixed width bound, or nonemptiness premise is added.

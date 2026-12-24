@@ -34,6 +34,12 @@ At reviewed main commit `df040211b2bfb2d518ac6ef309928368ec0a9bc9`, the canonica
 
 ## Files 和 provenance
 
+The original intake manifest's `canonical_gate_status` and the comparison record's `FRESH_CANONICAL_CI_REQUIRED` status are preserved pre-publication metadata. They describe the stage before the later [canonical publication summary](canonical_publication_summary.json) and [successful canonical receipt](verification.json). The fifteen [local receipts](local_receipts/) retain their original isolated import closure; they are not relabelled as verification of the canonical import port.
+
+The checkpoint validator checks the [publication manifest](publication_manifest.json), all staged source/receipt hashes, the five [canonical dependency comparisons](canonical_source_comparison.json), and the exact import-only distinction. Fourteen source hashes are unchanged. For Core, reversing only the declared import line in memory recovers the original verified source hash; no original object or source file is fabricated. The original object hashes remain fingerprints in the retained receipts, not claims that those object files are present in this checkout.
+
+Canonical Lean sources are in [FoldedDFAMonitor](../../../lean/P196/FoldedDFAMonitor/), with the exact endpoint map in the [registry](../../../lean/registry.d/Actual196FoldedDFAMinimumStates.json).
+
 - `source_manifest.json` records every staged source hash, original verified source/object hash, exact receipt hash, audited declaration, 和 direct import.
 - `canonical_source_comparison.json` records the pinned main-source comparisons.
 - `lean/registry.d/Actual196FoldedDFAMinimumStates.json` maps all 48 endpoints to their 15 modules.

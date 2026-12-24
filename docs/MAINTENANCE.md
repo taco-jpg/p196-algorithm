@@ -32,11 +32,13 @@ python3 tools/research_catalog.py --write
 python3 -m unittest discover -s tools -p 'test_*.py'
 python3 tools/research_catalog.py --check
 python3 tools/check_references.py --check
+python3 tools/audit_checkpoints.py --check
+python3 tools/audit_preservation.py --check
 python3 tools/verify.py --changed origin/main
 ```
 
-The organization CI job checks the catalog, references and regression tests on
-every push. The Lean job retains its independent source, build, kernel-replay
+The organization CI job checks the catalog, references, checkpoints, preservation and regression tests on
+every push. A change to the verification workflow itself selects the full canonical Lean gate. The Lean job retains its independent source, build, kernel-replay
 and endpoint-axiom gates. Update the current checkpoint when an important
 conclusion or obligation changes. Do not hand-edit generated catalog outputs.
 
@@ -58,7 +60,7 @@ is not the complete trust audit. The [verification guide](VERIFICATION.md) separ
 actual build/replay/axiom outcomes from source identity and static checks.
 `python3 tools/check_lean_evidence.py` checks whether current mathematical inputs
 still match the recorded full-CI source snapshot; it does not run Lean or certify
-changed inputs. Use the [isolated archive runner](audit/ARCHIVED_LEAN.md) for the
+changed inputs. The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](ARCHIVE_VERIFICATION.md) for the
 historical math bundle, respecting its separate memory and verification scope.
 
 ## Consolidation and history
@@ -75,3 +77,9 @@ material. State when an output is unavailable; do not invent a replacement.
 Recheck `main` before publication, incorporate concurrent work, regenerate affected
 indexes and repeat the necessary checks. Preserve the existing canonical catalog
 instead of adding a competing index system.
+
+The [preservation receipt](PRESERVATION.md) accounts for every file at the original
+audit baseline. Review and explain an intentional edit before updating its exact
+hash there; an unexplained bulk hash refresh defeats that check. The [checkpoint
+audit](CHECKPOINTS.md) separates current obligations from dated and superseded
+claims while retaining the original research history.

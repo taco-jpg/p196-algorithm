@@ -1,6 +1,6 @@
 # Sprint agent 01 — Forward abstraction from 196's own orbit
 
-> **Historical run log.** `results/L8scc.log` below is not included in this checkout. The [run script](run_all.sh), [SCC checker](sccchk.c), and [retained result table](results/prefix_table.tsv) remain available. See the [reference audit](../../docs/REFERENCE_AUDIT.md).
+> **Recovered historical run log (2026-12-23).** The original [width-8 SCC log](results/L8scc.log) has been restored byte-for-byte from [commit 748cc934](https://github.com/taco-jpg/p196-algorithm/blob/748cc934a34eddbddc4d1f0331b85304156c6ec0/sprint/agent-01/results/L8scc.log), with Git blob `84961c1bfb8d03fc8cff0708b96905b42ee5205e`. It was removed by the October 25 cleanup. The [run script](run_all.sh), [SCC checker](sccchk.c), and [result table](results/prefix_table.tsv) remain available. This restores original evidence; the computation was not rerun.
 
 Assignment 1: from 196's actual outer-k state, compute the forward-reachable set of the
 k-column abstraction (unknown middle carry = nondeterminism), intersect with each open
