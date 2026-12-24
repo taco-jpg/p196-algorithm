@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      BASE_COMMIT: 1e5e7663ac86cfbeeb5f54b962b9451c624652ac
+      BASE_COMMIT: c8cf42b01cf6f21ff19028106d30c2d104460b4f
       LEAN_NUM_THREADS: "1"
       KERNEL_REPLAY_JOBS: "1"
       KERNEL_REPLAY_BATCH_SIZE: "1"
@@ -27,15 +27,17 @@ jobs:
           import hashlib, json
           root = Path('.')
           packet = root / 'research/checkpoints/serotine10-000-adjacent-20261224'
-          manifest = json.loads((packet / 'integration/next-frozen-source-candidate.json').read_text())
+          manifest = json.loads((packet / 'integration/phase4-frozen-source-candidate.json').read_text())
           def digest(path):
               return hashlib.sha256(path.read_bytes()).hexdigest()
           for module, row in manifest['modules'].items():
               assert digest(root / row['source_path']) == row['source_sha256'], module
               assert digest(root / row['snapshot']) == row['source_sha256'], module
           assert digest(root / manifest['registry_target']) == manifest['registry_sha256']
-          assert manifest['module_count'] == 13 and manifest['endpoint_count'] == 74
-          print('Exact thirteen-module and 74-endpoint source/registry bindings matched.')
+          assert manifest['module_count'] == 21 and manifest['endpoint_count'] == 135
+          for module, row in manifest['original_dependencies'].items():
+              assert digest(root / row['source_path']) == row['source_sha256'], module
+          print('Exact twenty-one-module and 135-endpoint source/registry bindings matched.')
           PY
       - name: Install pinned Lean toolchain manager
         run: |
@@ -47,13 +49,15 @@ jobs:
           path: lean/.lake
           key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            lake-${{ hashFiles('lean/lean-toolchain') }}-1e5e7663ac86cfbeeb5f54b962b9451c624652ac-51646036569-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-c8cf42b01cf6f21ff19028106d30c2d104460b4f-51647708768-1
             lake-${{ hashFiles('lean/lean-toolchain') }}-
       - name: Run unchanged official changed-source verifier
         run: |
           set -o pipefail
           ulimit -v 8388608
           timeout 1200 python3 tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/r17-adjacency-verification.json" 2>&1 | tee "$RUNNER_TEMP/r17-adjacency-verification.log"
+      - name: Bind original accepted import objects
+        run: python3 research/checkpoints/serotine10-000-adjacent-20261224/integration/check-original-dependencies.py
       - name: Preserve exact verification evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -62,6 +66,8 @@ jobs:
           path: |
             ${{ runner.temp }}/r17-adjacency-verification.json
             ${{ runner.temp }}/r17-adjacency-verification.log
+            ${{ runner.temp }}/r17-original-dependency-bindings.json
+            ${{ runner.temp }}/r17-original-dependency-products.zip
             lean/P196/Actual196NongrowthAdjacency
             lean/registry.d/Actual196NongrowthAdjacency.json
             lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency
