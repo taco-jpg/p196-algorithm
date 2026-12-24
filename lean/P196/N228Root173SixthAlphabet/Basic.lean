@@ -63,11 +63,13 @@ theorem first228_prefix173_sixth_alphabet (Q : Nat → List Nat)
   · change decide (SixthAllowed c d x y)=true
     rw [decide_eq_true_eq]
     rcases triple_shapes ((c,d),x) h5 with ⟨hc,hd,hx⟩|⟨hc,hd⟩
-    · subst c
+    · change c = 1 at hc
+      subst c
       exact Or.inl ⟨rfl,
         N228ClosingPrefix173Sixth.first228_prefix1731_sixth_all_widths
           Q h k d x y T hroot hd hx⟩
-    · subst c
+    · change c = 6 at hc
+      subst c
       exact Or.inr ⟨rfl,
         N228ClosingPrefix173SixthSix.first228_prefix1736_sixth_all_widths
           Q h k d x y T hroot hd⟩
@@ -87,12 +89,14 @@ theorem first228_prefix173_sixth_shape (Q : Nat → List Nat)
   cases U with
   | nil =>
     rcases triple_shapes ((c,d),x) h5 with ⟨hc,hd,hx⟩|⟨hc,hd⟩
-    · subst c
+    · change c = 1 at hc
+      subst c
       have hw := N228ClosingPrefix173Sixth.first228_prefix1731_width_seven
         Q h k d x [] hp hd hx
       simp only [hp,List.append_nil,List.length_cons,List.length_nil] at hw
       omega
-    · subst c
+    · change c = 6 at hc
+      subst c
       have hw := N228ClosingPrefix173.first228_prefix1736_minimum_width
         Q h k [d,x] hp
       simp only [hp,List.append_nil,List.length_cons,List.length_nil] at hw
