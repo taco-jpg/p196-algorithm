@@ -1,0 +1,416 @@
+#!/usr/bin/env python3
+"""Prepare one fixed-path obstruction target with three copied original accepted modules."""
+from __future__ import annotations
+import argparse
+import base64
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import stat
+import zipfile
+
+sys.dont_write_bytecode = True
+
+ROOT = "research/checkpoints/serotine91-fixed-six-cycle-verification-20261224"
+BRANCH = "research/serotine91-fixed-six-cycle-verify-20261224"
+MODULES = ["P196.Direct196Nongrowth.NeighborSixFixedCycleObstruction"]
+FOUNDATION = "P196.Foundations.LychrelDigitSums"
+GENERIC = [
+    "P196.Agent104P620Witness.PrefixInverse",
+    "P196.Agent104P620Witness.PrefixCertificate"
+]
+FETCHED = set()
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def file_bytes(path):
+    require(path.is_file() and not path.is_symlink(), "Required regular file absent: " + str(path))
+    return path.read_bytes()
+
+def safe_path(value):
+    p = PurePosixPath(value)
+    require(p.parts and not p.is_absolute() and all(x not in {".", ".."} for x in p.parts)
+            and p.as_posix() == value and "\\" not in value, "Unsafe repository path")
+    return p
+
+def save(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(json.dumps(obj, indent=2) + "\n")
+    temp.replace(path)
+
+def git_file(repo, commit, path):
+    require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "Exact commit required")
+    safe_path(path)
+    if commit not in FETCHED:
+        check = subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=repo,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if check.returncode != 0:
+            subprocess.run(["git", "fetch", "--filter=blob:none", "--no-tags", "--depth=1", "origin", commit],
+                           cwd=repo, check=True, stdout=subprocess.DEVNULL)
+        FETCHED.add(commit)
+    return subprocess.run(["git", "show", commit + ":" + path], cwd=repo,
+                          check=True, stdout=subprocess.PIPE).stdout
+
+def restore_original73(repo, spec, output):
+    raw = git_file(repo, spec["commit"], spec["directory"] + "/manifest.json")
+    require(digest(raw) == spec["manifest_sha256"], "Original73 manifest differs")
+    manifest = json.loads(raw)
+    parts = []
+    for row in manifest["parts"]:
+        safe_path(row["path"])
+        body = git_file(repo, spec["commit"], spec["directory"] + "/" + row["path"])
+        require(len(body) == row["bytes"] and digest(body) == row["sha256"], "Original73 part differs")
+        parts.append(base64.b64decode(body, validate=True))
+    packed = b"".join(parts)
+    require(len(packed) == spec["archive_bytes"] == manifest["archive_bytes"]
+            and digest(packed) == spec["archive_sha256"] == manifest["archive_sha256"],
+            "Original73 archive differs")
+    output.mkdir()
+    seen = set()
+    total = 0
+    with tarfile.open(fileobj=io.BytesIO(packed), mode="r:gz") as archive:
+        for member in archive:
+            path = safe_path(member.name)
+            require(member.isfile() and member.name not in seen, "Original73 member type/duplicate")
+            seen.add(member.name)
+            total += member.size
+            require(total < 64 * 1024**2, "Original73 uncompressed bound")
+            body = archive.extractfile(member).read()
+            require(len(body) == member.size, "Original73 member size differs")
+            target = output / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as handle:
+                handle.write(body)
+    original = json.loads(file_bytes(output / "control.json"))
+    require(digest(file_bytes(output / "control.json")) == manifest["control_sha256"],
+            "Original73 control differs")
+    actual = {f.relative_to(output).as_posix() for f in output.rglob("*") if f.is_file()}
+    require(actual == set(original["files"]) | {"control.json"}, "Original73 member set differs")
+    for name, pin in original["files"].items():
+        body = file_bytes(output / safe_path(name))
+        require(len(body) == pin["bytes"] and digest(body) == pin["sha256"], "Original73 file differs")
+    return original
+
+def descriptor(repo, pin):
+    require(set(pin) == {"commit", "path", "encoding", "bytes", "sha256"},
+            "Exact repository-file descriptor required")
+    body = git_file(repo, pin["commit"], pin["path"])
+    require(pin["encoding"] in {"raw", "base64"}, "Unsupported import encoding")
+    if pin["encoding"] == "base64":
+        body = base64.b64decode(body, validate=True)
+    require(len(body) == pin["bytes"] and digest(body) == pin["sha256"], "Import transport differs")
+    return body
+
+def restore_a6_selected(repo, spec, packet, report, archive_path):
+    """Copy the frozen selected old A6 triples; no compiler or checker process."""
+    pin = spec["a6_acceptance"]
+    require(pin["status"] == "READY_ORIGINAL"
+            and [row["module"] for row in pin["modules"]] == GENERIC,
+            "Exactly the frozen original generic imports are required")
+    require(len(GENERIC) == len(set(GENERIC)) and 0 < len(GENERIC) <= 3
+            and set(GENERIC) <= {
+                "P196.Agent104P620Witness.PrefixInverse",
+                "P196.Agent104P620Witness.PrefixCertificate",
+                "P196.Agent104P620Witness.ActualPrefix"}, "Selected A6 module scope differs")
+    artifact = pin["artifact"]
+    require(artifact["id"] == 17788453198 and artifact["run_id"] == 51635700482
+            and artifact["source_commit"] == "b22aec9e3fb24a372f956535e3ce1804ea1648ae"
+            and artifact["bytes"] == 22153212
+            and artifact["sha256"] == "a7431d38d9f5f0aebbcb41a44ada8553a16804954890d4e4ab02ab96664376a1",
+            "Original A6 artifact identity differs")
+    require(archive_path.is_file() and not archive_path.is_symlink()
+            and archive_path.stat().st_size == artifact["bytes"], "Original A6 archive size differs")
+    archive_raw = file_bytes(archive_path)
+    require(digest(archive_raw) == artifact["sha256"], "Original A6 archive digest differs")
+    identity_raw = descriptor(repo, pin["identity_receipt"])
+    closure_raw = descriptor(repo, pin["closure_receipt"])
+    identity, closure = json.loads(identity_raw), json.loads(closure_raw)
+    require(identity["A6_artifact"] == artifact["id"]
+            and identity["A6_source_commit"] == artifact["source_commit"]
+            and identity["A6_zip_sha256"] == artifact["sha256"]
+            and closure["A6_identity_receipt_sha256"] == digest(identity_raw),
+            "Original A6 acceptance provenance differs")
+    metadata_names = {
+        "manifest": "manifest.json", "verification": "verification.json",
+        "registry": "project.registry.json", "toolchain": "lean/lean-toolchain",
+        "ledger": "kernel-replay-ok.json", "binding": "native_replay_ledger_binding.json",
+    }
+    require(set(pin["archive_metadata"]) == set(metadata_names), "Exact A6 metadata scope required")
+    provenance = {"identity-receipt.json": identity_raw, "closure-acceptance.json": closure_raw}
+    restored, selected_receipts = {}, []
+    with zipfile.ZipFile(io.BytesIO(archive_raw)) as archive:
+        entries = archive.infolist()
+        require(len(entries) <= 100000, "A6 archive member count exceeds bounded transport")
+        def selected_member(name, limit, exact_size=None, expected_digest=None):
+            safe_path(name)
+            matches = [item for item in entries if item.filename == name]
+            require(len(matches) == 1, "A6 selected member must be unique: " + name)
+            item = matches[0]
+            mode = stat.S_IFMT(item.external_attr >> 16)
+            require(not item.is_dir() and mode in {0, stat.S_IFREG}
+                    and not (item.flag_bits & 1) and 0 <= item.file_size <= limit,
+                    "A6 selected member is not a bounded regular file: " + name)
+            if exact_size is not None:
+                require(item.file_size == exact_size, "A6 selected member size differs: " + name)
+            with archive.open(item, "r") as stream:
+                body = stream.read(limit + 1)
+            require(len(body) == item.file_size and len(body) <= limit,
+                    "A6 selected member length differs: " + name)
+            if expected_digest is not None:
+                require(digest(body) == expected_digest, "A6 selected member digest differs: " + name)
+            return body
+        for label, member_name in metadata_names.items():
+            meta = pin["archive_metadata"][label]
+            require(meta["member"] == member_name and 0 < meta["max_bytes"] <= 33554432,
+                    "A6 metadata member or bound differs")
+            raw = selected_member(member_name, meta["max_bytes"], expected_digest=meta.get("sha256"))
+            if label == "toolchain":
+                require(raw.decode().strip() == spec["toolchain"], "Original A6 toolchain differs")
+            else:
+                json.loads(raw)
+            provenance["archive/" + member_name] = raw
+        require(digest(provenance["archive/kernel-replay-ok.json"]) ==
+                "5bfeef6ca0a1637578a6caf939224301fd450e5e626313f63ac3121ccde78d09"
+                and digest(provenance["archive/verification.json"]) ==
+                "b0d7eb17c7a4ec0ab2b81cf290c934ccad78d5034703c3799f5c6962500c7b81",
+                "Original A6 ledger/report identity differs")
+        for row in pin["modules"]:
+            name = row["module"]
+            require(row["status"] == "READY_ORIGINAL", "Original generic import is unresolved")
+            identity_rows = [r for r in identity["coverage"] if r["module"] == name]
+            closure_rows = [r for r in closure["records"] if r["module"] == name]
+            require(len(identity_rows) == len(closure_rows) == 1,
+                    "Original selected acceptance must be unique")
+            for old in [identity_rows[0], closure_rows[0]]:
+                require(old["evidence"] == "A6 original ledger"
+                        and old["kernel_key"] == row["accepted_key"]
+                        and old["source_sha256"] == row["source_sha256"]
+                        and old["object_sha256"] == row["object_sha256"],
+                        "Original selected acceptance binding differs: " + name)
+            require(report["source_modules_sha256"][name] == row["source_sha256"]
+                    and report["phases"]["kernel_replay"]["accepted_module_keys"][name] ==
+                        row["accepted_key"], "Full92af source/key differs: " + name)
+            require(set(row["members"]) == {"source", "object", "trace"},
+                    "Exactly one source/object/trace triple required")
+            material = {}
+            for label, suffix, hash_key in [
+                    ("source", ".lean", "source_sha256"),
+                    ("object", ".olean", "object_sha256"),
+                    ("trace", ".trace", "trace_sha256")]:
+                member = row["members"][label]
+                expected_path = "lean/" + name.replace(".", "/") + suffix
+                require(member["member"] == expected_path
+                        and member["sha256"] == row[hash_key]
+                        and 0 < member["bytes"] <= 2097152,
+                        "Original generic member binding differs")
+                old_files = [r for r in closure_rows[0]["files"] if r["path"] == expected_path]
+                require(len(old_files) == 1 and old_files[0] == {
+                    "path": expected_path, "bytes": member["bytes"], "sha256": member["sha256"]},
+                    "Original closure source/object/trace descriptor differs")
+                material[suffix] = selected_member(expected_path, member["bytes"],
+                                                   member["bytes"], member["sha256"])
+            key = digest(spec["toolchain"].encode() + material[".olean"] + material[".trace"])
+            require(key == row["accepted_key"], "Original generic canonical key differs")
+            for suffix, raw in material.items():
+                dest = packet / "work" / (name.replace(".", "/") + suffix)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                require(not dest.exists(), "Generic old import destination already exists")
+                with dest.open("xb") as handle:
+                    handle.write(raw)
+            restored[name] = {field: row[field] for field in
+                              ["source_sha256", "object_sha256", "trace_sha256", "accepted_key"]}
+            selected_receipts.append({"module": name, **restored[name], "members": row["members"]})
+    provenance_root = packet / "provenance" / "a6-selected"
+    for name, raw in provenance.items():
+        dest = provenance_root / safe_path(name)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with dest.open("xb") as handle:
+            handle.write(raw)
+    save(provenance_root / "selected-reuse.json", {
+        "status": "EXACT_ORIGINAL_ACCEPTED_A6_IMPORTS_COPIED",
+        "selected_module_count": len(GENERIC),
+        "artifact": artifact, "original_report": spec["original_report"],
+        "identity_receipt": pin["identity_receipt"], "closure_receipt": pin["closure_receipt"],
+        "selected_modules": selected_receipts,
+        "retained_provenance": {name: {"bytes": len(raw), "sha256": digest(raw)}
+                                for name, raw in provenance.items()},
+        "dependency_compilations": 0, "dependency_replays": 0,
+    })
+    return restored
+
+def prepare(args):
+    require(not args.output.exists(), "Every preparation requires a fresh output")
+    args.output.mkdir(parents=True, mode=0o700)
+    directory = args.repo / ROOT
+    manifest_raw = file_bytes(directory / "payload_manifest.json")
+    require(digest(manifest_raw) == args.expected_manifest, "Payload manifest differs")
+    manifest = json.loads(manifest_raw)
+    require(manifest["schema"] == "p196-r91-fixed-six-cycle-payload-v1", "Unexpected manifest schema")
+    for name, pin in manifest["files"].items():
+        body = file_bytes(directory / safe_path(name))
+        require(len(body) == pin["bytes"] and digest(body) == pin["sha256"],
+                "Frozen payload differs: " + name)
+    require(digest(file_bytes(Path(__file__))) == manifest["files"]["prepare_packet.py"]["sha256"],
+            "Preparation controller differs")
+    spec = json.loads(file_bytes(directory / "input.json"))
+    require(spec["branch"] == BRANCH and [r["module"] for r in spec["modules"]] == MODULES,
+            "Exactly the frozen fixed-six-cycle obstruction target required")
+    endpoints = [name for row in spec["modules"] for name in row["endpoints"]]
+    require(len(endpoints) == len(set(endpoints)) == 4, "Four distinct endpoints required")
+    require([len(r["endpoints"]) for r in spec["modules"]] == [4],
+            "Original per-module endpoint counts differ")
+    require("PENDING" not in repr(spec), "Frozen source, full-type audit and independent review are required")
+    require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
+            [("964f976378153afa540226eeeec0edcb69bde850",
+              "1d1352b5659a8004496474e75b2de610dc54adfa05709311d0e10fa8db8f7746")],
+            "The independently reviewed frozen obstruction source must remain unchanged")
+    require(set(spec["dependencies"]) == {FOUNDATION}, "Exactly the original Foundation provenance module required")
+    require(spec["dependency_compilations"] == spec["dependency_replays"] == 0, "No old import execution")
+    require(all(row["status"] == "READY_ORIGINAL" for row in spec["dependencies"].values()),
+            "An original dependency remains pending")
+    require(spec["state"] == "READY_FOR_ISOLATED_GATE", "Packet readiness is pending")
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        require(os.environ.get("GITHUB_REF_NAME") == BRANCH, "Wrong execution branch")
+    sources = {}
+    for row in spec["modules"]:
+        source = file_bytes(directory / safe_path(row["source"]["path"]))
+        require(len(source) == row["source"]["bytes"] and digest(source) == row["source"]["sha256"],
+                "Original source identity differs: " + row["module"])
+        owner_source = git_file(args.repo, row["source"]["original_commit"], row["source"]["original_path"])
+        require(owner_source == source, "Original source byte correspondence failed")
+        require(len(row["type_examples"]) == len(row["endpoints"]), "Explicit intended types required")
+        audit = file_bytes(directory / safe_path(row["audit_path"]))
+        require(len(audit) == row["audit"]["bytes"] and digest(audit) == row["audit"]["sha256"],
+                "Frozen full-type audit identity differs")
+        owner_audit = git_file(args.repo, row["audit"]["original_commit"], row["audit"]["original_path"])
+        require(audit == owner_audit, "Original full-type audit byte correspondence failed")
+        sources[row["module"]] = source
+    report_pin = spec["original_report"]
+    report_raw = git_file(args.repo, report_pin["commit"], report_pin["path"])
+    require(len(report_raw) == report_pin["bytes"] and digest(report_raw) == report_pin["sha256"],
+            "Original full92af report differs")
+    report = json.loads(report_raw)
+    require(report["status"] == "passed" and report["source_commit"] == report_pin["source_commit"]
+            and report["toolchain"] == spec["toolchain"]
+            and report["phases"]["kernel_replay"]["status"] == "passed"
+            and report["phases"]["axioms"]["status"] == "passed", "Original full92af acceptance missing")
+    original73 = args.output / "original73"
+    restore_original73(args.repo, spec["original73"], original73)
+    packet = args.output / "packet"
+    packet.mkdir()
+    for name in ["obstruction_gate.py", "successor_gate.py", "lean_source.py", "consumer_runtime_hydrate.py"]:
+        shutil.copyfile(directory / name, packet / name)
+    modules = []
+    for row in spec["modules"]:
+        name = row["module"]
+        target = packet / "work" / (name.replace(".", "/") + ".lean")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(sources[name])
+        audit_path = packet / safe_path(row["audit_path"])
+        audit_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(directory / row["audit_path"], audit_path)
+        modules.append({
+            "module": name, "source_sha256": row["source"]["sha256"],
+            "source_bytes": row["source"]["bytes"],
+            "original_source_commit": row["source"]["original_commit"],
+            "imports": row["imports"], "endpoints": row["endpoints"],
+            "type_examples": row["type_examples"], "audit_path": row["audit_path"],
+            "audit_header": row["audit_header"], "audit_layout": row.get("audit_layout", "batched"),
+            "audit_bytes": row["audit"]["bytes"],
+            "audit_sha256": row["audit"]["sha256"],
+        })
+    dependencies = {}
+    for name, pin in spec["dependencies"].items():
+        require(name == FOUNDATION
+                and report["source_modules_sha256"][name] == pin["source_sha256"]
+                and report["phases"]["kernel_replay"]["accepted_module_keys"][name] == pin["accepted_key"],
+                "Original accepted Foundation source/key differs")
+        transport = pin["transport"]
+        require(transport == {"kind": "original73-packet", "prefix": "work/P196/Foundations/LychrelDigitSums"},
+                "Foundation transport differs")
+        material = {ext: file_bytes(original73 / (transport["prefix"] + ext))
+                    for ext in [".lean", ".olean", ".trace"]}
+        for ext, key in [(".lean", "source_sha256"), (".olean", "object_sha256"), (".trace", "trace_sha256")]:
+            require(digest(material[ext]) == pin[key], "Dependency identity differs: " + name + ext)
+            dest = packet / "work" / (name.replace(".", "/") + ext)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("xb") as handle:
+                handle.write(material[ext])
+        recomputed = digest(spec["toolchain"].encode() + material[".olean"] + material[".trace"])
+        require(recomputed == pin["accepted_key"], "Original canonical replay key differs: " + name)
+        dependencies[name] = {key: pin[key] for key in
+                             ["source_sha256", "object_sha256", "trace_sha256", "accepted_key"]}
+    provenance = packet / "provenance" / "foundation-original"
+    provenance.mkdir(parents=True)
+    original73_manifest = git_file(args.repo, spec["original73"]["commit"],
+                                   spec["original73"]["directory"] + "/manifest.json")
+    require(digest(original73_manifest) == spec["original73"]["manifest_sha256"],
+            "Retained original73 manifest differs")
+    originals = {"full92af-verification.json": report_raw,
+                 "original73-control.json": file_bytes(original73 / "control.json"),
+                 "original73-manifest.json": original73_manifest}
+    for name, raw in originals.items():
+        with (provenance / name).open("xb") as handle:
+            handle.write(raw)
+    save(provenance / "selected-reuse.json", {
+        "status": "EXACT_ORIGINAL_ACCEPTED_FOUNDATION_COPIED",
+        "original_report": report_pin, "original73": spec["original73"],
+        "selected_module_count": 1, "selected_dependencies": dependencies,
+        "retained_provenance": {name: {"bytes": len(raw), "sha256": digest(raw)}
+                                for name, raw in originals.items()},
+        "dependency_compilations": 0, "dependency_replays": 0,
+    })
+    dependencies.update(restore_a6_selected(args.repo, spec, packet, report, args.a6_archive))
+    require(set(dependencies) == {FOUNDATION} | set(GENERIC), "Exact three copied old modules differ")
+    control = {"schema": "p196-r91-fixed-six-cycle-control-v1", "modules": modules,
+               "dependencies": dependencies, "toolchain": spec["toolchain"],
+               "checker_commit": spec["checker_commit"], "runtime": spec["runtime"],
+               "dependency_compilations": 0, "dependency_replays": 0, "files": {}}
+    for file in sorted(packet.rglob("*")):
+        if file.is_file():
+            raw = file_bytes(file)
+            control["files"][file.relative_to(packet).as_posix()] = {"bytes": len(raw), "sha256": digest(raw)}
+    save(packet / "control.json", control)
+    control_hash = digest(file_bytes(packet / "control.json"))
+    result = {"status": "EXACT_FIXED_SIX_CYCLE_PACKET_PREPARED_NO_NATIVE_EXECUTION", "modules": MODULES,
+              "control_sha256": control_hash, "payload_manifest_sha256": args.expected_manifest,
+              "dependencies": dependencies, "native_processes": 0,
+              "source_commit": os.environ.get("GITHUB_SHA")}
+    save(args.output / "preparation.json", result)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            out.write("control_sha256=" + control_hash + "\n")
+    print(json.dumps(result))
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--expected-manifest", required=True)
+    parser.add_argument("--a6-archive", type=Path, required=True)
+    args = parser.parse_args()
+    args.repo = args.repo.resolve()
+    args.output = args.output.absolute()
+    try:
+        prepare(args)
+    except Exception as error:
+        if args.output.is_dir():
+            save(args.output / "preparation.json", {"status": "PREPARATION_FAILED", "error": repr(error),
+                 "native_processes": 0, "source_commit": os.environ.get("GITHUB_SHA")})
+        raise
+
+if __name__ == "__main__":
+    main()
