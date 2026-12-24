@@ -881,5 +881,49 @@ class Pinned865ConfigurationTests(unittest.TestCase):
         with self.assertRaisesRegex(checker.EvidenceError, "context fingerprint mismatch"):
             checker.context_binding(previous, base)
 
+
+class Pinned1f25ConfigurationTests(unittest.TestCase):
+    def test_safety_pin_appends_to_the_preserved_thirteen_execution_union(self):
+        self.assertGreaterEqual(len(checker.DEFAULT_EXTENSIONS), 13)
+        self.assertEqual(checker.DEFAULT_EXTENSIONS[12],
+                         "reports/research/NativeEncodingSafetyCompleteness/verification.json")
+        pin = checker.PINNED_METADATA_REPORTS["538962eb6e23b6047853d3ecf7e68890fbbbc71a"]
+        self.assertEqual(pin["report_base"], "8653bd568362d4fd2a7a24b14aee5a7453086685")
+        self.assertEqual(pin["report_sha256"],
+                         "e4d746ae84e068b65e2a94f3b1fde92d27b3e21de4db120083ee5af8afa1bdd0")
+        self.assertEqual(pin["patches"], ["PeriodicCapGluing"])
+        self.assertNotEqual(pin["reported_inputs_fingerprint_sha256"],
+                            pin["current_scoped_inputs_fingerprint_sha256"])
+
+    def context_fixture(self):
+        source = "538962eb6e23b6047853d3ecf7e68890fbbbc71a"
+        base = "1f25df2be667bbc9b971016fb356514ea62d5dd8"
+        binding = copy.deepcopy(checker.CONTEXT_BINDINGS[(source, base)])
+        previous = {"source_commit": source} | {key: binding[key] for key in (
+            "source_tree_sha256", "registry_sha256", "verification_script_sha256",
+            "verification_support_sha256")}
+        return source, base, binding, previous
+
+    def test_safety_publication_context_preserves_original_report_identity(self):
+        source, base, binding, previous = self.context_fixture()
+        result = checker.context_binding(previous, base)
+        self.assertEqual(result["kind"], "pinned-git-comparison")
+        self.assertEqual((result["source_commit"], result["base_commit"]), (source, base))
+        self.assertEqual(result["registry_sha256"],
+                         checker.PINNED_METADATA_REPORTS[source]["reported_registry_sha256"])
+
+    def test_safety_context_cannot_hide_a_verifier_edit(self):
+        source, base, binding, previous = self.context_fixture()
+        binding["complete_changed_paths"].append("tools/verify.py")
+        with patch.dict(checker.CONTEXT_BINDINGS, {(source, base): binding}):
+            with self.assertRaisesRegex(checker.EvidenceError, "mathematical or verification input"):
+                checker.context_binding(previous, base)
+
+    def test_safety_context_rejects_a_wrong_report_fingerprint(self):
+        source, base, binding, previous = self.context_fixture()
+        previous["source_tree_sha256"] = "0" * 64
+        with self.assertRaisesRegex(checker.EvidenceError, "context fingerprint mismatch"):
+            checker.context_binding(previous, base)
+
 if __name__ == "__main__":
     unittest.main()
