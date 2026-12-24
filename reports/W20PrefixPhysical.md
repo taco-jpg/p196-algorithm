@@ -1,6 +1,6 @@
 # Physical partial-prefix projection for the original W20 edge
 
-Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 8e409eb7570dd0d65d742135d863f9db7de928e6. P196 remains unresolved.
+Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source 15313560b95d9914f312da75bc55e8793668d10d. P196 remains unresolved.
 
 For every accepted original edge and positive observed prefix length k≤width, edge_partial_prefix derives the exact partialEdgeB. The inward carry is computed from the actual omitted reversed suffix, with the original scalar inlet. Both normalization paths come from the same complete source; no free carry is substituted. The true exterior high exit and moving consumed coefficient remain intact. Existing norm_append_eq/norm_length_eq and list equality are reused.
 

@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-489 registered groups; 6,449 distinct active Lean modules; 10,922 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+492 registered groups; 6,452 distinct active Lean modules; 10,930 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -3952,6 +3952,18 @@ Eight explicit 240-edge traces satisfy only the coherent three-column projection
 
 **Result documentation:** [reports/W20OuterTriple.md](<../reports/W20OuterTriple.md>).
 
+## W20PrefixPhysical
+
+**registered-result** — Actual accepted W20 edges imply partial-prefix equations
+
+The observed prefix uses the carry computed from the actual omitted reversed suffix. Existing normalization append/length lemmas are reused. Both the original high exit and the actual moving consumed head are retained, with exact moving/fixed cropping. Every positive k≤width is covered, including k=width and moving k=1. This is a necessity projection, not a sufficient full-cap checker.
+
+**Endpoint registry:** [lean/registry.d/W20PrefixPhysical.json](<../lean/registry.d/W20PrefixPhysical.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.PrefixPhysical](<../lean/P196/W20ScalarT240/PrefixPhysical.lean>).
+
+**Result documentation:** [reports/W20PrefixPhysical.md](<../reports/W20PrefixPhysical.md>).
+
 ## W20Row239Certificate
 
 **registered-result** — Frozen row239 joint44 certificate and physical application
@@ -3963,6 +3975,30 @@ Exact23 by8 input masks,46 checked forward/backward steps,184 output masks and t
 **Root modules:** [P196.W20ScalarT240.Row239Application](<../lean/P196/W20ScalarT240/Row239Application.lean>).
 
 **Result documentation:** [reports/W20Row239Certificate.md](<../reports/W20Row239Certificate.md>).
+
+## W20Row239Downstream
+
+**registered-result** — Seven physical downstream exclusions from the frozen W20 row239 joint certificate
+
+For an actual capsB23 collection satisfying the exact frozen row239 DomainsFit predicate, the ten prior closing-edge exclusions force four low-digit exclusions in row0 and three coefficient exclusions in row1. This is conditional on those recorded domains, not a cut for the current producer or general cap nonexistence.
+
+**Endpoint registry:** [lean/registry.d/W20Row239Downstream.json](<../lean/registry.d/W20Row239Downstream.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.Row239Downstream](<../lean/P196/W20ScalarT240/Row239Downstream.lean>).
+
+**Result documentation:** [reports/W20Row239Downstream.md](<../reports/W20Row239Downstream.md>).
+
+## W20SavedPrefixCap
+
+**registered-result** — Physical exclusion of all eight saved concrete W20 triple traces
+
+Every actual original capsB of width at least five excludes the specified seven simultaneous triples at phases47 through53. Actual shared coefficients and omitted-suffix carries bind each prefix equation. A finite seven-position lookup applies the result to all eight concrete saved traceFor representatives. This does not exclude their head masks or other triple paths, and gives no all-cap/P196 verdict.
+
+**Endpoint registry:** [lean/registry.d/W20SavedPrefixCap.json](<../lean/registry.d/W20SavedPrefixCap.json>). **Modules:** 1. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.W20ScalarT240.SavedPrefixCap](<../lean/P196/W20ScalarT240/SavedPrefixCap.lean>).
+
+**Result documentation:** [reports/W20SavedPrefixCap.md](<../reports/W20SavedPrefixCap.md>).
 
 ## W20ScalarGauge
 
