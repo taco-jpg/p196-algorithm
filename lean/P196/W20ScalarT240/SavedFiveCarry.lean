@@ -76,7 +76,6 @@ theorem caps_all_lowCarry_cutsB (rows : List (List Nat))
   apply List.all_eq_true.mpr
   intro t ht
   have ht' : t < 240 := List.mem_range.mp ht
-  dsimp only
   split
   next hs =>
     have hv := caps_lowCarry_zero_at_phase49 23 rows hc t ht' hs

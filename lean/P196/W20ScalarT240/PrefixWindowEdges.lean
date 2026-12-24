@@ -62,17 +62,9 @@ theorem retained_edge_mem_of_partial (s : Nat) (Q Z : List Nat) (c : Nat)
 private theorem retained_width_step (s : Nat) (hs0 : 45 ≤ s) (hs1 : s ≤ 52) :
     0 < profileWidth s ∧ profileWidth s ≤ 4 ∧
       profileWidth (s+1) = profileWidth s - advance s := by
-  by_cases ha : s % 4 = 0
-  · have hs : s = 48 ∨ s = 52 := by omega
-    rcases hs with rfl | rfl <;> decide
-  · by_cases hs : s ≤ 48
-    · have hn : s+1 ≤ 48 := by omega
-      simp only [profileWidth, if_pos hs, if_pos hn, advance, if_neg ha,
-        Nat.sub_zero] <;> omega
-    · have hn0 : ¬s+1 ≤ 48 := by omega
-      have hn1 : s+1 ≤ 52 := by omega
-      simp only [profileWidth, if_neg hs, if_neg hn0, if_pos hs1,
-        if_pos hn1, advance, if_neg ha, Nat.sub_zero] <;> omega
+  have hs : s = 45 ∨ s = 46 ∨ s = 47 ∨ s = 48 ∨ s = 49 ∨
+      s = 50 ∨ s = 51 ∨ s = 52 := by omega
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- The complete original cap supplies one retained temporal triple with its
 actual suffix-normalization carry. The target is cropped by the source advance. -/
