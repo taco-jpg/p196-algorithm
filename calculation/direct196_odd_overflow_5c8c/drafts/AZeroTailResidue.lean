@@ -38,7 +38,7 @@ private theorem tail_half_mass (q : Nat → Nat) (m a b : Nat)
       change (List.replicate m 0 ++ [a,b]).getD i 0 = 0
       rw [List.getD_eq_getElem?_getD,
         List.getElem?_append_left (by simpa using hi),
-        List.getElem?_replicate_of_lt hi]
+        List.getElem?_replicate_of_lt hi,Option.getD_some]
     exact hv.trans hg
   have hlast : q (m + 3) = a := by
     have hv := ZeroGapBWhole.prefix_value q (m + 5)
@@ -58,7 +58,7 @@ private theorem tail_half_mass (q : Nat → Nat) (m a b : Nat)
       _ = 0 := wordSum_zero m
   have hlastPart : wordSum (fun i => q (3 + i)) (m + 1) = a := by
     change wordSum (fun i => q (3 + i)) m + q (3 + m) = a
-    rw [hzero,show 3 + m = m + 3 by omega,hlast]
+    rw [hzero,show 3 + m = m + 3 by omega,hlast,Nat.zero_add]
   have hfirstPart : wordSum q 3 = 28 := by
     simp only [wordSum,h0,h1,h2]
   have hs := DecimalUnboundedMass.wordSum_split q 3 (m + 1)

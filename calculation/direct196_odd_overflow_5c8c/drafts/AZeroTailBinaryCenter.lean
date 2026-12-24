@@ -137,7 +137,8 @@ theorem zero_follower_binary_width (q r s : Nat → Nat) (L m : Nat)
   have hv : (q (m + 3) = 5 ∨ q (m + 3) = 14) ∧
       (q (m + 4) = 5 ∨ q (m + 4) = 14) := by
     rw [(ASecondZeroSurvivors.zero_survivors_explicit m).1] at hp
-    simp only [List.map_cons,List.map_nil,List.mem_cons,List.mem_singleton] at hp
+    simp only [List.map_cons,List.map_nil,List.mem_cons,List.mem_singleton,
+      List.not_mem_nil,or_false] at hp
     rcases hp with h55 | h514 | h145 | h1414
     · obtain ⟨ha,hb⟩ := tail_values q m 5 5 h55
       exact ⟨Or.inl ha,Or.inl hb⟩
