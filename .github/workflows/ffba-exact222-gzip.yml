@@ -1,0 +1,77 @@
+name: P196 exact222 five gzip continuation
+'on':
+  push:
+    branches:
+      - research/ffba-exact222-gzip-20261224
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ffba-exact222-gzip-delta
+  cancel-in-progress: false
+jobs:
+  resolve-five-metadata-members:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/ffba-left-tail-verified52/accepted222-artifact-inventory-preparation-20261224
+            research/checkpoints/ffba-left-tail-verified52/accepted222-gzip-delta-20261224
+      - name: Download exact prior inventory and original ZIP inputs only
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,importlib.util,json,os,pathlib
+          base=pathlib.Path("research/checkpoints/ffba-left-tail-verified52")
+          helper=base/"accepted222-artifact-inventory-preparation-20261224/inventory.py"
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()=="904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"
+          control=base/"accepted222-gzip-delta-20261224/resolve_gzip.py"
+          assert hashlib.sha256(control.read_bytes()).hexdigest()=="c405b4f8025e80efbcf82fcc68ee777d947ba4169f81f4ca47931db4cc327037"
+          ast.parse(control.read_text())
+          config=base/"accepted222-gzip-delta-20261224/config.json"
+          assert hashlib.sha256(config.read_bytes()).hexdigest()=="49ebe103eda8eec524867b73490577a123ebb9e4dd5c39ce69672162780f62ca"
+          spec=importlib.util.spec_from_file_location("fixed_downloader",helper)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          cfg=json.loads(config.read_text())
+          directory=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_gzip_delta_inputs"
+          directory.mkdir()
+          for artifact in [cfg["prior_inventory_artifact"]]+cfg["original_artifacts"]:
+              result=module.download_artifact("taco-jpg/p196-algorithm",artifact,
+                  directory/(str(artifact["id"])+".zip"),os.environ["P196_GITHUB_TOKEN"])
+              print(artifact["id"],result,flush=True)
+          PY
+      - name: Resolve only the five flagged gzip CSV payloads
+        run: |
+          python3 research/checkpoints/ffba-left-tail-verified52/accepted222-gzip-delta-20261224/resolve_gzip.py \
+            --config research/checkpoints/ffba-left-tail-verified52/accepted222-gzip-delta-20261224/config.json \
+            --prior-zip "$RUNNER_TEMP/p196_gzip_delta_inputs/17782156929.zip" \
+            --original-zips "$RUNNER_TEMP/p196_gzip_delta_inputs" \
+            --output "$RUNNER_TEMP/p196_gzip_delta_output"
+      - name: Print exact delta receipts for permanent intake
+        if: always()
+        run: |
+          python3 - "$RUNNER_TEMP/p196_gzip_delta_output" <<'PY'
+          import hashlib,pathlib,sys
+          root=pathlib.Path(sys.argv[1])
+          for name in ["completion.json","delta_status.json"]:
+              path=root/name
+              if path.is_file():
+                  raw=path.read_bytes()
+                  print("RECEIPT_SHA256 "+hashlib.sha256(raw).hexdigest()+" "+name)
+                  print("BEGIN_FULL_RECEIPT "+name)
+                  print(raw.decode(),end="" if raw.endswith(b"\n") else "\n")
+                  print("END_FULL_RECEIPT "+name)
+          PY
+      - name: Preserve original137-pair archive and delta evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-exact222-gzip-delta-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_gzip_delta_output
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
