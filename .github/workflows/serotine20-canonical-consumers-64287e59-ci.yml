@@ -1,0 +1,107 @@
+name: P196 Serotine20 CanonicalConsumers64287 isolated gate
+'on':
+  push:
+    branches: [research/serotine20-canonical-consumers-64287e59-ci]
+    paths:
+      - 'research/checkpoints/serotine20-canonical-consumers-64287e59-ci/**'
+      - '.github/workflows/serotine20-canonical-consumers-64287e59-ci.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine20-canonical-consumers-64287e59-isolated-gate
+  cancel-in-progress: false
+jobs:
+  exact-canonical-consumers-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    env:
+      LEAN_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_PACKET_PATH: research/checkpoints/serotine20-canonical-consumers-64287e59-ci
+      P196_CI_CONTROL_SHA256: 3fcd673efb0c913b7ea637fc788847b15a1b641c15473f674763975717b53dbc
+      P196_GATE_CONTROL_SHA256: 91187280a7aad431c1ac60de32aa1c1bc2af409b2dc5ab33710fe328a23c3ad2
+      P196_GATE_REVIEW_SHA256: b8b46820dae0a5f23b9267d2cf2bd3802cf01edbf53f78c3a379303f881dd6da
+      P196_INPUT_ARCHIVE: ${{ runner.temp }}/serotine20-accepted-inputs/accepted-inputs.zip
+      P196_NATIVE_OUTPUT: /tmp/p196-r20-canonical-consumers-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine20-canonical-consumers-64287e59-ci/
+            /.github/workflows/serotine20-canonical-consumers-64287e59-ci.yml
+      - name: Assemble exact accepted archive from pinned transport parts
+        id: transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/serotine20-canonical-ci-receipts"
+          python3 -B "$P196_PACKET_PATH/assemble_inputs.py" --packet "$P196_PACKET_PATH" --expected-control "$P196_CI_CONTROL_SHA256" --output "$P196_INPUT_ARCHIVE" --receipt "$RUNNER_TEMP/serotine20-canonical-ci-receipts/transport.json" 2>&1 | tee "$RUNNER_TEMP/serotine20-canonical-ci-receipts/transport.log"
+      - name: Verify exact packet workflow and commit scope
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/ci_packet.py" --packet "$P196_PACKET_PATH" --expected-control "$P196_CI_CONTROL_SHA256" --archive "$P196_INPUT_ARCHIVE" --mode scope --receipt "$RUNNER_TEMP/serotine20-canonical-ci-receipts/scope.json"
+      - name: Restore exact accepted inputs and source evidence
+        id: data
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /workspace/scratch
+          python3 -B "$P196_PACKET_PATH/ci_packet.py" --packet "$P196_PACKET_PATH" --expected-control "$P196_CI_CONTROL_SHA256" --archive "$P196_INPUT_ARCHIVE" --mode hydrate --receipt "$RUNNER_TEMP/serotine20-canonical-ci-receipts/data.json"
+      - name: Download the exact already exported tool runtime
+        id: download
+        timeout-minutes: 15
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --location --retry 3 --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' 'https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip' --output "$RUNNER_TEMP/serotine20-exact-runtime-artifact.zip"
+      - name: Hydrate exact runtime bytes without building or probing
+        id: runtime
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/serotine20-canonical-ci-receipts"
+          python3 -B "$P196_PACKET_PATH/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/serotine20-exact-runtime-artifact.zip" --receipt "$RUNNER_TEMP/serotine20-canonical-ci-receipts/runtime.json" 2>&1 | tee "$RUNNER_TEMP/serotine20-canonical-ci-receipts/runtime.log"
+      - name: Strict compile same-object replay and ten imported audits
+        id: gate
+        timeout-minutes: 65
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/gate_tools/canonical_consumers_gate.py" --expected-control "$P196_GATE_CONTROL_SHA256" --output "$P196_NATIVE_OUTPUT" --execute --review "$P196_PACKET_PATH/gate-source-review.json" --expected-review "$P196_GATE_REVIEW_SHA256" --allocation-reference "isolated-ci:$GITHUB_REPOSITORY:$GITHUB_SHA:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT"
+      - name: Retain exact new object controls and observed outcomes
+        if: always()
+        shell: bash
+        env:
+          TRANSPORT_OUTCOME: ${{ steps.transport.outcome }}
+          SCOPE_OUTCOME: ${{ steps.scope.outcome }}
+          DATA_OUTCOME: ${{ steps.data.outcome }}
+          DOWNLOAD_OUTCOME: ${{ steps.download.outcome }}
+          RUNTIME_OUTCOME: ${{ steps.runtime.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: |
+          set -euo pipefail
+          python3 -B "$P196_PACKET_PATH/collect_results.py" --packet "$P196_PACKET_PATH" --output "$P196_NATIVE_OUTPUT" --receipts "$RUNNER_TEMP/serotine20-canonical-ci-receipts" --destination "$RUNNER_TEMP/serotine20-canonical-consumers-retained"
+      - name: Upload the new target and actual failure receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-serotine20-canonical-consumers-64287e59-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine20-canonical-consumers-retained
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90
+      - name: Keep setup or native failure in the workflow conclusion
+        if: always()
+        shell: bash
+        run: |
+          test "${{ steps.gate.outcome }}" = success
