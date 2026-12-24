@@ -1,0 +1,3 @@
+# Original saved-row filter
+
+COMPUTATIONAL_ONLY; full Lean finite-projection source is uncompiled. Original b3a359f5 result_429_2000.json blob58993a5c55e0c060e857190691802ba028c40046 has1572 strings429..2000 inclusive; checks1571 counts transitions. Opposite digits were added directly from original strings; zero orbit steps or previous searches were repeated. No saved prefix(1,7,10,9) occurs. This cannot exclude later occurrences or resolve P196. The Lean source stores all1572 time/prefix projections and claims only finite count/absence; it asserts no actual-orbit representation. Original full strings remain in the original remote artifact.
