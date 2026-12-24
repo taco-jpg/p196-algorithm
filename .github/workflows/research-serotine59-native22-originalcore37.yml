@@ -1,0 +1,282 @@
+name: research-serotine59-native22-originalcore37
+'on':
+  push:
+    branches:
+    - research/serotine59-native22-verify-20261224
+    paths:
+    - research/checkpoints/serotine59-native22-20040-20103/original_core37_ci.tar.gz
+    - .github/workflows/research-serotine59-native22-originalcore37.yml
+  workflow_dispatch:
+    inputs:
+      authorization_reference:
+        description: Root coordination reference for this reviewed OriginalCore37 continuation
+        required: true
+        type: string
+      reuse_artifact_id:
+        description: Optional previous OriginalCore37 gate artifact ID
+        required: false
+        default: ''
+        type: string
+      reuse_run_id:
+        description: Workflow run ID for that artifact
+        required: false
+        default: ''
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine59-native22-originalcore37-9bef19e3
+  cancel-in-progress: false
+jobs:
+  originalcore37:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_ARCHIVE_REL: research/checkpoints/serotine59-native22-20040-20103/original_core37_ci.tar.gz
+      P196_ARCHIVE_SHA256: 04957047ba497f705fa406338c18026e1b54fc845d9f31ced77c61d6de1c92a0
+      P196_ARCHIVE_BYTES: '63802'
+      P196_CONTENTS_SHA256: 83359fb04fde2378175aa2e248fac68002dede83e22e4297d27fa74ac9101711
+      P196_MEMBER_COUNT: '15'
+      P196_BINDING_REL: research/checkpoints/serotine59-native22-20040-20103/Local37_ACCEPTED.json
+      P196_BINDING_SHA256: c22fc1c0a917a1782e83538cfbfdc68735868f06005f8607d38b3bdbb9f5753e
+      P196_AUTHORIZATION_REFERENCE: ${{ inputs.authorization_reference || format('root-coordinated reviewed OriginalCore37
+        continuation {0}', github.sha) }}
+      P196_REUSE_ARTIFACT_ID: ${{ inputs.reuse_artifact_id }}
+      P196_REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+      P196_BINDINGS37_PACKAGE_REL: research/checkpoints/serotine59-native22-20040-20103/accepted-originalbindings37/P196_Serotine59_OriginalBindings37_Accepted_51658666579.tar.gz
+      P196_BINDINGS37_PACKAGE_SHA256: bc27ab91db4ff4130e2d212b8a6239fda7da38c9fbbbbf3fde005963aff60dcc
+      P196_BINDINGS37_PACKAGE_BYTES: '1031638'
+    steps:
+    - name: Initialize retained continuation evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PY'
+        import json,os,re
+        from pathlib import Path
+        out=Path(os.environ['RUNNER_TEMP'])/'p196-originalcore37-output'
+        out.mkdir(exist_ok=False)
+        (out/'workflow_intake.json').write_text(json.dumps({'status':'PREPARING','source_commit':os.environ['GITHUB_SHA'],'workflow_run_id':os.environ['GITHUB_RUN_ID'],'workflow_run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'authorization_reference':os.environ['P196_AUTHORIZATION_REFERENCE'],'archive_sha256':os.environ['P196_ARCHIVE_SHA256']},indent=2)+'\n')
+        artifact=os.environ['P196_REUSE_ARTIFACT_ID'];run=os.environ['P196_REUSE_RUN_ID']
+        if bool(artifact)!=bool(run) or (artifact and (not re.fullmatch(r'[0-9]+',artifact) or not re.fullmatch(r'[0-9]+',run))):
+            raise SystemExit('Reuse needs one numeric artifact ID and its workflow run ID')
+        if not os.environ['P196_AUTHORIZATION_REFERENCE'].strip():raise SystemExit('Coordination reference required')
+        PY
+    - name: Checkout frozen Core37 intake and accepted prerequisite packages
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /research/checkpoints/serotine59-native22-20040-20103/portable_local37_ci.tar.gz
+          /research/checkpoints/serotine59-native22-20040-20103/original_core37_ci.tar.gz
+          /research/checkpoints/serotine59-native22-20040-20103/Local37_ACCEPTED.json
+          /.github/workflows/research-serotine59-native22-originalcore37.yml
+          /research/checkpoints/serotine59-native22-20040-20103/accepted-originalbindings37/P196_Serotine59_OriginalBindings37_Accepted_51658666579.tar.gz
+    - name: Verify frozen intakes and actual accepted prerequisite packages
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PYCODE'
+        import hashlib,io,json,os,tarfile
+        from pathlib import Path,PurePosixPath
+        tmp=Path(os.environ['RUNNER_TEMP']);out=tmp/'p196-originalcore37-output'
+        specs=[(Path(os.environ['P196_ARCHIVE_REL']),os.environ['P196_ARCHIVE_SHA256'],int(os.environ['P196_ARCHIVE_BYTES']),os.environ['P196_CONTENTS_SHA256'],int(os.environ['P196_MEMBER_COUNT']),tmp/'p196-originalcore37-intake'),(Path('research/checkpoints/serotine59-native22-20040-20103/portable_local37_ci.tar.gz'),'6260bf8fb231143cebe62b71745b14f36405c1f6f3b500ce16513a84cb7a586b',1060138,'6306a288c1f554a35253522afb02bb2a9a1e78d0e66d7345e6bd9cf0de7a409e',74,tmp/'p196-local37-intake')]
+        records=[]
+        for path,pin,size,inventory_pin,count,destination in specs:
+            raw=path.read_bytes()
+            if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=pin:raise SystemExit('Frozen intake archive mismatch')
+            destination.mkdir(exist_ok=False)
+            with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as archive:
+                members=archive.getmembers();names=[m.name for m in members]
+                if len(names)!=count or len(names)!=len(set(names)):raise SystemExit('Wrong or duplicate archive member set')
+                for member in members:
+                    name=PurePosixPath(member.name)
+                    if not member.isfile() or not name.parts or name.is_absolute() or '..' in name.parts or name.as_posix()!=member.name:raise SystemExit('Unsafe intake member')
+                contents=archive.extractfile('CONTENTS.json').read()
+                if hashlib.sha256(contents).hexdigest()!=inventory_pin:raise SystemExit('Content inventory mismatch')
+                rows=json.loads(contents)['files'];expected={x['path']:x for x in rows}
+                if len(expected)!=len(rows) or set(names)!=set(expected)|{'CONTENTS.json'}:raise SystemExit('Archive/inventory mismatch')
+                for member in members:
+                    data=archive.extractfile(member).read()
+                    if member.name!='CONTENTS.json':
+                        row=expected[member.name]
+                        if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Pinned intake member differs')
+                    dest=destination/member.name;dest.parent.mkdir(parents=True,exist_ok=True)
+                    with dest.open('xb') as stream:stream.write(data)
+                    dest.chmod(0o444)
+            records.append({'archive_sha256':pin,'content_inventory_sha256':inventory_pin,'files':count,'destination':str(destination)})
+        bindings_path=Path(os.environ['P196_BINDINGS37_PACKAGE_REL'])
+        bindings_raw=bindings_path.read_bytes()
+        if len(bindings_raw)!=int(os.environ['P196_BINDINGS37_PACKAGE_BYTES']) or hashlib.sha256(bindings_raw).hexdigest()!=os.environ['P196_BINDINGS37_PACKAGE_SHA256']:raise SystemExit('Accepted OriginalBindings37 package identity differs')
+        (out/'OriginalBindings37_PACKAGE.json').write_text(json.dumps({'repository_path':os.environ['P196_BINDINGS37_PACKAGE_REL'],'sha256':os.environ['P196_BINDINGS37_PACKAGE_SHA256'],'bytes':len(bindings_raw)},indent=2)+'\n')
+        binding=Path(os.environ['P196_BINDING_REL']).read_bytes()
+        if hashlib.sha256(binding).hexdigest()!=os.environ['P196_BINDING_SHA256'] or json.loads(binding)['status']!='ACTUAL_ACCEPTED_ARTIFACT':raise SystemExit('Actual accepted Local37 binding is required')
+        (out/'Local37_ACCEPTED.json').write_bytes(binding)
+        (out/'CONTENTS.json').write_bytes((tmp/'p196-originalcore37-intake/CONTENTS.json').read_bytes())
+        (out/'intake_extraction.json').write_text(json.dumps({'status':'PASS','archives':records,'binding_sha256':os.environ['P196_BINDING_SHA256']},indent=2)+'\n')
+        PYCODE
+    - name: Download only the exact accepted input archives
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PYCODE'
+        import base64,hashlib,json,os,urllib.parse,urllib.request
+        from pathlib import Path
+        tmp=Path(os.environ['RUNNER_TEMP']);out=tmp/'p196-originalcore37-output';archives=tmp/'p196-originalcore37-archives';archives.mkdir(exist_ok=False)
+        records=out/'downloads';records.mkdir()
+        recipe=json.loads((tmp/'p196-originalcore37-intake/provenance/portable_restoration_recipe.json').read_bytes())
+        binding=json.loads((out/'Local37_ACCEPTED.json').read_bytes());api='https://api.github.com/repos/taco-jpg/p196-algorithm'
+        class Redirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self,req,fp,code,msg,headers,newurl):
+                if urllib.parse.urlsplit(newurl).scheme!='https':raise RuntimeError('Non-HTTPS redirect refused')
+                redirected=super().redirect_request(req,fp,code,msg,headers,newurl)
+                if urllib.parse.urlsplit(newurl).netloc!=urllib.parse.urlsplit(req.full_url).netloc:redirected.remove_header('Authorization')
+                return redirected
+        opener=urllib.request.build_opener(Redirect())
+        def request(url):
+            if urllib.parse.urlsplit(url).scheme!='https' or urllib.parse.urlsplit(url).netloc!='api.github.com':raise RuntimeError('Unexpected archive API origin')
+            return urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'p196-originalcore37-intake'})
+        def get_json(url):
+            with opener.open(request(url),timeout=180) as response:return json.load(response)
+        def write_bytes(name,raw,pin,size):
+            if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=pin:raise RuntimeError('Pinned archive bytes differ: '+name)
+            path=archives/name
+            with path.open('xb') as stream:stream.write(raw)
+            path.chmod(0o444)
+        def action_archive(name,artifact_id,run_id,head_sha,artifact_name,pin,size):
+            meta=get_json(api+'/actions/artifacts/'+str(artifact_id))
+            if meta['id']!=artifact_id or meta['name']!=artifact_name or meta['size_in_bytes']!=size or meta['digest']!='sha256:'+pin or meta['expired'] or meta['workflow_run']['id']!=run_id or meta['workflow_run']['head_sha']!=head_sha:raise RuntimeError('Actual artifact metadata differs: '+name)
+            (records/(name+'.metadata.json')).write_text(json.dumps(meta,indent=2)+'\n')
+            path=archives/(name+'.zip');temporary=archives/(name+'.partial');digest=hashlib.sha256();count=0
+            with opener.open(request(api+'/actions/artifacts/'+str(artifact_id)+'/zip'),timeout=180) as response,temporary.open('xb') as stream:
+                for block in iter(lambda:response.read(1024*1024),b''):
+                    count+=len(block)
+                    if count>size:raise RuntimeError('Archive exceeds pinned size')
+                    digest.update(block);stream.write(block)
+            if count!=size or digest.hexdigest()!=pin:raise RuntimeError('Pinned artifact archive differs: '+name)
+            temporary.replace(path);path.chmod(0o444)
+        for name in ['trace_data','core_data']:
+            row=recipe['archives'][name];action_archive(name,row['artifact_id'],row['workflow_run_id'],row['workflow_head_sha'],row['name'],row['sha256'],row['size_bytes'])
+        action_archive('local37',binding['artifact_id'],binding['workflow_run_id'],binding['workflow_head_sha'],binding['artifact_name'],binding['artifact_zip_sha256'],binding['artifact_zip_bytes'])
+        checkpoint=recipe['archives']['root_checkpoint_v2'];location=get_json(api+'/contents/'+checkpoint['repository_path']+'?ref='+checkpoint['commit'])
+        if location['type']!='file' or location['size']!=checkpoint['size_bytes']:raise RuntimeError('Immutable checkpoint locator differs')
+        blob=get_json(api+'/git/blobs/'+location['sha'])
+        if blob['sha']!=location['sha'] or blob['encoding']!='base64':raise RuntimeError('Checkpoint blob identity differs')
+        write_bytes('root_checkpoint_v2.tar.gz',base64.b64decode(blob['content']),checkpoint['sha256'],checkpoint['size_bytes'])
+        (records/'root_checkpoint_v2.locator.json').write_text(json.dumps({'commit':checkpoint['commit'],'repository_path':checkpoint['repository_path'],'git_blob_sha':blob['sha'],'sha256':checkpoint['sha256']},indent=2)+'\n')
+        helper=recipe['archives']['extra_helpers'];blob=get_json(helper['locator']['api'])
+        if blob['sha']!=helper['locator']['git_blob_sha'] or blob['encoding']!='base64':raise RuntimeError('Accepted helper blob identity differs')
+        write_bytes('extra_helpers.tar.gz',base64.b64decode(blob['content']),helper['sha256'],helper['size_bytes'])
+        (records/'extra_helpers.locator.json').write_text(json.dumps({'git_blob_sha':blob['sha'],'sha256':helper['sha256']},indent=2)+'\n')
+        PYCODE
+    - name: Restore the exact39 accepted modules without native replay
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -B "$RUNNER_TEMP/p196-originalcore37-intake/programs/continuation_inputs.py" \
+          --support-intake "$RUNNER_TEMP/p196-local37-intake" \
+          --archive "trace_data=$RUNNER_TEMP/p196-originalcore37-archives/trace_data.zip" \
+          --archive "core_data=$RUNNER_TEMP/p196-originalcore37-archives/core_data.zip" \
+          --archive "root_checkpoint_v2=$RUNNER_TEMP/p196-originalcore37-archives/root_checkpoint_v2.tar.gz" \
+          --archive "extra_helpers=$RUNNER_TEMP/p196-originalcore37-archives/extra_helpers.tar.gz" \
+          --destination "$RUNNER_TEMP/p196-originalcore37-accepted-imports" \
+          --evidence-dir "$RUNNER_TEMP/p196-originalcore37-output/restoration-evidence"
+    - name: Restore one selected previous OriginalCore37 attempt
+      if: ${{ inputs.reuse_artifact_id != '' }}
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        artifact-ids: ${{ inputs.reuse_artifact_id }}
+        run-id: ${{ inputs.reuse_run_id }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/p196-originalcore37-reuse
+        merge-multiple: true
+    - name: Install only the exact official Lean4.19.0 release
+      shell: bash
+      run: |
+        set -euo pipefail
+        P196_TOOLS_ROOT="$RUNNER_TEMP/p196-originalcore37-tools"
+        mkdir "$P196_TOOLS_ROOT"
+        curl --proto '=https' --tlsv1.2 --fail --location --retry 3 --max-time 600 \
+          https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst \
+          --output "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst"
+        python3 - <<'PY'
+        import hashlib,os
+        from pathlib import Path
+        p=Path(os.environ['RUNNER_TEMP'])/'p196-originalcore37-tools/lean-4.19.0-linux.tar.zst'
+        if p.stat().st_size!=343842845 or hashlib.file_digest(p.open('rb'),'sha256').hexdigest()!='6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe':raise SystemExit('Official release archive mismatch')
+        PY
+        if ! command -v zstd >/dev/null; then
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y zstd
+        fi
+        tar --zstd -xf "$P196_TOOLS_ROOT/lean-4.19.0-linux.tar.zst" -C "$P196_TOOLS_ROOT"
+        python3 - <<'PY'
+        import hashlib,json,os
+        from pathlib import Path
+        root=Path(os.environ['RUNNER_TEMP'])/'p196-originalcore37-tools/lean-4.19.0-linux'
+        pin=hashlib.file_digest((root/'bin/lean').open('rb'),'sha256').hexdigest()
+        if pin!='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023':raise SystemExit('Official compiler executable mismatch')
+        out=Path(os.environ['RUNNER_TEMP'])/'p196-originalcore37-output/release_receipt.json'
+        out.write_text(json.dumps({'status':'PASS','tag':'v4.19.0','archive_sha256':'6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe','archive_bytes':343842845,'lean_root':str(root),'compiler_sha256':pin},indent=2)+'\n')
+        PY
+    - name: Strict Core37 compile then same-object replay then 3 imported audits
+      timeout-minutes: 65
+      shell: bash
+      run: |
+        set -euo pipefail
+        P196_REUSE_ARGS=()
+        if [[ -n "$P196_REUSE_ARTIFACT_ID" ]]; then
+          P196_REUSE_ARGS=(--reuse-from "$RUNNER_TEMP/p196-originalcore37-reuse/gate")
+        fi
+        python3 -B "$RUNNER_TEMP/p196-originalcore37-intake/programs/run_original_core37_ci.py" \
+          --execute-authorized --authorization-reference "$P196_AUTHORIZATION_REFERENCE" \
+          --support-intake "$RUNNER_TEMP/p196-local37-intake" \
+          --lean-root "$RUNNER_TEMP/p196-originalcore37-tools/lean-4.19.0-linux" \
+          --checker "$RUNNER_TEMP/p196-originalcore37-output/gate/checker_reuse/lean4checker" \
+          --reuse-prerequisite-checker \
+          --restored-import-root "$RUNNER_TEMP/p196-originalcore37-accepted-imports" \
+          --restoration-evidence-dir "$RUNNER_TEMP/p196-originalcore37-output/restoration-evidence" \
+          --local37-binding "$RUNNER_TEMP/p196-originalcore37-output/Local37_ACCEPTED.json" \
+          --local37-artifact "$RUNNER_TEMP/p196-originalcore37-archives/local37.zip" \
+          --local37-artifact-metadata "$RUNNER_TEMP/p196-originalcore37-output/downloads/local37.metadata.json" \
+          --originalbindings37-package "$GITHUB_WORKSPACE/$P196_BINDINGS37_PACKAGE_REL" \
+          --work-dir "$RUNNER_TEMP/p196-originalcore37-output/gate" \
+          "${P196_REUSE_ARGS[@]}"
+    - name: Always retain new target raw logs receipts and accepted provenance
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: native22-originalcore37-9bef19e3-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/p196-originalcore37-output/workflow_intake.json
+          ${{ runner.temp }}/p196-originalcore37-output/Local37_ACCEPTED.json
+          ${{ runner.temp }}/p196-originalcore37-output/CONTENTS.json
+          ${{ runner.temp }}/p196-originalcore37-output/intake_extraction.json
+          ${{ runner.temp }}/p196-originalcore37-output/downloads/
+          ${{ runner.temp }}/p196-originalcore37-output/restoration-evidence/
+          ${{ runner.temp }}/p196-originalcore37-output/release_receipt.json
+          ${{ runner.temp }}/p196-originalcore37-output/gate/receipt.json
+          ${{ runner.temp }}/p196-originalcore37-output/gate/.runner.lock
+          ${{ runner.temp }}/p196-originalcore37-output/gate/*.log
+          ${{ runner.temp }}/p196-originalcore37-output/gate/ImportedAudit.lean
+          ${{ runner.temp }}/p196-originalcore37-output/gate/reused_receipt.json
+          ${{ runner.temp }}/p196-originalcore37-output/gate/accepted39_restoration_receipt.json
+          ${{ runner.temp }}/p196-originalcore37-output/gate/prerequisite/
+          ${{ runner.temp }}/p196-originalcore37-output/gate/checker_reuse/
+          ${{ runner.temp }}/p196-originalcore37-output/gate/checker_provenance/
+          ${{ runner.temp }}/p196-originalcore37-output/gate/lean_env/P196/FoldedDFAMonitor/Native22Refutation/SavedRup20040_20103OriginalCore37.lean
+          ${{ runner.temp }}/p196-originalcore37-output/gate/lean_env/P196/FoldedDFAMonitor/Native22Refutation/SavedRup20040_20103OriginalCore37.olean
+          ${{ runner.temp }}/p196-originalcore37-output/OriginalBindings37_PACKAGE.json
+        include-hidden-files: true
+        if-no-files-found: warn
+        retention-days: 30
+        compression-level: 6
+        overwrite: false
