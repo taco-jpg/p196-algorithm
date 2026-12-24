@@ -1,0 +1,149 @@
+import Init.Data.List.Nat.Basic
+import P196.NeutralNineTailBudget.Main
+import P196.NeutralNineBoundaryClock.NineteenLiteral.Actual
+import P196.NeutralNineBoundaryClock.NineteenLiteral.Endpoint
+
+/-!
+Source-only maximum-run reduction, checkpointed outside the active build.
+No graph census, native invocation, or maximal-start refutation is asserted.
+Endpoint is itself a separately preserved, uncompiled source dependency.
+-/
+namespace NeutralNineBoundaryClock.MaximumRun
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge NeutralNineLeftCharge NeutralNineTailBudget
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 8000000
+
+private theorem sum_zero_of_mem_zero (L : List Int) :
+    (∀ x, x ∈ L → x = 0) → L.sum = 0 := by
+  induction L with
+  | nil => intro _; rfl
+  | cons x L ih =>
+      intro h
+      have hx := h x (List.mem_cons_self x L)
+      have hL := ih (fun y hy => h y (List.mem_cons_of_mem x hy))
+      simp only [List.sum_cons, hx, hL, Int.zero_add]
+
+/-- The accepted exact budget84 forces an actual positive odd gain.
+This statement does not require the odd same-carry clock. -/
+theorem positive_odd_gain_exists (P : Nat → List Nat)
+    (hw : ∀ t, t < 228 → (P t).length = 20) (hL : LeftCaps228 P) :
+    ∃ k, k < 114 ∧ 0 < oddGain P k := by
+  classical
+  have hbudget := left20_tail_budget P hw hL
+  by_cases hex : ∃ k, k < 114 ∧ 0 < oddGain P k
+  · exact hex
+  · have hz : ∀ k, k < 114 → oddGain P k = 0 := by
+      intro k hk
+      have hn := hbudget.1 k hk
+      have hp : ¬0 < oddGain P k := fun h => hex ⟨k,hk,h⟩
+      omega
+    have hsum : ((List.range 114).map (oddGain P)).sum = 0 := by
+      apply sum_zero_of_mem_zero
+      intro x hx
+      obtain ⟨k,hk,hkx⟩ := List.mem_map.mp hx
+      rw [← hkx]
+      exact hz k (List.mem_range.mp hk)
+    have h84 := hbudget.2
+    omega
+
+/-- Some actual row has at least two trailing nines. The original clock
+is used only through the already accepted no-unit-gain theorem. -/
+theorem actual_run_at_least_two (P : Nat → List Nat)
+    (hw : ∀ t, t < 228 → (P t).length = 20) (hL : LeftCaps228 P)
+    (hC : ∀ t, t < 228 → t % 2 = 1 →
+      leftCarry (P ((t + 1) % 228)) ((t + 1) % 228) = leftCarry (P t) t) :
+    ∃ t, t < 228 ∧ 2 ≤ tailNines (P t) := by
+  obtain ⟨k,hk,hgain⟩ := positive_odd_gain_exists P hw hL
+  have ht : 2*k+1 < 228 := by omega
+  have hodd : (2*k+1)%2 = 1 := by omega
+  have hunit := GainOne.left20_no_unit_odd_gain P hw hL hC
+    (2*k+1) ht hodd
+  have hindex : 2*k+1+1 = 2*k+2 := by omega
+  rw [hindex] at hunit
+  unfold oddGain at hgain
+  refine ⟨(2*k+2)%228, Nat.mod_lt _ (by decide), ?_⟩
+  omega
+
+/-- Attained maximum of the SAME independent actual228 rows.
+It lies between2 and any supplied uniform upper bound. -/
+theorem actual_maximum (P : Nat → List Nat)
+    (hw : ∀ t, t < 228 → (P t).length = 20) (hL : LeftCaps228 P)
+    (hC : ∀ t, t < 228 → t % 2 = 1 →
+      leftCarry (P ((t + 1) % 228)) ((t + 1) % 228) = leftCarry (P t) t)
+    (R : Nat) (hR : ∀ t, t < 228 → tailNines (P t) ≤ R) :
+    ∃ t, t < 228 ∧ 2 ≤ tailNines (P t) ∧ tailNines (P t) ≤ R ∧
+      ∀ u, u < 228 → tailNines (P u) ≤ tailNines (P t) := by
+  let runs := (List.range 228).map (fun u => tailNines (P u))
+  have h0 : tailNines (P 0) ∈ runs :=
+    List.mem_map.mpr ⟨0, List.mem_range.mpr (by decide), rfl⟩
+  obtain ⟨r,hr⟩ := Option.isSome_iff_exists.mp (List.isSome_max?_of_mem h0)
+  have hmax : r ∈ runs ∧ ∀ b, b ∈ runs → b ≤ r :=
+    List.max?_eq_some_iff'.mp hr
+  obtain ⟨t,ht,htr⟩ := List.mem_map.mp hmax.1
+  have ht' : t < 228 := List.mem_range.mp ht
+  have htop : ∀ u, u < 228 → tailNines (P u) ≤ tailNines (P t) := by
+    intro u hu
+    rw [htr]
+    exact hmax.2 (tailNines (P u))
+      (List.mem_map.mpr ⟨u,List.mem_range.mpr hu,rfl⟩)
+  obtain ⟨u,hu,hu2⟩ := actual_run_at_least_two P hw hL hC
+  have hut := htop u hu
+  exact ⟨t,ht',by omega,hR t ht',htop⟩
+
+/-- Exact unproved finite-domain obligation. Original rejected starts
+or nonreturning starts discharge the implication. A surviving returning
+start must exceed its initial tail somewhere in its original228 endpoints.
+The property is stronger than testing only same-odd-carry candidates:
+no clock restriction narrows the candidate domain here. -/
+def RefutesMaximalStarts (R : Nat) : Prop :=
+  ∀ (Q : List Nat) (t : Nat), Q.length = 20 → bounded (Q++[9,9]) → t < 76 →
+    2 ≤ tailNines Q → tailNines Q ≤ R →
+    NineteenLiteral.originalFollows 228 t Q = true →
+    NineteenLiteral.endpoint 228 t Q = Q →
+    ∃ n, n ≤ 228 ∧
+      tailNines Q < tailNines (NineteenLiteral.endpoint n t Q)
+
+private theorem physical_follows :
+    ∀ (P : Nat → List Nat)
+      (hw : ∀ t, t < 228 → (P t).length = 20) (hL : LeftCaps228 P)
+      (n t : Nat),
+      NineteenLiteral.originalFollows n (t % 76) (P (t % 228)) = true := by
+  run_tac
+    let n := Lean.mkPrivateNameCore `P196.NeutralNineBoundaryClock.NineteenLiteral.Actual
+      `NeutralNineBoundaryClock.NineteenLiteral.physical_follows
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
+
+/-- Conditional no-cap closure; the missing finite-domain property
+remains an explicit hypothesis. Actual survival and return are derived
+from the SAME accepted rows, never used to infer physical cap existence. -/
+theorem no_cap_of_maximal_start_refutation (R : Nat)
+    (hrefute : RefutesMaximalStarts R) (P : Nat → List Nat)
+    (hw : ∀ t, t < 228 → (P t).length = 20) (hL : LeftCaps228 P)
+    (hC : ∀ t, t < 228 → t % 2 = 1 →
+      leftCarry (P ((t + 1) % 228)) ((t + 1) % 228) = leftCarry (P t) t)
+    (hR : ∀ t, t < 228 → tailNines (P t) ≤ R) : False := by
+  obtain ⟨t,ht,hlo,hhi,hmax⟩ := actual_maximum P hw hL hC R hR
+  have hfollows := physical_follows P hw hL 228 t
+  rw [Nat.mod_eq_of_lt ht] at hfollows
+  have hreturn := NineteenLiteral.endpoint_returns_228 P hw hL t
+  rw [Nat.mod_eq_of_lt ht] at hreturn
+  obtain ⟨n,_,hexceed⟩ := hrefute (P t) (t%76) (hw t ht) (hL t ht).1
+    (Nat.mod_lt _ (by decide)) hlo hhi hfollows hreturn
+  have hend := NineteenLiteral.endpoint_actual_row P hw hL n t
+  rw [Nat.mod_eq_of_lt ht] at hend
+  rw [hend] at hexceed
+  have hbound := hmax ((t+n)%228) (Nat.mod_lt _ (by decide))
+  omega
+
+#print axioms positive_odd_gain_exists
+#print axioms actual_run_at_least_two
+#print axioms actual_maximum
+#print axioms no_cap_of_maximal_start_refutation
+
+end NeutralNineBoundaryClock.MaximumRun

@@ -1,0 +1,49 @@
+import P196.NeutralNineBoundaryClock.UnitGainState
+
+/-! Source-only incoming-edge constraints at a maximum. Every state and
+edge is supplied; applying this to physical rows still requires the
+original hC premise through the accepted refined trace. -/
+namespace NeutralNineBoundaryClock.MaximalArrival
+open NeutralNineTailBudget
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A nongrowing odd edge can attain an even maximum only if one of the
+two preceding frame edges moves. This retains the exact run equations. -/
+theorem nongain_maximum_requires_movement
+    (t : Nat) (s z u : BoundaryState) (he : t%2=0)
+    (hEven : BoundaryEdge t s z) (hOdd : BoundaryEdge (t+1) z u)
+    (hNot : z.defect≠4+10*z.carry) (hMax : s.run≤u.run) :
+    1≤move t+move (t+1) := by
+  have hno : ¬(t+1)%2=0 := by omega
+  simp only [BoundaryEdge,he,if_pos rfl] at hEven
+  simp only [BoundaryEdge,if_neg hno] at hOdd
+  rcases hOdd.2 with hGain | hRetained
+  · exact False.elim (hNot hGain.1)
+  · have h0 := hEven.2.1
+    have h1 := hRetained.2.1
+    omega
+
+/-- Across two stationary frame edges, arrival at a maximum must be a
+genuine absorption. The accepted no-unit-gain clause makes its increment
+at least two and its net growth over the even pair at least one. -/
+theorem stationary_pair_maximum_arrival
+    (t : Nat) (s z u : BoundaryState) (he : t%2=0)
+    (hEven : BoundaryEdge t s z) (hOdd : RefinedBoundaryEdge (t+1) z u)
+    (hMax : s.run≤u.run) (hm0 : move t=0) (hm1 : move (t+1)=0) :
+    z.defect=4+10*z.carry ∧ z.run+2≤u.run ∧ s.run+1≤u.run := by
+  have ho : (t+1)%2=1 := by omega
+  have hno : ¬(t+1)%2=0 := by omega
+  have hBase := hOdd.1
+  have hNoUnit := hOdd.2 ho
+  simp only [BoundaryEdge,he,if_pos rfl] at hEven
+  simp only [BoundaryEdge,if_neg hno] at hBase
+  have h0 := hEven.2.1
+  rcases hBase.2 with hGain | hRetained
+  · refine ⟨hGain.1,?_,?_⟩ <;> omega
+  · have h1 := hRetained.2.1
+    omega
+
+#print axioms nongain_maximum_requires_movement
+#print axioms stationary_pair_maximum_arrival
+end NeutralNineBoundaryClock.MaximalArrival

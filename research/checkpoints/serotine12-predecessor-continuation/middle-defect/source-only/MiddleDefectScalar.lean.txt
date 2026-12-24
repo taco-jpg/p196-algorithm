@@ -1,0 +1,84 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.Data
+
+/-! Exact two-edge scalar consequences for the middle defects 6 and 12.
+The two inlets below are the inlets of consecutive actual predecessor
+states in the physical consumer. This file proves only the displayed
+necessary relation; it neither constructs a closed trace nor identifies
+physical rows whose exterior phases agree modulo 76.
+
+SOURCE ONLY: no native verification has yet been performed for this file.
+-/
+namespace NeutralNineBoundaryClock.PredecessorTrace.MiddleDefect
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def SixStep (w y z : Nat) : Prop :=
+  (w=0 ∧ y=12 ∧ (z=13 ∨ z=14)) ∨
+  ((w=1 ∨ w=10) ∧ y=12 ∧ (z=15 ∨ z=16)) ∨
+  ((w=2 ∨ w=11) ∧ y=12 ∧ (z=17 ∨ z=18)) ∨
+  ((w=3 ∨ w=12) ∧ y=12 ∧ z=9) ∨
+  ((w=4 ∨ w=13) ∧ y=13 ∧ z=1) ∨
+  ((w=8 ∨ w=17) ∧ y=13 ∧ z=10)
+
+def TwelveStep (w y z : Nat) : Prop :=
+  ((w=1 ∨ w=10) ∧ y=5 ∧ z=8) ∨
+  ((w=5 ∨ w=14) ∧ y=5 ∧ z=17) ∨
+  ((w=6 ∨ w=15) ∧ y=6 ∧ z=9) ∨
+  ((w=7 ∨ w=16) ∧ y=6 ∧ (z=0 ∨ z=1)) ∨
+  ((w=8 ∨ w=17) ∧ y=6 ∧ (z=2 ∨ z=3)) ∨
+  (w=18 ∧ y=6 ∧ (z=4 ∨ z=5))
+
+instance (w y z : Nat) : Decidable (SixStep w y z) := by
+  unfold SixStep
+  infer_instance
+
+instance (w y z : Nat) : Decidable (TwelveStep w y z) := by
+  unfold TwelveStep
+  infer_instance
+
+private theorem six_table : ∀ (w : Fin 19) (i b : Fin 2),
+    let v := (6+(w.val+i.val)/10)%10+w.val%10
+    let y := (16+(v+b.val)/10)%10+16%10
+    let z := (v+b.val)%10+(v+16/10)%10
+    (y=13 → z=1 ∨ z=10) → SixStep w.val y z := by
+  decide +kernel
+
+private theorem twelve_table : ∀ (w : Fin 19) (i b : Fin 2),
+    let v := (12+(w.val+i.val)/10)%10+(w.val+1)%10
+    let y := (2+(v+b.val)/10)%10+3%10
+    let z := (v+b.val)%10+(v+3/10)%10
+    (y=5 → z=8 ∨ z=17) → TwelveStep w.val y z := by
+  decide +kernel
+
+/-- The existing target-defect13 pin is applied to the same output
+predecessor z. No independent choice of a pin witness is permitted. -/
+theorem six_scalar (w i b v y z : Nat)
+    (hw : w≤18) (hi : i≤1) (hb : b≤1)
+    (hv : v=(6+(w+i)/10)%10+w%10)
+    (hy : y=(16+(v+b)/10)%10+16%10)
+    (hz : z=(v+b)%10+(v+16/10)%10)
+    (hpin : y=13 → z=1 ∨ z=10) : SixStep w y z := by
+  have h := six_table ⟨w,by omega⟩ ⟨i,by omega⟩ ⟨b,by omega⟩
+  dsimp only at h
+  rw [← hv,← hy,← hz] at h
+  exact h hpin
+
+/-- The existing target-defect5 pin is applied to the same output
+predecessor z, with the original carry-one even transition. -/
+theorem twelve_scalar (w i b v y z : Nat)
+    (hw : w≤18) (hi : i≤1) (hb : b≤1)
+    (hv : v=(12+(w+i)/10)%10+(w+1)%10)
+    (hy : y=(2+(v+b)/10)%10+3%10)
+    (hz : z=(v+b)%10+(v+3/10)%10)
+    (hpin : y=5 → z=8 ∨ z=17) : TwelveStep w y z := by
+  have h := twelve_table ⟨w,by omega⟩ ⟨i,by omega⟩ ⟨b,by omega⟩
+  dsimp only at h
+  rw [← hv,← hy,← hz] at h
+  exact h hpin
+
+#print axioms six_scalar
+#print axioms twelve_scalar
+end NeutralNineBoundaryClock.PredecessorTrace.MiddleDefect
