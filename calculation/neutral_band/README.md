@@ -54,7 +54,7 @@ cd calculation/neutral_band/structure && g++ -O2 -o bauto bauto.cpp && g++ -O2 -
    p = 12: `G=100010001000` with `E=101010010101`):
    `for i in $(seq 0 29); do ./cauto_fast 10 $E$E $G$G 1 1 -vall -allm -cap 30000000 -sym -part $i 30 > out/f_$i.txt 2> out/f_$i.err & done; wait`
    `grep -h "FEASIBLE\|NOPERIOD\|CAPPED" out/f_*.txt | sort | uniq -c` (empty = no certificate; every `DONE` line
-   should say `status=none`). The former next candidates, p = 11 with k = 3 (`$E$E$E $G$G$G`) and p = 12 with k = 4, are decided: all laps and widths on these exteriors are closed (`results/NeutralBandNoCapAllPeriods.md`, `results/MultiCounterJunction.md`), so they need not be run.
+   should say `status=none`). The former next candidates, p = 11 with k = 3 (`$E$E$E $G$G$G`) and p = 12 with k = 4, are decided: all laps and widths on these exteriors are closed (`results/NeutralBandNoCapAllPeriods.md`, `results/MultiCounterJunction.md`), so they need not be run. The exact lap search is also not cheap beyond k = 2 (frontier sizes in `results/NeutralBandLapSearchLimits.md`).
 2. **More B-cycles (p = 16–24).** ≤ 10 GB per process, so at most 12 processes:
    `for i in $(seq 0 11); do ./bauto 10 16 24 -w -part $i 12 -cap 300000000 > out/b_$i.txt 2> out/b_$i.err & done; wait`
    Every new `ACCEPT` stream goes through step 1 with `cauto_fast` (k = 1, 2, and more while cheap). "state cap" in .err = undecided.

@@ -15,6 +15,8 @@
 //
 // usage: cauto_fast b e g m0lo m0hi [-v pattern | -vall] [-allm] [-w] [-part i n] [-cap N] [-sz]
 //                   [-patterns FILE] [-skip FILE] [-sym] [-legacy] [-q]
+// limits: period P <= 64, at most 16 trim steps on the fast path (the legacy path packs its state into 256 bits and stops with an
+// error when that is not enough).  Periods above 32 are only useful with a large -cap: see results/NeutralBandLapSearchLimits.md.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -41,7 +43,7 @@ struct LKey { K128 lo, hi; bool operator==(const LKey& o) const { return lo == o
 struct LKH { size_t operator()(const LKey& kk) const {
   uint64_t a = (uint64_t)kk.lo, c = (uint64_t)(kk.lo >> 64), d = (uint64_t)kk.hi, f = (uint64_t)(kk.hi >> 64);
   return (size_t)((a * 0x9E3779B97F4A7C15ULL) ^ (c * 0xC2B2AE3D27D4EB4FULL) ^ (a >> 29) ^ (d * 0x165667B19E3779F9ULL) ^ (f * 0x27D4EB2F165667C5ULL) ^ (d >> 31)); } };
-const int MAXP = 32;
+const int MAXP = 64;   // longest period P = |e| = |g| (was 32; p = 11 with k = 3 laps has P = 33, p = 12 with k = 4 has P = 48)
 const int NONE = -1;
 struct St { int8_t l[MAXP], r[MAXP], Rd[MAXP], Z[MAXP]; };
 int b, P;
@@ -63,6 +65,7 @@ LKey pack(const St& s) {
   for (int t = 0; t < P; t++) putbits(k, sh, s.r[t] & 1, 1);
   for (int t = 0; t < P; t++) if (g[t]) putbits(k, sh, (uint8_t)(s.Rd[t] + 1), 6);
   for (int t = 0; t < P; t++) if (v[t]) putbits(k, sh, (uint8_t)(s.Z[t] + 1), 7);
+  if (sh > 256) { fprintf(stderr, "legacy state key needs %d bits (limit 256): use the fast path (at most 16 trim steps) or a shorter period\n", sh); exit(1); }
   return k;
 }
 struct Layer { vector<St> st; vector<uint32_t> par; vector<vector<uint8_t>> cols; unordered_map<LKey, uint32_t, LKH> idx; };
@@ -239,7 +242,7 @@ bool detect_period_legacy(int JGEN, long cap, int& jstar, int& per, vector<size_
 // ============================================================================================================
 // FAST PATH
 // ============================================================================================================
-const int MAXNS = 16, MAXL = 32;
+const int MAXNS = 16, MAXL = 64;   // trim steps (segments) <= 16; steps in one segment <= 64 (was 32; a segment can be P - K + 1 long)
 enum { T_GEN = 0, T_LODD = 1, T_LEVEN = 2, T_INP = 3, T_INZ = 4 };
 struct OutE { uint32_t yid; int8_t c; };
 struct Ent { uint32_t start, cnt; };
