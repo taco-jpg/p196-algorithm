@@ -140,7 +140,7 @@ def port14 : List Nat := [4,5,5]
 
 private theorem tail_twelve_prefix (t : Nat) (P : List Nat) :
     evenPrefix t P capStem14 12=Recharge.leftPrefix t P 6 := by
-  have hS : ∀ z ∈ capStem14,z≤18 := by simp [capStem14]; omega
+  have hS : ∀ z ∈ capStem14,z≤18 := by simp [capStem14]
   have hi : capIn t (capStem14++[12])≤1 := by unfold capIn; omega
   have hc := norm_carry_le_one 10 (by decide) capStem14
     (capIn t (capStem14++[12])) hS hi
@@ -202,7 +202,7 @@ theorem complete_absorption (u q : Nat) (K : List Nat)
     mwedgeOK 10 (trimEdge (u+5) 0 (source u q K) (target u q K))=true := by
   have hpacket := linked_packet_evolution u K hu hK hc
   have hP : ∀ z ∈ outside14 u K,z≤18 := odd_bound _ _ _
-  have hR : ∀ z ∈ cap14,z≤18 := by simp [cap14,capStem14]; omega
+  have hR : ∀ z ∈ cap14,z≤18 := by simp [cap14,capStem14]
   have hF : ∀ z ∈ stem14 u K,z≤18 := odd_bound _ _ _
   have hk := low_le (u+5) (stem14 u K) hF
   have hl : lowCarry (u+5) (outside14 u K)=0 := by

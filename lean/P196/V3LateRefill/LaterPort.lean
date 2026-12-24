@@ -119,7 +119,7 @@ prefix. Its complement is exactly the leftPrefix parameter14. -/
 theorem tail_four_prefix (t : Nat) (P : List Nat) :
     evenPrefix t P [1,14,14,1,10,9,11] 4=Recharge.leftPrefix t P 14 := by
   let S : List Nat := [1,14,14,1,10,9,11]
-  have hS : ∀ z ∈ S,z≤18 := by simp [S]; omega
+  have hS : ∀ z ∈ S,z≤18 := by simp [S]
   have hi : capIn t (S++[4])≤1 := by unfold capIn; omega
   have hc := norm_carry_le_one 10 (by decide) S (capIn t (S++[4])) hS hi
   have hf : exitLow t (S++[4])=0 := by

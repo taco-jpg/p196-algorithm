@@ -33,3 +33,7 @@ The remaining mathematical requirement is a recurrent fully accepted source fami
 ## Added pending source adapters
 
 SourceContinuation now joins phases4–13 from the same original bounded P 和 U-source premise. Draft trims [1,1,0,1,1,2,0,1,1,1], proposed k10=k0, neutral q+3→q. PacketFourteen retains four actual linked stem carries for the complete phase14 absorption, with a concrete original P=U(0)++[7] witness. These two modules are pending the hosted compile/replay gate. Catalog regeneration is running in a frozen source-only checkout; pending checkpoint publication does not assert catalog completion.
+
+## Current uniform-source draft
+
+The draft OriginalEleven adapter joins all11 ordinary steps for P=A++[16,4,7], s%6=0, boundedA, U(s) prefixP, outer count at least2, 和 initial inner n+3. It concludes inner n+2 和 neutral q+4→q. OriginalSuffixFrame tracks actual complete prefixes through kernel-checked suffix transitions; OriginalSupply derives all later linked carries. SuffixSupply proves the final outside prefix ends15, so the literal earlier ...14,14 frame is not restored. SourceReentry excludes immediate reuse of the six-step source even with arbitrary replacement prefixes 和 V-tile recuts. These additions remain pending complete hosted verification. Run51518630812 exposed two elaboration issues (redundant omega and terminal-tile simp orientation); both are corrected in this checkpoint. No mathematical assumption was weakened.

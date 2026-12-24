@@ -25,14 +25,16 @@ private theorem terminal_frames_ne (X Y : List Nat) (b p r : Nat) :
       have hl := congrArg List.getLast? h
       simp [rp_zero,refundCap,second] at hl
     | succ r =>
+      rw [rp_zero, List.append_nil, rp_succ'] at h
       have hl := congrArg List.getLast? h
-      simp [rp_zero,rp_succ',refundCap,second,List.append_assoc] at hl
+      simp [refundCap,second,List.append_assoc] at hl
   | succ p ih =>
     intro h
     cases r with
     | zero =>
+      rw [rp_succ', rp_zero, List.append_nil] at h
       have hl := congrArg List.getLast? h
-      simp [rp_zero,rp_succ',refundCap,second,List.append_assoc] at hl
+      simp [refundCap,second,List.append_assoc] at hl
     | succ r =>
       have htail :
           ((X++refundCap)++rp [4,10,10] p)++[4,10,10] =

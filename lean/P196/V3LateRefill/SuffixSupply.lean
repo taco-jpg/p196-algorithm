@@ -150,4 +150,124 @@ theorem three_symbol_supply (u x : Nat) (A : List Nat)
 
 #print axioms neutral_pair_supplies_linked_carries
 #print axioms three_symbol_supply
+
+private theorem four_three_odd (t b : Nat) (A : List Nat)
+    (hb : b≤1) (hA : ∀ z ∈ A,z≤18) :
+    leftOdd t (A++[4+b,3]) 1=
+      leftOdd t A 0++[8+2*b+lowCarry t A,7] := by
+  have hc := low_le t A hA
+  have hz := List.zipWith_append (f:=fun a b : Nat => a+b)
+    (l₁:=(norm 10 A (mwcU 10 (B t) (U t))).1)
+    (l₂:=(norm 10 A.reverse 0).1.reverse)
+    (l₁':=[4+b+lowCarry t A,3]) (l₂':=[4+b,4]) (by simp [norm_length])
+  rcases (show b=0 ∨ b=1 by omega) with rfl | rfl
+  all_goals
+    rcases (show lowCarry t A=0 ∨ lowCarry t A=1 by omega) with h | h
+    all_goals
+      change (norm 10 A (mwcU 10 (B t) (U t))).2=_ at h
+      simpa [leftOdd,lowCarry,norm_append,norm_cons,norm_nil,
+        List.reverse_append,List.reverse_cons,h] using hz
+
+private theorem seven_even (t : Nat) (A : List Nat) (hA : ∀ z ∈ A,z≤18) :
+    Recharge.leftPrefix t (A++[7]) 17=Recharge.leftPrefix t A 7++[15] := by
+  have hc := low_le t A hA
+  have hlen :
+      ((norm 10 A (mwcU 10 (B t) (U t))).1++[7+lowCarry t A]).length=
+      ((norm 10 (U t).reverse (norm 10 A.reverse 0).2).1.headD 0::
+        (norm 10 A.reverse 0).1.reverse).length := by simp [norm_length,Nat.add_comm]
+  have hz := List.zipWith_append (f:=fun a b : Nat => a+b)
+    (l₁':=[7]) (l₂':=[8]) hlen
+  rcases (show lowCarry t A=0 ∨ lowCarry t A=1 by omega) with h | h
+  all_goals
+    change (norm 10 A (mwcU 10 (B t) (U t))).2=_ at h
+    simpa [Recharge.leftPrefix,lowCarry,norm_append,norm_cons,norm_nil,
+      List.reverse_append,List.reverse_cons,List.append_assoc,h] using hz
+
+private theorem neutral_final_terminal (u : Nat) (A : List Nat)
+    (hA : ∀ z ∈ A,z≤18) (hc : lowCarry u A=1) :
+    ∃ Q : List Nat,finalStem u (A++[9,9])=Q++[15] ∧ ∀ z ∈ Q,z≤18 := by
+  let M := leftOdd u A 1
+  let Q := Recharge.leftPrefix (u+1) M 0
+  let R := leftOdd (u+2) Q 0
+  let b := lowCarry (u+2) Q
+  let E := Recharge.leftPrefix (u+3) R b
+  have hM : ∀ z ∈ M,z≤18 := odd_bound _ _ _
+  have hQ : ∀ z ∈ Q,z≤18 := Recharge.leftPrefix_bounded _ _ _
+  have hR : ∀ z ∈ R,z≤18 := odd_bound _ _ _
+  have hb : b≤1 := low_le _ _ hQ
+  have hE : ∀ z ∈ E,z≤18 := Recharge.leftPrefix_bounded _ _ _
+  have hs11 : stem11 u (A++[9,9])=Q++[0,6] := by
+    unfold stem11
+    rw [neutral_odd u A hc]
+    exact zero_even (u+1) M hM
+  have hs12 : stem12 u (A++[9,9])=R++[b,13] := by
+    unfold stem12
+    rw [hs11]
+    exact zero_six_odd (u+2) Q hQ
+  have hs13 : stem13 u (A++[9,9])=E++[4+b,3] := by
+    unfold stem13
+    rw [hs12]
+    exact thirteen_even (u+3) b R hb hR
+  let Z := leftOdd (u+4) E 0++[8+2*b+lowCarry (u+4) E]
+  have he := low_le (u+4) E hE
+  have hZ : ∀ z ∈ Z,z≤18 := by
+    intro z hz
+    rcases List.mem_append.mp hz with hz | hz
+    · exact odd_bound _ _ _ z hz
+    · simp only [List.mem_singleton] at hz
+      omega
+  have hs14 : stem14 u (A++[9,9])=Z++[7] := by
+    unfold stem14
+    rw [hs13,four_three_odd (u+4) b E hb hE]
+    simp only [Z,List.append_assoc,List.cons_append,List.nil_append]
+  refine ⟨Recharge.leftPrefix (u+5) Z 7,?_,Recharge.leftPrefix_bounded _ _ _⟩
+  rw [finalStem,hs14,seven_even (u+5) Z hZ]
+
+/-- The actual prefix remaining after phase14 ends15 throughout the
+uniform three-symbol guard family. Its preceding finite word is bounded. -/
+theorem source_final_terminal (u x : Nat) (A : List Nat)
+    (hA : ∀ z ∈ A,z≤18) (hx0 : 10≤x) (hx1 : x≤18) :
+    ∃ Q : List Nat,finalStem u (A++[x,9,9])=Q++[15] ∧ ∀ z ∈ Q,z≤18 := by
+  have hAx : ∀ z ∈ A++[x],z≤18 := by
+    intro z hz
+    rcases List.mem_append.mp hz with hz | hz
+    · exact hA z hz
+    · simp only [List.mem_singleton] at hz
+      omega
+  have ha := low_le u A hA
+  have he : lowCarry u (A++[x])=1 := by
+    simp only [lowCarry,norm_append,norm_cons,norm_nil]
+    change (x+lowCarry u A)/10=1
+    omega
+  simpa only [List.append_assoc,List.cons_append,List.nil_append] using
+    neutral_final_terminal u (A++[x]) hAx he
+
+/-- The final actual outside prefix supplies low exit one at the next
+phase, independently of the rest of the earlier finite word. -/
+theorem source_final_exit (u v x : Nat) (A : List Nat)
+    (hA : ∀ z ∈ A,z≤18) (hx0 : 10≤x) (hx1 : x≤18) :
+    lowCarry v (finalStem u (A++[x,9,9]))=1 := by
+  obtain ⟨Q,hQ,hB⟩ := source_final_terminal u x A hA hx0 hx1
+  have hc := low_le v Q hB
+  rw [hQ]
+  simp only [lowCarry,norm_append,norm_cons,norm_nil]
+  change (15+lowCarry v Q)/10=1
+  omega
+
+/-- This literal source frame has not yet been restored: terminal15
+cannot be the terminal14 of a word ending14,14. This says nothing about
+a different later cut, cap reframe, or all-time return mechanism. -/
+theorem source_no_fourteen_suffix (u x : Nat) (A : List Nat)
+    (hA : ∀ z ∈ A,z≤18) (hx0 : 10≤x) (hx1 : x≤18) :
+    ∀ Q : List Nat,finalStem u (A++[x,9,9])≠Q++[14,14] := by
+  obtain ⟨R,hR,_⟩ := source_final_terminal u x A hA hx0 hx1
+  intro Q hQ
+  rw [hR] at hQ
+  have h := congrArg (fun L : List Nat => L.reverse.headD 0) hQ
+  simpa [List.reverse_append,List.reverse_cons] using h
+
+#print axioms source_final_terminal
+#print axioms source_final_exit
+#print axioms source_no_fourteen_suffix
+
 end V3LateRefill.SuffixSupply
