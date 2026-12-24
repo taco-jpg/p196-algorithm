@@ -21,12 +21,24 @@ private theorem actual_root_last_four (Q : Nat → List Nat)
   have hk : 76*k.val<228 := by omega
   have hk1 : 76*k.val+1<228 := by omega
   have hkmod : (76*k.val)%76=0 := by omega
-  have h75 : mwedgeOK 10 (localEdge 75 (Q s) (P++[a]))=true := by
-    apply (table_accept_iff_original 75 (by decide) _ _).mp
-    simpa only [hm,Nat.mod_eq_of_lt hs,hz,hroot] using hl s hs
-  have h0 : mwedgeOK 10 (localEdge 0 (P++[a]) (Q (76*k.val+1)))=true := by
-    apply (table_accept_iff_original 0 (by decide) _ _).mp
-    simpa only [hkmod,Nat.mod_eq_of_lt hk,Nat.mod_eq_of_lt hk1,hroot] using hl (76*k.val) hk
+  have ht75 :
+      N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Accept
+        (tableFrame 75) (Q s) (Q (76*k.val)) := by
+    simpa only [hm,Nat.mod_eq_of_lt hs,hz] using hl s hs
+  have ha75 := Eq.mp (congrArg
+    (fun Z => N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Accept
+      (tableFrame 75) (Q s) Z) hroot) ht75
+  have h75 : mwedgeOK 10 (localEdge 75 (Q s) (P++[a]))=true :=
+    (table_accept_iff_original 75 (by decide) (Q s) (P++[a])).mp ha75
+  have ht0 :
+      N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Accept
+        (tableFrame 0) (Q (76*k.val)) (Q (76*k.val+1)) := by
+    simpa only [hkmod,Nat.mod_eq_of_lt hk,Nat.mod_eq_of_lt hk1] using hl (76*k.val) hk
+  have ha0 := Eq.mp (congrArg
+    (fun Z => N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Accept
+      (tableFrame 0) Z (Q (76*k.val+1))) hroot) ht0
+  have h0 : mwedgeOK 10 (localEdge 0 (P++[a]) (Q (76*k.val+1)))=true :=
+    (table_accept_iff_original 0 (by decide) (P++[a]) (Q (76*k.val+1))).mp ha0
   have hc := N76MovingCutPhysical.accepted_odd_cut_canonical
     (⟨5,by decide⟩ : Fin 6) (Q s) P (Q (76*k.val+1)) a h75 h0
   exact hc.2.1
