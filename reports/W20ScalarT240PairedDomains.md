@@ -1,6 +1,6 @@
 # Actual240 coupled third/penultimate domains
 
-Status: PENDING VERIFICATION. The exact source-bound canonical result belongs to reports/research/W20ScalarT240PairedDomains/verification.json. P196 remains unresolved.
+Status: LEAN-VERIFIED by the exact canonical receipt. The exact source-bound canonical result belongs to reports/research/W20ScalarT240PairedDomains/verification.json. P196 remains unresolved.
 
 ## Mathematical statement
 
