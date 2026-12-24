@@ -29,139 +29,184 @@ private theorem depth_next_interval
   rcases values with ⟨w0,w1,w2,w3,w4,w5,w6⟩
   rcases inlets with ⟨b0,b1,b2,b3,b4,b5,b6⟩
   have hw0 : H 0 1=1 := by
-    have h0 := high 0 (by omega) 1 (by omega) (by omega)
+    have h0 : H 0 1=(A 0 1+H 0 0)/10 :=
+      high 0 (by omega) 1 (by omega) (by omega)
     have h1 := bounds 0 (by omega) 0
     omega
   have hw1 : H 1 1=0 := by
-    have h0 := high 1 (by omega) 1 (by omega) (by omega)
+    have h0 : H 1 1=(A 1 1+H 1 0)/10 :=
+      high 1 (by omega) 1 (by omega) (by omega)
     have h1 := bounds 1 (by omega) 0
     omega
   have hw2 : H 2 1=0 := by
-    have h0 := high 2 (by omega) 1 (by omega) (by omega)
+    have h0 : H 2 1=(A 2 1+H 2 0)/10 :=
+      high 2 (by omega) 1 (by omega) (by omega)
     have h1 := bounds 2 (by omega) 0
     omega
   have hw3 : H 3 1=0 := by
-    have h0 := high 3 (by omega) 1 (by omega) (by omega)
+    have h0 : H 3 1=(A 3 1+H 3 0)/10 :=
+      high 3 (by omega) 1 (by omega) (by omega)
     have h1 := bounds 3 (by omega) 0
     omega
   have hw4 : H 4 1=1 := by
-    have h0 := high 4 (by omega) 1 (by omega) (by omega)
+    have h0 : H 4 1=(A 4 1+H 4 0)/10 :=
+      high 4 (by omega) 1 (by omega) (by omega)
     have h1 := bounds 4 (by omega) 0
     omega
   have hw5 : H 5 1=1 := by
-    have h0 := odd 5 (by omega) (by omega) 1 (by omega) (by omega)
-    have h1 := high 5 (by omega) 1 (by omega) (by omega)
+    have h0 : A 6 1=(A 5 1+L 5 1)%10+(A 5 1+H 5 0)%10 :=
+      odd 5 (by omega) (by omega) 1 (by omega) (by omega)
+    have h1 : H 5 1=(A 5 1+H 5 0)/10 :=
+      high 5 (by omega) 1 (by omega) (by omega)
     have h2 := bounds 5 (by omega) 0
     omega
   have hw6 : H 6 1=0 := by
-    have h0 := high 6 (by omega) 1 (by omega) (by omega)
+    have h0 : H 6 1=(A 6 1+H 6 0)/10 :=
+      high 6 (by omega) 1 (by omega) (by omega)
     have h1 := bounds 6 (by omega) 0
     omega
   have v0 : A 0 2=0 := by
-    have h0 := even 0 (by omega) (by omega) 1 (by omega) (by omega)
-    have h1 := low 0 (by omega) 1 (by omega) (by omega)
+    have h0 : A 1 1=(A 0 1+L 0 1)%10+(A 0 2+H 0 1)%10 :=
+      even 0 (by omega) (by omega) 1 (by omega) (by omega)
+    have h1 : L 0 1=(A 0 2+L 0 2)/10 :=
+      low 0 (by omega) 1 (by omega) (by omega)
     have h2 := bounds 0 (by omega) 2
     omega
   have v2 : A 2 2=2 := by
-    have h0 := even 2 (by omega) (by omega) 1 (by omega) (by omega)
-    have h1 := low 2 (by omega) 1 (by omega) (by omega)
+    have h0 : A 3 1=(A 2 1+L 2 1)%10+(A 2 2+H 2 1)%10 :=
+      even 2 (by omega) (by omega) 1 (by omega) (by omega)
+    have h1 : L 2 1=(A 2 2+L 2 2)/10 :=
+      low 2 (by omega) 1 (by omega) (by omega)
     have h2 := bounds 2 (by omega) 2
     omega
   have v4 : A 4 2=4 := by
-    have h0 := even 4 (by omega) (by omega) 1 (by omega) (by omega)
-    have h1 := low 4 (by omega) 1 (by omega) (by omega)
+    have h0 : A 5 1=(A 4 1+L 4 1)%10+(A 4 2+H 4 1)%10 :=
+      even 4 (by omega) (by omega) 1 (by omega) (by omega)
+    have h1 : L 4 1=(A 4 2+L 4 2)/10 :=
+      low 4 (by omega) 1 (by omega) (by omega)
     have h2 := bounds 4 (by omega) 2
     omega
   have vk1 : A 1 2=1 ∧ L 1 2=0 := by
-    have h0 := odd 1 (by omega) (by omega) 2 (by omega) (by omega)
-    have h1 := low 1 (by omega) 1 (by omega) (by omega)
+    have h0 : A 2 2=(A 1 2+L 1 2)%10+(A 1 2+H 1 1)%10 :=
+      odd 1 (by omega) (by omega) 2 (by omega) (by omega)
+    have h1 : L 1 1=(A 1 2+L 1 2)/10 :=
+      low 1 (by omega) 1 (by omega) (by omega)
     have h2 := bounds 1 (by omega) 2
     omega
   have vk3 : A 3 2=12 ∧ L 3 2=0 := by
-    have h0 := odd 3 (by omega) (by omega) 2 (by omega) (by omega)
-    have h1 := low 3 (by omega) 1 (by omega) (by omega)
+    have h0 : A 4 2=(A 3 2+L 3 2)%10+(A 3 2+H 3 1)%10 :=
+      odd 3 (by omega) (by omega) 2 (by omega) (by omega)
+    have h1 : L 3 1=(A 3 2+L 3 2)/10 :=
+      low 3 (by omega) 1 (by omega) (by omega)
     have h2 := bounds 3 (by omega) 2
     omega
   have hv0 : H 0 2=0 := by
-    have h0 := high 0 (by omega) 2 (by omega) (by omega)
+    have h0 : H 0 2=(A 0 2+H 0 1)/10 :=
+      high 0 (by omega) 2 (by omega) (by omega)
     omega
   have hv1 : H 1 2=0 := by
-    have h0 := high 1 (by omega) 2 (by omega) (by omega)
+    have h0 : H 1 2=(A 1 2+H 1 1)/10 :=
+      high 1 (by omega) 2 (by omega) (by omega)
     omega
   have hv2 : H 2 2=0 := by
-    have h0 := high 2 (by omega) 2 (by omega) (by omega)
+    have h0 : H 2 2=(A 2 2+H 2 1)/10 :=
+      high 2 (by omega) 2 (by omega) (by omega)
     omega
   have hv3 : H 3 2=1 := by
-    have h0 := high 3 (by omega) 2 (by omega) (by omega)
+    have h0 : H 3 2=(A 3 2+H 3 1)/10 :=
+      high 3 (by omega) 2 (by omega) (by omega)
     omega
   have hv4 : H 4 2=0 := by
-    have h0 := high 4 (by omega) 2 (by omega) (by omega)
+    have h0 : H 4 2=(A 4 2+H 4 1)/10 :=
+      high 4 (by omega) 2 (by omega) (by omega)
     omega
   have nj2 : A 2 3=9 ∧ L 2 3=1 ∧ L 2 2=1 := by
-    have h0 := even 2 (by omega) (by omega) 2 (by omega) (by omega)
-    have h1 := low 2 (by omega) 2 (by omega) (by omega)
+    have h0 : A 3 2=(A 2 2+L 2 2)%10+(A 2 3+H 2 2)%10 :=
+      even 2 (by omega) (by omega) 2 (by omega) (by omega)
+    have h1 : L 2 2=(A 2 3+L 2 3)/10 :=
+      low 2 (by omega) 2 (by omega) (by omega)
     have h2 := bounds 2 (by omega) 2
     have h3 := bounds 2 (by omega) 3
     omega
   have nj1 : A 1 3=4 ∧ L 1 3=1 := by
-    have h0 := odd 1 (by omega) (by omega) 3 (by omega) (by omega)
-    have h1 := low 1 (by omega) 2 (by omega) (by omega)
+    have h0 : A 2 3=(A 1 3+L 1 3)%10+(A 1 3+H 1 2)%10 :=
+      odd 1 (by omega) (by omega) 3 (by omega) (by omega)
+    have h1 : L 1 2=(A 1 3+L 1 3)/10 :=
+      low 1 (by omega) 2 (by omega) (by omega)
     have h2 := bounds 1 (by omega) 3
     omega
   have n0 : A 0 3=1 ∨ A 0 3=10 := by
-    have h0 := even 0 (by omega) (by omega) 2 (by omega) (by omega)
-    have h1 := low 0 (by omega) 2 (by omega) (by omega)
+    have h0 : A 1 2=(A 0 2+L 0 2)%10+(A 0 3+H 0 2)%10 :=
+      even 0 (by omega) (by omega) 2 (by omega) (by omega)
+    have h1 : L 0 2=(A 0 3+L 0 3)/10 :=
+      low 0 (by omega) 2 (by omega) (by omega)
     have h2 := bounds 0 (by omega) 2
     have h3 := bounds 0 (by omega) 3
     omega
 
   -- The third inward column must itself evolve through time.
   have p0digit : (A 0 4+L 0 4)%10≤4 := by
-    have h0 := even 0 (by omega) (by omega) 3 (by omega) (by omega)
-    have h1 := low 0 (by omega) 3 (by omega) (by omega)
-    have h2 := high 0 (by omega) 3 (by omega) (by omega)
+    have h0 : A 1 3=(A 0 3+L 0 3)%10+(A 0 4+H 0 3)%10 :=
+      even 0 (by omega) (by omega) 3 (by omega) (by omega)
+    have h1 : L 0 3=(A 0 4+L 0 4)/10 :=
+      low 0 (by omega) 3 (by omega) (by omega)
+    have h2 : H 0 3=(A 0 3+H 0 2)/10 :=
+      high 0 (by omega) 3 (by omega) (by omega)
     have h3 := bounds 0 (by omega) 3
     have h4 := bounds 0 (by omega) 4
     omega
   have p1bound : A 1 4≤13 := by
-    have h0 := even 0 (by omega) (by omega) 4 (by omega) (by omega)
+    have h0 : A 1 4=(A 0 4+L 0 4)%10+(A 0 5+H 0 4)%10 :=
+      even 0 (by omega) (by omega) 4 (by omega) (by omega)
     have digit : (A 0 5+H 0 4)%10<10 := Nat.mod_lt _ (by decide)
     omega
   have hn1 : H 1 3=0 := by
-    have h0 := high 1 (by omega) 3 (by omega) (by omega)
+    have h0 : H 1 3=(A 1 3+H 1 2)/10 :=
+      high 1 (by omega) 3 (by omega) (by omega)
     omega
   have p2bound : A 2 4≤9 := by
-    have h0 := odd 1 (by omega) (by omega) 4 (by omega) (by omega)
-    have h1 := low 1 (by omega) 3 (by omega) (by omega)
+    have h0 : A 2 4=(A 1 4+L 1 4)%10+(A 1 4+H 1 3)%10 :=
+      odd 1 (by omega) (by omega) 4 (by omega) (by omega)
+    have h1 : L 1 3=(A 1 4+L 1 4)/10 :=
+      low 1 (by omega) 3 (by omega) (by omega)
     have h2 := bounds 1 (by omega) 4
     omega
   have p2 : A 2 4=9 := by
-    have h0 := low 2 (by omega) 3 (by omega) (by omega)
+    have h0 : L 2 3=(A 2 4+L 2 4)/10 :=
+      low 2 (by omega) 3 (by omega) (by omega)
     have h1 := bounds 2 (by omega) 4
     omega
   have hn2 : H 2 3=0 := by
-    have h0 := high 2 (by omega) 3 (by omega) (by omega)
+    have h0 : H 2 3=(A 2 3+H 2 2)/10 :=
+      high 2 (by omega) 3 (by omega) (by omega)
     omega
   have n3 : A 3 3=9 := by
-    have h0 := even 2 (by omega) (by omega) 3 (by omega) (by omega)
+    have h0 : A 3 3=(A 2 3+L 2 3)%10+(A 2 4+H 2 3)%10 :=
+      even 2 (by omega) (by omega) 3 (by omega) (by omega)
     omega
   have j3 : L 3 3=0 := by
-    have h0 := low 3 (by omega) 2 (by omega) (by omega)
+    have h0 : L 3 2=(A 3 3+L 3 3)/10 :=
+      low 3 (by omega) 2 (by omega) (by omega)
     have h1 := bounds 3 (by omega) 3
     omega
   have n4 : A 4 3=9 := by
-    have h0 := odd 3 (by omega) (by omega) 3 (by omega) (by omega)
+    have h0 : A 4 3=(A 3 3+L 3 3)%10+(A 3 3+H 3 2)%10 :=
+      odd 3 (by omega) (by omega) 3 (by omega) (by omega)
     omega
   have v5 : 13≤A 5 2 ∧ A 5 2≤14 := by
-    have h0 := even 4 (by omega) (by omega) 2 (by omega) (by omega)
+    have h0 : A 5 2=(A 4 2+L 4 2)%10+(A 4 3+H 4 2)%10 :=
+      even 4 (by omega) (by omega) 2 (by omega) (by omega)
     have h1 := bounds 4 (by omega) 2
     omega
   have v6 : 7≤A 6 2 ∧ A 6 2≤10 := by
-    have h0 := odd 5 (by omega) (by omega) 2 (by omega) (by omega)
+    have h0 : A 6 2=(A 5 2+L 5 2)%10+(A 5 2+H 5 1)%10 :=
+      odd 5 (by omega) (by omega) 2 (by omega) (by omega)
     have h1 := bounds 5 (by omega) 2
     omega
-  have h0 := even 6 (by omega) (by omega) 1 (by omega) (by omega)
-  have h1 := low 6 (by omega) 1 (by omega) (by omega)
+  have h0 : A 7 1=(A 6 1+L 6 1)%10+(A 6 2+H 6 1)%10 :=
+      even 6 (by omega) (by omega) 1 (by omega) (by omega)
+  have h1 : L 6 1=(A 6 2+L 6 2)/10 :=
+      low 6 (by omega) 1 (by omega) (by omega)
   have h2 := bounds 6 (by omega) 2
   omega
 
