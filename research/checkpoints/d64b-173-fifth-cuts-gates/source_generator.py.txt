@@ -1,0 +1,268 @@
+"""Reconstruct bounded certificate indices for eight immutable saved seeds.
+No reachability search or original construction query. Existing checked OddFourths
+states and transfers are reused; only uncovered saved prefixes need new checks.
+"""
+from pathlib import Path
+import hashlib,json,sys
+B=Path('/workspace/scratch/d64b00a14a2d')
+O=B/'closure_audit/prefix173_fifth_cuts_proof'
+C=O/'staged/P196/N228RootPrefix173FifthCuts'
+OLD=B/'head17/prefix173_odd_fourths_proof'
+sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
+fmt=lambda x:json.dumps(x,separators=(',',':'))
+pairfmt=lambda xs:'['+','.join(f'({a},{b})' for a,b in xs)+']'
+saved=O/'selected_saved_families.json'
+old_saved=OLD/'selected_saved_families.json'
+assert sha(saved)=='e184062c0d6d704994d173663af56ac949830319c8ed0ec6fed14550682e7867'
+assert sha(old_saved)=='6ab53226be02f05532afce08dfa5fef71a9d8661eb4b45b27b90b50e0257d78e'
+r=json.loads(saved.read_text()); old=json.loads(old_saved.read_text())
+assert sha(r['input_path'])==r['input_sha256']
+assert sha(r['original_input_manifest'])==r['original_input_manifest_sha256']
+S=r['layers']; A=old['layers']; assert len(S)==len(A)==25
+R=[];cover=[]
+for t,(new,already) in enumerate(zip(S,A)):
+    remaining=[];covered=[]
+    for p in new:
+        hit=next((j for j,q in enumerate(already) if p[:len(q)]==q),None)
+        if hit is None:remaining.append(p)
+        else:covered.append({'source':p,'old_index':hit})
+    R.append(remaining);cover.append(covered)
+assert list(map(len,R))==[8,9,18,11,22,17,34,30,59,41,80,36,41,10,19,15,29,11,22,21,41,19,34,0,0]
+D=[a+r for a,r in zip(A,R)]
+table=Path('/workspace/scratch/3bf3583add39/p196_work/P196/N76WidthFourExclusion/WidthFourFrames.lean')
+helper=Path('/workspace/scratch/3bf3583add39/p196_alternate_entry/prefix_table.py')
+assert sha(table)=='99940b2a6cf8f2b5749e566831636d5972abd2850480583ab5f40466d73f7911'
+assert sha(helper)=='2032b15775cd7fcfb8f449168d17fa6407ff348967358a21c2be6da0225a91b5'
+sys.path.insert(0,str(helper.parent))
+from prefix_table import load_frames,prefix_step
+frames=load_frames(table);indices={}; index_records=[]
+for t in range(23):
+    original_target={tuple(p) for p in S[t+1]}
+    indices[t]=[]
+    for p in R[t]:
+        pair=[]
+        for bit in (0,1):
+            q=prefix_step(p,frames[t],bit)
+            if q is None:
+                pair.append(0);index_records.append({'phase':t,'source':p,'carry':bit,'result':None,'index':0})
+                continue
+            assert q in original_target,(t,p,bit,q)
+            j=next(j for j,u in enumerate(D[t+1]) if list(q[:len(u)])==u)
+            pair.append(j);index_records.append({'phase':t,'source':p,'carry':bit,'result':list(q),'index':j})
+        indices[t].append(pair)
+C.mkdir(parents=True,exist_ok=False)
+header="""namespace N228RootPrefix173FifthCuts
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.ShortRenewalGate
+open N76LiteralBridge
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+"""
+
+data="""import P196.N228RootPrefix173OddFourths.Data
+import P196.N228IndexedPrefixCertificate.Basic
+import P196.N76LiteralBridge.Adapter
+
+"""+header
+for t,xs in enumerate(R):
+    data+=f'def residual{t} : List (List Nat) := {fmt(xs)}\n\n'
+    data+=f'def prefixes{t} : List (List Nat) :=\n  N228RootPrefix173OddFourths.prefixes{t} ++ residual{t}\n\n'
+data+="""theorem prefix_append_left (S D : List (List Nat)) (Q : List Nat)
+    (h : HasPrefix S Q) : HasPrefix (S++D) Q := by
+  obtain ⟨P,hP,T,hQ⟩ := h
+  exact ⟨P,List.mem_append_left D hP,T,hQ⟩
+
+theorem prefix_append_right (S D : List (List Nat)) (Q : List Nat)
+    (h : HasPrefix D Q) : HasPrefix (S++D) Q := by
+  obtain ⟨P,hP,T,hQ⟩ := h
+  exact ⟨P,List.mem_append_right S hP,T,hQ⟩
+
+theorem prefix_append_cases (S D : List (List Nat)) (Q : List Nat)
+    (h : HasPrefix (S++D) Q) : HasPrefix S Q ∨ HasPrefix D Q := by
+  obtain ⟨P,hP,T,hQ⟩ := h
+  rcases List.mem_append.mp hP with hP | hP
+  · exact Or.inl ⟨P,hP,T,hQ⟩
+  · exact Or.inr ⟨P,hP,T,hQ⟩
+
+theorem seed13 (y : Nat) (hy : y=16 ∨ y=17 ∨ y=18) :
+    [17,3,1,13,18,y] ∈ prefixes0 := by
+  rcases hy with rfl | rfl | rfl <;> decide +kernel
+
+theorem seed15 (y : Nat) (hy : y=0 ∨ y=1 ∨ y=2 ∨ y=3 ∨ y=9) :
+    [17,3,1,15,5,y] ∈ prefixes0 := by
+  rcases hy with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+
+#print axioms seed13
+#print axioms seed15
+end N228RootPrefix173FifthCuts
+"""
+(C/'Data.lean').write_text(data)
+chunks_record=[]
+phase_modules=[('Phase00',0,4),('Phase04',4,8),('Phase08',8,12),('Phase12',12,16),('Phase16',16,20),('Phase20',20,24)]
+for name,start,stop in phase_modules:
+    s=f'import P196.N228RootPrefix173FifthCuts.Data\nimport P196.N228RootPrefix173OddFourths.{name}\n\n'+header
+    for t in range(start,stop):
+        if R[t]:
+            chunks=[(R[t][i:i+24],indices[t][i:i+24]) for i in range(0,len(R[t]),24)]
+            for k,(ss,ii) in enumerate(chunks):
+                tag=f'{t}_{k}'
+                s+=f'def source{tag} : List (List Nat) := {fmt(ss)}\n\n'
+                s+=f'def indices{tag} : List (Nat × Nat) := {pairfmt(ii)}\n\n'
+                s+=f"""theorem indexed{tag} : N228IndexedPrefixCertificate.check
+    (tableFrame {t}) prefixes{t+1} source{tag} indices{tag} = true := by
+  decide +kernel
+
+theorem checked{tag} : stepCheck (tableFrame {t}) source{tag} prefixes{t+1} = true :=
+  N228IndexedPrefixCertificate.sound (tableFrame {t}) prefixes{t+1} source{tag}
+    indices{tag} indexed{tag}
+
+"""
+            names=[f'source{t}_{k}' for k in range(len(chunks))]
+            checks=[f'checked{t}_{k}' for k in range(len(chunks))]
+            rhs=names[-1];witness=checks[-1]
+            for term in reversed(names[:-1]):rhs=term+' ++ ('+rhs+')'
+            for term in reversed(checks[:-1]):witness=f'And.intro {term} ({witness})'
+            s+=f"""theorem check{t} : stepCheck (tableFrame {t}) residual{t} prefixes{t+1} = true := by
+  have hs : residual{t} = {rhs} := rfl
+  rw [hs]
+  simpa only [stepCheck,List.all_append,Bool.and_eq_true] using
+    {witness}
+
+"""
+            assert [p for ss,ii in chunks for p in ss]==R[t]
+            assert [p for ss,ii in chunks for p in ii]==indices[t]
+        else:chunks=[]
+        s+=f"""theorem step{t} (Q Z : List Nat) (he : Accept (tableFrame {t}) Q Z)
+    (hp : HasPrefix prefixes{t} Q) : HasPrefix prefixes{t+1} Z := by
+  change HasPrefix (N228RootPrefix173OddFourths.prefixes{t} ++ residual{t}) Q at hp
+  rcases prefix_append_cases _ _ _ hp with hold | hnew
+  · have hz := N228RootPrefix173OddFourths.step{t} Q Z he hold
+    exact prefix_append_left _ residual{t+1} Z hz
+"""
+        if R[t]:
+            s+=f"""  · exact transfer (tableFrame {t}) residual{t} prefixes{t+1} Q Z
+      (by decide) (by decide) (by decide) check{t} hnew he
+
+"""
+        else:
+            s+="""  · obtain ⟨P,hP,_,_⟩ := hnew
+    exact False.elim (List.not_mem_nil hP)
+
+"""
+        chunks_record.append({'phase':t,'old_rows_reused':len(A[t]),'new_saved_rows':len(S[t]),'covered_saved_rows':len(cover[t]),'new_residual_rows':len(R[t]),'target_rows':len(D[t+1]),'chunk_sizes':[len(ss) for ss,ii in chunks]})
+    s+=f'#print axioms step{stop-1}\nend N228RootPrefix173FifthCuts\n'
+    (C/f'{name}.lean').write_text(s)
+
+s=''.join(f'import P196.N228RootPrefix173FifthCuts.{name}\n' for name,_,_ in phase_modules)
+s+='import P196.N76LiteralBridge.PeriodicAdapter\n\n'+header
+s+="""/-- Eight selected saved sixth-cell families, with all overlapping
+    OddFourths prefixes handled by its already checked actual transfers. -/
+theorem no_literal_twenty_four (Q : Nat → List Nat)
+    (h0 : HasPrefix prefixes0 (Q 0))
+    (he : ∀ t, t<24 → Accept (tableFrame t) (Q t) (Q (t+1))) : False := by
+"""
+for t in range(24):
+    s+=f'  have h{t+1} := step{t} (Q {t}) (Q {t+1}) (he {t} (by decide)) h{t}\n'
+s+="""  obtain ⟨P,hP,_,_⟩ := h24
+  exact List.not_mem_nil hP
+
+theorem first228_no_selected_sixths (Q : Nat → List Nat)
+    (h : N228Construction.First228 Q) (k : Fin 3) :
+    ¬HasPrefix prefixes0 (Q (76*k.val)) := by
+  intro hroot
+  have hl := (literal_first228_iff_original Q).mpr h
+  apply no_literal_twenty_four (fun i => Q (76*k.val+i))
+    (by simpa only [Nat.add_zero] using hroot)
+  intro i hi
+  have ht : 76*k.val+i<228 := by omega
+  have hm : (76*k.val+i)%76=i := by omega
+  have hz : (76*k.val+i+1)%228=76*k.val+(i+1) := by omega
+  have he := hl (76*k.val+i) ht
+  simpa only [hm,Nat.mod_eq_of_lt ht,hz] using he
+
+#print axioms no_literal_twenty_four
+#print axioms first228_no_selected_sixths
+end N228RootPrefix173FifthCuts
+"""
+(C/'Opening.lean').write_text(s)
+final="""import P196.N228RootPrefix173FifthCuts.Opening
+import P196.N228ClosingPrefix173Sixth.AllWidths
+
+namespace N228RootPrefix173FifthCuts
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private theorem root_bounded (Q : Nat → List Nat)
+    (h : N228Construction.First228 Q) (k : Fin 3) :
+    bounded (Q (76*k.val)) := by
+  have hl := (literal_first228_iff_original Q).mpr h
+  have ht : 76*k.val<228 := by omega
+  have he := hl (76*k.val) ht
+  simpa only [Nat.mod_eq_of_lt ht] using he.1
+
+/-- The actual incoming width and sixth-cell inequalities eliminate the
+    complete fifth-cell prefix, including every physical short-word case. -/
+theorem first228_no_prefix17311318 (Q : Nat → List Nat)
+    (h : N228Construction.First228 Q) (k : Fin 3) (T : List Nat) :
+    Q (76*k.val) ≠ [17,3,1,13,18]++T := by
+  intro hroot
+  have hn := N228ClosingPrefix173Sixth.first228_prefix1731_width_seven
+    Q h k 13 18 T hroot (Or.inl rfl) (by decide)
+  cases T with
+  | nil =>
+    rw [hroot] at hn
+    simp only [List.length_append,List.length_cons,List.length_nil,Nat.add_zero] at hn
+    omega
+  | cons y U =>
+    have hr : Q (76*k.val)=[17,3,1,13,18,y]++U := by simpa using hroot
+    have hs := N228ClosingPrefix173Sixth.first228_prefix1731_sixth_all_widths
+      Q h k 13 18 y U hr (Or.inl rfl) (by decide)
+    have hlo : 18≤y+2 := (hs.1 rfl).1 (by decide)
+    have hb := root_bounded Q h k
+    rw [hr] at hb
+    have hhi : y≤18 := hb y (by simp)
+    have hy : y=16 ∨ y=17 ∨ y=18 := by omega
+    exact first228_no_selected_sixths Q h k
+      ⟨[17,3,1,13,18,y],seed13 y hy,U,hr⟩
+
+theorem first228_no_prefix1731155 (Q : Nat → List Nat)
+    (h : N228Construction.First228 Q) (k : Fin 3) (T : List Nat) :
+    Q (76*k.val) ≠ [17,3,1,15,5]++T := by
+  intro hroot
+  have hn := N228ClosingPrefix173Sixth.first228_prefix1731_width_seven
+    Q h k 15 5 T hroot (Or.inr rfl) (by decide)
+  cases T with
+  | nil =>
+    rw [hroot] at hn
+    simp only [List.length_append,List.length_cons,List.length_nil,Nat.add_zero] at hn
+    omega
+  | cons y U =>
+    have hr : Q (76*k.val)=[17,3,1,15,5,y]++U := by simpa using hroot
+    have hs := N228ClosingPrefix173Sixth.first228_prefix1731_sixth_all_widths
+      Q h k 15 5 y U hr (Or.inr rfl) (by decide)
+    have hy0 : y+2≤5 ∨ y=9 := (hs.2 rfl).2 (by decide)
+    have hy : y=0 ∨ y=1 ∨ y=2 ∨ y=3 ∨ y=9 := by omega
+    exact first228_no_selected_sixths Q h k
+      ⟨[17,3,1,15,5,y],seed15 y hy,U,hr⟩
+
+#print axioms first228_no_prefix17311318
+#print axioms first228_no_prefix1731155
+end N228RootPrefix173FifthCuts
+"""
+(C/'First228.lean').write_text(final)
+names=['Data']+[n for n,_,_ in phase_modules]+['Opening','First228']
+endpoint_modules={}
+for e,m in [('seed13','Data'),('seed15','Data')]+[(f'step{stop-1}',n) for n,_,stop in phase_modules]+[('no_literal_twenty_four','Opening'),('first228_no_selected_sixths','Opening'),('first228_no_prefix17311318','First228'),('first228_no_prefix1731155','First228')]:
+    endpoint_modules['N228RootPrefix173FifthCuts.'+e]='P196.N228RootPrefix173FifthCuts.'+m
+reuse={'status':'SOURCE_PARTITION_REUSING_CHECKED_ODDFOURTHS','new_saved_families_sha256':sha(saved),'old_saved_families_sha256':sha(old_saved),'covered_prefixes':cover,'residual_layers':R,'combined_target_layers':D,'certificate_indices':indices,'local_index_records':index_records,'certificate_index_evaluations':len(index_records),'new_reachability_probes':0,'original_queries':0}
+rp=O/'reuse_and_index_certificate.json';rp.write_text(json.dumps(reuse,indent=2)+'\n')
+manifest={'status':'PREPARED_UNCOMPILED_NO_LIVE_CUT','namespace':'N228RootPrefix173FifthCuts','modules':[{'module':'P196.N228RootPrefix173FifthCuts.'+n,'path':str(C/f'{n}.lean'),'source_sha256':sha(C/f'{n}.lean')} for n in names],'source_generator':str(Path(__file__)),'generator_sha256':sha(__file__),'saved_families_sha256':sha(saved),'saved_probe':r['input_path'],'saved_probe_sha256':r['input_sha256'],'selected_origin_indices':r['selected_origin_indices'],'selected_seed_count':8,'state_counts':list(map(len,S)),'residual_counts':list(map(len,R)),'reused_old_family_sha256':sha(old_saved),'reuse_and_index_certificate':str(rp),'reuse_and_index_certificate_sha256':sha(rp),'chunks':chunks_record,'certificate_index_evaluations':len(index_records),'maximum_rows_per_check':24,'kernel_checks':sum(len(x['chunk_sizes']) for x in chunks_record),'table_sha256':sha(table),'helper_sha256':sha(helper),'independent_roots':[0,76,152],'actual_shared_edges':24,'arbitrary_remaining_tail':True,'additional_width_or_mass_premise':False,'endpoint_modules':endpoint_modules,'original_queries':0,'finite_probe_reruns':0,'Lean_launches':0}
+mp=O/'prepared_manifest.json';mp.write_text(json.dumps(manifest,indent=2)+'\n')
+entry={'id':'N228RootPrefix173FifthCuts','title':'Two original all-width fifth-prefix exclusions from eight saved sixth seeds','scope':'Prepared actual all-root result, pending canonical compilation and official replay. P196 unresolved. Reuses all checked OddFourths transfers; no original query or finite probe repeated.','roots':['P196.N228RootPrefix173FifthCuts.'+n for n in names],'modules':['P196.N228RootPrefix173FifthCuts.'+n for n in names],'endpoints':list(endpoint_modules),'endpoint_modules':endpoint_modules}
+(O/'registry.prepared.json').write_text(json.dumps({'N228RootPrefix173FifthCuts':entry},indent=2)+'\n')
+print(json.dumps({'manifest_sha256':sha(mp),'modules':len(names),'kernel_checks':manifest['kernel_checks'],'new_source_rows':sum(map(len,R[:-1])),'index_evaluations':len(index_records),'actual_edges':24,'original_queries':0,'finite_probe_reruns':0}))
