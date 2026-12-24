@@ -27,6 +27,12 @@ def visit(module):
         shutil.copyfile(obj,dest)
         rec['object_sha256']=sha(obj)
         rec['artifact_object_path']=str(dest.relative_to(DEST))
+    for suffix in ('.trace','.olean.trace'):
+        trace=obj.with_suffix(suffix)
+        if trace.is_file():
+            dest=DEST/'validation_traces'/rel.with_suffix(suffix)
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(trace,dest)
     for line in source.read_text().splitlines():
         if line.startswith('import '):
             for child in line.split()[1:]:visit(child)
