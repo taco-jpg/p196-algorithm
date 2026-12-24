@@ -1,5 +1,17 @@
 # T240 coupled third/penultimate checkpoint
 
+## Latest verified extension 和 stopped native run
+
+PhaseMass is canonical onmain1102350db5ca16b0b680ef6a19a97270f796dd0c. Sourceff266231 passed run51538428144/job159281224401:1 build,1 FRESH official replay,1 standard-axiom endpoint,2649 exact Lean export values 和 catalog/reference gates. caps_mass_track binds the actual row(n%240) sum residue to the single row0-derived track for every n≤240, including closure. Canonical migration changed the import path 和 moved diagnostic #eval into its export harness; declarations/proof stayed unchanged. Receipt: reports/research/W20ScalarT240PhaseMass/verification.json.
+
+The compact native run ended with exit137, no SAT/UNSAT verdict, no candidate, cause unspecified. Authoritative producer checkpoint78cd3c9cd9c5133d743ef1934547c9212242af65 records the stopped status 和 preserves receipts/cdcl-input52425.zip. Last complete batch12:245312 conflicts,599630 native decisions,424739 proof lines/50964625 raw bytes. Native state was not serialized; unsaved later work is not claimed recovered. Full snapshot hashes/receipts are bound in aaf2bea3c5a24f3a1588d5af14b24755f368421f. The actual proof-part transfer was still pending at this checkpoint; inspect the owner's newer commit before recovery. Audit metadata is not a substitute for proof bytes.
+
+Physical encoder reviewfec1e2095b32e55846aa71fd639541ba74e26533 binds all original IDs/equations,240 paired tables,960 ports, actual239→0 和36760 literal cases. Frontier reviewf5ea9498e5056b0082499abb8cb1f2e69b3abc7d binds34 completed-prefix blockers,88 toy stopping cases 和1380 exact leaf-set comparisons. The final CNF has306606 variables/1181020 clauses. These are implementation reviews, not Lean equivalence or an exclusion theorem.
+
+Constructive exclusively owns sequential RUP recovery on the SAME pinned input. Orbit audits the installed propagation API. Full proof prefixes do not serialize Glucose's process state; a restarted process cannot be described as exact native-state restoration. Any future checked refutation of the restricted CNF still needs a sound bridge for computed root domains 和 completed-prefix blockers before an original width23 exclusion. Std Lean4.19 already supplies Std.Tactic.BVDecide.LRAT.check_sound for COMPLETE LRAT refutations; an unfinished DRUP prefix does not instantiate it.
+
+Route owns separate optional full240 mod11 phase-charge circuit preparation using caps_phase_charge_table 和 existing pinned arithmetic. No solver or change to recovery input is included. External494839 owns the missing general capsB-to-coreIter return bridge (issue481/8025112903); root response8025201002 fixes the intended centre, stock[2,1,1,2], row(t%240), growing core20*t+cut(t) 和 exterior reserve240-t. The full raw return remains an obligation before t240_return_suffices applies.
+
 ## Current canonical publication
 
 Main becb5246df580cdf1a108cacb4d5fcd212b1276e was published by expected-head nonforce update from6bfd23fd 和 read back exactly. Source560f40bc passed gate51534998728/job159270057174:3 builds,18 audits, accepted unchanged source-bound replay keys, exact Lean pair-domain export, catalogs 和 references. Gauge/Mass/Charge/Joint44/Prefix sources were preserved. Full receipt: reports/research/W20ScalarT240ScalarSuffix/verification.json. This is changed-source verification, not a full-repository replay.
