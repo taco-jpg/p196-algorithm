@@ -1,0 +1,2 @@
+import P196Research13.BDeltaOneEighthClock
+#print axioms P196Research13.BDeltaOneEighthClock.actual_delta_one_eighth_predecessor_nongrowth
