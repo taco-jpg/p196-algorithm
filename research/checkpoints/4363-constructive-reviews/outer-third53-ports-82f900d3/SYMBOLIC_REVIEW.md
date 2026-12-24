@@ -53,3 +53,30 @@ H_t(3)=\left\lfloor\frac{x+\mathrm{inward}}{10}\right\rfloor,
 Thus r4/6 forces x≥9, with x9 requiring inward1. Residues r1/7 force x≤9, with x9 requiring inward0. The coefficient9 is retained with its actual inward carry; it is not removed by either reset argument.
 
 This reviews caps_high_port_history and caps_fourth_obstructions. Their actual source correctly retains width bounds, original complete capsB, each independent lap, the same-row dropped suffixes, and the moving56 crop. It does not substitute the separately discussed depth2 inlets at54/56. The owner's strict compilation, official replay and axiom audit remain required before any theorem or constructor-cut acceptance.
+
+
+## Further paper consequences, not yet new Lean acceptances
+
+The same equations give a precise future depth2 port, rather than a globally fixed phase56 inlet. The third56 coefficient C is respectively
+\[
+4+2u,\ 9,\ 13+2u,\ 4,\ 6+3u,\ 13,\ 15
+\]
+for r=0,1,2,4,5,6,7. The C9 cases retain w0. Hence
+\[
+H_{56+80k}(2)=\left(\left\lfloor (Q_{53+80k}[2]\bmod10)/2\right\rfloor\bmod2\right).
+\]
+Under the same JointPair, this is equivalently \((\lfloor z/2\rfloor+\lfloor y/4\rfloor)\bmod2\), or z.bit1 XOR y.bit2. A Lean proof must retain the actual third56 coordinate; CarryHistory alone does not state that coordinate. The actual-row extension remains with the existing proof owner.
+
+For the coherent fourth-column extension when z53=6 or16, let β=0 or1 respectively, x=Q53[3], a=H53(4), b=H54(4), c=H55(4). The proposed shared-column equations are
+\[
+x54=((x+\beta)\bmod10)+((x+a)\bmod10),\qquad
+x55=((x54+1)\bmod10)+4+\lfloor(x54+b)/10\rfloor.
+\]
+The just-reviewed history requires \(\lfloor(x+a)/10\rfloor=\lfloor(x55+c)/10\rfloor=1\).
+All coefficients are at most18 and a,b,c are binary.
+
+The source carry forces x≥9. If x9, then a1 and x54 is9 (β0) or0 (β1); both force x55≤5, impossible for the required next carry. For x≥10 put n=x−10 and S=2n+β+a=x54. The next carry requires x55≥9. The displayed formula for x55 gives exactly the necessary alternatives4≤S≤8 or13≤S≤18. Therefore:
+- z53=6 implies x53∈{12,13,14,16,17,18}.
+- z53=16 implies x53∈{11,12,13,16,17,18}.
+
+Boundary data is retained: β0/x14 forces a0; β0/x16 forces a1 and c1; β1/x11 forces a1 and c1. In either branch S4 or S13 requires c1. These are necessities of the same actual equations, not realizability claims. This symbolic arithmetic check ran no enumeration and introduced no constructor cut. Corresponding actual Lean adapters and their gate remain pending with the original depth3 proof owner.
