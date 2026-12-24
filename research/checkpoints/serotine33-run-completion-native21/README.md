@@ -1,6 +1,6 @@
 # RunCompletion: isolated direct gate for 21 endpoints
 
-Status: pending. This packet contains no new accepted proof. Its only native target is the unchanged RunCompletion source `407780cd`, followed by official same-object replay and the exact imported 21-endpoint type/axiom audit.
+Status: pending. This packet contains no new accepted proof. Its only native target is the repaired RunCompletion source `188185cf`, followed by official same-object replay and the exact imported 21-endpoint type/axiom audit.
 
 The 14 dependency source/object pairs retain their previous proof credit. Their exact original sources, objects, acceptance receipts and raw verification logs are in `sealed-inputs.zip`; the input manifest gives every byte binding. The native overlay imports only these accepted pairs and the pinned official Lean 4.19.0 runtime. There is no Lake build, dependency recompilation, dependency replay, or canonical registry activation.
 
@@ -8,4 +8,6 @@ One sequential controller gives compile, replay and imported audit one shared 12
 
 Acceptance requires three successful stage receipts, exactly 21 permitted axiom rows in both compile and imported-audit logs, unchanged source/dependency bytes, and the identical new object through official replay and audit. Every failure or timeout stops the sequence. Always-uploaded evidence includes exact inputs, command records, original and new receipts, raw logs, and any produced object. No missing receipt or green workflow alone establishes acceptance.
 
-The carrier's first parent is the observed main commit `7abbbb61`; its second parent `fb1ed3b0` preserves the previous original100 research history (including `10cd375e`) without copying its stale tree. Only this packet and its dedicated workflow differ from the first-parent tree. Publishing this carrier does not update main.
+The first hosted attempt (run `51658182764`, job `159680618147`) failed at `RunCompletion.lean:606:2` during compilation. Its one native process ran for 13.152 seconds and produced no target object; replay and imported audit did not run. The failed compiler's `sorryAx` continuation prints confer no proof credit. Exact failure evidence is preserved by checkpoint `42b2e0fe4713e80c29c9c1a43078ee7ca06de1e4`. The four-line repair splits the two bounded carry quotients into their binary values and simplifies the private scalar equality; no theorem statement or endpoint inventory changes. This repaired source is still unverified.
+
+The repair carrier's ordered parents are `39c8927fa43b835274ef353689a07227c7d8164d` and `42b2e0fe4713e80c29c9c1a43078ee7ca06de1e4`. Its tree starts from the first-parent tree, preserving the failure record through the second-parent ancestry without importing its checkpoint files into the native packet. The same finite branch is advanced only after review. The reviewed controller remains byte-identical `522069f13bec94b7551f44e5b2fe2326ed203bc10b8109b90b4b1eb6ccc9fcbb`; all six packet files are supplied, while exactly five paths differ from the first-parent tree. Publishing this carrier does not update main.
