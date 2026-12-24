@@ -223,6 +223,14 @@ def implicationEdges : List (Word × Word) :=
   Edges035.edges ++
   Edges036.edges
 
+private theorem append_all {α : Type} {P : α → Prop} {xs ys : List α}
+    (hx : ∀ a ∈ xs, P a) (hy : ∀ a ∈ ys, P a) :
+    ∀ a ∈ xs ++ ys, P a := by
+  intro a ha
+  rcases List.mem_append.mp ha with h | h
+  · exact hx a h
+  · exact hy a h
+
 theorem negative_count : negativeWords.length = 1491 := by
   decide +kernel
 
@@ -232,121 +240,11 @@ theorem implication_count : implicationEdges.length = 877 := by
 theorem every_saved_negative_rejected {N : Nat} (M : DFA N)
     (hc : Closed M) (hs : Safe M) :
     ∀ w ∈ negativeWords, ¬ M.accepts w := by
-  intro w hw
-  simp only [negativeWords, List.mem_append] at hw
-  rcases hw with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact Negative000.saved_words_rejected M hc hs w h
-  · exact Negative001.saved_words_rejected M hc hs w h
-  · exact Negative002.saved_words_rejected M hc hs w h
-  · exact Negative003.saved_words_rejected M hc hs w h
-  · exact Negative004.saved_words_rejected M hc hs w h
-  · exact Negative005.saved_words_rejected M hc hs w h
-  · exact Negative006.saved_words_rejected M hc hs w h
-  · exact Negative007.saved_words_rejected M hc hs w h
-  · exact Negative008.saved_words_rejected M hc hs w h
-  · exact Negative009.saved_words_rejected M hc hs w h
-  · exact Negative010.saved_words_rejected M hc hs w h
-  · exact Negative011.saved_words_rejected M hc hs w h
-  · exact Negative012.saved_words_rejected M hc hs w h
-  · exact Negative013.saved_words_rejected M hc hs w h
-  · exact Negative014.saved_words_rejected M hc hs w h
-  · exact Negative015.saved_words_rejected M hc hs w h
-  · exact Negative016.saved_words_rejected M hc hs w h
-  · exact Negative017.saved_words_rejected M hc hs w h
-  · exact Negative018.saved_words_rejected M hc hs w h
-  · exact Negative019.saved_words_rejected M hc hs w h
-  · exact Negative020.saved_words_rejected M hc hs w h
-  · exact Negative021.saved_words_rejected M hc hs w h
-  · exact Negative022.saved_words_rejected M hc hs w h
-  · exact Negative023.saved_words_rejected M hc hs w h
-  · exact Negative024.saved_words_rejected M hc hs w h
-  · exact Negative025.saved_words_rejected M hc hs w h
-  · exact Negative026.saved_words_rejected M hc hs w h
-  · exact Negative027.saved_words_rejected M hc hs w h
-  · exact Negative028.saved_words_rejected M hc hs w h
-  · exact Negative029.saved_words_rejected M hc hs w h
-  · exact Negative030.saved_words_rejected M hc hs w h
-  · exact Negative031.saved_words_rejected M hc hs w h
-  · exact Negative032.saved_words_rejected M hc hs w h
-  · exact Negative033.saved_words_rejected M hc hs w h
-  · exact Negative034.saved_words_rejected M hc hs w h
-  · exact Negative035.saved_words_rejected M hc hs w h
-  · exact Negative036.saved_words_rejected M hc hs w h
-  · exact Negative037.saved_words_rejected M hc hs w h
-  · exact Negative038.saved_words_rejected M hc hs w h
-  · exact Negative039.saved_words_rejected M hc hs w h
-  · exact Negative040.saved_words_rejected M hc hs w h
-  · exact Negative041.saved_words_rejected M hc hs w h
-  · exact Negative042.saved_words_rejected M hc hs w h
-  · exact Negative043.saved_words_rejected M hc hs w h
-  · exact Negative044.saved_words_rejected M hc hs w h
-  · exact Negative045.saved_words_rejected M hc hs w h
-  · exact Negative046.saved_words_rejected M hc hs w h
-  · exact Negative047.saved_words_rejected M hc hs w h
-  · exact Negative048.saved_words_rejected M hc hs w h
-  · exact Negative049.saved_words_rejected M hc hs w h
-  · exact Negative050.saved_words_rejected M hc hs w h
-  · exact Negative051.saved_words_rejected M hc hs w h
-  · exact Negative052.saved_words_rejected M hc hs w h
-  · exact Negative053.saved_words_rejected M hc hs w h
-  · exact Negative054.saved_words_rejected M hc hs w h
-  · exact Negative055.saved_words_rejected M hc hs w h
-  · exact Negative056.saved_words_rejected M hc hs w h
-  · exact Negative057.saved_words_rejected M hc hs w h
-  · exact Negative058.saved_words_rejected M hc hs w h
-  · exact Negative059.saved_words_rejected M hc hs w h
-  · exact Negative060.saved_words_rejected M hc hs w h
-  · exact Negative061.saved_words_rejected M hc hs w h
-  · exact Negative062.saved_words_rejected M hc hs w h
-  · exact Negative063.saved_words_rejected M hc hs w h
-  · exact Negative064.saved_words_rejected M hc hs w h
-  · exact Negative065.saved_words_rejected M hc hs w h
-  · exact Negative066.saved_words_rejected M hc hs w h
-  · exact Negative067.saved_words_rejected M hc hs w h
-  · exact Negative068.saved_words_rejected M hc hs w h
+  exact append_all (Negative000.saved_words_rejected M hc hs) (append_all (Negative001.saved_words_rejected M hc hs) (append_all (Negative002.saved_words_rejected M hc hs) (append_all (Negative003.saved_words_rejected M hc hs) (append_all (Negative004.saved_words_rejected M hc hs) (append_all (Negative005.saved_words_rejected M hc hs) (append_all (Negative006.saved_words_rejected M hc hs) (append_all (Negative007.saved_words_rejected M hc hs) (append_all (Negative008.saved_words_rejected M hc hs) (append_all (Negative009.saved_words_rejected M hc hs) (append_all (Negative010.saved_words_rejected M hc hs) (append_all (Negative011.saved_words_rejected M hc hs) (append_all (Negative012.saved_words_rejected M hc hs) (append_all (Negative013.saved_words_rejected M hc hs) (append_all (Negative014.saved_words_rejected M hc hs) (append_all (Negative015.saved_words_rejected M hc hs) (append_all (Negative016.saved_words_rejected M hc hs) (append_all (Negative017.saved_words_rejected M hc hs) (append_all (Negative018.saved_words_rejected M hc hs) (append_all (Negative019.saved_words_rejected M hc hs) (append_all (Negative020.saved_words_rejected M hc hs) (append_all (Negative021.saved_words_rejected M hc hs) (append_all (Negative022.saved_words_rejected M hc hs) (append_all (Negative023.saved_words_rejected M hc hs) (append_all (Negative024.saved_words_rejected M hc hs) (append_all (Negative025.saved_words_rejected M hc hs) (append_all (Negative026.saved_words_rejected M hc hs) (append_all (Negative027.saved_words_rejected M hc hs) (append_all (Negative028.saved_words_rejected M hc hs) (append_all (Negative029.saved_words_rejected M hc hs) (append_all (Negative030.saved_words_rejected M hc hs) (append_all (Negative031.saved_words_rejected M hc hs) (append_all (Negative032.saved_words_rejected M hc hs) (append_all (Negative033.saved_words_rejected M hc hs) (append_all (Negative034.saved_words_rejected M hc hs) (append_all (Negative035.saved_words_rejected M hc hs) (append_all (Negative036.saved_words_rejected M hc hs) (append_all (Negative037.saved_words_rejected M hc hs) (append_all (Negative038.saved_words_rejected M hc hs) (append_all (Negative039.saved_words_rejected M hc hs) (append_all (Negative040.saved_words_rejected M hc hs) (append_all (Negative041.saved_words_rejected M hc hs) (append_all (Negative042.saved_words_rejected M hc hs) (append_all (Negative043.saved_words_rejected M hc hs) (append_all (Negative044.saved_words_rejected M hc hs) (append_all (Negative045.saved_words_rejected M hc hs) (append_all (Negative046.saved_words_rejected M hc hs) (append_all (Negative047.saved_words_rejected M hc hs) (append_all (Negative048.saved_words_rejected M hc hs) (append_all (Negative049.saved_words_rejected M hc hs) (append_all (Negative050.saved_words_rejected M hc hs) (append_all (Negative051.saved_words_rejected M hc hs) (append_all (Negative052.saved_words_rejected M hc hs) (append_all (Negative053.saved_words_rejected M hc hs) (append_all (Negative054.saved_words_rejected M hc hs) (append_all (Negative055.saved_words_rejected M hc hs) (append_all (Negative056.saved_words_rejected M hc hs) (append_all (Negative057.saved_words_rejected M hc hs) (append_all (Negative058.saved_words_rejected M hc hs) (append_all (Negative059.saved_words_rejected M hc hs) (append_all (Negative060.saved_words_rejected M hc hs) (append_all (Negative061.saved_words_rejected M hc hs) (append_all (Negative062.saved_words_rejected M hc hs) (append_all (Negative063.saved_words_rejected M hc hs) (append_all (Negative064.saved_words_rejected M hc hs) (append_all (Negative065.saved_words_rejected M hc hs) (append_all (Negative066.saved_words_rejected M hc hs) (append_all (Negative067.saved_words_rejected M hc hs) (Negative068.saved_words_rejected M hc hs))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
 theorem every_saved_implication_physical :
     ∀ e ∈ implicationEdges, Ready e.1 ∧ stepWord e.1 = e.2 := by
-  intro e he
-  simp only [implicationEdges, List.mem_append] at he
-  rcases he with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact Edges000.edges_valid e h
-  · exact Edges001.edges_valid e h
-  · exact Edges002.edges_valid e h
-  · exact Edges003.edges_valid e h
-  · exact Edges004.edges_valid e h
-  · exact Edges005.edges_valid e h
-  · exact Edges006.edges_valid e h
-  · exact Edges007.edges_valid e h
-  · exact Edges008.edges_valid e h
-  · exact Edges009.edges_valid e h
-  · exact Edges010.edges_valid e h
-  · exact Edges011.edges_valid e h
-  · exact Edges012.edges_valid e h
-  · exact Edges013.edges_valid e h
-  · exact Edges014.edges_valid e h
-  · exact Edges015.edges_valid e h
-  · exact Edges016.edges_valid e h
-  · exact Edges017.edges_valid e h
-  · exact Edges018.edges_valid e h
-  · exact Edges019.edges_valid e h
-  · exact Edges020.edges_valid e h
-  · exact Edges021.edges_valid e h
-  · exact Edges022.edges_valid e h
-  · exact Edges023.edges_valid e h
-  · exact Edges024.edges_valid e h
-  · exact Edges025.edges_valid e h
-  · exact Edges026.edges_valid e h
-  · exact Edges027.edges_valid e h
-  · exact Edges028.edges_valid e h
-  · exact Edges029.edges_valid e h
-  · exact Edges030.edges_valid e h
-  · exact Edges031.edges_valid e h
-  · exact Edges032.edges_valid e h
-  · exact Edges033.edges_valid e h
-  · exact Edges034.edges_valid e h
-  · exact Edges035.edges_valid e h
-  · exact Edges036.edges_valid e h
+  exact append_all (Edges000.edges_valid) (append_all (Edges001.edges_valid) (append_all (Edges002.edges_valid) (append_all (Edges003.edges_valid) (append_all (Edges004.edges_valid) (append_all (Edges005.edges_valid) (append_all (Edges006.edges_valid) (append_all (Edges007.edges_valid) (append_all (Edges008.edges_valid) (append_all (Edges009.edges_valid) (append_all (Edges010.edges_valid) (append_all (Edges011.edges_valid) (append_all (Edges012.edges_valid) (append_all (Edges013.edges_valid) (append_all (Edges014.edges_valid) (append_all (Edges015.edges_valid) (append_all (Edges016.edges_valid) (append_all (Edges017.edges_valid) (append_all (Edges018.edges_valid) (append_all (Edges019.edges_valid) (append_all (Edges020.edges_valid) (append_all (Edges021.edges_valid) (append_all (Edges022.edges_valid) (append_all (Edges023.edges_valid) (append_all (Edges024.edges_valid) (append_all (Edges025.edges_valid) (append_all (Edges026.edges_valid) (append_all (Edges027.edges_valid) (append_all (Edges028.edges_valid) (append_all (Edges029.edges_valid) (append_all (Edges030.edges_valid) (append_all (Edges031.edges_valid) (append_all (Edges032.edges_valid) (append_all (Edges033.edges_valid) (append_all (Edges034.edges_valid) (append_all (Edges035.edges_valid) (Edges036.edges_valid))))))))))))))))))))))))))))))))))))
 
 theorem every_saved_implication_respected {N : Nat} (M : DFA N)
     (hc : Closed M) :
