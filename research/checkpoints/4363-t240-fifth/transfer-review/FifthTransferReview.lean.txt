@@ -1,0 +1,41 @@
+import Lean
+
+/-! DRAFT: generic reachability consumer for a frozen time-dependent adjacency list.
+No claim about the completeness of the Fifth final graph until the owned
+deletion-rank and successor containment endpoints have passed.
+No actual cap binder, table certificates or verification receipts yet. -/
+namespace FifthTransferReview
+
+def reach (next : Nat → Nat → List Nat) : Nat → Nat → Nat → List Nat
+  | 0, _, a => [a]
+  | n+1, t, a => (next t a).flatMap fun b => reach next n (t+1) b
+
+theorem stream_mem_reach (next : Nat → Nat → List Nat) (a : Nat → Nat)
+    (h : ∀ j, a (j+1) ∈ next j (a j)) (n t : Nat) :
+    a (t+n) ∈ reach next n t (a t) := by
+  induction n generalizing t with
+  | zero =>
+    simp [reach]
+  | succ n ih =>
+    rw [reach]
+    apply List.mem_flatMap.mpr
+    refine ⟨a (t+1), h t, ?_⟩
+    have he : t+(n+1) = (t+1)+n := by omega
+    rw [he]
+    exact ih (t+1)
+
+theorem closed_pair (next : Nat → Nat → List Nat) (a : Nat → Nat)
+    (h : ∀ j, a (j+1) ∈ next j (a j)) (t k : Nat)
+    (hk : k ≤ 240) (hclose : a (t+240)=a t) :
+    a (t+k) ∈ reach next k t (a t) ∧
+    a t ∈ reach next (240-k) (t+k) (a (t+k)) := by
+  refine ⟨stream_mem_reach next a h k t, ?_⟩
+  have hb := stream_mem_reach next a h (240-k) (t+k)
+  have he : t+k+(240-k)=t+240 := by omega
+  rw [he,hclose] at hb
+  exact hb
+
+#print axioms stream_mem_reach
+#print axioms closed_pair
+
+end FifthTransferReview
