@@ -26,6 +26,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Fetch and prewarm exact baseline; check original canonical scope before native
+        run: |
+          set -o pipefail
+          git fetch --no-tags origin "$BASE_COMMIT" 2>&1 | tee "$RUNNER_TEMP/r63-baseline-fetch.log"
+          python3 -B "$PACKET/baseline_scope_preflight.py" --manifest "$PACKET/frozen_sources.json" --output "$RUNNER_TEMP/r63-baseline-scope-preflight.json" --canonical-report "$RUNNER_TEMP/r63-canonical-scope-prefix.json" --exception-output "$RUNNER_TEMP/r63-baseline-scope-failure.txt" 2>&1 | tee "$RUNNER_TEMP/r63-baseline-scope-preflight.log"
       - name: Check exact two-module source and endpoint scope
         run: |
           python3 -B "$PACKET/intake.py" preflight --manifest "$PACKET/frozen_sources.json" --output "$RUNNER_TEMP/r63-preflight.json"
@@ -61,6 +66,11 @@ jobs:
         with:
           name: r63-native22-first-representatives-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/r63-baseline-fetch.log
+            ${{ runner.temp }}/r63-baseline-scope-preflight.json
+            ${{ runner.temp }}/r63-baseline-scope-preflight.log
+            ${{ runner.temp }}/r63-baseline-scope-failure.txt
+            ${{ runner.temp }}/r63-canonical-scope-prefix.json
             ${{ runner.temp }}/r63-preflight.json
             ${{ runner.temp }}/r63-cache-before.json
             ${{ runner.temp }}/r63-verification.json
