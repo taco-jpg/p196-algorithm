@@ -54,56 +54,58 @@ for cut in range(3):
 state={'status':'SEARCHING_CONSTRUCTION_DOMAIN_NO_LEAN_EXCLUSION','claim':8032275502,'period':684,'source_pins_sha256':sha(HERE/'inputs.json'),'binary_sha256':sha(binary),'runs':[],'domains':{str(c):{'next_index':0,'root_universe':3*19**5,'reject_at':[0]*684,'complete_684_trajectories':0,'nonreturn_684':0,'best_surviving_edges':-1,'best_root':None} for c in range(3)},'P196_resolved':False,'Lean_witness':False}
 save_state(state)
 
-for cut in range(3):
-    d=state['domains'][str(cut)]
-    while d['next_index']<d['root_universe']:
-        start=d['next_index'];stop=min(start+(20 if start==0 else 5000000),d['root_universe'])
-        seq=len(state['runs'])+1;label='runs/%06d_cut%d'%(seq,cut)
-        mode='enumerate_trace' if start==0 else 'enumerate'
-        job={'cut':cut,'side':'L','width':7,'period':684,'start':start,'stop':stop,
-             'seconds':30,'index_encoding':'head_index*19^5+five_middle_radix19; head=[8,17,18], tail=word(0,cut)[2]',
-             'parent_checkpoint_sha256':sha(OUT/'CHECKPOINT.json'),'source_pins_sha256':state['source_pins_sha256'],
-             'binary_sha256':sha(binary),'frames_sha256':sha(HERE/('L7_cut'+str(cut)+'.frames.txt'))}
-        input_path=OUT/('query_%06d.json'%seq);write(input_path,job)
-        p=run(label,[str(binary),mode,str(HERE/('L7_cut'+str(cut)+'.frames.txt')),'L','7',str(start),str(stop),'30'])
-        result=json.loads((p/'stdout.log').read_bytes())
-        assert result['start']==start and start<result['next_index']<=stop
-        assert result['tested']==result['next_index']-start
-        assert len(result['reject_at'])==684 and all(type(x)is int and x>=0 for x in result['reject_at'])
-        assert sum(result['reject_at'])+result['nonreturn_684']+bool(result['candidate'])==result['tested']
-        assert result['complete_684_trajectories']==result['nonreturn_684']+bool(result['candidate'])
-        if start==0 or result['candidate']:
-            indices=list(range(start,result['next_index'])) if start==0 else [result['candidate']['root_index']]
-            trace_job=OUT/('trace_query_%06d.json'%seq);write(trace_job,{'mode':'traces','cut':cut,'indices':indices})
-            trace_out=OUT/('trace_output_%06d.json'%seq)
-            run('reference_traces/%06d'%seq,['node','--max-old-space-size=96',str(HERE/'reference.mjs'),str(HERE/'frames.json'),str(HERE/'phase_words.json'),str(trace_job),str(trace_out)])
-            traces=json.loads(trace_out.read_bytes())
-            if start==0:
-                assert result['root_traces']==traces
-                reject=[0]*684
-                for t in traces:
-                    if t['rejected_edge'] is not None:reject[t['rejected_edge']]+=1
-                assert reject==result['reject_at']
+for stage in ['first20','remainder']:
+    for cut in range(3):
+        d=state['domains'][str(cut)]
+        limit=20 if stage=='first20' else d['root_universe']
+        while d['next_index']<limit:
+            start=d['next_index'];stop=min(start+(20 if stage=='first20' else 5000000),limit)
+            seq=len(state['runs'])+1;label='runs/%06d_cut%d'%(seq,cut)
+            mode='enumerate_trace' if stage=='first20' else 'enumerate'
+            job={'cut':cut,'side':'L','width':7,'period':684,'start':start,'stop':stop,
+                 'seconds':30,'index_encoding':'head_index*19^5+five_middle_radix19; head=[8,17,18], tail=word(0,cut)[2]',
+                 'parent_checkpoint_sha256':sha(OUT/'CHECKPOINT.json'),'source_pins_sha256':state['source_pins_sha256'],
+                 'binary_sha256':sha(binary),'frames_sha256':sha(HERE/('L7_cut'+str(cut)+'.frames.txt'))}
+            input_path=OUT/('query_%06d.json'%seq);write(input_path,job)
+            p=run(label,[str(binary),mode,str(HERE/('L7_cut'+str(cut)+'.frames.txt')),'L','7',str(start),str(stop),'30'])
+            result=json.loads((p/'stdout.log').read_bytes())
+            assert result['start']==start and start<result['next_index']<=stop
+            assert result['tested']==result['next_index']-start
+            assert len(result['reject_at'])==684 and all(type(x)is int and x>=0 for x in result['reject_at'])
+            assert sum(result['reject_at'])+result['nonreturn_684']+bool(result['candidate'])==result['tested']
+            assert result['complete_684_trajectories']==result['nonreturn_684']+bool(result['candidate'])
+            if stage=='first20' or result['candidate']:
+                indices=list(range(start,result['next_index'])) if stage=='first20' else [result['candidate']['root_index']]
+                trace_job=OUT/('trace_query_%06d.json'%seq);write(trace_job,{'mode':'traces','cut':cut,'indices':indices})
+                trace_out=OUT/('trace_output_%06d.json'%seq)
+                run('reference_traces/%06d'%seq,['node','--max-old-space-size=96',str(HERE/'reference.mjs'),str(HERE/'frames.json'),str(HERE/'phase_words.json'),str(trace_job),str(trace_out)])
+                traces=json.loads(trace_out.read_bytes())
+                if stage=='first20':
+                    assert result['root_traces']==traces
+                    reject=[0]*684
+                    for t in traces:
+                        if t['rejected_edge'] is not None:reject[t['rejected_edge']]+=1
+                    assert reject==result['reject_at']
+                if result['candidate']:
+                    witness=next(t for t in traces if t['root_index']==result['candidate']['root_index'])
+                    assert witness['returns_root'] and witness['rejected_edge'] is None and len(witness['rows'])==685
+                    assert witness['rows'][:-1]==result['candidate']['rows'] and witness['rows'][0]==witness['rows'][-1]
+                write(p/'independent_trace_agreement.json',{'status':'PASS_EXACT_FULL_TRAJECTORIES','indices':indices,'reference_output_sha256':sha(trace_out),'native_output_sha256':sha(p/'stdout.log')})
+            result.update(cut=cut,period=684,root_encoding=job['index_encoding'],actual_683_to_0_required=True,cap_rows_identified_at_114_228_456=False,mathematical_exclusion_claimed=False,Lean_witness_claimed=False)
+            write(p/'output.json',result)
+            d['next_index']=result['next_index']
+            d['reject_at']=[a+b for a,b in zip(d['reject_at'],result['reject_at'])]
+            for key in ['complete_684_trajectories','nonreturn_684']:d[key]+=result[key]
+            if result['best_surviving_edges']>d['best_surviving_edges']:
+                d['best_surviving_edges']=result['best_surviving_edges'];d['best_root']=result['best_root']
+            row={'directory':label,'cut':cut,'start':start,'next_index':d['next_index'],'tested':result['tested'],
+                 'input':input_path.name,'input_sha256':sha(input_path),'output_sha256':sha(p/'output.json'),
+                 'exit_receipt_sha256':sha(p/'exit_receipt.json'),'parent_checkpoint_sha256':job['parent_checkpoint_sha256']}
+            state['runs'].append(row)
             if result['candidate']:
-                witness=next(t for t in traces if t['root_index']==result['candidate']['root_index'])
-                assert witness['returns_root'] and witness['rejected_edge'] is None and len(witness['rows'])==685
-                assert witness['rows'][:-1]==result['candidate']['rows'] and witness['rows'][0]==witness['rows'][-1]
-            write(p/'independent_trace_agreement.json',{'status':'PASS_EXACT_FULL_TRAJECTORIES','indices':indices,'reference_output_sha256':sha(trace_out),'native_output_sha256':sha(p/'stdout.log')})
-        result.update(cut=cut,period=684,root_encoding=job['index_encoding'],actual_683_to_0_required=True,cap_rows_identified_at_114_228_456=False,mathematical_exclusion_claimed=False,Lean_witness_claimed=False)
-        write(p/'output.json',result)
-        d['next_index']=result['next_index']
-        d['reject_at']=[a+b for a,b in zip(d['reject_at'],result['reject_at'])]
-        for key in ['complete_684_trajectories','nonreturn_684']:d[key]+=result[key]
-        if result['best_surviving_edges']>d['best_surviving_edges']:
-            d['best_surviving_edges']=result['best_surviving_edges'];d['best_root']=result['best_root']
-        row={'directory':label,'cut':cut,'start':start,'next_index':d['next_index'],'tested':result['tested'],
-             'input':input_path.name,'input_sha256':sha(input_path),'output_sha256':sha(p/'output.json'),
-             'exit_receipt_sha256':sha(p/'exit_receipt.json'),'parent_checkpoint_sha256':job['parent_checkpoint_sha256']}
-        state['runs'].append(row)
-        if result['candidate']:
-            state['status']='CANDIDATE_INDEPENDENTLY_MATCHED_LEAN_CHECK_PENDING';state['candidate_output']=label+'/output.json'
-        save_state(state);print(json.dumps(row),flush=True)
-        if result['candidate']:raise SystemExit(0)
+                state['status']='CANDIDATE_INDEPENDENTLY_MATCHED_LEAN_CHECK_PENDING';state['candidate_output']=label+'/output.json'
+            save_state(state);print(json.dumps(row),flush=True)
+            if result['candidate']:raise SystemExit(0)
 state['status']='ALL_RESERVED_LEFT7_CANDIDATE_DOMAINS_COMPUTATIONALLY_EXHAUSTED_NO_LEAN_PROOF'
 save_state(state)
 write(OUT/'COMPLETED.json',{'status':state['status'],'checkpoint_sha256':sha(OUT/'CHECKPOINT.json'),
