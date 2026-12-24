@@ -1,0 +1,11 @@
+import P196.NeutralNineCap.EightBulkTwoColumnCycles
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.original_cycle_checked
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.original_marked_head
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.original_opening_bits_zero
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.original_all_positive_laps
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.original_nine_lap_witness
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.splice_cycle_checked
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.splice_marked_head
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.splice_opening_checks
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.splice_all_positive_laps
+#print axioms NeutralNineCap.EightBulkTwoColumnCycles.splice_nine_lap_witness
