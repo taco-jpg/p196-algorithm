@@ -251,7 +251,10 @@ def validate_zip_names(archive):
              and not (info.flag_bits & 1), "unsafe ZIP member: " + name)
 
 def copy_member(archive, entry, output=None):
-    info = archive.getinfo(entry["member"])
+    try:
+        info = archive.getinfo(entry["member"])
+    except KeyError as error:
+        raise ValueError("missing required archive member: " + entry["member"]) from error
     need(not info.is_dir() and info.file_size == entry["bytes"], "member size/type")
     digest, count = hashlib.sha256(), 0
     with archive.open(info) as stream:
