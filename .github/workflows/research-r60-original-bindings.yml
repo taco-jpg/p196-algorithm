@@ -1,0 +1,51 @@
+name: Research60 exact original bindings
+on:
+  push:
+    branches: ['research/serotine60-native22-first10-20261224']
+    paths:
+      - '.github/workflows/research-r60-original-bindings.yml'
+      - 'research/checkpoints/serotine60-native22-19912-19975/hosted_original_bindings/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research60-native22-original-bindings
+  cancel-in-progress: false
+jobs:
+  original-bindings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      P196_GATE_PATH: research/checkpoints/serotine60-native22-19912-19975/hosted_original_bindings
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            research/checkpoints/serotine60-native22-19912-19975/hosted_original_bindings
+            .github/workflows/research-r60-original-bindings.yml
+          sparse-checkout-cone-mode: false
+      - name: Verify the three reviewed original-binding sources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          REVIEWED_PINS_SHA256="$(cat "$P196_GATE_PATH/pins.json.sha256")"
+          python3 -B "$P196_GATE_PATH/runner.py" \
+            --pins "$P196_GATE_PATH/pins.json" \
+            --pins-sha256 "$REVIEWED_PINS_SHA256" \
+            --work "$RUNNER_TEMP/r60-original-bindings-work" \
+            --output "$RUNNER_TEMP/r60-original-bindings-result" \
+            --execute
+      - name: Preserve every actual stage and failed attempt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r60-original-bindings-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r60-original-bindings-result
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6

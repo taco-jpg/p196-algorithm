@@ -1,0 +1,8 @@
+import P196.FoldedDFAMonitor.Native22Refutation.SavedCoreConsequences19912_19975
+set_option autoImplicit false
+set_option Elab.async false
+set_option pp.fullNames true
+#check Agent104.DFASafety.Native22Refutation.SavedCoreConsequences19912_19975.selected_hints_initial
+#print axioms Agent104.DFASafety.Native22Refutation.SavedCoreConsequences19912_19975.selected_hints_initial
+#check Agent104.DFASafety.Native22Refutation.SavedCoreConsequences19912_19975.selected_compactCore_entails_learned
+#print axioms Agent104.DFASafety.Native22Refutation.SavedCoreConsequences19912_19975.selected_compactCore_entails_learned
