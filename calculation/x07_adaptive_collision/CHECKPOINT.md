@@ -9,3 +9,12 @@ Pending this45-module/207-endpoint gate: repaired FrontPairPotential unfolds the
 Computed backward test:9099909->18199818->100098999->1099989000=N_3. Its first paired row[18,0,18,18,18,0,18] has zeros. This refutes blanket deeper-ancestor positivity in that domain; source is a palindrome, so a nonpalindromic-only variant is not refuted. Root owns a Lean witness and further exact closure checks. The s2 enumeration, sources, observed rows and bounded limits are saved. The overflow-shape owner is extracting the existing induction without duplication; sources for that extension are separate.
 
 All tables, generators, finite arithmetic, proof drafts and failed-gate diagnostics are preserved. Failed43 gate51535384413 proved no complete new scope; it reported only finite-certificate elaboration errors. Older local interrupted/time-limited replays remain failures. Larger target parameters, renewed guards, uniform safe closure and the seed196 bridge remain unresolved.
+
+
+## Current46-module/223-endpoint correction and obstruction
+
+The45-module gate51537943003/job159279654921 compiled the full43-module front-pair/ordinary-return portion. It failed only on TwoPredecessorOverflow's induction base case, where omega treated carry q(0+1) separately from carry q1. The corrected source explicitly normalizes the goal and exposes the existing regular_prefix_overflow_chain without duplicating its induction. Full fresh replay was not reached in that failed gate.
+
+BackwardZeroWitness now contains the stronger actual s27 witness. Its source is9099999999999090909090909099909090909090909090909090909; all three antecedents are nonpalindromic multiples99, and the actual canonical paired column at index1 is0. Three ordinary additions giveN27. The finite Lean source proves canonical digits, exact rows/chains, three-step landing, nonpalindromicity and divisibility, and negates the corresponding blanket backward-positivity statement. This source remains pending the current gate. It does not assert a startingN_r or196 orbit connection.
+
+Symbolic two-step overflow shape and nongrowth neutral-route language are saved under pending/ with their actual proof drafts. They reuse the existing neutral grammar, not a new transducer, and are not part of this gate. The next live finite test asks whether both initial front pairs can reach the relaxed17/7 critical loop with a shared outer clock; it does not assume an ordinary lift.

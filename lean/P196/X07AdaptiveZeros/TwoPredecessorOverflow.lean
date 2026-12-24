@@ -35,6 +35,41 @@ theorem regular_predecessor_word_low_prefix (s : Nat) (hs : 2≤s) :
     simp only [List.length_replicate,Nat.sub_self]
     rfl
 
+/-- The complete actual-carry chain underlying the overflow predecessor
+positivity argument, exposed for exact full-row classification. -/
+theorem regular_prefix_overflow_chain (q : Nat → Nat) (L s : Nat)
+    (ha : Admissible L q) (hs : 2≤s) (hL : L=2*s+2)
+    (hg : carry q L=1) (hzero : nextColumns q L 0=10)
+    (hnines : ∀ i, 1≤i → i<s → nextColumns q L i=9) :
+    ∀ i, i<s → q i=9 ∧ carry q (i+1)=0 ∧ carry q (L-i)=1 := by
+  intro i
+  induction i with
+  | zero =>
+      intro hi
+      have he := next_column_overflow_outer q L ha.1 hg
+      rw [hzero] at he
+      have hb := ha.2.2.1 0 ha.1
+      refine ⟨by omega,?_,?_⟩
+      · change carry q 1=0
+        omega
+      · simpa only [Nat.sub_zero] using hg
+  | succ i ih =>
+      intro hi
+      obtain ⟨hq,hlo,hhi⟩ := ih (by omega)
+      have ht := (folded_carry_transition q L i (by omega) ha.2.2.2.1).2
+      have hb := carry_bounded q L ha.2.2.1 (L-1-i) (by omega)
+      rw [hq,hhi] at ht
+      have hidx : L-1-i=L-(i+1) := by omega
+      rw [hidx] at ht hb
+      have hinner : carry q (L-(i+1))=1 := by omega
+      have he := next_column_overflow_interior q L (i+1)
+        (by omega) (by omega) ha.2.2.2.1 hg
+      rw [hnines (i+1) (by omega) hi,
+        show i+1-1=i by omega,hq,hlo,hinner,
+        show L-(i+1)+1=L-i by omega,hhi] at he
+      have hqBound := ha.2.2.1 (i+1) (by omega)
+      exact ⟨by omega,by omega,hinner⟩
+
 /-- A physical overflow to the specified low prefix forces source nines
 up to the two central positions.  The central coefficient is at least eight;
 source reflection therefore supplies positivity on the complete old word. -/
@@ -44,33 +79,7 @@ theorem source_positive_of_regular_prefix_overflow (q : Nat → Nat) (L s : Nat)
     (hnines : ∀ i, 1≤i → i<s → nextColumns q L i=9)
     (hcentre : nextColumns q L s=8) :
     ∀ i, i<L → 0<q i := by
-  have chain : ∀ i, i<s →
-      q i=9 ∧ carry q (i+1)=0 ∧ carry q (L-i)=1 := by
-    intro i
-    induction i with
-    | zero =>
-        intro hi
-        have he := next_column_overflow_outer q L ha.1 hg
-        rw [hzero] at he
-        have hb := ha.2.2.1 0 ha.1
-        refine ⟨by omega,by omega,?_⟩
-        simpa only [Nat.sub_zero] using hg
-    | succ i ih =>
-        intro hi
-        obtain ⟨hq,hlo,hhi⟩ := ih (by omega)
-        have ht := (folded_carry_transition q L i (by omega) ha.2.2.2.1).2
-        have hb := carry_bounded q L ha.2.2.1 (L-1-i) (by omega)
-        rw [hq,hhi] at ht
-        have hidx : L-1-i=L-(i+1) := by omega
-        rw [hidx] at ht hb
-        have hinner : carry q (L-(i+1))=1 := by omega
-        have he := next_column_overflow_interior q L (i+1)
-          (by omega) (by omega) ha.2.2.2.1 hg
-        rw [hnines (i+1) (by omega) hi,
-          show i+1-1=i by omega,hq,hlo,hinner,
-          show L-(i+1)+1=L-i by omega,hhi] at he
-        have hqBound := ha.2.2.1 (i+1) (by omega)
-        exact ⟨by omega,by omega,hinner⟩
+  have chain := regular_prefix_overflow_chain q L s ha hs hL hg hzero hnines
   obtain ⟨hprev,hloPrev,hhiPrev⟩ := chain (s-1) (by omega)
   have hlo : carry q s=0 := by
     simpa only [show s-1+1=s by omega] using hloPrev
@@ -143,6 +152,7 @@ theorem regular_two_predecessor_model_positive
       (by omega) he
 
 #print axioms regular_predecessor_word_low_prefix
+#print axioms regular_prefix_overflow_chain
 #print axioms source_positive_of_regular_prefix_overflow
 #print axioms regular_two_predecessor_model_positive_overflow
 #print axioms regular_two_predecessor_model_positive

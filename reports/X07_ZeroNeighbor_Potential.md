@@ -91,3 +91,10 @@ The same7/17 finite model admits a separately audited natural-valued table with 
 Two-step predecessor positivity now covers both actual overflow branches. Reusing the4/10 trajectory and actual prefixes(5,4)/(9,9), the new independent candidate is6r+14<=5s. The finite-certificate elaboration errors of43-source2bc64cd are repaired. All45 modules/207 endpoints remain pending the full gate.
 
 A complete-carry backward calculation produced9099909→18199818→100098999→N_3, with zero paired columns at the first number. This is an actual integer witness, still awaiting its Lean certificate in this checkpoint. Its source is a palindrome. Neither two-step positivity nor a possible nonpalindromic-only extension is contradicted. Code, limits and observed rows are retained.
+
+
+## Sharp limit of the backward-positivity shortcut
+
+The s3 palindromic example has been strengthened to an actual large target: a55-digit nonpalindromic multiple99, with a zero paired column, reachesN27 in3ordinary additions. Every antecedent is nonpalindromic and divisible99. `BackwardZeroWitness.not_nonpal_multiple99_backward_positive` is the source-complete formal negation of that proposed general invariant. Exact digits, paired rows and all intermediate integers are retained in the Lean source and JSON. This does not place the witness on the196 orbit or within the initial regular family.
+
+The46-module/223-endpoint gate also repairs the sole remaining45-source compiler error in the two-step induction base case. The prior43-module return proof compiled, but the combined run never reached fresh replay; full verification is still pending here. The new exact two-step shape/language drafts remain excluded from the registered scope until their own source gate is prepared.
