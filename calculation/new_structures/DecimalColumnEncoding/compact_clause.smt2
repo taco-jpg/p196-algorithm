@@ -1,5 +1,0 @@
-(declare-const A (_ BitVec 72))
-(declare-const B (_ BitVec 72))
-(declare-const C (_ BitVec 72))
-(declare-const D Bool)
-(assert (not D))
