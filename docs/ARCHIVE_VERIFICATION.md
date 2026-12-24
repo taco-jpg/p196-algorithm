@@ -11,6 +11,16 @@ The ZIP remains unchanged. Its checksum is
 The [member catalog](catalog/archives.csv.gz) records every archived member and its
 content hash.
 
+## Collected package receipts and serial continuation
+
+The [source-bound collection record](audit/archive_receipt_collection.json) records **nine passing packages, covering 1,781 of the 34,867 archived modules** under the original pinned `f0226331` verification contract. The passed packages are `K7C000`, `K7C001`, `K7C002`, `K7C003`, `K7C007`, `K7C008`, `K7C013`, `K7C016`, and `K7C018`.
+
+The [receipt collection run](https://github.com/taco-jpg/p196-algorithm/actions/runs/51568891893) passed its scheduling and collection job, including 26 controller regression tests. The unchanged canonical archive aggregator separately returned **failure**, because **22 packages remain missing or unverified** and the verified source union does not cover the ZIP. Its [retained collection artifact](https://github.com/taco-jpg/p196-algorithm/actions/runs/51568891893/artifacts/17761875203) keeps the accepted receipts together with the unsuccessful historical attempts. Workflow success is not a claim of complete archive verification.
+
+The `K7C003` [serial control](https://github.com/taco-jpg/p196-algorithm/actions/runs/51557017437) completed its exact-source build, official kernel replay, and endpoint axiom audits. The preceding 16 GiB and 32 GiB diagnostic attempts both retained explicit out-of-memory diagnostics. The successful control added only `-DElab.async=false` to a separate scratch Lake build profile; it preserved the original Lean sources, canonical configuration and unchanged verification gate. That result does not establish the cause of the earlier `K8C010` pilot failure, whose original compiler diagnostic was not retained, or establish that every other package passes under the same scheduling profile.
+
+The already tested [guarded continuation controller](https://github.com/taco-jpg/p196-algorithm/tree/1e3032a0a1b4884cc0f2137c4360f3a2dc36491a) and its [operating guide](https://github.com/taco-jpg/p196-algorithm/blob/1e3032a0a1b4884cc0f2137c4360f3a2dc36491a/docs/ARCHIVE_SERIAL_CONTINUATION.md) reuse the original contract. They exclude the nine passing packages and the separately running pilot, retain all failed history, and permit at most two retries. Live and pending archive workflows reserve their entire intended package scope, so a queued complete matrix prevents overlapping retries even before its jobs materialize. A normal controller push performs tests, planning and evidence collection only; actual retries require its guarded execution input. No successful package is inferred from a queued job, cached build object, or scheduling decision.
+
 ## Observed full-build attempt
 
 The original corrected 62-endpoint [archive run 51513534539](https://github.com/taco-jpg/p196-algorithm/actions/runs/51513534539) completed with failure. Its `K8C010` pilot reached the final build targets but failed at `P196.BatchPrefix4K8.K8C010Branch`; rules passed, while full build, kernel replay 和 endpoint auditing did not all complete. The package matrix was skipped 和 complete aggregation failed. The [source-bound failure receipt](audit/archive_pilot_failure.json) retains the exact artifact identity 和 observed resource measurements.

@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-540 registered groups; 6,780 distinct active Lean modules; 12,012 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+545 registered groups; 6,793 distinct active Lean modules; 12,092 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -64,6 +64,26 @@ Finite certificates use canonical base-10 reverse-and-add. Actual iterate105 sha
 
 **Root modules:** [P196.Orbit196N228Separation.SeedPrefix](<../lean/P196/Orbit196N228Separation/SeedPrefix.lean>), [P196.Orbit196N228Separation.PrefixPalindromeObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeObstruction.lean>), [P196.Orbit196N228Separation.PrefixPalindromeMassObstruction](<../lean/P196/Orbit196N228Separation/PrefixPalindromeMassObstruction.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part155](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part155.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part205](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part205.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part255](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part255.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part305](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part305.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part355](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part355.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part405](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part405.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part455](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part455.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part505](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part505.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part555](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part555.lean>), [P196.Orbit196N228Separation.Orbit602Checkpoints.Part602](<../lean/P196/Orbit196N228Separation/Orbit602Checkpoints/Part602.lean>), [P196.Orbit196N228Separation.PrefixPredecessorObstruction](<../lean/P196/Orbit196N228Separation/PrefixPredecessorObstruction.lean>), [P196.Orbit196N228Separation.ClockedObservationObstruction](<../lean/P196/Orbit196N228Separation/ClockedObservationObstruction.lean>), [P196.Orbit196ParikhSeparation.Obstruction](<../lean/P196/Orbit196ParikhSeparation/Obstruction.lean>).
 
+## Actual196PositiveSampleProvenance
+
+**registered-result** — Actual196 full-word acceptance provenance for saved positive samples
+
+Original folded successor closure and acceptance of the actual196 seed force acceptance at the eleven previously proved numeric checkpoints105 through602. The collection theorem covers the saved22 positives and their31-positive short extension. Existing numeric orbit certificates are reused; only canonical literal digits, their values and folds, and the original Closed acceptance bridge are new. No invariant instance or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/Actual196PositiveSampleProvenance.json](<../lean/registry.d/Actual196PositiveSampleProvenance.json>). **Modules:** 5. **Endpoint registrations:** 51.
+
+**Root modules:** [P196.FoldedDFAMonitor.ActualPositiveSamples.Collection](<../lean/P196/FoldedDFAMonitor/ActualPositiveSamples/Collection.lean>).
+
+## Actual196TwentyOneQueryAssignments
+
+**registered-result** — Four necessary query assignments for the labelled21-state constructor
+
+Six pairwise distinctions hold for every N under original Closed/Safe/actual196-seed hypotheses. The DFA21 assignment theorem explicitly assumes NativeAnchorLabels, matching the existing constructor's []-first order. It allows four necessary tuples; no tuple feasibility, satisfying invariant, optimality, or P196 resolution is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196TwentyOneQueryAssignments.json](<../lean/registry.d/Actual196TwentyOneQueryAssignments.json>). **Modules:** 2. **Endpoint registrations:** 8.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.QueryAssignments](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/QueryAssignments.lean>).
+
 ## Actual196TwentyOneStateLowerBound
 
 **registered-result** — At least21 total states for an actual196 folded invariant
@@ -73,6 +93,16 @@ Original Closed/Safe/actual196-seed hypotheses; no invariant existence or P196 r
 **Endpoint registry:** [lean/registry.d/Actual196TwentyOneStateLowerBound.json](<../lean/registry.d/Actual196TwentyOneStateLowerBound.json>). **Modules:** 8. **Endpoint registrations:** 24.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.MinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/MinimumStates.lean>).
+
+## Actual196UniversalStateConstraint
+
+**registered-result** — A necessary state disjunction for every actual196 folded invariant
+
+For every finite state count N, original full-word Closed/Safe and accepted actual196 seed imply run([13]) differs from run([9,16]) or run([6,10,4,4,6]) differs from run([18,7]). Neither disjunct alone, invariant existence, optimality, nor P196 is resolved. The proof reuses the verified time19 transfer and finite negative from the21-state lower bound.
+
+**Endpoint registry:** [lean/registry.d/Actual196UniversalStateConstraint.json](<../lean/registry.d/Actual196UniversalStateConstraint.json>). **Modules:** 1. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.FoldedDFAMonitor.TwentyOneStateLowerBound.UniversalConstraint](<../lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound/UniversalConstraint.lean>).
 
 ## AdaptiveCarryDecoding
 
@@ -3490,6 +3520,18 @@ Exact previously published prerequisite sources reused for the spatial-three res
 
 **Root modules:** [P196.PeriodicCapGluing.Core](<../lean/P196/PeriodicCapGluing/Core.lean>), [P196.PeriodicCapGluing.Boundary](<../lean/P196/PeriodicCapGluing/Boundary.lean>), [P196.PeriodicCapGluing.Rotation](<../lean/P196/PeriodicCapGluing/Rotation.lean>), [P196.PeriodicCapGluing.FrameMass](<../lean/P196/PeriodicCapGluing/FrameMass.lean>), [P196.PeriodicCapGluing.RightPeel](<../lean/P196/PeriodicCapGluing/RightPeel.lean>).
 
+## PeriodicCapReturn
+
+**registered-result** — Longer physical cap returns and spatial-three lap constraints
+
+LEAN-VERIFIED open 456-step fixture blocks transport their actual final seams. Every positive finite literal return period divisible by76 gives the original ordinary all-time Lychrel conclusion. Existing resetting-tile collar gluing extends to these periods with every closing edge retained. The published spatial-three mass certificates imply exact lap residues r+3*j modulo9 and require3 to divide the number of228-step laps, at all cap widths and each of the three canonical spatial cuts. Complete684-row cap certificates have a checked ordinary all-time handoff. No actual cap, Lychrel instance, new primitive bulk, or P196 verdict is supplied.
+
+**Endpoint registry:** [lean/registry.d/PeriodicCapReturn.json](<../lean/registry.d/PeriodicCapReturn.json>). **Modules:** 3. **Endpoint registrations:** 17.
+
+**Root modules:** [P196.PeriodicCapReturn.SpatialThree](<../lean/P196/PeriodicCapReturn/SpatialThree.lean>).
+
+**Result documentation:** [results/PeriodicCapReturn.md](<../results/PeriodicCapReturn.md>).
+
 ## PeriodicResetTiles
 
 **registered-result** — Finite reset-tile cap assembly
@@ -4597,6 +4639,18 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 **Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
 
 **Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+
+## W20ScalarT240OuterThird49
+
+**registered-result** — Original cap phase49 three-cell obstruction through eight physical edges
+
+Original capsB width>=3 excludes the actual outer prefix [10,6,2] at49/129/209. Eight shared physical prefix edges, actual omitted-suffix carries and known heads remain. No cap witness or global third2 projection.
+
+**Endpoint registry:** [lean/registry.d/W20ScalarT240OuterThird49.json](<../lean/registry.d/W20ScalarT240OuterThird49.json>). **Modules:** 2. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.W20ScalarT240.OuterThird49](<../lean/P196/W20ScalarT240/OuterThird49.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterThird49.md](<../reports/W20ScalarT240OuterThird49.md>).
 
 ## W20ScalarT240OuterThird51
 
