@@ -1,0 +1,16 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+namespace Agent104.DFASafety.Native22CoreFacts.ParentData.Part04
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def parents : Array (Option Nat) := #[some 1166, some 1168, some 1169, some 1170, some 1171, some 1172, some 1173, some 1176, some 1840, some 1840, some 1182, some 1184, some 1186, some 1188, some 1195, some 1197, some 1198, some 1205, some 1972, some 1209, some 1212, some 1213, some 1214, some 1216, some 1218, some 1220, some 1221, some 1227, some 1228, some 1229, some 1230, some 1983, some 1231, some 1232, some 1234, some 1235, some 1236, some 1241, some 1245, some 1246, some 1249, some 1250, some 1257, some 1258, some 1259, some 1998, some 1260, some 1261, some 1263, some 1264, some 1265, some 1267, some 1270, some 1272, some 1275, some 1276, some 1278, some 1280, some 1281, some 1282, some 1284, some 1290, some 1291, some 1293, some 1294, some 1296, some 1297, some 1298, some 1300, some 1301, some 1302, some 2027, some 1305, some 1306, some 1307, some 1309, some 1310, some 1311, some 1312, some 1314, some 1315, some 1316, some 1317, some 1324, some 1325, some 1326, some 1327, some 1329, some 1330, some 1331, some 1332, some 1333, some 1334, some 1335, some 1336, some 1337, some 1338, some 1339, some 1340, some 1341, some 1342, some 1348, some 1349, some 1350, some 1351, some 1352, some 1353, some 1354, some 1355, some 1356, some 1357, some 1358, some 1359, some 1360, some 1361, some 1362, some 1365, some 1366, some 1367, some 1368, some 1369, some 1371, some 1372, some 1373, some 1374, some 1375, some 1376, some 1377, some 1378, some 1379, some 1380, some 1381, some 1382, some 1383, some 1384, some 1385, some 1387, some 1388, some 1390, some 1391, some 1392, some 1393, some 1394, some 1396, some 1397, some 1398, some 1399, some 1400, some 1401, some 1402, some 1403, some 1404, some 1405, some 1406, some 1407, some 1408, some 1409, some 1410, some 1411, some 1412, some 1416, some 1417, some 1418, some 1419, some 1420, some 1421, some 1422, some 1423, some 1424, some 1425, some 1426, some 1427, some 1428, some 1429, some 1430, some 1431, some 1432, some 1433, some 1434, some 1435, some 1437, some 1438, some 1439, some 1440, some 1441, some 1442, some 1443, some 1444, some 1445, some 1446, some 1447, some 1451, some 1452, some 1453, some 1454, some 1455, some 1456, some 1457, some 1458, some 1459, some 1460, some 1461, some 1462, some 1463, some 1464, some 1465, some 1466, some 1467, some 1468, some 1469, some 1470, some 1471, some 1472, some 1473, some 1474, some 1475, some 1476, some 1477, some 1478, some 1479, some 1480, some 1481, some 1482, some 1483, some 1484, some 1485, some 1486, some 1487, some 1488, some 1489, some 1490, some 1491, some 1492, some 1493, some 1494, some 1495, some 1496, some 1497, some 1498, some 1499, some 1500, some 1501, some 1502, some 1503, some 1504, some 1505, some 1506, some 1507, some 1508, some 1509, some 1510, some 1511, some 1512, some 1513, some 1514, some 1515]
+
+theorem parent_count : parents.size = 256 := by
+  decide +kernel
+
+#print axioms parent_count
+end Agent104.DFASafety.Native22CoreFacts.ParentData.Part04

@@ -1,0 +1,16 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+namespace Agent104.DFASafety.Native22CoreFacts.ParentData.Part06
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+def parents : Array (Option Nat) := #[some 1802, some 1804, some 1805, some 1806, some 1807, some 1808, some 1809, some 1810, some 1811, some 1812, some 1813, some 1814, some 1815, some 1816, some 1817, some 1818, some 1819, some 1820, some 1821, some 1822, some 1823, some 1824, some 1825, some 1827, some 1828, some 1829, some 1830, some 1831, some 1832, some 1833, some 1836, some 1839, some 1841, some 1843, some 1847, some 1849, some 1850, some 1851, some 1852, some 1853, some 1854, some 1857, some 1859, some 1861, some 1862, some 1863, some 1865, some 1868, some 1869, some 1871, some 1872, some 1873, some 1874, some 1875, some 1876, some 1877, some 1878, some 1879, some 1880, some 1881, some 1882, some 1883, some 1884, some 1885, some 1886, some 1887, some 1888, some 1889, some 1890, some 1891, some 1892, some 1893, some 1894, some 1895, some 1896, some 1897, some 1898, some 1899, some 1900, some 1901, some 1902, some 1903, some 1904, some 1905, some 1906, some 1907, some 1908, some 1909, some 1910, some 1911, some 1912, some 1913, some 1914, some 1915, some 1916, some 1917, some 1918, some 1919, some 1920, some 1921, some 1922, some 1923, some 1924, some 1925, some 1926, some 1927, some 1928, some 1929, some 1930, some 1931, some 1932, some 1933, some 1934, some 1935, some 1936, some 1938, some 1939, some 1940, some 1941, some 1942, some 1943, some 1944, some 1945, some 1946, some 1947, some 1948, some 1949, some 1950, some 1951, some 1952, some 1953, some 1954, some 1955, some 1956, some 1957, some 1958, some 1960, some 1961, some 1962, some 1964, some 1965, some 2522, some 1972, some 1973, some 1975, some 2522, some 1976, some 1980, some 1981, some 1983, some 1987, some 1991, some 1992, some 1997, some 1998, some 2005, some 2006, some 2007, some 2008, some 2010, some 2012, some 2013, some 2014, some 2015, some 2016, some 2635, some 2021, some 2022, some 2023, some 2024, some 2025, some 2026, some 2027, some 2028, some 2029, some 2030, some 2031, some 2032, some 2033, some 2035, some 2036, some 2037, some 2038, some 2040, some 2041, some 2042, some 2043, some 2045, some 2046, some 2048, some 2049, some 2050, some 2051, some 2052, some 2054, some 2055, some 2056, some 2057, some 2059, some 2060, some 2063, some 2064, some 2065, some 2066, some 2620, some 2067, some 2068, some 2071, some 2072, some 2073, some 2074, some 2075, some 2076, some 2077, some 2078, some 2079, some 2080, some 2081, some 2082, some 2083, some 2084, some 2085, some 2086, some 2087, some 2088, some 2089, some 2090, some 2091, some 2092, some 2093, some 2626, some 2094, some 2095, some 2096, some 2098, some 2100, some 2101, some 2102, some 2104, some 2105, some 2108, some 2109, some 2111, some 2112, some 2113, some 2114, some 2115, some 2116, some 2119, some 2120, some 2121, some 2122, some 2123, some 2124, some 2125, some 2126]
+
+theorem parent_count : parents.size = 256 := by
+  decide +kernel
+
+#print axioms parent_count
+end Agent104.DFASafety.Native22CoreFacts.ParentData.Part06
