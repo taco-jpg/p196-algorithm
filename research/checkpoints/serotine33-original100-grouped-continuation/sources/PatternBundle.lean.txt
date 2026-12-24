@@ -1,0 +1,488 @@
+import P196.Direct196History100.Actual
+import P196.Direct196History100.NineFlankScalar
+import P196.Direct196History100.RunCompletion
+
+/-! Fixed-source pattern/control bundle.
+All mathematical declarations 和 proof bodies are preserved from the three frozen components.
+Only their import lines are consolidated. Acceptance requires the separate bounded gate. -/
+
+-- BEGIN COMPONENT PatternFourteen
+
+/-! A finite original-source obstruction for the 100 history.
+    An ordinary adjacency x,14 with digitWeight(x)>=5 forces the actual
+    incoming carry of the next nine run to one. A following run of at least
+    two nines with left flank14 requires that same carry to be zero.
+    All coefficients, maximal runs, and carries belong to one original word.
+    This source draft has not yet passed native verification. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The original ordinary pair x,14 forces a high preceding coefficient
+    of the first successor, hence its actual next incoming carry is one. -/
+theorem overflow_fourteen_predecessor_carry (q : Nat → Nat) (L j : Nat)
+    (hbound : ∀ i, i < L → q i ≤ 18)
+    (hs : ∀ i, i < L → q i = q (L - 1 - i))
+    (hc0 : carry q L = 1) (hj : j + 1 < L)
+    (hfourteen : q (j + 1) = 14) (hx9 : q j ≠ 9)
+    (hweight : 5 ≤ digitWeight (q j)) :
+    carry (nextColumns q L) (j + 2) = 1 := by
+  have hp := overflow_interior_eq_mix q L (j + 1) (by omega) hj hs hc0
+  have he : j + 1 - 1 = j := by omega
+  rw [he, hfourteen, mix_ordinary (q j) 14 (carry q j)
+    (carry q (L - 1 - (j + 1))) (hbound j (by omega)) (by decide)
+    (carry_bounded q L hbound j (by omega))
+    (carry_bounded q L hbound (L - 1 - (j + 1)) (by omega)) hx9 (by decide)] at hp
+  have h14 : digitWeight 14 = 5 := by decide
+  rw [h14] at hp
+  have he' : j + 2 - 1 = j + 1 := by omega
+  have hlarge : 10 ≤ nextColumns q L (j + 2 - 1) := by rw [he', hp]; omega
+  have hmax := overflow_bound q L hc0 (j + 2 - 1) (by omega)
+  have hc := carry_after_non_nine (nextColumns q L) (L + 1) (j + 2)
+    (overflow_bound q L hc0) (by omega) (by omega) (by omega)
+  omega
+
+/-- The four original coefficients x,14,9,9 cannot satisfy the coherent
+    100 constraints when x is nonnine and has digitWeight at least five. -/
+theorem hundred_fourteen_pattern_impossible (q : Nat → Nat) (L j : Nat)
+    (hbound : ∀ i, i < L → q i ≤ 18)
+    (hs : ∀ i, i < L → q i = q (L - 1 - i))
+    (hc0 : carry q L = 1)
+    (hc1 : carry (nextColumns q L) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 → nextColumns (nextColumns q L) (L + 1) i ≤ 9)
+    (hj : j + 3 < L)
+    (hfourteen : q (j + 1) = 14)
+    (hnine : q (j + 2) = 9) (hnine' : q (j + 3) = 9)
+    (hx9 : q j ≠ 9) (hweight : 5 ≤ digitWeight (q j)) : False := by
+  have houter := hundred_outer q L (by omega) hbound hs hc0 hc1 hsmall
+  have hfirst : q 0 ≠ 9 := by omega
+  have hsym0 : q (L - 1) = q 0 := by
+    simpa only [Nat.sub_zero] using (hs 0 (by omega)).symm
+  have hlast : q (L - 1) ≠ 9 := by rw [hsym0]; exact hfirst
+  obtain ⟨a, b, ha0, haj, hjb, hb, hrun, hu9, hv9⟩ :=
+    maximal_nine_run_exists q L (j + 2) (by omega) hnine hfirst hlast
+  have ha : a = j + 2 := by
+    by_cases hbefore : a ≤ j + 1
+    · have hbad := hrun (j + 1) hbefore (by omega)
+      omega
+    · omega
+  subst a
+  have hbne : b ≠ j + 3 := by
+    intro he
+    subst b
+    exact hv9 hnine'
+  have hlen : (j + 2) + 1 < b := by omega
+  have hguard := (overflow_long_run_second_iff q L (j + 2) b hbound hs hc0 hc1
+    (by omega) hlen hb hrun hu9 hv9).mp (fun i _ hib => hsmall i (by omega))
+  have hflank : q (j + 2 - 1) = 14 := by
+    have he : j + 2 - 1 = j + 1 := by omega
+    rw [he]
+    exact hfourteen
+  rw [hflank] at hguard
+  have hzero : carry (nextColumns q L) (j + 2) = 0 := by
+    unfold LongRunGuard at hguard
+    omega
+  have hone := overflow_fourteen_predecessor_carry q L j hbound hs hc0 (by omega)
+    hfourteen hx9 hweight
+  omega
+
+/-- The original four-position obstruction excludes a canonical third-step
+    palindrome under the exact 100 carry history. -/
+theorem canonical_fourteen_pattern_no_palindrome (n L j : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hj : j + 3 < L)
+    (hfourteen : columnSum d L (j + 1) = 14)
+    (hnine : columnSum d L (j + 2) = 9) (hnine' : columnSum d L (j + 3) = 9)
+    (hx9 : columnSum d L j ≠ 9) (hweight : 5 ≤ digitWeight (columnSum d L j)) :
+    ¬ Palindrome (orbit n 3) := by
+  intro hpal
+  exact hundred_fourteen_pattern_impossible (columnSum d L) L j
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L) hc0 hc1
+    ((canonical_hundred_palindrome_iff_small n L d hcan hc0 hc1 hc2).mp hpal)
+    hj hfourteen hnine hnine' hx9 hweight
+
+theorem actual196_fourteen_pattern_no_palindrome (t L j : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hj : j + 3 < L)
+    (hfourteen : columnSum d L (j + 1) = 14)
+    (hnine : columnSum d L (j + 2) = 9) (hnine' : columnSum d L (j + 3) = 9)
+    (hx9 : columnSum d L j ≠ 9) (hweight : 5 ≤ digitWeight (columnSum d L j)) :
+    ¬ Palindrome (orbit 196 (t + 3)) := by
+  intro hpal
+  apply canonical_fourteen_pattern_no_palindrome (orbit 196 t) L j d hcan hc0 hc1 hc2
+    hj hfourteen hnine hnine' hx9 hweight
+  simpa only [← LychrelCertificates.orbit_add] using hpal
+
+#print axioms overflow_fourteen_predecessor_carry
+#print axioms hundred_fourteen_pattern_impossible
+#print axioms canonical_fourteen_pattern_no_palindrome
+#print axioms actual196_fourteen_pattern_no_palindrome
+end Direct196History100
+
+-- END COMPONENT PatternFourteen
+
+-- BEGIN COMPONENT PatternZeroEighteen
+
+/-! SOURCE-ONLY proof attempt, pending the serialized verification queue.
+
+A finite original-word obstruction to the complete 100 history. The pattern
+0,0,18,9,9 passes the previously accepted projected adjacent-pair relation,
+but its actual first successor supplies carry zero to a long nine-run
+boundary whose original left flank eighteen requires carry one.
+All coefficients, maximal-run witnesses and carries belong to the same q.
+-/
+namespace Direct196History100
+
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def ZeroZeroEighteenNineNineAt (q : Nat → Nat) (j : Nat) : Prop :=
+  q j = 0 ∧ q (j + 1) = 0 ∧ q (j + 2) = 18 ∧
+    q (j + 3) = 9 ∧ q (j + 4) = 9
+
+/-- Literal reuse of the accepted local projection. These four compatible
+    edges do not supply a coherent original 100 history. -/
+theorem zero_zero_eighteen_projected_pairs :
+    AllowedPair 0 0 ∧ AllowedPair 0 18 ∧
+      AllowedPair 18 9 ∧ AllowedPair 9 9 := by decide
+
+/-- The first three original coefficients force successor coefficients
+    zero then nine, so their actual outgoing successor carry is zero. -/
+theorem zero_zero_eighteen_prefix_resets (q : Nat → Nat) (L j : Nat)
+    (hbound : ∀ i, i < L → q i ≤ 18)
+    (hs : ∀ i, i < L → q i = q (L - 1 - i))
+    (hc0 : carry q L = 1) (hj : j + 2 < L)
+    (h0 : q j = 0) (h1 : q (j + 1) = 0) (h2 : q (j + 2) = 18) :
+    carry (nextColumns q L) (j + 3) = 0 := by
+  have hr0 : nextColumns q L (j + 1) = 0 := by
+    rw [overflow_interior_eq_mix q L (j + 1) (by omega) (by omega) hs hc0]
+    have he : j + 1 - 1 = j := by omega
+    rw [he, h0, h1]
+    rw [mix_ordinary 0 0 (carry q j) (carry q (L - 1 - (j + 1)))
+      (by decide) (by decide)
+      (carry_bounded q L hbound j (by omega))
+      (carry_bounded q L hbound (L - 1 - (j + 1)) (by omega))
+      (by decide) (by decide)]
+    decide
+  have hr9 : nextColumns q L (j + 2) = 9 := by
+    rw [overflow_interior_eq_mix q L (j + 2) (by omega) hj hs hc0]
+    have he : j + 2 - 1 = j + 1 := by omega
+    rw [he, h1, h2]
+    rw [mix_ordinary 0 18 (carry q (j + 1)) (carry q (L - 1 - (j + 2)))
+      (by decide) (by decide)
+      (carry_bounded q L hbound (j + 1) (by omega))
+      (carry_bounded q L hbound (L - 1 - (j + 2)) (by omega))
+      (by decide) (by decide)]
+    decide
+  have hcBound := carry_bounded (nextColumns q L) (L + 1)
+    (overflow_bound q L hc0) (j + 1) (by omega)
+  have hreset : carry (nextColumns q L) (j + 2) = 0 := by
+    change (nextColumns q L (j + 1) + carry (nextColumns q L) (j + 1)) / 10 = 0
+    rw [hr0]
+    omega
+  change (nextColumns q L (j + 2) + carry (nextColumns q L) (j + 2)) / 10 = 0
+  rw [hr9, hreset]
+  decide
+
+/-- Original bounded symmetric words with overflow, then nongrowth to a
+    completely small second successor, exclude this five-coefficient pattern. -/
+theorem hundred_no_zero_zero_eighteen_nine_nine (q : Nat → Nat) (L j : Nat)
+    (hbound : ∀ i, i < L → q i ≤ 18)
+    (hs : ∀ i, i < L → q i = q (L - 1 - i))
+    (hc0 : carry q L = 1)
+    (hc1 : carry (nextColumns q L) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 → nextColumns (nextColumns q L) (L + 1) i ≤ 9)
+    (hj : j + 4 < L) : ¬ ZeroZeroEighteenNineNineAt q j := by
+  rintro ⟨h0, h1, h2, h3, h4⟩
+  have hL : 0 < L := by omega
+  have houter := hundred_outer q L hL hbound hs hc0 hc1 hsmall
+  have hfirst : q 0 ≠ 9 := by omega
+  have hlastEq : q (L - 1) = q 0 := by
+    simpa only [Nat.sub_zero] using (hs 0 hL).symm
+  have hlast : q (L - 1) ≠ 9 := by
+    rw [hlastEq]
+    exact hfirst
+  obtain ⟨a, b, ha0, haj, hjb, hb, hrun, hu9, hv9⟩ :=
+    maximal_nine_run_exists q L (j + 3) (by omega) h3 hfirst hlast
+  have hstart : a = j + 3 := by
+    by_cases he : a = j + 3
+    · exact he
+    · have hbad := hrun (j + 2) (by omega) (by omega)
+      omega
+  subst a
+  have hlong : j + 3 + 1 < b := by
+    by_cases he : b = j + 4
+    · have hbad : q b = 9 := by rw [he]; exact h4
+      exact False.elim (hv9 hbad)
+    · omega
+  have hleft18 : q (j + 3 - 1) = 18 := by
+    have he : j + 3 - 1 = j + 2 := by omega
+    simpa only [he] using h2
+  have hguard := (overflow_long_run_second_iff q L (j + 3) b
+    hbound hs hc0 hc1 ha0 hlong hb hrun hu9 hv9).mp
+    (fun i _ hib => hsmall i (by omega))
+  have hreset := zero_zero_eighteen_prefix_resets q L j hbound hs hc0
+    (by omega) h0 h1 h2
+  rw [hleft18, hreset] at hguard
+  unfold LongRunGuard at hguard
+  omega
+
+/-- Complete original canonical 100 histories cannot end in a palindrome
+    when this five-coefficient pattern occurs anywhere in their source. -/
+theorem canonical_zero_zero_eighteen_nine_nine_obstruction
+    (n L j : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hj : j + 4 < L)
+    (hpattern : ZeroZeroEighteenNineNineAt (columnSum d L) j) :
+    ¬ Palindrome (orbit n 3) := by
+  intro hpal
+  have hsmall := (canonical_hundred_palindrome_iff_small n L d hcan hc0 hc1 hc2).mp hpal
+  exact hundred_no_zero_zero_eighteen_nine_nine (columnSum d L) L j
+    (columnSum_bounded d L hcan.2.1) (columnSum_symmetric d L)
+    hc0 hc1 hsmall hj hpattern
+
+/-- The same obstruction at an arbitrary actual196 source time. -/
+theorem actual196_zero_zero_eighteen_nine_nine_obstruction
+    (t L j : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc0 : carry (columnSum d L) L = 1)
+    (hc1 : carry (nextColumns (columnSum d L) L) (L + 1) = 0)
+    (hc2 : carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0)
+    (hj : j + 4 < L)
+    (hpattern : ZeroZeroEighteenNineNineAt (columnSum d L) j) :
+    ¬ Palindrome (orbit 196 (t + 3)) := by
+  have h := canonical_zero_zero_eighteen_nine_nine_obstruction
+    (orbit 196 t) L j d hcan hc0 hc1 hc2 hj hpattern
+  simpa only [← LychrelCertificates.orbit_add] using h
+
+#print axioms zero_zero_eighteen_prefix_resets
+#print axioms zero_zero_eighteen_projected_pairs
+#print axioms hundred_no_zero_zero_eighteen_nine_nine
+#print axioms canonical_zero_zero_eighteen_nine_nine_obstruction
+#print axioms actual196_zero_zero_eighteen_nine_nine_obstruction
+
+end Direct196History100
+
+-- END COMPONENT PatternZeroEighteen
+
+-- BEGIN COMPONENT RunGuardControl
+
+/-! UNVERIFIED SOURCE DRAFT: one fixed canonical original100 control.
+
+The complete first-successor LowSource alphabet 和 every maximal original
+nine-run flank condition hold, but an actual second-row carry guard fails.
+The same numeral has no palindrome at steps0 through3. No196 orbit
+membership or all-time claim is asserted. Pending RunCompletion is not
+imported. The earlier14-column candidate is preserved separately because
+it already had a palindrome at step2.
+-/
+
+namespace Direct196History100.RunGuardControl
+
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def digits : Nat → Nat
+  | 0 => 1
+  | 1 => 9
+  | 2 => 0
+  | 3 => 0
+  | 4 => 9
+  | 5 => 0
+  | 6 => 0
+  | 7 => 1
+  | 8 => 9
+  | 9 => 9
+  | 10 => 9
+  | 11 => 9
+  | 12 => 0
+  | 13 => 0
+  | 14 => 9
+  | 15 => 9
+  | _ => 0
+
+def columns : Nat → Nat := columnSum digits 16
+def firstRow : Nat → Nat := nextColumns columns 16
+def secondRow : Nat → Nat := nextColumns firstRow 17
+
+theorem canonical_source : Canonical 9900999910090091 digits 16 := by
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  have he : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨
+      i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨
+      i = 14 ∨ i = 15 := by omega
+  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- The three literal coefficient rows use the same ordinary source. -/
+theorem coefficient_trace :
+    (List.range 16).map columns =
+      [10, 18, 0, 0, 18, 9, 9, 10, 10, 9, 9, 18, 0, 0, 18, 10] ∧
+    (List.range 17).map firstRow =
+      [1, 10, 9, 0, 9, 9, 0, 1, 2, 1, 0, 9, 9, 0, 9, 10, 1] ∧
+    (List.range 17).map secondRow =
+      [3, 0, 9, 1, 18, 18, 0, 2, 4, 2, 0, 18, 18, 1, 9, 0, 3] := by decide
+
+theorem carry_trace :
+    (List.range 17).map (carry columns) =
+      [0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1] ∧
+    (List.range 18).map (carry firstRow) =
+      [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0] ∧
+    (List.range 18).map (carry secondRow) =
+      [0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0] := by decide
+
+theorem actual100 :
+    carry columns 16 = 1 ∧ carry firstRow 17 = 0 ∧ carry secondRow 17 = 0 := by decide
+
+/-- Every coefficient of the complete first successor lies in LowSource. -/
+theorem whole_first_profile : ∀ i, i < 17 → LowSource (firstRow i) := by
+  intro i hi
+  unfold LowSource
+  have he : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨
+      i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨
+      i = 14 ∨ i = 15 ∨ i = 16 := by omega
+  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+private theorem original_nine_positions (i : Nat) (hi : i < 16) :
+    columns i = 9 ↔ i = 5 ∨ i = 6 ∨ i = 9 ∨ i = 10 := by
+  have he : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨
+      i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨
+      i = 14 ∨ i = 15 := by omega
+  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- Exhaustive run locations inside this one fixed word, with actual flanks. -/
+theorem maximal_run_locations (a b : Nat)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < 16)
+    (hrun : ∀ j, a ≤ j → j < b → columns j = 9)
+    (hu9 : columns (a - 1) ≠ 9) (hv9 : columns b ≠ 9) :
+    (a = 5 ∧ b = 7) ∨ (a = 9 ∧ b = 11) := by
+  have ha := (original_nine_positions a (by omega)).mp
+    (hrun a (Nat.le_refl a) hab)
+  rcases ha with ha | ha | ha | ha
+  · subst a
+    have hnot6 : b ≠ 6 := by
+      intro he
+      subst b
+      exact hv9 (by decide)
+    have hstop : ¬ 7 < b := by
+      intro hlt
+      have hbad := hrun 7 (by decide) hlt
+      change 10 = 9 at hbad
+      omega
+    exact Or.inl ⟨rfl, by omega⟩
+  · subst a
+    exact False.elim (hu9 (by decide))
+  · subst a
+    have hnot10 : b ≠ 10 := by
+      intro he
+      subst b
+      exact hv9 (by decide)
+    have hstop : ¬ 11 < b := by
+      intro hlt
+      have hbad := hrun 11 (by decide) hlt
+      change 18 = 9 at hbad
+      omega
+    exact Or.inr ⟨rfl, by omega⟩
+  · subst a
+    exact False.elim (hu9 (by decide))
+
+/-- Both actual maximal runs satisfy the accepted75-pair flank predicate. -/
+theorem all_maximal_run_flanks (a b : Nat)
+    (ha0 : 0 < a) (hab : a < b) (hb : b < 16)
+    (hrun : ∀ j, a ≤ j → j < b → columns j = 9)
+    (hu9 : columns (a - 1) ≠ 9) (hv9 : columns b ≠ 9) :
+    LongNineFlanks (columns (a - 1)) (columns b) := by
+  rcases maximal_run_locations a b ha0 hab hb hrun hu9 hv9 with
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+
+/-- The actual second-row guard fails at the left output endpoint of [5,7). -/
+theorem actual_second_guard_failure :
+    ¬ LowGuard (firstRow 5) (carry firstRow 5) (carry firstRow (17 - 1 - 5)) := by
+  change ¬ LowGuard 9 0 0
+  unfold LowGuard
+  decide
+
+theorem second_has_eighteen : secondRow 5 = 18 := by decide
+
+theorem numeral_trace :
+    (List.range 4).map (orbit 9900999910090091) =
+      [9900999910090091, 11801900110080190, 20909901210991001, 30929802421981903] := by decide
+
+/-- The accepted canonical100 criterion detects the failed third palindrome. -/
+theorem third_not_palindrome : ¬ Palindrome (orbit 9900999910090091 3) := by
+  intro hpal
+  have hsmall := (canonical_hundred_palindrome_iff_small 9900999910090091 16 digits
+    canonical_source actual100.1 actual100.2.1 actual100.2.2).mp hpal
+  have hbad := hsmall 5 (by decide)
+  change secondRow 5 ≤ 9 at hbad
+  rw [second_has_eighteen] at hbad
+  omega
+
+/-- This strengthened control has no earlier palindrome in the tested history. -/
+theorem no_palindrome_through_three (k : Nat) (hk : k ≤ 3) :
+    ¬ Palindrome (orbit 9900999910090091 k) := by
+  have he : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases he with rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · exact third_not_palindrome
+
+/-- Whole first-successor alphabet 和 every maximal-run flank condition,
+    under the actual100 clock, do not force a palindrome by the third step. -/
+theorem whole_first_alphabet_not_sufficient :
+    ∃ (n L : Nat) (d : Nat → Nat),
+      Canonical n d L ∧
+      carry (columnSum d L) L = 1 ∧
+      carry (nextColumns (columnSum d L) L) (L + 1) = 0 ∧
+      carry (nextColumns (nextColumns (columnSum d L) L) (L + 1)) (L + 1) = 0 ∧
+      (∀ i, i < L + 1 → LowSource (nextColumns (columnSum d L) L i)) ∧
+      (∀ a b, 0 < a → a < b → b < L →
+        (∀ j, a ≤ j → j < b → columnSum d L j = 9) →
+        columnSum d L (a - 1) ≠ 9 → columnSum d L b ≠ 9 →
+        LongNineFlanks (columnSum d L (a - 1)) (columnSum d L b)) ∧
+      (∀ k, k ≤ 3 → ¬ Palindrome (orbit n k)) := by
+  exact ⟨9900999910090091, 16, digits, canonical_source, actual100.1,
+    actual100.2.1, actual100.2.2, whole_first_profile,
+    all_maximal_run_flanks, no_palindrome_through_three⟩
+
+#print axioms canonical_source
+#print axioms coefficient_trace
+#print axioms carry_trace
+#print axioms actual100
+#print axioms whole_first_profile
+#print axioms maximal_run_locations
+#print axioms all_maximal_run_flanks
+#print axioms actual_second_guard_failure
+#print axioms second_has_eighteen
+#print axioms numeral_trace
+#print axioms third_not_palindrome
+#print axioms no_palindrome_through_three
+#print axioms whole_first_alphabet_not_sufficient
+
+end Direct196History100.RunGuardControl
+
+-- END COMPONENT RunGuardControl

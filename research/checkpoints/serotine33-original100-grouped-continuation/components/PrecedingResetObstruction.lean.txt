@@ -1,0 +1,97 @@
+import P196.Direct196History100.PrecedingResetImage
+import P196.Direct196History100.SingletonCompletion
+import P196.Direct196History100.PredecessorCompletion
+
+/-! SOURCE-ONLY actual-predecessor obstruction. The old pattern0,0,0,9,4,H
+with H>=10 creates0,0,18,9,X with X<=17 in its actual nongrowth successor.
+The subsequent100 guard forces the same X to18. No occurrence of the old
+pattern in the196 orbit is asserted. -/
+
+namespace Direct196History100
+open Lychrel196 DecimalDigits FoldedDecimal Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def PrecedingResetPattern (p : Nat → Nat) (j : Nat) : Prop :=
+  p j = 0 ∧ p (j + 1) = 0 ∧ p (j + 2) = 0 ∧
+    p (j + 3) = 9 ∧ p (j + 4) = 4 ∧ 10 ≤ p (j + 5)
+
+/-- An old source with this pattern cannot have the following small100 row. -/
+theorem preceding_reset_pattern_impossible (p : Nat → Nat) (L j : Nat)
+    (hbound : ∀ i, i < L → p i ≤ 18)
+    (hs : ∀ i, i < L → p i = p (L - 1 - i))
+    (hprior : carry p L = 0)
+    (hc0 : carry (nextColumns p L) L = 1)
+    (hc1 : carry (nextColumns (nextColumns p L) L) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 →
+      nextColumns (nextColumns (nextColumns p L) L) (L + 1) i ≤ 9)
+    (hj : j + 5 < L) : ¬ PrecedingResetPattern p j := by
+  rintro ⟨h0, h1, h2, h9, h4, hhigh⟩
+  have himage := nongrowth_preceding_reset_image p L j hbound hs hprior hj
+    h0 h1 h2 h9 h4 hhigh
+  have hq : nextColumns p L = columnSum (output p) L := by
+    funext i
+    simp only [nextColumns, hprior, if_true]
+  have hqb : ∀ i, i < L → nextColumns p L i ≤ 18 := by
+    rw [hq]
+    apply columnSum_bounded
+    intro i _
+    exact output_bounded p i
+  have hqs : ∀ i, i < L → nextColumns p L i = nextColumns p L (L - 1 - i) := by
+    rw [hq]
+    exact columnSum_symmetric (output p) L
+  have hpattern : ZeroZeroEighteenNineAt (nextColumns p L) (j + 1) := by
+    exact ⟨himage.1, himage.2.1, himage.2.2.1, himage.2.2.2.1⟩
+  have hforced := hundred_zero_zero_eighteen_nine_forces_extension (nextColumns p L)
+    L (j + 1) hqb hqs hc0 hc1 hsmall (by omega) hpattern
+  have hx : nextColumns p L (j + 5) = 18 := hforced.2.1
+  have hsmallX := himage.2.2.2.2
+  omega
+
+/-- The complete canonical0100 clock binds the old pattern to time4. -/
+theorem canonical_0100_preceding_reset_obstruction (n L j : Nat) (d : Nat → Nat)
+    (hcan : Canonical n d L) (hclock : Clock0100 (columnSum d L) L)
+    (hj : j + 5 < L) (hpattern : PrecedingResetPattern (columnSum d L) j) :
+    ¬ Palindrome (orbit n 4) := by
+  intro hpal
+  rcases hclock with ⟨hprior, hc0, hc1, hc2⟩
+  let p := columnSum d L
+  have hq : nextColumns p L = columnSum (output p) L := by
+    funext i
+    simp only [nextColumns, show carry p L = 0 from hprior, if_true]
+  have hcan1 : Canonical (orbit n 1) (output p) L :=
+    canonical_next_no_overflow n d L hcan hprior
+  have hc0' : carry (columnSum (output p) L) L = 1 := by
+    rw [← hq]
+    exact hc0
+  have hc1' : carry (nextColumns (columnSum (output p) L) L) (L + 1) = 0 := by
+    rw [← hq]
+    exact hc1
+  have hc2' : carry (nextColumns (nextColumns (columnSum (output p) L) L)
+      (L + 1)) (L + 1) = 0 := by
+    rw [← hq]
+    exact hc2
+  have hpal1 : Palindrome (orbit (orbit n 1) 3) := by
+    simpa only [← LychrelCertificates.orbit_add] using hpal
+  have hsmall' := (canonical_hundred_palindrome_iff_small (orbit n 1) L (output p)
+    hcan1 hc0' hc1' hc2').mp hpal1
+  have hsmall : ∀ i, i < L + 1 →
+      nextColumns (nextColumns (nextColumns p L) L) (L + 1) i ≤ 9 := by
+    simpa only [← hq] using hsmall'
+  exact preceding_reset_pattern_impossible p L j (columnSum_bounded d L hcan.2.1)
+    (columnSum_symmetric d L) hprior hc0 hc1 hsmall hj hpattern
+
+theorem actual196_0100_preceding_reset_obstruction (t L j : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L) (hclock : Clock0100 (columnSum d L) L)
+    (hj : j + 5 < L) (hpattern : PrecedingResetPattern (columnSum d L) j) :
+    ¬ Palindrome (orbit 196 (t + 4)) := by
+  have h := canonical_0100_preceding_reset_obstruction (orbit 196 t) L j d
+    hcan hclock hj hpattern
+  simpa only [← LychrelCertificates.orbit_add] using h
+
+#print axioms preceding_reset_pattern_impossible
+#print axioms canonical_0100_preceding_reset_obstruction
+#print axioms actual196_0100_preceding_reset_obstruction
+end Direct196History100

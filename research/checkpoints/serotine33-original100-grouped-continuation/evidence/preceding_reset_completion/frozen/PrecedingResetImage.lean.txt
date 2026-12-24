@@ -1,0 +1,89 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Direct196History100.Physical
+
+/-! SOURCE-ONLY proof attempt, pending the serialized verification queue.
+
+The actual nongrowth image of the original local pattern0,0,0,9,4,H with
+H at least ten. All forward and reflected inlets are carries of the same
+bounded symmetric p; no independently chosen inlet or numerical search occurs.
+-/
+
+namespace Direct196History100
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Three preceding zero coefficients reset the actual forward carry.
+    The reflected high coefficient supplies one to the four, which supplies
+    zero to the nine. Their actual images are zero,zero,eighteen,nine,
+    followed by a coefficient at most seventeen. -/
+theorem nongrowth_preceding_reset_image (p : Nat → Nat) (L j : Nat)
+    (hbound : ∀ i, i < L → p i ≤ 18)
+    (hs : ∀ i, i < L → p i = p (L - 1 - i))
+    (hc : carry p L = 0)
+    (hj : j + 5 < L)
+    (h0 : p j = 0) (h1 : p (j + 1) = 0) (h2 : p (j + 2) = 0)
+    (h9 : p (j + 3) = 9) (h4 : p (j + 4) = 4)
+    (hhigh : 10 ≤ p (j + 5)) :
+    nextColumns p L (j + 1) = 0 ∧
+      nextColumns p L (j + 2) = 0 ∧
+      nextColumns p L (j + 3) = 18 ∧
+      nextColumns p L (j + 4) = 9 ∧
+      nextColumns p L (j + 5) ≤ 17 := by
+  have hstartBound := carry_bounded p L hbound j (by omega)
+  have hhighBound := hbound (j + 5) hj
+  have hrightBound := carry_bounded p L hbound (L - 1 - (j + 5)) (by omega)
+
+  have hl1 : carry p (j + 1) = 0 := by
+    change (p j + carry p j) / 10 = 0
+    rw [h0]
+    omega
+  have hl2 : carry p (j + 2) = 0 := by
+    change (p (j + 1) + carry p (j + 1)) / 10 = 0
+    rw [h1, hl1] <;> decide
+  have hl3 : carry p (j + 3) = 0 := by
+    change (p (j + 2) + carry p (j + 2)) / 10 = 0
+    rw [h2, hl2] <;> decide
+  have hl4 : carry p (j + 4) = 0 := by
+    change (p (j + 3) + carry p (j + 3)) / 10 = 0
+    rw [h9, hl3] <;> decide
+  have hl5 : carry p (j + 5) = 0 := by
+    change (p (j + 4) + carry p (j + 4)) / 10 = 0
+    rw [h4, hl4] <;> decide
+
+  have hr4 : carry p (L - 1 - (j + 4)) = 1 := by
+    have h := (folded_carry_transition p L (j + 5) hj hs).2
+    have he : L - (j + 5) = L - 1 - (j + 4) := by omega
+    rw [he] at h
+    omega
+  have hr3 : carry p (L - 1 - (j + 3)) = 0 := by
+    have h := (folded_carry_transition p L (j + 4) (by omega) hs).2
+    have he : L - (j + 4) = L - 1 - (j + 3) := by omega
+    rw [he, h4, hr4] at h
+    omega
+  have hr2 : carry p (L - 1 - (j + 2)) = 0 := by
+    have h := (folded_carry_transition p L (j + 3) (by omega) hs).2
+    have he : L - (j + 3) = L - 1 - (j + 2) := by omega
+    rw [he, h9, hr3] at h
+    omega
+  have hr1 : carry p (L - 1 - (j + 1)) = 0 := by
+    have h := (folded_carry_transition p L (j + 2) (by omega) hs).2
+    have he : L - (j + 2) = L - 1 - (j + 1) := by omega
+    rw [he, h2, hr2] at h
+    omega
+
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [folded_emission_no_overflow p L (j + 1) (by omega) hs hc, h1, hl1, hr1] <;> decide
+  · rw [folded_emission_no_overflow p L (j + 2) (by omega) hs hc, h2, hl2, hr2] <;> decide
+  · rw [folded_emission_no_overflow p L (j + 3) (by omega) hs hc, h9, hl3, hr3] <;> decide
+  · rw [folded_emission_no_overflow p L (j + 4) (by omega) hs hc, h4, hl4, hr4] <;> decide
+  · rw [folded_emission_no_overflow p L (j + 5) hj hs hc, hl5]
+    omega
+
+#print axioms nongrowth_preceding_reset_image
+
+end Direct196History100
