@@ -1,0 +1,170 @@
+import P196.NeutralNineBoundaryClock.PredecessorTrace.Positive
+import P196.NeutralNineBoundaryClock.PredecessorTrace.SaturatedTarget
+import P196.NeutralNineBoundaryClock.PredecessorTrace.PhaseSevenTwoGainArithmetic
+
+/-! The same actual predecessor and target states on a phase-seven odd
+edge with run16-to-run19 gain force two exact source words.  The original
+high-exit guard is retained, and the already established global charge
+then excludes both words from a returning LEFT20 cap. -/
+namespace NeutralNineBoundaryClock.PredecessorTrace.PhaseSevenTwoGain
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge N76LiteralBridge.AlternatingCharge
+open NeutralNineLeftCharge NeutralNineTailBudget
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+/-- A literal original phase-seven edge into an absent target predecessor
+has only these two words when the source trailing run is sixteen.  All
+states and ports are the supplied states of the same physical trace. -/
+theorem actual_two_gain_candidates (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (t : Nat) (ht : t<228) (hphase : t%76=7)
+    (s z : BoundaryState) (p q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hBase : RefinedBoundaryEdge t s z)
+    (hGoodS : GoodPredecessor t s p)
+    (hP : RealizesPredecessor (P t) t s p)
+    (hGoodZ : GoodPredecessor ((t+1)%228) z q)
+    (hq : q.previous=none)
+    (hBandZ : RefinedGoodBoundary ((t+1)%228) z)
+    (hRun : s.run=16) :
+    s.carry=0 ∧
+      ((P t=[8,12,4,4]++List.replicate 16 9 ∧ z.defect=4) ∨
+       (P t=[8,13,4,4]++List.replicate 16 9 ∧ z.defect=6)) := by
+  have ho : t%2=1 := by
+    have hp := parity76 t
+    rw [hphase] at hp
+    omega
+  have hn : ¬t%2=0 := by omega
+  have hm : move t=1 := by rw [move,hphase]; rfl
+  have hlow : (tableFrame (t%76)).lowIn=0 := by rw [hphase]; rfl
+  have hzrun : z.run=19 := by
+    have hh : z.run=19 ∧
+        q.inlet=(tableFrame (((t+1)%228)%76)).lowIn := by
+      simpa only [hq] using hGoodZ.2.1
+    exact hh.1
+  have hstep := hBase.1
+  simp only [BoundaryEdge,if_neg hn] at hstep
+  have hsx : s.defect=4+10*s.carry := by
+    rcases hstep.2 with h | h
+    · exact h.1
+    · have hr := h.2.1
+      omega
+  have hgain : s.run+move t<z.run := by omega
+  have hpins := actual_positive_predecessor P hw hL t ht s z p
+    hRs hRz hBase hGoodS hP ho hgain
+  obtain ⟨E,hE,hIn⟩ := realizes_pair (P t) t s p (4+10*s.carry) hP hpins.1
+  have hElen : E.length=2 := by
+    have hl := congrArg List.length hE
+    simp only [hw t ht,hRun,List.length_append,List.length_cons,
+      List.length_nil,List.length_replicate] at hl
+    omega
+  obtain ⟨a,b,rfl⟩ : ∃ a b, E=[a,b] := by
+    cases E with
+    | nil => simp at hElen
+    | cons a E =>
+      cases E with
+      | nil => simp at hElen
+      | cons b R =>
+        have hR : R=[] := by
+          apply List.length_eq_zero_iff.mp
+          simp only [List.length_cons] at hElen
+          omega
+        exact ⟨a,b,by rw [hR]⟩
+  have hshape : P t=[a,b]++
+      ([4+10*s.carry,4+10*s.carry]++List.replicate 16 9) := by
+    simpa only [hsx,hRun,List.append_assoc] using hE
+  have hc : s.carry≤1 := by
+    rw [hRs.2.1]
+    exact exit_bound (P t++[9,9]) _ (low_in_bound t) (hL t ht).1
+  have ha : a≤18 := (hL t ht).1 a (by rw [hshape]; simp)
+  have hb : b≤18 := (hL t ht).1 b (by rw [hshape]; simp)
+  have hin : (b+a/10)/10=1-s.carry := by
+    have hh := hIn.symm.trans hpins.2
+    simpa only [hlow,exitCarry,digits,Nat.add_zero] using hh
+  have hBexit : exitCarry
+      ([4+10*s.carry,4+10*s.carry]++List.replicate 16 9).reverse
+      (1-s.carry)=s.carry := by
+    have hh : s.carry=0 ∨ s.carry=1 := by omega
+    rcases hh with hh | hh <;> rw [hh] <;> decide +kernel
+  have hcomp : 1-s.carry≤1 := by omega
+  have hNexit : exitCarry [9,9] (1-s.carry)=1-s.carry :=
+    nine_exit 2 (1-s.carry) hcomp
+  have hhigh : exitCarry (P t++[9,9]).reverse (1-s.carry)=
+      (a+(b+s.carry)/10)/10 := by
+    rw [hshape]
+    simp only [List.reverse_append,exit_append]
+    change exitCarry [b,a]
+      (exitCarry ([4+10*s.carry,4+10*s.carry]++List.replicate 16 9).reverse
+        (exitCarry [9,9] (1-s.carry)))=_
+    rw [hNexit,hBexit]
+    rfl
+  have hguard : (a+(b+s.carry)/10)/10=0 := by
+    have hg := (hL t ht).2.1
+    change (if exitCarry (P t++[9,9]).reverse (1-leftCarry (P t) t)=0
+      then (tableFrame (t%76)).prefix0 else (tableFrame (t%76)).prefix1)=true at hg
+    rw [← hRs.2.1,hhigh,hphase] at hg
+    change (if (a+(b+s.carry)/10)/10=0 then true else false)=true at hg
+    by_cases hh : (a+(b+s.carry)/10)/10=0
+    · exact hh
+    · simp only [if_neg hh,Bool.false_eq_true] at hg
+  obtain ⟨a',b',B,hOuter,hB,hRoute,hfirst,hsecond⟩ :=
+    SaturatedTarget.actual_saturated_target P hw hL t ht ho hm z q
+      hRz hGoodZ hq
+  have hcols : a'=a ∧ b'=b ∧
+      B=[4+10*s.carry,4+10*s.carry]++List.replicate 16 9 := by
+    have hh := hOuter.symm.trans hshape
+    simpa only [List.cons_append,List.nil_append,List.cons.injEq] using hh
+  rcases hcols with ⟨rfl,rfl,rfl⟩
+  rw [← hRs.2.1,hlow,hBexit] at hfirst hsecond
+  rw [hphase] at hfirst
+  change a%10+(a+(b+s.carry)/10)%10=17 at hfirst
+  change (b+a/10)%10+(b+s.carry)%10=z.defect at hsecond
+  have he : ((t+1)%228)%2=0 := by omega
+  have hband := hBandZ.2 he
+  rw [hstep.1] at hband
+  have hclass := PhaseSevenTwoGainArithmetic.guarded_two_gain a b s.carry z.defect
+    ha hb hc hin hguard hfirst hsecond hband
+  rcases hclass with ⟨hc0,ha8,h12 | h13⟩
+  · refine ⟨hc0,Or.inl ⟨?_,h12.2⟩⟩
+    simpa [hc0,ha8,h12.1] using hshape
+  · refine ⟨hc0,Or.inr ⟨?_,h13.2⟩⟩
+    simpa [hc0,ha8,h13.1] using hshape
+
+/-- Neither exact guarded candidate obeys the existing mod11 charge of
+the actual returning cap. This excludes the specified physical edge,
+not merely a transition in a freely chosen boundary graph. -/
+theorem no_actual_two_gain (P : Nat → List Nat)
+    (hw : ∀ u, u<228 → (P u).length=20) (hL : LeftCaps228 P)
+    (t : Nat) (ht : t<228) (hphase : t%76=7)
+    (s z : BoundaryState) (p q : PredecessorState)
+    (hRs : RealizesBoundary P t s)
+    (hRz : RealizesBoundary P ((t+1)%228) z)
+    (hBase : RefinedBoundaryEdge t s z)
+    (hGoodS : GoodPredecessor t s p)
+    (hP : RealizesPredecessor (P t) t s p)
+    (hGoodZ : GoodPredecessor ((t+1)%228) z q)
+    (hq : q.previous=none)
+    (hBandZ : RefinedGoodBoundary ((t+1)%228) z)
+    (hRun : s.run=16) : False := by
+  have hc := left20_charge_rows P hw hL t ht
+  have hr : rho t=2 := by rw [rho,hphase]; rfl
+  rw [hr] at hc
+  obtain ⟨_,hshape | hshape⟩ := actual_two_gain_candidates P hw hL t ht hphase
+    s z p q hRs hRz hBase hGoodS hP hGoodZ hq hBandZ hRun
+  · rw [hshape.1] at hc
+    change (7:Int)=2 at hc
+    omega
+  · rw [hshape.1] at hc
+    change (6:Int)=2 at hc
+    omega
+
+#print axioms actual_two_gain_candidates
+#print axioms no_actual_two_gain
+end NeutralNineBoundaryClock.PredecessorTrace.PhaseSevenTwoGain
