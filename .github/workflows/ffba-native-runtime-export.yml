@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - name: Check exact tooling-only scope
         id: scope
@@ -31,11 +31,11 @@ jobs:
           import ast,hashlib,json,os,pathlib,subprocess
           packet=pathlib.Path(os.environ["P196_RUNTIME_PACKET"])
           raw=(packet/"control.json").read_bytes()
-          assert hashlib.sha256(raw).hexdigest()=="53f1702785b793a00b9b895c818b2f7f290a91570504444c34b150efdbf61d4c"
+          assert hashlib.sha256(raw).hexdigest()=="a898dc4d626715ed9a7e1382b2215e6f24902a8f145a4e7049ed4a5caf4a425f"
           control=json.loads(raw)
           assert control["p196_compilations"]==control["p196_replays"]==0
           assert control["proof_acceptance_credit"]==0
-          expected={str(packet/name) for name in ["control.json","export_runtime.py","README.md"]}
+          expected={str(packet/"control.json")} | {str(packet/item["path"]) for item in control["files"]}
           expected.add(".github/workflows/ffba-native-runtime-export.yml")
           changed=set(subprocess.check_output(["git","diff","--name-only",os.environ["P196_RUNTIME_BASE"],"HEAD"],text=True).splitlines())
           assert changed==expected,(changed,expected)
@@ -46,16 +46,34 @@ jobs:
               if path.suffix==".py": ast.parse(data)
           print("EXACT_TOOL_EXPORT_SCOPE_PASS;NO_P196_PROOF_EXECUTION")
           PY
-      - name: Run repository maintenance checks before tool provisioning
+      - name: Run blocking repository maintenance regression tests
         id: maintenance
         timeout-minutes: 20
         shell: bash
         run: |
           set -euo pipefail
           python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/maintenance-tests.log"
-          python3 tools/research_catalog.py --write 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/catalog-write.log"
-          python3 tools/research_catalog.py --check 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/catalog-check.log"
-          python3 tools/check_references.py --check 2>&1 | tee "$RUNNER_TEMP/p196_native_runtime_export/references-check.log"
+      - name: Run all catalog and reference checks and retain their actual outcomes
+        id: catalog
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,subprocess,sys
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_native_runtime_export"
+          results=[]
+          for name,args in [
+              ("catalog-write",["tools/research_catalog.py","--write"]),
+              ("catalog-check",["tools/research_catalog.py","--check"]),
+              ("references-check",["tools/check_references.py","--check"])]:
+              result=subprocess.run([sys.executable,*args],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+              (out/(name+".log")).write_bytes(result.stdout)
+              results.append({"name":name,"command":[sys.executable,*args],"returncode":result.returncode})
+              print(name,"returncode",result.returncode,flush=True)
+          (out/"catalog_outcomes.json").write_text(json.dumps(results,indent=2)+"\n")
+          sys.exit(0 if all(r["returncode"]==0 for r in results) else 1)
+          PY
       - name: Install the pinned Lean toolchain
         id: toolchain
         shell: bash
@@ -92,6 +110,7 @@ jobs:
         env:
           SCOPE_OUTCOME: ${{ steps.scope.outcome }}
           MAINTENANCE_OUTCOME: ${{ steps.maintenance.outcome }}
+          CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
           TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
           CHECKER_OUTCOME: ${{ steps.checker.outcome }}
           PACKAGE_OUTCOME: ${{ steps.package.outcome }}
@@ -102,15 +121,20 @@ jobs:
           out=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196_native_runtime_export"
           out.mkdir(exist_ok=True)
           saved=out/"controls";saved.mkdir(exist_ok=True)
-          for name in ["control.json","export_runtime.py","README.md"]:
-              if (packet/name).is_file(): shutil.copyfile(packet/name,saved/name)
+          names=["control.json"]
+          if (packet/"control.json").is_file():
+              names += [x["path"] for x in json.loads((packet/"control.json").read_text())["files"]]
+          for name in names:
+              if (packet/name).is_file():
+                  target=saved/name;target.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(packet/name,target)
           workflow=pathlib.Path(".github/workflows/ffba-native-runtime-export.yml")
           if workflow.is_file(): shutil.copyfile(workflow,saved/"workflow.yml.txt")
           diff=subprocess.run(["git","diff","--binary"],stdout=subprocess.PIPE,check=True).stdout
           (out/"generated-catalogs.diff").write_bytes(diff)
           status={"schema":"p196-tool-job-outcomes-v1",
               "p196_compilations":0,"p196_replays":0,
-              "outcomes":{k:os.environ[k] for k in ["SCOPE_OUTCOME","MAINTENANCE_OUTCOME","TOOLCHAIN_OUTCOME","CHECKER_OUTCOME","PACKAGE_OUTCOME"]},
+              "outcomes":{k:os.environ[k] for k in ["SCOPE_OUTCOME","MAINTENANCE_OUTCOME","CATALOG_OUTCOME","TOOLCHAIN_OUTCOME","CHECKER_OUTCOME","PACKAGE_OUTCOME"]},
               "commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"]}
           (out/"job_outcomes.json").write_text(json.dumps(status,indent=2,sort_keys=True)+"\n")
           for name in ["export_receipt.json","job_outcomes.json"]:
@@ -130,3 +154,8 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 90
+      - name: Preserve any catalog failure in the overall workflow conclusion
+        if: always()
+        shell: bash
+        run: |
+          test "${{ steps.catalog.outcome }}" = "success"
