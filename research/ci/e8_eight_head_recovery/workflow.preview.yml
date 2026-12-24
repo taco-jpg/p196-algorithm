@@ -18,7 +18,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: "1"
       EXPECTED_BRANCH: research/e8-eight-head-recovery
-      PINS_SHA256: 7ca587ade449525ddb6ff194878cf9f7c763738a01e72092f6056831a09eb477
+      PINS_SHA256: 43ee6fc3789d54be3f7dc363098fa946e7400b8d7a2de64a9d888b29a5dd618b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,6 +40,8 @@ jobs:
           assert digest(root/"gate.py")==c["controller_sha256"]
           assert digest(Path(c["utility_path"]))==c["utility_sha256"]
           assert digest(Path(c["base_pins_path"]))==c["base_pins_sha256"]
+          assert digest(Path(c["cache_preflight_path"]))==c["cache_preflight_sha256"]
+          ast.parse(Path(c["cache_preflight_path"]).read_text())
           for b in c["modules"].values():
               assert digest(Path(b["public_source_path"]))==b["source_sha256"]
           ast.parse((root/"gate.py").read_text())
@@ -62,6 +64,12 @@ jobs:
             d13-left-main-
             d13-local-replay-
             lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Require all seven exact completed caches without regating
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/e8_eight_head_recovery/require_completed_cache.py "$RUNNER_TEMP/e8-cache-preflight.json"
       - name: Run bounded restoration and pending same-object gates
         timeout-minutes: 120
         shell: bash
@@ -77,6 +85,7 @@ jobs:
           path: |
             ${{ runner.temp }}/e8-eight-head/
             ${{ runner.temp }}/e8-eight-head-driver.log
+            ${{ runner.temp }}/e8-cache-preflight.json
           if-no-files-found: warn
           retention-days: 30
       - name: Record repository maintenance outcomes on the isolated checkout
@@ -126,6 +135,8 @@ jobs:
                       shutil.copyfile(p,target/p.name)
           driver=Path(os.environ["RUNNER_TEMP"])/"e8-eight-head-driver.log"
           if driver.exists(): shutil.copyfile(driver,target/"driver.log")
+          cache_preflight=Path(os.environ["RUNNER_TEMP"])/"e8-cache-preflight.json"
+          if cache_preflight.exists(): shutil.copyfile(cache_preflight,target/"cache-preflight.json")
           maintenance=Path(os.environ["RUNNER_TEMP"])/"e8-maintenance"
           if maintenance.exists(): shutil.copytree(maintenance,target/"maintenance")
           for name in result.get("completed_targets",[]):
