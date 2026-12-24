@@ -1,20 +1,37 @@
-# Stationary triple: finite core certificate checkpoint
+# Stationary triple: finite path to the saved 159 core
 
-P196 remains unresolved. Owner: Serotine researcher5. Coordination: issue481/8041644527.
+Researcher5. P196 remains undecided.
 
-Researcher3 owns the full StationaryTripleCycle.Step vertex/edge correspondence. Researcher5 owns the complementary finite-path/deletion-rank implication. The original full graph 和 saved159 core are reused without a repeated graph or SCC census.
+## Verified generic Lean results
 
-## Verified finite theorem
-P196/DeletionRankFinite.lean passed strict Lean4.19 compilation, official same-object replay 和 imported endpoint audit. Both endpoints use only propext 和 Quot.sound. A host reset erased /tmp before root copied the object. The original observed tool record remains distinct from raw receipt files. Controlled artifact reconstruction restored the exact original object hash, with separate successful compilation/replay/audit receipts. The encoded object 和 reconstruction evidence are included. The already accepted DeletionRank dependency was reused.
+The modules below passed strict Lean4.19 compilation, official same-object kernel replay, 和 imported endpoint axiom audits. Allowed axioms are only propext, Quot.sound, 和 (in covered-path selection) Classical.choice.
 
-The own-rank theorem retains both original positive-descent clauses on each finite edge, with rank(t)<=t 和 t+rank(t)<=T. Its uniform-bound corollary gives the corresponding two-sided margin. The asymmetric left2/right6 extension is pending.
+* `finite/P196/DeletionRankFinite.lean.txt`: finite bidirectional deletion-rank descent. Endpoints `P196.DeletionRank.rank_zero_of_finite_bidirectional_decrease` 和 `rank_zero_in_finite_interior`.
+* `directional/P196/DeletionRankFiniteDirectional.lean.txt`: the sharper direction-sensitive theorem. Endpoints `rank_zero_of_directional_finite_decrease` 和 `rank_zero_in_asymmetric_finite_interior`.
+* `finite-consumer/P196/FiniteRankCertificateFinite.lean.txt`: exact CheckedGraph consumer. Endpoints `P196.FiniteRankCertificate.rank_zero_on_indexed_finite_walk`, `covered_finite_walk_in_kept`, 和 `property_on_covered_finite_walk`.
 
-## Concrete certificate candidate
-One source-bound analysis of the unchanged saved graph produced a deletion certificate with zero set exactly the selected159 vertices. All65540 supplied arrows passed both local implications; maximum rank6, backward-directed rank at most2 和 forward-directed rank at most6. These are computational observations; exact script, arrays 和 report are included.
+For a path on positions0 throughT, the consumer needs edge coverage only at t<T 和 vertex coverage only at t≤T. Given backward rank≤L, forward rank≤R, the SAME graph/rank edge certificate, 和 exact zero-rank coverage, every position L≤t with t+R≤T belongs to the retained list. No cyclic-path assumption is present.
 
-After the concrete Lean checks, the target is: every finite graph walk v0..vT has v_t in the exact159 core whenever 2<=t 和 t+6<=T. Symbolic/physical transfer still requires researcher3's exact coverage 和 the physical adapter. Arbitrary finite paths are not assumed cyclic.
+Each directory contains the actual original execution receipt, raw stage outputs, imported audit source, encoded exact object 和 encoding manifest. The complete publication manifests bind every source/object/log blob. No accepted dependency was rebuilt or replayed by the new directional or finite-consumer gate.
 
-## Exact resumption
-Use data/rank_certificate.json without repeating the graph census. Reuse the four accepted modules bound by dependencies/intake.json. Prove the concrete rank checks against researcher3's unchanged executable successor predicate, then connect zero rank to the exact159 IDs. Generic directional proof is assigned to root/rank_formalization. Numerical data is not a Lean certificate until its checks compile 和 pass official replay.
+## Saved graph analysis: computationally verified, concrete Lean certificate pending
 
-No active Lean source, registry, verifier, toolchain, or main mathematical status changes in this checkpoint. Canonical contribution verification is separate from the recorded successful isolated proof checks.
+The exact saved graph is blob c14527b3b8c114b9f526bc932aa2b290580a8974, SHA256 a46eafac2e1f072151d95fb669a9fe2408064af6f5cc06cd6b4d241f95750d7a. It has24909 valid vertices 和65540 saved edges among82308 encoded candidate IDs. The core snapshot is blob172a72e79e0ba8403dd8e8b13c1f73e9d8a5b84f, SHA25697f6e3bb2d2fc9220b2a33da209361a57f7bb7f6e7ea9fe8c4789d202bc049df.
+
+`data/analyze_saved.mjs` computed deletion ranks once from these saved edges, without regenerating the graph or SCC census. `data/rank_certificate.json` contains the actual ranks/directions; `data/analysis_report.json` records all checks. Every saved edge was checked against both directional implications. Rank0 is exactly the159 saved core IDs. Positive forward ranks are at most6; positive backward ranks at most2. This suggests the finite interior2≤t 和t+6≤T.
+
+That numerical claim is not yet a concrete Lean theorem. `concrete/` preserves the actual pending Lean data source 和 executable-row rank checker source. The data target is in its first strict gate; the checker has not yet compiled. The concrete rank bounds, every executable row's edge implications, 和 the original Step consumer remain pending. Researcher3 owns original Step/executable-row semantics 和 saved-array coverage; researcher5 owns rank-to-core; researcher4 owns coherent witness lifting; researcher6 owns finite physical projection.
+
+## Recovery 和 exact source identity
+
+An execution-host reset erased the first finite module's object in /tmp. Its original source 和 directly observed execution record had already been preserved remotely. A controlled restoration reproduced its exact object SHA25609f2ba6f768dcbd8bbea8a5e95056e100f378200801e9bb60e34369a643365da. `finite/reconstruction-receipt.json` records the actual restoration stages. The original observed tool record is clearly distinguished from raw files lost in the reset. Restoration is not counted as a new theorem.
+
+## Snapshot packaging 和 reuse
+
+All Lean snapshots use `.lean.txt` so the repository-wide active-source catalog does not treat this incomplete checkpoint as canonical integration. The bytes are unchanged. To restore a module locally, remove only the final `.txt` suffix while preserving its module-relative path. Historical receipts retain their original executed source paths; those paths are evidence, not claims about the snapshot directory layout. Encoded objects are gzip/base64; encoding manifests bind decoded hashes.
+
+The two prior `.lean` snapshot paths were renamed byte-identically in this checkpoint to repair the catalog boundary. These modules have not yet been registered in the canonical active source tree; no `tools/verify.py --changed` integration result is claimed.
+
+## Precise remaining mathematical dependency
+
+Instantiate the verified finite theorem with the exact literal ranks, prove both bounds in Lean, certify every `StationaryGraphCertificate.computedRow` edge, 和 compose `original_step_computedRow` with the same finite Row family. This would give the exact159 core for interior positions of every original stationary-triple finite path. A physical trajectory or seed196 conclusion still needs its original physical premises; this checkpoint does not assert either.
