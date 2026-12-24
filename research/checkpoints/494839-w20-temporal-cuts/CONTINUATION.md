@@ -1,27 +1,33 @@
 # Current continuation
 
-P196 remains unresolved. Two separately frozen draft cohorts are retained: post50/SOURCE_PACKET.json is23 modules/13 groups/70 endpoints, while post23/SOURCE_PACKET.json adds6 modules/3 groups/18 endpoints. Every one of these29 modules is source-reviewed only, UNCOMPILED/UNREPLAYED. Actual Lean files, registry/report files 和 reviews are saved as excluded .lean.txt drafts. Neither cohort modifies active50.
+P196 remains unresolved. CURRENT_STATE.json 和 exact package manifests are authoritative.
 
-## Actual gate 和 required repair
+## Actual accepted50
 
-Active50 head2e63c00203543fd28ec3bffc0d5a44b1d162de0f ran as51629277338/job159584264542. All16 pre-canonical stages passed:23 Ports fixtures, maintenance checks, immutable21 dependency intake, paired original37 recovery, peer, original Ports, Generic 和 all40 accepted-key/resource bindings. The unchanged canonical verifier then ran the new builds. Six fresh modules were reported built; two proof scripts failed. No official replay or50 acceptance is claimed.
+Sourcea7842ebf, run51635424665/job159604799375: canonical PASS50 modules/19 groups/133 audits,40 original-key reuses 和10 first official replays,errors[]. Root read raw receipt0cb5474d; independent auditf66d909b authenticates every selected object/trace/ledger key 和 the full87 closure. Genuine6535-entry ledger SHA b0ac7bae8510eb268fc245008c40d0221339de89ac5e49bef755c4105bb5d1d0. Exact3 original ZIPs, receipts, ledger 和 full87 objects are retained at6a89ee8d under494839-w20-accepted50.
 
-Runtime owns Terminal53SixFourthFinite ca2e's arithmetic branch at line55. Frontier owns CarryDomain cba35's redundant decide calls 和 the large pair-domain case proof that exceeded1M heartbeats. Keep public statements/registries fixed unless an actual mathematical defect is found. Full original logff54520a 和 partial artifact17785707199 are retained. Built partial objects are not accepted keys; authenticate exact source/object/trace identities before reusing them to avoid recompilation, then perform their required first official replays. Root alone activates the reviewed combined successor.
+The whole workflow failed later on the historical Ports report digest. Apply exact metadata repair361ede36 / recorda5efdae5, preserving draft report4ac649d9 as REPORT.source.md 和 original descriptor4e5de6ef. Keep the verified live report. Do not rebuild or replay accepted50 for maintenance. Frontier owns this publication-only recovery.
 
-Earlier failures are preserved accurately: bootstrap; GitReader fixture; physical archive13-versus-data12 schema; then a descriptor path-resolution error. The original Ports archive truly has12 data files plus manifest.json. All23 corrected fixtures passed. The unchanged checkpoint auditor resolves ordinary paths relative to the descriptor directory, so research/... paths duplicated it. Four sibling-path substitutions repaired the six-fourth descriptor; no source, registry, policy or auditor change occurred. The complete failed receipts 和 originals remain on the gate branch.
+Current temporary CI branch ci/494839-w20-predecessor-retry-51629277338 retains checkpoint500ae as ancestry. Reconcile unique work/evidence into current main before retiring that exact ref; do not recreate old persistent research branches.
 
-## New shared-column mathematics
+## Verification queue
 
-B14 source09025435/05201e29, review7d410647: actual48=[7,12,5,1,14] forces actual47=[13,5,12,10,6], actualH47(5)=1, 和47sixth<=12. With actual49fifth5/7, three same-row sixth-column branches remain. The v9/c1/w9/d1 wrap branch is explicitly retained.
+Frozen23/e953 is unchanged:23 modules/13 groups/70 endpoints, with79 local imports. Runtime is completing runnable staging fromcb19e47b, updated inventoryfe3a26a1, map02405a73 和 inert inputc28c6b1c. Bind the actual successful50 compact archive, genuine ledger 和 same-run full87 closure; compact50 alone misses baseline imports. Root alone activates.
 
-C14 sourceb2d4a2e3/5f78198c, review42d8a7f4: actual48=[7,3,14,10,14] forces actual47=[13,1,7,5,7], actualH47(5)=0. Earlier46 source fifth7/16 makes the same actual47 sixth at least6. Actual49fifth5/7 forces actual48sixth0/2/9/11; shared47 then makes that SAME actual47 sixth at most5. Thus this C14 branch is excluded under the stated49 condition.
+The later packet96a78ef3 is16 modules/10 groups/36 endpoints. It preserves original14/3fe880dc at500ae 和 adds OriginalSixProfile plus one literal two-edge control. All39 new source modules remain source-reviewed, UNCOMPILED/UNREPLAYED; execute their actual gates.
 
-D5 source0ed30e2a/aa5c2003, reviewbaf9a740: actual48=[7,12,5,10,5] forces actual47=[13,5,12,14,12], actualH47(5)=0, 和47sixth>=3. The shared47/48 pair then forces49fifth7,47sixth5,H47(6)=0,48sixth11,H48(5)=1. H48(6) is not assigned. No whole D5 exclusion is claimed.
+## Mathematics
 
-All three packages use generic bounded equations 和 the accepted actual heads; no22/58-row domain census is repeated. Width5 is explicitly excluded by the SAME actual47 scalar tail before six-prefix extraction. Independent offsets0/80/160 are never identified. Semantic now owns the remaining C5 branch; root owns D14. All cap restrictions remain separate from actual196 orbit capture.
+Accepted owner Fourth53947a/e590, sourceea260a24/run51629654292, passed2 builds/2 first replays/3 audits. Intake0eb3b7ff 和 root raw receipt read confirm it; retention26b80f80 includes original receipt/archive/raw resource logs under494839-fourth53-accepted-intake. No original serialized ledger exists in that artifact.
 
-## Next23 integration
+OriginalSixProfile sourcea87c43dc / review844ca9d4 / manifesta04cacbd composes this accepted forward lower12 bound with pending Profile/Target. Under original capsB, independent offsets0/80/160 和 actual third53=6, it yields Q53.take4=[12,10,6,12+H49(5)], Q49.take4=[10,8,6,6], exact FifthChain 和 all remaining B14/C5/D5/D14 SixthProfile cases. No independent lower12, B13-membership or selected-carry hypothesis remains. The new consumer is uncompiled.
 
-Inventorye22d6d77 binds the frozen23/e953 packet: seven layers,79 local modules=23 new+24 selected50 dependencies+32 baseline dependencies; explicit external imports are Std. Its accepted50 slots are still unset. Refresh exact dependency source pins after the current50 proof repairs. Descriptor map608d0d4e 和 independent review1b3abce3 cover13 descriptors/73 path-only changes, preserving all49 canonical mappings. Use the actual successful50 baseline; authenticate the full-import-closure archive, since compact50 output only contains selected50 stems. Preserve original descriptors, source identities, resource guards 和 unchanged canonical verification.
+Control849bbb11 / review2f40d9ee / manifest80644e86 gives literal width23 full edges127/128, source48 sixth9 with actual low/high1/1, targetH49(5)=0, 和 source47 clock0. It prevents applying a complementary-carry obstruction without its missing premises; it is not capsB or a cycle and remains uncompiled.
 
-The executor now runs bash from / but the original cwd, known P196 checkouts/caches 和 toolchain are absent. Cloud source/checkpoint/evidence is complete; continue the sole Actions route without duplicate local Lean launches. Accepted37, MovingNineTail 和 original Ports remain established foundations; do not repeat their proof work.
+Semantic has now derived a stronger coherent window125..133, including eight full original edges, at sourceeb662a3b. That new window-control source is not yet reviewed or in frozen16. Preserve it and its symbolic normalization handoff when ready. The older155c seven-edge draft 和849 two-edge draft remain immutable. No global constructor/census was repeated. Stronger history, earlier44 input, or full closure remains needed. Owner dialogue8036157298 asks for a formal fourth12/H53(4)=0=>H55(4)=1 interface; no new constraint is assumed.
+
+## Path correction
+
+500ae accidentally placed three controls under494839-predecessor52. This checkpoint removes those duplicates 和 updates the established494839-w20-temporal-cuts/CURRENT_STATE.json, CONTINUATION.md 和 post23/SOURCE_PACKET.json. Actual packages remain under494839-predecessor52/<package>; immutable history is retained.
+
+No full cap witness, universal cap contradiction, actual196 capture or P196 decision exists.
