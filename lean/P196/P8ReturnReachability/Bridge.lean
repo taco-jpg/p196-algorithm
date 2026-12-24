@@ -1,5 +1,5 @@
 import P196.P8ReturnReachability.Residues
-import P196.P8ReturnReachability.Phase
+import P196.P8ReturnReachability.Admissibility
 
 /-! Necessary clock restriction for rec0 returns whose ordinary orbit
 intersects the actual 196 orbit. No intersection or return is supplied. -/
@@ -79,4 +79,33 @@ theorem shielded_intersection_period240
 
 #print axioms reference_intersection_period240
 #print axioms shielded_intersection_period240
+
+/-- Full conservative-reserve return and actual intersection suffice.
+The coefficient bound and phase divisibility are both consequences. -/
+theorem raw_reference_intersection_period240
+    (T q0 e : Nat) (C : List Nat) (hq0 : T ≤ q0)
+    (hret : wordIter T (template 0 q0 C) = template 0 (q0 + e) C)
+    (n t : Nat)
+    (hjoin : Lychrel196.orbit (seed q0 C) n = Lychrel196.orbit 196 t) :
+    240 ∣ T ∧ 3 ∣ e := by
+  exact clock240_of_six_divides
+    (reference_clock_of_raw_return T q0 e C hq0 hret).2
+    (raw_return_time_divisible_six T q0 e C hret
+      (seed_not_dvd3_of_orbit_intersection q0 C n t hjoin))
+
+/-- Full sharp-shield return and actual intersection suffice. -/
+theorem raw_shielded_intersection_period240
+    (qmin T : Nat) (hshield : P8SharpShield.RawShield qmin T)
+    (C : List Nat) (q0 e : Nat) (hq0 : qmin ≤ q0)
+    (hret : wordIter T (template 0 q0 C) = template 0 (q0 + e) C)
+    (n t : Nat)
+    (hjoin : Lychrel196.orbit (seed q0 C) n = Lychrel196.orbit 196 t) :
+    240 ∣ T ∧ 3 ∣ e := by
+  exact clock240_of_six_divides
+    (shielded_reference_clock_of_raw_return qmin T hshield C q0 e hq0 hret).2
+    (raw_return_time_divisible_six T q0 e C hret
+      (seed_not_dvd3_of_orbit_intersection q0 C n t hjoin))
+
+#print axioms raw_reference_intersection_period240
+#print axioms raw_shielded_intersection_period240
 end P8ReturnReachability

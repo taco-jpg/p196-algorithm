@@ -1,6 +1,6 @@
 # rec0 returns and reachability from 196
 
-Status: core three modules verified; phase-closure strengthening pending its own complete gate. P196 remains unresolved.
+Status: initial three-module checkpoint verified; Phase, Admissibility and the strengthened Bridge pending their complete gate. P196 remains unresolved.
 
 ## Exact mathematical argument
 
@@ -18,13 +18,14 @@ The first two cap coefficients uniquely distinguish all eight phases. A conserva
 
 ## Scope
 
-This excludes a connection from the rec0T160 construction to the actual196 orbit. It does not exclude decimal Lychrel existence in that family. T240 remains compatible with the modular restriction; no returning centre or reachability witness is supplied. The strongest clock theorem retains boundedness and either conservative reserve or an actual proved shield. Phase closure and8|T follow from the returned exterior; they are no longer separate assumptions.
+This excludes a connection from the rec0T160 construction to the actual196 orbit. It does not exclude decimal Lychrel existence in that family. T240 remains compatible with the modular restriction; no returning centre or reachability witness is supplied. For positive time, the final actual wordStep output bounds every coefficient by18, so the literal returned centre supplies its own bound. Zero-time equality separately forces zero gain. The strongest clock theorem therefore requires only the complete raw return and either conservative reserve or an actual proved shield. Coefficient bounds, phase closure and8|T are derived.
 
 ## Source correspondence
 
 - lean/P196/P8ReturnReachability/Residues.lean: literal return, ordinary residues and complete orbit separation.
 - lean/P196/P8ReturnReachability/Clock.lean: exact centre length and period/gain accounting.
 - lean/P196/P8ReturnReachability/Phase.lean: exact phase identification from the two-coefficient cap prefix.
+- lean/P196/P8ReturnReachability/Admissibility.lean: bounds derived from the final actual word and exact zero-time handling.
 - lean/P196/P8ReturnReachability/Bridge.lean: necessary240-step period for an actual orbit intersection.
 - lean/registry.d/P8ReturnReachability.json: exact endpoints and hypotheses.
 
@@ -41,3 +42,9 @@ The local execution environment went offline during this run. Verification was r
 The latest exact source-bound receipt is reports/research/P8ReturnReachability/verification.json. Compilation, official replay and endpoint axioms are separate fields, with source hashes and the base commit. Coverage is changed-source-only, not a full repository replay. The full centre-return existence problem remains open. No old UNKNOWN SAT query was restarted.
 
 Independent exact-source review passed for the initial three-module checkpoint. The phase extension receives its own review. No statement that a positive decimal Lychrel seed or a palindrome in196's orbit has been found is made.
+
+## Verification history
+
+- Source15412ba3821f450af03f424cc7848ed11d9fd5ca: three modules,20 endpoint entries; canonical changed-source build, official replay, axiom audit, catalog and reference checks passed in run51515212464. Independent exact-source semantic review passed.
+- Sourceb63da6d1c77ed8525291f4ba8cf799cf46cdebff: phase extension and two stronger Bridge endpoints passed independent source review. Its workflow was rejected before Lean execution because a generated YAML block had been duplicated by string-replacement interpolation. The workflow literal insertion was corrected; that infrastructure failure is not a Lean proof failure.
+- The current five-module gate retains the same canonical verifier and pinned toolchain. The report receipt is created before catalog generation so it is included in the file inventory.
