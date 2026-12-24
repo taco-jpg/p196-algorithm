@@ -53,11 +53,11 @@ theorem left20_absorbed_predecessor_word (P : Nat → List Nat)
   change s≤19 at hs
   have hg : 2≤g := by
     change r+move t+2≤s at hgain
-    dsimp [g]
+    change 2≤s-(r+move t)
     omega
   have hcount : g+r+move t=s := by
     change r+move t+2≤s at hgain
-    dsimp [g]
+    change (s-(r+move t))+r+move t=s
     omega
   obtain ⟨E,x,hx,hp,hspecial,_⟩ :=
     GainTwo.left20_two_gain_previous_nine P hw hL t ht ho hgain
@@ -73,7 +73,11 @@ theorem left20_absorbed_predecessor_word (P : Nat → List Nat)
   have hflip : c=1-e := by simpa only [hi1] using hFlip
   have heval : e=1-c := by omega
   have hxval : x=4+10*(1-c) := by
-    rcases hx with rfl|rfl <;> simp only [oppositeBand] at hspecial <;> omega
+    rcases hx with rfl|rfl
+    · change 14=4+10*c at hspecial
+      omega
+    · change 4=4+10*c at hspecial
+      omega
   have hsize := congrArg List.length hp
   simp only [hw i hi,List.length_append,List.length_cons,List.length_nil,
     List.length_replicate] at hsize
@@ -162,7 +166,7 @@ theorem left20_absorbed_predecessor_word (P : Nat → List Nat)
   obtain ⟨hD0,hB0⟩ := append_split_eq D0 D B0 (Y++List.replicate r 9) hDsize hshape
   rw [hD0,hB0] at hroute
   have hstrip := route_strip_nines Y r a c ha hc hYb hroute
-  have hVshape : V=U++[4+10*(1-c)] := by rw [V,hxval]
+  have hVshape : V=U++[4+10*(1-c)] := by simp only [V,hxval]
   have hword : Word false c U.reverse := by
     apply inner_predecessor_word U c l a hc hl ha
     · rw [← hVshape]
