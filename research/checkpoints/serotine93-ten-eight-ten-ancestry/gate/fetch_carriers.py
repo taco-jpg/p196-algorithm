@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore original failed run20 evidence and its exact proof objects, without proof execution."""
+"""Restore the original accepted Foundation carrier, without proof execution."""
 import argparse,hashlib,json,pathlib,re,subprocess
 
 def need(ok,message):
@@ -25,8 +25,8 @@ output=pathlib.Path(a.output).resolve()
 output.mkdir(parents=True,exist_ok=True)
 root=pathlib.Path(subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip())
 inputs=json.loads((packet/"inputs.json").read_text())
-need(set(inputs["carriers"])=={"run20"},"Exact original failed run20 carrier scope required")
-locations=json.loads(r'''{"run20":{"commit":"21e3ae49f038a082b6857d5262fb9a1b8ff24889","path":"research/checkpoints/serotine93-ten-eight-ten-ancestry/evidence/run-51681322925-1/actual-evidence.tar.gz"}}''')
+need(set(inputs["carriers"])=={"r93"},"Exact original Foundation carrier scope required")
+locations=json.loads(r'''{"r93":{"commit":"957028ac1713106d6300bcc89da95cad467df59d","path":"research/checkpoints/serotine93-ten-eight-ten-ancestry/evidence/run-51667098495-1/actual-evidence.tar.gz"}}''')
 receipt={"schema":"r93-exact-carrier-restoration-v1","restored":[],"native_proof_runs":0,
          "accepted_dependency_builds":0,"accepted_dependency_replays":0}
 for name,origin in locations.items():

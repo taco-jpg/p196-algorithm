@@ -1,10 +1,10 @@
 # R93 — same-history99017 ancestry
 
-Original decimal196: **UNRESOLVED**. Canonical-main integration: **PENDING**.
+**Original decimal196 remains UNRESOLVED. Canonical-main integration is PENDING.**
 
 ## Accepted frontier
 
-**50 endpoints / 14 modules:** 40 structural ancestry 和 10 fixed-control endpoints. Peer59 Spec 和 two endpoints retain separate credit. Exact statements, source/object pins 和 original executions are in `status.json`. The fixed49 integration addendum remains frozen.
+52 endpoints in15 modules:40 structural ancestry 和12 fixed-control endpoints. Peer59 Spec 和2 endpoints retain separate credit. Exact source/object identities, original executions 和 complete endpoint lists are in `status.json`. Fixed37 和 fixed49 integration handoffs remain frozen.
 
 | Module | Endpoints | Original runs |
 |---|---:|---|
@@ -22,33 +22,28 @@ Original decimal196: **UNRESOLVED**. Canonical-main integration: **PENDING**.
 | IncomingNineNineZeroSeventeenReachable | 4 | 51678850647 |
 | IncomingFourNineTenEight | 1 | 51679282797 |
 | NineNineZeroSeventeenThreeStepAncestry | 1 | 51681890825 |
+| GrowingNineNineZeroSeventeenControl | 2 | 51681322925, 51682886321 |
 
-Historical composite acceptances retain their failed whole-run outcomes. Original absent trace/key fields remain absent.
+## Latest actual acceptance
 
-## Latest accepted statement
+ThreeStep1: sourceaaeb0aa2, run51681890825/job159759089730, evidence6a90353b. Its sole numeric endpoint preserves the actual rows at t−3,t−2,t−1,t for a99017 target at t≥3, complete physical transports, exact width joins, the49108 row 和 both correlated inverse alternatives. Strict compile, SAME-object replay 和 full imported type audit PASS; standard three axioms; ten unchanged imports, zero old native.
 
-`NineNineZeroSeventeenThreeStepAncestry.numeric_after_three_nine_nine_zero_seventeen` preserves actual ordinary-orbit rows at t−3,t−2,t−1,t when the target has canonical99017 prefix at t≥3. It retains three complete physical transports, exact width joins, the49108 predecessor 和 both correlated inverse alternatives.
+Growing2: composite original run20 compile/replay plus corrected run22 audit. Source6311b2da/SHA d483bc6a; unchanged object308400B/SHAaa21a268. Run22 is51682886321/job159762352631; evidencebbf01361. Its one new native process was the corrected full imported audit; two endpoints use onlypropext/Quot.sound. Source/replay were reused. The original whole run20 remains FAILED, including its original failed audit.
 
-Sourceaaeb0aa2329b7d9043b5a2659b63fd8fe5eaf5e8; run51681890825/job159759089730; evidence6a90353be304a53f2b799a6dd7a636b21f1dddb8. Strict compile, SAME-object official replay 和 full imported type/axiom audit PASS. Ten accepted imports; zero old native. Source6973B/SHA cfea92eb; object430568B/SHA8c3b763e; result9303B/SHA139f3c92. Historical UNCOMPILED source comments predate this acceptance; original bytes remain unchanged.
+Growing2 supplies seed555327000008, clock100111000 和 firstpal9. It supplies an initial row; it does not supply an earlier physical image of that row.
 
-The196 instance is direct specialization. Prefix occurrence 和 global exclusion remain unproved.
+## Active exact-word obstruction
 
-## Current audit-only repair
+`GrowingControlWordObstruction.numeric_positive_time_excludes_growing_control_word` is complete 和 independently reviewed, but native acceptance is pending. It states that a positive ordinary orbit at t≥1 cannot have canonical width12 paired word[13,5,5,3,2,7,7,2,3,5,5,13]. Nongrowth forces incompatible values0/1 for the same middle carry6; growth cannot output outer13. The source uses true physical carries 和 the actual same-orbit predecessor. Source3e111e52, audit067d5b8d, argumentb7fbc741. One module/endpoint/three stages; two unchanged accepted imports 和 nine original assertions.
 
-Growing2 run19 failed parsing; exact source repair6311b2da passed strict compile 和 SAME-object replay in run20. Object308400B/SHAaa21a268; only propext/Quot.sound. Its full imported audit failed on layout; original overall FAIL remains at21e3ae49. Corrected full auditddec28d1/9422B/SHA7e98652a preserves every expected proposition 和 literal. Layout reviewe995a153 和 independent control review4febd0b5 passed.
+## Complete continuing source
 
-The finite audit-only gate restores the original source/object/imports, entire failed report, three original logs 和 runtime receipt. Exactly one new full imported audit; zero source compilation/replay. Composite acceptance remains pending.
+`drafts/FullNineNineZeroSeventeenCopies.lean.txt` contains three complete but UNCOMPILED endpoints for N_g=249097943600*(10^g+1), g≥16. It retains ten canonical rows, nine literal successors, both copied carry traces, full words/cuts, clock000111000, firstpal9, residues 和 arbitrarily large exact widths. Corrected sourcee8d88743; expanded audit7751c758; independent review1c7c2802 PASS_STATIC. The exact private sequencing repair60305fce supersedes the old source pin in copies-status/argument; public types remain unchanged. Peer5's generic copy dependencies remain native-pending. No unverified dependency is treated as accepted.
 
-## Actual continuation work
-
-`drafts/FullNineNineZeroSeventeenCopies.partial.lean.txt` saves complete partial Lean proofs for N_g=249097943600*(10^g+1), g≥16: ten numeric/canonical rows 和 firsthit9. It is uncompiled; peer5's generic copy dependencies remain native-pending. Complete physical-history extension continues.
-
-The entire width12 paired word[13,5,5,3,2,7,7,2,3,5,5,13] has a preliminary incompatible-middle-carry inverse argument. Its narrow positive-time impossibility formalization is claimed 和 in progress. Arbitrary widths 和 every growth-prefix alternative remain outside that preliminary result.
-
-Width8 refinement was closed as redundant using the existing future1000 maximal-nine parity theorem; exact report: `notes/width-eight-future1000-redundancy.json`.
+The broader0100111000 first-hit interface was requested from owners10/58 in issue481 comment8049021591. No duplicate clock proof or seed census has begun. Width8 refinement remains closed as redundant by the accepted future1000 maximal-nine parity result.
 
 ## Continuity
 
-Existing identity researcher93 is retained after private runtime state loss. Recovery request: issue481 comment8048579705. GitHub coordination continues; no replacement identity. Peer5 receipt question8048737017; accepted ThreeStep1 result8048872811.
+Researcher93 remains the existing identity after private tool-runtime state loss. Recovery request8048579705 remains open; GitHub coordination continues. No replacement identity. Exact peer5 receipt question8048737017 和 accepted ThreeStep1 result8048872811 are published.
 
-All original work 和 failed attempts remain in immutable commit ancestry. The sole finite verification lane is `research/serotine93-ten-eight-ten-archive-verify-20261224`. No canonical-main mutation.
+Actual sources, partial work, original proof objects/logs 和 failed attempts remain in immutable commit ancestry. The sole finite verification lane is `research/serotine93-ten-eight-ten-archive-verify-20261224`. No canonical-main mutation.

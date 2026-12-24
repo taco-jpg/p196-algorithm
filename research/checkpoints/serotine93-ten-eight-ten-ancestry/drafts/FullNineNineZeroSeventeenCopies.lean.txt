@@ -1,0 +1,422 @@
+import P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenControl
+import P196.Actual196NongrowthAdjacency.CanonicalSeparatedCopyTransport
+import P196.Actual196NongrowthAdjacency.CanonicalCopyCarry
+
+/-!
+Uncompiled fixed-history consumer. Researcher5's generic copy dependencies
+remain native-pending. One exponent is retained throughout the same history.
+The fixed Full99017 proof is reused; no orbit table is recomputed.
+The claim is a family of supplied seeds, not membership in the orbit of196.
+-/
+namespace P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenCopies
+
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+abbrev baseValue := FullNineNineZeroSeventeenControl.traceValue
+abbrev baseWidth := FullNineNineZeroSeventeenControl.traceWidth
+abbrev baseDigits := FullNineNineZeroSeventeenControl.traceDigits
+abbrev baseClock := FullNineNineZeroSeventeenControl.traceClock
+
+def seed (g : Nat) : Nat := 249097943600 * (10 ^ g + 1)
+def copyWidth (g t : Nat) : Nat := g + baseWidth t
+def digits (g t : Nat) : Nat → Nat :=
+  CanonicalCopyRow.copyDigits (baseDigits t) (baseWidth t) g
+def baseColumns (t : Nat) : Nat → Nat :=
+  columnSum (baseDigits t) (baseWidth t)
+def columns (g t : Nat) : Nat → Nat :=
+  columnSum (digits g t) (copyWidth g t)
+
+private theorem base_widths : ∀ t : Fin 10, baseWidth t.val ≤ 15 := by
+  decide
+
+private theorem reverse_rows (g : Nat) (hg : 16 ≤ g) :
+    ∀ j : Nat, j ≤ 9 →
+      reverse10 (orbit 249097943600 j * (10 ^ g + 1)) =
+        reverse10 (orbit 249097943600 j) * (10 ^ g + 1) := by
+  intro j hj
+  have hj10 : j < 10 := by omega
+  have hc := FullNineNineZeroSeventeenControl.exact_numeric_history.2 ⟨j, hj10⟩
+  have hw := base_widths ⟨j, hj10⟩
+  exact CanonicalSeparatedCopyTransport.reverse_mul_ten_pow_add_one
+    (orbit 249097943600 j) (baseDigits j) (baseWidth j) g hc (by omega)
+
+private theorem orbit_scale (g : Nat) (hg : 16 ≤ g) (t : Fin 10) :
+    orbit (seed g) t.val = orbit 249097943600 t.val * (10 ^ g + 1) := by
+  exact BoundedReverseProductTransport.orbit_mul_of_reverse_product
+    249097943600 (10 ^ g + 1) 9 (reverse_rows g hg) t.val
+      (by have ht := t.isLt; omega)
+
+private theorem canonical_rows (g : Nat) (hg : 16 ≤ g) (t : Fin 10) :
+    Canonical (orbit (seed g) t.val) (digits g t.val) (copyWidth g t.val) := by
+  have hc := FullNineNineZeroSeventeenControl.exact_numeric_history.2 t
+  have hw := base_widths t
+  change Canonical (orbit (seed g) t.val)
+    (CanonicalCopyRow.copyDigits (baseDigits t.val) (baseWidth t.val) g)
+    (g + baseWidth t.val)
+  rw [orbit_scale g hg t]
+  exact CanonicalCopyRow.canonical_copyDigits
+    (orbit 249097943600 t.val) (baseDigits t.val) (baseWidth t.val) g hc (by omega)
+
+private theorem numeric_rows (g : Nat) (hg : 16 ≤ g) :
+    ∀ t : Fin 10, orbit (seed g) t.val = baseValue t.val * (10 ^ g + 1) := by
+  intro t
+  rw [orbit_scale g hg t, FullNineNineZeroSeventeenControl.exact_numeric_history.1 t]
+
+private theorem first_hit_copy (g : Nat) (hg : 16 ≤ g) :
+    (∀ t : Fin 9, ¬ Palindrome (orbit (seed g) t.val)) ∧
+      Palindrome (orbit (seed g) 9) := by
+  have hrows : ∀ j : Nat, j ≤ 9 →
+      ∃ (d : Nat → Nat) (L : Nat),
+        Canonical (orbit 249097943600 j) d L ∧ L ≤ g := by
+    intro j hj
+    have hj10 : j < 10 := by omega
+    have hw := base_widths ⟨j, hj10⟩
+    exact ⟨baseDigits j, baseWidth j,
+      FullNineNineZeroSeventeenControl.exact_numeric_history.2 ⟨j, hj10⟩, by omega⟩
+  have old := FullNineNineZeroSeventeenControl.first_hit
+  have hfirst := CanonicalSeparatedCopyTransport.first_hit_mul_ten_pow_add_one_of_canonical
+    249097943600 g 9 hrows ⟨old.2, fun j hj => old.1 ⟨j, hj⟩⟩
+  exact ⟨fun t => hfirst.2 t.val t.isLt, hfirst.1⟩
+
+theorem numeric_first_hit (g : Nat) (hg : 16 ≤ g) :
+    (∀ t : Fin 10, orbit (seed g) t.val = baseValue t.val * (10 ^ g + 1)) ∧
+    (∀ t : Fin 10,
+      Canonical (orbit (seed g) t.val) (digits g t.val) (copyWidth g t.val)) ∧
+    (∀ t : Fin 9, ¬ Palindrome (orbit (seed g) t.val)) ∧
+      Palindrome (orbit (seed g) 9) := by
+  exact ⟨numeric_rows g hg, canonical_rows g hg,
+    (first_hit_copy g hg).1, (first_hit_copy g hg).2⟩
+
+private theorem ten_pow_mod_three (g : Nat) : 10 ^ g % 3 = 1 := by
+  induction g with
+  | zero => decide
+  | succ k ih =>
+      rw [Nat.pow_succ, Nat.mul_mod, ih] <;> decide
+
+private theorem residue_rows (g : Nat) (hg : 16 ≤ g) (t : Fin 10) :
+    orbit (seed g) t.val % 11 = 0 ∧ orbit (seed g) t.val % 3 ≠ 0 := by
+  have old := FullNineNineZeroSeventeenControl.full_history_residue_control.2.2.1 t
+  rw [orbit_scale g hg t]
+  constructor
+  · rw [Nat.mul_mod, old.1]
+    simp
+  · have hsmall : orbit 249097943600 t.val % 3 < 3 :=
+      Nat.mod_lt _ (by decide)
+    have hnonzero := old.2
+    have hp := ten_pow_mod_three g
+    have hfactor : (10 ^ g + 1) % 3 = 2 := by omega
+    rw [Nat.mul_mod, hfactor]
+    omega
+
+private theorem carry_rows (g : Nat) (hg : 16 ≤ g) (t : Fin 10) :
+    ∀ i : Nat, i ≤ baseWidth t.val →
+      carry (columns g t.val) i = carry (baseColumns t.val) i ∧
+      carry (columns g t.val) (g + i) = carry (baseColumns t.val) i := by
+  have hc := FullNineNineZeroSeventeenControl.exact_numeric_history.2 t
+  have hw := base_widths t
+  exact CanonicalCopyCarry.carry_copies
+    (orbit 249097943600 t.val) (baseDigits t.val) (baseWidth t.val) g hc
+    (by omega) (Or.inl (by omega))
+
+private theorem column_rows (g : Nat) (hg : 16 ≤ g) (t : Fin 10) :
+    ∀ i : Nat, i < copyWidth g t.val →
+      columns g t.val i =
+        CanonicalCopyRow.copyDigits (baseColumns t.val) (baseWidth t.val) g i := by
+  have hw := base_widths t
+  have hLg : baseWidth t.val ≤ g := by omega
+  have hc := CanonicalCopyCarry.column_copies
+    (baseDigits t.val) (baseWidth t.val) g hLg
+  intro i hi
+  have hiTotal : i < g + baseWidth t.val := hi
+  by_cases hiL : i < baseWidth t.val
+  · have h := (hc i hiL).1
+    simpa only [columns, digits, copyWidth, baseColumns,
+      CanonicalCopyRow.copyDigits, hiL, if_true] using h
+  · by_cases hgi : g ≤ i
+    · have hindex : i - g < baseWidth t.val := by omega
+      have heq : g + (i - g) = i := by omega
+      have h := (hc (i - g) hindex).2
+      rw [heq] at h
+      simpa only [columns, digits, copyWidth, baseColumns,
+        CanonicalCopyRow.copyDigits, hiL, hgi, if_false, if_true] using h
+    · have hmlo : ¬ g + baseWidth t.val - 1 - i < baseWidth t.val := by omega
+      have hmhi : ¬ g ≤ g + baseWidth t.val - 1 - i := by omega
+      change
+        CanonicalCopyRow.copyDigits (baseDigits t.val) (baseWidth t.val) g i +
+          CanonicalCopyRow.copyDigits (baseDigits t.val) (baseWidth t.val) g
+            (g + baseWidth t.val - 1 - i) =
+        CanonicalCopyRow.copyDigits (baseColumns t.val) (baseWidth t.val) g i
+      simp only [CanonicalCopyRow.copyDigits, hiL, hgi, hmlo, hmhi,
+        if_false, Nat.zero_add]
+
+private theorem base_edge (t : Fin 9) :
+    carry (baseColumns t.val) (baseWidth t.val) = baseClock t.val ∧
+      nextWidth (baseColumns t.val) (baseWidth t.val) = baseWidth (t.val + 1) := by
+  obtain ⟨_, _, _, _, hrows, _, _⟩ :=
+    FullNineNineZeroSeventeenControl.same_history_fourth_branch
+  exact hrows.1 t
+
+private theorem clock_width_rows (g : Nat) (hg : 16 ≤ g) (t : Fin 9) :
+    carry (columns g t.val) (copyWidth g t.val) = baseClock t.val ∧
+      nextWidth (columns g t.val) (copyWidth g t.val) = copyWidth g (t.val + 1) := by
+  have ht10 : t.val < 10 := by have ht := t.isLt; omega
+  have hterm := (carry_rows g hg ⟨t.val, ht10⟩
+    (baseWidth t.val) (Nat.le_refl _)).2
+  have hold := base_edge t
+  constructor
+  · exact hterm.trans hold.1
+  · unfold nextWidth
+    rw [hterm]
+    by_cases hz : carry (baseColumns t.val) (baseWidth t.val) = 0
+    · rw [if_pos hz]
+      have hw : baseWidth t.val = baseWidth (t.val + 1) := by
+        simpa only [nextWidth, hz, if_true] using hold.2
+      exact congrArg (fun L => g + L) hw
+    · rw [if_neg hz]
+      have hw : baseWidth t.val + 1 = baseWidth (t.val + 1) := by
+        simpa only [nextWidth, hz, if_false] using hold.2
+      change g + baseWidth t.val + 1 = g + baseWidth (t.val + 1)
+      omega
+
+/-- Consume the same actual canonical history even when q is a nested successor. -/
+private theorem represented_edge
+    (g : Nat) (hg : 16 ≤ g) (t : Fin 9) (q : Nat → Nat)
+    (hq : ∀ i : Nat, i < copyWidth g t.val → q i = columns g t.val i) :
+    carry q (copyWidth g t.val) = baseClock t.val ∧
+      nextWidth q (copyWidth g t.val) = copyWidth g (t.val + 1) ∧
+      (∀ i : Nat, i < copyWidth g (t.val + 1) →
+        nextColumns q (copyWidth g t.val) i = columns g (t.val + 1) i) := by
+  have ht := t.isLt
+  have ht10 : t.val < 10 := by omega
+  have htNext : t.val + 1 < 10 := by omega
+  have hc := canonical_rows g hg ⟨t.val, ht10⟩
+  have hcNext := canonical_rows g hg ⟨t.val + 1, htNext⟩
+  change Canonical (step (orbit (seed g) t.val))
+    (digits g (t.val + 1)) (copyWidth g (t.val + 1)) at hcNext
+  have hterminal := carry_congr_upto q (columns g t.val) (copyWidth g t.val)
+    hq (copyWidth g t.val) (Nat.le_refl _)
+  have hclock := clock_width_rows g hg t
+  have hwidth : nextWidth q (copyWidth g t.val) = copyWidth g (t.val + 1) := by
+    simpa only [nextWidth, hterminal] using hclock.2
+  obtain ⟨e, he, hecols⟩ := representation_next
+    (orbit (seed g) t.val) (digits g t.val) q (copyWidth g t.val) hc
+      (fun i hi => (hq i hi).symm)
+  rw [hwidth] at he hecols
+  have hdigits := value_injective e (digits g (t.val + 1)) (copyWidth g (t.val + 1))
+    he.2.1 hcNext.2.1 (he.2.2.2.trans hcNext.2.2.2.symm)
+  refine ⟨hterminal.trans hclock.1, hwidth, ?_⟩
+  intro i hi
+  calc
+    nextColumns q (copyWidth g t.val) i =
+        columnSum e (copyWidth g (t.val + 1)) i := (hecols i hi).symm
+    _ = columns g (t.val + 1) i := by
+      change e i + e (copyWidth g (t.val + 1) - 1 - i) =
+        digits g (t.val + 1) i +
+          digits g (t.val + 1) (copyWidth g (t.val + 1) - 1 - i)
+      rw [hdigits i hi, hdigits (copyWidth g (t.val + 1) - 1 - i) (by omega)]
+
+private theorem low_column (g : Nat) (hg : 16 ≤ g) (t : Fin 10)
+    (i : Nat) (hi : i < baseWidth t.val) :
+    columns g t.val i = baseColumns t.val i := by
+  have hw := base_widths t
+  exact (CanonicalCopyCarry.column_copies
+    (baseDigits t.val) (baseWidth t.val) g (by omega) i hi).1
+
+private theorem profile_row (g : Nat) (hg : 16 ≤ g) (t : Fin 10)
+    (a : Nat → Nat)
+    (ha : ∀ i : Nat, i < baseWidth t.val → baseColumns t.val i = a i) :
+    ∀ i : Nat, i < copyWidth g t.val →
+      columns g t.val i = CanonicalCopyRow.copyDigits a (baseWidth t.val) g i := by
+  intro i hi
+  rw [column_rows g hg t i hi]
+  by_cases hiL : i < baseWidth t.val
+  · simp only [CanonicalCopyRow.copyDigits, hiL, if_true, ha i hiL]
+  · by_cases hgi : g ≤ i
+    · have hindex : i - g < baseWidth t.val := by
+        change i < g + baseWidth t.val at hi
+        omega
+      simp only [CanonicalCopyRow.copyDigits, hiL, hgi, if_false, if_true,
+        ha (i - g) hindex]
+    · simp only [CanonicalCopyRow.copyDigits, hiL, hgi, if_false]
+
+private theorem future_carries (g : Nat) (hg : 16 ≤ g) :
+    carry (columns g 5) (g + 14) = 1 ∧
+      carry (nextColumns (columns g 5) (g + 14)) (g + 15) = 0 ∧
+      carry (nextColumns (nextColumns (columns g 5) (g + 14)) (g + 15)) (g + 15) = 0 ∧
+      carry (nextColumns
+        (nextColumns (nextColumns (columns g 5) (g + 14)) (g + 15)) (g + 15)) (g + 15) = 0 := by
+  let q1 := nextColumns (columns g 5) (g + 14)
+  let q2 := nextColumns q1 (g + 15)
+  let q3 := nextColumns q2 (g + 15)
+  have e5 := represented_edge g hg ⟨5, by decide⟩ (columns g 5) (fun _ _ => rfl)
+  have e6 := represented_edge g hg ⟨6, by decide⟩ q1 e5.2.2
+  have e7 := represented_edge g hg ⟨7, by decide⟩ q2 e6.2.2
+  have e8 := represented_edge g hg ⟨8, by decide⟩ q3 e7.2.2
+  exact ⟨e5.1, e6.1, e7.1, e8.1⟩
+
+/-- The copied control retains complete paired words and the actual reflected cuts
+of the single history. All displayed cuts are within its physical width. -/
+def CorrelatedBranch (g : Nat) : Prop :=
+  let s := columns g 2;
+  let r := columns g 3;
+  let u := columns g 4;
+  let q := columns g 5;
+  Canonical (orbit (seed g) 2) (digits g 2) (g + 12) ∧
+  Canonical (orbit (seed g) 3) (digits g 3) (g + 12) ∧
+  Canonical (orbit (seed g) 4) (digits g 4) (g + 13) ∧
+  Canonical (orbit (seed g) 5) (digits g 5) (g + 14) ∧
+  (∀ i : Nat, i < g + 12 → s i = CanonicalCopyRow.copyDigits
+      (fun j => ([9,9,0,17,15,9,9,15,17,0,9,9] : List Nat).getD j 0) 12 g i) ∧
+  (∀ i : Nat, i < g + 12 → r i = CanonicalCopyRow.copyDigits
+      (fun j => ([18,18,1,15,12,0,0,12,15,1,18,18] : List Nat).getD j 0) 12 g i) ∧
+  (∀ i : Nat, i < g + 13 → u i = CanonicalCopyRow.copyDigits
+      (fun j => ([9,18,10,7,9,3,0,3,9,7,10,18,9] : List Nat).getD j 0) 13 g i) ∧
+  (∀ i : Nat, i < g + 14 → q i = CanonicalCopyRow.copyDigits
+      (fun j => ([10,8,10,8,16,12,3,3,12,16,8,10,8,10] : List Nat).getD j 0) 14 g i) ∧
+  s 0 = 9 ∧
+  s 1 = 9 ∧
+  s 2 = 0 ∧
+  s 3 = 17 ∧
+  r 0 = 18 ∧
+  r 1 = 18 ∧
+  r 2 = 1 ∧
+  r 3 = 15 ∧
+  u 3 = 7 ∧
+  q 0 = 10 ∧
+  q 1 = 8 ∧
+  q 2 = 10 ∧
+  q 3 = 8 ∧
+  carry s (g + 10) = 0 ∧
+  carry s (g + 9) = 1 ∧
+  carry s (g + 8) = 1 ∧
+  carry s (g + 12) = 0 ∧
+  carry r (g + 9) = 1 ∧
+  carry r (g + 12) = 1 ∧
+  carry u (g + 10) = 0 ∧
+  carry u (g + 13) = 1 ∧
+  carry q (g + 14) = 1 ∧
+  nextWidth s (g + 12) = g + 12 ∧
+  nextWidth r (g + 12) = g + 13 ∧
+  nextWidth u (g + 13) = g + 14 ∧
+  nextWidth q (g + 14) = g + 15 ∧
+  carry (nextColumns q (g + 14)) (g + 15) = 0 ∧
+  carry (nextColumns (nextColumns q (g + 14)) (g + 15)) (g + 15) = 0 ∧
+  carry (nextColumns (nextColumns (nextColumns q (g + 14)) (g + 15)) (g + 15)) (g + 15) = 0 ∧
+  step (step (step (step (orbit (seed g) 5)))) = 799924767429997 * (10 ^ g + 1) ∧
+  Palindrome (step (step (step (step (orbit (seed g) 5)))))
+
+private theorem correlated_branch (g : Nat) (hg : 16 ≤ g) :
+    CorrelatedBranch g := by
+  obtain ⟨_, _, _, _, hrows, _, _⟩ :=
+    FullNineNineZeroSeventeenControl.same_history_fourth_branch
+  rcases hrows with
+    ⟨_hclock, _hnext, hsWord, hrWord, huWord, hqWord,
+      hs0, hs1, hs2, hs3, hs10, hs9, hs8, hs12, _hsWidth,
+      hr0, hr1, hr2, hr3, hr9, hr12, _hrWidth,
+      hu3, hu10, hu13, _huWidth,
+      hq0, hq1, hq2, hq3, hq14, _hqWidth, _hnext0, _hnext20, _hnext30⟩
+  have hscopy := profile_row g hg ⟨2, by decide⟩
+    (fun j => ([9,9,0,17,15,9,9,15,17,0,9,9] : List Nat).getD j 0)
+    (fun i hi => hsWord ⟨i, hi⟩)
+  have hrcopy := profile_row g hg ⟨3, by decide⟩
+    (fun j => ([18,18,1,15,12,0,0,12,15,1,18,18] : List Nat).getD j 0)
+    (fun i hi => hrWord ⟨i, hi⟩)
+  have hucopy := profile_row g hg ⟨4, by decide⟩
+    (fun j => ([9,18,10,7,9,3,0,3,9,7,10,18,9] : List Nat).getD j 0)
+    (fun i hi => huWord ⟨i, hi⟩)
+  have hqcopy := profile_row g hg ⟨5, by decide⟩
+    (fun j => ([10,8,10,8,16,12,3,3,12,16,8,10,8,10] : List Nat).getD j 0)
+    (fun i hi => hqWord ⟨i, hi⟩)
+  have hfuture := future_carries g hg
+  exact ⟨canonical_rows g hg ⟨2, by decide⟩,
+    canonical_rows g hg ⟨3, by decide⟩,
+    canonical_rows g hg ⟨4, by decide⟩,
+    canonical_rows g hg ⟨5, by decide⟩,
+    hscopy,
+    hrcopy,
+    hucopy,
+    hqcopy,
+    (low_column g hg ⟨2, by decide⟩ 0 (by decide)).trans hs0,
+    (low_column g hg ⟨2, by decide⟩ 1 (by decide)).trans hs1,
+    (low_column g hg ⟨2, by decide⟩ 2 (by decide)).trans hs2,
+    (low_column g hg ⟨2, by decide⟩ 3 (by decide)).trans hs3,
+    (low_column g hg ⟨3, by decide⟩ 0 (by decide)).trans hr0,
+    (low_column g hg ⟨3, by decide⟩ 1 (by decide)).trans hr1,
+    (low_column g hg ⟨3, by decide⟩ 2 (by decide)).trans hr2,
+    (low_column g hg ⟨3, by decide⟩ 3 (by decide)).trans hr3,
+    (low_column g hg ⟨4, by decide⟩ 3 (by decide)).trans hu3,
+    (low_column g hg ⟨5, by decide⟩ 0 (by decide)).trans hq0,
+    (low_column g hg ⟨5, by decide⟩ 1 (by decide)).trans hq1,
+    (low_column g hg ⟨5, by decide⟩ 2 (by decide)).trans hq2,
+    (low_column g hg ⟨5, by decide⟩ 3 (by decide)).trans hq3,
+    ((carry_rows g hg ⟨2, by decide⟩ 10 (by decide)).2).trans hs10,
+    ((carry_rows g hg ⟨2, by decide⟩ 9 (by decide)).2).trans hs9,
+    ((carry_rows g hg ⟨2, by decide⟩ 8 (by decide)).2).trans hs8,
+    ((carry_rows g hg ⟨2, by decide⟩ 12 (by decide)).2).trans hs12,
+    ((carry_rows g hg ⟨3, by decide⟩ 9 (by decide)).2).trans hr9,
+    ((carry_rows g hg ⟨3, by decide⟩ 12 (by decide)).2).trans hr12,
+    ((carry_rows g hg ⟨4, by decide⟩ 10 (by decide)).2).trans hu10,
+    ((carry_rows g hg ⟨4, by decide⟩ 13 (by decide)).2).trans hu13,
+    ((carry_rows g hg ⟨5, by decide⟩ 14 (by decide)).2).trans hq14,
+    (clock_width_rows g hg ⟨2, by decide⟩).2,
+    (clock_width_rows g hg ⟨3, by decide⟩).2,
+    (clock_width_rows g hg ⟨4, by decide⟩).2,
+    (clock_width_rows g hg ⟨5, by decide⟩).2,
+    hfuture.2.1,
+    hfuture.2.2.1,
+    hfuture.2.2.2,
+    numeric_rows g hg ⟨9, by decide⟩,
+    (first_hit_copy g hg).2⟩
+
+/-- Full ordinary-time history of one copied seed. The zero gap, two actual
+carry traces, and all nine physical successors are explicit. -/
+def FullControl (g : Nat) : Prop :=
+  (∀ t : Fin 10, orbit (seed g) t.val = baseValue t.val * (10 ^ g + 1)) ∧
+  (∀ t : Fin 10,
+    Canonical (orbit (seed g) t.val) (digits g t.val) (copyWidth g t.val)) ∧
+  (∀ t : Fin 9, ¬ Palindrome (orbit (seed g) t.val)) ∧
+  Palindrome (orbit (seed g) 9) ∧
+  (∀ t : Fin 10, orbit (seed g) t.val % 11 = 0 ∧ orbit (seed g) t.val % 3 ≠ 0) ∧
+  (∀ (t : Fin 10) (i : Nat), i < copyWidth g t.val →
+    columns g t.val i =
+      CanonicalCopyRow.copyDigits (baseColumns t.val) (baseWidth t.val) g i) ∧
+  (∀ (t : Fin 10) (i : Nat), i ≤ baseWidth t.val →
+    carry (columns g t.val) i = carry (baseColumns t.val) i ∧
+    carry (columns g t.val) (g + i) = carry (baseColumns t.val) i) ∧
+  (∀ t : Fin 9,
+    carry (columns g t.val) (copyWidth g t.val) = baseClock t.val ∧
+    nextWidth (columns g t.val) (copyWidth g t.val) = copyWidth g (t.val + 1) ∧
+    (∀ i : Nat, i < copyWidth g (t.val + 1) →
+      nextColumns (columns g t.val) (copyWidth g t.val) i = columns g (t.val + 1) i)) ∧
+  CorrelatedBranch g
+
+/-- Every g at least sixteen gives the same first-hit time and full99017
+branch at its own exact canonical widths. -/
+theorem full_parametric_control (g : Nat) (hg : 16 ≤ g) :
+    FullControl g := by
+  exact ⟨numeric_rows g hg, canonical_rows g hg,
+    (first_hit_copy g hg).1, (first_hit_copy g hg).2,
+    residue_rows g hg, column_rows g hg, carry_rows g hg,
+    fun t => represented_edge g hg t (columns g t.val) (fun _ _ => rfl),
+    correlated_branch g hg⟩
+
+/-- Canonical width cannot rule out this correlated branch: its witnesses
+have arbitrarily large exact canonical widths while retaining every claim. -/
+theorem arbitrarily_wide_control (B : Nat) :
+    ∃ g : Nat, 16 ≤ g ∧ B < g + 12 ∧
+      Canonical (seed g) (digits g 0) (g + 12) ∧ FullControl g := by
+  let g := B + 16
+  have hg : 16 ≤ g := by omega
+  exact ⟨g, hg, by omega, canonical_rows g hg ⟨0, by decide⟩,
+    full_parametric_control g hg⟩
+
+#print axioms numeric_first_hit
+#print axioms full_parametric_control
+#print axioms arbitrarily_wide_control
+
+end P196.Actual196NongrowthAdjacency.FullNineNineZeroSeventeenCopies
