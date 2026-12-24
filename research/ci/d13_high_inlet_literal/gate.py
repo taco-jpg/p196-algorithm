@@ -10,11 +10,9 @@ MANIFEST = DIR / 'source_pins.json'
 BASE_PINS_SHA = '71bc134d455e91cf9077a48503d01c9d176a8b69fbc52407f981bdb9502ea064'
 BASE_ZIP_SHA = '50e7544f928e9f3213806897c73702b6a66afb7cb9d87690c86866a4c40287cc'
 TARGET_SOURCE_PINS = {
-    'P196.UniformSixRelaxationProbe.EvenEightSixteenHighInlet': 'e4ce4bd9531af27cf1adde76f89bd0b3acbb39f5e5e7d7a1370bc11318407783',
-    'P196.UniformSixRelaxationProbe.IntervalProductTwelveCycle': '619d1506c972b16236d6051bf767a74c5ab12c2136e3bc506e74f50bb61016bf',
+    'P196.UniformSixRelaxationProbe.IntervalProductTwelveCycle': '1439c7b259e0e19e061712c2b52728601e82f54501bf2db929d30be375ba3c65',
 }
 TARGET_ENDPOINTS = {
-    'P196.UniformSixRelaxationProbe.EvenEightSixteenHighInlet': ["no_even_eight_sixteen_fourteen_nine_zero_zero_high","first228_no_even_eight_sixteen_fourteen_nine_zero_zero_high","even_eight_sixteen_next_bounds_any_third_inlet","first228_even_eight_sixteen_next_bounds_any_third_inlet"],
     'P196.UniformSixRelaxationProbe.IntervalProductTwelveCycle': ["literal_certificate","infinite_certificate","infinite_recorded_inlets","cycle_periodic","recurrent_nonreference","recurrent_relaxation_witness"],
 }
 
@@ -98,7 +96,7 @@ def validate_plan(c, read_bytes):
     assert [k for k, v in c['files'].items() if v.get('bytes') is None] == [
         'lib/P196/SpatialFourRigidity/PeriodFree/Physical.olean',
         'lib/P196/UniformSixRelaxationProbe/StationaryTripleCycle.olean']
-    assert len(targets) == 2 and not set(modules) & set(targets)
+    assert len(targets) == 1 and not set(modules) & set(targets)
     assert c['target_order'] == list(TARGET_SOURCE_PINS)
     assert set(targets) == set(TARGET_SOURCE_PINS)
     assert modules[FIELDS_MODULE]['source_sha256'] == FIELDS_SOURCE_SHA

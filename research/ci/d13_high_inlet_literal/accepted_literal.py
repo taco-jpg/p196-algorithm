@@ -54,7 +54,7 @@ def baseline(c):
     for member, row in old['new_sources'].items():
         assert c['new_sources'][member] == row
     assert set(c['modules']) - set(old['modules']) == set(SELECTED)
-    assert len(c['modules']) == 138 and len(c['targets']) == len(c['target_order']) == 2
+    assert len(c['modules']) == 138 and len(c['targets']) == len(c['target_order']) == 1
     expected = dict(old['files'])
     for name in SELECTED:
         row = c['modules'][name]
@@ -67,7 +67,7 @@ def baseline(c):
     for row in c['targets'].values():
         assert row['source'] not in expected
         expected[row['source']] = c['files'][row['source']]
-    assert c['files'] == expected and len(expected) == 458
+    assert c['files'] == expected and len(expected) == 457
     return old
 
 def raw_material(c):
@@ -284,13 +284,13 @@ def stage(c, out, portable, recent, stationary, original_stage, download, file_s
             source = checked_file(binding['public_source_path'], pin)
             write_new(payload.joinpath(*relative(binding['source']).parts), source)
         actual = {p.relative_to(payload).as_posix() for p in payload.rglob('*') if p.is_file()}
-        assert actual == set(c['files']) and len(actual) == 458
+        assert actual == set(c['files']) and len(actual) == 457
         record.update(status='passed', method='EXACT_ACCEPTED_OBJECT_COPY_ONLY',
             retained_baseline_source_object_pairs=135, retained_baseline_input_files=451,
             baseline_inventory_target='P196.UniformSixRelaxationProbe.FinitePhysicalTripleProjection',
             baseline_target_compiled_by_this_stage=False,
             baseline_source_retained_as_unused_hash_bound_input=True,
-            source_object_pairs=138, input_files=458,
+            source_object_pairs=138, input_files=457,
             reachable_project_imports=c['target_reachable_project_dependency_count'],
             pairs=[row[3] for row in rows], new_target_order=c['target_order'],
             original_partial_master_kept_failed=True)

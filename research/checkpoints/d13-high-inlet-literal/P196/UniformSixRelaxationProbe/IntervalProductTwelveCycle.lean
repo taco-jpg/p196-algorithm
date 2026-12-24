@@ -124,6 +124,7 @@ instance (p : Phase) (W : Nat → Row) (c : Column) :
     Decidable (ExtraEven p W c) := by
   unfold ExtraEven SmallJump OuterFourSix NoNineSeed NoSmallJumpSeed ZeroEnvelope
     EightInterval EightSixteenInterval
+  dsimp only
   infer_instance
 
 /-- Old three/five-row odd filters and even-nine interval are the exact
