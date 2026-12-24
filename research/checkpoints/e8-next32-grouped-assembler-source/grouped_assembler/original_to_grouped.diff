@@ -1,0 +1,268 @@
+--- assemble_valid_ranges_modular_depths.29f.py
++++ assemble_valid_ranges_grouped.py
+@@ -223,40 +223,42 @@
+              "Leaf was checked against a different dependency")
+     return r
+ 
+-def render(manifest, profile):
++def render_unit(namespace, inputs, profile, final):
++    """Render at most16 certificate imports; evaluate no certificate predicate."""
+     production, predicate, total, conditional = profile
+-    namespace = identifier(manifest["namespace"])
+-    leaves = manifest["leaves"]
+-    imports = sorted({PACKED, production} | {x["module"] for x in leaves})
++    namespace = identifier(namespace)
++    need(1 <= len(inputs) <= 16, "Grouped unit exceeds16 certificate inputs")
++    imports = sorted({PACKED, production} | {x["module"] for x in inputs})
++    binder = f" (hI : {PARAMETER})" if conditional else ""
++    argument = " hI" if conditional else ""
++    predicate_expr = f"({predicate} hI)" if conditional else predicate
+     lines = ["import " + x for x in imports] + [
+-        "", "/-! Assembly of existing accepted interval endpoints.",
+-        "No finite predicate is evaluated in this module. -/",
+-        "namespace " + namespace, "",
+-        "open P196.PackedRankData", "",
++        "", "/-! Assembly of imported interval endpoints.",
++        "No finite predicate is evaluated in this module.",
++        "Generated predecessors require their own successful strict gates. -/",
++        "namespace " + namespace, "", "open P196.PackedRankData", "",
+         "set_option autoImplicit false", "set_option Elab.async false",
+         "set_option maxRecDepth 1000", ""
+     ]
+-    binder = f" (hI : {PARAMETER})" if conditional else ""
+-    argument = " hI" if conditional else ""
+-    predicate_expr = f"({predicate} hI)" if conditional else predicate
+-    nodes = []
+-    for number, leaf in enumerate(leaves):
++    nodes, joins = [], []
++    for number, item in enumerate(inputs):
+         name = f"leaf_{number:06d}"
+-        start, count = leaf["start"], leaf["count"]
++        start, count = item["start"], item["count"]
++        need(count > 0, "Empty grouped input")
+         lines += [
+             f"private theorem {name}{binder} :",
+             f"    ValidRange {predicate_expr} {start} {count} :=",
+-            f"  {leaf['endpoint']}{argument}", ""
++            f"  {item['endpoint']}{argument}", ""
+         ]
+-        nodes.append((name,start,count))
+-    joins = []
++        nodes.append((name, start, count, item["join_depth"], 0))
++
+     def combine(lo, hi):
+         if hi-lo == 1:
+             return nodes[lo]
+         mid = (lo+hi)//2
+-        left, right = combine(lo,mid), combine(mid,hi)
+-        lname, start, lcount = left
+-        rname, rstart, rcount = right
++        left, right = combine(lo, mid), combine(mid, hi)
++        lname, start, lcount, ld, ll = left
++        rname, rstart, rcount, rd, rl = right
+         need(rstart == start+lcount, "Internal interval arithmetic mismatch")
+         name = f"join_{lo:06d}_{hi:06d}"
+         lines.extend([
+@@ -265,21 +267,102 @@
+             f"  ValidRange.join {predicate_expr} {start} {lcount} {rcount}",
+             f"    ({lname}{argument}) ({rname}{argument})", ""
+         ])
+-        joins.append({"name":name,"start":start,"count":lcount+rcount,
+-                      "left":lname,"right":rname})
+-        return name,start,lcount+rcount
+-    name, start, count = combine(0,len(nodes))
+-    need((start,count) == (0,total), "Assembly is not the complete domain")
+-    lines += [
+-        f"theorem full_range{binder} : ValidRange {predicate_expr} 0 {total} :=",
+-        f"  {name}{argument}", "",
+-        f"theorem full_fin{binder} :",
+-        f"    \u2200 i : Fin {total}, {predicate_expr} i.val=true :=",
+-        f"  ValidRange.fin {predicate_expr} (full_range{argument})", "",
+-        "#print axioms full_range", "#print axioms full_fin",
+-        "end " + namespace, ""
+-    ]
+-    return "\n".join(lines).encode("utf-8"), joins
++        joins.append({"name": namespace+"."+name, "start": start,
++                      "count": lcount+rcount,
++                      "left": namespace+"."+lname, "right": namespace+"."+rname})
++        return name, start, lcount+rcount, max(ld, rd)+1, max(ll, rl)+1
++
++    name, start, count, depth, local_depth = combine(0, len(nodes))
++    if final:
++        need((start, count) == (0, total), "Assembly is not the complete domain")
++        # These public statements are exactly the frozen renderer statements.
++        lines += [
++            f"theorem full_range{binder} : ValidRange {predicate_expr} 0 {total} :=",
++            f"  {name}{argument}", "",
++            f"theorem full_fin{binder} :",
++            f"    \u2200 i : Fin {total}, {predicate_expr} i.val=true :=",
++            f"  ValidRange.fin {predicate_expr} (full_range{argument})", "",
++            "#print axioms full_range", "#print axioms full_fin",
++            "end " + namespace, ""
++        ]
++        endpoints = [namespace+".full_range", namespace+".full_fin"]
++    else:
++        lines += [
++            f"theorem valid{binder} : ValidRange {predicate_expr} {start} {count} :=",
++            f"  {name}{argument}", "",
++            "#print axioms valid", "end " + namespace, ""
++        ]
++        endpoints = [namespace+".valid"]
++    raw = "\n".join(lines).encode("utf-8")
++    module = "P196."+namespace
++    return {
++        "module": module, "namespace": namespace, "final": final,
++        "source": {"path": module.replace(".", "/")+".lean",
++                   "bytes": len(raw), "sha256": digest(raw)},
++        "endpoints": endpoints, "imports": imports,
++        "certificate_inputs": [dict(x) for x in inputs],
++        "start": start, "count": count, "join_depth": depth,
++        "local_join_depth": local_depth, "joins": joins,
++        "first_leaf": inputs[0]["first_leaf"],
++        "last_leaf_exclusive": inputs[-1]["last_leaf_exclusive"],
++        "status": "SOURCE_READY_NOT_COMPILED",
++        "content": raw
++    }
++
++
++def render_grouped(manifest, profile):
++    """Preserve the original ordered coverage with a16-way source-only DAG."""
++    namespace = identifier(manifest["namespace"])
++    leaves = manifest["leaves"]
++    nodes = [{
++        "module": x["module"], "endpoint": x["endpoint"],
++        "start": x["start"], "count": x["count"], "join_depth": 0,
++        "first_leaf": i, "last_leaf_exclusive": i+1,
++        "origin": "ACCEPTED_INPUT_LEAF",
++        "source_sha256": x["source_sha256"],
++        "object_sha256": x["object_sha256"]
++    } for i, x in enumerate(leaves)]
++    units, level = [], 0
++    while len(nodes) > 16:
++        following = []
++        for ordinal, offset in enumerate(range(0, len(nodes), 16)):
++            block = nodes[offset:offset+16]
++            if len(block) == 1:
++                # Reuse a singleton directly; do not emit a redundant alias module.
++                following.extend(block)
++                continue
++            group_namespace = namespace+f".Grouped.L{level:03d}G{ordinal:06d}"
++            unit = render_unit(group_namespace, block, profile, False)
++            units.append(unit)
++            following.append({
++                "module": unit["module"], "endpoint": unit["endpoints"][0],
++                "start": unit["start"], "count": unit["count"],
++                "join_depth": unit["join_depth"],
++                "first_leaf": unit["first_leaf"],
++                "last_leaf_exclusive": unit["last_leaf_exclusive"],
++                "origin": "GENERATED_PREDECESSOR_PENDING_STRICT_GATE",
++                "source_sha256": unit["source"]["sha256"],
++                "object_sha256": None,
++                "requires_prior_full_gate": True
++            })
++        need(len(following) < len(nodes), "Grouped render failed to decrease")
++        nodes, level = following, level+1
++    units.append(render_unit(namespace, nodes, profile, True))
++    names = [u["module"] for u in units]
++    need(len(names) == len(set(names)), "Duplicate generated module")
++    known = set()
++    for unit in units:
++        for item in unit["certificate_inputs"]:
++            if item["origin"] == "GENERATED_PREDECESSOR_PENDING_STRICT_GATE":
++                need(item["module"] in known, "Non-topological generated import")
++        known.add(unit["module"])
++    joins = [j for u in units for j in u["joins"]]
++    need(len(joins) == len(leaves)-1, "Grouped join count changed")
++    need(all(u["local_join_depth"] <= 4 for u in units),
++         "Grouped local proof depth exceeds4")
++    return {"units": units, "joins": joins, "final": units[-1],
++            "generation_order": names, "max_certificate_inputs": 16}
++
+ 
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+@@ -364,29 +447,42 @@
+     need(cursor == total, "Incomplete domain coverage")
+     for name in sorted(required):
+         bind_pair(payload,name,modules,observed)
+-    output,joins = render(manifest,profile)
++    program = render_grouped(manifest,profile)
++    for unit in program["units"]:
++        need(unit["module"] not in modules, "Generated module is already accepted")
+     for name,(expected,size) in observed.items():
+         body = Path(name).read_bytes()
+         need(len(body) == size and digest(body) == expected, "Input changed during assembly")
+     out = Path(args.out).absolute()
+     need(not os.path.lexists(out), "Refuse to overwrite an existing attempt")
+     out.mkdir(parents=True)
+-    relative_output = "P196/" + namespace.replace(".","/") + ".lean"
+-    target = out / relative_output
+-    target.parent.mkdir(parents=True,exist_ok=True)
+-    with target.open("xb") as stream:
+-        stream.write(output)
++    outputs = {}
++    for unit in program["units"]:
++        target = out / unit["source"]["path"]
++        target.parent.mkdir(parents=True,exist_ok=True)
++        with target.open("xb") as stream:
++            stream.write(unit["content"])
++        outputs[unit["module"]] = target
++    final = program["final"]
+     report = {
+-        "schema":"e8-validrange-assembly-source-v1",
++        "schema":"e8-validrange-grouped-assembly-source-v1",
+         "status":"SOURCE_READY_NOT_COMPILED",
+         "generator_sha256":digest(Path(__file__).read_bytes()),
+         "input_manifest_sha256":digest(raw),
+         "accepted_intake_helper_sha256":intake_sha,
+         "profile":manifest["profile"],"predicate":predicate,"parameter":manifest["parameter"],
+-        "total":total,"leaf_count":len(leaves),"join_count":len(joins),
+-        "join_tree":joins,"assembly_depth_bound":(len(leaves)-1).bit_length(),
+-        "source":{"path":relative_output,"bytes":len(output),"sha256":digest(output)},
++        "total":total,"leaf_count":len(leaves),"join_count":len(program["joins"]),
++        "join_tree":program["joins"],"assembly_depth_bound":final["join_depth"],
++        "source":final["source"],
+         "endpoints":[namespace+".full_range",namespace+".full_fin"],
++        "max_certificate_imports_per_module":16,
++        "support_imports":[PACKED,production],
++        "max_total_imports_per_module":max(len(u["imports"]) for u in program["units"]),
++        "max_local_join_depth":max(u["local_join_depth"] for u in program["units"]),
++        "target_order":program["generation_order"],
++        "generated_modules":{
++            u["module"]:{k:v for k,v in u.items() if k != "content"}
++            for u in program["units"]},
+         "required_pairs":{name:{"source_sha256":modules[name]["source_sha256"],
+                                 "object_sha256":modules[name]["object_sha256"]}
+                           for name in sorted(required)},
+@@ -394,16 +490,25 @@
+                              for name,pin in sorted(observed.items())},
+         "predicate_evaluations":0,"compiler_invocations":0,"checker_invocations":0,
+         "graph_queries":0,
+-        "scope":"Only existing accepted endpoint imports plus ValidRange.join/fin are emitted. "
+-                "Typed endpoint aliases and the final module still require the ordinary strict gate. "
+-                "No current or pending finite interval is evaluated by this generator."
++        "scope":"Only imported interval endpoints plus ValidRange.join/fin are emitted. "
++                "Accepted leaves are reused. Generated summary modules are NOT accepted here: "
++                "each requires strict build, same-object replay and endpoint audit before "
++                "a later generated module imports it. Follow target_order with the normal "
++                "gate. Every generated source, including the unchanged public full_range "
++                "and full_fin statements, remains SOURCE_READY_NOT_COMPILED. "
++                "No finite predicate is evaluated or re-evaluated by this generator."
+     }
+     receipt = (json.dumps(report,indent=2,sort_keys=True)+"\n").encode()
+     with (out/"assembly_manifest.json").open("xb") as stream:
+         stream.write(receipt)
+-    need(target.read_bytes() == output, "Output readback mismatch")
+-    print(json.dumps({"status":report["status"],"source_sha256":digest(output),
+-                      "manifest_sha256":digest(receipt),"leaves":len(leaves)}))
++    for unit in program["units"]:
++        need(outputs[unit["module"]].read_bytes() == unit["content"],
++             "Output readback mismatch")
++    print(json.dumps({"status":report["status"],
++                      "source_sha256":final["source"]["sha256"],
++                      "manifest_sha256":digest(receipt),"leaves":len(leaves),
++                      "generated_modules":len(program["units"]),
++                      "max_certificate_imports":16}))
+ 
+ if __name__ == "__main__":
+     main()
