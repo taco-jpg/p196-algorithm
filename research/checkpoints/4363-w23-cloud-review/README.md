@@ -7,8 +7,13 @@ Run the included controls first:
 
     python publisher_controls.py --output /tmp/publisher-controls.json
 
-The source and controls are complete but remain unexecuted at this checkpoint
-because the shared local host is offline. Constructor owns the isolated cloud gate.
+The exact source passed all25 control cases in coordinated cloud run51549716597,
+job159318495140. The source-bound receipt is preserved at commit
+f3d9cab3e7e8e1ff1d311e990cf22844351e7506, under
+research/checkpoints/4363-w20-cloud-progress/runs/51549716597-1/checkpoint-00001/receipts/publisher-controls.json.
+SOURCE_STATUS.json records exact source hashes and the independent readback.
+This reviewer did not repeat the controls. A new runtime must still run its own
+mandatory prerequisites before any solver is allowed to continue.
 
 ## Worker interface
 
