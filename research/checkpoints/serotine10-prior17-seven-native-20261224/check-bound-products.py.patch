@@ -1,0 +1,80 @@
+--- accepted-prior2/check-bound-products.py
++++ next-seven/check-bound-products.py
+@@ -3,8 +3,8 @@
+ from pathlib import Path
+ import hashlib,json,os,subprocess,sys
+ root=Path.cwd()
+-packet=root/'research/checkpoints/serotine10-prior10-native-20261224'
+-out=Path(os.environ['RUNNER_TEMP'])/'r10-prior10-evidence'
++packet=root/'research/checkpoints/serotine10-prior17-seven-native-20261224'
++out=Path(os.environ['RUNNER_TEMP'])/'r10-prior17-seven-evidence'
+ out.mkdir(parents=True,exist_ok=True)
+ frozen=json.loads((packet/'frozen-gate.json').read_text())
+ sha=lambda b:hashlib.sha256(b).hexdigest()
+@@ -23,9 +23,32 @@
+ receipt=json.loads(original)
+ assert receipt['status']=='complete' and receipt['module_count']==38
+ assert receipt['native_proof_commands']==0 and not receipt['ledger_modified']
+-ledger=json.loads((root/'lean/.lake/kernel-replay-ok.json').read_text())
++ledger_raw=(root/'lean/.lake/kernel-replay-ok.json').read_bytes()
++ledger=json.loads(ledger_raw)
++if not after:
++    assert sha(ledger_raw)==frozen['original_ledger_sha256'] and len(ledger)==25
++    for module in frozen['new_modules']:
++        stem=module.replace('.','/')
++        assert not (root/('lean/.lake/build/lib/lean/'+stem+'.olean')).exists(),('new module already has object',module)
++    assert set(ledger)==set(frozen['old_selected_modules'])
++extra_raw=(root/frozen['additional_old_receipt_path']).read_bytes()
++assert sha(extra_raw)==frozen['additional_old_receipt_sha256']
++extra=json.loads(extra_raw)
++assert extra['status']=='PASSED_ORIGINAL_TWO_MODULE_NINE_ENDPOINT_EVIDENCE'
++assert extra['source_commit']==frozen['base_commit'] and len(extra['new_modules'])==2
++manifest_raw=(root/frozen['additional_old_manifest_path']).read_bytes()
++assert sha(manifest_raw)==frozen['additional_old_manifest_sha256']
++manifest=json.loads(manifest_raw);assert len(manifest)==16
++records=dict(receipt['records'])
++for module,row in extra['new_modules'].items():
++    assert module not in records
++    short=module.rsplit('.',1)[1]
++    files={path:meta for path,meta in manifest.items() if Path(path).name.split('.')[0]==short}
++    assert len(files)==8
++    records[module]={**row,'files':files}
++assert len(records)==40
+ old={}
+-for module,row in receipt['records'].items():
++for module,row in records.items():
+     stem=module.replace('.','/')
+     source=(root/('lean/'+stem+'.lean')).read_bytes()
+     obj=(root/('lean/.lake/build/lib/lean/'+stem+'.olean')).read_bytes()
+@@ -38,7 +61,7 @@
+     if module in frozen['old_selected_modules']:
+         assert ledger.get(module)==actual['canonical_replay_key'],(module,'original ledger')
+     old[module]=actual
+-assert len(old)==38 and len(frozen['old_selected_modules'])==23
++assert len(old)==40 and len(frozen['old_selected_modules'])==25
+ result={'status':'passed','stage':'after' if after else 'before',
+         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+         'inherited_product_sets':old,'native_commands_by_checker':0,'ledger_modified_by_checker':False}
+@@ -49,11 +72,11 @@
+     report_bytes=(out/'verification.json').read_bytes();report=json.loads(report_bytes)
+     assert report['status']=='passed' and not report['errors']
+     assert report['source_commit']==result['source_commit'] and report['base']==frozen['base_commit']
+-    assert report['phases']['build']['selected_module_count']==25
++    assert report['phases']['build']['selected_module_count']==27
+     replay=report['phases']['kernel_replay']
+     assert replay['status']=='passed' and not replay['errors'] and replay['incomplete_count']==0
+-    assert replay['module_count']==25 and replay['requested_replay_count']==2 and replay['accepted_unchanged_count']==23
+-    assert report['phases']['axioms']['endpoint_entries_checked']==152
++    assert replay['module_count']==27 and replay['requested_replay_count']==2 and replay['accepted_unchanged_count']==25
++    assert report['phases']['axioms']['endpoint_entries_checked']==159
+     observed=report['endpoint_audits']['Actual196NongrowthAdjacency']['observed_axioms']
+     for endpoint in frozen['new_endpoints']:
+         assert endpoint in observed and set(observed[endpoint])<={'propext','Classical.choice','Quot.sound'}
+@@ -67,6 +90,6 @@
+         new[module]={'source_sha256':row['source_sha256'],'object_sha256':sha(obj),'trace_sha256':sha(trace),'canonical_replay_key':key}
+     types=json.loads((out/'types-receipt.json').read_text())
+     assert types['status']=='passed' and types['returncode']==0 and set(types['observed_axioms'])==set(frozen['new_endpoints'])
+-    result.update(new_modules=new,report_sha256=sha(report_bytes),nine_intended_types='passed',main_activation=False)
++    result.update(new_modules=new,report_sha256=sha(report_bytes),seven_intended_types='passed',main_activation=False)
+ (out/('after.json' if after else 'before.json')).write_text(json.dumps(result,indent=2)+'\n')
+ print(json.dumps({k:v for k,v in result.items() if k!='inherited_product_sets'}))
