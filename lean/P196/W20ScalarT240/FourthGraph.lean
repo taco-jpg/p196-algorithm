@@ -94,7 +94,7 @@ theorem caps_fourth_domains (width : Nat) (rows : List (List Nat))
       caps_third_domains width rows h s hs,?_⟩
     apply List.mem_map.mpr
     refine ⟨fourthDigit width (rows.getD s []),List.mem_range.mpr hy,?_⟩
-    unfold fourthCode pairCode
+    dsimp only [fourthCode,pairCode]
     omega
   · intro s hs
     have hstep := caps_fourth_step width rows hw h s hs
