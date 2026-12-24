@@ -3,8 +3,11 @@
 Status: READY_FOR_ISOLATED_GATE, inactive. No native Lean execution or branch-ref mutation occurred during preparation.
 
 Target: P196.Direct196Nongrowth.OuterOneExtremal.
-Source commit: 9212ec917bb33a51554be0dc2d69a502077bf27c.
-Source: 8823 bytes; SHA256 acf8e56761a236e570711aaa07dd203c2f8174eaa9c35929e972e6d86267bcb2.
+Original source commit: 9212ec917bb33a51554be0dc2d69a502077bf27c.
+Original source: 8823 bytes; SHA256 acf8e56761a236e570711aaa07dd203c2f8174eaa9c35929e972e6d86267bcb2.
+Repaired source: 8842 bytes; SHA256 d63178c3300364aac990c45d5e029d9f507f3afdf43e63082cab895f0097e527.
+
+The first actual run51665987168 failed at one unfold command in scalar_extremal_coordinates. Evidence is preserved at2776bc8fdc6a1fec49c28e7203d44d60697cdec8. This retry splits that command between hypothesis he 和 the goal, leaving all six statements/imports/audits unchanged. repair1.json, the original source 和 the actual compile.log are retained. Preparation enforces exactly this one replacement. The repaired target remains uncompiled.
 
 All six intended endpoint types appear as imported examples with underscore-prefixed proof binders, plus exact axiom checks. The scalar equality intentionally requires no upper bound on u. The strongest endpoint retains the same actual predecessor coefficients 和 carries. There is no first-hit, occurrence, or P196 verdict.
 
