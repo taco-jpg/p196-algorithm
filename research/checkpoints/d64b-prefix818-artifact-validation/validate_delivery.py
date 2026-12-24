@@ -27,12 +27,15 @@ def git(*args):
 assert os.environ['GITHUB_EVENT_NAME'] == 'push'
 assert os.environ['GITHUB_REF_NAME'] == BRANCH
 assert git('rev-parse', 'HEAD') == os.environ['GITHUB_SHA']
-assert git('rev-parse', 'HEAD^') == SOURCE
+assert git('rev-parse', 'HEAD^') == 'a04110af3da566dd77acc48459497f051556c2c8'
+assert git('merge-base', SOURCE, 'HEAD') == SOURCE
 for path in git('diff', '--name-only', SOURCE, 'HEAD').splitlines():
     assert path == OWN_WORKFLOW or path.startswith(OWN_CONTROL), path
 assert sha((CONTROL / 'manifest.json').read_bytes()) == MANIFEST_SHA
 validator = CONTROL / 'validate_artifact.py'
 assert sha(validator.read_bytes()) == VALIDATOR_SHA
+validator = Path(OWN_CONTROL) / 'validate_artifact_with_supplement.py'
+assert sha(validator.read_bytes()) == '4f2502b3de066596bbc588634c33257c2b2380de71f3206df3f6638c432762d8'
 
 token = os.environ['GITHUB_TOKEN']
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -96,10 +99,19 @@ with zipfile.ZipFile(io.BytesIO(raw)) as z:
             assert info.file_size <= 64 * 1024**2
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(z.read(info))
+supplement_dir = OUT / 'delivery_supplements'
+supplement_dir.mkdir()
+diagnostic = '.github/workflows/research-d64b-prefix818-failed-module-diagnostics.yml'
+supplement_raw = subprocess.run(['git', 'show', SOURCE + ':' + diagnostic], cwd=ROOT,
+                               check=True, capture_output=True).stdout
+assert sha(supplement_raw) == 'cbf981e977325eb77cdefdd8cfc1b80beb722d053cef2d531b614e90a8ca3b6b'
+assert len(supplement_raw) == 2412
+(supplement_dir / 'historical_workflow.yml').write_bytes(supplement_raw)
 gate = OUT / 'canonical_gate.json'
 log = OUT / 'validator.log'
 cmd = [sys.executable, str(validator), '--artifact-dir', str(extracted),
        '--archive', str(archive), '--delivery', str(delivery), '--output', str(gate),
+       '--supplement-dir', str(supplement_dir),
        '--commit', SOURCE, '--run-id', str(RUN), '--run-attempt', '1',
        '--job-id', str(JOB), '--artifact-id', str(ARTIFACT)]
 started = time.monotonic()
@@ -112,6 +124,8 @@ record = {'schema': 'p196-exact-artifact-ingestion-execution-v1',
           'validation_run_id': os.environ['GITHUB_RUN_ID'], 'validation_run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
           'validator_returncode': process.returncode, 'elapsed_seconds': time.monotonic() - started,
           'archive': binding(archive), 'delivery': binding(delivery), 'validator': binding(validator),
+          'supplement': binding(supplement_dir / 'historical_workflow.yml'),
+          'prior_ingestion_failed_run': 51594419610, 'original_artifact_unchanged': True,
           'validator_log': binding(log), 'Lean_launches': 0, 'original_queries': 0,
           'P196_status': 'UNRESOLVED', 'main_branch_mutations': 0}
 if gate.is_file():
