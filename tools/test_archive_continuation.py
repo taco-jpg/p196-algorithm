@@ -178,4 +178,40 @@ class ProgressTransportTests(unittest.TestCase):
         files["progress/unbound.olean"]=b"not retained"
         with self.assertRaisesRegex(ValueError,"member set"): self.unpack(files,candidate)
 
+class PaginationObservationTests(unittest.TestCase):
+    def setUp(self):
+        continuation.OBSERVATION_RETRIES.clear()
+    def read(self,responses):
+        with mock.patch.object(continuation,"api",side_effect=responses) as call, \
+                mock.patch.object(continuation.time,"sleep"), contextlib.redirect_stdout(io.StringIO()):
+            result=continuation.pages("/actions/artifacts","artifacts")
+        return result,call
+    def test_incomplete_rows_are_discarded_before_fresh_success(self):
+        rows,call=self.read([{"total_count":2,"artifacts":[{"id":1}]},
+                            {"total_count":2,"artifacts":[{"id":2},{"id":3}]}])
+        self.assertEqual(rows,[{"id":2},{"id":3}])
+        self.assertEqual(call.call_count,2)
+        self.assertTrue(all("page=1" in row.args[0] for row in call.call_args_list))
+        self.assertEqual(len(continuation.OBSERVATION_RETRIES),1)
+        self.assertFalse(continuation.OBSERVATION_RETRIES[0]["partial_rows_used"])
+    def test_duplicate_identity_observation_is_replaced_not_merged(self):
+        rows,call=self.read([{"total_count":2,"artifacts":[{"id":1},{"id":1}]},
+                            {"total_count":1,"artifacts":[{"id":4}]}])
+        self.assertEqual(rows,[{"id":4}])
+        self.assertEqual(call.call_count,2)
+    def test_exhausted_incomplete_reads_remain_a_hard_failure(self):
+        with mock.patch.object(continuation,"api",return_value={"total_count":2,"artifacts":[{"id":1}]}) as call, \
+                mock.patch.object(continuation.time,"sleep"), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(ValueError,"incomplete pagination"):
+                continuation.pages("/actions/artifacts","artifacts")
+        self.assertEqual(call.call_count,5)
+        self.assertEqual(len(continuation.OBSERVATION_RETRIES),5)
+    def test_malformed_metadata_is_not_retried_or_treated_as_empty(self):
+        with mock.patch.object(continuation,"api",return_value={"artifacts":[]}) as call, \
+                mock.patch.object(continuation.time,"sleep") as sleep:
+            with self.assertRaisesRegex(ValueError,"malformed paginated response"):
+                continuation.pages("/actions/artifacts","artifacts")
+        self.assertEqual(call.call_count,1)
+        sleep.assert_not_called()
+
 if __name__=="__main__": unittest.main()

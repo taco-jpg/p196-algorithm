@@ -59,6 +59,50 @@ K8C010 pilot. That observation is historical. The current accepted set comes
 from freshly validated receipts; a completed failed pilot becomes eligible only
 when no accepted receipt or other live owner exists.
 
+
+## Use the maintained workflow
+
+Open **Continue only uncovered original archive packages** in GitHub Actions and
+select branch maintenance/archive-parallel-20261223. Set packages to a
+comma-separated list of original package names. With execute set to false,
+the workflow performs software checks and a fresh receipt/ownership inventory.
+With execute set to true, it can run only requested scopes that remain eligible
+after both live guards. The default package is the current targeted K8C004 recovery.
+
+The same operation is available through the GitHub CLI:
+
+```sh
+gh workflow run organization-archive-serial-continuation.yml \
+  --repo taco-jpg/p196-algorithm \
+  --ref maintenance/archive-parallel-20261223 \
+  -f execute=false -f packages=K8C004
+```
+
+The selection artifact records accepted packages, genuine unfinished candidates,
+deferred live scopes, and any successful jobs awaiting canonical receipts. A
+reviewed execution uses execute=true with the same requested scope; it does not
+bypass those exclusions.
+
+A completed successful job whose exact canonical verify step was skipped is a
+no-build scheduling observation, not a compiler success awaiting a nonexistent
+receipt. Missing or ambiguous step metadata remains conservative. This distinction
+was covered by the 100-test scheduling/transport suite in run51593800957,
+job159466329601. Its complete archive aggregate remained failed because fourteen
+packages were still unaccepted; software-test success did not change that result.
+
+Run51593449319 performed no Lean execution: a queued software review conservatively
+reserved future scope, so planning selected no compiler work. After that review
+finished, the same sole K8C004 request continued in run51594602635. Its final
+precompiler observation rejected incomplete pagination before any Lean process.
+The collector now discards and retries incomplete or duplicate collection reads
+from page one, with a finite bound and retained retry observations. Exhaustion
+remains an error; malformed metadata is never treated as empty coverage. Four
+additional regressions exercise those cases alongside the existing tests. Finish software
+review before activating a compiler attempt and avoid pushing watched controller
+files during its planning stages; a pending controller can correctly defer another
+run. The standalone sibling branch was retired at
+927b83e1c385024e712102d60ddefb2145c33274, preserving its original source history.
+
 ## Original sources with the reviewed serial profile
 
 The unchanged helper archive_serial_profile.py supplies only

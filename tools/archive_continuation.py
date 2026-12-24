@@ -25,6 +25,7 @@ RETAINED_MANIFEST = "d85034ab12fdfd6d0ff5a655c82158ed72a90d27"
 RETAINED_MANIFEST_SHA256 = "c9cbe1856b37844c0786bae15585e62dffb62417582d9fa42f727fec2295bf12"
 RETAINED_PROGRESS = json.loads("{\"K8C001\":{\"artifact\":{\"id\":17768238964,\"node_id\":\"MDg6QXJ0aWZhY3QxNzc2ODIzODk2NA==\",\"name\":\"archive-cache-preservation-K8C001-51588382337-1\",\"size_in_bytes\":166614632,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17768238964\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17768238964/zip\",\"expired\":false,\"digest\":\"sha256:2bd8428da86e7506116982e5b31acb20b4ee7e3ea601e9d60d238acab9cc1c64\",\"created_at\":\"2026-12-24T12:50:26Z\",\"updated_at\":\"2026-12-24T12:50:26Z\",\"expires_at\":\"2027-01-23T12:50:22Z\",\"workflow_run\":{\"id\":51588382337,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"maintenance/archive-parallel-20261223\",\"head_sha\":\"a308392774a2697cc223f6aa67cc958d0beb93a4\"}},\"run\":{\"id\":51588382337,\"head_sha\":\"a308392774a2697cc223f6aa67cc958d0beb93a4\",\"head_branch\":\"maintenance/archive-parallel-20261223\",\"run_attempt\":1},\"capture_job_id\":159447359784,\"manifest_sha256\":\"0d4568af3feb4d6cce591508cc9a26ae98345889dbb2f90c95e35f67d51597ee\",\"manifest_source\":\"Hash emitted by source-bound archive_progress.py pack in the successful authenticated capture-job log; bundle restore must verify it before use.\",\"bundle_prefix\":\"progress/\",\"source_kind\":\"exact-restored-cache\"},\"K8C002\":{\"artifact\":{\"id\":17767879842,\"node_id\":\"MDg6QXJ0aWZhY3QxNzc2Nzg3OTg0Mg==\",\"name\":\"archive-cache-preservation-K8C002-51588382337-1\",\"size_in_bytes\":989373,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17767879842\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17767879842/zip\",\"expired\":false,\"digest\":\"sha256:58c36b87688af993a9860776455ad57fa0fe03bfcf3acfc2f5383b15ce3ddf82\",\"created_at\":\"2026-12-24T12:50:04Z\",\"updated_at\":\"2026-12-24T12:50:04Z\",\"expires_at\":\"2027-01-23T12:50:03Z\",\"workflow_run\":{\"id\":51588382337,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"maintenance/archive-parallel-20261223\",\"head_sha\":\"a308392774a2697cc223f6aa67cc958d0beb93a4\"}},\"run\":{\"id\":51588382337,\"head_sha\":\"a308392774a2697cc223f6aa67cc958d0beb93a4\",\"head_branch\":\"maintenance/archive-parallel-20261223\",\"run_attempt\":1},\"capture_job_id\":159447360432,\"manifest_sha256\":\"bf7c9302c90cd1667c409df8a0cedf16562a6ae2f3cfecb891485eff91961707\",\"manifest_source\":\"Hash emitted by source-bound archive_progress.py pack in the successful authenticated capture-job log; bundle restore must verify it before use.\",\"bundle_prefix\":\"progress/\",\"source_kind\":\"exact-restored-cache\"}}")
 CORE_FILES = {"archive-preparation.json","receipt.json","verification.json","verification.log"}
+OBSERVATION_RETRIES = []
 
 def require(condition, message):
     if not condition: raise ValueError(message)
@@ -46,13 +47,15 @@ def api(path):
                  "Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
     with urllib.request.urlopen(request,timeout=120) as response: return json.load(response)
 
-def pages(path,field):
+def read_pages_once(path,field):
     rows,identities=[],set()
     for page in range(1,51):
         value=api(path+("&" if "?" in path else "?")+"per_page=100&page="+str(page))
         batch=value[field]
-        require(isinstance(batch,list),"malformed paginated response")
+        require(isinstance(batch,list) and type(value.get("total_count")) is int and value["total_count"]>=0,
+                "malformed paginated response")
         for row in batch:
+            require(isinstance(row,dict) and type(row.get("id")) is int,"malformed paginated identity")
             require(row["id"] not in identities,"duplicate paginated identity; retry fresh observation")
             identities.add(row["id"])
         rows.extend(batch)
@@ -60,6 +63,23 @@ def pages(path,field):
             require(len(rows)>=value.get("total_count",len(rows)),"incomplete pagination")
             return rows
     raise ValueError("pagination exceeded explicit bound")
+
+def pages(path,field):
+    """Discard incomplete moving-index reads; never convert them into an empty collection."""
+    transient=("incomplete pagination","duplicate paginated identity")
+    for attempt in range(1,6):
+        try:
+            return read_pages_once(path,field)
+        except ValueError as error:
+            if not str(error).startswith(transient): raise
+            record={"status":"incomplete-read-discarded","endpoint":path,
+                    "attempt":attempt,"error":str(error),"partial_rows_used":False}
+            OBSERVATION_RETRIES.append(record)
+            print(json.dumps(record,sort_keys=True),flush=True)
+            if attempt==5: raise
+            time.sleep(min(2**attempt,8))
+    raise AssertionError("unreachable collection retry")
+
 
 def git_blob(identity,expected_sha256=None):
     value=api("/git/blobs/"+identity)
@@ -398,6 +418,7 @@ def collect(root,destination,requested=None):
         "source_run_attempt":int(os.environ.get("GITHUB_RUN_ATTEMPT","0")),
         "accepted_receipt_audit_sha256":sha(aggregate_path.read_bytes()),
         "scheduling_race_scope":"Fresh receipt and live-job observations precede launch; GitHub provides no atomic cross-workflow claim."}
+    write(destination/"observation-retries.json",OBSERVATION_RETRIES)
     write(destination/"selection.json",selection)
     write(destination/"observed-jobs.json",[{"run":r,"jobs":j} for r,j in snapshots])
     output({"packages":json.dumps(eligible,separators=(",",":")),"package-count":len(eligible),
@@ -494,6 +515,7 @@ def collect_fresh(root,destination,requested=None):
         try:
             return collect(root,destination,requested)
         except ValueError as error:
+            if destination.exists(): write(destination/"observation-retries.json",OBSERVATION_RETRIES)
             if not str(error).startswith(transient) or attempt==3: raise
             retained=destination.with_name(destination.name+".incomplete-"+str(attempt))
             if destination.exists(): destination.rename(retained)
