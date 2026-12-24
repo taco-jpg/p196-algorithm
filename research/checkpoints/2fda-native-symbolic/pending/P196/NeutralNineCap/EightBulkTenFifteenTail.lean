@@ -283,8 +283,16 @@ theorem returning_phase_one_large_five_impossible
       simpa only [T,List.append_assoc,List.cons_append,List.nil_append] using he
     exact (List.append_cancel_right hh).symm
   have hpairs := EightBulkDoubleElevenCorridor.phase_five_double_eleven_options
-    0 R P5 T h5 (fun t _htlo hthi =>
-      existingCorridorMiddleEdge k R hk h t (by omega))
+    0 R P5 T h5 (fun t _htlo hthi => by
+      have hcut : rightFrameAtCut 0 t=rightFrameAt t := by
+        simpa only [cutShift,Nat.mul_zero,Nat.zero_mod,Nat.add_zero]
+          using right_frame_time 0 t
+      have hword : ∀ u, wordAt 0 u=word u := by
+        intro u
+        simpa only [cutShift,Nat.mul_zero,Nat.zero_mod,Nat.add_zero]
+          using wordAt_time 0 u
+      simpa only [hcut,hword] using
+        (existingCorridorMiddleEdge k R hk h t (by omega)))
   have hsel := existingTenFifteenSelectFifteen L A T c3 c4 (exitCarry P5 (lowInAt 0 5))
     hshape.1 hshape.2.1 hc3 hc4 hq3 rfl rfl hpairs
   have hs3' : word 3++R 3=P3++[9,2,3,7,5] := by
