@@ -1,6 +1,6 @@
 # Original cap outer second-coefficient domains
 
-Status: PENDING VERIFICATION.
+Status: LEAN-VERIFIED by the exact canonical receipt.
 
 Under original capsB width rows=true, width>=2, and independent k:Fin3:
 
