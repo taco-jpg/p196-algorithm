@@ -1,3 +1,11 @@
+# Checkpoint27 — fixed FourReturn-only retry ready; actual wide-B source preserved
+
+Acceptance remains15modules/69endpoints. New native scope is only FourReturnIntake751fe504 with4 unchanged complete audits,61 exact accepted inputs, no old compile/replay. Manifestd1771f6a/workflowee548da2; final independent review98dfac12 passed. All696 original failed-run evidence files remain outside LEAN_PATH. Actual retry result is pending; source/review is not acceptance.
+
+The complete source-only c=4 finite arithmetic coree4aca987/audit6c50/staticreview016e9de 和 actual SAME-e physical bridgef8aeb296/audit22dd9c69 are preserved. The physical bridge retains the original full tuple and classifies only the two middle words; independent review is in progress. Root's private modulus arithmetic58ec4fce reuses accepted Main orbit_mod9_pow and PairWeights period6, excluding residue3; final actual consumer awaits70's value component. Serotine4612 provides original Main8118ebb7/blob2c116efb/object2d8a92ba/run51667924997 provenance.70 owns only the same-e residue value proof under task p196-r70-wide-b-c4-actual-residue-three (event4643); no extra native launcher. Sharp085f remains separately source-reviewed, native pending. P196 unresolved.
+
+---
+
 # Checkpoint26 — 15 modules / 69 audited endpoints; P196 UNRESOLVED
 
 Run51677981781/source9bf9337b failed as a whole. ResidueTimeAncestry alone passed compile, official SAME-object replay 和 both imported full-type/axiom audits. Independent reviewaa3a3b2d binds696 members 和60 unchanged old pairs; accepted reuse context61. Original19328671B artifact17805297291/SHAa0420c3e is retained under partial/9bf9337b in10 exact Git parts. Standalone trace/key null; no old compile/replay.

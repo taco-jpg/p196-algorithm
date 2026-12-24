@@ -1,10 +1,10 @@
-name: P196 Serotine57 residue ancestry and four-return source intake verification
+name: P196 Serotine57 FourReturn-only retry with accepted Residue reuse
 'on':
   push:
     branches:
     - ci/serotine57-t5-gauge
     paths:
-    - research/ci/serotine57_t5_four_return/**
+    - research/ci/serotine57_t5_four_return_retry/**
     - .github/workflows/serotine57-t5-gauge-verify.yml
 permissions:
   contents: read
@@ -13,22 +13,22 @@ concurrency:
   group: serotine57-t5-gauge-scoped-verification
   cancel-in-progress: false
 jobs:
-  standalone-four-return:
+  standalone-four-return-only:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
       LEAN_NUM_THREADS: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      P196_PACKET_PATH: research/ci/serotine57_t5_four_return
-      P196_PUBLICATION_PARENT: 5751c96dd69efddcc2a84c7a0b5850be9fa702d1
-      P196_EXPECTED_MANIFEST_SHA256: f2824ebe2e3a3debfa1dbdfe44bdbbc939f7d2de5a1846f101a6c9d27a3ffa14
+      P196_PACKET_PATH: research/ci/serotine57_t5_four_return_retry
+      P196_PUBLICATION_PARENT: 9d2a91b4d21be2bf3f0095f1427fc3f52b855bfd
+      P196_EXPECTED_MANIFEST_SHA256: d1771f6a9b9936d5ec37ba7b69f3863981ed017304106f3983f014e513586d6f
     steps:
     - name: Initialize runner-local evidence paths
       id: initialize
       shell: bash
       run: |
         set -euo pipefail
-        P196_EVIDENCE="$RUNNER_TEMP/serotine57-four-return-verification"
+        P196_EVIDENCE="$RUNNER_TEMP/serotine57-four-return-retry-verification"
         mkdir -p "$P196_EVIDENCE"
         {
           printf 'P196_EVIDENCE=%s\n' "$P196_EVIDENCE"
@@ -46,7 +46,7 @@ jobs:
         persist-credentials: false
         sparse-checkout-cone-mode: false
         sparse-checkout: |
-          /research/ci/serotine57_t5_four_return/
+          /research/ci/serotine57_t5_four_return_retry/
           /.github/workflows/serotine57-t5-gauge-verify.yml
     - name: Bind the exact research scope and unchanged canonical tree
       id: scope
@@ -60,7 +60,7 @@ jobs:
         python3 -I -B "$P196_PACKET_PATH/intake.py" bind \
           --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
           --workflow .github/workflows/serotine57-t5-gauge-verify.yml --output "$P196_EVIDENCE"
-    - name: Bind three immutable accepted artifacts for the exact 60-input union
+    - name: Bind the exact partial-run artifact and its accepted prefix
       id: transport
       env:
         GH_TOKEN: ${{ github.token }}
@@ -69,37 +69,17 @@ jobs:
         set -euo pipefail
         python3 -I -B "$P196_PACKET_PATH/intake.py" transport \
           --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" \
-          --output "$RUNNER_TEMP/serotine57-four-return-transport"
-    - name: Download immutable accepted base artifact
-      id: base_download
+          --output "$RUNNER_TEMP/serotine57-four-return-retry-transport"
+    - name: Download the immutable failed run with its accepted Residue prefix
+      id: donor_download
       uses: actions/download-artifact@v4
       with:
-        artifact-ids: 17804636388
-        run-id: 51675586978
+        artifact-ids: 17805297291
+        run-id: 51677981781
         repository: taco-jpg/p196-algorithm
         github-token: ${{ github.token }}
         merge-multiple: true
-        path: ${{ runner.temp }}/serotine57-four-return-base
-    - name: Download immutable accepted guarded artifact
-      id: guarded_download
-      uses: actions/download-artifact@v4
-      with:
-        artifact-ids: 17804017753
-        run-id: 51673616726
-        repository: taco-jpg/p196-algorithm
-        github-token: ${{ github.token }}
-        merge-multiple: true
-        path: ${{ runner.temp }}/serotine57-four-return-guarded
-    - name: Download immutable accepted common artifact
-      id: common_download
-      uses: actions/download-artifact@v4
-      with:
-        artifact-ids: 17800103506
-        run-id: 51665836028
-        repository: taco-jpg/p196-algorithm
-        github-token: ${{ github.token }}
-        merge-multiple: true
-        path: ${{ runner.temp }}/serotine57-four-return-common
+        path: ${{ runner.temp }}/serotine57-four-return-retry-donor
     - name: Install the pinned official Lean 4.19.0 release
       id: toolchain
       timeout-minutes: 15
@@ -163,17 +143,17 @@ jobs:
         path=out/'runtime-receipt.json';path.write_text(json.dumps(runtime,indent=2)+'\n')
         with open(os.environ['GITHUB_ENV'],'a') as env:env.write('P196_RUNTIME_RECEIPT_SHA256='+hashlib.sha256(path.read_bytes()).hexdigest()+'\n')
         PY
-    - name: Bind and copy exactly 60 accepted source-object pairs
+    - name: Copy 61 accepted pairs and retain all 696 prior files outside LEAN_PATH
       id: intake
       timeout-minutes: 5
       shell: bash
       run: |
         set -euo pipefail
-        python3 -I -B "$P196_PACKET_PATH/intake.py" prepare --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" --base "$RUNNER_TEMP/serotine57-four-return-base" --guarded "$RUNNER_TEMP/serotine57-four-return-guarded" --common "$RUNNER_TEMP/serotine57-four-return-common" --output "$P196_EVIDENCE/inputs" 2>&1 | tee "$P196_EVIDENCE/intake.log"
-    - name: Compile and replay only ResidueTimeAncestry then FourReturnIntake with imported audits
+        python3 -I -B "$P196_PACKET_PATH/intake.py" prepare --packet "$P196_PACKET_PATH" --expected-manifest "$P196_EXPECTED_MANIFEST_SHA256" --donor "$RUNNER_TEMP/serotine57-four-return-retry-donor" --output "$P196_EVIDENCE/inputs" 2>&1 | tee "$P196_EVIDENCE/intake.log"
+    - name: Compile and replay only repaired FourReturnIntake with its four imported audits
       id: gate
       continue-on-error: true
-      timeout-minutes: 41
+      timeout-minutes: 21
       shell: bash
       run: |
         set -euo pipefail
@@ -183,7 +163,7 @@ jobs:
           --runtime-receipt "$P196_EVIDENCE/runtime-receipt.json" \
           --expected-runtime-receipt "$P196_RUNTIME_RECEIPT_SHA256" \
           --output "$P196_EVIDENCE/gate" 2>&1 | tee "$P196_EVIDENCE/gate.log"
-    - name: Preserve all 60 accepted identities even after a new proof fails
+    - name: Preserve all 61 accepted identities even after the new proof fails
       id: postcheck
       if: always() && steps.intake.outcome == 'success'
       shell: bash
@@ -207,7 +187,7 @@ jobs:
         if packet.is_dir():shutil.copytree(packet,out/'controls/packet')
         workflow=pathlib.Path('.github/workflows/serotine57-t5-gauge-verify.yml')
         if workflow.is_file():shutil.copyfile(workflow,out/'controls/serotine57-t5-gauge-verify.yml')
-        transport=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine57-four-return-transport'
+        transport=pathlib.Path(os.environ['RUNNER_TEMP'])/'serotine57-four-return-retry-transport'
         if transport.is_dir():
             for file in transport.glob('*.json'):
                 (out/'transport').mkdir(exist_ok=True);shutil.copyfile(file,out/'transport'/file.name)
@@ -220,8 +200,8 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: p196-serotine57-four-return-${{ github.run_id }}-${{ github.run_attempt }}
-        path: ${{ runner.temp }}/serotine57-four-return-verification
+        name: p196-serotine57-four-return-retry-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/serotine57-four-return-retry-verification
         include-hidden-files: true
         if-no-files-found: error
         retention-days: 30
