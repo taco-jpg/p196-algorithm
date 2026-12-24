@@ -37,6 +37,7 @@ theorem source_not_protected (t : Fin 8) (q : Nat) (D : List Nat) :
   have hp := congrArg (fun P : List Nat => P.take 2) h
   have hs : source.take 2 = [4,6] := by
     decide +kernel
+  dsimp only at hp
   rw [hs, P8ReturnReachability.template_take_two] at hp
   have hf : ∀ t : Fin 8, (cap t).take 2 ≠ [4,6] := by
     decide +kernel

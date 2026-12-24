@@ -138,13 +138,16 @@ theorem template_value_phase_and_length
     s = t ∧ (template s (a + 1) C).length =
       (template t (b + 1) D).length := by
   have hp := congrArg (fun n : Nat => (digits 10 n).take 2) hvalue
+  dsimp only at hp
   rw [template_digits_take_two s a C hC,
       template_digits_take_two t b D hD] at hp
   have hphase := lowCap_prefix_two_injective s t hp
   have hlen := congrArg (fun n : Nat => (digits 10 n).length) hvalue
+  dsimp only at hlen
   rw [template_digits_length s a C hC,
       template_digits_length t b D hD] at hlen
   have hmarker := congrArg (fun u : Fin 8 => (marker u).length) hphase
+  dsimp only at hmarker
   rw [hmarker] at hlen
   exact ⟨hphase, Nat.add_right_cancel hlen⟩
 
