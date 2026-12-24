@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 1,872 research/guide documents and 789 plain-text records; 2,428 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 1,878 research/guide documents and 796 plain-text records; 2,441 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 34,872 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **2,428 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **2,441 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -29,16 +29,16 @@ Each of the **2,428 source records** appears in exactly one section below. These
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 91 |
 | [Statements with an audited Lean scope](#coverage-audited-statement-scope) | 47 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 24 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 216 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 219 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 300 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 99 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 2 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 321 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 324 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 17 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 781 |
-| **[Total](#source-queue)** | **2,428** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 788 |
+| **[Total](#source-queue)** | **2,441** |
 
 ## Status meanings
 
@@ -806,7 +806,7 @@ Each of the **2,428 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 216.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 219.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -988,6 +988,7 @@ Each of the **2,428 source records** appears in exactly one section below. These
 | [reports/audit_2026-10-28/AUDIT_F.md](<../reports/audit_2026-10-28/AUDIT_F.md>) | Scope/open passages at source lines 69. Failure/correction mentions at source lines 7. | [F1Semigroup](RESEARCH_INDEX.md#f1semigroup), [LatticeBand](RESEARCH_INDEX.md#latticeband) |
 | [reports/audit_2026-10-28/AUDIT_N.md](<../reports/audit_2026-10-28/AUDIT_N.md>) | Scope/open passages at source lines 115, 134, 137. Failure/correction mentions at source lines 75, 143. | [F1Semigroup](RESEARCH_INDEX.md#f1semigroup) |
 | [reports/synthesis_2026-10-31/SYNTHESIS.md](<../reports/synthesis_2026-10-31/SYNTHESIS.md>) | Scope/open passages at source lines 5, 28, 56, 60, 67, 98. Failure/correction mentions at source lines 60. | [CertificateBounds208](RESEARCH_INDEX.md#certificatebounds208), [Drafts.Agent112CertificateAdmissibility](DRAFT_INDEX.md#draftsagent112certificateadmissibility), [Drafts.Agent112EventualRealizability](DRAFT_INDEX.md#draftsagent112eventualrealizability), [Drafts.Agent317M99C317Uniformity](DRAFT_INDEX.md#draftsagent317m99c317uniformity) |
+| [research/checkpoints/f86-spatial-three-charge-20261224/DERIVATION.md](<../research/checkpoints/f86-spatial-three-charge-20261224/DERIVATION.md>) | Scope/open passages at source lines 11. | [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn) |
 | [results/AgentN18EightyEightRenormalization.md](<../results/AgentN18EightyEightRenormalization.md>) | Scope/open passages at source lines 11. | [Core](RESEARCH_INDEX.md#core) |
 | [results/DecimalColumnEncoding.md](<../results/DecimalColumnEncoding.md>) | Scope/open passages at source lines 9. | [DecimalColumnEncoding](RESEARCH_INDEX.md#decimalcolumnencoding) |
 | [results/GeneralHeadSixBarrier.md](<../results/GeneralHeadSixBarrier.md>) | Failure/correction mentions at source lines 10. | [GeneralHeadSixBarrier](RESEARCH_INDEX.md#generalheadsixbarrier) |
@@ -1017,6 +1018,8 @@ Each of the **2,428 source records** appears in exactly one section below. These
 | [results/PaperEvenProfiles.md](<../results/PaperEvenProfiles.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [PaperBandBudgets](RESEARCH_INDEX.md#paperbandbudgets), [PaperEvenProfiles](RESEARCH_INDEX.md#paperevenprofiles) |
 | [results/PaperPeriodTwoBound.md](<../results/PaperPeriodTwoBound.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [PaperPeriodTwoBound](RESEARCH_INDEX.md#paperperiodtwobound) |
 | [results/PaperSealFamilies.md](<../results/PaperSealFamilies.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [Paper213](RESEARCH_INDEX.md#paper213), [PaperRegularFamily](RESEARCH_INDEX.md#paperregularfamily), [PaperSealFamilies](RESEARCH_INDEX.md#papersealfamilies) |
+| [results/PeriodicCapSpatialThreeCharge.md](<../results/PeriodicCapSpatialThreeCharge.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [PeriodicCapSpatialThreeCharge](RESEARCH_INDEX.md#periodiccapspatialthreecharge) |
+| [results/PeriodicCapSpatialThreeLeftCharge.md](<../results/PeriodicCapSpatialThreeLeftCharge.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [PeriodicCapSpatialThreeLeftCharge](RESEARCH_INDEX.md#periodiccapspatialthreeleftcharge) |
 | [results/V3RefillIncoming.md](<../results/V3RefillIncoming.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [V3RefillIncoming](RESEARCH_INDEX.md#v3refillincoming) |
 | [results/V3RefillReturn.md](<../results/V3RefillReturn.md>) | Failure/correction mentions at source lines 11. | [V3RefillReturn](RESEARCH_INDEX.md#v3refillreturn), [V3SourceConnection](RESEARCH_INDEX.md#v3sourceconnection) |
 | [sprint/agent-01/REPORT.md](<../sprint/agent-01/REPORT.md>) | Scope/open passages at source lines 140. Failure/correction mentions at source lines 3. | [Agent124ForwardInvariant](RESEARCH_INDEX.md#agent124forwardinvariant), [Agent124FourDigit](RESEARCH_INDEX.md#agent124fourdigit) |
@@ -1479,7 +1482,7 @@ Each of the **2,428 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 321.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 324.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1804,6 +1807,9 @@ Each of the **2,428 source records** appears in exactly one section below. These
 | [calculation/renewal_synthesis_20261221/resume_x07/README.md](<../calculation/renewal_synthesis_20261221/resume_x07/README.md>) | Scope/open passages at source lines 46, 98. | No candidate located |
 | [calculation/renewal_synthesis_20261221/resume_x07/bulk/README.md](<../calculation/renewal_synthesis_20261221/resume_x07/bulk/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [reports/audit_2026-10-28/AUDIT_Nseries.md](<../reports/audit_2026-10-28/AUDIT_Nseries.md>) | Scope/open passages at source lines 7, 43, 98, 99, 100, 101; 1 more in source record. | No candidate located |
+| [research/checkpoints/f86-spatial-three-charge-20261224/README.md](<../research/checkpoints/f86-spatial-three-charge-20261224/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/f86-spatial-three-left-charge-20261224/DERIVATION.md](<../research/checkpoints/f86-spatial-three-left-charge-20261224/DERIVATION.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
+| [research/checkpoints/f86-spatial-three-left-charge-20261224/README.md](<../research/checkpoints/f86-spatial-three-left-charge-20261224/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 
 [Back to queue overview](#queue-overview)
 
@@ -1858,7 +1864,7 @@ Each of the **2,428 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 781.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 788.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -2611,6 +2617,13 @@ Each of the **2,428 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-w20-triple/P196/W20ScalarT240/TripleInterface.lean.txt](<../research/checkpoints/494839-w20-triple/P196/W20ScalarT240/TripleInterface.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [W20OuterTriple](RESEARCH_INDEX.md#w20outertriple), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-triple/P196/W20ScalarT240/TripleWitness.lean.txt](<../research/checkpoints/494839-w20-triple/P196/W20ScalarT240/TripleWitness.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). | [W20OuterTriple](RESEARCH_INDEX.md#w20outertriple), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/f86-cap-structural-repair2-20261224/failed_51590834083/RightRootDomain.lean.txt](<../research/checkpoints/f86-cap-structural-repair2-20261224/failed_51590834083/RightRootDomain.lean.txt>) | source-cross-reference | [Reviewed scope](<../docs/catalog/coverage_annotations.json>). Scope/open passages at source lines 43, 146. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [PeriodicCapRootRestrictions](RESEARCH_INDEX.md#periodiccaprootrestrictions) |
+| [research/checkpoints/f86-spatial-three-charge-20261224/SpatialThreeCharge.lean.txt](<../research/checkpoints/f86-spatial-three-charge-20261224/SpatialThreeCharge.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PaperMod11](RESEARCH_INDEX.md#papermod11), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn) |
+| [research/checkpoints/f86-spatial-three-charge-20261224/prior/SpatialThreeCharge.draft0001.lean.txt](<../research/checkpoints/f86-spatial-three-charge-20261224/prior/SpatialThreeCharge.draft0001.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PaperMod11](RESEARCH_INDEX.md#papermod11), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn) |
+| [research/checkpoints/f86-spatial-three-charge-20261224/prior/source_manifest.original_dd05088f.json.txt](<../research/checkpoints/f86-spatial-three-charge-20261224/prior/source_manifest.original_dd05088f.json.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/f86-spatial-three-charges-repair-20261224/SpatialThreeCharge.lean.txt](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/SpatialThreeCharge.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PaperMod11](RESEARCH_INDEX.md#papermod11), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn) |
+| [research/checkpoints/f86-spatial-three-charges-repair-20261224/SpatialThreeLeftCharge.lean.txt](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/SpatialThreeLeftCharge.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PaperMod11](RESEARCH_INDEX.md#papermod11), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [UniformCapAccounting](RESEARCH_INDEX.md#uniformcapaccounting) |
+| [research/checkpoints/f86-spatial-three-left-charge-20261224/SpatialThreeLeftCharge.lean.txt](<../research/checkpoints/f86-spatial-three-left-charge-20261224/SpatialThreeLeftCharge.lean.txt>) | linked-lean-coverage-needs-review | Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228SpatialThreeBulk](RESEARCH_INDEX.md#n228spatialthreebulk), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge), [PaperMod11](RESEARCH_INDEX.md#papermod11), [PeriodicCapGluing](RESEARCH_INDEX.md#periodiccapgluing), [PeriodicCapReturn](RESEARCH_INDEX.md#periodiccapreturn), [UniformCapAccounting](RESEARCH_INDEX.md#uniformcapaccounting) |
+| [research/checkpoints/f86-spatial-three-left-charge-20261224/prior/source_manifest.original_f7f2af8c.json.txt](<../research/checkpoints/f86-spatial-three-left-charge-20261224/prior/source_manifest.original_f7f2af8c.json.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [sprint/agent-01/results/fullback9.txt](<../sprint/agent-01/results/fullback9.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [sprint/agent-01/results/orbit_states.txt](<../sprint/agent-01/results/orbit_states.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [sprint/agent-02/data/W3-limit-words.txt](<../sprint/agent-02/data/W3-limit-words.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
